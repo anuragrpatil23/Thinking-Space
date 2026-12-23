@@ -23,7 +23,7 @@ const fakeVaultFS = {
   async write(path: string, data: string) { files.set(path, data) },
   async read(path: string) {
     const v = files.get(path)
-    if (v === undefined) throw new Error(`missing: ${path}`)
+    if (v === undefined) throw new Error(`No such file: ${path}`)
     return v
   },
   async exists(path: string) { return files.has(path) || dirs.has(path) },

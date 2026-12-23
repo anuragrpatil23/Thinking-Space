@@ -28,6 +28,8 @@ export default function InfoPanelToggleButtonBlock({
         className,
       )}
       title={title}
+      aria-label={title || 'Metadata & YAML'}
+      aria-pressed={active}
     >
       <Info className="h-4 w-4" />
     </button>

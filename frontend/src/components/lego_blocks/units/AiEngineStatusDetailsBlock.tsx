@@ -36,7 +36,7 @@ export default function AiEngineStatusDetailsBlock({ status, now }: { status: Ai
       <WorkspaceFactRowBlock
         dense
         label="Jobs"
-        value={aiEngineJobsBlock(running, queued) || 'None right now'}
+        value={(engine.kind === 'paused' ? aiEngineJobsBlock(0, running + queued) : aiEngineJobsBlock(running, queued)) || 'None right now'}
         sub={away && running + queued > 0 ? 'Paused, none lost. They go on when the engine is back.' : undefined}
       />
       {speed && <WorkspaceFactRowBlock dense label="Speed" value={speed} />}

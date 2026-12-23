@@ -16,6 +16,8 @@ let home = ''
 let vaultRoot = ''
 let userData = ''
 let running = false
+/** The app answers: wait for it, however long it takes. Nobody does: a moment is enough. */
+let answers = false
 let tools = createSettingsToolsBlock({ home: '/nowhere', userData: '/nowhere', vaultRoot: '/nowhere' })
 const queue = () => createSettingsQueueBlock(settingsQueueRootBlock(home))
 const inVault = (file: string) => path.join(vaultRoot, file)
@@ -30,21 +32,26 @@ beforeEach(() => {
   userData = path.join(home, 'app')
   fs.mkdirSync(vaultRoot)
   running = false
+  answers = false
   put(path.join(userData, 'state', 'vault-root.json'), { vaultRoot })
-  tools = createSettingsToolsBlock({ home, userData, vaultRoot, isAppRunning: () => running, waitMs: 300 })
+  tools = createSettingsToolsBlock({ home, userData, vaultRoot, isAppRunning: () => running, get waitMs() { return answers ? Infinity : 50 } })
 })
 afterEach(() => fs.rmSync(home, { recursive: true, force: true }))
 
 /** Stands in for an open app: takes what waits, as main and the page do between them. */
 function openApp(take: (name: string, value: unknown) => string | void = () => undefined) {
-  running = true
-  const timer = setInterval(() => {
-    for (const change of queue().waiting('default').changes) {
-      const problem = take(change.name, change.value)
-      void (problem ? queue().refuse('default', change.id, change.name, problem) : queue().done('default', change.id))
+  running = answers = true
+  const work = (async () => {
+    while (answers) {
+      for (const change of queue().waiting('default').changes) {
+        const problem = take(change.name, change.value)
+        await (problem ? queue().refuse('default', change.id, change.name, problem) : queue().done('default', change.id))
+      }
+      await new Promise(resolve => setTimeout(resolve, 5))
     }
-  }, 10)
-  return () => { clearInterval(timer); running = false }
+  })()
+  // Closed when its last write is done, or it writes into a folder the test has removed.
+  return async () => { answers = false; await work; running = false }
 }
 
 describe('every row of Settings', () => {
@@ -117,14 +124,14 @@ describe('a setting the page keeps', () => {
   it('is there when the command ends, with the app open', async () => {
     const close = openApp()
     const answer = await set('appearance.theme', 'kraft')
-    close()
+    await close()
     expect(answer.report).toContain('The app has it.')
     expect(answer.settings[0].value).toBe('kraft')
   })
   it('is an error when the app would not take it, and waits when nobody answers', async () => {
     const close = openApp(() => 'No.')
     await expect(set('appearance.theme', 'kraft')).rejects.toThrow('No.')
-    close()
+    await close()
     running = true
     expect((await set('appearance.theme', 'ink')).report).toContain('has not taken it')
     expect(queue().waiting('default').changes).toHaveLength(1)
@@ -161,7 +168,7 @@ describe('a setting in a file', () => {
       if (first) { first = false; put(inVault(ui), { explorerIconStyle: 'outline' }) }
     })
     const { report } = await set('files.icons', 'filled')
-    close()
+    await close()
     expect(first).toBe(false)
     expect(json(inVault(ui)).explorerIconStyle).toBe('filled')
     expect(report).toContain('The app has read it again.')
@@ -169,7 +176,7 @@ describe('a setting in a file', () => {
   it('says so when it will not stay', async () => {
     const close = openApp(() => { put(inVault(ui), { explorerIconStyle: 'outline' }) })
     await expect(set('files.icons', 'filled')).rejects.toThrow('did not stay')
-    close()
+    await close()
   })
   it('leaves no nudge behind when no window takes it', async () => {
     running = true

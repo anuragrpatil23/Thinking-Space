@@ -1,5 +1,6 @@
 // Changes to a table document as plain values: each returns a new one.
 
+import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import type {
   TableCellFormatBlock,
   TableDocumentBlock as TableDocumentModelBlock,
@@ -45,4 +46,10 @@ export function sanitizeFormatBlock(format: TableCellFormatBlock | undefined): T
 
 export function createEmptyTableRowBlock(columnCount: number): TableSheetBlock['rows'][number] {
   return Array.from({ length: columnCount }, () => ({ value: '', format: undefined }))
+}
+
+/** A table whose save failed, as text a person can read and paste back. */
+export function unsavedTableTextBlock(name: string, document: TableDocumentModelBlock): string {
+  const sheets = document.sheets.map(sheet => sheet.rows.map(row => row.map(cell => csvCellBlock(String(cell.value ?? ''))).join(',')).join('\n'))
+  return `The table ${name}, as it was when it could not be saved:\n\n${sheets.map(text => `\`\`\`csv\n${text}\n\`\`\``).join('\n\n')}\n`
 }

@@ -164,7 +164,7 @@ function VaultFooterBar({ vaultRoot, onCollapse }: { vaultRoot: string | null; o
             type="button"
             onClick={onCollapse}
             aria-label={`${name} — collapse all folders`}
-            className="flex h-10 w-full shrink-0 items-center border-t border-border/50 px-4 text-left text-xs text-muted-foreground/50 transition-colors hover:bg-muted/50 hover:text-muted-foreground"
+            className="flex h-10 w-full shrink-0 items-center border-t border-border/50 px-4 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
           >
             <span className="truncate font-normal">{name}</span>
           </button>
@@ -1031,7 +1031,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
             onCreateLink={handleExplorerCreateLink}
             onCopyAbsolutePath={handleExplorerCopyAbsolutePath}
             onOpenInNewTab={handleExplorerOpenInNewTab}
-            onOpenInNewWindow={handleExplorerOpenInNewWindow}
+            onOpenInNewWindow={isCapacitorNative() ? undefined : handleExplorerOpenInNewWindow}
             onDuplicateFile={handleExplorerDuplicateFile}
             onRenamePath={handleExplorerRenamePath}
             onDeleteFile={handleExplorerDeleteFile}
@@ -1299,7 +1299,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
                   onCreateLink={handleExplorerCreateLink}
                   onCopyAbsolutePath={handleExplorerCopyAbsolutePath}
                   onOpenInNewTab={handleExplorerOpenInNewTab}
-                  onOpenInNewWindow={handleExplorerOpenInNewWindow}
+                  onOpenInNewWindow={isCapacitorNative() ? undefined : handleExplorerOpenInNewWindow}
                   onDuplicateFile={handleExplorerDuplicateFile}
                   onRenamePath={handleExplorerRenamePath}
                   onDeleteFile={handleExplorerDeleteFile}

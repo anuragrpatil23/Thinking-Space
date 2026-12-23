@@ -101,6 +101,8 @@ export default function AppDesktopRailBlock({
                         const dragged = railDraggedIdRef.current
                         if (dragged && dragged !== '/') reorderNavRailItemBlock(primaryNavItems.map(entry => entry.to), dragged, item.to)
                       }}
+                      aria-label={item.label}
+                      aria-current={active ? 'page' : undefined}
                       className={`ltm-motion-fast ltm-touch-row ltm-rail-item ltm-rail-manageable relative flex items-center justify-center rounded-lg transition-colors ${railItemShapeBlock(labelsShown)} ${
                         active ? 'ltm-tile bg-tile text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                       }`}
@@ -153,6 +155,8 @@ export default function AppDesktopRailBlock({
                         const dragged = railDraggedIdRef.current
                         if (dragged && dragged !== '/') reorderNavRailItemBlock(toolsNavItems.map(entry => entry.to), dragged, item.to)
                       }}
+                      aria-label={item.label}
+                      aria-current={active ? 'page' : undefined}
                       className={`ltm-motion-fast ltm-touch-row ltm-rail-item ltm-rail-manageable relative flex items-center justify-center rounded-lg transition-colors ${railItemShapeBlock(labelsShown)} ${
                         active ? 'ltm-tile bg-tile text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                       }`}
@@ -198,6 +202,8 @@ export default function AppDesktopRailBlock({
                   <TooltipTrigger asChild>
                     <Link
                       to={item.to}
+                      aria-label={item.label}
+                      aria-current={active ? 'page' : undefined}
                       className={`ltm-motion-fast ltm-touch-row ltm-rail-item flex items-center justify-center rounded-lg transition-colors ${railItemShapeBlock(labelsShown)} ${
                         active ? 'ltm-tile bg-tile text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                       }`}

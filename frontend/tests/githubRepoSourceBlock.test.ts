@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createGithubRepoSourceBlock, githubCacheEvictionsBlock, parseGithubLinkedReposBlock, type GithubLinkedRepoBlock, type GithubSourceStoreBlock, type GithubTreeRowBlock } from '../electron/src/lego_blocks/githubRepoSourceCoreBlock'
+import { untilBlock } from './helpers/untilBlock'
 
 const sha = (n: number) => String(n).padStart(40, '0')
 const b64 = (text: string) => Buffer.from(text).toString('base64').replace(/(.{60})/g, '$1\n')
@@ -162,8 +163,7 @@ describe('githubRepoSourceBlock', () => {
     expect(changed).toBe(0) // checked moments ago: not asked again yet
     t.wait(3 * 60 * 1000)
     t.shown[0]()
-    await new Promise(resolve => setTimeout(resolve, 5))
-    expect(changed).toBe(1)
+    await untilBlock(() => expect(changed).toBe(1))
     expect(await t.source.readText(ID, 'experiments/02/README.md', 'text')).toBe('new run')
     stop()
     expect(t.shown).toHaveLength(0)

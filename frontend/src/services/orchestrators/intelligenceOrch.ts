@@ -496,8 +496,14 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
           // and an already-counted record is not a new death.
           const failure = engine.lastFailure
           const failureId = failure ? failure.id ?? `${failure.at ?? ''}|${failure.reason ?? ''}` : ''
-          if (failure && !implicatedFailures.has(failureId)
-            && failure.inFlight.some(f => f.requestId === request.requestId)) {
+          const isImplicated = failure && !implicatedFailures.has(failureId) && failure.inFlight.some(f => f.requestId === request.requestId)
+          // Stopped on purpose, not died: it runs again as if this try had not been, however often that happens.
+          if (engine.wasPlannedStop && !isImplicated) {
+            job.setRetry({ attempt, waitingForEngine: false })
+            attempt -= 1
+            continue
+          }
+          if (isImplicated) {
             implicatedFailures.add(failureId)
             consecutiveDeaths += 1
           } else {

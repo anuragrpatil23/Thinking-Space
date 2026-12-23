@@ -18,7 +18,7 @@ export function isAppPageUrlBlock(url: string, app: AppPageBlock): boolean {
 }
 
 /** Puts the check in front of every handler registered from now on. Call before the first one. */
-export function guardIpcForAppPageBlock(ipc: Pick<IpcMain, 'handle' | 'on'>, app: () => AppPageBlock): void {
+export function guardIpcForAppPageBlock(ipc: Pick<IpcMain, 'handle' | 'on' | 'once' | 'removeListener'>, app: () => AppPageBlock): void {
   const isFromApp = (event: IpcMainEvent | IpcMainInvokeEvent): boolean => {
     let url = '';
     try {
@@ -35,8 +35,15 @@ export function guardIpcForAppPageBlock(ipc: Pick<IpcMain, 'handle' | 'on'>, app
     if (!isFromApp(event)) throw new Error('Only the app itself can ask for this.');
     return listener(event, ...args);
   });
-  ipc.on = (channel, listener) => on(channel, (event, ...args) => {
-    if (isFromApp(event)) listener(event, ...args);
+  type Listener = Parameters<IpcMain['on']>[1];
+  // `listener` is where Node looks for the one that was given, so `removeListener` still finds it
+  const guarded = (listener: Listener, before?: () => void): Listener => Object.assign((event: IpcMainEvent, ...args: unknown[]) => {
+    if (isFromApp(event)) { before?.(); listener(event, ...args); }
     else event.returnValue = null; // a page waiting on sendSync is let go
-  });
+  }, { listener });
+  ipc.on = (channel, listener) => on(channel, guarded(listener));
+  ipc.once = (channel, listener) => {
+    const run = guarded(listener, () => { ipc.removeListener(channel, run); });
+    return on(channel, run);
+  };
 }

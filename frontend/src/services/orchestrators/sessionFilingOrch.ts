@@ -12,9 +12,9 @@ import type { UndertakingComment, UndertakingRecord } from '@/services/lego_bloc
 import { SELF_FILERS_BLOCK, claimsOfMadeLinesBlock, planFilingBlock } from '@/services/lego_blocks/units/sessionFilingBlock'
 import { appendProposalsBlock, appendVerdictsBlock, readAllVerdictsBlock, readProposalsBlock } from '@/services/lego_blocks/integrations/assignmentLogStoreBlock'
 import {
-  deleteUndertakingBlock, getUndertakingBlock, lineResolverBlock, listUndertakingFilesBlock, writeUndertakingBlock,
+  deleteUndertakingBlock, getUndertakingBlock, lineResolverBlock, listUndertakingFilesBlock, readUndertakingFilesBlock, writeUndertakingBlock,
 } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
-import { listProjectSessionDigestsBlock, listSessionProjectsBlock, patchSessionUndertakingBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
+import { listProjectSessionDigestsBlock, readProjectSessionDigestsBlock, listSessionProjectsBlock, patchSessionUndertakingBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 
 const todayOf = (): string => new Date().toISOString().slice(0, 10)
@@ -44,9 +44,12 @@ async function fileNow(projectId: string): Promise<Array<{ sessionId: string; ke
   const said = proposals.filter(claim => SELF_FILERS_BLOCK.has(claim.proposedBy))
   const verdicts = (await readAllVerdictsBlock()).verdicts.filter(verdict => verdict.projectId === projectId)
   if (said.length === 0 && verdicts.length === 0) return []
-  const files = await listUndertakingFilesBlock(projectId)
+  const [{ values: files, unread }, sittings] = await Promise.all([readUndertakingFilesBlock(projectId), readProjectSessionDigestsBlock(projectId)])
+  // Without one of its lines a session would lose it, and without one of its sittings an answer would go to
+  // another. So nothing is filed until all of the project can be read; the next look does it.
+  if (unread.length + sittings.unread.length > 0) return []
   const plan = planFilingBlock({
-    sittings: await listProjectSessionDigestsBlock(projectId),
+    sittings: sittings.values,
     claims: claimsOfMadeLinesBlock(said, files),
     verdicts,
     resolve: lineResolverBlock(files),

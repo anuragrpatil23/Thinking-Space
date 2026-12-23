@@ -431,6 +431,8 @@ export interface VaultFS {
   walkFolder?(folder: string, extensions?: string[]): Promise<VaultEntry[]> // one folder, as a whole walk lists it (walkVaultFoldersBlock)
   stat(path: string): Promise<VaultStat>
   exists(path: string): Promise<boolean>
+  /** Where `exists` cannot tell "no" from "no answer" (the phone): true only when certain, throws when it is not. */
+  isMissing?(path: string): Promise<boolean>
   mkdir(path: string): Promise<void>
   delete(path: string): Promise<void>
   process(path: string, fn: (data: string) => string): Promise<void>
@@ -487,7 +489,7 @@ class NoVaultFolderFS implements VaultFS {
 
 // ── ElectronVaultFS (Node.js filesystem via IPC) ──
 
-class ElectronVaultFS implements VaultFS {
+export class ElectronVaultFS implements VaultFS {
   private vaultRoot: string
 
   constructor(vaultRoot: string) {
@@ -742,8 +744,8 @@ export class CapacitorVaultFS implements VaultFS {
   }
 
   async create(path: string, data: string): Promise<void> {
-    // `exists` says no when the folder could not be listed; a file that reads is there all the same.
-    if (await this.exists(path) || await this.read(path).then(() => true, () => false)) throw new Error(`File already exists: ${path}`)
+    // Not `exists`: that says no when it could not tell. Then nothing is created.
+    if (!(await this.isMissing(path))) throw new Error(`File already exists: ${path}`)
     await this.write(path, data)
   }
 
@@ -889,29 +891,27 @@ export class CapacitorVaultFS implements VaultFS {
     if (safePath === null) return false
     if (!safePath) return true
 
-    const normalized = safePath.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')
-    if (!normalized) return true
+    return this.isMissing(safePath).then(missing => !missing, () => false)
+  }
 
-    const slashIndex = normalized.lastIndexOf('/')
-    const parent = slashIndex >= 0 ? normalized.slice(0, slashIndex) : ''
-    const name = slashIndex >= 0 ? normalized.slice(slashIndex + 1) : normalized
-    if (!name) return true
-
+  /** True only when a folder that could be listed does not hold it; throws when none could.
+   *  A folder that cannot be listed may itself not be there yet, so its own folder is asked. */
+  async isMissing(path: string): Promise<boolean> {
+    const parts = path.replace(/\\/g, '/').split('/').filter(Boolean)
+    const name = parts.pop()
     const { Filesystem, Directory } = await import('@capacitor/filesystem')
-    try {
-      const parentOpts = this.isAbsolute
-        ? { path: parent ? this.resolve(parent) : this.resolve('') }
-        : { path: parent ? this.resolve(parent) : this.vaultRoot, directory: Directory.Documents }
-      const listed = await Filesystem.readdir(parentOpts)
-      // `.NAME.icloud` = undownloaded iCloud placeholder — the file EXISTS,
-      // its bytes just aren't local yet. Reporting false here made callers
-      // treat vault files as absent and re-seed them (e.g. profile.json
-      // clobbered with defaults from a fresh device).
-      const placeholderName = `.${name}.icloud`
-      return listed.files.some((entry) => entry.name === name || entry.name === placeholderName)
-    } catch {
-      return false
-    }
+    // The vault itself: only one under Documents has a folder above it that may be asked.
+    if (!name && this.isAbsolute) return false
+    const listed = await (name
+      ? Filesystem.readdir(await this.fsOpts(parts.join('/')))
+      : Filesystem.readdir({ path: '', directory: Directory.Documents })
+    ).catch(async (error: unknown) => {
+      if (name && (parts.length > 0 || !this.isAbsolute) && await this.isMissing(parts.join('/'))) return null
+      throw error
+    })
+    // `.NAME.icloud`: not downloaded yet, but there. Counted as absent, a fresh device put defaults over profile.json.
+    const wanted = name ?? this.vaultRoot.split('/')[0]
+    return !listed?.files.some(entry => entry.name === wanted || entry.name === `.${wanted}.icloud`)
   }
 
   async mkdir(path: string): Promise<void> {

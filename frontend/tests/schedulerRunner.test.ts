@@ -295,6 +295,51 @@ describe('a window schedule', () => {
   })
 })
 
+describe('what is left behind', () => {
+  const window = { kind: 'window', start: { hour: 22, minute: 0 }, stop: { hour: 6, minute: 0 } }
+
+  it('the end of a window ends no other program, when the run was cut off and its number was given away', async () => {
+    schedule('job', 'echo x', { schedule: window })
+    const other = spawn('/bin/sleep', ['30'], { stdio: 'ignore' })
+    children.push(other)
+    mkdirSync(path('.thinking-space/scheduler/locks'), { recursive: true })
+    writeFileSync(path('.thinking-space/scheduler/state.json'), JSON.stringify({ schedules: { job: { runningPid: other.pid } } }))
+    writeFileSync(lockPath('job'), JSON.stringify({ pid: 999999, origin: 'launchd', startedAt: '2026-12-18T01:00:00Z' }))
+    await run(['stop', 'job'])
+    await new Promise((r) => setTimeout(r, 100))
+    expect(other.signalCode).toBeNull()
+    expect(stateOf('job').runningPid).toBeNull()
+  })
+
+  it('a window that is ended on time is no failure, also when the program answers with 143', async () => {
+    schedule('job', "trap 'exit 143' TERM; touch on; while :; do sleep 0.05; done", { schedule: window })
+    const r = start(['run', 'job'], clockAt('2026-12-18T01:00:00+05:30'))
+    await until(() => existsSync(path('on')) && !!stateOf('job').runningPid)
+    await run(['stop', 'job'])
+    await r.done
+    expect(sent()[0].body.text).toContain('window end')
+    expect(stateOf('job').consecutiveFailures).toBe(0)
+  })
+
+  it('does not do every schedule again when what was done cannot be read', async () => {
+    schedule('job', 'echo x >> ran')
+    await run(['run', 'job'])
+    chmodSync(path('.thinking-space/scheduler/state.json'), 0o000)
+    await run(['catchup-check'])
+    expect(timesRun('ran')).toBe(1)
+    chmodSync(path('.thinking-space/scheduler/state.json'), 0o600)
+    expect(stateOf('job').lastEndedAt).toBeTruthy()
+  })
+
+  it('a run that cannot be started is told, and holds up none of the others', async () => {
+    schedule('a', '', { execution: { kind: 'shell', command: '/bin/echo', args: ['a\0b'], cwd: home } })
+    schedule('b', 'echo x >> ran')
+    await run(['catchup-check'])
+    expect(timesRun('ran')).toBe(1)
+    expect(sent().filter((m) => m.body.text?.includes('Job: a') || m.body.text?.includes('*a*'))).toHaveLength(1)
+  })
+})
+
 describe('what it tells you', () => {
   it('arrives though the text cannot be read as Markdown', async () => {
     schedule('my_job', 'exit 1')

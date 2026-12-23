@@ -48,6 +48,7 @@ async function open(onClose = () => {}) {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver
   resetVaultFSInstance()
   vault = createMemoryVaultFsBlock({ [PATH]: 'old,b\n' })
@@ -59,9 +60,8 @@ it('is saved by the close button', async () => {
   const onClose = vi.fn()
   await open(onClose)
   act(() => { fireEvent.click(screen.getByTitle('Close')) })
-  await settle()
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
   expect(vault.files.get(PATH)).toContain('typed')
-  expect(onClose).toHaveBeenCalled()
 })
 
 it('stays open when it cannot be saved', async () => {
@@ -69,22 +69,38 @@ it('stays open when it cannot be saved', async () => {
   await open(onClose)
   vault.fs.write = async () => { throw new Error('disk full') }
   act(() => { fireEvent.click(screen.getByTitle('Close')) })
+  await waitFor(() => screen.getByText('disk full'))
   await settle()
   expect(onClose).not.toHaveBeenCalled()
-  screen.getByText('disk full')
 })
 
 it('is saved when another page takes its place', async () => {
   const view = await open()
   view.unmount()
-  await settle()
-  expect(vault.files.get(PATH)).toContain('typed')
+  await waitFor(() => expect(vault.files.get(PATH)).toContain('typed'))
 })
 
 it('is taken along by a rename', async () => {
   await open()
   act(() => { fireEvent.click(screen.getByTitle('Rename file')) })
   act(() => { fireEvent.click(screen.getByText('name it b.csv')) })
+  await waitFor(() => expect(vault.files.get('tables/b.csv')).toContain('typed'))
+})
+
+it('is kept as a draft when it cannot be saved on the way out', async () => {
+  const view = await open()
+  vault.fs.write = async () => { throw new Error('disk full') }
+  view.unmount()
   await settle()
-  expect(vault.files.get('tables/b.csv')).toContain('typed')
+  expect(Object.values({ ...localStorage }).join('')).toContain('typed')
+})
+
+it('is saved before the app quits', async () => {
+  let quit: (done: () => void) => void = () => {}
+  const bridge = window as unknown as { electronAPI?: unknown }
+  bridge.electronAPI = { onFlushBeforeQuit: (handler: typeof quit) => { quit = handler; return () => {} } }
+  await open()
+  delete bridge.electronAPI
+  await act(async () => { await new Promise<void>(resolve => { quit(resolve); setTimeout(resolve, 500) }) })
+  expect(vault.files.get(PATH)).toContain('typed')
 })

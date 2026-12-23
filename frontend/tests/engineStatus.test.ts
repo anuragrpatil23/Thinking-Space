@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   describeEngineSpeedBlock,
   describeEngineStateBlock,
+  pausedWhyBlock,
   formatSecondsBlock,
   parseSupervisorStatusBlock,
   probeEngineStateBlock,
@@ -90,6 +91,27 @@ describe('engine probe fallback order', () => {
     await probeEngineStateBlock('https://example.com/v1', true)
     const urls = (fetch as unknown as { mock: { calls: string[][] } }).mock.calls.map(c => c[0])
     expect(urls.some(u => u.includes(':1233'))).toBe(false)
+  })
+})
+
+describe('a supervisor that takes the person\'s choice', () => {
+  const said = (state: string, control?: unknown) => parseSupervisorStatusBlock({ state, ready: false, control }, ENGINE)!
+  it('tells a busy Mac from being turned off, which does not come back by itself', () => {
+    const busy = said('paused_busy')
+    expect(busy).toMatchObject({ kind: 'paused', pausedBy: 'busy' })
+    expect(describeEngineStateBlock(busy)).toEqual({ tone: 'paused', label: 'Paused', detail: 'The Mac is busy · resumes on its own' })
+    expect(pausedWhyBlock(busy)).toContain('because the Mac is busy')
+    const off = said('paused_by_person')
+    expect(describeEngineStateBlock(off)).toEqual({ tone: 'paused', label: 'Off', detail: 'Turned off in Settings' })
+    expect(pausedWhyBlock(off)).toContain('Turn it on in Settings')
+    expect(pausedWhyBlock(said('paused_on_battery'))).toBe('The local model is paused: On battery. Try again in a while.')
+    expect(said('paused_on_battery').pausedBy).toBeUndefined()
+    expect(pausedWhyBlock(said('starting'))).toBeNull()
+  })
+  it('believes only a whole choice, and gives its reason for refusing one', () => {
+    expect(said('paused_busy', { version: 1, mode: 'auto', giveWayWhenBusy: true })).toMatchObject({ control: { mode: 'auto', giveWayWhenBusy: true }, controlRefused: undefined })
+    for (const bad of [undefined, null, 'off', { mode: 'off' }, { mode: 'on', giveWayWhenBusy: true }, { mode: 'off', giveWayWhenBusy: 1 }]) expect(said('paused_busy', bad).control).toBeNull()
+    expect(said('ready', { mode: 'auto', giveWayWhenBusy: true, refused: 'Still loading.' }).controlRefused).toBe('Still loading.')
   })
 })
 

@@ -29,17 +29,21 @@ interface LocalAiBlock { baseUrl: string; model: string }
 /** The AI on this computer, or an error that says why there is none. Never looks at any other AI. */
 async function findLocalAiOrch(): Promise<LocalAiBlock> {
   if (!isElectron()) throw new Error('This is only done by an AI on your Mac. Open the tab in the Mac app.')
-  const [{ startAiKeysBlock, localAiServerBlock }, { askLocalModelBlock }, { isThisComputerUrlBlock, isForwardedModelBlock }] = await Promise.all([
+  const [{ startAiKeysBlock, localAiServerBlock }, { askLocalModelBlock }, { isThisComputerUrlBlock, isForwardedModelBlock }, { pausedWhyBlock }] = await Promise.all([
     import('@/services/lego_blocks/integrations/aiKeysClientBlock'),
     import('@/services/lego_blocks/integrations/intelligence/localModelBlock'),
     import('@/services/lego_blocks/units/thisComputerBlock'),
+    import('@/services/lego_blocks/units/intelligence/engineStatusBlock'),
   ])
   // The server's key is held by the Mac app, never by the page: only its address and model are seen here.
   await startAiKeysBlock()
   const saved = localAiServerBlock()
   if (!saved.saved || !saved.baseUrl) throw new Error('No AI on this Mac is set up. Add a local model in Settings, under AI. No other AI is used here.')
   if (!isThisComputerUrlBlock(saved.baseUrl)) throw new Error('The local model in Settings is on another computer, so it is not used here. Nothing was sent.')
-  const { baseUrl, model, server } = await askLocalModelBlock()
+  // Asked anew: it can have been turned off, or have given way, since it was last heard.
+  const { baseUrl, model, server, engine } = await askLocalModelBlock({ force: true })
+  const why = pausedWhyBlock(engine)
+  if (why) throw new Error(`${why} Nothing was sent anywhere else.`)
   if (!server) throw new Error('The AI on this Mac is not running. Start it and try again. Nothing was sent anywhere else.')
   if (!model) throw new Error('The AI on this Mac has no model loaded. Load one and try again.')
   if (isForwardedModelBlock(model)) throw new Error(`"${model}" runs on its maker's computers, not on this Mac, so it is not used here. Choose another model in Settings, under AI.`)

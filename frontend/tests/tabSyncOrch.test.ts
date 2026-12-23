@@ -5,6 +5,7 @@ import { createSyncStoreBlock, type SyncShelfBlock } from '@/services/lego_block
 import { createSyncSiteGateBlock } from '@/services/lego_blocks/units/syncSiteGateBlock'
 import { eachBackgroundSyncBlock, isBackgroundSyncOnBlock, setBackgroundSyncOnBlock, type BackgroundSyncBlock } from '@/services/lego_blocks/units/backgroundSyncBlock'
 import { syncCadenceWordsBlock, syncHeadlineBlock, syncRecentGroupsBlock, syncDatasetRowBlock } from '@/components/lego_blocks/units/syncEngineViewBlock'
+import { untilBlock } from './helpers/untilBlock'
 
 const settle = () => new Promise(r => setTimeout(r, 40))
 type City = { id: string; title: string }
@@ -35,17 +36,17 @@ describe('a sync declared by a tab', () => {
   it('fetches each thing and each job, keeps its records, and fetches nothing twice', async () => {
     const { sync, calls, files, later } = rig()
     await sync.syncDue()
-    await settle()
-    expect([...calls].sort()).toEqual(['Oslo', 'Paris', 'news'])
-    expect(JSON.parse(files['forecast.json'])['paris-1']).toMatchObject({ outcome: 'fetched', detail: '7 days' })
+    await untilBlock(() => {
+      expect([...calls].sort()).toEqual(['Oslo', 'Paris', 'news'])
+      expect(JSON.parse(files['forecast.json'])['paris-1']).toMatchObject({ outcome: 'fetched', detail: '7 days' })
+    })
     later(30)
     await sync.syncDue()
     await settle()
     expect(calls).toHaveLength(3)
     later(31)
     await sync.syncDue()
-    await settle()
-    expect(calls).toHaveLength(5)
+    await untilBlock(() => expect(calls).toHaveLength(5))
   })
 
   it('the Sync button with everything fresh fetches everything again', async () => {
@@ -61,15 +62,13 @@ describe('a sync declared by a tab', () => {
     let asked = 0
     const { sync, cities } = rig({ data: [{ id: 'forecast', label: 'F', about: 'f', site: 'a.com', every: 'daily', anywhere: true, update: async () => { asked += 1; throw new SyncAwayBlock('Home is out of reach') } }] })
     await sync.syncDue()
-    await settle()
-    expect(asked).toBe(1)
+    await untilBlock(() => expect(asked).toBe(1))
     await sync.changed()
     await settle()
     expect(asked).toBe(1)
     cities.push({ id: 'rome-3', title: 'Rome' })
     await sync.changed()
-    await settle()
-    expect(asked).toBe(2)
+    await untilBlock(() => expect(asked).toBe(2))
   })
 
   it('says what is wrong with a declaration when it is written, not when it runs', () => {
@@ -88,9 +87,8 @@ describe('a sync declared by a tab', () => {
     const { sync, cities, calls } = rig()
     cities.push({ id: 'oslo-2', title: 'Other' })
     await sync.syncDue()
-    await settle()
+    await untilBlock(() => expect(syncHeadlineBlock(sync.read(), sync.words)).toMatchObject({ tone: 'bad', sub: expect.stringMatching(/same id/) }))
     expect(calls).toEqual([])
-    expect(syncHeadlineBlock(sync.read(), sync.words)).toMatchObject({ tone: 'bad', sub: expect.stringMatching(/same id/) })
   })
 })
 
@@ -99,13 +97,14 @@ describe('what the line and the sheet say', () => {
     const { sync } = rig()
     const words = sync.words
     const un = sync.subscribe(() => {})
-    await settle()
-    expect(syncHeadlineBlock(sync.read(), words)).toMatchObject({ text: 'Not synced yet', tone: 'due' })
+    await untilBlock(() => expect(syncHeadlineBlock(sync.read(), words)).toMatchObject({ text: 'Not synced yet', tone: 'due' }))
     await sync.syncNow()
     // What a page sees is rebuilt at most a few times a second
-    await new Promise(r => setTimeout(r, 400))
-    const snap = sync.read()
-    expect(syncHeadlineBlock(snap, words)).toMatchObject({ text: 'Your cities are up to date', tone: 'good', busy: false, progress: null })
+    const snap = await untilBlock(() => {
+      const now = sync.read()
+      expect(syncHeadlineBlock(now, words)).toMatchObject({ text: 'Your cities are up to date', tone: 'good', busy: false, progress: null })
+      return now
+    })
     const rows = snap.datasets.map(d => syncDatasetRowBlock(d, snap, 'everyone', words, () => {}))
     expect(rows[0].marks?.map(m => m.title)).toEqual(['Oslo', 'Paris'])
     expect(rows[0].about).toBe('Seven days. Runs every hour.')
@@ -117,8 +116,7 @@ describe('what the line and the sheet say', () => {
   it('names what is out of reach without calling it a failure', async () => {
     const { sync } = rig({ data: [{ id: 'f', label: 'F', about: 'f', site: 'a.com', every: 'daily', anywhere: true, update: async () => { throw new SyncAwayBlock('The cluster needs the VPN') } }] })
     await sync.syncNow()
-    await settle()
-    expect(syncHeadlineBlock(sync.read(), sync.words)).toMatchObject({ text: 'The cluster needs the VPN', tone: 'due' })
+    await untilBlock(() => expect(syncHeadlineBlock(sync.read(), sync.words)).toMatchObject({ text: 'The cluster needs the VPN', tone: 'due' }))
   })
 
   it('with two lists speaks of the person\'s own first, and says the rest quietly', async () => {
@@ -131,10 +129,13 @@ describe('what the line and the sheet say', () => {
     })
     const un = sync.subscribe(() => {})
     await sync.syncNow('everyone')
-    await new Promise(r => setTimeout(r, 400))
-    const snap = sync.read()
-    expect(syncHeadlineBlock(snap, words)).toMatchObject({ text: 'Your businesses are up to date', tone: 'good' })
-    const [mine, everyone] = (['yours', 'everyone'] as const).map(scope => syncDatasetRowBlock(snap.datasets[0], snap, scope, words, () => {}))
+    const [mine, everyone] = await untilBlock(() => {
+      const snap = sync.read()
+      expect(syncHeadlineBlock(snap, words)).toMatchObject({ text: 'Your businesses are up to date', tone: 'good' })
+      const rows = (['yours', 'everyone'] as const).map(scope => syncDatasetRowBlock(snap.datasets[0], snap, scope, words, () => {}))
+      expect(rows[1].share).toMatchObject({ total: 2, failed: 1 })
+      return rows
+    })
     expect([mine.marks?.length, mine.failures]).toEqual([1, []])
     expect([everyone.marks, everyone.share]).toMatchObject([undefined, { total: 2, failed: 1 }])
     expect(everyone.failures).toEqual([{ key: 'other', label: 'Other', error: 'down' }])

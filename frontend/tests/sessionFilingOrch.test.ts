@@ -31,7 +31,7 @@ class FakeVaultFS {
 
   async read(path: string): Promise<string> {
     const content = this.files.get(path)
-    if (content == null) throw new Error(`Missing file: ${path}`)
+    if (content == null) throw new Error(`No such file: ${path}`)
     return content
   }
 
@@ -374,6 +374,21 @@ describe('fixing it', () => {
     expect(new Map(fakeFs.files)).toEqual(before)
     await fileClaimsOrch('F9')
     expect(on(S)).toEqual([])
+  })
+
+  it('files nothing while a line or a session of the project cannot be read, and does at the next look', async () => {
+    for (const key of ['a', 'b']) seedRecord('F9', makeRecord({ key }))
+    sitting(S, 10)
+    await claim('a', '2026-12-10T11:00:00Z')
+    const read = fakeFs.read.bind(fakeFs)
+    for (const part of ['/undertakings/', '/sessions/']) {
+      const failing = vi.spyOn(fakeFs, 'read').mockImplementation(async (path) => { if (path.includes(part)) throw new Error('not downloaded'); return read(path) })
+      expect(await fileClaimsOrch('F9')).toEqual([])
+      failing.mockRestore()
+      expect(on(S)).toEqual([])
+    }
+    await fileClaimsOrch('F9')
+    expect(on(S)).toEqual(['a'])
   })
 
   it('changes no session when the log of it cannot be written', async () => {

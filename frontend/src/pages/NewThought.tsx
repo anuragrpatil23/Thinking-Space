@@ -191,7 +191,7 @@ function CreateTab() {
           aria-expanded={moodPickerOpen}
           aria-label="Tag how you feel"
           className={cn(
-            'ltm-motion-fast inline-flex items-center transition-colors hover:bg-muted',
+            'ltm-touch-reach ltm-motion-fast inline-flex items-center transition-colors hover:bg-muted',
             titleBarIconButtonClass,
             moodPickerOpen && 'bg-muted',
           )}
@@ -243,7 +243,7 @@ function CreateTab() {
           aria-expanded={tagsPopoverOpen}
           aria-label="Add tags"
           className={cn(
-            'ltm-motion-fast inline-flex items-center transition-colors hover:bg-muted hover:text-foreground',
+            'ltm-touch-reach ltm-motion-fast inline-flex items-center transition-colors hover:bg-muted hover:text-foreground',
             titleBarIconButtonClass,
             composer.tags.length > 0 ? 'text-foreground' : 'text-muted-foreground',
             tagsPopoverOpen && 'bg-muted text-foreground',
@@ -371,7 +371,7 @@ function CreateTab() {
       aria-expanded={overflowMenuOpen}
       aria-label="More note controls"
       className={cn(
-        'ltm-motion-fast inline-flex items-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+        'ltm-touch-reach ltm-motion-fast inline-flex items-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
         titleBarIconButtonClass,
         overflowMenuOpen && 'bg-muted text-foreground',
       )}
@@ -571,7 +571,7 @@ function CreateTab() {
         disabled={composer.startingNewNote || !composer.destinationPath}
         aria-label="New note in this folder"
         className={cn(
-          'ltm-motion-fast inline-flex items-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40',
+          'ltm-touch-reach ltm-motion-fast inline-flex items-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40',
           isPhoneSurface ? titleBarIconButtonClass : 'shrink-0 gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-xs font-semibold',
         )}
       >
@@ -632,7 +632,7 @@ function CreateTab() {
               // string. Padding between them opened a gap that made `sfdl/` look
               // like a label sitting beside the path rather than the head of it.
               className={cn(
-                'ltm-motion-fast inline-flex shrink-0 items-center rounded-md py-1 pl-2 pr-0 text-sm transition-colors hover:bg-muted hover:text-foreground',
+                'ltm-touch-reach ltm-motion-fast inline-flex shrink-0 items-center rounded-md py-1 pl-2 pr-0 text-sm transition-colors hover:bg-muted hover:text-foreground',
                 projectMenuOpen ? 'bg-muted text-foreground' : 'text-muted-foreground',
               )}
             >
@@ -665,7 +665,7 @@ function CreateTab() {
           aria-expanded={composerPanelOpen}
           aria-label="Note settings"
           className={cn(
-            'ltm-motion-fast inline-flex min-w-0 max-w-[min(34rem,62vw)] items-center gap-1.5 rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+            'ltm-touch-reach ltm-motion-fast inline-flex min-w-0 max-w-[min(34rem,62vw)] items-center gap-1.5 rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
             // Phone: this is the page's title, so it gets title weight and a
             // tappable row height rather than the desktop bar's quiet 14px
             // label. `max-w` above still keeps it off the control cluster.

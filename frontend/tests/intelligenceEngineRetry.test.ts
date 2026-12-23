@@ -15,6 +15,8 @@ let supervised = true
 /** Which request ids the engine's failure record names after each death. */
 let implicate: (requestId: string, death: number) => string[] = () => []
 let deaths = 0
+/** The engine was stopped on purpose (the Mac was busy, or the person turned it off), so it did not die. */
+let isPlannedStop = false
 
 const provider = {
   id: 'openai-compat' as const,
@@ -50,8 +52,9 @@ vi.mock('@/services/lego_blocks/integrations/intelligence/intelligenceCacheBlock
 vi.mock('@/services/lego_blocks/integrations/intelligence/engineMonitorBlock', () => ({
   ensureEngineMonitorBlock: () => undefined,
   isEngineSupervisedBlock: () => supervised,
-  waitForEngineReadyBlock: async (): Promise<EngineStateBlock> => ({
+  waitForEngineReadyBlock: async (): Promise<EngineStateBlock & { wasPlannedStop?: boolean }> => ({
     kind: 'ready',
+    wasPlannedStop: isPlannedStop,
     source: 'supervisor',
     checkedAt: Date.now(),
     lastFailure: {
@@ -102,6 +105,7 @@ beforeEach(() => {
   deathsBeforeSuccess = 0
   supervised = true
   implicate = () => []
+  isPlannedStop = false
   clearTelemetryBlock()
 })
 
@@ -145,6 +149,23 @@ describe('runContract engine-death retries', () => {
     const result = await run()
     expect(result.ok).toBe(true)
     expect(seen).toHaveLength(3)
+  })
+
+  it('runs a job again after every planned stop, and never counts one', async () => {
+    deathsBeforeSuccess = 6
+    isPlannedStop = true
+    const result = await run()
+    expect(result.ok).toBe(true)
+    expect(seen).toHaveLength(7)
+  })
+
+  it('still counts a real death that names the job, though a planned stop came after it', async () => {
+    deathsBeforeSuccess = 5
+    isPlannedStop = true
+    implicate = requestId => [requestId]
+    const result = await run()
+    expect(seen).toHaveLength(2)
+    if (!result.ok) expect(result.error.details).toMatchObject({ poison: true })
   })
 
   it('does not retry an unsupervised server — nothing is bringing it back', async () => {

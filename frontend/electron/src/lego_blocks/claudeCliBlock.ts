@@ -176,7 +176,9 @@ export async function invokeClaudeCliChatBlock(
   request: ClaudeCliChatRequestBlock,
 ): Promise<ClaudeCliChatResponseBlock> {
   const started = Date.now();
-  const args = ['-p', '--no-session-persistence'];
+  // Text in, text out. It runs in the vault, where a page may write `.claude/commands/x.md`: such a
+  // file can hold a shell line, and the prompt `/x` would run it. Tools are off for the same reason.
+  const args = ['-p', '--no-session-persistence', '--disable-slash-commands', '--tools', ''];
   if (request.model) args.push('--model', request.model);
   if (request.system) args.push('--system-prompt', request.system);
   // json output gives us `session_id` + `result` in one buffered payload so
