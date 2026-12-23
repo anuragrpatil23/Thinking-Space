@@ -248,6 +248,8 @@ export default function AiActivityTimeOfDayChartBlock({
               className={cn(
                 'group flex w-full items-center gap-3 rounded-sm text-left',
                 scrolls && 'absolute inset-x-0',
+                // A week's rows are as far apart as a finger needs; a longer range stays a chart, its days picked above it.
+                sortedDays.length <= 7 && '[@media(pointer:coarse)]:min-h-[38px]',
                 selected && 'bg-foreground/[0.04]',
               )}
               style={scrolls ? { top: i * pitch } : undefined}

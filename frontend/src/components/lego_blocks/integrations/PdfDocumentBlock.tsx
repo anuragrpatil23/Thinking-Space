@@ -6,6 +6,7 @@ import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILay
 import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { ReaderFocusButtonBlock, ReaderPaperMenuBlock, ReadingPacerBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
 import { ChevronLeft, ChevronRight, Minus, Plus, RefreshCw, Undo2 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { createPortal } from 'react-dom'
 import { Document } from 'react-pdf'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
@@ -21,6 +22,10 @@ import PdfMarkSettingsBlock from '@/components/lego_blocks/units/PdfMarkSettings
 import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
+import DocumentFindBlock from '@/components/lego_blocks/units/DocumentFindBlock'
+import { useDocumentFindBlock } from '@/components/lego_blocks/hooks/shared/useDocumentFindBlock'
+import { usePdfFindBlock } from '@/components/lego_blocks/hooks/shared/usePdfFindBlock'
+import { useScrollHidesTitleBlock } from '@/components/lego_blocks/hooks/shared/useScrollHidesTitleBlock'
 import { usePdfPlaceBlock } from '@/components/lego_blocks/hooks/shared/usePdfPlaceBlock'
 import { usePdfKeysBlock } from '@/components/lego_blocks/hooks/shared/usePdfKeysBlock'
 import ReaderBackChipBlock from '@/components/lego_blocks/units/ReaderBackChipBlock'
@@ -1191,6 +1196,11 @@ export default function PdfDocumentBlock({
   const { focusMode, toggleFocusMode } = useReaderFocusModeBlock({ darkPage: paperTheme === 'night' })
   const docked = toolbarHost !== null && !focusMode
 
+  const find = useDocumentFindBlock(surfaceVisible && active && docProxy !== null && error === null, path)
+  const findSource = usePdfFindBlock({
+    doc: docProxy, open: find.asked > 0, viewportRef, pageRefs, pageNumber, scaleOf: (page) => pageBoxForBlock(page).scale, travelTo, rememberPlace,
+  })
+
   usePdfKeysBlock(surfaceVisible && active, {
     zoomIn: () => stepZoomBlock(1),
     zoomOut: () => stepZoomBlock(-1),
@@ -1514,6 +1524,18 @@ export default function PdfDocumentBlock({
 
         <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
 
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="w-8 border border-transparent px-0"
+          disabled={!docProxy || error !== null}
+          onClick={find.open}
+          title="Find (⌘F)"
+          aria-label="Find in document"
+        >
+          <APP_ICONS.search className="h-4 w-4" strokeWidth={1.75} />
+        </Button>
         <ReaderPaperMenuBlock value={paperTheme} onChange={applyPaperThemeBlock} />
         <PdfMarkSettingsBlock style={markStyle} onChange={applyMarkStyleBlock} />
         <Button
@@ -1612,46 +1634,7 @@ export default function PdfDocumentBlock({
     }
   }, [closePeek, peek])
 
-  /* Scroll direction with hysteresis: the title hides after a deliberate
-     run of downward scroll and returns after a shorter run upward. A per-event
-     threshold flipped on trackpad jitter and on the reversal at the tail of a
-     momentum scroll. Revealing is the cheaper mistake, so it needs less
-     travel. A pinch moves scrollTop as part of re-anchoring the zoom; that is
-     not the reader scrolling. */
-  useEffect(() => {
-    const viewport = viewportRef.current
-    if (!viewport || !onChromeHiddenChange) return
-    const HIDE_AFTER_PX = 24
-    const REVEAL_AFTER_PX = 12
-    let last = viewport.scrollTop
-    let run = 0
-    let hidden = false
-    const setHiddenBlock = (next: boolean) => {
-      if (next === hidden) return
-      hidden = next
-      onChromeHiddenChange(next)
-    }
-    const onScrollBlock = () => {
-      const top = viewport.scrollTop
-      const delta = top - last
-      last = top
-      if (gestureActiveRef.current || delta === 0 || performance.now() < ownScrollUntilRef.current) return
-      if (top <= 4) {
-        run = 0
-        setHiddenBlock(false)
-        return
-      }
-      /* A change of direction starts a new run. */
-      run = Math.sign(delta) === Math.sign(run) ? run + delta : delta
-      if (run >= HIDE_AFTER_PX) setHiddenBlock(true)
-      else if (run <= -REVEAL_AFTER_PX) setHiddenBlock(false)
-    }
-    viewport.addEventListener('scroll', onScrollBlock, { passive: true })
-    return () => {
-      viewport.removeEventListener('scroll', onScrollBlock)
-      if (hidden) onChromeHiddenChange(false)
-    }
-  }, [onChromeHiddenChange])
+  useScrollHidesTitleBlock({ viewportRef, gestureActiveRef, ownScrollUntilRef, onChromeHiddenChange })
 
   return (
     <div
@@ -1924,6 +1907,10 @@ export default function PdfDocumentBlock({
           onPointerEnter={holdPeek}
           onPointerLeave={() => { if (!peek.touch) leavePeek() }}
         />
+      )}
+
+      {find.asked > 0 && docProxy && (
+        <DocumentFindBlock control={find} source={findSource} top={docked ? `${topInset + 8}px` : 'calc(var(--ltm-safe-top, 0px) + 3.75rem)'} />
       )}
 
       {backPage !== null && (

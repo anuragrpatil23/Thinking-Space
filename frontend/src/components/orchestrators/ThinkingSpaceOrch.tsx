@@ -1031,7 +1031,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
             onCreateLink={handleExplorerCreateLink}
             onCopyAbsolutePath={handleExplorerCopyAbsolutePath}
             onOpenInNewTab={handleExplorerOpenInNewTab}
-            onOpenInNewWindow={handleExplorerOpenInNewWindow}
+            onOpenInNewWindow={isCapacitorNative() ? undefined : handleExplorerOpenInNewWindow}
             onDuplicateFile={handleExplorerDuplicateFile}
             onRenamePath={handleExplorerRenamePath}
             onDeleteFile={handleExplorerDeleteFile}
@@ -1299,7 +1299,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
                   onCreateLink={handleExplorerCreateLink}
                   onCopyAbsolutePath={handleExplorerCopyAbsolutePath}
                   onOpenInNewTab={handleExplorerOpenInNewTab}
-                  onOpenInNewWindow={handleExplorerOpenInNewWindow}
+                  onOpenInNewWindow={isCapacitorNative() ? undefined : handleExplorerOpenInNewWindow}
                   onDuplicateFile={handleExplorerDuplicateFile}
                   onRenamePath={handleExplorerRenamePath}
                   onDeleteFile={handleExplorerDeleteFile}

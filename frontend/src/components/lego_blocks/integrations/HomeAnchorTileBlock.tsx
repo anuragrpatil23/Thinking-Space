@@ -127,8 +127,9 @@ function FloatingPanel({
     <div
       ref={setRefs}
       data-canvas-anchor-element="true"
+      data-canvas-sky={variant === 'text' ? '' : undefined}
       onMouseDown={e => e.stopPropagation()}
-      onDoubleClick={e => e.stopPropagation()}
+      onDoubleClick={variant === 'text' ? undefined : e => e.stopPropagation()}
       style={{
         position: 'absolute',
         left: x,

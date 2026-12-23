@@ -90,8 +90,9 @@ function lookAsIosSurface(): boolean {
 }
 
 /** The status bar and home indicator, which a browser does not have: the iPhone's 59 and 34 points, an iPad's 24 and 20. */
-function lookIosSafeArea(viewportWidth: number): UISafeAreaInsets {
-  return viewportWidth >= 700 ? { top: 24, right: 0, bottom: 20, left: 0 } : { top: 59, right: 0, bottom: 34, left: 0 }
+function lookIosSafeArea({ width, height }: { width: number; height: number }): UISafeAreaInsets {
+  if (Math.min(width, height) >= 700) return { top: 24, right: 0, bottom: 20, left: 0 }
+  return width > height ? { top: 0, right: 59, bottom: 21, left: 59 } : { top: 59, right: 0, bottom: 34, left: 0 }
 }
 
 function resolveRuntimeFlags(flags?: Partial<UILayoutRuntimeFlags>): UILayoutRuntimeFlags {
@@ -169,7 +170,7 @@ export function getUILayoutStateOrch(options: UILayoutSnapshotOptions = {}): UIL
     : readKeyboardInset(windowRef)
   const safeAreaInsets = options.safeAreaInsets
     ? normalizeSafeAreaInsetsBlock(options.safeAreaInsets)
-    : (!options.runtimeFlags && lookAsIosSurface() ? lookIosSafeArea(viewport.width) : readSafeAreaInsetsFromWindow(windowRef))
+    : (!options.runtimeFlags && lookAsIosSurface() ? lookIosSafeArea(viewport) : readSafeAreaInsetsFromWindow(windowRef))
 
   return deriveUILayoutStateBlock({
     viewportWidth: viewport.width,
