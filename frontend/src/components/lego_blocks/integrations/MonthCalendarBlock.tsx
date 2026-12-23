@@ -113,20 +113,20 @@ export default function MonthCalendar({
 
   if (loading) {
     return (
-      <div className="space-y-2">
+      <div role="status" aria-label="Reading the month" className="ltm-waiting-soon space-y-2">
         <div className="flex items-center justify-between">
-          <div className="h-5 w-28 animate-pulse rounded bg-muted/60" />
+          <div className="h-5 w-28 rounded bg-foreground/[0.05]" />
           <div className="flex gap-0.5">
-            <div className="h-7 w-7 animate-pulse rounded bg-muted/40" />
-            <div className="h-7 w-7 animate-pulse rounded bg-muted/40" />
+            <div className="h-7 w-7 rounded bg-foreground/[0.05]" />
+            <div className="h-7 w-7 rounded bg-foreground/[0.05]" />
           </div>
         </div>
         <div className={`grid grid-cols-7 ${gap}`}>
           {Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="h-3 animate-pulse rounded bg-muted/30" />
+            <div key={i} className="h-3 rounded bg-foreground/[0.05]" />
           ))}
           {Array.from({ length: 35 }).map((_, i) => (
-            <div key={i} className={`${cellH} animate-pulse rounded-md bg-muted/20`} />
+            <div key={i} className={`${cellH} rounded-md bg-foreground/[0.05]`} />
           ))}
         </div>
       </div>

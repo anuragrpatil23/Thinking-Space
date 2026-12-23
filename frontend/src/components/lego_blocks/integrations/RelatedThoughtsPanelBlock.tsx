@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { findRelated, type SimilarityMatch } from '@/services/lego_blocks/integrations/aiBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 
 interface RelatedThoughtsPanelBlockProps {
@@ -94,15 +95,13 @@ export default function RelatedThoughtsPanelBlock({
         </div>
       )}
       {loading && (
-        <div className="text-xs text-muted-foreground">Finding related notes…</div>
+        <StateLineBlock kind="waiting" inline>Finding related notes</StateLineBlock>
       )}
       {error && (
-        <div className="text-xs text-destructive">{error}</div>
+        <StateLineBlock kind="failed" inline>{error}</StateLineBlock>
       )}
       {!loading && !error && matches.length === 0 && (
-        <div className="text-xs text-muted-foreground">
-          Keep typing to see lexical matches from your thought cache.
-        </div>
+        <StateLineBlock kind="empty" inline>Keep typing, and notes that share its words appear here.</StateLineBlock>
       )}
       {!loading && !error && matches.length > 0 && (
         <div className="overflow-x-auto rounded-md border border-border/60 bg-background/80">

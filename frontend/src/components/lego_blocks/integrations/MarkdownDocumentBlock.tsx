@@ -12,8 +12,6 @@ import {
 import {
   ensureMarkdownFenceRenderersBlock,
 } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
-import { Button } from '@/components/lego_blocks/units/ui/button'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import {
   MarkdownDocumentConflictError, documentErrorWordsBlock,
@@ -66,6 +64,8 @@ import { editorLanguageKindBlock } from '@/components/lego_blocks/units/editorLa
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 import { resolveFrontmatterDatesBlock } from '@/services/lego_blocks/units/frontmatterDatesBlock'
+import { DocumentFailedBlock, DocumentOpeningBlock, DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { useScrollMemoryBlock } from '@/components/lego_blocks/hooks/useScrollMemoryBlock'
 import { parseTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
@@ -150,16 +150,6 @@ import { useMarkdownViewRenderingBlock } from '@/components/lego_blocks/hooks/sh
    that kind is opened, and the rich editor once the first note has settled. */
 const CodeDocumentViewBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/CodeDocumentViewBlock'))
 const TableDocumentBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/TableDocumentBlock'))
-
-/* The spinner the whole viewer shows while it loads (MarkdownDocumentLazyBlock),
-   for a kind whose own code is still on its way. */
-function DocumentKindLoadingBlock({ className }: { className?: string }) {
-  return (
-    <div className={cn('flex items-center justify-center bg-background', className)}>
-      <APP_ICONS.loading className="h-5 w-5 animate-spin text-muted-foreground" />
-    </div>
-  )
-}
 
 export type MarkdownViewerMode = 'view' | 'edit'
 
@@ -1303,9 +1293,9 @@ function MarkdownTextDocumentRuntimeBlock({
   // ✕ always closes the note, from either view. It used to mean "leave
   // editing" while editing and "close" otherwise — two clicks, two meanings,
   // and in manual mode a silent discard (2026-10-28).
+  const saveBeforeLeaving = async () => !isEditing || baseMtime === null || await flushEdits()
   const closeDocument = async () => {
-    if (isEditing && baseMtime !== null && !(await flushEdits())) return
-    onClose?.()
+    if (await saveBeforeLeaving()) onClose?.()
   }
 
   // Escape leaves editing (flushes the draft first, so no work is lost). We
@@ -1550,13 +1540,7 @@ function MarkdownTextDocumentRuntimeBlock({
     return <div className={cn('h-full min-h-0 bg-paper', className)} aria-hidden="true" />
   }
 
-  const loadingLines = (
-    <div className="space-y-3">
-      {Array.from({ length: 8 }).map((_, i) => (
-        <div key={i} className="h-4 animate-pulse rounded bg-muted/40" style={{ width: `${60 + Math.random() * 40}%` }} />
-      ))}
-    </div>
-  )
+  const loadingLines = <LoadingStateBlock shape="text" label="Opening the note" />
 
   return (
     <div
@@ -1632,7 +1616,7 @@ function MarkdownTextDocumentRuntimeBlock({
             breadcrumb={breadcrumb}
             canRenameInHeader={canRenameInHeader}
             chromeContainerRef={chromeContainerRef}
-            closeDocument={closeDocument}
+            closeDocument={closeDocument} saveBeforeLeaving={saveBeforeLeaving}
             commitHeaderRename={commitHeaderRename}
             error={error}
             filename={filename}
@@ -1685,20 +1669,14 @@ function MarkdownTextDocumentRuntimeBlock({
           )}
 
           {error && (
-            <div className={cn('text-sm text-destructive-strong', shouldPadViewerContent && 'px-6 py-5')}>{error}</div>
+            <div className={cn(shouldPadViewerContent && 'px-6 py-5')}><DocumentFailedBlock message={error} /></div>
           )}
 
           {linkPreview.card}
 
           {!loading && !error && content !== null && unsavedWords}
 
-          {!loading && !error && navigationError && (
-            <div className={cn(isIosPhone ? 'px-3 pt-2.5' : 'px-6 pt-4')}>
-              <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-                {navigationError}
-              </div>
-            </div>
-          )}
+          {!loading && !error && <DocumentProblemBlock message={navigationError} className={isIosPhone ? 'px-3 pt-2.5' : 'px-6 pt-4'} />}
 
           {!loading && !error && content !== null && !isEditing && isExcalidrawDoc && (
             <ExcalidrawDocumentBlock content={content} filePath={path} onOpenPath={openLinkedPath} onViewportSamplerChange={handleCanvasViewportSampler} className="flex-1 min-h-0" />
@@ -1757,9 +1735,6 @@ function MarkdownTextDocumentRuntimeBlock({
 
         {!loading && !error && content !== null && isEditing && isExcalidrawDoc && !excalidrawImmersive && (
           <div className="space-y-4">
-            <div className="rounded-lg border border-border/50 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-              Full Excalidraw tool surface is enabled in edit mode.
-            </div>
             <ExcalidrawDocumentBlock
               content={excalidrawEditorContent}
               editable
@@ -1771,17 +1746,7 @@ function MarkdownTextDocumentRuntimeBlock({
               className="h-[52vh] sm:h-[60vh] lg:h-[72vh]"
             />
             {annotationRecoveryBlock}
-            {saveError && (
-              <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-                {saveError}
-              </div>
-            )}
-
-            {conflict && (
-              <Button type="button" variant="outline" onClick={useLatestConflictVersion}>
-                Load latest file version
-              </Button>
-            )}
+            <DocumentProblemBlock message={saveError} onLoadLatest={conflict ? useLatestConflictVersion : undefined} />
           </div>
         )}
 
@@ -1869,7 +1834,7 @@ function MarkdownDocumentBlock(props: MarkdownDocumentBlockProps) {
   }
   if (isTableDocumentPathBlock(props.path)) {
     return (
-      <Suspense fallback={<DocumentKindLoadingBlock className={props.className} />}>
+      <Suspense fallback={<DocumentOpeningBlock label="Opening the table" className={props.className} />}>
         <TableDocumentBlock
           key={props.path}
           path={props.path}
@@ -1912,7 +1877,7 @@ function MarkdownDocumentBlock(props: MarkdownDocumentBlockProps) {
   }
   if (isPdfDocumentPathBlock(props.path) || isEpubDocumentPathBlock(props.path)) {
     return (
-      <Suspense fallback={<DocumentKindLoadingBlock className={props.className} />}>
+      <Suspense fallback={<DocumentOpeningBlock label={isEpubDocumentPathBlock(props.path) ? 'Opening the book' : 'Opening the PDF'} className={props.className} />}>
         <ReaderDocumentRuntimeBlock
           path={props.path}
           format={isEpubDocumentPathBlock(props.path) ? 'epub' : 'pdf'}

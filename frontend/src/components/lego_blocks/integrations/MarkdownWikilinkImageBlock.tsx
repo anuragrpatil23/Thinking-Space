@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { resolveWikilinkAssetTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
 import { isThinkingSpaceWikilinkHrefBlock, parseThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { readImageDocumentOrch } from '@/services/orchestrators/imageDocumentsOrch'
 
 /** An image embedded with a wikilink, loaded from the vault. Moved out of MarkdownDocumentBlock.tsx unchanged (2026-12-18). */
@@ -73,19 +74,11 @@ export function MarkdownWikilinkImageBlock({
   }
 
   if (error) {
-    return (
-      <span className="inline-flex rounded border border-destructive-vivid/40 bg-destructive-vivid/10 px-2 py-1 text-xs text-destructive-strong">
-        {error}
-      </span>
-    )
+    return <StateLineBlock kind="failed" inline>{error}</StateLineBlock>
   }
 
   if (!imageUrl) {
-    return (
-      <span className="inline-flex rounded border border-border/50 bg-muted/20 px-2 py-1 text-xs text-muted-foreground">
-        Loading image…
-      </span>
-    )
+    return <StateLineBlock kind="waiting" inline>Opening the picture</StateLineBlock>
   }
 
   return (

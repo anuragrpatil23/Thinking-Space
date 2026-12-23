@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { PlugZap } from 'lucide-react'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
   invokeExtensionSlotActionOrch,
@@ -67,18 +67,15 @@ export default function ExtensionSlotBlock({ slotId, context, className }: Exten
         </div>
 
         {loading && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />
-            Loading extension actions…
-          </div>
+          <StateLineBlock kind="waiting" inline>Asking the extensions what they can do</StateLineBlock>
         )}
 
         {!loading && unsupported && (
-          <p className="text-xs text-muted-foreground">{unsupported}</p>
+          <StateLineBlock kind="empty" inline>{unsupported}</StateLineBlock>
         )}
 
         {!loading && !unsupported && error && (
-          <p className="text-xs text-destructive">{error}</p>
+          <StateLineBlock kind="failed" inline>{error}</StateLineBlock>
         )}
 
         {!loading && !unsupported && !error && actions.length > 0 && (

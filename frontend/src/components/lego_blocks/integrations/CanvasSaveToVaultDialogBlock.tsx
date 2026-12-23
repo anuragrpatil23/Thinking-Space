@@ -3,6 +3,7 @@ import { InlineEditorBlock, preloadInlineEditorBlock } from '@/components/lego_b
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import FolderTreePickerBlock from '@/components/lego_blocks/integrations/FolderTreePickerBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { postItSaveDefaultsOrch } from '@/services/orchestrators/postItVaultSaveOrch'
 
@@ -95,7 +96,7 @@ export default function CanvasSaveToVaultDialogBlock({ text, onSave, onClose }: 
         {folder ? `→ ${folder}/${filename.trim() || '…'}` : 'Pick a folder'}
       </div>
 
-      {error && <div className="text-xs text-destructive">{error}</div>}
+      {error && <StateLineBlock kind="failed" inline>{error}</StateLineBlock>}
     </DialogBlock>
   )
 }

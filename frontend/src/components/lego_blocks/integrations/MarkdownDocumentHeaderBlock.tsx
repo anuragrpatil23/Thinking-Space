@@ -12,6 +12,7 @@ import InfoPanelToggleButtonBlock from '@/components/lego_blocks/units/InfoPanel
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { ReadingPacerBlock } from '@/components/lego_blocks/units/ReadingPacerBlock'
+import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/DocumentExplorerButtonBlock'
 import { cn } from '@/lib/utils'
 import { type MarkdownMeta, type MarkdownFrontmatterMetaState } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import { type MemorizedSession } from '@/services/lego_blocks/units/memorizedSessionsBlock'
@@ -31,6 +32,7 @@ export default function MarkdownDocumentHeaderBlock({
   canRenameInHeader,
   chromeContainerRef,
   closeDocument,
+  saveBeforeLeaving,
   commitHeaderRename,
   error,
   filename,
@@ -87,6 +89,8 @@ export default function MarkdownDocumentHeaderBlock({
   canRenameInHeader: boolean
   chromeContainerRef: MutableRefObject<HTMLDivElement | null>
   closeDocument: () => Promise<void>
+  /** False while what was typed could not be put in the file. */
+  saveBeforeLeaving: () => Promise<boolean>
   commitHeaderRename: () => Promise<void>
   error: string | null
   filename: string
@@ -395,6 +399,7 @@ export default function MarkdownDocumentHeaderBlock({
 
           <OverflowMenuButtonBlock entries={menuEntries} title="More actions" className={phoneTap} />
 
+          {showCloseButton && onClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} saveFirst={saveBeforeLeaving} className={phoneTap} />}
           {showCloseButton && onClose && (
             <Tooltip>
               <TooltipTrigger asChild>
