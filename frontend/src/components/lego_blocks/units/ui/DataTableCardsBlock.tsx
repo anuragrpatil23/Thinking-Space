@@ -49,6 +49,7 @@ export interface DataTableCardSpecBlock<T> {
   rowClassName?: (row: T) => string | false | null | undefined
   rowActions?: (row: T) => ContextMenuEntryBlock[]
   onRowClick?: (row: T) => void
+  rowOpens?: (row: T) => boolean
   onRowContextMenu?: (row: T, x: number, y: number) => void
   /** Shows every column of a line, the hidden ones too. */
   onLook: (line: number, card: Element) => void
@@ -73,7 +74,7 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
   const byArrow = folds && spec.foldsBy?.(row) === 'arrow'
   // The card itself is set in: the name's cell is told only whether it folds.
   const place: DataTableRowPlaceBlock = { depth: 0, folds, open, position, grouped: spec.grouped, onFold: byArrow ? () => spec.onFold(rowId) : undefined }
-  const onOpen = folds && !byArrow ? () => spec.onFold(rowId) : onRowClick ? () => onRowClick(row) : null
+  const onOpen = folds && !byArrow ? () => spec.onFold(rowId) : onRowClick && spec.rowOpens?.(row) !== false ? () => onRowClick(row) : null
   const drawn = (column: DataTableColumnBlock<T>): ReactNode => {
     const value = column.cell ? column.cell(row, place) : (row as Record<string, ReactNode>)[column.key]
     return value === undefined || value === '' ? null : value
@@ -131,7 +132,7 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
             {places.left > 0 && <span>{places.left} more</span>}
           </div>
         )}
-        {note && <div className="mt-1 text-caption text-muted-foreground">{note}</div>}
+        {note && <div className="mt-1 text-caption text-muted-foreground empty:hidden">{note}</div>}
         {panel && <div className="mt-2 select-text" onClick={event => event.stopPropagation()}>{panel}</div>}
       </td>
     </tr>

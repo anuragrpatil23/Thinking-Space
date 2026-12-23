@@ -50,6 +50,8 @@ export interface DataTableColumnBlock<T> {
   align?: 'left' | 'right'
   /** A CSS width such as "120px" or "30%". Leave out to share the space. */
   width?: string
+  /** Left out while the table is narrower than this many pixels: what matters least gives way first. */
+  needs?: number
   /** Left out of a phone's card, which holds the few things that matter; a long press shows them all. */
   hideOnPhone?: boolean
   /** On a phone's card: at the top right, beside the name. Without one, the first figure. */
