@@ -6,13 +6,17 @@
  * stream of those readings into a ledger of "this session moved the meter by
  * this much", and it does so by MEASURING rather than estimating:
  *
- *   - The meter moved between two readings. If exactly one session spent
- *     anything in that interval, the movement is that session's. No rate, no
- *     model table, nothing to calibrate — and on real logs that is ~99% of
- *     intervals.
- *   - If several sessions spent in the interval, the movement is split between
- *     them by spend, weighted per model. That is the only place a rate appears,
- *     and those sessions are marked `approx`.
+ *   - The meter shows whole points, so a point is made of everything spent since
+ *     the meter last moved, and is shared by everyone who spent then. (Given to
+ *     whoever was spending when it showed, 12% of a month's points landed on the
+ *     wrong session; shared, under 2%, on real spend with a made-up meter.)
+ *   - A movement of several points: only its first can hold spend from before the
+ *     reading before, or the meter would have moved then. The rest belongs to
+ *     those who spent since that reading.
+ *   - One spender takes it all: no rate, no model table, nothing to calibrate.
+ *     Several are divided by spend, weighted per model. That is the only place a
+ *     rate appears, and those sessions are marked `approx`.
+ *   - A meter that goes down is not use, whatever it goes down to.
  *
  * A single dollars-per-percent rate was the first design and it is wrong: the
  * same dollar moved the 5-hour meter ~40% further on one Opus generation than
@@ -211,7 +215,38 @@ interface IntervalBlock {
   fresh: boolean
   /** The window's reset time, as first seen (epoch seconds), or null. */
   resetsAt: number | null
-  spenders: Array<{ sid: string; spend: number; model: string | null; uncertain: boolean }>
+  /** Who spent since the reading before. */
+  spenders: SpenderBlock[]
+  /** Who spent since the meter last moved. The meter shows whole points, so the
+   *  first point of a movement is made of all of it. */
+  since: SpenderBlock[]
+}
+
+interface SpenderBlock {
+  sid: string
+  spend: number
+  model: string | null
+  uncertain: boolean
+}
+
+/** Spend from before our first look at a session is counted in the reading that
+ *  first shows it, and never carried into a later one: `carriedTo` is where the
+ *  reading's own interval starts. */
+function spendersBetweenBlock(curves: SessionCurveBlock[], from: number, to: number, carriedTo = from): SpenderBlock[] {
+  const out: SpenderBlock[] = []
+  for (const curve of curves) {
+    const { unknownStartAt } = curve
+    const start = unknownStartAt != null && unknownStartAt > from && unknownStartAt <= carriedTo ? unknownStartAt : from
+    const spend = cumAtBlock(curve, to) - cumAtBlock(curve, start)
+    if (!(spend > 0)) continue
+    out.push({
+      sid: curve.sid,
+      spend,
+      model: modelAtBlock(curve, to),
+      uncertain: unknownStartAt != null && unknownStartAt > start && unknownStartAt <= to,
+    })
+  }
+  return out
 }
 
 /**
@@ -234,7 +269,7 @@ interface WindowInstanceBlock {
   resetsAt: number | null
   hwm: number
   /** A fresh reading far below `hwm`, waiting for its session to confirm it. */
-  pendingReset?: { sid: string }
+  pendingReset?: { sid: string; value: number }
   /** Set once the meter was wiped in place: the highest value before the wipe. */
   echoCeiling?: number
   /** A big post-reset jump into the echo range, waiting for confirmation. */
@@ -259,15 +294,18 @@ function knownWindowDeltaBlock(
   if (value < instance.hwm - IN_PLACE_RESET_DROP_BLOCK) {
     if (!fresh) return 0
     if (instance.pendingReset?.sid === sid) {
-      // The same session read low twice in a row: the meter really was wiped,
-      // and it restarted from zero, so its current value is all new movement.
+      // The same session read low twice in a row: the provider really lowered the
+      // meter. That is not use, and neither is the level it was lowered to, which
+      // need not be zero (2026-12-10: 94% → 44%, counted as 44 points nobody
+      // spent). Only what it rose since the first low reading is.
+      const rose = Math.max(0, value - instance.pendingReset.value)
       instance.echoCeiling = Math.max(instance.hwm, instance.echoCeiling ?? 0)
       instance.hwm = value
       instance.pendingReset = undefined
       instance.pendingJump = undefined
-      return Math.max(0, value)
+      return rose
     }
-    instance.pendingReset = { sid }
+    instance.pendingReset = { sid, value }
     return 0
   }
   if (fresh && instance.pendingReset?.sid === sid) instance.pendingReset = undefined
@@ -308,6 +346,9 @@ function intervalsForKindBlock(
   // full value.
   const instances: WindowInstanceBlock[] = []
   let prevT: number | null = null
+  // When the meter last moved, and the window that reading was of.
+  let movedT = -Infinity
+  let lastInstance: WindowInstanceBlock | null = null
 
   let nextCurve = 0
   let active: SessionCurveBlock[] = []
@@ -328,19 +369,21 @@ function intervalsForKindBlock(
 
     if (prevT == null) {
       // The first reading has nothing before it to measure against.
-      prevT = s.t
-      instances.push({ resetsAt, hwm: value })
+      prevT = movedT = s.t
+      lastInstance = { resetsAt, hwm: value }
+      instances.push(lastInstance)
       continue
     }
 
     let instance = instances.find((w) =>
       resetsAt != null && w.resetsAt != null
         ? Math.abs(w.resetsAt - resetsAt) <= SAME_WINDOW_TOLERANCE_S_BLOCK
-        : // No reset time to compare (a status line without jq): treat a clear
-          // drop as a rollover and anything else as the same window.
+        : // No reset time to compare (a status line without jq): a clear drop is
+          // another window and anything else the same one.
           w === instances[instances.length - 1] && value >= w.hwm - 5,
     )
 
+    const heldBefore = instance?.hwm ?? 0
     let delta = 0
     let lower = prevT
     let fresh = false
@@ -358,10 +401,14 @@ function intervalsForKindBlock(
       // contributes nothing until it moves again. Reset times are rounded by
       // the provider, hence the hour of slack; an empty window constrains
       // nothing, since movement from zero is new whoever's it is.
-      const overlapsKnown =
-        startedAt != null &&
-        instances.some((w) => w.hwm > 0 && w.resetsAt != null && w.resetsAt > startedAt + 3600)
-      if (!overlapsKnown) {
+      // Without a reset time of its own, a window is known to be new only when
+      // every one before it is known to have ended; else its first value may be
+      // what a lowered meter was left at, and counts for nothing.
+      const restarted =
+        startedAt != null
+          ? !instances.some((w) => w.hwm > 0 && w.resetsAt != null && w.resetsAt > startedAt + 3600)
+          : instances.every((w) => w.resetsAt != null && w.resetsAt <= s.t)
+      if (restarted) {
         delta = Math.max(0, value)
         // Clamped to now: a reset time that implies a start in the future
         // (a window of some other length) must not push the bound past the
@@ -377,22 +424,16 @@ function intervalsForKindBlock(
       active.push(curves[nextCurve])
       nextCurve += 1
     }
-    active = active.filter((c) => c.lastT >= lower)
+    // Another window's reading in between (a second account) ends the stretch:
+    // what was spent before it may be the other meter's.
+    const from = fresh || instance !== lastInstance ? lower : Math.min(lower, movedT)
+    active = active.filter((c) => c.lastT >= from)
 
-    const spenders: IntervalBlock['spenders'] = []
-    for (const curve of active) {
-      const spend = cumAtBlock(curve, s.t) - cumAtBlock(curve, lower)
-      if (!(spend > 0)) continue
-      spenders.push({
-        sid: curve.sid,
-        spend,
-        model: modelAtBlock(curve, s.t),
-        uncertain:
-          curve.unknownStartAt != null && curve.unknownStartAt > lower && curve.unknownStartAt <= s.t,
-      })
-    }
-
-    out.push({ t: s.t, kind, delta, fresh, resetsAt: instance.resetsAt, spenders })
+    const spenders = spendersBetweenBlock(active, lower, s.t)
+    const since = delta > 0 && from < lower ? spendersBetweenBlock(active, from, s.t, lower) : spenders
+    out.push({ t: s.t, kind, delta, fresh, resetsAt: instance.resetsAt, spenders, since })
+    if (delta > 0 || instance !== lastInstance || instance.hwm < heldBefore) movedT = s.t
+    lastInstance = instance
     prevT = s.t
   }
   return out
@@ -479,37 +520,42 @@ export function buildLimitLedgerBlock(input: LimitSampleBlock[]): LimitLedgerBlo
 
   const entries: LimitLedgerEntryBlock[] = []
   for (const interval of intervals) {
-    if (!(interval.delta > 0)) continue
-    const { t, kind, spenders, resetsAt } = interval
+    const { t, kind, delta, spenders, since, resetsAt } = interval
+    if (!(delta > 0)) continue
+    // What was spent before the reading before can be at most one point of this
+    // movement, or the meter would have moved then. So the first point is shared
+    // by everyone who spent since it last moved, and the rest by those who spent
+    // since the reading before. Several points when nobody spent since then came
+    // from elsewhere, all of them.
+    const shared = since === spenders || (spenders.length === 0 && delta > 1) ? 0 : Math.min(1, delta)
+    const parts = [
+      { points: shared, by: since },
+      { points: delta - shared, by: spenders },
+    ].filter((part) => part.points > 0)
 
-    if (spenders.length === 0) {
-      entries.push({ t, sid: null, kind, pct: interval.delta, split: false, resetsAt })
-      continue
+    const pctBySid = new Map<string | null, number>()
+    const add = (sid: string | null, pct: number) => {
+      if (pct > 0) pctBySid.set(sid, (pctBySid.get(sid) ?? 0) + pct)
     }
-
-    const spenderRates = spenders.map((s) => rateForBlock(rates, kind, s.model))
-    const allRated = spenderRates.every((r) => r !== undefined)
-    // Mixing rated and unrated spenders would compare points against raw spend,
-    // so one missing rate drops the whole interval back to plain spend.
-    const weights = spenders.map((s, i) => (allRated ? s.spend * (spenderRates[i] as number) : s.spend))
-    const total = weights.reduce((a, b) => a + b, 0)
-
-    // Movement far beyond what the local spend explains came from somewhere
-    // these logs cannot see. Only judged when every spender has a rate —
-    // otherwise there is no expectation to exceed. A spender whose start is
-    // unknown still counts: its spend here is at most what we assumed, so the
-    // expectation is an upper bound and the test only gets more lenient.
-    let attributable = interval.delta
-    if (allRated && isOutsideUsageBlock(interval.delta, total)) {
-      attributable = total
-      entries.push({ t, sid: null, kind, pct: interval.delta - total, split: false, resetsAt })
+    for (const { points, by } of parts) {
+      const byRates = by.map((s) => rateForBlock(rates, kind, s.model))
+      const allRated = byRates.every((r) => r !== undefined)
+      // Mixing rated and unrated spenders would compare points against raw spend,
+      // so one missing rate drops the whole part back to plain spend.
+      const weights = by.map((s, i) => (allRated ? s.spend * (byRates[i] as number) : s.spend))
+      const total = weights.reduce((a, b) => a + b, 0)
+      // Movement far beyond what the local spend explains came from somewhere
+      // these logs cannot see. Only judged when every spender has a rate —
+      // otherwise there is no expectation to exceed. A spender whose start is
+      // unknown still counts: its spend here is at most what we assumed, so the
+      // expectation is an upper bound and the test only gets more lenient.
+      const attributable =
+        by.length === 0 ? 0 : allRated && isOutsideUsageBlock(points, total) ? total : points
+      add(null, points - attributable)
+      by.forEach((s, i) => add(s.sid, total > 0 ? (attributable * weights[i]) / total : 0))
     }
-
-    const split = spenders.length > 1 || attributable !== interval.delta
-    spenders.forEach((s, i) => {
-      const pct = total > 0 ? (attributable * weights[i]) / total : 0
-      if (pct > 0) entries.push({ t, sid: s.sid, kind, pct, split, resetsAt })
-    })
+    const split = pctBySid.size > 1
+    for (const [sid, pct] of pctBySid) entries.push({ t, sid, kind, pct, split: split && sid !== null, resetsAt })
   }
 
   entries.sort((a, b) => a.t - b.t)
