@@ -36,7 +36,7 @@ export default function GoViewBlock() {
   return (
     <>
       <TabSectionBlock title="Words that lead somewhere">
-        <p className="max-w-[80ch] text-label text-muted-foreground">TextLinkBlock. As plain as the words around it; the pointer underlines it. The second keeps its line.</p>
+        <p className="max-w-[80ch] text-label text-muted-foreground">TextLinkBlock. As plain as the words around it; under the pointer it takes the link colour. The second keeps a line.</p>
         <WorkspacePanelBlock className="p-4 text-reading">
           The basil moved to the <TextLinkBlock className="font-medium" onClick={say('Opened South bed')}>South bed</TextLinkBlock> in May. “Always” is too strong: <TextLinkBlock marked onClick={say('Copied')}>copy it as “often”</TextLinkBlock>
         </WorkspacePanelBlock>

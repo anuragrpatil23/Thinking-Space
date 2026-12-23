@@ -25,13 +25,13 @@ export function PathBlock({ steps, size = 'label', className }: { steps: PathSte
   return (
     <nav aria-label="Where this is" className={cn('flex min-w-0 items-center gap-1 overflow-hidden', large ? 'text-title' : 'text-label text-muted-foreground', className)}>
       {steps.map(({ key, label, icon: Icon, onOpen, keep, detail }, index) => {
-        const room = keep ? 'shrink-0' : onOpen ? 'min-w-8 shrink-[999]' : 'min-w-24 shrink'
+        const room = keep ? 'shrink-0' : onOpen ? 'min-w-8 shrink-[999]' : 'min-w-8 shrink'
         return (
           <Fragment key={key}>
             {index > 0 && <ChevronRight aria-hidden className={cn('shrink-0 text-muted-foreground', large ? 'h-3.5 w-3.5' : 'h-3 w-3')} />}
             {Icon && <Icon aria-hidden className={cn('shrink-0 text-muted-foreground', large ? 'h-4 w-4' : 'h-3 w-3')} />}
             {onOpen
-              ? <TextLinkBlock title={label} onClick={onOpen} className={cn('text-muted-foreground hover:text-foreground hover:no-underline', room)}><span className="block truncate">{label}</span></TextLinkBlock>
+              ? <TextLinkBlock title={label} onClick={onOpen} className={cn('text-muted-foreground hover:text-foreground', room)}><span className="block truncate">{label}</span></TextLinkBlock>
               : <span title={label} aria-current="page" className={cn('truncate', room, large && 'font-bold')}>{label}</span>}
             {detail && <span className="shrink-0 text-label tabular-nums text-muted-foreground">{detail}</span>}
           </Fragment>
