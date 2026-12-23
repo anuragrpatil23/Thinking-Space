@@ -92,7 +92,7 @@ export interface WorkspaceNavSectionBlock {
   trailingHint?: string
   /** Rows shown straight under the heading: the tab's views. */
   items?: WorkspaceNavItemBlock[]
-  /** One quiet line shown when `items` is there but empty: "No projects yet". */
+  /** One quiet line shown when the section holds nothing: "No projects yet". Without it an empty section is left out, heading and all. */
   empty?: string
   /** Folding groups of things. A folded group still shows the selected thing. */
   groups?: WorkspaceNavGroupBlock[]
@@ -147,6 +147,8 @@ function dragProps(item: WorkspaceNavItemBlock, { id, over, set }: Dragging) {
     } : undefined,
   }
 }
+
+const isEmptySection = (section: WorkspaceNavSectionBlock) => !section.items?.length && !section.groups?.some(group => group.items.length > 0)
 
 /** One row, as a section shows it (`view`) or inside a group, where it is indented. */
 function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; place: 'view' | 'group'; dragging: Dragging }) {
@@ -297,12 +299,15 @@ export function WorkspaceSidebarBlock({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `remember` only reads the storage key
   }, [foldGroupsEvent, openGroupsStorageKey])
 
+  // A heading over nothing reads as broken: an empty section says so in words, or is not there.
+  const shownSections = sections.filter(section => !isEmptySection(section) || section.empty)
+
   if (phoneListMode) {
     return (
       <>
         <PhoneLargeTitleBlock title={title} />
         {header}
-        {sections.map((section, sectionIndex) => {
+        {shownSections.map((section, sectionIndex) => {
           const heading = section.phoneLabel ?? (section.label === title ? '' : section.label)
           return (
           <div key={section.id}>
@@ -314,7 +319,7 @@ export function WorkspaceSidebarBlock({
                 {section.items.map(item => <PhoneNavRowBlock key={item.id} item={item} />)}
               </PhoneListGroupBlock>
             )}
-            {section.items?.length === 0 && section.empty && (
+            {isEmptySection(section) && (
               <p className="px-4 py-3 text-title text-muted-foreground">{section.empty}</p>
             )}
             {(section.groups ?? []).filter(group => group.items.length > 0).map(group => (
@@ -335,7 +340,7 @@ export function WorkspaceSidebarBlock({
   return (
     <>
       {header}
-      {sections.map((section, sectionIndex) => (
+      {shownSections.map((section, sectionIndex) => (
         <div key={section.id} className={cn(sectionIndex > 0 && 'mt-5')}>
           {(section.label || section.trailing) && (
             <div className={cn('flex items-baseline justify-between px-2.5', sectionIndex === 0 ? 'mb-1.5' : 'mb-1')}>
@@ -348,7 +353,7 @@ export function WorkspaceSidebarBlock({
               {section.items.map(item => <NavRowBlock key={item.id} item={item} place="view" dragging={dragging} />)}
             </nav>
           )}
-          {section.items?.length === 0 && section.empty && (
+          {isEmptySection(section) && (
             <p className="px-2.5 py-1 text-label text-muted-foreground/70">{section.empty}</p>
           )}
           {section.groups && (
