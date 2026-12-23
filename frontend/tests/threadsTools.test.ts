@@ -16,15 +16,24 @@ const ID = 'aaaaaaaa-1111-4111-8111-111111111111'
 const SETTINGS: ThreadsSettingsBlock = { repo: 'ada/talks', person: 'Ada', keepOff: ['Hospital Work', 'secret'], botFolder: '/nowhere' }
 const WAITING = 'waiting for Ada'
 
-interface Issue { number: number; title: string; body: string; labels: string[]; parent: number | null; open: boolean; comments: string[] }
+interface Issue { number: number; title: string; body: string; labels: string[]; parent: number | null; open: boolean; comments: string[]; artifacts: Array<{ number: number; type: string; body: string; html_url: string; versions: number }> }
 
-function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: string | undefined; isPrivate?: boolean; hide?: number; usage?: string; file?: (work: unknown) => Promise<{ title: string } | null>; mustBeLine?: (line: string) => Promise<unknown>; files?: Record<string, string>; now?: () => number; hasFile?: (path: string) => Promise<boolean>; listening?: string[] } = {}) {
-  const issue = (number: number, title: string, labels: string[], parent: number | null, open = true): Issue => ({ number, title, labels, parent, open, body: 'An idea', comments: [] })
+function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: string | undefined; isPrivate?: boolean; hide?: number; usage?: string; file?: (work: unknown) => Promise<{ title: string } | null>; mustBeLine?: (line: string) => Promise<unknown>; files?: Record<string, string>; now?: () => number; hasFile?: (path: string) => Promise<boolean>; listening?: string[]; trouble?: (asked: string) => 'before' | 'after' | number | null } = {}) {
+  const issue = (number: number, title: string, labels: string[], parent: number | null, open = true): Issue => ({ number, title, labels, parent, open, body: 'An idea', comments: [], artifacts: [] })
   const issues = [issue(1, 'my-app', ['project'], null), issue(2, 'general', ['channel'], 1), issue(3, 'ideas', ['channel'], 1), issue(4, 'ideas', ['channel'], null), issue(7, 'A canvas', [], 3), issue(8, 'Old', [], 2, false)]
   const writes: string[] = []
   const at = (number: number) => issues.find(entry => entry.number === number)!
   let hide = more.hide ?? 0
+  /** What goes wrong: the request does not arrive, its answer is lost, or GitHub refuses with a status. */
   const github = vi.fn(async (method: string, below: string, body?: unknown) => {
+    const trouble = more.trouble?.(`${method} ${below.replace(/\?.*$/, '')}`) ?? null
+    if (trouble === 'before') throw new Error('Could not reach GitHub.')
+    if (typeof trouble === 'number') throw Object.assign(new Error(`GitHub refused (${trouble}): no`), { status: trouble })
+    const answer = await answered(method, below, body)
+    if (trouble === 'after') throw new Error('Could not reach GitHub.')
+    return answer
+  })
+  const answered = async (method: string, below: string, body?: unknown): Promise<unknown> => {
     const given = body as Record<string, never>
     if (below === 'graphql') {
       const shown = hide > 0 ? [] : issues
@@ -35,7 +44,15 @@ function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: str
       })) } } } }
     }
     expect(below.startsWith('repos/ada/talks/issues')).toBe(true)
-    const [, number, what] = below.slice('repos/ada/talks/issues'.length).split(/[/?]/)
+    const [, number, what, which] = below.slice('repos/ada/talks/issues'.length).split(/[/?]/)
+    if (what === 'artifacts') {
+      const own = at(Number(number)).artifacts
+      if (method === 'GET') return /^\d+$/.test(which) ? { artifact: own.find(entry => entry.number === Number(which)), versions: [] } : own
+      writes.push(`${method} ${below.slice('repos/ada/talks/issues'.length)}`)
+      if (method === 'POST') own.push({ number: own.length + 1, type: given.type, body: given.body, html_url: `https://github.com/ada/talks/issues/${number}/artifacts/${own.length + 1}`, versions: 1 })
+      else Object.assign(own.find(entry => entry.number === Number(which))!, { body: given.body, versions: own.find(entry => entry.number === Number(which))!.versions + 1 })
+      return own.find(entry => entry.number === (Number(which) || own.length))
+    }
     if (method === 'GET') return at(Number(number)).comments.map(text => ({ body: text, created_at: '2026-12-22T10:00:00Z' }))
     writes.push(`${method} ${below.slice('repos/ada/talks/issues'.length)}`)
     if (!number) {
@@ -47,9 +64,9 @@ function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: str
     if (what === 'sub_issues') at(Number(given.sub_issue_id) / 10).parent = Number(number)
     if (what === 'labels' && method === 'POST') at(Number(number)).labels.push(...(given.labels as string[]))
     if (what === 'labels' && method === 'DELETE') at(Number(number)).labels = at(Number(number)).labels.filter(name => name !== decodeURIComponent(below.split('/').pop()!))
-    if (method === 'PATCH') at(Number(number)).open = false
+    if (method === 'PATCH') Object.assign(at(Number(number)), given.body ? { body: given.body } : { open: false })
     return null
-  })
+  }
   const register = vi.fn()
   const tools = createThreadsToolsBlock({
     settings: { ...SETTINGS, ...more.settings }, repo: { owner: 'ada', name: 'talks' }, github, sessionId: 'sessionId' in more ? more.sessionId : ID, wait: async () => undefined,
@@ -140,47 +157,122 @@ describe('a result and its line in So Far', () => {
 describe('a brief', () => {
   const words = 'Do this first.\n\nAsk @grace; <details>not that</details>\n\n</details> stays.'
 
-  it('is in the topic once, whole, and is left out of what a session reads', async () => {
-    const { tools, at } = setUp({ files: { 'a.md': `${words}\n`, 'b.md': 'Another' } })
+  const files = { 'a.md': `${words}\n`, 'b.md': 'Another', 'long.md': 'x'.repeat(65_536) }
+  const isAttaching = (asked: string) => asked.includes('/artifacts')
+
+  it('is attached to the topic once, whole, and the post only says where', async () => {
+    const { tools, at } = setUp({ files })
     await tools['threads.work']({ as: 'w-a', where: '7', brief: 'a.md' })
-    expect(readThreadPostBlock(at(7).comments[0])).toMatchObject({ text: 'Started on this.', brief: words })
-    expect(at(7).comments[0]).not.toContain('@grace')
-    const { report } = await tools['threads.read']({ where: '7' })
-    expect(report).not.toContain('Do this first')
-    expect(report).toContain(`(Its brief, ${words.length} characters: thinkspc threads brief 7)`)
+    expect(at(7).comments[0]).toMatch(/Started on this\.\n\n<!-- brief:1 -->\n\[The brief\]\(https:\/\/github\.com\/ada\/talks\/issues\/7\/artifacts\/1\)$/)
+    expect(readThreadPostBlock(at(7).comments[0])).toMatchObject({ text: 'Started on this.', briefArtifact: 1 })
+    expect(at(7).artifacts[0].body).not.toContain('@grace')
+    expect((await tools['threads.read']({ where: '7' })).report).toContain('(Its brief is attached: thinkspc threads brief 7)')
     expect((await tools['threads.brief']({ where: '7' })).report).toBe(words)
     await tools['threads.work']({ as: 'w-a', where: '7', brief: 'a.md' })
-    expect(at(7).comments).toHaveLength(1)
     await tools['threads.stop']({ as: 'w-a', where: '7' })
     await tools['threads.work']({ as: 'w-a', where: '7', brief: 'a.md' })
-    expect(readThreadPostBlock(at(7).comments[2]).brief).toBeUndefined()
+    expect(at(7).comments.map(body => readThreadPostBlock(body).briefArtifact)).toEqual([1, undefined, undefined])
+    expect(at(7).artifacts).toMatchObject([{ versions: 1 }])
+  })
+
+  it('that changed is a new version of the same one', async () => {
+    const { tools, at } = setUp({ files })
+    await tools['threads.work']({ as: 'w-a', where: '7', brief: 'a.md' })
     await tools['threads.work']({ as: 'w-a', where: '7', brief: 'b.md' })
+    expect(at(7).artifacts).toMatchObject([{ body: 'Another', versions: 2 }])
+    expect(at(7).comments.map(body => readThreadPostBlock(body).briefArtifact)).toEqual([1, 1])
     expect((await tools['threads.brief']({ where: '7' })).report).toBe('Another')
   })
 
+  it('is the one given last, also when that is an earlier one again', async () => {
+    const { tools, at } = setUp({ files })
+    at(7).comments.push(writeThreadPostBlock({ session: 'w-old', text: 'Started on this.', brief: words }))
+    for (const [brief, says] of [['b.md', 'Another'], ['a.md', words], ['b.md', 'Another']]) {
+      await tools['threads.work']({ as: 'w-a', where: '7', brief })
+      expect((await tools['threads.brief']({ where: '7' })).report).toBe(says)
+    }
+    expect(at(7).artifacts).toHaveLength(1)
+  })
+
+  it('stays where it is when an older post holds its words', async () => {
+    const { tools, at } = setUp({ files })
+    at(7).comments.push(writeThreadPostBlock({ session: 'w-old', text: 'Started on this.', brief: words }))
+    expect((await tools['threads.brief']({ where: '7' })).report).toBe(words)
+    await tools['threads.work']({ as: 'w-a', where: '7', brief: 'a.md' })
+    expect(at(7).artifacts).toEqual([])
+    expect(readThreadPostBlock(at(7).comments[1])).not.toHaveProperty('briefArtifact')
+  })
+
+  it('goes into the post, with why, where GitHub does not let it be attached', async () => {
+    for (const status of [403, 404, 410, 422]) {
+      const { tools, at } = setUp({ files, trouble: asked => (isAttaching(asked) ? status : null) })
+      for (const { report } of [await tools['threads.work']({ as: 'w-a', where: '7', brief: 'a.md' }), await tools['threads.topic']({ as: 'w-a', where: 'my-app/ideas', title: 'New', text: 'Build it.', brief: 'a.md' })]) expect(report).toContain("The brief's words are in the post itself")
+      for (const body of [at(7).comments[0], at(26).body]) expect(readThreadPostBlock(body).brief).toBe(words)
+      expect(at(7).comments[0]).not.toContain('@grace')
+      expect((await tools['threads.read']({ where: '7' })).report).toContain(`(Its brief, ${words.length} characters: thinkspc threads brief 7)`)
+      await tools['threads.topic']({ as: 'w-a', where: 'my-app/ideas', title: 'New', text: 'Build it.', brief: 'a.md' })
+      expect((await tools['threads.brief']({ where: '26' })).report).toBe(words)
+    }
+  })
+
   it('is refused before anything is posted when it cannot be read, is too long, or its project is kept off GitHub', async () => {
-    const { tools, writes, issues } = setUp({ files: { 'long.md': 'x'.repeat(65_500), 'a.md': words } })
+    const { tools, writes, issues } = setUp({ files })
     await expect(tools['threads.work']({ as: 'w-a', where: '7', brief: 'no.md' })).rejects.toThrow('no.md cannot be read')
     await expect(tools['threads.work']({ as: 'w-a', where: '7', brief: 'long.md' })).rejects.toThrow('GitHub takes 65,536 characters')
-    issues.push({ number: 50, title: 'secret', labels: ['project'], parent: null, open: true, body: '', comments: [] }, { number: 52, title: 'Q', labels: [], parent: 50, open: true, body: '', comments: [] })
+    issues.push({ number: 50, title: 'secret', labels: ['project'], parent: null, open: true, body: '', comments: [], artifacts: [] }, { number: 52, title: 'Q', labels: [], parent: 50, open: true, body: '', comments: [], artifacts: [] })
     for (const run of [tools['threads.work']({ as: 'w-a', where: '52', brief: 'a.md' }), tools['threads.brief']({ where: '52' })]) await expect(run).rejects.toThrow('does not go on GitHub')
+    for (const brief of ['no.md', 'long.md']) await expect(tools['threads.topic']({ as: 'w-lead', where: 'my-app/ideas', title: 'New', text: 'Build it.', brief })).rejects.toThrow('Nothing was posted')
     expect(writes).toEqual([])
     expect((await tools['threads.brief']({ where: '7' })).report).toBe('There is no brief in 7. A canvas.')
   })
 
   it('can come with the topic, and is not put there again by who starts from it', async () => {
-    const { tools, at, writes } = setUp({ files: { 'a.md': words, 'long.md': 'x'.repeat(65_536) } })
-    const opening = { as: 'w-lead', where: 'my-app/ideas', title: 'New', text: 'Build it.' }
-    for (const brief of ['no.md', 'long.md']) await expect(tools['threads.topic']({ ...opening, brief })).rejects.toThrow('Nothing was posted')
-    expect(writes).toEqual([])
-    await tools['threads.topic']({ ...opening, brief: 'a.md' })
-    expect(readThreadPostBlock(at(26).body)).toMatchObject({ text: 'Build it.', brief: words })
-    const { report } = await tools['threads.read']({ where: '26' })
-    expect(report).toContain('Build it.\n(Its brief, ')
-    expect(report).not.toContain('Do this first')
+    const { tools, at } = setUp({ files })
+    await tools['threads.topic']({ as: 'w-lead', where: 'my-app/ideas', title: 'New', text: 'Build it.', brief: 'a.md' })
+    expect(readThreadPostBlock(at(26).body)).toMatchObject({ text: 'Build it.', briefArtifact: 1 })
     await tools['threads.work']({ as: 'w-a', where: '26', brief: 'a.md' })
-    expect(readThreadPostBlock(at(26).comments[0]).brief).toBeUndefined()
+    expect(readThreadPostBlock(at(26).comments[0])).not.toHaveProperty('briefArtifact')
     expect((await tools['threads.brief']({ where: '26' })).report).toBe(words)
+    expect(at(26).artifacts).toHaveLength(1)
+  })
+
+  // Every request of the command, gone wrong for good; then the command given again.
+  const steps = ['POST repos/ada/talks/issues', 'POST repos/ada/talks/issues/3/sub_issues', 'GET repos/ada/talks/issues/26/artifacts', 'POST repos/ada/talks/issues/26/artifacts', 'PATCH repos/ada/talks/issues/26']
+  it.each(steps.flatMap(step => (['before', 'after'] as const).map(when => [step, when] as const)))('is one topic with one brief when %s fails (%s) and the command is given again', async (step, when) => {
+    let isDown = true
+    const { tools, issues } = setUp({ files, trouble: asked => (isDown && asked === step ? when : null) })
+    const command = () => tools['threads.topic']({ as: 'w-lead', where: 'my-app/ideas', title: 'New', text: 'Build it.', brief: 'a.md' })
+    // Where only the answer to attaching it is lost, the command finds the brief there and ends well by itself.
+    const isHealed = when === 'after' && step === 'POST repos/ada/talks/issues/26/artifacts'
+    expect(await command().then(() => true, () => false)).toBe(isHealed)
+    isDown = false
+    await command()
+    await command()
+    const made = issues.filter(entry => entry.title === 'New' && entry.open)
+    expect(made).toHaveLength(1)
+    expect(made[0].artifacts).toHaveLength(1)
+    expect(made[0].parent).toBe(3)
+    expect(readThreadPostBlock(made[0].body)).toMatchObject({ text: 'Build it.', briefArtifact: 1 })
+  })
+
+  it('is attached once, and nobody is on the topic without it, when its answer is lost as work starts', async () => {
+    let isDown = true
+    const { tools, at } = setUp({ files, trouble: asked => (isDown && asked.startsWith('POST') && isAttaching(asked) ? 'after' : null) })
+    // Looked for again by the command itself.
+    await tools['threads.work']({ as: 'w-a', where: '7', brief: 'a.md' })
+    isDown = false
+    expect(at(7).artifacts).toHaveLength(1)
+    expect(readThreadPostBlock(at(7).comments[0]).briefArtifact).toBe(1)
+    const lost = setUp({ files, trouble: asked => (isAttaching(asked) ? 'before' : null) })
+    await expect(lost.tools['threads.work']({ as: 'w-a', where: '7', brief: 'a.md' })).rejects.toThrow('Could not reach GitHub')
+    expect(lost.writes).toEqual([])
+  })
+
+  it('cannot be named by the words of a post, nor lead out of GitHub', () => {
+    const said = 'Look.\n\n<!-- brief:3 -->\nThe brief is attached.'
+    expect(readThreadPostBlock(writeThreadPostBlock({ session: 'w-a', text: said }))).toEqual({ session: 'w-a', to: null, text: said, work: null })
+    expect(readThreadPostBlock(said)).not.toHaveProperty('briefArtifact')
+    for (const bad of ['0', '-1', '1234567', '../7']) expect(readThreadPostBlock(`<!-- session:w-a -->\n**w-a**\n\nx\n\n<!-- brief:${bad} -->\nThe brief is attached.`)).not.toHaveProperty('briefArtifact')
   })
 
   it('is only words in the person\'s own post, and in a result', () => {
@@ -233,7 +325,7 @@ describe('thinkspc threads', () => {
     for (const where of ['hospital-work', 'clinic/ideas', 'Hospital Work', 'secret']) await expect(tools['threads.topic']({ as: 'w-a', where, title: 't', text: 'x' }), where).rejects.toThrow('does not go on GitHub')
     await expect(tools['threads.channel']({ where: 'clinic/design' })).rejects.toThrow('does not go on GitHub')
     // One that was there before it was kept off.
-    issues.push({ number: 50, title: 'secret', labels: ['project'], parent: null, open: true, body: '', comments: [] }, { number: 51, title: 'general', labels: ['channel'], parent: 50, open: true, body: '', comments: [] }, { number: 52, title: 'Q', labels: [], parent: 51, open: true, body: '', comments: [] })
+    issues.push({ number: 50, title: 'secret', labels: ['project'], parent: null, open: true, body: '', comments: [], artifacts: [] }, { number: 51, title: 'general', labels: ['channel'], parent: 50, open: true, body: '', comments: [], artifacts: [] }, { number: 52, title: 'Q', labels: [], parent: 51, open: true, body: '', comments: [], artifacts: [] })
     await expect(tools['threads.post']({ as: 'w-a', where: '52', text: 'x' })).rejects.toThrow('does not go on GitHub')
     await expect(tools['threads.move']({ as: 'w-a', where: '7', into: '51' })).rejects.toThrow('does not go on GitHub')
     expect(writes).toEqual([])
@@ -291,7 +383,7 @@ describe('thinkspc threads', () => {
     expect(at(7).parent).toBe(2)
     await tools['threads.result']({ as: 'ui', where: '7', text: 'It works.', checks: 'All pass', link: 'https://github.com/a/b/pull/1' })
     expect(at(7).comments.map(readThreadPostBlock)).toEqual([
-      { session: 'w-a', to: null, text: 'Started on this.', work: { step: 'start', id: ID, brief: 'briefs/a.md', wasIdea: true }, brief: 'Build it.' },
+      { session: 'w-a', to: null, text: 'Started on this.', work: { step: 'start', id: ID, brief: 'briefs/a.md', wasIdea: true }, briefArtifact: 1 },
       { session: 'ui', to: 'Ada', text: 'It works.', work: { step: 'result', id: ID, checks: 'All pass', review: null, link: 'https://github.com/a/b/pull/1' } },
     ])
     expect(at(7).labels).toEqual([WAITING])
@@ -310,7 +402,7 @@ describe('thinkspc threads', () => {
 
   it('settles a topic once nothing in it is open, and tells the place it was in', async () => {
     const { tools, at, issues } = setUp()
-    issues.push({ number: 9, title: 'Inside', labels: [], parent: 7, open: true, body: '', comments: [] })
+    issues.push({ number: 9, title: 'Inside', labels: [], parent: 7, open: true, body: '', comments: [], artifacts: [] })
     await expect(tools['threads.settle']({ as: 'w-a', where: '7', text: 'Yes' })).rejects.toThrow('Still open inside it: 9. Inside')
     await expect(tools['threads.move']({ as: 'w-a', where: '7', into: '9' })).rejects.toThrow('inside itself')
     await tools['threads.settle']({ as: 'w-a', where: '9', text: 'No' })

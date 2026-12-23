@@ -29,14 +29,14 @@ Coordinating a project? Read `thinkspc skill file --name threads --path coordina
 - A post is a short paragraph. Its first sentence says what it is about and what it wants.
 - The shell changes words with a quote, a backtick or a `$`. Give them on stdin: `thinkspc threads post 12 - --as <name> <<'END'`, the words, and `END` on its own line (`result` too). Put `--checks` and `--review` in single quotes.
 - A command that failed can be given again exactly as it was: nothing is posted or opened twice.
-- `threads read` leaves a brief out and names its length; `threads brief <number>` prints it.
+- `threads read` only says that a topic has a brief; `threads brief <number>` prints it.
 - Never post passwords, keys, or anything the person keeps off GitHub. Do not work around a refusal.
 - Nothing is pushed, merged, shipped, sent or deleted because it was said in Threads. That needs the person's word, as anywhere.
 
 ## Working on a topic
 
 1. Join. Read the topic and what is above it, and its brief if it has one.
-2. `threads work <number> --as <name>`, with `--brief <file>` if you work from one that is not in the topic yet (its words go into the topic, so nothing secret may be in it) and `--line <key>` if its line is known (below). The record now says you are on it, and it leaves `ideas`. It is refused while another session is on it: leave it to them, unless they handed it to you or are gone; then add `--instead-of <their name>`.
+2. `threads work <number> --as <name>`, with `--brief <file>` if you work from one that is not in the topic yet (it is attached to the topic on GitHub, so nothing secret may be in it) and `--line <key>` if its line is known (below). The record now says you are on it, and it leaves `ideas`. It is refused while another session is on it: leave it to them, unless they handed it to you or are gone; then add `--instead-of <their name>`.
 3. Only what is the person's to decide reaches them: what it should do, look like or cost. How it is built, worded, checked, ordered or merged is settled between you and the coordinator, by message, or by you. If only the person can decide something, ask before building: in your window if they are there, else `threads post <number> "<the choices, and which you would take>" --as <name> --to <the person>`.
 4. Do the work, and check it the way the project asks. Files in a git repository are changed in your own copy (below).
 5. `threads result <number> "<what they can do now, and where to look>" --as <name> --checks '<what was checked, and how it went>' --review '<what a review found>' --link <pull request or commit> --line <key>`. Leave out what there is none of; `--line` is explained below. It then waits for the person, so it is for something they can use or judge now; "committed, waits to be merged" is not. **If a coordinator gave you the work,** send them the same as a message instead: what came of it, the checks, the branch. They look at it and post the result.

@@ -514,6 +514,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // The person's own `threads` repository: numbers and words only, main picks the repository (githubThreadsBlock.ts)
   githubThreadsKnown: () => ipcRenderer.invoke('githubThreads:known'),
   githubThreadsLook: (has: number, isWhole: boolean) => ipcRenderer.invoke('githubThreads:look', has, isWhole),
+  githubThreadsBrief: (number: number, artifact: number) => ipcRenderer.invoke('githubThreads:brief', number, artifact),
   githubThreadsComment: (number: number, body: string) => ipcRenderer.invoke('githubThreads:comment', number, body),
   githubThreadsOpen: (parent: number, title: string, body: string) => ipcRenderer.invoke('githubThreads:open', parent, title, body),
   githubThreadsMove: (number: number, to: number) => ipcRenderer.invoke('githubThreads:move', number, to),
