@@ -89,6 +89,13 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - **It says a file got shorter:** run `npm run size:tighten` in `frontend/` and commit the baseline. It refuses to save a higher number.
 - `npm run size` lists the files over the limit. Private folders are not in that count; they are separate repositories. The owner's keeps the same limit with its own list, `tests/fileSizeBaseline.json` in that folder, which `npm run check` reads when it is there (tighten it with `node scripts/file-size.mjs --root <folder> --baseline <file> --write`).
 
+## Past the Kit
+
+- A personal tab imports only the kit; `npm run tabs:check` holds it to that. A large private workspace older than the kit cannot change over in one go, so what it takes past the kit is counted and may only go down. One is one file taking from one of the app's modules by its own path. `tabs/` and tests are left out.
+- The private repository keeps its number in `tests/kitPastBaseline.json`; `npm run check` compares it when that folder is there (`frontend/scripts/kit-past.mjs`).
+- **It says the number went up:** take a piece the kit has from `@/components/kit`. `node scripts/kit-past.mjs --root <folder>` lists, file by file, the ones the kit already has. If the kit lacks the piece and a second tab could use it, add it to the kit. Do not raise the number.
+- **It says the number went down:** save it with `--baseline <file> --write` and commit it. It refuses to save a higher number.
+
 ## Orchestrator Template Rule
 
 - New major screen-level orchestrators should follow `agents/TEMPLATES/ORCHESTRATOR_TEMPLATE.md`.
