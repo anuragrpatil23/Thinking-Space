@@ -6,7 +6,7 @@
  "src/components/lego_blocks/integrations/PdfDocumentBlock.tsx": 1930,
  "src/components/lego_blocks/integrations/TableDocumentBlock.tsx": 1301,
  "src/components/lego_blocks/integrations/VaultExplorerBlock.tsx": 2188,
- "src/components/lego_blocks/units/AiActivityDayTableBlock.tsx": 1043,
+ "src/components/lego_blocks/units/AiActivityDayTableBlock.tsx": 1042,
  "src/components/lego_blocks/units/AiActivityHeatmapBlock.tsx": 1396,
  "src/components/lego_blocks/units/VaultGraphCanvasBlock.tsx": 1064,
  "src/components/orchestrators/ThinkingSpaceOrch.tsx": 1383,

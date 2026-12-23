@@ -1,3 +1,4 @@
+import { formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ReactMarkdown from 'react-markdown'
@@ -91,12 +92,9 @@ function fmtGap(ms: number): string {
   return r ? `${h}h ${r}m later` : `${h}h later`
 }
 
-/** "9:57am" — the reader already knows the day from the session header. */
+/** "9:57 AM" — the reader already knows the day from the session header. */
 function fmtTime(ts: number | null): string {
-  if (ts === null) return ''
-  const d = new Date(ts)
-  const h = d.getHours()
-  return `${h % 12 === 0 ? 12 : h % 12}:${String(d.getMinutes()).padStart(2, '0')}${h < 12 ? 'am' : 'pm'}`
+  return ts === null ? '' : formatTabTimeBlock(ts)
 }
 
 function plural(n: number, one: string, many = `${one}s`): string {

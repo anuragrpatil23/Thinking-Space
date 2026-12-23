@@ -1,4 +1,4 @@
-import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { formatTabCountBlock, formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { Fragment, Suspense, lazy, useMemo, useState } from 'react'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
@@ -35,7 +35,6 @@ import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/u
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { loadVaultGraph } from '@/services/orchestrators/vaultGraphOrch'
-import { clockTimeBlock } from '@/services/lego_blocks/units/localDateBlock'
 
 const SessionGraphSlideOverBlock = lazy(
   () => import('@/components/lego_blocks/integrations/SessionGraphSlideOverBlock'),
@@ -104,8 +103,8 @@ interface AiActivityDayTableBlockProps {
 }
 
 function fmtSpan(startIso: string, endIso: string): string {
-  const a = clockTimeBlock(startIso)
-  const b = clockTimeBlock(endIso)
+  const a = formatTabTimeBlock(startIso)
+  const b = formatTabTimeBlock(endIso)
   if (a === b) return a
   // If the end is on a later calendar day, suffix the end with +Nd so it's
   // unambiguous the session crossed midnight (or multiple). Otherwise "4:48pm–

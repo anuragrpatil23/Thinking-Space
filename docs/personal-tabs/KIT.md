@@ -551,6 +551,9 @@ they choose. Do not pass a locale of your own; a format the region does not give
 |---|---|
 | `formatTabDayBlock` | "Dec 10", or "Dec 10, 2025" in another year |
 | `formatTabMonthBlock` | The month a day is in: "July 2026"; `formatTabMonthBlock(day, true)` → "Jul" |
+| `formatTabTimeBlock` | A clock time as the region writes it: "9:30 PM" or "21:30"; `formatTabTimeBlock(at, true)` → "9:30p", for a chart |
+| `formatTabHourBlock` | An hour under a chart: "9p", or "21" where the region counts to 24 |
+| `appLocaleBlock` | The region in Settings, for a date no formatter here writes: `date.toLocaleString(appLocaleBlock(), { weekday: 'long', hour: 'numeric' })` |
 | `formatTabDayFromNowBlock` | "Today", "Yesterday", "in 3 days", then the day |
 | `formatTabTimeAgoBlock` | "just now", "12 min ago", "3 h ago" (for `created` / `updated`) |
 | `formatTabDurationBlock` | how long something took, from milliseconds: "45m", "2h 15m" |

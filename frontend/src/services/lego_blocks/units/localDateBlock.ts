@@ -23,7 +23,8 @@ export function mondayOfBlock(date: Date): Date {
   return d
 }
 
-/** Local time of day: `4:08pm`. */
+/** Local time of day, the same in every region: `4:08pm`. For text that is stored, matched or sent to a model;
+ *  what is drawn uses `formatTabTimeBlock`. */
 export function clockTimeBlock(iso: string): string {
   const d = new Date(iso)
   const h = d.getHours()
