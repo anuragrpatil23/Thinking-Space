@@ -215,7 +215,7 @@ describe('temp file recognition', () => {
 
 describe('sweepAtomicTempsBlock', () => {
   it('removes stale temps and leaves real files alone', async () => {
-    await fsPromises.writeFile(path.join(dir, '.note.md.thinkspc-tmp-9999999-2-abc123'), 'stale') // no process has that number
+    await fsPromises.writeFile(path.join(dir, '.note.md.thinkspc-tmp-1-2-abc123'), 'stale')
     await fsPromises.writeFile(path.join(dir, 'note.md'), 'real')
     await fsPromises.writeFile(path.join(dir, '.hidden.md'), 'also real')
 

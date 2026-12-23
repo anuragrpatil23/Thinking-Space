@@ -192,7 +192,7 @@ export async function atomicWriteBytesBlock(
  *  app, the command line) the write may still be going on. */
 function writerIsRunningBlock(tempName: string): boolean {
   const pid = Number(tempName.slice(tempName.lastIndexOf(ATOMIC_TMP_INFIX_BLOCK) + ATOMIC_TMP_INFIX_BLOCK.length).split('-')[0]);
-  if (!Number.isInteger(pid) || pid <= 0) return false;
+  if (!Number.isInteger(pid) || pid <= 1) return false; // 1: made on a phone, which has no such number
   try {
     process.kill(pid, 0);
     return true;
