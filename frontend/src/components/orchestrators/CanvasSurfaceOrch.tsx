@@ -4,6 +4,7 @@ import {
   useInfiniteCanvasBlock,
   type CanvasEdge,
 } from '@/components/lego_blocks/hooks/shared/useInfiniteCanvasBlock'
+import { useCanvasSavingBlock } from '@/components/lego_blocks/hooks/shared/useCanvasSavingBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import {
@@ -25,7 +26,6 @@ import type { BoardInboxNoteBlock } from '@/services/lego_blocks/integrations/bo
 import { DEFAULT_POST_IT_COLOR } from '@/components/lego_blocks/units/postItPaletteBlock'
 import { savePostItToVaultOrch } from '@/services/orchestrators/postItVaultSaveOrch'
 
-const WRITE_DEBOUNCE_MS = 500
 
 export interface CanvasSurfaceOrchProps {
   /** Stable identifier for the surface (used as React key — keeps state isolated when multiple surfaces mount). */
@@ -164,7 +164,6 @@ export default function CanvasSurfaceOrch({
   )
 
   const [hoveredId, setHoveredId] = useState<string | null>(null)
-  const [loaded, setLoaded] = useState(false)
 
   type CanvasPopover =
     | { kind: 'menu'; at: { x: number; y: number }; worldX: number; worldY: number }
@@ -201,43 +200,21 @@ export default function CanvasSurfaceOrch({
     return () => window.clearTimeout(t)
   }, [transform.x, transform.y, transform.scale])
 
-  useEffect(() => {
-    let cancelled = false
-    void storage.read().then(saved => {
-      if (cancelled) return
-      if (saved && saved.length > 0) {
-        setAllTiles(saved)
-      }
-      setLoaded(true)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [storage, setAllTiles])
-
   /** Inbox notes on the board whose inbox file is not yet removed. */
   const pendingInboxIdsRef = useRef<Set<string>>(new Set())
-  const writeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => {
-    if (!loaded) return
-    if (writeTimerRef.current != null) clearTimeout(writeTimerRef.current)
-    writeTimerRef.current = setTimeout(() => {
-      const written = tiles
-      void storage.write(written).then(() => {
-        const pending = pendingInboxIdsRef.current
-        if (!inbox || pending.size === 0) return
-        const saved = written.filter(t => pending.has(t.id)).map(t => t.id)
-        saved.forEach(id => pending.delete(id))
-        if (saved.length > 0) void inbox.remove(saved)
-      }).catch(() => {
-        // Storage errors are silent for now; future toolbar can surface them.
-        // Inbox files stay, so a failed write loses no phone note.
-      })
-    }, WRITE_DEBOUNCE_MS)
-    return () => {
-      if (writeTimerRef.current != null) clearTimeout(writeTimerRef.current)
-    }
-  }, [tiles, loaded, storage, inbox])
+  // Inbox files go only after a write that holds their notes has landed.
+  const { loaded } = useCanvasSavingBlock({
+    storage,
+    tiles,
+    setAllTiles,
+    onWritten: (written) => {
+      const pending = pendingInboxIdsRef.current
+      if (!inbox || pending.size === 0) return
+      const saved = written.filter(t => pending.has(t.id)).map(t => t.id)
+      saved.forEach(id => pending.delete(id))
+      if (saved.length > 0) void inbox.remove(saved)
+    },
+  })
 
   const screenToWorld = useCallback(
     (clientX: number, clientY: number) => {
