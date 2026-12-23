@@ -13,6 +13,7 @@ import {
   type TabRecordBlock,
   type TabValuesBlock,
 } from '@/services/lego_blocks/units/tabRecordCodecBlock'
+import { announceTabWriteBlock, inTurnBlock, onTabWriteBlock, resetTabWriteTurnsBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 
 // Where a personal tab keeps what the person gives it: plain files in the
 // vault. The shapes below are the ones F9 and si-research arrived at; which
@@ -50,36 +51,8 @@ export interface TabUnreadableFileBlock {
 
 // ── shared plumbing ──
 
-const writeChains = new Map<string, Promise<unknown>>()
-
-/** Run `work` after every earlier write to `path` has finished. */
-function inTurn<T>(path: string, work: () => Promise<T>): Promise<T> {
-  const next = (writeChains.get(path) ?? Promise.resolve()).then(work, work)
-  const settled = next.catch(() => undefined)
-  writeChains.set(path, settled)
-  void settled.then(() => {
-    if (writeChains.get(path) === settled) writeChains.delete(path)
-  })
-  return next
-}
-
-const changeListeners = new Set<(tab: string) => void>()
-
-/** Told the tab id after any write made through this file. */
-export function onTabDataChangedOrch(listener: (tab: string) => void): () => void {
-  changeListeners.add(listener)
-  return () => { changeListeners.delete(listener) }
-}
-
-function announce(tab: string): void {
-  for (const listener of [...changeListeners]) {
-    try {
-      listener(tab)
-    } catch (error) {
-      console.warn('[tabData] a change listener failed', error)
-    }
-  }
-}
+/** Told the tab id after any write made for a tab. */
+export const onTabDataChangedOrch = onTabWriteBlock
 
 function assertTabName(kind: string, value: string): void {
   if (!isTabNameBlock(value)) {
@@ -245,9 +218,9 @@ export async function addTabRecordOrch<F extends TabFieldsBlock>(
   const path = recordPath(collection, id)
   if (collection.layout === 'folder') await ensureFolder(`${collection.folder}/${id}`)
   const record = { ...fieldValues, id, title, body: values.body ?? '', path, created: now, updated: now, setAside: false, extra: {} } as TabRecordBlock<F>
-  await inTurn(path, () => writeVerified(path, encodeTabRecordBlock({ fields: collection.fields, marker: markerOf(collection), record })))
+  await inTurnBlock(path, () => writeVerified(path, encodeTabRecordBlock({ fields: collection.fields, marker: markerOf(collection), record })))
   recordFileCache.delete(path)
-  announce(collection.tab)
+  announceTabWriteBlock(collection.tab)
   return record
 }
 
@@ -262,7 +235,7 @@ export async function updateTabRecordOrch<F extends TabFieldsBlock>(
   patch: TabRecordPatchBlock<F> | ((current: TabRecordBlock<F>) => TabRecordPatchBlock<F>),
 ): Promise<TabRecordBlock<F>> {
   const path = recordPath(collection, id)
-  const next = await inTurn(path, async () => {
+  const next = await inTurnBlock(path, async () => {
     const fs = getVaultFS()
     if (!(await fs.exists(path).catch(() => false))) throw new Error('This item no longer exists. It may have been removed on another device.')
     let decoded
@@ -297,7 +270,7 @@ export async function updateTabRecordOrch<F extends TabFieldsBlock>(
     return record
   })
   recordFileCache.delete(path)
-  announce(collection.tab)
+  announceTabWriteBlock(collection.tab)
   return next
 }
 
@@ -324,17 +297,17 @@ export async function removeTabRecordOrch<F extends TabFieldsBlock>(
   const path = recordPath(collection, id)
   const removedFolder = `${collection.folder}/${REMOVED_FOLDER}`
   const removedPath = `${removedFolder}/${id}.md`
-  await inTurn(path, async () => {
+  await inTurnBlock(path, async () => {
     await ensureFolder(removedFolder)
     await moveFile(path, removedPath)
   })
   recordFileCache.delete(path)
-  announce(collection.tab)
+  announceTabWriteBlock(collection.tab)
   return {
     restore: async () => {
-      await inTurn(path, () => moveFile(removedPath, path))
+      await inTurnBlock(path, () => moveFile(removedPath, path))
       recordFileCache.delete(path)
-      announce(collection.tab)
+      announceTabWriteBlock(collection.tab)
       const fs = getVaultFS()
       return decodeTabRecordBlock(collection.fields, await fs.read(path), { path, id }).record
     },
@@ -459,7 +432,7 @@ export async function loadTabLogRowsOrch<F extends TabFieldsBlock>(log: TabLogBl
 }
 
 async function changeLog<F extends TabFieldsBlock, T>(log: TabLogBlock<F>, change: (raw: RawLog) => T): Promise<T> {
-  const result = await inTurn(log.path, async () => {
+  const result = await inTurnBlock(log.path, async () => {
     await ensureFolder(log.path.split('/').slice(0, -1).join('/'))
     let raw: RawLog
     try {
@@ -471,7 +444,7 @@ async function changeLog<F extends TabFieldsBlock, T>(log: TabLogBlock<F>, chang
     await writeVerified(log.path, stringifyLog(raw))
     return out
   })
-  announce(log.tab)
+  announceTabWriteBlock(log.tab)
   return result
 }
 
@@ -564,7 +537,7 @@ export function tabThingFolderOrch(things: TabCollectionBlock<TabFieldsBlock>, t
 /** Set a thing aside, or bring it back. Its folder and everything in it stay exactly as they are. */
 export async function setTabThingAsideOrch<F extends TabFieldsBlock>(things: TabCollectionBlock<F>, thingId: string, aside: boolean): Promise<TabRecordBlock<F>> {
   const path = recordPath(things, thingId)
-  const next = await inTurn(path, async () => {
+  const next = await inTurnBlock(path, async () => {
     const fs = getVaultFS()
     let decoded
     try {
@@ -577,7 +550,7 @@ export async function setTabThingAsideOrch<F extends TabFieldsBlock>(things: Tab
     await writeVerified(path, encodeTabRecordBlock({ fields: things.fields, marker: markerOf(things), record, previousFrontmatter: kept }))
     return record
   })
-  announce(things.tab)
+  announceTabWriteBlock(things.tab)
   return next
 }
 
@@ -678,14 +651,14 @@ export async function appendTabJournalEntryOrch(journal: TabJournalBlock, entry:
   const now = new Date()
   const day = entry.day ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error('An entry\'s day is written YYYY-MM-DD.')
-  await inTurn(journal.path, async () => {
+  await inTurnBlock(journal.path, async () => {
     const fs = getVaultFS()
     await ensureFolder(journal.path.split('/').slice(0, -1).join('/'))
     const before = (await readIfThereBlock(fs, journal.path)) ?? ''
     const joiner = before === '' ? '' : before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n'
     await writeVerified(journal.path, `${before}${joiner}### ${day}\n${text}\n`)
   })
-  announce(journal.tab)
+  announceTabWriteBlock(journal.tab)
 }
 
 // ── settings: the tab's own choices ──
@@ -714,7 +687,7 @@ export async function loadTabSettingsOrch<S extends Record<string, unknown>>(tab
 export async function saveTabSettingsOrch<S extends Record<string, unknown>>(tab: string, patch: Partial<S>): Promise<void> {
   assertTabName('Tab id', tab)
   const path = settingsPath(tab)
-  await inTurn(path, async () => {
+  await inTurnBlock(path, async () => {
     await ensureFolder(`${TAB_DATA_ROOT_ORCH}/${tab}`)
     let current: Record<string, unknown>
     try {
@@ -724,12 +697,12 @@ export async function saveTabSettingsOrch<S extends Record<string, unknown>>(tab
     }
     await writeVerified(path, `${JSON.stringify({ ...current, ...patch }, null, 2)}\n`)
   })
-  announce(tab)
+  announceTabWriteBlock(tab)
 }
 
 /** Test seam: forget what this module remembers between calls. */
 export function resetTabDataCachesOrch(): void {
   recordFileCache.clear()
   madeFolders.clear()
-  writeChains.clear()
+  resetTabWriteTurnsBlock()
 }

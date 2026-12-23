@@ -25,11 +25,19 @@ export function toVaultRelative(absPath: string, vaultRoot: string | null = getS
   return absPath.startsWith(`${root}/`) ? absPath.slice(root.length + 1) : null
 }
 
-export function subscribeExternalVaultChangesBlock(handler: (change: VaultExternalChange) => void): () => void {
-  const api = typeof window !== 'undefined' ? window.electronAPI : undefined
-  if (!isElectron() || !api?.onVaultWatchEvent) return () => undefined
-  return api.onVaultWatchEvent(event => {
-    if (!event?.path || wasRecentSelfWriteBlock(event.path)) return
-    handler({ kind: event.kind, path: event.path, relPath: toVaultRelative(event.path) })
+/** Whether changes in the vault can be heard here: only on the desktop. */
+export function canHearVaultChangesBlock(): boolean {
+  return typeof window !== 'undefined' && isElectron() && Boolean(window.electronAPI?.onVaultWatchEvent)
+}
+
+/** Every change in the vault, this app's own writes too. */
+export function subscribeVaultChangesBlock(handler: (change: VaultExternalChange) => void): () => void {
+  if (!canHearVaultChangesBlock()) return () => undefined
+  return window.electronAPI!.onVaultWatchEvent!((event) => {
+    if (event?.path) handler({ kind: event.kind, path: event.path, relPath: toVaultRelative(event.path) })
   })
+}
+
+export function subscribeExternalVaultChangesBlock(handler: (change: VaultExternalChange) => void): () => void {
+  return subscribeVaultChangesBlock((change) => { if (!wasRecentSelfWriteBlock(change.path)) handler(change) })
 }

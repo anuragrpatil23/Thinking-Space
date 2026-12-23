@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect } from 'react'
+import { useKeptLoadBlock } from '@/components/lego_blocks/hooks/shared/useKeptLoadBlock'
 import { onTabDataChangedOrch, type TabUnreadableFileBlock } from '@/services/orchestrators/tabDataOrch'
 import { peekTabCacheBlock, readTabCacheBlock, tabCacheKeyBlock, writeTabCacheBlock } from '@/services/lego_blocks/integrations/tabCacheStoreBlock'
+
+const NONE: TabUnreadableFileBlock[] = []
 
 export type TabLoadStatusBlock = 'loading' | 'ready' | 'error'
 
@@ -30,7 +33,7 @@ export interface TabLoadedBlock<T> {
  * what it says is kept for next time. Nothing a tab does is needed for this.
  *
  * Shared by useTabRecordsBlock, useTabLogBlock, useTabJournalBlock and
- * useTabSettingsBlock; a tab uses those, not this.
+ * useTabSettingsBlock; a tab uses those, and useTabLoadBlock for anything else.
  */
 export function useTabLoadedBlock<T>(
   tab: string,
@@ -41,62 +44,17 @@ export function useTabLoadedBlock<T>(
   /** Which kind of answer this is (records, log, journal, settings), for the device cache key. */
   kind = 'data',
 ): TabLoadedBlock<T> {
-  const cacheKey = tabCacheKeyBlock(tab, `${kind}:${source}`)
-  const [first] = useState(() => peekTabCacheBlock<T>(cacheKey))
-  const [status, setStatus] = useState<TabLoadStatusBlock>(first ? 'ready' : 'loading')
-  const [value, setValue] = useState<T>(first ? first.value : empty)
-  const [fromCache, setFromCache] = useState(Boolean(first))
-  const cacheKeyRef = useRef(cacheKey)
-  cacheKeyRef.current = cacheKey
-  const [unreadable, setUnreadable] = useState<TabUnreadableFileBlock[]>([])
-  const [error, setError] = useState<string | null>(null)
-  // Whether the vault has answered since the thing being loaded last changed.
-  const vaultAnswered = useRef(false)
-  const loadRef = useRef(load)
-  loadRef.current = load
-  const latestRun = useRef(0)
-
-  const reload = useCallback(async () => {
-    latestRun.current += 1
-    const run = latestRun.current
-    try {
-      const loaded = await loadRef.current()
-      if (run !== latestRun.current) return
-      setValue(loaded.value)
-      setUnreadable(loaded.unreadable)
-      setError(null)
-      setStatus('ready')
-      setFromCache(false)
-      vaultAnswered.current = true
-      void writeTabCacheBlock(cacheKeyRef.current, tab, loaded.value)
-    } catch (cause) {
-      if (run !== latestRun.current) return
-      setError(cause instanceof Error ? cause.message : String(cause))
-      setStatus('error')
-    }
-  }, [tab])
+  const { status, value, fromCache, extra, error, reload, setValue } = useKeptLoadBlock<T, TabUnreadableFileBlock[]>({
+    cacheKey: tabCacheKeyBlock(tab, `${kind}:${source}`),
+    first: empty,
+    load: async () => {
+      const loaded = await load()
+      return { value: loaded.value, extra: loaded.unreadable }
+    },
+    kept: { peek: peekTabCacheBlock, read: readTabCacheBlock, write: (key, next) => { void writeTabCacheBlock(key, tab, next) } },
+  })
 
   useEffect(() => {
-    vaultAnswered.current = false
-    let stopCacheRead = () => {}
-    const kept = peekTabCacheBlock<T>(cacheKey)
-    if (kept) {
-      setValue(kept.value)
-      setStatus('ready')
-      setFromCache(true)
-    } else {
-      setStatus('loading')
-      // From the device store: shown only if the vault has not answered first.
-      let current = true
-      stopCacheRead = () => { current = false }
-      void readTabCacheBlock<T>(cacheKey).then((stored) => {
-        if (!stored || !current || vaultAnswered.current) return
-        setValue(stored.value)
-        setStatus(now => (now === 'loading' ? 'ready' : now))
-        setFromCache(true)
-      })
-    }
-    void reload()
     const stopListening = onTabDataChangedOrch((changedTab) => {
       if (changedTab === tab) void reload()
     })
@@ -106,12 +64,11 @@ export function useTabLoadedBlock<T>(
     window.addEventListener('focus', onFront)
     document.addEventListener('visibilitychange', onFront)
     return () => {
-      stopCacheRead()
       stopListening()
       window.removeEventListener('focus', onFront)
       document.removeEventListener('visibilitychange', onFront)
     }
-  }, [reload, tab, source, cacheKey])
+  }, [reload, tab])
 
-  return { status, value, fromCache, unreadable, error, reload, setValue }
+  return { status, value, fromCache, unreadable: extra ?? NONE, error, reload, setValue }
 }

@@ -50,11 +50,11 @@ const HAND_BUILT = [
 
 // Things a tab must reach through the kit, and why.
 const OFF_LIMITS = [
-  [/\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b/, 'browser storage', 'useTabRecordsBlock / useTabLogBlock / useTabSettingsBlock (the vault; they already open from a device cache), useTabCachedBlock to keep something slow to work out, or useSessionStateBlock for what only this visit needs'],
+  [/\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b/, 'browser storage', 'useTabRecordsBlock / useTabLogBlock / useTabSettingsBlock (the vault; they already open from a device cache), useTabCachedBlock to keep something slow to work out, useTabChoiceBlock for how the person likes to look at something, or useSessionStateBlock for what only this visit needs'],
   [/(?<![\w.])fetch\s*\(/, 'a direct fetch()', 'fetchTabWebTextOrch / fetchTabWebJsonOrch, or requestWithTabSecretOrch when a key is needed'],
   [/window\.electronAPI/, 'the desktop bridge used directly', 'the kit function for that job; if there is none, mark a kit-candidate'],
   [/\bsetInterval\s*\(/, 'a repeating timer', 'nothing: tabs reload when their data changes and when the window returns (docs/contracts/ENERGY.md)'],
-  [/\bgetVaultFS\b/, 'the vault file layer used directly', 'the data hooks, which never overwrite a file they could not read'],
+  [/\bgetVaultFS\b/, 'the vault file layer used directly', 'the data hooks, or for any other file readTabVaultTextOrch / listTabVaultFilesOrch / writeTabVaultTextOrch: none overwrites a file it could not read'],
   [/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![0-9a-zA-Z-])|\brgba?\(/, 'a colour written by hand', "the theme's classes (text-foreground, bg-card, border-border…) or a ChipBadgeBlock colour"],
   [/(api[_-]?key|secret|token|password)\s*[:=]\s*['"`][A-Za-z0-9_\-]{16,}['"`]/i, 'what looks like a key written into the code', 'useTabSecretBlock + SecretFieldBlock: a key is typed by the person and kept encrypted, never committed'],
 ]
