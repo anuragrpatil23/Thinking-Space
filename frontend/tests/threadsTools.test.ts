@@ -622,7 +622,7 @@ describe('rounds, kept on this computer', () => {
   /** The choice of a topic, as the hook's part is given it. */
   async function setUpChoice(more: Parameters<typeof setUp>[0] = {}) {
     let choose!: RoundTopicBlock
-    const set = setUp({ ...more, keepRounds: async (_given, given) => { choose = given } })
+    const set = setUp({ ...more, keepRounds: async (_given, given) => { choose = given; return null } })
     await set.tools['threads.round']({ text: '{}' })
     return { ...set, topicOf: (asked: object) => choose({ ...ASKED, ...asked }) }
   }

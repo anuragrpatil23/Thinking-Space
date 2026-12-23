@@ -6,12 +6,13 @@ import * as fs from 'node:fs'
 import { homedir } from 'node:os'
 import * as path from 'node:path'
 import { readThreadsSettingsBlock, threadsRepoBlock } from '../../electron/src/lego_blocks/threadsSettingsCoreBlock'
-import { createThreadRoundsStoreBlock, threadRoundsFolderBlock } from '../../electron/src/lego_blocks/threadRoundsStoreBlock'
 import { askGithubBlock, threadsBotTokenBlock, threadsListenersBlock } from '../../src/services/lego_blocks/integrations/threadsBotBlock'
 import { createThreadsToolsBlock } from '../../src/services/lego_blocks/integrations/threadsToolsBlock'
 import { normalizeProjectsFileBlock } from '../../src/services/lego_blocks/units/projectBlock'
 import { fileTopicOrch, lineNamedOrch } from '../../src/services/orchestrators/sessionFilingOrch'
 import { projectRegistryFromProjectsBlock } from '../../src/services/lego_blocks/units/projectRegistryBlock'
+import { roundsIn, threadsCopy } from './threadRoundsPlace'
+import { createThreadRoundsStore } from './threadRoundsStore'
 import { keepRounds, type ProjectFolders } from './threadRoundsCommand'
 import type { ThreadsToolsBlock } from '../../src/services/lego_blocks/units/threadsCapabilityBlock'
 
@@ -53,8 +54,13 @@ export function createThreadsTools(vaultRoot: string): ThreadsToolsBlock {
     mustBeLine: lineNamedOrch,
     file: fileTopicOrch,
     listeners,
-    rounds: async (topic) => { const store = createThreadRoundsStoreBlock(threadRoundsFolderBlock(homedir())); return (await store.list(topic)).map(round => ({ ...round, folder: store.folderOf(topic) })) },
-    keepRounds: (given, topicOf) => keepRounds(given, { home: homedir(), projects: readProjectFolders(vaultRoot), keepOff: settings.keepOff ?? [], nameOf: listeners.nameOf, topicOf }),
+    rounds: async (topic) => {
+      const copy = await threadsCopy(settings.repo)
+      if (copy === null) return []
+      const store = createThreadRoundsStore(roundsIn(copy))
+      return (await store.list(topic)).map(round => ({ ...round, folder: store.folderOf(topic) }))
+    },
+    keepRounds: async (given, topicOf, settledAt) => keepRounds(given, { copy: await threadsCopy(settings.repo), projects: readProjectFolders(vaultRoot), keepOff: settings.keepOff ?? [], nameOf: listeners.nameOf, topicOf, settledAt }),
   })
 }
 
