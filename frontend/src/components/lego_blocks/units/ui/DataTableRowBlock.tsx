@@ -34,6 +34,7 @@ export interface DataTableRowSpecBlock<T> {
   rowAlign: 'middle' | 'top'
   rowActions?: (row: T) => ContextMenuEntryBlock[]
   onRowClick?: (row: T) => void
+  rowOpens?: (row: T) => boolean
   onRowContextMenu?: (row: T, x: number, y: number) => void
   /** Folds a row, by its key. */
   onFold: (key: string) => void
@@ -43,6 +44,7 @@ export interface DataTableRowSpecBlock<T> {
   pad: string
   pins: number
   grouped: boolean
+  isCompact: boolean
 }
 
 interface DataTableRowProps<T> {
@@ -69,7 +71,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
   const byArrow = folds && spec.foldsBy?.(row) === 'arrow'
   const place: DataTableRowPlaceBlock = { depth, folds, open, position, grouped: spec.grouped, onFold: byArrow ? () => spec.onFold(rowId) : undefined }
   const actions = rowActions?.(row) ?? []
-  const onOpen = folds && !byArrow ? () => spec.onFold(rowId) : onRowClick ? () => onRowClick(row) : undefined
+  const onOpen = folds && !byArrow ? () => spec.onFold(rowId) : onRowClick && spec.rowOpens?.(row) !== false ? () => onRowClick(row) : undefined
   const isWhole = opensAt < 0
   const tone = spec.rowTone?.(row)
   const note = spec.rowNote?.(row)
@@ -136,7 +138,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
         } : undefined}
         tabIndex={isWhole && onOpen ? 0 : undefined}
         className={cn(
-          'border-t border-border/70',
+          spec.isCompact ? '[clip-path:inset(0_round_6px)]' : 'border-t border-border/70',
           spec.rowAlign === 'top' ? 'align-top' : 'align-middle',
           pins > 0 && 'bg-card',
           (onOpen || !isWhole) && 'transition-colors focus-visible:outline-none',
@@ -156,9 +158,9 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
         )}
       </tr>
       {note && (
-        <tr data-continues="true" className={cn(tone && TABLE_ROW_TONE_CLASS_BLOCK[tone])}>
-          <td colSpan={columns.length + (rowActions ? 1 : 0)} className="px-3.5 pb-2.5 pt-0">
-            <div className="sticky left-3.5 inline-block max-w-[640px] text-caption text-muted-foreground">{note}</div>
+        <tr data-continues="true" className={cn('[&:has(>td>div:empty)]:hidden', tone && TABLE_ROW_TONE_CLASS_BLOCK[tone])}>
+          <td colSpan={columns.length + (rowActions ? 1 : 0)} className="p-0">
+            <div className="ltm-table-note sticky left-0 w-full max-w-[var(--table-seen,100%)] select-text px-3.5 pb-2.5 text-caption text-muted-foreground">{note}</div>
           </td>
         </tr>
       )}

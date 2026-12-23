@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
  */
 export function DataTableHeadBlock<T>({
   columns, nameOf, cells, sort, sortable, filteredKeys, menuKey, hasMenu, onSort, onMenu, movesFrom, onMove, onWiden,
-  pins, padX, isTinted, isSticky, isSqueezed, hasActions,
+  pins, padX, isTinted, isSticky, isSqueezed, isHidden, hasActions,
 }: {
   columns: Array<DataTableColumnBlock<T>>
   nameOf: (column: DataTableColumnBlock<T>) => string
@@ -37,6 +37,8 @@ export function DataTableHeadBlock<T>({
   isTinted: boolean
   isSticky: boolean
   isSqueezed: boolean
+  /** There for a screen reader only. */
+  isHidden: boolean
   hasActions: boolean
 }) {
   const [moving, setMoving] = useState<{ key: string; before: string | null } | null>(null)
@@ -98,7 +100,7 @@ export function DataTableHeadBlock<T>({
   }
 
   return (
-    <thead>
+    <thead className={isHidden ? 'sr-only' : undefined}>
       <tr>
         {columns.map((column, index) => {
           const canSort = sortable && column.sortValue !== false

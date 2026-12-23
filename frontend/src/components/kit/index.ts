@@ -56,6 +56,7 @@ export type { AppIconMeaningBlock } from '@/components/lego_blocks/units/ui/appI
 
 // ── Showing things ──
 export { DataTableBlock, TableCellBlock, TableNameCellBlock, type DataTableColumnBlock, type DataTableEditBlock, type DataTableGroupBlock, type DataTableRowPlaceBlock, type DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/DataTableBlock'
+export { TableBarBlock, type TableBarPartBlock } from '@/components/lego_blocks/units/ui/TableBarBlock'
 export { NumberGridBlock, type NumberGridColumnBlock, type NumberGridRowBlock, type NumberGridCellBlock, type NumberGridOverBlock } from '@/components/lego_blocks/units/ui/NumberGridBlock'
 export { ResizablePaneBlock } from '@/components/lego_blocks/units/ui/ResizablePaneBlock'
 export { default as WorkspacePaneFillBlock } from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
