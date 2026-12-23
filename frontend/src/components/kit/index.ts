@@ -137,6 +137,7 @@ export {
 } from '@/components/lego_blocks/units/ui/ControlsBlock'
 export { ComposerBlock, ComposerPillBlock, ComposerActionBlock, FieldActionBlock, type ComposerBlockProps, type ComposerBlockHandle } from '@/components/lego_blocks/units/ui/ComposerBlock'
 export { default as ColorPickerBlock, type ColorPickerBlockProps } from '@/components/lego_blocks/units/ColorPickerBlock'
+export { TextInPlaceBlock } from '@/components/lego_blocks/units/ui/TextInPlaceBlock'
 export { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle, type InlineEditorBlockProps } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 export { PopoverBlock, type PopoverBlockProps } from '@/components/lego_blocks/units/ui/PopoverBlock'
 export { HoverCardBlock } from '@/components/lego_blocks/units/ui/HoverCardBlock'

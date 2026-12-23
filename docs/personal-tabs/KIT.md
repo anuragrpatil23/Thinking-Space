@@ -108,6 +108,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show a PDF's real pages in the tab (protected ones too) | `TabPdfViewBlock` |
 | give the person an Excel workbook (several sheets, dates and numbers formatted, header frozen) | `saveTabWorkbookOrch` |
 | let the person delete files they ticked (to the Trash, after the app asks them) | `trashTabFilesOrch` |
+| show text that is written over by clicking it (a summary, a description) | `TextInPlaceBlock` |
 | let someone type in place (a note on a value, a cell, a box on a board) | `InlineEditorBlock` |
 | write a date, number or amount | the formatters: `formatTabDayBlock`, `formatTabNumberBlock`, … |
 | draw the icon for a place, a kind of thing or a common action (delete, copy, refresh, back, a note, a folder, Settings) | `APP_ICONS` ([Icons](#icons)) |
@@ -321,6 +322,7 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 
 | Piece | For |
 |---|---|
+| `TextInPlaceBlock` | Text that is read, and written over where it stands: same type, same box, so nothing moves on a click. The page keeps the draft: `<TextInPlaceBlock value draft onDraft onCommit label="Summary" className="text-reading leading-relaxed" />`; `draft` is `null` while it is read, and `className` sets the type of both. |
 | `InlineEditorBlock` | Typing in place, with no label: a note on a number, a cell, the words in a box on a board. Writes like New Note (same gliding caret, selection, dimmed `**` marks, undo) in the page's own type. `onCommit` on Enter, `onCancel` on Esc, `onBlur` for "click away saves"; `multiline` + `submitOn`; `surface="field"` for a quiet well in a popover. Call `preloadInlineEditorBlock()` on the gesture that opens it (right-click, hover, double-click). `InlineEditorBlockHandle` gives `focus()`; `InlineEditorBlockProps` lists the rest. Every text box in the app should be this; do not style a `<textarea>`. |
 | `TextFieldBlock` | One line of text. `onEnter` for "type and add". Types through `InlineEditorBlock`. |
 | `TextAreaFieldBlock` | Several lines. Grows as typed; Cmd/Ctrl-Enter submits the form; `autoFocus` starts in it. Types through `InlineEditorBlock`. |
