@@ -27,6 +27,7 @@ export { WorkspacePanelBlock, panelClassBlock, WorkspaceSectionLabelBlock, Works
 export { WorkspaceWidePanelBlock } from '@/components/lego_blocks/units/ui/WorkspaceWidePanelBlock'
 export { ActionBarBlock, IconButtonBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 export { SidePanelBlock } from '@/components/lego_blocks/units/ui/SidePanelBlock'
+export { PagePanelBlock } from '@/components/lego_blocks/units/ui/PagePanelBlock'
 export { DialogBlock, ConfirmDialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 export { PickDialogBlock, type PickOptionBlock } from '@/components/lego_blocks/units/ui/PickDialogBlock'
 export { useConfirmDialogBlock, type ConfirmQuestionBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
