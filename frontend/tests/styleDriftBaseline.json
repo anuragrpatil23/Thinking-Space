@@ -8,32 +8,8 @@
  "components/lego_blocks/integrations/AiActivityPanelBlock.tsx": {
   "handMadeButton": 4
  },
- "components/lego_blocks/integrations/AiAssistControlsBlock.tsx": {
-  "handMadeLabel": 1
- },
- "components/lego_blocks/integrations/AiRunsPanelBlock.tsx": {
-  "handMadeButton": 1
- },
- "components/lego_blocks/integrations/AiStewardPanelBlock.tsx": {
-  "handMadeButton": 5,
-  "handMadeLabel": 1
- },
  "components/lego_blocks/integrations/AppDesktopRailBlock.tsx": {
   "handMadeButton": 2
- },
- "components/lego_blocks/integrations/BackgroundActivityBannerBlock.tsx": {
-  "handMadeLabel": 1
- },
- "components/lego_blocks/integrations/ChainTranscriptSlideOverBlock.tsx": {
-  "handMadeButton": 2,
-  "handMadeLabel": 2
- },
- "components/lego_blocks/integrations/DebugPanelBlock.tsx": {
-  "handMadeButton": 7,
-  "handMadeLabel": 3
- },
- "components/lego_blocks/integrations/DestinationPickerSheetBlock.tsx": {
-  "handMadeButton": 3
  },
  "components/lego_blocks/integrations/ExcalidrawDocumentBlock.tsx": {
   "handMadeButton": 1
@@ -45,7 +21,7 @@
   "handMadeLabel": 1
  },
  "components/lego_blocks/integrations/FolderTreePickerBlock.tsx": {
-  "handMadeButton": 4
+  "handMadeButton": 2
  },
  "components/lego_blocks/integrations/HomeBoardFeedBlock.tsx": {
   "capitals": 1
@@ -81,18 +57,12 @@
  "components/lego_blocks/integrations/NavRailSettingsBlock.tsx": {
   "handMadeButton": 1
  },
- "components/lego_blocks/integrations/NoteDraftBannerBlock.tsx": {
-  "handMadeButton": 3
- },
  "components/lego_blocks/integrations/NoteTagsPopoverBlock.tsx": {
   "handMadeButton": 1,
   "handMadeLabel": 1
  },
  "components/lego_blocks/integrations/NotebookTocBlock.tsx": {
   "pixelFontSize": 1
- },
- "components/lego_blocks/integrations/PathGraphSlideOverBlock.tsx": {
-  "handMadeButton": 1
  },
  "components/lego_blocks/integrations/RssArticleViewBlock.tsx": {
   "handMadeButton": 1,
@@ -132,18 +102,11 @@
  "components/lego_blocks/integrations/RssTimelineBlock.tsx": {
   "handMadeButton": 2
  },
- "components/lego_blocks/integrations/RuntimeErrorSurfaceBlock.tsx": {
-  "handMadeButton": 5,
-  "handMadeLabel": 1
- },
  "components/lego_blocks/integrations/ScheduleFormBlock.tsx": {
   "handMadeButton": 1
  },
  "components/lego_blocks/integrations/ScheduleRunControlsBlock.tsx": {
   "handMadeLabel": 1
- },
- "components/lego_blocks/integrations/SessionGraphSlideOverBlock.tsx": {
-  "handMadeButton": 1
  },
  "components/lego_blocks/integrations/SettingsRssSectionBlock.tsx": {
   "handMadeLabel": 1
@@ -183,10 +146,6 @@
  },
  "components/lego_blocks/units/ColorPickerBlock.tsx": {
   "handMadeButton": 2
- },
- "components/lego_blocks/units/DebugToastBlock.tsx": {
-  "handMadeButton": 1,
-  "handMadeLabel": 1
  },
  "components/lego_blocks/units/IntelligenceRunsTabBlock.tsx": {
   "handMadeButton": 2
@@ -292,11 +251,8 @@
  "components/lego_blocks/units/ui/WorkspaceWidePanelBlock.tsx": {
   "handMadeButton": 1
  },
- "components/orchestrators/VaultGraphOrch.tsx": {
-  "handMadeButton": 4
- },
  "pages/NewThought.tsx": {
-  "handMadeButton": 6
+  "handMadeButton": 2
  },
  "services/lego_blocks/units/outlineCounterBlock.ts": {
   "capitals": 1
