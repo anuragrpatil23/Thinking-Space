@@ -7,7 +7,7 @@ import { DataTableBlock, markdownTableComponentsBlock, NumberGridBlock, StatCell
 
 vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: false, isDesktopApp: true }) }))
 
-afterEach(cleanup)
+afterEach(() => { cleanup(); localStorage.clear() })
 
 interface GapRow { id: string; year: string; cost: number; kids?: GapRow[] }
 const ROWS: GapRow[] = [
@@ -182,7 +182,7 @@ describe('DataTableBlock: long tables', () => {
 
   it('sorts all of them, not only those drawn', () => {
     render(<DataTableBlock rows={many} columns={columns} rowKey={row => row.id} maxHeight={600} />)
-    fireEvent.click(screen.getByRole('button', { name: /Amount/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Amount' }))
     const top = drawnRows()[0].querySelectorAll('td')
     expect(top[1].textContent).toBe('19999')
     expect(top[1].className).toContain('tabular-nums')

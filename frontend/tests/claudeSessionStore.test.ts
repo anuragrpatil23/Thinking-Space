@@ -106,6 +106,16 @@ describe('storing a session', () => {
     expect(did).toEqual([])
   })
 
+  it('closes for good one that could not be opened again, but none that is at work', async () => {
+    record(10)
+    const { tabs, did } = setUp(inShell())
+    expect((await tabs.storing(A, true)).ok).toBe(true)
+    expect((await tabs.store(A, true)).ok).toBe(true)
+    expect(did).not.toEqual([])
+    record(10, { status: 'busy' })
+    expect(await setUp(inShell()).tabs.storing(A, true)).toMatchObject({ ok: false, message: expect.stringMatching(/at work/) })
+  })
+
   it('signals nothing when the number is another program by now, and never forces one that stays', async () => {
     record(10)
     transcript(A)

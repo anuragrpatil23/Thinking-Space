@@ -18,7 +18,9 @@ import {
   toTabDayBlock,
   useOpenVaultFileBlock,
   useTabJournalBlock,
-  useTabLogBlock, APP_ICONS,
+  useTabLogBlock,
+  APP_ICONS,
+  StateLineBlock,
 } from '@/components/kit'
 import { careOf, nextWaterDay, wateringOf, type Plant } from './plantsBlock'
 
@@ -41,8 +43,8 @@ export default function PlantPageBlock({
 }) {
   if (!plant) {
     return (
-      <TabPageBlock title={loading ? 'Loading…' : 'This plant is gone'}>
-        {loading ? <LoadingStateBlock rows={3} /> : <EmptyStateBlock title="It is no longer here" description="Its folder may have been moved or renamed in your vault." action={{ label: 'Back to Today', icon: APP_ICONS.back, onClick: onBack }} />}
+      <TabPageBlock title={loading ? 'Opening the plant…' : 'This plant is gone'}>
+        {loading ? <LoadingStateBlock rows={3} label="Opening the plant" /> : <EmptyStateBlock title="It is no longer here" description="Its folder may have been moved or renamed in your vault." action={{ label: 'Back to Today', icon: APP_ICONS.back, onClick: onBack }} />}
       </TabPageBlock>
     )
   }
@@ -116,7 +118,7 @@ function PlantPage({ plant, onWatered, onSetAside }: { plant: Plant; onWatered: 
           <div><Button type="button" disabled={!entry.trim()} onClick={() => void addEntry()}>Add entry</Button></div>
         </WorkspacePanelBlock>
         {care.entries.length === 0 ? (
-          <p className="text-muted-foreground">Nothing written yet.</p>
+          <StateLineBlock inline kind="empty">Nothing written yet.</StateLineBlock>
         ) : (
           <WorkspacePanelBlock className="p-4">
             <TimelineBlock items={[...care.entries].reverse().map(item => ({ key: item.id, day: item.day ?? plant.created.slice(0, 10), title: item.text }))} />

@@ -150,6 +150,8 @@ describe('vault live refresh', () => {
     await new Promise(resolve => setTimeout(resolve, 2))
     focus()
     release()
+    // Both have run, however long they take; a third would come within the time after.
+    await vi.waitFor(() => expect(onSynced).toHaveBeenCalledTimes(2))
     await settle()
     expect(vault.calls.walk).toBe(2)
   })

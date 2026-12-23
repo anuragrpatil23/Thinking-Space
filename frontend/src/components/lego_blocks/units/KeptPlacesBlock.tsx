@@ -1,8 +1,8 @@
 import { Suspense, useContext, useMemo, useRef, type ReactNode } from 'react'
 import { UNSAFE_LocationContext as LocationContext, UNSAFE_NavigationContext as NavigationContext, useLocation, useNavigationType, type Location } from 'react-router-dom'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { KeptLayerBlock } from '@/components/lego_blocks/units/KeptLayerBlock'
 import { keptPlaceKeyBlock, visitKeptPlaceBlock, type KeptPlaceBlock } from '@/services/lego_blocks/units/keptPlacesBlock'
+import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 /**
  * Shows the place at the current address and keeps the last few visited mounted behind it,
@@ -49,7 +49,7 @@ export default function KeptPlacesBlock({
 
   return (
     <>
-      {!activeKey && showRoutes && <Suspense fallback={SPINNER}>{routes}</Suspense>}
+      {!activeKey && showRoutes && <Suspense fallback={OPENING}>{routes}</Suspense>}
       {/* Sorted by key, not by visit: a keyed child that changes position is moved in the DOM,
           which reloads frames and loses scroll. */}
       {[...keptRef.current].sort((a, b) => a.key.localeCompare(b.key)).map(place => (
@@ -59,7 +59,7 @@ export default function KeptPlacesBlock({
   )
 }
 
-const SPINNER = <div className="flex items-center justify-center h-full"><APP_ICONS.loading className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+const OPENING = <LoadingStateBlock shape="pane" label="Opening the page" />
 
 function KeptPlaceSurfaceBlock({ place, active, routes }: { place: KeptPlaceBlock; active: boolean; routes: ReactNode }) {
   const { navigationType } = useContext(LocationContext)
@@ -69,7 +69,7 @@ function KeptPlaceSurfaceBlock({ place, active, routes }: { place: KeptPlaceBloc
     <LocationContext.Provider value={value}>
       <InactiveNavigationGuardBlock active={active}>
         <KeptLayerBlock active={active} className="absolute inset-0 min-h-0" layerKey={place.key}>
-          <Suspense fallback={SPINNER}>{routes}</Suspense>
+          <Suspense fallback={OPENING}>{routes}</Suspense>
         </KeptLayerBlock>
       </InactiveNavigationGuardBlock>
     </LocationContext.Provider>

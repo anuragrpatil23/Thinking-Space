@@ -1326,6 +1326,11 @@ export async function materializeFileBackedInputs(input: Record<string, unknown>
   const baseDir = process.env.THINKSPC_CALLER_CWD
     ? path.resolve(process.env.THINKSPC_CALLER_CWD)
     : process.cwd()
+  // `--text -` is --text-stdin; without this a lone dash was posted as the text.
+  if (input.text === '-') {
+    delete input.text
+    input['text-stdin'] = true
+  }
   const entries = Object.entries(input)
   for (const [key, rawValue] of entries) {
     if (!key.endsWith('-file')) continue

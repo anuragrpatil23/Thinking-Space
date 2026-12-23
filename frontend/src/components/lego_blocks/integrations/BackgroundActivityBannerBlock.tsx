@@ -5,6 +5,9 @@ import {
   type BackgroundActivity,
 } from '../../../services/lego_blocks/units/backgroundActivityBlock'
 import { useVisibleIntervalBlock } from '../hooks/shared/useVisibleIntervalBlock'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
+import { ProgressBarBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 
 /**
  * Right-corner notification box that surfaces in-flight background work.
@@ -82,25 +85,19 @@ function ActivityRow({ activity, extraCount = 0, expanded, onToggle }: ActivityR
     typeof activity.total === 'number' &&
     activity.total > 0 &&
     typeof activity.completed === 'number'
-  const pct = hasDeterminate
-    ? Math.min(100, Math.max(0, ((activity.completed ?? 0) / (activity.total ?? 1)) * 100))
-    : null
+  // No bar when the share is not known: the mark beside the words turns instead.
+  const share = hasDeterminate ? (activity.completed ?? 0) / (activity.total ?? 1) : null
 
   const inner = (
     <div className="flex items-start gap-2.5 px-3.5 py-3 pl-4">
-      <span
-        className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-success-vivid animate-pulse"
-        aria-hidden
-      />
+      <SpinnerBlock className="mt-[3px] h-3.5 w-3.5 text-muted-foreground" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <span className="truncate text-body font-medium text-foreground/90">
             {activity.label}
           </span>
           {extraCount > 0 && (
-            <span className="rounded-md bg-muted/60 px-1.5 py-px text-micro font-medium text-muted-foreground">
-              +{extraCount} more
-            </span>
+            <ChipBadgeBlock tone="neutral" size="sm">+{extraCount} more</ChipBadgeBlock>
           )}
         </div>
         {activity.detail && (
@@ -108,16 +105,7 @@ function ActivityRow({ activity, extraCount = 0, expanded, onToggle }: ActivityR
             {activity.detail}
           </p>
         )}
-        <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted/60">
-          {pct !== null ? (
-            <div
-              className="h-full rounded-full bg-success-vivid transition-[width] duration-200"
-              style={{ width: `${pct}%` }}
-            />
-          ) : (
-            <div className="h-full w-1/3 rounded-full bg-success-vivid/80 animate-[ltm-bg-shimmer_1.2s_ease-in-out_infinite]" />
-          )}
-        </div>
+        {share !== null && <div className="mt-2"><ProgressBarBlock value={share} /></div>}
       </div>
       {onToggle && (
         <ChevronDown
@@ -126,13 +114,6 @@ function ActivityRow({ activity, extraCount = 0, expanded, onToggle }: ActivityR
           }`}
         />
       )}
-      <style>{`
-        @keyframes ltm-bg-shimmer {
-          0% { transform: translateX(-120%); }
-          50% { transform: translateX(180%); }
-          100% { transform: translateX(360%); }
-        }
-      `}</style>
     </div>
   )
 

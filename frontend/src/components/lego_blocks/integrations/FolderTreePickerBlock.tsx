@@ -10,6 +10,9 @@ import {
   invalidateFolderChildrenBlock,
 } from '@/services/lego_blocks/units/folderChildrenCacheBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 
 // A small vault explorer for picking a destination folder.
 //
@@ -249,20 +252,15 @@ export default function FolderTreePickerBlock({
 
       <div className={cn(
         'min-h-0 flex-1 overflow-auto',
-        bare ? '' : 'rounded-lg border border-border/60 bg-background p-1',
+        bare ? '' : 'rounded-control border border-border/60 bg-background p-1',
         maxHeightClassName,
       )}>
         {rootLoading && (
-          <div className="flex items-center gap-2 px-2 py-3 text-xs text-muted-foreground">
-            <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />
-            Reading the vault…
-          </div>
+          <StateLineBlock kind="waiting">Reading the vault</StateLineBlock>
         )}
 
         {!rootLoading && rows.length === 0 && (
-          <div className="px-2 py-3 text-xs text-muted-foreground">
-            {normalizedFilter ? `No folder matches “${filter.trim()}”.` : 'No folders here.'}
-          </div>
+          <StateLineBlock kind="empty">{normalizedFilter ? `No folder matches “${filter.trim()}”.` : 'No folders here.'}</StateLineBlock>
         )}
 
         {rows.map((row) => {
@@ -296,7 +294,7 @@ export default function FolderTreePickerBlock({
                 className="shrink-0 rounded p-1"
               >
                 {isLoading
-                  ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+                  ? <SpinnerBlock className="h-3.5 w-3.5 text-muted-foreground" />
                   : <ChevronRight className={cn('h-3.5 w-3.5 text-muted-foreground transition-transform', isExpanded && 'rotate-90')} />}
               </button>
               <button
@@ -335,7 +333,7 @@ export default function FolderTreePickerBlock({
                 className="shrink-0 rounded p-1 opacity-60 transition-opacity hover:opacity-100"
               >
                 {isLoading
-                  ? <APP_ICONS.loading className="h-3 w-3 animate-spin" />
+                  ? <SpinnerBlock className="h-3 w-3" />
                   : <ChevronRight className={cn('h-3 w-3 transition-transform', isExpanded && 'rotate-90')} />}
               </button>
               <button
@@ -370,23 +368,19 @@ export default function FolderTreePickerBlock({
               placeholder={value ? `New folder in ${value.split('/').pop()}` : 'Pick a parent folder first'}
               ariaLabel="New folder name"
             />
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => { setCreating(false); setNewFolderName(''); setCreateError('') }}
-              className="ltm-motion-fast inline-flex h-8 shrink-0 items-center rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => setCreating(true)}
-            className="ltm-motion-fast inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <FolderPlus className="h-3.5 w-3.5" />
-            New folder{value ? ` in ${value.split('/').pop()}` : ''}
-          </button>
+          <Button type="button" variant="outline" size="sm" className="max-w-full" onClick={() => setCreating(true)}>
+            <FolderPlus />
+            <span className="truncate">New folder{value ? ` in ${value.split('/').pop()}` : ''}</span>
+          </Button>
         )}
         {createError && <p className="text-caption text-destructive">{createError}</p>}
       </div>

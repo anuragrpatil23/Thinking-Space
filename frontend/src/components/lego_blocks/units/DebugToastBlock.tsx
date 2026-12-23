@@ -1,6 +1,8 @@
 import { X, Info } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { DebugLogEntryBlock } from '@/services/lego_blocks/units/debugLogBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 interface DebugToastBlockProps {
   entry: DebugLogEntryBlock
@@ -70,7 +72,7 @@ export default function DebugToastBlock({ entry, onDismiss, onOpenPanel }: Debug
             {cfg.label}
           </span>
           {entry.source && (
-            <span className="rounded bg-muted/60 px-1.5 py-px font-mono text-micro text-muted-foreground">
+            <span className="font-mono text-micro text-muted-foreground">
               {entry.source}
             </span>
           )}
@@ -78,23 +80,12 @@ export default function DebugToastBlock({ entry, onDismiss, onOpenPanel }: Debug
         <p className="line-clamp-3 break-words text-body leading-snug text-foreground/90">
           {message}
         </p>
-        <button
-          type="button"
-          onClick={onOpenPanel}
-          className="mt-2 inline-flex items-center gap-1 text-caption text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <APP_ICONS.openOutside className="h-3 w-3" />
+        <Button type="button" variant="link" size="sm" onClick={onOpenPanel}>
+          <APP_ICONS.openOutside />
           Open debug panel
-        </button>
+        </Button>
       </div>
-      <button
-        type="button"
-        onClick={onDismiss}
-        aria-label="Dismiss"
-        className="-mr-1 -mt-1 shrink-0 rounded-md p-1 text-muted-foreground/60 transition-colors hover:bg-muted/60 hover:text-foreground"
-      >
-        <X className="h-3.5 w-3.5" />
-      </button>
+      <IconButtonBlock size="sm" icon={X} label="Dismiss" className="-mr-1 -mt-1" onClick={onDismiss} />
     </div>
   )
 }

@@ -28,7 +28,7 @@ export interface UseOpenSessionsBlock {
   /** Bring one on screen in iTerm: its tab, or a new one that resumes it. Throws a plain sentence. */
   show: (id: string) => Promise<ClaudeSessionShownBlock>
   /** Close an idle one with its tab, to be opened again by `show`. The app asks the person first; `cancelled` when they say no. Throws a plain sentence when it cannot be. */
-  store: (id: string) => Promise<ClaudeSessionStoredBlock>
+  store: (id: string, how?: 'store' | 'close') => Promise<ClaudeSessionStoredBlock>
   /** Start one for a project, to coordinate it or for one of its topics in Threads. The app asks the person first; `cancelled` when they say no. Goes to it when it is open already. */
   start: (input: ClaudeSessionStartInputBlock) => Promise<ClaudeSessionStartedBlock>
 }
@@ -71,8 +71,8 @@ export function useOpenSessionsBlock(): UseOpenSessionsBlock {
     return shown
   }, [reload])
 
-  const store = useCallback(async (id: string) => {
-    const stored = await (await orch()).storeSessionOrch(id)
+  const store = useCallback(async (id: string, how?: 'store' | 'close') => {
+    const stored = await (await orch()).storeSessionOrch(id, how)
     await reload()
     return stored
   }, [reload])

@@ -3,6 +3,8 @@
 // The Feed article's summary box is the original; documents use this one.
 import { useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
 
 export default function AiReadBoxBlock({ lead, points = [], model, label = 'AI read', defaultOpen = false, className }: {
   /** The one line shown closed */
@@ -18,19 +20,22 @@ export default function AiReadBoxBlock({ lead, points = [], model, label = 'AI r
   const [open, setOpen] = useState(defaultOpen)
   const more = points.length > 0
   return (
-    <div className={cn('rounded-[10px] bg-tone-violet-vivid/5 px-4 py-2.5 text-body leading-snug text-foreground/80', className)}>
+    <div className={cn('rounded-control bg-tone-violet-vivid/5 px-4 py-2.5 text-body leading-snug text-foreground/80', className)}>
       <div className={cn('flex gap-2', open && more ? 'items-start' : 'items-center')}>
-        <span className="shrink-0 rounded bg-tone-violet-vivid/15 px-1 py-px text-micro font-semibold text-tone-violet" title={model ?`Read by ${model}` : undefined}>{label}</span>
+        <ChipBadgeBlock tone="violet" size="sm" title={model ?`Read by ${model}` : undefined}>{label}</ChipBadgeBlock>
         <span className={cn('min-w-0 flex-1', !open && 'truncate')}>{lead}</span>
         {more && (
-          <button
+          <Button
             type="button"
+            variant="link"
+            size="sm"
+            className="-my-1 shrink-0"
+            aria-expanded={open}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => setOpen(v => !v)}
-            className="inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-caption leading-none text-tone-violet outline-none hover:bg-tone-violet-vivid/15 focus-visible:ring-1 focus-visible:ring-tone-violet-vivid"
           >
             {open ? 'Hide' : `+${points.length} more`}
-          </button>
+          </Button>
         )}
       </div>
       {open && more && (

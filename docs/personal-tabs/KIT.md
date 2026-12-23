@@ -104,7 +104,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | fetch mail and its attachments, mark it read or label it | `useTabMailLoginBlock` + `fetchTabMailOrch` + `markTabMailOrch` |
 | let the person ask the tab's tables in SQL (an Access-like query page) | `useTabSqlBlock` + `SqlQueryFieldBlock`, the answer in a `DataTableBlock` |
 | let ⌘K find the tab's own things by their words, and open them in their place | `find` in `tab.tsx` ([What ⌘K finds in a tab](#what-k-finds-in-a-tab)) |
-| find or open the person's notes | `searchTabVaultOrch`, `useOpenVaultFileBlock` |
+| find or open the person's notes | `searchTabVaultOrch`, `useReadVaultFileBlock` (over your page), `useOpenVaultFileBlock` (goes to it) |
 | keep original files (PDFs, statements, receipts): take them in, list, fingerprint, file them away | `dataFolders` in the manifest + `FileDropBlock`, `listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch` |
 | read a PDF's text with positions, a spreadsheet's cells, a zip's files (protected ones too) | `readTabPdfTextOrch`, `readTabSheetOrch`, `readTabZipOrch` + `useTabDocumentPasswordsBlock` |
 | show a PDF's real pages in the tab (protected ones too) | `TabPdfViewBlock` |
@@ -225,7 +225,7 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 
 | Piece | Use it when | Not for |
 |---|---|---|
-| `DataTableBlock` | More than three things to compare across rows. Sorts on header click. Props `rows`, `columns` (`DataTableColumnBlock[]`), `rowKey`, `onRowClick`, `rowActions`, `groups` with `groupOf`, `initialSort`, `empty`, `footer`, `dense`. Mark columns `hideOnPhone` until two or three remain. Numbers get `align: 'right'`. Everything else it can do is in [What the table can do](#what-the-table-can-do). | Things with one name and one detail. A fixed grid of figures: `NumberGridBlock`. |
+| `DataTableBlock` | More than three things to compare across rows. It is worked with like a sheet: sort and filter from the headings, move, widen and hide columns, find, select a block of cells, copy it into Excel or Numbers. All of that comes by itself. The first cell opens the row; `opensFrom` names another column when the first is a day, a number or a mark. Props `rows`, `columns` (`DataTableColumnBlock[]`), `rowKey`, `onRowClick`, `rowActions`, `groups` with `groupOf`, `initialSort`, `empty`, `footer`, `dense`. Mark columns `hideOnPhone` until two or three remain. Numbers get `align: 'right'`. Everything else it can do is in [What the table can do](#what-the-table-can-do). | Things with one name and one detail. A fixed grid of figures: `NumberGridBlock`. |
 | `TableTreeCellBlock` | The first cell of a table whose rows sit under one another: set in by depth, joined by a line, with the fold arrow. Give it the `place` (a `DataTableRowPlaceBlock`) that a column's `cell` receives. | A table with no rows under rows. |
 | `NumberGridBlock` | Figures read by two headings: years across and measures down, prices against dates. `columns` (`NumberGridColumnBlock[]`: `label`, `over` for headings above it that neighbours share (words, or a `NumberGridOverBlock`), `active` for the one looked at, `onPick`), `rows` (`NumberGridRowBlock[]`: `label`, `cells`, `strong`, `kind` `heading` or `under`). A cell is a value or a `NumberGridCellBlock` (`value`, `title`, `tip`, `className`, `style`, `onClick`); `null` shows a dash. `look="tiles"` tints each cell by its amount; `pinLabels`, `maxHeight` with `centerRow`, `minWidth`, `size="sm"`, `fit="content"`, `headings="quiet"`. No panel of its own. | Rows to sort, open or act on: `DataTableBlock`. |
 | `TableCellBlock` | A table cell with a second, quieter line: a day and how long ago, a name and its author. `tone` colours the first line. | — |
@@ -250,7 +250,15 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 
 ### What the table can do
 
-All on `DataTableBlock`; each is off until asked for.
+**What every table does by itself.** A heading's words sort, its arrow opens sort, filter, "Hide column" and "Columns…"; a drag moves a column and its right edge widens it; the table remembers columns, widths, order and sort on this device. A click on the first cell opens the row (`onRowClick`), a click on any other selects it, a double-click or Enter opens. A drag, Shift and the arrow keys select a block, Cmd+A all; Cmd+C copies it; a bar at the bottom says how many cells and, for one column of numbers, total and average. Space is a quick look at the row, a right-click a menu (a tab's own `onRowContextMenu` stays in its place). From 12 rows on, Find and Columns stand in a line over the table; a smaller table, or one inside something of yours (`bare`, `scrollsInParent`), has only the headings' arrows, so that three rows stay three rows. On the iPhone a table is as before: the whole row opens.
+
+**Give it stored values.** A copy, a sum, a filter and Find read what is stored, never what is drawn: `row[key]`, else the column's `value`. A column whose key is not a field of the row, or whose field is a code, needs `value: row => …` (a figure as a number, a day as YYYY-MM-DD); without it only a copy works, from the words of the drawn cell. A `sortValue` that is a rank is never taken for a figure.
+
+**Keep it fast.** 100,000 rows are fine: only rows on screen are drawn, and scrolling, selecting or widening draws no row again. Keep `columns`, `rowKey` and the other functions the same between drawings (a constant, `useMemo`, `useCallback`); functions made anew each time draw the rows on screen again each time the page does. `frontend/scripts/table-speed/run.mjs` measures it.
+
+What is left out on purpose: a table with a `span` column keeps its column order; pinned columns stay first; a group's own line is not copied or added up; sort, filter and Find go by the top rows, and what lies under them comes along.
+
+The rest is off until asked for.
 
 | To… | Use |
 |---|---|
@@ -259,12 +267,16 @@ All on `DataTableBlock`; each is off until asked for.
 | put rows under rows | `childrenOf` (only top rows sort); `rowFolds` for ones that fold on a click |
 | keep the left columns in view | `pinFirstColumn`, or `pinColumns={3}`: as many as leave half the width |
 | keep the header in view | `maxHeight` (the table scrolls), or `headerSticksToPage` (the page scrolls; set `tableWidth` and widths) |
-| show thousands of rows (a whole history of transactions) | nothing: past 150 lines only those on screen are drawn, so 20,000 scroll smoothly and every sort still covers them all. Give it `maxHeight` or `headerSticksToPage` so the header stays in view; numbers with `align: 'right'` line up in tabular figures. |
+| show thousands of rows (a whole history of transactions) | nothing: past 150 lines only those on screen are drawn, and past 12 columns of a set px `width` only the columns on screen too. Give it `maxHeight` or `headerSticksToPage` so the header stays in view; numbers with `align: 'right'` line up in tabular figures. |
 | set how wide it is | `tableWidth="max(100%, 1100px)"`, or `naturalWidth` (each column as wide as its words) |
 | say something about a whole row | `rowTone` (a `DataTableRowToneBlock`: `info`, `good`, `warn`, `quiet`), `rowNote` (a line under it), `rowTitle`, `rowClassName` |
 | say more about a cell | on the column: `tip` (a hover card), `cellTitle`, `headerTitle`, `className` (a string, or worked out from the row) |
 | change what a cell does | on the column: `onCellClick`, `span` (runs across the next ones), `blank` (in place of "—"), `sortFirst: 'desc'` |
-| filter by the headings, as Excel's AutoFilter | `filterable`, and on each column to filter by `filterValue` (the stored value; `''` or `null` is (Blanks)), `filterLabel` (how a value reads in the menu: a YYYY-MM-DD day as dd/mm/yyyy; matching stays on the stored value), `filterName` (when `header` is not plain text). The heading's filter mark opens sort, a search, (Select all) and each value with its count, listing only what the other filters leave. A line above says "Filtered: Broker · 42 of 1,617 rows · Clear all". `initialFilters` to start with; `onFiltersChange(filters, shownRows)` for a summary of what is shown. Filters are not kept when the page closes unless the tab keeps them. Only the top rows are filtered. |
+| say how a column filters | Filters are there by themselves: values to tick with their counts (days by month), "More than" and "Less than" for numbers; not for the first column, whose values are each row's own. On a column, `filterValue` is what to filter by when it is not the column's own value (`''` or `null` is (Blanks)), `filterLabel` how a value reads (a YYYY-MM-DD day as dd/mm/yyyy; matching stays on the stored value), `filterName` its name when `header` is not plain text. `filterable={false}` for none; `filterable` for filters on a table that is not `sortable`, and on the iPhone. `initialFilters` to start with; `onFiltersChange(filters, shownRows)` for a summary of what is shown. Filters are not kept when the page closes unless the tab keeps them. |
+| open the row from another cell than the first | `opensFrom="title"` |
+| keep whole rows that are pressed (a short list to pick from) | `cells={false}` |
+| have two tables with the same columns in one tab | `layoutId="…"` on each, or they share widths and sort; `layoutId={false}` remembers nothing |
+| show or leave out Find and Columns | `tools`, `tools={false}` (the page has a search of its own) |
 | show only the first few | `limit`, with a "Show 12 more" line |
 | set it inside a panel or sheet of your own | `bare` |
 | put runs of rows under day strips | `groupStyle="band"` |
@@ -472,7 +484,8 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | `SessionTranscriptBlock` | What was said, over the page: `sittingId` (a sitting's `id`, its id in the stored records, or `null` for closed) and `onClose`. Give several ids to read them as one, with one search across them, and `topic` to say what they are about together. Each is loaded whole, so not more than about 20. |
 | `findTabVaultFileOrch` | Turns a path as someone wrote it into one `useOpenVaultFileBlock` opens; `null` when the vault has no such file. |
 | `searchTabVaultOrch` | Finds notes by words; returns `TabVaultHitBlock[]` (`{ path, name }`). |
-| `useOpenVaultFileBlock` | Returns `openFile(path)`, which opens a vault file in the app. Every record has a `path`. |
+| `useOpenVaultFileBlock` | Returns `openFile(path)`, which leaves your tab and opens a vault file in the Explorer. Every record has a `path`. |
+| `useReadVaultFileBlock` | Returns `readFile(path)`, which opens a vault file in a sheet over your page, to read or change. Closing it leaves the person where they were, so it is the one for a quick look. |
 | `useTabLayoutBlock` | `{ isPhone, isDesktopApp }`. The kit already adapts; ask only to choose a different arrangement. |
 | `toTabCsvOrch` | Rows as CSV text. |
 | `downloadTabTextFileOrch` | Saves text as a file in the person's downloads. |

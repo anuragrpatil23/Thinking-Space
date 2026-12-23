@@ -1,0 +1,92 @@
+/* The shared table (units/ui/DataTableBlock.tsx): what a class name cannot say. Every theme
+   and accent is checked in tests/themeContrast.test.ts. */
+
+/* A line between rows is a row's border, and shows only where cells share theirs; the imported
+   obsidian-cupertino.css sets every table's apart. */
+:root table[data-shared-table] { border-collapse: collapse; }
+/* At night the border's colour is close to the card's: a line of the text's colour shows. */
+.dark table[data-shared-table] tbody tr { border-color: hsl(var(--foreground) / 0.13); }
+
+/* Headings: a pale tint of the accent, solid, since rows pass under it. The accent is held as
+   a progress bar's fill is (selection.css), so that navy shows at night and white by day. */
+.ltm-table-head {
+  --head: var(--ltm-explorer-selected-color, #0063e1);
+  --head-fill: color-mix(in srgb, var(--head) var(--table-head-tint, 13%), hsl(var(--card)));
+  background-color: var(--head-fill);
+  /* Columns end between two pixels: no seam shows there. */
+  box-shadow: 1px 0 0 var(--head-fill);
+  color: hsl(var(--foreground));
+}
+.dark { --table-head-tint: 22%; }
+@supports (color: oklch(from red l c h)) {
+  .ltm-table-head { --head: oklch(from var(--ltm-explorer-selected-color, #0063e1) clamp(var(--bar-darkest), l, var(--bar-lightest)) c h); }
+}
+/* The arrow of a filtered column: a solid sign. */
+.ltm-table-filtered { background-color: var(--accent-line); color: hsl(var(--card)); }
+
+/* A heading's right edge: drag it to widen the column. */
+.ltm-table-widen {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.ltm-table-widen::after {
+  content: '';
+  position: absolute;
+  inset-block: 6px;
+  right: 0;
+  width: 2px;
+  border-radius: 2px;
+}
+.ltm-table-widen:hover::after,
+.ltm-table-widen[data-pulled]::after { background: var(--accent-line); }
+
+/* The cell that opens its row. The words are said in CSS, so that a copy and a search of the
+   page do not find an "Open" in every row. */
+.ltm-table-opens { cursor: pointer; }
+.ltm-table-opens:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ltm-table-says-open::after {
+  content: 'Open';
+  content: 'Open' / '';
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: hsl(var(--card));
+  color: hsl(var(--muted-foreground));
+  box-shadow: 0 0 0 1px hsl(var(--border));
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (hover: hover) { tr:hover > .ltm-table-says-open::after { opacity: 1; } }
+
+/* No scroll bars: a soft fade at an edge that has more. */
+.ltm-app-shell .ltm-table-scroll, .ltm-table-scroll { scrollbar-width: none; }
+.ltm-table-scroll::-webkit-scrollbar { display: none; }
+.ltm-table-scroll:focus { outline: none; }
+/* Its focus shows as the selected cell; the ring is for a keyboard that has come in and selected nothing. */
+:root[data-keyboard-nav] .ltm-table-scroll:focus:not([data-selecting]) { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
+.ltm-table-fades::before,
+.ltm-table-fades::after {
+  content: '';
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+/* Below the headings: their tint is not the card's colour. */
+.ltm-table-fades::before { inset: var(--table-head-height, 0px) 0 0 auto; width: 32px; background: linear-gradient(to right, transparent, hsl(var(--card))); }
+.ltm-table-fades::after { inset: auto 0 0 0; height: 32px; background: linear-gradient(to bottom, transparent, hsl(var(--card))); }
+.ltm-table-fades[data-more-right]::before,
+.ltm-table-fades[data-more-down]::after { opacity: 1; }
+.ltm-table-fades[data-slid] .ltm-table-pin-edge { box-shadow: 6px 0 10px -8px rgb(0 0 0 / 0.35); }
+@media (prefers-reduced-motion: reduce) { .ltm-table-fades::before, .ltm-table-fades::after { transition: none; } }

@@ -37,6 +37,7 @@ import {
   discoverLocalServersBlock,
   type DiscoveredLocalServer,
 } from '@/services/lego_blocks/units/intelligence/localServerDiscoveryBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 type ConnectionIdBlock = 'local' | 'claude-cli' | 'claude-api' | 'openai' | 'azure'
 function hostOfBlock(url: string): string {
@@ -57,8 +58,8 @@ function ElsewhereOnLoopbackBlock({ configured, onUse }: { configured: string; o
       .catch(() => setFound([]))
     return () => controller.abort()
   }, [configured])
-  if (found === null) return <p className="text-xs text-muted-foreground">Checking the other local ports…</p>
-  if (found.length === 0) return <p className="text-xs text-muted-foreground">Nothing answers on the known local ports. Start your model server, then Refresh.</p>
+  if (found === null) return <StateLineBlock inline kind="waiting">Looking at the other local ports…</StateLineBlock>
+  if (found.length === 0) return <StateLineBlock inline kind="empty">Nothing answers on the known local ports. Start your model server, then Refresh.</StateLineBlock>
   return (
     <div className="flex flex-wrap gap-2">
       {found.map(server => (

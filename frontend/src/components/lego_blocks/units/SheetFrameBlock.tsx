@@ -4,6 +4,8 @@ import { PanelLeftOpen, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 // The slide-over frame every right-hand sheet is built on: the scrim, the
 // resizable panel, its surface and layer, and Esc to close. What goes inside
@@ -68,17 +70,20 @@ export function SheetFrameBlock({
       <SheetResizeHandleBlock {...sheet.handle} />
       {aside && asideRoom < 320 && (
         <>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="lg"
+            square
             onClick={() => setAsideOpen(value => !value)}
             aria-expanded={asideOpen}
             aria-label="Where this sits"
             title="Where this sits"
             style={{ right: `calc(min(96vw, ${sheet.width}px) - 18px)` }}
-            className="fixed top-20 z-[123] flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-md hover:text-foreground"
+            className="fixed top-20 z-[123]"
           >
-            <PanelLeftOpen className="h-4 w-4" />
-          </button>
+            <PanelLeftOpen />
+          </Button>
           {asideOpen && (
             <>
               <div className="fixed inset-0 z-[123]" onClick={() => setAsideOpen(false)} />
@@ -126,14 +131,7 @@ export function SheetFrameBlock({
 /** The close button every sheet's header ends with. */
 export function SheetCloseButtonBlock({ onClose, className }: { onClose: () => void; className?: string }) {
   return (
-    <button
-      type="button"
-      onClick={onClose}
-      className={cn('ltm-touch-target inline-flex items-center justify-center rounded-md p-1 text-muted-foreground hover:bg-muted', className)}
-      aria-label="Close"
-    >
-      <X className="h-5 w-5" />
-    </button>
+    <IconButtonBlock icon={X} label="Close" className={className} onClick={onClose} />
   )
 }
 

@@ -390,13 +390,9 @@ function ProjectRow({
             </div>
           ))}
           {dirs.length > 1 && (
-            <button
-              type="button"
-              onClick={() => setShowAll(v => !v)}
-              className="text-caption text-muted-foreground/70 underline-offset-2 hover:underline"
-            >
+            <Button variant="link" size="sm" onClick={() => setShowAll(v => !v)}>
               {showAll ? 'Show less' : `+${dirs.length - 1} more folder${dirs.length === 2 ? '' : 's'}`}
-            </button>
+            </Button>
           )}
         </div>
       )}

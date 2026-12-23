@@ -238,6 +238,7 @@ export { SessionTimelineBlock, type TimelineSessionBlock } from '@/components/le
 export { default as SessionTranscriptBlock } from '@/components/lego_blocks/integrations/SessionTranscriptBlock'
 export { useTabTaskBlock, type UseTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 export { useOpenVaultFileBlock } from '@/components/lego_blocks/hooks/useOpenVaultFileBlock'
+export { useReadVaultFileBlock } from '@/components/lego_blocks/hooks/useReadVaultFileBlock'
 export { useTabSecretBlock, type UseTabSecretBlock } from '@/components/lego_blocks/hooks/useTabSecretBlock'
 export { useTabMailLoginBlock, type UseTabMailLoginBlock } from '@/components/lego_blocks/hooks/useTabMailLoginBlock'
 export { useTabSqlBlock, type UseTabSqlBlock } from '@/components/lego_blocks/hooks/useTabSqlBlock'

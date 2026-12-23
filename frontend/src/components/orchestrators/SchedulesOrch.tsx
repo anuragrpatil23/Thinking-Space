@@ -15,6 +15,8 @@ import { WorkspaceSidebarBlock } from '@/components/lego_blocks/units/ui/Workspa
 import { cn } from '@/lib/utils'
 import { isSchedulesBridgeAvailable, type ScheduleSpecBlock, type ScheduleTriggerSpecBlock } from '@/services/lego_blocks/integrations/schedulesBlock'
 import { toolsSidebarChromeBlock } from '@/services/lego_blocks/units/toolsSidebarChromeBlock'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
+import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 
 interface SchedulesOrchProps {
   active?: boolean
@@ -112,7 +114,7 @@ function DesktopSchedulesOrch({ active = true }: SchedulesOrchProps) {
           disabled={loading}
           className="ltm-motion-fast flex w-full items-center gap-2 border-t border-border/60 px-5 py-2.5 text-label text-muted-foreground transition-colors hover:text-foreground"
         >
-          {loading ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : <APP_ICONS.refresh className="h-3.5 w-3.5" />}
+          <SpinnerBlock icon={APP_ICONS.refresh} turning={loading} />
           Refresh
         </button>
       )}
@@ -120,8 +122,8 @@ function DesktopSchedulesOrch({ active = true }: SchedulesOrchProps) {
     >
         <div className="mx-auto w-full max-w-3xl px-6 py-6">
           <header className="mb-4">
-            <h1 className="text-2xl font-semibold tracking-tight">Schedules</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <HeadingBlock level="page" className="mb-1">Schedules</HeadingBlock>
+            <p className="text-body text-muted-foreground">
               Background tasks that run on a schedule — anchor pings, auto-commits, scheduled agent runs.
             </p>
           </header>
@@ -134,9 +136,7 @@ function DesktopSchedulesOrch({ active = true }: SchedulesOrchProps) {
           </div>
 
           {(mode === 'create' || mode === 'edit') && (
-            <h2 className="mb-3 text-sm font-semibold text-muted-foreground">
-              {mode === 'create' ? 'New schedule' : (activeSpec?.title ?? 'Edit schedule')}
-            </h2>
+            <HeadingBlock level="section">{mode === 'create' ? 'New schedule' : (activeSpec?.title ?? 'Edit schedule')}</HeadingBlock>
           )}
 
           {mode === 'list' && (
