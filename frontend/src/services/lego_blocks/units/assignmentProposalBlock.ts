@@ -27,14 +27,13 @@
  * vault.
  */
 
-/** What a proposal points at. Three kinds, and the split is a policy, not a
- *  taxonomy: only `existing` is safe to auto-apply. */
+/** What a proposal points at. */
 export type ProposalTargetBlock =
   /** Attach to an undertaking that already exists. Reversible — worst case is
    *  one wrong pointer, visible in the index, removed with one edit. */
   | { kind: 'existing'; key: string }
-  /** Mint a new undertaking. Never automatic at any confidence: a key is an
-   *  address, and a wrong one cannot be taken back once things file under it. */
+  /** A new undertaking, by its title. Only in what a sweep suggests: a session that
+   *  adds a line makes it as it answers, and names it by its key. */
   | { kind: 'new'; title: string; section?: string; head?: string }
   /** Judged not to be an undertaking. Lands in the project's bucket record,
    *  which is an ordinary undertaking — so this is an attach too, and the only
@@ -83,6 +82,9 @@ export interface AssignmentProposalBlock {
    */
   proposedBy: string
   proposedAt: string
+  /** The span the claim is about, where that is not the sitting it was made in: a topic in Threads was worked on from one moment to another. */
+  since?: string
+  until?: string
 }
 
 /** Confidence bands. Named rather than compared inline so the escalation policy
@@ -94,23 +96,6 @@ export function confidenceBandBlock(confidence: number): ConfidenceBandBlock {
   if (confidence >= 0.85) return 'high'
   if (confidence >= 0.6) return 'medium'
   return 'low'
-}
-
-/**
- * May this proposal be applied without asking?
- *
- * Deliberately not a function of confidence alone. A `new` target at 0.99 is
- * still a mint, and a mint is a human's call — so the kind gates first and the
- * band only gates within the kinds that are reversible. `autoApplyBands` comes
- * from settings so the policy can be loosened as the log earns it; the default
- * is empty, meaning nothing auto-applies until it has been shown to work.
- */
-export function isAutoApplicableBlock(
-  proposal: AssignmentProposalBlock,
-  autoApplyBands: ReadonlySet<ConfidenceBandBlock>,
-): boolean {
-  if (proposal.target.kind === 'new') return false
-  return autoApplyBands.has(confidenceBandBlock(proposal.confidence))
 }
 
 /** Stable identity for a target, used to group and to compare a verdict against
@@ -337,6 +322,8 @@ export function parseProposalLogBlock(content: string): ProposalLogReadBlock {
       rationale: asStringBlock(raw.rationale),
       proposedBy: asStringBlock(raw.proposedBy) || 'unknown',
       proposedAt: asStringBlock(raw.proposedAt),
+      ...(asStringBlock(raw.since) ? { since: asStringBlock(raw.since) } : {}),
+      ...(asStringBlock(raw.until) ? { until: asStringBlock(raw.until) } : {}),
     })
   }
   return { proposals, skipped, samples }

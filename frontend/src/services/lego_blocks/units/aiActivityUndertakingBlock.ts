@@ -76,6 +76,12 @@ export interface UndertakingRecord {
    * [ASSIGNMENT.md](../../../../../docs/contracts/ASSIGNMENT.md).
    */
   bucket: boolean
+  /** Added by a session, and not looked at yet. Goes when the person opens the line or changes it. */
+  isNew?: boolean
+  /** The line this one was merged into. The file stays, so that its key still leads somewhere; it is in no list. */
+  mergedInto?: string
+  /** Topics in Threads whose work is under this line, as `#12 Its title`. */
+  topics?: string[]
   /** The head. One line: what came out. The first paragraph of the body. */
   head: string
   /** Margin comments — Anurag's annotations over time. They live in the *body*
@@ -318,6 +324,9 @@ export function parseUndertakingBlock(content: string): UndertakingRecord | null
     files: asStringArray(parsed.files),
     origin: asString(parsed.origin),
     bucket: parsed.bucket === true,
+    ...(parsed.new === true ? { isNew: true } : {}),
+    ...(asString(parsed.merged_into) ? { mergedInto: asString(parsed.merged_into) } : {}),
+    ...(asStringArray(parsed.topics).length ? { topics: asStringArray(parsed.topics) } : {}),
     head,
     comments,
   }
@@ -360,6 +369,9 @@ export function serializeUndertakingBlock(record: UndertakingRecord): string {
   // Emitting it on every record would also make the flag look like a dimension
   // records are expected to vary along, when there is exactly one per project.
   if (record.bucket) frontmatter.bucket = true
+  if (record.isNew) frontmatter.new = true
+  if (record.mergedInto) frontmatter.merged_into = record.mergedInto
+  if (record.topics?.length) frontmatter.topics = record.topics
 
   const yamlStr = yaml
     .dump(frontmatter, { lineWidth: -1, noRefs: true, sortKeys: false, quotingType: '"' })

@@ -18,7 +18,7 @@ const WAITING = 'waiting for Ada'
 
 interface Issue { number: number; title: string; body: string; labels: string[]; parent: number | null; open: boolean; comments: string[] }
 
-function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: string | undefined; isPrivate?: boolean; hide?: number; usage?: string; listening?: string[] } = {}) {
+function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: string | undefined; isPrivate?: boolean; hide?: number; usage?: string; file?: (work: unknown) => Promise<{ title: string }>; listening?: string[] } = {}) {
   const issue = (number: number, title: string, labels: string[], parent: number | null, open = true): Issue => ({ number, title, labels, parent, open, body: 'An idea', comments: [] })
   const issues = [issue(1, 'my-app', ['project'], null), issue(2, 'general', ['channel'], 1), issue(3, 'ideas', ['channel'], 1), issue(4, 'ideas', ['channel'], null), issue(7, 'A canvas', [], 3), issue(8, 'Old', [], 2, false)]
   const writes: string[] = []
@@ -55,12 +55,32 @@ function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: str
     settings: { ...SETTINGS, ...more.settings }, repo: { owner: 'ada', name: 'talks' }, github, sessionId: 'sessionId' in more ? more.sessionId : ID, wait: async () => undefined,
     projects: async () => [['my-app', 'My App', 'the app'], ['garden'], ['hospital-work', 'Clinic']],
     usageLog: async () => more.usage ?? '', now: () => Date.UTC(2026, 11, 22, 11),
+    file: more.file as never,
     listeners: { register, isListening: name => more.listening?.includes(name) ?? false, idsOf: name => (name === 'my-app-coordinator' ? ['c'] : []) },
   })
   return { tools, issues, at, writes, register, github }
 }
 
 afterEach(() => registerThreadsToolsBlock(null))
+
+describe('a result and its line in So Far', () => {
+  it('puts the topic there with the time each session was on it, before it posts', async () => {
+    const other = ID.replace(/a/g, 'b')
+    const file = vi.fn(async () => ({ title: 'The canvas' }))
+    const { tools, at } = setUp({ file })
+    at(7).comments.push(writeThreadPostBlock({ session: 'w-one', text: 'x', work: { step: 'start', id: other, brief: null } }), writeThreadPostBlock({ session: 'w-one', text: 'x', work: { step: 'stop', id: other } }), writeThreadPostBlock({ session: 'w-two', text: 'x', work: { step: 'start', id: ID, brief: null } }))
+    expect((await tools['threads.result']({ as: 'my-app-coordinator', where: '7', text: 'Done.', line: 'my-app-und-canvas' })).report).toContain('under "The canvas"')
+    expect(file).toHaveBeenCalledWith({ line: 'my-app-und-canvas', topic: { number: 7, title: 'A canvas' }, sessions: [
+      { id: other, since: '2026-12-22T10:00:00Z', until: '2026-12-22T10:00:00Z' }, { id: ID, since: '2026-12-22T10:00:00Z', until: '2026-12-22T11:00:00.000Z' },
+    ] })
+  })
+
+  it('posts nothing when the line is not there', async () => {
+    const { tools, writes } = setUp({ file: async () => { throw new Error('There is no line nope') } })
+    await expect(tools['threads.result']({ as: 'my-app-coordinator', where: '7', text: 'Done.', line: 'nope' })).rejects.toThrow('no line nope')
+    expect(writes).toEqual([])
+  })
+})
 
 describe('thinkspc threads', () => {
   it('says who posted, and wakes nobody on GitHub', async () => {

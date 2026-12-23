@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   buildQueueGroupsBlock,
   confidenceBandBlock,
-  isAutoApplicableBlock,
   latestProposalsBlock,
   parseProposalLogBlock,
   serializeProposalBlock,
   type AssignmentProposalBlock,
-  type ConfidenceBandBlock,
 } from '@/services/lego_blocks/units/assignmentProposalBlock'
 
 /**
@@ -35,30 +33,6 @@ describe('confidence bands', () => {
     expect(confidenceBandBlock(0.84)).toBe('medium')
     expect(confidenceBandBlock(0.6)).toBe('medium')
     expect(confidenceBandBlock(0.59)).toBe('low')
-  })
-})
-
-describe('auto-applicability', () => {
-  const allBands = new Set<ConfidenceBandBlock>(['high', 'medium', 'low'])
-
-  it('never auto-applies a mint, even at full confidence', () => {
-    const proposal = makeProposal({ target: { kind: 'new', title: 'Something' }, confidence: 1 })
-    expect(isAutoApplicableBlock(proposal, allBands)).toBe(false)
-  })
-
-  it('auto-applies an attach only when its band is trusted', () => {
-    const high = makeProposal({ confidence: 0.9 })
-    expect(isAutoApplicableBlock(high, new Set(['high']))).toBe(true)
-    expect(isAutoApplicableBlock(high, new Set(['medium']))).toBe(false)
-  })
-
-  it('trusts nothing by default', () => {
-    expect(isAutoApplicableBlock(makeProposal({ confidence: 1 }), new Set())).toBe(false)
-  })
-
-  it('treats the bucket as the reversible attach it is', () => {
-    const bucket = makeProposal({ target: { kind: 'bucket' }, confidence: 0.9 })
-    expect(isAutoApplicableBlock(bucket, new Set(['high']))).toBe(true)
   })
 })
 

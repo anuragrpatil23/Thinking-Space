@@ -34,6 +34,8 @@ export interface ThreadsToolsDepsBlock {
   listeners: { register: (name: string) => void; isListening: (name: string) => boolean; idsOf: (name: string) => string[] }
   /** Claude Code's usage readings on this computer, newest months. */
   usageLog: () => Promise<string>
+  /** Put a topic, and the time each session was on it, under a line of So Far. */
+  file?: (work: { line: string; topic: { number: number; title: string }; sessions: Array<{ id: string; since: string; until: string }> }) => Promise<{ title: string }>
   now?: () => number
   wait?: (ms: number) => Promise<void>
 }
@@ -99,6 +101,27 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       if (some.length < 100) break
     }
     return said
+  }
+
+  /** From when to when each session was on a topic, by the marks they left in it. */
+  function spellsIn(said: Said[]): Array<{ id: string; since: string; until: string }> {
+    const now = new Date((deps.now ?? Date.now)()).toISOString()
+    const spells: Array<{ id: string; since: string; until: string }> = []
+    const isOn = new Map<string, { id: string; since: string; until: string }>()
+    for (const { body, at } of said) {
+      const { work, session } = readThreadPostBlock(body)
+      if (!work || !session) continue
+      if (work.step === 'start') {
+        if (isOn.has(work.id)) continue
+        const spell = { id: work.id, since: at, until: now }
+        spells.push(spell)
+        isOn.set(work.id, spell)
+      } else {
+        // A result ends everybody's time on it.
+        for (const id of work.step === 'stop' ? [work.id] : [...isOn.keys()]) { const spell = isOn.get(id); if (spell) spell.until = at; isOn.delete(id) }
+      }
+    }
+    return spells
   }
 
   /** A post as it is read here: who, to whom, and the words, without the marks. */
@@ -399,17 +422,23 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       return says(said, !used.isMeasured ? 'Nothing was measured yet, so take that as not known.' : used.percent >= given.share ? 'It is used up: finish what is under way, start nothing new, and say so.' : 'There is room for the next idea.')
     },
 
-    'threads.result': async ({ as, where, text, checks, review, link }) => {
+    'threads.result': async ({ as, where, text, checks, review, link, line }) => {
       mayWrite(as)
       const mark = workMark({ step: 'result', id: deps.sessionId ?? '', checks: checks ?? null, review: review ?? null, link: link ?? null })
       if (link && !isThreadResultLinkBlock(link)) throw new Error('--link takes the address of a pull request or a commit on GitHub.')
       const { here } = await look(where)
       mustBeTopic(here, 'Only a topic has a result.')
       mustBeOpen(here)
+      if (line && !deps.file) throw new Error('--line needs the vault, which is not known here.')
+      // Filed first: a line that is not there is said before anything is posted.
+      const filed = line && deps.file ? await deps.file({ line, topic: { number: here.number, title: here.title }, sessions: spellsIn(await saidIn(here.number)) }) : null
       await comment(here.number, writeThreadPostBlock({ session: as, to: settings.person, text, work: mark }))
       await setWaiting(here, true)
       listeners.register(as)
-      return says(`${label(here)}: the result is there, and it waits for ${person}.`)
+      return says(
+        `${label(here)}: the result is there, and it waits for ${person}.`,
+        filed ? `It is under "${filed.title}" in So Far.` : 'It is under no line in So Far; --line puts it there.',
+      )
     },
   }
 }

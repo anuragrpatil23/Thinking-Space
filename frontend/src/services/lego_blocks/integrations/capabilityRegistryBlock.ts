@@ -383,6 +383,8 @@ export interface CapabilityInputMap extends DrawingCapabilityInputs, SettingsCap
     /** One-line "what came out", captured now rather than batched later. */
     head?: string
     section?: string
+    /** Why none of the lines there are fits; needed with `newTitle`. */
+    why?: string
     projectId?: string
   }
   'ai_activity.assignment.queue': {
@@ -659,6 +661,10 @@ export interface CapabilityOutputMap extends DrawingCapabilityOutputs, SettingsC
       recentSessions: Array<{ sessionId: string; title: string; date: string }>
     }>
     projectId: string
+    /** The line this answer added; the person sees it marked new. */
+    newLine: { key: string; title: string } | null
+    /** Sittings filed now; one without a record yet is filed when it has one. */
+    filed: string[]
     /** True when `--dryRun` was passed and nothing was written. */
     dryRun: boolean
   }
@@ -937,7 +943,7 @@ export const CAPABILITY_REGISTRY: CapabilityDefinition[] = [
   {
     name: 'ai_activity.assignment.record',
     description:
-      'Answer, from inside the session, which undertaking(s) it fed. Run it with --dryRun first: that resolves the keys, shows what a --newTitle resembles, and shows what each existing strand already holds (its head and the sessions that fed it) — all before anything is written. Then run it again without --dryRun to record. Writes a proposal at confidence 1.0: first-hand, but still awaiting a human verdict in the queue.',
+      'Answer, from inside the session, which undertaking(s) it fed. Run it with --dryRun first: that resolves the keys, shows what a --newTitle resembles, and shows what each existing strand already holds (its head and the sessions that fed it) — all before anything is written. Then run it again without --dryRun to record. It is filed by itself, and the person can change it. A new line needs --newTitle, --section and --why, and only when none there is fits.',
     readOnly: false,
   },
   {

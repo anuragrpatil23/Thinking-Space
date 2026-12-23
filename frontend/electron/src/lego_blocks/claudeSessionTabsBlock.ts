@@ -375,10 +375,14 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     return 'opened-tab';
   }
 
-  /** Beside the sessions of its own kind in that folder: workers have a window of their own. */
+  /** Beside the sessions of its own kind in that repository, in whichever worktree: workers have a window of their own. */
   async function terminalsNear(folder: string, name: string | null, all: OpenRecord[]): Promise<string[]> {
     const isWorker = (value: string | null) => value?.startsWith('w-') ?? false;
-    const near = all.filter(entry => !entry.isBackground && entry.folder === folder && isWorker(entry.name) === isWorker(name));
+    const homeOf = async (of: string) => await worktreeOf(of) ?? of;
+    const home = await homeOf(folder);
+    const alike = all.filter(entry => !entry.isBackground && isWorker(entry.name) === isWorker(name));
+    const homes = await Promise.all(alike.map(entry => homeOf(entry.folder)));
+    const near = alike.filter((_, index) => homes[index] === home);
     const running = near.length > 0 ? await processes() : [];
     return near.flatMap(entry => running.find(({ pid }) => pid === entry.pid)?.tty ?? []);
   }
