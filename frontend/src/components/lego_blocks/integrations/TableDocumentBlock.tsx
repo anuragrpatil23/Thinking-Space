@@ -8,10 +8,11 @@ import {
 } from 'react-datasheet-grid'
 import 'react-datasheet-grid/dist/style.css'
 import { useSaveOnLeaveBlock } from '@/components/lego_blocks/hooks/shared/useSaveOnLeaveBlock'
-import { AlignCenter, AlignLeft, AlignRight, Bold, ExternalLink, FileSpreadsheet, FolderOpen, Italic, Pencil, Plus, Save, Underline, X } from 'lucide-react'
+import { AlignCenter, AlignLeft, AlignRight, Bold, ExternalLink, FileSpreadsheet, FolderOpen, Italic, Pencil, Save, Underline, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import { ViewTabsBlock } from '@/components/lego_blocks/units/ui/ViewTabsBlock'
 import GoogleWorkspaceViewerBlock from '@/components/lego_blocks/integrations/GoogleWorkspaceViewerBlock'
 import type {
   TableCellAlign,
@@ -908,29 +909,13 @@ function TableDocumentBlock({
 
       {!isGoogleSheetDocument && (
         <div className="border-b border-border/30 bg-background px-5 py-2">
-          <div className="flex flex-wrap items-center gap-1">
-            {draft?.sheets.map((sheet) => (
-              <button
-                key={sheet.id}
-                type="button"
-                onClick={() => setActiveSheetBlock(sheet.id)}
-                className={cn(
-                  'rounded px-2 py-1 text-xs',
-                  draft.activeSheetId === sheet.id ? 'bg-raised font-semibold text-foreground shadow-picked' : 'border border-border/70 bg-background hover:bg-muted',
-                )}
-              >
-                {sheet.name}
-              </button>
-            ))}
-            {isEditing && (
-              <button
-                type="button" onClick={addSheet}
-                className="inline-flex items-center gap-1 rounded border border-border/70 bg-background px-2 py-1 text-xs hover:bg-muted"
-              >
-                <Plus className="h-3.5 w-3.5" /> Sheet
-              </button>
-            )}
-          </div>
+          <ViewTabsBlock
+            ariaLabel="Sheets"
+            tabs={draft?.sheets.map(({ id, name }) => ({ id, label: name })) ?? []}
+            value={draft?.activeSheetId ?? ''}
+            onChange={setActiveSheetBlock}
+            add={isEditing ? { label: 'Sheet', onAdd: addSheet } : undefined}
+          />
         </div>
       )}
 
