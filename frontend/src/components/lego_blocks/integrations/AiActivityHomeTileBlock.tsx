@@ -56,7 +56,7 @@ export default memo(function AiActivityHomeTileBlock({ onOpen }: { onOpen: () =>
 
   const line = useMemo(() => {
     const chains = activity.todayChains
-    if (activity.loading) return 'Loading…'
+    if (activity.loading) return 'Reading the sessions…'
     if (chains.length === 0) return 'No sessions yet today'
     const byProject = new Map<string, typeof chains>()
     for (const c of chains) {

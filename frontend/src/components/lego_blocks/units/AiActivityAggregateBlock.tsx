@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
@@ -40,6 +41,9 @@ import {
 } from '@/services/lego_blocks/units/storageKeyBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 interface AiActivityAggregateBlockProps {
   /** Chains to aggregate — caller pre-filters by project / source / range. */
@@ -399,9 +403,7 @@ export default function AiActivityAggregateBlock({
             since a clipboard write that says nothing looks like one that
             failed. */}
         {copied && (
-          <span className="ml-auto mr-1 inline-flex items-center gap-1 rounded-full border border-foreground/70 bg-foreground/10 px-2 py-0.5 text-micro text-foreground">
-            Copied
-          </span>
+          <ChipBadgeBlock tone="good" size="sm" icon={Check} className="ml-auto mr-1">Copied</ChipBadgeBlock>
         )}
         <WorkspaceSegmentedBlock
           ariaLabel="Table or graph"
@@ -412,8 +414,8 @@ export default function AiActivityAggregateBlock({
         />
       </div>
       {rows.length === 0 ? (
-        <div className="rounded-lg border border-border/40 bg-card/40 px-3 py-4 text-xs text-muted-foreground">
-          {loading ? 'Loading sessions…' : 'No activity in this range.'}
+        <div className="rounded-panel border border-border/40 bg-card/40 py-1.5">
+          <StateLineBlock kind={loading ? 'waiting' : 'empty'}>{loading ? 'Reading the sessions' : 'No activity in this range.'}</StateLineBlock>
         </div>
       ) : display === 'graph' && graph ? (
         <div className="rounded-lg border border-border/40 bg-card/40 px-2 pb-1 pt-2">
@@ -757,16 +759,17 @@ export default function AiActivityAggregateBlock({
                             )
                           })}
                           {onSelectRange && (
-                            <button
+                            <Button
                               type="button"
+                              variant="outline"
+                              size="sm"
                               onClick={e => {
                                 e.stopPropagation()
                                 onSelectRange({ startIso: r.startIso, endIso: r.endIso })
                               }}
-                              className="rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
                             >
-                              Drill into this period →
-                            </button>
+                              Drill into this period
+                            </Button>
                           )}
                         </div>
                       )}

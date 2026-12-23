@@ -17,7 +17,7 @@ export function MonthDotsBlock({ asks, today }: { asks: Voice[]; today: string }
 
 export function StateChipBlock({ state }: { state: Request['state'] }) {
   if (state === 'open' || state === 'not-now') return <span className="text-label text-muted-foreground">{STATE_NAMES[state]}</span>
-  return <ChipBadgeBlock color={state === 'shipped' ? 'emerald' : 'sky'} className="normal-case">{STATE_NAMES[state]}</ChipBadgeBlock>
+  return <ChipBadgeBlock tone={state === 'shipped' ? 'good' : 'info'}>{STATE_NAMES[state]}</ChipBadgeBlock>
 }
 
 /** Who said it, over what they said. */

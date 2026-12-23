@@ -10,6 +10,8 @@ import {
   type ExcalidrawElementLikeBlock,
   type ExcalidrawSceneDeltaBlock,
 } from '@/services/lego_blocks/units/excalidrawSceneDeltaBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { BannerBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 export function useAnnotationRecoveryBlock({ path, isExcalidrawDoc, apiRef, onRestored, onFailed }: {
   path: string
@@ -72,29 +74,14 @@ export function useAnnotationRecoveryBlock({ path, isExcalidrawDoc, apiRef, onRe
   }
 
   return recoverableAnnotations ? (
-    <div className="rounded-lg border border-warning-vivid/30 bg-warning-vivid/10 px-3 py-2 text-sm text-warning-strong">
-      <div className="font-medium">Unsaved annotations recovered</div>
-      <div className="mt-0.5 text-xs opacity-80">
-        {recoverableAnnotations.delta.changed.length} element
-        {recoverableAnnotations.delta.changed.length === 1 ? '' : 's'} from a session that ended
-        before saving.
-      </div>
+    <BannerBlock tone="warn" title="Unsaved annotations recovered">
+      {recoverableAnnotations.delta.changed.length} element
+      {recoverableAnnotations.delta.changed.length === 1 ? '' : 's'} from a session that ended
+      before saving.
       <div className="mt-2 flex gap-2">
-        <button
-          type="button"
-          onClick={restoreAnnotations}
-          className="rounded-md bg-warning-solid px-2.5 py-1 text-xs font-medium text-white hover:bg-warning-solid/90"
-        >
-          Restore them
-        </button>
-        <button
-          type="button"
-          onClick={discardAnnotations}
-          className="rounded-md px-2.5 py-1 text-xs font-medium hover:bg-warning-vivid/20"
-        >
-          Discard
-        </button>
+        <Button type="button" size="sm" onClick={restoreAnnotations}>Restore them</Button>
+        <Button type="button" variant="outline" destructive size="sm" onClick={discardAnnotations}>Discard</Button>
       </div>
-    </div>
+    </BannerBlock>
   ) : null
 }

@@ -1,8 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button } from '@/components/lego_blocks/units/ui/button'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useElectronWebviewLoadErrorBlock } from '@/components/lego_blocks/hooks/shared/useElectronWebviewLoadErrorBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useWindowActivityBlock } from '@/components/lego_blocks/hooks/shared/useWindowActivityBlock'
+import { DocumentFailedBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { openExternalUrlOrch } from '@/services/orchestrators/fileSystemOrch'
 
@@ -73,9 +75,7 @@ function GoogleWorkspaceViewerBlock({
 
   if (!trustedUrl) {
     return (
-      <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-4 py-3 text-sm text-destructive-strong">
-        Only Google Docs/Sheets URLs are supported for in-app workspace view.
-      </div>
+      <DocumentFailedBlock message="This address is not a Google Doc or Sheet. Only those can be shown here." />
     )
   }
 
@@ -83,18 +83,13 @@ function GoogleWorkspaceViewerBlock({
     if (loadError) {
       return (
         <div className={cn('flex h-full min-h-0 items-center justify-center bg-background p-6', className)}>
-          <div className="w-full max-w-lg rounded-2xl border border-destructive-vivid/20 bg-destructive-vivid/5 p-6 text-center">
-            <div className="text-sm font-medium text-foreground">Google Workspace page could not be shown here</div>
-            <p className="mt-2 text-sm text-muted-foreground">{loadError}</p>
-            <Button
-              type="button"
-              onClick={handleOpenExternal}
-              variant="outline"
-              className="mt-4"
-            >
-              Open in browser
-            </Button>
-          </div>
+          <EmptyStateBlock
+            fill
+            icon={APP_ICONS.warning}
+            title="Google could not show this page here"
+            description={loadError}
+            action={{ label: 'Open in browser', onClick: handleOpenExternal, icon: APP_ICONS.openOutside }}
+          />
         </div>
       )
     }
@@ -113,20 +108,13 @@ function GoogleWorkspaceViewerBlock({
           />
         ) : (
           <div className={cn('flex h-full min-h-0 w-full items-center justify-center bg-background p-6', className)}>
-            <div className="w-full max-w-md rounded-2xl border border-border/50 bg-muted/20 p-6 text-center">
-              <div className="text-sm font-medium text-foreground">Webview inactive</div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                This workspace view was suspended after inactivity. Reload to restore it.
-              </p>
-              <Button
-                type="button"
-                onClick={handleReloadWebview}
-                variant="outline"
-                className="mt-4"
-              >
-                Reload webview
-              </Button>
-            </div>
+            <EmptyStateBlock
+              fill
+              icon={APP_ICONS.openOutside}
+              title="This page went to sleep"
+              description="It had not been looked at for a few hours. Load it again to go on."
+              action={{ label: 'Load it again', onClick: handleReloadWebview, icon: APP_ICONS.refresh }}
+            />
           </div>
         )}
       </div>

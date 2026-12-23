@@ -16,6 +16,8 @@ import { epubPacerSurfaceBlock } from '@/components/lego_blocks/units/epubPacerS
 import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import { DocumentFailedBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import {
@@ -909,15 +911,13 @@ export default function EpubDocumentBlock({
           )}
         </div>
         {loading && !error && (
-          <div className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
-            <APP_ICONS.refresh className="mr-2 h-4 w-4 animate-spin" />
-            Opening book…
+          <div className="absolute inset-0 flex">
+            <LoadingStateBlock shape="pane" label="Opening the book" />
           </div>
         )}
         {error && (
-          <div style={{ top: `calc(${safeTop} + ${(docked ? topInset : 52) + DESK_PADDING_PX_BLOCK}px)` }}
-            className="absolute inset-x-6 rounded-lg border border-destructive-vivid/40 bg-destructive-vivid/10 p-3 text-sm text-destructive-strong">
-            {error}
+          <div style={{ top: `calc(${safeTop} + ${docked ? topInset : 52}px)` }} className="absolute inset-x-0 bottom-0 flex">
+            <DocumentFailedBlock what="This book" message={error} />
           </div>
         )}
       </div>

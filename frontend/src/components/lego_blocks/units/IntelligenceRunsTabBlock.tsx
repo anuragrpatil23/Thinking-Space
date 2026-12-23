@@ -36,6 +36,8 @@ import {
   subscribeRunningJobsBlock,
   type RunningJob,
 } from '@/services/lego_blocks/units/intelligence/runningJobsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 function fmtMs(ms: number): string {
   if (ms < 1000) return `${Math.round(ms)}ms`
@@ -176,15 +178,13 @@ function RunRowBlock({
       ))}
       {onCancel && (
         <span className="flex justify-center">
-          <button
-            type="button"
+          <IconButtonBlock
+            size="sm"
+            icon={X}
+            label={cancelTitle ?? 'Cancel'}
+            className="-my-1.5 opacity-60 focus-visible:opacity-100 group-hover:opacity-100"
             onClick={e => { e.stopPropagation(); onCancel() }}
-            title={cancelTitle}
-            aria-label={cancelTitle}
-            className="rounded p-0.5 text-muted-foreground opacity-40 transition hover:bg-muted/60 hover:text-foreground group-hover:opacity-100"
-          >
-            <X className="h-3 w-3" />
-          </button>
+          />
         </span>
       )}
     </div>
@@ -301,7 +301,7 @@ function PayloadSection({
         <span className="ml-auto tabular-nums opacity-60">{text.length.toLocaleString()} ch</span>
       </button>
       {open && (
-        <pre className="mt-1.5 max-h-72 overflow-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-micro leading-relaxed text-foreground/80">
+        <pre className="mt-1.5 max-h-72 overflow-auto whitespace-pre-wrap rounded-control bg-muted/60 p-2 text-micro leading-relaxed text-foreground/80">
           {text}
         </pre>
       )}
@@ -397,7 +397,7 @@ export default function IntelligenceRunsTabBlock() {
                   {open && (
                     <div className="space-y-2 px-1 pb-2.5 pl-7">
                       {entry.error && (
-                        <div className="rounded border border-destructive-vivid/30 bg-destructive-vivid/5 p-2 text-micro text-destructive-strong">
+                        <div className="rounded-control border border-destructive-vivid/30 bg-destructive-vivid/5 p-2 text-micro text-destructive-strong">
                           <span className="font-mono">{entry.error.kind}</span>
                           <div className="mt-0.5 opacity-90">{entry.error.message}</div>
                           {entry.error.details && (
@@ -430,7 +430,9 @@ export default function IntelligenceRunsTabBlock() {
                       <PayloadSection label="Reasoning" text={entry.payload?.reasoning} />
                       <PayloadSection label="Output" text={entry.payload?.response} defaultOpen />
                       {entry.payload && (
-                        <button
+                        <Button
+                          variant="outline"
+                          size="sm"
                           type="button"
                           onClick={() => {
                             const p = entry.payload!
@@ -450,10 +452,9 @@ export default function IntelligenceRunsTabBlock() {
                               ].filter(Boolean).join('\n'),
                             )
                           }}
-                          className="rounded border border-border/40 px-1.5 py-0.5 text-micro text-muted-foreground transition-colors hover:border-border/70 hover:text-foreground"
                         >
                           Copy run
-                        </button>
+                        </Button>
                       )}
                     </div>
                   )}
@@ -581,13 +582,9 @@ export default function IntelligenceRunsTabBlock() {
         <section className="space-y-4">
           <SectionLabel
             right={
-              <button
-                type="button"
-                onClick={() => { clearTelemetryBlock(); setEntries([]) }}
-                className="ml-auto text-micro text-muted-foreground transition-colors hover:text-foreground"
-              >
+              <Button type="button" variant="outline" destructive size="sm" className="ml-auto" onClick={() => { clearTelemetryBlock(); setEntries([]) }}>
                 Clear
-              </button>
+              </Button>
             }
           >
             Finished

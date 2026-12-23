@@ -1,6 +1,6 @@
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
-import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { X, FileText, BookOpenText } from 'lucide-react'
 import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadableLazyBlock'
 import { getAbsolutePathForClipboardOrch, getOpenInSystemLabelOrch, openVaultPathWithDefaultAppOrch, openVaultPathInSystemOrch } from '@/services/orchestrators/fileSystemOrch'
@@ -8,6 +8,9 @@ import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRe
 import { useHeaderPeekBlock } from '@/components/lego_blocks/hooks/shared/useHeaderPeekBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import { DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentInSheetContextBlock'
+import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/DocumentExplorerButtonBlock'
 import { cn } from '@/lib/utils'
 import { isLinkedDocumentPathBlock, linkedDocumentBreadcrumbBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
 
@@ -34,6 +37,7 @@ export function ReaderDocumentRuntimeBlock({
   showCloseButton = false,
   className,
 }: MarkdownDocumentBlockProps & { format: 'pdf' | 'epub' }) {
+  const inSheet = useContext(DocumentInSheetContext)
   const filename = path.split('/').pop() || path
   const breadcrumb = isLinkedDocumentPathBlock(path) ? linkedDocumentBreadcrumbBlock(path) : path.split('/').slice(0, -1).join(' / ')
   const openInSystemLabel = getOpenInSystemLabelOrch()
@@ -67,7 +71,7 @@ export function ReaderDocumentRuntimeBlock({
         })
       },
     },
-    ...(onOpenPath ? [{ key: 'sep-open', kind: 'separator' as const }, {
+    ...(onOpenPath && !inSheet ? [{ key: 'sep-open', kind: 'separator' as const }, {
       key: 'reveal',
       label: 'Show in explorer',
       onClick: () => { onOpenPath(path) },
@@ -87,7 +91,7 @@ export function ReaderDocumentRuntimeBlock({
       label: 'Copy relative path',
       onClick: () => { void navigator.clipboard.writeText(normalizeVaultRelPathBlock(path)) },
     },
-  ], [canOpenInSystem, handleOpenInSystem, onOpenPath, openInSystemButtonLabel, path])
+  ], [inSheet, canOpenInSystem, handleOpenInSystem, onOpenPath, openInSystemButtonLabel, path])
 
   /* A hidden header leaves the layout entirely, so the page gets the pixels;
      hovering the top edge slides it back in over the page. */
@@ -184,6 +188,7 @@ export function ReaderDocumentRuntimeBlock({
                   from every other document surface in the app, and none of these
                   is used often enough to earn a permanent button. */}
               <OverflowMenuButtonBlock entries={pdfHeaderMenuEntries} title="File actions" className={phoneTap} />
+              {showCloseButton && onClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} className={phoneTap} />}
               {showCloseButton && onClose && (
                 <IconButtonBlock icon={X} label="Close" size="sm" className={phoneTap} onClick={onClose} />
               )}
@@ -220,11 +225,7 @@ export function ReaderDocumentRuntimeBlock({
             )}
           />
         )}
-        {openInSystemError && (
-          <div className="pointer-events-auto mx-6 mt-3 rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-            {openInSystemError}
-          </div>
-        )}
+        <DocumentProblemBlock message={openInSystemError} className="pointer-events-auto mx-6 mt-3 rounded-panel bg-paper" />
       </div>
 
       <div className="min-h-0 flex-1">

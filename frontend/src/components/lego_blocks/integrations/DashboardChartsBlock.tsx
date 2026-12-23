@@ -10,7 +10,7 @@ import {
   YAxis,
 } from 'recharts'
 import { Files, Lightbulb, Brain } from 'lucide-react'
-import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { WorkspaceSegmentedBlock, panelClassBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import type { DashboardDay, DashboardSeries } from '@/services/lego_blocks/integrations/dashboardActivityBlock'
 import {
   DASHBOARD_RANGE_PRESETS,
@@ -19,6 +19,8 @@ import {
 import { cn } from '@/lib/utils'
 import { CHART_COUNTS_BLOCK, chartPartsBlock, rgbBlock, rgbaBlock, type RgbBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
+import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
+import { BannerBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 type AccentKey = 'sky' | 'amber' | 'violet'
 
@@ -113,7 +115,7 @@ export default function DashboardChartsBlock({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-semibold text-foreground">Activity</h3>
+          <HeadingBlock level="section" className="mb-0">Activity</HeadingBlock>
           <p className="text-xs text-muted-foreground">
             Files changed, insights captured, and memorization sessions over time.
           </p>
@@ -122,9 +124,7 @@ export default function DashboardChartsBlock({
       </div>
 
       {error ? (
-        <div className="rounded-2xl border border-destructive-vivid/30 bg-destructive-vivid/5 p-4 text-sm text-destructive-strong">
-          {error}
-        </div>
+        <BannerBlock tone="bad" title="The activity could not be read">{error}</BannerBlock>
       ) : (
         <div className={cn('grid grid-cols-1 gap-3', gridCols)}>
           {visibleCards.map((card) => (
@@ -198,11 +198,11 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
   }, [])
 
   return (
-    <div ref={hostRef} className="group relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 p-4 shadow-sm backdrop-blur transition-colors hover:border-border/70">
+    <div ref={hostRef} className={cn(panelClassBlock(), 'group relative overflow-hidden p-4')}>
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
-            <span className={cn('rounded-lg p-1.5 ring-1', accent.chipActive)}>
+            <span className={cn('rounded-control p-1.5 ring-1', accent.chipActive)}>
               <Icon className="h-3.5 w-3.5" />
             </span>
             <span className="text-xs font-medium text-muted-foreground">
@@ -213,7 +213,7 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
         </div>
         <div className="text-right">
           <div className="text-2xl font-semibold tabular-nums text-foreground">
-            {loading ? <span className="inline-block h-7 w-10 animate-pulse rounded bg-muted/40" /> : total.toLocaleString()}
+            {loading ? <span className="inline-block h-7 w-10 rounded-control bg-foreground/[0.07]" /> : total.toLocaleString()}
           </div>
           <div className="text-caption text-muted-foreground">total</div>
         </div>
@@ -221,7 +221,7 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
 
       <div ref={chartHostRef} className="mt-3 h-32 min-w-0">
         {loading ? (
-          <div className="h-full w-full animate-pulse rounded-lg bg-muted/20" />
+          <div role="status" aria-label="Reading the activity" className="ltm-waiting-soon h-full w-full rounded-control bg-foreground/[0.05]" />
         ) : chartHostReady ? (
           <ResponsiveContainer
             width="100%"
@@ -261,7 +261,7 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
                   if (!active || !payload || payload.length === 0) return null
                   const point = payload[0].payload as { date: string; value: number }
                   return (
-                    <div className="rounded-lg border border-border/60 bg-background/95 px-3 py-2 text-xs shadow-lg backdrop-blur">
+                    <div className="ltm-popover rounded-control px-3 py-2 text-label">
                       <div className="text-foreground/70">{formatTooltipDate(point.date)}</div>
                       <div className="mt-0.5 flex items-baseline gap-1.5">
                         <span className="text-base font-semibold tabular-nums" style={{ color: rgbBlock(accent.colour) }}>

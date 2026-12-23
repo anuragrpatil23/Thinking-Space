@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, ChevronDown, ChevronRight, X } from 'lucide-react'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
-import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { EmptyStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { DocumentFailedBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import {
@@ -352,16 +352,11 @@ export default function NotebookViewOrch({
           tabIndex={0}
         >
           {loading && (
-            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-              <APP_ICONS.loading className="mr-2 h-4 w-4 animate-spin" />
-              Loading notebook…
-            </div>
+            <LoadingStateBlock shape="pane" label="Opening the notebook" />
           )}
 
           {!loading && error && (
-            <div className="m-6 rounded-lg border border-destructive-vivid/40 bg-destructive-vivid/10 p-4 text-sm text-destructive-strong">
-              {error}
-            </div>
+            <DocumentFailedBlock what="This notebook" message={error} />
           )}
 
           {!loading && !error && fileEntries.length === 0 && (

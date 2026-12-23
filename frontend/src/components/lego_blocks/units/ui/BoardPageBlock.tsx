@@ -6,6 +6,7 @@ import type { ReactNode, Ref } from 'react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 import { cn } from '@/lib/utils'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 export default function BoardPageBlock({
   shellRef,
@@ -38,15 +39,7 @@ export default function BoardPageBlock({
     <WorkspacePaneFillBlock fillRef={shellRef} className="ltm-page-push-in flex-col">
       <div className="flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] border-black/10 bg-sheet px-3 dark:border-white/10">
 {onBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          title={backLabel}
-          aria-label={backLabel}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-border/70 hover:text-foreground/90"
-        >
-          <APP_ICONS.back className="h-4 w-4" />
-        </button>
+        <IconButtonBlock size="sm" icon={APP_ICONS.back} label={backLabel} onClick={onBack} />
         )}
         {mark}
         <div className="min-w-0 flex-1 truncate text-reading font-semibold tracking-tight first-letter:uppercase" title={title}>{title}</div>

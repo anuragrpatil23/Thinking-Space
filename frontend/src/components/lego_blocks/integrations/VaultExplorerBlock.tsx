@@ -50,6 +50,8 @@ import {
 import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
+import { LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_FILE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { explorerBaseFileIconBlock, explorerFileIconColorBlock } from '@/components/lego_blocks/units/explorerFileIconBlock'
@@ -1355,7 +1357,7 @@ function VaultExplorerBlockInner({
                     className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-success-vivid/70"
                   />
                 )}
-                {folderNode.loading && <APP_ICONS.loading className="ml-auto h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+                {folderNode.loading && <SpinnerBlock className="ml-auto" />}
               </span>
             </button>,
           )
@@ -1367,25 +1369,16 @@ function VaultExplorerBlockInner({
         } else if (expanded) {
           if (folderNode.error) {
             rows.push(
-              <div
-                key={`folder-error-${folderPath}`}
-                className="px-2 py-1 text-xs text-destructive"
-                style={{ paddingLeft: `${26 + depth * 14}px` }}
-              >
-                {folderNode.error}
+              <div key={`folder-error-${folderPath}`} className="py-1 pr-2" style={{ paddingLeft: `${26 + depth * 14}px` }}>
+                <StateLineBlock kind="failed" inline>{folderNode.error}</StateLineBlock>
               </div>,
             )
           }
 
           if (folderNode.loading && !folderNode.loaded) {
             rows.push(
-              <div
-                key={`folder-loading-${folderPath}`}
-                className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground"
-                style={{ paddingLeft: `${26 + depth * 14}px` }}
-              >
-                <APP_ICONS.loading className="h-3 w-3 animate-spin" />
-                Loading…
+              <div key={`folder-loading-${folderPath}`} className="py-1 pr-2" style={{ paddingLeft: `${26 + depth * 14}px` }}>
+                <StateLineBlock kind="waiting" inline>Reading the folder</StateLineBlock>
               </div>,
             )
           }
@@ -1632,21 +1625,11 @@ function VaultExplorerBlockInner({
 
   const treeContent = useMemo(() => {
     if (rootNode.loading && !rootNode.loaded) {
-      return (
-        <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
-          <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-          Loading vault…
-        </div>
-      )
+      return <LoadingStateBlock bare rows={8} label="Reading your vault" />
     }
 
     if (filterActive && !searchRanking) {
-      return (
-        <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
-          <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-          Searching…
-        </div>
-      )
+      return <StateLineBlock kind="waiting">Searching</StateLineBlock>
     }
 
     const rows = renderPath('', 0)
@@ -2007,12 +1990,9 @@ function VaultExplorerBlockInner({
         )}
 
         {showInfoPanel && loadFileTags && activeFilePath && (
-          <div className="mt-1.5 min-h-[24px] rounded-md border border-border/60 bg-muted/40 px-2 py-1.5">
+          <div className="mt-1.5 min-h-[24px] rounded-control bg-muted/60 px-2 py-1.5">
             {infoPanelLoading ? (
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                <APP_ICONS.loading className="h-3 w-3 animate-spin" />
-                <span>Loading tags…</span>
-              </div>
+              <StateLineBlock kind="waiting" inline>Reading the tags</StateLineBlock>
             ) : (
               <TagChipListBlock
                 tags={infoPanelTags ?? []}

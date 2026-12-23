@@ -1,7 +1,26 @@
 import { Check } from 'lucide-react'
 import {
-  APP_ICONS, Button, ChipBadgeBlock, EmptyStateBlock, InitialMarkBlock, ListAndReadingBlock, ReadingListGroupBlock, ReadingListRowBlock, TextAreaFieldBlock, WorkspacePanelBlock,
-  askTabAiOrch, copyTabTextOrch, formatTabCountBlock, formatTabDayBlock, formatTabDayFromNowBlock, showTabNoticeBlock, toTabDayBlock, updateTabLogRowOrch, useTabDraftBlock, useTabTaskBlock,
+  APP_ICONS,
+  Button,
+  ChipBadgeBlock,
+  EmptyStateBlock,
+  InitialMarkBlock,
+  ListAndReadingBlock,
+  ReadingListGroupBlock,
+  ReadingListRowBlock,
+  TextAreaFieldBlock,
+  WorkspacePanelBlock,
+  askTabAiOrch,
+  copyTabTextOrch,
+  formatTabCountBlock,
+  formatTabDayBlock,
+  formatTabDayFromNowBlock,
+  showTabNoticeBlock,
+  toTabDayBlock,
+  updateTabLogRowOrch,
+  useTabDraftBlock,
+  useTabTaskBlock,
+  HeadingBlock,
 } from '@/components/kit'
 import type { Asking } from './askingBlock'
 import { SOURCE_NAMES, TAB, voices, type Request, type Voice } from './askedBlock'
@@ -84,10 +103,10 @@ function LetterBlock({ asking, request, voice, onNext }: { asking: Asking; reque
         <header className="flex items-center gap-3">
           <InitialMarkBlock name={name} size={40} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-lead font-semibold leading-tight">{name}</h2>
+            <HeadingBlock level="section">{name}</HeadingBlock>
             <p className="text-body text-muted-foreground">{[who?.place, who?.left && `left on ${formatTabDayBlock(who.left)}`].filter(Boolean).join(', ')}</p>
           </div>
-          <ChipBadgeBlock color="zinc" className="normal-case">{SOURCE_NAMES[voice.source]}</ChipBadgeBlock>
+          <ChipBadgeBlock tone="neutral">{SOURCE_NAMES[voice.source]}</ChipBadgeBlock>
         </header>
         <blockquote className="whitespace-pre-line border-l-[3px] border-info-vivid pl-4 font-serif text-page font-normal leading-snug">{voice.quote}</blockquote>
         <ol className="grid grid-cols-3 gap-2">

@@ -1,10 +1,13 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useContext, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { X, FileText, FolderOpen } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { getOpenInSystemLabelOrch, openVaultPathInSystemOrch } from '@/services/orchestrators/fileSystemOrch'
 import ImageDocumentBlock from '@/components/lego_blocks/integrations/ImageDocumentBlock'
+import { DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentInSheetContextBlock'
+import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/DocumentExplorerButtonBlock'
 import { cn } from '@/lib/utils'
 import { isLinkedDocumentPathBlock, linkedDocumentBreadcrumbBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
 import type { MarkdownDocumentBlockProps } from '@/components/lego_blocks/integrations/MarkdownDocumentBlock'
@@ -17,6 +20,7 @@ export function ImageDocumentRuntimeBlock({
   showCloseButton = false,
   className,
 }: MarkdownDocumentBlockProps) {
+  const inSheet = useContext(DocumentInSheetContext)
   const filename = path.split('/').pop() || path
   const breadcrumb = isLinkedDocumentPathBlock(path) ? linkedDocumentBreadcrumbBlock(path) : path.split('/').slice(0, -1).join(' / ')
   const openInSystemLabel = getOpenInSystemLabelOrch()
@@ -54,20 +58,17 @@ export function ImageDocumentRuntimeBlock({
               <FolderOpen />
               <span className="hidden sm:inline">{openInSystemButtonLabel}</span>
             </Button>
-            {onOpenPath && (
+            {onOpenPath && !inSheet && (
               <IconButtonBlock icon={APP_ICONS.openOutside} label="Open in Thinking Space explorer" size="sm" onClick={() => onOpenPath(path)} />
             )}
+            {showCloseButton && onClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} />}
             {showCloseButton && onClose && (
               <IconButtonBlock icon={X} label="Close" size="sm" onClick={onClose} />
             )}
           </div>
         </div>
       </div>
-      {openInSystemError && (
-        <div className="mx-6 mt-3 rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-          {openInSystemError}
-        </div>
-      )}
+      <DocumentProblemBlock message={openInSystemError} className="mx-6 mt-3" />
 
       <div className="min-h-0 flex-1 px-6 py-5">
         <ImageDocumentBlock path={path} className="h-full" />

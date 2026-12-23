@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 // The inspector: a narrow column at the right of a workspace, beside the page,
 // for the thing that is selected on it (a box on a canvas board, a row). The
@@ -33,11 +35,11 @@ export function InspectorPanelBlock({
     <aside aria-label={title} className="h-full w-[360px] max-w-[85vw] shrink-0 overflow-y-auto border-l-[0.5px] border-black/10 bg-sheet p-4 dark:border-white/10">
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs text-muted-foreground">{meta}</p>
-        <button type="button" onClick={onClose} aria-label="Close" className="rounded p-0.5 text-muted-foreground hover:bg-border/70"><APP_ICONS.close className="h-4 w-4" /></button>
+        <IconButtonBlock size="sm" icon={APP_ICONS.close} label="Close" className="-mr-1.5 -mt-1.5" onClick={onClose} />
       </div>
       <h2 className="mt-1 text-lead font-semibold leading-snug first-letter:uppercase">{title}</h2>
       {action && (
-        <button type="button" onClick={action.onClick} className="mt-3 rounded-control bg-border/70 px-2.5 py-1 text-xs font-medium hover:bg-muted-foreground/20">{action.label}</button>
+        <Button type="button" variant="outline" size="sm" className="mt-3" onClick={action.onClick}>{action.label}</Button>
       )}
       {children}
     </aside>

@@ -66,7 +66,7 @@ export default function LinkedCodeFolderSheetBlock({ folderId, name, start, init
         <nav aria-label="Files" className="flex w-[280px] shrink-0 flex-col border-r border-border/60">
           <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border/60 px-3">
             <p className="min-w-0 flex-1 truncate text-body font-medium" title={`${name}/${start}`}>{name}</p>
-            <IconButtonBlock icon={X} label="Close" onClick={onClose} />
+            <IconButtonBlock icon={X} label="Close" className="-mr-1.5" onClick={onClose} />
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
             {error

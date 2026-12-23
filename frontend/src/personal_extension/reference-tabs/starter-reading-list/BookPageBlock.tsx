@@ -11,9 +11,11 @@ import {
   WorkspaceSegmentedBlock,
   formatTabDayBlock,
   formatTabNumberBlock,
-  formatTabTimeAgoBlock, APP_ICONS,
+  formatTabTimeAgoBlock,
+  APP_ICONS,
+  StateLineBlock,
 } from '@/components/kit'
-import { BOOK_GROUPS, BOOK_STATUS_COLOR, BOOK_STATUS_LABEL, type Book, type BookStatus } from './booksBlock'
+import { BOOK_GROUPS, BOOK_STATUS_TONE, BOOK_STATUS_LABEL, type Book, type BookStatus } from './booksBlock'
 
 // One book's own page. What it is and what you wrote about it are readable
 // without a click; changing where it stands is one click, saved at once;
@@ -39,8 +41,8 @@ export default function BookPageBlock({
 }) {
   if (!book) {
     return (
-      <TabPageBlock title={loading ? 'Loading…' : 'This book is gone'}>
-        {loading ? <LoadingStateBlock rows={3} /> : (
+      <TabPageBlock title={loading ? 'Opening the book…' : 'This book is gone'}>
+        {loading ? <LoadingStateBlock rows={3} label="Opening the book" /> : (
           <EmptyStateBlock title="It is no longer in your library" description="It may have been removed here or on another device." action={{ label: 'Back to the library', icon: APP_ICONS.back, onClick: onBack }} />
         )}
       </TabPageBlock>
@@ -63,7 +65,7 @@ export default function BookPageBlock({
         <SummaryPanelBlock
           label="About"
           rows={[
-            { label: 'Status', value: <ChipBadgeBlock color={BOOK_STATUS_COLOR[book.status]}>{BOOK_STATUS_LABEL[book.status]}</ChipBadgeBlock> },
+            { label: 'Status', value: <ChipBadgeBlock tone={BOOK_STATUS_TONE[book.status]}>{BOOK_STATUS_LABEL[book.status]}</ChipBadgeBlock> },
             { label: 'Pages', value: book.pages === null ? null : formatTabNumberBlock(book.pages) },
             { label: 'Finished', value: formatTabDayBlock(book.finished) },
             { label: 'Tags', value: book.tags.join(', ') },
@@ -78,7 +80,7 @@ export default function BookPageBlock({
             <div className="text-reading leading-relaxed"><MarkdownTextBlock text={book.body} /></div>
           ) : (
             // A gap in the data shows as a gap, in words.
-            <p className="text-muted-foreground">No notes written yet. Edit to add a few lines, or open it as a note to write at length.</p>
+            <StateLineBlock inline kind="empty">No notes written yet. Edit to add a few lines, or open it as a note to write at length.</StateLineBlock>
           )}
         </WorkspacePanelBlock>
       </TabSectionBlock>

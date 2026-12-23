@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, X } from 'lucide-react'
+import { Check } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { HOW_WE_FEEL, type EmotionItem, type EmotionColor } from '@/data/howWeFeel'
 import { cn } from '@/lib/utils'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 
 // Emotion picker, as a popover under its title-bar button.
 //
@@ -126,17 +127,17 @@ export default function MoodPickerBlock({
           {selected.map((label) => {
             const dot = moodDotClassForLabelBlock(label)
             return (
-              <button
+              <ChipBlock
                 key={label}
-                type="button"
+                size="sm"
+                className="ltm-tag-pop"
                 onClick={() => onChange(selected.filter(entry => entry !== label))}
+                onRemove={() => onChange(selected.filter(entry => entry !== label))}
+                removeLabel={`Remove ${label}`}
                 title={`Remove ${label}`}
-                className="ltm-tag-pop ltm-motion-fast inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background px-2 py-0.5 text-xs transition-colors hover:border-foreground/30"
               >
-                <span className={cn('h-1.5 w-1.5 rounded-full', dot)} />
-                {label}
-                <X className="h-2.5 w-2.5 opacity-40" />
-              </button>
+                <span className="inline-flex items-center gap-1.5"><span className={cn('h-1.5 w-1.5 rounded-full', dot)} />{label}</span>
+              </ChipBlock>
             )
           })}
         </div>

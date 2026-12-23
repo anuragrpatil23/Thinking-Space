@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { Minus, Plus } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { DocumentOpeningBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { cn } from '@/lib/utils'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
@@ -217,10 +218,7 @@ export default function HtmlDocumentBlock({
           allowPopups
           className="h-full w-full bg-white"
           waiting={(
-            <div className="flex h-full min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground">
-              <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-              Loading HTML preview…
-            </div>
+            <DocumentOpeningBlock label="Opening the page" className="h-full min-h-[40vh]" />
           )}
         />
       </div>

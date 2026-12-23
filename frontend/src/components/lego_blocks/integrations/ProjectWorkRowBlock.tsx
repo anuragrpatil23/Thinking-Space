@@ -7,6 +7,7 @@ import { useProjectRangeSummaryBlock } from '@/components/lego_blocks/hooks/shar
 import { useProjectJobRunningBlock } from '@/components/lego_blocks/hooks/shared/useProjectJobRunningBlock'
 import LightMarkdownTextBlock from '@/components/lego_blocks/units/LightMarkdownTextBlock'
 import { cn } from '@/lib/utils'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 
 // One project in the This Week card, as a glanceable row:
 //
@@ -134,17 +135,12 @@ export default function ProjectWorkRowBlock({
         type="button"
         onClick={() => setOpen(v => !v)}
         aria-expanded={open}
-        className="group -mx-2 block w-[calc(100%+1rem)] rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-foreground/[0.03]"
+        className="group -mx-2 block w-[calc(100%+1rem)] rounded-control px-2 py-1.5 text-left transition-colors hover:bg-foreground/[0.03]"
       >
         <div className="flex items-center gap-3">
           <span className="flex w-36 shrink-0 items-center gap-2 truncate text-label font-medium" style={{ color }}>
             {working ? (
-              <span
-                aria-label="Summarizing"
-                title="Summarizing now"
-                className="h-2 w-2 shrink-0 rounded-full border-[1.5px] border-t-transparent motion-safe:animate-spin"
-                style={{ borderColor: color, borderTopColor: 'transparent' }}
-              />
+              <span role="img" aria-label="Summarizing" title="Summarizing now" className="flex"><SpinnerBlock className="h-2.5 w-2.5" /></span>
             ) : hasArcs ? (
               <span
                 title="Summary available"

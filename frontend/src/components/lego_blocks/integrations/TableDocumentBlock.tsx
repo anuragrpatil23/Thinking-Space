@@ -9,6 +9,9 @@ import '@/themes/tableGrid.css'
 import { useTableGridMenuBlock } from '@/components/lego_blocks/hooks/shared/useTableGridMenuBlock'
 import { useSaveOnLeaveBlock } from '@/components/lego_blocks/hooks/shared/useSaveOnLeaveBlock'
 import { AlignCenter, AlignLeft, AlignRight, Bold, ExternalLink, FileSpreadsheet, FolderOpen, Italic, Pencil, Save, Underline, X } from 'lucide-react'
+import { DocumentFailedBlock, DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { EmptyStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/DocumentExplorerButtonBlock'
 import { cn } from '@/lib/utils'
 import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
@@ -756,6 +759,7 @@ function TableDocumentBlock({
                 </Button>
               </>
             )}
+            {showCloseButton && onClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} saveFirst={() => saveFirstRef.current()} className={isEditing ? 'max-sm:hidden' : undefined} />}
             {showCloseButton && onClose && (
               <IconButtonBlock size="sm" icon={X} label="Close" className={isEditing ? 'max-sm:hidden' : undefined} onClick={() => { void saveFirstRef.current().then((saved) => { if (saved) onClose() }) }} />
             )}
@@ -874,10 +878,10 @@ function TableDocumentBlock({
                 />
                 <div className="max-h-44 overflow-auto rounded-md border border-border/60 bg-background/70">
                   {googlePickerLoading && (
-                    <div className="px-2.5 py-2 text-xs text-muted-foreground">Loading Google Sheets…</div>
+                    <StateLineBlock kind="waiting">Asking Google for your sheets</StateLineBlock>
                   )}
                   {!googlePickerLoading && googlePickerItems.length === 0 && (
-                    <div className="px-2.5 py-2 text-xs text-muted-foreground">No matching Google Sheets found.</div>
+                    <StateLineBlock kind="empty">No Google Sheets with that name.</StateLineBlock>
                   )}
                   {!googlePickerLoading && googlePickerItems.map((item) => (
                     <button
@@ -894,11 +898,7 @@ function TableDocumentBlock({
               </div>
             )}
 
-            {googlePickerError && (
-              <div className="rounded-md border border-destructive-vivid/30 bg-destructive-vivid/10 px-2.5 py-2 text-xs text-destructive-strong">
-                {googlePickerError}
-              </div>
-            )}
+            {googlePickerError && <StateLineBlock kind="failed" inline>{googlePickerError}</StateLineBlock>}
 
             {!hasGoogleConnection && (
               <div className="text-caption text-muted-foreground">
@@ -959,12 +959,10 @@ function TableDocumentBlock({
 
       <div className={cn('min-h-0 flex-1', isGoogleSheetDocument ? 'overflow-hidden' : 'overflow-auto')}>
         {!isGoogleSheetDocument && formattedCellCssText && <style>{formattedCellCssText}</style>}
-        {loading && <div className="text-sm text-muted-foreground">Loading table…</div>}
-        {error && <div className="text-sm text-destructive">{error}</div>}
+        {loading && <LoadingStateBlock bare rows={10} label="Opening the table" />}
+        {error && <DocumentFailedBlock what="This table" message={error} />}
         {!loading && !error && isGoogleSheetDocument && !googleSheetOpenUrl && (
-          <div className="mx-5 mt-5 rounded-lg border border-border/60 bg-muted/25 px-4 py-3 text-sm text-muted-foreground">
-            Add a spreadsheet ID or Google Sheets URL in edit settings to open this file in Google Sheets.
-          </div>
+          <EmptyStateBlock fill title="Not linked to a Google Sheet yet" description="Add the spreadsheet's address or ID in this file's settings." />
         )}
         {!loading && !error && isGoogleSheetDocument && googleSheetOpenUrl && (
           <div className="h-full min-h-0">
@@ -1006,11 +1004,8 @@ function TableDocumentBlock({
 
       {(saveError || successMessage || conflict) && (
         <div className="border-t border-border/50 px-5 py-2.5 text-sm">
-          {saveError && <div className="text-destructive">{saveError}</div>}
-          {successMessage && <div className="text-success">{successMessage}</div>}
-          {conflict && (
-            <Button type="button" variant="outline" size="sm" className="mt-2" onClick={loadLatestConflictVersion}>Load latest file version</Button>
-          )}
+          <DocumentProblemBlock message={saveError} onLoadLatest={conflict ? loadLatestConflictVersion : undefined} />
+          {successMessage && <StateLineBlock kind="done" inline>{successMessage}</StateLineBlock>}
         </div>
       )}
     </div>
