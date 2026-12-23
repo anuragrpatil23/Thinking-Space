@@ -19,6 +19,8 @@ import { CLOSE_TAB_SCRIPT_BLOCK, createItermBlock, quotedBlock, resumeLineBlock 
 import { claudeSessionFilesLeftBlock, claudeSessionUnsavedFilesBlock, memoryOfTreeBlock, type RunGitBlock } from '../../electron/src/lego_blocks/claudeSessionLeftoversBlock'
 import { SESSION_ID_BLOCK, isLineBlock, openClaudeRecordsBlock, terminalProcessesBlock, worktreeOfBlock, type OpenClaudeRecordBlock, type RunProgramBlock } from '../../electron/src/lego_blocks/claudeSessionRecordsBlock'
 import { createClaudeSessionTranscriptsBlock } from '../../electron/src/lego_blocks/claudeSessionTranscriptsBlock'
+import { checkSettingValueBlock } from '../../electron/src/lego_blocks/settingValueBlock'
+import { SESSION_DEFAULT_KINDS_BLOCK, type SessionDefaultsBlock } from '../../src/services/lego_blocks/integrations/sessionDefaultsBlock'
 import type { SessionsToolsBlock } from '../../src/services/lego_blocks/units/sessionsCapabilityBlock'
 
 export interface SessionsToolsDeps {
@@ -32,6 +34,8 @@ export interface SessionsToolsDeps {
   /** iTerm's id of the tab it was given in; null outside iTerm. */
   callerTab: string | null
   /** Every name each project goes by, the one to show first, and its folders. */
+  /** What the person set for sessions that say nothing themselves; empty is Claude Code's own. */
+  defaults: () => SessionDefaultsBlock
   projects: () => { names: string[]; folders: string[] }[]
   run: RunProgramBlock
   git: RunGitBlock
@@ -52,7 +56,6 @@ const TOGETHER_MS = 45_000
 const MOST_LISTED = 30
 const READ_TAIL = 64 * 1024
 const NAME = /^[\p{L}\p{N}]/u
-const MODEL = /^[A-Za-z0-9][\w.:/[\]-]{0,199}$/
 const TAB_IN_A_WINDOW_OF_ITS_OWN_KIND = 'Claude Code session'
 
 /**
@@ -257,10 +260,13 @@ export function createSessionsTools(deps: SessionsToolsDeps): SessionsToolsBlock
     if (said === 'none') throw new Error('The window this was asked from was not found in iTerm, so nothing was opened.')
   }
 
-  function compactingAt(percent: string | undefined): string {
-    if (percent === undefined) return ''
-    if (!/^[1-9]\d?$/.test(percent)) throw new Error('--compact-at is a whole number of percent, from 1 to 99.')
-    return `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=${percent} `
+  /** The option, else what the person set; empty is Claude Code's own. */
+  function chosen(name: keyof SessionDefaultsBlock, option: string | undefined): string {
+    return checkSettingValueBlock(SESSION_DEFAULT_KINDS_BLOCK[name], option ?? deps.defaults()[name]) as string
+  }
+  function compactingAt(option: string | undefined): string {
+    const percent = chosen('compactAt', option)
+    return percent && `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=${percent} `
   }
 
   async function isOpenWithin(name: string, ms: number): Promise<boolean> {
@@ -349,9 +355,9 @@ export function createSessionsTools(deps: SessionsToolsDeps): SessionsToolsBlock
   const namesIn = (names: string): string[] => [...new Set(names.split('\n').map(name => name.trim()).filter(Boolean))]
 
   return {
-    'sessions.new': async ({ name, folder: givenFolder, brief: givenBrief, model, window, compactAt }) => {
+    'sessions.new': async ({ name, folder: givenFolder, brief: givenBrief, model: givenModel, window, compactAt }) => {
       if (!isLineBlock(name, 100) || !NAME.test(name)) throw new Error('A name is one line that starts with a letter or a number.')
-      if (model !== undefined && !MODEL.test(model)) throw new Error('That is no name of a model.')
+      const model = chosen('model', givenModel)
       const folder = path.resolve(deps.callerDir, givenFolder)
       if (!isLineBlock(folder, 4096) || !(await fs.stat(folder).catch(() => null))?.isDirectory()) throw new Error(`There is no folder ${folder}`)
       const brief = givenBrief === undefined ? null : path.resolve(deps.callerDir, givenBrief)
@@ -371,7 +377,7 @@ export function createSessionsTools(deps: SessionsToolsDeps): SessionsToolsBlock
       const title = window ?? `${await projectOf(name, folder)} workers`
       await openAside(`cd ${quotedBlock(folder)} && ${compacting}${words.join(' ')}`, title)
       const where = title === 'here' ? 'this window' : `the window "${title}"`
-      if (await isOpenWithin(name, deps.opensWithinMs ?? 20_000)) return { report: `started ${name} in ${folder}, in ${where}` }
+      if (await isOpenWithin(name, deps.opensWithinMs ?? 20_000)) return { report: `started ${name} in ${folder}, in ${where}${model ? `, on ${model}` : ''}` }
       return { report: `a tab for ${name} is open in ${where}, but Claude Code does not say yet that it runs. Look at the tab: it may ask something, or claude is not installed.` }
     },
 
@@ -411,9 +417,9 @@ export function createSessionsTools(deps: SessionsToolsDeps): SessionsToolsBlock
     },
 
     'sessions.restore': async ({ names, compactAt }) => {
-      const compacting = compactingAt(compactAt)
       const listed = await ended(await openRecords())
       if (!names) return { report: listed.length > 0 ? endedText(listed) : 'No session ended in the last day.' }
+      const compacting = compactingAt(compactAt)
       return each(namesIn(names), async (name) => {
         const found = listed.filter(entry => entry.name === name || entry.id === name || entry.id.slice(0, 8) === name)
         if (found.length === 0) throw new Error('it did not end in the last day, or is open')

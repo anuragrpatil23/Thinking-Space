@@ -156,9 +156,10 @@ thinkspc sessions restore                              # what ended in the last 
 
 - How to hand work over well is a skill: `thinkspc skill get --name sessions`. It needs a Mac, iTerm and Claude Code.
 - **Window.** A session opens in the window "<project> workers", which starts in the Dock. The project is the one the name says (`w-<project>-...`), else the one that holds the folder, both from the person's projects in Settings. The window in front stays in front.
+- **Model and compacting.** `--model` and `--compact-at`, else the settings `sessions.model` and `sessions.compactAt` (kept in `~/.thinking-space/sessions.json`), else Claude Code's own. A session brought back keeps its model. The app's own buttons do not read these.
 - **iTerm profiles.** A tab closes with its session and a window has its title through a small profile, one file for each window name, `thinking-space-*.json` in iTerm's `DynamicProfiles` folder. It is also how the window is found again. They can be deleted when no such window is open.
 - **`restore` cannot tell** a session closed on purpose from one that was cut off: Claude Code writes the same at both ends. So it lists what ended, those that ended together side by side, and brings back only what is named.
-- **What was left out:** a command for `/compact` alone (`type` does it), and a setting for the model (without `--model` it is the person's own Claude Code default).
+- **What was left out:** a command for `/compact` alone (`type` does it).
 - What it may do, and why the app's window may not: [SECURITY.md](../contracts/SECURITY.md), "Sessions from the command line".
 
 ## Browser URLs are not agent targets

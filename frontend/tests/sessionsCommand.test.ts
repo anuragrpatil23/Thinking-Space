@@ -28,8 +28,8 @@ function transcript(number: number, name: string | null, { folder = join(root, '
   utimesSync(file, new Date(NOW - minutes * 60_000), new Date(NOW - minutes * 60_000))
 }
 
-interface SetUp { iterm?: string; began?: string; deaf?: number[]; unsaved?: string; callerTab?: string | null; appears?: boolean; claudeDir?: string; whileChecking?: () => void }
-function setUp({ iterm, began = BEGAN, deaf = [], unsaved = '', callerTab = 'TAB-1', appears = true, claudeDir = join(root, 'claude'), whileChecking }: SetUp = {}) {
+interface SetUp { iterm?: string; began?: string; deaf?: number[]; unsaved?: string; callerTab?: string | null; appears?: boolean; claudeDir?: string; whileChecking?: () => void; defaults?: { model: string; compactAt: string } }
+function setUp({ iterm, began = BEGAN, deaf = [], unsaved = '', callerTab = 'TAB-1', appears = true, claudeDir = join(root, 'claude'), whileChecking, defaults = { model: '', compactAt: '' } }: SetUp = {}) {
   const running = new Set<number>()
   const did: string[] = []
   const opened: { line: string; args: string[] }[] = []
@@ -42,6 +42,7 @@ function setUp({ iterm, began = BEGAN, deaf = [], unsaved = '', callerTab = 'TAB
   }
   const tools = createSessionsTools({
     claudeDir, launchDir: join(root, 'launch'), profilesDir: join(root, 'profiles'), callerDir: root, callerTab, ownPid: 5000, now: () => NOW, opensWithinMs: 0, helpersEndWithinMs: 0,
+    defaults: () => defaults,
     projects: () => [{ names: ['My App', 'my-app', 'app'], folders: [join(root, 'code')] }, { names: ['Garden'], folders: [] }],
     isAlive: pid => running.has(pid),
     askToEnd: (pid, signal) => { did.push(`${signal} ${pid}`); if (!deaf.includes(pid)) running.delete(pid) },
@@ -81,7 +82,7 @@ describe('starting a session', () => {
     open(150, 'boss')
     transcript(150, 'boss', { more: [{ type: 'permission-mode', permissionMode: 'auto' }] })
     const { report } = await tools['sessions.new']({ name: 'w-one', folder: 'code', brief: 'brief.md', model: 'opus', compactAt: '50' })
-    expect(report).toBe(`started w-one in ${root}/code, in the window "My App workers"`)
+    expect(report).toBe(`started w-one in ${root}/code, in the window "My App workers", on opus`)
     // What the shell makes of it, with a claude that only repeats its words.
     const said = execFileSync('/bin/sh', ['-c', `claude() { echo "$CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"; pwd; printf '<%s>' "$@"; }\n${opened[0].line}`], { encoding: 'utf8' })
     expect(said).toBe(`50\n${root}/code\n<-n><w-one><--model><opus><--permission-mode><auto><[spawned-by: boss via thinkspc sessions]\nRead the brief at ${root}/brief.md and carry it out.>`)
@@ -94,6 +95,18 @@ describe('starting a session', () => {
     transcript(150, 'boss', { more: [{ type: 'permission-mode', permissionMode: 'bypassPermissions' }] })
     await tools['sessions.new']({ name: 'w-one', folder: 'code' })
     expect(opened[0].line).toBe(`cd '${root}/code' && claude -n 'w-one'`)
+  })
+
+  it('starts on what the person set when the command does not say, and the option wins', async () => {
+    const { tools, opened } = setUp({ defaults: { model: 'claude-opus-5-6', compactAt: '50' } })
+    transcript(1, 'w-a')
+    await tools['sessions.new']({ name: 'w-one', folder: 'code' })
+    await tools['sessions.new']({ name: 'w-two', folder: 'code', model: 'haiku', compactAt: '80' })
+    await tools['sessions.restore']({ names: 'w-a' })
+    expect(opened.map(({ line }) => line.split(' && ')[1])).toEqual([
+      "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=50 claude -n 'w-one' --model 'claude-opus-5-6'", "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 claude -n 'w-two' --model 'haiku'",
+      `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=50 claude --resume ${id(1)} -n 'w-a'`,
+    ])
   })
 
   it('takes the project from the name before the folder, and has a window for what is in none', async () => {

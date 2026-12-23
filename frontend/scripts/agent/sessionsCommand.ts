@@ -4,6 +4,7 @@
 import { execFile } from 'node:child_process'
 import * as os from 'node:os'
 import * as path from 'node:path'
+import { readSessionDefaultsBlock } from '../../src/services/lego_blocks/integrations/sessionDefaultsBlock'
 import type { SessionsToolsBlock } from '../../src/services/lego_blocks/units/sessionsCapabilityBlock'
 import { readProjectFolders } from './projectFolders'
 import { createSessionsTools as createTools } from './sessionsTools'
@@ -30,6 +31,8 @@ export function createSessionsTools(vaultRoot: string): SessionsToolsBlock {
     // The wrapper of the repository changes the folder.
     callerDir: process.env.THINKSPC_CALLER_CWD || process.cwd(),
     callerTab: process.env.ITERM_SESSION_ID?.split(':')[1] ?? null,
+    // As the settings command does, so that what it set in a trial is what a trial reads.
+    defaults: () => readSessionDefaultsBlock(process.env.THINKSPC_HOME ?? home),
     projects: () => readProjectFolders(vaultRoot).map(({ name, names, folders }) => ({ names: [...new Set([name, ...names])], folders })),
     run,
     // Takes no lock a session's own git could trip over, and starts no program the repository names.
@@ -49,13 +52,13 @@ export const SESSIONS_COMMAND_EXAMPLES: Record<string, string[]> = {
 
 type Field = { flag: string; required: boolean; note?: string }
 const NAME: Field = { flag: 'name', required: true, note: "the session's name; the flag itself can be left out" }
-const COMPACT_AT: Field = { flag: 'compactAt', required: false, note: '--compact-at 50: it compacts itself when its context is this full, in percent' }
+const COMPACT_AT: Field = { flag: 'compactAt', required: false, note: '--compact-at 50: it compacts itself when its context is this full, in percent; left out, what the setting sessions.compactAt says' }
 export const SESSIONS_COMMAND_FIELDS: Record<string, Field[]> = {
   'sessions.new': [
     { ...NAME, note: 'what messages to it are addressed to; begin it with w- for a worker: w-<project>-<job>' },
     { flag: 'folder', required: true, note: 'where it runs, which decides the CLAUDE.md it reads; the flag itself can be left out' },
     { flag: 'brief', required: false, note: 'a file with its work: it reads that and starts; the flag itself can be left out' },
-    { flag: 'model', required: false, note: "left out, the person's own default" },
+    { flag: 'model', required: false, note: "left out, what `thinkspc settings get sessions.model` says; empty there, Claude Code's own default" },
     { flag: 'window', required: false, note: 'the name of the iTerm window it opens in, or here for the one this is asked from; left out, "<project> workers", which starts in the Dock' },
     COMPACT_AT,
   ],

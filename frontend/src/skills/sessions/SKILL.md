@@ -22,7 +22,7 @@ thinkspc sessions restore
 - **The name** is what messages to it are addressed to. A worker's begins with `w-`, then its project, then its job.
 - **The folder** decides which CLAUDE.md it reads and where its files are. Two sessions that change the same repository each need a worktree of their own.
 - **The brief** is a file, because the new session knows nothing of your conversation. Say who it is from and whom to report to, what to read first, the work in full with the person's own words, what it must not touch, and what done means. Ask it to commit as it goes.
-- **The model** is the one the person named, with `--model`. Without it, the session starts on their own default.
+- **The model** is the one the person named, with `--model`. Without it, the session starts on the default they set (`thinkspc settings list sessions`), else on Claude Code's own.
 - It opens in a window of its project's workers, which waits in the Dock. It gets the permission mode of your own session, so that messages between you are delivered at once.
 
 ## Talking to it
