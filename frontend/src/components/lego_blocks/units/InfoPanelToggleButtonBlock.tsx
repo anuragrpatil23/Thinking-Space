@@ -1,5 +1,5 @@
 import { Info } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 
 interface InfoPanelToggleButtonBlockProps {
   active: boolean
@@ -17,21 +17,19 @@ export default function InfoPanelToggleButtonBlock({
   className,
 }: InfoPanelToggleButtonBlockProps) {
   return (
-    <button
+    <Button
       type="button"
       onClick={onToggle}
       disabled={disabled}
-      className={cn(
-        'ltm-touch-reach rounded-lg p-1.5 transition-colors',
-        active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-        disabled && 'cursor-not-allowed opacity-50',
-        className,
-      )}
+      size="sm"
+      variant="ghost"
+      square
+      on={active}
+      className={className}
       title={title}
       aria-label={title || 'Metadata & YAML'}
-      aria-pressed={active}
     >
-      <Info className="h-4 w-4" />
-    </button>
+      <Info />
+    </Button>
   )
 }

@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { type MarkdownMeta, type MarkdownFrontmatterMetaState } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import { type MemorizedSession } from '@/services/lego_blocks/units/memorizedSessionsBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 
 function formatMemorizedTimeRange(startedIso: string, endedIso: string): string {
   const fmt = (iso: string) =>
@@ -296,14 +297,14 @@ export default function MarkdownDocumentHeaderBlock({
           {canOpenAsNotebook && !isIosPhone && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button size="sm" variant="ghost" square
                   onClick={() => onOpenAsNotebook?.(path)}
                   disabled={loading || !!error}
-                  className={cn('ltm-touch-reach rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
+                  className={phoneTap}
                   aria-label="Notebook view"
                 >
-                  <BookOpenText className="h-4 w-4" />
-                </button>
+                  <BookOpenText />
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">Notebook view</TooltipContent>
             </Tooltip>
@@ -314,14 +315,14 @@ export default function MarkdownDocumentHeaderBlock({
               <TooltipProvider delayDuration={200}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button
+                    <Button size="sm" variant="ghost" square
                       onClick={() => startEditing()}
                       disabled={loading || !!error}
-                      className={cn('ltm-touch-reach rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
+                      className={phoneTap}
                       aria-label="Edit file"
                     >
-                      <APP_ICONS.edit className="h-4 w-4" />
-                    </button>
+                      <APP_ICONS.edit />
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="max-w-[15rem] text-center leading-snug">
                     Click to edit — or press &amp; hold anywhere on the page to edit right where you tap.
@@ -331,14 +332,14 @@ export default function MarkdownDocumentHeaderBlock({
             ) : (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button size="sm" variant="ghost" square
                     onClick={() => startEditing()}
                     disabled={loading || !!error}
-                    className={cn('ltm-touch-reach rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
+                    className={phoneTap}
                     aria-label="Edit file"
                   >
-                    <APP_ICONS.edit className="h-4 w-4" />
-                  </button>
+                    <APP_ICONS.edit />
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Edit file</TooltipContent>
               </Tooltip>
@@ -347,18 +348,14 @@ export default function MarkdownDocumentHeaderBlock({
 
           {isEditing && !isExcalidrawDoc && (
             <>
-              <button
+              <Button size="sm" variant="ghost"
                 type="button"
                 onClick={() => { void finishEditing() }}
                 disabled={saving}
                 title="Back to reading (Esc)"
-                className={cn(
-                  'inline-flex items-center font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50',
-                  isIosPhone ? 'h-11 rounded-full px-3 text-sm active:bg-muted' : 'rounded-lg px-2.5 py-1 text-xs',
-                )}
               >
                 Done
-              </button>
+              </Button>
             </>
           )}
 
@@ -378,14 +375,14 @@ export default function MarkdownDocumentHeaderBlock({
               </button>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
+                  <Button size="sm" variant="ghost" square
                     type="button"
                     onClick={() => setExcalidrawImmersive(true)}
-                    className={cn('ltm-touch-reach rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', phoneTap)}
+                    className={phoneTap}
                     aria-label="Focus canvas"
                   >
-                    <APP_ICONS.expand className="h-4 w-4" />
-                  </button>
+                    <APP_ICONS.expand />
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Focus canvas</TooltipContent>
               </Tooltip>
@@ -409,16 +406,13 @@ export default function MarkdownDocumentHeaderBlock({
           {showCloseButton && onClose && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button size="sm" variant="ghost" square
                   onClick={() => { void closeDocument() }}
-                  className={cn(
-                    'transition-colors hover:bg-muted',
-                    isIosPhone ? cn('rounded-md p-1.5', phoneTap) : 'ltm-touch-reach rounded-lg p-1.5',
-                  )}
+                  className={phoneTap}
                   aria-label="Close"
                 >
-                  <X className="h-4 w-4" />
-                </button>
+                  <X />
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">Close</TooltipContent>
             </Tooltip>

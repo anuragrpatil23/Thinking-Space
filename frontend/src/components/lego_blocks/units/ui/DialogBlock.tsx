@@ -95,13 +95,12 @@ export function ConfirmDialogBlock({
       onClose={onCancel}
       footer={(
         <>
-          <Button type="button" size="sm" variant="ghost" onClick={onCancel}>{cancelLabel}</Button>
+          <Button type="button" variant="ghost" onClick={onCancel}>{cancelLabel}</Button>
           <Button
             type="button"
-            size="sm"
             autoFocus
             onClick={onConfirm}
-            className={cn(destructive && 'bg-destructive text-destructive-foreground hover:bg-destructive-vivid/90')}
+            destructive={destructive}
           >
             {confirmLabel}
           </Button>

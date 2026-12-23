@@ -1,47 +1,93 @@
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
+import { Check, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-const buttonVariants = cva(
-  "ltm-touch-target inline-flex items-center justify-center whitespace-nowrap rounded-control text-sm font-medium transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.97]",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground shadow hover:bg-primary/90 active:bg-primary/80",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 active:bg-secondary/70",
-        outline: "border border-input bg-card hover:bg-accent hover:text-accent-foreground active:bg-muted",
-        ghost: "hover:bg-accent hover:text-accent-foreground active:bg-muted",
-      },
-      size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-control px-3",
-        lg: "h-12 rounded-control px-8 text-base",
-        icon: "h-10 w-10",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  }
-)
+/** What every button shares, whatever it looks like: one corner, one weight, one press. The keyboard's ring is the app's own (themes/focus.css). */
+export const BUTTON_FEEL_CLASS_BLOCK =
+  "ltm-touch-target relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-control font-medium transition-[color,background-color,border-color,opacity,transform,filter] duration-100 ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 disabled:opacity-50 disabled:active:scale-100 aria-[busy=true]:active:scale-100 [&_svg]:shrink-0"
 
-export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+const buttonVariants = cva(BUTTON_FEEL_CLASS_BLOCK, {
+  variants: {
+    /** default: the one main thing. outline: an ordinary one. ghost: a quiet one, in a bar or beside others. link: words in a line of text. */
+    variant: {
+      default: "bg-primary text-primary-foreground hover:bg-primary/85 active:bg-primary/75 disabled:bg-primary",
+      outline: "border border-input bg-card text-foreground shadow-sm hover:bg-foreground/[0.06] active:bg-foreground/[0.12] disabled:bg-card",
+      ghost: "text-foreground hover:bg-foreground/[0.06] active:bg-foreground/[0.12] disabled:bg-transparent",
+      link: "rounded text-link underline-offset-2 hover:underline active:opacity-70 active:scale-100 disabled:text-foreground disabled:no-underline",
+    },
+    /** The heights of the fields (ControlsBlock), so a button and a field in one row are level. */
+    size: {
+      sm: "h-7 gap-1 px-2.5 text-label [&_svg]:h-3.5 [&_svg]:w-3.5",
+      md: "h-8 gap-1.5 px-3 text-body [&_svg]:h-4 [&_svg]:w-4",
+      lg: "h-9 gap-1.5 px-4 text-body [&_svg]:h-4 [&_svg]:w-4",
+    },
+    /** Only an icon: a square of the size's height. */
+    square: { true: "px-0", false: "" },
+    /** It takes something away: red. Out of use it is grey like any other, which also reads better. Filled for the last step in a dialog, red words anywhere else. */
+    destructive: { true: "", false: "" },
+    /** A toggle that is on: the accent's tint, as on a filter chip. */
+    on: { true: "", false: "" },
+  },
+  compoundVariants: [
+    // An icon carries its own air at the side, so its side gets 2px less and the whole looks centred.
+    { size: "sm", square: false, className: "[&:has(>svg:first-child,>span>span:first-child>svg:first-child)]:pl-2 [&:has(>svg:last-child,>span>span:first-child>svg:last-child)]:pr-2" },
+    { size: ["md", "lg"], square: false, className: "[&:has(>svg:first-child,>span>span:first-child>svg:first-child)]:pl-2.5 [&:has(>svg:last-child,>span>span:first-child>svg:last-child)]:pr-2.5" },
+    { square: true, size: "sm", className: "w-7" },
+    { square: true, size: "md", className: "w-8" },
+    { square: true, size: "lg", className: "w-9" },
+    { square: true, variant: "ghost", on: false, className: "text-muted-foreground hover:text-foreground disabled:text-foreground" },
+    { variant: "link", className: "h-auto gap-1 p-0 text-[length:inherit] [&:has(>svg:first-child,>span>span:first-child>svg:first-child)]:pl-0 [&:has(>svg:last-child,>span>span:first-child>svg:last-child)]:pr-0" },
+    { destructive: true, variant: "default", className: "bg-destructive-solid text-white hover:bg-destructive-solid hover:brightness-90 active:bg-destructive-solid active:brightness-75 disabled:brightness-100 disabled:bg-primary disabled:text-primary-foreground" },
+    { destructive: true, variant: ["outline", "ghost"], className: "text-destructive-strong hover:bg-destructive-vivid/10 active:bg-destructive-vivid/20 disabled:text-foreground" },
+    { destructive: true, variant: "link", className: "text-destructive-strong disabled:text-foreground" },
+    { on: true, variant: ["outline", "ghost"], className: "bg-info-vivid/15 text-info-strong hover:bg-info-vivid/25 active:bg-info-vivid/30 disabled:bg-info-vivid/15" },
+    { on: true, variant: "outline", className: "border-transparent shadow-none" },
+  ],
+  defaultVariants: { variant: "default", size: "md", square: false, destructive: false, on: false },
+})
+
+type ButtonLook = Omit<VariantProps<typeof buttonVariants>, "on" | "destructive" | "square">
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, ButtonLook {
   asChild?: boolean
+  /** Only an icon: give it an `aria-label`. IconButtonBlock does both, with a tooltip. */
+  square?: boolean
+  destructive?: boolean
+  /** A toggle: whether it is on. Leave it out for a button that is not one. */
+  on?: boolean
+  /** At work on what it was pressed for: a spinner in its place at the same width, and it cannot be pressed again. It keeps the focus. */
+  busy?: boolean
+  /** It worked: the word to show for a moment with a tick ("Copied"), or null. Pass it always, so the width allows for both. */
+  done?: string | null
 }
 
+const LAYER = "col-start-1 row-start-1 inline-flex items-center justify-center gap-[inherit] transition-opacity duration-100 motion-reduce:transition-none"
+
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button"
+  ({ className, variant, size, square, destructive, on, busy, done, asChild = false, children, onClick, ...props }, ref) => {
+    const look = cn(buttonVariants({ variant, size, square, destructive, on: on ?? false }), className)
+    const shared = { ref, className: look, "aria-pressed": on, ...props }
+    if (asChild) return <Slot {...shared} onClick={onClick}>{children}</Slot>
+    // Only a button that can be busy or done has its words in layers: one place in the grid, so the width never moves.
+    const layered = busy !== undefined || done !== undefined
     return (
-      <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
-        ref={ref}
-        {...props}
-      />
+      <button
+        {...shared}
+        aria-busy={busy || undefined}
+        aria-disabled={busy || props["aria-disabled"]}
+        onClick={busy ? (event) => { event.preventDefault(); event.stopPropagation() } : onClick}
+      >
+        {!layered ? children : (
+          <span className="inline-grid gap-[inherit]">
+            <span className={cn(LAYER, (busy || done) && "opacity-0")}>{children}</span>
+            {busy && <span aria-hidden className={LAYER}><Loader2 className="animate-spin" /></span>}
+            {done && !busy && <span aria-hidden className={LAYER}><Check />{!square && done}</span>}
+            <span role="status" className="sr-only">{busy ? "Working" : done}</span>
+          </span>
+        )}
+      </button>
     )
   }
 )

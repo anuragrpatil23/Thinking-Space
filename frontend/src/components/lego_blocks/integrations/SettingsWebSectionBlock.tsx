@@ -68,7 +68,7 @@ export function SettingsWebSectionBlock() {
         {loose.map(siteRow)}
         {groups.map(entry => (
           <div key={entry.id} className="divide-y divide-border/60">
-            <SettingsSubheadingBlock action={<Button type="button" size="sm" variant="ghost" onClick={() => setGroup({ id: entry.id, name: entry.name, parentGroupId: entry.parentGroupId ?? NO_GROUP })}>Edit group</Button>}>
+            <SettingsSubheadingBlock action={<Button type="button" variant="ghost" onClick={() => setGroup({ id: entry.id, name: entry.name, parentGroupId: entry.parentGroupId ?? NO_GROUP })}>Edit group</Button>}>
               {groupPathLabelBlock(prefs.groups, entry.id)}
             </SettingsSubheadingBlock>
             {prefs.bookmarks.filter(bookmark => bookmark.groupId === entry.id).map(siteRow)}
@@ -85,9 +85,9 @@ export function SettingsWebSectionBlock() {
           onSubmit={saveSite}
           footer={(
             <>
-              {site.id && <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => removeSite(site.id as string)}>Remove site</Button>}
-              <Button type="button" size="sm" variant="outline" onClick={() => setSite(null)}>Cancel</Button>
-              <Button type="submit" size="sm" disabled={!site.url.trim()}>{site.id ? 'Save' : 'Add site'}</Button>
+              {site.id && <Button type="button" variant="ghost" destructive className="mr-auto" onClick={() => removeSite(site.id as string)}>Remove site</Button>}
+              <Button type="button" variant="ghost" onClick={() => setSite(null)}>Cancel</Button>
+              <Button type="submit" disabled={!site.url.trim()}>{site.id ? 'Save' : 'Add site'}</Button>
             </>
           )}
         >
@@ -105,9 +105,9 @@ export function SettingsWebSectionBlock() {
           onSubmit={saveGroup}
           footer={(
             <>
-              {group.id && <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => { void run(() => removeWebSiteGroupOrch(group.id as string)) }}>Remove group</Button>}
-              <Button type="button" size="sm" variant="outline" onClick={() => setGroup(null)}>Cancel</Button>
-              <Button type="submit" size="sm" disabled={!group.name.trim()}>{group.id ? 'Save' : 'Add group'}</Button>
+              {group.id && <Button type="button" variant="ghost" destructive className="mr-auto" onClick={() => { void run(() => removeWebSiteGroupOrch(group.id as string)) }}>Remove group</Button>}
+              <Button type="button" variant="outline" onClick={() => setGroup(null)}>Cancel</Button>
+              <Button type="submit" disabled={!group.name.trim()}>{group.id ? 'Save' : 'Add group'}</Button>
             </>
           )}
         >

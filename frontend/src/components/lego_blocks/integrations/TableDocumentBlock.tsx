@@ -49,6 +49,8 @@ import {
 } from '@/services/orchestrators/googleDrivePickerOrch'
 import { isGoogleDriveVaultOrch } from '@/services/orchestrators/googleDriveVaultOrch'
 import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 type ViewerMode = 'view' | 'edit'
 type GridRowBlock = Record<string, string | null>
@@ -786,69 +788,52 @@ function TableDocumentBlock({
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {isGoogleSheetDocument && (
-              <button
+              <Button size="sm" variant="outline"
                 type="button"
                 onClick={handleOpenGoogleSheet}
                 disabled={!canOpenGoogleSheet}
-                className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
                 title={googleSheetOpenUrl
                   ? 'Open in Google Sheets'
                   : canOpenInSystem
                     ? `Open file in ${openInSystemButtonLabel}`
                     : 'Google Sheets link unavailable'}
               >
-                <ExternalLink className="h-3.5 w-3.5" />
+                <ExternalLink />
                 <span className="hidden sm:inline">Google Sheets</span>
-              </button>
+              </Button>
             )}
-            <button
+            <Button size="sm" variant="outline"
               type="button"
               onClick={handleOpenInSystem}
               disabled={!canOpenInSystem}
-              className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
               title={canOpenInSystem ? `Open file in ${openInSystemButtonLabel}` : 'Open in system file manager is unavailable on web'}
             >
-              <FolderOpen className="h-3.5 w-3.5" />
+              <FolderOpen />
               <span className="hidden sm:inline">{openInSystemButtonLabel}</span>
-            </button>
+            </Button>
             {!isEditing && (
-              <button
-                onClick={startEditing}
-                disabled={loading || !!error || !document}
-                className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-                title="Edit table"
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
+              <IconButtonBlock size="sm" icon={Pencil} label="Edit table" onClick={startEditing} disabled={loading || !!error || !document} />
             )}
             {isEditing && (
               <>
-                <button
+                <Button size="sm" variant="ghost"
                   type="button"
                   onClick={cancelEditing}
-                  className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium hover:bg-muted"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button size="sm" busy={saving}
                   type="button"
                   onClick={() => { void handleSave() }}
-                  disabled={!hasChanges || saving || baseMtime === null}
-                  className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={!hasChanges || baseMtime === null}
                 >
-                  <Save className="h-3.5 w-3.5" />
-                  {saving ? 'Saving…' : 'Save'}
-                </button>
+                  <Save />
+                  Save
+                </Button>
               </>
             )}
             {showCloseButton && onClose && (
-              <button
-                onClick={() => { void saveFirstRef.current().then((saved) => { if (saved) onClose() }) }}
-                className="rounded-lg p-1.5 transition-colors hover:bg-muted"
-                title="Close"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <IconButtonBlock size="sm" icon={X} label="Close" onClick={() => { void saveFirstRef.current().then((saved) => { if (saved) onClose() }) }} />
             )}
           </div>
         </div>
@@ -860,57 +845,27 @@ function TableDocumentBlock({
           className="border-b border-border/40 bg-background px-5 py-2.5"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <Toolbar.Button
-              type="button"
-              className={formatButtonClassBlock(!!currentFormat.bold)}
-              onClick={() => toggleBooleanFormat('bold')}
-              disabled={!canPersistCellFormatting}
-            >
-              B
+            <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => toggleBooleanFormat('bold')}>
+              <Button type="button" size="sm" variant="ghost" square on={!!currentFormat.bold}>B</Button>
             </Toolbar.Button>
-            <Toolbar.Button
-              type="button"
-              className={formatButtonClassBlock(!!currentFormat.italic)}
-              onClick={() => toggleBooleanFormat('italic')}
-              disabled={!canPersistCellFormatting}
-            >
-              <i>I</i>
+            <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => toggleBooleanFormat('italic')}>
+              <Button type="button" size="sm" variant="ghost" square on={!!currentFormat.italic}><i>I</i></Button>
             </Toolbar.Button>
-            <Toolbar.Button
-              type="button"
-              className={formatButtonClassBlock(!!currentFormat.underline)}
-              onClick={() => toggleBooleanFormat('underline')}
-              disabled={!canPersistCellFormatting}
-            >
-              <u>U</u>
+            <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => toggleBooleanFormat('underline')}>
+              <Button type="button" size="sm" variant="ghost" square on={!!currentFormat.underline}><u>U</u></Button>
             </Toolbar.Button>
             <Toolbar.Separator className="h-6 w-px bg-border/70" />
-            <Toolbar.Button
-              type="button"
-              className={formatButtonClassBlock(currentFormat.align === 'left')}
-              onClick={() => setAlignFormat('left')}
-              disabled={!canPersistCellFormatting}
-            >
-              Left
+            <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => setAlignFormat('left')}>
+              <Button type="button" size="sm" variant="ghost" on={currentFormat.align === 'left'}>Left</Button>
             </Toolbar.Button>
-            <Toolbar.Button
-              type="button"
-              className={formatButtonClassBlock(currentFormat.align === 'center')}
-              onClick={() => setAlignFormat('center')}
-              disabled={!canPersistCellFormatting}
-            >
-              Center
+            <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => setAlignFormat('center')}>
+              <Button type="button" size="sm" variant="ghost" on={currentFormat.align === 'center'}>Center</Button>
             </Toolbar.Button>
-            <Toolbar.Button
-              type="button"
-              className={formatButtonClassBlock(currentFormat.align === 'right')}
-              onClick={() => setAlignFormat('right')}
-              disabled={!canPersistCellFormatting}
-            >
-              Right
+            <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => setAlignFormat('right')}>
+              <Button type="button" size="sm" variant="ghost" on={currentFormat.align === 'right'}>Right</Button>
             </Toolbar.Button>
             <Toolbar.Separator className="h-6 w-px bg-border/70" />
-            <label className="inline-flex items-center gap-1 rounded border border-border/70 bg-background px-2 py-1 text-xs">
+            <label className="inline-flex items-center gap-1 h-7 rounded-control border border-input bg-card px-2 text-label">
               Text
               <InputBlock
                 type="color"
@@ -919,7 +874,7 @@ function TableDocumentBlock({
                 disabled={!canPersistCellFormatting}
               />
             </label>
-            <label className="inline-flex items-center gap-1 rounded border border-border/70 bg-background px-2 py-1 text-xs">
+            <label className="inline-flex items-center gap-1 h-7 rounded-control border border-input bg-card px-2 text-label">
               Fill
               <InputBlock
                 type="color"
@@ -929,7 +884,7 @@ function TableDocumentBlock({
               />
             </label>
             <NativeSelectBlock
-              className="h-7 px-2 py-1 text-xs"
+              controlSize="sm"
               value={currentFormat.numberFormat || 'general'}
               onChange={(event) => setNumberFormat(event.target.value as TableCellFormatBlock['numberFormat'])}
               disabled={!canPersistCellFormatting}
@@ -959,7 +914,7 @@ function TableDocumentBlock({
                 type="button"
                 onClick={() => setActiveSheetBlock(sheet.id)}
                 className={cn(
-                  'rounded px-2 py-1 text-xs',
+                  'h-7 rounded-control px-2.5 text-label',
                   draft.activeSheetId === sheet.id ? 'bg-raised font-semibold text-foreground shadow-picked' : 'border border-border/70 bg-background hover:bg-muted',
                 )}
               >
@@ -967,13 +922,12 @@ function TableDocumentBlock({
               </button>
             ))}
             {isEditing && (
-              <button
+              <Button size="sm" variant="outline"
                 type="button"
                 onClick={addSheet}
-                className="inline-flex items-center gap-1 rounded border border-border/70 bg-background px-2 py-1 text-xs hover:bg-muted"
               >
-                <Plus className="h-3.5 w-3.5" /> Sheet
-              </button>
+                <Plus /> Sheet
+              </Button>
             )}
           </div>
         </div>
@@ -1181,13 +1135,6 @@ function resolveSelectionBoundsBlock(
       col: clampBlock(Math.max(start.col, end.col), 0, Math.max(0, columnCount - 1)),
     },
   }
-}
-
-function formatButtonClassBlock(active: boolean): string {
-  return cn(
-    'rounded border px-2 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50',
-    active ? 'border-primary bg-primary/10 text-foreground' : 'border-border/70 bg-background hover:bg-muted',
-  )
 }
 
 function columnKeyBlock(index: number): string {
