@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import LiveHtmlPageBlock, { type LiveHtmlWebviewBlock } from '@/components/lego_blocks/integrations/LiveHtmlPageBlock'
+import { PageTopicContext } from '@/components/lego_blocks/units/pageTopicContextBlock'
 import NoteFindBarBlock from '@/components/lego_blocks/units/NoteFindBarBlock'
 import MarkdownTableOfContentsBlock from '@/components/lego_blocks/integrations/MarkdownTableOfContentsBlock'
 import {
@@ -55,6 +56,7 @@ export default function HtmlDocumentBlock({
   const [webview, setWebview] = useState<HtmlPageWebviewElementBlock | null>(null)
   const onWebview = useCallback((node: LiveHtmlWebviewBlock | null) => { webviewRef.current = node as HtmlPageWebviewElementBlock | null; setWebview(node as HtmlPageWebviewElementBlock | null) }, [])
   const { resolvedColorMode } = useUIThemeBlock()
+  const onOpenTopic = useContext(PageTopicContext)
   const guestReadyRef = useRef(false)
   const [zoom, setZoom] = useState(1)
   const [findOpen, setFindOpen] = useState(false)
@@ -220,6 +222,7 @@ export default function HtmlDocumentBlock({
           path={path}
           title="HTML page"
           drawing={{ theme: resolvedColorMode }}
+          onOpenTopic={onOpenTopic}
           onWebview={onWebview}
           allowPopups
           className="h-full w-full bg-white"

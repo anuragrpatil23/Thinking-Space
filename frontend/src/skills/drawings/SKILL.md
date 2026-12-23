@@ -225,7 +225,7 @@ By hand: put `detail` on your moments and `details: { things: [{ id, title, text
 ```js
 link.onclick = () => parent.postMessage({ open: 'how-attention-works' }, '*')
 ```
-Send exactly that: one key, a page's name with no folder, `.md`, `#` or address. The tab opens the chapter that places that topic, at the topic; Back returns to the drawing. A name no chapter places does nothing. It works only on the reader's own click in the page, and at most twice a second. Nobody answers when the page is open as a file, in a browser or in the app's file view, so say the page's name in the link's words, and in a file use an ordinary link (`location.protocol === 'file:'`).
+Send exactly that: one key, a page's name with no folder, `.md`, `#` or address. The tab opens the chapter that places that topic, at the topic; Back returns to the drawing. A name no chapter places does nothing. It works only on the reader's own click in the page, and at most twice a second. Nobody answers when the page is open as a file, in a browser or from the app's own file list (full size from the Textbooks tab does answer), so say the page's name in the link's words, and in a file use an ordinary link (`location.protocol === 'file:'`).
 
 ## What made the good pages good
 
