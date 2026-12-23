@@ -9,7 +9,7 @@ import { Check, ChevronsDownUp, ChevronsUpDown, Layers, List } from 'lucide-reac
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
-import { filterChipClassBlock, FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { filterChipClassBlock } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import type { RssViewModeBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { cn } from '@/lib/utils'
 
@@ -50,7 +50,6 @@ export default function RssReadingBarBlock({
   const icon = 'h-[30px] min-h-0 w-[30px] min-w-0 shrink-0'
   if (removal) {
     const { picked, any } = removal
-    const button = cn('inline-flex h-7 shrink-0 items-center rounded-lg px-2.5 text-body font-medium transition-colors', FOCUS_RING_CLASS_BLOCK)
     return (
       <div className="shrink-0 space-y-2 border-b border-border bg-destructive-vivid/5 px-3 pb-2 pt-2.5">
         <div className={cn(row, 'gap-1.5')}>

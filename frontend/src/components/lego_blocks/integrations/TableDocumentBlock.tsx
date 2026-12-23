@@ -923,22 +923,22 @@ function TableDocumentBlock({
         <div className="border-b border-border/40 bg-muted/10 px-5 py-2.5">
           <div className="mb-2.5 space-y-2 rounded-md border border-border/60 bg-background/65 p-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <button
+              <Button
                 type="button"
                 onClick={() => setGooglePickerOpen((value) => !value)}
                 disabled={!hasGoogleConnection}
-                className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-55"
+                variant="outline" size="sm"
               >
                 {googlePickerOpen ? 'Hide Drive Sheets' : 'Pick from Drive'}
-              </button>
+              </Button>
               {isGoogleDriveVault && (
-                <button
+                <Button
                   type="button"
                   onClick={() => setShowGoogleAdvancedFields((value) => !value)}
-                  className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:bg-muted"
+                  variant="outline" size="sm"
                 >
                   {showGoogleAdvancedFields ? 'Hide Advanced' : 'Show Advanced'}
-                </button>
+                </Button>
               )}
             </div>
 
@@ -1088,13 +1088,7 @@ function TableDocumentBlock({
           {saveError && <div className="text-destructive">{saveError}</div>}
           {successMessage && <div className="text-success">{successMessage}</div>}
           {conflict && (
-            <button
-              type="button"
-              onClick={loadLatestConflictVersion}
-              className="mt-2 rounded border border-border px-2.5 py-1 text-xs hover:bg-muted"
-            >
-              Load latest file version
-            </button>
+            <Button type="button" variant="outline" size="sm" className="mt-2" onClick={loadLatestConflictVersion}>Load latest file version</Button>
           )}
         </div>
       )}

@@ -1778,11 +1778,7 @@ function MarkdownTextDocumentRuntimeBlock({
             )}
 
             {conflict && (
-              <Button
-                onClick={useLatestConflictVersion}
-                type="button"
-                variant="outline"
-              >
+              <Button type="button" variant="outline" onClick={useLatestConflictVersion}>
                 Load latest file version
               </Button>
             )}

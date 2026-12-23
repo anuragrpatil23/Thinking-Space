@@ -134,7 +134,7 @@ export default function RssFeedPanelHeaderBlock({
             onClick={onConfirmDelete}
             disabled={pendingDeleteCount === 0}
             title="Confirm deletion"
-            variant="outline" size="sm" destructive aria-label={`Remove ${pendingDeleteCount}`}
+            variant="outline" size="sm" destructive
           >
             <APP_ICONS.delete />
             {pendingDeleteCount > 0 && pendingDeleteCount}

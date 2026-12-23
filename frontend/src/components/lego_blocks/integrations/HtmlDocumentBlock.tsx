@@ -42,9 +42,6 @@ interface HtmlDocumentBlockProps {
 type HtmlPageWebviewElementBlock = FindableWebviewElementBlock & LiveHtmlWebviewBlock
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
 
-const toolButtonClassName =
-  'rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40'
-
 export default function HtmlDocumentBlock({
   html,
   path,
