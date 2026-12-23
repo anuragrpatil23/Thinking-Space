@@ -252,6 +252,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Live source config
   sourceConfigGet: (): Promise<{ mode: string; sourcePath: string | null; vitePort: number; viteRunning: boolean }> =>
     ipcRenderer.invoke('source:config:get'),
+  sourceSelectFolder: (): Promise<string | null> => ipcRenderer.invoke('source:selectFolder'),
   sourceConfigSet: (config: { mode?: string; sourcePath?: string | null; vitePort?: number }): Promise<{ mode: string; sourcePath: string | null; vitePort: number; requiresRestart: boolean }> =>
     ipcRenderer.invoke('source:config:set', config),
 
@@ -290,48 +291,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on(channel, listener);
     return () => { ipcRenderer.removeListener(channel, listener); };
   },
-
-  codexProfilesList: (siteIds: string[]): Promise<{
-    activeHomePath: string
-    launchctlHomePath: string | null
-    profileRootPath: string
-    profiles: Array<{
-      siteId: string
-      profileId: string
-      homePath: string
-      active: boolean
-      exists: boolean
-      hasAuthFile: boolean
-      accountId: string | null
-      authMode: string | null
-      lastRefresh: string | null
-      expiresAt: string | null
-      authFileUpdatedAt: string | null
-      launchctlMatches: boolean
-      error?: string
-    }>
-  }> => ipcRenderer.invoke('codex:profiles:list', siteIds),
-  codexProfileActivate: (siteId: string): Promise<{
-    activeHomePath: string
-    launchctlHomePath: string | null
-    launchctlApplied: boolean
-    warning: string | null
-    profile: {
-      siteId: string
-      profileId: string
-      homePath: string
-      active: boolean
-      exists: boolean
-      hasAuthFile: boolean
-      accountId: string | null
-      authMode: string | null
-      lastRefresh: string | null
-      expiresAt: string | null
-      authFileUpdatedAt: string | null
-      launchctlMatches: boolean
-      error?: string
-    }
-  }> => ipcRenderer.invoke('codex:profiles:activate', siteId),
 
   // Window management
   newWindow: (route?: string) => ipcRenderer.invoke('window:new', route),
@@ -458,8 +417,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   schedulesGet: (key: string) => ipcRenderer.invoke('schedules:get', key),
   schedulesSave: (spec: unknown) => ipcRenderer.invoke('schedules:save', spec),
   schedulesDelete: (key: string) => ipcRenderer.invoke('schedules:delete', key),
-  schedulesServerInfo: () => ipcRenderer.invoke('schedules:server-info'),
-  schedulesKickstart: (label: string) => ipcRenderer.invoke('schedules:kickstart', label),
   schedulesFireNow: (key: string, options?: { streamChannel?: string }) =>
     ipcRenderer.invoke('schedules:fire-now', key, options ?? {}),
   schedulesListTranscripts: (key: string) =>
@@ -564,7 +521,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   linkedFoldersDocRead: (id: string, relPath: string) => ipcRenderer.invoke('linkedFolders:docRead', id, relPath),
   linkedFoldersDocReadBytes: (id: string, relPath: string) => ipcRenderer.invoke('linkedFolders:docReadBytes', id, relPath),
   linkedFoldersDocStat: (id: string, relPath: string) => ipcRenderer.invoke('linkedFolders:docStat', id, relPath),
-  linkedFoldersOpen: (id: string, relPath: string) => ipcRenderer.invoke('linkedFolders:open', id, relPath),
   openExternal: (url: string) => ipcRenderer.invoke('shell:openExternal', url),
   /** Runs ~/.thinking-space/hooks/after-daily-pass.sh when it exists. */
   runAfterDailyPassHook: () => ipcRenderer.invoke('hooks:afterDailyPass') as Promise<{ ran: boolean; code: number | null; output: string }>,

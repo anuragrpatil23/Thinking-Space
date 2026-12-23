@@ -19,9 +19,8 @@ export async function loadGitFileBirthsBlock(
   if (!git) return births
 
   // \x01 marks commit-timestamp lines so they can't collide with file paths.
-  // core.quotepath=off keeps non-ASCII paths readable instead of escaped.
+  // Main runs this exact command (vaultGitBlock.ts) and keeps non-ASCII paths readable.
   const out = await git(vaultRoot, [
-    '-c', 'core.quotepath=off',
     'log',
     '--diff-filter=A',
     '--name-only',

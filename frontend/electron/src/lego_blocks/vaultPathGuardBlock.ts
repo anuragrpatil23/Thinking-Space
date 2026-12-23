@@ -23,6 +23,7 @@
 // vaults keeps the old root valid until relaunch, which is fine — both were
 // user-chosen.
 
+import * as fs from 'fs';
 import * as path from 'path';
 
 import { readPersistedVaultRootBlock } from './vaultRootPersistenceBlock';
@@ -74,10 +75,58 @@ export function assertAuthorizedVaultRootBlock(vaultRoot: string): string {
 export function resolveInsideVaultBlock(vaultRoot: string, targetPath: string): string {
   const root = assertAuthorizedVaultRootBlock(vaultRoot);
   const resolved = path.resolve(root, targetPath);
-  if (resolved === root) return resolved;
-  const rel = path.relative(root, resolved);
-  if (rel.startsWith('..') || path.isAbsolute(rel)) {
-    throw new Error('Path traversal detected');
+  if (!isInsideFolderBlock(root, resolved)) throw new Error('Path traversal detected');
+  return resolved;
+}
+
+/** True for the folder itself and anything below it. A file named `..notes.md` is inside; `../x` is not. */
+export function isInsideFolderBlock(folder: string, target: string): boolean {
+  const rel = path.relative(folder, target);
+  return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+}
+
+/** Files in a vault that other programs act on: git runs what `.git` names, and Claude Code
+ *  runs the hooks and servers in its project settings. A page that could write them could
+ *  run a command on this Mac, so no vault write goes there. Any letter case: the disk ignores it. */
+function isRunByOthersBlock(rel: string): boolean {
+  const parts = rel.normalize('NFKC').toLowerCase().split(/[\\/]/);
+  return parts.includes('.git')
+    || parts.includes('.mcp.json')
+    || parts.some((part, i) => part === '.claude' && (i === parts.length - 1 || /^settings(\.local)?\.json$/.test(parts[i + 1])));
+}
+
+/** The real place a path leads to, following links in the part of it that exists. */
+function realPlaceBlock(full: string): string {
+  let existing = full;
+  while (path.dirname(existing) !== existing) {
+    try {
+      return path.join(fs.realpathSync(existing), path.relative(existing, full));
+    } catch {
+      existing = path.dirname(existing);
+    }
+  }
+  return full;
+}
+
+/** `resolveInsideVaultBlock` for a call that writes, moves or deletes: also refuses the vault
+ *  folder itself (deleting `''` would delete every note) and the files other programs act on,
+ *  under their own name or through a link. */
+export function resolveVaultChangeBlock(vaultRoot: string, targetPath: string): string {
+  if (typeof targetPath !== 'string') throw new Error('A vault path must be text.');
+  const root = assertAuthorizedVaultRootBlock(vaultRoot);
+  const resolved = resolveInsideVaultBlock(vaultRoot, targetPath);
+  if (resolved === root) throw new Error('The vault folder itself cannot be changed.');
+  // Relative to the vault, so a vault that sits below a folder of such a name still works
+  const real = path.relative(realPlaceBlock(root), realPlaceBlock(resolved));
+  if (isRunByOthersBlock(path.relative(root, resolved)) || isRunByOthersBlock(real)) {
+    throw new Error('The app does not change this: another program runs what is in it.');
   }
   return resolved;
+}
+
+/** Makes a folder in the vault. A save at the top of the vault asks for the vault folder itself,
+ *  which is there: nothing to make, and no error. */
+export async function makeVaultFolderBlock(vaultRoot: string, targetPath: string): Promise<void> {
+  if (resolveInsideVaultBlock(vaultRoot, targetPath) === assertAuthorizedVaultRootBlock(vaultRoot)) return;
+  await fs.promises.mkdir(resolveVaultChangeBlock(vaultRoot, targetPath), { recursive: true });
 }

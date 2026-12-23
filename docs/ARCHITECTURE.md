@@ -157,7 +157,7 @@ anything listed here):
 - Every vault-scoped IPC handler validates the renderer-supplied `vaultRoot` via
   `assertAuthorizedVaultRootBlock` / `resolveInsideVaultBlock` (`vaultPathGuardBlock.ts`).
   Authorized roots = persisted root, native folder-dialog pick, `vault:root:setPersisted`.
-- `vault:git` runs an allowlisted subcommand set only.
+- `vault:git` runs a short list of whole commands only.
 - Outbound fetch bridges reject loopback/link-local/private targets (SSRF guard), including on
   redirects; webview CSP and permissions stay narrow (`cspWhitelistBlock.ts`).
 - macOS TCC goal: **the app only ever asks for access to the user's vault folder.** Anything

@@ -271,6 +271,8 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock, SystemApiB
   clearGpuCache?(): Promise<void>
   markdownEditorOnPasteAsTable?(handler: () => void): () => void
   sourceConfigGet?(): Promise<{ mode: string; sourcePath: string | null; vitePort: number; viteRunning: boolean }>
+  /** The folder picker for the app's own code; only a folder picked here is accepted by `sourceConfigSet`. */
+  sourceSelectFolder?(): Promise<string | null>
   sourceConfigSet?(config: { mode?: string; sourcePath?: string | null; vitePort?: number }): Promise<{ mode: string; sourcePath: string | null; vitePort: number; requiresRestart: boolean }>
   sourceEnvCheck?(): Promise<{ nodeVersion: string | null; nodeMeetsMinimum: boolean; npmVersion: string | null; depsInstalled: boolean; isGitRepo: boolean; gitBranch: string | null }>
   sourceInstallDeps?(): Promise<{ ok: boolean; error?: string }>
@@ -307,47 +309,6 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock, SystemApiB
       peakWorkingSetBytes: number
       threads: number | null
     }>
-  }>
-  codexProfilesList?(siteIds: string[]): Promise<{
-    activeHomePath: string
-    launchctlHomePath: string | null
-    profileRootPath: string
-    profiles: Array<{
-      siteId: string
-      profileId: string
-      homePath: string
-      active: boolean
-      exists: boolean
-      hasAuthFile: boolean
-      accountId: string | null
-      authMode: string | null
-      lastRefresh: string | null
-      expiresAt: string | null
-      authFileUpdatedAt: string | null
-      launchctlMatches: boolean
-      error?: string
-    }>
-  }>
-  codexProfileActivate?(siteId: string): Promise<{
-    activeHomePath: string
-    launchctlHomePath: string | null
-    launchctlApplied: boolean
-    warning: string | null
-    profile: {
-      siteId: string
-      profileId: string
-      homePath: string
-      active: boolean
-      exists: boolean
-      hasAuthFile: boolean
-      accountId: string | null
-      authMode: string | null
-      lastRefresh: string | null
-      expiresAt: string | null
-      authFileUpdatedAt: string | null
-      launchctlMatches: boolean
-      error?: string
-    }
   }>
   // Write-through into main, read at the next launch: the region (--lang).
   regionFormatSetPersisted?(locale: string | null): Promise<void>
@@ -413,7 +374,6 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock, SystemApiB
   linkedFoldersDocRead?(id: string, relPath: string): Promise<string>
   linkedFoldersDocReadBytes?(id: string, relPath: string): Promise<string>
   linkedFoldersDocStat?(id: string, relPath: string): Promise<VaultStat>
-  linkedFoldersOpen?(id: string, relPath: string): Promise<void>
   git(vaultRoot: string, args: string[]): Promise<string>
 
   /** The AI keys, held by main (aiKeysClientBlock.ts). */

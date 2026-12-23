@@ -12,13 +12,13 @@
  "src/components/orchestrators/ThinkingSpaceOrch.tsx": 1383,
  "src/components/orchestrators/useNoteComposerOrch.ts": 1547,
  "src/index.css": 2637,
- "src/services/lego_blocks/integrations/fsBlock.ts": 1372,
+ "src/services/lego_blocks/integrations/fsBlock.ts": 1332,
  "src/services/lego_blocks/integrations/mindmapBuilderBlock.ts": 1239,
  "src/services/lego_blocks/units/modelDiagramLayoutBlock.ts": 1561,
  "src/services/lego_blocks/units/rssFeedBlock.ts": 1198,
  "src/services/orchestrators/capabilityRouterOrch.ts": 1508,
  "src/services/orchestrators/fileSystemOrch.ts": 1162,
  "src/services/orchestrators/rssFeedOrch.ts": 1031,
- "electron/src/index.ts": 2041,
- "electron/src/setup.ts": 1182
+ "electron/src/index.ts": 1816,
+ "electron/src/setup.ts": 1131
 }

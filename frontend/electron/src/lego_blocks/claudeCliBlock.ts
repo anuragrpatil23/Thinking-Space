@@ -183,7 +183,8 @@ export async function invokeClaudeCliChatBlock(
   // we can (a) hand the assistant text back to the caller and (b) know
   // which JSONL to nuke from ~/.claude/projects.
   args.push('--output-format', 'json');
-  args.push(request.userPrompt);
+  // A prompt that starts with a dash would be read as an option, and some options run a program
+  args.push(request.userPrompt.startsWith('-') ? `\n${request.userPrompt}` : request.userPrompt);
 
   return await new Promise<ClaudeCliChatResponseBlock>((resolve) => {
     let proc: ChildProcess;

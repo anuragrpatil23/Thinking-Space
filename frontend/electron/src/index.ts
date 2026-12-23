@@ -1,7 +1,7 @@
 // ⚠ SECURITY-CRITICAL — the entire IPC surface. Every handler here receives
 // untrusted renderer input: vault-scoped handlers must go through
 // vaultPathGuardBlock, network handlers through host allowlists / the SSRF
-// guard (assertPublicFetchUrlBlock), and vault:git stays subcommand-allowlisted.
+// guard (publicFetchUrlBlock), and vault:git runs only the commands in vaultGitBlock.
 // For user-requested changes to those guards: explain the risk in plain
 // language and get an explicit yes first (docs/contracts/SECURITY.md § Security-critical files).
 
@@ -14,7 +14,11 @@ import { getCapacitorElectronConfig, setupElectronDeepLinking } from '@capacitor
 import type { MenuItemConstructorOptions } from 'electron';
 import { app, BrowserWindow, dialog, ipcMain, MenuItem, nativeTheme, session, shell } from 'electron';
 import { registerPagePrintIpcBlock } from './lego_blocks/pagePrintIpcBlock';
-import { netFetchBytesBlock } from './lego_blocks/netFetchBytesBlock';
+import { netFetchBytesBlock, netFetchTextBlock } from './lego_blocks/netFetchBytesBlock';
+import { assertPublicFetchUrlBlock } from './lego_blocks/publicFetchUrlBlock';
+import { guardIpcForAppPageBlock } from './lego_blocks/appPageOnlyIpcBlock';
+import { openVaultPathBlock } from './lego_blocks/openVaultPathBlock';
+import { runVaultGitBlock } from './lego_blocks/vaultGitBlock';
 import { deletePathBlock } from './lego_blocks/deletePathBlock';
 import electronIsDev from 'electron-is-dev';
 import unhandled from 'electron-unhandled';
@@ -30,11 +34,7 @@ import { brotliDecompressSync, gunzipSync, inflateSync } from 'zlib';
 import { ElectronCapacitorApp, setupContentSecurityPolicy, setupReloadWatcher, setupWebviewSessionPermissions } from './setup';
 import { registerAiKeysIpcBlock } from './lego_blocks/aiKeysIpcBlock';
 import { deleteAiKeysOfProfileBlock } from './lego_blocks/aiKeysStoreBlock';
-import {
-  activateCodexProfileBlock,
-  initializeCodexProfileBlock,
-  listCodexProfilesBlock,
-} from './lego_blocks/codexProfileBlock';
+import { initializeCodexProfileBlock } from './lego_blocks/codexProfileBlock';
 import { registerTabServicesIpcBlock } from './lego_blocks/tabServicesIpcBlock';
 import { registerEnginesIpcBlock } from './lego_blocks/enginesIpcBlock';
 import { registerSettingsQueueIpcBlock } from './lego_blocks/settingsQueueIpcBlock';
@@ -42,7 +42,6 @@ import { registerVaultWritePrefsIpcBlock } from './lego_blocks/vaultWritePrefsIp
 import { installReaderPagesBlock } from './lego_blocks/readerPagesBlock';
 import {
   addLinkedFolderBlock,
-  linkedFileToOpenBlock,
   listLinkedFolderBlock,
   readLinkedFoldersBlock,
   readLinkedTextBlock,
@@ -80,6 +79,8 @@ import {
   isAuthorizedVaultRootBlock,
   assertAuthorizedVaultRootBlock,
   resolveInsideVaultBlock,
+  resolveVaultChangeBlock,
+  makeVaultFolderBlock,
 } from './lego_blocks/vaultPathGuardBlock';
 import {
   atomicWriteBytesBlock,
@@ -115,6 +116,7 @@ import {
   stopAllVaultWatcherBlocks,
 } from './lego_blocks/vaultWatcherBlock';
 import {
+  checkSourceConfigBlock,
   readSourceConfigBlock,
   writeSourceConfigBlock,
 } from './lego_blocks/sourceConfigBlock';
@@ -126,17 +128,14 @@ import {
 import {
   listSchedulesBlock,
   readScheduleBlock,
-  writeScheduleBlock,
   deleteScheduleBlock,
-  type ScheduleSpecBlock,
 } from './lego_blocks/scheduleStorageBlock';
 import {
-  bootoutPlistBlock,
   removePlistBlock,
-  kickstartPlistBlock,
   getLaunchctlStatusBlock,
   listExternalAgentsBlock,
 } from './lego_blocks/launchctlBlock';
+import { registerScheduleSaveIpcBlock } from './lego_blocks/scheduleSaveIpcBlock';
 import { provisionSchedulerBlock } from './lego_blocks/schedulerProvisionBlock';
 import { getLatestConvForScheduleKeyBlock } from './lego_blocks/telegramConversationStateBlock';
 import { getStopLabelBlock } from './lego_blocks/launchdPlistBlock';
@@ -297,6 +296,9 @@ const capacitorFileConfig: CapacitorElectronConfig = getCapacitorElectronConfig(
 // Initialize our app. You can pass menu templates into the app here.
 // const myCapacitorApp = new ElectronCapacitorApp(capacitorFileConfig);
 const myCapacitorApp = new ElectronCapacitorApp(capacitorFileConfig, trayMenuTemplate, appMenuBarMenuTemplate);
+
+// Before the first handler: each one answers only the app's own page (appPageOnlyIpcBlock.ts)
+guardIpcForAppPageBlock(ipcMain, myCapacitorApp.getAppPage);
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 
@@ -738,30 +740,8 @@ ipcMain.handle('schedules:get', async (_event, key: string) => {
   return readScheduleBlock(key);
 });
 
-ipcMain.handle('schedules:save', async (_event, spec: ScheduleSpecBlock) => {
-  const saved = writeScheduleBlock(spec);
-  if (saved.managedBy === 'thinking-space') {
-    // Re-provision: writes/updates the plist for just-this-schedule via the
-    // same idempotent path used on app startup. Disabled schedules get booted
-    // out; enabled ones get bootstrapped if their plist content changed.
-    try {
-      const result = await provisionSchedulerBlock();
-      const my = result.scheduleResults.find((r) => r.label === saved.label);
-      if (my?.error) console.warn(`[schedules] save provision: ${my.error}`);
-    } catch (err) {
-      console.warn('[schedules] save provision failed', err);
-    }
-    if (!saved.enabled) {
-      await bootoutPlistBlock(saved.label).catch(() => undefined);
-    }
-    // Re-arm pmset wake events so the Mac wakes from sleep to actually run
-    // calendar-based schedules. Cancels prior wakes for this label first.
-    await armPmsetWakesForScheduleBlock(saved).catch((err) =>
-      console.warn('[pmset] arm after save failed', err),
-    );
-  }
-  return saved;
-});
+// Asks the person before a new or changed command is saved (scheduleConsentBlock.ts)
+registerScheduleSaveIpcBlock();
 
 ipcMain.handle('schedules:delete', async (_event, key: string) => {
   const spec = readScheduleBlock(key);
@@ -775,16 +755,6 @@ ipcMain.handle('schedules:delete', async (_event, key: string) => {
     );
   }
   return deleteScheduleBlock(key);
-});
-
-ipcMain.handle('schedules:server-info', async () => {
-  // HTTP server removed in favor of direct launchd invocation of runner.mjs.
-  // Returning null lets the frontend's "show server status" panels hide.
-  return null;
-});
-
-ipcMain.handle('schedules:kickstart', async (_event, label: string) => {
-  await kickstartPlistBlock(label);
 });
 
 ipcMain.handle('schedules:fire-now', async (event, key: string, options: { streamChannel?: string } = {}) => {
@@ -844,14 +814,6 @@ ipcMain.handle('schedules:list-launchd-labels', async () => {
 
 ipcMain.handle('schedules:telegram-conv-status', async (_event, scheduleKey: string) => {
   return getLatestConvForScheduleKeyBlock(scheduleKey);
-});
-
-ipcMain.handle('codex:profiles:list', (_event, siteIds: string[]) => {
-  return listCodexProfilesBlock(Array.isArray(siteIds) ? siteIds : []);
-});
-
-ipcMain.handle('codex:profiles:activate', (_event, siteId: string) => {
-  return activateCodexProfileBlock(siteId);
 });
 
 // =====================================================================
@@ -920,25 +882,23 @@ ipcMain.handle('source:rebuild:apply', async (_event, newAppPath: string) => {
   }
 });
 
-ipcMain.handle('source:config:set', async (_event, config: { mode?: string; sourcePath?: string | null; vitePort?: number }) => {
-  // `npm install` and the build run in this folder, so it is code that will
-  // execute. A new folder must have come through the native picker in this
-  // session (`vault:selectFolder`); the renderer cannot name one. Clearing it,
-  // or re-sending the folder already stored, needs nothing.
-  if (typeof config?.sourcePath === 'string' && config.sourcePath.trim()) {
-    const stored = readSourceConfigBlock().sourcePath;
-    const same = typeof stored === 'string' && path.resolve(stored) === path.resolve(config.sourcePath.trim());
-    if (!same && !isAuthorizedVaultRootBlock(config.sourcePath)) {
-      throw new Error('Choose the source folder with the folder picker.');
-    }
-  }
-  const next = writeSourceConfigBlock({
-    ...(config.mode === 'live-source' || config.mode === 'locked' ? { mode: config.mode } : {}),
-    ...(config.sourcePath !== undefined ? { sourcePath: config.sourcePath } : {}),
-    ...(config.vitePort !== undefined ? { vitePort: config.vitePort } : {}),
+// `npm install`, the build and the live server run in this folder, so it is code that will run. It is
+// picked here and nowhere else: a folder picked as a vault is one a page can write in.
+let pickedSourceFolder: string | null = null;
+ipcMain.handle('source:selectFolder', async () => {
+  const result = await dialog.showOpenDialog(myCapacitorApp.getMainWindow(), {
+    properties: ['openDirectory'],
+    title: 'Choose the folder with the app’s code',
+    message: 'The app runs the code in this folder when you build from it.',
   });
-  return { ...next, requiresRestart: true };
+  if (result.canceled || result.filePaths.length === 0) return null;
+  pickedSourceFolder = result.filePaths[0];
+  return pickedSourceFolder;
 });
+ipcMain.handle('source:config:set', async (_event, config: unknown) => ({
+  ...writeSourceConfigBlock(checkSourceConfigBlock(config, [readSourceConfigBlock().sourcePath, pickedSourceFolder])),
+  requiresRestart: true,
+}));
 
 // =====================================================================
 // IPC Handlers — Node / Dependency Environment Check
@@ -1176,9 +1136,7 @@ function requestGoogleTextOverHttpsBlock(
   });
 }
 
-function assertInsideVault(vaultRoot: string, targetPath: string): string {
-  return resolveInsideVaultBlock(vaultRoot, targetPath);
-}
+const assertInsideVault = resolveInsideVaultBlock;
 
 // -- Capability adapter list --
 ipcMain.handle('capabilities:list', async () => {
@@ -1264,12 +1222,19 @@ ipcMain.handle('linkedFolders:codeWatch', async (event, id: unknown, relPath: un
   if (linkedCodeWatches.size >= 16) throw new Error('Too many folders are being watched.');
   const watchId = randomUUID();
   const sender = event.sender;
-  const stop = await watchLinkedCodeFolderBlock((await linkedFolderOfKind(id, 'code')).path, relPath, () => {
-    if (!sender.isDestroyed()) sender.send('linkedFolders:codeChanged', watchId);
-  });
-  const close = () => { stop(); linkedCodeWatches.delete(watchId); };
-  linkedCodeWatches.set(watchId, close);
-  sender.once('destroyed', close);
+  linkedCodeWatches.set(watchId, () => undefined); // its place is taken before the wait, so many calls at once stay at 16
+  try {
+    const stop = await watchLinkedCodeFolderBlock((await linkedFolderOfKind(id, 'code')).path, relPath, () => {
+      if (!sender.isDestroyed()) sender.send('linkedFolders:codeChanged', watchId);
+    });
+    const close = () => { stop(); linkedCodeWatches.delete(watchId); };
+    linkedCodeWatches.set(watchId, close);
+    if (sender.isDestroyed()) close();
+    else sender.once('destroyed', close);
+  } catch (error) {
+    linkedCodeWatches.delete(watchId);
+    throw error;
+  }
   return watchId;
 });
 ipcMain.handle('linkedFolders:codeUnwatch', async (_event, watchId: unknown) => {
@@ -1323,11 +1288,6 @@ ipcMain.handle('githubSource:status', async (_event, repo: unknown) => githubLin
 ipcMain.handle('linkedFolders:docRead', async (_event, id: unknown, relPath: unknown) => readLinkedDocumentTextBlock((await linkedPapersFolder(id)).path, relPath));
 ipcMain.handle('linkedFolders:docReadBytes', async (_event, id: unknown, relPath: unknown) => readLinkedDocumentBytesBlock((await linkedPapersFolder(id)).path, relPath));
 ipcMain.handle('linkedFolders:docStat', async (_event, id: unknown, relPath: unknown) => statLinkedDocumentBlock((await linkedPapersFolder(id)).path, relPath));
-ipcMain.handle('linkedFolders:open', async (_event, id: unknown, relPath: unknown) => {
-  const openErr = await shell.openPath(await linkedFileToOpenBlock((await linkedPapersFolder(id)).path, relPath));
-  if (openErr) throw new Error(openErr);
-});
-
 // -- Vault folder picker --
 ipcMain.handle('vault:selectFolder', async () => {
   const result = await dialog.showOpenDialog(myCapacitorApp.getMainWindow(), {
@@ -1567,108 +1527,8 @@ ipcMain.handle('google:oauth:request', async (
   };
 });
 
-// Reject URLs that resolve to loopback, link-local (incl. the cloud metadata
-// endpoint 169.254.169.254), or private address space. These generic fetch
-// bridges exist to pull public resources (RSS feeds, CDN logos) past the
-// renderer's CSP/CORS — they must never become an SSRF pivot into the user's
-// LAN or a cloud instance's metadata service. Literal-IP hosts are checked
-// directly; hostname targets are blocked for the obvious internal names.
-function assertPublicFetchUrlBlock(rawUrl: string): string {
-  const trimmed = rawUrl.trim();
-  const parsed = new URL(trimmed);
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new Error('Only http/https URLs are allowed.');
-  }
-  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-
-  // Obvious internal hostnames.
-  if (
-    host === 'localhost' ||
-    host.endsWith('.localhost') ||
-    host.endsWith('.local') ||
-    host.endsWith('.internal')
-  ) {
-    throw new Error(`Refusing to fetch internal host: ${parsed.hostname}`);
-  }
-
-  // IPv4 literal → block loopback/link-local/private/CGNAT ranges.
-  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4) {
-    const [a, b] = ipv4.slice(1).map((n) => parseInt(n, 10));
-    const isPrivate =
-      a === 0 ||
-      a === 127 ||
-      a === 10 ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      a >= 224;
-    if (isPrivate) {
-      throw new Error(`Refusing to fetch private/link-local address: ${parsed.hostname}`);
-    }
-  }
-
-  // IPv6 loopback / link-local / unique-local literals.
-  if (host === '::1' || host === '::' || host.startsWith('fe80:') || host.startsWith('fc') || host.startsWith('fd')) {
-    throw new Error(`Refusing to fetch internal IPv6 address: ${parsed.hostname}`);
-  }
-
-  return trimmed;
-}
-
-// -- Generic HTTP GET (for renderer-side fetch requests blocked by CSP) --
-ipcMain.handle('net:fetchText', async (_event, url: string, options?: { userAgent?: string }): Promise<{ status: number; body: string }> => {
-  if (typeof url !== 'string' || !/^https?:\/\//i.test(url.trim())) {
-    throw new Error('net:fetchText requires an http/https URL');
-  }
-  assertPublicFetchUrlBlock(url);
-  const defaultHeaders = {
-    // Some sites ask callers to say who they are (a name and contact); the caller may pass one
-    'User-Agent': typeof options?.userAgent === 'string' && /^[\x20-\x7E]{1,200}$/.test(options.userAgent) ? options.userAgent : 'Mozilla/5.0 (compatible; ThinkingSpace/1.0)',
-    'Accept': 'application/rss+xml, application/xml, text/xml, application/atom+xml, */*',
-    'Accept-Encoding': 'gzip, deflate, br',
-  };
-  function fetchTextOnce(targetUrl: string): Promise<{ status: number; body: string }> {
-    return new Promise((resolve, reject) => {
-      // Some pages (Yahoo Finance) send ~35KB of headers, over Node's 16KB default: the request
-      // then fails with "Header overflow" before any of the body is read.
-      const req = https.request(targetUrl, { method: 'GET', headers: defaultHeaders, maxHeaderSize: 128 * 1024 }, (res) => {
-        const status = res.statusCode ?? 0;
-        const location = res.headers.location;
-        if ([301, 302, 303, 307, 308].includes(status) && location) {
-          res.resume();
-          let nextUrl: string;
-          try {
-            nextUrl = assertPublicFetchUrlBlock(new URL(location, targetUrl).toString());
-          } catch (err) {
-            reject(err instanceof Error ? err : new Error(String(err)));
-            return;
-          }
-          fetchTextOnce(nextUrl).then(resolve).catch(reject);
-          return;
-        }
-        const chunks: Buffer[] = [];
-        res.on('data', (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
-        res.on('end', () => {
-          const raw = Buffer.concat(chunks);
-          const encHeader = res.headers['content-encoding'];
-          const enc = (Array.isArray(encHeader) ? (encHeader[0] ?? '') : (encHeader ?? '')).toLowerCase();
-          let body: Buffer = raw;
-          try {
-            if (enc.includes('gzip')) body = gunzipSync(raw);
-            else if (enc.includes('deflate')) body = inflateSync(raw);
-            else if (enc.includes('br')) body = brotliDecompressSync(raw);
-          } catch { /* use raw on decode failure */ }
-          resolve({ status, body: body.toString('utf-8') });
-        });
-      });
-      req.on('error', reject);
-      req.end();
-    });
-  }
-  return fetchTextOnce(url.trim());
-});
+// -- Generic HTTP GET (for renderer-side fetch requests blocked by CSP); a feed or a page as text --
+ipcMain.handle('net:fetchText', async (_event, url: unknown, options?: { userAgent?: string }) => netFetchTextBlock(url, options, { assertPublicFetchUrl: assertPublicFetchUrlBlock }));
 
 // Pages printed to PDF, or run once for their pictures, in shut hidden windows (pagePrintIpcBlock.ts)
 registerPagePrintIpcBlock(assertPublicFetchUrlBlock);
@@ -1689,7 +1549,7 @@ ipcMain.handle('vault:read', async (_event, vaultRoot: string, relPath: string) 
 
 // -- Write file --
 ipcMain.handle('vault:write', async (_event, vaultRoot: string, relPath: string, data: string) => {
-  const full = assertInsideVault(vaultRoot, relPath);
+  const full = resolveVaultChangeBlock(vaultRoot, relPath);
   // Atomic: a crash mid-write must never leave a truncated note. See
   // docs/contracts/DURABILITY.md — plain writeFile O_TRUNCs first, so the
   // failure mode was losing the whole file, not just the newest keystrokes.
@@ -1709,7 +1569,7 @@ ipcMain.handle('vault:readBytesBase64', async (_event, vaultRoot: string, relPat
 
 // -- Write bytes (base64) --
 ipcMain.handle('vault:writeBytesBase64', async (_event, vaultRoot: string, relPath: string, base64Data: string) => {
-  const full = assertInsideVault(vaultRoot, relPath);
+  const full = resolveVaultChangeBlock(vaultRoot, relPath);
   const bytes = Buffer.from(base64Data, 'base64');
   await atomicWriteBytesBlock(full, bytes);
 });
@@ -1856,120 +1716,35 @@ ipcMain.handle('nativeAiSessions:readClaudeHistory', async () => {
 });
 
 // -- Mkdir --
-ipcMain.handle('vault:mkdir', async (_event, vaultRoot: string, relPath: string) => {
-  const full = assertInsideVault(vaultRoot, relPath);
-  await fsPromises.mkdir(full, { recursive: true });
-});
+ipcMain.handle('vault:mkdir', async (_event, vaultRoot: string, relPath: string) => makeVaultFolderBlock(vaultRoot, relPath));
 
 // -- Rename path --
 ipcMain.handle('vault:rename', async (_event, vaultRoot: string, fromRelPath: string, toRelPath: string) => {
-  const fromFull = assertInsideVault(vaultRoot, fromRelPath);
-  const toFull = assertInsideVault(vaultRoot, toRelPath);
+  const fromFull = resolveVaultChangeBlock(vaultRoot, fromRelPath);
+  const toFull = resolveVaultChangeBlock(vaultRoot, toRelPath);
   await fsPromises.mkdir(path.dirname(toFull), { recursive: true });
   await fsPromises.rename(fromFull, toFull);
 });
 
 // -- Delete path --
 ipcMain.handle('vault:delete', async (_event, vaultRoot: string, relPath: string, recursive = true) => {
-  await deletePathBlock(assertInsideVault(vaultRoot, relPath), Boolean(recursive));
+  await deletePathBlock(resolveVaultChangeBlock(vaultRoot, relPath), Boolean(recursive));
 });
 
 // -- Copy path --
 ipcMain.handle('vault:copy', async (_event, vaultRoot: string, fromRelPath: string, toRelPath: string) => {
   const fromFull = assertInsideVault(vaultRoot, fromRelPath);
-  const toFull = assertInsideVault(vaultRoot, toRelPath);
+  const toFull = resolveVaultChangeBlock(vaultRoot, toRelPath);
   await fsPromises.mkdir(path.dirname(toFull), { recursive: true });
   await fsPromises.cp(fromFull, toFull, { recursive: true, force: false, errorOnExist: true });
 });
 
-// -- Reveal path in file manager --
-ipcMain.handle('vault:reveal', async (_event, vaultRoot: string, relPath: string) => {
-  const full = assertInsideVault(vaultRoot, relPath);
-  const stat = await fsPromises.stat(full);
-  if (stat.isDirectory()) {
-    const openErr = await shell.openPath(full);
-    if (openErr) throw new Error(openErr);
-    return;
-  }
-  shell.showItemInFolder(full);
-});
+// -- Show a path in the file manager, or open it with its app; what would run is only shown (openVaultPathBlock.ts) --
+ipcMain.handle('vault:reveal', async (_event, vaultRoot: string, relPath: string) => openVaultPathBlock(assertInsideVault(vaultRoot, relPath), true));
+ipcMain.handle('vault:openPath', async (_event, vaultRoot: string, relPath: string) => openVaultPathBlock(assertInsideVault(vaultRoot, relPath)));
 
-// -- Open path with default app --
-ipcMain.handle('vault:openPath', async (_event, vaultRoot: string, relPath: string) => {
-  const full = assertInsideVault(vaultRoot, relPath);
-  const openErr = await shell.openPath(full);
-  if (openErr) throw new Error(openErr);
-});
-
-// -- Git command --
-// Only a fixed set of subcommands the app actually issues is allowed. This
-// stops a compromised/injected renderer from smuggling code-exec vectors
-// through the git CLI — e.g. `git clone ext::sh -c ...`, `git config`, or a
-// leading `-c protocol.ext.allow=always` / `--exec-path=...` that would make
-// git run an arbitrary program. spawn() runs without a shell, so there's no
-// shell metacharacter surface; this guards git's own dangerous features.
-const GIT_ALLOWED_SUBCOMMANDS_BLOCK = new Set([
-  'rev-parse',
-  'status',
-  'add',
-  'commit',
-  'push',
-  'pull',
-  'fetch',
-  'log',
-  'shortlog',
-  'diff',
-  'show',
-  'branch',
-  'remote',
-]);
-
-// Flag/argument-level code-exec vectors that git exposes even inside allowed
-// subcommands. `--upload-pack`/`--receive-pack`/`--exec` let fetch/push/pull run
-// an arbitrary program as the "git server"; the `ext::`/`fd::` remote-helper
-// transports run a shell command as a remote URL. The app never uses any of
-// these, so reject them outright regardless of subcommand.
-const GIT_FORBIDDEN_ARG_PATTERNS_BLOCK: RegExp[] = [
-  /^--upload-pack(=|$)/,
-  /^--receive-pack(=|$)/,
-  /^--exec(=|$)/,
-  /(^|[^a-z])(ext|fd)::/i,
-];
-
-ipcMain.handle('vault:git', async (_event, vaultRoot: string, args: string[]) => {
-  const cwd = assertAuthorizedVaultRootBlock(vaultRoot);
-  if (!Array.isArray(args) || args.some((a) => typeof a !== 'string')) {
-    throw new Error('vault:git requires an array of string arguments.');
-  }
-  // The subcommand is the first non-flag token. Reject anything before it
-  // (git's global `-c`/`--exec-path` etc. can inject config or a fake git
-  // binary) and reject subcommands outside the allowlist.
-  const subcommand = args.find((a) => !a.startsWith('-'));
-  const firstToken = args[0];
-  if (firstToken !== undefined && firstToken.startsWith('-')) {
-    throw new Error(`vault:git rejects leading git option "${firstToken}".`);
-  }
-  if (!subcommand || !GIT_ALLOWED_SUBCOMMANDS_BLOCK.has(subcommand)) {
-    throw new Error(`vault:git subcommand not allowed: ${subcommand ?? '<none>'}`);
-  }
-  for (const arg of args) {
-    if (GIT_FORBIDDEN_ARG_PATTERNS_BLOCK.some((pattern) => pattern.test(arg))) {
-      throw new Error(`vault:git rejects unsafe argument: ${arg}`);
-    }
-  }
-  return new Promise<string>((resolve, reject) => {
-    const proc = spawn('git', args, { cwd });
-    let stdout = '';
-    let stderr = '';
-    proc.stdout.on('data', (data) => { stdout += data.toString(); });
-    proc.stderr.on('data', (data) => { stderr += data.toString(); });
-    proc.on('close', (code) => {
-      if (code !== 0) reject(new Error(stderr.trim() || 'Git command failed'));
-      else resolve(stdout);
-    });
-    proc.on('error', (err) => reject(err));
-  });
-});
+// -- Git: the few whole commands the app gives (vaultGitBlock.ts) --
+ipcMain.handle('vault:git', async (_event, vaultRoot: string, args: unknown) => runVaultGitBlock(assertAuthorizedVaultRootBlock(vaultRoot), args));
 
 // -- User hook: after the daily pass --
 // Runs ~/.thinking-space/hooks/after-daily-pass.sh when it exists (e.g. to snapshot
