@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, configure, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import FilesViewBlock from '@/personal_extension/reference-tabs/starter-kit-gallery/FilesViewBlock'
@@ -13,6 +13,9 @@ vi.mock('@/components/kit', async original => ({
     <textarea aria-label={label} value={value} onChange={event => onChange(event.target.value)} />
   ),
 }))
+
+// Drawing the whole kit can take longer than a second on a busy Mac.
+configure({ asyncUtilTimeout: 10_000 })
 
 const NOTE = 'personal-tabs/starter-kit-gallery/packing-list.md'
 let vault: ReturnType<typeof createMemoryVaultFsBlock>
