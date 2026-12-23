@@ -3,7 +3,7 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createThreadsToolsBlock } from '@/services/lego_blocks/integrations/threadsToolsBlock'
+import { createThreadsToolsBlock, type RoundTopicBlock } from '@/services/lego_blocks/integrations/threadsToolsBlock'
 import { threadsBotTokenBlock, threadsListenersBlock } from '@/services/lego_blocks/integrations/threadsBotBlock'
 import { readThreadPostBlock, threadWorkSpellsBlock, threadWorkersSinceBlock, writeThreadPostBlock } from '@/services/lego_blocks/units/threadPostBlock'
 import { registerThreadsToolsBlock, runThreadsCapabilityBlock, threadsArgsBlock } from '@/services/lego_blocks/units/threadsCapabilityBlock'
@@ -18,7 +18,7 @@ const WAITING = 'waiting for Ada'
 
 interface Issue { number: number; title: string; body: string; labels: string[]; parent: number | null; open: boolean; comments: string[]; artifacts: Array<{ number: number; type: string; body: string; html_url: string; versions: number }> }
 
-function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: string | undefined; isPrivate?: boolean; hide?: number; usage?: string; file?: (work: unknown) => Promise<{ title: string } | null>; mustBeLine?: (line: string) => Promise<unknown>; files?: Record<string, string>; now?: () => number; hasFile?: (path: string) => Promise<boolean>; listening?: string[]; trouble?: (asked: string) => 'before' | 'after' | number | null } = {}) {
+function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: string | undefined; isPrivate?: boolean; hide?: number; usage?: string; file?: (work: unknown) => Promise<{ title: string } | null>; mustBeLine?: (line: string) => Promise<unknown>; files?: Record<string, string>; now?: () => number; hasFile?: (path: string) => Promise<boolean>; rounds?: Parameters<typeof createThreadsToolsBlock>[0]['rounds']; keepRounds?: Parameters<typeof createThreadsToolsBlock>[0]['keepRounds']; listening?: string[]; saidAt?: (topic: number) => string; trouble?: (asked: string) => 'before' | 'after' | number | null } = {}) {
   const issue = (number: number, title: string, labels: string[], parent: number | null, open = true): Issue => ({ number, title, labels, parent, open, body: 'An idea', comments: [], artifacts: [] })
   const issues = [issue(1, 'my-app', ['project'], null), issue(2, 'general', ['channel'], 1), issue(3, 'ideas', ['channel'], 1), issue(4, 'ideas', ['channel'], null), issue(7, 'A canvas', [], 3), issue(8, 'Old', [], 2, false)]
   const writes: string[] = []
@@ -53,7 +53,7 @@ function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: str
       else Object.assign(own.find(entry => entry.number === Number(which))!, { body: given.body, versions: own.find(entry => entry.number === Number(which))!.versions + 1 })
       return own.find(entry => entry.number === (Number(which) || own.length))
     }
-    if (method === 'GET') return at(Number(number)).comments.map(text => ({ body: text, created_at: '2026-12-22T10:00:00Z' }))
+    if (method === 'GET') return at(Number(number)).comments.map(text => ({ body: text, created_at: more.saidAt?.(Number(number)) ?? '2026-12-22T10:00:00Z' }))
     writes.push(`${method} ${below.slice('repos/ada/talks/issues'.length)}`)
     if (!number) {
       const made = { ...issue(issues.length + 20, given.title, given.labels ?? [], null), body: given.body }
@@ -71,7 +71,7 @@ function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: str
   const tools = createThreadsToolsBlock({
     settings: { ...SETTINGS, ...more.settings }, repo: { owner: 'ada', name: 'talks' }, github, sessionId: 'sessionId' in more ? more.sessionId : ID, wait: async () => undefined,
     projects: async () => [['my-app', 'My App', 'the app'], ['garden'], ['hospital-work', 'Clinic']],
-    usageLog: async () => more.usage ?? '', now: more.now ?? (() => Date.UTC(2026, 11, 22, 11)), hasFile: more.hasFile,
+    usageLog: async () => more.usage ?? '', now: more.now ?? (() => Date.UTC(2026, 11, 22, 11)), hasFile: more.hasFile, rounds: more.rounds, keepRounds: more.keepRounds,
     file: more.file as never, mustBeLine: more.mustBeLine ?? (async () => undefined),
     readFile: async name => { const words = more.files?.[name]; if (words === undefined) throw new Error('ENOENT'); return words },
     listeners: { register, isListening: name => more.listening?.includes(name) ?? false, idsOf: name => (name === 'my-app-coordinator' ? ['c'] : []) },
@@ -614,5 +614,46 @@ describe('the sessions\' bot', () => {
     expect(mine.isListening('w-a')).toBe(false)
     fs.writeFileSync(path.join(home, 'sessions', 'new.pid'), JSON.stringify({ pid: process.pid }))
     expect(mine.isListening('w-a')).toBe(true)
+  })
+})
+
+describe('rounds, kept on this computer', () => {
+  const ASKED = { project: 'my-app', sessionId: ID, name: 'w-one', named: [], remembered: null }
+  /** The choice of a topic, as the hook's part is given it. */
+  async function setUpChoice(more: Parameters<typeof setUp>[0] = {}) {
+    let choose!: RoundTopicBlock
+    const set = setUp({ ...more, keepRounds: async (_given, given) => { choose = given } })
+    await set.tools['threads.round']({ text: '{}' })
+    return { ...set, topicOf: (asked: object) => choose({ ...ASKED, ...asked }) }
+  }
+
+  it('are read after the posts, with what the person answered', async () => {
+    const { tools, writes } = setUp({ rounds: async topic => (topic === 7 ? [{ at: '2026-12-23T09:30:00Z', by: 'w-one', says: 'Two ways.', files: [{ name: 'look.png' }], answer: { at: '2026-12-23T09:40:00Z', text: 'The left one' }, folder: '/home/rounds/7' }] : []) })
+    const { report } = await tools['threads.read']({ where: '7' })
+    expect(report).toContain('not on GitHub (/home/rounds/7)')
+    expect(report).toContain('--- 2026-12-23 09:30 UTC, w-one showed look.png\nTwo ways.\n\nAda answered in the window: The left one')
+    expect((await tools['threads.read']({ where: 'my-app/general' })).report).not.toContain('Shown to')
+    expect(writes).toEqual([])
+  })
+
+  it('belong to a named open topic of the same project, else to the remembered one', async () => {
+    const { topicOf } = await setUpChoice()
+    expect(await topicOf({ named: [99, 8, 4, 7] })).toEqual({ number: 7, isNamed: true })
+    expect(await topicOf({ remembered: 7 })).toEqual({ number: 7, isNamed: false })
+    expect(await topicOf({ named: [8], remembered: 8 })).toBeNull()
+    expect(await topicOf({ project: 'garden', named: [7] })).toBeNull()
+    await expect(topicOf({ project: 'hospital-work', named: [7] })).rejects.toThrow()
+  })
+
+  it('belong to the topic the session is on, and on several to the last one it said something in', async () => {
+    const { topicOf, tools, issues } = await setUpChoice({ saidAt: topic => `2026-12-22T10:00:0${topic === 9 ? 1 : 0}Z` })
+    issues.push({ ...issues.find(issue => issue.number === 7)!, number: 9, title: 'Another', comments: [], labels: [] })
+    await tools['threads.post']({ where: '9', text: 'A word', as: 'w-one' })
+    expect(await topicOf({})).toEqual({ number: 9, isNamed: false })
+    await tools['threads.work']({ where: '7', as: 'w-one' })
+    expect(await topicOf({})).toEqual({ number: 7, isNamed: false })
+    await tools['threads.work']({ where: '9', as: 'w-one' })
+    expect(await topicOf({})).toEqual({ number: 9, isNamed: false })
+    expect(await topicOf({ sessionId: 'other', name: 'w-two' })).toBeNull()
   })
 })

@@ -29,6 +29,7 @@ export { ActionBarBlock, IconButtonBlock, type TabActionBlock } from '@/componen
 export { SidePanelBlock } from '@/components/lego_blocks/units/ui/SidePanelBlock'
 export { PagePanelBlock } from '@/components/lego_blocks/units/ui/PagePanelBlock'
 export { DialogBlock, ConfirmDialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
+export { LoadedPictureBlock, OpeningPictureBlock } from '@/components/lego_blocks/units/ui/LoadedPictureBlock'
 export { PickDialogBlock, type PickOptionBlock } from '@/components/lego_blocks/units/ui/PickDialogBlock'
 export { useConfirmDialogBlock, type ConfirmQuestionBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 
@@ -234,6 +235,9 @@ export { readSoFarSectionsOrch, type SoFarSectionsBlock } from '@/services/orche
 export { useWeekShareUsedBlock } from '@/components/lego_blocks/hooks/useWeekShareUsedBlock'
 export type { WeekShareUsedBlock } from '@/services/lego_blocks/units/weekShareUsedBlock'
 export { SessionShownFilesBlock } from '@/components/lego_blocks/integrations/SessionShownFilesBlock'
+export { useLatestThreadRoundsBlock, useThreadRoundsBlock } from '@/components/lego_blocks/hooks/useThreadRoundsBlock'
+export { openThreadRoundPageOrch, readThreadRoundPictureOrch } from '@/services/orchestrators/threadRoundsOrch'
+export type { ThreadRoundBlock } from '@/services/lego_blocks/units/threadRoundTypesBlock'
 export { sittingAtBlock } from '@/services/lego_blocks/units/namedSessionBlock'
 export { useSessionSummaryBlock } from '@/components/lego_blocks/hooks/useSessionSummaryBlock'
 export { SessionTimelineBlock, type TimelineSessionBlock } from '@/components/lego_blocks/integrations/SessionTimelineBlock'

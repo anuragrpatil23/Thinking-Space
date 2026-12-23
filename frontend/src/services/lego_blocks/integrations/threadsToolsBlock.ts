@@ -46,6 +46,10 @@ export interface ThreadsToolsDepsBlock {
   listeners: { register: (name: string) => void; isListening: (name: string) => boolean; idsOf: (name: string) => string[] }
   /** Claude Code's usage readings on this computer, newest months. */
   usageLog: () => Promise<string>
+  /** What was shown to the person about a topic, kept on this computer only. */
+  rounds?: (topic: number) => Promise<Array<{ at: string; by: string; says: string; files: Array<{ name: string }>; answer: { at: string; text: string } | null; folder: string }>>
+  /** Keep what a session showed at the end of its turn, from what its hook was given. `topicOf` says which topic it belongs to. */
+  keepRounds?: (given: string, topicOf: RoundTopicBlock) => Promise<void>
   /** The words of a file on this computer. */
   readFile?: (path: string) => Promise<string>
   /** Whether the vault has a file at this place. */
@@ -57,6 +61,9 @@ export interface ThreadsToolsDepsBlock {
   now?: () => number
   wait?: (ms: number) => Promise<void>
 }
+
+/** The topic a session's round belongs to; null when there is none. `project` is the one its folder is in, `named` the numbers it gave, `remembered` the last one it gave before. Throws when the project stays off GitHub. */
+export type RoundTopicBlock = (round: { project: string; sessionId: string; name: string | null; named: number[]; remembered: number | null }) => Promise<{ number: number; isNamed: boolean } | null>
 
 interface Issue { id: number; number: number; title: string; body: string; open: boolean; closedAt: string | null; posts: number; labels: string[]; parent: number | null }
 type Known = Map<number, Issue>
@@ -225,6 +232,31 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
     }
     const names = [...known.values()].filter(issue => isChannel(issue) && issue.open).map(issue => label(issue, known))
     throw new Error(`Nothing called ${where}; the channels are: ${names.join(', ') || 'none'}.`)
+  }
+
+  const topicOfRound: RoundTopicBlock = async ({ project, sessionId, name, named, remembered }) => {
+    const { names } = await namesOf(slug(project))
+    refuseWhatIsKeptOff(names)
+    const known = await issues()
+    const isOwn = (issue: Issue | undefined): issue is Issue => {
+      if (!issue?.open || !isTopic(issue)) return false
+      const seen = new Set<Issue>()
+      let top = issue
+      for (let up = top.parent === null ? undefined : known.get(top.parent); up && !seen.has(up); up = up.parent === null ? undefined : known.get(up.parent)) { seen.add(up); top = up }
+      return isProject(top) && names.includes(slug(top.title))
+    }
+    const given = named.find(number => isOwn(known.get(number)))
+    if (given !== undefined) return { number: given, isNamed: true }
+    if (remembered !== null && isOwn(known.get(remembered))) return { number: remembered, isNamed: false }
+    // By the marks and posts in the topics themselves: the one it is on; on several, or on none, the last one it said something in.
+    const all = await Promise.all([...known.values()].filter(issue => isOwn(issue) && issue.posts > 0).map(async ({ number }) => {
+      const said = await saidIn({ number })
+      const last = said.filter(post => (post.work ? post.work.step !== 'past' && post.work.id === sessionId : name !== null && post.session === name)).pop()?.at ?? ''
+      return { number, last, isOn: threadWorkSpellsBlock(said).some(spell => spell.until === null && spell.id === sessionId) }
+    }))
+    const on = all.filter(({ isOn }) => isOn)
+    const [latest] = (on.length > 0 ? on : all.filter(({ last }) => last !== '')).sort((a, b) => b.last.localeCompare(a.last))
+    return latest ? { number: latest.number, isNamed: false } : null
   }
 
   // ── writing ──
@@ -450,11 +482,22 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       const some = state ? said.slice(said.indexOf(state)) : isTopic(here) ? said : said.slice(-15)
       if (some.length < said.length) lines.push(state ? `(${said.length - some.length} older posts are left out: --all has them. Where it stands:)` : `(the last 15 of ${said.length} posts)`)
       for (const post of some) lines.push('', `--- ${post.at.slice(0, 16).replace('T', ' ')} UTC`, shown(post.body, here.number))
+      const rounds = isTopic(here) ? await deps.rounds?.(here.number).catch(() => []) ?? [] : []
+      if (rounds.length) lines.push('', `Shown to ${person} in a session's window, kept on this computer and not on GitHub (${rounds[0].folder}):`)
+      for (const round of rounds) {
+        lines.push('', `--- ${round.at.slice(0, 16).replace('T', ' ')} UTC, ${round.by} showed ${round.files.map(file => file.name).join(', ')}`, round.says)
+        if (round.answer) lines.push('', `${person} answered in the window: ${round.answer.text}`)
+      }
       const topics = inside(known, here.number)
       if (topics.length) lines.push('', 'Topics inside:', ...topics.map(topic => `  ${label(topic)}${topic.open ? '' : ' [settled]'}`))
       const on = here.open ? threadWorkSpellsBlock(said).filter(isOnNow) : []
       if (on.length) lines.push('', ...on.map(spell => `On it now: ${spell.session}, since ${since(spell.from)}; it ${seenOpen(spell.session)}.`))
       return says(...lines)
+    },
+
+    'threads.round': async ({ text }) => {
+      await deps.keepRounds?.(text, topicOfRound)
+      return says()
     },
 
     'threads.brief': async ({ where }) => {
