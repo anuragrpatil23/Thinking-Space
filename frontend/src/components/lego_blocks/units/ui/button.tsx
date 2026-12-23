@@ -13,8 +13,8 @@ const buttonVariants = cva(BUTTON_FEEL_CLASS_BLOCK, {
   variants: {
     /** default: the one main thing. outline: an ordinary one. ghost: a quiet one, in a bar or beside others. link: words in a line of text. */
     variant: {
-      default: "bg-primary text-primary-foreground hover:bg-primary/85 active:bg-primary/75 disabled:bg-muted/50 disabled:text-muted-foreground",
-      outline: "border border-input bg-card text-foreground shadow-sm hover:bg-foreground/[0.06] active:bg-foreground/[0.12] disabled:bg-muted/50 disabled:text-muted-foreground disabled:shadow-none",
+      default: "bg-primary text-primary-foreground hover:bg-primary/85 active:bg-primary/75 disabled:bg-muted disabled:text-muted-foreground",
+      outline: "border border-input bg-control text-foreground shadow-sm hover:bg-control-over active:bg-control-press disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none",
       ghost: "text-foreground hover:bg-foreground/[0.06] active:bg-foreground/[0.12] disabled:bg-transparent disabled:text-muted-foreground",
       link: "rounded text-link underline-offset-2 hover:underline active:opacity-70 active:scale-100 disabled:text-muted-foreground disabled:no-underline",
     },
