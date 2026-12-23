@@ -11,6 +11,7 @@ import { useVaultSearchBlock } from '@/components/lego_blocks/hooks/units/useVau
 import { useTabFindBlock } from '@/components/lego_blocks/hooks/useTabFindBlock'
 import { isPersonalTabRouteBlock, personalTabPlaceRouteBlock, personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { isTabFindRecordBlock, rankTabFindBlock } from '@/services/lego_blocks/units/tabFindBlock'
+import { foldSearchTextBlock } from '@/services/lego_blocks/units/vaultSearchWordsBlock'
 import { listRecentVaultFilesOrch } from '@/services/orchestrators/vaultSearchOrch'
 import { isNavItemActiveBlock } from '@/services/lego_blocks/units/navItemActiveBlock'
 import { setSearchHighlightQueryBlock } from '@/services/lego_blocks/units/searchHighlightTermsBlock'
@@ -44,11 +45,11 @@ function commandItemSearchDocBlock(item: CommandItem): VaultSearchDoc {
   return {
     path: item.to,
     kind: 'file',
-    name: item.label.toLowerCase(),
+    name: foldSearchTextBlock(item.label),
     title: '',
-    tags: (item.keywords ?? '').toLowerCase(),
+    tags: foldSearchTextBlock(item.keywords ?? ''),
     folder: '',
-    content: `${item.description ?? ''} ${item.group}`.toLowerCase(),
+    content: foldSearchTextBlock(`${item.description ?? ''} ${item.group}`),
     mtime: 0,
   }
 }
