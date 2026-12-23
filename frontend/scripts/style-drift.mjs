@@ -24,6 +24,8 @@ export const BASELINE = join(HERE, '../tests/styleDriftBaseline.json')
 // Separate repositories most checkouts do not have (see privateFolderSeam.test.ts).
 const ABSENT = ['personal_extension/thinkingspace-personal', 'personal_extension/my-tabs']
 const SKIP = ['vendor']
+/** The piece itself may draw one. */
+const LABEL_PIECE = 'ChipBadgeBlock.tsx'
 
 const UTILITY = String.raw`(?:text|bg|border(?:-[trblxyse])?|ring(?:-offset)?|divide|fill|stroke|outline|placeholder|from|via|to|shadow|decoration|caret)`
 
@@ -53,6 +55,39 @@ export const KINDS = {
     pattern: /(?<![\w:-])uppercase(?=[\s'"`])/g,
     instead: 'a label in sentence case: text-label font-medium text-muted-foreground, or WorkspaceSectionLabelBlock for a section',
   },
+  handMadeLabel: {
+    count: handMadeLabels,
+    instead: 'ChipBadgeBlock with a tone, or plain text: a count or a small grey word is not a label (docs/contracts/UI-STYLES.md, "Labels and chips")',
+  },
+}
+
+/** The words of every `<name …>` tag in a file, to the `>` that ends it (not one inside braces or quotes). */
+function openingTags(text, name) {
+  return [...text.matchAll(new RegExp(`<${name}(?=[\\s>])`, 'g'))].map(({ index }) => {
+    let depth = 0
+    let quote = ''
+    for (let at = index; at < text.length; at += 1) {
+      const c = text[at]
+      if (quote) { if (c === quote) quote = '' } else if (`"'\``.includes(c)) quote = c
+      else if (c === '{') depth += 1
+      else if (c === '}') depth -= 1
+      else if (c === '>' && depth === 0) return text.slice(index, at)
+    }
+    return text.slice(index)
+  })
+}
+
+/**
+ * How many `<span>`s are drawn as a label by hand: a corner, room at the sides, a fill or an edge, and
+ * small words. A number in a circle (`justify-center`) is something else, and so is what can be pressed.
+ */
+export function handMadeLabels(source) {
+  const text = source.replace(/\/\*[\s\S]*?\*\//g, '')
+  return openingTags(text, 'span').filter(tag => /(?<![\w-])rounded(?![\w])/.test(tag)
+    && /(?<![\w-])px-/.test(tag)
+    && /(?<![\w-])(?:bg-|border(?![\w])|ring-)|Tone|TONE|Class/.test(tag)
+    && /(?<![\w-])text-(?:nano|micro|caption|label|xs|\[)/.test(tag)
+    && !/\b(?:justify-center|role=|onClick)/.test(tag)).length
 }
 
 const COLOUR_KINDS = ['grey', 'statusColour', 'hex']
@@ -95,9 +130,10 @@ export function countStyleDrift(root = SRC) {
     const text = readFileSync(file, 'utf-8')
     const entry = {}
     const palette = isPaletteFile(file, text)
-    for (const [kind, { pattern }] of Object.entries(KINDS)) {
+    for (const [kind, { pattern, count }] of Object.entries(KINDS)) {
       if (palette && COLOUR_KINDS.includes(kind)) continue
-      const found = text.match(pattern)?.length ?? 0
+      if (kind === 'handMadeLabel' && file.endsWith(LABEL_PIECE)) continue
+      const found = count ? count(text) : text.match(pattern)?.length ?? 0
       if (found) entry[kind] = found
     }
     if (Object.keys(entry).length) counts[relative(root, file).split('\\').join('/')] = entry

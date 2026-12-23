@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain ES module script, no type declarations
-import { BASELINE, KINDS, countStyleDrift, paletteFiles } from '../scripts/style-drift.mjs'
+import { BASELINE, KINDS, countStyleDrift, handMadeLabels, paletteFiles } from '../scripts/style-drift.mjs'
 
 // Styling that bypasses the app's named styles (fixed greys, pixel font sizes,
 // palette status colours, hex values, one-off shadows) may only go down. The
@@ -46,6 +46,15 @@ describe('style drift', () => {
     const contract = readFileSync(new URL('../../docs/contracts/UI-STYLES.md', import.meta.url), 'utf-8')
     const unnamed = (paletteFiles() as string[]).filter(file => !contract.includes(file.split('/').pop()!))
     expect(unnamed, 'A palette file is an exception: list it in docs/contracts/UI-STYLES.md with its reason.').toEqual([])
+  })
+
+  it('knows a label drawn by hand from what only looks like one', () => {
+    const count = handMadeLabels as (source: string) => number
+    expect(count('<span className="rounded-full bg-muted px-2 text-caption">Draft</span>')).toBe(1)
+    expect(count('<span title={a > b ? 1 : 2} className={cn("rounded px-1 text-micro", on ? "bg-info" : "bg-muted")}>x</span>')).toBe(1)
+    expect(count('<span className="text-caption text-muted-foreground">Draft</span>')).toBe(0)
+    expect(count('<span className="flex justify-center rounded-full bg-foreground px-1 text-caption">3</span>')).toBe(0)
+    expect(count('<ChipBadgeBlock tone="good">Settled</ChipBadgeBlock>')).toBe(0)
   })
 
   it('keeps the baseline tight', () => {
