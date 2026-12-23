@@ -371,7 +371,7 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 | `TextAreaFieldBlock` | Several lines. Grows as typed; Cmd/Ctrl-Enter submits the form; `autoFocus` starts in it. Types through `InlineEditorBlock`. |
 | `NumberFieldBlock` | A number or nothing (`null`). `unit` shows "kg" inside the field. |
 | `DateFieldBlock` | A day, as the `YYYY-MM-DD` a `date` field stores. |
-| `SelectFieldBlock` | One of a fixed handful. `options` are strings or `SelectOptionBlock` (`{ value, label }`). |
+| `SelectFieldBlock` | One of a list, with a label. The same drop-down as `NativeSelectBlock`, at a form's height. `options` are strings or `SelectOptionBlock` (`{ value, label }`). |
 | `SwitchFieldBlock` | On or off, saved the moment it is flipped. |
 | `CheckboxBlock` | A tick box, alone at the start of a row or with a `label`. |
 | `SearchFieldBlock` | The find box in a page's `toolbar`. Filters as typed. `autoFocus` where finding is the whole point. |

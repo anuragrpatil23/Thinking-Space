@@ -1,6 +1,6 @@
 // Where something that floats goes: beside its anchor, on the other side when there is no room,
 // moved along the edge, and never taller or wider than the room there is. floating-ui does the
-// geometry (Radix's select and tooltip use the same copy); this says what the room is.
+// geometry (Radix's tooltip uses the same copy); this says what the room is.
 import { autoUpdate, computePosition, flip, hide, offset, shift, size, type Placement } from '@floating-ui/dom'
 
 export type OverlayRectBlock = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>

@@ -55,7 +55,7 @@ Every popover, menu, hover card, dialog and sheet keeps these by itself, because
 
 | Case | What happens | Carried by |
 |---|---|---|
-| Near a window edge | It turns to its anchor's other side, or moves along the edge. A menu at the pointer slides up from the bottom. 8px stay clear. | `placeOverlayBlock.ts` (floating-ui; Radix's select and tooltip use the same copy) |
+| Near a window edge | It turns to its anchor's other side, or moves along the edge. A menu at the pointer slides up from the bottom. 8px stay clear. | `placeOverlayBlock.ts` (floating-ui; Radix's tooltip uses the same copy) |
 | Taller or wider than the room | Never larger than the room there is: it scrolls inside, and a header or footer stays (`scroll={false}`). | the same, `PopoverBlock`, `DialogBlock` |
 | Safe areas and the on-screen keyboard | They are not part of the room, for a full-screen sheet too (`--ltm-safe-*`, `--ltm-keyboard-inset`, the visual viewport). | `overlayInsetsBlock` |
 | The window changes, the page scrolls | It follows its anchor, and closes when the anchor has scrolled out of sight. A menu at a point closes on a scroll. | `keepOverlayPlacedBlock`, `ContextMenuBlock` |
