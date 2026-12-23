@@ -3,6 +3,7 @@
 // Platform-specific implementations let the same scanner code run
 // on the web (a folder picked in the browser), Capacitor (mobile) or Electron (desktop).
 
+import { readVaultFileNativeBlock, walkVaultNativeBlock } from '@/services/lego_blocks/integrations/vaultWalkPluginBlock'
 import { Capacitor } from '@capacitor/core'
 import { EXCLUDED_DIRS } from '@/services/lego_blocks/units/vaultConstantsBlock'
 import {
@@ -458,6 +459,8 @@ export interface VaultFS {
   /** Files in a folder with their modification times; absent where the backend cannot list them cheaply. */
   listFileStats?(path: string): Promise<VaultFileStatBlock[]>
   read(path: string): Promise<string>
+  /** `read` for a sync, where waiting for one file must not hold up the other calls; absent where `read` never does. */
+  readAside?(path: string): Promise<string>
   write(path: string, data: string): Promise<void>
   readBytes(path: string): Promise<Uint8Array>
   writeBytes(path: string, data: Uint8Array): Promise<void>
@@ -666,58 +669,6 @@ class ElectronVaultFS implements VaultFS {
 // The absolute mode is used when the user picks a folder via UIDocumentPickerViewController
 // (including iCloud Drive folders).
 
-// Lazily-registered handle for the native tree walker (VaultWalkPlugin in the
-// iOS shell). One bridge call returns the whole vault listing; see walkVault.
-interface VaultWalkNativeFileBlock {
-  path: string
-  size: number
-  mtime: number
-  ctime: number
-}
-interface VaultWalkPluginBlock {
-  walk(options: {
-    root: string
-    extensions: string[]
-    excludedDirNames: string[]
-    excludedPrefixes: string[]
-  }): Promise<{ files: VaultWalkNativeFileBlock[] }>
-}
-// IMPORTANT: the Capacitor plugin proxy treats EVERY property access as a
-// native method — including `.then`. Resolving a Promise directly with the
-// proxy makes promise-adoption probe `.then()` → a native call named "then"
-// → '"VaultWalk.then()" is not implemented'. Always keep the proxy wrapped
-// in a holder object so it never becomes a thenable resolution value.
-let _vaultWalkPluginPromise: Promise<{ plugin: VaultWalkPluginBlock } | null> | null = null
-
-async function walkVaultNativeBlock(
-  vaultRoot: string,
-  extensions: string[],
-): Promise<VaultEntry[] | null> {
-  if (!_vaultWalkPluginPromise) {
-    _vaultWalkPluginPromise = import('@capacitor/core')
-      .then(({ registerPlugin }) => ({ plugin: registerPlugin<VaultWalkPluginBlock>('VaultWalk') }))
-      .catch(() => null)
-  }
-  const holder = await _vaultWalkPluginPromise
-  const plugin = holder?.plugin
-  if (!plugin) return null
-
-  const result = await plugin.walk({
-    root: vaultRoot,
-    extensions,
-    excludedDirNames: [...EXCLUDED_DIRS],
-    excludedPrefixes: getSyncExcludedPathPrefixes(),
-  })
-  if (!Array.isArray(result?.files)) return null
-  // Native returns epoch SECONDS already (unlike Capacitor Filesystem's ms).
-  return result.files.map(f => ({
-    path: f.path,
-    size: f.size,
-    mtime: f.mtime,
-    ctime: f.ctime || f.mtime,
-  }))
-}
-
 class CapacitorVaultFS implements VaultFS {
   private vaultRoot: string
   private isAbsolute: boolean
@@ -759,6 +710,10 @@ class CapacitorVaultFS implements VaultFS {
     const opts = await this.fsOpts(safePath)
     const result = await Filesystem.readFile({ ...opts, encoding: Encoding.UTF8 })
     return result.data as string
+  }
+
+  async readAside(path: string): Promise<string> {
+    return await readVaultFileNativeBlock(this.vaultRoot, assertValidVaultPathBlock('read', path)) ?? this.read(path)
   }
 
   /** Crash-safe: write a temp beside the target, then rename over it.

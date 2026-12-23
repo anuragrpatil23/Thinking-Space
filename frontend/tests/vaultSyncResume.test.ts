@@ -7,7 +7,7 @@ import {
   getNodeCount,
   upsertVaultFileIndexEntry,
 } from '@/services/lego_blocks/integrations/dbBlock'
-import { fullSync, getLastSyncTimestamp, smartSync } from '@/services/orchestrators/vaultSyncOrch'
+import { fullSync, getLastSyncTimestamp, smartSync, syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
 
 // How many files a sync reads when the app comes back to the front. On a phone every
 // read is a trip over the bridge, and a rebuild of a big vault takes minutes.
@@ -140,6 +140,77 @@ describe('coming back while the first full sync is running', () => {
     expect(vault.calls.read).toHaveLength(FILES)
     // One walk for the launch and one for both returns: a file may have changed since the first.
     expect(vault.calls.walk).toBe(2)
+    expect(await getNodeCount()).toBe(NOTES)
+  })
+})
+
+describe('a file that never answers', () => {
+  /** Waiting for a file ends at once instead of after 15 seconds. */
+  const limitsPassAtOnce = () => {
+    const real = globalThis.setTimeout
+    vi.stubGlobal('setTimeout', (run: () => void, ms?: number) => real(run, ms === 15_000 ? 50 : ms))
+  }
+
+  it('does not hold up the sync or the next one, and is the only file tried again', async () => {
+    limitsPassAtOnce()
+    const vault = bigVault()
+    const read = vault.fs.read
+    vault.fs.read = path => path === 'notes/n7.md' ? (vault.calls.read.push(path), new Promise(() => {})) : read(path)
+
+    expect((await smartSync(vault.fs)).errors.map(e => e.path)).toEqual(['notes/n7.md'])
+    expect(await getNodeCount()).toBe(NOTES - 1)
+    for (let i = 0; i < 2; i++) {
+      const back = await comeBack(vault)
+      expect(back.read).toEqual(['notes/n7.md'])
+      expect(back.result.errors.map(e => e.path)).toEqual(['notes/n7.md'])
+    }
+
+    vault.fs.read = read
+    expect((await comeBack(vault)).result.errors).toEqual([])
+    expect(await getNodeCount()).toBe(NOTES)
+  })
+
+  it('leaves the rest for the next sync when many do not answer', async () => {
+    limitsPassAtOnce()
+    const vault = bigVault()
+    const read = vault.fs.read
+    vault.fs.read = path => { vault.calls.read.push(path); return new Promise(() => {}) }
+    expect((await smartSync(vault.fs)).errors).toHaveLength(FILES)
+    expect(vault.calls.read.length).toBeLessThan(20)
+
+    vault.fs.read = read
+    expect((await comeBack(vault)).result.errors).toEqual([])
+    expect(await getNodeCount()).toBe(NOTES)
+    expect(await getAllLinks()).toHaveLength(NOTES)
+  })
+
+  it('cannot bring back an old version, by answering late or by keeping others waiting', async () => {
+    limitsPassAtOnce()
+    const vault = bigVault()
+    const read = vault.fs.read
+    let answerLate = () => {}
+    let sayStuck = () => {}
+    const stuck = new Promise<void>(resolve => { sayStuck = resolve })
+    vault.fs.read = async (path) => {
+      const text = await read(path)
+      if (path !== 'notes/n7.md') return text
+      return new Promise(resolve => { answerLate = () => resolve(text); sayStuck() })
+    }
+    const sync = smartSync(vault.fs)
+    await stuck
+    vault.fs.read = read
+    // Both files are saved while the sync waits: one it has read already, one it waits for.
+    for (const i of [6, 7]) {
+      vault.put(`notes/n${i}.md`, noteText({ uuid: `u${i}`, title: 'Newer', updated: 2 }))
+      await syncSingleFile(`notes/n${i}.md`, vault.fs)
+    }
+    await sync
+    answerLate()
+    await new Promise(resolve => setTimeout(resolve, 20))
+
+    for (const i of [6, 7]) expect((await getNodeByPath(`notes/n${i}.md`))?.title).toBe('Newer')
+    await comeBack(vault)
+    for (const i of [6, 7]) expect((await getNodeByPath(`notes/n${i}.md`))?.title).toBe('Newer')
     expect(await getNodeCount()).toBe(NOTES)
   })
 })

@@ -25,6 +25,7 @@ import {
   upsertVaultFileIndexEntry,
   UNPROCESSED_FILE_SIZE,
   getVaultFileIndexRecords,
+  getVaultFileRecordsByPaths,
   applyFileIndexChanges,
   type VaultFileRecord,
   type LinkRecord,
@@ -40,6 +41,7 @@ import {
   reconcileMovesByUuid,
   buildParentKeyToPathIndex,
   healWikiLinksForNote,
+  withinReadLimit,
   type SyncResult,
   type VaultSyncOptions,
 } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
@@ -154,6 +156,12 @@ async function markProcessed(entries: VaultEntry[]): Promise<void> {
   })
 }
 
+/** Files a sync listed as unprocessed that the index has as processed: a save did that. */
+async function findProcessedMeanwhile(paths: string[]): Promise<Set<string>> {
+  const records = [...(await getVaultFileRecordsByPaths(paths)).values()]
+  return new Set(records.filter(record => record.size !== UNPROCESSED_FILE_SIZE).map(record => record.path))
+}
+
 // ── Public API ──
 
 /**
@@ -189,7 +197,7 @@ async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<Sy
     }
 
     // The folders the person gave tabs may be kept out of the index too: read them first.
-    await loadTabFolderGrantsOrch(vaultFs).catch(() => undefined)
+    await withinReadLimit(loadTabFolderGrantsOrch(vaultFs)).catch(() => undefined)
     const allEntries = await walkVaultForSyncBlock(vaultFs, getSyncExcludedPathPrefixes())
     const entries = rootPath
       ? allEntries.filter(e => e.path === rootPath || e.path.startsWith(`${rootPath}/`))
@@ -223,6 +231,7 @@ async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<Sy
       autoHealEnabled,
       onProgress: (completed) => activity.update({ completed }),
       onProcessed: markProcessed,
+      findNewer: findProcessedMeanwhile,
     })
 
     result.durationMs = Date.now() - start
@@ -261,7 +270,7 @@ async function runIncrementalSync(
     detail: 'Checking for changes',
   })
   try {
-  await loadTabFolderGrantsOrch(vaultFs).catch(() => undefined)
+  await withinReadLimit(loadTabFolderGrantsOrch(vaultFs)).catch(() => undefined)
   const excludedPrefixes = getSyncExcludedPathPrefixes()
   const allEntries = await walkVaultForSyncBlock(vaultFs, excludedPrefixes)
 
@@ -385,6 +394,7 @@ async function runIncrementalSync(
     onProgress: (completed) => activity.update({ completed }),
     skipIfUpdatedAtMatches: cachedUpdatedAtByPath,
     onProcessed: markProcessed,
+    findNewer: findProcessedMeanwhile,
   })
   result.deletedNodes = deletedCount
   result.totalFiles = allEntries.length
