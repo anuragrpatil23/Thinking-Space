@@ -56,6 +56,33 @@ describe('GitHub threads', () => {
     expect(asked(fetch).filter(line => !line.endsWith('/graphql'))).toEqual([])
   })
 
+  it('reads one Markdown document attached to a topic, only in that repository and only while it is private', async () => {
+    const plain = { type: 'generic', body: '<script>x</script> words' }
+    const { fetch, threads } = setUp([{}, { body: { artifact: plain, versions: [] } }, {}, { body: { ...plain, type: 'plan' } }])
+    expect(await threads.brief(7, 2)).toEqual({ ok: true, value: plain.body })
+    expect(await threads.brief(7, 3)).toEqual({ ok: true, value: plain.body })
+    expect(asked(fetch).filter(line => !line.endsWith('/graphql'))).toEqual([2, 3].map(number => `GET https://api.github.com/repos/ada/threads/issues/7/artifacts/${number}?per_page=1`))
+    for (const [, init] of fetch.mock.calls) expect(init.redirect).toBe('error')
+
+    const open = setUp([{}, { body: plain }, { body: listed('ada', { isPrivate: false, issues: { pageInfo: DONE, nodes: [] } }) }])
+    await open.threads.brief(7, 2)
+    expect(await open.threads.brief(7, 2)).toMatchObject({ ok: false, problem: 'public' })
+    expect(open.fetch).toHaveBeenCalledTimes(3)
+  })
+
+  it('reads nothing else that can be attached, nothing too long, and nothing by anything but numbers', async () => {
+    for (const body of [{ type: 'embedded_html', body: '<p>x</p>' }, { type: 'link', body: 'https://evil.example' }, { type: 'generic', body: 'x'.repeat(200_001) }, { type: 'generic', body: { a: 1 } }, { body: 'x' }, null]) {
+      expect(await setUp([{}, { body }]).threads.brief(7, 2), JSON.stringify(body)?.slice(0, 60)).toMatchObject({ ok: false, problem: 'failed' })
+    }
+    for (const status of [403, 404, 410]) expect(await setUp([{}, { status, body: {} }]).threads.brief(7, 2)).toMatchObject({ ok: false, problem: 'failed', message: expect.stringContaining('brief') })
+    const { fetch, threads } = setUp()
+    for (const bad of ['2', '../../../other', 0, -1, 1.5, NaN, null, undefined]) {
+      expect((await threads.brief(bad, 2)).ok).toBe(false)
+      expect((await threads.brief(7, bad)).ok).toBe(false)
+    }
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('uses the repository chosen in Settings, drops what it read elsewhere when that changes, and still refuses a public one', async () => {
     let repo = { owner: 'team', name: 'talks' }
     let isPrivate = true

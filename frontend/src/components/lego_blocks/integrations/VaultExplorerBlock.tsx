@@ -1984,7 +1984,7 @@ function VaultExplorerBlockInner({
         )}
 
         {showInfoPanel && loadFileTags && activeFilePath && (
-          <div className="mt-1.5 min-h-[24px] rounded-md border border-border/60 bg-muted/40 px-2 py-1.5">
+          <div className="mt-1.5 min-h-[24px] rounded-control bg-muted/60 px-2 py-1.5">
             {infoPanelLoading ? (
               <StateLineBlock kind="waiting" inline>Reading the tags</StateLineBlock>
             ) : (

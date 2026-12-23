@@ -54,12 +54,16 @@ export interface ThreadPostBlock {
   work: ThreadWorkMarkBlock | null
   /** The words of the brief a topic was opened with or a session started from: long, so whoever shows the post folds them. */
   brief?: string
+  /** The number of the brief attached to the topic, for one that is a document of its own (GitHub: an issue artifact). */
+  briefArtifact?: number
 }
 
 const SESSION_LINE = /^<!-- session:(.+?) -->\s*\*\*.+?\*\*(?: to: (\S+))?[ \t]*\n*/
 const WORK_MARK = /^<!-- work:(\{[^\n]*?\}) -->[ \t]*\n*/
 /** Folded on GitHub as well. Last in a session's post, in one that opens a topic or says that work started. */
 const BRIEF = /\n*<details><summary>The brief<\/summary>\n\n([\s\S]*)\n\n<\/details>\s*$/
+/** Points at the brief that is attached to the topic. Where a brief's words would be; the link is for who reads on GitHub. */
+const BRIEF_ARTIFACT = /\n*<!-- brief:([1-9]\d{0,5}) -->\n(?:\[The brief\]\([^()\s]+\)|The brief is attached\.)\s*$/
 /** The most characters GitHub takes in one post. */
 export const THREAD_POST_LIMIT_BLOCK = 65_536
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
@@ -70,6 +74,11 @@ const NAME = /^[\w.=-]{1,80}$/
 export const THREAD_MARK_WORDS_BLOCK = 300
 
 const words = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim().slice(0, THREAD_MARK_WORDS_BLOCK) : null)
+
+/** Words as they go to GitHub. A space of no width after @ keeps a word like @name from notifying whoever has that name there, and words that look like the mark of a brief from being read as one. */
+export const quietThreadWordsBlock = (text: string): string => text.replace(/(?<![\w`])@(?=\w)/g, '@\u200b').replace(/<!-- brief:/g, '<!-- brief\u200b:')
+/** Those words as they were written. */
+export const plainThreadWordsBlock = (said: string): string => said.replace(/\u200b/g, '').replace(/\r\n/g, '\n').trim()
 
 export const isThreadNameBlock = (name: string): boolean => NAME.test(name)
 export const isThreadSessionIdBlock = (id: unknown): id is string => typeof id === 'string' && UUID.test(id)
@@ -119,15 +128,18 @@ export function readThreadPostBlock(body: string): ThreadPostBlock {
   const line = SESSION_LINE.exec(body)
   // Only a session's: in the person's own post it is just what they wrote.
   const { work, text } = line ? readWorkMark(body.slice(line[0].length)) : { work: null, text: body }
-  // The space of no width that writing puts after @ is not part of the words.
-  const plain = (said: string) => said.replace(/\u200b/g, '').trim()
-  const brief = line && (!work || work.step === 'start') ? BRIEF.exec(text) : null
+  const plain = plainThreadWordsBlock
+  const mayHaveBrief = line && (!work || work.step === 'start')
+  const attached = mayHaveBrief ? BRIEF_ARTIFACT.exec(text) : null
+  const brief = mayHaveBrief && !attached ? BRIEF.exec(text) : null
+  const end = (attached ?? brief)?.index
   return {
     session: line?.[1] ?? null,
     to: line?.[2] ?? null,
-    text: plain(brief ? text.slice(0, brief.index) : text),
+    text: plain(text.slice(0, end)),
     work,
     ...(brief ? { brief: plain(brief[1]) } : {}),
+    ...(attached ? { briefArtifact: Number(attached[1]) } : {}),
   }
 }
 
@@ -224,12 +236,14 @@ export function weekShareInBlock(posts: ReadonlyArray<Pick<ThreadPostBlock, 'ses
   return null
 }
 
-/** A session's post as it goes to GitHub. */
-export function writeThreadPostBlock(post: { session: string; to?: string | null; text: string; work?: ThreadWorkMarkBlock | null; brief?: string }): string {
-  // A space of no width after @ keeps a word like @name from notifying whoever has that name on GitHub.
-  const quiet = (text: string) => text.replace(/(?<![\w`])@(?=\w)/g, '@\u200b')
+/** A session's post as it goes to GitHub. `brief`: its words, or where they are attached; `url` is one GitHub gave. */
+export function writeThreadPostBlock(post: { session: string; to?: string | null; text: string; work?: ThreadWorkMarkBlock | null; brief?: string | { number: number; url: string | null } }): string {
+  const quiet = quietThreadWordsBlock
+  const brief = !post.brief ? ''
+    : typeof post.brief === 'string' ? `\n\n<details><summary>The brief</summary>\n\n${quiet(post.brief)}\n\n</details>`
+      : `\n\n<!-- brief:${post.brief.number} -->\n${post.brief.url ? `[The brief](${post.brief.url})` : 'The brief is attached.'}`
   const set = Object.fromEntries(Object.entries(post.work ?? {}).map(([key, value]) => [key, words(value === true ? 'yes' : typeof value === 'number' ? String(value) : value)]).filter(([, value]) => value !== null)) as Record<string, string>
   // "--" and ">" could end the comment the mark is in, so they are written the way JSON also reads.
   const mark = post.work ? `<!-- work:${JSON.stringify(set).replace(/-(?=-)/g, '\\u002d').replace(/>/g, '\\u003e')} -->\n` : ''
-  return `<!-- session:${post.session} -->\n**${post.session}**${post.to ? ` to: ${post.to}` : ''}\n\n${mark}${quiet(post.text)}${post.brief ? `\n\n<details><summary>The brief</summary>\n\n${quiet(post.brief)}\n\n</details>` : ''}`
+  return `<!-- session:${post.session} -->\n**${post.session}**${post.to ? ` to: ${post.to}` : ''}\n\n${mark}${quiet(post.text)}${brief}`
 }

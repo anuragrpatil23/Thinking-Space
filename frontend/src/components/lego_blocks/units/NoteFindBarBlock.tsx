@@ -95,9 +95,9 @@ export default function NoteFindBarBlock({
       </span>
       <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border/70" />
       <span className="flex items-center">
-        <IconButtonBlock icon={ChevronUp} label="Previous (Shift+Enter, ⇧⌘G)" aria-label="Previous match" size="sm" className={FINGER} disabled={!count || count < 2} onClick={() => onStep(-1)} />
-        <IconButtonBlock icon={ChevronDown} label="Next (Enter, ⌘G)" aria-label="Next match" size="sm" className={FINGER} disabled={!count || count < 2} onClick={() => onStep(1)} />
-        <IconButtonBlock icon={X} label="Close (Esc)" aria-label="Close find" size="sm" className={FINGER} onClick={onClose} />
+        <IconButtonBlock size="sm" className={FINGER} icon={ChevronUp} label="Previous match" title="Previous (Shift+Enter, ⇧⌘G)" disabled={!count || count < 2} onClick={() => onStep(-1)} />
+        <IconButtonBlock size="sm" className={FINGER} icon={ChevronDown} label="Next match" title="Next (Enter, ⌘G)" disabled={!count || count < 2} onClick={() => onStep(1)} />
+        <IconButtonBlock size="sm" className={FINGER} icon={X} label="Close find" title="Close (Esc)" onClick={onClose} />
       </span>
     </div>
   )

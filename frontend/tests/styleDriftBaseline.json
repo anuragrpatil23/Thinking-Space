@@ -23,9 +23,6 @@
  "components/lego_blocks/integrations/MonthCalendarBlock.tsx": {
   "handMadeButton": 1
  },
- "components/lego_blocks/integrations/MoodPickerBlock.tsx": {
-  "handMadeButton": 1
- },
  "components/lego_blocks/integrations/NavRailSettingsBlock.tsx": {
   "handMadeButton": 1
  },
@@ -76,7 +73,7 @@
   "handMadeButton": 1
  },
  "components/lego_blocks/units/ColorPickerBlock.tsx": {
-  "handMadeButton": 2
+  "handMadeButton": 1
  },
  "components/lego_blocks/units/ModelInputDetailBlock.tsx": {
   "handMadeButton": 1

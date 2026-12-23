@@ -54,7 +54,7 @@ export default function NoteTagsPopoverBlock({
 
   return (
     <div className="w-[min(22rem,calc(100vw-2rem))] p-3">
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex min-h-6 flex-wrap items-center gap-1.5">
         {tags.length === 0 && (
           <StateLineBlock kind="empty" inline>No tags yet.</StateLineBlock>
         )}
@@ -85,7 +85,7 @@ export default function NoteTagsPopoverBlock({
         }}
         placeholder="Add a tag, Enter to commit…"
         aria-label="Add a tag"
-        className="mt-2.5 h-8 w-full px-2.5 text-xs"
+        className="mt-2.5 h-8 w-full px-2.5 text-body"
       />
 
       {matches.length > 0 && (

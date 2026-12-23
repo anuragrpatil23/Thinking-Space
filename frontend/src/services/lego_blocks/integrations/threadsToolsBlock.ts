@@ -14,11 +14,12 @@
 import { threadStatePageProblemBlock } from '@/services/lego_blocks/units/threadStatePageBlock'
 import {
   THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_POST_LIMIT_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isThreadNameBlock, isThreadResultLinkBlock, isThreadDayBlock, isThreadShareBlock, isThreadVaultFileBlock, threadGivenBlock, threadStateBlock, isThreadSessionIdBlock, isThreadSittingIdBlock,
-  readThreadPostBlock, threadWaitingLabelBlock, threadWorkSpellsBlock, threadWorkersSinceBlock, weekShareInBlock, writeThreadPostBlock,
+  readThreadPostBlock, threadWaitingLabelBlock, threadWorkSpellsBlock, threadWorkersSinceBlock, weekShareInBlock, plainThreadWordsBlock, writeThreadPostBlock,
   type ThreadPostBlock, type ThreadWorkMarkBlock, type ThreadWorkSpellBlock,
 } from '../units/threadPostBlock'
 import type { ThreadsToolResult, ThreadsToolsBlock } from '../units/threadsCapabilityBlock'
 import type { ThreadsSettingsBlock } from '../units/threadsSettingsBlock'
+import { createThreadBriefsBlock, type BriefAnswerBlock } from './threadBriefsBlock'
 import { weekShareUsedBlock } from '../units/weekShareUsedBlock'
 
 /** Session posts in a row, with nothing from the person, before a topic waits for them. */
@@ -94,6 +95,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
   const { settings, repo, github, listeners } = deps
   const wait = deps.wait ?? (ms => new Promise<void>(resolve => { setTimeout(resolve, ms) }))
   const issuesAt = `repos/${repo.owner}/${repo.name}/issues`
+  const briefs = createThreadBriefsBlock({ github, issuesAt, wait })
   const person = settings.person || 'the person'
   const waiting = threadWaitingLabelBlock(settings.person)
   const isPerson = (to: string | null | undefined): boolean => Boolean(settings.person) && to?.toLowerCase() === settings.person.toLowerCase()
@@ -140,7 +142,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
   /** A post as it is read here: who, to whom, and the words, without the marks. */
   function shown(body: string, number: number): string {
     const post = readThreadPostBlock(body)
-    const brief = post.brief ? `\n(Its brief, ${post.brief.length.toLocaleString('en-US')} characters: thinkspc threads brief ${number})` : ''
+    const brief = post.brief ? `\n(Its brief, ${post.brief.length.toLocaleString('en-US')} characters: thinkspc threads brief ${number})` : post.briefArtifact ? `\n(Its brief is attached: thinkspc threads brief ${number})` : ''
     return `**${post.session ?? person}**${post.to ? ` to: ${post.to}` : ''}\n\n${post.text}${brief}`
   }
 
@@ -385,13 +387,30 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
     return filed && `It is under "${filed.title}" in So Far.`
   }
 
-  /** A brief as it will stand in the topic, or why it cannot. */
+  /** A brief's words, or why they cannot be used. They have to fit in a post, where they go when GitHub does not let them be attached. */
   async function briefWords(path: string, post: Parameters<typeof writeThreadPostBlock>[0]): Promise<string> {
     const words = await deps.readFile?.(path).catch(() => null)
     if (!words?.trim()) throw new Error(`Nothing was posted: ${path} cannot be read, or is empty. --brief takes a file; its words go into the topic.`)
     const length = writeThreadPostBlock({ ...post, brief: words.trim() }).length
     if (length > THREAD_POST_LIMIT_BLOCK) throw new Error(`Nothing was posted: GitHub takes ${THREAD_POST_LIMIT_BLOCK.toLocaleString('en-US')} characters in a post, and with this brief it has ${length.toLocaleString('en-US')}. Make it shorter.`)
     return words.trim()
+  }
+  /** What a post says of its brief: where it is attached, or the words themselves. */
+  const inPost = (answer: BriefAnswerBlock, words: string) => ('refused' in answer ? words : answer)
+  const whyInPost = (answer: BriefAnswerBlock | null): string | null =>
+    answer && 'refused' in answer ? `The brief's words are in the post itself, because GitHub did not let the sessions' bot attach them to the topic. ${answer.refused}` : null
+
+  /** Attach a brief to a topic that was just opened, or opened by the same command before, and have its opening post say so. */
+  async function briefOfOpening({ number, body }: Pick<Issue, 'number' | 'body'>, post: Parameters<typeof writeThreadPostBlock>[0], words: string): Promise<BriefAnswerBlock | null> {
+    const own = readThreadPostBlock(body)
+    if (own.brief === plainThreadWordsBlock(words)) return null
+    try {
+      const answer = await briefs.attach(number, words, own.briefArtifact ? [own.briefArtifact] : [])
+      if ('refused' in answer || answer.number !== own.briefArtifact) await github('PATCH', `${issuesAt}/${number}`, { body: writeThreadPostBlock({ ...post, brief: inPost(answer, words) }) })
+      return answer
+    } catch (error) {
+      throw new Error(`Topic ${number} is opened, but its brief is not there yet. Give the same command again: it goes on from there. ${(error as Error).message}`)
+    }
   }
 
   return {
@@ -441,7 +460,8 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
     'threads.brief': async ({ where }) => {
       const { here } = await look(where)
       mustBeTopic(here, 'Only a topic has a brief.')
-      return says([readThreadPostBlock(here.body), ...await saidIn(here)].reverse().find(post => post.brief)?.brief ?? `There is no brief in ${label(here)}.`)
+      const latest = [readThreadPostBlock(here.body), ...await saidIn(here)].reverse().find(post => post.brief || post.briefArtifact)
+      return says(latest?.briefArtifact ? await briefs.read(here.number, latest.briefArtifact) : latest?.brief ?? `There is no brief in ${label(here)}.`)
     },
 
     'threads.post': async ({ as, where, text, to }) => {
@@ -466,13 +486,17 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       const post = { session: as, to: addressed(to), text }
       const words = brief ? await briefWords(brief, post) : undefined
       // The label goes with it: put on afterwards it could fail, and the topic be opened a second time.
-      const opening = { title: title.replace(/\s+/g, ' ').trim(), labels: isPerson(to) ? [waiting] : [], body: writeThreadPostBlock({ ...post, brief: words }) }
-      // There already when only GitHub's answer was lost, here or not yet put in its place.
-      const same = [...known.values()].find(issue => issue.open && isTopic(issue) && issue.title === opening.title && issue.body.trim() === opening.body.trim() && (issue.parent === null || issue.parent === here.number))
+      const opening = { title: title.replace(/\s+/g, ' ').trim(), labels: isPerson(to) ? [waiting] : [], body: writeThreadPostBlock(post) }
+      // There already when GitHub's answer was lost, or its brief did not get there: here, or not yet put in its place. Its brief is not part of what it is known by.
+      const said = readThreadPostBlock(opening.body)
+      const isSame = ({ body }: Issue): boolean => { const own = readThreadPostBlock(body); return own.session === said.session && own.to === said.to && own.text === said.text }
+      const same = [...known.values()].find(issue => issue.open && isTopic(issue) && issue.title === opening.title && isSame(issue) && (issue.parent === null || issue.parent === here.number))
       if (same && same.parent === null) await put(same, here)
       const { number } = same ?? await openIssue(opening, here.number)
       listeners.register(as)
-      return says(`Topic ${number} opened in ${label(here)}: https://github.com/${repo.owner}/${repo.name}/issues/${number}`, await putUnder(line, { number, title: opening.title }), told(to, number))
+      // Only an issue that is there can have something attached.
+      const attached = words === undefined ? null : await briefOfOpening({ number, body: same?.body ?? opening.body }, post, words)
+      return says(`Topic ${number} opened in ${label(here)}: https://github.com/${repo.owner}/${repo.name}/issues/${number}`, whyInPost(attached), await putUnder(line, { number, title: opening.title }), told(to, number))
     },
 
     'threads.move': async ({ as, where, into }) => {
@@ -534,11 +558,15 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       const before = others.find(spell => spell.session === insteadOf)
       const start = { session: as, text: 'Started on this.', work: { step: 'start' as const, id, brief: brief ?? null, ...(before ? { after: before.id } : {}), ...(general ? { wasIdea: true as const } : {}) } }
       const words = brief ? await briefWords(brief, start) : undefined
-      // In the topic once, whoever goes on from it; one given late is added.
-      const isNewBrief = words !== undefined && ![readThreadPostBlock(here.body), ...said].some(post => post.brief === readThreadPostBlock(writeThreadPostBlock({ ...start, brief: words })).brief)
       await checkLine(line)
+      // In the topic once, whoever goes on from it; one given late is added, and one that changed is a new version of the one there.
+      const posts = [readThreadPostBlock(here.body), ...said].reverse()
+      const latest = posts.find(post => post.brief || post.briefArtifact)
+      const isInPost = words !== undefined && latest?.brief === plainThreadWordsBlock(words)
+      const attached = words === undefined || isInPost ? null : await briefs.attach(here.number, words, posts.flatMap(post => post.briefArtifact ?? []))
+      const isNewBrief = attached !== null && ('refused' in attached || attached.isChanged || latest?.briefArtifact !== attached.number)
       if (before || isNewBrief || !on.some(spell => spell.id === id)) {
-        await say(here, isNewBrief ? { ...start, brief: words } : start, { said })
+        await say(here, attached && isNewBrief ? { ...start, brief: inPost(attached, words!) } : start, { said })
         // Two can look at the same moment and both see nobody. Whoever GitHub has first keeps it.
         const first = threadWorkSpellsBlock(await saidIn(here)).filter(isOnNow)[0]
         if (first && !isMine(first)) {
@@ -550,7 +578,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       await setLabel(here, PAUSED, false)
       if (general) await put(here, general)
       listeners.register(as)
-      return says(`${label(here)}: its record says you are on it.`, await putUnder(line, here))
+      return says(`${label(here)}: its record says you are on it.`, whyInPost(attached), await putUnder(line, here))
     },
 
     'threads.stop': async ({ as, where, insteadOf }) => {

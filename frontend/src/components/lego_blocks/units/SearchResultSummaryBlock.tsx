@@ -1,7 +1,7 @@
 // One quiet line under a vault filter: how much matched, and why —
 // "24 notes · 2 folders            9 by name · 15 in text".
 
-import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import type { VaultSearchRanking } from '@/services/lego_blocks/units/vaultSearchRankBlock'
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
@@ -9,10 +9,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString
 export default function SearchResultSummaryBlock({ ranking }: { ranking: VaultSearchRanking | null }) {
   if (!ranking) {
     return (
-      <div className="flex items-center gap-1.5 px-2 pt-1.5 text-caption text-muted-foreground">
-        <SpinnerBlock className="h-3 w-3" />
-        Searching…
-      </div>
+      <div className="px-2 pt-1.5"><StateLineBlock kind="waiting" inline>Searching</StateLineBlock></div>
     )
   }
   const { hits, total } = ranking
