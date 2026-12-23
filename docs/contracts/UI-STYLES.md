@@ -19,6 +19,13 @@ The look itself is not what this contract fixes. It keeps today's look and
 makes it one look: once every screen reads the names, changing the look is a
 change to one file.
 
+## Simple first
+
+A screen is as simple as it can be without losing anything a person can do. Before
+adding a button, a line, a heading or a word, look whether a colour, a place or what
+is already there says it. When two things say the same, one goes. What only a screen
+reader needs stays in the label.
+
 ## The names
 
 | Need | Use | Not |
