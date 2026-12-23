@@ -94,6 +94,7 @@ export default {
         /* What is selected: units/ui/selectedStyleBlock.ts. */
         selected: { quiet: colour('selected-quiet'), 'accent-icon': 'var(--selected-accent-icon)', 'accent-solid': 'var(--selected-accent-solid)', 'accent-digit': 'var(--selected-accent-digit)' },
         sheet: colour('sheet'),
+        paper: colour('paper'),
         popover: colour('popover'),
         ground: colour('ground'),
         band: colour('band'),

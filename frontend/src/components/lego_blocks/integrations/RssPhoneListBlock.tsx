@@ -180,7 +180,7 @@ export default function RssPhoneListBlock(props: Props) {
             {section.groups.map(group => (
               <div key={group.key}>
                 {group.heading && <div className="px-4 pb-1 pt-3 text-body font-semibold text-foreground">{group.heading}</div>}
-                <div className="bg-card">
+                <div className="bg-paper">
                   {group.stories.map(story => {
                     const item = story.lead.item
                     const rowId = rssRowIdBlock(`phone:${section.day}`, item.id)

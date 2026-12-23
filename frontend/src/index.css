@@ -1418,7 +1418,7 @@
        document. Reported by the page through `pageTopInsetBlock`, for the same
        persistent-mount reason the flush rule is route-driven. */
     .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'][data-ltm-page-top-inset='paper'] .ltm-app-main {
-      background: hsl(var(--card));
+      background: hsl(var(--paper));
     }
 
     /* Same argument at the bottom edge. When the keyboard opens App.tsx pads

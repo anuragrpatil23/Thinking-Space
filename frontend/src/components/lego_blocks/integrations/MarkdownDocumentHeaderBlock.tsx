@@ -156,7 +156,7 @@ export default function MarkdownDocumentHeaderBlock({
     <div
       ref={chromeContainerRef}
       className={cn(
-        'z-40 bg-card',
+        'z-40 bg-paper',
         // An HTML page scrolls inside its own webview, so the header is
         // not in the scrolled flow: sliding it away would leave its gap
         // behind. Pull it out of the layout instead and let the page
@@ -185,7 +185,7 @@ export default function MarkdownDocumentHeaderBlock({
     >
       <div
         className={cn(
-          hideTopBarInView && 'bg-card shadow-float transition-[transform,opacity] duration-200 ease-out',
+          hideTopBarInView && 'bg-paper shadow-float transition-[transform,opacity] duration-200 ease-out',
           hideTopBarInView && !headerPeek.peeking && 'pointer-events-none -translate-y-full opacity-0',
         )}
       >

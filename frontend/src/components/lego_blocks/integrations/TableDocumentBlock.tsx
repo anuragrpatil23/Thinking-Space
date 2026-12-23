@@ -737,7 +737,7 @@ function TableDocumentBlock({
 
   return (
     <div className={cn(
-      'flex h-full min-h-0 flex-col bg-card',
+      'flex h-full min-h-0 flex-col bg-paper',
       isGoogleSheetDocument ? 'p-0' : 'p-2',
       className,
     )}>

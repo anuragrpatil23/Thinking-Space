@@ -1638,7 +1638,7 @@ export default function PdfDocumentBlock({
            alone. Dark mode gets a near-black desk with the sheets left white,
            which is also what Preview does — a dark *page* is the Night paper
            tone's job, not the surround's. */
-        'bg-white dark:bg-card',
+        'bg-white dark:bg-paper',
         /* No background here: the root already paints the reading surround, and
            `bg-background` is a light grey in this theme, so focus mode was
            turning the white desk grey. */
@@ -1814,7 +1814,7 @@ export default function PdfDocumentBlock({
                          as a page that failed rather than one that has not been
                          drawn yet — and while scrolling that is the majority of
                          what you see. */
-                      className="bg-white shadow-page dark:bg-card"
+                      className="bg-white shadow-page dark:bg-paper"
                     />
                   )}
                 </div>

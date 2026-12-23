@@ -15,6 +15,7 @@
   --sidebar-muted-foreground: 226 38% 77%;
   --background: 240 26.3% 96.3%;
   --sheet: 0 0% 100%;
+  --paper: 0 0% 100%;
   --ground: 240 26.3% 96.3%;
   --card: 0 0% 100%;
   --band: 220 43% 97%;
@@ -108,6 +109,7 @@
   --sidebar-muted-foreground: 224 27% 70%;
   --background: 228 49% 10%;
   --sheet: 228 49% 10%;
+  --paper: 226 43% 14.5%;
   --ground: 228 49% 10%;
   --card: 226 40% 16.8%;
   --band: 226 40% 19.4%;

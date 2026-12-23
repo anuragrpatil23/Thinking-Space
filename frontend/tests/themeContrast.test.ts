@@ -161,7 +161,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     const low: string[] = []
     for (const vars of grounds) {
       const rail = theme === 'classic' ? [] : ['--panel', '--panel-sunken']
-      for (const surface of ['--background', '--card', '--ground', '--sheet', '--raised', '--selected-quiet', ...rail]) {
+      for (const surface of ['--background', '--card', '--ground', '--sheet', '--paper', '--raised', '--selected-quiet', ...rail]) {
         for (const text of ['--foreground', '--muted-foreground', '--info', '--success', '--warning', '--destructive']) {
           if (['--raised', '--selected-quiet'].includes(surface) && text !== '--foreground') continue
           if (rail.includes(surface) && !text.endsWith('foreground')) continue
@@ -350,12 +350,19 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     for (const vars of grounds) {
       const steps: Array<[string, string, number]> = [
         ['--card', '--background', 1.15], ['--card', '--ground', 1.15], ['--card', '--sheet', 1.15],
-        ['--control', '--card', 1.15], ['--popover', '--card', 1.3], ['--ink', '--card', 1.3], ['--raised', '--popover', 1.2],
+        ['--control', '--card', 1.15], ['--control', '--paper', 1.15], ['--muted', '--paper', 1.15], ['--popover', '--paper', 1.3], ['--popover', '--card', 1.3], ['--ink', '--card', 1.3], ['--raised', '--popover', 1.2],
       ]
       for (const [over, under, least] of steps) {
         // Signed: a card darker than its page is not a step up.
         const ratio = (luminance(rgb(vars, over)) + 0.05) / (luminance(rgb(vars, under)) + 0.05)
         if (ratio < least) low.push(`${over} on ${under}: ${ratio.toFixed(2)}`)
+      }
+      // What is read stays quieter than a card. A card on it (they are close) and a table's line show by their edge.
+      const paper = rgb(vars, '--paper')
+      if (luminance(paper) >= luminance(rgb(vars, '--card'))) low.push('paper is not quieter than a card')
+      const hairline = Number(/0\.5px rgba\(255, 255, 255, ([\d.]+)\)/.exec(vars.get('--shadow-hairline')!)![1])
+      for (const [name, line] of [["a card's edge", over([1, 1, 1], hairline, paper)], ["a table's line", over(rgb(vars, '--border'), 0.6, paper)]] as Array<[string, Rgb]>) {
+        if (contrast(line, paper) < 1.2) low.push(`${name} on paper: ${contrast(line, paper).toFixed(2)}`)
       }
       for (const surface of ['--control', '--popover']) {
         const ratio = contrast(rgb(vars, '--muted-foreground'), rgb(vars, surface))
@@ -431,7 +438,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     for (const surface of ['--sidebar', '--frame']) for (const [hue, line] of lines(window)) check(`ring ${hue} on ${surface}`, contrast(line, rgb(window, surface)), 3)
     for (const vars of grounds) {
       for (const [hue, line] of lines(vars)) {
-        for (const surface of ['--background', '--card', '--ground', '--raised', '--selected-quiet']) check(`ring ${hue} on ${surface}`, contrast(line, rgb(vars, surface)), 3)
+        for (const surface of ['--background', '--card', '--ground', '--paper', '--raised', '--selected-quiet']) check(`ring ${hue} on ${surface}`, contrast(line, rgb(vars, surface)), 3)
         const card = rgb(vars, '--card')
         const washed = over(line, alphas[1], card)
         check(`words on a picked card, ${hue}`, contrast(rgb(vars, '--muted-foreground'), washed), 4.5)

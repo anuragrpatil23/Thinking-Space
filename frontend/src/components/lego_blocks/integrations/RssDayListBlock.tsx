@@ -159,7 +159,7 @@ export function RssDayListBlock({
               <div key={source.feedId}>
                 {/* Stays under the day's header while its stories scroll, until the
                     next source (or theme) takes its place: it is sticky inside its own block */}
-                <div className="group sticky top-9 z-[9] flex items-center gap-1.5 bg-card/95 px-3 pb-1 pt-2.5 backdrop-blur">
+                <div className="group sticky top-9 z-[9] flex items-center gap-1.5 bg-paper/95 px-3 pb-1 pt-2.5 backdrop-blur">
                   <button
                     type="button"
                     aria-expanded={!sourceFolded}

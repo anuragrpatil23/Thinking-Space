@@ -1546,7 +1546,7 @@ function MarkdownTextDocumentRuntimeBlock({
   const headerMenuEntries = useMarkdownHeaderMenuEntriesBlock({ path, obsidianUrl, openInSystemButtonLabel, canOpenInSystem, handleOpenInSystem, isIosPhone, setNavigationError })
 
   if (!active) {
-    return <div className={cn('h-full min-h-0 bg-card', className)} aria-hidden="true" />
+    return <div className={cn('h-full min-h-0 bg-paper', className)} aria-hidden="true" />
   }
 
   const loadingLines = (
@@ -1563,7 +1563,7 @@ function MarkdownTextDocumentRuntimeBlock({
       className={cn(
         // ts-md-viewer-root: a stable hook for surface-level padding
         // overrides from index.css.
-        'ts-md-viewer-root flex h-full min-h-0 flex-col bg-card',
+        'ts-md-viewer-root flex h-full min-h-0 flex-col bg-paper',
         // An HTML page has its own background, so the gutter that is
         // invisible around a white note frames it in white. The page runs to
         // the pane's edges instead (the pane clips its rounded corners) and

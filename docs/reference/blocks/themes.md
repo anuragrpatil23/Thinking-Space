@@ -24,7 +24,8 @@ Values are `H S% L%`, used as `hsl(var(--card))` or by Tailwind name (`bg-card`)
 | `sidebar-foreground`, `sidebar-muted-foreground` | the text on the sidebar and the frame | through `ltm-window-part` |
 | `background` | **the page** | a page's ground |
 | `ground` | what white sheets lie on | a desk under pages |
-| `sheet` | a white page (the page's own colour at night, so that a card rises from it too) | a document, a page that is one sheet |
+| `sheet` | a white page (the page's own colour at night, so that a card rises from it too) | a page of a tab that is one sheet (Build), a board |
+| `paper` | **what is read**: by day the card's white, at night quieter than a card (in Classic and Ink the grey Anurag kept on 2026-12-23) | a note, the document viewers, the Feed, and the heads that stick to them |
 | `card` | **a panel** on the page | a card, a list |
 | `control` | **what is pressed or typed in**, on a page or a card; by day the card's white with an edge, at night a step above the card | a button with an edge, a field, a resting chip. `bg-control-over` and `bg-control-press` are worked out from it |
 | `band` | an opaque strip | what must cover things scrolling under it |
@@ -53,7 +54,7 @@ Text is `foreground` and `muted-foreground`. `primary` is the main action, `ring
 
 ## The pictures in Settings
 
-- `ThemePictureBlock` wears the theme's own `data-ltm-theme` and paints with `frame`, `sidebar`, `card` and their text colours (`settingsThemePreviewPaletteBlock.ts`), so a picture is the theme's file, drawn small. It was a second list of colours, and drifted.
+- `ThemePictureBlock` wears the theme's own `data-ltm-theme` and paints with `frame`, `sidebar`, `paper` and their text colours (`settingsThemePreviewPaletteBlock.ts`), so a picture is the theme's file, drawn small. It was a second list of colours, and drifted.
 - All four are painted this way since 2026-12-22, when Anurag chose Moon's picture over the app (the app got the dark window) and the app over Ink's picture (the picture went dark).
 
 ## A dark window beside a light page

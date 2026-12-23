@@ -312,7 +312,7 @@ function GoogleDocDocumentBlock({
   const showWorkspaceViewer = !loading && !error && !activeDocument?.isBinaryDocx && Boolean(openUrl)
 
   return (
-    <div className={cn('flex h-full min-h-0 flex-col bg-card', className)}>
+    <div className={cn('flex h-full min-h-0 flex-col bg-paper', className)}>
       <div className={cn(
         'ts-doc-header border-b border-border/50',
         isIosPhone ? 'px-4 py-3.5' : 'px-6 py-5',

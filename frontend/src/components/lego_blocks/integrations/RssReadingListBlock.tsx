@@ -111,7 +111,7 @@ export function RssReadingListBlock({
               type="button"
               aria-expanded={!folded}
               onClick={() => toggleDayFolded(day.day)}
-              className="sticky top-0 z-10 flex h-10 w-full items-center gap-1.5 bg-card pl-3 pr-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className="sticky top-0 z-10 flex h-10 w-full items-center gap-1.5 bg-paper pl-3 pr-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform', !folded && 'rotate-90')} />
               <span className="min-w-0 flex-1 truncate text-title font-bold">{rssDayLabelBlock(day.day, now)}</span>
@@ -129,7 +129,7 @@ export function RssReadingListBlock({
                 <div key={source.feedId}>
                   {/* Sticky inside its own block: it stays under the day while its stories
                       scroll, until the next group takes its place */}
-                  <div className="group sticky top-10 z-[9] flex h-8 items-center gap-2 bg-card pl-3 pr-4">
+                  <div className="group sticky top-10 z-[9] flex h-8 items-center gap-2 bg-paper pl-3 pr-4">
                     <button
                       type="button"
                       aria-expanded={!sourceFolded}
