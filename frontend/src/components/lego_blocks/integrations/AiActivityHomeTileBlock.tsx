@@ -95,7 +95,7 @@ export default memo(function AiActivityHomeTileBlock({ onOpen }: { onOpen: () =>
                   {ordinal}
                 </span>
               </span>
-              <span className="font-normal text-foreground/40">{month}</span>
+              <span className="font-normal text-foreground/60">{month}</span>
             </span>
             <span className="mt-2.5 block truncate text-body text-muted-foreground">{line}</span>
           </span>

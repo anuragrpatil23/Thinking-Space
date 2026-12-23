@@ -130,7 +130,7 @@ export default function SettingsAppearanceSectionBlock({
               ))}
               <label
                 title="Another colour"
-                className={cn(dot, 'relative flex items-center justify-center text-muted-foreground ring-1 ring-inset ring-border', customPicked && 'ring-2 ring-foreground')}
+                className={cn(dot, 'relative flex items-center justify-center text-muted-foreground has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring ring-1 ring-inset ring-border', customPicked && 'ring-2 ring-foreground')}
                 style={customPicked ? { background: selectionColor } : undefined}
               >
                 {!customPicked && <Plus className="h-3.5 w-3.5" aria-hidden />}

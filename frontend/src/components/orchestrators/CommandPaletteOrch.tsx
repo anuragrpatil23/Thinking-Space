@@ -4,6 +4,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
 import { UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
 import { useVaultSearchBlock } from '@/components/lego_blocks/hooks/units/useVaultSearchBlock'
@@ -198,7 +199,7 @@ export default memo(function CommandPaletteOrch({
   if (!open) return null
 
   return (
-    <>
+    <OverlaySurfaceBlock layer={60} onClose={onClose} focusIn="always" inPlace>
       <div
         className="ltm-cmd-overlay ltm-shell-motion-overlay fixed inset-0 z-50 bg-background/70"
         onClick={onClose}
@@ -210,7 +211,11 @@ export default memo(function CommandPaletteOrch({
         onClick={onClose}
       >
         <div
-          className={`ltm-cmd-card ltm-shell-command-card ltm-shell-command-surface ltm-shell-motion-modal flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl ${phone ? 'max-h-[55vh]' : 'max-h-full'}`}
+          className={`outline-none ltm-cmd-card ltm-shell-command-card ltm-shell-command-surface ltm-shell-motion-modal flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl ${phone ? 'max-h-[55vh]' : 'max-h-full'}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Quick search"
+          tabIndex={-1}
           onClick={e => e.stopPropagation()}
         >
           {/* The list gives way to a short window and scrolls; the field and the hint stay. */}
@@ -261,6 +266,6 @@ export default memo(function CommandPaletteOrch({
           </div>
         </div>
       </div>
-    </>
+    </OverlaySurfaceBlock>
   )
 })

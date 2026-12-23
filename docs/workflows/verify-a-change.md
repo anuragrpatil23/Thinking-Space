@@ -82,6 +82,8 @@ A page can also be reached by clicks: `settings@About`, `thinking-space@Files@A 
 button by its name (`thinking-space@Every shape.md@Edit file`). Open folders are remembered from page
 to page, so click a folder once.
 
+`--keys` goes through each page with Tab and lists what someone without a mouse cannot see, name or reach, and faint text
+(add `--dark` for the night). It judges the page as it opens: try its menus and dialogs yourself.
 `--pad` does the same for an upright iPad (820x1180). `--audit` lists, for each page, what a thumb runs into:
 controls under 44 points (measured by where a touch lands), text under 13, faint text, things past the edge,
 one scroller inside another (`frontend/scripts/look/touchAudit.mjs`). `--keyboard` stands in for the on-screen keyboard

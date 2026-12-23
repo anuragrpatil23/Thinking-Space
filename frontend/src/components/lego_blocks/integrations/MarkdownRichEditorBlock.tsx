@@ -749,9 +749,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     },
     undo: undoEditor,
     redo: redoEditor,
-    focus: () => {
-      editorViewRef.current?.focus()
-    },
+    focus: () => editorViewRef.current?.focus(),
   }))
 
   const applyWikilinkSuggestion = useCallback((suggestion: WikilinkSuggestionBlock) => {
@@ -1211,7 +1209,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
           },
         },
       ])),
-      keymap.of([]),
+      EditorView.contentAttributes.of({ 'aria-label': 'Note text' }),
       // Live-preview decorations — markdown files only; code files get their
       // grammar without markdown rendering on top. Flags are read per
       // decoration pass, so the Settings toggle applies without a remount.
@@ -1838,6 +1836,8 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
           extensions={extensions}
           onCreateEditor={(view) => {
             editorViewRef.current = view
+            // Edit pressed with the keyboard: the button is gone, and typing goes to the note
+            if (document.activeElement === document.body && document.documentElement.hasAttribute('data-keyboard-nav')) view.focus()
             const hint = initialCursorHint
             if (hint && (hint.after || hint.before)) {
               const source = view.state.doc.toString()

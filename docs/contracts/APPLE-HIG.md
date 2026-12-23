@@ -44,7 +44,7 @@ that answer, written once.
 | **Destructive actions** | Deleting asks first, in a dialog that names the thing and says what will be lost, with the destructive button in red and Cancel as the default for Escape. What can be undone is done at once, with an Undo, instead of asking. | `ConfirmDialogBlock`, `useConfirmDialogBlock` | |
 | **Text selection** | The words of a control (a button, a tab, a menu row, a label) are not selected by a double-click or a long press, and an icon is not dragged as a picture. What is read (a note, prose, a field) is selectable. | `themes/focus.css` | |
 | **Motion** | Short and purposeful: a push for going deeper, a fade or a small scale for something appearing, nothing that bounces a page. Everything respects Reduce Motion. | `themes/motion.css` | |
-| **Accessibility** | Every control has a name a screen reader can say; focus can reach every control with Tab; colour is never the only signal (a picked item is also semibold or ticked); contrast as in UI-STYLES. | the kit pieces' `aria-*` props | `tests/themeContrast.test.ts` |
+| **Accessibility** | Every control has a name a screen reader can say; focus can reach every control with Tab; colour is never the only signal (a picked item is also semibold or ticked); contrast as in UI-STYLES. | the kit pieces' `aria-*` props | `tests/themeContrast.test.ts`, `npm run look -- PAGE --keys` |
 | **Wording** | Short, plain, sentence case, saying what happens ("Remove this key"), in the person's words, not the program's. Errors say what went wrong and what to do. | | |
 
 ## What floats
@@ -60,7 +60,8 @@ Every popover, menu, hover card, dialog and sheet keeps these by itself, because
 | Opened from another one | It is drawn above what it came from, whatever its usual layer. | `overlayStackBlock.ts` |
 | Escape | Closes the top one only. Inside an editor it leaves editing first. | the same |
 | A press outside | Closes a popover or menu and does what was pressed. A sheet or dialog has a scrim, which only closes it. | the same |
-| Keyboard | Opened with the keyboard, the focus goes in; a dialog always takes it. Tab stays inside. Closed, the focus goes back. In a menu: arrows, Home, End and a row's first letters. | `useOverlayBlock`, `ContextMenuBlock` |
+| Keyboard | Opened with the keyboard, the focus goes in; a dialog always takes it. Tab stays inside. Closed, the focus goes back. Opened from a menu's row, it gives the focus back to the menu's button. In a menu: arrows, Home, End and a row's first letters. | `useOverlayBlock`; `PopoverBlock` for anything with `role="menu"` |
+| Mounted while closed, so that it can slide | Closed, Tab and a screen reader pass it by (two such sheets were ten unseen stops on every page, 2026-12-23). Open, it does all of the above. | `KeptSheetFocusBlock` |
 | Its place is hidden behind another | A menu closes; anything that may hold typed text is hidden, not removed (switching-places.md). | `useOverlayBlock` |
 | Reduce Motion | It appears without moving. | `themes/motion.css` |
 

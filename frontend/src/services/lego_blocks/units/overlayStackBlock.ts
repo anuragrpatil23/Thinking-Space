@@ -40,7 +40,8 @@ export function isTopOverlayBlock(entry: OverlayEntryBlock): boolean {
 /** What Tab stops at inside, in order. */
 export function overlayStopsBlock(scope: Element): HTMLElement[] {
   return [...scope.querySelectorAll<HTMLElement>(STOPS)].filter((element) =>
-    element.tabIndex >= 0 && !element.matches(':disabled, [inert] *') && (element.checkVisibility?.({ visibilityProperty: true }) ?? true))
+    // Chrome gives an editor no tabIndex of its own, and stops at it all the same
+    (element.tabIndex >= 0 || (element.isContentEditable && !element.hasAttribute('tabindex'))) && !element.matches(':disabled, [inert] *') && (element.checkVisibility?.({ visibilityProperty: true }) ?? true))
 }
 
 export function openOverlayBlock(entry: OverlayEntryBlock): () => void {
