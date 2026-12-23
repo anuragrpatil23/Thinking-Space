@@ -31,7 +31,8 @@ export function FeedNoteLineBlock({ note, className }: { note: FeedNoteBlock; cl
     <div className={cn('group/note flex items-start gap-2 leading-snug', className)}>
       <FeedNoteKindBadgeBlock kind={note.kind} className="mt-[1px]" />
       <span className={cn('min-w-0 flex-1', note.done && 'text-muted-foreground/70 line-through')}>{note.text}</span>
-      <span className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/note:opacity-100">
+      {/* The buttons are taller than the line: they reach past it, so a row is no higher for having them. */}
+      <span className="-my-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/note:opacity-100">
         {note.kind === 'question' && (
           <Button
             type="button"
