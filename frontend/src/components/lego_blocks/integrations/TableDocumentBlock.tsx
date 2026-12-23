@@ -915,7 +915,7 @@ function TableDocumentBlock({
                 type="button"
                 onClick={() => setActiveSheetBlock(sheet.id)}
                 className={cn(
-                  'inline-flex h-7 items-center rounded-control px-2.5 text-label',
+                  'rounded px-2 py-1 text-xs',
                   draft.activeSheetId === sheet.id ? 'bg-raised font-semibold text-foreground shadow-picked' : 'border border-border/70 bg-background hover:bg-muted',
                 )}
               >
@@ -923,12 +923,12 @@ function TableDocumentBlock({
               </button>
             ))}
             {isEditing && (
-              <Button size="sm" variant="outline"
-                type="button"
-                onClick={addSheet}
+              <button
+                type="button" onClick={addSheet}
+                className="inline-flex items-center gap-1 rounded border border-border/70 bg-background px-2 py-1 text-xs hover:bg-muted"
               >
-                <Plus /> Sheet
-              </Button>
+                <Plus className="h-3.5 w-3.5" /> Sheet
+              </button>
             )}
           </div>
         </div>

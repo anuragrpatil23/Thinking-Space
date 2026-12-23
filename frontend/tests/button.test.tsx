@@ -18,8 +18,19 @@ describe('Button', () => {
       expect(theButton().className).toMatch(/(^| )bg-(main|remove|control)( |$)/)
       cleanup()
     }
+    render(<Button variant="soft">Done</Button>)
+    expect(theButton().className).toMatch(/(^| )bg-foreground/)
+    cleanup()
     render(<Button square aria-label="Copy"><Copy /></Button>)
     expect(theButton().className).not.toMatch(/(^| )(shadow-press|bg-(main|remove|control))/)
+  })
+
+  it('disabled is an edge and faint words, never the grey fill of a soft one', () => {
+    for (const variant of [undefined, 'outline', 'soft'] as const) {
+      render(<Button variant={variant} disabled>Save</Button>)
+      expect(theButton().className).toMatch(/disabled:bg-transparent.*disabled:shadow-press-off/)
+      cleanup()
+    }
   })
 
   it('has the height of a field, and no other', () => {

@@ -5,6 +5,7 @@ import ReadingTextMarksBlock from '@/components/lego_blocks/integrations/Reading
 import MarkdownMindmapPanelBlock from '@/components/lego_blocks/integrations/MarkdownMindmapPanelBlock'
 import DocumentAiReadSlotBlock from '@/components/lego_blocks/units/DocumentAiReadSlotBlock'
 import MarkdownSectionContentsBlock from '@/components/lego_blocks/integrations/MarkdownSectionContentsBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { cn } from '@/lib/utils'
 import { thinkingSpaceMarkdownUrlTransformBlock } from '@/services/lego_blocks/integrations/markdownUrlTransformBlock'
 import { DOCUMENT_FONT_STACKS_BLOCK } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
@@ -92,7 +93,7 @@ export default function MarkdownDocumentViewPaneBlock({
           '[&>div]:pointer-events-auto [&>div]:rounded-full [&>div]:border [&>div]:px-1.5 [&>div]:py-1',
           '[&>div]:transition-[background-color,border-color,box-shadow] [&>div]:duration-300 [&>div]:ease-[cubic-bezier(0.32,0.72,0,1)]',
           // iPhone: the strip is one row of 44pt controls (and 44pt rows in the contents under it), no padding around them.
-          isIosPhone && 'py-0 [&>div]:py-0 [&_button]:min-h-11',
+          isIosPhone && 'py-0 [&>div]:py-0 [&_button:not(.ltm-touch-reach)]:min-h-11',
           phoneStripFolded && 'hidden',
           hideTopBarInView || isHeaderHidden
             ? 'pointer-events-none border-transparent bg-transparent [&>div]:border-border/60 [&>div]:bg-glass/95 [&>div]:shadow-float [&>div]:backdrop-blur-xl'
@@ -103,22 +104,11 @@ export default function MarkdownDocumentViewPaneBlock({
           transform: isHeaderHidden ? `translateY(-${headerHeight}px)` : undefined,
         }}
       >
-        <div className="flex min-w-0 items-center gap-0.5 [&>button]:rounded-full [&>div>button]:rounded-full">
+        <div className="flex min-w-0 items-center gap-1.5">
           {/* Mindmap first: the Contents button grows and shrinks with the
               section being read, and would push anything after it around. */}
           {supportsMindmap && (
-            <button
-              type="button"
-              onClick={() => setViewMindmapPanelOpen(prev => !prev)}
-              className={cn(
-                'ltm-touch-reach inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
-                viewMindmapPanelOpen && 'bg-muted text-foreground',
-              )}
-              title={viewMindmapPanelOpen ? 'Hide mindmap preview' : 'Show mindmap preview'}
-            >
-              <Workflow className="h-3.5 w-3.5" />
-              Mindmap
-            </button>
+            <IconButtonBlock icon={Workflow} label={viewMindmapPanelOpen ? 'Hide mindmap' : 'Show mindmap'} on={viewMindmapPanelOpen} onClick={() => setViewMindmapPanelOpen(prev => !prev)} />
           )}
           <MarkdownSectionContentsBlock
             content={displayContent}

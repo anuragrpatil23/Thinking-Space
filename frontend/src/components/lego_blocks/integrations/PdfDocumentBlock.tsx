@@ -1467,7 +1467,7 @@ export default function PdfDocumentBlock({
           <ChevronRight strokeWidth={1.75} />
         </Button>
 
-        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
+        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
 
         {/* Buttons first, menu second: pinch and ⌘-scroll are imprecise on a
             trackpad, and a click that lands on a round number every time is
@@ -1514,7 +1514,7 @@ export default function PdfDocumentBlock({
           <Plus strokeWidth={1.75} />
         </Button>}
 
-        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
+        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
 
         <Button
           type="button"
@@ -1550,7 +1550,7 @@ export default function PdfDocumentBlock({
           </span>
         )}
 
-        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
+        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
 
         <ReadingPacerBlock scrollRef={viewportRef} filePath={path} source="reading-pdf" /><ReaderFocusButtonBlock focusMode={focusMode} onToggle={toggleFocusMode} />
     </>
@@ -1660,7 +1660,7 @@ export default function PdfDocumentBlock({
 
           It never hides, in focus mode or out of it. */}
       {docked ? createPortal(
-        <div className={cn('flex items-center gap-0.5 [&_button]:h-8 [&_button]:rounded-full', (isIosSurface && layout.mode === 'phone') && 'gap-0 [&_button]:h-11 [&_button]:min-w-11')}>
+        <div className={'flex items-center gap-0.5 [&_button]:h-8 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-1'}>
           {toolbarControls}
         </div>,
         toolbarHost,
@@ -1669,7 +1669,7 @@ export default function PdfDocumentBlock({
         className={cn(
           'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/60 bg-glass/85 px-1.5 py-1 shadow-float backdrop-blur-xl [scrollbar-width:none]',
           electronRuntime && '[-webkit-app-region:no-drag]',
-          '[&_button]:h-8 [&_button]:rounded-full',
+          '[&_button]:h-8',
         )}
         style={{
           top: focusMode && !electronRuntime

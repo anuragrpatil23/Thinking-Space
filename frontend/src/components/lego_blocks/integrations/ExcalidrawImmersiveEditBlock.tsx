@@ -1,3 +1,4 @@
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { type Dispatch, type SetStateAction } from 'react'
 import { Minimize2 } from 'lucide-react'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
@@ -77,14 +78,15 @@ export default function ExcalidrawImmersiveEditBlock({
 
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
+                <Button
                   type="button"
+                  variant="soft"
+                  size="sm"
                   onClick={() => { void finishEditing() }}
                   disabled={saving}
-                  className="rounded-lg px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
                 >
                   Done
-                </button>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">Save and stop editing</TooltipContent>
             </Tooltip>

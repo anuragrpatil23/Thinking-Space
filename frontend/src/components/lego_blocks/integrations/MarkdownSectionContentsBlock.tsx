@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from 'react'
 import { ChevronDown, ListTree } from 'lucide-react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { cn } from '@/lib/utils'
 import { SELECTED_ON_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import {
@@ -178,27 +179,22 @@ export default function MarkdownSectionContentsBlock({
 
   return (
     <div className="flex min-w-0 items-center">
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         onClick={toggleStack}
         aria-expanded={showStack}
-        className={cn(
-          'ltm-touch-reach inline-flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
-          showStack && 'bg-muted text-foreground',
-        )}
+        className={cn(showStack && 'bg-control-press')}
         title={`${hasSection ? `${pathText} — ` : ''}${showStack ? 'hide' : 'pin'} contents`}
       >
-        <ListTree className="h-3.5 w-3.5 shrink-0" />
-        <span className="shrink-0">Contents</span>
-        <span className="shrink-0 rounded bg-background/80 px-1 py-0.5 text-micro leading-none text-muted-foreground">
-          {rows.length}
-        </span>
+        <ListTree />
+        <span>Contents</span>
+        <span className="font-normal tabular-nums text-muted-foreground">{rows.length}</span>
         {/* The section being read is not named here (decided 2026-10-22: busy, and the
             pinned outline already highlights it); it stays in the tooltip. */}
-        {rows.length > 0 && (
-          <ChevronDown className={cn('h-3 w-3 shrink-0 transition-transform', showStack && 'rotate-180')} />
-        )}
-      </button>
+        <ChevronDown className={cn('opacity-50 transition-transform', showStack && 'rotate-180')} />
+      </Button>
 
       {showStack && (
         // Scrolls only if it would outgrow the window, so no row is ever out

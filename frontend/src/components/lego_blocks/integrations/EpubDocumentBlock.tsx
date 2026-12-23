@@ -759,7 +759,7 @@ export default function EpubDocumentBlock({
         <ChevronRight strokeWidth={1.75} />
       </Button>
 
-      <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
+      <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
 
       <PdfToolbarMenuBlock
         title="Text"
@@ -793,7 +793,7 @@ export default function EpubDocumentBlock({
         </Button>
       )}
 
-      <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
+      <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
 
       <ReadingPacerBlock surface={pacerSurface} filePath={path} source="reading-epub" />
       <ReaderFocusButtonBlock focusMode={focusMode} onToggle={toggleFocusMode} />
@@ -821,13 +821,13 @@ export default function EpubDocumentBlock({
         <div aria-hidden="true" className="absolute inset-x-0 top-0 z-10 h-9 [-webkit-app-region:drag]" />
       )}
       {docked ? createPortal(
-        <div className="flex items-center gap-0.5 [&_button]:h-8 [&_button]:rounded-full">{toolbarControls}</div>,
+        <div className="flex items-center gap-0.5 [&_button]:h-8">{toolbarControls}</div>,
         toolbarHost,
       ) : (
         <div
           className={cn(
             'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/60 bg-glass/85 px-1.5 py-1 shadow-float backdrop-blur-xl [scrollbar-width:none]',
-            '[&_button]:h-8 [&_button]:rounded-full',
+            '[&_button]:h-8',
             electronRuntime && '[-webkit-app-region:no-drag]',
           )}
           style={{ top: `calc(${safeTop} + 0.5rem)` }}

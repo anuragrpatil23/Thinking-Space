@@ -237,7 +237,13 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
       for (const sink of [0, 0.09, 0.2]) check(`delete, ${sink}`, white, over(black, sink, remove))
       for (const wash of [0, 0.06]) check(`remove, at rest, over and pressed, ${wash}`, rgb(vars, '--destructive-strong'), over(text, wash, control))
       for (const wash of [0, 0.06, 0.12]) check(`ordinary, ${wash}`, text, over(text, wash, control))
-      check('disabled', rgb(vars, '--muted-foreground'), rgb(vars, '--muted'))
+      for (const surface of ['--background', '--card', '--paper']) {
+        const ground = rgb(vars, surface)
+        for (const wash of [0.08, 0.12, 0.17]) check(`soft, ${wash} on ${surface}`, text, over(text, wash, ground))
+        // Off is faint on purpose, and still there to be read.
+        const off = contrast(over(rgb(vars, '--muted-foreground'), 0.7, ground), ground)
+        if (!(off >= 2.4)) low.push(`disabled on ${surface}: ${off.toFixed(2)}`)
+      }
     }
     expect(low).toEqual([])
   })

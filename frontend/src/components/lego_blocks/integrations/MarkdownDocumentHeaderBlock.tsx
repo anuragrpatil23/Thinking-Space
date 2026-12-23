@@ -348,7 +348,7 @@ export default function MarkdownDocumentHeaderBlock({
 
           {isEditing && !isExcalidrawDoc && (
             <>
-              <Button size="sm" variant="outline"
+              <Button size="sm" variant="soft" className="ml-1"
                 type="button"
                 onClick={() => { void finishEditing() }}
                 disabled={saving}
@@ -361,18 +361,14 @@ export default function MarkdownDocumentHeaderBlock({
 
           {isEditing && isExcalidrawDoc && (
             <>
-              <button
+              <Button size="sm" variant="soft" className="ml-1"
                 type="button"
                 onClick={() => { void finishEditing() }}
                 disabled={saving}
                 title="Back to reading (Esc)"
-                className={cn(
-                  'inline-flex items-center font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50',
-                  isIosPhone ? 'h-11 rounded-full px-3 text-sm active:bg-muted' : 'rounded-lg px-2.5 py-1 text-xs',
-                )}
               >
                 Done
-              </button>
+              </Button>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button size="sm" square

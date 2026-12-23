@@ -68,7 +68,7 @@ export function ReadingPacerBlock({ look = 'toolbar', disabled, ...options }: Re
       <>
         <span className="px-1 text-caption text-muted-foreground">Read as you always do, from the marked line.</span>
         <span className="tabular-nums px-1 text-body font-medium">{clock(pacer.leftMs)}</span>
-        <Button type="button" variant="outline" size="sm" onClick={pacer.endBaseline}>Done</Button>
+        <Button type="button" variant="soft" size="sm" onClick={pacer.endBaseline}>Done</Button>
       </>
     )
   } else if (pacer.phase === 'baseline-end') {

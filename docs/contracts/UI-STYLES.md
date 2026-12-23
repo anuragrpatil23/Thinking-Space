@@ -144,13 +144,14 @@ pressed, so a button and a chip are capsules and nothing else with words is. The
 | ordinary | `variant="outline"` | every other button with words, Cancel too |
 | delete, last step | `destructive` | in the dialog that asks |
 | remove | `variant="outline" destructive` | anywhere else |
+| soft | `variant="soft"` | the single button that ends a mode in a bar (Done); never Cancel, never in a dialog |
 | link | `variant="link"` | words that only lead somewhere |
 | only an icon | `IconButtonBlock` | bars and rows; bare until it is touched |
 
-- **No button with words is bare** (2026-12-23): it has a fill or an edge. There is no `ghost`.
+- **Every button with words has an edge or a fill** (2026-12-23). There is no `ghost`.
 - **Heights** are the fields': `sm` 28px, `md` 32px (the usual one), `lg` 36px. Buttons that stand together have one height.
   Never a height, a corner or a text size by class. Not `ltm-touch-target` either: it is 36px on the Mac too.
-- **States** come with it: over, pressed, disabled (its words stay readable, and its `title` still shows), `on` for a toggle,
+- **States** come with it: over, pressed, disabled (no fill, faint words and a faint edge, so it is never taken for `soft`; its `title` still shows), `on` for a toggle,
   `busy` (a spinner at the same width; it keeps the focus and cannot be pressed again) and `done` ("Copied", with a tick).
 - `tests/button.test.tsx` holds the behaviour, `tests/themeContrast.test.ts` the colours in every theme.
 

@@ -108,7 +108,7 @@ export function SettingsExampleTabsSectionBlock() {
           <h2 className="text-lead font-semibold" data-settings-label="Build your own">Build your own</h2>
           <p className="mt-1 text-body leading-relaxed text-muted-foreground">Tell an AI agent what you need, such as Claude Code or Codex. It builds the tab in your own copy of the app, and your data stays as files in your folder.</p>
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 items-center gap-4">
           <Button asChild variant="link"><a href={`${REPOSITORY}/blob/main/docs/personal-tabs/README.md`} target="_blank" rel="noreferrer">Read the guide</a></Button>
           <Button type="button" variant="outline" onClick={() => void copyTabTextOrch(REQUEST).then(() => showTabNoticeBlock({ text: 'Copied. Paste it to your agent and finish the sentence.' }))}>Copy the request</Button>
         </div>

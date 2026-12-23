@@ -146,6 +146,7 @@ export default {
         "press-filled": "var(--shadow-press-filled)",
         "press-edge": "var(--shadow-press-edge)",
         "press-down": "var(--shadow-press-down)",
+        "press-off": "var(--shadow-press-off)",
         "press-edge-down": "var(--shadow-press-edge-down)",
         "card-over": "var(--shadow-card-over)",
         "card-picked": "var(--shadow-card-picked)",
