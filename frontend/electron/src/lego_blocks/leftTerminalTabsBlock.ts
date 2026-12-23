@@ -22,6 +22,9 @@ export interface LeftTerminalTabBlock {
   session: { id: string; lastActiveAt: string } | null;
 }
 
+/** A conversation a tab can have held. */
+export interface LeftTabChoiceBlock { id: string; title: string | null; lastActiveAt: string }
+
 export interface LeftTerminalTabsDepsBlock {
   run: (program: string, args: string[]) => Promise<string>;
   /** Runs one of the fixed scripts with these arguments. */
@@ -65,12 +68,12 @@ function titleOf(said: string, folder: string): string | null {
 
 export function createLeftTerminalTabsBlock({ run, iterm, transcriptsDir, homeFolder }: LeftTerminalTabsDepsBlock) {
   /** What a transcript ends with, by its path, for as long as it is not written to. */
-  const read = new Map<string, { changedAt: number; titles: string[] }>();
+  const read = new Map<string, { changedAt: number; titles: string[]; isSpoken: boolean }>();
 
-  /** The names the conversation had last; none when nothing was said in it. */
-  async function titlesIn(file: string, size: number, changedAt: number): Promise<string[]> {
+  /** The names the conversation had last, the person's own first; none when nothing was said in it. */
+  async function endOf({ file, size, changedAt }: Transcript): Promise<{ titles: string[]; isSpoken: boolean }> {
     const known = read.get(file);
-    if (known?.changedAt === changedAt) return known.titles;
+    if (known?.changedAt === changedAt) return known;
     const handle = await fs.open(file, 'r');
     let isSpoken = false;
     const last: Record<string, string> = {};
@@ -86,9 +89,9 @@ export function createLeftTerminalTabsBlock({ run, iterm, transcriptsDir, homeFo
     } finally {
       await handle.close();
     }
-    const titles = isSpoken ? Object.values(last) : [];
-    read.set(file, { changedAt, titles });
-    return titles;
+    const end = { changedAt, isSpoken, titles: isSpoken ? ['customTitle', 'agentName', 'aiTitle'].flatMap(key => last[key] || []) : [] };
+    read.set(file, end);
+    return end;
   }
 
   /** The transcripts of what ran in a folder, the latest first; null when Claude Code never did. */
@@ -105,8 +108,8 @@ export function createLeftTerminalTabsBlock({ run, iterm, transcriptsDir, homeFo
   }
 
   async function conversationOf(title: string, transcripts: Transcript[]): Promise<LeftTerminalTabBlock['session']> {
-    for (const { id, file, size, changedAt } of transcripts) {
-      if ((await titlesIn(file, size, changedAt).catch((): string[] => [])).includes(title)) return { id, lastActiveAt: new Date(changedAt).toISOString() };
+    for (const transcript of transcripts) {
+      if ((await endOf(transcript).catch(() => null))?.titles.includes(title)) return { id: transcript.id, lastActiveAt: new Date(transcript.changedAt).toISOString() };
     }
     return null;
   }
@@ -159,9 +162,20 @@ export function createLeftTerminalTabsBlock({ run, iterm, transcriptsDir, homeFo
     return tabs.flat();
   }
 
+  /** One that is still as it was listed; null when it is gone or something runs there by now. */
+  const one = async (id: unknown) => (typeof id === 'string' && TAB_ID.test(id) ? (await find()).find(tab => tab.id === id) ?? null : null);
+
   return {
     list: async (): Promise<LeftTerminalTabBlock[]> => (await find()).map(({ tty: _tty, ...tab }) => tab),
-    /** The terminal of one that is still as it was listed; null when it is gone or something runs there by now. */
-    ttyOf: async (id: unknown): Promise<string | null> => (typeof id === 'string' && TAB_ID.test(id) ? (await find()).find(tab => tab.id === id)?.tty ?? null : null),
+    one,
+    /** What ran in its folder, the latest first: which of them was in the tab is for the person to say. */
+    choices: async (id: unknown): Promise<LeftTabChoiceBlock[]> => {
+      const tab = await one(id);
+      const found = await Promise.all((tab ? await transcriptsOf(tab.folder) ?? [] : []).map(async (transcript): Promise<LeftTabChoiceBlock[]> => {
+        const end = await endOf(transcript).catch(() => null);
+        return end?.isSpoken ? [{ id: transcript.id, title: end.titles[0]?.slice(0, 200) ?? null, lastActiveAt: new Date(transcript.changedAt).toISOString() }] : [];
+      }));
+      return found.flat();
+    },
   };
 }

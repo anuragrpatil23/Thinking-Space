@@ -83,7 +83,7 @@ export { default as LightMarkdownTextBlock } from '@/components/lego_blocks/unit
 export { MarkableTextBlock, type TextMarkBlock, type TextMarkChoiceBlock } from '@/components/lego_blocks/units/ui/MarkableTextBlock'
 export { findTextPassageBlock, type TextRangeBlock } from '@/services/lego_blocks/units/textMarksBlock'
 export { nearestTextBlock, type NearestTextChoiceBlock } from '@/services/lego_blocks/units/nearestTextBlock'
-export { ProjectColorAreaBlock, ProjectColorMarkBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
+export { ProjectColorAreaBlock, ProjectColorMarkBlock, ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 export { TONE_CLASS_BLOCK, type ToneBlock } from '@/components/lego_blocks/units/ui/toneClassBlock'
 export { InkSheetBlock } from '@/components/lego_blocks/integrations/InkSheetBlock'
 export type { InkSheetStrokeBlock } from '@/services/lego_blocks/units/inkSheetBlock'
@@ -215,6 +215,7 @@ export type { TabReadCacheBlock, TabReadCacheOptionsBlock } from '@/services/leg
 // ── Doing things beyond the tab ──
 export { useNamedSessionsBlock } from '@/components/lego_blocks/hooks/useNamedSessionsBlock'
 export type { NamedSessionInfoBlock } from '@/services/orchestrators/namedSessionsOrch'
+export type { LeftTabChoiceBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 export { useLeftSessionTabsBlock, type UseLeftSessionTabsBlock } from '@/components/lego_blocks/hooks/useLeftSessionTabsBlock'
 export { useOpenSessionsBlock, type UseOpenSessionsBlock } from '@/components/lego_blocks/hooks/useOpenSessionsBlock'
 export type { ClosedSessionBlock, LeftSessionTabBlock, OpenSessionBlock } from '@/services/orchestrators/openSessionsOrch'

@@ -19,6 +19,11 @@ export function ProjectColorMarkBlock({ project, width, className }: { project: 
   return <span aria-hidden className={cn('block h-2 w-2 shrink-0 rounded-[2.5px] bg-[var(--project-light)] dark:bg-[var(--project-dark)]', className)} style={{ ...shadesOf(project), width }} />
 }
 
+/** A project's name in its colour, mixed with enough of black or white to be read as text. */
+export function ProjectColorNameBlock({ project, className, children }: { project: string; className?: string; children: ReactNode }) {
+  return <span style={shadesOf(project)} className={cn('text-[color-mix(in_srgb,var(--project-light)_50%,black)] dark:text-[color-mix(in_srgb,var(--project-dark)_85%,white)]', className)}>{children}</span>
+}
+
 /** A part of a page that belongs to one project, on a wash of its colour. */
 export function ProjectColorAreaBlock({ project, className, children }: { project: string; className?: string; children: ReactNode }) {
   return (

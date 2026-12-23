@@ -41,6 +41,9 @@ export interface LeftTerminalTabBlock {
   session: { id: string; lastActiveAt: string } | null
 }
 
+/** A conversation such a tab can have held; its title is null when it has none. */
+export interface LeftTabChoiceBlock { id: string; title: string | null; lastActiveAt: string }
+
 /** What an idle session would leave behind if it were closed; from claudeSessionLeftoversBlock.ts, change both together. */
 export interface ClaudeSessionLeftoversBlock {
   /** Files not committed; null when that could not be found out. */
@@ -79,6 +82,8 @@ export interface ClaudeSessionsApiBlock {
   claudeSessionsShow?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionShownBlock>>
   claudeSessionsLeftTabs?(): Promise<ClaudeSessionTabsAnswerBlock<LeftTerminalTabBlock[]>>
   claudeSessionsShowLeftTab?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionShownBlock>>
+  claudeSessionsLeftTabChoices?(id: string): Promise<ClaudeSessionTabsAnswerBlock<LeftTabChoiceBlock[]>>
+  claudeSessionsCloseLeftTab?(id: string): Promise<ClaudeSessionTabsAnswerBlock<'closed' | 'cancelled'>>
   claudeSessionsStore?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionStoredBlock>>
   claudeSessionsStart?(input: ClaudeSessionStartInputBlock): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionStartedBlock>>
   claudeSessionsShownFiles?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeShownFileBlock[]>>

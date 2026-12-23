@@ -21,9 +21,9 @@ import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import { displayNameBlock } from './appIdentityBlock';
-import { endClaudeSessionBlock, type EndClaudeSessionDepsBlock } from './claudeSessionEndBlock';
+import { closeEmptyTabBlock, endClaudeSessionBlock, type EndClaudeSessionDepsBlock } from './claudeSessionEndBlock';
 import { claudeSessionFilesLeftBlock, memoryOfTreeBlock, type ClaudeSessionLeftoversBlock, type RunGitBlock } from './claudeSessionLeftoversBlock';
-import { createLeftTerminalTabsBlock, type LeftTerminalTabBlock } from './leftTerminalTabsBlock';
+import { createLeftTerminalTabsBlock, type LeftTabChoiceBlock, type LeftTerminalTabBlock } from './leftTerminalTabsBlock';
 
 export interface OpenClaudeSessionBlock {
   id: string;
@@ -80,6 +80,7 @@ export interface ClaudeSessionTabsDepsBlock {
 }
 
 class Problem extends Error {}
+const TAB_GONE = 'That tab is not there any more, or something else runs in it now.';
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const JOB = /^[0-9a-f]{8}$/;
@@ -546,6 +547,12 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
 
   const left = createLeftTerminalTabsBlock({ run: deps.run, iterm, transcriptsDir: deps.transcriptsDir, homeFolder: deps.homeFolder ?? os.homedir() });
 
+  async function leftTab(id: unknown) {
+    const tab = await left.one(id);
+    if (!tab) throw new Problem(TAB_GONE);
+    return tab;
+  }
+
   async function answer<T>(work: () => Promise<T>): Promise<ClaudeSessionTabsAnswerBlock<T>> {
     try {
       return { ok: true, value: await work() };
@@ -571,9 +578,22 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
 
     /** Bring one of those on screen, by iTerm's id of it. Nothing is typed there. */
     showLeftTab: (id: unknown) => answer(async (): Promise<ClaudeSessionShownBlock> => {
-      const tty = await left.ttyOf(id);
-      if (!tty || await iterm(SELECT, [tty]) !== 'shown') throw new Problem('That tab is not there any more, or something else runs in it now.');
+      if (await iterm(SELECT, [(await leftTab(id)).tty]) !== 'shown') throw new Problem(TAB_GONE);
       return 'went-to-tab';
+    }),
+
+    /** The conversations one of those can have held: of its folder, by title and time. */
+    leftTabChoices: (id: unknown) => answer((): Promise<LeftTabChoiceBlock[]> => left.choices(id)),
+
+    /** What the person is asked about before it is closed. */
+    leftTab: (id: unknown) => answer(async () => { const { title, folder, place } = await leftTab(id); return { title, folder, place }; }),
+
+    /** Not a door for a page: the person has said yes to this one. It is looked at once more, its idle shell ended, and the empty tab closed. */
+    closeLeftTab: (id: unknown) => answer(async (): Promise<'closed'> => {
+      if (!deps.ending) throw new Problem('A tab cannot be closed here.');
+      const { tty } = await leftTab(id);
+      if (!(await closeEmptyTabBlock(tty, { ...deps.ending, run: deps.run, closeTab: at => iterm(CLOSE, [at]), helpersEndWithinMs: 0 }))) throw new Problem('It could not be closed: something else may run in it now. Look at the tab.');
+      return 'closed';
     }),
 
     /** Of each idle one, by its id: what it would leave behind if it were closed, and the memory it holds. A few at a time, for the disk's sake. */

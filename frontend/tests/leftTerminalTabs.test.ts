@@ -24,17 +24,21 @@ interface Tab { title: string; folder: string; runs?: string[] }
 /** Tab n is on ttys00n, its shell is process n0 and a helper of that n1. */
 function setUp(tabs: Tab[]) {
   const selected: string[] = []
+  const did: string[] = []
+  const gone = new Set<number>()
   const block = createClaudeSessionTabsBlock({
     sessionsDir: join(root, 'sessions'), transcriptsDir: () => join(root, 'projects'), launchDir: join(root, 'launch'), limitStopIn: async () => null, isAlive: () => true, homeFolder: '/Users/me',
+    ending: { askToEnd: (pid, signal) => { did.push(`${signal} ${pid}`); gone.add(Number(String(pid)[0])) }, stopInBackground: async () => undefined },
     run: async (program, args, script = '') => {
-      if (program === '/bin/ps') return tabs.flatMap(({ runs = [] }, i) => ['/usr/bin/login', '-zsh', '-zsh', '/x/gitstatusd-darwin-arm64', ...runs].map((name, k) => `${i + 1}${[9, 0, 1, 2, 3][k]} ttys00${i + 1} ${name}`)).join('\n')
+      if (program === '/bin/ps') return tabs.flatMap(({ runs = [] }, i) => gone.has(i + 1) ? [] : ['/usr/bin/login', '-zsh', '-zsh', '/x/gitstatusd-darwin-arm64', ...runs].map((name, k) => `${i + 1}${[9, 0, 1, 2, 3][k]} ttys00${i + 1} ${name}`)).join('\n')
       if (program === '/usr/sbin/lsof') return args[4].split(',').map(pid => `p${pid}\nfcwd\nn${pid.endsWith('0') ? tabs[Number(pid[0]) - 1].folder : '/'}`).join('\n')
       if (script.includes('unique id')) return tabs.map(({ title }, i) => [`/dev/ttys00${i + 1}`, tabId(i + 1), i + 1, title].join('\t')).filter(line => args.includes(line.split('\t')[0])).join('\n')
+      if (script.includes('close session')) { did.push(`close ${args[1]}`); return 'closed' }
       selected.push(args[1])
       return 'shown'
     },
   })
-  return { block, selected }
+  return { block, selected, did }
 }
 const said = { type: 'user', cwd: '/code/garden' }
 
@@ -64,5 +68,25 @@ describe('tabs an ended session left', () => {
     expect(await block.showLeftTab(tabId(1))).toEqual({ ok: true, value: 'went-to-tab' })
     for (const other of [tabId(2), tabId(3), '/dev/ttys001', '', null]) expect((await block.showLeftTab(other)).ok).toBe(false)
     expect(selected).toEqual(['/dev/ttys001'])
+  })
+
+  it('can have held any conversation of their folder, the latest first', async () => {
+    transcript(A, '/code/garden', [said, { type: 'ai-title', aiTitle: 'Seed order' }, { type: 'custom-title', customTitle: 'Seeds' }])
+    transcript(B, '/code/garden', [said], '2026-12-12T10:00:00Z')
+    transcript(C, '/code/garden', [{ type: 'ai-title', aiTitle: 'Nothing said' }])
+    const { block } = setUp([{ title: '~', folder: '/code/garden' }])
+    expect(await block.leftTabChoices(tabId(1))).toEqual({ ok: true, value: [{ id: B, title: null, lastActiveAt: '2026-12-12T10:00:00.000Z' }, { id: A, title: 'Seeds', lastActiveAt: '2026-12-10T10:00:00.000Z' }] })
+    expect(await block.leftTabChoices('/code/garden')).toEqual({ ok: true, value: [] })
+  })
+
+  it('are closed one at a time, shell first, and never one where something runs', async () => {
+    transcript(A, '/code/garden', [said])
+    const { block, did } = setUp([{ title: '~', folder: '/code/garden' }, { title: 'tutor', folder: '/code/garden', runs: ['claude'] }, { title: '~', folder: '/code/garden' }])
+    expect((await block.closeLeftTab(tabId(2))).ok).toBe(false)
+    expect(did).toEqual([])
+    expect(await block.closeLeftTab(tabId(1))).toEqual({ ok: true, value: 'closed' })
+    expect(did.filter(line => line.startsWith('SIGHUP')).every(line => line.startsWith('SIGHUP 1'))).toBe(true)
+    expect(did[did.length - 1]).toBe('close /dev/ttys001')
+    expect((await block.closeLeftTab(tabId(1))).ok).toBe(false)
   })
 })

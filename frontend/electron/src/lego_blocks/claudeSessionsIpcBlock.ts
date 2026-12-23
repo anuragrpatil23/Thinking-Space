@@ -64,6 +64,25 @@ export function registerClaudeSessionsIpcBlock(): void {
   ipcMain.handle('claudeSessions:list', async () => tabs.list());
   ipcMain.handle('claudeSessions:leftTabs', async () => tabs.leftTabs());
   ipcMain.handle('claudeSessions:showLeftTab', async (_event, id: unknown) => tabs.showLeftTab(id));
+  ipcMain.handle('claudeSessions:leftTabChoices', async (_event, id: unknown) => tabs.leftTabChoices(id));
+  // Close one: only an idle shell is in it, and the person says yes to it first.
+  ipcMain.handle('claudeSessions:closeLeftTab', async (event, id: unknown) => {
+    const found = await tabs.leftTab(id);
+    if (!found.ok) return found;
+    const { title, folder, place } = found.value;
+    const options = {
+      type: 'question' as const,
+      buttons: ['Close the tab', 'Cancel'],
+      // A key pressed as it appears closes nothing.
+      defaultId: 1,
+      cancelId: 1,
+      message: `Close the iTerm tab “${title ?? `Tab ${place}`}”?`,
+      detail: `No session runs in it, only a shell in\n${folder}\n\nWhat the tab still shows goes with it. Its conversation is kept.`,
+    };
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    const { response } = owner ? await dialog.showMessageBox(owner, options) : await dialog.showMessageBox(options);
+    return response === 0 ? tabs.closeLeftTab(id) : { ok: true, value: 'cancelled' };
+  });
   ipcMain.handle('claudeSessions:leftovers', async () => tabs.leftovers());
   ipcMain.handle('claudeSessions:show', async (_event, id: unknown) => tabs.show(id));
 

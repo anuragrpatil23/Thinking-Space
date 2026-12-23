@@ -55,7 +55,7 @@ async function isStill(it: { pid: number; began: string | null }, { run }: EndCl
   return words(said) === words(it.began);
 }
 
-async function onTerminal(tty: string, { run }: EndClaudeSessionDepsBlock): Promise<Array<{ pid: number; name: string }>> {
+async function onTerminal(tty: string, { run }: Pick<EndClaudeSessionDepsBlock, 'run'>): Promise<Array<{ pid: number; name: string }>> {
   const listed = await run('/bin/ps', ['-axo', 'pid=,tty=,comm=']);
   return listed.split('\n').flatMap((line) => {
     const found = /^\s*(\d+)\s+(\S+)\s+(.*?)\s*$/.exec(line);
@@ -63,7 +63,8 @@ async function onTerminal(tty: string, { run }: EndClaudeSessionDepsBlock): Prom
   });
 }
 
-async function closeEmptyTab(tty: string, deps: EndClaudeSessionDepsBlock): Promise<boolean> {
+/** Ends the idle shell on a terminal and closes its tab; false, with nothing done, when something else runs there. */
+export async function closeEmptyTabBlock(tty: string, deps: Pick<EndClaudeSessionDepsBlock, 'askToEnd' | 'run' | 'closeTab' | 'helpersEndWithinMs'>): Promise<boolean> {
   // A tab opened with a command ends by itself, a moment after its session.
   let left: Awaited<ReturnType<typeof onTerminal>> = [];
   const isIdle = async () => { left = await onTerminal(tty, deps); return left.every(({ name }) => isIdleProgramBlock(name)); };
@@ -89,7 +90,7 @@ export async function endClaudeSessionBlock({ record, host, tty }: EndedClaudeSe
       deps.askToEnd(host.pid, 'SIGTERM');
       if (!(await until(() => !deps.isAlive(host.pid), END_WITHIN_MS))) return 'tab-stays';
     }
-    return await closeEmptyTab(tty, deps) ? 'stored' : 'tab-stays';
+    return await closeEmptyTabBlock(tty, deps) ? 'stored' : 'tab-stays';
   } catch {
     return 'tab-stays';
   }
