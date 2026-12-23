@@ -92,6 +92,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | go through a list and read each thing without leaving the page, as in a mail app | `ListAndReadingBlock` |
 | give a thing with no picture a mark | `InitialMarkBlock` |
 | show who said something: a person, an AI session | `InitialMarkBlock` with `kind="speaker"` |
+| show a conversation, with who, when and what, and a place to answer | `ConversationBlock` |
 | show things by date | `CalendarMonthBlock` |
 | show what happened, in order | `TimelineBlock` |
 | show when things happened, month by month | `MonthStripBlock` |
