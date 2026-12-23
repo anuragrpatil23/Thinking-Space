@@ -50,10 +50,14 @@ function Choice({ on, mark, drawing, whyNot, isLine, onClick, children }: { on: 
     </button>
   )
 }
+/** A name too long for its place is cut, and whole under the pointer. */
+const Name = ({ children }: { children: string }) => (
+  <span className="truncate" onPointerEnter={(event) => { const own = event.currentTarget; own.title = own.scrollWidth > own.clientWidth ? children : '' }}>{children}</span>
+)
 const Part = ({ title, isLine, children }: { title: string; isLine: boolean; children: ReactNode }) => (
   <div role="group" aria-label={title} className={cn(isLine && 'flex items-center')}>
     <h3 className={cn('px-2 text-label font-semibold text-muted-foreground', isLine ? 'w-[76px] shrink-0 leading-tight' : 'mb-1')}>{title}</h3>
-    <div className={isLine ? 'ltm-table-line min-w-0 flex-1 py-1.5' : 'grid gap-px'}>{children}</div>
+    <div className={isLine ? 'ltm-table-line min-w-0 flex-1 py-1.5' : 'grid grid-cols-[minmax(0,1fr)] gap-px'}>{children}</div>
   </div>
 )
 
@@ -63,9 +67,11 @@ const Part = ({ title, isLine, children }: { title: string; isLine: boolean; chi
  * that scrolls sideways; a click on a bar goes back to the table with that
  * bar's rows. DataTableBlock turns to it; nothing else should.
  */
-export default function DataTableChartBlock<T>({ rows, isPicked, totals = 0, onAllRows, fields, measures, choice: asked, onChoice, onShowRows }: {
+export default function DataTableChartBlock<T>({ rows, rowWord, isPicked, totals = 0, onAllRows, fields, measures, choice: asked, onChoice, onShowRows }: {
   /** The rows the table shows now, or those selected in it. */
   rows: T[]
+  /** What the rows are, as the table says it. */
+  rowWord: string
   isPicked: boolean
   /** How many rows are totals of others and so are not in `rows`. */
   totals?: number
@@ -214,21 +220,21 @@ export default function DataTableChartBlock<T>({ rows, isPicked, totals = 0, onA
 
   return (
     <div ref={box} className={cn('flex', isNarrow ? 'flex-col-reverse' : 'flex-wrap')}>
-      <div className={isNarrow ? 'min-w-0 border-t border-border/70 px-1.5 py-3' : 'w-[204px] shrink-0 border-r border-border/70 px-2.5 py-4'}>
+      <div className={isNarrow ? 'min-w-0 border-t border-border/70 px-1.5 py-3' : 'w-max min-w-[204px] max-w-[260px] shrink-0 border-r border-border/70 px-2.5 py-4'}>
         <div ref={side} className={cn('flex flex-col', !isNarrow && 'gap-3.5')}>
         <Part isLine={isNarrow} title="X axis">
           {fields.map((field) => {
             const at = choice.x.indexOf(field.key)
-            return <Choice isLine={isNarrow} key={field.key} on={at >= 0} mark={choice.x.length > 1 ? at + 1 : undefined} onClick={() => pickX(field)}><span className="truncate">{field.name}</span></Choice>
+            return <Choice isLine={isNarrow} key={field.key} on={at >= 0} mark={choice.x.length > 1 ? at + 1 : undefined} onClick={() => pickX(field)}><Name>{field.name}</Name></Choice>
           })}
         </Part>
         <Part isLine={isNarrow} title="Y axis">
-          {measures.map(measure => <Choice isLine={isNarrow} key={measure.key} on={choice.y.includes(measure.key)} onClick={() => pickY(measure.key)}><span className="truncate">{measure.name}</span></Choice>)}
+          {measures.map(measure => <Choice isLine={isNarrow} key={measure.key} on={choice.y.includes(measure.key)} onClick={() => pickY(measure.key)}><Name>{measure.name}</Name></Choice>)}
         </Part>
         <Part isLine={isNarrow} title="Split by colour">
           <Choice isLine={isNarrow} on={!split} onClick={() => change({ split: null })}>Nothing</Choice>
           {fields.filter(field => !field.isName && !field.isDate).map(field => (
-            <Choice isLine={isNarrow} key={field.key} on={choice.split === field.key} whyNot={choice.x.includes(field.key) ? 'It is on the X axis' : null} onClick={() => change({ split: field.key })}><span className="truncate">{field.name}</span></Choice>
+            <Choice isLine={isNarrow} key={field.key} on={choice.split === field.key} whyNot={choice.x.includes(field.key) ? 'It is on the X axis' : null} onClick={() => change({ split: field.key })}><Name>{field.name}</Name></Choice>
           ))}
         </Part>
         <Part isLine={isNarrow} title="Drawn as">
@@ -243,13 +249,13 @@ export default function DataTableChartBlock<T>({ rows, isPicked, totals = 0, onA
         </Part>
         </div>
       </div>
-      <div className={isNarrow ? 'min-w-0 px-3.5 py-3.5' : 'min-w-[min(100%,420px)] flex-1 px-5 py-4'}>
+      <div className={isNarrow ? 'min-w-0 px-3.5 py-3.5' : 'min-w-[min(100%,380px)] flex-1 px-5 py-4'}>
         <div ref={body}>
         <div className="flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-section font-semibold">{title}</h2>
             <p className="text-label text-muted-foreground">
-              {isPicked ? `From the ${rows.length.toLocaleString()} rows you selected` : `From all ${rows.length.toLocaleString()} rows shown`}
+              {isPicked ? `From the ${rows.length.toLocaleString()} ${rowWord} you selected` : `From all ${rows.length.toLocaleString()} ${rowWord} shown`}
               {totals > 0 && `, without ${totals.toLocaleString()} that ${totals === 1 ? 'totals' : 'total'} the rows under ${totals === 1 ? 'it' : 'them'}`}
               {choice.how === 'average' && ', averages'}{choice.kind === 'share' && ', each as a share of its bar'}
               {data.left > 0 && `. The ${isTime ? 'latest' : 'largest'} ${data.bars.length}; ${data.left.toLocaleString()} more are left out`}

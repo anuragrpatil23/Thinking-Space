@@ -80,6 +80,21 @@ describe('the sums behind the chart', () => {
   it('opens with a column of a few values and another as colours', () => {
     expect(firstTableChartBlock(PLANTS, ['name', 'bed', 'state', 'sown'].map(key => field(key as 'bed')), [kg, count])).toEqual({ x: ['bed'], y: ['kg'], split: 'state', how: 'sum', kind: 'stack' })
   })
+
+  it('never opens with free text or a column where nearly every row differs, when another repeats', () => {
+    const text = (key: string, of: (at: number) => string, isDate = false): TableChartFieldBlock<number> => ({ key, name: key, isDate, isName: key === 'name', of, say: value => value })
+    const rows = Array.from({ length: 17 }, (_, at) => at)
+    const counts = [{ key: TABLE_CHART_COUNT_BLOCK, name: 'Number of rows', say: String }]
+    const name = text('name', at => `n${at}`)
+    const story = text('story', at => `The same long sentence told in ${at % 4} different ways`)
+    const code = text('code', at => `c${at % 12}`)
+    const state = text('state', at => ['Open', ''][at % 2])
+    const month = text('month', at => `2026-0${1 + at % 5}`, true)
+    expect(firstTableChartBlock(rows, [name, story, code, state, month], counts)).toMatchObject({ x: ['state'], split: null })
+    expect(firstTableChartBlock(rows, [name, story, month, state], counts)).toMatchObject({ x: ['month'], split: 'state' })
+    expect(firstTableChartBlock(rows, [name, story, code], counts).x).toEqual(['code'])
+    expect(firstTableChartBlock(rows, [name, story], counts).x).toEqual(['story'])
+  })
 })
 
 const COLUMNS: Array<DataTableColumnBlock<Plant>> = [

@@ -803,6 +803,7 @@ export function DataTableBlock<T>({
         <Suspense fallback={<div className="h-[520px]" />}>
           <DataTableChartBlock
             rows={chartSide.rows}
+            rowWord={rowWord ?? 'rows'}
             isPicked={chartSide.isPicked}
             totals={chartSide.isPicked ? 0 : view.matched.length - view.counted.length}
             onAllRows={chartSide.allRows}
