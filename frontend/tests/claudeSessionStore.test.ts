@@ -145,6 +145,15 @@ describe('opening it again', () => {
     expect(did[0]).toContain(`--resume ${C}`)
   })
 
+  it('resumes the old one when the one it moved to was left empty', async () => {
+    transcript(A, [wentOnIn(B)])
+    transcript(B)
+    writeFileSync(join(root, 'projects', join(root, 'work').replace(/[^A-Za-z0-9]/g, '-'), `${B}.jsonl`), JSON.stringify({ type: 'ai-title', aiTitle: 'tutor' }))
+    const { tabs, did } = setUp({})
+    await tabs.show(A)
+    expect(did[0]).toContain(`--resume ${A}`)
+  })
+
   it('stays with the old one when the person went on there, or the other is gone, and does not go round in a circle', async () => {
     transcript(A, [wentOnIn(B), { type: 'user' }])
     transcript(B, [wentOnIn(C)])
