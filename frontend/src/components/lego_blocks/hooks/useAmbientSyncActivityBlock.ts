@@ -30,15 +30,28 @@ export interface AmbientSyncActivitySnapshot {
   totalCount: number | null
 }
 
+const NONE: BackgroundActivity[] = []
+
+/**
+ * `isWanted` false: nothing here is shown, so it does not listen. Whoever calls this is drawn
+ * again at every count and every 250 ms of a sync, which in the app shell is the whole rail.
+ */
 export function useAmbientSyncActivityBlock(
+  isWanted = true,
   visibilityDelayMs: number = DEFAULT_VISIBILITY_DELAY_MS,
 ): AmbientSyncActivitySnapshot {
-  const [ambient, setAmbient] = useState<BackgroundActivity[]>([])
+  const [ambient, setAmbient] = useState<BackgroundActivity[]>(NONE)
   const [now, setNow] = useState(() => Date.now())
 
-  useEffect(() => subscribeActivities(all => {
-    setAmbient(all.filter(a => a.channel === 'ambient' && (a.kind === 'sync' || a.kind === 'stall')))
-  }), [])
+  useEffect(() => {
+    if (!isWanted) return
+    const unsubscribe = subscribeActivities(all => {
+      const shown = all.filter(a => a.channel === 'ambient' && (a.kind === 'sync' || a.kind === 'stall'))
+      // Other work starting and ending is no news here.
+      setAmbient(shown.length > 0 ? shown : NONE)
+    })
+    return () => { unsubscribe(); setAmbient(NONE) }
+  }, [isWanted])
 
   // While syncs are in flight AND the document is visible, tick so activities
   // can cross the threshold. Nothing renders while hidden, so the tick would
