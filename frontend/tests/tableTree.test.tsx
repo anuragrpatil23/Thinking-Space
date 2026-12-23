@@ -2,6 +2,10 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DataTableBlock, TableNameCellBlock, type DataTableColumnBlock } from '@/components/kit'
+import { untilDrawnBlock } from './helpers/untilDrawnBlock'
+// The chart's code is loaded when a chart is first opened. Here it is loaded with the test, whose waits are then for the chart alone.
+import '@/components/lego_blocks/units/ui/DataTableChartBlock'
+import '@/components/lego_blocks/units/ui/ChartCanvasBlock'
 
 const layoutOf = vi.hoisted(() => ({ isPhone: false }))
 vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: layoutOf.isPhone, isDesktopApp: true }) }))
@@ -105,7 +109,7 @@ describe('a total is never added to what it totals', () => {
     render(table({ groups: [{ id: '2026', label: 'This year' }, { id: '2025', label: 'Last year' }], groupOf: (one: Row) => one.year, foldGroups: true, groupStartsOpen: () => false }))
     fireEvent.click(screen.getByRole('button', { name: /^State: sort/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Chart this column' }))
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Harvest by state' })).toBeTruthy(), { timeout: 8000 })
+    await untilDrawnBlock(() => expect(screen.getByRole('heading', { name: 'Harvest by state' })).toBeTruthy())
     expect(screen.getByText('From all 6 rows shown, without 4 that total the rows under them')).toBeTruthy()
     // Stored: the second picking and the beans, both folded away.
     fireEvent.click(screen.getByRole('button', { name: 'Stored: 12 kg' }))

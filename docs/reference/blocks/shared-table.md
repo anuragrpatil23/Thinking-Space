@@ -54,7 +54,7 @@ Kept under `ltm-table-layouts` on this device (`useTableLayoutBlock.ts`), by `la
 
 `useTableRoomBlock.ts` measures the table's frame, not its own content: with `maxHeight="fill"` the box that scrolls lies over the frame, so the rows can never push their place taller, and the height it takes ends on a whole row. A column's `needs` is held against the same frame. Only a crossed step or another height draws the table again.
 
-The hidden headings of a `compact` table are out of the table's layout, so its widths come from `<col>`; a `width` said only on a heading would do nothing there.
+Hidden headings (`headings={false}`, and a `compact` table's) are out of the table's layout, so its widths come from `<col>`, and it holds them: a column without one takes the rest.
 
 ## Row lines
 
