@@ -13,14 +13,14 @@ vi.mock('@/services/lego_blocks/units/vaultWritePrefsBlock', async (original) =>
   getVaultWriteAiActivityAnyEnabled: async () => true,
 }))
 
-const { addFeedNoteOrch } = await import('@/services/orchestrators/feedNotesOrch')
-const { addRssFeedGroupOrch } = await import('@/services/orchestrators/rssFeedOrch')
-const { addWebSiteOrch } = await import('@/services/orchestrators/webSiteOrch')
-const { appendManualSession } = await import('@/services/lego_blocks/integrations/manualSessionBlock')
-const { appendReadingReviewEventBlock } = await import('@/services/lego_blocks/integrations/readingReviewStoreBlock')
-const { appendReadingSpan } = await import('@/services/lego_blocks/integrations/thinkingspaceReadingBlock')
-const { createTodo } = await import('@/services/lego_blocks/integrations/todoScannerBlock')
-const { setCanvasProjectBindingBlock } = await import('@/services/lego_blocks/integrations/canvasProjectBindingBlock')
+import { addFeedNoteOrch } from '@/services/orchestrators/feedNotesOrch'
+import { addRssFeedGroupOrch } from '@/services/orchestrators/rssFeedOrch'
+import { addWebSiteOrch } from '@/services/orchestrators/webSiteOrch'
+import { appendManualSession } from '@/services/lego_blocks/integrations/manualSessionBlock'
+import { appendReadingReviewEventBlock } from '@/services/lego_blocks/integrations/readingReviewStoreBlock'
+import { appendReadingSpan } from '@/services/lego_blocks/integrations/thinkingspaceReadingBlock'
+import { createTodo } from '@/services/lego_blocks/integrations/todoScannerBlock'
+import { setCanvasProjectBindingBlock } from '@/services/lego_blocks/integrations/canvasProjectBindingBlock'
 
 let vault: ReturnType<typeof createMemoryVaultFsBlock>
 const at = Date.parse('2026-01-05T10:00:00Z')
