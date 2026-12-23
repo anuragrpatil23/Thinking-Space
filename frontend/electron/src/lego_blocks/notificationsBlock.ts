@@ -1,4 +1,6 @@
-// ntfy.sh failure notifications for scheduled runs.
+// Settings of the ntfy.sh notices, and the test notice. The notices of the runs
+// themselves are sent by the scheduler's runner (schedulerNotifyBlock.mjs),
+// which works with the app closed and reads the same file.
 //
 // Config lives at userData/state/notifications.json:
 //   { "ntfy": { "topic": "anurag-thinking-space-xxxxxx", "server": "ntfy.sh" } }
@@ -75,13 +77,15 @@ export async function notifyNtfyBlock(payload: NotifyPayloadBlock): Promise<{ se
   if (!cfg.ntfy.topic) return { sent: false, reason: 'no_topic_configured' };
   const url = `https://${cfg.ntfy.server.replace(/^https?:\/\//, '').replace(/\/$/, '')}/${encodeURIComponent(cfg.ntfy.topic)}`;
   const headers: Record<string, string> = {
-    'Title': payload.title,
+    // A header holds Latin letters only, and fetch refuses the rest; ntfy reads
+    // this form (RFC 2047) of anything else.
+    'Title': `=?UTF-8?B?${Buffer.from(payload.title, 'utf-8').toString('base64')}?=`,
     'Content-Type': 'text/plain; charset=utf-8',
   };
   if (payload.priority) headers['Priority'] = payload.priority;
   if (payload.tags && payload.tags.length) headers['Tags'] = payload.tags.join(',');
   try {
-    const res = await fetch(url, { method: 'POST', headers, body: payload.message });
+    const res = await fetch(url, { method: 'POST', headers, body: payload.message, signal: AbortSignal.timeout(15_000) });
     if (!res.ok) {
       return { sent: false, reason: `http_${res.status}` };
     }
