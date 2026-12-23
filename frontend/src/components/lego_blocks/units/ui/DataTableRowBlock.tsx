@@ -9,9 +9,9 @@ import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/sel
 // Solid tints, mixed into the panel's own colour: a pinned cell takes its
 // row's background, and the rest of the row slides under it.
 export const TABLE_ROW_TONE_CLASS_BLOCK: Record<DataTableRowToneBlock, string> = {
-  info: 'bg-[color-mix(in_srgb,hsl(var(--card))_92%,hsl(var(--info)))] hover:bg-[color-mix(in_srgb,hsl(var(--card))_86%,hsl(var(--info)))]',
-  good: 'bg-[color-mix(in_srgb,hsl(var(--card))_91%,hsl(var(--success)))] hover:bg-[color-mix(in_srgb,hsl(var(--card))_85%,hsl(var(--success)))]',
-  warn: 'bg-[color-mix(in_srgb,hsl(var(--card))_91%,hsl(var(--warning)))] hover:bg-[color-mix(in_srgb,hsl(var(--card))_85%,hsl(var(--warning)))]',
+  info: 'bg-[color-mix(in_srgb,hsl(var(--card))_92%,hsl(var(--info)))] [&:hover:not([data-in])]:bg-[color-mix(in_srgb,hsl(var(--card))_86%,hsl(var(--info)))]',
+  good: 'bg-[color-mix(in_srgb,hsl(var(--card))_91%,hsl(var(--success)))] [&:hover:not([data-in])]:bg-[color-mix(in_srgb,hsl(var(--card))_85%,hsl(var(--success)))]',
+  warn: 'bg-[color-mix(in_srgb,hsl(var(--card))_91%,hsl(var(--warning)))] [&:hover:not([data-in])]:bg-[color-mix(in_srgb,hsl(var(--card))_85%,hsl(var(--warning)))]',
   quiet: 'text-muted-foreground',
 }
 
@@ -29,12 +29,13 @@ export interface DataTableRowSpecBlock<T> {
   columns: Array<DataTableColumnBlock<T>>
   rowTitle?: (row: T) => string | undefined
   rowTone?: (row: T) => DataTableRowToneBlock | null | undefined
-  rowNote?: (row: T) => ReactNode
+  rowNote?: (row: T, isOpen: boolean) => ReactNode
   rowPanel?: (row: T, isOpen: boolean) => ReactNode
   rowClassName?: (row: T) => string | false | null | undefined
   rowAlign: 'middle' | 'top'
   rowActions?: (row: T) => ContextMenuEntryBlock[]
   onRowClick?: (row: T) => void
+  rowOpens?: (row: T) => boolean
   onRowContextMenu?: (row: T, x: number, y: number) => void
   /** Folds a row, by its key. */
   onFold: (key: string) => void
@@ -44,6 +45,7 @@ export interface DataTableRowSpecBlock<T> {
   pad: string
   pins: number
   grouped: boolean
+  isCompact: boolean
 }
 
 interface DataTableRowProps<T> {
@@ -70,10 +72,10 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
   const byArrow = folds && spec.foldsBy?.(row) === 'arrow'
   const place: DataTableRowPlaceBlock = { depth, folds, open, position, grouped: spec.grouped, onFold: byArrow ? () => spec.onFold(rowId) : undefined }
   const actions = rowActions?.(row) ?? []
-  const onOpen = folds && !byArrow ? () => spec.onFold(rowId) : onRowClick ? () => onRowClick(row) : undefined
+  const onOpen = folds && !byArrow ? () => spec.onFold(rowId) : onRowClick && spec.rowOpens?.(row) !== false ? () => onRowClick(row) : undefined
   const isWhole = opensAt < 0
   const tone = spec.rowTone?.(row)
-  const note = spec.rowNote?.(row)
+  const note = spec.rowNote?.(row, open)
   const panel = spec.rowPanel?.(row, open)
   const isWindowed = from > pins || to < columns.length
   let covered = 0
@@ -137,13 +139,14 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
         } : undefined}
         tabIndex={isWhole && onOpen ? 0 : undefined}
         className={cn(
-          'border-t border-border/70',
+          spec.isCompact ? '[clip-path:inset(0_round_6px)]' : 'border-t border-border/70',
           spec.rowAlign === 'top' ? 'align-top' : 'align-middle',
           pins > 0 && 'bg-card',
           (onOpen || !isWhole) && 'transition-colors focus-visible:outline-none',
           // A pinned cell is solid, so a pinned table's hover is a solid tint across the row.
-          !isPicked && (onOpen || !isWhole) && (pins > 0 ? 'hover:bg-muted focus-visible:bg-muted' : 'hover:bg-muted/50 focus-visible:bg-muted/50'),
-          tone && TABLE_ROW_TONE_CLASS_BLOCK[tone],
+          !isPicked && (onOpen || !isWhole) && (pins > 0 ? '[&:hover:not([data-in])]:bg-muted focus-visible:bg-muted' : '[&:hover:not([data-in])]:bg-muted/50 focus-visible:bg-muted/50'),
+          // A picked row has its own fill, and keeps it under the pointer.
+          tone && (!isPicked || tone === 'quiet') && TABLE_ROW_TONE_CLASS_BLOCK[tone],
           isPicked && SELECTED_ITEM_CLASS_BLOCK,
           isLeading && 'text-muted-foreground',
           spec.rowClassName?.(row),
@@ -157,9 +160,9 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
         )}
       </tr>
       {note && (
-        <tr data-continues="true" className={cn(tone && TABLE_ROW_TONE_CLASS_BLOCK[tone])}>
-          <td colSpan={columns.length + (rowActions ? 1 : 0)} className="px-3.5 pb-2.5 pt-0">
-            <div className="sticky left-3.5 inline-block max-w-[640px] text-caption text-muted-foreground">{note}</div>
+        <tr data-continues="true" className={cn('[&:has(>td>div:empty)]:hidden', tone && TABLE_ROW_TONE_CLASS_BLOCK[tone])}>
+          <td colSpan={columns.length + (rowActions ? 1 : 0)} className="p-0">
+            <div className="ltm-table-note sticky left-0 w-full max-w-[var(--table-seen,100%)] select-text px-3.5 pb-2.5 text-caption text-muted-foreground">{note}</div>
           </td>
         </tr>
       )}

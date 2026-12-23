@@ -56,9 +56,9 @@ export function DataTableGroupRowBlock<T>({ group, open, count, columns, hasActi
           : onToggle ? 'py-2 text-label font-medium text-foreground' : 'pb-1 pt-4 text-label font-medium text-foreground')}
       >
         {/* The label stays at the left edge while the table scrolls sideways. */}
-        <span className={cn('sticky left-0 px-3.5', isBand ? 'inline-block' : 'inline-flex items-center gap-2')}>{words}</span>
+        <span className={cn('sticky left-0 px-3.5', isBand ? 'inline-block' : 'ltm-table-group inline-flex items-center gap-2')}>{words}</span>
         {isCard && totalAt >= 0 && (
-          <span className="flex flex-wrap gap-x-3 px-3.5 text-caption font-normal text-muted-foreground">
+          <span className="ltm-table-group flex flex-wrap gap-x-3 px-3.5 text-caption font-normal text-muted-foreground">
             {columns.slice(totalAt).flatMap(column => (group.totals![column.key] ? [<span key={column.key}>{column.header} <span className="tabular-nums text-foreground">{group.totals![column.key]}</span></span>] : []))}
           </span>
         )}

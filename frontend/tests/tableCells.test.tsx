@@ -8,6 +8,7 @@ import { laidOutColumnsBlock, moveTableColumnBlock, readTableLayoutBlock } from 
 import { rangeTableRowsBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import { moveTableSelectionBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
 import { sumTableValuesBlock, tableColumnReadBlock, wordsOfNodeBlock } from '@/services/lego_blocks/units/tableValuesBlock'
+import { untilDrawnBlock } from './helpers/untilDrawnBlock'
 
 const layoutOf = vi.hoisted(() => ({ isPhone: false }))
 vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: layoutOf.isPhone, isDesktopApp: true }) }))
@@ -43,6 +44,9 @@ const copied = () => {
   return data
 }
 
+/** What a selection comes to: in the table's tab, or in the bar of a table without one. */
+const sums = () => document.querySelector('[data-table-sum], [data-table-bar]')
+
 describe('cells: what a selection copies and adds up', () => {
   it('copies the stored values of a dragged block, and the words of a column that has only a drawing', () => {
     render(table())
@@ -58,7 +62,8 @@ describe('cells: what a selection copies and adds up', () => {
     drag(cell(0, 0), cell(1, 1))
     expect(copied()['text/plain']).toBe('Tomato\t2026-03-02\nBasil\t2026-03-20')
     fireEvent.keyDown(box(), { key: 'a', metaKey: true })
-    await waitFor(() => expect(document.querySelector('[data-table-bar]')?.textContent).toContain('12 cells in 4 columns'))
+    await waitFor(() => expect(sums()?.textContent).toContain('12 cells'))
+    fireEvent.click(screen.getByRole('button', { name: 'Find in the table' }))
     fireEvent.change(screen.getByPlaceholderText('Find in the table'), { target: { value: 'South' } })
     expect(names()).toEqual([])
     fireEvent.change(screen.getByPlaceholderText('Find in the table'), { target: { value: 'Basil' } })
@@ -68,11 +73,11 @@ describe('cells: what a selection copies and adds up', () => {
   it('says how many cells, with a total only for one column of numbers', async () => {
     render(table())
     drag(cell(0, 3), cell(2, 3))
-    await waitFor(() => expect(document.querySelector('[data-table-bar]')?.textContent).toContain('3 cells'))
-    expect(document.querySelector('[data-table-bar]')!.textContent).toContain('Total 9')
-    expect(document.querySelector('[data-table-bar]')!.textContent).toContain('Average 3')
+    await waitFor(() => expect(sums()?.textContent).toContain('3 cells'))
+    expect(sums()!.textContent).toContain('Total 9')
+    expect(sums()!.textContent).toContain('Average 3')
     act(() => { fireEvent.pointerDown(document.body) })
-    await waitFor(() => expect(document.querySelector('[data-table-bar]')).toBeNull())
+    await waitFor(() => expect(sums()).toBeNull())
   })
 
   it('selecting, dragging and the arrow keys draw no row again', () => {
@@ -179,10 +184,11 @@ describe('long tables', () => {
     expect(costs(() => fireEvent.click(screen.getByRole('button', { name: 'Harvest' })))).toBeLessThan(most)
     expect(costs(() => fireEvent.keyDown(box(), { key: 'a', metaKey: true }))).toBe(0)
     expect(costs(() => fireEvent.click(screen.getByRole('button', { name: /^Bed: sort/ })))).toBe(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Find in the table' }))
     const field = screen.getByPlaceholderText('Find in the table')
     const before = drawn
     fireEvent.change(field, { target: { value: 'plant 1999' } })
-    await waitFor(() => expect(screen.getByText('11 of 20,000 rows')).toBeTruthy(), { timeout: 5000 })
+    await untilDrawnBlock(() => expect(document.querySelector('.ltm-table-rows')?.textContent).toBe('11 of 20,000 rows'))
     expect(drawn - before).toBeLessThan(most)
   })
 
@@ -249,5 +255,63 @@ describe('the parts, by themselves', () => {
     expect(moveTableSelectionBlock(at, 'ArrowDown', { ...over, far: true, extend: true })).toEqual({ line: 1, column: 1, toLine: 4, toColumn: 1 })
     expect(moveTableSelectionBlock(at, 'ArrowUp', over)?.toLine).toBe(1)
     expect(moveTableSelectionBlock(null, 'ArrowDown', over)).toEqual({ line: 1, column: 0, toLine: 1, toColumn: 0 })
+  })
+})
+
+describe('the tab over the card', () => {
+  const field = () => screen.queryByPlaceholderText('Find in the table') as HTMLInputElement | null
+  const type = (words: string) => fireEvent.change(field()!, { target: { value: words } })
+
+  it('says rows and columns, and the numbers of a selection in the place of the rows', async () => {
+    render(table({ tools: true, rowWord: 'plants' }))
+    const tab = document.querySelector('.ltm-table-tab')!
+    expect(tab.textContent).toBe('3 plants5 columns')
+    drag(cell(0, 3), cell(2, 3))
+    await waitFor(() => expect(tab.textContent).toBe('3 cells · Total 9 · Average 35 columns'))
+    expect(document.querySelector('[data-table-bar]')).toBeNull()
+    act(() => { fireEvent.pointerDown(document.body) })
+    await waitFor(() => expect(tab.textContent).toBe('3 plants5 columns'))
+    // One cell alone is no sum.
+    drag(cell(0, 3), cell(0, 3))
+    await act(() => new Promise(done => requestAnimationFrame(() => done(undefined))))
+    expect(tab.textContent).toBe('3 plants5 columns')
+    fireEvent.click(screen.getByRole('button', { name: /^Bed: sort/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Hide column' }))
+    expect(screen.getByRole('button', { name: 'Columns' }).textContent).toBe('4 of 5 columns')
+  })
+
+  it('opens Find with Cmd+F, keeps it while something is typed, and Esc clears and closes it', () => {
+    render(table({ tools: true }))
+    expect(field()).toBeNull()
+    // The page's own search is left alone: the press is taken.
+    expect(fireEvent.keyDown(box(), { key: 'f', metaKey: true })).toBe(false)
+    expect(document.activeElement).toBe(field())
+    type('Basil')
+    fireEvent.blur(field()!)
+    expect(field()!.value).toBe('Basil')
+    expect(names()).toEqual(['Basil'])
+    fireEvent.keyDown(field()!, { key: 'Escape' })
+    expect(field()).toBeNull()
+    expect(names()).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Find in the table' }))
+    fireEvent.blur(field()!)
+    expect(field()).toBeNull()
+  })
+
+  it('is not there without a tool', () => {
+    render(table())
+    expect(document.querySelector('.ltm-table-tab')).toBeNull()
+  })
+
+  it('a right-click on a block has the table\'s menu, on one cell the page\'s own', () => {
+    const onRowContextMenu = vi.fn()
+    render(table({ onRowContextMenu }))
+    fireEvent.contextMenu(cell(0, 1))
+    expect(onRowContextMenu).toHaveBeenCalledTimes(1)
+    drag(cell(0, 1), cell(1, 3))
+    fireEvent.contextMenu(cell(1, 2))
+    expect(onRowContextMenu).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Copy with headings')).toBeTruthy()
+    expect(screen.getByText('Chart these cells')).toBeTruthy()
   })
 })

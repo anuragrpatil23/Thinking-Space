@@ -7,7 +7,7 @@
 The aim is that 100,000 rows feel like 100. Three things carry that:
 
 - **A row is a memo** (`DataTableRowBlock.tsx`). All it hangs on besides its row is one object, the `spec`, new only when the page passes something new. State of the table's own (what is scrolled to, which menu is open, widths) must never go into the `spec`: it would draw every row on screen again. A pinned column's place is therefore a CSS variable on the table, and its shadow and the fades are marks on the frame.
-- **The selection is not React state.** It lives in a small store (`tableSelectionBlock.ts`); one rectangle and the bar listen to it. Where cells lie is read from the page in the table's own pixels (`tablePlaceBlock.ts`), because a table may lie on a zoomed surface. Over pinned columns the rectangle is a second half that sticks, since the first half slides.
+- **The selection is not React state.** It lives in a small store (`tableSelectionBlock.ts`); one rectangle and the numbers in the tab (`DataTableSumBlock.tsx`) listen to it. Where the tab has scrolled away, or a small table has none, the same numbers stand in a bar over the rows: a tab that came with the selection would push the rows down under the pointer, and one that stayed with the headings would show rows passing beside it. Where cells lie is read from the page in the table's own pixels (`tablePlaceBlock.ts`), because a table may lie on a zoomed surface. Over pinned columns the rectangle is a second half that sticks, since the first half slides.
 - **Work is done once per change** (`useTableViewBlock.ts`). A sort gives each different word a number and then orders numbers; words of plain letters, digits and spaces skip the language's rules, which are the slow part. Pages often pass new arrays and functions with the same content: the values are read again (cheap) and compared, and the order is kept if they are the same. Find on a long table goes in turns of 8 ms and leaves the old rows until it is done.
 
 A plain list of rows is never turned into a list of lines (`tableLinesBlock.ts`): a line is made when it is asked for.
@@ -49,6 +49,12 @@ The charting library (recharts 3) leaves empty parts out of a series' labels and
 ## Layout
 
 Kept under `ltm-table-layouts` on this device (`useTableLayoutBlock.ts`), by `layoutId` or by the tab's address and the column keys. The last 200 tables are kept. While an edge is dragged the columns are moved in the page itself, and the width is written down when it is let go.
+
+## Room
+
+`useTableRoomBlock.ts` measures the table's frame, not its own content: with `maxHeight="fill"` the box that scrolls lies over the frame, so the rows can never push their place taller, and the height it takes ends on a whole row. A column's `needs` is held against the same frame. Only a crossed step or another height draws the table again.
+
+Hidden headings (`headings={false}`, and a `compact` table's) are out of the table's layout, so its widths come from `<col>`, and it holds them: a column without one takes the rest.
 
 ## Row lines
 

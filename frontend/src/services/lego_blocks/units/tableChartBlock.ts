@@ -186,16 +186,21 @@ export function settledTableChartBlock(choice: TableChartChoiceBlock, isTime: bo
   return { ...choice, kind: (choice.kind === 'area' && fits('line') ? 'line' : (['stack', 'side'] as const).find(fits)) ?? 'stack' }
 }
 
-/** What a chart opens with: a column of a few values along the bottom, another as colours. */
+/** Longer than this on average, a column's values are sentences, not kinds of something. */
+const LONG_WORDS = 24
+
+/** What a chart opens with: the first column whose values repeat along the bottom, another as colours. Free text only when there is nothing else. */
 export function firstTableChartBlock<T>(rows: readonly T[], fields: Array<TableChartFieldBlock<T>>, measures: Array<TableChartMeasureBlock<T>>): TableChartChoiceBlock {
-  const sizes = new Map(fields.map((field) => {
+  const seenIn = new Map(fields.map((field) => {
     const seen = new Set<string>()
     for (const row of rows) { seen.add(field.of(row)); if (seen.size > 24) break }
-    return [field.key, seen.size]
+    return [field, seen]
   }))
-  const few = (field: TableChartFieldBlock<T>, most: number) => sizes.get(field.key)! > 1 && sizes.get(field.key)! <= most
+  const isLong = (field: TableChartFieldBlock<T>) => { const seen = [...seenIn.get(field)!]; return seen.join('').length > seen.length * LONG_WORDS }
+  // Repeats: two rows for each value would be plain, three for two is enough in a short table.
+  const repeats = (field: TableChartFieldBlock<T>, most: number) => { const { size } = seenIn.get(field)!; return size > 1 && size <= most && size * 3 <= rows.length * 2 && !isLong(field) }
   const others = fields.filter(field => !field.isName)
-  const x = others.find(field => !field.isDate && few(field, 12)) ?? others.find(field => field.isDate) ?? others[0] ?? fields[0]
-  const split = others.find(field => field !== x && !field.isDate && few(field, COLOURS))
+  const x = others.find(field => repeats(field, field.isDate ? 24 : 12)) ?? others.find(field => field.isDate) ?? others.find(field => !isLong(field)) ?? others[0] ?? fields[0]
+  const split = others.find(field => field !== x && !field.isDate && repeats(field, COLOURS))
   return { x: x ? [x.key] : [], y: [(measures.find(measure => measure.of) ?? measures[0]).key], split: split?.key ?? null, how: 'sum', kind: 'stack' }
 }

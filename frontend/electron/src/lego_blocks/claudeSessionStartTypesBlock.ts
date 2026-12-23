@@ -9,6 +9,8 @@ export type ClaudeSessionStartInputBlock =
 export const threadsProjectSlugBlock = (title: string): string => title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 /** The name a project's coordinator goes by; how a page knows it among the open sessions. */
 export const coordinatorNameBlock = (project: string): string => `${threadsProjectSlugBlock(project)}-coordinator`;
+/** The name of a session started for one topic: how a page knows it before it has said that it is on it. */
+export const topicSessionNameBlock = (project: string, topic: number): string => `w-${threadsProjectSlugBlock(project)}-${topic}`;
 
 export const THREADS_GUIDE_WORDS_BLOCK = 'First run `thinkspc skill get --name threads` and follow it.';
 /** What a project's coordinator is told: the first message of a new one, or what the person pastes to a session that is open. */

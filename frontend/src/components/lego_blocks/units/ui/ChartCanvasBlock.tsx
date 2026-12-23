@@ -142,7 +142,7 @@ export default function ChartCanvasBlock({
     if (draw === 'points') return <Scatter key={item.key} dataKey={item.key} fill={color} shape={item.mark ?? 'circle'} isAnimationActive={false} />
     if (draw === 'bar') {
       return (
-        <Bar key={item.key} dataKey={item.key} stackId={item.stack} fill={color} fillOpacity={item.opacity} radius={ROUND[item.round ?? 'top']} maxBarSize={bars.maxWidth ?? 36} isAnimationActive={false}>
+        <Bar key={item.key} dataKey={item.key} stackId={item.stack} fill={color} stroke={item.solid ? CARD : undefined} strokeWidth={item.solid ? 2 : undefined} fillOpacity={item.opacity} radius={ROUND[item.round ?? 'top']} maxBarSize={bars.maxWidth ?? 36} isAnimationActive={false}>
           {(item.colorOf || item.opacityOf) && data.map((row, index) => (
             <Cell key={index} fill={item.colorOf ? chartColorBlock(item.colorOf(row), isDark) : color} fillOpacity={item.opacityOf?.(row) ?? item.opacity} />
           ))}

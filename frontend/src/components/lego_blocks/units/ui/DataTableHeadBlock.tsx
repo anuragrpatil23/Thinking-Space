@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
  */
 export function DataTableHeadBlock<T>({
   columns, nameOf, cells, sort, sortable, filteredKeys, menuKey, hasMenu, onSort, onMenu, movesFrom, onMove, onWiden,
-  pins, padX, isTinted, isSticky, isSqueezed, hasActions,
+  pins, padX, isTinted, isSticky, isSqueezed, isHidden, hasActions,
 }: {
   columns: Array<DataTableColumnBlock<T>>
   nameOf: (column: DataTableColumnBlock<T>) => string
@@ -37,6 +37,8 @@ export function DataTableHeadBlock<T>({
   isTinted: boolean
   isSticky: boolean
   isSqueezed: boolean
+  /** There for a screen reader only. */
+  isHidden: boolean
   hasActions: boolean
 }) {
   const [moving, setMoving] = useState<{ key: string; before: string | null } | null>(null)
@@ -98,7 +100,7 @@ export function DataTableHeadBlock<T>({
   }
 
   return (
-    <thead>
+    <thead className={isHidden ? 'sr-only' : undefined}>
       <tr>
         {columns.map((column, index) => {
           const canSort = sortable && column.sortValue !== false
@@ -134,11 +136,11 @@ export function DataTableHeadBlock<T>({
               onContextMenu={more ? (event) => { event.preventDefault(); onMenu(column, event.currentTarget) } : undefined}
               className={cn(
                 padX,
-                'h-[38px] whitespace-nowrap py-0 text-label',
+                'h-[38px] whitespace-nowrap py-0 text-body',
                 isTinted ? 'ltm-table-head font-semibold' : 'font-medium text-muted-foreground',
                 isRight ? 'text-right' : 'text-left',
                 column.headerClassName,
-                !isTinted && 'bg-card',
+                !isTinted && 'ltm-table-head-plain',
                 isSticky ? 'sticky top-0 z-[3]' : 'relative',
                 index < pins && ['sticky z-[4]', index === pins - 1 && 'ltm-table-pin-edge'],
                 moving?.key === column.key && 'opacity-50',

@@ -66,8 +66,11 @@ describe('what a note looks like while written', () => {
     views.push(view)
     expect(view.contentDOM.querySelector('.ltm-cm-h1')).toBeNull()
     view.dispatch({ effects: grammar.reconfigure(LOOK[0]) })
-    await untilBlock(() => expect(view.contentDOM.querySelector('.ltm-cm-h1')?.textContent).toBe('Late'))
-    expect(shown(view)[2]).toBe(' a b'.replace(/^/, '- '))
+    // The parse comes in parts on a busy Mac: the heading can have its look before the last line has
+    await untilBlock(() => {
+      expect(view.contentDOM.querySelector('.ltm-cm-h1')?.textContent).toBe('Late')
+      expect(shown(view)[2]).toBe('-  a b')
+    })
   })
 
   it('ticking a box changes that one mark, and undo gives the text back', () => {

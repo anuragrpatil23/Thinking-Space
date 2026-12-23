@@ -31,7 +31,7 @@ export interface DataTableColumnBlock<T> {
   cell?: (row: T, place: DataTableRowPlaceBlock) => ReactNode
   /**
    * The stored value, when `row[key]` is not it: what is copied, added up,
-   * filtered and found. A figure as a number, a day as YYYY-MM-DD.
+   * filtered, sorted and found. A figure as a number, a day as YYYY-MM-DD.
    */
   value?: (row: T) => string | number | null | undefined
   /** How an amount of this column is written where it is added up, and in the table's chart: "$1,204", "43.9 kg". */
@@ -42,7 +42,7 @@ export interface DataTableColumnBlock<T> {
    * `required`, `when`, words of its own).
    */
   edit?: true | TableColumnEditBlock<T>
-  /** What the column sorts by. Leave out to sort by `row[key]`; pass `false` for a column that cannot be sorted. */
+  /** What the column sorts by. Leave out to sort by the stored value; pass `false` for a column that cannot be sorted. */
   sortValue?: ((row: T) => string | number | boolean | null | undefined) | false
   /** Which way the first click sorts: `desc` for a day or an amount, where the newest or largest is wanted. */
   sortFirst?: TableSortDirectionBlock
@@ -50,6 +50,8 @@ export interface DataTableColumnBlock<T> {
   align?: 'left' | 'right'
   /** A CSS width such as "120px" or "30%". Leave out to share the space. */
   width?: string
+  /** Left out while the table is narrower than this many pixels: what matters least gives way first. */
+  needs?: number
   /** Left out of a phone's card, which holds the few things that matter; a long press shows them all. */
   hideOnPhone?: boolean
   /** On a phone's card: at the top right, beside the name. Without one, the first figure. */

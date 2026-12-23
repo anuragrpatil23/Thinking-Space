@@ -4,6 +4,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DataTableBlock, type DataTableColumnBlock } from '@/components/kit'
 import { firstTableChartBlock, isInTableChartBarBlock, settledTableChartBlock, TABLE_CHART_COUNT_BLOCK, tableChartDataBlock, whyNotTableChartBlock, type TableChartChoiceBlock, type TableChartFieldBlock, type TableChartMeasureBlock } from '@/services/lego_blocks/units/tableChartBlock'
+import { untilDrawnBlock } from './helpers/untilDrawnBlock'
+// The chart's code is loaded when a chart is first opened. Here it is loaded with the test, whose waits are then for the chart alone.
+import '@/components/lego_blocks/units/ui/DataTableChartBlock'
+import '@/components/lego_blocks/units/ui/ChartCanvasBlock'
 
 vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: false, isDesktopApp: true }) }))
 // jsdom measures every box as zero, and a chart in a box of no size draws nothing.
@@ -76,6 +80,21 @@ describe('the sums behind the chart', () => {
   it('opens with a column of a few values and another as colours', () => {
     expect(firstTableChartBlock(PLANTS, ['name', 'bed', 'state', 'sown'].map(key => field(key as 'bed')), [kg, count])).toEqual({ x: ['bed'], y: ['kg'], split: 'state', how: 'sum', kind: 'stack' })
   })
+
+  it('never opens with free text or a column where nearly every row differs, when another repeats', () => {
+    const text = (key: string, of: (at: number) => string, isDate = false): TableChartFieldBlock<number> => ({ key, name: key, isDate, isName: key === 'name', of, say: value => value })
+    const rows = Array.from({ length: 17 }, (_, at) => at)
+    const counts = [{ key: TABLE_CHART_COUNT_BLOCK, name: 'Number of rows', say: String }]
+    const name = text('name', at => `n${at}`)
+    const story = text('story', at => `The same long sentence told in ${at % 4} different ways`)
+    const code = text('code', at => `c${at % 12}`)
+    const state = text('state', at => ['Open', ''][at % 2])
+    const month = text('month', at => `2026-0${1 + at % 5}`, true)
+    expect(firstTableChartBlock(rows, [name, story, code, state, month], counts)).toMatchObject({ x: ['state'], split: null })
+    expect(firstTableChartBlock(rows, [name, story, month, state], counts)).toMatchObject({ x: ['month'], split: 'state' })
+    expect(firstTableChartBlock(rows, [name, story, code], counts).x).toEqual(['code'])
+    expect(firstTableChartBlock(rows, [name, story], counts).x).toEqual(['story'])
+  })
 })
 
 const COLUMNS: Array<DataTableColumnBlock<Plant>> = [
@@ -89,7 +108,7 @@ describe('DataTableBlock: the chart on its other side', () => {
     render(<DataTableBlock rows={PLANTS} columns={COLUMNS} rowKey={plant => plant.id} />)
     fireEvent.click(screen.getByRole('button', { name: /^Bed: sort/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Chart this column' }))
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Harvest by bed' })).toBeTruthy(), { timeout: 8000 })
+    await untilDrawnBlock(() => expect(screen.getByRole('heading', { name: 'Harvest by bed' })).toBeTruthy())
     const why = within(screen.getByRole('group', { name: 'Drawn as' })).getByRole('button', { name: /^Line/ })
     expect(why.getAttribute('aria-disabled')).toBe('true')
     expect(why.title).toBe('Choose only a date for the X axis')
@@ -103,11 +122,11 @@ describe('DataTableBlock: the chart on its other side', () => {
     const { container } = render(<DataTableBlock rows={PLANTS} columns={COLUMNS} rowKey={plant => plant.id} />)
     fireEvent.click(screen.getByRole('button', { name: /^Bed: sort/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Chart this column' }))
-    const labels = await waitFor(() => {
+    const labels = await untilDrawnBlock(() => {
       const found = [...container.querySelectorAll<SVGTextElement>('text.recharts-label')]
       expect(found).toHaveLength(2)
       return found
-    }, { timeout: 8000 })
+    })
     expect(labels.map(label => label.textContent)).toEqual(['7 kg', '1 kg'])
     // Each in the middle of its own bar: the names under the bars stand there too.
     const at = (text: Element) => Math.round(Number(text.getAttribute('x')))

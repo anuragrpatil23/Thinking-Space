@@ -342,6 +342,16 @@ describe('thinkspc threads', () => {
     expect(writes).toEqual([])
   })
 
+  it('lets a session the person answered take itself off a topic it never started on, once', async () => {
+    const { tools, at } = setUp()
+    at(7).comments.push(writeThreadPostBlock({ session: 'w-a', text: 'North or south?' }), 'North.')
+    await expect(tools['threads.stop']({ as: 'w-b', where: '7' })).resolves.toMatchObject({ report: expect.stringContaining('nothing to stop') })
+    expect((await tools['threads.stop']({ as: 'w-a', where: '7' })).report).toContain('you stopped')
+    expect(readThreadPostBlock(at(7).comments[2]).work).toMatchObject({ step: 'stop' })
+    expect((await tools['threads.stop']({ as: 'w-a', where: '7' })).report).toContain('nothing to stop')
+    expect(at(7).comments).toHaveLength(3)
+  })
+
   it('stops a seventh session post in a row; word of starting and stopping does not count; the person\'s answer starts it again', async () => {
     const { tools, at } = setUp()
     at(7).comments.push('Go on.')
