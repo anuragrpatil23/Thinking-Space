@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
-import { WorkspaceSectionLabelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 import { ActionBarBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
@@ -64,7 +64,7 @@ export function TabPageBlock({
   const header = (
     <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
       <div className="min-w-0">
-        <h1 className="text-page font-bold leading-tight tracking-tight">{title}</h1>
+        <HeadingBlock level="page" className="mb-0">{title}</HeadingBlock>
         {description && <p className="mt-0.5 text-body text-muted-foreground">{description}</p>}
       </div>
       <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-2 pt-1">
@@ -109,8 +109,9 @@ export function TabSectionBlock({
   className?: string
 }) {
   return (
-    <section className={className}>
-      <WorkspaceSectionLabelBlock large trailing={trailing}>{title}</WorkspaceSectionLabelBlock>
+    // With the page's own gap of 16px, 24 above a section and 8 under its heading.
+    <section className={cn('mt-2 first:mt-0', className)}>
+      <HeadingBlock level="section" trailing={trailing}>{title}</HeadingBlock>
       <div className="flex flex-col gap-3">{children}</div>
     </section>
   )

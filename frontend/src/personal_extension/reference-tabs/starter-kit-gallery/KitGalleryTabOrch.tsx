@@ -5,6 +5,7 @@ import {
   Button,
   CalendarMonthBlock,
   CardGridBlock,
+  HeadingBlock,
   CheckboxBlock,
   ChipBadgeBlock,
   ConfirmDialogBlock,
@@ -175,6 +176,18 @@ function ShowView() {
               onClick={() => showTabNoticeBlock({ text: `Opened ${entry.name}` })}
             />
           ))}
+        </CardGridBlock>
+      </Part>
+
+      <Part title="A card of your own" note="WorkspacePanelBlock. A frame, one that is pressed, the one that is open, a box inside a card.">
+        <CardGridBlock>
+          <WorkspacePanelBlock className="p-4">A frame</WorkspacePanelBlock>
+          <WorkspacePanelBlock className="p-4" onClick={() => showTabNoticeBlock({ text: 'Pressed' })}>Press me</WorkspacePanelBlock>
+          <WorkspacePanelBlock className="p-4" picked onClick={() => showTabNoticeBlock({ text: 'Pressed' })}>The open one</WorkspacePanelBlock>
+          <WorkspacePanelBlock className="p-4">
+            <HeadingBlock level="group">A group</HeadingBlock>
+            <WorkspacePanelBlock quiet className="px-3 py-2">A box inside it</WorkspacePanelBlock>
+          </WorkspacePanelBlock>
         </CardGridBlock>
       </Part>
 

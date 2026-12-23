@@ -38,7 +38,7 @@ export default {
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
+        ring: "color-mix(in srgb, var(--accent-line) calc(<alpha-value> * 100%), transparent)",
         "control-on": colour("control-on"),
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
@@ -98,6 +98,12 @@ export default {
         ground: colour('ground'),
         band: colour('band'),
         raised: colour('raised'),
+        /* A button, a field, a resting chip: over is the pointer on it, press the finger. */
+        control: {
+          DEFAULT: colour('control'),
+          over: 'color-mix(in srgb, hsl(var(--foreground)) 6%, hsl(var(--control)))',
+          press: 'color-mix(in srgb, hsl(var(--foreground)) 12%, hsl(var(--control)))',
+        },
         tile: colour('tile'),
         glass: colour('glass'),
         ink: { DEFAULT: colour('ink'), foreground: colour('ink-foreground') },
@@ -125,6 +131,8 @@ export default {
       },
       boxShadow: {
         hairline: "var(--shadow-hairline)",
+        "card-over": "var(--shadow-card-over)",
+        "card-picked": "var(--shadow-card-picked)",
         edge: "var(--shadow-edge)",
         float: "var(--shadow-float)",
         modal: "var(--shadow-modal)",

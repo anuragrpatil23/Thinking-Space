@@ -128,7 +128,7 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
   return (
     <div
       className={cn(
-        'flex cursor-text flex-col rounded-panel border border-input bg-card transition-[border-color,box-shadow] duration-150 hover:border-foreground/20',
+        'flex cursor-text flex-col rounded-panel border border-input bg-control transition-[border-color,box-shadow] duration-150 hover:border-foreground/20',
         'focus-within:border-ring focus-within:ring-1 focus-within:ring-ring focus-within:hover:border-ring',
         disabled && 'cursor-not-allowed opacity-50',
         className,
@@ -223,7 +223,7 @@ export function ComposerPillBlock({ icon: Icon, label, onClick, menu = false, pr
         'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control border text-label font-medium transition-colors disabled:opacity-50',
         TARGET,
         label ? 'px-2.5' : 'w-7 justify-center',
-        pressed ? 'border-transparent bg-info-vivid/15 text-info-strong' : 'border-border bg-card text-foreground hover:bg-muted active:bg-border/70',
+        pressed ? 'border-transparent bg-info-vivid/15 text-info-strong' : 'border-border bg-control text-foreground hover:bg-control-over active:bg-control-press',
       )}
     >
       {Icon && <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />}
@@ -281,7 +281,7 @@ export function FieldActionBlock({ value, onChange, onAction, actionLabel, actio
     <div
       onMouseDown={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); editor.current?.focus() } }}
       className={cn(
-        'flex w-full min-w-0 cursor-text items-center gap-1 rounded-control border border-input bg-card pl-2.5 pr-1 transition-[border-color,box-shadow] duration-150 hover:border-foreground/20',
+        'flex w-full min-w-0 cursor-text items-center gap-1 rounded-control border border-input bg-control pl-2.5 pr-1 transition-[border-color,box-shadow] duration-150 hover:border-foreground/20',
         'focus-within:border-ring/70 focus-within:ring-[3px] focus-within:ring-ring/20 focus-within:hover:border-ring/70 [@media(pointer:coarse)]:text-base',
         controlSize === 'sm' ? 'h-7 text-label' : 'h-8 text-body',
         disabled && 'cursor-not-allowed opacity-50',

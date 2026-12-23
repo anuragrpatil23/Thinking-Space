@@ -14,7 +14,7 @@
    ring with a white edge in Chromium). `:where` adds no specificity, so a
    class's `outline-none` with its own ring still wins. */
 :where(:root[data-keyboard-nav]) :where(:focus-visible) {
-  outline: 2px solid hsl(var(--ring));
+  outline: 2px solid var(--accent-line);
   outline-offset: 2px;
 }
 

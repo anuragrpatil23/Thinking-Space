@@ -349,7 +349,7 @@ export function CheckboxBlock({
       }}
       className={cn(
         'relative flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-[background-color,border-color,filter] duration-150 before:absolute before:-inset-2.5 before:content-[\'\'] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:brightness-90 disabled:opacity-45',
-        checked ? 'border-control-on bg-control-on text-white' : 'border-foreground/30 bg-card hover:border-foreground/50',
+        checked ? 'border-control-on bg-control-on text-white' : 'border-foreground/30 bg-control hover:border-foreground/50',
       )}
     >
       {checked && <Check className="h-2.5 w-2.5" strokeWidth={3.5} />}

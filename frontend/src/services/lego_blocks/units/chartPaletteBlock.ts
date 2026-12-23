@@ -74,7 +74,7 @@ const PARTS: ChartPartsBlock = {
 // The words need more than the lines: one grey for both modes left them at 1.8:1 on a light page.
 const INK_DAY: RgbBlock = [84, 97, 117]
 const PARTS_LIGHT: ChartPartsBlock = { ...PARTS, axis: rgbBlock(INK_DAY), label: rgbBlock(INK_DAY) }
-const PARTS_DARK: ChartPartsBlock = { ...PARTS, axis: rgbaBlock(SLATE, 0.85) }
+const PARTS_DARK: ChartPartsBlock = { ...PARTS, axis: rgbBlock(SLATE), label: rgbBlock(SLATE) }
 
 export const chartPartsBlock = (isDark: boolean): ChartPartsBlock => (isDark ? PARTS_DARK : PARTS_LIGHT)
 

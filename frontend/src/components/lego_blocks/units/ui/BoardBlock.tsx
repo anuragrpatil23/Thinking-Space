@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
-import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { panelClassBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 
 export interface BoardColumnBlock {
@@ -109,10 +109,9 @@ export function BoardBlock<T>({
                     setOver(null)
                   }}
                   className={cn(
-                    WORKSPACE_PANEL_CLASS_BLOCK,
+                    panelClassBlock({ dragged: dragging === key }),
                     'group flex items-start gap-1 rounded-control p-2.5',
                     !isPhone && 'cursor-grab active:cursor-grabbing',
-                    dragging === key && 'opacity-40',
                   )}
                 >
                   {onCardClick ? (
