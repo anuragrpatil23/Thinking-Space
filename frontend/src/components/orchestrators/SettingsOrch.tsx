@@ -104,6 +104,7 @@ const VISIBLE_TAB_GROUPS = TAB_GROUPS
 const TAB_SEARCH_ENTRIES: SettingsSearchEntryBlock[] = [
   ...PERSONAL_TABS_BLOCK.flatMap(tab => [
     { page: `tab:${tab.id}` as const, label: tab.label, words: `${tab.description ?? ''} name icon rename folders fetch sync background closed` },
+    ...(tab.settingsRows ?? []).map(row => ({ page: `tab:${tab.id}` as const, ...row })),
     ...(tab.accounts ? [{ page: 'accounts' as const, label: 'Used by your tabs', words: `${tab.label} ${tab.description ?? ''} key secret login password sign-in` }] : []),
   ]),
   ...EXAMPLE_TABS_BLOCK.map(tab => ({ page: 'example_tabs' as const, label: tab.label, words: `example sample try tab ${tab.example?.who ?? ''}` })),
