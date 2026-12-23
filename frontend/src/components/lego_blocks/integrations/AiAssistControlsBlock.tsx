@@ -106,11 +106,7 @@ export default function AiAssistControlsBlock({
             disabled={actionDisabled}
             className="w-full"
             inputClassName="h-8 pl-8 pr-2.5 text-label"
-<<<<<<< HEAD
-            dropdownClassName="z-50 mt-1 rounded-panel border border-border/70 bg-background shadow-lg"
-=======
             dropdownClassName="ltm-popover z-50 mt-1 rounded-panel"
->>>>>>> 1029791f
             listClassName="max-h-52 overflow-auto p-1"
             itemClassName="rounded-sm"
           />

@@ -49,11 +49,7 @@ export default function AiRunsPanelBlock({ isOpen, onClose }: AiRunsPanelBlockPr
         <div className="flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-3">
           <Sparkles className="h-4 w-4 text-muted-foreground" />
           <span className="flex-1 text-sm font-semibold text-foreground">AI engine and runs</span>
-<<<<<<< HEAD
           <IconButtonBlock size="sm" icon={X} label="Close AI engine and runs" onClick={onClose} />
-=======
-          <IconButtonBlock icon={X} label="Close AI engine and runs" onClick={onClose} />
->>>>>>> 1029791f
         </div>
         {/* Mounted only while open: the list subscribes to the queue and ticks
             a clock while work is in flight, none of which a closed sheet needs. */}
