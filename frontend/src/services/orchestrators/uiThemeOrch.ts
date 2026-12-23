@@ -1,8 +1,8 @@
 import {
-  ALWAYS_DARK_THEMES_BLOCK,
   DARK_WINDOW_THEMES_BLOCK,
   DEFAULT_UI_COLOR_MODE_ID_BLOCK,
   DEFAULT_UI_THEME_ID_BLOCK,
+  drawnColorModeBlock,
   normalizeUIColorModeIdBlock,
   normalizeUIThemeIdBlock,
   resolveColorModeBlock,
@@ -40,7 +40,7 @@ export function setStoredUIColorModeOrch(colorModeId: UIColorModeId): void {
 }
 
 function isDarkScheme(theme: UIThemeId, colorMode: UIResolvedColorMode): boolean {
-  return colorMode === 'dark' || ALWAYS_DARK_THEMES_BLOCK.has(theme)
+  return drawnColorModeBlock(theme, colorMode) === 'dark'
 }
 
 /** Resolve a stored preference against the current wall-clock phase. */
@@ -132,5 +132,5 @@ export function initializeUIColorModeOrch(options: ApplyUIThemeOptions = {}): UI
 
 export type { UIThemeId } from '@/services/lego_blocks/units/uiThemeBlock'
 export type { UIColorModeId, UIResolvedColorMode } from '@/services/lego_blocks/units/uiThemeBlock'
-export { resolveColorModeBlock } from '@/services/lego_blocks/units/uiThemeBlock'
+export { drawnColorModeBlock, resolveColorModeBlock } from '@/services/lego_blocks/units/uiThemeBlock'
 export { UI_COLOR_MODE_OPTIONS_BLOCK, UI_THEME_OPTIONS_BLOCK } from '@/services/lego_blocks/units/uiThemeBlock'

@@ -103,3 +103,8 @@ export function resolveColorModeBlock(
   if (preference === 'auto') return isDarkPhase ? 'dark' : 'light'
   return preference
 }
+
+/** The scheme a theme is drawn in: Ink is dark also when the person's mode is light. */
+export function drawnColorModeBlock(themeId: UIThemeId, resolvedColorMode: UIResolvedColorMode): UIResolvedColorMode {
+  return ALWAYS_DARK_THEMES_BLOCK.has(themeId) ? 'dark' : resolvedColorMode
+}
