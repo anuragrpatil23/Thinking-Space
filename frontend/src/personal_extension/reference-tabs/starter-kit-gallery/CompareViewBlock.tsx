@@ -77,7 +77,7 @@ export default function CompareViewBlock() {
         />
       </Part>
 
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="mt-2 grid gap-5 md:grid-cols-2 md:[&>section]:mt-0">
         <Part title="A colour and an amount per bar" note="ChartBlock: colorOf, valueLabel.">
           <ChartBlock
             kind="bar"
