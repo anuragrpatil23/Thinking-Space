@@ -49,6 +49,7 @@
   --page-destructive: var(--destructive);
 }
 [data-ltm-window='dark'] .ltm-window-part {
+  --on-toward: white;
   --card-foreground: var(--foreground);
   --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
@@ -58,6 +59,7 @@
 }
 /* What is selected, and a menu opened in place, are the page's white: so is all in them. */
 [data-ltm-window='dark'] .ltm-window-part :is(.ltm-tile, .ltm-popover) {
+  --on-toward: black;
   --foreground: var(--page-foreground);
   --card-foreground: var(--page-foreground);
   --secondary-foreground: var(--page-foreground);

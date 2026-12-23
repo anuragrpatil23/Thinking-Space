@@ -13,10 +13,24 @@
   --selected-accent-icon: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 75%, black);
   --selected-accent-solid: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 20%, white);
   --selected-accent-digit: hsl(0 0% 9%);
+  --on-toward: black;
 }
+
+/* On, for what is pressed among others (a filter chip, a toggle button): a pale fill of the
+   accent, with words in the same accent brought towards black by day and white on a dark
+   ground, as far as every accent needs to read (tests/themeContrast.test.ts). Never the
+   colour alone: a check, an icon or `aria-pressed` goes with it. Not on what is disabled. */
+.ltm-on:not(:disabled) {
+  --on: var(--ltm-explorer-selected-color, #0063e1);
+  background-color: color-mix(in srgb, var(--on) 15%, transparent);
+  color: color-mix(in srgb, var(--on) 38%, var(--on-toward));
+}
+button.ltm-on:not(:disabled):hover { background-color: color-mix(in srgb, var(--on) 25%, transparent); }
+button.ltm-on:not(:disabled):active { background-color: color-mix(in srgb, var(--on) 30%, transparent); }
 
 /* On a dark ground the tile needs no edge: a shadow there only looks dirty. */
 .dark {
+  --on-toward: white;
   --shadow-picked: 0 0 0 0 transparent;
 }
 
@@ -24,6 +38,7 @@
    light mode, so a count, a dot or an icon in a selected row reads without
    knowing that it lies on one. The tones are in index.css, with `:root`. */
 .dark .ltm-tile {
+  --on-toward: black;
   --foreground: var(--tile-foreground);
   --card-foreground: var(--tile-foreground);
   --muted-foreground: var(--tile-muted-foreground);

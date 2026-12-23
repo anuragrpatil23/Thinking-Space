@@ -181,9 +181,34 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
         check(`neutral on ${surface}`, over(rgb(vars, '--foreground'), 0.8, neutral), neutral)
         for (const tone of ['info', 'success', 'warning', 'destructive']) check(`${tone} on ${surface}`, rgb(vars, `--${tone}-strong`), over(rgb(vars, `--${tone}-vivid`), 0.15, ground))
         for (const tone of ['blue', 'teal', 'violet', 'orange', 'rose', 'indigo', 'lime', 'fuchsia', 'cyan', 'brown', 'slate']) check(`${tone} on ${surface}`, rgb(vars, `--tone-${tone}-strong`), over(rgb(vars, `--tone-${tone}-vivid`), 0.2, ground))
-        for (const alpha of [0.15, 0.25, 0.3]) check(`chip on, ${alpha}, on ${surface}`, rgb(vars, '--info-strong'), over(rgb(vars, '--info-vivid'), alpha, ground))
         for (const fill of [rgb(vars, '--muted'), over(rgb(vars, '--border'), 0.7, ground), rgb(vars, '--border')]) check(`chip off on ${surface}`, rgb(vars, '--foreground'), fill)
         check(`chip disabled on ${surface}`, rgb(vars, '--muted-foreground'), over(rgb(vars, '--muted'), 0.5, ground))
+      }
+    }
+    expect(low).toEqual([])
+  })
+
+  it('what is on reads in any accent, at rest, under the pointer and pressed (ltm-on)', () => {
+    const low: string[] = []
+    const share = Number(/color: color-mix\(in srgb, var\(--on\) (\d+)%, var\(--on-toward\)\)/.exec(css)![1]) / 100
+    const fills = [...css.matchAll(/background-color: color-mix\(in srgb, var\(--on\) (\d+)%, transparent\)/g)].map(found => Number(found[1]) / 100)
+    expect(fills).toHaveLength(3)
+    const windowPart = windowVars(page, theme, dark)
+    const places: Array<[Vars, string[]]> = [
+      ...grounds.map((vars): [Vars, string[]] => [vars, ['--background', '--card', '--sheet', '--popover']]),
+      [tileVars(page, dark), ['--tile']],
+      ...(windowPart === page ? [] : [[windowPart, ['--sidebar', '--background']] as [Vars, string[]]]),
+    ]
+    const accents = { ...MAC_ACCENTS.light, ...Object.fromEntries(Object.entries(MAC_ACCENTS.dark).map(([name, hue]) => [`${name} at night`, hue])), ...OWN_PICKS }
+    for (const [vars, surfaces] of places) {
+      const toward: Rgb = vars.get('--on-toward') === 'white' ? [1, 1, 1] : [0, 0, 0]
+      for (const surface of surfaces) for (const [name, hue] of Object.entries(accents)) {
+        const picked = [1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb
+        const words = over(picked, share, toward)
+        for (const fill of fills) {
+          const ratio = contrast(words, over(picked, fill, rgb(vars, surface)))
+          if (ratio < 4.5) low.push(`${name}, ${fill}, on ${surface}: ${ratio.toFixed(2)}`)
+        }
       }
     }
     expect(low).toEqual([])

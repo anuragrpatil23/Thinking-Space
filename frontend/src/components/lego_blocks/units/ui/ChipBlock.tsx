@@ -15,8 +15,10 @@ const SIZE = {
 const MOTION = 'transition-[color,background-color,transform] duration-100 ease-out motion-reduce:transition-none'
 const OFF = 'bg-muted text-foreground'
 const OFF_PRESS = 'enabled:hover:bg-border/70 enabled:active:bg-border'
-const ON = 'bg-info-vivid/15 text-info-strong'
-const ON_PRESS = 'enabled:hover:bg-info-vivid/25 enabled:active:bg-info-vivid/30'
+// The accent the person chose, and its own hover and press (themes/selection.css).
+const ON = 'ltm-on'
+// One half of a chip with a cross: a wash of its own, so it works on a tag's colour too.
+const PART_PRESS = 'enabled:hover:bg-foreground/[0.07] enabled:active:bg-foreground/[0.14]'
 // No fading of the whole chip: its words stay readable. It still takes the pointer, so a title can say why.
 const DISABLED = 'disabled:bg-muted/50 disabled:text-muted-foreground'
 
@@ -63,7 +65,7 @@ export const ChipBlock = forwardRef<HTMLButtonElement, ChipBlockProps>(function 
         aria-pressed={on}
         disabled={disabled}
         style={style}
-        className={cn('ltm-touch-reach justify-center gap-1 enabled:active:scale-[0.97] motion-reduce:enabled:active:scale-100', shape, padding, MOTION, FOCUS_RING_CLASS_BLOCK, on ? cn(ON, ON_PRESS) : cn(OFF, OFF_PRESS), DISABLED, className)}
+        className={cn('ltm-touch-reach justify-center gap-1 enabled:active:scale-[0.97] motion-reduce:enabled:active:scale-100', shape, padding, MOTION, FOCUS_RING_CLASS_BLOCK, on ? ON : cn(OFF, OFF_PRESS), DISABLED, className)}
         {...button}
       >
         {words}
@@ -72,19 +74,18 @@ export const ChipBlock = forwardRef<HTMLButtonElement, ChipBlockProps>(function 
   }
 
   // Two things to press, so two buttons side by side in one shape; the words are a button only when they do something.
-  const inner = cn('flex h-full min-w-0 items-center gap-1 rounded-l-control pr-1', size === 'sm' ? 'pl-2' : 'pl-2.5')
-  const press = on ? ON_PRESS : OFF_PRESS
+  const inner = cn('flex h-full min-w-0 items-center gap-1 rounded-control pr-1.5', size === 'sm' ? 'pl-2' : 'pl-2.5')
   return (
     <span className={cn(shape, disabled ? 'bg-muted/50 text-muted-foreground' : on ? ON : OFF, className)} style={style}>
       {button.onClick
-        ? <button ref={ref} type={type} aria-pressed={on} disabled={disabled} className={cn('ltm-touch-reach', inner, MOTION, FOCUS_RING_CLASS_BLOCK, press)} {...button}>{words}</button>
+        ? <button ref={ref} type={type} aria-pressed={on} disabled={disabled} className={cn('ltm-touch-reach', inner, MOTION, FOCUS_RING_CLASS_BLOCK, PART_PRESS)} {...button}>{words}</button>
         : <span className={inner}>{words}</span>}
       <button
         type="button"
         aria-label={removeLabel ?? (typeof children === 'string' ? `Remove ${children}` : 'Remove')}
         disabled={disabled}
         onClick={onRemove}
-        className={cn('ltm-touch-reach flex h-full shrink-0 items-center justify-center rounded-r-control [@media(pointer:coarse)]:w-11', box.remove, MOTION, FOCUS_RING_CLASS_BLOCK, press)}
+        className={cn('ltm-touch-reach flex h-full shrink-0 items-center justify-center rounded-control [@media(pointer:coarse)]:w-11', box.remove, MOTION, FOCUS_RING_CLASS_BLOCK, PART_PRESS)}
       >
         <X aria-hidden className="h-3.5 w-3.5 opacity-80" />
       </button>
