@@ -633,6 +633,7 @@ export function DataTableBlock<T>({
   const ownWidth = hasOwnWidths ? `max(100%, ${pixelWidths.reduce<number>((sum, one) => sum + (one ?? 0), 0) + (rowActions ? ACTIONS_WIDTH : 0)}px)` : tableWidth
   const table = {
     'data-shared-table': '',
+    'data-pins': pins > 0 ? '' : undefined,
     'aria-colcount': columnWindow ? shown.length : undefined,
     className: cn('border-collapse text-body', isCards ? 'w-full table-fixed' : isFixed ? 'table-fixed' : naturalWidth ? 'w-max min-w-full' : 'w-full', bare && '[&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0'),
     style: ownWidth && !isCards ? { width: ownWidth } : undefined,
