@@ -99,8 +99,10 @@ export {
   BannerBlock,
   UnreadableFilesBlock,
   ProgressBarBlock,
+  StateLineBlock,
   type BannerToneBlock,
 } from '@/components/lego_blocks/units/ui/StateBlock'
+export { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 export { showTabNoticeBlock, showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 
 // ── Typing and picking ──

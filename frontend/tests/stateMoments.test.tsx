@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest'
-import { render } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, render } from '@testing-library/react'
 import { TableCellBlock } from '@/components/lego_blocks/units/ui/DataTableBlock'
 import { TabPageBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
-import { EmptyStateBlock, ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { EmptyStateBlock, ErrorStateBlock, LoadingStateBlock, ProgressBarBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+
+afterEach(cleanup)
 
 const Mark = () => <i data-testid="mark" />
 // The scene is the only thing here drawn with crisp pixel edges.
@@ -32,6 +34,45 @@ describe('the small scenes of a page with nothing to show', () => {
   it('never moves', () => {
     const { container } = render(<><EmptyStateBlock done title="All done" /><LoadingStateBlock /></>)
     expect(container.innerHTML).not.toMatch(/animate-|animation/)
+  })
+})
+
+describe('waiting, and how it ends', () => {
+  it('says what is being done, to the eye and to a screen reader', () => {
+    for (const shape of ['rows', 'text', 'pane'] as const) {
+      const { getByRole, unmount } = render(<LoadingStateBlock shape={shape} label="Reading the runs" />)
+      expect(getByRole('status', { name: 'Reading the runs' }).textContent).toContain('Reading the runs')
+      unmount()
+    }
+    expect(render(<LoadingStateBlock rows={2} label="Reading the notes" />).container.textContent).toBe('Reading the notes')
+  })
+
+  it('shows nothing at once, so a quick load does not flash', () => {
+    for (const state of [<LoadingStateBlock />, <LoadingStateBlock shape="text" />, <LoadingStateBlock shape="pane" />, <StateLineBlock kind="waiting">Reading…</StateLineBlock>]) {
+      const { container, unmount } = render(state)
+      expect(container.querySelector('.ltm-waiting-soon')).toBeTruthy()
+      unmount()
+    }
+  })
+
+  it('is one line in four kinds, and only a failure interrupts', () => {
+    const { getByRole, getAllByRole } = render(<>
+      <StateLineBlock kind="waiting">Reading the folder…</StateLineBlock>
+      <StateLineBlock kind="empty">No tags yet.</StateLineBlock>
+      <StateLineBlock kind="done">Saved.</StateLineBlock>
+      <StateLineBlock kind="failed" action={{ label: 'Try again', onClick: () => {} }}>The folder could not be read.</StateLineBlock>
+    </>)
+    expect(getAllByRole('status')).toHaveLength(3)
+    expect(getByRole('alert').textContent).toContain('could not be read')
+    expect(getByRole('button', { name: 'Try again' })).toBeTruthy()
+  })
+
+  it('gives a share only when there is one', () => {
+    const { getByRole, rerender } = render(<ProgressBarBlock value={null} label="Copying" />)
+    expect(getByRole('progressbar').hasAttribute('aria-valuenow')).toBe(false)
+    rerender(<ProgressBarBlock value={0.25} label="Copying" detail="3 of 12" />)
+    expect(getByRole('progressbar', { name: 'Copying' }).getAttribute('aria-valuenow')).toBe('25')
+    expect(getByRole('progressbar').getAttribute('aria-valuetext')).toBe('3 of 12')
   })
 })
 

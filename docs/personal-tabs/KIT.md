@@ -72,7 +72,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | offer actions on a row | `rowActions` on the table, or `OverflowMenuButtonBlock` |
 | switch between the tab's views | sidebar items (`sections`) |
 | switch between two to four choices on a page | `WorkspaceSegmentedBlock` |
-| handle loading, empty and failed | `DataStateBlock` (wraps all three) |
+| handle loading, empty and failed | `DataStateBlock` (wraps all three); in one line, `StateLineBlock` |
 | say something that passes | `showTabNoticeBlock` / `showTabErrorNoticeBlock` |
 | say something that stays | `BannerBlock` |
 | take typed input | the fields: `TextFieldBlock`, `NumberFieldBlock`, `DateFieldBlock`, … (a time of day: a `TextFieldBlock`, kept as `19:30` in a `text()` field) |
@@ -304,13 +304,15 @@ A colour is one value or a `ChartColorBlock` with one for each mode.
 
 | Piece | Use it when |
 |---|---|
-| `DataStateBlock` | Around anything a data hook feeds. Give it `status`, `error`, `onRetry`, `unreadable`, `isEmpty`, `empty`; its children show only when there is something. Its `status` is a `TabLoadStatusBlock`. |
+| `DataStateBlock` | Around anything a data hook feeds. Give it `status`, `error`, `onRetry`, `unreadable`, `isEmpty`, `empty`; its children show only when there is something. `loadingLabel` says what is being read. Its `status` is a `TabLoadStatusBlock`. |
 | `EmptyStateBlock` | There is nothing yet. Title says what would be here ("No books yet"), description says what to do, `action` is the one way to add. At full size it shows Clawd thinking of your `icon`; `done` when it is empty because all is dealt with, and his flag is up. `compact` inside a panel or column, without the picture; `fill` when a whole pane is empty (centred in it, no dashed box). `picture` takes the icon's place where being done is worth one: a `MoonStillBlock`, Home's moon standing still. |
-| `LoadingStateBlock` | You show loading yourself (rare; `DataStateBlock` does it), or as a `<Suspense>` fallback, never `null`: a blank page looks broken. `rows` as many as will come; `bare` inside a panel that is already there. |
-| `ErrorStateBlock` | You show a failure yourself. What failed, why, `onRetry`. `compact` inside a panel. |
+| `LoadingStateBlock` | You show loading yourself (rare; `DataStateBlock` does it), or as a `<Suspense>` fallback, never `null`: a blank page looks broken. `rows` as many as will come; `shape`: `rows` for a list or table, `text` for a note or an article, `pane` for what has no shape beforehand (a PDF, a picture, a page whose code is coming). `label` says what is being done ("Reading your books") and is shown once the wait is worth a word. `bare` inside a panel that is already there. |
+| `ErrorStateBlock` | You show a failure yourself. What failed, why, `onRetry`. `compact` inside a panel; `fill` when a whole pane failed. |
+| `StateLineBlock` | The same in one line, where a whole state would shout (a folder in a tree, a menu, a card, the end of a list): `kind` is `waiting`, `empty`, `failed` (with `action` to try again) or `done`. All four take the same room. `inline` inside a line or a cell. |
+| `SpinnerBlock` | The turning mark by itself: in a busy button, or a refresh button's own icon (`icon`, `turning`). Never for a page or a panel, and never without words nearby. |
 | `UnreadableFilesBlock` | You show unreadable files yourself (takes `TabUnreadableFileBlock[]`). Never hide them: the person's data is in them. |
 | `BannerBlock` | A message that stays until its cause is gone. `tone` is a `BannerToneBlock`: `info`, `good`, `warn`, `bad`. |
-| `ProgressBarBlock` | How far along something is, 0 to 1. |
+| `ProgressBarBlock` | How far along something is, 0 to 1, with `detail` in words ("3 of 12"); `null` until the share is known. `thin` along the edge of a line that has the words. A share that is a figure and not a wait is a chart. |
 | `showTabNoticeBlock` | A message that passes: `showTabNoticeBlock({ text, tone, action })`. An `action` (Undo) keeps it up longer. |
 | `showTabErrorNoticeBlock` | The same for a caught error: `showTabErrorNoticeBlock('Could not save', error)`. |
 
