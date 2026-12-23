@@ -172,7 +172,8 @@ a tab in a strip, `rounded-full` for dots and avatars, `rounded` for a checkbox.
 
 ## Labels and chips
 
-Round ends mean it can be pressed; a square corner only says something.
+Round ends mean it can be pressed; a square corner only says something. One exception, chosen when conversations were drawn
+(2026-12-23): the day over the messages of a conversation is a heading in a pill on its line (`ConversationBlock`).
 
 - **It only says something** (a state, a kind, a tag, a count): `ChipBadgeBlock`, a small square corner (`rounded-label`), 22px (`md`) or 18px (`sm`), in a `tone` by meaning: `neutral`, `info`, `good`, `warning`, `bad`; a category colour is for a kind, never for a state. The words, or an icon with them, say it without the colour.
 - **It is pressed** (a filter, a chip with a menu, a thing to take away): `ChipBlock`, a capsule (`rounded-press`) of 28px or 24px. At rest it has a pale fill and a bordered button's edge (`shadow-press-edge`), so it shows without a hover that it can be pressed. One that only opens a menu to pick from (Me, All, 7d) may stand without edge and fill (`clear`): its arrow says what it is, and an edge is kept for what does something when pressed. On is `ltm-on` (`themes/selection.css`), a pale fill of the accent the person chose, with a check as well as the colour; the width does not change. A disabled chip looks as a disabled button does: no fill, faint words, a faint edge.
@@ -186,8 +187,13 @@ Ask what changes when it is pressed:
 | What changes | Use | Look |
 |---|---|---|
 | **where you are**: another sheet, another page of the same record. There can be many, and the person may add one | `ViewTabsBlock` | separate tabs, the picked one raised and bold, the others flat with a fine edge, their words at full strength (faint words mean switched off) |
+| **the whole of a page, a pane or a sheet**: another view of the one thing its header names (a topic's conversation, record and files) | `tabs` on `PageHeaderBlock` | words on the header's own hairline, the picked one darker with a line under it |
 | **one setting**, out of two to five fixed choices that all show: a range, list or grid | `WorkspaceSegmentedBlock` | one track, the picked choice raised in it |
 | **what is left in a list**: each is on or off by itself, and several can be on | `ChipBlock` | capsules, a check on what is on |
+
+Both looks of a tab are one piece (`ViewTabsBlock`, `look`), so the keys, touch and scrolling are the same. Underlined only
+in a header, over all that it changes; raised wherever something else shares the page with what the tabs change. Never both
+in one header, and never a row of underlined words made by hand.
 
 Round ends mean it can be pressed; a tab shows where you are, so it has a tab's corner (`rounded-tab`, 6px), and so
 has the "+ Sheet" that ends a strip.
