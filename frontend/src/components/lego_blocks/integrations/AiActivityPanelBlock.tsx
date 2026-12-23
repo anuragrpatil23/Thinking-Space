@@ -562,14 +562,15 @@ export default function AiActivityPanelBlock({
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-start sm:justify-between">
         {/* A page host names the panel in its own title bar. */}
         {!onPage && (
-        <div>
+        <div className="sm:min-w-0 sm:flex-1">
           <h3 className="text-base font-semibold text-foreground">AI activity</h3>
-          <p className="text-xs text-muted-foreground">AI sessions, messages and projects over time</p>
+          {/* On one line: in a narrow card its end runs on under the chips. */}
+          <p className="text-xs text-muted-foreground sm:whitespace-nowrap">AI sessions, messages and projects over time</p>
         </div>
         )}
-        {/* Two words in the corner say what is in effect — source, then range
+        {/* Three words in the corner say what is in effect — whose, source, then range
             — and each opens its own short list. */}
-        <div className={cn('-ml-2 flex items-center sm:-mr-2 sm:ml-0', /* a phone page: 44pt words, and 44pt rows in their lists */ phonePage && '[&>span>button]:min-h-11 [&>span>button]:px-3 [&>span>button]:text-body [&_[role=menu]_button]:min-h-11 [&_[role=menu]_button]:text-title')}>
+        <div className={cn('flex shrink-0 items-center gap-1', /* a phone page: 44pt words, and 44pt rows in their lists */ phonePage && '[&>span>button]:min-h-11 [&>span>button]:px-3 [&>span>button]:text-body [&_[role=menu]_button]:min-h-11 [&_[role=menu]_button]:text-title')}>
           <ActorMenu
             value={activity.actorView}
             onChange={next => {

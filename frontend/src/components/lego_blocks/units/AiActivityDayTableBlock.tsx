@@ -661,13 +661,8 @@ export default function AiActivityDayTableBlock({
                         <div className="flex flex-wrap items-center gap-2 pt-1">
                           {!isReconstructed && !isReading && !isManual && (
                           <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={e => {
-                              e.stopPropagation()
-                              setTranscriptChain(c)
-                            }}
+                            type="button" variant="outline" size="sm"
+                            onClick={e => { e.stopPropagation(); setTranscriptChain(c) }}
                           >
                             <Maximize2 />
                             Show entire chain
@@ -675,13 +670,8 @@ export default function AiActivityDayTableBlock({
                           )}
                           {isManual && manualSessionsEnabled && (
                           <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={e => {
-                              e.stopPropagation()
-                              void openManualEdit(c)
-                            }}
+                            type="button" variant="outline" size="sm"
+                            onClick={e => { e.stopPropagation(); void openManualEdit(c) }}
                             title="Edit or delete this logged session"
                           >
                             <Pencil />
@@ -690,13 +680,8 @@ export default function AiActivityDayTableBlock({
                           )}
                           {enableGraphPeek && !isManual && (
                           <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={e => {
-                              e.stopPropagation()
-                              setPeekChain(c)
-                            }}
+                            type="button" variant="outline" size="sm"
+                            onClick={e => { e.stopPropagation(); setPeekChain(c) }}
                             onMouseEnter={warmVaultGraph}
                             title="Open the vault graph zoomed to this session's files"
                           >
@@ -709,13 +694,8 @@ export default function AiActivityDayTableBlock({
                         {isReading && isReadingSessionEditableBlock(c.source) && (
                         <div className="pt-1">
                           <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={e => {
-                              e.stopPropagation()
-                              setEditingChain(c)
-                            }}
+                            type="button" variant="outline" size="sm"
+                            onClick={e => { e.stopPropagation(); setEditingChain(c) }}
                             title="Adjust this session's start, end, or pages. Other nearby records of the same document will be absorbed."
                           >
                             <Pencil />
@@ -980,14 +960,9 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
           </ChipBadgeBlock>
         )}
         <Button
-          type="button"
-          variant="outline"
-          size="sm"
+          type="button" variant="outline" size="sm"
           className="ml-auto"
-          onClick={e => {
-            e.stopPropagation()
-            refresh()
-          }}
+          onClick={e => { e.stopPropagation(); refresh() }}
           busy={loading}
           title={
             blocked
