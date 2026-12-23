@@ -28,5 +28,5 @@ function GoToExplorerBlock({ path, onClose, saveFirst, className }: DocumentExpl
     onClose()
     openInExplorer(path)
   }
-  return <IconButtonBlock icon={APP_ICONS.expand} label="Open in Explorer" size="sm" className={className} onClick={() => { void go() }} />
+  return <IconButtonBlock icon={APP_ICONS.explorer} label="Open in Explorer" size="sm" className={className} onClick={() => { void go() }} />
 }

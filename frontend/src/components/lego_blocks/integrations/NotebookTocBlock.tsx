@@ -7,6 +7,8 @@ import { isPdfDocumentPathBlock } from '@/services/lego_blocks/units/pdfDocument
 import { readMarkdownDocument } from '@/services/orchestrators/markdownDocumentsOrch'
 import { loadExcalidrawSvgPreviewBlock } from '@/services/lego_blocks/units/excalidrawPreviewBlock'
 import type { NotebookEntry } from '@/components/lego_blocks/hooks/shared/useNotebookEntriesBlock'
+import { SELECTED_FILE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { panelClassBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 
 function getEntryIcon(entry: NotebookEntry) {
   if (entry.kind === 'folder') return Folder
@@ -107,7 +109,7 @@ function TocEntry({
           className={cn(
             'flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left transition-colors',
             isSelected
-              ? 'bg-primary/10 text-foreground'
+              ? SELECTED_FILE_CLASS_BLOCK
               : 'text-muted-foreground hover:bg-muted hover:text-foreground',
           )}
           onClick={() => {
@@ -185,7 +187,7 @@ function TocEntry({
         className={cn(
           'group flex w-full items-center gap-1 rounded-md px-1.5 py-1.5 text-left text-xs transition-colors',
           isActive
-            ? 'bg-primary/10 text-foreground font-medium'
+            ? SELECTED_FILE_CLASS_BLOCK
             : 'text-muted-foreground hover:bg-muted hover:text-foreground',
           isDragging && 'opacity-40',
         )}
@@ -302,10 +304,8 @@ function GridThumbnail({
       type="button"
       ref={(node) => registerEntryButton(entry.path, node)}
       className={cn(
-        'group flex flex-col overflow-hidden rounded-md border transition-all text-left',
-        isActive
-          ? 'border-primary ring-2 ring-primary/30'
-          : 'border-border/50 hover:border-border hover:shadow-sm',
+        'group flex flex-col overflow-hidden text-left',
+        panelClassBlock({ press: true, picked: isActive }),
       )}
       onClick={onClick}
       onPointerDown={onPointerDown}
@@ -319,7 +319,7 @@ function GridThumbnail({
       <div className="aspect-[4/3] w-full overflow-hidden bg-background">
         {loaded ? thumbnail : (
           <div className="flex h-full w-full items-center justify-center">
-            <div className="h-3 w-3 animate-pulse rounded-full bg-muted-foreground/20" />
+            <div className="ltm-waiting-soon h-3 w-3 rounded-full bg-foreground/[0.07]" />
           </div>
         )}
       </div>
@@ -382,7 +382,7 @@ function GridView({
               className={cn(
                 'flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-left transition-colors',
                 activeEntryPath === entry.path
-                  ? 'bg-primary/10 text-foreground'
+                  ? SELECTED_FILE_CLASS_BLOCK
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
               onClick={() => {
@@ -666,9 +666,9 @@ function NotebookTocBlock({
     <nav className="flex h-full min-h-0 flex-col">
       {showHeader ? (
         <div className="flex shrink-0 items-center gap-1 border-b border-border/50 px-2 py-1.5">
-          <h3 className="flex-1 text-xs font-semibold text-muted-foreground">
+          <h3 className="flex-1 text-label font-medium text-muted-foreground">
             Pages
-            <span className="ml-1.5 font-normal normal-case tracking-normal opacity-60">{totalPages}</span>
+            <span className="ml-1.5 font-normal tabular-nums">{totalPages}</span>
           </h3>
           <IconButtonBlock icon={LayoutGrid} label="Grid view" size="sm" on={viewMode === 'grid'} onClick={() => onViewModeChange('grid')} />
           <IconButtonBlock icon={List} label="List view" size="sm" on={viewMode === 'list'} onClick={() => onViewModeChange('list')} />

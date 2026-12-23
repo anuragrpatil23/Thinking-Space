@@ -291,7 +291,7 @@ export default function NotebookViewOrch({
       {/* Header */}
       <div className="flex shrink-0 items-center gap-2 border-b border-border/60 px-4 py-2.5">
         <BookOpen className="h-4 w-4 text-muted-foreground" />
-        <h2 className="min-w-0 truncate text-sm font-semibold">{folderName}</h2>
+        <h2 className="min-w-0 truncate text-title font-semibold">{folderName}</h2>
         <span className="shrink-0 text-xs text-muted-foreground">
           {totalPages} {totalPages === 1 ? 'page' : 'pages'}
         </span>

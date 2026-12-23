@@ -1,4 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
+import { panelClassBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { cn } from '@/lib/utils'
 import MarkdownDocumentBlock from '@/components/lego_blocks/integrations/MarkdownDocumentLazyBlock'
 import type { NotebookEntry } from '@/components/lego_blocks/hooks/shared/useNotebookEntriesBlock'
 
@@ -65,10 +67,10 @@ function useWindowedVisible(
 function PagePlaceholder({ pageNumber, name }: { pageNumber: number; name: string }) {
   return (
     <div
-      className="flex items-center justify-center rounded-lg border border-border/20 bg-muted/10 text-sm text-muted-foreground"
+      className="flex items-center justify-center text-sm text-muted-foreground"
       style={{ height: PLACEHOLDER_HEIGHT }}
     >
-      <span className="opacity-50">Page {pageNumber} — {name}</span>
+      <span>Page {pageNumber} — {name}</span>
     </div>
   )
 }
@@ -94,7 +96,7 @@ function NotebookPageBlock({
           </span>
         </div>
       )}
-      <div className="overflow-hidden rounded-lg border border-border/40 bg-white shadow-sm">
+      <div className={cn(panelClassBlock(), 'overflow-hidden')}>
         {visible ? (
           <MarkdownDocumentBlock
             path={entry.path}
