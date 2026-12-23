@@ -20,7 +20,7 @@ export const themePictureBlock = (themeId: UIThemeId): ThemePictureBlock => ({
   frame: `linear-gradient(hsl(var(--frame) / var(--frame-wash)) 0 0), ${ALWAYS_DARK_THEMES_BLOCK.has(themeId) ? '#2b2b2d' : '#e5e5e8'}`,
   sidebar: 'hsl(var(--sidebar))',
   sidebarText: 'hsl(var(--sidebar-muted-foreground) / 0.65)',
-  page: 'hsl(var(--card))',
+  page: 'hsl(var(--paper))',
   text: 'hsl(var(--muted-foreground) / 0.65)',
 })
 

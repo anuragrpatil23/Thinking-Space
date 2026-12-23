@@ -13,7 +13,7 @@ registerProjectColors(NAMES)
 const PROJECTS = [...NAMES, '[noise]', '<unknown>']
 
 describe.each(LOOKS)('charts and the graph on $theme, dark: $dark', ({ theme, dark }) => {
-  const grounds = ['background', 'card', 'sheet'].flatMap(name => themeSurfaces(theme, dark, name))
+  const grounds = ['background', 'card', 'sheet', 'paper'].flatMap(name => themeSurfaces(theme, dark, name))
   const least = (colour: string) => Math.min(...grounds.map(ground => contrast(shown(colour, ground), ground)))
   const graph = graphColoursBlock(dark)
   const parts = chartPartsBlock(dark)
