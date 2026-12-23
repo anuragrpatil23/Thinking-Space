@@ -5,7 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // site answers. The site, the key and the store are made up.
 const net = vi.hoisted(() => ({ asked: [] as string[], fail: '' }))
 const KEY = 'made-up-key-1234'
-vi.mock('electron', () => ({ app: { getPath: () => '/made-up' }, safeStorage: { isEncryptionAvailable: () => true, decryptString: (bytes: Buffer) => bytes.toString('utf-8') } }))
+const electron = vi.hoisted(() => () => ({ app: { getPath: () => '/made-up' }, safeStorage: { isEncryptionAvailable: () => true, decryptString: (bytes: Buffer) => bytes.toString('utf-8') } }))
+// Main's own copy of Electron, by both names it is found under.
+vi.mock('electron', electron)
+vi.mock('../electron/node_modules/electron/index.js', electron)
 vi.mock('fs/promises', () => ({
   readFile: async () => JSON.stringify({ version: 1, ciphertextBase64: Buffer.from(JSON.stringify({ secrets: { 'weather/key': { value: 'made-up-key-1234', host: 'api.example.com' } } })).toString('base64') }),
 }))
