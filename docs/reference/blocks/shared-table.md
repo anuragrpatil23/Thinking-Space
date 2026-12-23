@@ -16,6 +16,14 @@ A plain list of rows is never turned into a list of lines (`tableLinesBlock.ts`)
 
 `tableValuesBlock.ts` decides what a column holds by looking at its first filled rows. The trap is `sortValue`: often it is a rank (a status, 0 to 3), so it is taken for the figure only at the right, where figures stand. A copy may fall back on the words of the drawn cell; a sum, a filter and Find never do, so that no cell is drawn off screen for them.
 
+## The chart
+
+`tableChartBlock.ts` sums in one pass over the rows, into one array per bar (100,000 rows by a few values: about 10 ms; by 100,000 names: about 45 ms). It says which bars stay when there are too many, their order, and why a way of drawing makes no sense. `DataTableChartBlock.tsx` is loaded when a chart is first opened and draws with `ChartBlock`.
+
+A bar's rows are kept by their keys, not as rows, so that they stay when the page reads its files again. The table is hidden, not taken down, behind the chart: it keeps where it was scrolled to.
+
+The charting library (recharts 3) leaves empty parts out of a series' labels and numbers the rest anew, so a label function cannot know which row it is on. A total is therefore a mark at its bar's own place.
+
 ## Layout
 
 Kept under `ltm-table-layouts` on this device (`useTableLayoutBlock.ts`), by `layoutId` or by the tab's address and the column keys. The last 200 tables are kept. While an edge is dragged the columns are moved in the page itself, and the width is written down when it is let go.

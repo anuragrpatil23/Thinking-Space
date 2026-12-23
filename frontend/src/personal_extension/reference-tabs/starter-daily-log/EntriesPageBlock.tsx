@@ -50,7 +50,7 @@ export default function EntriesPageBlock({
           dense
           columns={[
             { key: 'day', header: 'Day', cell: entry => formatTabDayBlock(entry.day), sortValue: entry => entry.day, width: '160px' },
-            { key: 'kg', header: 'Weight', align: 'right', cell: entry => `${formatTabNumberBlock(entry.kg, 1, 1)} kg`, sortValue: entry => entry.kg, width: '120px' },
+            { key: 'kg', header: 'Weight', align: 'right', cell: entry => `${formatTabNumberBlock(entry.kg, 1, 1)} kg`, sortValue: entry => entry.kg, formatValue: kg => `${formatTabNumberBlock(kg, 1, 1)} kg`, width: '120px' },
             { key: 'note', header: 'Note', sortValue: false },
           ]}
           rowActions={entry => [{ key: 'remove', label: 'Remove', destructive: true, onClick: () => void log.remove(entry.id) }]}

@@ -115,7 +115,7 @@ export default function ChartCanvasBlock({
     const strokeDasharray = mark.dash ? DASH[mark.dash] : undefined
     const label = mark.label ? { value: mark.label, position: overPlot(mark) ? 'top' as const : LABEL_AT[mark.labelAt ?? 'top-left'], fontSize: tick.fontSize, fill: color } : undefined
     if (mark.kind === 'line') return <ReferenceLine key={key} x={mark.x} y={mark.y} stroke={color} strokeOpacity={mark.opacity} strokeDasharray={strokeDasharray} label={label} />
-    if (mark.kind === 'dot') return <ReferenceDot key={key} x={mark.x} y={mark.y} r={mark.size ?? 5} fill={color} stroke={CARD} strokeWidth={1.5} />
+    if (mark.kind === 'dot') return <ReferenceDot key={key} x={mark.x} y={mark.y} r={mark.size ?? 5} fill={color} stroke={CARD} strokeWidth={mark.size === 0 ? 0 : 1.5} label={mark.label ? { value: mark.label, position: 'top' as const, fontSize: tick.fontSize, fontWeight: 600, fill: 'hsl(var(--foreground))' } : undefined} />
     return (
       <ReferenceArea
         key={key}
@@ -172,7 +172,7 @@ export default function ChartCanvasBlock({
       connectNulls: join,
       isAnimationActive: false,
     } as const
-    if (draw === 'area') return <Area key={item.key} {...line} fill={item.fade ? `url(#${gradientId}-${item.key})` : color} fillOpacity={item.fade ? 1 : 0.12} dot={false} activeDot={activeDot} />
+    if (draw === 'area') return <Area key={item.key} {...line} fill={item.fade ? `url(#${gradientId}-${item.key})` : color} fillOpacity={item.solid ? item.opacity ?? 1 : item.fade ? 1 : 0.12} stroke={item.solid ? CARD : color} dot={false} activeDot={activeDot} />
     const dots = item.dots ?? (data.length <= 31 ? 2.5 : false)
     return <Line key={item.key} {...line} dot={dots === false ? false : item.dots === undefined ? { r: dots, strokeWidth: 0, fill: color } : { r: dots }} activeDot={activeDot} />
   }
@@ -193,11 +193,13 @@ export default function ChartCanvasBlock({
       <XAxis
         dataKey={xKey}
         tickFormatter={formatX}
-        tick={tick}
+        hide={x.hide}
+        tick={x.tilt ? { ...tick, textAnchor: 'end' } : tick}
         tickLine={false}
         axisLine={bare ? false : { stroke: faint }}
         minTickGap={x.minGap ?? 24}
-        interval={x.skip}
+        interval={x.tilt ? 0 : x.skip}
+        {...(x.tilt ? { angle: -42, height: 84, tickMargin: 6 } : {})}
         ticks={x.ticks}
         {...(x.labelGap ? { tickMargin: x.labelGap, height: x.labelGap + 18 } : {})}
         {...(scale === 'names' ? {} : { type: 'number' as const, scale: scale === 'time' ? ('time' as const) : ('auto' as const), domain: x.domain ?? ['dataMin', 'dataMax'] })}
@@ -253,12 +255,14 @@ export default function ChartCanvasBlock({
     </>
   )
 
-  const labelled = shown.some(({ item }) => item.valueLabel) || marks.some(mark => mark.label && overPlot(mark))
+  const labelled = shown.some(({ item }) => item.valueLabel) || marks.some(mark => mark.label && (mark.kind === 'dot' || overPlot(mark)))
   const common = {
     data,
-    margin: { top: labelled ? 18 : 8, right: 8, bottom: 0, left: 0 },
+    margin: { top: labelled ? 18 : 8, right: 8, bottom: x.hide ? 8 : 0, left: 0 },
     barCategoryGap: bars.spacing ?? '28%',
     barGap: bars.gap ?? 2,
+    // A loss hangs below zero in a stack; it does not eat into the gains.
+    stackOffset: 'sign' as const,
     className: onPick && '',
     onClick: onPick && ((state: { activeTooltipIndex?: unknown } | undefined) => {
       const row = data[Number(state?.activeTooltipIndex ?? NaN)]

@@ -33,6 +33,8 @@ export interface ChartSeriesBlock<T extends object = ChartRowBlock> {
   mark?: 'circle' | 'square' | 'diamond'
   /** An area that fades out downward instead of one flat tint. */
   fade?: boolean
+  /** An area filled with its colour whole: parts of one sum, each standing on the one below. */
+  solid?: boolean
   /** Series with the same name here are piled on one another as one bar. */
   stack?: string
   /** Which corners of a bar are round. In a stack, only its top and bottom parts need any. */
@@ -66,6 +68,7 @@ interface ChartMarkLookBlock {
 export type ChartMarkBlock =
   | ChartMarkLookBlock & { kind: 'line'; x?: string | number; y?: number }
   | ChartMarkLookBlock & { kind: 'area'; x?: [string | number, string | number]; y?: [number, number]; /** Draws its edge too. */ edge?: boolean; edgeOpacity?: number; /** Off the scale: stretch the scale to show it, or cut it off there. */ overflow?: 'extend' | 'hide' }
+  /** Its `label` stands over it; with `size: 0` only the words do (a stack's total). */
   | ChartMarkLookBlock & { kind: 'dot'; x: string | number; y: number; size?: number }
 
 export interface ChartXAxisBlock {
@@ -77,6 +80,10 @@ export interface ChartXAxisBlock {
   skip?: number
   /** The least room between two labels. */
   minGap?: number
+  /** Writes every label, on a slant: many bars with names. */
+  tilt?: boolean
+  /** No labels: another chart right below has the same ones. */
+  hide?: boolean
   /** Room between the chart and its labels, when a bar's amount is written below zero. */
   labelGap?: number
 }
