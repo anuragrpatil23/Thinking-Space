@@ -6,6 +6,7 @@ import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowM
 import DataTableFilterMenuBlock from '@/components/lego_blocks/units/ui/DataTableFilterMenuBlock'
 import { useWheelScrollCaptureBlock } from '@/components/lego_blocks/hooks/shared/useWheelScrollCaptureBlock'
 import { useWindowedRowsBlock } from '@/components/lego_blocks/hooks/shared/useWindowedRowsBlock'
+import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHoldForMenuBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import {
@@ -317,6 +318,7 @@ export function DataTableBlock<T>({
   className?: string
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const hold = useHoldForMenuBlock()
   const bodyRef = useRef<HTMLTableSectionElement>(null)
   const pageHeadRef = useRef<HTMLDivElement>(null)
   const headCells = useRef<Array<HTMLTableCellElement | null>>([])
@@ -686,7 +688,7 @@ export function DataTableBlock<T>({
       >
         <table {...table}>
           {headerSticksToPage ? <colgroup>{shown.map(column => <col key={column.key} style={column.width ? { width: column.width } : undefined} />)}{rowActions && <col className="w-10" />}</colgroup> : head}
-          <tbody ref={bodyRef}>
+          <tbody ref={bodyRef} {...(onRowContextMenu ? hold : undefined)}>
             {windowed.above > 0 && <tr aria-hidden data-stand-in="above" style={{ height: windowed.above }}><td colSpan={width} className="p-0" /></tr>}
             {drawn.slice(windowed.start, windowed.end).map(line => (line.kind === 'group' ? drawGroup(line) : drawRow(line.item, line.position)))}
             {windowed.below > 0 && <tr aria-hidden data-stand-in="below" style={{ height: windowed.below }}><td colSpan={width} className="p-0" /></tr>}

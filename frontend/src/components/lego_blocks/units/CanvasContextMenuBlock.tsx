@@ -1,10 +1,11 @@
-import { FilePlus2, AppWindow } from 'lucide-react'
+import { AppWindow, FilePlus2, StickyNote } from 'lucide-react'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 
 interface Props {
   /** Where on the window the right-click was. */
   position: { x: number; y: number }
+  onAddPostIt: () => void
   onAddNote: () => void
   onAddWidget: () => void
   onClose: () => void
@@ -12,11 +13,18 @@ interface Props {
 
 export default function CanvasContextMenuBlock({
   position,
+  onAddPostIt,
   onAddNote,
   onAddWidget,
   onClose,
 }: Props) {
   const theme = useCanvasThemeBlock()
+  // The post-it first: on a touch screen this menu is the sure way to one, a double tap being easy to miss.
+  const rows = [
+    { label: 'Add post-it', icon: StickyNote, onClick: onAddPostIt },
+    { label: 'Add from Thinking Space', icon: FilePlus2, onClick: onAddNote },
+    { label: 'Add web widget', icon: AppWindow, onClick: onAddWidget },
+  ]
   return (
     <PopoverBlock anchor={position} onClose={onClose} role="menu" layer={150} className="rounded-lg">
     <div
@@ -28,50 +36,21 @@ export default function CanvasContextMenuBlock({
         borderRadius: 8,
       }}
     >
-      <button
-        onClick={onAddNote}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          width: '100%',
-          padding: '8px 10px',
-          border: 'none',
-          background: 'transparent',
-          color: theme.popoverText,
-          fontSize: 13,
-          cursor: 'default',
-          borderRadius: 4,
-          textAlign: 'left',
-        }}
-        onMouseEnter={e => (e.currentTarget.style.background = theme.popoverHighlight)}
-        onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-      >
-        <FilePlus2 size={14} style={{ opacity: 0.7 }} />
-        <span>Add from Thinking Space</span>
-      </button>
-      <button
-        onClick={onAddWidget}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          width: '100%',
-          padding: '8px 10px',
-          border: 'none',
-          background: 'transparent',
-          color: theme.popoverText,
-          fontSize: 13,
-          cursor: 'default',
-          borderRadius: 4,
-          textAlign: 'left',
-        }}
-        onMouseEnter={e => (e.currentTarget.style.background = theme.popoverHighlight)}
-        onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-      >
-        <AppWindow size={14} style={{ opacity: 0.7 }} />
-        <span>Add web widget</span>
-      </button>
+      {rows.map(({ label, icon: Icon, onClick }) => (
+        <button
+          key={label}
+          type="button"
+          role="menuitem"
+          onClick={onClick}
+          className="flex w-full items-center gap-2 rounded px-2.5 py-2 text-left text-body [@media(pointer:coarse)]:min-h-11"
+          style={{ color: theme.popoverText }}
+          onMouseEnter={e => (e.currentTarget.style.background = theme.popoverHighlight)}
+          onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+        >
+          <Icon size={14} style={{ opacity: 0.7 }} />
+          <span>{label}</span>
+        </button>
+      ))}
     </div>
     </PopoverBlock>
   )

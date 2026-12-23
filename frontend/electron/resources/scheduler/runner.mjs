@@ -20,8 +20,8 @@ import { deleteClaudeSessionFilesBlock } from './claudeSessionCleanupBlock.mjs';
 import { computeMostRecentScheduledTime, nextWindowStop, openWindowEnd } from './scheduleTimesBlock.mjs';
 import { SECRETS_PATH, readSecrets, sendNtfy, sendTelegram, startTelegramTyping } from './schedulerNotifyBlock.mjs';
 import {
-  HOME, LOG_PATH, USERDATA, clearLeftBehindLock, ensureDir, lockedKeys, logEvent, nowIso, readJsonOr,
-  readState, releaseLock, tryAcquireLock, updateScheduleState, updateState, writeJsonAtomic,
+  HOME, LOG_PATH, USERDATA, clearLeftBehindLock, ensureDir, isRunGoingOn, lockedKeys, logEvent, nowIso, readJsonOr,
+  readState, readStateToChange, releaseLock, tryAcquireLock, updateScheduleState, updateState, writeJsonAtomic,
 } from './schedulerStateBlock.mjs';
 
 const SCHEDULES_DIR = join(USERDATA, 'state', 'schedules');
@@ -212,6 +212,23 @@ function localTime(date) {
   });
 }
 
+async function notRunWithoutState(spec, origin, err) {
+  logEvent({ kind: 'run_error', key: spec.key, phase: 'claim', message: err.message, origin });
+  if (origin !== 'catchup') {
+    const message = `Not run: the scheduler could not read or write its own file (${err.message}). Is the disk full?`;
+    await notifyBoth({ title: spec.title, telegram: `❌ *${spec.title}*\n${message}`, message, failed: true });
+  }
+  return { ok: false, reason: 'state_unwritable' };
+}
+
+async function notStarted(spec, origin, phase, err) {
+  logEvent({ kind: 'run_error', key: spec.key, phase, message: err.message, origin });
+  recordState(spec.key, { lastError: err.message });
+  const message = `It could not be started: ${err.message}`;
+  await notifyBoth({ title: spec.title, telegram: `❌ *${spec.title}*\n${message}`, message, failed: true });
+  return { ok: false, reason: err.message };
+}
+
 async function runScheduleLocked(spec, origin) {
   const key = spec.key;
   const startedAt = new Date();
@@ -222,7 +239,9 @@ async function runScheduleLocked(spec, origin) {
   const scheduledSlot = computeMostRecentScheduledTime(
     spec, isLaunchd ? new Date(startedAt.getTime() + LAUNCHD_EARLY_MS) : startedAt,
   );
-  const claimedMs = Date.parse(readState().schedules[key]?.lastScheduledSlot) || 0;
+  let claimedMs;
+  try { claimedMs = Date.parse(readStateToChange().schedules[key]?.lastScheduledSlot) || 0; }
+  catch (err) { return await notRunWithoutState(spec, origin, err); }
   // Looked at under the lock: launchd and catch-up can both come for one time.
   // launchd also comes at the wrong hour after the Mac changes time zone (it
   // keeps the old one until a restart); catch-up then does the right one.
@@ -253,23 +272,12 @@ async function runScheduleLocked(spec, origin) {
       ...(scheduledSlot ? { lastScheduledSlot: new Date(Math.max(claimedMs, scheduledSlot.getTime())).toISOString() } : {}),
     });
   } catch (err) {
-    logEvent({ kind: 'run_error', key, phase: 'claim', message: err.message, origin });
-    if (origin !== 'catchup') {
-      const message = `Not run: the scheduler could not write its own file (${err.message}). Is the disk full?`;
-      await notifyBoth({ title: spec.title, telegram: `❌ *${spec.title}*\n${message}`, message, failed: true });
-    }
-    return { ok: false, reason: 'state_unwritable' };
+    return await notRunWithoutState(spec, origin, err);
   }
 
   let resolved;
   try { resolved = resolveSpawn(spec.execution); }
-  catch (err) {
-    logEvent({ kind: 'run_error', key, phase: 'resolve', message: err.message, origin });
-    await notifyBoth({
-      title: spec.title, telegram: `❌ *${spec.title}*\nresolve error: ${err.message}`, message: err.message, failed: true,
-    });
-    return { ok: false, reason: err.message };
-  }
+  catch (err) { return await notStarted(spec, origin, 'resolve', err); }
 
   const transcriptDir = join(TRANSCRIPTS_DIR, key);
   const transcriptPath = join(transcriptDir, `${timestampSlug(startedAt)}.log`);
@@ -353,9 +361,16 @@ async function runScheduleLocked(spec, origin) {
     }
   };
 
-  const child = spawn(resolved.command, resolved.args, {
-    cwd: resolved.cwd, env: resolved.env, stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  let child;
+  try {
+    child = spawn(resolved.command, resolved.args, {
+      cwd: resolved.cwd, env: resolved.env, stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch (err) {
+    // Most failures come as an event; a text too long for a command line is thrown.
+    transcript.end(`\n[spawn error] ${err.message}\n`);
+    return await notStarted(spec, origin, 'spawn', err);
+  }
   child.stdout?.on('data', (c) => ingest('stdout', c));
   child.stderr?.on('data', (c) => ingest('stderr', c));
 
@@ -424,9 +439,11 @@ async function runScheduleLocked(spec, origin) {
   if (isWindow) recordState(key, { runningPid: null, runningSince: null });
 
   // For window jobs, a SIGTERM is the expected stop signal — count it as
-  // success, not failure. Anything else (non-zero exit, spawn error, other
+  // success, not failure, also when the program catches it and exits with 143
+  // (128 + 15, the custom). Anything else (another exit code, spawn error, other
   // signal) is still a failure.
-  const stoppedByWindow = isWindow && (stopReason === 'window end' || (!stopReason && result.signal === 'SIGTERM'));
+  const endedByTerm = result.signal === 'SIGTERM' || result.exitCode === 143;
+  const stoppedByWindow = isWindow && (stopReason === 'window end' || (!stopReason && endedByTerm));
   const failed = !stoppedByWindow && (result.exitCode !== 0 || spawnError);
   const durationMs = result.endedAt.getTime() - startedAt.getTime();
 
@@ -529,6 +546,13 @@ async function stopSchedule(key) {
   if (!pid) {
     logEvent({ kind: 'stop_skip', key, reason: 'no_running_pid' });
     console.log(JSON.stringify({ ok: true, reason: 'no_running_pid' }));
+    return { ok: true };
+  }
+  if (!isRunGoingOn(key)) {
+    // The run was cut off with its runner. Its number may belong to any program by now.
+    updateScheduleState(key, { runningPid: null, runningSince: null });
+    logEvent({ kind: 'stop_skip', key, reason: 'runner_gone', pid });
+    console.log(JSON.stringify({ ok: true, reason: 'runner_gone' }));
     return { ok: true };
   }
   try {

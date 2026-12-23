@@ -88,7 +88,9 @@ to page, so click a folder once.
 controls under 44 points (measured by where a touch lands), text under 13, faint text, things past the edge,
 one scroller inside another (`frontend/scripts/look/touchAudit.mjs`). `--keyboard` stands in for the on-screen keyboard
 while a field has the focus, and with `--audit` says when that field is under it. `--empty` opens a folder with
-nothing in it. Look at a new screen with these before calling it done.
+nothing in it. `--landscape` turns the
+phone or the iPad on its side. `thinking-space@hold:Garden plan.md` holds a finger on that text, and
+`home-canvas@hold:200,460` on that place, for a menu. Look at a new screen with these before calling it done.
 
 `--phone` shoots at iPhone size (390x844, touch, an iPhone user agent) and has the dev server lay the
 app out as the iPhone app does: list/detail pages, large titles, no web top bar. It fakes the safe
