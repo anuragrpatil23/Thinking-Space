@@ -12,7 +12,7 @@
 // are not posted twice, and the last step is the one that says it is finished.
 
 import {
-  THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isQuietThreadPostBlock, isThreadNameBlock, isThreadResultLinkBlock, isThreadSessionIdBlock,
+  THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isQuietThreadPostBlock, isThreadNameBlock, isThreadResultLinkBlock, isThreadSessionIdBlock, isThreadSittingIdBlock,
   readThreadPostBlock, threadWaitingLabelBlock, threadWorkSpellsBlock, threadWorkersSinceBlock, weekShareInBlock, writeThreadPostBlock,
   type ThreadPostBlock, type ThreadWorkMarkBlock, type ThreadWorkSpellBlock,
 } from '../units/threadPostBlock'
@@ -467,7 +467,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
 
     'threads.past': async ({ as, where, text, session, from, until }) => {
       mayWrite(as)
-      if (!isThreadSessionIdBlock(session)) throw new Error('--session takes the session\'s own id, as in its record.')
+      if (!isThreadSittingIdBlock(session)) throw new Error('--session takes the session\'s own id, as in its record.')
       const [began, ended] = [from, until].map(at => Date.parse(at ?? ''))
       if (!(began <= ended && ended <= nowMs())) throw new Error('--from and --until take when it began and ended, the first before the second and both in the past.')
       const { here } = await look(where)

@@ -77,6 +77,13 @@ describe('a session that did it before there was a topic', () => {
     expect(threadWorkersSinceBlock([post], '2026-12-01T00:00:00Z')).toEqual([])
   })
 
+  it('can be one part of a session that was gone on with later', async () => {
+    const { tools, at } = setUp()
+    await tools['threads.past']({ ...GIVEN, session: `${ID}::1771537540654` })
+    expect(readThreadPostBlock(at(8).comments[0]).work).toMatchObject({ id: `${ID}::1771537540654` })
+    await expect(tools['threads.past']({ ...GIVEN, session: `${ID}::a b` })).rejects.toThrow('its record')
+  })
+
   it('is refused without a real id or with times that cannot be', async () => {
     const { tools, writes } = setUp()
     await expect(tools['threads.past']({ ...GIVEN, session: 'w-two' })).rejects.toThrow('its record')

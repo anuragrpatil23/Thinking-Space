@@ -49,6 +49,8 @@ const words = (value: unknown): string | null => (typeof value === 'string' && v
 
 export const isThreadNameBlock = (name: string): boolean => NAME.test(name)
 export const isThreadSessionIdBlock = (id: unknown): id is string => typeof id === 'string' && UUID.test(id)
+/** A session's id, or that of one part of a session that was gone on with later: its record's own id. */
+export const isThreadSittingIdBlock = (id: unknown): id is string => typeof id === 'string' && isThreadSessionIdBlock(id.split('::')[0]) && /^[0-9a-f-]+(?:::[\w-]{1,40})?$/.test(id)
 const isTime = (at: unknown): at is string => typeof at === 'string' && /^\d{4}-\d\d-\d\dT/.test(at) && !Number.isNaN(Date.parse(at))
 /** The address of a pull request or a commit on GitHub: the only links a result carries. */
 export const isThreadResultLinkBlock = (link: string): boolean => PULL_REQUEST_OR_COMMIT.test(link)
@@ -60,8 +62,9 @@ function readWorkMark(text: string): { work: ThreadWorkMarkBlock | null; text: s
   let data: Record<string, unknown>
   try { data = JSON.parse(found[1]) as Record<string, unknown> } catch { return { work: null, text } }
   const { step, id } = data
-  if (!isThreadSessionIdBlock(id)) return { work: null, text }
   const rest = text.slice(found[0].length)
+  if (step === 'past' && isThreadSittingIdBlock(id) && isTime(data.from) && isTime(data.until)) return { work: { step, id, from: data.from, until: data.until }, text: rest }
+  if (!isThreadSessionIdBlock(id)) return { work: null, text }
   if (step === 'start') {
     return { work: { step, id, brief: words(data.brief), ...(isThreadSessionIdBlock(data.after) ? { after: data.after } : {}), ...(data.wasIdea === 'yes' ? { wasIdea: true as const } : {}) }, text: rest }
   }
@@ -70,7 +73,6 @@ function readWorkMark(text: string): { work: ThreadWorkMarkBlock | null; text: s
     const link = words(data.link)
     return { work: { step, id, checks: words(data.checks), review: words(data.review), link: link && isThreadResultLinkBlock(link) ? link : null }, text: rest }
   }
-  if (step === 'past' && isTime(data.from) && isTime(data.until)) return { work: { step, id, from: data.from, until: data.until }, text: rest }
   return { work: null, text }
 }
 
