@@ -353,6 +353,35 @@ describe('thinkspc threads', () => {
     expect(at(7).labels).toEqual([])
   })
 
+  it('keeps where a topic stands, and reads that and what came after it', async () => {
+    const { tools, at } = setUp()
+    const read = async (all?: string) => (await tools['threads.read']({ where: '7', ...(all ? { all } : {}) })).report
+    at(7).comments.push('The first talk')
+    expect(await read()).toContain('The first talk')
+    await tools['threads.state']({ as: 'w-a', where: '7', text: 'Done: one. Next: two.' })
+    await tools['threads.state']({ as: 'w-a', where: '7', text: 'Done: one. Next: two.' })
+    expect(at(7).comments).toHaveLength(2)
+    at(7).comments.push('Then three')
+    expect(await read()).toContain('1 older posts are left out')
+    expect(await read()).toMatch(/Next: two[^]*Then three/)
+    expect(await read()).not.toContain('The first talk')
+    expect(await read('true')).toContain('The first talk')
+    await tools['threads.state']({ as: 'w-b', where: '7', text: 'Done: two. Next: three.' })
+    expect(await read()).not.toContain('Then three')
+    await expect(tools['threads.state']({ as: 'w-a', where: '7', text: 'x'.repeat(6_001) })).rejects.toThrow('a page')
+    await expect(tools['threads.state']({ as: 'w-a', where: 'my-app', text: 'x' })).rejects.toThrow('Only the work on a topic')
+  })
+
+  it('brings a topic back on a day, or not any more', async () => {
+    const { tools, at } = setUp()
+    const mark = () => readThreadPostBlock(at(7).comments.at(-1)!).work
+    await tools['threads.remind']({ as: 'w-a', where: '7', on: '2027-01-04' })
+    expect(mark()).toEqual({ step: 'remind', id: ID, on: '2027-01-04' })
+    await tools['threads.remind']({ as: 'w-a', where: '7', on: 'none' })
+    expect(mark()).toEqual({ step: 'remind', id: ID, on: null })
+    for (const on of ['soon', '2027-02-31', '']) await expect(tools['threads.remind']({ as: 'w-a', where: '7', on }), on).rejects.toThrow('--on takes a day')
+  })
+
   it('takes a result that is a file in the vault, and none outside it', async () => {
     const { tools, at } = setUp({ hasFile: async path => path === 'books/one.html' })
     for (const file of ['/etc/a.md', '../a.md', 'books/../../a.md', 'file:a.md', '~/a.md', 'books/two.html']) await expect(tools['threads.result']({ as: 'w-a', where: '7', text: 'x', file }), file).rejects.toThrow()

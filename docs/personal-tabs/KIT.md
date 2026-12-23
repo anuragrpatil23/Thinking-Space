@@ -441,6 +441,8 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | `isQuietThreadPostBlock` | Whether a post only says that a session started or stopped: true, but nothing to read. |
 | `threadWorkSpellsBlock` | From when to when each session was on a topic, out of its posts, oldest first: `ThreadWorkSpellBlock`s `{ session, id, from, until }`, `until` null while it is on it. A session that took the topic over, or was opened anew under its name, ends the one before; a result ends everyone's. |
 | `threadGivenBlock` | What a topic was given last (`threads give`): `{ share, until, at }`, or `null`. How much is used: `useWeekShareUsedBlock` with `threadWorkersSinceBlock`. |
+| `threadStateBlock` | The post that says where the work on a topic stands now (`threads state`, `threads pause`), or `null`. |
+| `threadRemindOnBlock` | The day from which a topic waits for the person (`threads remind`), or `null` when none is named or they spoke in it since. |
 | `threadPausedBlock` | The words a topic was set aside with (`threads pause`), or `null` when it is not, or was taken up again. |
 | `threadWorkersSinceBlock` | Whose usage counts for a share of the week given at a moment: `threadWorkersSinceBlock(posts, since)` → the ids of the sessions that were on the topic then or later. `thinkspc threads share` counts the same. |
 | `useVisibleIntervalBlock` | Looks again every so often, only while the window and the tab are on screen (a tab stays mounted, hidden, after you leave it): `useVisibleIntervalBlock(reload, 15_000)`, or `null` to stop. For something outside the vault that changes by itself; vault data reloads without it. |

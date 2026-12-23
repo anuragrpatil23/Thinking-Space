@@ -4,6 +4,8 @@
 // without that line is the person's own. `thinkspc threads` writes with this
 // and a tab reads with it (through the kit), so there is one format, here.
 
+import { toTabDayBlock } from './tabFormatBlock'
+
 export const THREAD_PROJECT_LABEL_BLOCK = 'project'
 export const THREAD_CHANNEL_LABEL_BLOCK = 'channel'
 /** The label on a topic that waits for the person. */
@@ -24,8 +26,12 @@ export type ThreadWorkMarkBlock =
   | { step: 'stop'; id: string }
   /** `file`: what was made, by its place in the vault. */
   | { step: 'result'; id: string; checks: string | null; review: string | null; link: string | null; file?: string }
-  /** Set aside for later; the post's words say where the session keeps what it needs to go on. */
+  /** Where the work stands: the post's words are the whole of it, and take the place of the ones before. */
+  | { step: 'state'; id: string }
+  /** The same, by a session that sets it aside for later. */
   | { step: 'pause'; id: string }
+  /** From this day it waits for the person: `2026-12-30`; null takes that back. */
+  | { step: 'remind'; id: string; on: string | null }
   | ThreadGiveBlock
   | ThreadPastWorkBlock
 /**
@@ -73,7 +79,9 @@ export const isThreadResultLinkBlock = (link: string): boolean => PULL_REQUEST_O
 
 /** A file's place in the vault, that cannot lead out of it. */
 export const isThreadVaultFileBlock = (file: string): boolean =>
-  file.length <= THREAD_MARK_WORDS_BLOCK && !/^[/~]|^[a-z]+:|[\\\u0000-\u001f]/i.test(file) && file.split('/').every(part => part !== '' && part !== '.' && part !== '..') && /\.\w+$/.test(file)
+  file.length <= THREAD_MARK_WORDS_BLOCK && !/^[/~]|^[a-z]+:|\\/i.test(file) && ![...file].some(letter => letter < ' ') && file.split('/').every(part => part !== '' && part !== '.' && part !== '..') && /\.\w+$/.test(file)
+/** A day there is: `2026-12-30`. */
+export const isThreadDayBlock = (day: string): boolean => /^\d{4}-\d\d-\d\d$/.test(day) && !Number.isNaN(Date.parse(day)) && new Date(day).toISOString().startsWith(day)
 export const isThreadShareBlock = (share: number): boolean => share > 0 && share <= 100
 
 /** The mark a post's words begin with, and the words without it. One that is not as expected stays in the words, where it can be seen. */
@@ -89,7 +97,8 @@ function readWorkMark(text: string): { work: ThreadWorkMarkBlock | null; text: s
   if (step === 'start') {
     return { work: { step, id, brief: words(data.brief), ...(isThreadSessionIdBlock(data.after) ? { after: data.after } : {}), ...(data.wasIdea === 'yes' ? { wasIdea: true as const } : {}) }, text: rest }
   }
-  if (step === 'stop' || step === 'pause') return { work: { step, id }, text: rest }
+  if (step === 'stop' || step === 'pause' || step === 'state') return { work: { step, id }, text: rest }
+  if (step === 'remind') return { work: { step, id, on: typeof data.on === 'string' && isThreadDayBlock(data.on) ? data.on : null }, text: rest }
   if (step === 'give') {
     const share = Number(data.share)
     const given: ThreadGiveBlock = { step, id, share: isThreadShareBlock(share) ? share : null, until: isTime(data.until) ? data.until : null }
@@ -134,12 +143,15 @@ export interface ThreadWorkSpellBlock {
 }
 type MarkedPost = Pick<ThreadPostBlock, 'session' | 'work'> & { at: string }
 
+/** Marks that say nothing of who is on it. */
+const NO_SPELL: ReadonlySet<ThreadWorkMarkBlock['step']> = new Set(['past', 'give', 'state', 'remind'])
+
 /** From when to when each session was on a topic, by the marks in its posts, oldest first. */
 export function threadWorkSpellsBlock(posts: readonly MarkedPost[]): ThreadWorkSpellBlock[] {
   const spells: ThreadWorkSpellBlock[] = []
   const end = (at: string, is: (spell: ThreadWorkSpellBlock) => boolean): void => { for (const spell of spells) if (spell.until === null && is(spell)) spell.until = at }
   for (const { session, work, at } of posts) {
-    if (!work || !session || work.step === 'past' || work.step === 'give') continue
+    if (!work || !session || NO_SPELL.has(work.step)) continue
     if (work.step === 'start') {
       // The same name with another id is that session opened anew; the one it was will never say that it stopped.
       end(at, spell => spell.id !== work.id && (spell.session === session || spell.id === work.after))
@@ -164,9 +176,23 @@ export function threadGivenBlock(posts: readonly MarkedPost[]): (ThreadGiveBlock
   return last ?? null
 }
 
+/** The post that says where the work on a topic stands now; the ones before it are history. */
+export function threadStateBlock<T extends Pick<ThreadPostBlock, 'work'>>(posts: readonly T[]): T | null {
+  return posts.filter(({ work }) => work?.step === 'state' || work?.step === 'pause').pop() ?? null
+}
+
+/** The day from which a topic waits for the person; null when none was named, or they have spoken in it since that day. */
+export function threadRemindOnBlock(posts: readonly (MarkedPost)[]): string | null {
+  const last = posts.map(({ work }) => work?.step).lastIndexOf('remind')
+  const mark = posts[last]?.work
+  const on = mark?.step === 'remind' ? mark.on : null
+  // Their own day: in the evening a post is already tomorrow's in UTC.
+  return on !== null && posts.slice(last + 1).some(({ session, at }) => session === null && toTabDayBlock(new Date(at)) >= on) ? null : on
+}
+
 /** The words a topic was paused with; null when it is not, or was taken up again since. */
 export function threadPausedBlock(posts: readonly (MarkedPost & Pick<ThreadPostBlock, 'text'>)[]): string | null {
-  const last = posts.filter(({ work }) => work && work.step !== 'past' && work.step !== 'give').pop()
+  const last = posts.filter(({ work }) => work && !NO_SPELL.has(work.step)).pop()
   return last?.work?.step === 'pause' ? last.text : null
 }
 

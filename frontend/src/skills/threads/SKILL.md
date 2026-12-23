@@ -38,7 +38,11 @@ What you made can be a file: `threads result … --file <its path in the vault>`
 
 **Given a share or a time?** "Use 3% of the week for the next hour", said to you by the person: `threads give <number> --share 3 --for 1h --as <name>`, with their numbers and never your own. `threads share <number>` then says how much is left; ask between two pieces of work. The use is an estimate from the usage readings, so leave some room.
 
-**Set aside for later:** `threads pause <number> "<how far it is, and the file where you keep the rest>" --as <name>`. Your own notes stay the place for what you know; the topic only points at them. `threads open` marks it `[paused]`; asked to resume something, look there first, then `threads work <number>`. Work without a topic: open one, and add what was done before with `threads past`.
+**Where it stands** lives in the topic, not in a notes file: `threads state <number> - --as <name>` with one page (at most 6,000 characters) of what is done, what is next, what is undecided, and which files matter, so that a session that knows nothing can go on. Each one replaces the last, so write the whole of it. Write it when a piece is finished, and before you run out of context. What was learned for good still goes in the project's own docs.
+
+**Set aside for later:** `threads pause <number> - --as <name>`, with that same page. `threads open` marks it `[paused]`. To come back on a day: `threads remind <number> --on 2027-01-04 --as <name>` (`--on none` ends it); from that day it waits for the person.
+
+**Asked to resume something?** Find it with `threads open <project>`, then `threads read <number>`: it gives where it stands and only what was said after it (`--all` for everything). Then `threads work <number>`. Work without a topic: open one, and add what was done before with `threads past`.
 7. If the person answers a result and wants more, start again at 2.
 
 If a command says that the topic is settled, stop, and say what is left lying about, such as a branch. Do not settle a topic you worked on, unless the person told you yourself that you may: whoever gave you the work does that, or the person.

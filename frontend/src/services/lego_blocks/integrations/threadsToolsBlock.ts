@@ -12,7 +12,7 @@
 // are not posted twice, and the last step is the one that says it is finished.
 
 import {
-  THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_POST_LIMIT_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isQuietThreadPostBlock, isThreadNameBlock, isThreadResultLinkBlock, isThreadShareBlock, isThreadVaultFileBlock, threadGivenBlock, isThreadSessionIdBlock, isThreadSittingIdBlock,
+  THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_POST_LIMIT_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isQuietThreadPostBlock, isThreadNameBlock, isThreadResultLinkBlock, isThreadDayBlock, isThreadShareBlock, isThreadVaultFileBlock, threadGivenBlock, threadStateBlock, isThreadSessionIdBlock, isThreadSittingIdBlock,
   readThreadPostBlock, threadWaitingLabelBlock, threadWorkSpellsBlock, threadWorkersSinceBlock, weekShareInBlock, writeThreadPostBlock,
   type ThreadPostBlock, type ThreadWorkMarkBlock, type ThreadWorkSpellBlock,
 } from '../units/threadPostBlock'
@@ -62,6 +62,8 @@ type Said = ThreadPostBlock & { body: string; at: string }
 
 /** On a topic that is set aside, so that a list shows it without reading every topic. */
 const PAUSED = 'paused'
+/** Read by everyone who goes on with a topic, so it is kept short. */
+const STATE_AT_MOST = 6_000
 const MINUTE = 60_000
 /** "1h30m" in ms; null for what is no time, or more than a week. */
 function msIn(time: string): number | null {
@@ -318,6 +320,10 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
   }
 
   /** What a mark cannot hold whole is said, not cut. */
+  function mustBeAPage(text: string): void {
+    if (text.trim().length > STATE_AT_MOST) throw new Error(`Where it stands is a page: at most ${STATE_AT_MOST.toLocaleString('en-US')} characters, and this has ${text.trim().length.toLocaleString('en-US')}. Leave out how it got there.`)
+  }
+
   /** What is left of what a topic was given: the facts, and nothing on what to do with them. */
   async function leftOf(here: Issue): Promise<string> {
     const said = await saidIn(here)
@@ -382,7 +388,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       return says(...(lines.length ? lines : ['Nothing is open.']))
     },
 
-    'threads.read': async ({ where }) => {
+    'threads.read': async ({ where, all }) => {
       const { known, here } = await look(where)
       const lines: string[] = []
       const path: Issue[] = []
@@ -401,8 +407,9 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       lines.push(`${label(here, known)}${here.open ? '' : ' [settled]'}`)
       if (isTopic(here)) lines.push(shown(here.body, here.number))
       const said = await saidIn(here)
-      const some = isTopic(here) ? said : said.slice(-15)
-      if (some.length < said.length) lines.push(`(the last 15 of ${said.length} posts)`)
+      const state = isTopic(here) && !all ? threadStateBlock(said) : null
+      const some = state ? said.slice(said.indexOf(state)) : isTopic(here) ? said : said.slice(-15)
+      if (some.length < said.length) lines.push(state ? `(${said.length - some.length} older posts are left out: --all has them. Where it stands:)` : `(the last 15 of ${said.length} posts)`)
       for (const post of some) lines.push('', `--- ${post.at.slice(0, 16).replace('T', ' ')} UTC`, shown(post.body, here.number))
       const topics = inside(known, here.number)
       if (topics.length) lines.push('', 'Topics inside:', ...topics.map(topic => `  ${label(topic)}${topic.open ? '' : ' [settled]'}`))
@@ -546,9 +553,36 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       return says(mine ? `${label(here)}: its record says ${insteadOf ?? 'you'} stopped.` : `${label(here)}: its record has ${insteadOf ? `no ${insteadOf}` : 'you not'} on it, so there was nothing to stop.`, ideas ? 'It is back in ideas.' : null)
     },
 
+    'threads.state': async ({ as, where, text }) => {
+      mayWrite(as)
+      const work = workMark({ step: 'state', id: deps.sessionId ?? '' })
+      mustBeAPage(text)
+      const { here } = await look(where)
+      mustBeTopic(here, 'Only the work on a topic stands somewhere.')
+      mustBeOpen(here)
+      const said = await saidIn(here)
+      if (threadStateBlock(said)?.text !== text.trim()) await say(here, { session: as, text, work }, { said })
+      listeners.register(as)
+      return says(`${label(here)}: whoever goes on starts from this.`)
+    },
+
+    'threads.remind': async ({ as, where, on }) => {
+      mayWrite(as)
+      const day = on === 'none' ? null : on
+      if (day !== null && !isThreadDayBlock(day)) throw new Error('--on takes a day, 2027-01-04, or none.')
+      const work = workMark({ step: 'remind', id: deps.sessionId ?? '', on: day })
+      const { here } = await look(where)
+      mustBeTopic(here, 'Only a topic comes back on a day.')
+      mustBeOpen(here)
+      await say(here, { session: as, text: day ? `Comes back on ${day}.` : 'Does not come back by itself any more.', work }, { said: await saidIn(here) })
+      listeners.register(as)
+      return says(day ? `${label(here)} waits for ${person} from ${day}, in the Build tab.` : `${label(here)} no longer comes back on a day.`)
+    },
+
     'threads.pause': async ({ as, where, text }) => {
       mayWrite(as)
       const work = workMark({ step: 'pause', id: deps.sessionId ?? '' })
+      mustBeAPage(text)
       const { here } = await look(where)
       mustBeTopic(here, 'Only a topic is paused.')
       mustBeOpen(here)
