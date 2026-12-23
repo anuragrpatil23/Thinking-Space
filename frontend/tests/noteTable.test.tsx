@@ -105,7 +105,7 @@ describe('what a column of a note holds', () => {
   it('takes figures of one unit as amounts, and writes a total the same way', () => {
     const money = read(['$1,204.50', '-$3', '—', ''])
     expect(money.values).toEqual([1204.5, -3, null, null])
-    expect(money.formatValue!(1201.5)).toBe('$1,201.5')
+    expect(money.formatValue!(1201.5)).toBe('$1,201.50')
     expect(read(['4.5 kg', '3 kg']).formatValue!(7.5)).toBe('7.5 kg')
     expect(read(['12%', '8%']).values).toEqual([12, 8])
   })

@@ -18,14 +18,15 @@ export default function NoteDataTableBlock({ content }: { content: NoteTableCont
     const rows = content.rows.map((cells, at): NoteRow => ({ id: String(at), drawn: cells.map(cell => cell.drawn), words: cells.map(cell => extractTextFromNode(cell.drawn)) }))
     const columns = content.headings.map((heading, at): DataTableColumnBlock<NoteRow> => {
       const holds = noteTableColumnBlock(rows.map(row => row.words[at] ?? ''))
+      const name = extractTextFromNode(heading.drawn)
       const align = heading.align ?? (holds.isFigure ? 'right' : 'left')
       return {
         key: `c${at}`,
         header: heading.drawn,
-        filterName: extractTextFromNode(heading.drawn) || `Column ${at + 1}`,
+        filterName: name || `Column ${at + 1}`,
         align: align === 'right' ? 'right' : 'left',
         headerClassName: align === 'center' ? 'text-center' : undefined,
-        className: [align === 'center' && 'text-center', holds.isLong && 'min-w-[160px]'].filter(Boolean).join(' ') || undefined,
+        className: [align === 'center' && 'text-center', holds.isLong ? 'min-w-[160px]' : name.length > 14 && 'min-w-[120px]', holds.isWhole && '!whitespace-nowrap'].filter(Boolean).join(' ') || undefined,
         // Nothing is added to the note's words, not even a dash: highlights are found by them.
         blank: '',
         cell: row => row.drawn[at],

@@ -9,12 +9,15 @@ export interface NoteTableColumnBlock {
   formatValue?: (value: number) => string
   /** Holds sentences: it needs room to be read. */
   isLong: boolean
+  /** Holds figures or days, which are never broken in two. */
+  isWhole: boolean
 }
 
 /** What people write where there is nothing. */
 const NOTHING = /^(?:|[-–—]+|n\/?a)$/i
 const FIGURE = /^([-−+]?)(\p{Sc}?)([-−]?)(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(\s?(?:%|[\p{L}°µ][\p{L}°/²³]{0,7}))?$/u
 const LONG_WORDS = 24
+const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 interface Figure { value: number; money: string; unit: string }
 
@@ -42,11 +45,12 @@ export function noteTableColumnBlock(cells: readonly string[]): NoteTableColumnB
   const figures = filled.map(readFigure)
   const [first] = figures
   const isYears = filled.length > 0 && filled.every(cell => /^(?:1[89]|2[01])\d\d$/.test(cell))
-  if (!first || isYears || !figures.every(one => one && one.money === first.money && one.unit.trim() === first.unit.trim())) return { isFigure: false, isLong }
+  if (!first || isYears || !figures.every(one => one && one.money === first.money && one.unit.trim() === first.unit.trim())) return { isFigure: false, isLong, isWhole: filled.length > 0 && filled.every(cell => DAY.test(cell)) }
   const { money, unit } = first
   return {
     isFigure: true,
     isLong,
-    formatValue: value => `${value < 0 ? '−' : ''}${money}${Math.abs(value).toLocaleString(undefined, { maximumFractionDigits: 6 })}${unit}`,
+    isWhole: true,
+    formatValue: value => `${value < 0 ? '−' : ''}${money}${Math.abs(value).toLocaleString(undefined, { minimumFractionDigits: money && !Number.isInteger(value) ? 2 : 0, maximumFractionDigits: 6 })}${unit}`,
   }
 }
