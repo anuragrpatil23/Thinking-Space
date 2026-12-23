@@ -1,5 +1,5 @@
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { isCertainlyMissingBlock, readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 
 // Records are asked for far more often than they change: So Far alone looks at
 // thousands each time it is opened. What was read is kept while its file has the
@@ -83,7 +83,8 @@ export function readOnceBlock<T>(parse: (text: string) => T | null): ReadOnceBlo
     },
     file: async (fs, path) => {
       if (!(await fs.exists(path))) {
-        // Also said when nobody could tell: null only when it is certain, else this throws.
+        // Also said when nobody could tell. Most projects have no log, so a look does not try to read each.
+        if (await isCertainlyMissingBlock(fs, path)) return null
         const text = await readIfThereBlock(fs, path)
         return text === null ? null : parsed(text)
       }

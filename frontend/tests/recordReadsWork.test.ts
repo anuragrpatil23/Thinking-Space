@@ -18,7 +18,7 @@ const fs = {
   write: async (path: string, text: string) => { files.set(path, { text, mtimeMs: files.get(path)?.mtimeMs ?? 1 }) },
   delete: async (path: string) => { files.delete(path) },
   exists: async (path: string) => files.has(path),
-  stat: async (path: string) => { const { text, mtimeMs } = files.get(path)!; return { mtime: mtimeMs / 1000, ctime: 0, size: text.length } },
+  stat: async (path: string) => { const file = files.get(path); if (!file) throw new Error(`No such file: ${path}`); const { text, mtimeMs } = file; return { mtime: mtimeMs / 1000, ctime: 0, size: text.length } },
   mkdir: async () => undefined,
   list: async (dir: string) => ({ files: within(dir), folders: [] }),
   listFileStats: async (dir: string) => within(dir).map(name => { const { text, mtimeMs } = files.get(`${dir}/${name}`)!; return { name, mtimeMs, size: text.length } }),
