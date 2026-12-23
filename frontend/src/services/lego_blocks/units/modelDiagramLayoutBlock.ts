@@ -8,6 +8,7 @@
 // made general: x is the flow through the steps, y is width and the branches
 // above the stream, z is the stack (the batch behind each bar).
 import type { ModelOpBlock, ModelSpec, ModelValues } from './modelDiagramFormatBlock'
+import type { ModelDiagramLightStateBlock } from './modelDiagramLightBlock'
 import { MODEL_BRANCH_HEADINGS_BLOCK, MODEL_OP_PITCH_BLOCK, MODEL_OP_REGISTRY_BLOCK, MODEL_OP_ROW_BLOCK, MODEL_OP_ROW_TALL_BLOCK, modelOpActBlock, type ModelBranchKindBlock, type ModelOpCursorBlock } from './modelDiagramOpKindsBlock'
 import {
   MODEL_DIAGRAM_CIRCLE_BLOCK, MODEL_DIAGRAM_UNIT_TAG_BLOCK, modelDiagramPartTextBlock,
@@ -242,7 +243,7 @@ export interface ModelDiagramStopBlock {
   chip: string
   frame: ModelDiagramFrameBlock
   /** The lines drawn thick and dashed, with moving dots, while this stop is in focus. */
-  detail: { a: V3; b: V3; r: number; color: Col; opacity: number }[]
+  detail: { a: V3; b: V3; r: number; color: Col; opacity: number }[]; /** The bend's curve, in a scene laid out with a `light`. */ bend?: ModelDiagramRodBlock[]
   out: [V3, V3]
   /** The bars whose labels show while this stop is in focus: what it reads, and what it makes. */
   bars: string[]
@@ -309,7 +310,7 @@ export interface ModelDiagramPassStateBlock {
 }
 
 /** What a larger drawing that holds a model may ask of the model's layout. Kept apart from the pass state, which a model page fills in whole. */
-export interface ModelDiagramHostStateBlock {
+export interface ModelDiagramHostStateBlock extends ModelDiagramLightStateBlock {
   /** true: a bar or step with no saved numbers is not marked one by one; the larger drawing says it once for the whole model. */
   quiet?: boolean
 }
@@ -580,11 +581,11 @@ const planCache = new WeakMap<ModelSpec, Plan>()
 
 /** The stops of a model, in strip order, without laying anything out. */
 export function modelDiagramStopsBlock(spec: ModelSpec): { id: string; opId: string; part: string; specStep: number }[] {
-  const plan = planFor(spec)
+  const plan = modelDiagramPlanOfBlock(spec)
   const stepOf = specSteps(spec)
   return plan.stops.map((s) => ({ id: s.id, opId: s.opId, part: s.part, specStep: stepOf(s) }))
 }
-function planFor(spec: ModelSpec): Plan {
+export function modelDiagramPlanOfBlock(spec: ModelSpec): Plan {
   let plan = planCache.get(spec)
   if (!plan) { plan = planOf(spec); planCache.set(spec, plan) }
   return plan
@@ -605,7 +606,7 @@ export function layoutModelDiagramBlock(spec: ModelSpec, values: ModelValues | n
   const scene = layoutShifted(spec, values, state)
   // a model built from other models: each one it uses is drawn as a box that opens
   const parts = (spec as ModelSpec & { parts?: ModelDiagramPartBlock[] }).parts
-  return parts?.length ? drawModelDiagramPartsBlock(scene, parts, state.focus) : scene
+  return parts?.length ? drawModelDiagramPartsBlock(scene, parts, state.light?.steps ?? state.focus) : scene
 }
 
 function layoutShifted(spec: ModelSpec, values: ModelValues | null, state: ModelDiagramStateBlock & ModelDiagramPassStateBlock): ModelDiagramSceneBlock {
@@ -614,7 +615,7 @@ function layoutShifted(spec: ModelSpec, values: ModelValues | null, state: Model
   if (!stop) return first
   // The step in focus has opened up (its numbers, its table of weights, its sum). A bar it neither reads nor writes
   // that now sits inside its view steps back, down or up, until it is clear; with nothing in focus it is back in its place.
-  const f = stop.frame, mine = new Set(stop.bars), planned = planFor(spec).bars
+  const f = stop.frame, mine = new Set(stop.bars), planned = modelDiagramPlanOfBlock(spec).bars
   const near = first.grids.filter((g) => planned.has(g.key) && !mine.has(g.key) && Math.abs(g.cx - f.cx) < f.hw + g.w / 2)
   let down = 0, up = 0
   for (const g of near) {
@@ -628,7 +629,7 @@ function layoutShifted(spec: ModelSpec, values: ModelValues | null, state: Model
 }
 
 function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDiagramStateBlock & ModelDiagramPassStateBlock & ModelDiagramHostStateBlock, shift?: Map<string, number>): ModelDiagramSceneBlock {
-  const plan0 = planFor(spec)
+  const plan0 = modelDiagramPlanOfBlock(spec)
   const plan: Plan = !shift ? plan0 : {
     ...plan0,
     bars: new Map([...plan0.bars].map(([k, b]) => [k, shift.has(k) ? { ...b, y: b.y + shift.get(k)! } : b])),
@@ -649,14 +650,13 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
   const T = Math.max(1, Math.min(MAX_ROWS, tokens.length || spec.axes.tokens || 1))
   const batch = spec.axes.batch ?? 1
   const word = (r: number) => tokens[r] ?? String(r + 1)
-  // The name of a bar's row: its token, or the row's number when the rows are not tokens (patches) or were chosen.
   const X = (values ?? {}) as unknown as { picture?: { first_row?: number; last_row?: number }; attention_last_row?: Record<string, Record<string, number[]>>; attention_last_row_every?: number }
   const pic = typeof X.picture?.first_row === 'number' && typeof X.picture?.last_row === 'number' ? { first: X.picture.first_row, last: X.picture.last_row } : null
   // A head other than the first is drawn only where its numbers exist: the attention weights and the mix that uses them,
   // and the similarity scores when the values carry every head's (`attention_scores`).
   // Everywhere else the drawing stays on head 1, whatever the picker was last left at.
-  const headStep = plan.stops.find((s) => s.id === state.focus)
   const headParts = (s: StopPlan | undefined) => !!s && (s.part === 'weights' || s.part === 'mix' || (s.part === 'scores' && Boolean(values?.attention_scores?.[s.opId])))
+  const light = state.light, headStep = plan.stops.find((s) => (light ? light.steps.includes(s.id) && headParts(s) : s.id === state.focus))
   const head = headParts(headStep) ? Math.max(0, Math.floor(state.head ?? 0)) : 0
   // An attention map as the file writes it ({ rows, row_ids }) or as the parser hands it on (rows, with the ids beside).
   const attMap = (op: string, h: number): { rows: number[][]; ids?: number[] } | null => {
@@ -895,7 +895,7 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
     shown: Term[]; rest: { n: number; sum: number; pct?: boolean } | null
     inKeys: string[]; n: number; sp: number; y0: number; half: number
     extra: [number, number, number, number] | null
-    lines: ModelDiagramStopBlock['detail']; out: [V3, V3]
+    lines: ModelDiagramStopBlock['detail']; bend?: ModelDiagramRodBlock[]; out: [V3, V3]
   }
   const steps = new Map<string, Step>()
   for (const s of plan.stops) {
@@ -934,7 +934,7 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
     if (v === 2 || !m.get(id)) m.set(id, v)
   }
   for (const st of steps.values()) {
-    if (focus && st.s.id !== focus) continue
+    if (light ? !light.reads.includes(st.s.id) : focus && st.s.id !== focus) continue
     for (const x of st.EL.terms) for (const p of x.parts) if (p.type === 'act') mark(p.k, `${p.t},${p.i}`, st.shown.includes(x) ? 2 : 1)
     if (st.EL.kind === 'norm' && st.EL.rowKey && reg.has(st.EL.rowKey)) {
       const n = reg.get(st.EL.rowKey)!.rows[0].length
@@ -1025,7 +1025,7 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
   }
   const tilePt = (k: string, r: number, c: number): V3 => { const g = bars.get(k)!, t = g.tiles[Math.min(r, g.nR - 1)][Math.min(c, g.nC - 1)]; return [t[0], t[1], t[2] + 0.03] }
   for (const s of plan.stops) {
-    const st = steps.get(s.id)!, mine = !focus || s.id === focus
+    const st = steps.get(s.id)!, mine = light ? light.makes.includes(s.id) : !focus || s.id === focus
     const pb = plan.bars.get(s.key)!
     makeBar(pb, mine && !pb.cells ? st.t : -1, mine && !pb.cells ? st.i : -1, s.id)
   }
@@ -1106,11 +1106,11 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
   }
   const plotBend = (st: Step, name: string) => {
     const { ux, uy } = st.s, x0 = ux - 1.85, w = 3.4, yb = uy + st.half + 2.0, h = 2.1, zr = 3, lo = -0.5, hi = 3, tg = `step:${st.s.id}`
-    const smooth = name !== 'RELU'
-    const f = smooth ? gelu : (z: number) => (z > 0 ? z : 0)
+    const smooth = name !== 'RELU', f = smooth ? gelu : (z: number) => (z > 0 ? z : 0)
     const P = (z: number, y: number): V3 => [x0 + ((z + zr) / (2 * zr)) * w, yb + ((Math.min(hi, Math.max(lo, y)) - lo) / (hi - lo)) * h, 0.4]
     thin(P(-zr, 0), P(zr, 0), 'muted', 0.9); thin(P(0, lo), P(0, hi), 'muted', 0.9)
-    for (let z = -zr; z < zr - 1e-9; z += 0.1) rod(P(z, f(z)), P(z + 0.1, f(z + 0.1)), 0.028, 'neuron', 1)
+    st.bend = []
+    for (let z = -zr; z < zr - 1e-9; z += 0.1) { const a = P(z, f(z)), b = P(z + 0.1, f(z + 0.1)); rod(a, b, 0.028, 'neuron', 1); st.bend.push({ a, b, r: 0.06, color: 'ex', opacity: 1 }) }
     const zv = st.EL.value, ov = st.E.value
     if (Number.isFinite(zv)) {
       const zin = Math.max(-zr, Math.min(zr, zv)), pp = P(zin, f(zin))
@@ -1332,7 +1332,7 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
   plan.stops.forEach((s, n) => {
     const st = steps.get(s.id)!
     if (focus === s.id && st.EL.kind === 'linear' && st.shown.length > 1) dockRoom(st)
-    scene.stops.push({ id: s.id, n: n + 1, specStep: stepOf(s), part: s.part, opId: s.opId, group: s.group, chip: s.chip, frame: frameOf(st), detail: st.lines, out: st.out, bars: st.inKeys.concat([s.key]) })
+    scene.stops.push({ id: s.id, n: n + 1, specStep: stepOf(s), part: s.part, opId: s.opId, group: s.group, chip: s.chip, frame: frameOf(st), detail: st.lines, ...(light && st.bend ? { bend: st.bend } : {}), out: st.out, bars: st.inKeys.concat([s.key]) })
   })
   {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
@@ -1511,7 +1511,7 @@ export function modelDiagramPartBoxBlock(c: V3, w: number, h: number, stop: stri
  * with nothing drawn (none of its ops has a stop) is skipped and named in the result's `what` notes,
  * never drawn empty.
  */
-export function drawModelDiagramPartsBlock(scene: ModelDiagramSceneBlock, parts: ModelDiagramPartBlock[], focus: string | null): ModelDiagramSceneBlock {
+export function drawModelDiagramPartsBlock(scene: ModelDiagramSceneBlock, parts: ModelDiagramPartBlock[], focus: string | string[] | null): ModelDiagramSceneBlock {
   const out: ModelDiagramSceneBlock = { ...scene, slabs: [...scene.slabs], labels: [...scene.labels], what: [...scene.what] }
   const hidden = new Set<string>(), closed: { x0: number; x1: number; y0: number; y1: number }[] = []
   // rows of a drawing stand well apart; two things nearer than this in height are in the same row
@@ -1533,7 +1533,7 @@ export function drawModelDiagramPartsBlock(scene: ModelDiagramSceneBlock, parts:
       if (row && h.y + h.hh > row.y0 - ROW_GAP) { row.x0 = Math.min(row.x0, h.x - h.hw); row.x1 = Math.max(row.x1, h.x + h.hw); row.y0 = Math.min(row.y0, h.y - h.hh); row.y1 = Math.max(row.y1, h.y + h.hh) }
       else rows.push({ x0: h.x - h.hw, x1: h.x + h.hw, y0: h.y - h.hh, y1: h.y + h.hh })
     }
-    const open = !!focus && ids.has(focus), pad = 2.2
+    const open = [focus ?? []].flat().some((id) => ids.has(id)), pad = 2.2
     const title = `${part.name ?? part.model}${(part.repeat ?? 1) > 1 ? `, ${part.repeat} times` : ''}`
     for (const r of rows) {
       const x0 = r.x0 - pad, x1 = r.x1 + pad, y0 = r.y0 - pad, y1 = r.y1 + pad
