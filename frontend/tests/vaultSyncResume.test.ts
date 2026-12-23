@@ -184,6 +184,18 @@ describe('a file that never answers', () => {
     expect(await getAllLinks()).toHaveLength(NOTES)
   })
 
+  it('does not keep the files behind it from being read, sync after sync', async () => {
+    limitsPassAtOnce()
+    const vault = bigVault()
+    const read = vault.fs.read
+    // The first in the list, and enough of them to end a sync.
+    const stuck = new Set(Array.from({ length: 16 }, (_, i) => `notes/n${i}.md`))
+    vault.fs.read = path => stuck.has(path) ? new Promise(() => {}) : read(path)
+    for (let i = 0; i < 3; i++) await smartSync(vault.fs)
+    expect(await getNodeCount()).toBe(NOTES - stuck.size)
+    expect(await getNodeByPath('notes/n599.md')).toBeTruthy()
+  })
+
   it('cannot bring back an old version, by answering late or by keeping others waiting', async () => {
     limitsPassAtOnce()
     const vault = bigVault()
