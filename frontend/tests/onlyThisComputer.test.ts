@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAiKeysBlock, type AiKeysDocBlock } from '../electron/src/lego_blocks/aiKeysCoreBlock'
 import { mustStayOnThisComputerBlock } from '../electron/src/lego_blocks/thisComputerBlock'
 import { installLocalStorageMock } from './helpers/localStorageMock'
+import '@/services/orchestrators/tabServicesOrch'
 
 // "Only on this Mac", on the whole way from the question to the network: every request is
 // written down, from the page and from main, and none that leaves may hold the question.
