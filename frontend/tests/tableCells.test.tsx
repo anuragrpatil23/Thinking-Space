@@ -8,6 +8,7 @@ import { laidOutColumnsBlock, moveTableColumnBlock, readTableLayoutBlock } from 
 import { rangeTableRowsBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import { moveTableSelectionBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
 import { sumTableValuesBlock, tableColumnReadBlock, wordsOfNodeBlock } from '@/services/lego_blocks/units/tableValuesBlock'
+import { untilDrawnBlock } from './helpers/untilDrawnBlock'
 
 const layoutOf = vi.hoisted(() => ({ isPhone: false }))
 vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: layoutOf.isPhone, isDesktopApp: true }) }))
@@ -182,7 +183,7 @@ describe('long tables', () => {
     const field = screen.getByPlaceholderText('Find in the table')
     const before = drawn
     fireEvent.change(field, { target: { value: 'plant 1999' } })
-    await waitFor(() => expect(screen.getByText('11 of 20,000 rows')).toBeTruthy(), { timeout: 5000 })
+    await untilDrawnBlock(() => expect(screen.getByText('11 of 20,000 rows')).toBeTruthy())
     expect(drawn - before).toBeLessThan(most)
   })
 
