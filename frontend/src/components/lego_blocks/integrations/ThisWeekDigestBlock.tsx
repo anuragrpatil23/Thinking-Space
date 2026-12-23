@@ -362,7 +362,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
           // In the time column the set lines and project rows use, so all the
           // hours on the card sit right-aligned on one line.
           <span className="flex items-baseline gap-3">
-            <strong className="w-14 text-right text-xs tabular-nums text-foreground/85">{totalDurLabel}</strong>
+            <strong className="min-w-14 whitespace-nowrap text-right text-xs tabular-nums text-foreground/85">{totalDurLabel}</strong>
             <span className="w-10" aria-hidden />
             <span className="w-3.5" aria-hidden />
           </span>
