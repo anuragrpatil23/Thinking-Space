@@ -6,7 +6,7 @@ import { isExcalidrawPathBlock } from '@/services/lego_blocks/units/excalidrawPa
 import { isPdfDocumentPathBlock } from '@/services/lego_blocks/units/pdfDocumentPathBlock'
 import { readMarkdownDocument } from '@/services/orchestrators/markdownDocumentsOrch'
 import { loadExcalidrawSvgPreviewBlock } from '@/services/lego_blocks/units/excalidrawPreviewBlock'
-import type { NotebookEntry } from '@/components/lego_blocks/hooks/shared/useNotebookEntriesBlock'
+import { notebookPageNumbersBlock, type NotebookEntry } from '@/components/lego_blocks/hooks/shared/useNotebookEntriesBlock'
 import { SELECTED_FILE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { panelClassBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 
@@ -49,7 +49,7 @@ interface NotebookTocBlockProps {
 
 interface TocEntryProps {
   entry: NotebookEntry
-  pageCounter: { value: number }
+  pageNumbers: ReadonlyMap<string, number>
   activeEntryPath: string | null
   activePagePath: string | null
   onSelectPage: (path: string) => void
@@ -74,7 +74,7 @@ interface TocEntryProps {
 
 function TocEntry({
   entry,
-  pageCounter,
+  pageNumbers,
   activeEntryPath,
   activePagePath,
   onSelectPage,
@@ -135,7 +135,7 @@ function TocEntry({
               <TocEntry
                 key={child.path}
                 entry={child}
-                pageCounter={pageCounter}
+                pageNumbers={pageNumbers}
                 activeEntryPath={activeEntryPath}
                 activePagePath={activePagePath}
                 onSelectPage={onSelectPage}
@@ -164,7 +164,6 @@ function TocEntry({
     )
   }
 
-  const pageNum = ++pageCounter.value
   const isActive = activePagePath === entry.path
   const isDragging = draggingPath === entry.path
   const isDropTarget = dragOverPath === entry.path
@@ -207,7 +206,7 @@ function TocEntry({
           <GripVertical className="h-3 w-3 shrink-0 cursor-grab opacity-0 transition-opacity group-hover:opacity-50 active:cursor-grabbing" />
         ) : null}
         <span className="w-4 shrink-0 text-right text-micro tabular-nums opacity-60">
-          {pageNum}
+          {pageNumbers.get(entry.path)}
         </span>
         <Icon className={cn('h-3.5 w-3.5 shrink-0', isActive ? iconColor : 'text-muted-foreground/70')} />
         <span className="min-w-0 truncate">{entry.name}</span>
@@ -333,6 +332,7 @@ function GridThumbnail({
 
 interface GridViewProps {
   entries: NotebookEntry[]
+  pageNumbers: ReadonlyMap<string, number>
   activeEntryPath: string | null
   activePagePath: string | null
   onSelectPage: (path: string) => void
@@ -349,6 +349,7 @@ interface GridViewProps {
 
 function GridView({
   entries,
+  pageNumbers,
   activeEntryPath,
   activePagePath,
   onSelectPage,
@@ -362,7 +363,7 @@ function GridView({
   onEntryPointerUp,
   onEntryClickCapture,
 }: GridViewProps) {
-  function renderGridEntries(items: NotebookEntry[], pageCounter: { value: number }) {
+  function renderGridEntries(items: NotebookEntry[]) {
     const result: React.ReactNode[] = []
 
     for (const entry of items) {
@@ -408,17 +409,16 @@ function GridView({
         )
 
         if (entry.children && entry.children.length > 0) {
-          result.push(...renderGridEntries(entry.children, pageCounter))
+          result.push(...renderGridEntries(entry.children))
         }
         continue
       }
 
-      pageCounter.value += 1
       result.push(
         <GridThumbnail
           key={entry.path}
           entry={entry}
-          pageNumber={pageCounter.value}
+          pageNumber={pageNumbers.get(entry.path) ?? 0}
           isActive={activePagePath === entry.path}
           onClick={() => onSelectPage(entry.path)}
           onContextMenu={onEntryContextMenu ? (event) => onEntryContextMenu(entry, event) : undefined}
@@ -437,7 +437,7 @@ function GridView({
 
   return (
     <div className="grid grid-cols-2 gap-2 px-2 py-2">
-      {renderGridEntries(entries, { value: 0 })}
+      {renderGridEntries(entries)}
     </div>
   )
 }
@@ -462,7 +462,7 @@ function NotebookTocBlock({
   const [draggingPath, setDraggingPath] = useState<string | null>(null)
   const [dragOverPath, setDragOverPath] = useState<string | null>(null)
   const [dragOverEdge, setDragOverEdge] = useState<DropEdge | null>(null)
-  const pageCounter = { value: 0 }
+  const pageNumbers = useMemo(() => notebookPageNumbersBlock(entries), [entries])
   const entryButtonRefs = useRef(new Map<string, HTMLButtonElement>())
   const longPressTimerRef = useRef<number | null>(null)
   const longPressTargetRef = useRef<{ entry: NotebookEntry; x: number; y: number } | null>(null)
@@ -679,6 +679,7 @@ function NotebookTocBlock({
         {viewMode === 'grid' ? (
           <GridView
             entries={entries}
+            pageNumbers={pageNumbers}
             activeEntryPath={activeEntryPath}
             activePagePath={activePagePath}
             onSelectPage={onSelectPage}
@@ -697,7 +698,7 @@ function NotebookTocBlock({
             <TocEntry
               key={entry.path}
               entry={entry}
-              pageCounter={pageCounter}
+              pageNumbers={pageNumbers}
               activeEntryPath={activeEntryPath}
               activePagePath={activePagePath}
               onSelectPage={onSelectPage}
