@@ -104,7 +104,7 @@ export default function RelatedThoughtsPanelBlock({
         <StateLineBlock kind="empty" inline>Keep typing, and notes that share its words appear here.</StateLineBlock>
       )}
       {!loading && !error && matches.length > 0 && (
-        <div className="overflow-x-auto rounded-md border border-border/60 bg-background/80">
+        <div className="overflow-x-auto rounded-control bg-card shadow-hairline">
           <table className="w-full min-w-[640px] table-fixed text-left text-xs">
             <thead className="border-b border-border/50 bg-muted/20 text-caption text-muted-foreground">
               <tr>

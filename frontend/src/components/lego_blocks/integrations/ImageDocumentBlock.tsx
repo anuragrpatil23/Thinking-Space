@@ -66,7 +66,7 @@ export default function ImageDocumentBlock({ path, className }: ImageDocumentBlo
 
   return (
     <div className={cn('flex h-full min-h-0 flex-col', className)}>
-      <div className="flex min-h-0 flex-1 flex-col overflow-auto rounded-lg border border-border/60 bg-muted/20 p-3">
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto rounded-control bg-muted/60 p-3">
         {loading && (
           <LoadingStateBlock shape="pane" label="Opening the picture" />
         )}
@@ -80,7 +80,7 @@ export default function ImageDocumentBlock({ path, className }: ImageDocumentBlo
             <img
               src={imageUrl}
               alt={path.split('/').pop() || 'image'}
-              className="max-h-[78vh] w-auto max-w-full rounded-lg border border-border/50 bg-background object-contain shadow-sm"
+              className="max-h-[78vh] w-auto max-w-full rounded-control bg-background object-contain shadow-hairline"
             />
           </div>
         )}

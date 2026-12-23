@@ -192,7 +192,7 @@ export default function ReadingSessionEditModalBlock({
         />
       </label>
 
-      <div className="flex items-baseline justify-between rounded-md border border-border/30 bg-background/40 px-2.5 py-1.5 text-caption">
+      <div className="flex items-baseline justify-between rounded-control bg-muted/60 px-2.5 py-1.5 text-caption">
         <span className="text-muted-foreground">Duration</span>
         <span className="tabular-nums text-foreground/85">{humanDurationBlock(durationMs)}</span>
       </div>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { BannerBlock, ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { BannerBlock, EmptyStateBlock, ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { BookOpenCheck, Highlighter, LibraryBig } from 'lucide-react'
 import ReadingSidebarBlock, { type ReadingSidebarItemBlock } from '@/components/lego_blocks/units/ReadingSidebarBlock'
@@ -9,6 +9,8 @@ import ReadingMarkCardBlock, { readingMarkWhereBlock } from '@/components/lego_b
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
 import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import { readingSidebarChromeBlock } from '@/services/lego_blocks/units/readingSidebarChromeBlock'
+import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
+import { panelClassBlock, WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import {
   loadReadingLibraryOrch,
   loadReadingReviewOrch,
@@ -171,14 +173,16 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
 
         {view === 'review' && library && review && (
           <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 py-8 sm:px-7">
-            <div className="mb-6 flex items-baseline justify-between">
-              <h1 className="text-xl font-semibold tracking-tight">Review</h1>
-              {review.items.length > 0 && (
-                <p className="text-body tabular-nums text-muted-foreground">
+            <HeadingBlock
+              level="page"
+              trailing={review.items.length > 0 && (
+                <span className="text-body tabular-nums text-muted-foreground">
                   {Math.min(answered + 1, review.items.length)} of {review.items.length}
-                </p>
+                </span>
               )}
-            </div>
+            >
+              Review
+            </HeadingBlock>
 
             {saveError && (
               <div className="mb-4">
@@ -188,7 +192,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
 
             {current ? (
               <>
-                <div className="rounded-2xl border border-border/60 bg-background p-6 shadow-sm sm:p-8">
+                <WorkspacePanelBlock className="p-6 sm:p-8">
                   <ReadingMarkCardBlock mark={current.mark} size="card" />
                   <button
                     type="button"
@@ -198,7 +202,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                     {current.source.title || current.source.path}
                     {readingMarkWhereBlock(current.mark) && ` · ${readingMarkWhereBlock(current.mark)}`}
                   </button>
-                </div>
+                </WorkspacePanelBlock>
                 <div className="mt-5 flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
@@ -236,22 +240,26 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                 )}
               </>
             ) : (
-              <div className="rounded-2xl border border-border/60 bg-background p-8 text-sm text-muted-foreground">
-                {library.total === 0
-                  ? 'Nothing to review yet. Highlight something while you read and it will come back here, starting the day after.'
+              <EmptyStateBlock
+                fill
+                icon={Highlighter}
+                done={library.total > 0}
+                title={library.total === 0 ? 'Nothing to review yet' : review.items.length > 0 || review.reviewedToday > 0 ? 'That is today’s review' : 'Nothing is due today'}
+                description={library.total === 0
+                  ? 'Highlight something while you read and it will come back here, starting the day after.'
                   : review.items.length > 0 || review.reviewedToday > 0
-                    ? `That is today’s review.${review.waiting > 0 ? ` ${review.waiting} more are waiting for the days ahead.` : ''}`
-                    : 'Nothing is due today. New highlights come up the day after you make them.'}
-              </div>
+                    ? review.waiting > 0 ? `${review.waiting} more are waiting for the days ahead.` : undefined
+                    : 'New highlights come up the day after you make them.'}
+              />
             )}
           </div>
         )}
 
         {view === 'highlights' && library && (
           <div className="mx-auto w-full max-w-3xl px-5 py-8 sm:px-7">
-            <h1 className="mb-6 text-xl font-semibold tracking-tight">Highlights</h1>
+            <HeadingBlock level="page">Highlights</HeadingBlock>
             {library.sources.length === 0 && (
-              <p className="text-sm text-muted-foreground">No highlights yet. They appear here as you mark what you read.</p>
+              <EmptyStateBlock icon={Highlighter} title="No highlights yet" description="They appear here as you mark what you read." />
             )}
             {library.sources.map(({ source, marks }) => (
               <section key={source.id} className="mb-8">
@@ -265,7 +273,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                   </span>
                   <span className="shrink-0 text-label tabular-nums text-muted-foreground">{marks.length}</span>
                 </button>
-                <ul className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/60 bg-background">
+                <ul className={cn(panelClassBlock(), 'divide-y divide-border/60 overflow-hidden')}>
                   {listRowsOrch(marks).map(({ first: { id, mark }, rest }) => (
                     <li key={id}>
                       <button
