@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Image as ImageIcon } from 'lucide-react'
 import { DocumentFailedBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { EmptyStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { usePictureZoomBlock } from '@/components/lego_blocks/hooks/shared/usePictureZoomBlock'
+import { useReadyPictureBlock } from '@/components/lego_blocks/hooks/shared/useReadyPictureBlock'
+import { PictureStageBlock, PictureZoomControlBlock, StagedPictureBlock } from '@/components/lego_blocks/units/ui/PictureStageBlock'
 import { cn } from '@/lib/utils'
 import {
   isHeicImagePathBlock,
@@ -66,7 +69,7 @@ export default function ImageDocumentBlock({ path, className }: ImageDocumentBlo
 
   return (
     <div className={cn('flex h-full min-h-0 flex-col', className)}>
-      <div className="flex min-h-0 flex-1 flex-col overflow-auto rounded-control bg-muted/60 p-3">
+      <div className="flex min-h-0 flex-1 flex-col rounded-control bg-muted/60 p-3">
         {loading && (
           <LoadingStateBlock shape="pane" label="Opening the picture" />
         )}
@@ -76,13 +79,7 @@ export default function ImageDocumentBlock({ path, className }: ImageDocumentBlo
         )}
 
         {!loading && !error && imageUrl && (
-          <div className="flex min-h-full items-center justify-center">
-            <img
-              src={imageUrl}
-              alt={path.split('/').pop() || 'image'}
-              className="max-h-[78vh] w-auto max-w-full rounded-control bg-background object-contain shadow-hairline"
-            />
-          </div>
+          <ZoomedPictureBlock address={imageUrl} alt={path.split('/').pop() || 'image'} isLines={/\.svg$/i.test(path)} />
         )}
 
         {!loading && !error && !imageUrl && (
@@ -95,6 +92,19 @@ export default function ImageDocumentBlock({ path, className }: ImageDocumentBlo
           HEIC/HEIF converted to PNG for preview.
         </div>
       )}
+    </div>
+  )
+}
+
+function ZoomedPictureBlock({ address, alt, isLines }: { address: string; alt: string; isLines: boolean }) {
+  const { ready, problem } = useReadyPictureBlock(address, () => Promise.resolve(address), isLines)
+  const zoom = usePictureZoomBlock()
+  if (problem) return <DocumentFailedBlock what="This picture" message={problem} />
+  return (
+    // Its keys work once it is clicked or reached with Tab.
+    <div role="group" aria-label={alt} tabIndex={0} onKeyDown={zoom.onKey} className="relative flex min-h-0 flex-1 flex-col rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <PictureStageBlock zoom={zoom} className="flex-1">{ready && <StagedPictureBlock picture={ready} alt={alt} />}</PictureStageBlock>
+      <PictureZoomControlBlock zoom={zoom} className="absolute bottom-2 right-2 rounded-press bg-glass/85 px-1 shadow-float" />
     </div>
   )
 }

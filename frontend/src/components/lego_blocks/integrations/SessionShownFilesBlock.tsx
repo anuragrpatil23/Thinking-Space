@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { LoadedPictureBlock } from '@/components/lego_blocks/units/ui/LoadedPictureBlock'
+import { PictureViewerBlock } from '@/components/lego_blocks/units/ui/PictureViewerBlock'
 import { InspectorSectionBlock } from '@/components/lego_blocks/units/ui/InspectorPanelBlock'
 import { formatTabTimeAgoBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { canSeeShownFilesOrch, listSessionShownFilesOrch, readSessionShownPictureOrch, type SessionShownFileBlock } from '@/services/orchestrators/sessionShownFilesOrch'
 
 const LOOK_AGAIN_MS = 5_000
 const OLDER_SHOWN = 8
-const LARGE_PX = 1500
 
 /**
  * The pictures a Claude Code session showed the person: the newest one in
@@ -69,21 +68,17 @@ export function SessionShownFilesBlock({ sessionId, label, since, until }: {
       </ul>
       {!isWhole && others.length > OLDER_SHOWN && <Button variant="link" onClick={() => setWhole(true)}>Show all {files.length}</Button>}
       {open && (
-        <DialogBlock
-          title={`${open.number}. ${open.name}`}
-          description={open.caption}
-          width={LARGE_PX}
+        <PictureViewerBlock
+          pictureKey={`${sessionId} ${open.key}`}
+          read={() => readSessionShownPictureOrch(sessionId, open.key)}
+          alt={open.caption ?? open.name}
+          title={open.name}
+          number={open.number}
+          caption={open.caption}
           onClose={() => setLarge(null)}
-          footer={(
-            <>
-              <Button variant="outline" disabled={at === pictures.length - 1} onClick={() => setLarge(pictures[at + 1].key)}>Earlier</Button>
-              <Button variant="outline" disabled={at === 0} onClick={() => setLarge(pictures[at - 1].key)}>Later</Button>
-              <Button onClick={() => setLarge(null)}>Close</Button>
-            </>
-          )}
-        >
-          <PictureBlock key={open.key} sessionId={sessionId} file={open} />
-        </DialogBlock>
+          onEarlier={at < pictures.length - 1 ? () => setLarge(pictures[at + 1].key) : undefined}
+          onLater={at > 0 ? () => setLarge(pictures[at - 1].key) : undefined}
+        />
       )}
     </InspectorSectionBlock>
   )

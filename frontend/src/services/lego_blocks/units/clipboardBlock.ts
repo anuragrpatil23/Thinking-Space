@@ -27,3 +27,17 @@ export async function copyTextToClipboardBlock(text: string): Promise<void> {
     throw new Error('Failed to copy text to clipboard.')
   }
 }
+
+/** Puts a picture that is on the page on the clipboard, as a PNG at its own size. Call it in the click itself: Safari allows it nowhere else. */
+export async function copyPictureToClipboardBlock(picture: HTMLImageElement): Promise<void> {
+  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) throw new Error('Pictures cannot be copied here.')
+  const png = new Promise<Blob>((resolve, reject) => {
+    const canvas = document.createElement('canvas')
+    // One made of lines may have no size of its own.
+    canvas.width = picture.naturalWidth || picture.width
+    canvas.height = picture.naturalHeight || picture.height
+    canvas.getContext('2d')?.drawImage(picture, 0, 0, canvas.width, canvas.height)
+    canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('The picture is too large to copy.'))), 'image/png')
+  })
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
+}
