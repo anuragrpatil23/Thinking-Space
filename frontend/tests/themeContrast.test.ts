@@ -64,6 +64,13 @@ function inkShell(vars: Vars): Vars {
   return shell
 }
 
+/** On what is read, Ink keeps the steps in the note's own quiet slate. */
+function onPaper(vars: Vars): Vars {
+  const paper = new Map(vars)
+  declared(["[data-ltm-theme='ink'] .bg-paper"]).forEach(([name, value]) => paper.set(name, value))
+  return paper
+}
+
 function triple(vars: Vars, name: string): string {
   let value = vars.get(name) ?? ''
   for (let i = 0; i < 5; i += 1) {
@@ -142,6 +149,7 @@ const CASES = UI_THEME_OPTIONS_BLOCK.flatMap(({ id }) => (id === 'ink' ? [true] 
 describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
   const page = varsFor(theme, dark)
   const grounds = theme === 'ink' ? [page, inkShell(page)] : [page]
+  const papers = theme === 'ink' ? grounds.map(onPaper) : grounds
 
   it('text is at least 4.5:1 on every surface it sits on', () => {
     const low: string[] = []
@@ -258,23 +266,29 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     for (const vars of grounds) {
       const steps: Array<[string, string, number]> = [
         ['--card', '--background', 1.15], ['--card', '--ground', 1.15], ['--card', '--sheet', 1.15],
-        ['--control', '--card', 1.15], ['--control', '--paper', 1.15], ['--muted', '--paper', 1.15], ['--popover', '--paper', 1.3], ['--popover', '--card', 1.3], ['--ink', '--card', 1.3], ['--raised', '--popover', 1.2],
+        ['--control', '--card', 1.15], ['--popover', '--paper', 1.3], ['--popover', '--card', 1.3], ['--ink', '--card', 1.3], ['--raised', '--popover', 1.2],
       ]
       for (const [over, under, least] of steps) {
         // Signed: a card darker than its page is not a step up.
         const ratio = (luminance(rgb(vars, over)) + 0.05) / (luminance(rgb(vars, under)) + 0.05)
         if (ratio < least) low.push(`${over} on ${under}: ${ratio.toFixed(2)}`)
       }
-      // What is read stays quieter than a card. A card on it (they are close) and a table's line show by their edge.
-      const paper = rgb(vars, '--paper')
-      if (luminance(paper) >= luminance(rgb(vars, '--card'))) low.push('paper is not quieter than a card')
-      const hairline = Number(/0\.5px rgba\(255, 255, 255, ([\d.]+)\)/.exec(vars.get('--shadow-hairline')!)![1])
-      for (const [name, line] of [["a card's edge", over([1, 1, 1], hairline, paper)], ["a table's line", over(rgb(vars, '--border'), 0.6, paper)]] as Array<[string, Rgb]>) {
-        if (contrast(line, paper) < 1.2) low.push(`${name} on paper: ${contrast(line, paper).toFixed(2)}`)
-      }
       for (const surface of ['--control', '--popover']) {
         const ratio = contrast(rgb(vars, '--muted-foreground'), rgb(vars, surface))
         if (ratio < 4.5) low.push(`quiet words on ${surface}: ${ratio.toFixed(2)}`)
+      }
+    }
+    for (const vars of papers) {
+      // What is read stays quieter than a card. A card on it (they are close) and a table's line show by their edge.
+      const paper = rgb(vars, '--paper')
+      if (luminance(paper) >= luminance(rgb(vars, '--card'))) low.push('paper is not quieter than a card')
+      for (const name of ['--control', '--muted']) {
+        if (contrast(rgb(vars, name), paper) < 1.15) low.push(`${name} on paper: ${contrast(rgb(vars, name), paper).toFixed(2)}`)
+        for (const words of ['--foreground', '--muted-foreground']) if (contrast(rgb(vars, words), rgb(vars, name)) < 4.5) low.push(`${words} on ${name} on paper`)
+      }
+      const hairline = Number(/0\.5px rgba\(255, 255, 255, ([\d.]+)\)/.exec(vars.get('--shadow-hairline')!)![1])
+      for (const [name, line] of [["a card's edge", over([1, 1, 1], hairline, paper)], ["a table's line", over(rgb(vars, '--border'), 0.6, paper)]] as Array<[string, Rgb]>) {
+        if (contrast(line, paper) < 1.2) low.push(`${name} on paper: ${contrast(line, paper).toFixed(2)}`)
       }
     }
     expect(low).toEqual([])
