@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useState } from 'react'
 import { useSessionSummaryBlock } from '@/components/lego_blocks/hooks/useSessionSummaryBlock'
 import SessionTranscriptBlock from '@/components/lego_blocks/integrations/SessionTranscriptBlock'
@@ -39,7 +40,7 @@ export interface TimelineSessionActionBlock { key: string; label: string; onClic
 const AT_FIRST = 8
 const MORE_AT_ONCE = 100
 const monthOf = (day: string) => day.slice(0, 7)
-const monthName = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+const monthName = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(appLocaleBlock(), { month: 'long', year: 'numeric' })
 
 /** AI sessions on a thread of time, by month, in the order given. A click opens what one did, its transcript, and what can be done with it. */
 export function SessionTimelineBlock({ sessions, tone, first = AT_FIRST, onResume, actionsFor }: {
