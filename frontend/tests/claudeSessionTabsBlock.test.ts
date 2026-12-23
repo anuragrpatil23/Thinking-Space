@@ -4,6 +4,7 @@ import { join } from 'path'
 import { execFileSync } from 'child_process'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { madeUpItermBlock } from './helpers/madeUpItermBlock'
+import { createClaudeSessionLimitBlock } from '../electron/src/lego_blocks/claudeSessionLimitBlock'
 import { createClaudeSessionTabsBlock } from '../electron/src/lego_blocks/claudeSessionTabsBlock'
 
 // The rule under test (docs/contracts/SECURITY.md): an id goes in, and all that
@@ -38,6 +39,7 @@ function setUp({ ps = '', iterm = () => 'shown', dead = [] as number[], now = ()
   })
   const tabs = createClaudeSessionTabsBlock({
     sessionsDir: join(root, 'sessions'), transcriptsDir: () => join(root, 'projects'), launchDir: join(root, 'launch'), isAlive: pid => !dead.includes(pid), run, now,
+    limitStopIn: createClaudeSessionLimitBlock(join(root, 'limits.json')),
   })
   return { tabs, run, calls }
 }
@@ -84,8 +86,8 @@ describe('open sessions', () => {
     record(10, { status: 'waiting', waitingFor: 'permission prompt' })
     record(11, { sessionId: B, kind: 'bg', status: 'newer word', nameSource: 'derived', jobId: 'bbbbbbbb' })
     expect(await setUp().tabs.list()).toEqual({ ok: true, value: [
-      { id: A, name: 'tutor', isNamed: true, folder: join(root, 'work'), worktreeOf: null, state: 'waiting', waitingFor: 'permission prompt', since: '2026-12-11T14:40:00.000Z', isBackground: false },
-      { id: B, name: 'tutor', isNamed: false, folder: join(root, 'work'), worktreeOf: null, state: null, waitingFor: null, since: '2026-12-11T14:40:00.000Z', isBackground: true },
+      { id: A, name: 'tutor', isNamed: true, folder: join(root, 'work'), worktreeOf: null, state: 'waiting', waitingFor: 'permission prompt', since: '2026-12-11T14:40:00.000Z', limitResetsAt: null, isBackground: false },
+      { id: B, name: 'tutor', isNamed: false, folder: join(root, 'work'), worktreeOf: null, state: null, waitingFor: null, since: '2026-12-11T14:40:00.000Z', limitResetsAt: null, isBackground: true },
     ] })
   })
 

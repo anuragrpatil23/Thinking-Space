@@ -7,6 +7,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { resolveChildCwdBlock } from './childProcessCwdBlock';
+import { createClaudeSessionLimitBlock } from './claudeSessionLimitBlock';
 import { planClaudeSessionStartBlock } from './claudeSessionStartBlock';
 import { createClaudeSessionTabsBlock } from './claudeSessionTabsBlock';
 import { createClaudeShownFilesBlock } from './claudeShownFilesBlock';
@@ -29,6 +30,7 @@ export function registerClaudeSessionsIpcBlock(): void {
     sessionsDir: path.join(os.homedir(), '.claude', 'sessions'),
     transcriptsDir,
     launchDir: path.join(os.tmpdir(), 'thinking-space-session-tabs'),
+    limitStopIn: createClaudeSessionLimitBlock(path.join(os.homedir(), '.thinking-space', 'claude-limits.json')),
     isAlive: (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } },
     run: (program, args, stdin) => new Promise((resolve, reject) => {
       // Two minutes: the first time, macOS asks the person whether the app may control iTerm.

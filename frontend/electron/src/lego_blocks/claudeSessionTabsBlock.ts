@@ -32,6 +32,8 @@ export interface OpenClaudeSessionBlock {
   waitingFor: string | null;
   /** Since when it is in that state. */
   since: string | null;
+  /** When the usage limit resets that stopped it in the middle of its work; null when none did, or it has gone on since. */
+  limitResetsAt: string | null;
   /** It runs without a tab of its own. */
   isBackground: boolean;
 }
@@ -47,6 +49,8 @@ export interface ClaudeSessionTabsDepsBlock {
   transcriptsDir: () => string;
   /** Where the file a new tab runs is written: a folder of this app's own, with a plain path. */
   launchDir: string;
+  /** When the limit resets that cut off the work in this transcript, in ms; null when none did. */
+  limitStopIn: (transcript: string) => Promise<number | null>;
   isAlive: (pid: number) => boolean;
   /** Run a program without a shell; rejects with what it wrote to stderr. */
   run: (program: string, args: string[], stdin?: string) => Promise<string>;
@@ -73,7 +77,7 @@ const OPENING_MS = 30_000;
 const isLine = (value: unknown, limit: number): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= limit && !CONTROL.test(value);
 
-interface OpenRecord extends Omit<OpenClaudeSessionBlock, 'worktreeOf'> {
+interface OpenRecord extends Omit<OpenClaudeSessionBlock, 'worktreeOf' | 'limitResetsAt'> {
   pid: number;
   jobId: string | null;
   /** This terminal was turned over to background sessions: it shows one of those, not its own. */
@@ -244,6 +248,26 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     return known;
   }
 
+  /** By session. Where a transcript lies does not change once it is there. */
+  const transcripts = new Map<string, string>();
+  async function transcriptOf(id: string): Promise<string | null> {
+    const known = transcripts.get(id);
+    if (known) return known;
+    const root = deps.transcriptsDir();
+    for (const home of await fs.readdir(root).catch(() => [])) {
+      const file = path.join(root, home, `${id}.jsonl`);
+      if ((await fs.lstat(file).catch(() => null))?.isFile()) { transcripts.set(id, file); return file; }
+    }
+    return null;
+  }
+
+  /** Only of a quiet one: a session at work, or with a question, was not stopped. */
+  async function limitResetsAt({ id, state }: OpenRecord): Promise<string | null> {
+    const transcript = state === 'quiet' ? await transcriptOf(id) : null;
+    const resets = transcript ? await deps.limitStopIn(transcript) : null;
+    return resets === null ? null : new Date(resets).toISOString();
+  }
+
   async function openRecords(): Promise<OpenRecord[]> {
     // By name: a `.key` file sits beside each record, and those are never read.
     const files = (await fs.readdir(deps.sessionsDir).catch(() => [])).filter(file => /^\d{1,10}\.json$/.test(file));
@@ -399,9 +423,11 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     /** The sessions open on this Mac, without their terminals or processes. */
     list: () => answer(async (): Promise<OpenClaudeSessionBlock[]> => Promise.all((await openRecords())
       .filter(record => !record.isHost)
-      .map(async ({ id, name, isNamed, folder, state, waitingFor, since, isBackground }) => ({
-        id, name, isNamed, folder, worktreeOf: await worktreeOf(folder), state, waitingFor, since, isBackground,
-      })))),
+      .map(async (record) => {
+        const { id, name, isNamed, folder, state, waitingFor, since, isBackground } = record;
+        const [repository, resets] = await Promise.all([worktreeOf(folder), limitResetsAt(record)]);
+        return { id, name, isNamed, folder, worktreeOf: repository, state, waitingFor, since, limitResetsAt: resets, isBackground };
+      }))),
 
     /** Bring a session on screen in iTerm: its tab when it is open, a new tab that resumes it when it is not. */
     show: (id: unknown) => answer(async (): Promise<ClaudeSessionShownBlock> => {

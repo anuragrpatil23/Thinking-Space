@@ -18,6 +18,8 @@ export interface OpenClaudeSessionBlock {
   waitingFor: string | null
   /** Since when it is in that state. */
   since: string | null
+  /** When the usage limit resets that stopped it in the middle of its work; absent or null when none did, or it has gone on since. */
+  limitResetsAt?: string | null
   /** It runs without a tab of its own. */
   isBackground: boolean
 }
