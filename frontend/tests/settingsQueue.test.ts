@@ -13,6 +13,13 @@ const { electron, mock } = vi.hoisted(() => {
   }
   return { electron, mock }
 })
+/** The system's word that a file appeared, given by hand: when it really comes depends on how busy the Mac is. */
+const watched = vi.hoisted(() => ({ root: '', options: {} as unknown, appeared: (_kind: string, _file: string): void => undefined }))
+vi.mock('fs', async (original) => {
+  const actual = await original<typeof import('fs')>()
+  const watch = (root: string, options: unknown, listener: typeof watched.appeared) => { Object.assign(watched, { root, options, appeared: listener }) }
+  return { ...actual, watch, default: { ...actual, watch } }
+})
 vi.mock('electron', () => mock())
 vi.mock('../electron/node_modules/electron', () => mock())
 
@@ -127,9 +134,22 @@ describe('main, between the files and the page', () => {
     register()
     const mine = makeWindow('default')
     const other = makeWindow('work')
-    await queue.add('default', REREAD_SETTINGS_BLOCK)
-    await vi.waitFor(() => expect(mine.sent.length).toBeGreaterThan(0), { timeout: 15_000 })
+    const id = await queue.add('default', REREAD_SETTINGS_BLOCK)
+    expect(watched).toMatchObject({ root: queue.root, options: { recursive: true } })
+    vi.useFakeTimers()
+    try {
+      const file = path.join('default', 'changes', `${id}.json`)
+      expect(fs.existsSync(path.join(watched.root, file))).toBe(true)
+      watched.appeared('rename', path.join('default', 'refused', `${id}.json`))
+      vi.runAllTimers()
+      expect(mine.sent).toEqual([])
+      // Said twice for one file, it is offered once.
+      watched.appeared('rename', file)
+      watched.appeared('change', file)
+      vi.runAllTimers()
+    } finally { vi.useRealTimers() }
+    expect(mine.sent).toHaveLength(1)
     expect(mine.sent[0]).toMatchObject([{ name: REREAD_SETTINGS_BLOCK }])
     expect(other.sent).toEqual([])
-  }, 20_000)
+  })
 })
