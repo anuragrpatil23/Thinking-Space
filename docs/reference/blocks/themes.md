@@ -25,7 +25,7 @@ Values are `H S% L%`, used as `hsl(var(--card))` or by Tailwind name (`bg-card`)
 | `background` | **the page** | a page's ground |
 | `ground` | what white sheets lie on | a desk under pages |
 | `sheet` | a white page (the page's own colour at night, so that a card rises from it too) | a page of a tab that is one sheet (Build), a board |
-| `paper` | **what is read**: by day the card's white, at night quieter than a card (in Classic and Ink the grey Anurag kept on 2026-12-23) | a note, the document viewers, the Feed, and the heads that stick to them |
+| `paper` | **what is read**: by day the card's white, at night quieter than a card (in Classic the grey Anurag kept on 2026-12-23; in Ink a dark slate with little colour, chosen the same day) | a note, the document viewers, the Feed, and the heads that stick to them |
 | `card` | **a panel** on the page | a card, a list |
 | `control` | **what is pressed or typed in**, on a page or a card; by day the card's white with an edge, at night a step above the card | a button with an edge, a field, a resting chip. `bg-control-over` and `bg-control-press` are worked out from it |
 | `band` | an opaque strip | what must cover things scrolling under it |
@@ -43,6 +43,8 @@ Values are `H S% L%`, used as `hsl(var(--card))` or by Tailwind name (`bg-card`)
 | `scrollbar`, `scrollbar-moving`, `explorer-guide`, `explorer-guide-active`, `explorer-icon`, `explorer-icon-quiet`, `explorer-number`, `explorer-number-digit` | small marks, whole colours | where they are used today |
 
 Text is `foreground` and `muted-foreground`. `primary` is the main action, `ring` focus, `control-on` what is ticked; `info`, `success`, `warning`, `destructive` are the statuses.
+
+Ink is one family of slate: frame, top bar, sidebar, page and note. Its note is the calmest of them, so inside `bg-paper` its file gives `background`, `card`, `control`, `muted`, `border` and the rest again in the note's quieter slate; a menu opened there has the page's slate back. What lies on paper needs nothing of its own for this, but the surface must wear `bg-paper`, not paint `var(--paper)` itself.
 
 `card` and `panel` are two names because they differ: a card is white paper on the page, a panel is a part of the window. In Kraft one is cream and the other sand.
 
