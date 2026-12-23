@@ -12,7 +12,8 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import TikzDiagramBlock from '@/components/lego_blocks/units/TikzDiagramBlock'
 import { cn } from '@/lib/utils'
 import { splitFrontmatter } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
-import { readMarkdownDocument, saveMarkdownDocument } from '@/services/orchestrators/markdownDocumentsOrch'
+import { useNotebookWritesBlock } from '@/components/lego_blocks/hooks/shared/useNotebookWritesBlock'
+import { readMarkdownDocument } from '@/services/orchestrators/markdownDocumentsOrch'
 import {
   splitMarkdownIntoBlocksBlock,
   paginateBlocksByHeightBlock,
@@ -24,7 +25,6 @@ import { useReadingAttentionBlock } from '@/components/lego_blocks/hooks/shared/
 import { resolveFrontmatterDatesBlock } from '@/services/lego_blocks/units/frontmatterDatesBlock'
 import { appendMemorizedSessionInPlace } from '@/services/lego_blocks/units/memorizedSessionsBlock'
 import {
-  joinInkFencedBlock,
   splitInkFencedBlock,
 } from '@/services/lego_blocks/units/inkFencedBlock'
 import {
@@ -283,8 +283,7 @@ export default function RuledNotebookDocumentBlock({
   const [presets, setPresets] = useState<readonly ExcalidrawHighlighterPresetBlock[]>(EXCALIDRAW_HIGHLIGHTER_PRESETS_ORCH)
   const [activePresetId, setActivePresetId] = useState<string | null>(null)
   const [perPresetSettings, setPerPresetSettings] = useState<Record<string, ExcalidrawPenDefaultsBlock>>({})
-  const baseMtimeRef = useRef<number>(0)
-  const saveTimerRef = useRef<number | null>(null)
+  const { setFile, change, saveInk } = useNotebookWritesBlock(path, setContent)
 
   const paperMeasureRef = useRef<HTMLDivElement | null>(null)
   const blocksMeasureRef = useRef<HTMLDivElement | null>(null)
@@ -403,7 +402,7 @@ export default function RuledNotebookDocumentBlock({
           const { strokes } = splitInkFencedBlock(document.content)
           setContent(document.content)
           setInkStrokes(strokes)
-          baseMtimeRef.current = document.mtime
+          setFile(document)
           setCreatedSeconds(document.ctime ?? null)
           setLoading(false)
         }
@@ -418,7 +417,7 @@ export default function RuledNotebookDocumentBlock({
     return () => {
       cancelled = true
     }
-  }, [path])
+  }, [path, setFile])
 
   useEffect(() => {
     if (!onClose) return
@@ -445,33 +444,6 @@ export default function RuledNotebookDocumentBlock({
     const timeout = window.setTimeout(() => setTransition(null), PAGE_TURN_MS)
     return () => window.clearTimeout(timeout)
   }, [transition])
-
-  /* Debounced persist: write the .md with the current ink fence whenever
-     `inkStrokes` changes. We rebuild from `renderableContent` (body without
-     any existing fence) so we never accidentally nest fences. */
-  const scheduleInkSave = useCallback((nextStrokes: InkStroke[]) => {
-    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current)
-    saveTimerRef.current = window.setTimeout(async () => {
-      saveTimerRef.current = null
-      if (content === null) return
-      const body = splitInkFencedBlock(content).body
-      const next = joinInkFencedBlock(body, nextStrokes)
-      if (next === content) return
-      try {
-        const result = await saveMarkdownDocument({
-          path,
-          content: next,
-          baseMtime: baseMtimeRef.current,
-          baseContent: content,
-        })
-        baseMtimeRef.current = result.mtime
-        setContent(next)
-      } catch (err) {
-        /* Conflict / IO error: pen mode stays on, the next stroke tries again. */
-        tellFailureBlock('Your last ink strokes are not saved yet. Draw one more stroke to try again.', err, 'Notebook')
-      }
-    }, 600)
-  }, [content, path])
 
   const handleStrokeCommit = useCallback<(params: {
     draft: InkStrokeDraft
@@ -502,14 +474,10 @@ export default function RuledNotebookDocumentBlock({
     }
     setInkStrokes((prev) => {
       const next = [...prev, stroke]
-      scheduleInkSave(next)
+      saveInk(next)
       return next
     })
-  }, [blocks, scheduleInkSave, penDefaults])
-
-  useEffect(() => () => {
-    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current)
-  }, [])
+  }, [blocks, saveInk, penDefaults])
 
   /* Memorization is measured in ACTIVE time, not wall-clock-since-open: we only
      accumulate while this window is focused + visible, so a notebook left open
@@ -550,21 +518,12 @@ export default function RuledNotebookDocumentBlock({
     if (firstActive === null || activeMs < MEMORIZE_MIN_MS) return
     // Record a contiguous block whose duration equals the active time read.
     const endedAt = new Date(firstActive.getTime() + activeMs)
-    const next = appendMemorizedSessionInPlace(content, firstActive, endedAt)
-    if (next === null) return
     try {
-      const result = await saveMarkdownDocument({
-        path,
-        content: next,
-        baseMtime: baseMtimeRef.current,
-        baseContent: content,
-      })
-      baseMtimeRef.current = result.mtime
-      setContent(next)
+      await change(text => appendMemorizedSessionInPlace(text, firstActive, endedAt))
     } catch (err) {
       tellFailureBlock('This memorizing session could not be saved to the note.', err, 'Notebook')
     }
-  }, [content, path, pauseMemorizeActive])
+  }, [change, content, pauseMemorizeActive])
 
   const commitMemorizedSessionRef = useRef(commitMemorizedSession)
   useEffect(() => { commitMemorizedSessionRef.current = commitMemorizedSession }, [commitMemorizedSession])
@@ -649,10 +608,10 @@ export default function RuledNotebookDocumentBlock({
       const drop = new Set(strokeIds)
       const next = prev.filter((s) => !drop.has(s.id))
       if (next.length === prev.length) return prev
-      scheduleInkSave(next)
+      saveInk(next)
       return next
     })
-  }, [scheduleInkSave])
+  }, [saveInk])
 
   /* For each page, derive the slice of global block indices it covers.
      Pagination is sequential so this is just a prefix sum. */

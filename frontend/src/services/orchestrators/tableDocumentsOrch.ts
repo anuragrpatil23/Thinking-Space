@@ -83,7 +83,8 @@ export async function saveTableDocument(params: {
   const hashProvided = typeof params.baseHash === 'string' && params.baseHash.length > 0
   const hashChanged = hashProvided ? currentHash !== params.baseHash : false
 
-  if (mtimeChanged || hashChanged) {
+  // The same bytes under a newer date (iCloud) are not another version.
+  if (hashProvided ? hashChanged : mtimeChanged) {
     throw new TableDocumentConflictError(
       'This table changed since you opened it. Reload latest content before saving.',
       {

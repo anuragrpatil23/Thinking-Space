@@ -1218,7 +1218,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
           ) : ruledNotebookFilePath ? (
             <div className="h-full min-h-0">
               <RuledNotebookDocumentBlock
-                path={ruledNotebookFilePath}
+                key={ruledNotebookFilePath} path={ruledNotebookFilePath}
                 onClose={() => openRuledNotebookView(null)}
                 className="h-full min-h-0"
                 topBarHidden={inlineDocHeaderHidden}
