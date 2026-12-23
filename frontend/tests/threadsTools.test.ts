@@ -18,7 +18,7 @@ const WAITING = 'waiting for Ada'
 
 interface Issue { number: number; title: string; body: string; labels: string[]; parent: number | null; open: boolean; comments: string[] }
 
-function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: string | undefined; isPrivate?: boolean; hide?: number; usage?: string; file?: (work: unknown) => Promise<{ title: string } | null>; mustBeLine?: (line: string) => Promise<unknown>; files?: Record<string, string>; listening?: string[] } = {}) {
+function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: string | undefined; isPrivate?: boolean; hide?: number; usage?: string; file?: (work: unknown) => Promise<{ title: string } | null>; mustBeLine?: (line: string) => Promise<unknown>; files?: Record<string, string>; now?: () => number; hasFile?: (path: string) => Promise<boolean>; listening?: string[] } = {}) {
   const issue = (number: number, title: string, labels: string[], parent: number | null, open = true): Issue => ({ number, title, labels, parent, open, body: 'An idea', comments: [] })
   const issues = [issue(1, 'my-app', ['project'], null), issue(2, 'general', ['channel'], 1), issue(3, 'ideas', ['channel'], 1), issue(4, 'ideas', ['channel'], null), issue(7, 'A canvas', [], 3), issue(8, 'Old', [], 2, false)]
   const writes: string[] = []
@@ -46,7 +46,7 @@ function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: str
     if (what === 'comments') at(Number(number)).comments.push(given.body)
     if (what === 'sub_issues') at(Number(given.sub_issue_id) / 10).parent = Number(number)
     if (what === 'labels' && method === 'POST') at(Number(number)).labels.push(...(given.labels as string[]))
-    if (what === 'labels' && method === 'DELETE') at(Number(number)).labels = at(Number(number)).labels.filter(name => name !== WAITING)
+    if (what === 'labels' && method === 'DELETE') at(Number(number)).labels = at(Number(number)).labels.filter(name => name !== decodeURIComponent(below.split('/').pop()!))
     if (method === 'PATCH') at(Number(number)).open = false
     return null
   })
@@ -54,7 +54,7 @@ function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: str
   const tools = createThreadsToolsBlock({
     settings: { ...SETTINGS, ...more.settings }, repo: { owner: 'ada', name: 'talks' }, github, sessionId: 'sessionId' in more ? more.sessionId : ID, wait: async () => undefined,
     projects: async () => [['my-app', 'My App', 'the app'], ['garden'], ['hospital-work', 'Clinic']],
-    usageLog: async () => more.usage ?? '', now: () => Date.UTC(2026, 11, 22, 11),
+    usageLog: async () => more.usage ?? '', now: more.now ?? (() => Date.UTC(2026, 11, 22, 11)), hasFile: more.hasFile,
     file: more.file as never, mustBeLine: more.mustBeLine ?? (async () => undefined),
     readFile: async name => { const words = more.files?.[name]; if (words === undefined) throw new Error('ENOENT'); return words },
     listeners: { register, isListening: name => more.listening?.includes(name) ?? false, idsOf: name => (name === 'my-app-coordinator' ? ['c'] : []) },
@@ -324,6 +324,40 @@ describe('thinkspc threads', () => {
     expect(said).toContain('There is room')
     issue(2).comments.push('@my-app-coordinator Work through #ideas with 3% of this week.')
     expect((await tools['threads.share']({ where: 'my-app' })).report).toContain('used up')
+  })
+
+  it('writes down what the person gave a topic, and says what is left of it', async () => {
+    const at = Date.UTC(2026, 11, 22, 10)
+    const row = (minute: number, weekly: number, cost: number) => JSON.stringify({ t: at / 1000 + minute * 60, sid: ID, sd: weekly, sdr: at / 1000 + 86_400, cost, model: 'm' })
+    let now = at
+    const { tools, at: issue } = setUp({ usage: [row(0, 10, 1), row(10, 12, 3)].join('\n'), now: () => now })
+    expect((await tools['threads.share']({ where: '7' })).report).toContain('Nothing is given')
+    await tools['threads.give']({ as: 'w-a', where: '7', share: '3', for: '1h' })
+    expect(readThreadPostBlock(issue(7).comments[0])).toEqual({ session: 'w-a', to: null, text: 'Ada gave this 3% of the week and 1h.', work: { step: 'give', id: ID, share: 3, until: '2026-12-22T11:00:00.000Z' } })
+    now = at + 35 * 60_000
+    expect((await tools['threads.share']({ where: '7' })).report).toBe('2.0% of the week used, of 3%. 25m left.')
+    await tools['threads.give']({ as: 'w-a', where: '7', share: '2%' })
+    expect((await tools['threads.share']({ where: '7' })).report).toBe('2.0% of the week used, of 2%: used up.')
+    for (const bad of [{}, { share: '0' }, { share: 'some' }, { for: '9d' }, { for: '' }]) await expect(tools['threads.give']({ as: 'w-a', where: '7', ...bad }), JSON.stringify(bad)).rejects.toThrow()
+    await expect(tools['threads.give']({ as: 'w-a', where: 'my-app', share: '3' })).rejects.toThrow('Only a topic')
+  })
+
+  it('sets a topic aside where a list shows it, until someone takes it up', async () => {
+    const { tools, at } = setUp()
+    await tools['threads.work']({ as: 'w-a', where: '7' })
+    await tools['threads.pause']({ as: 'w-a', where: '7', text: 'Three of five; the rest is in notes/state.md' })
+    expect((await tools['threads.open']({})).report).toContain('7. A canvas (2 posts) [paused]')
+    expect((await tools['threads.read']({ where: '7' })).report).toContain('notes/state.md')
+    // Whoever paused it is not on it any more.
+    await tools['threads.work']({ as: 'w-b', where: '7' })
+    expect(at(7).labels).toEqual([])
+  })
+
+  it('takes a result that is a file in the vault, and none outside it', async () => {
+    const { tools, at } = setUp({ hasFile: async path => path === 'books/one.html' })
+    for (const file of ['/etc/a.md', '../a.md', 'books/../../a.md', 'file:a.md', '~/a.md', 'books/two.html']) await expect(tools['threads.result']({ as: 'w-a', where: '7', text: 'x', file }), file).rejects.toThrow()
+    await tools['threads.result']({ as: 'w-a', where: '7', text: 'Read it.', file: 'books/one.html' })
+    expect(readThreadPostBlock(at(7).comments[0]).work).toMatchObject({ step: 'result', file: 'books/one.html' })
   })
 
   it('answers to a name without posting', async () => {

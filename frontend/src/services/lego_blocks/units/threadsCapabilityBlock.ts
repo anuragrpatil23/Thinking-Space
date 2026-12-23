@@ -19,11 +19,13 @@ export interface ThreadsCapabilityInputs {
   'threads.channel': Where
   'threads.work': As & Where & { brief?: string; insteadOf?: string; line?: string }
   'threads.stop': As & Where & { insteadOf?: string }
+  'threads.pause': As & Where & { text: string }
+  'threads.give': As & Where & { share?: string; for?: string }
   'threads.past': As & Where & { text: string; session: string; from: string; until: string }
   'threads.line': As & Where & { line: string }
   'threads.join': As
   'threads.share': Where
-  'threads.result': As & Where & { text: string; checks?: string; review?: string; link?: string; line?: string }
+  'threads.result': As & Where & { text: string; checks?: string; review?: string; link?: string; file?: string; line?: string }
 }
 export type ThreadsCapabilityName = keyof ThreadsCapabilityInputs
 /** `report` is what a person or a model reads; the command prints it as it is. */
@@ -44,7 +46,9 @@ export const THREADS_CAPABILITIES_BLOCK: { name: ThreadsCapabilityName; descript
   { name: 'threads.past', description: 'Write down a session that did what a topic is about before the topic was there.', readOnly: false },
   { name: 'threads.line', description: 'Put a topic, also a settled one, under a line of So Far, with the sessions that worked on it.', readOnly: false },
   { name: 'threads.join', description: 'Be woken under this name when someone in Threads waits for this session; posting does the same.', readOnly: false },
-  { name: 'threads.share', description: 'The part of the week a project\'s coordinator may use for its ideas, and how much of it is used.', readOnly: true },
+  { name: 'threads.pause', description: 'Set a topic aside for later, with a line on where this session keeps what it needs to go on.', readOnly: false },
+  { name: 'threads.give', description: 'Write down the part of the week and the time the person gave this session for a topic.', readOnly: false },
+  { name: 'threads.share', description: 'How much is left of what a topic was given, of the week and of the time; or of what a project\'s coordinator may use for its ideas.', readOnly: true },
   { name: 'threads.result', description: 'Post what came of a topic, for the person to look at.', readOnly: false },
 ]
 
@@ -60,6 +64,8 @@ export const THREADS_POSITIONS_BLOCK: Record<ThreadsCapabilityName, string[]> = 
   'threads.channel': ['where'],
   'threads.work': ['where'],
   'threads.stop': ['where'],
+  'threads.pause': ['where', 'text'],
+  'threads.give': ['where'],
   'threads.past': ['where', 'text'],
   'threads.line': ['where', 'line'],
   'threads.join': [],

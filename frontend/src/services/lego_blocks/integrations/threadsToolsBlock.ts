@@ -12,7 +12,7 @@
 // are not posted twice, and the last step is the one that says it is finished.
 
 import {
-  THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_POST_LIMIT_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isQuietThreadPostBlock, isThreadNameBlock, isThreadResultLinkBlock, isThreadSessionIdBlock, isThreadSittingIdBlock,
+  THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_POST_LIMIT_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isQuietThreadPostBlock, isThreadNameBlock, isThreadResultLinkBlock, isThreadShareBlock, isThreadVaultFileBlock, threadGivenBlock, isThreadSessionIdBlock, isThreadSittingIdBlock,
   readThreadPostBlock, threadWaitingLabelBlock, threadWorkSpellsBlock, threadWorkersSinceBlock, weekShareInBlock, writeThreadPostBlock,
   type ThreadPostBlock, type ThreadWorkMarkBlock, type ThreadWorkSpellBlock,
 } from '../units/threadPostBlock'
@@ -46,6 +46,8 @@ export interface ThreadsToolsDepsBlock {
   usageLog: () => Promise<string>
   /** The words of a file on this computer. */
   readFile?: (path: string) => Promise<string>
+  /** Whether the vault has a file at this place. */
+  hasFile?: (path: string) => Promise<boolean>
   /** Throws when So Far has no line of this key. */
   mustBeLine?: (line: string) => Promise<unknown>
   /** Put a topic, and the time each session was on it, under a line of So Far: the one named, else the one it is under; null for neither. */
@@ -57,6 +59,20 @@ export interface ThreadsToolsDepsBlock {
 interface Issue { id: number; number: number; title: string; body: string; open: boolean; closedAt: string | null; posts: number; labels: string[]; parent: number | null }
 type Known = Map<number, Issue>
 type Said = ThreadPostBlock & { body: string; at: string }
+
+/** On a topic that is set aside, so that a list shows it without reading every topic. */
+const PAUSED = 'paused'
+const MINUTE = 60_000
+/** "1h30m" in ms; null for what is no time, or more than a week. */
+function msIn(time: string): number | null {
+  const [, hours, minutes] = /^(?:(\d{1,3}) ?h)? ?(?:(\d{1,4}) ?m(?:in)?)?$/i.exec(time.trim()) ?? []
+  const ms = (Number(hours ?? 0) * 60 + Number(minutes ?? 0)) * MINUTE
+  return ms > 0 && ms <= 7 * 24 * 60 * MINUTE ? ms : null
+}
+const durationWords = (ms: number): string => {
+  const minutes = Math.max(1, Math.round(ms / MINUTE))
+  return [Math.floor(minutes / 60) && `${Math.floor(minutes / 60)}h`, minutes % 60 && `${minutes % 60}m`].filter(Boolean).join(' ')
+}
 
 const slug = (text: string): string => text.trim().toLowerCase().replace(/[\s_]+/g, '-')
 const isProject = (issue: Issue): boolean => issue.labels.includes(THREAD_PROJECT_LABEL_BLOCK)
@@ -240,11 +256,12 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
   }
   const put = (topic: Issue, into: Issue): Promise<unknown> => github('POST', `${issuesAt}/${into.number}/sub_issues`, { sub_issue_id: topic.id, replace_parent: true })
 
-  async function setWaiting(issue: Pick<Issue, 'number' | 'labels'>, on: boolean): Promise<void> {
-    if (on === issue.labels.includes(waiting)) return
-    if (on) await github('POST', `${issuesAt}/${issue.number}/labels`, { labels: [waiting] })
-    else await github('DELETE', `${issuesAt}/${issue.number}/labels/${encodeURIComponent(waiting)}`)
+  async function setLabel(issue: Pick<Issue, 'number' | 'labels'>, name: string, on: boolean): Promise<void> {
+    if (on === issue.labels.includes(name)) return
+    if (on) await github('POST', `${issuesAt}/${issue.number}/labels`, { labels: [name] })
+    else await github('DELETE', `${issuesAt}/${issue.number}/labels/${encodeURIComponent(name)}`)
   }
+  const setWaiting = (issue: Pick<Issue, 'number' | 'labels'>, on: boolean): Promise<void> => setLabel(issue, waiting, on)
 
   /** The name as the tab knows it, so "ada" also reaches Ada. */
   const addressed = (to: string | undefined): string | undefined => (isPerson(to) ? settings.person : to)
@@ -301,6 +318,26 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
   }
 
   /** What a mark cannot hold whole is said, not cut. */
+  /** What is left of what a topic was given: the facts, and nothing on what to do with them. */
+  async function leftOf(here: Issue): Promise<string> {
+    const said = await saidIn(here)
+    const given = threadGivenBlock(said)
+    if (!given) return `Nothing is given for ${label(here)}: no share of the week, and no time.`
+    const now = nowMs()
+    const lines: string[] = []
+    if (given.share !== null) {
+      const used = weekShareUsedBlock(await deps.usageLog(), { since: given.at, sessionIds: threadWorkersSinceBlock(said, given.at), now })
+      lines.push(used.isOver ? `The ${given.share}% was for a week that has ended.`
+        : !used.isMeasured ? `${given.share}% of the week is given; nothing is measured since.`
+          : `${used.percent.toFixed(1)}% of the week used, of ${given.share}%${used.percent >= given.share ? ': used up' : ''}.`)
+    }
+    if (given.until !== null) {
+      const left = Date.parse(given.until) - now
+      lines.push(left > 0 ? `${durationWords(left)} left.` : `The time ended ${durationWords(-left)} ago.`)
+    }
+    return lines.join(' ')
+  }
+
   function mustFit(fields: Record<string, string | undefined>): void {
     for (const [flag, value] of Object.entries(fields)) {
       if (value && value.length > THREAD_MARK_WORDS_BLOCK) throw new Error(`--${flag} takes ${THREAD_MARK_WORDS_BLOCK} characters at most, and this has ${value.length}. Say it shorter there, and the rest in the words of the post.`)
@@ -338,7 +375,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
         : await issues().then(all => ({ known: all, tops: [...all.values()].filter(issue => issue.open && !(issue.parent !== null && all.get(issue.parent)?.open)).sort((a, b) => a.number - b.number) }))
       const lines: string[] = []
       const show = (issue: Issue, depth: number): void => {
-        lines.push(`${'  '.repeat(depth)}${label(issue)} (${issue.posts} posts)${issue.labels.includes(waiting) ? ` [${waiting}]` : ''}${issue.open ? '' : ' [settled]'}`)
+        lines.push(`${'  '.repeat(depth)}${label(issue)} (${issue.posts} posts)${[waiting, PAUSED].map(name => (issue.labels.includes(name) ? ` [${name}]` : '')).join('')}${issue.open ? '' : ' [settled]'}`)
         for (const child of inside(known, issue.number)) if (child.open) show(child, depth + 1)
       }
       for (const top of tops) show(top, 0)
@@ -483,6 +520,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
         }
       }
       await clearAnswered(here, said)
+      await setLabel(here, PAUSED, false)
       if (general) await put(here, general)
       listeners.register(as)
       return says(`${label(here)}: its record says you are on it.`, await putUnder(line, here))
@@ -506,6 +544,36 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       if (ideas) await put(here, ideas)
       listeners.register(as)
       return says(mine ? `${label(here)}: its record says ${insteadOf ?? 'you'} stopped.` : `${label(here)}: its record has ${insteadOf ? `no ${insteadOf}` : 'you not'} on it, so there was nothing to stop.`, ideas ? 'It is back in ideas.' : null)
+    },
+
+    'threads.pause': async ({ as, where, text }) => {
+      mayWrite(as)
+      const work = workMark({ step: 'pause', id: deps.sessionId ?? '' })
+      const { here } = await look(where)
+      mustBeTopic(here, 'Only a topic is paused.')
+      mustBeOpen(here)
+      await say(here, { session: as, text, work }, { said: await saidIn(here) })
+      await setLabel(here, PAUSED, true)
+      listeners.register(as)
+      return says(`${label(here)} is paused. Whoever takes it up again: thinkspc threads work ${here.number}.`)
+    },
+
+    'threads.give': async ({ as, where, share, for: time }) => {
+      mayWrite(as)
+      const part = share === undefined ? null : Number(share.replace(/%$/, ''))
+      if (part !== null && !isThreadShareBlock(part)) throw new Error('--share takes a percent of the week: 3.')
+      const ms = time === undefined ? null : msIn(time)
+      if (time !== undefined && ms === null) throw new Error('--for takes a time of at most a week: 1h, 45m or 1h30m.')
+      if (part === null && ms === null) throw new Error(`Say what ${person} gave: --share 3, --for 1h, or both.`)
+      const until = ms === null ? null : new Date(nowMs() + ms).toISOString()
+      const work = workMark({ step: 'give', id: deps.sessionId ?? '', share: part, until })
+      const { here } = await look(where)
+      mustBeTopic(here, `Only a topic is given something here; ${person} gives a project its share in the Build tab.`)
+      mustBeOpen(here)
+      const words = [part !== null && `${part}% of the week`, ms !== null && durationWords(ms)].filter(Boolean).join(' and ')
+      await say(here, { session: as, text: `${person} gave this ${words}.`, work }, { said: await saidIn(here) })
+      listeners.register(as)
+      return says(`${label(here)} has ${words}. How much is left: thinkspc threads share ${here.number}`)
     },
 
     'threads.past': async ({ as, where, text, session, from, until }) => {
@@ -539,6 +607,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
 
     'threads.share': async ({ where }) => {
       const { known, here } = await look(where)
+      if (isTopic(here)) return says(await leftOf(here))
       const project = isProject(here) ? here : known.get(here.parent ?? 0)
       const general = project && isProject(project) ? namedIssue(known, isChannel, ['general'], project.number) : undefined
       if (!project || !general) throw new Error('Name a project: thinkspc threads share <project>.')
@@ -566,9 +635,11 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       return says(said, used.percent >= given.share ? 'It is used up: finish what is under way, start nothing new, and say so.' : 'There is room for the next idea.')
     },
 
-    'threads.result': async ({ as, where, text, checks, review, link, line }) => {
+    'threads.result': async ({ as, where, text, checks, review, link, file, line }) => {
       mayWrite(as)
-      const mark = workMark({ step: 'result', id: deps.sessionId ?? '', checks: checks ?? null, review: review ?? null, link: link ?? null })
+      if (file && !isThreadVaultFileBlock(file)) throw new Error('--file takes a path inside the vault, such as notes/sidebar.md.')
+      if (file && !await deps.hasFile?.(file)) throw new Error(`The vault has no ${file}.`)
+      const mark = workMark({ step: 'result', id: deps.sessionId ?? '', checks: checks ?? null, review: review ?? null, link: link ?? null, ...(file ? { file } : {}) })
       if (link && !isThreadResultLinkBlock(link)) throw new Error('--link takes the address of a pull request or a commit on GitHub.')
       mustFit({ checks, review })
       const { here } = await look(where)

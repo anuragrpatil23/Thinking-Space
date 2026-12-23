@@ -33,6 +33,12 @@ Coordinating a project? Read `thinkspc skill file --name threads --path coordina
 4. Do the work, and check it the way the project asks. Files in a git repository are changed in your own copy (below).
 5. `threads result <number> "<what they can do now, and where to look>" --as <name> --checks '<what was checked, and how it went>' --review '<what a review found>' --link <pull request or commit> --line <key>`. Leave out what there is none of; `--line` is explained below. It then waits for the person. **If a coordinator gave you the work,** post the same to them instead: `threads post <number> "<what came of it, the checks, the branch>" --as <name> --to <the coordinator>`. They look at it and post the result.
 6. No result: post how far it got, then `threads stop <number> --as <name>`. An idea goes back to `ideas`.
+
+What you made can be a file: `threads result … --file <its path in the vault>`, and the person opens it with a click.
+
+**Given a share or a time?** "Use 3% of the week for the next hour", said to you by the person: `threads give <number> --share 3 --for 1h --as <name>`, with their numbers and never your own. `threads share <number>` then says how much is left; ask between two pieces of work. The use is an estimate from the usage readings, so leave some room.
+
+**Set aside for later:** `threads pause <number> "<how far it is, and the file where you keep the rest>" --as <name>`. Your own notes stay the place for what you know; the topic only points at them. `threads open` marks it `[paused]`; asked to resume something, look there first, then `threads work <number>`. Work without a topic: open one, and add what was done before with `threads past`.
 7. If the person answers a result and wants more, start again at 2.
 
 If a command says that the topic is settled, stop, and say what is left lying about, such as a branch. Do not settle a topic you worked on, unless the person told you yourself that you may: whoever gave you the work does that, or the person.

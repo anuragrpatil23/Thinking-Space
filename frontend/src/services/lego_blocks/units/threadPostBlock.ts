@@ -22,8 +22,18 @@ export interface ThreadWorkStartBlock {
 export type ThreadWorkMarkBlock =
   | ThreadWorkStartBlock
   | { step: 'stop'; id: string }
-  | { step: 'result'; id: string; checks: string | null; review: string | null; link: string | null }
+  /** `file`: what was made, by its place in the vault. */
+  | { step: 'result'; id: string; checks: string | null; review: string | null; link: string | null; file?: string }
+  /** Set aside for later; the post's words say where the session keeps what it needs to go on. */
+  | { step: 'pause'; id: string }
+  | ThreadGiveBlock
   | ThreadPastWorkBlock
+/**
+ * What the person said this topic may take: a part of the week, a time, or both.
+ * Written down by the session they said it to, so it is that session's word: it
+ * tells how much is left, and allows nothing by itself.
+ */
+export interface ThreadGiveBlock { step: 'give'; id: string; share: number | null; until: string | null }
 /** A session that did this before there was a topic for it, written down afterwards: it was never on the topic, so it is no spell. */
 export interface ThreadPastWorkBlock { step: 'past'; id: string; from: string; until: string }
 
@@ -61,6 +71,11 @@ const isTime = (at: unknown): at is string => typeof at === 'string' && /^\d{4}-
 /** The address of a pull request or a commit on GitHub: the only links a result carries. */
 export const isThreadResultLinkBlock = (link: string): boolean => PULL_REQUEST_OR_COMMIT.test(link)
 
+/** A file's place in the vault, that cannot lead out of it. */
+export const isThreadVaultFileBlock = (file: string): boolean =>
+  file.length <= THREAD_MARK_WORDS_BLOCK && !/^[/~]|^[a-z]+:|[\\\u0000-\u001f]/i.test(file) && file.split('/').every(part => part !== '' && part !== '.' && part !== '..') && /\.\w+$/.test(file)
+export const isThreadShareBlock = (share: number): boolean => share > 0 && share <= 100
+
 /** The mark a post's words begin with, and the words without it. One that is not as expected stays in the words, where it can be seen. */
 function readWorkMark(text: string): { work: ThreadWorkMarkBlock | null; text: string } {
   const found = WORK_MARK.exec(text)
@@ -74,10 +89,16 @@ function readWorkMark(text: string): { work: ThreadWorkMarkBlock | null; text: s
   if (step === 'start') {
     return { work: { step, id, brief: words(data.brief), ...(isThreadSessionIdBlock(data.after) ? { after: data.after } : {}), ...(data.wasIdea === 'yes' ? { wasIdea: true as const } : {}) }, text: rest }
   }
-  if (step === 'stop') return { work: { step, id }, text: rest }
+  if (step === 'stop' || step === 'pause') return { work: { step, id }, text: rest }
+  if (step === 'give') {
+    const share = Number(data.share)
+    const given: ThreadGiveBlock = { step, id, share: isThreadShareBlock(share) ? share : null, until: isTime(data.until) ? data.until : null }
+    return given.share === null && given.until === null ? { work: null, text } : { work: given, text: rest }
+  }
   if (step === 'result') {
     const link = words(data.link)
-    return { work: { step, id, checks: words(data.checks), review: words(data.review), link: link && isThreadResultLinkBlock(link) ? link : null }, text: rest }
+    const file = words(data.file)
+    return { work: { step, id, checks: words(data.checks), review: words(data.review), link: link && isThreadResultLinkBlock(link) ? link : null, ...(file && isThreadVaultFileBlock(file) ? { file } : {}) }, text: rest }
   }
   return { work: null, text }
 }
@@ -118,7 +139,7 @@ export function threadWorkSpellsBlock(posts: readonly MarkedPost[]): ThreadWorkS
   const spells: ThreadWorkSpellBlock[] = []
   const end = (at: string, is: (spell: ThreadWorkSpellBlock) => boolean): void => { for (const spell of spells) if (spell.until === null && is(spell)) spell.until = at }
   for (const { session, work, at } of posts) {
-    if (!work || !session || work.step === 'past') continue
+    if (!work || !session || work.step === 'past' || work.step === 'give') continue
     if (work.step === 'start') {
       // The same name with another id is that session opened anew; the one it was will never say that it stopped.
       end(at, spell => spell.id !== work.id && (spell.session === session || spell.id === work.after))
@@ -136,6 +157,18 @@ export const threadWorkersSinceBlock = (posts: readonly MarkedPost[], since: str
   ...threadWorkSpellsBlock(posts).filter(({ until }) => until === null || until >= since).map(({ id }) => id),
   ...posts.flatMap(({ work, at }) => (work && work.step !== 'past' && at >= since ? [work.id] : [])),
 ])]
+
+/** What a topic was given last, and when; null when nothing was. */
+export function threadGivenBlock(posts: readonly MarkedPost[]): (ThreadGiveBlock & { at: string }) | null {
+  const last = posts.map(({ work, at }) => (work?.step === 'give' ? { ...work, at } : null)).filter(given => given !== null).pop()
+  return last ?? null
+}
+
+/** The words a topic was paused with; null when it is not, or was taken up again since. */
+export function threadPausedBlock(posts: readonly (MarkedPost & Pick<ThreadPostBlock, 'text'>)[]): string | null {
+  const last = posts.filter(({ work }) => work && work.step !== 'past' && work.step !== 'give').pop()
+  return last?.work?.step === 'pause' ? last.text : null
+}
 
 /**
  * A part of the week's usage the person gives a project's coordinator for its
@@ -166,7 +199,7 @@ export function weekShareInBlock(posts: ReadonlyArray<Pick<ThreadPostBlock, 'ses
 export function writeThreadPostBlock(post: { session: string; to?: string | null; text: string; work?: ThreadWorkMarkBlock | null; brief?: string }): string {
   // A space of no width after @ keeps a word like @name from notifying whoever has that name on GitHub.
   const quiet = (text: string) => text.replace(/(?<![\w`])@(?=\w)/g, '@\u200b')
-  const set = Object.fromEntries(Object.entries(post.work ?? {}).map(([key, value]) => [key, words(value === true ? 'yes' : value)]).filter(([, value]) => value !== null)) as Record<string, string>
+  const set = Object.fromEntries(Object.entries(post.work ?? {}).map(([key, value]) => [key, words(value === true ? 'yes' : typeof value === 'number' ? String(value) : value)]).filter(([, value]) => value !== null)) as Record<string, string>
   // "--" and ">" could end the comment the mark is in, so they are written the way JSON also reads.
   const mark = post.work ? `<!-- work:${JSON.stringify(set).replace(/-(?=-)/g, '\\u002d').replace(/>/g, '\\u003e')} -->\n` : ''
   return `<!-- session:${post.session} -->\n**${post.session}**${post.to ? ` to: ${post.to}` : ''}\n\n${mark}${quiet(post.text)}${post.brief ? `\n\n<details><summary>The brief</summary>\n\n${quiet(post.brief)}\n\n</details>` : ''}`

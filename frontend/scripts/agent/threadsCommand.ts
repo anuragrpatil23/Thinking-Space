@@ -43,6 +43,7 @@ export function createThreadsTools(vaultRoot: string): ThreadsToolsBlock {
     usageLog: readUsageLog,
     // From the folder the command was given in; the wrapper of the repository changes it.
     readFile: async file => fs.promises.readFile(path.resolve(process.env.THINKSPC_CALLER_CWD || process.cwd(), file), 'utf-8'),
+    hasFile: async file => fs.promises.stat(path.join(vaultRoot, file)).then(found => found.isFile(), () => false),
     mustBeLine: lineNamedOrch,
     file: fileTopicOrch,
     listeners: threadsListenersBlock(settings.botFolder, sessionId),
@@ -62,7 +63,9 @@ export const THREADS_COMMAND_EXAMPLES: Record<string, string[]> = {
   'threads.stop': ['thinkspc threads stop 12 --as my-session', 'thinkspc threads stop 12 --as my-project-coordinator --instead-of w-gone'],
   'threads.line': ['thinkspc threads line 12 my-project-und-sidebar --as my-session'],
   'threads.join': ['thinkspc threads join --as my-project-coordinator'],
-  'threads.share': ['thinkspc threads share my-project'],
+  'threads.pause': ['thinkspc threads pause 12 "Three of five are done; where I am is in notes/sidebar-state.md" --as my-session'],
+  'threads.give': ['thinkspc threads give 12 --share 3 --for 1h --as my-session'],
+  'threads.share': ['thinkspc threads share 12', 'thinkspc threads share my-project'],
   'threads.result': ['thinkspc threads result 12 "It folds away." --as my-session --checks "All pass" --link https://github.com/me/app/pull/7'],
 }
 
@@ -86,14 +89,17 @@ export const THREADS_COMMAND_FIELDS: Record<string, Field[]> = {
   'threads.channel': [{ flag: 'where', required: true, note: '<project>/<channel>. general and ideas appear by themselves at their first post' }],
   'threads.work': [TOPIC, AS, BRIEF, { flag: 'insteadOf', required: false, note: 'the session this one takes the topic over from: it handed it over, or is gone' }, LINE],
   'threads.stop': [TOPIC, AS, { flag: 'insteadOf', required: false, note: 'say it for another session, which is gone' }],
+  'threads.pause': [TOPIC, text('one line: how far it is, and the file where you keep the rest'), AS],
+  'threads.give': [TOPIC, { flag: 'share', required: false, note: 'percent of the week, as the person said it: 3' }, { flag: 'for', required: false, note: 'how long, from now: 1h, 45m or 1h30m' }, AS],
   'threads.line': [TOPIC, { ...LINE, required: true }, AS],
   'threads.join': [AS],
-  'threads.share': [{ flag: 'where', required: true, note: 'a project; the flag itself can be left out' }],
+  'threads.share': [{ flag: 'where', required: true, note: 'the number of a topic, or a project; the flag itself can be left out' }],
   'threads.result': [
     TOPIC, text('what came of it'), AS,
     { flag: 'checks', required: false, note: 'what was checked, and how it went; 300 characters at most' },
     { flag: 'review', required: false, note: 'what a review found; 300 characters at most' },
     { flag: 'link', required: false, note: 'a pull request or a commit on GitHub' },
+    { flag: 'file', required: false, note: 'what you made, by its path in the vault: a book, a note, a drawing. The person opens it with a click' },
     { ...LINE, note: `${LINE.note}. Left out, it is the line the topic is under already` },
   ],
 }
