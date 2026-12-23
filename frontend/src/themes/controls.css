@@ -1,8 +1,8 @@
 @import "./buttons.css";
 @import "./table.css";
 /* The system's own controls, drawn like the rest (docs/contracts/UI-STYLES.md,
-   "States and edges"). A native dropdown still opens the system's menu; only the
-   closed control is ours, so each one in the app looks the same without a class.
+   "States and edges"). A drop-down is a real <select>, and its list is
+   the app's own menu (SelectMenuBlock), so each one looks the same without a class.
    Outside @layer, so that a call site's px-2 does not slide its words under the
    arrow. */
 
