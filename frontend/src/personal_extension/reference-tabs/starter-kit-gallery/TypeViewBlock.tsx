@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { AtSign, Leaf, Mic, Sparkles } from 'lucide-react'
 import {
-  APP_ICONS, Button, CheckboxBlock, ComposerActionBlock, ComposerBlock, ComposerPillBlock, DateFieldBlock,
+  APP_ICONS, Button, CheckboxBlock, ColorPickerBlock, ComposerActionBlock, ComposerBlock, ComposerPillBlock, DateFieldBlock,
   FormActionsBlock, FormBlock, FieldRowBlock, InputBlock, NativeSelectBlock, NumberFieldBlock, PasswordInputBlock,
   SearchFieldBlock, SelectFieldBlock, SwitchFieldBlock, TabSectionBlock, TagsFieldBlock, TextAreaFieldBlock,
   TextFieldBlock, WorkspaceSegmentedBlock, showTabNoticeBlock,
@@ -32,6 +32,7 @@ export default function TypeViewBlock() {
   const [find, setFind] = useState('')
   const [size, setSize] = useState<'s' | 'm' | 'l'>('m')
   const [light, setLight] = useState(60)
+  const [colour, setColour] = useState<string | null>(null)
   const [pot, setPot] = useState('clay')
   const [key, setKey] = useState('')
   const [note, setNote] = useState('')
@@ -100,6 +101,7 @@ export default function TypeViewBlock() {
             </label>
             <label className="inline-flex items-center gap-2"><InputBlock type="radio" name="gallery-sun" defaultChecked />Shade</label>
             <label className="inline-flex items-center gap-2"><InputBlock type="radio" name="gallery-sun" />Sun</label>
+            <span className="inline-flex items-center gap-2"><ColorPickerBlock value={colour} onChange={setColour} onReset={() => setColour(null)} />Its colour</span>
           </div>
           <div className="flex items-center gap-2">
             <Button>Save</Button>

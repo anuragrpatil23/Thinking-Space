@@ -14,7 +14,8 @@ export function createMemoryVaultFsBlock(initial: Record<string, string> = {}) {
     async read(path) {
       const text = files.get(path)
       if (text === undefined) throw new Error(`No such file: ${path}`)
-      return text
+      const bytes = binary.get(path)
+      return bytes ? new TextDecoder().decode(bytes) : text
     },
     async write(path, data) {
       binary.delete(path)
