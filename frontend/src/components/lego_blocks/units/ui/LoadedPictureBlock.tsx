@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import InertHtmlFrameBlock from '@/components/lego_blocks/units/InertHtmlFrameBlock'
-import { Button } from './button'
-import { DialogBlock } from './DialogBlock'
+import { PictureViewerBlock, ViewerFrameBlock } from './PictureViewerBlock'
 
-const LARGE_PX = 1500
+/** What InertHtmlFrameBlock lays a page out at, so that it is not scaled a second time. */
+const PAGE_WIDTH = 980
 const WAITING_LOOK = 'block bg-muted px-3 py-8 text-center text-body text-muted-foreground'
 
 interface Loaded {
@@ -32,19 +32,28 @@ export function LoadedPictureBlock({ pictureKey, read, alt, className = 'block w
   return <span className={WAITING_LOOK}>{state?.problem ?? 'Loading…'}</span>
 }
 
-/** A picture at a size to read by, whole, its height kept to `maxHeight`; a click makes it large. */
+/** A picture at a size to read by, whole, its height kept to `maxHeight`; a click opens it over the window, where it zooms. */
 export function OpeningPictureBlock({ title, maxHeight = 360, ...picture }: Loaded & { title: string; maxHeight?: number }) {
   return (
-    <OpeningBlock title={title} maxHeight={maxHeight} large={<LoadedPictureBlock {...picture} />}>
+    <OpeningBlock title={title} maxHeight={maxHeight} large={onClose => <PictureViewerBlock {...picture} title={title} onClose={onClose} />}>
       <LoadedPictureBlock {...picture} className="block h-auto max-h-[var(--picture-height)] w-auto max-w-full" />
     </OpeningBlock>
   )
 }
 
-/** An HTML page as a still picture: none of its scripts run and nothing in it can be pressed. Cut off at `maxHeight`; a click makes it large and whole. */
+/** An HTML page as a still picture: none of its scripts run and nothing in it can be pressed. Cut off at `maxHeight`; a click opens it over the window, whole, where it zooms. */
 export function OpeningPageBlock({ pageKey, read, title, maxHeight = 360 }: { pageKey: string; read: () => Promise<string>; title: string; maxHeight?: number }) {
   return (
-    <OpeningBlock title={title} maxHeight={maxHeight} isWide large={<StillPageBlock key={pageKey} read={read} title={title} />}>
+    <OpeningBlock
+      title={title}
+      maxHeight={maxHeight}
+      isWide
+      large={onClose => (
+        <ViewerFrameBlock title={title} onClose={onClose} starts="width">
+          <div className="ltm-picture" style={{ width: PAGE_WIDTH }}><StillPageBlock key={pageKey} read={read} title={title} /></div>
+        </ViewerFrameBlock>
+      )}
+    >
       <StillPageBlock key={pageKey} read={read} title={title} maxHeight={maxHeight} />
     </OpeningBlock>
   )
@@ -65,7 +74,7 @@ function StillPageBlock({ read, title, maxHeight }: { read: () => Promise<string
 }
 
 /** What is shown is the button that opens it large. */
-function OpeningBlock({ title, maxHeight, isWide = false, large, children }: { title: string; maxHeight: number; isWide?: boolean; large: ReactNode; children: ReactNode }) {
+function OpeningBlock({ title, maxHeight, isWide = false, large, children }: { title: string; maxHeight: number; isWide?: boolean; large: (onClose: () => void) => ReactNode; children: ReactNode }) {
   const [isLarge, setLarge] = useState(false)
   return (
     <>
@@ -73,11 +82,7 @@ function OpeningBlock({ title, maxHeight, isWide = false, large, children }: { t
       <button type="button" aria-label={`Make ${title} large`} onClick={() => setLarge(true)} style={{ ['--picture-height' as string]: `${maxHeight}px` }} className={`block max-w-full overflow-hidden rounded-lg text-left outline-none ring-1 ring-border focus-visible:ring-2 focus-visible:ring-ring ${isWide ? 'w-full' : ''}`}>
         {children}
       </button>
-      {isLarge && (
-        <DialogBlock title={title} width={LARGE_PX} onClose={() => setLarge(false)} footer={<Button onClick={() => setLarge(false)}>Close</Button>}>
-          {large}
-        </DialogBlock>
-      )}
+      {isLarge && large(() => setLarge(false))}
     </>
   )
 }

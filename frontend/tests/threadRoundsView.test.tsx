@@ -16,7 +16,7 @@ it('shows a picture, and the same one large after a click', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Make look.png large' }))
   const dialog = screen.getByRole('dialog', { name: 'look.png' })
   await untilDrawnBlock(() => within(dialog).getByAltText('The new list'))
-  fireEvent.click(within(dialog).getByText('Close'))
+  fireEvent.click(within(dialog).getByLabelText('Close'))
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
