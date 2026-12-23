@@ -32,7 +32,7 @@ Each of these was a measured cause; `tests/placeSwitchWork.test.tsx` fails if on
 
 ## Per page
 
-- **Vault graph**: force-graph runs its 80 warm-up ticks synchronously inside `graphData()`. They are turned off when every note is already placed (cached data, or a rebuild while kept, which starts from where the notes were); that was the 2-5 s on every visit. Hidden, its frame loop and a replay stop, and a refresh waits until it is shown and then does what a visit would (the cached graph while fresh).
+- **Vault graph**: laid out in a worker ([weak-computers.md](weak-computers.md)); notes that have a place keep it (cached data, or a rebuild while kept), and when all have one nothing is laid out. Hidden, its frame loop and a replay stop, and a refresh waits until it is shown and then does what a visit would (the cached graph while fresh).
 - **Home**: the AI activity panel and tile are memoised with stable props, so a redraw of Home does not replay their charts. Home's shooting stars stop while hidden.
 
 ## Measuring
@@ -40,5 +40,3 @@ Each of these was a measured cause; `tests/placeSwitchWork.test.tsx` fails if on
 `npm run look -- switch` (`scripts/look/switchBench.mjs`) times every rail switch, both ways, on the made-up vault, and counts per switch: React commits, components drawn by region (rail, shell, the place, the hidden places), where a redraw started, files read and folders listed, code chunks fetched. `--extra FILE` adds made-up files (a JSON of path to text, for a private tab's data), `--phone` runs at iPhone size, `--profile PATH` prints a CPU profile of that return switch, `--why NAME` lists which hooks and contexts of a component changed when it redrew. Compare the counts between runs; times on a busy machine move. Measure a production build (`vite build` to a scratch folder, `vite preview`), not only the dev server: React's dev mode inflates both.
 
 A first visit's work can land in a later row: F9 fetches every company's logo, Vault graph lays out its notes after its code arrives. The bench waits for 1.5 s of quiet, but read first-visit rows together.
-
-Still open (2026-12-22): a first visit to Vault graph lays out every note (2-3 s blocking on 7,500 notes; a worker or a smaller warm-up would fix it, a visible change).
