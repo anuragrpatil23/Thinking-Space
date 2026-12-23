@@ -161,6 +161,7 @@ import {
 } from './lego_blocks/nativeAiSessionsBlock';
 import { harvestAppleScreenTimeBlock } from './lego_blocks/appleScreenTimeDumperBlock';
 import { startHeartbeatBlock, stopHeartbeatBlock } from './lego_blocks/heartbeatBlock';
+import { startProblemsBlock } from './lego_blocks/problemsBlock';
 import { notifyIfOfficialReleaseAheadBlock } from './lego_blocks/localBuildUpdateNoticeBlock';
 import {
   notifyNtfyBlock,
@@ -303,6 +304,8 @@ const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
   app.quit();
 } else {
+  // The error log on this Mac, by the one instance that stays (docs/contracts/SECURITY.md)
+  startProblemsBlock(myCapacitorApp.getAppPage);
   app.on('second-instance', () => {
     const existingWindow = BrowserWindow.getAllWindows().find(win => !win.isDestroyed());
     if (!existingWindow) return;
