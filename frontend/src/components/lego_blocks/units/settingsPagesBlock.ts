@@ -206,6 +206,8 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'ai', label: 'Session titles and day summaries', words: 'generate digests headlines chain input budget tokens thinking' },
   { page: 'ai', label: 'Week and month summaries', words: 'range summary provider this week digest' },
   { page: 'ai', label: 'Article points and story cards', words: 'feed ai reader rss distil summaries' },
+  { page: 'ai', label: 'Run the local model', words: 'start stop turn off on free memory ram server' },
+  { page: 'ai', label: 'Give way when the Mac is busy', words: 'local model pause slow priority load resume' },
   { page: 'ai', label: 'Thinks first', words: 'local model thinking reasoning slower background' },
   { page: 'ai', label: 'What it can do', words: 'local model context window tokens tools structured json server engine' },
   { page: 'ai', label: 'Models on this Mac', words: 'local models available loaded size ollama lm studio mlx' },

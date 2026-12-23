@@ -145,7 +145,7 @@ function App() {
   // The ⋯ dot: only when the engine is not taking work and that matters —
   // something is waiting on it, or a supervisor says it should be up.
   const aiEngineNeedsAttention = (aiEngineTone === 'waiting' || aiEngineTone === 'paused' || aiEngineTone === 'down')
-    && (aiEngineStatus.running + aiEngineStatus.queued > 0 || aiEngineStatus.supervised)
+    && (aiEngineStatus.running + aiEngineStatus.queued > 0 || (aiEngineStatus.supervised && !aiEngineStatus.engine.pausedBy))
   const appShellRef = useRef<HTMLDivElement | null>(null)
   const mainContentRef = useRef<HTMLElement | null>(null)
   const scrollbarActivityTimeoutRef = useRef<number | null>(null)

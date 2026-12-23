@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
+import { useAiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
+import { useLocalModelControlBlock } from '@/components/lego_blocks/hooks/shared/useLocalModelControlBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SettingsFoldRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import { cn } from '@/lib/utils'
@@ -40,9 +43,18 @@ export default function LocalModelSettingsBlock({ local, checking, onCheck, onUs
   const { profile, sources, available } = local
   const up = local.up === true
   const here = isThisComputerUrlBlock(local.baseUrl)
-  const state = local.engine.kind === 'unknown' && local.up !== null
-    ? { tone: up ? 'ok' as const : 'down' as const, label: up ? 'Ready' : 'Off' }
-    : describeEngineStateBlock(local.engine)
+  const control = useLocalModelControlBlock(local.engine)
+  const { running, queued } = useAiEngineStatusBlock()
+  // What was cut off waits too, so while it is paused all of it is waiting.
+  const waiting = local.engine.kind === 'paused' ? running + queued : 0
+  // What is so, not what was asked for: until the server says it stopped, it is stopping.
+  const state = control?.step === 'stopping' ? { tone: 'waiting' as const, label: 'Stopping…' }
+    : control?.step === 'starting' ? { tone: 'waiting' as const, label: 'Starting…' }
+      : local.engine.kind === 'unknown' && local.up !== null ? { tone: up ? 'ok' as const : 'down' as const, label: up ? 'Ready' : 'Off' }
+        : local.engine.pausedBy === 'busy' ? { tone: 'paused' as const, label: 'Paused because the Mac is busy' }
+          : describeEngineStateBlock(local.engine)
+  // A pause that was meant is said above, by the state and the switches; it is not something wrong.
+  const notices = local.notices.filter(({ kind }) => !(kind === 'off' && control && local.engine.pausedBy))
 
   const said = (source: LocalModelSourceBlock) => ({
     'server-tested': `Tested${here ? ' on this Mac' : ''}, says the server.`,
@@ -65,7 +77,7 @@ export default function LocalModelSettingsBlock({ local, checking, onCheck, onUs
       <SettingsRowBlock
         find="Local model"
         label={up && local.model ? <span title={local.model}>{spokenAiModelNameBlock(local.model)}</span> : 'Local model'}
-        description={localModelPlaceBlock(local)}
+        description={waiting > 0 ? `${localModelPlaceBlock(local)}. ${waiting === 1 ? '1 job waits' : `${waiting} jobs wait`} for it.` : localModelPlaceBlock(local)}
         inline
         control={(
           <span className="inline-flex items-center gap-1.5 text-label text-muted-foreground">
@@ -74,7 +86,33 @@ export default function LocalModelSettingsBlock({ local, checking, onCheck, onUs
           </span>
         )}
       />
-      {local.notices.map(({ kind, text }) => (
+      {control && (
+        <>
+          <SettingsRowBlock
+            label="Run the local model"
+            description="Off asks the program that runs it to stop it and free its memory. Work for it waits."
+            inline
+            control={<Switch checked={control.wish.mode === 'auto'} onCheckedChange={on => control.change({ mode: on ? 'auto' : 'off' })} aria-label="Run the local model" />}
+          />
+          <SettingsRowBlock
+            label="Give way when the Mac is busy"
+            description="It is asked to stop while other work needs the Mac, and to go on after."
+            inline
+            control={<Switch checked={control.wish.giveWayWhenBusy} onCheckedChange={giveWayWhenBusy => control.change({ giveWayWhenBusy })} aria-label="Give way when the Mac is busy" />}
+          />
+          {control.step === 'late' && (
+            <SettingsRowBlock
+              className="bg-warning-vivid/10"
+              leading={<span className="h-[7px] w-[7px] shrink-0 rounded-full bg-warning-vivid" aria-hidden />}
+              description={<span className="text-body text-foreground">{local.engine.controlRefused
+                ? `The program that runs the model says no: ${local.engine.controlRefused}`
+                : 'Your choice is saved, but the program that runs the model has not taken it yet.'}</span>}
+              control={<Button type="button" size="sm" variant="outline" disabled={checking} onClick={onCheck}>{checking ? 'Checking…' : 'Check again'}</Button>}
+            />
+          )}
+        </>
+      )}
+      {notices.map(({ kind, text }) => (
         <SettingsRowBlock
           key={kind}
           className="bg-warning-vivid/10"
