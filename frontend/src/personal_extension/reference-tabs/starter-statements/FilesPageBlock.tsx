@@ -15,6 +15,8 @@ export default function FilesPageBlock({ read }: { read: UseTabLogBlock<typeof f
   const brought = useTabLogBlock(mails)
   const [busy, setBusy] = useState<'mail' | 'mark' | null>(null)
   const [locked, setLocked] = useState<FileRead | null>(null)
+  // A zip that was read is shown by the files in it; one that was not, by itself.
+  const shown = read.rows.filter(file => file.why || !read.rows.some(other => other.file.startsWith(`${file.file}#`))).reverse()
   const unmarked = brought.rows.filter(mail => !mail.filed)
 
   const doing = async (what: 'mail' | 'mark', failed: string, work: () => Promise<void>) => {
@@ -51,9 +53,9 @@ export default function FilesPageBlock({ read }: { read: UseTabLogBlock<typeof f
         hint="Statements as a spreadsheet, a zip or a PDF"
         onSaved={saved => void readSavedOrch(saved).then(outcomes => { if (outcomes.length) showTabNoticeBlock(saidOf(outcomes)) }).catch(error => showTabErrorNoticeBlock('Could not read the files', error))}
       />
-      <DataStateBlock status={read.status} error={read.error} onRetry={read.reload} unreadable={read.unreadable} isEmpty={read.rows.length === 0} empty={null}>
+      <DataStateBlock status={read.status} error={read.error} onRetry={read.reload} unreadable={read.unreadable} isEmpty={shown.length === 0} empty={null}>
         <ListGroupBlock>
-          {[...read.rows].reverse().map(file => (
+          {shown.map(file => (
             <ListRowBlock
               key={file.id}
               title={file.file.replace('#', ', ')}

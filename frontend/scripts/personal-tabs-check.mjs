@@ -55,6 +55,11 @@ const RENAMED = {
   SyncNotCoveredBlock: 'SyncNotCoveredError',
   SyncNeedsYouBlock: 'SyncNeedsYouError',
   SyncAwayBlock: 'SyncAwayError',
+  WorkspaceWidePanelBlock: 'SidePanelBlock with `wide`',
+  WorkspaceSectionLabelBlock: 'HeadingBlock',
+  StatBlock: 'StatCellBlock in a StatStripBlock',
+  StatRowBlock: 'StatStripBlock',
+  TableTreeCellBlock: 'TreePlace',
 }
 const OLD_NAME = new RegExp(`\\b(?:${Object.keys(RENAMED).join('|')})\\b`, 'g')
 
