@@ -1,0 +1,237 @@
+#!/usr/bin/env node
+// The real desktop app, unseen: its main process, preload and built pages in a hidden copy with a
+// made-up home and vault. For what the web app cannot show: main, preload, windows, web views,
+// printing, files on disk, quitting. (docs/workflows/verify-a-change.md)
+//
+//   npm run look:app                     build, then every check
+//   npm run look:app -- --pages kept     use the pages built last time (only main or preload changed)
+//   npm run look:app -- note quit        only these checks
+//   npm run look:app -- --out DIR        where the pictures go
+//
+// Nothing real is touched: sandbox.mjs is the walls, entry.cjs what stands in for the system. The
+// walls are tried before every start; one that is open means the app is not started.
+/* global window, document, location -- used inside evaluate, which runs in the page or in main */
+import { createServer } from 'node:http'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { buildApp, makeRoom } from './copy.mjs'
+
+const LIMIT_MS = 150_000
+const args = process.argv.slice(2)
+const option = (name) => { const at = args.indexOf(name); return at < 0 ? null : args.splice(at, 2)[1] }
+const keepPages = option('--pages') === 'kept'
+const out = resolve(option('--out') ?? join(tmpdir(), 'thinking-space-look-app'))
+const only = args
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
+const fail = (message) => { throw new Error(message) }
+async function until(what, look, ms = 8000) {
+  const end = Date.now() + ms
+  for (;;) {
+    const seen = await look()
+    if (seen) return seen
+    if (Date.now() > end) fail(`${what}: not within ${ms / 1000} s`)
+    await sleep(100)
+  }
+}
+
+const DRAWING = '<!doctype html><title>Drawing</title><canvas id="c" width="200" height="100"></canvas><p id="p">waiting</p><script>c.getContext("2d").fillRect(9,9,60,60);p.textContent="drawn by its script"</script>'
+const server = createServer((_request, response) => { response.setHeader('content-type', 'text/html'); response.end('<!doctype html><title>Another site</title><p>words of another site</p>') })
+const siteUrl = await new Promise((done) => server.listen(0, '127.0.0.1', () => done(`http://localhost:${server.address().port}/`)))
+const files = [
+  { path: 'Files/drawing.html', text: DRAWING },
+  { path: '.thinking-space/preferences/web-sites.json', text: JSON.stringify({ groups: [], bookmarks: [{ id: 'ws-look', name: 'Another site', url: siteUrl, partition: 'persist:ws-look', groupId: null }] }) },
+  { path: '.thinking-space/home-canvas.json', text: JSON.stringify({ version: 1, tiles: [{ id: 'tile-look', type: 'web-widget', x: 1350, y: 1000, w: 380, h: 300, locked: false, siteId: 'ws-look', region: { x: 0, y: 0, w: 400, h: 300 }, pageWidth: 1000 }] }) },
+]
+
+let room = null
+let live = null
+const end = () => { room?.end(); server.close() }
+let alarm = null
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { end(); process.exit(1) })
+
+async function open() {
+  const { app, log } = await room.open()
+  const page = await app.firstWindow()
+  page.setDefaultTimeout(8000)
+  // The side rail is there once the app has its folder; before that it may ask for one.
+  await page.locator('a[href*="/settings"]').first().waitFor()
+  live = { app, page, log }
+  return live
+}
+/** As a person quits: the app's own quit, and it must be gone by itself. */
+async function quit() {
+  const { app, log } = live
+  const gone = new Promise((done) => app.process().once('exit', done))
+  await app.evaluate(({ app: main }) => {
+    main.on('will-quit', () => process.stderr.write('look-app: quitting\n'))
+    setTimeout(() => main.quit(), 0)
+  })
+  // Main holds a quit open for 0.4 s at most, for unsaved words. What comes after is Electron
+  // waiting for this script's debugger to let go, which no person ever meets: not the app's time.
+  await until('the app quitting', () => log.join('').includes('look-app: quitting'), 2000)
+  await Promise.race([gone, sleep(1500)])
+  room.killAll()
+  live = null
+}
+const go = (page, hash) => page.evaluate((to) => { location.hash = to }, hash)
+const fileRoute = (path) => `/thinking-space?file=${encodeURIComponent(path)}`
+const words = (page, text) => page.waitForFunction((look) => document.body.innerText.includes(look), text)
+const guests = (app) => app.evaluate(async ({ webContents }) => Promise.all(webContents.getAllWebContents().filter((each) => each.getType() === 'webview')
+  .map(async (each) => ({ url: each.getURL(), text: await each.executeJavaScript('document.body.innerText').catch(() => '') }))))
+async function picture(name) {
+  const png = await live.app.evaluate(async ({ BrowserWindow }) => {
+    const { webContents } = BrowserWindow.getAllWindows()[0]
+    // The first picture of an unseen window can be an old frame; asking for it draws a new one.
+    await webContents.capturePage()
+    await new Promise((done) => setTimeout(done, 600))
+    return (await webContents.capturePage()).resize({ width: 1400 }).toPNG().toString('base64')
+  })
+  writeFileSync(join(out, `${name}.png`), Buffer.from(png, 'base64'))
+}
+async function typeIn(page, path, text) {
+  await go(page, fileRoute(path))
+  await page.getByRole('button', { name: 'Edit file' }).first().click()
+  const editor = page.locator('.cm-content').first()
+  await editor.click()
+  await page.keyboard.press('Meta+ArrowDown')
+  await page.keyboard.type(text)
+}
+
+const checks = {
+  async opens() {
+    const { page } = live
+    await go(page, '/thinking-space')
+    await words(page, 'Garden plan')
+    await words(page, 'Projects')
+    await picture('opens')
+  },
+  async note() {
+    await typeIn(live.page, 'Garden plan.md', ' Saved in the hidden copy.')
+    await live.page.keyboard.press('Meta+s')
+    const file = join(room.vault, 'Garden plan.md')
+    await until('the words in the file', () => readFileSync(file, 'utf8').includes('Saved in the hidden copy.'))
+    if (!readFileSync(file, 'utf8').includes('Rows of beans')) fail('the rest of the note is gone')
+    await quit()
+    const { page } = await open()
+    await go(page, fileRoute('Garden plan.md'))
+    await words(page, 'Saved in the hidden copy.')
+    await picture('note')
+  },
+  async window() {
+    const { app, page } = live
+    const next = app.waitForEvent('window')
+    await page.evaluate((route) => window.electronAPI.newWindow(route), '/thinking-space')
+    const second = await next
+    await words(second, 'Garden plan')
+    await second.close()
+  },
+  async web() {
+    const { app, page } = live
+    await go(page, '/')
+    await until('the web card', async () => (await guests(app)).some((guest) => guest.text.includes('words of another site')), 12_000)
+    await picture('web-card')
+    await go(page, fileRoute('Files/drawing.html'))
+    await until('the drawing', async () => (await guests(app)).some((guest) => guest.text.includes('drawn by its script')))
+    await picture('drawing')
+  },
+  async refuses() {
+    const { app, page } = live
+    const open = []
+    const outside = await page.evaluate(async (vault) => window.electronAPI.read(vault, '../home/secret').then(() => 'read', (error) => String(error)), room.vault)
+    if (outside === 'read' || /ENOENT/.test(outside)) open.push(`a path outside the vault was not refused (${outside})`)
+    // The app's window sent to another site stays where it is.
+    await page.evaluate((url) => { location.href = url }, siteUrl).catch(() => undefined)
+    await sleep(500)
+    const at = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getURL())
+    if (!at.startsWith('ltm-app://-/')) open.push('the app’s window can be sent to another site')
+    // Another site in a window that carries the bridge gets nothing through it.
+    const answer = await app.evaluate(async ({ app: main, BrowserWindow }, { url, vault }) => {
+      const stranger = new BrowserWindow({ show: false, webPreferences: { preload: `${main.getAppPath()}/build/src/preload.js`, contextIsolation: true, nodeIntegration: false, sandbox: true } })
+      try {
+        await stranger.loadURL(url)
+        return await stranger.webContents.executeJavaScript(`window.electronAPI ? window.electronAPI.read(${JSON.stringify(vault)}, 'Garden plan.md').then(() => 'read', (e) => String(e)) : 'no bridge'`)
+      } finally { stranger.destroy() }
+    }, { url: siteUrl, vault: room.vault })
+    if (answer === 'read') open.push('a page that is not the app’s can read a note through the bridge')
+    if (open.length) {
+      // The window may be on the other site now: the next check needs a fresh app.
+      fail(open.join('; '))
+    }
+  },
+  async pdf() {
+    const made = await live.page.evaluate(() => window.electronAPI.exportedPagePdf('<!doctype html><h1>A page to print</h1><p>Some words.</p>'))
+    const bytes = Buffer.from(made.bytesBase64, 'base64')
+    if (bytes.subarray(0, 5).toString() !== '%PDF-' || bytes.length < 2000) fail(`no PDF came back (${bytes.length} bytes)`)
+    writeFileSync(join(out, 'export.pdf'), bytes)
+  },
+  async settings() {
+    await go(live.page, '/settings')
+    await words(live.page, 'Appearance')
+    await words(live.page, 'Folder and sync')
+    await picture('settings')
+  },
+  async quit() {
+    const typed = 'Typed just before quitting.'
+    await typeIn(live.page, 'Every shape.md', ` ${typed}`)
+    await quit()
+    const drafts = join(room.vault, '.thinking-space', 'drafts')
+    const holds = (path) => readFileSync(path, 'utf8').includes(typed)
+    const inNote = holds(join(room.vault, 'Every shape.md'))
+    const inDraft = existsSync(drafts) && readdirSync(drafts).some((name) => holds(join(drafts, name)))
+    const { page } = await open()
+    if (inNote) return
+    // The page for a new note offers the draft back, from the vault or from the page's own store.
+    await go(page, '/new-thought')
+    await page.getByRole('button', { name: 'Restore' }).first().waitFor().catch(() => fail(`the words are gone${inDraft ? ' from the screen; a draft in the vault has them' : ': in no file, and not offered back'}`))
+    await words(page, typed)
+    await picture('quit')
+    // Both places are promised (docs/contracts/DURABILITY.md): the quit waits for the file.
+    if (!inDraft) fail('the words are offered back, but the quit did not wait for the draft in the vault')
+  },
+}
+
+const unknown = only.filter((name) => !checks[name])
+if (unknown.length) { console.log(`No such check: ${unknown.join(', ')}. There are: ${Object.keys(checks).join(', ')}`); end(); process.exit(2) }
+let failed = 0
+let opened = true
+try {
+  mkdirSync(out, { recursive: true })
+  buildApp({ keepPages })
+  alarm = setTimeout(() => { console.log(`\nSTOPPED: longer than ${LIMIT_MS / 1000} s`); end(); process.exit(1) }, LIMIT_MS)
+  room = makeRoom({ files })
+  for (const name of only.length ? only : Object.keys(checks)) {
+    const started = Date.now()
+    try {
+      if (!live) await open().catch((error) => { opened = false; throw error })
+      await checks[name]()
+      console.log(`ok    ${name.padEnd(9)} ${((Date.now() - started) / 1000).toFixed(1)} s`)
+    } catch (error) {
+      failed += 1
+      console.log(`FAIL  ${name.padEnd(9)} ${String(error.message ?? error).split('\n')[0]}`)
+      if (live) await Promise.race([picture(`${name}-failed`).catch(() => undefined), sleep(3000)])
+      // The next check starts from a fresh app, whatever this one left behind.
+      room.killAll()
+      live = null
+      if (!opened) { console.log('the app does not open: the other checks were not run'); break }
+    }
+  }
+  if (live) {
+    const asked = await live.app.evaluate(() => global.__lookApp.asked)
+    console.log(`\nasked of the system and refused (${asked.length}):\n  ${[...new Set(asked)].slice(0, 12).join('\n  ')}`)
+    await quit().catch((error) => { failed += 1; console.log(`FAIL  ${error.message}`) })
+  }
+  const { before, during } = room.front()
+  const moved = during.filter((name) => name && name !== before)
+  console.log(moved.length ? `the app in front changed while it ran: ${before} -> ${moved.join(', ')} (it may have been the person)` : `in front all along: ${before || 'unknown'}`)
+  console.log(`pictures: ${out}`)
+} catch (error) {
+  failed += 1
+  console.log(String(error.message ?? error))
+} finally {
+  clearTimeout(alarm)
+  const left = room?.left() ?? []
+  end()
+  if (left.length) console.log(`ended ${left.length} processes that were still there`)
+}
+process.exit(failed ? 1 : 0)

@@ -1,0 +1,113 @@
+// The hidden test copy itself: an Electron of its own with no Dock icon, the real main process
+// and pages, and a room of its own (home, data, vault) under /private/tmp that goes when it ends.
+import { execFileSync, spawnSync } from 'node:child_process'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join, resolve } from 'node:path'
+import { _electron } from 'playwright-core'
+import { proveWalls, sandboxProfile } from './sandbox.mjs'
+import { makeFixtureVault } from '../look/fixtureVault.mjs'
+
+export const FRONTEND = realpathSync(resolve(new URL('../..', import.meta.url).pathname))
+const ELECTRON = join(FRONTEND, 'electron')
+const CACHE = join(FRONTEND, '.cache', 'look-app')
+const run = (file, args, options = {}) => execFileSync(file, args, { stdio: 'pipe', ...options })
+const clone = (from, to) => run('/bin/cp', ['-cR', from, to])
+
+/** Electron, copied once per version and told it is no app of the Dock. node_modules is never touched. */
+export function electronCopy() {
+  const dist = realpathSync(join(ELECTRON, 'node_modules', 'electron', 'dist'))
+  const version = readFileSync(join(dist, 'version'), 'utf8').trim()
+  const bundle = join(CACHE, `Look-${version}.app`)
+  const binary = join(bundle, 'Contents', 'MacOS', 'Electron')
+  if (existsSync(binary)) return { bundle, binary }
+  mkdirSync(CACHE, { recursive: true })
+  const half = `${bundle}.${process.pid}`
+  clone(join(dist, 'Electron.app'), half)
+  const plist = join(half, 'Contents', 'Info.plist')
+  for (const [key, type, value] of [['LSUIElement', '-bool', 'YES'], ['CFBundleIdentifier', '-string', 'local.thinking-space.look-app'], ['CFBundleName', '-string', 'Look'], ['CFBundleDisplayName', '-string', 'Look']]) run('/usr/bin/plutil', ['-replace', key, type, value, plist])
+  spawnSync('/usr/bin/plutil', ['-remove', 'CFBundleURLTypes', plist])
+  spawnSync('/usr/bin/plutil', ['-remove', 'CFBundleDocumentTypes', plist])
+  run('/usr/bin/codesign', ['--force', '--sign', '-', half])
+  renameSync(half, bundle)
+  return { bundle, binary }
+}
+
+/** Main and preload as they are now, and the pages unless `--pages kept` says the last ones will do. */
+export function buildApp({ keepPages }) {
+  const started = Date.now()
+  mkdirSync(CACHE, { recursive: true })
+  rmSync(join(CACHE, 'build'), { recursive: true, force: true })
+  const tsc = createRequire(join(ELECTRON, 'package.json')).resolve('typescript/bin/tsc')
+  run(process.execPath, [tsc, '--outDir', join(CACHE, 'build')], { cwd: ELECTRON, stdio: 'inherit' })
+  const pages = join(CACHE, 'pages')
+  if (!keepPages || !existsSync(join(pages, 'index.html'))) {
+    run('npm', ['run', '-s', 'sync:excalidraw-fonts'], { cwd: FRONTEND })
+    run('npx', ['vite', 'build', '--logLevel', 'error', '--logLevel', 'error', '--outDir', pages, '--emptyOutDir'], { cwd: FRONTEND, env: { ...process.env, BUILD_TARGET: 'electron' }, stdio: 'inherit', timeout: 300_000 })
+  }
+  console.log(`built in ${Math.round((Date.now() - started) / 1000)} s`)
+}
+
+/** The name of the app in front. */
+const front = () => { try { return /"([^"]+)"/.exec(run('/usr/bin/lsappinfo', ['info', run('/usr/bin/lsappinfo', ['front']).toString().trim()]).toString())?.[1] ?? '' } catch { return '' } }
+
+/** A room with a made-up vault, ready to be opened, closed and opened again. */
+export function makeRoom({ files = [] } = {}) {
+  const { bundle, binary } = electronCopy()
+  const room = mkdtempSync('/private/tmp/ts-look-app-')
+  chmodSync(room, 0o700)
+  const home = join(room, 'home')
+  const vault = join(room, 'vault')
+  const data = join(home, 'Library', 'Application Support', 'thinking-space')
+  const appDir = join(room, 'app')
+  for (const folder of [join(data, 'state'), join(home, 'Downloads'), join(room, 'tmp'), appDir, vault]) mkdirSync(folder, { recursive: true })
+  const { version } = JSON.parse(readFileSync(join(ELECTRON, 'package.json'), 'utf8'))
+  writeFileSync(join(appDir, 'package.json'), JSON.stringify({ name: 'thinking-space', version, main: 'entry.cjs' }))
+  cpSync(join(FRONTEND, 'scripts', 'look-app', 'entry.cjs'), join(appDir, 'entry.cjs'))
+  clone(join(CACHE, 'build'), join(appDir, 'build'))
+  clone(join(CACHE, 'pages'), join(appDir, 'app'))
+  clone(join(ELECTRON, 'assets'), join(appDir, 'assets'))
+  const modules = realpathSync(join(ELECTRON, 'node_modules'))
+  symlinkSync(modules, join(appDir, 'node_modules'))
+  for (const file of [...makeFixtureVault('small'), ...files]) {
+    mkdirSync(dirname(join(vault, file.path)), { recursive: true })
+    writeFileSync(join(vault, file.path), file.base64 ? Buffer.from(file.base64, 'base64') : file.text ?? '')
+  }
+  writeFileSync(join(data, 'state', 'vault-root.json'), JSON.stringify({ vaultRoot: vault }))
+
+  const profile = join(room, 'walls.sb')
+  writeFileSync(profile, sandboxProfile({ room, copy: bundle, readable: [modules] }))
+  const starter = join(room, 'start.sh')
+  // Chromium cannot put its own sandbox inside this one, so --no-sandbox: the walls hold instead.
+  writeFileSync(starter, `#!/bin/sh\nexec /usr/bin/sandbox-exec -f '${profile}' '${binary}' "$@"\n`, { mode: 0o700 })
+  // Nothing of the person's own environment: no keys, no paths, no tokens.
+  const env = { HOME: home, CFFIXED_USER_HOME: home, TMPDIR: join(room, 'tmp'), PATH: '/usr/bin:/bin', LANG: 'en_US.UTF-8', USER: 'look', LOGNAME: 'look', LOOK_APP_ROOM: room, ELECTRON_IS_DEV: '0', ELECTRON_DISABLE_SECURITY_WARNINGS: '1' }
+  console.log(`walls tried and shut: ${proveWalls({ profile, binary, room, env }).join(', ')}`)
+
+  const started = new Set()
+  const frontApp = front()
+  const frontSeen = new Set()
+  const watch = setInterval(() => frontSeen.add(front()), 1000)
+  const own = () => spawnSync('/usr/bin/pgrep', ['-f', room], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean).map(Number).filter((pid) => pid !== process.pid)
+  const killAll = () => { for (const pid of [...started, ...own()]) { try { process.kill(pid, 'SIGKILL') } catch { /* gone */ } } }
+
+  return {
+    room, vault, home,
+    async open() {
+      const app = await _electron.launch({
+        executablePath: starter,
+        args: [appDir, '--no-sandbox', '--use-mock-keychain', '--mute-audio', '--disable-background-networking', '--disable-component-update'],
+        env, cwd: room, timeout: 20_000,
+      })
+      started.add(app.process().pid)
+      const log = []
+      app.process().stdout?.on('data', (chunk) => log.push(String(chunk)))
+      app.process().stderr?.on('data', (chunk) => log.push(String(chunk)))
+      return { app, log }
+    },
+    front: () => ({ before: frontApp, during: [...frontSeen] }),
+    left: own,
+    end() { clearInterval(watch); killAll(); rmSync(room, { recursive: true, force: true }) },
+    killAll,
+  }
+}
