@@ -15,8 +15,8 @@ const SIZE = {
 const MOTION = 'transition-[color,background-color,box-shadow,transform] duration-100 ease-out motion-reduce:transition-none'
 // A pale fill (themes/tones.css) and a bordered button's edge, so that it shows it can be pressed.
 const OFF = 'ltm-rest text-foreground shadow-press-edge enabled:active:shadow-press-edge-down'
-// No fill and no shadow, only a thin line: a pale fill with a shadow on a coloured card looks like glass.
-const CLEAR = 'bg-transparent text-foreground shadow-press-off enabled:hover:bg-foreground/[0.06] enabled:active:bg-foreground/[0.1]'
+// No fill and no edge: a wash of the text colour answers the pointer, and stays while its menu is open.
+const CLEAR = 'bg-transparent text-foreground enabled:hover:bg-foreground/[0.06] aria-expanded:bg-foreground/[0.06] enabled:active:bg-foreground/[0.1]'
 // The accent the person chose, and its own hover and press (themes/selection.css).
 const ON = 'ltm-on'
 // One half of a chip with a cross: a wash of its own, so it works on a tag's colour too.
@@ -28,7 +28,7 @@ export interface ChipBlockProps extends Omit<ButtonHTMLAttributes<HTMLButtonElem
   children: ReactNode
   /** A filter: on or off. Left out, the chip is not a toggle (it opens a menu, or can only be removed). */
   on?: boolean
-  /** See-through while it is off, for a card with a colour, a picture or a pattern behind it. */
+  /** No edge and no fill, for a chip that opens a menu to pick from (`menu`). An edge says that a press does something. */
   clear?: boolean
   /** `md` (28px) beside buttons and fields; `sm` (24px) in a dense row. */
   size?: 'sm' | 'md'

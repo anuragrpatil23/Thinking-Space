@@ -191,11 +191,11 @@ export function DataTableBlock<T>({
    * one flat list. Leave out to keep the groups whatever the sort.
    */
   groupSorts?: string[]
-  /** `false` when the order means something and no column may change it. */
   /** A short list beside a chart: low rows with no lines, and headings only a screen reader hears. */
   compact?: boolean
   /** `false`: only a screen reader hears them, for a few rows that say themselves what they are. */
   headings?: boolean
+  /** `false` when the order means something and no column may change it. */
   sortable?: boolean
   initialSort?: TableSortBlock
   /** `false` when a click picks or opens the whole row and there is nothing to select or copy: a short list of choices. */
@@ -243,7 +243,6 @@ export function DataTableBlock<T>({
   pinColumns?: number
   /** The table sits in something that scrolls it already (a zoom surface): it does not scroll on its own, and a pinned column sticks to that. */
   scrollsInParent?: boolean
-  /** The table scrolls down inside this height, its header staying in view. */
   /** Its own height, scrolling inside it; `fill` takes that of its place and ends on a whole row. */
   maxHeight?: number | 'fill'
   /** A table on a board: `both` gives it the trackpad while the pointer is over it; `sideways` only sideways swipes. */
@@ -646,6 +645,7 @@ export function DataTableBlock<T>({
   const ownWidth = hasOwnWidths ? `max(100%, ${pixelWidths.reduce<number>((sum, one) => sum + (one ?? 0), 0) + (rowActions ? ACTIONS_WIDTH : 0)}px)` : tableWidth
   const table = {
     'data-shared-table': '',
+    'data-pins': pins > 0 ? '' : undefined,
     'aria-colcount': columnWindow ? shown.length : undefined,
     className: cn('border-collapse', compact ? 'text-label' : 'text-body', isCards || isFixed ? 'w-full table-fixed' : naturalWidth ? 'w-max min-w-full' : 'w-full', bare && !compact && '[&_.ltm-table-group]:px-0 [&_.ltm-table-note]:px-0 [&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0 [&_th:last-child_[data-table-more]]:mr-0'),
     style: ownWidth && !isCards ? { width: ownWidth } : undefined,

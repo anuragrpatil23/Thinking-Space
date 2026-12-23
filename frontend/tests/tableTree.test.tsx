@@ -121,6 +121,12 @@ describe('a table with rows under rows does what a flat one does', () => {
     expect(names()).toEqual(['trellis', 'bean', 'north', 'tomato', 'second picking', 'first picking', 'basil', 'south', 'leek', 'pots'])
   })
 
+  it('sorts by the value a column stores, at every depth, when the row has no field of that name', () => {
+    const columns = [COLUMNS[0], { key: 'weight', header: 'Weight', align: 'right' as const, value: (one: Row) => one.kg }]
+    render(table({ columns, rowStartsOpen: () => true, initialSort: { key: 'weight', direction: 'desc' } }))
+    expect(names()).toEqual(['trellis', 'bean', 'north', 'tomato', 'second picking', 'first picking', 'basil', 'south', 'leek', 'pots'])
+  })
+
   it('folds by its arrow alone where a row that folds also opens', () => {
     const open = vi.fn()
     render(table({ columns: NAMED, onRowClick: open, foldsBy: () => 'arrow' }))

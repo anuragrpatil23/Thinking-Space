@@ -69,6 +69,8 @@ export function SelectMenuBlock({ select, options, keys, onMark, onClose }: Sele
   // As wide as it opened, while typing leaves fewer and shorter rows
   const [opened, setOpened] = useState(0)
   useLayoutEffect(() => setOpened(list.current?.offsetWidth ?? 0), [])
+  // Words the field draws with a capital have one in the list too
+  const [capitals] = useState(() => (select.current && getComputedStyle(select.current).textTransform === 'capitalize' ? 'capitalize' : ''))
   const [typed, setTyped] = useState('')
   const [mark, setMark] = useState(chosen)
   // Decided as it opens: a find line does not come or go under the person's hands
@@ -200,7 +202,7 @@ export function SelectMenuBlock({ select, options, keys, onMark, onClose }: Sele
                 aria-selected={row.index === chosen}
                 data-marked={row === marked || undefined}
                 title={row.label}
-                className={cn(MENU_ROW_CLASS_BLOCK, row.disabled ? 'cursor-not-allowed opacity-40' : 'text-foreground')}
+                className={cn(MENU_ROW_CLASS_BLOCK, capitals, row.disabled ? 'cursor-not-allowed opacity-40' : 'text-foreground')}
                 // A list that scrolls under a still pointer moves the pointer over a row, but nobody did
                 onMouseMove={(event) => { if (row !== marked && (event.movementX !== 0 || event.movementY !== 0)) { moved.current = true; setMark(row.index) } }}
                 onClick={() => take(row)}

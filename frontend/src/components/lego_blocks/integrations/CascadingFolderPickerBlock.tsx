@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FieldActionBlock } from '@/components/lego_blocks/units/ui/ComposerBlock'
 import { ChevronRight } from 'lucide-react'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/lego_blocks/units/ui/select'
+import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import {
   getVaultPathKind,
   type VaultPathKind,
@@ -337,21 +331,16 @@ export default function CascadingFolderPicker({
               {level.loading ? (
                 <StateLineBlock kind="waiting">Reading the folders</StateLineBlock>
               ) : (
-                <Select
+                <NativeSelectBlock
+                  controlSize="lg"
+                  aria-label={index === 0 ? 'Folder' : 'Subfolder'}
                   value={level.selected || ''}
-                  onValueChange={(value) => { void handleSelect(index, value) }}
+                  onChange={event => { void handleSelect(index, event.target.value) }}
+                  className={cn('w-full', !level.selected && 'text-muted-foreground')}
                 >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder={index === 0 ? 'Select folder…' : 'Select subfolder…'} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {level.options.map(option => (
-                      <SelectItem key={option} value={option}>
-                        {option}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  <option value="" disabled hidden>{index === 0 ? 'Select folder…' : 'Select subfolder…'}</option>
+                  {level.options.map(option => <option key={option}>{option}</option>)}
+                </NativeSelectBlock>
               )}
             </div>
           )

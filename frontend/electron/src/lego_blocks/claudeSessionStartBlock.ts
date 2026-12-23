@@ -9,7 +9,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { THREADS_GUIDE_WORDS_BLOCK, coordinateWordsBlock, coordinatorNameBlock, threadsProjectSlugBlock } from './claudeSessionStartTypesBlock';
+import { THREADS_GUIDE_WORDS_BLOCK, coordinateWordsBlock, coordinatorNameBlock, threadsProjectSlugBlock, topicSessionNameBlock } from './claudeSessionStartTypesBlock';
 
 export interface ClaudeSessionStartPlanBlock {
   project: string;
@@ -62,7 +62,8 @@ export function planClaudeSessionStartBlock(input: unknown, vaultRoot: string): 
   if (folders.length === 0) throw new Error(`None of the folders of ${title} is on this Mac.`);
 
   if (kind === 'topic') {
-    return { project: title, name: `w-${slug}-${topic}`, folders, words: `Work on topic ${topic} of the project ${title} in Threads. ${THREADS_GUIDE_WORDS_BLOCK} The part for you is "Working on a topic". Your name there is w-${slug}-${topic}.` };
+    const name = topicSessionNameBlock(title, Number(topic));
+    return { project: title, name, folders, words: `Work on topic ${topic} of the project ${title} in Threads. ${THREADS_GUIDE_WORDS_BLOCK} The part for you is "Working on a topic". Your name there is ${name}.` };
   }
   return { project: title, name: coordinatorNameBlock(title), folders, words: coordinateWordsBlock({ project: title, topic: isWhole(topic, 1_000_000) ? topic : undefined, share: isWhole(share, 100) ? share : undefined }) };
 }

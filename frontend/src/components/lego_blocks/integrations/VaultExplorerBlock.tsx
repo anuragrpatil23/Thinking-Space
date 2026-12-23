@@ -57,13 +57,7 @@ import { SELECTED_FILE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/sel
 import { explorerBaseFileIconBlock, explorerFileIconColorBlock } from '@/components/lego_blocks/units/explorerFileIconBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/lego_blocks/units/ui/select'
+import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { TooltipProvider } from '@/components/lego_blocks/units/ui/tooltip'
 import type { SessionTelemetry } from '@/services/orchestrators/sessionTelemetryOrch'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
@@ -1925,24 +1919,19 @@ function VaultExplorerBlockInner({
                   onClick={() => { void runContextAction(onCreateDrawing ? () => onCreateDrawing(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) }}
                 />
                 <div className="ml-auto flex items-center gap-1">
-                  <Select value={viewMode} onValueChange={(value) => setViewMode(value as ExplorerViewModeBlock)}>
-                    <SelectTrigger
-                      className="h-8 w-auto min-w-0 gap-2 rounded-md border-0 bg-background/80 px-2 pr-1.5 text-xs font-normal text-muted-foreground shadow-none ring-0 focus:ring-0 focus:ring-offset-0 hover:text-foreground data-[state=open]:text-foreground [&>svg]:text-muted-foreground hover:[&>svg]:text-foreground data-[state=open]:[&>svg]:text-foreground"
-                      title="Explorer view"
-                    >
-                      {/* Short trigger label — the full "… view" names live in
-                          the menu items; the long form overflowed the toolbar
-                          row on iPad and truncated to "Tre…". */}
-                      <SelectValue aria-label={viewMode}>
-                        {viewMode === 'tree' ? 'Tree' : viewMode === 'compact' ? 'Outline' : 'Grid'}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="tree">Tree view</SelectItem>
-                      <SelectItem value="compact">Outline view</SelectItem>
-                      <SelectItem value="grid">Grid view</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  {/* Short names: "Tree view" overflowed the toolbar row on iPad and was cut to "Tre…". */}
+                  <NativeSelectBlock
+                    bare
+                    value={viewMode}
+                    onChange={event => setViewMode(event.target.value as ExplorerViewModeBlock)}
+                    className="ltm-select-pill h-8 rounded-md bg-background/80 pl-2 text-xs text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
+                    title="Explorer view"
+                    aria-label="Explorer view"
+                  >
+                    <option value="tree">Tree</option>
+                    <option value="compact">Outline</option>
+                    <option value="grid">Grid</option>
+                  </NativeSelectBlock>
                   {folderLabelsAvailable && !collapseSearchToButton && (
                     <ToolbarBtn
                       icon={Captions}

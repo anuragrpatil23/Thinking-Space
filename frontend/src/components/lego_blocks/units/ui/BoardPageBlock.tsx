@@ -7,6 +7,8 @@ import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 import { cn } from '@/lib/utils'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { SheetCloseButtonBlock } from '@/components/lego_blocks/units/SheetFrameBlock'
+import { usePagePanelBlock } from '@/components/lego_blocks/hooks/usePagePanelBlock'
 
 export default function BoardPageBlock({
   shellRef,
@@ -35,15 +37,23 @@ export default function BoardPageBlock({
   notice?: ReactNode
   children: ReactNode
 }) {
+  // In the side panel (PagePanelBlock) going back is the panel's: it closes, or steps back inside it.
+  const panel = usePagePanelBlock()
+  const back = panel ? panel.onBack ?? (panel.isPhone ? panel.onClose : null) : onBack
   return (
-    <WorkspacePaneFillBlock fillRef={shellRef} className="ltm-page-push-in flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] border-black/10 bg-sheet px-3 dark:border-white/10">
-{onBack && (
-        <IconButtonBlock size="sm" icon={APP_ICONS.back} label={backLabel} onClick={onBack} />
-        )}
+    <WorkspacePaneFillBlock fillRef={shellRef} className={cn('flex-col', !panel && 'ltm-page-push-in')}>
+      {/* On a phone the actions stand on a row of their own, moved sideways when they do not fit */}
+      <div className="flex min-h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] border-black/10 bg-sheet px-3 dark:border-white/10 max-sm:flex-wrap max-sm:gap-y-0">
+        {back && <IconButtonBlock size="sm" icon={APP_ICONS.back} label={panel ? panel.backLabel : backLabel} onClick={back} />}
         {mark}
-        <div className="min-w-0 flex-1 truncate text-reading font-semibold tracking-tight first-letter:uppercase" title={title}>{title}</div>
-        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+        <div className="min-w-0 flex-1 truncate text-reading max-sm:py-3 font-semibold tracking-tight first-letter:uppercase" title={title}>{title}</div>
+        {actions && <div className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:overflow-x-auto max-sm:pb-2 max-sm:[&>*]:shrink-0">{actions}</div>}
+        {panel && !panel.isPhone && (
+          <div className="flex shrink-0 items-center gap-1">
+            {panel.onOpenFull && <IconButtonBlock size="sm" icon={APP_ICONS.expand} label="Open full page" onClick={panel.onOpenFull} />}
+            <SheetCloseButtonBlock onClose={panel.onClose} />
+          </div>
+        )}
       </div>
       {notice && <div className="shrink-0 border-b-[0.5px] border-black/10 px-4 py-1.5 text-label dark:border-white/10">{notice}</div>}
       <div className={cn('min-h-0 flex-1', !canvas && 'overflow-auto px-5 py-5')}>{children}</div>

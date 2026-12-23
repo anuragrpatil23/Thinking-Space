@@ -22,7 +22,7 @@ export function useStayingHeadBlock({ frame, enabled }: { frame: RefObject<HTMLE
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(within)
-    const stopMoving = CSS.supports('animation-timeline: view()') ? undefined : moveByHand(within, () => room)
+    const stopMoving = window.CSS?.supports?.('animation-timeline: view()') ? undefined : moveByHand(within, () => room)
     return () => { observer.disconnect(); stopMoving?.() }
   }, [frame, enabled])
 }

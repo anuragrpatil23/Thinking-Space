@@ -40,7 +40,7 @@ function TreePlace({ place, indent = place.depth * STEP, children }: {
           aria-expanded={place.open}
           size="sm"
           onClick={(event) => { event.stopPropagation(); onFold() }}
-          className="-ml-1 h-5 w-5"
+          className="-ml-1 h-5 w-5 [@media(pointer:coarse)]:-mx-3 [@media(pointer:coarse)]:-my-3"
         />
       ) : <Chevron aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />)}
       <div className="min-w-0 flex-1">{children}</div>

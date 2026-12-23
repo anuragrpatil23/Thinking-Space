@@ -41,13 +41,7 @@ import {
 } from '@/services/orchestrators/markdownTableOrch'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
 import { UNIVERSAL_SEARCH_DROPDOWN_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/lego_blocks/units/ui/select'
+import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { createMarkdownInlineImageExtensionBlock } from '@/components/lego_blocks/units/markdownInlineImageExtensionBlock'
 import { createMarkdownSyntaxHidingExtensionBlock } from '@/components/lego_blocks/units/markdownSyntaxHidingExtensionBlock'
@@ -1497,27 +1491,16 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
           <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/50 bg-background/70 px-2 py-1">
             {selectedProvider && selectedModel ? (
               <div className="inline-flex min-w-0 items-center gap-1">
-                <Select
+                <NativeSelectBlock
+                  bare
+                  aria-label="AI provider"
                   value={selectedProvider}
-                  onValueChange={(value) => setSelectedProvider(value as AiProvider)}
+                  onChange={event => setSelectedProvider(event.target.value as AiProvider)}
                   disabled={aiSelectionLoading || aiAssistDisabled}
+                  className="h-6 max-w-[12rem] text-xs [field-sizing:content] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:text-base"
                 >
-                  <SelectTrigger className="h-6 min-w-0 w-auto max-w-[12rem] border-0 bg-transparent px-0 py-0 text-xs shadow-none ring-offset-0 focus:ring-0 focus:ring-offset-0">
-                    <SelectValue placeholder={selectedProvider} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {providerOptions.map((providerOption) => (
-                      <SelectItem
-                        key={providerOption.provider}
-                        value={providerOption.provider}
-                        className="text-xs"
-                        disabled={!providerOption.available}
-                      >
-                        {providerOption.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  {providerOptions.map(({ provider, label, available }) => <option key={provider} value={provider} disabled={!available}>{label}</option>)}
+                </NativeSelectBlock>
                 <span className="text-xs text-foreground">/</span>
                 <span className="max-w-[12rem] truncate text-xs text-foreground">{selectedModel}</span>
               </div>

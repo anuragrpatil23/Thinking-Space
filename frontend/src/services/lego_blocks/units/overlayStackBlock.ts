@@ -24,8 +24,6 @@ export interface OverlayEntryBlock {
 
 const stack: OverlayEntryBlock[] = []
 
-/** Lists of Radix's (a select's) are drawn on the page's end and see to themselves. */
-const RADIX = '[data-radix-popper-content-wrapper]'
 const STOPS = 'a[href], button, input, select, textarea, iframe, summary, [contenteditable="true"], [tabindex]'
 
 /** The layer for something opening now: its own, or just above what is open. */
@@ -55,7 +53,7 @@ export function openOverlayBlock(entry: OverlayEntryBlock): () => void {
 }
 
 function pressed(target: EventTarget | null) {
-  if (!(target instanceof Element) || target.closest(RADIX)) return
+  if (!(target instanceof Element)) return
   for (const entry of [...stack].reverse()) {
     if (entry.modal || entry.scope()?.contains(target) || entry.anchor?.()?.contains(target)) return
     entry.onPressOutside?.()
@@ -74,7 +72,7 @@ function escape(event: KeyboardEvent, top: OverlayEntryBlock) {
 function tab(event: KeyboardEvent, top: OverlayEntryBlock) {
   const scope = top.scope()
   const at = document.activeElement
-  if (!scope || at?.closest(RADIX)) return
+  if (!scope) return
   const inside = scope.contains(at)
   if (!inside && !top.modal && at !== document.body && !top.anchor?.()?.contains(at)) return
   const stops = overlayStopsBlock(scope)
