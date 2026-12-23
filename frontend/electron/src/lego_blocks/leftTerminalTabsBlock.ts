@@ -49,9 +49,10 @@ export const LEFT_TABS_SCRIPT_BLOCK = `on run argv
     set ids to id of windows
     repeat with i from 1 to count of ids
       set w to item i of ids
-      repeat with t from 1 to count of tabs of window id w
-        repeat with s from 1 to count of sessions of tab t of window id w
-          set here to tty of session s of tab t of window id w
+      set found to tty of sessions of tabs of window id w
+      repeat with t from 1 to count of found
+        repeat with s from 1 to count of item t of found
+          set here to item s of item t of found
           if argv contains here then set out to out & here & gap & (unique id of session s of tab t of window id w) & gap & t & gap & (name of session s of tab t of window id w) & linefeed
         end repeat
       end repeat

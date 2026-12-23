@@ -97,7 +97,7 @@ export function SettingsRssSectionBlock() {
       <SettingsGroupBlock heading="What you follow">
         <div className="flex items-center gap-2 px-3.5 py-2.5">
           <SettingsTextInputBlock value={newUrl} onChange={setNewUrl} onCommit={() => { void follow() }} placeholder="Paste a feed’s address" ariaLabel="Feed address" inputMode="url" className="min-w-0 flex-1" />
-          <Button type="button" variant="outline" onClick={() => { void follow() }} disabled={!newUrl.trim() || adding}>{adding ? 'Adding…' : 'Follow'}</Button>
+          <Button type="button" variant="outline" onClick={() => { void follow() }} disabled={!adding && !newUrl.trim()} busy={adding}>Follow</Button>
         </div>
         {loose.map(feedRow)}
         {groups.map(entry => (

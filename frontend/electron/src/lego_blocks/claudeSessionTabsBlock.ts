@@ -22,7 +22,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { displayNameBlock } from './appIdentityBlock';
 import { closeEmptyTabBlock, endClaudeSessionBlock, type EndClaudeSessionDepsBlock } from './claudeSessionEndBlock';
-import { claudeSessionFilesLeftBlock, memoryOfTreeBlock, type ClaudeSessionLeftoversBlock, type RunGitBlock } from './claudeSessionLeftoversBlock';
+import { claudeSessionFilesLeftBlock, claudeSessionUnsavedFilesBlock, memoryOfTreeBlock, type ClaudeSessionLeftoversBlock, type RunGitBlock } from './claudeSessionLeftoversBlock';
 import { createLeftTerminalTabsBlock, type LeftTabChoiceBlock, type LeftTerminalTabBlock } from './leftTerminalTabsBlock';
 
 export interface OpenClaudeSessionBlock {
@@ -152,6 +152,9 @@ function readRecord(text: string, pid: number): OpenRecord | null {
 // of the Dock or a click by the person makes "window 2" another window, and
 // everything read or selected through it after that is in the wrong one. Tabs
 // and sessions keep their places inside a window, so there a number is safe.
+//
+// Every "of" in a loop is a question to iTerm. So a window is asked once for the
+// terminals of all its tabs, not once for each: with 47 tabs that is a third of the time.
 
 /** The titles of the tabs on these terminals, as `tty<TAB>title` lines. Titles only, never what a tab shows. */
 const TITLES = `on run argv
@@ -162,9 +165,10 @@ const TITLES = `on run argv
     set ids to id of windows
     repeat with i from 1 to count of ids
       set w to item i of ids
-      repeat with t from 1 to count of tabs of window id w
-        repeat with s from 1 to count of sessions of tab t of window id w
-          set here to tty of session s of tab t of window id w
+      set found to tty of sessions of tabs of window id w
+      repeat with t from 1 to count of found
+        repeat with s from 1 to count of item t of found
+          set here to item s of item t of found
           if argv contains here then set out to out & here & gap & (name of session s of tab t of window id w) & linefeed
         end repeat
       end repeat
@@ -186,9 +190,10 @@ const SELECT = `on run argv
     set ids to id of windows
     repeat with i from 1 to count of ids
       set w to item i of ids
-      repeat with t from 1 to count of tabs of window id w
-        repeat with s from 1 to count of sessions of tab t of window id w
-          if tty of session s of tab t of window id w is asked then
+      set found to tty of sessions of tabs of window id w
+      repeat with t from 1 to count of found
+        repeat with s from 1 to count of item t of found
+          if item s of item t of found is asked then
             set atWindow to w
             set atTab to t
             set atSession to s
@@ -219,9 +224,10 @@ const OPEN = `on run argv
     repeat with i from 1 to count of ids
       set w to item i of ids
       if target is missing value then
-        repeat with t from 1 to count of tabs of window id w
-          repeat with s from 1 to count of sessions of tab t of window id w
-            if argv contains (tty of session s of tab t of window id w) then set target to w
+        set found to tty of sessions of tabs of window id w
+        repeat with t from 1 to count of found
+          repeat with s from 1 to count of item t of found
+            if argv contains (item s of item t of found) then set target to w
           end repeat
         end repeat
       end if
@@ -244,9 +250,10 @@ const CLOSE = `on run argv
     set ids to id of windows
     repeat with i from 1 to count of ids
       set w to item i of ids
-      repeat with t from 1 to count of tabs of window id w
-        repeat with s from 1 to count of sessions of tab t of window id w
-          if tty of session s of tab t of window id w is asked then
+      set found to tty of sessions of tabs of window id w
+      repeat with t from 1 to count of found
+        repeat with s from 1 to count of item t of found
+          if item s of item t of found is asked then
             close session s of tab t of window id w
             return "closed"
           end if
@@ -382,8 +389,10 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     }
   }
 
-  async function processes(): Promise<Array<{ pid: number; tty: string; args: string }>> {
-    const listed = await deps.run('/bin/ps', ['-axo', 'pid=,tty=,args=']);
+  /** What runs in terminals; with `pids`, of those alone, which is quick where the whole list is not. */
+  async function processes(pids?: number[]): Promise<Array<{ pid: number; tty: string; args: string }>> {
+    const all = () => deps.run('/bin/ps', ['-axo', 'pid=,tty=,args=']);
+    const listed = await (pids ? deps.run('/bin/ps', ['-o', 'pid=,tty=,args=', '-p', pids.join(',')]).catch(all) : all());
     return listed.split('\n').flatMap((line) => {
       const found = /^\s*(\d+)\s+(\S+)\s+(.*)$/.exec(line);
       return found && TTY.test(found[2]) ? [{ pid: Number(found[1]), tty: `/dev/${found[2]}`, args: found[3] }] : [];
@@ -516,7 +525,8 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
   }
 
   async function showOpen(record: OpenRecord, all: OpenRecord[]): Promise<ClaudeSessionShownBlock> {
-    const running = await processes();
+    // Which tab shows one in the background is found among all of them.
+    const running = await processes(record.isBackground ? undefined : [record.pid]);
     const tty = record.isBackground ? await tabShowing(record, all, running) : running.find(({ pid }) => pid === record.pid)?.tty ?? null;
     const said = tty ? await iterm(SELECT, [tty]) : 'none';
     if (said === 'shown') return 'went-to-tab';
@@ -546,7 +556,7 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     const alike = all.filter(entry => !entry.isBackground && isWorker(entry.name) === isWorker(name));
     const homes = await Promise.all(alike.map(entry => homeOf(entry.folder)));
     const near = alike.filter((_, index) => homes[index] === home);
-    const running = near.length > 0 ? await processes() : [];
+    const running = near.length > 0 ? await processes(near.map(({ pid }) => pid)) : [];
     const open = near.flatMap(entry => running.find(({ pid }) => pid === entry.pid)?.tty ?? []);
     if (open.length > 0) return open;
     // Where to open is a nicety: not finding out must not keep it from opening.
@@ -644,8 +654,7 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     /** Whether an open session can be stored, and what the person should know before they say yes. Changes nothing. */
     storing: (id: unknown, isClosing = false) => answer(async (): Promise<ClaudeSessionStoringBlock> => {
       const record = await storable(id, await openRecords(), isClosing);
-      const left = deps.git ? await claudeSessionFilesLeftBlock(record.folder, null, deps.git) : null;
-      return { id: record.id, name: record.name, unsavedFiles: left?.unsavedFiles ?? null };
+      return { id: record.id, name: record.name, unsavedFiles: deps.git ? await claudeSessionUnsavedFilesBlock(record.folder, deps.git) : null };
     }),
 
     /** Not a door for a page: the person has said yes to this one. It is looked at once more, ended, and its empty tab closed. */
@@ -655,7 +664,7 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
       const record = await storable(id, all, isClosing);
       ending.add(id);
       try {
-        const running = await processes();
+        const running = await processes(record.isBackground ? undefined : [record.pid]);
         const tty = record.isBackground ? await tabShowing(record, all, running) : running.find(({ pid }) => pid === record.pid)?.tty ?? null;
         const host = record.isBackground && tty ? all.find(entry => entry.isHost && entry.becameJob === record.jobId && running.some(line => line.pid === entry.pid && line.tty === tty)) ?? null : null;
         const said = await endClaudeSessionBlock({ record, host, tty }, { ...deps.ending, isAlive: deps.isAlive, run: deps.run, closeTab: at => iterm(CLOSE, [at]) });

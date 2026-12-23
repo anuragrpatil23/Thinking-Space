@@ -32,7 +32,7 @@ export default function AskedForAccountsOrch() {
           footer={(
             <>
               {mail.saved && <Button type="button" variant="outline" onClick={() => void mail.forget().then(close)}>Sign out</Button>}
-              <Button type="button" disabled={mail.busy || !address.trim() || !secret} onClick={() => void mail.login(address.trim(), secret, host.trim()).then((ok) => { if (ok) close() })}>{mail.busy ? 'Signing in…' : 'Sign in'}</Button>
+              <Button type="button" disabled={!mail.busy && (!address.trim() || !secret)} onClick={() => void mail.login(address.trim(), secret, host.trim()).then((ok) => { if (ok) close() })} busy={mail.busy} busyLabel="Signing in…">Sign in</Button>
             </>
           )}
         >

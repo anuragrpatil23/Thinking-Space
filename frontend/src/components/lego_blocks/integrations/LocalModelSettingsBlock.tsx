@@ -107,7 +107,7 @@ export default function LocalModelSettingsBlock({ local, checking, onCheck, onUs
               description={<span className="text-body text-foreground">{local.engine.controlRefused
                 ? `The program that runs the model says no: ${local.engine.controlRefused}`
                 : 'Your choice is saved, but the program that runs the model has not taken it yet.'}</span>}
-              control={<Button type="button" variant="outline" disabled={checking} onClick={onCheck}>{checking ? 'Checking…' : 'Check again'}</Button>}
+              control={<Button type="button" variant="outline" onClick={onCheck} busy={checking} busyLabel="Checking…">Check again</Button>}
             />
           )}
         </>
@@ -121,7 +121,7 @@ export default function LocalModelSettingsBlock({ local, checking, onCheck, onUs
           control={kind === 'other-model' && onUseLoaded
             ? <Button type="button" variant="outline" onClick={onUseLoaded}>Use whatever is loaded</Button>
             : kind === 'off' || kind === 'no-model' || kind === 'refused'
-              ? <Button type="button" variant="outline" disabled={checking} onClick={onCheck}>{checking ? 'Checking…' : 'Check again'}</Button>
+              ? <Button type="button" variant="outline" onClick={onCheck} busy={checking} busyLabel="Checking…">Check again</Button>
               : undefined}
         />
       ))}

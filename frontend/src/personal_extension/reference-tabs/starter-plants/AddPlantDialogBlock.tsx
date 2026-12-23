@@ -27,7 +27,7 @@ export default function AddPlantDialogBlock({
       footer={(
         <>
           <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="button" disabled={!title.trim() || saving} onClick={() => void submit()}>{saving ? 'Adding…' : 'Add plant'}</Button>
+          <Button type="button" disabled={!saving && !title.trim()} onClick={() => void submit()} busy={saving}>Add plant</Button>
         </>
       )}
     >

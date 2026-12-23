@@ -133,7 +133,7 @@ export default function AccountConnectionsBlock() {
             <>
               {google.googleDriveConnected
                 ? <Button type="button" variant="outline" onClick={google.onDisconnectGoogleDrive}>Disconnect</Button>
-                : <Button type="button" disabled={google.googleDriveAuthBusy} onClick={() => { void google.onConnectGoogleDrive() }}>{google.googleDriveAuthBusy ? 'Connecting…' : 'Connect'}</Button>}
+                : <Button type="button" onClick={() => { void google.onConnectGoogleDrive() }} busy={google.googleDriveAuthBusy} busyLabel="Connecting…">Connect</Button>}
               <Button type="button" variant={google.googleDriveConnected ? 'default' : 'outline'} onClick={() => setOpen(null)}>Done</Button>
             </>
           )}

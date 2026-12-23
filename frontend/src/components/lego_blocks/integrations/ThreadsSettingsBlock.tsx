@@ -71,7 +71,7 @@ export default function ThreadsSettingsBlock() {
           footer={(
             <>
               <Button type="button" variant="outline" disabled={busy} onClick={() => setDraft(null)}>Cancel</Button>
-              <Button type="submit" disabled={busy || !isReady}>{busy ? 'Saving…' : 'Save'}</Button>
+              <Button type="submit" disabled={!busy && !isReady} busy={busy}>Save</Button>
             </>
           )}
         >

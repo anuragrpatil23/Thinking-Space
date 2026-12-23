@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Copy } from 'lucide-react'
 import { createRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
-afterEach(cleanup)
+afterEach(() => { cleanup(); vi.useRealTimers() })
 
 const theButton = () => screen.getByRole<HTMLButtonElement>('button')
 
@@ -43,6 +44,7 @@ describe('Button', () => {
   })
 
   it('while busy it cannot be pressed again, nor send its form, and keeps its name and focus', () => {
+    vi.useFakeTimers()
     const onClick = vi.fn()
     const onSubmit = vi.fn(event => event.preventDefault())
     const form = (busy: boolean) => <form onSubmit={onSubmit}><Button type="submit" busy={busy} onClick={onClick}>Save</Button></form>
@@ -54,12 +56,42 @@ describe('Button', () => {
     expect(onSubmit).not.toHaveBeenCalled()
     expect(theButton().getAttribute('aria-busy')).toBe('true')
     expect(theButton().textContent).toContain('Save')
+    // Held at once; said and shown only when it takes a moment.
+    expect(screen.getByRole('status').textContent).toBe('')
+    act(() => { vi.advanceTimersByTime(300) })
     expect(screen.getByRole('status').textContent).toBe('Working')
     expect(document.activeElement).toBe(theButton())
     rerender(form(false))
     fireEvent.click(theButton())
     expect(onClick).toHaveBeenCalledOnce()
     expect(onSubmit).toHaveBeenCalledOnce()
+  })
+
+  it('puts the spinner where its icon is, and keeps its words', () => {
+    vi.useFakeTimers()
+    const spinner = () => theButton().querySelector('.animate-spin')
+    const { rerender } = render(<Button busy><Copy />Store</Button>)
+    expect(spinner()).toBeNull()
+    expect(screen.getByText('Store').className).not.toContain('opacity-0')
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(screen.getByText('Store').className).not.toMatch(/(^| )opacity-0( |$)/)
+    expect(screen.getByText('Store').className).toContain('[&>:first-child]:opacity-0')
+    // Its icon is still there, unseen, so nothing moves.
+    expect(theButton().querySelector('.lucide-copy')).not.toBeNull()
+    rerender(<Button busy={false}><Copy />Store</Button>)
+    expect(spinner()).toBeNull()
+  })
+
+  it('says what it is doing, in words that were part of its width from the start', () => {
+    vi.useFakeTimers()
+    const { rerender } = render(<Button busy={false} busyLabel="Starting…">Start one</Button>)
+    const words = () => screen.getByText('Starting…', { ignore: '[role=status]' })
+    expect(words().className).toContain('opacity-0')
+    expect(theButton().textContent).toContain('Start one')
+    rerender(<Button busy busyLabel="Starting…">Start one</Button>)
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(words().className).not.toContain('opacity-0')
+    expect(screen.getByRole('status').textContent).toBe('Starting…')
   })
 
   it('says that it worked, and goes back', () => {
@@ -80,6 +112,21 @@ describe('Button', () => {
   it('as a link keeps the look on the link itself', () => {
     render(<Button asChild variant="outline"><a href="#guide">Read the guide</a></Button>)
     expect(screen.getByRole('link').className).toContain('rounded-press')
+  })
+})
+
+describe('a menu whose entry is being done', () => {
+  it('has its own button held, since the menu is gone', () => {
+    vi.useFakeTimers()
+    const entry = { key: 'store', label: 'Store', onClick: vi.fn() }
+    const { rerender } = render(<OverflowMenuButtonBlock entries={[entry]} />)
+    fireEvent.click(theButton())
+    expect(screen.getByRole('menuitem').textContent).toBe('Store')
+    fireEvent.click(screen.getByRole('menuitem'))
+    rerender(<OverflowMenuButtonBlock entries={[{ ...entry, busy: true }]} />)
+    expect(theButton().getAttribute('aria-busy')).toBe('true')
+    fireEvent.click(theButton())
+    expect(screen.queryByRole('menuitem')).toBeNull()
   })
 })
 

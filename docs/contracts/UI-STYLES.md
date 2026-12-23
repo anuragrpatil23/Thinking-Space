@@ -152,7 +152,7 @@ pressed, so a button and a chip are capsules and nothing else with words is. The
 - **Heights** are the fields': `sm` 28px, `md` 32px (the usual one), `lg` 36px. Buttons that stand together have one height.
   Never a height, a corner or a text size by class. Not `ltm-touch-target` either: it is 36px on the Mac too.
 - **States** come with it: over, pressed, disabled (no fill, faint words and a faint edge, so it is never taken for one that works; its `title` still shows), `on` for a toggle,
-  `busy` (a spinner at the same width; it keeps the focus and cannot be pressed again) and `done` ("Copied", with a tick).
+  `busy` (held at once, cannot be pressed again and keeps the focus; after 0.3 s a spinner in place of its icon, at the same width, with `busyLabel` where words help) and `done` ("Copied", with a tick).
 - `tests/button.test.tsx` holds the behaviour, `tests/themeContrast.test.ts` the colours in every theme.
 
 ## Corners: by what a thing is
@@ -268,6 +268,7 @@ A page with nothing else to show gets Home's Clawd, small and still, standing on
 | a page or a panel, for the first time | the shape of what will come; after 0.9 s Clawd asleep, with what is being done | `LoadingStateBlock` (`rows`, `text`, `pane`) |
 | a small part: a folder in a tree, a menu, more of a list | the turning mark and its words, in one line | `StateLineBlock` |
 | a button's own work | the mark in the button | `SpinnerBlock` |
+| work on one of many (a tile, a row, what a menu's entry does) | a line on that thing, in place of its time or detail | `StateLineBlock` `waiting` `inline`, its words from `useTabTaskBlock`'s `doing` |
 | long, and the share is known | a bar with "3 of 12" | `ProgressBarBlock` |
 | long, and the share is not known yet | the same bar, empty, the mark beside its words | `ProgressBarBlock value={null}` |
 | long, and it never will be | no bar: what is being done now | `StateLineBlock` |

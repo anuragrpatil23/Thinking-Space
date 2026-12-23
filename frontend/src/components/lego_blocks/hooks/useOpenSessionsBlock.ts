@@ -5,6 +5,9 @@ import type { ClaudeSessionStartInputBlock } from '@/services/lego_blocks/units/
 import type { ClaudeSessionLeftoversBlock, ClaudeSessionShownBlock, ClaudeSessionStartedBlock, ClaudeSessionStoredBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 
 const LOOK_AGAIN_MS = 10_000
+/** Claude Code takes some seconds to start in a new tab. */
+const OPENS_WITHIN_MS = 25_000
+const LOOK_FOR_NEW_MS = 1_000
 // Fetched when asked for: the AI-activity layer is not part of the app's start.
 /** What the last look found, so that opening a page again shows it at once. */
 let latest: OpenSessionBlock[] | null = null
@@ -31,6 +34,8 @@ export interface UseOpenSessionsBlock {
   store: (id: string, how?: 'store' | 'close') => Promise<ClaudeSessionStoredBlock>
   /** Start one for a project, to coordinate it or for one of its topics in Threads. The app asks the person first; `cancelled` when they say no. Goes to it when it is open already. */
   start: (input: ClaudeSessionStartInputBlock) => Promise<ClaudeSessionStartedBlock>
+  /** After `show` or `start` said `opened-tab`: until the session in that tab is among the open ones, or half a minute at most. Its tab is there before it is. */
+  untilOpen: () => Promise<void>
 }
 
 /**
@@ -83,5 +88,14 @@ export function useOpenSessionsBlock(): UseOpenSessionsBlock {
     return started
   }, [reload])
 
-  return { available, sessions, error, reload, leftovers, searchClosed, show, store, start }
+  const untilOpen = useCallback(async () => {
+    const before = new Set(latest?.map(session => session.id))
+    for (const end = Date.now() + OPENS_WITHIN_MS; Date.now() < end;) {
+      await new Promise(resolve => setTimeout(resolve, LOOK_FOR_NEW_MS))
+      await reload()
+      if (latest?.some(session => !before.has(session.id))) return
+    }
+  }, [reload])
+
+  return { available, sessions, error, reload, leftovers, searchClosed, show, store, start, untilOpen }
 }

@@ -21,7 +21,7 @@ interface OverflowMenuButtonBlockProps {
 /**
  * Three-dot overflow button that opens a ContextMenuBlock anchored below it,
  * right-aligned to the button. Shares the entry shape and visual style of the
- * explorer right-click menu.
+ * explorer right-click menu. While one of its entries is being done (`busy`) the button is held with a spinner.
  */
 export default function OverflowMenuButtonBlock({
   entries,
@@ -34,6 +34,7 @@ export default function OverflowMenuButtonBlock({
 }: OverflowMenuButtonBlockProps) {
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   const [open, setOpen] = useState(false)
+  const busy = entries.some(entry => 'busy' in entry && entry.busy)
 
   const trigger = {
     ref: buttonRef,
@@ -48,7 +49,7 @@ export default function OverflowMenuButtonBlock({
   return (
     <>
       {label === undefined
-        ? <Button {...trigger} square on={on || undefined} className={cn(open && !on && 'bg-muted text-foreground', className)}><Icon /></Button>
+        ? <Button {...trigger} square busy={busy} on={on || undefined} className={cn(open && !on && 'bg-muted text-foreground', className)}><Icon /></Button>
         : <button {...trigger} className={className}>{label}</button>}
       {open && (
         <ContextMenuBlock

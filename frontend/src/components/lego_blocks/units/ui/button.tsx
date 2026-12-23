@@ -2,6 +2,7 @@ import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva } from "class-variance-authority"
 import { Check } from "lucide-react"
+import { useLateBlock } from "@/components/lego_blocks/hooks/shared/useLateBlock"
 import { SpinnerBlock } from "@/components/lego_blocks/units/ui/SpinnerBlock"
 import { cn } from "@/lib/utils"
 
@@ -16,9 +17,9 @@ const DISABLED = "disabled:bg-transparent disabled:text-muted-foreground/70 disa
 const buttonVariants = cva(BUTTON_FEEL_CLASS_BLOCK, {
   variants: {
     look: {
-      default: `bg-main text-primary-foreground shadow-press-filled hover:bg-main-over active:bg-main-press active:shadow-press-down ${DISABLED}`,
-      outline: `bg-control text-foreground shadow-press-edge hover:bg-control-over active:bg-control-press active:shadow-press-edge-down ${DISABLED}`,
-      accent: `bg-selected-accent-solid text-selected-accent-digit shadow-press-filled hover:bg-selected-accent-over active:bg-selected-accent-press active:shadow-press-down ${DISABLED}`,
+      default: `bg-main text-primary-foreground shadow-press-filled hover:bg-main-over active:bg-main-press active:shadow-press-down aria-[busy=true]:bg-main-press aria-[busy=true]:shadow-press-down ${DISABLED}`,
+      outline: `bg-control text-foreground shadow-press-edge hover:bg-control-over active:bg-control-press active:shadow-press-edge-down aria-[busy=true]:bg-control-press aria-[busy=true]:shadow-press-edge-down ${DISABLED}`,
+      accent: `bg-selected-accent-solid text-selected-accent-digit shadow-press-filled hover:bg-selected-accent-over active:bg-selected-accent-press active:shadow-press-down aria-[busy=true]:bg-selected-accent-press aria-[busy=true]:shadow-press-down ${DISABLED}`,
       link: "ltm-touch-reach rounded text-link underline-offset-2 hover:underline active:scale-100 active:opacity-70 disabled:text-muted-foreground/70 disabled:no-underline",
       icon: "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground active:bg-foreground/[0.12] disabled:bg-transparent disabled:text-muted-foreground/60",
     },
@@ -42,9 +43,9 @@ const buttonVariants = cva(BUTTON_FEEL_CLASS_BLOCK, {
     { square: true, size: "md", className: "w-8" },
     { square: true, size: "lg", className: "w-9" },
     { look: "link", className: "h-auto gap-1 p-0 [@media(pointer:coarse)]:min-h-0 [&:has(>svg:first-child,>span>span:first-child>svg:first-child)]:pl-0 [&:has(>svg:last-child,>span>span:first-child>svg:last-child)]:pr-0" },
-    { destructive: true, look: "default", className: "bg-remove text-white hover:bg-remove-over active:bg-remove-press" },
+    { destructive: true, look: "default", className: "bg-remove text-white hover:bg-remove-over active:bg-remove-press aria-[busy=true]:bg-remove-press" },
     // Pressed it goes no darker than under the pointer: red words would not read (Ink).
-    { destructive: true, look: "outline", className: "text-destructive-strong active:bg-control-over" },
+    { destructive: true, look: "outline", className: "text-destructive-strong active:bg-control-over aria-[busy=true]:bg-control-over" },
     { destructive: true, look: "link", className: "text-destructive-strong" },
     { destructive: true, look: "icon", className: "hover:text-destructive-strong" },
     { on: true, look: ["outline", "icon"], className: "ltm-on shadow-none active:shadow-none" },
@@ -67,16 +68,41 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   destructive?: boolean
   /** A toggle: whether it is on. Leave it out for a button that is not one. */
   on?: boolean
-  /** At work on what it was pressed for: a spinner in its place at the same width, and it cannot be pressed again. It keeps the focus. */
+  /**
+   * At work on what it was pressed for: held down at once, and it cannot be pressed again. After a moment a spinner stands
+   * in place of its icon (of its words, when it has no icon), at the same width. It keeps the focus.
+   */
   busy?: boolean
+  /** The words while it is busy ("Starting…"), where they say more than the spinner. Pass it always: the button is laid out for both. */
+  busyLabel?: string
   /** It worked: the word to show for a moment with a tick ("Copied"), or null. Pass it always, so the button is laid out for both. */
   done?: string | null
 }
 
 const LAYER = "col-start-1 row-start-1 inline-flex items-center justify-center gap-[inherit] transition-opacity duration-100 motion-reduce:transition-none"
 
+/** What stands in the button, and over it what it says while it works and once it is done. */
+function LayersBlock({ busy, busyLabel, done, spinner, square, children }: { busy: boolean; busyLabel?: string; done?: string | null; spinner: string; square: boolean; children: React.ReactNode }) {
+  const late = useLateBlock(busy)
+  const parts = React.Children.toArray(children)
+  // Its words stay, and only the icon gives way. The icon keeps its place, so nothing moves.
+  const hasIcon = parts.length > 1 && React.isValidElement(parts[0]) && typeof parts[0].type !== "string" && parts[0].type !== React.Fragment
+  const inIcon = late && !busyLabel && hasIcon
+  const isDone = Boolean(done) && !busy
+  return (
+    <span className="inline-grid gap-[inherit]">
+      <span className={cn(LAYER, inIcon ? "[&>:first-child]:opacity-0" : (late || isDone) && "opacity-0")}>{children}</span>
+      {/* There from the start, unseen, so its words are part of the width. */}
+      {busyLabel ? <span aria-hidden className={cn(LAYER, !late && "opacity-0")}>{late ? <SpinnerBlock className={spinner} /> : <span className={spinner} />}{busyLabel}</span>
+        : late && <span aria-hidden className={cn(LAYER, inIcon && "justify-self-start")}><SpinnerBlock className={spinner} /></span>}
+      {isDone && <span aria-hidden className={LAYER}><Check />{!square && done}</span>}
+      <span role="status" className="sr-only">{late ? busyLabel ?? "Working" : busy ? "" : done}</span>
+    </span>
+  )
+}
+
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size = "md", square = false, destructive = false, on, busy, done, asChild = false, children, onClick, ...props }, ref) => {
+  ({ className, variant, size = "md", square = false, destructive = false, on, busy, busyLabel, done, asChild = false, children, onClick, ...props }, ref) => {
     const look = variant ?? (square ? "icon" : "default")
     const shared = {
       ref,
@@ -86,7 +112,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     }
     if (asChild) return <Slot {...shared} onClick={onClick}>{children}</Slot>
     // Only a button that can be busy or done has its words in layers: one place in the grid, so the spinner moves nothing.
-    const layered = busy !== undefined || done !== undefined
+    const layered = busy !== undefined || busyLabel !== undefined || done !== undefined
     return (
       <button
         {...shared}
@@ -94,14 +120,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         aria-disabled={busy || props["aria-disabled"]}
         onClick={busy ? (event) => { event.preventDefault(); event.stopPropagation() } : onClick}
       >
-        {!layered ? children : (
-          <span className="inline-grid gap-[inherit]">
-            <span className={cn(LAYER, (busy || done) && "opacity-0")}>{children}</span>
-            {busy && <span aria-hidden className={LAYER}><SpinnerBlock className={size === "sm" ? undefined : "h-4 w-4"} /></span>}
-            {done && !busy && <span aria-hidden className={LAYER}><Check />{!square && done}</span>}
-            <span role="status" className="sr-only">{busy ? "Working" : done}</span>
-          </span>
-        )}
+        {!layered ? children : <LayersBlock busy={busy ?? false} busyLabel={busyLabel} done={done} spinner={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} square={square}>{children}</LayersBlock>}
       </button>
     )
   }

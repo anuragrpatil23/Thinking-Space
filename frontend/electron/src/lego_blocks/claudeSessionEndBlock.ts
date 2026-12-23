@@ -56,7 +56,9 @@ async function isStill(it: { pid: number; began: string | null }, { run }: EndCl
 }
 
 async function onTerminal(tty: string, { run }: Pick<EndClaudeSessionDepsBlock, 'run'>): Promise<Array<{ pid: number; name: string }>> {
-  const listed = await run('/bin/ps', ['-axo', 'pid=,tty=,comm=']);
+  // That terminal's alone: with many programs open the whole list takes half a second or more, and this is asked
+  // several times. `ps` fails when none is left there, as when it could not look: only the whole list says that none is.
+  const listed = await run('/bin/ps', ['-o', 'pid=,tty=,comm=', '-t', tty.replace('/dev/', '')]).catch(() => run('/bin/ps', ['-axo', 'pid=,tty=,comm=']));
   return listed.split('\n').flatMap((line) => {
     const found = /^\s*(\d+)\s+(\S+)\s+(.*?)\s*$/.exec(line);
     return found && `/dev/${found[2]}` === tty ? [{ pid: Number(found[1]), name: found[3].split('/').pop() ?? '' }] : [];

@@ -17,6 +17,9 @@ export interface ContextMenuItemBlock {
   lead?: string
   /* A quiet fact at the right edge (how long it is). */
   detail?: string
+  /* It is being done already: it cannot be picked again. A menu closes as it is picked, so what
+     it was picked for shows it (the button it hangs from, a line on the tile or the row). */
+  busy?: boolean
 }
 
 export interface ContextMenuSeparatorBlock {
@@ -118,20 +121,22 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
           return <p key={entry.key} title={entry.text} className={cn('context-menu-note truncate px-2.5 pb-1 pt-0.5 text-caption tabular-nums', entry.bad ? 'text-destructive' : 'text-muted-foreground')}>{entry.text}</p>
         }
         const item = entry as ContextMenuItemBlock
+        const off = item.disabled || item.busy
         return (
           <button
             key={item.key}
             type="button"
             className={cn(
               'context-menu-item flex w-full appearance-none items-center rounded-[5px] px-2.5 py-1 text-left text-xs leading-4 select-none outline-none',
-              item.disabled && 'cursor-not-allowed opacity-40',
-              !item.disabled && !item.destructive && 'text-foreground',
-              !item.disabled && item.destructive && 'text-destructive',
+              off && 'cursor-not-allowed opacity-40',
+              !off && !item.destructive && 'text-foreground',
+              !off && item.destructive && 'text-destructive',
             )}
             onClick={() => { item.onClick(); onClose() }}
             data-label={item.label}
-            onMouseDown={(e) => { if (!item.disabled) e.preventDefault() }}
-            disabled={item.disabled}
+            onMouseDown={(e) => { if (!off) e.preventDefault() }}
+            disabled={off}
+            aria-busy={item.busy || undefined}
             role="menuitem"
             data-checked={item.checked || undefined}
           >

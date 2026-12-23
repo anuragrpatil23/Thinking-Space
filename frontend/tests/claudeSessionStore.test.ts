@@ -32,6 +32,7 @@ interface Process { tty: string; name: string; began?: string; args?: string; /*
 function setUp(processes: Record<number, Process>, { title = '' } = {}) {
   const running = new Map(Object.entries(processes).map(([pid, process]) => [Number(pid), process]))
   const did: string[] = []
+  const asked: string[][] = []
   const end = (pid: number) => { const gone = running.get(pid); running.delete(pid); gone?.holds?.forEach(end) }
   const tabs = createClaudeSessionTabsBlock({
     sessionsDir: join(root, 'sessions'), transcriptsDir: () => join(root, 'projects'), launchDir: join(root, 'launch'), limitStopIn: async () => null,
@@ -43,14 +44,21 @@ function setUp(processes: Record<number, Process>, { title = '' } = {}) {
     },
     run: async (program, args, script = '') => {
       if (program === '/usr/bin/env') return running.get(Number(args[args.length - 1]))?.began ?? BEGAN
-      if (program === '/bin/ps') return [...running].map(([pid, { tty, name, args: line }]) => `${pid} ${tty} ${args[1].includes('comm=') ? name : line ?? name}`).join('\n')
+      if (program === '/bin/ps') {
+        asked.push(args)
+        const [which, value] = args.slice(-2)
+        const found = [...running].filter(([pid, { tty }]) => (which === '-t' ? tty === value : which === '-p' ? value.split(',').includes(String(pid)) : true))
+        // As ps does when there is nobody.
+        if (found.length === 0) throw new Error('Command failed')
+        return found.map(([pid, { tty, name, args: line }]) => `${pid} ${tty} ${args[1].includes('comm=') ? name : line ?? name}`).join('\n')
+      }
       if (script.includes('close session')) { did.push(`close ${args[1]}`); return 'closed' }
       if (script.includes('create tab')) { did.push(readFileSync(args[1].split(' ').pop()!, 'utf8').split('\n')[1]); return '' }
       if (script.includes('name of s')) return title
       return 'shown'
     },
   })
-  return { tabs, did, running }
+  return { tabs, did, running, asked }
 }
 const inShell = (more: Partial<Process> = {}): Record<number, Process> => ({
   8: { tty: 'ttys009', name: '/usr/bin/login' }, 9: { tty: 'ttys009', name: '-zsh', holds: [8] }, 10: { tty: 'ttys009', name: 'claude', ...more }, 20: { tty: 'ttys010', name: 'claude' },
@@ -66,6 +74,14 @@ describe('storing a session', () => {
     expect(await tabs.store(A)).toEqual({ ok: true, value: 'stored' })
     expect(did).toEqual(['SIGTERM 10', 'SIGHUP 9', 'close /dev/ttys009'])
     expect([...running.keys()]).toEqual([20])
+  })
+
+  it('asks what runs on its own terminal only, and of everything only when that does not answer', async () => {
+    record(10)
+    transcript(A)
+    const { tabs, asked } = setUp(inShell())
+    expect(await tabs.store(A)).toEqual({ ok: true, value: 'stored' })
+    expect(asked.map(args => args.slice(2).join(' '))).toEqual(['-p 10', '-t ttys009', '-t ttys009', ''])
   })
 
   it('waits for what the session had started to end, then closes the tab', async () => {

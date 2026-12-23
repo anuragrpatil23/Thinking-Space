@@ -64,14 +64,19 @@ export function madeUpItermBlock(given: MadeUpWindow[], { ignoredSelections = 0 
         if (item === undefined) throw new Error(`Can't get ${said}. Invalid index. (-1719)`)
         return item
       }
-      if ((found = /^(windows|tabs|sessions)(?: of (.*))?$/.exec(said))) return list(found[1].slice(0, -1), found[2] ? value(found[2]) : null)
+      if ((found = /^(windows|tabs|sessions)(?: of (.*))?$/.exec(said))) {
+        // Of many at once it gives a list in a list: the sessions of each tab.
+        const kind = found[1].slice(0, -1)
+        const owner = found[2] ? value(found[2]) : null
+        return Array.isArray(owner) ? owner.map(one => list(kind, one)) : list(kind, owner)
+      }
       if (said === 'current window') return windows[0]
       if ((found = /^current session of (.*)$/.exec(said))) return (value(found[1]) as Window).current.current
       if ((found = /^(id|tty|miniaturized) of (.*)$/.exec(said))) {
         const key = found[1]
         const owner = value(found[2])
-        const read = (one: unknown) => (one as Record<string, unknown>)[key]
-        return Array.isArray(owner) ? owner.map(read) : read(owner)
+        const read = (one: unknown): unknown => (Array.isArray(one) ? one.map(read) : (one as Record<string, unknown>)[key])
+        return read(owner)
       }
       throw new Error(`The made-up iTerm does not know: ${said}`)
     }

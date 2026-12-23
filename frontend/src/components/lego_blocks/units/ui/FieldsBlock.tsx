@@ -563,17 +563,17 @@ export function FieldRowBlock({ children }: { children: ReactNode }) {
 /** The Save and Cancel pair that ends a form. Save is a submit button. */
 export function FormActionsBlock({
   submitLabel = 'Save',
-  busyLabel = 'Saving…',
+  busyLabel,
   onCancel,
   busy,
   disabled,
   extra,
 }: {
   submitLabel?: string
-  /** What the button says while busy: "Writing…". */
+  /** What the button says while busy, where that is more than saving: "Writing…". */
   busyLabel?: string
   onCancel?: () => void
-  /** While saving: the button says so and cannot be pressed twice. */
+  /** While saving: the button shows it and cannot be pressed twice. */
   busy?: boolean
   disabled?: boolean
   /** On the far left, away from Save: a quiet "Remove". */
@@ -584,7 +584,7 @@ export function FormActionsBlock({
       {extra}
       <div className="ml-auto flex items-center gap-2">
         {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
-        <Button type="submit" disabled={busy || disabled}>{busy ? busyLabel : submitLabel}</Button>
+        <Button type="submit" busy={busy ?? false} busyLabel={busyLabel} disabled={disabled && !busy}>{submitLabel}</Button>
       </div>
     </div>
   )
