@@ -92,7 +92,7 @@ export const THREADS_COMMAND_FIELDS: Record<string, Field[]> = {
   'threads.channel': [{ flag: 'where', required: true, note: '<project>/<channel>. general and ideas appear by themselves at their first post' }],
   'threads.work': [TOPIC, AS, BRIEF, { flag: 'insteadOf', required: false, note: 'the session this one takes the topic over from: it handed it over, or is gone' }, LINE],
   'threads.stop': [TOPIC, AS, { flag: 'insteadOf', required: false, note: 'say it for another session, which is gone' }],
-  'threads.state': [TOPIC, text('what is done, what is next, what is undecided, and which files matter: a page at most'), AS],
+  'threads.state': [TOPIC, text('one sentence for the person, then "- " lists under ## Next, ## To decide, ## Done and ## Files'), AS],
   'threads.fix': [TOPIC, text('what is to change, in the words it was asked in'), AS, { flag: 'by', required: false, note: 'who asked: the person, or a session; without it, this session' }],
   'threads.pause': [TOPIC, text('where it stands, as in threads state'), AS],
   'threads.remind': [TOPIC, { flag: 'on', required: true, note: 'the day, 2027-01-04; or none, to take it back' }, AS],

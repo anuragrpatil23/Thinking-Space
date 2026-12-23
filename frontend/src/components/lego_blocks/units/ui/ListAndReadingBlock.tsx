@@ -150,12 +150,12 @@ function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: 
   )
 }
 
-/** Rows that belong together, under a heading that may carry a count or a control. */
-export function ReadingListGroupBlock({ heading, trailing, children }: { heading: string; trailing?: ReactNode; children: ReactNode }) {
+/** Rows that belong together, under a heading that may be a control, or carry one or a count beside it. */
+export function ReadingListGroupBlock({ heading, trailing, children }: { heading: ReactNode; trailing?: ReactNode; children: ReactNode }) {
   return (
     <section className="mt-5">
       <div className="mb-1 flex min-h-7 items-center justify-between gap-2 pl-2.5 pr-1.5 text-body">
-        <h2 className="font-semibold text-foreground">{heading}</h2>
+        <h2 className="min-w-0 flex-1 font-semibold text-foreground">{heading}</h2>
         {trailing}
       </div>
       {children}

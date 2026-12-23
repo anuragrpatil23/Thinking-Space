@@ -11,6 +11,7 @@
 // not know which half was done. So each step looks first: words that are there
 // are not posted twice, and the last step is the one that says it is finished.
 
+import { threadStatePageProblemBlock } from '@/services/lego_blocks/units/threadStatePageBlock'
 import {
   THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_POST_LIMIT_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isQuietThreadPostBlock, isThreadNameBlock, isThreadResultLinkBlock, isThreadDayBlock, isThreadShareBlock, isThreadVaultFileBlock, threadGivenBlock, threadStateBlock, isThreadSessionIdBlock, isThreadSittingIdBlock,
   readThreadPostBlock, threadWaitingLabelBlock, threadWorkSpellsBlock, threadWorkersSinceBlock, weekShareInBlock, writeThreadPostBlock,
@@ -322,6 +323,8 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
   /** What a mark cannot hold whole is said, not cut. */
   function mustBeAPage(text: string): void {
     if (text.trim().length > STATE_AT_MOST) throw new Error(`Where it stands is a page: at most ${STATE_AT_MOST.toLocaleString('en-US')} characters, and this has ${text.trim().length.toLocaleString('en-US')}. Leave out how it got there.`)
+    const problem = threadStatePageProblemBlock(text)
+    if (problem) throw new Error(`Not written. ${problem}`)
   }
 
   /** What is left of what a topic was given: the facts, and nothing on what to do with them. */

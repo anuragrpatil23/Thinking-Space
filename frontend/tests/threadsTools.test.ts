@@ -357,7 +357,7 @@ describe('thinkspc threads', () => {
   it('sets a topic aside where a list shows it, until someone takes it up', async () => {
     const { tools, at } = setUp()
     await tools['threads.work']({ as: 'w-a', where: '7' })
-    await tools['threads.pause']({ as: 'w-a', where: '7', text: 'Three of five; the rest is in notes/state.md' })
+    await tools['threads.pause']({ as: 'w-a', where: '7', text: 'Three of five.\n\n## Next\n- The rest\n\n## Files\n- notes/state.md' })
     expect((await tools['threads.open']({})).report).toContain('7. A canvas (2 posts) [paused]')
     expect((await tools['threads.read']({ where: '7' })).report).toContain('notes/state.md')
     // Whoever paused it is not on it any more.
@@ -370,18 +370,19 @@ describe('thinkspc threads', () => {
     const read = async (all?: string) => (await tools['threads.read']({ where: '7', ...(all ? { all } : {}) })).report
     at(7).comments.push('The first talk')
     expect(await read()).toContain('The first talk')
-    await tools['threads.state']({ as: 'w-a', where: '7', text: 'Done: one. Next: two.' })
-    await tools['threads.state']({ as: 'w-a', where: '7', text: 'Done: one. Next: two.' })
+    await tools['threads.state']({ as: 'w-a', where: '7', text: 'One is done.\n## Next\n- two' })
+    await tools['threads.state']({ as: 'w-a', where: '7', text: 'One is done.\n## Next\n- two' })
     expect(at(7).comments).toHaveLength(2)
     at(7).comments.push('Then three')
     expect(await read()).toContain('1 older posts are left out')
-    expect(await read()).toMatch(/Next: two[^]*Then three/)
+    expect(await read()).toMatch(/- two[^]*Then three/)
     expect(await read()).not.toContain('The first talk')
     expect(await read('true')).toContain('The first talk')
-    await tools['threads.state']({ as: 'w-b', where: '7', text: 'Done: two. Next: three.' })
+    await tools['threads.state']({ as: 'w-b', where: '7', text: 'Two are done.\n## Next\n- three' })
     expect(await read()).not.toContain('Then three')
     await expect(tools['threads.state']({ as: 'w-a', where: '7', text: 'x'.repeat(6_001) })).rejects.toThrow('a page')
-    await expect(tools['threads.state']({ as: 'w-a', where: 'my-app', text: 'x' })).rejects.toThrow('Only the work on a topic')
+    for (const text of ['x', `${'x'.repeat(201)}\n## Next\n- y`, 'One.\n## Next\nA whole paragraph', `One.\n## Next\n- ${'x'.repeat(300)}`]) await expect(tools['threads.state']({ as: 'w-a', where: '7', text })).rejects.toThrow('Not written')
+    await expect(tools['threads.state']({ as: 'w-a', where: 'my-app', text: 'One.\n## Next\n- x' })).rejects.toThrow('Only the work on a topic')
   })
 
   it('writes down what is to change after a result, and waits for nobody then', async () => {

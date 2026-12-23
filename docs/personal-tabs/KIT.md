@@ -442,6 +442,7 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | `threadWorkSpellsBlock` | From when to when each session was on a topic, out of its posts, oldest first: `ThreadWorkSpellBlock`s `{ session, id, from, until }`, `until` null while it is on it. A session that took the topic over, or was opened anew under its name, ends the one before; a result ends everyone's. |
 | `threadGivenBlock` | What a topic was given last (`threads give`): `{ share, until, at }`, or `null`. How much is used: `useWeekShareUsedBlock` with `threadWorkersSinceBlock`. |
 | `threadStateBlock` | The post that says where the work on a topic stands now (`threads state`, `threads pause`), or `null`. |
+| `readThreadStatePageBlock`, `THREAD_STATE_FOR_PERSON_BLOCK` | That post's words in parts: `lead`, one sentence for the person, and `parts`, a list under each heading. The second names the headings the person reads; fold the others. Type `ThreadStatePageBlock`. |
 | `threadRemindOnBlock` | The day from which a topic waits for the person (`threads remind`), or `null` when none is named or they spoke in it since. |
 | `threadPausedBlock` | The words a topic was set aside with (`threads pause`), or `null` when it is not, or was taken up again. |
 | `threadWorkersSinceBlock` | Whose usage counts for a share of the week given at a moment: `threadWorkersSinceBlock(posts, since)` → the ids of the sessions that were on the topic then or later. `thinkspc threads share` counts the same. |
