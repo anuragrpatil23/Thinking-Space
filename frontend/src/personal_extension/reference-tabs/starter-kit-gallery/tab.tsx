@@ -1,5 +1,5 @@
 import { Shapes } from 'lucide-react'
-import { definePersonalTabBlock } from '@/components/kit/UIKit'
+import { definePersonalTabBlock } from '@/kit/UIKit'
 
 // STARTER: not a tab to copy whole. It shows every kit piece the other two
 // starters do not, each working, so you can see a piece before choosing it.

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Button, DialogBlock } from '@/components/kit/UIKit'
-import { ConnectionRowBlock, SecretFieldBlock, TabMailAccountRowBlock, useTabSecretBlock } from '@/components/kit/ServiceKit'
+import { Button, DialogBlock } from '@/kit/UIKit'
+import { ConnectionRowBlock, SecretFieldBlock, TabMailAccountRowBlock, useTabSecretBlock } from '@/kit/ServiceKit'
 import { GITHUB_KEY, GITHUB_SITE, TAB } from './askedBlock'
 
 /** Kept encrypted by the desktop app; the tab only ever sees that they are there. */

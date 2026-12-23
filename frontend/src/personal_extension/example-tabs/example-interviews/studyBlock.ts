@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useTabLogBlock, useTabRecordsBlock } from '@/components/kit/DataKit'
+import { useTabLogBlock, useTabRecordsBlock } from '@/kit/DataKit'
 import { byName, chapters, claims, inStudy, interviews, passages, themes, type Interview } from './interviewsBlock'
 
 /** Everything the pages read, with whoever is out already left out. */

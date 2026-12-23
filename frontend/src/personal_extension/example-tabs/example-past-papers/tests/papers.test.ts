@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { splitInkFencedBlock } from '@/components/kit/DocumentKit'
+import { splitInkFencedBlock } from '@/kit/DocumentKit'
 import exampleFiles from '../exampleFilesBlock'
 import type { Attempt, Course, Paper, Question, Topic } from '../papersBlock'
 import { ableOf, changesOf, daysBetween, leaveAlone, planTonight, standingOf, triesOf } from '../planBlock'

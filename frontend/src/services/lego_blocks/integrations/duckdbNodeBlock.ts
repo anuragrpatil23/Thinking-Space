@@ -1,7 +1,7 @@
 // DuckDB in Node (its blocking build), for tests only: the same engine, rules
 // and staging as the app's window (duckdbBrowserBlock.ts), without a worker.
 // Nothing the app loads may import this: it needs Node, and would put a second
-// copy of DuckDB in the bundle. Tabs reach it through `@/components/kit/testing`.
+// copy of DuckDB in the bundle. Tabs reach it through `@/kit/testing`.
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { arrowTextTableBlock, type ArrowPartsBlock } from './arrowTextTableBlock'

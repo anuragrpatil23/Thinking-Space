@@ -1,5 +1,5 @@
-import type { ToneBlock } from '@/components/kit/UIKit'
-import { defineTabCollectionOrch, defineTabLogOrch, tabField, type TabLogRowBlock, type TabRecordBlock } from '@/components/kit/DataKit'
+import type { ToneBlock } from '@/kit/UIKit'
+import { defineTabCollectionOrch, defineTabLogOrch, tabField, type TabLogRowBlock, type TabRecordBlock } from '@/kit/DataKit'
 
 // What is kept, and where:
 //

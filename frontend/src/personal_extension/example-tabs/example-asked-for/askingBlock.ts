@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useTabLogBlock, useTabRecordsBlock } from '@/components/kit/DataKit'
+import { useTabLogBlock, useTabRecordsBlock } from '@/kit/DataKit'
 import { people, requests, voices, type Voice } from './askedBlock'
 import { senderOf } from './arrivingBlock'
 import { inUse, shippedOf, toFile } from './tellingBlock'

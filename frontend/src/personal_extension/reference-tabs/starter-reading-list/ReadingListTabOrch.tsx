@@ -4,9 +4,9 @@ import {
   InitialMarkBlock, InspectorLinksBlock, InspectorPanelBlock, InspectorSectionBlock, RecordPanelBlock,
   RecordPanelSectionBlock, TabWorkspaceBlock, formatTabDayBlock, useTabPlaceBlock, type WorkspaceNavSectionBlock,
   StateLineBlock,
-} from '@/components/kit/UIKit'
-import { useTabRecordsBlock } from '@/components/kit/DataKit'
-import { MarkdownTextBlock, useOpenVaultFileBlock } from '@/components/kit/DocumentKit'
+} from '@/kit/UIKit'
+import { useTabRecordsBlock } from '@/kit/DataKit'
+import { MarkdownTextBlock, useOpenVaultFileBlock } from '@/kit/DocumentKit'
 import BookPageBlock from './BookPageBlock'
 import BookPanelBlock from './BookPanelBlock'
 import LibraryPageBlock from './LibraryPageBlock'

@@ -2,7 +2,7 @@
 
 Everything a tab gets from outside this device. Asking an AI is [AIKit](aikit.md).
 
-Everything on this page comes from ServiceKit: `import { defineTabSyncOrch } from '@/components/kit/ServiceKit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
+Everything on this page comes from ServiceKit: `import { defineTabSyncOrch } from '@/kit/ServiceKit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
 
 On this page: [Data the tab fetches by itself](#data-the-tab-fetches-by-itself), [The web, once](#the-web-once), [Keys and sign-ins](#keys-and-sign-ins), [Mail](#mail), [The tab's own engine](#the-tabs-own-engine).
 

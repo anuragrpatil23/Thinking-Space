@@ -7,11 +7,11 @@ import {
   TabSectionBlock, SummaryPanelBlock, TabWorkspaceBlock, WorkspacePanelBlock, TextAreaFieldBlock, TimelineBlock,
   formatTabDayFromNowBlock, monthOfTabDayBlock, showTabNoticeBlock, toTabDayBlock, useTabPlaceBlock,
   useTabTaskBlock, type WorkspaceNavSectionBlock, APP_ICONS, StateLineBlock,
-} from '@/components/kit/UIKit'
-import { searchTabVaultOrch } from '@/components/kit/DataKit'
-import { LightMarkdownTextBlock, useOpenVaultFileBlock } from '@/components/kit/DocumentKit'
-import { SecretFieldBlock, fetchTabWebJsonOrch, requestWithTabSecretOrch, useTabSecretBlock } from '@/components/kit/ServiceKit'
-import { askTabAiOrch } from '@/components/kit/AIKit'
+} from '@/kit/UIKit'
+import { searchTabVaultOrch } from '@/kit/DataKit'
+import { LightMarkdownTextBlock, useOpenVaultFileBlock } from '@/kit/DocumentKit'
+import { SecretFieldBlock, fetchTabWebJsonOrch, requestWithTabSecretOrch, useTabSecretBlock } from '@/kit/ServiceKit'
+import { askTabAiOrch } from '@/kit/AIKit'
 import CompareViewBlock from './CompareViewBlock'
 import FilesViewBlock from './FilesViewBlock'
 import KeepViewBlock from './KeepViewBlock'

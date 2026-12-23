@@ -2,7 +2,7 @@
 import { cloneElement, type ReactElement } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DataTableBlock, type DataTableColumnBlock } from '@/components/kit/UIKit'
+import { DataTableBlock, type DataTableColumnBlock } from '@/kit/UIKit'
 import { firstTableChartBlock, isInTableChartBarBlock, settledTableChartBlock, TABLE_CHART_COUNT_BLOCK, tableChartDataBlock, whyNotTableChartBlock, type TableChartChoiceBlock, type TableChartFieldBlock, type TableChartMeasureBlock } from '@/services/lego_blocks/units/tableChartBlock'
 import { untilDrawnBlock } from './helpers/untilDrawnBlock'
 // The chart's code is loaded when a chart is first opened. Here it is loaded with the test, whose waits are then for the chart alone.

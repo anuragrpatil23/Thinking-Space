@@ -1,6 +1,6 @@
-import { formatTabDayBlock } from '@/components/kit/UIKit'
-import { appendTabLogRowsOrch, loadTabThingsOrch } from '@/components/kit/DataKit'
-import { SyncNotCoveredError, defineTabSyncOrch, fetchTabWebJsonOrch } from '@/components/kit/ServiceKit'
+import { formatTabDayBlock } from '@/kit/UIKit'
+import { appendTabLogRowsOrch, loadTabThingsOrch } from '@/kit/DataKit'
+import { SyncNotCoveredError, defineTabSyncOrch, fetchTabWebJsonOrch } from '@/kit/ServiceKit'
 import { cities, daysOf, forecastRows, forecastUrl, type City, type ForecastAnswer } from './weatherBlock'
 
 // What this tab fetches by itself. This is all a tab says: what it keeps up to date, which site

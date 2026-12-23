@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { APP_ICONS, ListAndReadingBlock, PageHeaderBlock } from '@/components/kit/UIKit'
+import { APP_ICONS, ListAndReadingBlock, PageHeaderBlock } from '@/kit/UIKit'
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 const TABS = [{ id: 'talk', label: 'Conversation' }, { id: 'record', label: 'Record' }, { id: 'files', label: 'Files', count: 2 }]

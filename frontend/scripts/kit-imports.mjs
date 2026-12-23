@@ -3,22 +3,26 @@
 //
 //   import { TabPageBlock, tabField } from '@/components/kit'
 //     becomes
-//   import { TabPageBlock } from '@/components/kit/UIKit'
-//   import { tabField } from '@/components/kit/DataKit'
+//   import { TabPageBlock } from '@/kit/UIKit'
+//   import { tabField } from '@/kit/DataKit'
 //
 //   npm run kit:imports -- <folder> [--check]     --check changes nothing and says which files would change
 //
 // One import for each kit a file uses; types stay types, `as` names and comments stay. A file that is
 // right already is left alone, so it can run again and again. What it cannot rewrite (a whole-kit
 // `import * as`, an `import()`, a test's stand-in for the kit) is listed, to be done by hand.
+// The kit's first address, '@/components/kit', becomes '@/kit' wherever it is written. A file marked
+// SECURITY-CRITICAL is left as it is and named: nobody changes those without the owner's yes.
 
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
-import { KIT_IMPORT, KITS, kitOfNames } from './kit-names.mjs'
+import { FIRST_KIT_IMPORT, KIT_IMPORT, KITS, kitOfNames } from './kit-names.mjs'
 
 const ONE_LINE = 160
+const FIRST_ADDRESS = new RegExp(`${FIRST_KIT_IMPORT}(?![\\w-])`, 'g')
+const PROTECTED = /^\/\/.*SECURITY-CRITICAL/m
 const ADDRESSES = new Set([KIT_IMPORT, ...KITS.map((kit) => `${KIT_IMPORT}/${kit}`)])
 
 /** Each name inside the braces, with its comments: `above` it, or `beside` it at the end of its line. */
@@ -66,7 +70,12 @@ function writeImport(address, names, { quote, end, wraps }) {
 }
 
 /** `{ text, byHand }`: the file as it should be, and the lines a person has to look at. */
-export function rewriteKitImports(text, kitOf, file = 'file.tsx') {
+export function rewriteKitImports(written, kitOf, file = 'file.tsx') {
+  if (PROTECTED.test(written)) {
+    const at = written.split('\n').findIndex((line) => line.search(FIRST_ADDRESS) >= 0)
+    return { text: written, byHand: at < 0 ? [] : [at + 1] }
+  }
+  const text = written.replace(FIRST_ADDRESS, KIT_IMPORT)
   if (!text.includes(KIT_IMPORT)) return { text, byHand: [] }
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
   const lineOf = (node) => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1
@@ -79,7 +88,7 @@ export function rewriteKitImports(text, kitOf, file = 'file.tsx') {
       else byHand.push(lineOf(node))
       return
     }
-    // A re-export, an import(), an import type, vi.mock: whatever else names the first address.
+    // A re-export, an import(), an import type, vi.mock: whatever else names all five at once.
     if (ts.isStringLiteralLike(node) && node.text === KIT_IMPORT) byHand.push(lineOf(node))
     ts.forEachChild(node, visit)
   }
@@ -109,11 +118,11 @@ export function rewriteKitImports(text, kitOf, file = 'file.tsx') {
 
   const first = declarations[0].getText(source)
   const style = { quote: first.includes('"') ? '"' : "'", end: first.endsWith(';') ? ';' : '', wraps: declarations.some((one) => one.getText(source).includes('\n')) }
-  const written = [...byAddress].sort(([a], [b]) => [...ADDRESSES].indexOf(a) - [...ADDRESSES].indexOf(b)).map(([address, names]) => writeImport(address, names, style)).join('\n')
+  const imports = [...byAddress].sort(([a], [b]) => [...ADDRESSES].indexOf(a) - [...ADDRESSES].indexOf(b)).map(([address, names]) => writeImport(address, names, style)).join('\n')
   let out = text
   for (const declaration of [...declarations].reverse()) {
     const from = declaration.getStart(source)
-    if (declaration === declarations[0]) out = out.slice(0, from) + written + out.slice(declaration.end)
+    if (declaration === declarations[0]) out = out.slice(0, from) + imports + out.slice(declaration.end)
     // Its line goes with it, unless something else stands there.
     else out = out.slice(0, from) + out.slice(declaration.end).replace(/^[ \t]*\r?\n/, '')
   }

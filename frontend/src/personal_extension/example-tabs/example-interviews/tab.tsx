@@ -1,5 +1,5 @@
 import { Mic } from 'lucide-react'
-import { definePersonalTabBlock } from '@/components/kit/UIKit'
+import { definePersonalTabBlock } from '@/kit/UIKit'
 
 // EXAMPLE: for anyone who learns by interviewing people. See docs/personal-tabs/EXAMPLES.md.
 export default definePersonalTabBlock({

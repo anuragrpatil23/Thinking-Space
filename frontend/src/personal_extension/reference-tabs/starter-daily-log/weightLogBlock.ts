@@ -1,4 +1,4 @@
-import { defineTabLogOrch, tabField, type TabLogRowBlock } from '@/components/kit/DataKit'
+import { defineTabLogOrch, tabField, type TabLogRowBlock } from '@/kit/DataKit'
 
 // How an entry is stored: one line of a CSV file, because there will be
 // hundreds of them and each is only a day and a number.

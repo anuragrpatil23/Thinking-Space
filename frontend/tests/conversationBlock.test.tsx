@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ConversationBlock, type ConversationItemBlock } from '@/components/kit/UIKit'
+import { ConversationBlock, type ConversationItemBlock } from '@/kit/UIKit'
 import { conversationFlowBlock } from '@/services/lego_blocks/units/conversationFlowBlock'
 
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never

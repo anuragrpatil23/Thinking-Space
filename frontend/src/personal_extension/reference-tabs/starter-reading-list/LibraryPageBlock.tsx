@@ -4,8 +4,8 @@ import {
   DataStateBlock, DataTableBlock, EmptyStateBlock, InitialMarkBlock, MonthStripBlock, SearchFieldBlock,
   SummaryPanelBlock, TabPageBlock, TableCellBlock, formatTabCountBlock, formatTabDayBlock,
   formatTabDayFromNowBlock, formatTabNumberBlock, toTabDayBlock,
-} from '@/components/kit/UIKit'
-import type { UseTabRecordsBlock } from '@/components/kit/DataKit'
+} from '@/kit/UIKit'
+import type { UseTabRecordsBlock } from '@/kit/DataKit'
 import { BOOK_GROUPS, type Book, type books } from './booksBlock'
 
 // The Library view: every book at once. It reads top to bottom as an answer:

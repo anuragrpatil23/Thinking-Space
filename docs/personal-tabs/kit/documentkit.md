@@ -2,7 +2,7 @@
 
 Showing, writing, marking and reading documents, and giving one back. Keeping the files themselves (an inbox, filing, the Trash) is [DataKit](datakit.md#files-of-any-kind).
 
-Everything on this page comes from DocumentKit: `import { MarkdownTextBlock } from '@/components/kit/DocumentKit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
+Everything on this page comes from DocumentKit: `import { MarkdownTextBlock } from '@/kit/DocumentKit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
 
 ## Notes and their text
 

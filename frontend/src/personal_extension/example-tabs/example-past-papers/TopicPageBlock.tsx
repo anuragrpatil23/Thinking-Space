@@ -1,5 +1,5 @@
-import { SummaryPanelBlock, TabPageBlock, TextAreaFieldBlock, WorkspacePanelBlock, formatTabPercentBlock } from '@/components/kit/UIKit'
-import { updateTabRecordOrch, useTabDraftBlock } from '@/components/kit/DataKit'
+import { SummaryPanelBlock, TabPageBlock, TextAreaFieldBlock, WorkspacePanelBlock, formatTabPercentBlock } from '@/kit/UIKit'
+import { updateTabRecordOrch, useTabDraftBlock } from '@/kit/DataKit'
 import { topics, type Topic } from './papersBlock'
 import QuestionTableBlock from './questionTableBlock'
 import type { Studying } from './studyingBlock'

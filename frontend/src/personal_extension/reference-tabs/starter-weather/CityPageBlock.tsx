@@ -3,8 +3,8 @@ import { ArchiveRestore } from 'lucide-react'
 import {
   ChartBlock, DataStateBlock, EmptyStateBlock, SummaryPanelBlock, TabPageBlock, TabSectionBlock,
   formatTabDayBlock, formatTabDayFromNowBlock,
-} from '@/components/kit/UIKit'
-import { useTabLogBlock } from '@/components/kit/DataKit'
+} from '@/kit/UIKit'
+import { useTabLogBlock } from '@/kit/DataKit'
 import { cityToday, daysOf, type City } from './weatherBlock'
 
 // One city: the week ahead beside what the last days turned out to be. The log

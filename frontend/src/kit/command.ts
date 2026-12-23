@@ -9,7 +9,7 @@ export type {
   TabCommandResultBlock,
 } from '@/services/lego_blocks/units/tabCommandBlock'
 export type { FileSettingBlock } from '@/services/lego_blocks/integrations/settingsFilesBlock'
-export { wordListKindBlock, type SettingKindBlock } from '../../../electron/src/lego_blocks/settingValueBlock'
+export { wordListKindBlock, type SettingKindBlock } from '../../electron/src/lego_blocks/settingValueBlock'
 export { matchProjectRootBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 export { readRoundsBlock, startsTurnBlock, topicNumbersInBlock } from '@/services/lego_blocks/units/sessionRoundsBlock'
 export { weekShareUsedBlock } from '@/services/lego_blocks/units/weekShareUsedBlock'

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { toTabDayBlock } from '@/components/kit/UIKit'
-import { useTabLogBlock, useTabRecordsBlock } from '@/components/kit/DataKit'
+import { toTabDayBlock } from '@/kit/UIKit'
+import { useTabLogBlock, useTabRecordsBlock } from '@/kit/DataKit'
 import { attempts, courses, papers, questions, topics } from './papersBlock'
 import { planTonight, standingOf } from './planBlock'
 

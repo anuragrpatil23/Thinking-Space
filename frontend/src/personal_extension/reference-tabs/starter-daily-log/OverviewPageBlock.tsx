@@ -5,8 +5,8 @@ import {
   NumberFieldBlock, ProgressBarBlock, SummaryPanelBlock, TabPageBlock, TabSectionBlock, TextFieldBlock,
   WorkspacePanelBlock, WorkspaceSegmentedBlock, formatTabDayBlock, formatTabDayFromNowBlock, formatTabNumberBlock,
   toTabDayBlock,
-} from '@/components/kit/UIKit'
-import type { UseTabLogBlock } from '@/components/kit/DataKit'
+} from '@/kit/UIKit'
+import type { UseTabLogBlock } from '@/kit/DataKit'
 import type { WeightEntry, weightLog } from './weightLogBlock'
 
 // The Overview: how it is going. The answer is beside the picture (latest,

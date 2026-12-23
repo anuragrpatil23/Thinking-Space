@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DataTableBlock, type DataTableColumnBlock, type DataTableEditBlock } from '@/components/kit/UIKit'
+import { DataTableBlock, type DataTableColumnBlock, type DataTableEditBlock } from '@/kit/UIKit'
 import { pastedCellsBlock, readTableDayBlock, readTableNumberBlock } from '@/services/lego_blocks/units/tableEditBlock'
 
 const layoutOf = vi.hoisted(() => ({ isPhone: false }))

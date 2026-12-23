@@ -3,9 +3,9 @@ import { RotateCcw } from 'lucide-react'
 import {
   APP_ICONS, Button, EmptyStateBlock, ListGroupBlock, ListRowBlock, NumberFieldBlock, TabPageBlock,
   TextAreaFieldBlock, WorkspacePanelBlock, WorkspaceSegmentedBlock, formatTabDayBlock, useTabLayoutBlock,
-} from '@/components/kit/UIKit'
-import { addTabRecordOrch, updateTabRecordOrch, useTabDraftBlock } from '@/components/kit/DataKit'
-import { InkSheetBlock, TabPdfViewBlock } from '@/components/kit/DocumentKit'
+} from '@/kit/UIKit'
+import { addTabRecordOrch, updateTabRecordOrch, useTabDraftBlock } from '@/kit/DataKit'
+import { InkSheetBlock, TabPdfViewBlock } from '@/kit/DocumentKit'
 import { answerOf, bodyOf, goesOnWith, type Answer } from './answerBlock'
 import { FILES, TAB, attempts, nameOf, placeOf, type Attempt, type Question } from './papersBlock'
 import { minutesFor } from './planBlock'

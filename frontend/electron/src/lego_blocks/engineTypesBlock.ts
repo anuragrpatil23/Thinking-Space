@@ -1,7 +1,7 @@
 // An engine: the part of a personal tab that runs in the app's main process, for
 // the few things a page cannot do and the kit has no piece for. These are its
 // types only, with no imports, so a tab can use them too (through
-// '@/components/kit/engine'). The rules: docs/personal-tabs/ENGINES.md.
+// '@/kit/engine'). The rules: docs/personal-tabs/ENGINES.md.
 
 /** A login or other secret, kept encrypted on this device (macOS: with a key in the Keychain). */
 export interface EngineSecureStoreBlock<T> {

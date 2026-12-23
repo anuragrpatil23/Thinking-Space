@@ -1,6 +1,6 @@
 // AIKit: asking an AI, and the AI sessions on this Mac.
 //
-//   import { askTabAiOrch } from '@/components/kit/AIKit'
+//   import { askTabAiOrch } from '@/kit/AIKit'
 //
 // Each piece is described in docs/personal-tabs/kit/aikit.md, in the order it stands here. The kits, and
 // how a piece is added: ./index.ts. Only `export … from` lines here: the build counts on it (vite.config.ts).

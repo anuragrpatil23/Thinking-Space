@@ -5,10 +5,12 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
-export const KIT_IMPORT = '@/components/kit'
+export const KIT_IMPORT = '@/kit'
+/** Where the kit was first. The files there hand it on, for good: people's own tabs import from it. */
+export const FIRST_KIT_IMPORT = '@/components/kit'
 /** In the order a file imports them. */
 export const KITS = ['UIKit', 'DataKit', 'DocumentKit', 'ServiceKit', 'AIKit']
-const FOLDER = join(dirname(fileURLToPath(import.meta.url)), '../src/components/kit')
+const FOLDER = join(dirname(fileURLToPath(import.meta.url)), '../src/kit')
 
 /** The names a file hands on: `export { a, b as c } from`, `export * as d from`. */
 export function handedOn(text) {

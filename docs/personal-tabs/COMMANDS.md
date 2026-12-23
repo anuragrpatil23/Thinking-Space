@@ -11,7 +11,7 @@ Most tabs need none: their data is plain files, and any agent reads and writes t
 `command.ts` in the tab's folder; more files go in `command/`. It runs in Node, never in a page.
 
 ```ts
-import type { TabCommandBlock } from '@/components/kit/command'
+import type { TabCommandBlock } from '@/kit/command'
 
 const plants: TabCommandBlock = {
   group: 'plants',
@@ -36,7 +36,7 @@ export default plants
 - **`positions`** are the fields that may come without their flag; `-` for `text` reads it from stdin. `switches` are flags that say yes by being there. `fields` and `examples` are what `--help` shows, and a required field that is missing is refused before your code runs.
 - **`host`** has the vault, the folder the command was called from, the projects and their folders, the linked code folder of a repository, and So Far's filing.
 - **`settings`** adds rows to `thinkspc settings`, for choices kept in a file on this computer.
-- It imports Node and `@/components/kit/command` only: the other kits would put the app's pages into the command line. What the page and the command share goes in a file beside them that imports nothing.
+- It imports Node and `@/kit/command` only: the other kits would put the app's pages into the command line. What the page and the command share goes in a file beside them that imports nothing.
 - A page never imports `command.ts` or `command/`. `npm run tabs:check` watches both.
 
 ## How it gets into `thinkspc`

@@ -1,5 +1,5 @@
 import { BookOpen } from 'lucide-react'
-import { definePersonalTabBlock } from '@/components/kit/UIKit'
+import { definePersonalTabBlock } from '@/kit/UIKit'
 
 // STARTER: copy this folder to start a tab that tracks a set of things
 // (books, recipes, applications, plants). See docs/personal-tabs/STARTERS.md.

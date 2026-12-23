@@ -2,9 +2,9 @@ import { FileSpreadsheet, ReceiptText } from 'lucide-react'
 import {
   DataStateBlock, DataTableBlock, EmptyStateBlock, TabPageBlock, formatTabCountBlock, formatTabDayBlock,
   formatTabNumberBlock, showTabErrorNoticeBlock, showTabNoticeBlock,
-} from '@/components/kit/UIKit'
-import { useTabSettingsBlock, type UseTabLogBlock } from '@/components/kit/DataKit'
-import { saveTabWorkbookOrch, useOpenVaultFileBlock } from '@/components/kit/DocumentKit'
+} from '@/kit/UIKit'
+import { useTabSettingsBlock, type UseTabLogBlock } from '@/kit/DataKit'
+import { saveTabWorkbookOrch, useOpenVaultFileBlock } from '@/kit/DocumentKit'
 import { CHOICES, MADE, TAB, type lines } from './statementsBlock'
 
 export default function LinesPageBlock({ kept, onAddFiles }: { kept: UseTabLogBlock<typeof lines.columns>; onAddFiles: () => void }) {

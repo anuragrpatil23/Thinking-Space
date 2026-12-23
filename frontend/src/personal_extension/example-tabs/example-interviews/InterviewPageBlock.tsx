@@ -4,8 +4,8 @@ import {
   APP_ICONS, BannerBlock, Button, StateLineBlock, SwitchFieldBlock, TONE_CLASS_BLOCK, TabPageBlock,
   WorkspacePanelBlock, WorkspaceSegmentedBlock, formatTabCountBlock, formatTabDayBlock, showTabNoticeBlock,
   useTabTaskBlock,
-} from '@/components/kit/UIKit'
-import { MarkableTextBlock, findTextPassageBlock, useOpenVaultFileBlock, type TextMarkBlock } from '@/components/kit/DocumentKit'
+} from '@/kit/UIKit'
+import { MarkableTextBlock, findTextPassageBlock, useOpenVaultFileBlock, type TextMarkBlock } from '@/kit/DocumentKit'
 import type { Interview, Passage } from './interviewsBlock'
 import { ConsentChipBlock, ThemeNameBlock } from './quoteRowsBlock'
 import type { Study } from './studyBlock'

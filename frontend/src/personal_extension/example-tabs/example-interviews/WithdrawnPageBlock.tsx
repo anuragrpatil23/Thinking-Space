@@ -1,5 +1,5 @@
-import { APP_ICONS, Button, EmptyStateBlock, ListGroupBlock, ListRowBlock, TabPageBlock, formatTabCountBlock, showTabNoticeBlock, HeadingBlock } from '@/components/kit/UIKit'
-import { useOpenVaultFileBlock } from '@/components/kit/DocumentKit'
+import { APP_ICONS, Button, EmptyStateBlock, ListGroupBlock, ListRowBlock, TabPageBlock, formatTabCountBlock, showTabNoticeBlock, HeadingBlock } from '@/kit/UIKit'
+import { useOpenVaultFileBlock } from '@/kit/DocumentKit'
 import { quotedIn, sentencesOf } from './evidenceBlock'
 import type { Interview } from './interviewsBlock'
 import { ConsentChipBlock, ThemeNameBlock } from './quoteRowsBlock'

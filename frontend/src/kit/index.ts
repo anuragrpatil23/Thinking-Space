@@ -1,14 +1,14 @@
 // THE KIT: everything a personal tab is built from, in five parts.
 //
-//   import { TabPageBlock, DataTableBlock } from '@/components/kit/UIKit'
-//   import { useTabRecordsBlock, tabField } from '@/components/kit/DataKit'
+//   import { TabPageBlock, DataTableBlock } from '@/kit/UIKit'
+//   import { useTabRecordsBlock, tabField } from '@/kit/DataKit'
 //
 // A tab imports from the five, from `react`, from `lucide-react` (icons) and from its own folder.
 // Nothing else. `npm run tabs:check` enforces that.
 // docs/personal-tabs/KIT.md is the map: what to use for what, and which of the five has it.
 //
-// This file hands all five on under the address the kit had first, so tabs written with
-// '@/components/kit' keep working. New code names the kit; `npm run kit:imports -- <folder>` rewrites a folder.
+// This file hands all five on at once, for tabs older than the five names. New code names the kit. The files at
+// the kit's first address, '@/components/kit', hand on what is here; `npm run kit:imports -- <folder>` rewrites a folder.
 //
 // Adding to the kit: write the piece where the architecture contract puts it
 // (docs/contracts/CODE-ARCHITECTURE.md), export it under its real name from the one kit whose docs

@@ -1,5 +1,5 @@
 import { CloudSun } from 'lucide-react'
-import { definePersonalTabBlock } from '@/components/kit/UIKit'
+import { definePersonalTabBlock } from '@/kit/UIKit'
 
 // STARTER: copy this folder to start a tab that fetches something from the web by itself
 // (weather, prices, a feed, an account). See docs/personal-tabs/STARTERS.md.

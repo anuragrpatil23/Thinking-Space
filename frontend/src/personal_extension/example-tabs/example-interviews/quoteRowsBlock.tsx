@@ -1,4 +1,4 @@
-import { ChipBadgeBlock, ListGroupBlock, ListRowBlock, TONE_CLASS_BLOCK, type ToneBlock } from '@/components/kit/UIKit'
+import { ChipBadgeBlock, ListGroupBlock, ListRowBlock, TONE_CLASS_BLOCK, type ToneBlock } from '@/kit/UIKit'
 import type { Interview, Passage, Theme } from './interviewsBlock'
 import { readTranscript, turnAt } from './transcriptBlock'
 

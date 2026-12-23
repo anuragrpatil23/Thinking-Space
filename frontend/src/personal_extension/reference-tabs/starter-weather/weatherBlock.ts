@@ -1,5 +1,5 @@
-import { defineTabThingsOrch, tabField, tabThingLogOrch, type TabLogRowBlock, type TabRecordBlock } from '@/components/kit/DataKit'
-import { fetchTabWebJsonOrch } from '@/components/kit/ServiceKit'
+import { defineTabThingsOrch, tabField, tabThingLogOrch, type TabLogRowBlock, type TabRecordBlock } from '@/kit/DataKit'
+import { fetchTabWebJsonOrch } from '@/kit/ServiceKit'
 
 // What a city is, what is kept of its weather, and how the forecast site's answers are read.
 //

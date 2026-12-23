@@ -1,6 +1,6 @@
-import { SettingsGroupBlock, SettingsRowBlock, TextFieldBlock } from '@/components/kit/UIKit'
-import { useTabSettingsBlock } from '@/components/kit/DataKit'
-import { TabMailLabelFieldBlock, useTabMailLoginBlock } from '@/components/kit/ServiceKit'
+import { SettingsGroupBlock, SettingsRowBlock, TextFieldBlock } from '@/kit/UIKit'
+import { useTabSettingsBlock } from '@/kit/DataKit'
+import { TabMailLabelFieldBlock, useTabMailLoginBlock } from '@/kit/ServiceKit'
 import { CONNECT, TAB } from './askedBlock'
 import { isGmail, labelIn, repoOf, wordsForLabel } from './arrivingBlock'
 

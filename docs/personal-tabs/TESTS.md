@@ -17,7 +17,7 @@ my-tabs/my-money/
 
 `npm test` (and `npm run check`) runs every `tests/**/*.test.ts(x)` under `my-tabs/<id>/`, `thinkingspace-personal/tabs/<id>/` `reference-tabs/<id>/` and `example-tabs/<id>/` (`frontend/vitest.config.ts`). A checkout without those folders simply has no such tests.
 
-Tests run in Node, never in the app. So `npm run tabs:check` lets a file under `tests/` import, besides the tab's own files and the kit, `vitest`, `@/components/kit/testing` (below) and Node's `fs` and `path` (`node:fs`, `node:path`), and does not hold its file names to the `…Block` / `…Orch` rule. The tab's own code stays kit-only.
+Tests run in Node, never in the app. So `npm run tabs:check` lets a file under `tests/` import, besides the tab's own files and the kit, `vitest`, `@/kit/testing` (below) and Node's `fs` and `path` (`node:fs`, `node:path`), and does not hold its file names to the `…Block` / `…Orch` rule. The tab's own code stays kit-only.
 
 ## Real documents: `TAB_FIXTURES_DIR`
 
@@ -47,10 +47,10 @@ A working example: `frontend/src/personal_extension/reference-tabs/starter-daily
 
 ## A tab's SQL
 
-`runTabSqlForTestBlock(tables, views, sql)`, from `@/components/kit/testing`, runs one query as `useTabSqlBlock` does in the app: the same rules on the same DuckDB. It resolves to the same `{ columns, rows, … }`, and rejects with the same problem when the app would refuse the query. Run every ready-made query a tab ships through it:
+`runTabSqlForTestBlock(tables, views, sql)`, from `@/kit/testing`, runs one query as `useTabSqlBlock` does in the app: the same rules on the same DuckDB. It resolves to the same `{ columns, rows, … }`, and rejects with the same problem when the app would refuse the query. Run every ready-made query a tab ships through it:
 
 ```ts
-import { runTabSqlForTestBlock } from '@/components/kit/testing'
+import { runTabSqlForTestBlock } from '@/kit/testing'
 
 it.each(PRESET_QUERIES)('$name runs', async ({ sql }) => {
   await expect(runTabSqlForTestBlock(tables, [], sql)).resolves.toBeDefined()

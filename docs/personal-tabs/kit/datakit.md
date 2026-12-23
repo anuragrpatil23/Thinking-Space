@@ -2,7 +2,7 @@
 
 The tab's own data, as plain files in the vault: records, logs, journals, settings, files of any kind, SQL over them, and finding notes. Reading what is in a PDF, a spreadsheet or a note is [DocumentKit](documentkit.md); fetching from elsewhere is [ServiceKit](servicekit.md).
 
-Everything on this page comes from DataKit: `import { useTabRecordsBlock } from '@/components/kit/DataKit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
+Everything on this page comes from DataKit: `import { useTabRecordsBlock } from '@/kit/DataKit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
 
 On this page: [Records, logs, journals and settings](#records-logs-journals-and-settings), [Anything else a page loads](#anything-else-a-page-loads), [Files of any kind](#files-of-any-kind), [Any text file in the vault](#any-text-file-in-the-vault), [Kept for a while](#kept-for-a-while), [Questions over tables (SQL)](#questions-over-tables-sql), [Finding notes and files](#finding-notes-and-files).
 

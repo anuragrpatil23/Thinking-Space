@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DataTableBlock, TableBarBlock, type DataTableColumnBlock } from '@/components/kit/UIKit'
+import { DataTableBlock, TableBarBlock, type DataTableColumnBlock } from '@/kit/UIKit'
 
 const layoutOf = vi.hoisted(() => ({ isPhone: false }))
 vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: layoutOf.isPhone, isDesktopApp: true }) }))

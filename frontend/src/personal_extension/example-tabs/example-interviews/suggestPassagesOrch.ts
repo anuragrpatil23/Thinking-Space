@@ -1,5 +1,5 @@
-import { findTextPassageBlock } from '@/components/kit/DocumentKit'
-import { TabAiProblemBlock, aiShapeBlock, askTabAiShapeOrch, findQuotationBlock } from '@/components/kit/AIKit'
+import { findTextPassageBlock } from '@/kit/DocumentKit'
+import { TabAiProblemBlock, aiShapeBlock, askTabAiShapeOrch, findQuotationBlock } from '@/kit/AIKit'
 import { TAB, type Passage, type Theme } from './interviewsBlock'
 import type { Turn } from './transcriptBlock'
 

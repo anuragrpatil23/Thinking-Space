@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DataTableBlock } from '@/components/kit/UIKit'
+import { DataTableBlock } from '@/kit/UIKit'
 import { readTableLayoutBlock } from '@/services/lego_blocks/units/tableLayoutBlock'
 import { untilDrawnBlock } from './helpers/untilDrawnBlock'
 

@@ -1,5 +1,5 @@
-import type { LabelToneBlock } from '@/components/kit/UIKit'
-import { defineTabCollectionOrch, tabField, type TabRecordBlock } from '@/components/kit/DataKit'
+import type { LabelToneBlock } from '@/kit/UIKit'
+import { defineTabCollectionOrch, tabField, type TabRecordBlock } from '@/kit/DataKit'
 
 // How a book is stored, and the words and colours for its stored values.
 // Declared once, here, and imported by the page and the panel.

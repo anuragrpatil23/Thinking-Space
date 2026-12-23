@@ -6,7 +6,7 @@ import KeepViewBlock from '@/personal_extension/reference-tabs/starter-kit-galle
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
 // The kit's text field is the live editor, which needs a real page to type in: a plain one stands in.
-vi.mock('@/components/kit/UIKit', async original => ({
+vi.mock('@/kit/UIKit', async original => ({
   ...await original<object>(),
   TextFieldBlock: ({ label, value, onChange, onEnter }: { label: string; value: string; onChange: (next: string) => void; onEnter: () => void }) => (
     <input aria-label={label} value={value} onChange={event => onChange(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') onEnter() }} />

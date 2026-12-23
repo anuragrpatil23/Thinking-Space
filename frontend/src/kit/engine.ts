@@ -10,4 +10,4 @@ export type {
   EngineRunResultBlock,
   EngineSecureStoreBlock,
   EngineToolsBlock,
-} from '../../../electron/src/lego_blocks/engineTypesBlock'
+} from '../../electron/src/lego_blocks/engineTypesBlock'

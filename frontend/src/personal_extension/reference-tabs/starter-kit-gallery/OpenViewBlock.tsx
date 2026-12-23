@@ -4,7 +4,7 @@ import {
   BOARD_FILL_BLOCK, BOARD_HAND_FONT_STYLE_BLOCK, BOARD_HAND_ORANGE_BLOCK, BOARD_SERIF_STYLE_BLOCK, Button,
   IconButtonBlock, InitialMarkBlock, PathBlock, TabSectionBlock, TextLinkBlock, TileBlock, WorkspacePanelBlock,
   boardPastelBlock, cn, openTabUndoBlock, showTabNoticeBlock,
-} from '@/components/kit/UIKit'
+} from '@/kit/UIKit'
 
 // Words, tiles and a path that lead somewhere, who speaks, undo before something is sent, a board's colours.
 

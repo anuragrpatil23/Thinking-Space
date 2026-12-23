@@ -1,6 +1,6 @@
 // DataKit: what a tab keeps, finds and works out.
 //
-//   import { useTabRecordsBlock, tabField } from '@/components/kit/DataKit'
+//   import { useTabRecordsBlock, tabField } from '@/kit/DataKit'
 //
 // Each piece is described in docs/personal-tabs/kit/datakit.md, in the order it stands here. The kits, and
 // how a piece is added: ./index.ts. Only `export … from` lines here: the build counts on it (vite.config.ts).

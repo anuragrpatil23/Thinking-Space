@@ -13,7 +13,7 @@ The person may know nothing about code or design. Talk in plain words. Never ask
 
 ## The four rules
 
-1. **Everything on screen comes from the kit**: `import { … } from '@/components/kit/UIKit'`, and `DataKit`, `DocumentKit`, `ServiceKit` or `AIKit` for the rest ([the map](../../../docs/personal-tabs/KIT.md) says which). Never build a button, table, input, dialog, panel, sidebar or empty state by hand. No backgrounds, borders or colours of your own.
+1. **Everything on screen comes from the kit**: `import { … } from '@/kit/UIKit'`, and `DataKit`, `DocumentKit`, `ServiceKit` or `AIKit` for the rest ([the map](../../../docs/personal-tabs/KIT.md) says which). Never build a button, table, input, dialog, panel, sidebar or empty state by hand. No backgrounds, borders or colours of your own.
 2. **Copy a starter, then change it.** Never start from an empty file.
 3. **Only touch files inside `frontend/src/personal_extension/my-tabs/`.** Adding a tab changes no other file.
 4. **Data goes in the vault through the data hooks.** Never browser storage.

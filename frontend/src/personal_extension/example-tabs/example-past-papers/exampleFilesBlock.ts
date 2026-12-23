@@ -1,5 +1,5 @@
-import type { ExampleFileBlock, ExampleFilesBlock } from '@/components/kit/UIKit'
-import { joinInkFencedBlock } from '@/components/kit/DocumentKit'
+import type { ExampleFileBlock, ExampleFilesBlock } from '@/kit/UIKit'
+import { joinInkFencedBlock } from '@/kit/DocumentKit'
 import { writeByHand } from './handwritingBlock'
 import { SAMPLE_TOPICS, SAMPLE_YEARS, sampleLectures, samplePaper } from './samplePapersBlock'
 

@@ -2,7 +2,7 @@
 // A note opened over a tab's page: how it opens, and that the page hears when that note is saved.
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useReadVaultFileBlock } from '@/components/kit/DocumentKit'
+import { useReadVaultFileBlock } from '@/kit/DocumentKit'
 import { MarkdownViewerProvider } from '@/components/orchestrators/MarkdownViewerOrch'
 
 // The document in the sheet, down to what it is given: pressing it is a save.

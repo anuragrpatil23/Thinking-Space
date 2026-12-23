@@ -4,9 +4,9 @@ import {
   BannerBlock, Button, EmptyStateBlock, LoadingStateBlock, MonthStripBlock, SummaryPanelBlock, TabPageBlock,
   TabSectionBlock, TextAreaFieldBlock, TimelineBlock, WorkspacePanelBlock, formatTabCountBlock, formatTabDayBlock,
   formatTabDayFromNowBlock, toTabDayBlock, APP_ICONS, StateLineBlock,
-} from '@/components/kit/UIKit'
-import { useTabJournalBlock, useTabLogBlock } from '@/components/kit/DataKit'
-import { useOpenVaultFileBlock } from '@/components/kit/DocumentKit'
+} from '@/kit/UIKit'
+import { useTabJournalBlock, useTabLogBlock } from '@/kit/DataKit'
+import { useOpenVaultFileBlock } from '@/kit/DocumentKit'
 import { careOf, nextWaterDay, wateringOf, type Plant } from './plantsBlock'
 
 // One plant's own page. Everything in its folder has a home here: its facts

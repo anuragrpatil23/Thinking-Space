@@ -1,5 +1,5 @@
 import { Sprout } from 'lucide-react'
-import { definePersonalTabBlock } from '@/components/kit/UIKit'
+import { definePersonalTabBlock } from '@/kit/UIKit'
 
 // STARTER: copy this folder to start a tab about things that each gather their
 // own history (plants, cars, clients, projects). See docs/personal-tabs/STARTERS.md.

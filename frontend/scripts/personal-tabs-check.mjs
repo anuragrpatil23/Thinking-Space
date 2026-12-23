@@ -22,12 +22,15 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readEngineMeta } from './engines.mjs'
-import { KIT_IMPORT, KITS } from './kit-names.mjs'
+import { FIRST_KIT_IMPORT, KIT_IMPORT, KITS } from './kit-names.mjs'
 
 const FRONTEND = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const TAB_ROOTS = ['src/personal_extension/my-tabs', 'src/personal_extension/thinkingspace-personal/tabs', 'src/personal_extension/example-tabs', 'src/personal_extension/reference-tabs']
-// The five kits, and the address all of them had first, which keeps working for good.
+// The five kits, and all of them at once. The kit's first address keeps working for good: it is read as the
+// one of today, and a run names the tabs that still use it.
 const KIT_ADDRESSES = new Set([KIT_IMPORT, ...KITS.map(kit => `${KIT_IMPORT}/${kit}`)])
+const isFirstAddress = source => source === FIRST_KIT_IMPORT || source.startsWith(`${FIRST_KIT_IMPORT}/`)
+const todaysAddress = source => (isFirstAddress(source) ? KIT_IMPORT + source.slice(FIRST_KIT_IMPORT.length) : source)
 const ALLOWED_PACKAGES = new Set(['react', 'lucide-react', ...KIT_ADDRESSES])
 // A tab's tests/ folder runs in Node under vitest, never in the app, and must
 // read local documents that cannot be in any repository (TAB_FIXTURES_DIR,
@@ -144,7 +147,7 @@ export function checkTabBlock(folderName, files, { starter = false } = {}) {
       else if (!/TabOrch\.tsx$/.test(pageFile)) add(pageFile, 1, 'the page file is not named …TabOrch.tsx', 'rename it (for example ReadingListTabOrch.tsx); orchestrators end in Orch')
     }
     for (const match of text.matchAll(/^import\s[^'"]*['"]([^'"]+)['"]/gm)) {
-      if (!KIT_ADDRESSES.has(match[1]) && match[1] !== 'lucide-react') add(manifestPath, 1, `tab.tsx imports "${match[1]}"`, 'tab.tsx is loaded at app start: it may import only the kit and an icon. Everything else belongs in the page file')
+      if (!KIT_ADDRESSES.has(todaysAddress(match[1])) && match[1] !== 'lucide-react') add(manifestPath, 1, `tab.tsx imports "${match[1]}"`, 'tab.tsx is loaded at app start: it may import only the kit and an icon. Everything else belongs in the page file')
     }
   }
 
@@ -190,9 +193,10 @@ export function checkTabBlock(folderName, files, { starter = false } = {}) {
     lines.forEach((line, index) => {
       if (excused(index)) return
       const from = /(?:^|\s)from\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/.exec(rawLines[index])
-      const source = line.trim() && from ? (from[1] ?? from[2] ?? from[3]) : null
+      const written = line.trim() && from ? (from[1] ?? from[2] ?? from[3]) : null
+      const source = written && todaysAddress(written)
       if (source) {
-        if (source === KIT_IMPORT) fromFirstAddress.add(file)
+        if (written === KIT_IMPORT || isFirstAddress(written)) fromFirstAddress.add(file)
         if (source.startsWith('.')) {
           const target = relative('.', join(dirname(file), source)).split('\\').join('/')
           if (target.startsWith('..')) add(file, index + 1, `an import that leaves the tab's folder ("${source}")`, 'a tab uses only its own files and the kit, so the app can change without breaking it')
@@ -270,7 +274,7 @@ function run() {
   }
   const addresses = allNotes.filter(note => note.kind === 'address')
   if (addresses.length > 0) {
-    console.log(`\nTabs that import from '${KIT_IMPORT}' (it keeps working; the kits have names of their own now, and \`npm run kit:imports -- <folder>\` writes them):`)
+    console.log(`\nTabs that import from the kit's older addresses, '${FIRST_KIT_IMPORT}' or '${KIT_IMPORT}' without a kit's name (both keep working; \`npm run kit:imports -- <folder>\` writes the ones of today):`)
     for (const note of addresses) console.log(`  ${note.tab}  ${note.text}`)
   }
   console.log(`\n${tabCount} tab${tabCount === 1 ? '' : 's'} checked, ${problemCount} problem${problemCount === 1 ? '' : 's'}.`)

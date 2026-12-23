@@ -3,11 +3,11 @@ import { Archive, Inbox, Trash2 } from 'lucide-react'
 import {
   Button, DataStateBlock, EmptyStateBlock, ListGroupBlock, ListRowBlock, TabSectionBlock, TextFieldBlock, UnreadableFilesBlock,
   formatTabCountBlock, formatTabDayBlock, showTabErrorNoticeBlock, showTabNoticeBlock,
-} from '@/components/kit/UIKit'
+} from '@/kit/UIKit'
 import {
   FileDropBlock, defineTabJournalOrch, hashTabFileOrch, listTabFilesOrch, moveTabFileOrch, readTabVaultTextOrch, trashTabFilesOrch,
   useTabCachedBlock, useTabJournalBlock, useTabLoadBlock, type TabFileBlock,
-} from '@/components/kit/DataKit'
+} from '@/kit/DataKit'
 
 // REFERENCE: original files of any kind (receipts, letters, exports), kept as they came. They
 // arrive in one folder, and each is filed or thrown away by the person. What was thought about

@@ -3,7 +3,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { ListAndReadingBlock, ReadingListRowBlock } from '@/components/kit/UIKit'
+import { ListAndReadingBlock, ReadingListRowBlock } from '@/kit/UIKit'
 
 let host: HTMLDivElement
 let root: Root

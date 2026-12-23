@@ -13,7 +13,7 @@ import { RENAMED } from '../scripts/personal-tabs-check.mjs'
 // existing.
 
 const SRC = join(__dirname, '../src')
-const kitText = (kit: string) => readFileSync(join(SRC, `components/kit/${kit}.ts`), 'utf-8')
+const kitText = (kit: string) => readFileSync(join(SRC, `kit/${kit}.ts`), 'utf-8')
 /** Each piece and the one kit that has it; reading it fails when two do. */
 const kitOf = kitOfNames() as Map<string, string>
 const DOCS = join(__dirname, '../../docs/personal-tabs')
@@ -127,17 +127,36 @@ describe('kit catalogue', () => {
     const code = (kit: string) => kitText(kit).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
     const rest = (KITS as string[]).map(kit => code(kit).replace(/export (?:type )?(?:\{[^}]*\}|\* as \w+) from '[^']+';?/g, '').trim())
     expect(rest).toEqual(KITS.map(() => ''))
-    // The first address: all five, and no piece of its own.
+    // All five at once, and no piece of its own.
     expect(code('index').trim().split('\n')).toEqual((KITS as string[]).map(kit => `export * from './${kit}'`))
+  })
+
+  // People's own tabs import from the kit's first address, and cannot be seen from here.
+  it('is handed on from its first address, all of it and nothing else', () => {
+    const files = (folder: string) => readdirSync(join(SRC, folder)).sort()
+    expect(files('components/kit')).toEqual(files('kit'))
+    for (const file of files('components/kit')) {
+      const address = file === 'index.ts' ? '@/kit' : `@/kit/${file.replace('.ts', '')}`
+      const [said, handsOn, ...rest] = readFileSync(join(SRC, 'components/kit', file), 'utf-8').trim().split('\n')
+      expect(said).toMatch(/^\/\/ /)
+      expect([handsOn, ...rest]).toEqual([`export * from '${address}'`])
+    }
+  })
+
+  it.each(['index', ...(KITS as string[]), 'engine', 'command', 'testing'])('gives the same pieces at both addresses: %s', async (file) => {
+    const now = await import(`../src/kit/${file}.ts`) as Record<string, unknown>
+    const first = await import(`../src/components/kit/${file}.ts`) as Record<string, unknown>
+    expect(Object.keys(first).sort()).toEqual(Object.keys(now).sort())
+    for (const name of Object.keys(now)) expect(first[name] === now[name], name).toBe(true)
   })
 
   it('has pieces that import no kit, so that taking one kit does not load another', () => {
     const files = readdirSync(SRC, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile() && /\.tsx?$/.test(entry.name)).map(entry => join(entry.parentPath, entry.name))
-    const app = files.filter(file => !/^(?:personal_extension|components\/kit)\//.test(relative(SRC, file)))
+    const app = files.filter(file => !/^(?:personal_extension|kit|components\/kit)\//.test(relative(SRC, file)))
     expect(app.length).toBeGreaterThan(500)
-    const importing = app.filter(file => /^(?!\s*(?:\/\/|\*)).*(?:from|import\()\s*['"][^'"]*components\/kit(?:['"/])/m.test(readFileSync(file, 'utf-8')))
+    const importing = app.filter(file => /^(?!\s*(?:\/\/|\*)).*(?:from|import\()\s*['"](?:@|[^'"]*\/components|\.[^'"]*)\/kit(?:['"/])/m.test(readFileSync(file, 'utf-8')))
     expect(importing.map(file => relative(SRC, file))).toEqual([])
-    expect((KITS as string[]).filter(kit => /^export .*from '(?:\.|@\/components\/kit)/m.test(kitText(kit)))).toEqual([])
+    expect((KITS as string[]).filter(kit => /^export .*from '(?:\.|@\/(?:components\/)?kit)/m.test(kitText(kit)))).toEqual([])
   })
 
   // A piece nobody has used is a promise. Shown in a starter or an example, or at work in the app, it
@@ -146,7 +165,7 @@ describe('kit catalogue', () => {
     const values = (KITS as string[]).flatMap(kit => valuesOf(kitText(kit)))
     const older = Object.keys(RENAMED)
     const tabs = takenIn(['personal_extension/example-tabs', 'personal_extension/reference-tabs'])
-    const app = takenIn(readdirSync(SRC).filter(name => name !== 'personal_extension'), /^components\/kit\//)
+    const app = takenIn(readdirSync(SRC).filter(name => name !== 'personal_extension'), /^(?:components\/)?kit\//)
     const marked = new Set(pages.flatMap(page => page.text.split('\n').filter(line => /^\| `/.test(line) && /not yet proven/i.test(line)).flatMap(line => [...wordsIn(line.split(' | ')[0])])))
     const isUsed = (name: string) => tabs.has(name) || app.has(name) || USED_IN_A_PRIVATE_TAB.has(name)
     expect(values.filter(name => !older.includes(name) && !isUsed(name) && !marked.has(name))).toEqual([])

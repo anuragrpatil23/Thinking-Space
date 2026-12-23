@@ -3,11 +3,11 @@
 Everything a personal tab is built from, in five kits. Import a piece from the kit that has it:
 
 ```tsx
-import { TabPageBlock, DataTableBlock } from '@/components/kit/UIKit'
-import { useTabRecordsBlock, tabField } from '@/components/kit/DataKit'
+import { TabPageBlock, DataTableBlock } from '@/kit/UIKit'
+import { useTabRecordsBlock, tabField } from '@/kit/DataKit'
 ```
 
-A tab imports from the five, `react`, `lucide-react` (icons) and its own folder. Nothing else. `npm run tabs:check` enforces it. Tabs written with the first address, `@/components/kit`, keep working; `npm run kit:imports -- <folder>` (in `frontend/`) rewrites them.
+A tab imports from the five, `react`, `lucide-react` (icons) and its own folder. Nothing else. `npm run tabs:check` enforces it. Tabs written with an older address, `@/kit` without a kit's name or anything under `@/components/kit`, keep working; `tabs:check` names them, and `npm run kit:imports -- <folder>` (in `frontend/`) rewrites them.
 
 **This page is the map. Find what you need in the tables, then open the one page its heading names.** Each page stands by itself. If nothing here fits, see [When the kit is missing something](README.md#when-the-kit-is-missing-something).
 
@@ -21,9 +21,9 @@ A tab imports from the five, `react`, `lucide-react` (icons) and its own folder.
 | **ServiceKit** | the web, keys and sign-ins, mail, fetching by itself | [servicekit.md](kit/servicekit.md) |
 | **AIKit** | asking an AI; the AI sessions on this Mac; So Far | [aikit.md](kit/aikit.md) |
 
-**UIKit here is Thinking Space's own, imported from `@/components/kit/UIKit`. It is not Apple's UIKit, which only the Swift files in `frontend/ios` use (`import UIKit`).**
+**UIKit here is Thinking Space's own, imported from `@/kit/UIKit`. It is not Apple's UIKit, which only the Swift files in `frontend/ios` use (`import UIKit`).**
 
-The pieces came from the app owner's F9 workspace (private), made general: it and every personal tab are built from the same ones, which is why a tab looks like part of the app. To see every piece working, open the kit gallery, one of the tabs to copy from ([STARTERS.md](STARTERS.md)). Each piece's own file has a comment saying what it is for; the paths are in the kits' files, `frontend/src/components/kit/UIKit.ts` and its four siblings.
+The pieces came from the app owner's F9 workspace (private), made general: it and every personal tab are built from the same ones, which is why a tab looks like part of the app. To see every piece working, open the kit gallery, one of the tabs to copy from ([STARTERS.md](STARTERS.md)). Each piece's own file has a comment saying what it is for; the paths are in the kits' files, `frontend/src/kit/UIKit.ts` and its four siblings.
 
 ## Find a piece by what you need
 
@@ -181,7 +181,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 
 1. If F9 or another tab already has the piece under its own name, move that one and give it a general name; do not write a second. Otherwise write it where the architecture contract puts it (`docs/contracts/CODE-ARCHITECTURE.md`): on-screen pieces in `frontend/src/components/lego_blocks/units/ui/`, hooks in `frontend/src/components/lego_blocks/hooks/`, services in `frontend/src/services/`.
 2. Start the file with a comment that says what it is for and what it is not for.
-3. Export it under its real name from the one kit it belongs to (`frontend/src/components/kit/UIKit.ts`, …), under its page's heading. It imports its own parts by their path, never from a kit.
+3. Export it under its real name from the one kit it belongs to (`frontend/src/kit/UIKit.ts`, …), under its page's heading. It imports its own parts by their path, never from a kit.
 4. Describe it on its kit's page under `docs/personal-tabs/kit/`: a row in the table of its group. Which kit: by what the person building wants to do, never by whether the piece draws something. Then a row under that kit in "Find a piece by what you need" above.
 5. Use it in a starter tab, so it can be seen working. The gallery takes a few lines. If it cannot be shown there, end its row with *Not yet proven: no tab here uses it.*, and take that away once one does.
 

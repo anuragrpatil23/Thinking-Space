@@ -1,6 +1,6 @@
 // UIKit: what is on screen. Ours, not Apple's, which only the Swift files in ios/ use.
 //
-//   import { TabPageBlock, DataTableBlock } from '@/components/kit/UIKit'
+//   import { TabPageBlock, DataTableBlock } from '@/kit/UIKit'
 //
 // Each piece is described in docs/personal-tabs/kit/uikit-….md, in the order it stands here. The kits, and
 // how a piece is added: ./index.ts. Only `export … from` lines here: the build counts on it (vite.config.ts).

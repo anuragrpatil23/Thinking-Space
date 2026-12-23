@@ -1,6 +1,6 @@
 import { FileStack, ReceiptText } from 'lucide-react'
-import { TabWorkspaceBlock, useTabPlaceBlock, type WorkspaceNavSectionBlock } from '@/components/kit/UIKit'
-import { useTabLogBlock } from '@/components/kit/DataKit'
+import { TabWorkspaceBlock, useTabPlaceBlock, type WorkspaceNavSectionBlock } from '@/kit/UIKit'
+import { useTabLogBlock } from '@/kit/DataKit'
 import FilesPageBlock from './FilesPageBlock'
 import LinesPageBlock from './LinesPageBlock'
 import { TAB, filesRead, lines } from './statementsBlock'

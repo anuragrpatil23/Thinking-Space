@@ -6,8 +6,8 @@ import FilesViewBlock from '@/personal_extension/reference-tabs/starter-kit-gall
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
 // The kit's text box is the live editor, which needs a real page to type in: a plain one stands in.
-vi.mock('@/components/kit/DocumentKit', async original => ({ ...await original<object>(), useOpenVaultFileBlock: () => () => {} }))
-vi.mock('@/components/kit/UIKit', async original => ({
+vi.mock('@/kit/DocumentKit', async original => ({ ...await original<object>(), useOpenVaultFileBlock: () => () => {} }))
+vi.mock('@/kit/UIKit', async original => ({
   ...await original<object>(),
   TextAreaFieldBlock: ({ label, value, onChange }: { label: string; value: string; onChange: (next: string) => void }) => (
     <textarea aria-label={label} value={value} onChange={event => onChange(event.target.value)} />

@@ -1,5 +1,5 @@
 import { Megaphone } from 'lucide-react'
-import { definePersonalTabBlock } from '@/components/kit/UIKit'
+import { definePersonalTabBlock } from '@/kit/UIKit'
 
 // EXAMPLE: for anyone who makes something other people use. See docs/personal-tabs/EXAMPLES.md.
 export default definePersonalTabBlock({

@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { DataTableBlock, NumberGridBlock, StatCellBlock, StatStripBlock, TableNameCellBlock, type DataTableColumnBlock } from '@/components/kit/UIKit'
-import { markdownTableComponentsBlock } from '@/components/kit/DocumentKit'
+import { DataTableBlock, NumberGridBlock, StatCellBlock, StatStripBlock, TableNameCellBlock, type DataTableColumnBlock } from '@/kit/UIKit'
+import { markdownTableComponentsBlock } from '@/kit/DocumentKit'
 
 vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: false, isDesktopApp: true }) }))
 

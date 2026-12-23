@@ -4,9 +4,9 @@ import {
   ReadingListGroupBlock, ReadingListRowBlock, TextAreaFieldBlock, WorkspacePanelBlock, copyTabTextOrch,
   formatTabCountBlock, formatTabDayBlock, formatTabDayFromNowBlock, showTabNoticeBlock, toTabDayBlock,
   useTabTaskBlock, HeadingBlock,
-} from '@/components/kit/UIKit'
-import { updateTabLogRowOrch, useTabDraftBlock } from '@/components/kit/DataKit'
-import { askTabAiOrch } from '@/components/kit/AIKit'
+} from '@/kit/UIKit'
+import { updateTabLogRowOrch, useTabDraftBlock } from '@/kit/DataKit'
+import { askTabAiOrch } from '@/kit/AIKit'
 import type { Asking } from './askingBlock'
 import { SOURCE_NAMES, TAB, voices, type Request, type Voice } from './askedBlock'
 import { replyFor } from './tellingBlock'

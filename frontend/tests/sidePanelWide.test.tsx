@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { SidePanelBlock, WorkspaceWidePanelBlock } from '@/components/kit/UIKit'
+import { SidePanelBlock, WorkspaceWidePanelBlock } from '@/kit/UIKit'
 import { STORAGE_KEYS } from '@/services/orchestrators/storageOrch'
 
 /** The handle stands on the panel's edge, 4px in: jsdom does not keep a `min(…)` width. */

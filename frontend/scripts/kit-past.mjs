@@ -18,7 +18,8 @@ import ts from 'typescript'
 import { kitOfNames } from './kit-names.mjs'
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '../src')
-const KIT = 'components/kit'
+const KIT = 'kit'
+const FIRST_KIT = 'components/kit'
 
 /** `[{ from, names }]`: each thing a file imports, re-exports or loads later, with the names it takes. */
 export function importsOf(text, name = 'file.tsx') {
@@ -60,7 +61,7 @@ export function takenPastKit(root, src = SRC) {
       const target = from.startsWith('@/') ? join(src, from.slice(2)) : from.startsWith('.') ? resolve(dirname(full), from) : null
       if (!target || !within(src, target) || within(root, target) || target === root) continue
       const module = relative(src, target).split('\\').join('/').replace(/\.tsx?$/, '').replace(/\/index$/, '')
-      if (module === KIT || module.startsWith(`${KIT}/`)) continue // the kit, and its entries for engines and tests
+      if ([KIT, FIRST_KIT].some((kit) => module === kit || module.startsWith(`${kit}/`))) continue // the kit, and its entries for engines and tests
       modules.set(module, [...(modules.get(module) ?? []), ...names.filter((name) => kitNames.has(name))])
     }
     return [...modules].map(([module, inKit]) => ({ file: relative(root, full).split('\\').join('/'), module, inKit }))
@@ -83,7 +84,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else if (process.argv.includes('--check')) {
     if (before === null) { console.error(`There is no saved count at ${baseline}.`); process.exit(1) }
     if (taken.length > before) {
-      console.error(`${more} Take ${taken.length - before} or more from the kits ('@/components/kit/UIKit' and its four siblings): the same command without --check lists the ${known.length} that the kit already has. If the kit lacks the piece and a second tab could use it, add it there (docs/personal-tabs/KIT.md). Do not raise the number.`)
+      console.error(`${more} Take ${taken.length - before} or more from the kits ('@/kit/UIKit' and its four siblings): the same command without --check lists the ${known.length} that the kit already has. If the kit lacks the piece and a second tab could use it, add it there (docs/personal-tabs/KIT.md). Do not raise the number.`)
     } else if (taken.length < before) {
       console.error(`${taken.length} imports go past the kit, down from ${before}. Good: save it with --write and commit ${baseline}.`)
     }

@@ -1,4 +1,4 @@
-import type { InkSheetStrokeBlock } from '@/components/kit/DocumentKit'
+import type { InkSheetStrokeBlock } from '@/kit/DocumentKit'
 
 // A line of handwriting for the made-up tries, drawn from a few strokes a letter. Letters sit on
 // a grid 10 high; each is one or more strokes of points.

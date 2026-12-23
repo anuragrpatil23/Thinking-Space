@@ -3,8 +3,8 @@ import { Grid3x3, Highlighter, Inbox, Mic, Plus, ScrollText, UserMinus } from 'l
 import {
   DataStateBlock, EmptyStateBlock, TabPageBlock, TabWorkspaceBlock, useTabPlaceBlock, type TabActionBlock,
   type WorkspaceNavSectionBlock,
-} from '@/components/kit/UIKit'
-import { readTabLocalAiOrch, type TabLocalAiBlock } from '@/components/kit/AIKit'
+} from '@/kit/UIKit'
+import { readTabLocalAiOrch, type TabLocalAiBlock } from '@/kit/AIKit'
 import { AddInterviewPanelBlock, AddThemeDialogBlock } from './AddPanelsBlock'
 import ChapterPageBlock from './ChapterPageBlock'
 import { standingOf } from './evidenceBlock'

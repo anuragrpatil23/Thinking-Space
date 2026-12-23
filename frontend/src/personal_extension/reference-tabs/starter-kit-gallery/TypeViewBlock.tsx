@@ -5,7 +5,7 @@ import {
   FormActionsBlock, FormBlock, FieldRowBlock, InputBlock, NativeSelectBlock, NumberFieldBlock, PasswordInputBlock,
   SearchFieldBlock, SelectFieldBlock, SwitchFieldBlock, TabSectionBlock, TagsFieldBlock, TextAreaFieldBlock,
   TextFieldBlock, WorkspaceSegmentedBlock, showTabNoticeBlock,
-} from '@/components/kit/UIKit'
+} from '@/kit/UIKit'
 
 // The gallery's Type view: every field and control, at rest, and to be clicked,
 // tabbed and typed in. What a field looks like focused, pressed, invalid and

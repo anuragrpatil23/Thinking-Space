@@ -3,7 +3,7 @@ import { MessageSquare } from 'lucide-react'
 import {
   APP_ICONS, ChipBadgeBlock, ComposerBlock, ConversationBlock, ConversationRowBlock, ListGroupBlock, ListRowBlock, OpeningPictureBlock, PageHeaderBlock, TabSectionBlock,
   WorkspacePanelBlock, showTabNoticeBlock, type ConversationItemBlock, type ConversationWhoBlock,
-} from '@/components/kit/UIKit'
+} from '@/kit/UIKit'
 
 // A conversation: three made-up neighbours and a bench. The page holds the messages and says what sending does.
 

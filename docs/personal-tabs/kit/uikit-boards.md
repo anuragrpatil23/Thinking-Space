@@ -2,9 +2,9 @@
 
 **"A board" is one of two things.** Cards that move through stages, in columns: `BoardBlock`. Things joined by what led to what, on a canvas you move and zoom: `LinkedBoardBlock` on a `BoardSheetBlock`. The page around it, buttons and fields: [uikit-pages.md](uikit-pages.md).
 
-Everything on this page comes from UIKit: `import { BoardBlock } from '@/components/kit/UIKit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
+Everything on this page comes from UIKit: `import { BoardBlock } from '@/kit/UIKit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
 
-**UIKit here is Thinking Space's own, imported from `@/components/kit/UIKit`. It is not Apple's UIKit, which only the Swift files in `frontend/ios` use (`import UIKit`).**
+**UIKit here is Thinking Space's own, imported from `@/kit/UIKit`. It is not Apple's UIKit, which only the Swift files in `frontend/ios` use (`import UIKit`).**
 
 ## Columns of cards
 

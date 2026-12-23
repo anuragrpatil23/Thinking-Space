@@ -1,6 +1,6 @@
 // ServiceKit: the web, keys and sign-ins, mail, and data that fetches itself.
 //
-//   import { defineTabSyncOrch } from '@/components/kit/ServiceKit'
+//   import { defineTabSyncOrch } from '@/kit/ServiceKit'
 //
 // Each piece is described in docs/personal-tabs/kit/servicekit.md, in the order it stands here. The kits, and
 // how a piece is added: ./index.ts. Only `export … from` lines here: the build counts on it (vite.config.ts).

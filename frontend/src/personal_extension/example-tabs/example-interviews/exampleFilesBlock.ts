@@ -1,4 +1,4 @@
-import type { ExampleFileBlock, ExampleFilesBlock } from '@/components/kit/UIKit'
+import type { ExampleFileBlock, ExampleFilesBlock } from '@/kit/UIKit'
 
 // A made-up study: why nurses leave the night shift. Twenty-four people who do not exist, five
 // themes, and a chapter with three things wrong with it for the tab to find: a word that is too

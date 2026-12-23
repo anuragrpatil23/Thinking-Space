@@ -1,5 +1,5 @@
-import type { TabFindBlock } from '@/components/kit/UIKit'
-import { loadTabRecordsOrch } from '@/components/kit/DataKit'
+import type { TabFindBlock } from '@/kit/UIKit'
+import { loadTabRecordsOrch } from '@/kit/DataKit'
 import { books, BOOK_STATUS_LABEL } from './booksBlock'
 
 /** The books for ⌘K: typing part of a title, an author, a tag or a note opens the book's own page. */

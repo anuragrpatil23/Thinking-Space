@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, ListGroupBlock, TabPageBlock, WorkspacePanelBlock, formatTabDayBlock } from '@/components/kit/UIKit'
+import { Button, ListGroupBlock, TabPageBlock, WorkspacePanelBlock, formatTabDayBlock } from '@/kit/UIKit'
 import { placeOf, type Question } from './papersBlock'
 import { triesOf } from './planBlock'
 import { PastTryBlock } from './QuestionPageBlock'

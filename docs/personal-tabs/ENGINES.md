@@ -25,7 +25,7 @@ Before you write one, tell them in a sentence what it will do and why the tab ne
 `my-tabs/<id>/engine.ts`. More files go in `my-tabs/<id>/engine/`, named like any others.
 
 ```ts
-import type { EngineToolsBlock } from '@/components/kit/engine'
+import type { EngineToolsBlock } from '@/kit/engine'
 
 function start(tools: EngineToolsBlock) {
   return {

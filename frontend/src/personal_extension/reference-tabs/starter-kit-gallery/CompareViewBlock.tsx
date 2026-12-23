@@ -3,7 +3,7 @@ import GallerySqlBlock from './GallerySqlBlock'
 import {
   ChartBlock, DataTableBlock, formatTabDayBlock, DonutChartBlock, NumberGridBlock, SparklineBlock, StatCellBlock, StatStripBlock,
   TabSectionBlock, TableNameCellBlock, WorkspacePanelBlock, formatTabMoneyBlock,
-} from '@/components/kit/UIKit'
+} from '@/kit/UIKit'
 
 // The gallery's numbers: charts that mix and mark, a table whose years fold and
 // whose rows sit under one another, a grid of figures, shares of a whole.

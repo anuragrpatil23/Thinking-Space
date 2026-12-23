@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Button, DataTableBlock, EmptyStateBlock, type DataTableColumnBlock } from '@/components/kit/UIKit'
-import { SqlQueryFieldBlock, useTabSqlBlock, type TabSqlResultBlock, type TabSqlTableBlock } from '@/components/kit/DataKit'
+import { Button, DataTableBlock, EmptyStateBlock, type DataTableColumnBlock } from '@/kit/UIKit'
+import { SqlQueryFieldBlock, useTabSqlBlock, type TabSqlResultBlock, type TabSqlTableBlock } from '@/kit/DataKit'
 
 // The gallery's SQL box: the twenty years of spending as a table called
 // `spending`, a saved query `rent` others can use by name, and the answer in a

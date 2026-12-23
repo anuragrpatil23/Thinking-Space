@@ -2,9 +2,9 @@ import { Download, List } from 'lucide-react'
 import {
   DataStateBlock, DataTableBlock, EmptyStateBlock, TabPageBlock, formatTabCountBlock, formatTabDayBlock,
   formatTabNumberBlock,
-} from '@/components/kit/UIKit'
-import type { UseTabLogBlock } from '@/components/kit/DataKit'
-import { downloadTabTextFileOrch, toTabCsvOrch } from '@/components/kit/DocumentKit'
+} from '@/kit/UIKit'
+import type { UseTabLogBlock } from '@/kit/DataKit'
+import { downloadTabTextFileOrch, toTabCsvOrch } from '@/kit/DocumentKit'
 import type { WeightEntry, weightLog } from './weightLogBlock'
 
 // The Entries view: the same numbers as a table. Exact values, and the place

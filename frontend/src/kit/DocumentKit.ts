@@ -1,6 +1,6 @@
 // DocumentKit: notes, handwriting, PDFs, spreadsheets, zips.
 //
-//   import { MarkdownTextBlock } from '@/components/kit/DocumentKit'
+//   import { MarkdownTextBlock } from '@/kit/DocumentKit'
 //
 // Each piece is described in docs/personal-tabs/kit/documentkit.md, in the order it stands here. The kits, and
 // how a piece is added: ./index.ts. Only `export … from` lines here: the build counts on it (vite.config.ts).

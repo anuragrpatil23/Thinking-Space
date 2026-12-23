@@ -1,5 +1,5 @@
-import { NumberFieldBlock, SelectFieldBlock, SettingsGroupBlock, SettingsRowBlock } from '@/components/kit/UIKit'
-import { useTabSettingsBlock } from '@/components/kit/DataKit'
+import { NumberFieldBlock, SelectFieldBlock, SettingsGroupBlock, SettingsRowBlock } from '@/kit/UIKit'
+import { useTabSettingsBlock } from '@/kit/DataKit'
 import { WEIGHT_SETTINGS_DEFAULTS } from './weightLogBlock'
 
 // STARTER: the tab's page in Settings → Your tabs (tab.tsx gives `settings`). The same choices

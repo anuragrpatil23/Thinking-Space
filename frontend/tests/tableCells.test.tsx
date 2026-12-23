@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DataTableBlock, type DataTableColumnBlock } from '@/components/kit/UIKit'
+import { DataTableBlock, type DataTableColumnBlock } from '@/kit/UIKit'
 import { orderTableRowsBlock, tableSortKeysBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { copiedTableBlock } from '@/services/lego_blocks/units/tableCopyBlock'
 import { laidOutColumnsBlock, moveTableColumnBlock, readTableLayoutBlock } from '@/services/lego_blocks/units/tableLayoutBlock'

@@ -1,5 +1,5 @@
 import { MessageSquarePlus } from 'lucide-react'
-import { DataTableBlock, TabPageBlock, TableCellBlock, formatTabCountBlock, toTabDayBlock, type DataTableColumnBlock } from '@/components/kit/UIKit'
+import { DataTableBlock, TabPageBlock, TableCellBlock, formatTabCountBlock, toTabDayBlock, type DataTableColumnBlock } from '@/kit/UIKit'
 import type { Asking } from './askingBlock'
 import { STATES, type Request } from './askedBlock'
 import { askersOf, asksFor, underneathOf } from './tellingBlock'

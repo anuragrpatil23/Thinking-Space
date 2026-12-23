@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module'
 import { afterAll, describe, expect, it } from 'vitest'
-import { runTabSqlForTestBlock } from '@/components/kit/testing'
+import { runTabSqlForTestBlock } from '@/kit/testing'
 import { arrowTextTableBlock } from '@/services/lego_blocks/integrations/arrowTextTableBlock'
 import { openDuckDbNodeBlock } from '@/services/lego_blocks/integrations/duckdbNodeBlock'
 import { createTabSqlEngineBlock, type TabSqlConnectionBlock } from '@/services/lego_blocks/integrations/tabSqlEngineBlock'

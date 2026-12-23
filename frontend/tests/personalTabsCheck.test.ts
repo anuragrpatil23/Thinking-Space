@@ -8,10 +8,10 @@ interface Problem { file: string; line: number; what: string; instead: string }
 const check = checkTabBlock as (folder: string, files: Record<string, string>) => { problems: Problem[]; notes: Array<{ kind: string; text: string }> }
 
 const GOOD_TAB = `import { BookOpen } from 'lucide-react'
-import { definePersonalTabBlock } from '@/components/kit/UIKit'
+import { definePersonalTabBlock } from '@/kit/UIKit'
 export default definePersonalTabBlock({ id: 'plants', label: 'Plants', icon: BookOpen, load: () => import('./PlantsTabOrch') })
 `
-const GOOD_PAGE = `import { TabPageBlock, TabWorkspaceBlock } from '@/components/kit/UIKit'
+const GOOD_PAGE = `import { TabPageBlock, TabWorkspaceBlock } from '@/kit/UIKit'
 export default function PlantsTabOrch() {
   return <TabWorkspaceBlock tab="plants" title="Plants"><TabPageBlock title="Plants">hello</TabPageBlock></TabWorkspaceBlock>
 }
@@ -31,8 +31,8 @@ function readFolder(dir: string): Record<string, string> {
 }
 
 describe('personal tab checker', () => {
-  it('lets a tab import from the first address, and says so once', () => {
-    const old = (text: string) => text.replace('@/components/kit/UIKit', '@/components/kit')
+  it.each(['@/kit', '@/components/kit', '@/components/kit/UIKit'])('lets a tab import from the older address %s, and says so once', (address) => {
+    const old = (text: string) => text.replace('@/kit/UIKit', address)
     expect(check('plants', { 'tab.tsx': old(GOOD_TAB), 'PlantsTabOrch.tsx': old(GOOD_PAGE) })).toEqual({ problems: [], notes: [{ kind: 'address', file: '', line: 0, text: '2 files' }] })
     expect(check('plants', { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE.replace('UIKit', 'NoSuchKit') }).problems).toHaveLength(1)
   })
@@ -94,7 +94,7 @@ const tint = '#ff0000'
 
   it('lets an engine use Node, and wants its reasons and the shared tools', () => {
     const tab = { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE }
-    const engine = "import { SerialPort } from 'node:fs'\nimport type { EngineToolsBlock } from '@/components/kit/engine'\nexport default {\n  label: 'Plants',\n  does: 'Reads the soil sensor on the desk.',\n  why: 'It is on a serial port, which a page cannot open.',\n  start: (tools: EngineToolsBlock) => ({}),\n}\n"
+    const engine = "import { SerialPort } from 'node:fs'\nimport type { EngineToolsBlock } from '@/kit/engine'\nexport default {\n  label: 'Plants',\n  does: 'Reads the soil sensor on the desk.',\n  why: 'It is on a serial port, which a page cannot open.',\n  start: (tools: EngineToolsBlock) => ({}),\n}\n"
     const whats = (files: Record<string, string>) => check('plants', { ...tab, ...files }).problems.map(problem => problem.what)
     expect(whats({ 'engine.ts': engine })).toEqual([])
     expect(whats({ 'engine.ts': engine.replace(/ {2}why.*\n/, '') })).toEqual(['an engine that does not say why the kit could not do it'])
@@ -121,7 +121,7 @@ const tint = '#ff0000'
   })
 
   it('says that a piece has a newer name, and lets the old one pass', () => {
-    const files = { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE, 'readBlock.ts': "import { SyncAwayBlock } from '@/components/kit/UIKit'\n// DocumentProblemBlock in a comment is no use of it\nexport const away = () => new SyncAwayBlock('Not now')\n" }
+    const files = { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE, 'readBlock.ts': "import { SyncAwayBlock } from '@/kit/UIKit'\n// DocumentProblemBlock in a comment is no use of it\nexport const away = () => new SyncAwayBlock('Not now')\n" }
     const result = checkTabBlock('plants', files)
     expect(result.problems).toEqual([])
     expect(result.notes).toEqual([{ kind: 'renamed', file: 'readBlock.ts', line: 1, text: 'SyncAwayBlock is now SyncAwayError' }])
@@ -138,7 +138,7 @@ const tint = '#ff0000'
     const test = "import { readFileSync } from 'node:fs'\nimport { join } from 'node:path'\nimport { it } from 'vitest'\nimport { plants } from '../plantsBlock'\n"
     const files = { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE, 'tests/plants.test.ts': test }
     expect(check('plants', files).problems).toEqual([])
-    const sqlTest = "import { runTabSqlForTestBlock } from '@/components/kit/testing'\n"
+    const sqlTest = "import { runTabSqlForTestBlock } from '@/kit/testing'\n"
     expect(check('plants', { ...files, 'tests/sql.test.ts': sqlTest }).problems).toEqual([])
     expect(check('plants', { ...files, 'plantsBlock.ts': sqlTest }).problems.map(problem => problem.file)).toEqual(['plantsBlock.ts'])
     const leaky = { ...files, 'plantsBlock.ts': "import { readFileSync } from 'node:fs'\n", 'tests/other.test.ts': "import { spawn } from 'node:child_process'\n" }

@@ -1,9 +1,9 @@
-import { toTabDayBlock } from '@/components/kit/UIKit'
+import { toTabDayBlock } from '@/kit/UIKit'
 import {
   appendTabLogRowsOrch, loadTabLogRowsOrch, loadTabRecordsOrch, loadTabSettingsOrch, updateTabLogRowOrch,
   updateTabRecordOrch,
-} from '@/components/kit/DataKit'
-import { SyncNeedsYouError, defineTabSyncOrch, fetchTabMailOrch, readTabMailStatusOrch, readTabSiteOrch } from '@/components/kit/ServiceKit'
+} from '@/kit/DataKit'
+import { SyncNeedsYouError, defineTabSyncOrch, fetchTabMailOrch, readTabMailStatusOrch, readTabSiteOrch } from '@/kit/ServiceKit'
 import { CONNECT, GITHUB_KEY, GITHUB_SITE, TAB, people, requests, voices } from './askedBlock'
 import { isGmail, issuesToVoices, ownWords, repoOf, senderOf, shippedBy, type GithubIssue, type GithubRelease, type NewVoice } from './arrivingBlock'
 

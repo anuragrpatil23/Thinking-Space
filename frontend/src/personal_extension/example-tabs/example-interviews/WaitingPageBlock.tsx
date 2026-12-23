@@ -1,4 +1,4 @@
-import { Button, EmptyStateBlock, TabPageBlock, WorkspacePanelBlock } from '@/components/kit/UIKit'
+import { Button, EmptyStateBlock, TabPageBlock, WorkspacePanelBlock } from '@/kit/UIKit'
 import { ThemeNameBlock } from './quoteRowsBlock'
 import type { Passage } from './interviewsBlock'
 import type { Study } from './studyBlock'

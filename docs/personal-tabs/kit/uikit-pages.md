@@ -2,9 +2,9 @@
 
 What a tab is made of on screen: its frame, pages, panels, buttons, fields, questions, and what it says while it loads or when something breaks. Tables, lists and charts: [uikit-tables.md](uikit-tables.md). Boards: [uikit-boards.md](uikit-boards.md).
 
-Everything on this page comes from UIKit: `import { TabPageBlock } from '@/components/kit/UIKit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
+Everything on this page comes from UIKit: `import { TabPageBlock } from '@/kit/UIKit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
 
-**UIKit here is Thinking Space's own, imported from `@/components/kit/UIKit`. It is not Apple's UIKit, which only the Swift files in `frontend/ios` use (`import UIKit`).**
+**UIKit here is Thinking Space's own, imported from `@/kit/UIKit`. It is not Apple's UIKit, which only the Swift files in `frontend/ios` use (`import UIKit`).**
 
 On this page: [The tab itself](#the-tab-itself), [Pages and panels](#pages-and-panels), [Buttons and typing](#buttons-and-typing), [Asking and floating](#asking-and-floating), [Labels, colours and icons](#labels-colours-and-icons), [Nothing to show, still loading, something broke, done](#nothing-to-show-still-loading-something-broke-done), [Numbers and days in words](#numbers-and-days-in-words).
 

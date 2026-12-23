@@ -1,6 +1,6 @@
-import { SelectFieldBlock, SettingsGroupBlock, SettingsRowBlock } from '@/components/kit/UIKit'
-import { useTabSettingsBlock } from '@/components/kit/DataKit'
-import { TabMailLabelFieldBlock } from '@/components/kit/ServiceKit'
+import { SelectFieldBlock, SettingsGroupBlock, SettingsRowBlock } from '@/kit/UIKit'
+import { useTabSettingsBlock } from '@/kit/DataKit'
+import { TabMailLabelFieldBlock } from '@/kit/ServiceKit'
 import { CHOICES, TAB } from './statementsBlock'
 
 export default function StatementsSettingsOrch() {
