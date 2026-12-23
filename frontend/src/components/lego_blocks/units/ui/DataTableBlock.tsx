@@ -730,7 +730,7 @@ export function DataTableBlock<T>({
           total={rows.length}
         />
       )}
-      <div ref={cardRef} className={cn(clips && 'overflow-hidden', !bare && WORKSPACE_PANEL_CLASS_BLOCK)} style={pinPlaces as CSSProperties}>
+      <div ref={cardRef} className={cn('ltm-table-card', clips && 'overflow-hidden', !bare && WORKSPACE_PANEL_CLASS_BLOCK)} style={pinPlaces as CSSProperties}>
       {menu && menuColumn && (
         <DataTableHeadingMenuBlock
           title={tableColumnNameBlock(menuColumn)}
