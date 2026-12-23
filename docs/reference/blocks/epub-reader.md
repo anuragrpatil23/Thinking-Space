@@ -37,7 +37,12 @@ Part of the [key blocks reference](README.md). **Open when:** touching EPUB page
   type settings are CSS (`buildEpubReaderCssBlock`) because EPUB is reflowable
   text, not artwork. Position is a CFI per vault path
   (`thinkspc:epub-reading-positions`), which survives width, font and layout
-  changes. Safety is SECURITY.md's EPUB rule. Lazy: `React.lazy` + dynamic
+  changes. It travels between devices as a PDF's place does, in the
+  same per-install file (`useEpubReadingPositionBlock`, 2026-12-23): a PDF's
+  entry has a page, a book's a CFI. Nothing is recorded until the reader
+  touches the book: foliate reports a place on opening too, and stamping that
+  with "now" would beat a newer one from another device. A newer place that
+  arrives after opening moves the book only while it is untouched. Safety is SECURITY.md's EPUB rule. Lazy: `React.lazy` + dynamic
   import of foliate, so startup preloads are unchanged.
   Page turns are a 3D leaf (`epubPageFlipBlock.ts`): foliate pages by
   scrolling one wide section document, so there is no page to rotate — each
@@ -47,3 +52,16 @@ Part of the [key blocks reference](README.md). **Open when:** touching EPUB page
   from the renderer's centred layout; the section iframe's own rect does not
   move as foliate scrolls. Chapter boundaries, RTL books, continuous scroll
   and coarse-pointer devices keep foliate's slide.
+- Quick page turns (2026-12-23): a turn asked for while the last leaf is still
+  being set up is never dropped. `flipEpubPageBlock` runs the owed turn at once
+  without its leaf, and turns go one at a time because foliate ignores one asked
+  for during another. Phones keep foliate's slide, which still ignores a press
+  during its 300 ms.
+- Keys go through `epubKeyTurnBlock`, the same for the window and the page's
+  own iframe: arrows, Page Up and Down, Space and Shift+Space, ⌘Z for the last
+  mark. In a scrolled book the scrolling keys are left alone.
+- A link or a contents jump leaves the shared "Back to" chip; the place is a CFI.
+- A window shorter than 420px (a phone on its side) does not hold a page to a
+  page's shape: that made a 48 by 60 px book. The shell also keeps the title
+  away there (`SHORT_PANE_PX_BLOCK`).
+- Find in the book: see "Find in the document" in [pdf-reader.md](pdf-reader.md).

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Plus } from 'lucide-react'
+import { CalendarClock, Plus } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useScheduleListBlock } from '@/components/lego_blocks/hooks/useScheduleListBlock'
 import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
@@ -13,7 +13,7 @@ import { BannerBlock, EmptyStateBlock } from '@/components/lego_blocks/units/ui/
 import { WorkspaceSectionLabelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { WorkspaceSidebarBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
 import { cn } from '@/lib/utils'
-import type { ScheduleSpecBlock, ScheduleTriggerSpecBlock } from '@/services/lego_blocks/integrations/schedulesBlock'
+import { isSchedulesBridgeAvailable, type ScheduleSpecBlock, type ScheduleTriggerSpecBlock } from '@/services/lego_blocks/integrations/schedulesBlock'
 import { toolsSidebarChromeBlock } from '@/services/lego_blocks/units/toolsSidebarChromeBlock'
 
 interface SchedulesOrchProps {
@@ -44,7 +44,15 @@ function summarizeSchedule(trigger: ScheduleTriggerSpecBlock): string {
   return Array.from(new Set(times)).join(' · ')
 }
 
-export default function SchedulesOrch({ active = true }: SchedulesOrchProps) {
+/** Schedules live in the Mac app's main process; a phone, an iPad and the web app say so. */
+export default function SchedulesOrch(props: SchedulesOrchProps) {
+  if (!isSchedulesBridgeAvailable()) {
+    return <EmptyStateBlock fill icon={CalendarClock} title="Schedules run on your Mac" description="Open Thinking Space there to see, add or change them." />
+  }
+  return <DesktopSchedulesOrch {...props} />
+}
+
+function DesktopSchedulesOrch({ active = true }: SchedulesOrchProps) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { mode, editKey } = parseRoute(pathname)

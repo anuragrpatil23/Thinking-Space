@@ -70,7 +70,7 @@ export function ListRowBlock({
         <div className={cn('truncate text-body font-medium leading-tight text-foreground', done && 'text-muted-foreground line-through')}>
           {title}
         </div>
-        {subtitle && <div className="mt-0.5 truncate text-label leading-snug text-muted-foreground">{subtitle}</div>}
+        {subtitle && <div className="mt-0.5 text-label leading-snug max-sm:line-clamp-2 sm:truncate text-muted-foreground">{subtitle}</div>}
       </div>
       {meta && <div className="shrink-0 text-label tabular-nums text-muted-foreground">{meta}</div>}
     </>

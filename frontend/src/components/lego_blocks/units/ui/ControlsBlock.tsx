@@ -11,14 +11,15 @@ import { cn } from '@/lib/utils'
 // on hover, and on focus the accent's border with a soft halo (also after a
 // click: a field shows where the typing goes). A checkbox, radio, slider and
 // colour well are drawn by themes/controls.css, never by the browser. Text is
-// 16px on a touch screen: below that iOS zooms the page into the field.
+// 16px on a touch screen: below that iOS zooms the page into the field. There
+// the md and lg fields are also 44pt tall.
 
 export type ControlSizeBlock = 'sm' | 'md' | 'lg'
 
 const SIZE_CLASS: Record<ControlSizeBlock, string> = {
   sm: 'h-7 px-2 text-label',
-  md: 'h-8 px-2.5 text-body',
-  lg: 'h-9 px-3 text-body',
+  md: 'h-8 px-2.5 text-body [@media(pointer:coarse)]:min-h-11',
+  lg: 'h-9 px-3 text-body [@media(pointer:coarse)]:min-h-11',
 }
 
 /** What a field's frame looks like at rest, hovered, invalid and disabled. */
@@ -129,7 +130,7 @@ export const PasswordInputBlock = forwardRef<HTMLInputElement, PasswordInputBloc
   const [shown, setShown] = useState(false)
   const Icon = shown ? EyeOff : Eye
   const canPaste = Boolean(onPasteText) && typeof navigator !== 'undefined' && Boolean(navigator.clipboard?.readText)
-  const tool = 'flex h-6 shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-border disabled:pointer-events-none'
+  const tool = 'flex h-6 shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-border disabled:pointer-events-none [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:min-w-9'
   return (
     <span
       aria-invalid={invalid}

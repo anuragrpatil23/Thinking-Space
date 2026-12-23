@@ -6,8 +6,14 @@ import {
   readPdfReadingPositionStoreBlock,
   type PdfReadingPositionEntryBlock,
 } from '@/services/lego_blocks/units/pdfReadingPositionBlock'
+import {
+  parseEpubReadingPositionBlock,
+  readSharedEpubReadingPositionsBlock,
+  type EpubReadingPositionEntryBlock,
+} from '@/services/lego_blocks/units/epubReaderBlock'
 
-/* Carries PDF reading positions between devices through the vault.
+/* Carries reading positions, PDF and EPUB, between devices through the vault.
+   Both kinds are in one file: a PDF's entry has a page, a book's a CFI.
 
    Layout — one file per install:
 
@@ -48,9 +54,7 @@ async function ensureReadingPositionsDirOrch(): Promise<void> {
 
 /* The newest position any device has recorded for this file, or null. Never
    throws: a vault that cannot be read just means the local copy is used. */
-export async function readRoamedPdfReadingPositionOrch(
-  path: string,
-): Promise<PdfReadingPositionEntryBlock | null> {
+async function readRoamedOrch<T extends { at: number }>(parse: (raw: string) => T | null): Promise<T | null> {
   try {
     const fs = getVaultFS()
     if (!(await fs.exists(READING_POSITIONS_DIR_ORCH))) return null
@@ -66,16 +70,24 @@ export async function readRoamedPdfReadingPositionOrch(
     const entries = await Promise.all([...names].map(async (name) => {
       try {
         const raw = await fs.read(`${READING_POSITIONS_DIR_ORCH}/${name}`)
-        return parsePdfReadingPositionStoreBlock(raw)[path] ?? null
+        return parse(raw)
       } catch {
         return null
       }
     }))
 
-    return entries.reduce<PdfReadingPositionEntryBlock | null>(pickNewerPdfReadingPositionBlock, null)
+    return entries.reduce<T | null>((best, entry) => pickNewerPdfReadingPositionBlock(best, entry), null)
   } catch {
     return null
   }
+}
+
+export function readRoamedPdfReadingPositionOrch(path: string): Promise<PdfReadingPositionEntryBlock | null> {
+  return readRoamedOrch((raw) => parsePdfReadingPositionStoreBlock(raw)[path] ?? null)
+}
+
+export function readRoamedEpubReadingPositionOrch(path: string): Promise<EpubReadingPositionEntryBlock | null> {
+  return readRoamedOrch((raw) => parseEpubReadingPositionBlock((JSON.parse(raw) as Record<string, unknown> | null)?.[path]))
 }
 
 // Serialized, and skipped when nothing changed since the last push, so a flush
@@ -84,10 +96,10 @@ let pushChainOrch: Promise<void> = Promise.resolve()
 let lastPushedOrch: string | null = null
 
 /* Publish this device's positions for the others to read. */
-export function pushPdfReadingPositionsOrch(): Promise<void> {
+export function pushReadingPositionsOrch(): Promise<void> {
   pushChainOrch = pushChainOrch.then(async () => {
     try {
-      const serialized = JSON.stringify(readPdfReadingPositionStoreBlock())
+      const serialized = JSON.stringify({ ...readSharedEpubReadingPositionsBlock(), ...readPdfReadingPositionStoreBlock() })
       if (serialized === lastPushedOrch) return
       await ensureReadingPositionsDirOrch()
       await getVaultFS().write(

@@ -1,5 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react'
 import { Upload } from 'lucide-react'
+import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { saveTabFilesOrch, type TabSavedFileBlock } from '@/services/orchestrators/tabFilesOrch'
@@ -26,7 +27,7 @@ function summary(saved: TabSavedFileBlock[]): string {
  * writes over a file (saveTabFilesOrch) and says what it did, in a notice and
  * to `onSaved`. `folder` must be inside the tab's folders (its `dataFolders`).
  */
-export function FileDropBlock({ tab, folder, onSaved, label = 'Drop files here', hint, accept, className }: {
+export function FileDropBlock({ tab, folder, onSaved, label, hint, accept, className }: {
   tab: string
   /** Vault-relative, inside the tab's folders: "Money/inbox". */
   folder: string
@@ -39,6 +40,7 @@ export function FileDropBlock({ tab, folder, onSaved, label = 'Drop files here',
   accept?: string
   className?: string
 }) {
+  const { isPhone } = useTabLayoutBlock()
   const picker = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -93,7 +95,7 @@ export function FileDropBlock({ tab, folder, onSaved, label = 'Drop files here',
       )}
     >
       <Upload aria-hidden className="h-5 w-5 text-muted-foreground" />
-      <div className="text-body font-medium text-foreground">{busy ? 'Saving…' : label}</div>
+      <div className="text-body font-medium text-foreground">{busy ? 'Saving…' : label ?? (isPhone ? 'Add files' : 'Drop files here')}</div>
       {hint && <div className="text-caption text-muted-foreground">{hint}</div>}
       <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => picker.current?.click()}>Choose files</Button>
       <input ref={picker} type="file" multiple accept={accept} className="hidden" onChange={event => void save(event.currentTarget.files)} />

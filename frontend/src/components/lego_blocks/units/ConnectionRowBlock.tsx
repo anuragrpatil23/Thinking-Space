@@ -60,7 +60,7 @@ export function ConnectionRowBlock({
       <ConnectionMarkBlock id={mark} />
       <span className="min-w-0">
         <span className="block truncate text-body font-medium leading-tight text-foreground max-sm:font-normal">{name}</span>
-        <span className="block truncate text-label text-muted-foreground">{line}</span>
+        <span className="block text-label leading-snug text-muted-foreground max-sm:line-clamp-2 sm:truncate">{line}</span>
       </span>
       {status === 'not-set' && addLabel
         ? <span className="text-label font-semibold text-link">{addLabel}</span>

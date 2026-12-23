@@ -55,7 +55,7 @@
   "capitals": 1
  },
  "components/lego_blocks/integrations/ThisWeekDigestBlock.tsx": {
-  "capitals": 2
+  "capitals": 1
  },
  "components/lego_blocks/integrations/VaultExplorerBlock.tsx": {
   "capitals": 1
@@ -88,9 +88,6 @@
   "capitals": 3
  },
  "components/lego_blocks/units/MoonSceneBlock.tsx": {
-  "capitals": 1
- },
- "components/lego_blocks/units/PhoneListBlock.tsx": {
   "capitals": 1
  },
  "components/lego_blocks/units/TranscriptViewBlock.tsx": {

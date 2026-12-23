@@ -1162,7 +1162,7 @@ export default function AiActivityHeatmapBlock({
                             // Strip cells are day tiles, not heatmap pixels —
                             // a 3px radius on a 44px square reads as a
                             // rectangle nobody chose.
-                            workMixMode ? 'rounded-full' : stripMode ? 'rounded-xl' : 'rounded-[3px]',
+                            workMixMode ? 'rounded-full' : stripMode ? 'ltm-touch-reach after:!-inset-x-1 rounded-xl' : 'rounded-[3px]',
                             showDayNumbers && 'font-medium tabular-nums',
                             showDayNumbers && (stripMode ? 'text-body' : 'text-micro'),
                             showDayNumbers &&

@@ -96,7 +96,7 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
             onClick={() => onChange(option.value)}
             title={option.title ?? option.label}
             className={cn(
-              'inline-flex items-center justify-center gap-1 rounded-[5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+              'ltm-touch-reach inline-flex items-center justify-center gap-1 rounded-[5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
               size === 'sm' ? 'px-2.5 py-0.5 text-xs' : size === 'md' ? 'h-8 rounded-sm px-3 text-body' : 'h-10 rounded-sm px-4 text-title',
               // On the iPhone the toolbar size is a touch control: as tall as iOS's own segmented control (32pt).
               size === 'sm' && PHONE_SEGMENT_CLASS_BLOCK,

@@ -37,7 +37,7 @@ export default function AiActivityProjectChipsBlock({
 
   if (visible.length === 0) {
     return (
-      <div className="text-xs text-muted-foreground/70">
+      <div className="text-xs text-muted-foreground">
         No AI sessions in these days. Your sessions with Claude Code or Codex show up here.
       </div>
     )

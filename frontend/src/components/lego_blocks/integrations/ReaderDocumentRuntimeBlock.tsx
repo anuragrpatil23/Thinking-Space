@@ -16,6 +16,9 @@ const PdfDocumentBlock = preloadableLazyBlock(() => import('@/components/lego_bl
 /* The EPUB reader and foliate-js load only when a book is opened. */
 const EpubDocumentBlock = lazy(() => import('@/components/lego_blocks/integrations/EpubDocumentBlock'))
 
+/* Below this a pane has no room for a title over a paged book. */
+const SHORT_PANE_PX_BLOCK = 440
+
 /* PDF and EPUB share one reader shell: the header, its hover peek, the
    docked/floating controls and the overlay that lets the title slide away.
    Only the body differs. */
@@ -121,14 +124,26 @@ export function ReaderDocumentRuntimeBlock({
 
   /* The extra 0.5rem is the pane's own inset, so no sliver of the title
      shows above the controls row once it has slid away. */
-  const titleAway = !topBarHidden && scrolledAway
+  /* A paged book never scrolls its title away, and on a phone held sideways
+     the title and the controls left it no room: there the title stays away. */
+  const [paneHeight, setPaneHeight] = useState(0)
+  const paneRef = useRef<HTMLDivElement | null>(null)
+  useLayoutEffect(() => {
+    const pane = paneRef.current
+    if (!pane) return
+    const ro = new ResizeObserver(() => setPaneHeight(pane.offsetHeight))
+    ro.observe(pane)
+    return () => ro.disconnect()
+  }, [])
+  const shortBook = format === 'epub' && paneHeight > 0 && paneHeight < SHORT_PANE_PX_BLOCK
+  const titleAway = !topBarHidden && (scrolledAway || shortBook)
 
   const { layout } = useUILayoutBlock()
   // iPhone: the header and the reader's row are 44pt controls, inset as the note header is.
   const isIosPhone = layout.surface === 'capacitor-ios' && layout.mode === 'phone'
   const phoneTap = isIosPhone ? 'ltm-touch-target inline-flex items-center justify-center rounded-full active:bg-muted' : undefined
   return (
-    <div className={cn('relative flex h-full min-h-0 flex-col overflow-hidden bg-card p-2', className)}>
+    <div ref={paneRef} className={cn('relative flex h-full min-h-0 flex-col overflow-hidden bg-card p-2', className)}>
       {topBarHidden && !peeking && (
         <div aria-hidden="true" className="absolute inset-x-0 top-0 z-40 h-2" {...zoneProps} />
       )}
@@ -195,15 +210,18 @@ export function ReaderDocumentRuntimeBlock({
             data-pill={titleAway ? 'true' : 'false'}
             className={cn(
               /* Centred by margins, not justify-center, which in a narrow pane
-                 pushes the first controls out past the edge it scrolls from. */
-              'flex border-b [scrollbar-width:none] [&>div]:mx-auto [&>div]:shrink-0',
+                 pushes the first controls out past the edge it scrolls from.
+                 The controls themselves scroll, not this strip: as the pill
+                 the strip lets clicks through and must not clip its shadow,
+                 and the controls past the edge were then out of reach. */
+              'flex border-b [&>div]:mx-auto [&>div]:max-w-full [&>div]:overflow-x-auto [&>div]:[scrollbar-width:none] [&>div>*]:shrink-0',
               isIosPhone ? 'px-1 py-0 [&>div]:py-0' : 'px-6 py-2',
               'transition-[background-color,border-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
               '[&>div]:pointer-events-auto [&>div]:rounded-full [&>div]:border [&>div]:px-1.5 [&>div]:py-1',
               '[&>div]:transition-[background-color,border-color,box-shadow] [&>div]:duration-300 [&>div]:ease-[cubic-bezier(0.32,0.72,0,1)]',
               titleAway
                 ? 'pointer-events-none overflow-visible border-transparent bg-transparent [&>div]:border-border/60 [&>div]:bg-glass/85 [&>div]:shadow-float [&>div]:backdrop-blur-xl'
-                : 'pointer-events-auto overflow-x-auto border-border/50 bg-card [&>div]:border-transparent [&>div]:bg-transparent [&>div]:shadow-none',
+                : 'pointer-events-auto border-border/50 bg-card [&>div]:border-transparent [&>div]:bg-transparent [&>div]:shadow-none',
             )}
           />
         )}
@@ -222,7 +240,7 @@ export function ReaderDocumentRuntimeBlock({
               active={active}
               countsAsReading={countsAsReading && !isLinkedDocumentPathBlock(path)}
               toolbarHost={topBarHidden ? null : toolbarHost}
-              topInset={topBarHidden ? 0 : chromeHeight}
+              topInset={topBarHidden ? 0 : shortBook ? chromeHeight - titleHeight : chromeHeight}
               className="h-full"
             />
           </Suspense>

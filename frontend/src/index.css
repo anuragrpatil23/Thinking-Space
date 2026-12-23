@@ -5,6 +5,7 @@
 @import "./themes/motion.css";
 @import "./themes/controls.css";
 @import "./themes/focus.css";
+@import "./themes/touch.css";
 @import "./themes/scrollbars.css";
 @import "./themes/window.css";
 /* The themes: every surface, line, text and status colour, one complete file each. */
@@ -1374,7 +1375,7 @@
        content clear of the clock at rest, then scrolls away underneath the
        frosting bar. Edge-bleed pages (Home backdrop) opt out — they deliberately
        run their canvas under the status bar. */
-    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-app-main:not(:has(.ltm-page-edge-bleed:not([aria-hidden='true'] *))) {
+    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-app-main:not(:where(:has(.ltm-page-edge-bleed:not([aria-hidden='true'] *)))) {
       /* Safe-area plus a touch of breathing room — content resting flush
          against the status-bar line reads as a layout bug, not a design. */
       padding-top: calc(var(--ltm-safe-top) + 0.5rem);
@@ -1388,7 +1389,8 @@
        `--ltm-safe-top` as padding instead, so the strip is paper. Distinct
        from `ltm-page-edge-bleed`, which also drops the stage's side/bottom
        insets — this one touches nothing but the top. Declared after the rule
-       above so it wins on equal specificity.
+       above, and the `:where()` in that one keeps its specificity below this
+       one's: without it the grey band was back above New Note (2026-12-23).
 
        Keyed off the shell's route-driven `data-ltm-page-top-inset`, NOT off
        `:has(.ltm-page-flush-top)`. New Note is a persistent route mount — it
@@ -1487,7 +1489,7 @@
      glass bar, and the clearance it bought was never the ask — the breathing
      room people read as missing is the bar's own, below the buttons
      (nativeChromePadBarHeight). */
-  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-native-chrome='true'][data-ltm-mode='tablet'] .ltm-app-main:not(:has(.ltm-page-edge-bleed:not([aria-hidden='true'] *))) {
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-native-chrome='true'][data-ltm-mode='tablet'] .ltm-app-main:not(:where(:has(.ltm-page-edge-bleed:not([aria-hidden='true'] *)))) {
     padding-top: calc(var(--ltm-safe-top) + 64px);
   }
 
@@ -1551,9 +1553,6 @@
       height: 100dvh;
     }
 
-    .ltm-page {
-      min-height: 100%;
-    }
   }
 
   .ltm-app-main {
@@ -1580,6 +1579,14 @@
     width: 100%;
     max-width: 100%;
     min-height: calc(100dvh - 3.5rem);
+  }
+
+  /* After the rule above, or that one wins: then a page is a few pixels taller than the room it
+     has, and the main area scrolls under a page that scrolls by itself. */
+  @media (max-width: 1023px) {
+    .ltm-page {
+      min-height: 100%;
+    }
   }
 
   .ltm-page-fixed-bg-anchor {
@@ -1810,28 +1817,6 @@ body.ltm-ruled-notebook-active .excalidraw .layer-ui__wrapper {
 }
 .animate-slide-in {
   animation: slide-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* On iPhone a slide-over is the next screen, not a panel: every sheet tagged
-   `data-ltm-sheet` fills the screen edge to edge, pushes in from the right,
-   and clears the status bar and home indicator itself. SheetResizeHandleBlock
-   takes the native-chrome immersion lease while it is open, so the dock and
-   top veil hide instead of floating over it (IOS-NATIVE-CHROME). */
-html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
-  width: 100vw !important;
-  max-width: none !important;
-  border-left-width: 0 !important;
-  box-shadow: none !important;
-  padding-top: var(--safe-area-inset-top) !important;
-  padding-bottom: var(--safe-area-inset-bottom) !important;
-  animation: ltm-sheet-push 340ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-@keyframes ltm-sheet-push {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-ltm-ios-phone='true'] [data-ltm-sheet] { animation: none; }
 }
 
 /* The index row's inline peek unfolding — a short, quiet reveal. */
