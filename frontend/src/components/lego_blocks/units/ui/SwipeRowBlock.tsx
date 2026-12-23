@@ -168,7 +168,7 @@ export function SwipeRowBlock({ children, leading, trailing = [], onLongPress, c
         }}
         onContextMenu={onLongPress ? (event) => event.preventDefault() : undefined}
         className={cn(
-          'relative bg-card [touch-action:pan-y] [-webkit-touch-callout:none]',
+          'relative bg-paper [touch-action:pan-y] [-webkit-touch-callout:none]',
           !dragging && 'transition-transform duration-200 ease-out motion-reduce:transition-none',
         )}
         style={{ transform: offset ? `translateX(${offset}px)` : undefined }}

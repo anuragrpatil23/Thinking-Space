@@ -96,7 +96,7 @@ export default function MarkdownDocumentViewPaneBlock({
           phoneStripFolded && 'hidden',
           hideTopBarInView || isHeaderHidden
             ? 'pointer-events-none border-transparent bg-transparent [&>div]:border-border/60 [&>div]:bg-glass/95 [&>div]:shadow-float [&>div]:backdrop-blur-xl'
-            : 'border-border/50 bg-card [&>div]:border-transparent [&>div]:bg-transparent [&>div]:shadow-none',
+            : 'border-border/50 bg-paper [&>div]:border-transparent [&>div]:bg-transparent [&>div]:shadow-none',
         )}
         style={{
           top: headerHeight,

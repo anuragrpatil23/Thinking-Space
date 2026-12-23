@@ -15,6 +15,7 @@
   --sidebar-muted-foreground: 0 0% 42%;
   --background: 240 14% 97%;
   --sheet: 0 0% 100%;
+  --paper: 0 0% 100%;
   --ground: 240 11% 96%;
   --card: 0 0% 100%;
   --band: 240 11% 98%;
@@ -25,6 +26,7 @@
   --popover: 0 0% 100%;
   --glass: 240 14% 97%;
   /* Sunken, hovered, selected */
+  --control: 0 0% 100%;
   --muted: 0 0% 96%;
   --accent: 0 0% 96%;
   --selected-quiet: 240 8% 92%;
@@ -67,7 +69,7 @@
 [data-ltm-theme='classic'] .dark {
   /* Text */
   --foreground: 0 0% 95%;
-  --muted-foreground: 0 0% 65%;
+  --muted-foreground: 0 0% 71%;
   /* Surfaces, from the back to the front */
   --frame: 0 0% 9%;
   --frame-wash: 0.22;
@@ -75,26 +77,28 @@
   --sidebar-foreground: 0 0% 95%;
   --sidebar-muted-foreground: 0 0% 65%;
   --background: 0 0% 9%;
-  --sheet: 240 10% 4%;
-  --ground: 240 10% 4%;
-  --card: 0 0% 12%;
-  --band: 240 3% 13%;
+  --sheet: 0 0% 9%;
+  --paper: 0 0% 12%;
+  --ground: 0 0% 9%;
+  --card: 240 3% 15.2%;
+  --band: 240 3% 17.2%;
   --panel: 0 0% 12%;
   --panel-sunken: 0 0% 12%;
   --see-through: 1;
-  --raised: 240 5% 28%;
-  --popover: 240 4% 19%;
-  --glass: 240 3% 17%;
+  --raised: 240 3% 30.9%;
+  --popover: 240 3% 23.8%;
+  --glass: 240 3% 23.8%;
   /* Sunken, hovered, selected */
-  --muted: 0 0% 15%;
-  --accent: 0 0% 15%;
-  --selected-quiet: 240 4% 23%;
+  --control: 240 3% 20%;
+  --muted: 240 3% 20%;
+  --accent: 240 3% 20%;
+  --selected-quiet: 240 3% 23%;
   --tile: 240 5% 96%;
   --tile-foreground: 0 0% 9%;
   --tile-muted-foreground: 0 0% 40%;
   --shadow-picked-row: 0 0 0 0 transparent;
   /* Lines */
-  --border: 0 0% 20%;
+  --border: 240 3% 25.5%;
   --divider: hsl(var(--border));
   --explorer-guide: rgba(180, 180, 180, 0.22);
   --explorer-guide-active: rgba(120, 170, 255, 0.7);
@@ -106,7 +110,7 @@
   --explorer-number: rgb(150 150 154);
   --explorer-number-digit: hsl(var(--background));
   /* Dark in both modes: tooltips, consoles */
-  --ink: 240 6% 10%;
+  --ink: 240 3% 23.8%;
   --ink-foreground: 240 5% 96%;
   /* The main action, focus, what is on */
   --primary: 0 0% 95%;

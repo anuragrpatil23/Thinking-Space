@@ -117,6 +117,12 @@ function toOklch(colour: Rgb): [number, number, number] {
   return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, Math.hypot(a, bb), Math.atan2(bb, a) * 180 / Math.PI]
 }
 
+/** How far apart two colours look (OKLab). */
+function apart(a: Rgb, b: Rgb): number {
+  const [x, y] = [a, b].map(toOklch).map(([l, c, h]) => [l, c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)])
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2])
+}
+
 /** Cut to sRGB, as Chromium does with what the screen cannot show. */
 function fromOklch([L, c, h]: [number, number, number]): Rgb {
   const [a, b] = [c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)]
@@ -155,7 +161,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     const low: string[] = []
     for (const vars of grounds) {
       const rail = theme === 'classic' ? [] : ['--panel', '--panel-sunken']
-      for (const surface of ['--background', '--card', '--ground', '--sheet', '--raised', '--selected-quiet', ...rail]) {
+      for (const surface of ['--background', '--card', '--ground', '--sheet', '--paper', '--raised', '--selected-quiet', ...rail]) {
         for (const text of ['--foreground', '--muted-foreground', '--info', '--success', '--warning', '--destructive']) {
           if (['--raised', '--selected-quiet'].includes(surface) && text !== '--foreground') continue
           if (rail.includes(surface) && !text.endsWith('foreground')) continue
@@ -316,6 +322,36 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
+  // By day edges and shadows tell a card from the page; at night only the fill can (it was 1.08 in
+  // Classic, and Ink's cards were darker than its page, 2026-12-23).
+  it('at night each surface is a visible step above the one it lies on', () => {
+    if (!dark) return
+    const low: string[] = []
+    for (const vars of grounds) {
+      const steps: Array<[string, string, number]> = [
+        ['--card', '--background', 1.15], ['--card', '--ground', 1.15], ['--card', '--sheet', 1.15],
+        ['--control', '--card', 1.15], ['--control', '--paper', 1.15], ['--muted', '--paper', 1.15], ['--popover', '--paper', 1.3], ['--popover', '--card', 1.3], ['--ink', '--card', 1.3], ['--raised', '--popover', 1.2],
+      ]
+      for (const [over, under, least] of steps) {
+        // Signed: a card darker than its page is not a step up.
+        const ratio = (luminance(rgb(vars, over)) + 0.05) / (luminance(rgb(vars, under)) + 0.05)
+        if (ratio < least) low.push(`${over} on ${under}: ${ratio.toFixed(2)}`)
+      }
+      // What is read stays quieter than a card. A card on it (they are close) and a table's line show by their edge.
+      const paper = rgb(vars, '--paper')
+      if (luminance(paper) >= luminance(rgb(vars, '--card'))) low.push('paper is not quieter than a card')
+      const hairline = Number(/0\.5px rgba\(255, 255, 255, ([\d.]+)\)/.exec(vars.get('--shadow-hairline')!)![1])
+      for (const [name, line] of [["a card's edge", over([1, 1, 1], hairline, paper)], ["a table's line", over(rgb(vars, '--border'), 0.6, paper)]] as Array<[string, Rgb]>) {
+        if (contrast(line, paper) < 1.2) low.push(`${name} on paper: ${contrast(line, paper).toFixed(2)}`)
+      }
+      for (const surface of ['--control', '--popover']) {
+        const ratio = contrast(rgb(vars, '--muted-foreground'), rgb(vars, surface))
+        if (ratio < 4.5) low.push(`quiet words on ${surface}: ${ratio.toFixed(2)}`)
+      }
+    }
+    expect(low).toEqual([])
+  })
+
   it('a menu stands out from the page in the dark, and its text reads', () => {
     if (!dark) return
     const low: string[] = []
@@ -359,6 +395,38 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
         const disc = over(rgb(vars, '--foreground'), 0.1, rgb(vars, surface))
         const ratio = contrast(over(rgb(vars, '--foreground'), 0.8, disc), disc)
         if (ratio < 4.5) low.push(`number on ${surface}: ${ratio.toFixed(2)}`)
+      }
+    }
+    expect(low).toEqual([])
+  })
+
+  it('the ring and a picked card show in any accent, and the words on that card read', () => {
+    const low: string[] = []
+    const accents = [...Object.values(MAC_ACCENTS.light), ...Object.values(MAC_ACCENTS.dark), ...Object.values(OWN_PICKS)]
+    const alphas = [...page.get('--shadow-card-picked')!.matchAll(/var\(--accent-line\) (\d+)%/g)].map(found => Number(found[1]) / 100)
+    expect(alphas).toHaveLength(2)
+    const margin = Number(/--bar-darkest\) \+ ([\d.]+)/.exec(css.slice(css.indexOf('--accent-line: oklch')))![1])
+    const lines = (vars: Vars) => {
+      const [darkest, lightest] = [Number(vars.get('--bar-darkest')) + margin, Number(vars.get('--bar-lightest')) - margin]
+      return accents.map((hue): [string, Rgb] => {
+        const [l, c, h] = toOklch([1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb)
+        return [hue, fromOklch([Math.min(lightest, Math.max(darkest, l)), c, h])]
+      })
+    }
+    const check = (name: string, ratio: number, least: number) => { if (!(ratio >= least)) low.push(`${name}: ${ratio.toFixed(2)}`) }
+    const window = windowVars(page, theme, dark)
+    for (const surface of ['--sidebar', '--frame']) for (const [hue, line] of lines(window)) check(`ring ${hue} on ${surface}`, contrast(line, rgb(window, surface)), 3)
+    for (const vars of grounds) {
+      for (const [hue, line] of lines(vars)) {
+        for (const surface of ['--background', '--card', '--ground', '--paper', '--raised', '--selected-quiet']) check(`ring ${hue} on ${surface}`, contrast(line, rgb(vars, surface)), 3)
+        const card = rgb(vars, '--card')
+        const washed = over(line, alphas[1], card)
+        check(`words on a picked card, ${hue}`, contrast(rgb(vars, '--muted-foreground'), washed), 4.5)
+        // At night the wash is seen, not guessed (6% was, at 0.04).
+        if (dark) check(`wash of a picked card, ${hue}`, apart(washed, card), 0.06)
+        // Told from the cards beside it by its edge, on the page and against its own fill.
+        const edge = over(line, alphas[0], card)
+        check(`picked edge ${hue}`, contrast(edge, washed), 1.5)
       }
     }
     expect(low).toEqual([])

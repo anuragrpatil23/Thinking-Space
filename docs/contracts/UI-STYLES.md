@@ -31,7 +31,7 @@ change to one file.
 | a chart's axis, grid and series, the heatmap, the graph | `chartPaletteBlock.ts` ([themes.md](../reference/blocks/themes.md), "Charts and the graph") | `rgba(148,163,184,0.7)` |
 | a category (a tag, a kind of thing) | `tone-blue`, `indigo`, `violet`, `fuchsia`, `rose`, `orange`, `brown`, `lime`, `teal`, `cyan`, `slate`, in the same four steps: `text-tone-violet` | `text-violet-700 dark:text-violet-300` |
 | font size | `text-nano` 9px, `micro` 10, `caption` 11, `label` 12 (both 13 on the iPhone), `body` 13, `reading` 14, `title` 15, `lead` 16, `section` 17, `heading` 20, `page` 24, `display` 26, `hero` 40 (and `mini` 7, for a number drawn inside an icon); Tailwind's `text-3xl` / `4xl` between them | `text-[11.5px]` |
-| shadow | `shadow-hairline` (a 0.5px edge), `edge` (a sidebar's or pinned column's side), `lift` (the picked part of a switch), `float` (a popover or toolbar), `menu` (a menu with its own edge), `modal` (a dialog), or `shadow-sm` / `md` / `lg` | `shadow-[0_6px_24px…]` |
+| shadow | `shadow-hairline` (a 0.5px edge), `card-over` and `card-picked` (a card's states), `edge` (a sidebar's or pinned column's side), `lift` (the picked part of a switch), `float` (a popover or toolbar), `menu` (a menu with its own edge), `modal` (a dialog), or `shadow-sm` / `md` / `lg` | `shadow-[0_6px_24px…]` |
 
 Single-purpose shadows: `page` (a PDF page), `knob` and `swatch` (a marker,
 a colour dot), `inset-top` and `inset-both` (an opened row), `drop-before` and
@@ -55,6 +55,13 @@ scrolls under it), `raised` (the picked part of a switch), `glass` (a floating
 toolbar, as `bg-glass/85` with a blur) and `ink` with `text-ink-foreground`
 (dark in both modes: tooltips, consoles). On `ink`, `foreground` and
 `muted-foreground` are wrong: they follow the theme and the surface does not.
+
+**At night a surface is told by its step, not by a shadow:** page (`background`, `ground`, `sheet`), then `card`,
+then `control` and `muted`, then `popover`, then `raised`. `tests/themeContrast.test.ts` holds the least step between
+them in every theme (1.15 for a card on its page; it was 1.08 in Classic until 2026-12-23, and a card melted into the
+page). What is read (a note, a document viewer, the Feed) lies on `paper`, between the page and a card, and so do the heads that
+stick to it. So a card is `bg-card`, never `bg-sheet`; a button, a field or a resting chip is `bg-control`, with
+`bg-control-over` and `bg-control-press`. Never lift a surface with a `dark:` colour of your own.
 
 **The themes.** Classic (the default), Kraft, Ink and Moon
 (`uiThemeBlock.ts`; a person picks one in Settings). A theme is one file,
@@ -132,24 +139,43 @@ here; a test fails if it is not. Reach for the `tone-` names first, and for
 selected tile. `rounded-panel` (14px) for what holds them: a card, a list, an opened
 menu's frame. `rounded-dialog` (18px) for a dialog. What lies inside has the smaller
 corner; Tailwind's `rounded-lg` and `rounded-xl` are the same 12px here, so a button
-had its panel's corner. `rounded-full` for pills, dots and avatars, `rounded` for a
-checkbox or a badge.
+had its panel's corner. `rounded-press` (round ends) for a button with
+words and a chip, `rounded-label` (6px) for a label, `rounded-full` for dots and avatars, `rounded` for a checkbox.
 
 ## Labels and chips
 
 Round ends mean it can be pressed; a square corner only says something.
 
-- **It only says something** (a state, a kind, a tag, a count): `ChipBadgeBlock`, a small square corner (`rounded`), 22px (`md`) or 18px (`sm`), in a `tone` by meaning: `neutral`, `info`, `good`, `warning`, `bad`; a category colour is for a kind, never for a state. The words, or an icon with them, say it without the colour.
+- **It only says something** (a state, a kind, a tag, a count): `ChipBadgeBlock`, a small square corner (`rounded-label`), 22px (`md`) or 18px (`sm`), in a `tone` by meaning: `neutral`, `info`, `good`, `warning`, `bad`; a category colour is for a kind, never for a state. The words, or an icon with them, say it without the colour.
 - **It is pressed** (a filter, a chip with a menu, a thing to take away): `ChipBlock`, a capsule (`rounded-press`) of 28px or 24px. At rest it has a pale fill and a bordered button's edge (`shadow-press-edge`), so it shows without a hover that it can be pressed. On is `ltm-on` (`themes/selection.css`), a pale fill of the accent the person chose, with a check as well as the colour; the width does not change. A disabled chip keeps readable words.
 - **At night** a tint has more colour and light than by day (`ltm-tint`, the `--night-…` values in `themes/tones.css`), or amber turns brown and green black. A component writes no `dark:` for it.
 - `tests/themeContrast.test.ts` measures all of it in every theme.
+
+## Cards: one, with its states
+
+A card is `WorkspacePanelBlock`; a thing with a name, a line about it and small facts is `InfoCardBlock`, which stands
+on it. A piece that must draw its own element (a dragged `article`, a card with buttons in it) takes `panelClassBlock()`.
+Never a corner, an edge and a fill by hand.
+
+| State | Look |
+|---|---|
+| rest | `bg-card`, `rounded-panel`, `shadow-hairline` |
+| over (only when a press does something) | `shadow-card-over`: a firmer edge, by day with a soft shadow |
+| pressed | `bg-muted` and a hair smaller |
+| picked (`picked`) | `shadow-card-picked`: a pale wash and a thin edge in the accent the person chose, and `aria-current` |
+| keyboard focus | the ring, 2px off the card, so it shows on a picked one too |
+| dragged (`dragged`) | the place it left, at 40% |
+
+A box inside a card is `quiet`: `bg-muted/60`, `rounded-control`, no edge. Padding is 16px, 12px in a dense page.
+Rightly different: a sheet of paper (PDF, ink, a book's cover), the canvas boards' cards, a menu or a chart's
+tooltip (`ltm-popover`), a field, a coloured notice (`BannerBlock`).
 
 ## Fields, focus and pressed
 
 How each behaves follows Apple's guidelines ([APPLE-HIG.md](APPLE-HIG.md)); here is how it looks.
 
 - **A field** is `InputBlock`, `TextAreaBlock`, `NativeSelectBlock` or `PasswordInputBlock` (`units/ui/ControlsBlock.tsx`), or a `FieldsBlock` field built on them. Never a plain `<input>`, `<textarea>` or `<select>`: `tests/plainControls.test.ts` fails on one. At rest a hairline (`border-input`) on the card colour; hovered a firmer edge; focused the accent's border with a 3px halo (`ring-ring/20`), after a click too; wrong (`aria-invalid`) a red edge and halo, the message under it. Heights 28, 32, 36px (`controlSize` `sm`, `md`, `lg`); 16px text on a touch screen. A field with no frame (a title, a cell, a find bar) is `bare`.
-- **Focus** for anything that is not a field shows only while moving with the keyboard: `focus-visible:` classes and the outline in `themes/focus.css` wait for `data-keyboard-nav`, which only Tab and F6 set. It is the accent (`--ring`), never the text colour: a near-black ring after a click was the black flash (2026-12-22). Never write `focus:ring-…` on a button or row; use `FOCUS_RING_CLASS_BLOCK`.
+- **Focus** for anything that is not a field shows only while moving with the keyboard: `focus-visible:` classes and the outline in `themes/focus.css` wait for `data-keyboard-nav`, which only Tab and F6 set. It is the accent the person chose (`ring`, which is `--accent-line`: held to 3:1 on every ground in every theme), never the text colour: a near-black ring after a click was the black flash (2026-12-22). Never write `focus:ring-…` on a button or row; use `FOCUS_RING_CLASS_BLOCK`.
 - **On** (a ticked box, a picked radio, a switch, a slider's fill, a picked day) is `--control-on` (`bg-control-on`), the accent. Checkbox, radio, slider and colour well are drawn by `themes/controls.css` (`ltm-check`, `ltm-radio`, `ltm-range`, `ltm-color`), which `InputBlock` adds by `type`.
 - **Pressed** is a step darker or smaller (`active:`), on every control that has a hover; a hover alone is not a press.
 - **The pointer** is the arrow over every control (`tests/pointerCursor.test.ts`).
@@ -206,12 +232,16 @@ loops, and nothing moves in a list or a table because of data.
 
 ## Type: four levels
 
-| What | Class | Piece that has it |
-|---|---|---|
-| the page's title | `text-page`, bold | `TabPageBlock` |
-| a section of a page | `text-title`, semibold | `TabSectionBlock` |
-| a section inside a dense page, a panel's group | `text-body`, semibold | `WorkspaceSectionLabelBlock` |
-| a label, a count, a date beside something | `text-label` (12px), medium or plain, `muted-foreground` | `StatBlock`, a panel's head |
+| Level | For | Look | Above, below | Piece that has it |
+|---|---|---|---|---|
+| `page` | the page's title, once | `text-page`, bold | 0, 16px | `TabPageBlock` |
+| `section` | a part of a page | `text-title`, semibold | 24, 8px | `TabSectionBlock` |
+| `group` | a part inside a dense page, a list's or panel's group | `text-body`, semibold | 16, 6px | `ListGroupBlock` |
+| `label` | the words over a few rows; a count or a date beside something has the same look | `text-label`, medium, `muted-foreground` | 12, 4px | `StatBlock` |
+
+A heading none of those pieces draws is `HeadingBlock` with its `level`, which brings the size, the space and the
+right `h1` to `h4`. The first one in its place has no space above. A dialog's or sheet's title is its piece's own.
+Rightly different: what is read (an article, a textbook, a note, a book's cover) and a title written on a canvas.
 
 Reading text is `text-body` or `text-reading` (13 to 14px). Below 12px only for a
 true detail: a digit in a circle, an axis, a badge. A label is in sentence case, never

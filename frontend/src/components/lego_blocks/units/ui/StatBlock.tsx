@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react'
-import { WORKSPACE_PANEL_CLASS_BLOCK, WorkspaceFactRowBlock, WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { panelClassBlock, WorkspaceFactRowBlock, WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 
 export interface StatTrendBlock {
@@ -64,10 +64,10 @@ export function StatBlock({
     </>
   )
   // A button lays its content out in a row unless told otherwise, so the column is explicit.
-  const frame = cn(WORKSPACE_PANEL_CLASS_BLOCK, 'flex flex-col items-stretch p-4 text-left')
+  const frame = cn(panelClassBlock({ press: Boolean(onClick) }), 'flex flex-col items-stretch p-4 text-left')
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={cn(frame, 'transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}>
+      <button type="button" onClick={onClick} className={frame}>
         {body}
       </button>
     )

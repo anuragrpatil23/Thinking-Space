@@ -31,7 +31,7 @@ export function ImageDocumentRuntimeBlock({
   }, [canOpenInSystem, path])
 
   return (
-    <div className={cn('flex h-full min-h-0 flex-col bg-card p-2', className)}>
+    <div className={cn('flex h-full min-h-0 flex-col bg-paper p-2', className)}>
       <div className="ts-doc-header border-b border-border/50 px-6 py-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

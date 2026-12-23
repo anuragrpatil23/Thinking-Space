@@ -103,3 +103,38 @@ button.ltm-on:not(:disabled):active { background-color: color-mix(in srgb, var(-
     --selected-accent-digit: color(from var(--selected-accent-solid) srgb-linear var(--selected-accent-white) var(--selected-accent-white) var(--selected-accent-white));
   }
 }
+
+/* The accent as a line (`ring` in tailwind.config.js): the keyboard's ring, a field's edge, a picked
+   card. Held as a bar's fill is, a little tighter, since it lies on more grounds (3:1 on each). Worked
+   out again wherever the ground turns light or dark. A theme's own `--ring` stands in where the
+   browser cannot work it out. */
+:root,
+.dark .ltm-tile > *,
+[data-ltm-window='dark'] .ltm-window-part,
+[data-ltm-window='dark'] .ltm-window-part .ltm-popover,
+[data-ltm-window='dark'] .ltm-window-part .ltm-tile > * {
+  --accent-line: hsl(var(--ring));
+}
+@supports (color: oklch(from red calc(l + 0.04) c h)) {
+  :root,
+  .dark .ltm-tile > *,
+  [data-ltm-window='dark'] .ltm-window-part,
+  [data-ltm-window='dark'] .ltm-window-part .ltm-popover,
+  [data-ltm-window='dark'] .ltm-window-part .ltm-tile > * {
+    --accent-line: oklch(from var(--ltm-explorer-selected-color, #0063e1) clamp(var(--bar-darkest) + 0.04, l, var(--bar-lightest) - 0.04) c h);
+  }
+}
+
+/* A card under the pointer, and the open one of several (panelClassBlock): a thin edge and a pale wash. */
+:root {
+  --shadow-card-over: 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-card-picked: 0 0 0 1px color-mix(in srgb, var(--accent-line) 55%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--accent-line) 6%, transparent);
+}
+/* At night the wash is stronger: a pale one is only another grey. */
+.dark {
+  --shadow-card-over: 0 0 0 1px rgba(255, 255, 255, 0.24);
+  --shadow-card-picked: 0 0 0 1px color-mix(in srgb, var(--accent-line) 80%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--accent-line) 16%, transparent);
+}
+.dark .ltm-tile {
+  --control: 0 0% 100%;
+}

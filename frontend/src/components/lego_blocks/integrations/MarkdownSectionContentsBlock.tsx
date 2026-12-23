@@ -209,7 +209,7 @@ export default function MarkdownSectionContentsBlock({
             floating
               ? 'ltm-popover -left-px top-[calc(100%+6px)] w-max min-w-full max-w-[min(420px,calc(100cqw-16px))] rounded-lg p-1.5'
               // The rows start where the bar's own buttons do.
-              : 'left-0 right-0 top-full bg-card border-b border-border/50 px-[15px] pb-1 pt-0.5 shadow-sm',
+              : 'left-0 right-0 top-full bg-paper border-b border-border/50 px-[15px] pb-1 pt-0.5 shadow-sm',
           )}
         >
           {stackRows.map((row) => {

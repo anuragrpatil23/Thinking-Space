@@ -143,7 +143,7 @@ export function ReaderDocumentRuntimeBlock({
   const isIosPhone = layout.surface === 'capacitor-ios' && layout.mode === 'phone'
   const phoneTap = isIosPhone ? 'ltm-touch-target inline-flex items-center justify-center rounded-full active:bg-muted' : undefined
   return (
-    <div ref={paneRef} className={cn('relative flex h-full min-h-0 flex-col overflow-hidden bg-card p-2', className)}>
+    <div ref={paneRef} className={cn('relative flex h-full min-h-0 flex-col overflow-hidden bg-paper p-2', className)}>
       {topBarHidden && !peeking && (
         <div aria-hidden="true" className="absolute inset-x-0 top-0 z-40 h-2" {...zoneProps} />
       )}
@@ -158,7 +158,7 @@ export function ReaderDocumentRuntimeBlock({
           ref={titleRef}
           {...(topBarHidden ? regionProps : {})}
           className={cn(
-            'ts-doc-header border-b border-border/50 bg-card',
+            'ts-doc-header border-b border-border/50 bg-paper',
             isIosPhone ? 'py-2 pl-4 pr-1' : 'px-6 py-5',
             !(topBarHidden && !peeking) && !titleAway && 'pointer-events-auto',
             !topBarHidden && 'transition-opacity duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
@@ -221,7 +221,7 @@ export function ReaderDocumentRuntimeBlock({
               '[&>div]:transition-[background-color,border-color,box-shadow] [&>div]:duration-300 [&>div]:ease-[cubic-bezier(0.32,0.72,0,1)]',
               titleAway
                 ? 'pointer-events-none overflow-visible border-transparent bg-transparent [&>div]:border-border/60 [&>div]:bg-glass/85 [&>div]:shadow-float [&>div]:backdrop-blur-xl'
-                : 'pointer-events-auto border-border/50 bg-card [&>div]:border-transparent [&>div]:bg-transparent [&>div]:shadow-none',
+                : 'pointer-events-auto border-border/50 bg-paper [&>div]:border-transparent [&>div]:bg-transparent [&>div]:shadow-none',
             )}
           />
         )}
