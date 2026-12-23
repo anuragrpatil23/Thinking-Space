@@ -32,7 +32,7 @@ const PRIVATE = join(SRC, 'personal_extension/thinkingspace-personal')
 const USED_IN_A_PRIVATE_TAB = new Set(`
   ConversationPostBlock ConversationTimeBlock ConversationWordsBlock
   GithubThreadsErrorBlock MarkdownTableBlock MoonStillBlock OpeningPageBlock PagePanelBlock
-  PickDialogBlock ProjectColorAreaBlock ProjectColorMarkBlock ProjectColorNameBlock RecordPanelLeadBlock
+  PickDialogBlock ProjectColorAreaBlock ProjectColorMarkBlock RecordPanelLeadBlock
   RecordPanelTextBlock SessionTimelineBlock THREAD_STATE_FOR_PERSON_BLOCK TableBarBlock TextInPlaceBlock
   centreOnBoardBlock defineTabReadCacheBlock findTabVaultFileOrch
   githubThreadsOrch isQuietThreadPostBlock readSoFarSectionsOrch readThreadRoundPageOrch readThreadRoundPictureOrch
