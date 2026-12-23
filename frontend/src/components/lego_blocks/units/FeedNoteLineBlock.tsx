@@ -1,4 +1,6 @@
 import { Check, X } from 'lucide-react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { cn } from '@/lib/utils'
 import { removeFeedNoteOrch, setFeedNoteDoneOrch } from '@/services/orchestrators/feedNotesOrch'
 import type { FeedNoteBlock } from '@/services/lego_blocks/units/feedNoteBlock'
@@ -31,18 +33,16 @@ export function FeedNoteLineBlock({ note, className }: { note: FeedNoteBlock; cl
       <span className={cn('min-w-0 flex-1', note.done && 'text-muted-foreground/70 line-through')}>{note.text}</span>
       <span className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/note:opacity-100">
         {note.kind === 'question' && (
-          <button
+          <Button
             type="button"
             onClick={(event) => { event.stopPropagation(); void setFeedNoteDoneOrch(note.id, !note.done) }}
             title={note.done ? 'Open again' : 'Understood'}
-            className="inline-flex items-center gap-0.5 rounded px-1 text-caption text-muted-foreground hover:bg-success-vivid/10 hover:text-success-strong"
+            variant="outline" size="sm"
           >
-            <Check className="h-3 w-3" /> {note.done ? 'Reopen' : 'Understood'}
-          </button>
+            <Check /> {note.done ? 'Reopen' : 'Understood'}
+          </Button>
         )}
-        <button type="button" onClick={(event) => { event.stopPropagation(); void removeFeedNoteOrch(note.id) }} title="Remove" className="rounded p-0.5 hover:bg-muted">
-          <X className="h-3 w-3 text-muted-foreground/70 hover:text-foreground/80" />
-        </button>
+        <IconButtonBlock icon={X} label="Remove" size="sm" onClick={(event) => { event.stopPropagation(); void removeFeedNoteOrch(note.id) }} />
       </span>
     </div>
   )

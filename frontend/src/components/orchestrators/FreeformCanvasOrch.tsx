@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { cn } from '@/lib/utils'
 import { Grip, Minimize2, Minus, Plus } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -588,35 +590,13 @@ export default function FreeformCanvasOrch({
       )}
 
       <div onPointerDown={(e) => e.stopPropagation()} className="absolute bottom-4 right-4 flex items-center gap-1 rounded-full border border-border bg-card/90 px-1.5 py-1 text-label text-muted-foreground shadow-sm backdrop-blur">
-        <button
-          type="button"
-          onClick={toggleDots}
-          aria-pressed={dotsOn}
-          title={dotsOn ? 'Dots off' : 'Dots on'}
-          className={cn('rounded-full p-1.5 hover:bg-muted', dotsOn && 'text-foreground')}
-        >
-          <Grip className="h-3.5 w-3.5" />
-        </button>
+        <IconButtonBlock size="sm" icon={Grip} label={dotsOn ? 'Dots off' : 'Dots on'} on={dotsOn} onClick={toggleDots} />
         <span className="mx-0.5 h-4 w-px bg-border" />
-        <button type="button" onClick={() => zoomButton(1 / 1.2)} aria-label="Zoom out" className="rounded-full p-1.5 hover:bg-muted">
-          <Minus className="h-3.5 w-3.5" />
-        </button>
-        <button type="button" onClick={() => setView(startFor(board, board.viewW, board.contentW))} title="Back to full size" className="min-w-[3.25rem] rounded-full px-1 py-1 tabular-nums hover:bg-muted">
-          {Math.round(view.scale * 100)}%
-        </button>
-        <button type="button" onClick={() => zoomButton(1.2)} aria-label="Zoom in" className="rounded-full p-1.5 hover:bg-muted">
-          <Plus className="h-3.5 w-3.5" />
-        </button>
+        <IconButtonBlock size="sm" icon={Minus} label="Zoom out" onClick={() => zoomButton(1 / 1.2)} />
+        <Button type="button" variant="outline" size="sm" className="min-w-[4rem] tabular-nums" onClick={() => setView(startFor(board, board.viewW, board.contentW))} title="Back to full size">{Math.round(view.scale * 100)}%</Button>
+        <IconButtonBlock size="sm" icon={Plus} label="Zoom in" onClick={() => zoomButton(1.2)} />
         <span className="mx-0.5 h-4 w-px bg-border" />
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          title={expanded ? 'Exit full screen (Esc)' : 'Full screen'}
-          aria-label={expanded ? 'Exit full screen' : 'Full screen'}
-          className="rounded-full p-1.5 hover:bg-muted"
-        >
-          {expanded ? <Minimize2 className="h-3.5 w-3.5" /> : <APP_ICONS.expand className="h-3.5 w-3.5" />}
-        </button>
+        <IconButtonBlock size="sm" icon={expanded ? Minimize2 : APP_ICONS.expand} label={expanded ? 'Exit full screen (Esc)' : 'Full screen'} onClick={() => setExpanded((v) => !v)} />
       </div>
     </div>
   )

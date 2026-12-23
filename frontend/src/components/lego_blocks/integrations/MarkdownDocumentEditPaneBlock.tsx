@@ -1,4 +1,5 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { MarkdownDocumentConflictError } from '@/services/orchestrators/markdownDocumentsOrch'
 import { type ExcalidrawSaveTriggerBlock } from '@/services/lego_blocks/units/excalidrawSaveGuardBlock'
 import { type EditorTypographyProfileBlock } from '@/components/lego_blocks/units/iaTypographyProfileBlock'
@@ -140,12 +141,13 @@ export default function MarkdownDocumentEditPaneBlock({
       )}
 
       {conflict && (
-        <button
+        <Button
           onClick={useLatestConflictVersion}
-          className="rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:bg-muted"
+          type="button"
+          variant="outline"
         >
           Load latest file version
-        </button>
+        </Button>
       )}
     </div>
     </>

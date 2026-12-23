@@ -1,4 +1,5 @@
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { type Dispatch, type SetStateAction } from 'react'
 import { Minimize2 } from 'lucide-react'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
@@ -64,14 +65,7 @@ export default function ExcalidrawImmersiveEditBlock({
 
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={() => setExcalidrawImmersive(false)}
-                  className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  aria-label="Exit focus mode"
-                >
-                  <Minimize2 className="h-4 w-4" />
-                </button>
+                <IconButtonBlock icon={Minimize2} label="Exit focus mode" size="sm" onClick={() => setExcalidrawImmersive(false)} />
               </TooltipTrigger>
               <TooltipContent side="bottom">Exit focus mode</TooltipContent>
             </Tooltip>

@@ -53,6 +53,42 @@ export const KINDS = {
     pattern: /(?<![\w:-])uppercase(?=[\s'"`])/g,
     instead: 'a label in sentence case: text-label font-medium text-muted-foreground, or WorkspaceSectionLabelBlock for a section',
   },
+  handMadeButton: {
+    count: handMadeButtons,
+    instead: 'Button, or IconButtonBlock when it is only an icon (docs/contracts/UI-STYLES.md, "Buttons")',
+  },
+}
+
+/** The words of every `<button …>` tag in a file, to the `>` that ends it (not one inside braces or quotes). */
+function buttonTags(text) {
+  return [...text.matchAll(/<button(?=[\s>])/g)].map(({ index }) => {
+    let depth = 0
+    let quote = ''
+    for (let at = index; at < text.length; at += 1) {
+      const c = text[at]
+      if (quote) { if (c === quote) quote = '' } else if (`"'\``.includes(c)) quote = c
+      else if (c === '{') depth += 1
+      else if (c === '}') depth -= 1
+      else if (c === '>' && depth === 0) return text.slice(index, at)
+    }
+    return text.slice(index)
+  })
+}
+
+/**
+ * How many `<button>`s are drawn as a button by hand: rounded, with a fill, an edge or padding of
+ * their own. A row, a tile, a tab, a menu item, a switch and a chip that takes the chip's class are
+ * something else that is pressed, and do not count.
+ */
+export function handMadeButtons(source) {
+  const text = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<!:)\/\/.*$/gm, '')
+  // Classes kept in a constant of the same file count as if they stood in the tag.
+  const kept = new Map([...text.matchAll(/\bconst (\w+)\s*=\s*(?:cn\()?\s*(['"`])([^'"`]*)\2/g)].map(([, name, , classes]) => [name, classes]))
+  return buttonTags(text).map(tag => tag + [...tag.matchAll(/\b[A-Za-z_]\w+\b/g)].map(([word]) => ` ${kept.get(word) ?? ''}`).join('')).filter((tag) => {
+    if (/\brole=/.test(tag)) return false
+    if (/\b(?:w-full|text-left|flex-1|justify-between|absolute inset-0)\b/.test(tag)) return false
+    return /\brounded(?:-|\b)/.test(tag) && /(?<![\w-])(?:bg-|border\b|p-|px-|py-|h-\d|size-\d)/.test(tag)
+  }).length
 }
 
 const COLOUR_KINDS = ['grey', 'statusColour', 'hex']
@@ -95,9 +131,9 @@ export function countStyleDrift(root = SRC) {
     const text = readFileSync(file, 'utf-8')
     const entry = {}
     const palette = isPaletteFile(file, text)
-    for (const [kind, { pattern }] of Object.entries(KINDS)) {
+    for (const [kind, { pattern, count }] of Object.entries(KINDS)) {
       if (palette && COLOUR_KINDS.includes(kind)) continue
-      const found = text.match(pattern)?.length ?? 0
+      const found = count ? count(text) : text.match(pattern)?.length ?? 0
       if (found) entry[kind] = found
     }
     if (Object.keys(entry).length) counts[relative(root, file).split('\\').join('/')] = entry

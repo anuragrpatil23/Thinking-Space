@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { CalendarDays, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
@@ -619,25 +620,11 @@ export default function RssReelsBlock({
                 few days; the backlog runs months deep, and a calendar is how a
                 reader already thinks about "go to the 21st". */}
             <div className="mb-2 flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => shiftMonth(-1)}
-                aria-label="Previous month"
-                className="ltm-touch-target rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
+              <IconButtonBlock icon={ChevronLeft} label="Previous month" size="sm" onClick={() => shiftMonth(-1)} />
               <span className="min-w-0 flex-1 text-center text-body font-semibold">
                 {rssMonthLabelBlock(calendarMonth.year, calendarMonth.monthIndex)}
               </span>
-              <button
-                type="button"
-                onClick={() => shiftMonth(1)}
-                aria-label="Next month"
-                className="ltm-touch-target rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
+              <IconButtonBlock icon={ChevronRight} label="Next month" size="sm" onClick={() => shiftMonth(1)} />
             </div>
 
             <div className="grid grid-cols-7 gap-1 text-center">

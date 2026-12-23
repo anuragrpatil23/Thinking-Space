@@ -1,4 +1,5 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { useMemo } from 'react'
 import { Layers, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -45,9 +46,7 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
             {digest.itemIds.length} {digest.itemIds.length === 1 ? 'article' : 'articles'} from {digest.sources.length} {digest.sources.length === 1 ? 'outlet' : 'outlets'} the AI read beyond your reading list
           </p>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted-foreground/70 hover:bg-muted hover:text-foreground/80">
-          <X className="h-4 w-4" />
-        </button>
+        <IconButtonBlock icon={X} label="Close" size="sm" onClick={onClose} />
       </header>
 
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5 text-reading leading-relaxed">

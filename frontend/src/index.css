@@ -464,14 +464,12 @@
    * material — no fill, no outline, Finder-style; the hover tint below is
    * the only interactive affordance. Scoped to the Electron surface —
    * web/PWA keeps the solid capsules. */
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-top-chrome-capsule,
   .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-shell-field-surface {
     background: transparent;
     border-color: transparent;
     box-shadow: none;
   }
 
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-top-chrome-capsule:hover,
   .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-shell-field-surface:hover {
     background: hsl(var(--foreground) / 0.12);
   }

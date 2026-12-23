@@ -4,6 +4,7 @@
 // under them does not move.
 
 import type { ReactNode } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Check, ChevronsDownUp, ChevronsUpDown, Layers, List } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
@@ -54,16 +55,16 @@ export default function RssReadingBarBlock({
       <div className="shrink-0 space-y-2 border-b border-border bg-destructive-vivid/5 px-3 pb-2 pt-2.5">
         <div className={cn(row, 'gap-1.5')}>
           <span className="min-w-0 flex-1 truncate text-body font-semibold">Remove read articles</span>
-          <button type="button" onClick={removal.onCancel} className={cn(button, 'text-foreground hover:bg-border/70')}>Cancel</button>
-          <button
+          <Button type="button" onClick={removal.onCancel} variant="outline" size="sm">Cancel</Button>
+          <Button
             type="button"
             onClick={removal.onConfirm}
             disabled={picked === 0}
-            className={cn(button, 'gap-1.5 bg-destructive-solid text-white hover:opacity-90 disabled:opacity-40')}
+            size="sm" destructive
           >
-            <APP_ICONS.delete className="h-3.5 w-3.5" aria-hidden />
+            <APP_ICONS.delete aria-hidden />
             <span className="tabular-nums">Remove {picked > 0 && picked}</span>
-          </button>
+          </Button>
         </div>
         <p aria-live="polite" className="flex min-h-7 items-center text-label leading-tight text-foreground/80">
           {picked > 0 ? `${picked} picked from this list. Click a story to keep it.`

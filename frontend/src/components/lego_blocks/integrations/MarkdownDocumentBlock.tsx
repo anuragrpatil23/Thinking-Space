@@ -13,6 +13,7 @@ import {
   ensureMarkdownFenceRenderersBlock,
 } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import {
   MarkdownDocumentConflictError, documentErrorWordsBlock,
@@ -1777,12 +1778,13 @@ function MarkdownTextDocumentRuntimeBlock({
             )}
 
             {conflict && (
-              <button
+              <Button
                 onClick={useLatestConflictVersion}
-                className="rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:bg-muted"
+                type="button"
+                variant="outline"
               >
                 Load latest file version
-              </button>
+              </Button>
             )}
           </div>
         )}

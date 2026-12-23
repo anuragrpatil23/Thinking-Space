@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { Check, ChevronLeft, ChevronRight, Folder } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
@@ -200,14 +201,7 @@ function FolderPickerViewBlock({
   return (
     <div className="ltm-panel-push flex max-h-[min(56rem,78vh)] flex-col">
       <div className="flex shrink-0 items-center gap-1.5 px-4 pt-4">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back to note settings"
-          className="ltm-motion-fast inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
+        <IconButtonBlock icon={ChevronLeft} label="Back to note settings" size="lg" onClick={onBack} />
         <span className="text-sm font-medium text-foreground">Choose a folder</span>
       </div>
 

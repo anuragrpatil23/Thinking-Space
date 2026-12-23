@@ -3,6 +3,7 @@
 // shifts the chrome around as history fills in.
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 
 export interface NavigationHistoryButtonsBlockProps {
   canGoBack: boolean
@@ -16,7 +17,6 @@ export interface NavigationHistoryButtonsBlockProps {
 // (`ltm-sidebar-chrome-toggle`: the panel surface on the desktop app), so the left of the top
 // chrome reads as one row of controls. A disabled arrow fades; the pill stays.
 const PILL_CLASS = 'ltm-sidebar-chrome-toggle inline-flex h-8 shrink-0 items-center rounded-full border border-border/60 bg-background/85 px-0.5'
-const ARROW_CLASS = 'ltm-motion-fast inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-35 disabled:hover:text-muted-foreground'
 
 export default function NavigationHistoryButtonsBlock({
   canGoBack,
@@ -31,26 +31,28 @@ export default function NavigationHistoryButtonsBlock({
       className={PILL_CLASS}
       data-ltm-nav-history=""
     >
-      <button
+      <Button
         type="button"
+        size="sm"
+        square
         onClick={onBack}
         disabled={!canGoBack}
-        className={ARROW_CLASS}
         aria-label="Back"
         title={`Back (${mod}[)`}
       >
-        <ChevronLeft className="h-4 w-4" />
-      </button>
-      <button
+        <ChevronLeft />
+      </Button>
+      <Button
         type="button"
+        size="sm"
+        square
         onClick={onForward}
         disabled={!canGoForward}
-        className={ARROW_CLASS}
         aria-label="Forward"
         title={`Forward (${mod}])`}
       >
-        <ChevronRight className="h-4 w-4" />
-      </button>
+        <ChevronRight />
+      </Button>
     </div>
   )
 }

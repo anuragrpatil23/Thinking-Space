@@ -1,4 +1,6 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { Bookmark, CalendarDays, Check, Circle, Rss, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -343,23 +345,16 @@ export default function RssTimelineBlock({
             <span className="min-w-0 flex-1 truncate text-body font-medium">
               {selectedItems.length === 0 ? 'Select articles' : `${selectedItems.length} selected`}
             </span>
-            <button
+            <Button
               type="button"
               onClick={markSelectedRead}
               disabled={selectedItems.length === 0}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-label font-medium text-primary-foreground transition-opacity disabled:opacity-40"
+              size="sm"
             >
-              <Check className="h-3.5 w-3.5" />
+              <Check />
               Mark read
-            </button>
-            <button
-              type="button"
-              onClick={leaveSelection}
-              aria-label="Leave selection mode"
-              className="ltm-touch-target shrink-0 rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            </Button>
+            <IconButtonBlock icon={X} label="Leave selection mode" onClick={leaveSelection} />
           </div>
         ) : (
           // Tabs and the select action share one row — the article count lived
@@ -375,29 +370,28 @@ export default function RssTimelineBlock({
                 <SourceTab key={source.id} active={selectedSourceId === source.id} label={source.title} onClick={() => changeSource(source.id)} />
               ))}
             </div>
-            <button
+            <Button
               type="button"
               onClick={() => setDatePickerOpen(open => !open)}
               aria-label="Jump to a date"
               aria-expanded={datePickerOpen}
               title="Jump to a date"
-              className={cn(
-                'ltm-touch-target -mt-0.5 shrink-0 self-start rounded-full p-1.5 hover:bg-muted hover:text-foreground',
-                datePickerOpen ? 'text-foreground' : 'text-muted-foreground',
-              )}
+              square
+              className={cn('-mt-0.5 self-start', datePickerOpen && 'bg-muted text-foreground')}
             >
-              <CalendarDays className="h-4 w-4" />
-            </button>
-            <button
+              <CalendarDays />
+            </Button>
+            <Button
               type="button"
               onClick={() => setSelectionMode(true)}
               aria-label="Select articles"
               title="Select articles"
               // The word, as in iOS Mail: a list-and-ticks icon means a task elsewhere in the app
-              className="ltm-touch-target -mt-0.5 shrink-0 self-start rounded-md px-2 py-1 text-body font-medium text-link hover:text-info-strong"
+              variant="outline" size="sm"
+              className="self-start"
             >
               Select
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -749,44 +743,37 @@ function TimelineCard({
         </button>
 
         {hasMore && (
-          <button
+          <Button
             type="button"
             onClick={() => setExpanded(current => !current)}
-            className="mt-1 text-reading font-medium text-primary"
+            variant="link"
+            className="mt-1 text-reading"
           >
             {expanded ? 'Show less' : 'Show more'}
-          </button>
+          </Button>
         )}
 
         {!selectionMode && (
           <div className="mt-2 flex items-center gap-1 text-muted-foreground">
-            <button
+            <Button
               type="button"
               onClick={toggleMarkRead}
-              aria-pressed={isMarkedRead}
+                on={isMarkedRead}
               title={isMarkedRead ? 'Marked read — tap to put back to unread' : 'Mark read'}
-              className={cn(
-                'ltm-touch-target inline-flex items-center gap-1 rounded-full px-2 py-1 text-body transition-all duration-200 hover:bg-muted hover:text-foreground active:scale-95',
-                isMarkedRead && 'bg-success-vivid/10 text-success-strong',
-              )}
+              variant="outline" size="sm"
             >
               {isMarkedRead
                 ? <Check className="h-4 w-4 scale-110 transition-transform duration-200" />
-                : <Circle className="h-4 w-4" />}
+                : <Circle />}
               {isMarkedRead ? 'Read' : 'Mark read'}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={onToggleSaved}
               title={item.keep ? 'Remove from saved' : 'Save article'}
-              aria-pressed={Boolean(item.keep)}
-              className={cn(
-                'ltm-touch-target ml-auto rounded-full p-1.5 hover:bg-muted',
-                item.keep ? 'text-primary' : 'text-muted-foreground',
-              )}
-            >
-              <Bookmark className={cn('h-4 w-4', item.keep && 'fill-current')} />
-            </button>
+              square on={Boolean(item.keep)}
+              className="ml-auto"
+            ><Bookmark className={cn(item.keep && 'fill-current')} /></Button>
           </div>
         )}
       </div>

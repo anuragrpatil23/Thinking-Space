@@ -1,4 +1,5 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Sparkles } from 'lucide-react'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
@@ -118,15 +119,15 @@ export default function AiAssistControlsBlock({
             listClassName="max-h-52 overflow-auto p-1"
             itemClassName="rounded-sm"
           />
-          <button
+          <Button
             type="button"
             onClick={() => onRunCustomPrompt(customPrompt.trim())}
             disabled={!canRunPrompt}
-            className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+            variant="outline"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles />
             {runningAction === 'custom' ? 'Applying…' : 'Apply'}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -140,15 +141,15 @@ export default function AiAssistControlsBlock({
             onChange={setSelectedPreset}
             disabled={actionDisabled}
           />
-          <button
+          <Button
             type="button"
             onClick={() => onRun(selectedPreset)}
             disabled={actionDisabled}
-            className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+            variant="outline"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles />
             {runningAction === selectedPreset ? 'Running…' : `Run ${AI_ASSIST_ACTIONS.find((item) => item.action === selectedPreset)?.label ?? 'Preset'}`}
-          </button>
+          </Button>
         </div>
       </div>
 

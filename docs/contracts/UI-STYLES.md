@@ -312,9 +312,10 @@ icon, or when two meanings share one icon without a note saying why.
 
 ## The check
 
-`frontend/tests/styleDrift.test.ts`, part of `npm run check`, counts six
+`frontend/tests/styleDrift.test.ts`, part of `npm run check`, counts seven
 kinds per file: fixed greys, fixed status colours, pixel font sizes, hex
-values, one-off shadows and labels in capitals (`frontend/scripts/style-drift.mjs`). It compares
+values, one-off shadows, labels in capitals and buttons made by hand (a rounded `<button>` with its own fill, edge or
+padding; a row, a tab or a menu item is something else that is pressed and does not count) (`frontend/scripts/style-drift.mjs`). It compares
 them with `frontend/tests/styleDriftBaseline.json`:
 
 - **A count rose, or a new file has any:** use the names above.

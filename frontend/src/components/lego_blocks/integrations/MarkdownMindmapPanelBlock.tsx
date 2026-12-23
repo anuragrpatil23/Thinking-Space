@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Save, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadableLazyBlock'
@@ -207,14 +208,14 @@ export default function MarkdownMindmapPanelBlock({
         </div>
 
         <div className="grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-          <button
+          <Button
             type="button"
             onClick={() => setMindmapSettingsOpen(prev => !prev)}
-            className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted"
+            variant="outline"
           >
-            <APP_ICONS.options className="h-3.5 w-3.5" />
+            <APP_ICONS.options />
             {mindmapSettingsOpen ? 'Hide settings' : 'Show settings'}
-          </button>
+          </Button>
           <InlineEditorBlock
             value={mindmapOutputPath}
             onChange={setMindmapOutputPath}
@@ -223,24 +224,12 @@ export default function MarkdownMindmapPanelBlock({
             ariaLabel="Mindmap output path"
             className="flex h-8 w-full min-w-0 items-center overflow-hidden rounded-md border border-border/60 bg-background px-3 text-xs text-foreground focus-within:border-ring"
           />
-          <button
+          <Button
             type="button"
             onClick={() => { void handleSaveMindmap() }}
-            disabled={mindmapLoading || mindmapSaving || !mindmapOutputPath.trim()}
-            className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {mindmapSaving ? (
-              <>
-                <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />
-                Saving…
-              </>
-            ) : (
-              <>
-                <Save className="h-3.5 w-3.5" />
-                Save mindmap
-              </>
-            )}
-          </button>
+                    disabled={!mindmapSaving && (mindmapLoading || !mindmapOutputPath.trim())}
+            variant="outline" busy={mindmapSaving}
+          ><Save />Save mindmap</Button>
         </div>
 
         {mindmapSettingsOpen && (
@@ -401,15 +390,15 @@ export default function MarkdownMindmapPanelBlock({
           <div className="text-xs text-muted-foreground">
             {mindmapStatsLine ?? 'Build a preview, then pop out for a larger view.'}
           </div>
-          <button
+          <Button
             type="button"
             onClick={() => setMindmapImmersiveOpen(true)}
             disabled={!mindmapPreview && !mindmapLoading}
-            className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+            variant="outline"
           >
-            <APP_ICONS.expand className="h-3.5 w-3.5" />
+            <APP_ICONS.expand />
             Pop out
-          </button>
+          </Button>
         </div>
 
         <div className="relative h-[42vh] min-h-[280px] overflow-hidden rounded-md border border-border/60 bg-background">
@@ -440,14 +429,14 @@ export default function MarkdownMindmapPanelBlock({
                 <div className="truncate text-sm font-medium text-foreground">Mindmap Preview (Pop-out)</div>
                 <div className="truncate text-xs text-muted-foreground">{mindmapStatsLine ?? 'Previewing current markdown content'}</div>
               </div>
-              <button
+              <Button
                 type="button"
                 onClick={() => setMindmapImmersiveOpen(false)}
-                className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted"
+                variant="outline"
               >
-                <X className="h-3.5 w-3.5" />
+                <X />
                 Close
-              </button>
+              </Button>
             </div>
             <div className="min-h-0 flex-1 p-2">
               <div className="relative h-full overflow-hidden rounded-md border border-border/60 bg-background">

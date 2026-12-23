@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { X, FileText, FolderOpen } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { getOpenInSystemLabelOrch, openVaultPathInSystemOrch } from '@/services/orchestrators/fileSystemOrch'
@@ -42,34 +44,21 @@ export function ImageDocumentRuntimeBlock({
             {breadcrumb && <div className="mt-0.5 truncate text-xs text-muted-foreground">{breadcrumb}</div>}
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <button
+            <Button
               type="button"
               onClick={handleOpenInSystem}
               disabled={!canOpenInSystem}
-              className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
               title={canOpenInSystem ? `Open file in ${openInSystemButtonLabel}` : 'Open in system file manager is unavailable on web'}
+              variant="outline" size="sm"
             >
-              <FolderOpen className="h-3.5 w-3.5" />
+              <FolderOpen />
               <span className="hidden sm:inline">{openInSystemButtonLabel}</span>
-            </button>
+            </Button>
             {onOpenPath && (
-              <button
-                type="button"
-                onClick={() => onOpenPath(path)}
-                className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                title="Open in Thinking Space explorer"
-              >
-                <APP_ICONS.openOutside className="h-4 w-4" />
-              </button>
+              <IconButtonBlock icon={APP_ICONS.openOutside} label="Open in Thinking Space explorer" size="sm" onClick={() => onOpenPath(path)} />
             )}
             {showCloseButton && onClose && (
-              <button
-                onClick={onClose}
-                className="rounded-lg p-1.5 transition-colors hover:bg-muted"
-                title="Close"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <IconButtonBlock icon={X} label="Close" size="sm" onClick={onClose} />
             )}
           </div>
         </div>
