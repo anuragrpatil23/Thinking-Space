@@ -46,3 +46,13 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
 @media (prefers-reduced-motion: reduce) {
   html[data-ltm-ios-phone='true'] [data-ltm-sheet] { animation: none; }
 }
+
+/* A turned iPhone has its camera at one side. Home runs its picture under it; every other page, and
+   a sheet, keeps clear. These insets are zero everywhere else. */
+.ltm-app-shell[data-ltm-surface='capacitor-ios'] .ltm-app-main:not(:where(:has(.ltm-page-edge-bleed:not([aria-hidden='true'] *)))) {
+  padding-left: var(--ltm-safe-left, 0px);
+  padding-right: var(--ltm-safe-right, 0px);
+}
+[data-ltm-sheet] {
+  padding-right: var(--ltm-safe-right, 0px);
+}

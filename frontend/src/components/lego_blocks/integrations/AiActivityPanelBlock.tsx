@@ -1,3 +1,4 @@
+import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHoldForMenuBlock'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
@@ -156,6 +157,7 @@ export default function AiActivityPanelBlock({
     () => activity.projects.filter(p => !p.isNoise && !p.isUnknown).map(p => p.name),
     [activity.projects],
   )
+  const hold = useHoldForMenuBlock()
   // Default drill source is the heatmap (which defaults to today, below), so the
   // panel opens already showing today's timeline + table under the calendar.
   const [drillSource, setDrillSource] = useState<DrillSource>('heatmap')
@@ -556,7 +558,7 @@ export default function AiActivityPanelBlock({
   }
 
   return (
-    <div className="flex flex-col" data-ltm-ai-activity-panel="" data-ltm-ai-activity-loading={activity.loading ? '' : undefined}>
+    <div {...hold} className="flex flex-col [@media(pointer:coarse)]:select-none" data-ltm-ai-activity-panel="" data-ltm-ai-activity-loading={activity.loading ? '' : undefined}>
       {/* Header — title, range pills, totals. Content below flows naturally
           and the surrounding container (canvas tile / page section) grows to
           fit; no internal scroll. */}
@@ -565,9 +567,7 @@ export default function AiActivityPanelBlock({
         {!onPage && (
         <div>
           <h3 className="text-base font-semibold text-foreground">AI activity</h3>
-          <p className="text-xs text-muted-foreground">
-            AI sessions, msgs, projects over time
-          </p>
+          <p className="text-xs text-muted-foreground">AI sessions, msgs, projects over time</p>
         </div>
         )}
         {/* Two words in the corner say what is in effect — source, then range
@@ -834,7 +834,7 @@ const FILTER_TRIGGER_CLASS = `ltm-touch-reach inline-flex items-center gap-0.5 r
 const FILTER_MENU_CLASS = 'rounded-lg p-1 text-xs'
 /** Under its button, lined up with the right edge; with the left one on a phone. */
 const filterMenuAlign = () => (window.innerWidth < 640 ? 'start' : 'end')
-const FILTER_ITEM_CLASS = 'block w-full rounded-md px-2 py-1 text-left transition-colors'
+const FILTER_ITEM_CLASS = 'block w-full rounded-md px-2 py-1 text-left transition-colors [@media(pointer:coarse)]:min-h-11'
 const FILTER_ITEM_ACTIVE_CLASS = 'bg-foreground/10 font-medium text-foreground'
 const FILTER_ITEM_IDLE_CLASS = 'text-foreground/85 hover:bg-muted/50'
 
@@ -873,7 +873,7 @@ function PanelSection({
           // against it, the date numeral looked cramped by the border. All
           // three share the inset so the headings line up with each other.
           className={cn(
-            'flex flex-1 items-center gap-1.5 text-foreground/70 hover:text-foreground',
+            'ltm-touch-reach flex flex-1 items-center gap-1.5 text-foreground/70 hover:text-foreground',
             !flush && !touch && 'pl-3', touch && 'min-h-11',
           )}
           aria-expanded={open}
@@ -1237,7 +1237,7 @@ function QuickRangeMenu({
                     setOpen(false)
                   }}
                   className={cn(
-                    'block w-full rounded-md px-2 py-1 text-left tabular-nums transition-colors',
+                    'block w-full rounded-md px-2 py-1 text-left tabular-nums transition-colors [@media(pointer:coarse)]:min-h-11',
                     active
                       ? 'bg-foreground/10 font-medium text-foreground'
                       : 'text-foreground/85 hover:bg-muted/50',
@@ -1265,7 +1265,7 @@ function QuickRangeMenu({
                     setOpen(false)
                   }}
                   className={cn(
-                    'block w-full rounded-md px-2 py-1 text-left transition-colors',
+                    'block w-full rounded-md px-2 py-1 text-left transition-colors [@media(pointer:coarse)]:min-h-11',
                     active
                       ? 'bg-foreground/10 font-medium text-foreground'
                       : 'text-foreground/85 hover:bg-muted/50',
@@ -1283,7 +1283,7 @@ function QuickRangeMenu({
               aria-checked={activeId === 'custom'}
               onClick={() => setShowCal(s => !s)}
               className={cn(
-                'flex w-full items-center justify-between rounded-md px-2 py-1 text-left transition-colors',
+                'flex w-full items-center justify-between rounded-md px-2 py-1 text-left transition-colors [@media(pointer:coarse)]:min-h-11',
                 activeId === 'custom'
                   ? 'bg-foreground/10 font-medium text-foreground'
                   : 'text-foreground/85 hover:bg-muted/50',

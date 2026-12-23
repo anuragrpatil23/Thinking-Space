@@ -21,6 +21,8 @@ const ANCHOR_CENTER_X = 4500 / 2
 // +200 vs the original 3000/2 center: extra sky above the moon scene.
 const ANCHOR_CENTER_Y = 3000 / 2 + 200
 
+const byFinger = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true
+
 const SEED_TILES: CanvasTile[] = [
   {
     id: 'seed-1',
@@ -29,7 +31,7 @@ const SEED_TILES: CanvasTile[] = [
     y: 780,
     w: 280,
     h: 280,
-    text: 'double-click empty space to make a new one',
+    text: byFinger ? 'press and hold empty space to make a new one' : 'double-click empty space to make a new one',
     color: 'yellow',
     locked: true,
   },
@@ -40,7 +42,7 @@ const SEED_TILES: CanvasTile[] = [
     y: 780,
     w: 280,
     h: 320,
-    text: 'right-click and "Add note" to pull a vault note onto the board',
+    text: `${byFinger ? 'press and hold' : 'right-click'} and "Add from Thinking Space" to pull a note onto the board`,
     color: 'pink',
     locked: true,
   },

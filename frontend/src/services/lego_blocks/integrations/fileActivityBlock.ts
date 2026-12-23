@@ -150,8 +150,10 @@ export async function getDayActivity(
   fs: VaultFS,
   targetDate: string,
   ignoredPaths: string[] = [],
+  /** Every note, for a caller that has just walked the vault; without it, a walk of the last two minutes will do. */
+  walked?: VaultEntry[],
 ) {
-  const entries = filterIgnoredPaths(await walkVaultCached(fs), ignoredPaths)
+  const entries = filterIgnoredPaths(walked ?? await walkVaultCached(fs), ignoredPaths)
   const containers = await readContainersBlock()
 
   const created: Array<{ path: string; section: string; size_bytes: number; timestamp: string }> = []
