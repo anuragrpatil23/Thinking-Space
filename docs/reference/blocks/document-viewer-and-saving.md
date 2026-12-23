@@ -29,6 +29,17 @@ Any part of the app opens a file with `useMarkdownViewer().openFile(path)`, from
 - `countsAsReading` is off unless a caller turns it on. The viewer also mounts inside canvas tiles and previews, and each of those would otherwise count time for a document nobody is reading. See [reading-attention.md](reading-attention.md).
 - `active={false}` means mounted but hidden. The explorer keeps recent documents mounted so going back is instant, so a listener on `window` must check `active`.
 
+## Looking at a picture
+
+One way for all of them (2026-12-23), as in Preview: a picture file here (`ImageDocumentBlock`), and what the kit opens over the window (`PictureViewerBlock`, behind `OpeningPictureBlock`, `OpeningPageBlock` and `SessionShownFilesBlock`). Both are `PictureStageBlock` moved by `usePictureZoomBlock`; the sums are `pictureZoomBlock.ts`.
+
+- **100% is one of the picture's pixels on one of the screen's**, so it opens sharp, and never larger than that. The price: a screenshot taken at density 1 opens at half its size on a Retina screen. A double-click doubles it. An SVG has no pixels and is laid out 1200 wide or tall.
+- **A move writes the style itself**, and React hears only the percentage. The keys are the PDF reader's.
+- **Not `useInfiniteCanvasBlock`**: a canvas has room past its edges, things on it to press, and takes one finger for those. A picture is one thing held inside its room.
+- **On a Home canvas tile it holds still** (`isStill`): the canvas has the gestures there.
+- **A picture in a note** is not opened by a click: a click in the editor belongs to the editor ([EDITOR.md](../../contracts/EDITOR.md)).
+- What the see-through parts show, and the picture's edge, are `themes/pictures.css`, divided by the scale so that they stay the same size.
+
 ## View and edit
 
 - View and edit are two modes of one component, so the header, the scroll box and the save state stay put. `MarkdownRichEditorBlock` is the editor.

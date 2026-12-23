@@ -26,9 +26,13 @@ describe('what a session showed', () => {
     fireEvent.click(await untilDrawnBlock(() => screen.getByText('sketch-2.png')))
     const dialog = screen.getByRole('dialog', { name: '2. sketch-2.png' })
     expect(await untilDrawnBlock(() => within(dialog).getByAltText('Sketch 2'))).toBeTruthy()
-    fireEvent.click(within(dialog).getByText('Earlier'))
+    fireEvent.click(within(dialog).getByLabelText('Earlier'))
     expect(screen.getByRole('dialog', { name: '1. sketch-1.png' })).toBeTruthy()
-    expect((within(screen.getByRole('dialog')).getByText('Earlier') as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByLabelText('Earlier') as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' })
+    expect(screen.getByRole('dialog', { name: '2. sketch-2.png' })).toBeTruthy()
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('keeps the line of one that was cleared, and cannot open it', async () => {

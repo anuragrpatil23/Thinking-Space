@@ -1,0 +1,14 @@
+/* A picture that is looked at (PictureStageBlock). It lies under a transform, so what must keep
+   its size on the screen is divided by the scale. */
+.ltm-picture {
+  /* A white picture on a white page, and a black one at night, still has an edge. */
+  box-shadow: 0 0 0 calc(1px / var(--picture-scale, 1)) hsl(var(--foreground) / 0.12);
+}
+.ltm-picture img, .ltm-picture iframe { border-radius: 0; } /* whole, its corners too */
+.ltm-picture > img {
+  /* Seen through a picture that is see-through: pale in both modes, since most are drawn in dark ink for
+     white paper, and checked, so that white ink shows too. */
+  --check: calc(20px / var(--picture-scale, 1));
+  background: repeating-conic-gradient(rgb(255 255 255) 0 25%, rgb(200 202 208) 0 50%) 0 0 / var(--check) var(--check);
+  -webkit-touch-callout: none;
+}
