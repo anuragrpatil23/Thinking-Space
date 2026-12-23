@@ -80,9 +80,7 @@ export default function FilesViewBlock() {
           onRetry={() => void note.reload()}
           isEmpty={saved === null && draft === null}
           empty={(
-            <EmptyStateBlock icon={FileText} title="No note yet" action={<Button type="button" onClick={() => void save.run(FIRST, null)} busy={save.busy} busyLabel="Making it…">Make the note</Button>}>
-              It will be {NOTE}.
-            </EmptyStateBlock>
+            <EmptyStateBlock icon={FileText} title="No note yet" description={`It will be ${NOTE}.`} action={{ label: 'Make the note', onClick: () => void save.run(FIRST, null) }} />
           )}
         >
           <WorkspacePanelBlock className="flex flex-col gap-3 p-4">
