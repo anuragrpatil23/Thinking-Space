@@ -307,7 +307,7 @@ export default function AiActivityPanelBlock({
             {ordinal}
           </span>
         </span>
-        <span className="font-normal text-foreground/40">{month}</span>
+        <span className="font-normal text-foreground/60">{month}</span>
       </span>
     )
   }, [stripRange, headingDate])

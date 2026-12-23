@@ -27,6 +27,12 @@ and test count, and the end of any part that failed. About 22 s on an 18-core Ma
 the same as the old one-after-another order (`npm run check:serial`, 23 s): the tests set the
 time either way. What it buys is every failure in one run.
 
+**A test must pass on a busy Mac.** Other checks often run beside yours, and then everything takes ten times as long.
+- Wait for the thing itself with `untilBlock` (`frontend/tests/helpers/untilBlock.ts`), never a set number of milliseconds. A short wait is right only to show that nothing happens.
+- Before a test removes its folder, wait for every write it started.
+- Import heavy modules at the top of the file: inside a test, loading them counts as the test's time.
+- Use no more data than the rule under test needs.
+
 `npx vitest run tests/<name>.test.ts` runs one test file. The "after that" times come from
 `frontend/.cache/` (git-ignored, one per working copy); it is safe to delete.
 
@@ -82,6 +88,8 @@ A page can also be reached by clicks: `settings@About`, `thinking-space@Files@A 
 button by its name (`thinking-space@Every shape.md@Edit file`). Open folders are remembered from page
 to page, so click a folder once.
 
+`--keys` goes through each page with Tab and lists what someone without a mouse cannot see, name or reach, and faint text
+(add `--dark` for the night). It judges the page as it opens: try its menus and dialogs yourself.
 `--pad` does the same for an upright iPad (820x1180). `--audit` lists, for each page, what a thumb runs into:
 controls under 44 points (measured by where a touch lands), text under 13, faint text, things past the edge,
 one scroller inside another (`frontend/scripts/look/touchAudit.mjs`). `--keyboard` stands in for the on-screen keyboard

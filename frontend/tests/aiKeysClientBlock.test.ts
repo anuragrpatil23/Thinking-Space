@@ -178,11 +178,14 @@ describe('requests from the page', () => {
 
   it('stopping a request stops it in main', async () => {
     const { aiKeys } = onMac()
-    aiKeys.request = () => new Promise((_, reject) => { aiKeys.cancel.mockImplementation(async () => { reject(new Error('aborted')); return undefined }) })
-    const { requestAiBlock } = await client()
     const stop = new AbortController()
+    // Stopped once main has the request.
+    aiKeys.request = () => new Promise((_, reject) => {
+      aiKeys.cancel.mockImplementation(async () => { reject(new Error('aborted')); return undefined })
+      queueMicrotask(() => stop.abort())
+    })
+    const { requestAiBlock } = await client()
     const asked = requestAiBlock({ route: 'claude', body: '{}' }, stop.signal)
-    setTimeout(() => stop.abort(), 5)
     await expect(asked).rejects.toMatchObject({ name: 'AbortError' })
     expect(aiKeys.cancel).toHaveBeenCalledTimes(1)
   })

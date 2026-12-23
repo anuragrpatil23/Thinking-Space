@@ -3,7 +3,7 @@
 // comparison of two sets of them. How a change is looked at before it ships (never a development
 // Electron, never the live vault: docs/workflows/verify-a-change.md).
 //
-//   npm run look -- [page ...] [--vault small|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad] [--landscape] [--audit] [--keyboard] [--empty] [--samples] [--references] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
+//   npm run look -- [page ...] [--vault small|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad] [--landscape] [--audit] [--keyboard] [--keys] [--empty] [--samples] [--references] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
@@ -16,6 +16,7 @@
 //
 // --pad is --phone for an upright iPad (820x1180). --audit lists what a thumb runs into on each page
 // (touchAudit.mjs). --keyboard draws the on-screen keyboard while a field has the focus. --empty opens a folder with nothing in it.
+// --keys goes through each page with Tab and lists what a person without a mouse cannot see, name or reach (keyAudit.mjs).
 //
 // A page is a route, as in the address bar after /thinking-space/: "" (Home), thinking-space,
 // or route@Label to click the element reading Label once it has loaded (settings@About; chain more @Labels);
@@ -39,6 +40,7 @@ import { benchAiActivity } from './aiActivityBench.mjs'
 import { checkSwap } from './swapCheck.mjs'
 import { loadedTwice } from './twiceLoaded.mjs'
 import { standInKeyboard, touchAudit } from './touchAudit.mjs'
+import { keyAudit } from './keyAudit.mjs'
 
 const FRONTEND = resolve(new URL('../..', import.meta.url).pathname)
 const OWN_PORT = 5195
@@ -57,6 +59,7 @@ function parseArgs(argv) {
     else if (a === '--keyboard') opts.keyboard = true
     else if (a === '--landscape') opts.landscape = true
     else if (a === '--audit') opts.audit = true
+    else if (a === '--keys') opts.keys = true
     else if (a === '--empty') opts.empty = true
     else if (a === '--samples') opts.samples = true
     else if (a === '--references') opts.samples = opts.references = true
@@ -271,6 +274,12 @@ async function shoot(opts) {
       console.log(`  ${name}.png`)
       if (opts.audit) {
         for (const [kind, lines] of Object.entries(await touchAudit(page))) if (lines.length) console.log(`    ${kind} (${lines.length}):\n      ${lines.slice(0, 25).join('\n      ')}`)
+      }
+      if (opts.keys) {
+        const { faint } = await touchAudit(page)
+        const { stops, ...found } = { ...await keyAudit(page), faint }
+        console.log(`    Tab stops: ${stops}`)
+        for (const [kind, lines] of Object.entries(found)) if (lines.length) console.log(`    ${kind} (${lines.length}):\n      ${lines.slice(0, 25).join('\n      ')}`)
       }
     }
     console.log(`screenshots: ${out}`)
