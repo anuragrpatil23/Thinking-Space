@@ -92,7 +92,7 @@ export default {
           slate: tone('tone-slate'),
         },
         /* What is selected: units/ui/selectedStyleBlock.ts. */
-        selected: { quiet: colour('selected-quiet'), 'accent-icon': 'var(--selected-accent-icon)', 'accent-solid': 'var(--selected-accent-solid)', 'accent-digit': 'var(--selected-accent-digit)' },
+        selected: { quiet: colour('selected-quiet'), 'accent-icon': 'var(--selected-accent-icon)', 'accent-solid': 'var(--selected-accent-solid)', 'accent-digit': 'var(--selected-accent-digit)', 'accent-over': 'var(--done-over)', 'accent-press': 'var(--done-press)' },
         sheet: colour('sheet'),
         paper: colour('paper'),
         popover: colour('popover'),
@@ -179,6 +179,8 @@ export default {
         dialog: "calc(var(--radius) + 6px)",
         /* A label, which only says something. */
         label: "6px",
+        /* A tab in a strip (ViewTabsBlock): it shows where you are. */
+        tab: "6px",
       },
     },
   },

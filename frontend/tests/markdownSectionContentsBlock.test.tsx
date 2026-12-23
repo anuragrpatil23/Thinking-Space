@@ -36,7 +36,7 @@ describe('the Contents list', () => {
   function open() {
     const onSelectHeading = vi.fn()
     render(<MarkdownSectionContentsBlock content={CONTENT} container={container} stripRef={{ current: null }} onSelectHeading={onSelectHeading} />)
-    fireEvent.click(screen.getByText('Contents'))
+    fireEvent.click(screen.getByRole('button', { name: /^Contents, / }))
     // The headings of the note, under the ids the list itself uses.
     for (const title of Object.keys(TOPS) as Array<keyof typeof TOPS>) {
       fireEvent.click(screen.getByText(title))
@@ -46,6 +46,19 @@ describe('the Contents list', () => {
     }
     fireEvent.wheel(container)
   }
+
+  it('has one button in the header, and one in the pill while the header is away, for the same list', () => {
+    const host = document.body.appendChild(document.createElement('div'))
+    const show = (isAway: boolean) => <MarkdownSectionContentsBlock content={CONTENT} container={container} stripRef={{ current: null }} buttonHost={host} inline={isAway} floating={isAway} onSelectHeading={() => {}} />
+    const { rerender } = render(show(false))
+    const buttons = () => screen.getAllByRole('button', { name: /^Contents, 5 headings/ })
+    expect(buttons().map(button => host.contains(button))).toEqual([true])
+    fireEvent.click(buttons()[0])
+    rerender(show(true))
+    expect(buttons().map(button => button.getAttribute('aria-expanded'))).toEqual(['true', 'true'])
+    expect(screen.getByText('Three')).toBeTruthy()
+    host.remove()
+  })
 
   it('marks the heading where a click on it lands', () => {
     open()

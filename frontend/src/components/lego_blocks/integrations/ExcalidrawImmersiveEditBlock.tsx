@@ -74,7 +74,7 @@ export default function ExcalidrawImmersiveEditBlock({
               <TooltipTrigger asChild>
                 <Button
                   type="button"
-                  variant="soft"
+                  variant="accent"
                   size="sm"
                   onClick={() => { void finishEditing() }}
                   disabled={saving}

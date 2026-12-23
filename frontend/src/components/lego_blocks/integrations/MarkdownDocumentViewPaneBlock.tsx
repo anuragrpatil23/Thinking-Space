@@ -1,4 +1,5 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
+import { createPortal } from 'react-dom'
 import MarkdownRenderedBodyBlock from '@/components/lego_blocks/units/MarkdownRenderedBodyBlock'
 import { Workflow } from 'lucide-react'
 import ReadingTextMarksBlock from '@/components/lego_blocks/integrations/ReadingTextMarksBlock'
@@ -26,7 +27,7 @@ export default function MarkdownDocumentViewPaneBlock({
   hideTopBarInView,
   isHeaderHidden,
   isIosPhone,
-  phoneStripFolded = false,
+  readingToolsHost,
   isLinkedDocument,
   markdownComponents,
   markdownRehypePlugins,
@@ -56,8 +57,8 @@ export default function MarkdownDocumentViewPaneBlock({
   hideTopBarInView: boolean
   isHeaderHidden: boolean
   isIosPhone: boolean
-  /** iPhone: the strip waits behind the header's Contents button. */
-  phoneStripFolded?: boolean
+  /** The place in the header's row for Contents and Mindmap. */
+  readingToolsHost: HTMLElement | null
   isLinkedDocument: boolean
   markdownComponents: Components
   markdownRehypePlugins: NonNullable<Options["rehypePlugins"]>
@@ -75,48 +76,44 @@ export default function MarkdownDocumentViewPaneBlock({
   viewMindmapPanelOpen: boolean
   viewerStripRef: MutableRefObject<HTMLDivElement | null>
 }) {
+  // The phone's header has Contents, and Mindmap in its menu; nothing floats there.
+  const showPill = (hideTopBarInView || isHeaderHidden) && !isIosPhone
+  const mindmapButton = supportsMindmap && (
+    <IconButtonBlock size="sm" side="bottom" icon={Workflow} label={viewMindmapPanelOpen ? 'Hide mindmap' : 'Show mindmap'} on={viewMindmapPanelOpen} onClick={() => setViewMindmapPanelOpen(prev => !prev)} />
+  )
   return (
     <>
     <div>
       <div
-        // The PDF reader's controls row, left-aligned (centred read as
-        // lost on a wide pane with one or two buttons), under the title on a
-        // card-white strip with a rule. Reading never slides the title
-        // away; when the header is hidden from the nav toggle the strip
-        // becomes the floating pill in place — the
-        // strip's surface and rule fade out, the controls take on the
-        // pill's, and the contents hang under it as a sheet of their own.
+        // Contents and Mindmap stand in the header's row. This strip takes no
+        // room: the contents hang off it, and while the header is away it
+        // holds the two as a floating pill. Only with the top bar hidden for
+        // good does the pill keep its own room, so it never covers the title.
         ref={viewerStripRef}
         className={cn(
-          'sticky z-30 flex border-b px-2 py-2 [container-type:inline-size]',
-          'transition-[transform,background-color,border-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
-          '[&>div]:pointer-events-auto [&>div]:rounded-full [&>div]:border [&>div]:px-1.5 [&>div]:py-1',
-          '[&>div]:transition-[background-color,border-color,box-shadow] [&>div]:duration-300 [&>div]:ease-[cubic-bezier(0.32,0.72,0,1)]',
-          // iPhone: the strip is one row of 44pt controls (and 44pt rows in the contents under it), no padding around them.
-          isIosPhone && 'py-0 [&>div]:py-0 [&_button:not(.ltm-touch-reach)]:min-h-11',
-          phoneStripFolded && 'hidden',
-          hideTopBarInView || isHeaderHidden
-            ? 'pointer-events-none border-transparent bg-transparent [&>div]:border-border/60 [&>div]:bg-glass/95 [&>div]:shadow-float [&>div]:backdrop-blur-xl'
-            : 'border-border/50 bg-paper [&>div]:border-transparent [&>div]:bg-transparent [&>div]:shadow-none',
+          'pointer-events-none sticky z-30 flex items-start px-2 [container-type:inline-size]',
+          'transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] [&>div]:pointer-events-auto',
+          hideTopBarInView && !isIosPhone ? 'py-2' : 'h-0',
+          // iPhone: 44pt rows in the contents.
+          isIosPhone && '[&_button]:min-h-11',
         )}
         style={{
           top: headerHeight,
           transform: isHeaderHidden ? `translateY(-${headerHeight}px)` : undefined,
         }}
       >
-        <div className="flex min-w-0 items-center gap-1.5">
-          {/* Mindmap first: the Contents button grows and shrinks with the
-              section being read, and would push anything after it around. */}
-          {supportsMindmap && (
-            <IconButtonBlock icon={Workflow} label={viewMindmapPanelOpen ? 'Hide mindmap' : 'Show mindmap'} on={viewMindmapPanelOpen} onClick={() => setViewMindmapPanelOpen(prev => !prev)} />
-          )}
+        <div className={cn('flex min-w-0 items-center gap-1', showPill && 'rounded-press border border-border/60 bg-glass/95 px-1.5 py-1 shadow-float backdrop-blur-xl', showPill && !hideTopBarInView && 'mt-2')}>
           <MarkdownSectionContentsBlock
             content={displayContent}
             container={contentScrollRef.current}
             stripRef={viewerStripRef}
-            floating={hideTopBarInView || isHeaderHidden}
+            floating={showPill}
+            buttonHost={readingToolsHost}
+            inline={showPill}
             onSelectHeading={scrollViewToHeading}
           />
+          {showPill && mindmapButton}
+          {!isIosPhone && readingToolsHost && createPortal(mindmapButton, readingToolsHost)}
         </div>
       </div>
       <MarkdownMindmapPanelBlock

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from 'react'
-import { ChevronDown, ListTree } from 'lucide-react'
-import { Button } from '@/components/lego_blocks/units/ui/button'
+import { createPortal } from 'react-dom'
+import { ListTree } from 'lucide-react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_ON_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import {
@@ -17,11 +18,15 @@ interface MarkdownSectionContentsBlockProps {
   content: string
   /** The note's scroll container; headings are read from it as it scrolls. */
   container: HTMLElement | null
-  /** The pinned strip this button sits in, which the section rows hang off. */
+  /** The strip under the header, which the section rows hang off. */
   stripRef: RefObject<HTMLElement | null>
   /** The strip is a small pill over the note, not a bar across it. The rows are
    *  then a sheet as wide as their titles, up to the strip's own width. */
   floating?: boolean
+  /** Where the button stands: the header's row. The list still hangs off the strip. */
+  buttonHost?: HTMLElement | null
+  /** The button stands here too: in the pill, while the header is away. */
+  inline?: boolean
   onSelectHeading: (heading: MarkdownTableOfContentsItemBlock) => void
 }
 
@@ -77,8 +82,9 @@ function readStackOpenPreference(): boolean {
 }
 
 /**
- * The reading view's Contents button: the label and the heading count. When
- * clicked, it pins the note's outline under the strip as thin rows, the
+ * The reading view's Contents button: an icon among the header's others, with
+ * the heading count and the section being read in its tooltip. When clicked,
+ * it pins the note's outline under the header as thin rows, the
  * heading being read highlighted. The same rows narrow to just the current
  * section ("This section only") — the whole section, so what is still ahead
  * stays visible — and that choice is remembered. There is no separate menu.
@@ -92,6 +98,8 @@ export default function MarkdownSectionContentsBlock({
   container,
   stripRef,
   floating = false,
+  buttonHost = null,
+  inline = true,
   onSelectHeading,
 }: MarkdownSectionContentsBlockProps) {
   const rows = useMemo(() => buildMarkdownSectionRowsBlock(parseMarkdownTableOfContentsBlock(content)), [content])
@@ -177,24 +185,23 @@ export default function MarkdownSectionContentsBlock({
   // did nothing.
   if (rows.length === 0) return null
 
+  const count = `${rows.length} ${rows.length === 1 ? 'heading' : 'headings'}`
+  const button = (
+    <IconButtonBlock
+      size="sm"
+      side="bottom"
+      icon={ListTree}
+      label={`Contents, ${count}${hasSection ? `. Reading: ${pathText}` : ''}`}
+      aria-expanded={showStack}
+      className={cn(showStack && 'bg-muted text-foreground')}
+      onClick={toggleStack}
+    />
+  )
+
   return (
     <div className="flex min-w-0 items-center">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={toggleStack}
-        aria-expanded={showStack}
-        className={cn(showStack && 'bg-control-press')}
-        title={`${hasSection ? `${pathText} — ` : ''}${showStack ? 'hide' : 'pin'} contents`}
-      >
-        <ListTree />
-        <span>Contents</span>
-        <span className="font-normal tabular-nums text-muted-foreground">{rows.length}</span>
-        {/* The section being read is not named here (decided 2026-10-22: busy, and the
-            pinned outline already highlights it); it stays in the tooltip. */}
-        <ChevronDown className={cn('opacity-50 transition-transform', showStack && 'rotate-180')} />
-      </Button>
+      {buttonHost && createPortal(button, buttonHost)}
+      {inline && button}
 
       {showStack && (
         // Scrolls only if it would outgrow the window, so no row is ever out
@@ -204,8 +211,8 @@ export default function MarkdownSectionContentsBlock({
             'absolute z-30 max-h-[75vh] overflow-y-auto',
             floating
               ? 'ltm-popover -left-px top-[calc(100%+6px)] w-max min-w-full max-w-[min(420px,calc(100cqw-16px))] rounded-lg p-1.5'
-              // The rows start where the bar's own buttons do.
-              : 'left-0 right-0 top-full bg-paper border-b border-border/50 px-[15px] pb-1 pt-0.5 shadow-sm',
+              // The rows' words start where the note's name does.
+              : 'left-0 right-0 top-full bg-paper border-b border-border/50 px-4 pb-1.5 pt-1 shadow-sm',
           )}
         >
           {stackRows.map((row) => {

@@ -144,14 +144,14 @@ pressed, so a button and a chip are capsules and nothing else with words is. The
 | ordinary | `variant="outline"` | every other button with words, Cancel too |
 | delete, last step | `destructive` | in the dialog that asks |
 | remove | `variant="outline" destructive` | anywhere else |
-| soft | `variant="soft"` | the single button that ends a mode in a bar (Done); never Cancel, never in a dialog |
+| Done | `variant="accent"` | only the one button that ends a mode in a bar: filled with the person's accent. The main action of a page or a dialog stays near-black |
 | link | `variant="link"` | words that only lead somewhere |
 | only an icon | `IconButtonBlock` | bars and rows; bare until it is touched |
 
 - **Every button with words has an edge or a fill** (2026-12-23). There is no `ghost`.
 - **Heights** are the fields': `sm` 28px, `md` 32px (the usual one), `lg` 36px. Buttons that stand together have one height.
   Never a height, a corner or a text size by class. Not `ltm-touch-target` either: it is 36px on the Mac too.
-- **States** come with it: over, pressed, disabled (no fill, faint words and a faint edge, so it is never taken for `soft`; its `title` still shows), `on` for a toggle,
+- **States** come with it: over, pressed, disabled (no fill, faint words and a faint edge, so it is never taken for one that works; its `title` still shows), `on` for a toggle,
   `busy` (a spinner at the same width; it keeps the focus and cannot be pressed again) and `done` ("Copied", with a tick).
 - `tests/button.test.tsx` holds the behaviour, `tests/themeContrast.test.ts` the colours in every theme.
 
@@ -160,17 +160,30 @@ pressed, so a button and a chip are capsules and nothing else with words is. The
 `rounded-press` (round) for a button and a chip. `rounded-control` (10px) for what is typed in or picked: a field, a row, a
 selected tile. `rounded-panel` (14px) for what holds them: a card, a list, an opened
 menu's frame. `rounded-dialog` (18px) for a dialog. What lies inside has the smaller
-corner; Tailwind's `rounded-lg` and `rounded-xl` are the same 12px here. `rounded-label` (6px) for a label,
-`rounded-full` for dots and avatars, `rounded` for a checkbox.
+corner; Tailwind's `rounded-lg` and `rounded-xl` are the same 12px here. `rounded-label` (6px) for a label, `rounded-tab` (6px) for
+a tab in a strip, `rounded-full` for dots and avatars, `rounded` for a checkbox.
 
 ## Labels and chips
 
 Round ends mean it can be pressed; a square corner only says something.
 
 - **It only says something** (a state, a kind, a tag, a count): `ChipBadgeBlock`, a small square corner (`rounded-label`), 22px (`md`) or 18px (`sm`), in a `tone` by meaning: `neutral`, `info`, `good`, `warning`, `bad`; a category colour is for a kind, never for a state. The words, or an icon with them, say it without the colour.
-- **It is pressed** (a filter, a chip with a menu, a thing to take away): `ChipBlock`, a capsule (`rounded-press`) of 28px or 24px. At rest it has a pale fill and a bordered button's edge (`shadow-press-edge`), so it shows without a hover that it can be pressed. On is `ltm-on` (`themes/selection.css`), a pale fill of the accent the person chose, with a check as well as the colour; the width does not change. A disabled chip keeps readable words.
+- **It is pressed** (a filter, a chip with a menu, a thing to take away): `ChipBlock`, a capsule (`rounded-press`) of 28px or 24px. At rest it has a pale fill and a bordered button's edge (`shadow-press-edge`), so it shows without a hover that it can be pressed. On is `ltm-on` (`themes/selection.css`), a pale fill of the accent the person chose, with a check as well as the colour; the width does not change. A disabled chip looks as a disabled button does: no fill, faint words, a faint edge.
 - **At night** a tint has more colour and light than by day (`ltm-tint`, the `--night-…` values in `themes/tones.css`), or amber turns brown and green black. A component writes no `dark:` for it.
 - `tests/themeContrast.test.ts` measures all of it in every theme.
+
+## Tabs, a segmented control or chips
+
+Ask what changes when it is pressed:
+
+| What changes | Use | Look |
+|---|---|---|
+| **where you are**: another sheet, another page of the same record. There can be many, and the person may add one | `ViewTabsBlock` | separate tabs, the picked one raised and bold, the others flat with a fine edge, their words at full strength (faint words mean switched off) |
+| **one setting**, out of two to five fixed choices that all show: a range, list or grid | `WorkspaceSegmentedBlock` | one track, the picked choice raised in it |
+| **what is left in a list**: each is on or off by itself, and several can be on | `ChipBlock` | capsules, a check on what is on |
+
+Round ends mean it can be pressed; a tab shows where you are, so it has a tab's corner (`rounded-tab`, 6px), and so
+has the "+ Sheet" that ends a strip.
 
 ## Cards: one, with its states
 
@@ -190,15 +203,6 @@ Never a corner, an edge and a fill by hand.
 A box inside a card is `quiet`: `bg-muted/60`, `rounded-control`, no edge. Padding is 16px, 12px in a dense page.
 Rightly different: a sheet of paper (PDF, ink, a book's cover), the canvas boards' cards, a menu or a chart's
 tooltip (`ltm-popover`), a field, a coloured notice (`BannerBlock`).
-
-## Labels and chips
-
-Round ends mean it can be pressed; a square corner only says something.
-
-- **It only says something** (a state, a kind, a tag, a count): `ChipBadgeBlock`, a small square corner (`rounded`), 22px (`md`) or 18px (`sm`), in a `tone` by meaning: `neutral`, `info`, `good`, `warning`, `bad`; a category colour is for a kind, never for a state. The words, or an icon with them, say it without the colour.
-- **It is pressed** (a filter, a chip with a menu, a thing to take away): `ChipBlock`, a capsule (`rounded-press`) of 28px or 24px. At rest it has a pale fill and a bordered button's edge (`shadow-press-edge`), so it shows without a hover that it can be pressed. On is `ltm-on` (`themes/selection.css`), a pale fill of the accent the person chose, with a check as well as the colour; the width does not change. A disabled chip keeps readable words.
-- **At night** a tint has more colour and light than by day (`ltm-tint`, the `--night-…` values in `themes/tones.css`), or amber turns brown and green black. A component writes no `dark:` for it.
-- `tests/themeContrast.test.ts` measures all of it in every theme.
 
 ## Fields, focus and pressed
 
