@@ -70,10 +70,7 @@ import {
   writeNoteBlock,
 } from '@/services/lego_blocks/integrations/aiSynthesisInfraBlock'
 import { readTelegramCredsBlock, sendTelegramMessageBlock } from '@/services/lego_blocks/integrations/telegramBotBlock'
-import {
-  closeConversationBlock,
-  openConversationBlock,
-} from '@/services/lego_blocks/integrations/telegramConversationBlock'
+import { closeConversationBlock, openConversationBlock } from '@/services/lego_blocks/integrations/telegramConversationBlock'
 import {
   getUndertakingOrch,
   getUndertakingDensityOrch,

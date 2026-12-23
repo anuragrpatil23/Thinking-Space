@@ -62,6 +62,8 @@ export function registerClaudeSessionsIpcBlock(): void {
     },
   });
   ipcMain.handle('claudeSessions:list', async () => tabs.list());
+  ipcMain.handle('claudeSessions:leftTabs', async () => tabs.leftTabs());
+  ipcMain.handle('claudeSessions:showLeftTab', async (_event, id: unknown) => tabs.showLeftTab(id));
   ipcMain.handle('claudeSessions:leftovers', async () => tabs.leftovers());
   ipcMain.handle('claudeSessions:show', async (_event, id: unknown) => tabs.show(id));
 

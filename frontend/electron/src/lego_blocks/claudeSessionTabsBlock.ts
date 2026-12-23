@@ -1,8 +1,8 @@
 // ⚠ SECURITY-CRITICAL: the one place the app drives the person's terminal.
 //
 // Four things and no other: say which Claude Code sessions are open on this Mac
-// (and what the idle ones would leave behind, claudeSessionLeftoversBlock.ts),
-// bring one on screen in iTerm, open a new one that the person has just said yes
+// (and what the idle ones would leave behind, claudeSessionLeftoversBlock.ts, and
+// which tabs ended ones left, leftTerminalTabsBlock.ts), bring one on screen in iTerm, open a new one that the person has just said yes
 // to, and end one idle session that they have just said yes to storing
 // (claudeSessionEndBlock.ts). See docs/contracts/SECURITY.md.
 //
@@ -18,10 +18,12 @@
 // every value is quoted.
 
 import * as fs from 'fs/promises';
+import * as os from 'os';
 import * as path from 'path';
 import { displayNameBlock } from './appIdentityBlock';
 import { endClaudeSessionBlock, type EndClaudeSessionDepsBlock } from './claudeSessionEndBlock';
 import { claudeSessionFilesLeftBlock, memoryOfTreeBlock, type ClaudeSessionLeftoversBlock, type RunGitBlock } from './claudeSessionLeftoversBlock';
+import { createLeftTerminalTabsBlock, type LeftTerminalTabBlock } from './leftTerminalTabsBlock';
 
 export interface OpenClaudeSessionBlock {
   id: string;
@@ -71,6 +73,7 @@ export interface ClaudeSessionTabsDepsBlock {
   run: (program: string, args: string[], stdin?: string) => Promise<string>;
   /** Runs git in a folder, changing nothing there. */
   git?: RunGitBlock;
+  homeFolder?: string;
   /** Asks a process to end, and runs Claude Code's own command to stop one in the background. Without them none can be stored. */
   ending?: Pick<EndClaudeSessionDepsBlock, 'askToEnd' | 'stopInBackground' | 'helpersEndWithinMs'>;
   now?: () => number;
@@ -541,6 +544,8 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     return near.flatMap(entry => running.find(({ pid }) => pid === entry.pid)?.tty ?? []);
   }
 
+  const left = createLeftTerminalTabsBlock({ run: deps.run, iterm, transcriptsDir: deps.transcriptsDir, homeFolder: deps.homeFolder ?? os.homedir() });
+
   async function answer<T>(work: () => Promise<T>): Promise<ClaudeSessionTabsAnswerBlock<T>> {
     try {
       return { ok: true, value: await work() };
@@ -559,6 +564,16 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
         const was = isBackground && record.jobId ? all.filter(entry => entry.becameJob === record.jobId).map(entry => entry.id) : [];
         return { id, name, isNamed, folder, worktreeOf: repository, state, waitingFor, since, limitResetsAt: resets, warmUntil: warm, isBackground, was };
       }));
+    }),
+
+    /** The iTerm tabs where a session has ended and only an idle shell is left. */
+    leftTabs: () => answer((): Promise<LeftTerminalTabBlock[]> => left.list()),
+
+    /** Bring one of those on screen, by iTerm's id of it. Nothing is typed there. */
+    showLeftTab: (id: unknown) => answer(async (): Promise<ClaudeSessionShownBlock> => {
+      const tty = await left.ttyOf(id);
+      if (!tty || await iterm(SELECT, [tty]) !== 'shown') throw new Problem('That tab is not there any more, or something else runs in it now.');
+      return 'went-to-tab';
     }),
 
     /** Of each idle one, by its id: what it would leave behind if it were closed, and the memory it holds. A few at a time, for the disk's sake. */

@@ -535,6 +535,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   claudeSessionsList: () => ipcRenderer.invoke('claudeSessions:list'),
   claudeSessionsLeftovers: () => ipcRenderer.invoke('claudeSessions:leftovers'),
   claudeSessionsShow: (id: string) => ipcRenderer.invoke('claudeSessions:show', id),
+  claudeSessionsLeftTabs: () => ipcRenderer.invoke('claudeSessions:leftTabs'),
+  claudeSessionsShowLeftTab: (id: string) => ipcRenderer.invoke('claudeSessions:showLeftTab', id),
   claudeSessionsStore: (id: string) => ipcRenderer.invoke('claudeSessions:store', id),
   // Start one for a project: main makes what it starts with and asks the person first (claudeSessionStartBlock.ts)
   claudeSessionsStart: (input: unknown) => ipcRenderer.invoke('claudeSessions:start', input),

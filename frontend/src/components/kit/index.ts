@@ -215,8 +215,9 @@ export type { TabReadCacheBlock, TabReadCacheOptionsBlock } from '@/services/leg
 // ── Doing things beyond the tab ──
 export { useNamedSessionsBlock } from '@/components/lego_blocks/hooks/useNamedSessionsBlock'
 export type { NamedSessionInfoBlock } from '@/services/orchestrators/namedSessionsOrch'
+export { useLeftSessionTabsBlock, type UseLeftSessionTabsBlock } from '@/components/lego_blocks/hooks/useLeftSessionTabsBlock'
 export { useOpenSessionsBlock, type UseOpenSessionsBlock } from '@/components/lego_blocks/hooks/useOpenSessionsBlock'
-export type { ClosedSessionBlock, OpenSessionBlock } from '@/services/orchestrators/openSessionsOrch'
+export type { ClosedSessionBlock, LeftSessionTabBlock, OpenSessionBlock } from '@/services/orchestrators/openSessionsOrch'
 export type { ClaudeSessionLeftoversBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 export { coordinateWordsBlock, coordinatorNameBlock } from '@/services/lego_blocks/units/claudeSessionStartTypesBlock'
 export { usePlanWeekBlock, type PlanWeekBlock } from '@/components/lego_blocks/hooks/usePlanWeekBlock'

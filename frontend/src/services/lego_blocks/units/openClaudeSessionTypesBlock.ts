@@ -28,6 +28,19 @@ export interface OpenClaudeSessionBlock {
   was?: string[]
 }
 
+/** An iTerm tab where a session has ended and only an idle shell is left; from leftTerminalTabsBlock.ts, change both together. */
+export interface LeftTerminalTabBlock {
+  /** iTerm's own id of it. */
+  id: string
+  /** The title the session gave it; null when the shell has written over that. */
+  title: string | null
+  folder: string
+  /** Its place in its window, counted from 1. */
+  place: number
+  /** The conversation of that title in that folder, the latest when there are several. */
+  session: { id: string; lastActiveAt: string } | null
+}
+
 /** What an idle session would leave behind if it were closed; from claudeSessionLeftoversBlock.ts, change both together. */
 export interface ClaudeSessionLeftoversBlock {
   /** Files not committed; null when that could not be found out. */
@@ -64,6 +77,8 @@ export interface ClaudeSessionsApiBlock {
   claudeSessionsList?(): Promise<ClaudeSessionTabsAnswerBlock<OpenClaudeSessionBlock[]>>
   claudeSessionsLeftovers?(): Promise<ClaudeSessionTabsAnswerBlock<Record<string, ClaudeSessionLeftoversBlock>>>
   claudeSessionsShow?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionShownBlock>>
+  claudeSessionsLeftTabs?(): Promise<ClaudeSessionTabsAnswerBlock<LeftTerminalTabBlock[]>>
+  claudeSessionsShowLeftTab?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionShownBlock>>
   claudeSessionsStore?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionStoredBlock>>
   claudeSessionsStart?(input: ClaudeSessionStartInputBlock): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionStartedBlock>>
   claudeSessionsShownFiles?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeShownFileBlock[]>>

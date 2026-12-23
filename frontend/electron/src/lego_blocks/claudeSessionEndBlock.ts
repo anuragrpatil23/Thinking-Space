@@ -36,6 +36,8 @@ const LOOK_EVERY_MS = 100;
 /** What an idle shell in iTerm is made of; gitstatusd draws a prompt, and `sleep` is its timer. */
 const IDLE = /^(?:login|-?(?:zsh|bash|sh|fish)|gitstatusd\S*|sleep)$/;
 
+export const isIdleProgramBlock = (name: string): boolean => IDLE.test(name);
+
 const words = (text: string | null): string => (text ?? '').trim().split(/\s+/).join(' ');
 
 async function until(isDone: () => Promise<boolean> | boolean, within: number): Promise<boolean> {
@@ -64,7 +66,7 @@ async function onTerminal(tty: string, { run }: EndClaudeSessionDepsBlock): Prom
 async function closeEmptyTab(tty: string, deps: EndClaudeSessionDepsBlock): Promise<boolean> {
   // A tab opened with a command ends by itself, a moment after its session.
   let left: Awaited<ReturnType<typeof onTerminal>> = [];
-  const isIdle = async () => { left = await onTerminal(tty, deps); return left.every(({ name }) => IDLE.test(name)); };
+  const isIdle = async () => { left = await onTerminal(tty, deps); return left.every(({ name }) => isIdleProgramBlock(name)); };
   if (!(await until(isIdle, deps.helpersEndWithinMs ?? HELPERS_END_WITHIN_MS))) return false;
   // `login` belongs to root and ends with its shell.
   for (const { pid, name } of left) if (name !== 'login') { try { deps.askToEnd(pid, 'SIGHUP'); } catch { /* gone already */ } }
