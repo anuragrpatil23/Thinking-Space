@@ -190,9 +190,9 @@ export function DataTableBlock<T>({
    * one flat list. Leave out to keep the groups whatever the sort.
    */
   groupSorts?: string[]
-  /** `false` when the order means something and no column may change it. */
   /** A short list beside a chart: low rows with no lines, and headings only a screen reader hears. */
   compact?: boolean
+  /** `false` when the order means something and no column may change it. */
   sortable?: boolean
   initialSort?: TableSortBlock
   /** `false` when a click picks or opens the whole row and there is nothing to select or copy: a short list of choices. */
@@ -240,7 +240,6 @@ export function DataTableBlock<T>({
   pinColumns?: number
   /** The table sits in something that scrolls it already (a zoom surface): it does not scroll on its own, and a pinned column sticks to that. */
   scrollsInParent?: boolean
-  /** The table scrolls down inside this height, its header staying in view. */
   /** Its own height, scrolling inside it; `fill` takes that of its place and ends on a whole row. */
   maxHeight?: number | 'fill'
   /** A table on a board: `both` gives it the trackpad while the pointer is over it; `sideways` only sideways swipes. */
