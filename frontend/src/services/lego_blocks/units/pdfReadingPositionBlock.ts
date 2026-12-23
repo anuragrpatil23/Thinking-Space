@@ -145,10 +145,10 @@ export function upsertPdfReadingPositionBlock(
 }
 
 /* The newer of two entries for the same file; either may be absent. */
-export function pickNewerPdfReadingPositionBlock(
-  a: PdfReadingPositionEntryBlock | null | undefined,
-  b: PdfReadingPositionEntryBlock | null | undefined,
-): PdfReadingPositionEntryBlock | null {
+export function pickNewerPdfReadingPositionBlock<T extends { at: number } = PdfReadingPositionEntryBlock>(
+  a: T | null | undefined,
+  b: T | null | undefined,
+): T | null {
   if (!a) return b ?? null
   if (!b) return a
   return b.at > a.at ? b : a
