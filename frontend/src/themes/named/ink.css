@@ -1,5 +1,6 @@
-/* Ink: slate chrome. It is dark whatever the colour mode (ALWAYS_DARK_THEMES_BLOCK in uiThemeBlock.ts), so it
-   has one look and one block. How a theme file works: docs/reference/blocks/themes.md. */
+/* Ink: one family of slate, the note its calmest part. It is dark whatever the colour mode
+   (ALWAYS_DARK_THEMES_BLOCK in uiThemeBlock.ts), so it has one look and one block. How a theme file
+   works: docs/reference/blocks/themes.md. */
 
 [data-ltm-theme='ink'],
 [data-ltm-theme='ink'] .dark {
@@ -7,14 +8,14 @@
   --foreground: 0 0% 95%;
   --muted-foreground: 220 18% 79%;
   /* Surfaces, from the back to the front */
-  --frame: 0 0% 9%;
-  --frame-wash: 0.22;
+  --frame: 222 24% 8.5%;
+  --frame-wash: 0.9;
   --sidebar: 222 26.3% 14.9%;
   --sidebar-foreground: 0 0% 96%;
   --sidebar-muted-foreground: 220 18% 70%;
   --background: 222 26.3% 14.9%;
   --sheet: 222 26.3% 14.9%;
-  --paper: 0 0% 12%;
+  --paper: 222 14% 11.5%;
   --ground: 222 26.3% 14.9%;
   --card: 222 24% 22.3%;
   --band: 222 24% 24.2%;
@@ -80,4 +81,28 @@
   --background: 222 28% 18%;
   --border: 222 20% 33%;
   color: hsl(var(--foreground));
+}
+
+/* What is read is the calmest surface: a dark slate with little colour in it. What lies on it (a code block, a
+   card in the Feed, a field) keeps that quiet slate, in steps as small as Classic's: the page's own slate is twice
+   as blue, and looked like a piece of another theme. A menu opened there floats over the window: the page's slate. */
+[data-ltm-theme='ink'] .bg-paper,
+[data-ltm-theme='ink'] .dark\:bg-paper {
+  --background: 222 14% 11.5%;
+  --card: 222 15% 15.5%;
+  --band: 222 15% 17.5%;
+  --control: 222 15% 19.5%;
+  --muted: 222 15% 19.5%;
+  --accent: 222 15% 19.5%;
+  --selected-quiet: 222 15% 23%;
+  --border: 222 15% 26%;
+  --raised: 222 15% 31%;
+}
+[data-ltm-theme='ink'] .bg-paper .ltm-popover,
+[data-ltm-theme='ink'] .dark\:bg-paper .ltm-popover {
+  --background: 222 28% 18%;
+  --card: 222 24% 22.3%;
+  --band: 222 24% 24.2%;
+  --border: 222 24% 32.1%;
+  --raised: 222 24% 35.3%;
 }
