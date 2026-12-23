@@ -86,12 +86,21 @@ command says so.
 The default location is app-owned, hidden from the user's home folder, and survives updates;
 only deviate if the user explicitly asks for a visible location.
 
-**Step 3 —** point Live Source Mode's `sourcePath` (Settings → Advanced) at the clone.
+**Step 3 — tell the app where its source is, once it is installed.** A copy set up from nothing has no app
+yet: do Step 4 first, then this. In the app: Settings → Advanced → Change the app itself → Source files
+location → Change, and choose the clone. Its folder is hidden, so in the window that opens press
+Cmd-Shift-G and paste `~/.thinking-space/source/Thinking-Space`. The app needs it only to rebuild itself,
+and the next agent uses it to find the clone (Step 2); `checkpoint-ship.sh` works without it.
 
 **Step 4 — work normally:** change the tab → `npm run tabs:check` → commit and push in
-`my-tabs/` (their private repository) → `./scripts/checkpoint-ship.sh`. Nothing outside `my-tabs/`
-changes; if a tab seems to need the app changed, that is a change for everyone (Step 6), not a
-quiet edit. Checkpoint builds carry a `local-build` marker that disables
+`my-tabs/` (their private repository) → `./scripts/checkpoint-ship.sh`. The ship script needs a Mac with Apple
+silicon (`uname -m` says `arm64`) and stops on an Intel one: tell the person before you start that there
+the tab runs in the browser (`./build.sh dev`).
+
+Nothing outside `my-tabs/` changes, but for one file the build refreshes by itself: the price list of
+AI models. If the next ship says the working tree is dirty and `git status` names only that file, put
+it back with `git restore frontend/src/data/aiModelPrices.json`. If a tab seems to need the app
+changed, that is a change for everyone (Step 6), not a quiet edit. Checkpoint builds carry a `local-build` marker that disables
 auto-update, so official releases never overwrite the custom build; the previous install is
 kept at `~/.thinking-space/backup/` for one-command rollback if a build misbehaves.
 
@@ -141,6 +150,7 @@ updates?"):
 
 ```bash
 cd ~/.thinking-space/source/Thinking-Space
+git restore frontend/src/data/aiModelPrices.json   # the last build refreshed it; the pull brings a newer one
 git pull --ff-only          # the app's code; their tabs are in my-tabs/, which this does not touch
 ./build.sh install && ./scripts/checkpoint-ship.sh
 ```

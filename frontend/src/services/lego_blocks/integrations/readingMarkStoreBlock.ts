@@ -11,6 +11,7 @@
 // losing device's marks are gone with no error anywhere.
 
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import {
   READING_MARKS_DIR_BLOCK,
   parseReadingMarkFileBlock,
@@ -76,20 +77,21 @@ export async function readReadingMarkFilesBlock(
   return loaded.filter((entry): entry is StoredReadingMarkFileBlock => entry !== null)
 }
 
-/** One install file, or null when it does not exist or cannot be read. */
+/** One install file, or null when it does not exist. For the writer, which puts
+ *  the whole file back: a file that is there and cannot be read throws, so its
+ *  marks are never written over. One that is damaged is first copied beside it. */
 export async function readReadingMarkFileBlock(
   fs: VaultFS,
   sourceId: string,
   install: string,
   kind: ReadingMarkFileKindBlock,
 ): Promise<ReadingMarkFileBlock | null> {
-  try {
-    const path = `${sourceDirBlock(sourceId)}/${readingMarkFileNameBlock(install, kind)}`
-    if (!(await fs.exists(path))) return null
-    return parseReadingMarkFileBlock(await fs.read(path))
-  } catch {
-    return null
-  }
+  const path = `${sourceDirBlock(sourceId)}/${readingMarkFileNameBlock(install, kind)}`
+  const raw = await readIfThereBlock(fs, path)
+  if (raw === null || raw.trim() === '') return null
+  const file = parseReadingMarkFileBlock(raw)
+  if (!file) await fs.write(`${path}.damaged-${Date.now()}`, raw)
+  return file
 }
 
 /** Throws when the write fails: the caller keeps the journal entries until a

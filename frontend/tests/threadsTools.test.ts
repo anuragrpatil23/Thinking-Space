@@ -8,7 +8,7 @@ import { threadsBotTokenBlock, threadsListenersBlock } from '@/services/lego_blo
 import { readThreadPostBlock, writeThreadPostBlock } from '@/services/lego_blocks/units/threadPostBlock'
 import { registerThreadsToolsBlock, runThreadsCapabilityBlock, threadsArgsBlock } from '@/services/lego_blocks/units/threadsCapabilityBlock'
 import type { ThreadsSettingsBlock } from '@/services/lego_blocks/units/threadsSettingsBlock'
-import { resolveCommandShortcut } from '../scripts/agent/capabilityRunner'
+import { buildCLIInvokePayload, resolveCommandShortcut } from '../scripts/agent/capabilityRunner'
 
 // `thinkspc threads`, against a GitHub that is only a list.
 
@@ -114,6 +114,12 @@ describe('thinkspc threads', () => {
     expect((await tools['threads.read']({ where: '7' })).report).toContain('An idea')
   })
 
+  it('makes no second channel while GitHub does not list the first', async () => {
+    const { tools, issues } = setUp({ hide: 2 })
+    await tools['threads.post']({ as: 'w-a', where: 'my-app/ideas', text: 'x' })
+    expect(issues).toHaveLength(6)
+  })
+
   it('never lets kept-off work onto GitHub, by any of its names, nor anything before the person has said what is kept off', async () => {
     const { tools, writes, issues } = setUp()
     for (const where of ['hospital-work', 'clinic/ideas', 'Hospital Work', 'secret']) await expect(tools['threads.topic']({ as: 'w-a', where, title: 't', text: 'x' }), where).rejects.toThrow('does not go on GitHub')
@@ -168,7 +174,7 @@ describe('thinkspc threads', () => {
     expect(at(7).parent).toBe(2)
     await tools['threads.result']({ as: 'ui', where: '7', text: 'It works.', checks: 'All pass', link: 'https://github.com/a/b/pull/1' })
     expect(at(7).comments.map(readThreadPostBlock)).toEqual([
-      { session: 'w-a', to: null, text: 'Started on this.', work: { step: 'start', id: ID, brief: 'briefs/a.md' } },
+      { session: 'w-a', to: null, text: 'Started on this.', work: { step: 'start', id: ID, brief: 'briefs/a.md', wasIdea: true } },
       { session: 'ui', to: 'Ada', text: 'It works.', work: { step: 'result', id: ID, checks: 'All pass', review: null, link: 'https://github.com/a/b/pull/1' } },
     ])
     expect(at(7).labels).toEqual([WAITING])
@@ -241,6 +247,8 @@ describe('a mark of work', () => {
 describe('the words typed after thinkspc threads', () => {
   it('go under their flags, whatever order they come in', () => {
     expect(resolveCommandShortcut('threads', ['--as', 'w-a', 'post', '12', 'two words', '--to', 'w-b'])).toEqual({ command: 'threads.post', args: ['--where=12', '--text=two words', '--to=w-b', '--as=w-a'], warnings: [] })
+    const over = resolveCommandShortcut('threads', ['work', '12', '--as', 'w-a', '--instead-of', 'w-gone'])
+    expect(buildCLIInvokePayload('threads.work', over.args).payload.request.input).toEqual({ where: '12', as: 'w-a', insteadOf: 'w-gone' })
     expect(threadsArgsBlock('threads.post', ['12', '-'])).toEqual(['--where=12', '--text-stdin'])
     expect(() => threadsArgsBlock('threads.post', ['12', 'two', 'words'])).toThrow('Put quotes around each')
   })
@@ -288,7 +296,12 @@ describe('the sessions\' bot', () => {
     const mine = threadsListenersBlock(home, 'new', () => Date.UTC(2026, 11, 22, 9))
     mine.register('w-a')
     expect(fs.existsSync(file('old'))).toBe(false)
-    expect(JSON.parse(fs.readFileSync(file('new'), 'utf-8'))).toEqual({ name: 'w-a', since: '2026-12-22T09:00:00Z', seen: [] })
+    expect(JSON.parse(fs.readFileSync(file('new'), 'utf-8'))).toEqual({ name: 'w-a', since: '2026-12-22T09:00:00Z', seen: [], before: ['old'], names: [] })
+    // Opened anew, or renamed: what it used before still counts for the share given to that name.
+    expect(mine.idsOf('w-a')).toEqual(['new', 'old'])
+    mine.register('w-b')
+    expect(mine.idsOf('w-a')).toEqual(['new', 'old'])
+    mine.register('w-a')
     expect(mine.isListening('w-a')).toBe(false)
     fs.writeFileSync(path.join(home, 'sessions', 'new.pid'), JSON.stringify({ pid: process.pid }))
     expect(mine.isListening('w-a')).toBe(true)

@@ -75,7 +75,7 @@ async function readIfPresent(path: string): Promise<string | null> {
 export async function listUndertakingFilesBlock(projectId: string): Promise<UndertakingRecord[]> {
   // A file that doesn't parse is skipped, not fatal. These are hand-editable
   // by design, so a half-finished edit must not take down the whole index.
-  const records = await lineFiles.folder(getVaultFS(), undertakingDirBlock(projectId), '.md')
+  const { values: records } = await lineFiles.folder(getVaultFS(), undertakingDirBlock(projectId), '.md')
   records.sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt))
   return records
 }
@@ -110,7 +110,7 @@ export interface SectionEntry {
 /** The project's full section records, ordered as they should render. Empty
  *  when the project has no sections dir. */
 export async function listSectionRecordsBlock(projectId: string): Promise<SectionRecord[]> {
-  const out = await sectionFiles.folder(getVaultFS(), sectionDirBlock(projectId), '.md')
+  const { values: out } = await sectionFiles.folder(getVaultFS(), sectionDirBlock(projectId), '.md')
   out.sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title))
   return out
 }

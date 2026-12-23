@@ -138,8 +138,29 @@ export async function withinReadLimit<T>(work: Promise<T>): Promise<T> {
   }
 }
 
-const readForSync = (fs: VaultFS, path: string): Promise<string> =>
-  withinReadLimit(fs.readAside ? fs.readAside(path) : fs.read(path))
+/** The files that gave no answer when they were last asked for, until they give one. */
+const unansweredIn = new WeakMap<VaultFS, Set<string>>()
+
+async function readForSync(fs: VaultFS, path: string): Promise<string> {
+  const unanswered = unansweredIn.get(fs) ?? new Set<string>()
+  unansweredIn.set(fs, unanswered)
+  try {
+    const content = await withinReadLimit(fs.readAside ? fs.readAside(path) : fs.read(path))
+    unanswered.delete(path)
+    return content
+  } catch (err) {
+    if (err instanceof NoAnswerError) unanswered.add(path)
+    else unanswered.delete(path)
+    throw err
+  }
+}
+
+/** Those that gave no answer last time go last: at the front, a few of them would end every sync before it came to the rest. */
+function unansweredLast(fs: VaultFS, entries: VaultEntry[]): VaultEntry[] {
+  const unanswered = unansweredIn.get(fs)
+  if (!unanswered?.size) return entries
+  return [...entries.filter(entry => !unanswered.has(entry.path)), ...entries.filter(entry => unanswered.has(entry.path))]
+}
 
 // ── Indexing ──
 
@@ -163,9 +184,10 @@ interface SyncEntriesParams {
 
 export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult> {
   const {
-    fs, entries, candidatePaths, linksStartEmpty, autoHealEnabled,
+    fs, candidatePaths, linksStartEmpty, autoHealEnabled,
     parentKeyToPath, onProgress, skipIfUpdatedAtMatches, onProcessed, findNewer,
   } = params
+  const entries = unansweredLast(fs, params.entries)
   const maxFileSizeBytes = resolveMaxSyncFileSizeBytes(params.options)
   const result: SyncResult = {
     totalFiles: entries.length,

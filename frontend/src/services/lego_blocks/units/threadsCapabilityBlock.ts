@@ -16,8 +16,8 @@ export interface ThreadsCapabilityInputs {
   'threads.move': As & Where & { into: string }
   'threads.settle': As & Where & { text: string }
   'threads.channel': Where
-  'threads.work': As & Where & { brief?: string }
-  'threads.stop': As & Where
+  'threads.work': As & Where & { brief?: string; insteadOf?: string }
+  'threads.stop': As & Where & { insteadOf?: string }
   'threads.join': As
   'threads.share': Where
   'threads.result': As & Where & { text: string; checks?: string; review?: string; link?: string; line?: string }
@@ -35,8 +35,8 @@ export const THREADS_CAPABILITIES_BLOCK: { name: ThreadsCapabilityName; descript
   { name: 'threads.move', description: 'Put a topic, with all it holds, somewhere else.', readOnly: false },
   { name: 'threads.settle', description: 'Close a topic with its answer, which is also posted one level up.', readOnly: false },
   { name: 'threads.channel', description: 'Make a channel in a project. Only when the person asks for one.', readOnly: false },
-  { name: 'threads.work', description: 'Say this session starts on a topic; it moves from its project\'s ideas to its general.', readOnly: false },
-  { name: 'threads.stop', description: 'Say this session stopped on a topic without a result.', readOnly: false },
+  { name: 'threads.work', description: 'Say this session starts on a topic; it moves from its project\'s ideas to its general. Refused while another session is on it.', readOnly: false },
+  { name: 'threads.stop', description: 'Say this session stopped on a topic without a result; what was an idea goes back to ideas.', readOnly: false },
   { name: 'threads.join', description: 'Be woken under this name when someone in Threads waits for this session; posting does the same.', readOnly: false },
   { name: 'threads.share', description: 'The part of the week a project\'s coordinator may use for its ideas, and how much of it is used.', readOnly: true },
   { name: 'threads.result', description: 'Post what came of a topic, for the person to look at.', readOnly: false },

@@ -136,7 +136,9 @@ Field kinds (`tabField`): `text()`, `number()` (a number or `null`), `boolean()`
 
 Stored values are plain words that read well in the file (`to-read`). What the person sees (`To read`) is a label map in the same file.
 
-To link one record to another, store the other's `id` in a `text()` field (or several in a `list()`), named for the relation: `experiment: exp-3-a1b2`, `grew_out_of: idea-9-x7q2`. Look the other record up by id when showing it.
+To link one record to another, store the other's `id` in a `text()` field (or several in a `list()`), named for the relation: `experiment: exp-3-a1b2`, `grew_out_of: idea-9-x7q2`. Look the other record up by id when showing it. The other may have been removed since, and its id stays behind in the list: count and show only the ones you find.
+
+`records` and `things` come newest change first, so a list drawn straight from them moves about as the person edits. Sort it by what it is read by (`title`, a day); `DataTableBlock` does with `initialSort`.
 
 ## Things
 

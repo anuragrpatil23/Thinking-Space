@@ -45,6 +45,26 @@ describe('kit catalogue', () => {
     expect(names.filter(name => !described.has(name))).toEqual([])
   })
 
+  it('keeps every table whole: each row has as many cells as its heading', () => {
+    // A row pasted into the middle of another once hid three pieces from whoever looked for them.
+    const cells = (line: string) => line.replace(/`[^`]*`/g, 'code').replace(/\\\|/g, '').split('|').length
+    let heading = 0
+    const broken = catalogue.split('\n').flatMap((line, index) => {
+      if (!line.startsWith('|')) { heading = 0; return [] }
+      heading ||= cells(line)
+      return cells(line) === heading ? [] : [`line ${index + 1}: ${line.slice(0, 80)}`]
+    })
+    expect(broken).toEqual([])
+  })
+
+  it('is what the tab check sends people to: every piece it names is in the kit', () => {
+    const script = readFileSync(join(__dirname, '../scripts/personal-tabs-check.mjs'), 'utf-8')
+    // The advice only: what follows "function listFiles" is the checking itself.
+    const named = script.slice(script.indexOf('const HAND_BUILT'), script.indexOf('function listFiles')).match(/\b[A-Za-z]\w+(?:Block|Orch)\b/g) ?? []
+    expect(named.length).toBeGreaterThan(20)
+    expect([...new Set(named)].filter(name => !names.includes(name))).toEqual([])
+  })
+
   it('describes no piece that the kit does not export', () => {
     const suffixed = [...described].filter(name => /(Block|Orch)$/.test(name) && !name.startsWith('TAB_'))
     expect(suffixed.filter(name => !names.includes(name))).toEqual([])

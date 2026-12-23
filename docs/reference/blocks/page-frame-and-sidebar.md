@@ -5,6 +5,7 @@ Settings, Schedules, Tools and every personal tab are drawn by `WorkspaceShellBl
 - A tab that stays mounted behind others (`keepMounted`) is told so by the shell: while it is behind, the hook leaves the button and the swipe alone.
 - Schedules lights the Tools rail item and shares the Tools top-bar channel; `App.tsx` shows that button on every `/ai/schedules/…` address.
 - Tools has no tools today, so it passes `hasSidebar: false` and shows only its landing page.
+- A sidebar section with nothing in it is not drawn, heading included, unless it has `empty` words to say (`workspaceSidebarBlock.test.tsx`): a new tab's "Dates" over a blank space read as broken.
 - Left outside on purpose: the Explorer (a file tree, with its own resize and phone slide).
 
 ## Settings code

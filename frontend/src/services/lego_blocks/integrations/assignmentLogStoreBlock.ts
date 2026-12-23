@@ -50,14 +50,14 @@ const VERDICTS_ROOT = 'ai-activity/assignment-log'
 const proposalLogs = readOnceBlock(parseProposalLogBlock)
 const verdictLogs = readOnceBlock(parseVerdictLogBlock)
 
+/**
+ * A log's text, empty when there is none yet. One that is there and cannot be read
+ * (iCloud has not downloaded it) is an error: taken for empty, the next append would
+ * write over all of it, and filing would forget what the person decided.
+ */
 async function readIfPresentBlock(path: string): Promise<string> {
   const fs = getVaultFS()
-  try {
-    if (!(await fs.exists(path))) return ''
-    return await fs.read(path)
-  } catch {
-    return ''
-  }
+  return await fs.exists(path) ? fs.read(path) : ''
 }
 
 /**
@@ -147,7 +147,10 @@ export async function readAllVerdictsBlock(): Promise<VerdictLogReadBlock> {
   const samples: string[] = []
   let skipped = 0
   // They come by name, which is by month.
-  for (const read of await verdictLogs.folder(getVaultFS(), VERDICTS_ROOT, '.jsonl')) {
+  const { values, unread } = await verdictLogs.folder(getVaultFS(), VERDICTS_ROOT, '.jsonl')
+  // Taken for empty, filing would forget what the person decided.
+  if (unread.length > 0) throw unread[0].error
+  for (const read of values) {
     verdicts.push(...read.verdicts)
     skipped += read.skipped
     for (const sample of read.samples) if (samples.length < 3) samples.push(sample)
@@ -157,7 +160,8 @@ export async function readAllVerdictsBlock(): Promise<VerdictLogReadBlock> {
 
 /** Append verdicts, fanned out to the month each one belongs to. A batch that
  *  straddles midnight on the 1st writes two files rather than filing January's
- *  decision under February. */
+ *  decision under February. Throws when they are not in the log: what they
+ *  decide is then not to be done either. */
 export async function appendVerdictsBlock(verdicts: AssignmentVerdictBlock[]): Promise<string[]> {
   const byMonth = new Map<string, string[]>()
   for (const verdict of verdicts) {
@@ -169,7 +173,8 @@ export async function appendVerdictsBlock(verdicts: AssignmentVerdictBlock[]): P
   const paths: string[] = []
   for (const [month, lines] of byMonth) {
     const path = verdictLogPathBlock(month)
-    await appendLinesBlock(VERDICTS_ROOT, path, lines)
+    const { verified } = await appendLinesBlock(VERDICTS_ROOT, path, lines)
+    if (!verified) throw new Error(`${path} could not be written.`)
     paths.push(path)
   }
   return paths

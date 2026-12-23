@@ -41,19 +41,20 @@ Any part of the app opens a file with `useMarkdownViewer().openFile(path)`, from
 |---|---|---|
 | Markdown, code, HTML | 900 ms after the last key; ⌘S, Done and ✕ at once | `saveMarkdownDocument` |
 | Excalidraw drawing | 2 s after the last change; the same buttons | `saveMarkdownDocument`, after the drawing guard |
-| Table | only when Save is pressed | `saveTableDocument` |
+| Table | when Save is pressed, and when it is closed or left with cells not saved | `saveTableDocument` |
 | Google Doc or Sheet file | only when Save is pressed | `saveGoogleDocDocument`, `saveTableDocument` |
 | Ink on a ruled notebook page | 600 ms after the last stroke | `saveMarkdownDocument` |
 | PDF and EPUB highlights, ink | their own journal and store | [HIGHLIGHTS.md](../../contracts/HIGHLIGHTS.md), never through here |
 
 The three save functions are in `services/orchestrators/` (`markdownDocumentsOrch`, `tableDocumentsOrch`, `googleDocDocumentsOrch`) and take the same steps in the same order: **read what is on disk now, refuse if it changed, write a snapshot, write the file, prune old snapshots.**
 
-- **"It changed" means the modified time or the hash differs** from what the document was opened with. The time alone is enough, so a sync that only touches the file counts as a conflict. The error carries the content now on disk, and the banner offers to load it. While a conflict stands, autosave stops.
+- **"It changed" means the text differs** from what the document was opened with (the hash, or the content before the first save). A newer date over the same text is not a conflict: iCloud touches files it only moved. The date decides only when nothing else is known. The error carries the content now on disk, and the banner offers to load it; the person's own text then stays as a draft, offered on New Note.
 - **The saved file is not exactly what was typed.** A real change to a note in the vault also sets `updated_at`. So do not compare the buffer with the disk to find out if something changed: compare the hash the save returned. A file outside the vault is written as typed, because it is someone else's document.
 - **The saved copy in memory is trusted only while time and size match** (`readMarkdownDocument`). Two readers of one file at the same moment share one read.
 - **A change from outside** is put in place without a loading state, so the reader keeps their position. If the person has unsaved text they get the conflict banner. An open drawing is left alone, and its next save finds the conflict.
 - **A drawing has three protections that text does not need** (`MarkdownDocumentBlock`, `excalidrawSaveGuardBlock`, `useExcalidrawDraftJournalBlock`). An autosave that would drop most of the elements or text is refused: the app once died on iPad with an empty canvas attached, and the next autosave would have written that over a book-length drawing. A save the person asks for is let through. What was drawn since the last save is kept in a journal and offered back after a crash, never applied by itself.
-- **Plain text in this viewer has no journal.** Autosave is its only second copy. The composer has both tiers of the durability ladder.
+- **Plain text is saved by `useDocumentTextSaveBlock`**, which also keeps the draft (both tiers of the durability ladder) until the file has it. Done, ✕, a rename and leaving use `saveAll`, which goes on until the file holds what was typed during the save too. Autosave uses `saveOnce`.
+- **Leaving the editor writes nothing.** Done once put the text from the start of the edit back, over whatever had changed in the file since (2026-12-23).
 
 ## The copy kept before every save
 

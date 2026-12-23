@@ -9,9 +9,18 @@ export const THREAD_CHANNEL_LABEL_BLOCK = 'channel'
 /** The label on a topic that waits for the person. */
 export const threadWaitingLabelBlock = (person: string): string => `waiting for ${person}`
 
+export interface ThreadWorkStartBlock {
+  step: 'start'
+  id: string
+  brief: string | null
+  /** The session it takes the topic over from, by id: that one's time on it ends here. */
+  after?: string
+  /** It was one of the project's ideas until then, and is one again when the work stops without a result. */
+  wasIdea?: true
+}
 /** What a session's post says of the work on its topic. */
 export type ThreadWorkMarkBlock =
-  | { step: 'start'; id: string; brief: string | null }
+  | ThreadWorkStartBlock
   | { step: 'stop'; id: string }
   | { step: 'result'; id: string; checks: string | null; review: string | null; link: string | null }
 
@@ -30,9 +39,10 @@ const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const PULL_REQUEST_OR_COMMIT = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:pull|commit)\/\w+$/
 /** What can stand on a post's first line without changing how that line is read. */
 const NAME = /^[\w.=-]{1,80}$/
-const MARK_WORDS = 300
+/** The most a mark holds of one thing. */
+export const THREAD_MARK_WORDS_BLOCK = 300
 
-const words = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim().slice(0, MARK_WORDS) : null)
+const words = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim().slice(0, THREAD_MARK_WORDS_BLOCK) : null)
 
 export const isThreadNameBlock = (name: string): boolean => NAME.test(name)
 export const isThreadSessionIdBlock = (id: unknown): id is string => typeof id === 'string' && UUID.test(id)
@@ -48,7 +58,9 @@ function readWorkMark(text: string): { work: ThreadWorkMarkBlock | null; text: s
   const { step, id } = data
   if (!isThreadSessionIdBlock(id)) return { work: null, text }
   const rest = text.slice(found[0].length)
-  if (step === 'start') return { work: { step, id, brief: words(data.brief) }, text: rest }
+  if (step === 'start') {
+    return { work: { step, id, brief: words(data.brief), ...(isThreadSessionIdBlock(data.after) ? { after: data.after } : {}), ...(data.wasIdea === 'yes' ? { wasIdea: true as const } : {}) }, text: rest }
+  }
   if (step === 'stop') return { work: { step, id }, text: rest }
   if (step === 'result') {
     const link = words(data.link)
@@ -72,6 +84,42 @@ export function readThreadPostBlock(body: string): ThreadPostBlock {
 
 /** Word that a session began or stopped: true, but nothing to read. A result is. */
 export const isQuietThreadPostBlock = (post: Pick<ThreadPostBlock, 'work'>): boolean => post.work !== null && post.work.step !== 'result'
+
+/** One session's time on a topic. */
+export interface ThreadWorkSpellBlock {
+  /** The name it posts under. */
+  session: string
+  /** Its id in Claude Code. */
+  id: string
+  from: string
+  /** Null while it is on it. */
+  until: string | null
+}
+type MarkedPost = Pick<ThreadPostBlock, 'session' | 'work'> & { at: string }
+
+/** From when to when each session was on a topic, by the marks in its posts, oldest first. */
+export function threadWorkSpellsBlock(posts: readonly MarkedPost[]): ThreadWorkSpellBlock[] {
+  const spells: ThreadWorkSpellBlock[] = []
+  const end = (at: string, is: (spell: ThreadWorkSpellBlock) => boolean): void => { for (const spell of spells) if (spell.until === null && is(spell)) spell.until = at }
+  for (const { session, work, at } of posts) {
+    if (!work || !session) continue
+    if (work.step === 'start') {
+      // The same name with another id is that session opened anew; the one it was will never say that it stopped.
+      end(at, spell => spell.id !== work.id && (spell.session === session || spell.id === work.after))
+      if (!spells.some(spell => spell.id === work.id && spell.until === null)) spells.push({ session, id: work.id, from: at, until: null })
+    } else {
+      // A result is often the coordinator's word on a worker's work, so it ends everybody's.
+      end(at, spell => work.step === 'result' || spell.id === work.id)
+    }
+  }
+  return spells
+}
+
+/** The sessions whose usage counts for a share given at `since`: on the topic then or later, or with a mark in it since. One that was done before is on other things now. */
+export const threadWorkersSinceBlock = (posts: readonly MarkedPost[], since: string): string[] => [...new Set([
+  ...threadWorkSpellsBlock(posts).filter(({ until }) => until === null || until >= since).map(({ id }) => id),
+  ...posts.flatMap(({ work, at }) => (work && at >= since ? [work.id] : [])),
+])]
 
 /**
  * A part of the week's usage the person gives a project's coordinator for its
@@ -102,7 +150,7 @@ export function weekShareInBlock(posts: ReadonlyArray<Pick<ThreadPostBlock, 'ses
 export function writeThreadPostBlock(post: { session: string; to?: string | null; text: string; work?: ThreadWorkMarkBlock | null }): string {
   // A space of no width after @ keeps a word like @name from notifying whoever has that name on GitHub.
   const quiet = (text: string) => text.replace(/(?<![\w`])@(?=\w)/g, '@\u200b')
-  const set = Object.fromEntries(Object.entries(post.work ?? {}).map(([key, value]) => [key, words(value)]).filter(([, value]) => value !== null)) as Record<string, string>
+  const set = Object.fromEntries(Object.entries(post.work ?? {}).map(([key, value]) => [key, words(value === true ? 'yes' : value)]).filter(([, value]) => value !== null)) as Record<string, string>
   // "--" and ">" could end the comment the mark is in, so they are written the way JSON also reads.
   const mark = post.work ? `<!-- work:${JSON.stringify(set).replace(/-(?=-)/g, '\\u002d').replace(/>/g, '\\u003e')} -->\n` : ''
   return `<!-- session:${post.session} -->\n**${post.session}**${post.to ? ` to: ${post.to}` : ''}\n\n${mark}${quiet(post.text)}`

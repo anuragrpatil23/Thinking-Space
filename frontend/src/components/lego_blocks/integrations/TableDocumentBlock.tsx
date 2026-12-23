@@ -7,6 +7,7 @@ import {
   textColumn,
 } from 'react-datasheet-grid'
 import 'react-datasheet-grid/dist/style.css'
+import { useSaveOnLeaveBlock } from '@/components/lego_blocks/hooks/shared/useSaveOnLeaveBlock'
 import { ExternalLink, FileSpreadsheet, FolderOpen, Pencil, Plus, Save, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
@@ -18,6 +19,13 @@ import type {
   TableDocumentBlock as TableDocumentModelBlock,
   TableSheetBlock,
 } from '@/services/lego_blocks/units/tableDocumentSchemaBlock'
+import {
+  cloneDocumentBlock,
+  createEmptyTableRowBlock,
+  ensureTableRectBlock,
+  mutateActiveSheetBlock,
+  sanitizeFormatBlock,
+} from '@/services/lego_blocks/units/tableDocumentEditBlock'
 import {
   TableDocumentConflictError,
   readTableDocument,
@@ -83,6 +91,9 @@ function TableDocumentBlock({
   const [mode, setMode] = useState<ViewerMode>(initialMode)
   const [document, setDocument] = useState<TableDocumentModelBlock | null>(null)
   const [draft, setDraft] = useState<TableDocumentModelBlock | null>(null)
+  const draftRef = useRef(draft)
+  draftRef.current = draft
+  const saveFirstRef = useRef(async () => true)
   const [baseMtime, setBaseMtime] = useState<number | null>(null)
   const [baseHash, setBaseHash] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -248,6 +259,7 @@ function TableDocumentBlock({
     setRenaming(true)
     setRenameError(null)
     try {
+      if (!(await saveFirstRef.current())) throw new Error('Not renamed: this table could not be saved first.')
       const nextPath = await renameVaultPathOrch(path, nextName)
       setRenameDraft(nextPath.split('/').pop() || nextPath)
       setIsHeaderRenameActive(false)
@@ -556,8 +568,8 @@ function TableDocumentBlock({
     setGooglePickerError(null)
   }, [applyDraftChange])
 
-  const handleSave = useCallback(async () => {
-    if (!draft || baseMtime === null) return
+  const handleSave = useCallback(async (): Promise<boolean> => {
+    if (!draft || baseMtime === null) return false
     setSaving(true)
     setSaveError(null)
     setConflict(null)
@@ -572,9 +584,10 @@ function TableDocumentBlock({
       setDocument(cloneDocumentBlock(draft))
       setBaseMtime(result.mtime)
       setBaseHash(result.hash)
-      setMode('view')
+      if (draftRef.current === draft) setMode('view') // else: typed in during the save, so still editing
       setSuccessMessage('Saved.')
       onSaved?.(result)
+      return true
     } catch (err) {
       if (err instanceof TableDocumentConflictError) {
         setConflict(err)
@@ -582,10 +595,14 @@ function TableDocumentBlock({
       } else {
         setSaveError(err instanceof Error ? err.message : 'Failed to save table')
       }
+      return false
     } finally {
       setSaving(false)
     }
   }, [baseHash, baseMtime, draft, onSaved, path])
+  const unsaved = isEditing && hasChanges
+  saveFirstRef.current = async () => !unsaved || handleSave()
+  useSaveOnLeaveBlock(unsaved, handleSave)
 
   const startEditing = useCallback(() => {
     if (!document) return
@@ -826,7 +843,7 @@ function TableDocumentBlock({
             )}
             {showCloseButton && onClose && (
               <button
-                onClick={onClose}
+                onClick={() => { void saveFirstRef.current().then((saved) => { if (saved) onClose() }) }}
                 className="rounded-lg p-1.5 transition-colors hover:bg-muted"
                 title="Close"
               >
@@ -1145,43 +1162,6 @@ function TableDocumentBlock({
   )
 }
 
-function cloneDocumentBlock(document: TableDocumentModelBlock): TableDocumentModelBlock {
-  return JSON.parse(JSON.stringify(document)) as TableDocumentModelBlock
-}
-
-function mutateActiveSheetBlock(document: TableDocumentModelBlock, updater: (sheet: TableSheetBlock) => TableSheetBlock): TableDocumentModelBlock {
-  const sheetIndex = document.sheets.findIndex(sheet => sheet.id === document.activeSheetId)
-  if (sheetIndex < 0) return document
-  const nextSheets = [...document.sheets]
-  nextSheets[sheetIndex] = updater(nextSheets[sheetIndex])
-  return { ...document, sheets: nextSheets }
-}
-
-function ensureTableRectBlock(rows: TableSheetBlock['rows'], minRows: number, minCols: number): TableSheetBlock['rows'] {
-  const next: TableSheetBlock['rows'] = rows.map(row => row.map(cell => ({
-    value: cell.value,
-    format: cell.format ? { ...cell.format } : undefined,
-  })))
-  while (next.length < minRows) next.push([])
-  for (const row of next) {
-    while (row.length < minCols) row.push({ value: '', format: undefined })
-  }
-  return next
-}
-
-function sanitizeFormatBlock(format: TableCellFormatBlock | undefined): TableCellFormatBlock | undefined {
-  if (!format) return undefined
-  const next: TableCellFormatBlock = {}
-  if (format.bold) next.bold = true
-  if (format.italic) next.italic = true
-  if (format.underline) next.underline = true
-  if (format.align === 'left' || format.align === 'center' || format.align === 'right') next.align = format.align
-  if (format.textColor) next.textColor = format.textColor
-  if (format.backgroundColor) next.backgroundColor = format.backgroundColor
-  if (format.numberFormat) next.numberFormat = format.numberFormat
-  return Object.keys(next).length > 0 ? next : undefined
-}
-
 function resolveSelectionBoundsBlock(
   selection: GridSelectionWithIdBlock | null,
   activeCell: GridCellWithIdBlock | null,
@@ -1244,10 +1224,6 @@ function createEmptyGridRowBlock(columnCount: number): GridRowBlock {
     row[columnKeyBlock(i)] = ''
   }
   return row
-}
-
-function createEmptyTableRowBlock(columnCount: number): TableSheetBlock['rows'][number] {
-  return Array.from({ length: columnCount }, () => ({ value: '', format: undefined }))
 }
 
 function TableGridFooterControlsBlock({

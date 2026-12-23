@@ -6,6 +6,7 @@
 // uses and for the same two reasons: an append rewrites a few lines rather
 // than a history, and two devices never write the same file.
 
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   parseReadingReviewLogBlock,
@@ -57,11 +58,6 @@ export async function appendReadingReviewEventBlock(
     }
   }
   const path = `${READING_REVIEW_DIR_BLOCK}/${readingReviewDayKeyBlock(event.at)}.${install}.jsonl`
-  let existing: ReadingReviewEventBlock[] = []
-  try {
-    if (await fs.exists(path)) existing = parseReadingReviewLogBlock(await fs.read(path))
-  } catch {
-    existing = []
-  }
+  const existing = parseReadingReviewLogBlock((await readIfThereBlock(fs, path)) ?? '')
   await fs.write(path, serializeReadingReviewLogBlock([...existing, event]))
 }

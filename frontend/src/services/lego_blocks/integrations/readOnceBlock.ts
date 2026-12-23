@@ -29,44 +29,57 @@ interface Kept<T> {
   value: T | null
 }
 
+export interface ReadFolderBlock<T> {
+  /** By name. A file that was read and is no such record is left out: these are hand-editable. */
+  values: T[]
+  /** What is there and could not be read just now (iCloud has not downloaded it): never the same as missing. */
+  unread: Array<{ path: string; error: unknown }>
+}
+
 export interface ReadOnceBlock<T> {
-  /** The files in a folder that end in `extension`, by name, each parsed, without those that cannot be read. A missing folder is empty. */
-  folder: (fs: VaultFS, dir: string, extension: string) => Promise<T[]>
-  /** One file; null when it is missing or cannot be read. */
+  /** The files in a folder that end in `extension`, each parsed. A missing folder is empty. */
+  folder: (fs: VaultFS, dir: string, extension: string) => Promise<ReadFolderBlock<T>>
+  /** One file; null when it is missing or no such record. One that is there and cannot be read throws. */
   file: (fs: VaultFS, path: string) => Promise<T | null>
   /** Written or taken away here: read again even if the clock and the size say it is the same. */
   forget: (fs: VaultFS, path: string) => void
 }
 
-/** `parse` answers null, or throws, for a file that is no such record: it is left out, and never blanks the rest. */
+/** `parse` answers null, or throws, for a file that is no such record. */
 export function readOnceBlock<T>(parse: (text: string) => T | null): ReadOnceBlock<T> {
   const known = new WeakMap<VaultFS, Map<string, Kept<T>>>()
+
+  const parsed = (text: string): T | null => {
+    try { return parse(text) } catch { return null }
+  }
 
   const readStamped = async (fs: VaultFS, path: string, stamp: string | null): Promise<T | null> => {
     const kept = known.get(fs) ?? new Map<string, Kept<T>>()
     known.set(fs, kept)
     const before = kept.get(path)
     if (stamp && before?.stamp === stamp) return before.value
-    try {
-      const value = parse(await inTurn(() => fs.read(path)))
-      // Not when it was written here meanwhile: what was read is then from before that.
-      if (stamp && kept.get(path) === before) kept.set(path, { stamp, value })
-      return value
-    } catch {
-      return null
-    }
+    const value = parsed(await inTurn(() => fs.read(path)))
+    // Not when it was written here meanwhile: what was read is then from before that.
+    if (stamp && kept.get(path) === before) kept.set(path, { stamp, value })
+    return value
   }
 
   return {
     folder: async (fs, dir, extension) => {
-      const files = (await stampedFilesIn(fs, dir)).filter(({ name }) => name.endsWith(extension)).sort((a, b) => (a.name < b.name ? -1 : 1))
-      const values = await Promise.all(files.map(({ name, stamp }) => readStamped(fs, `${dir}/${name}`, stamp)))
-      return values.filter(value => value !== null)
+      let listed: Awaited<ReturnType<typeof stampedFilesIn>>
+      try { listed = await stampedFilesIn(fs, dir) } catch (error) { return { values: [], unread: [{ path: dir, error }] } }
+      const files = listed.filter(({ name }) => name.endsWith(extension)).sort((a, b) => (a.name < b.name ? -1 : 1))
+      const unread: ReadFolderBlock<T>['unread'] = []
+      const values = await Promise.all(files.map(({ name, stamp }) => readStamped(fs, `${dir}/${name}`, stamp).catch((error: unknown) => {
+        unread.push({ path: `${dir}/${name}`, error })
+        return null
+      })))
+      return { values: values.filter(value => value !== null), unread }
     },
     file: async (fs, path) => {
+      if (!(await fs.exists(path))) return null
       let stamp: string | null = null
       try {
-        if (!(await fs.exists(path))) return null
         const { mtime, size } = await fs.stat(path)
         stamp = `${mtime} ${size}`
       } catch {
@@ -78,6 +91,7 @@ export function readOnceBlock<T>(parse: (text: string) => T | null): ReadOnceBlo
   }
 }
 
+/** Throws when the folder is there and cannot be listed. */
 async function stampedFilesIn(fs: VaultFS, dir: string): Promise<Array<{ name: string; stamp: string | null }>> {
   try {
     if (fs.listFileStats) return (await fs.listFileStats(dir)).map(({ name, mtimeMs, size }) => ({ name, stamp: `${mtimeMs} ${size}` }))
@@ -86,7 +100,8 @@ async function stampedFilesIn(fs: VaultFS, dir: string): Promise<Array<{ name: s
   }
   try {
     return (await fs.list(dir)).files.map(name => ({ name, stamp: null }))
-  } catch {
+  } catch (error) {
+    if (await fs.exists(dir).catch(() => true)) throw error
     return []
   }
 }

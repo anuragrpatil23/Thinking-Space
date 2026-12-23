@@ -310,3 +310,45 @@ describe('a journal', () => {
     expect(vault.files.size).toBe(0)
   })
 })
+
+describe('a file that cannot be read for a moment', () => {
+  // What a phone sees while iCloud does not answer: no listing, no bytes.
+  const goesAway = (vault: ReturnType<typeof createMemoryVaultFsBlock>) => {
+    vault.fs.exists = async () => { throw new Error('no answer') }
+    vault.fs.read = async () => { throw new Error('no answer') }
+  }
+  // The listing alone fails: the file is there and reads.
+  const notListed = (vault: ReturnType<typeof createMemoryVaultFsBlock>) => { vault.fs.exists = async () => false }
+
+  for (const [name, breakIt] of [['answers nothing', goesAway], ['is not listed', notListed]] as const) {
+    it(`keeps its journal, log and settings when the vault ${name}`, async () => {
+      resetVaultFSInstance()
+      resetTabDataCachesOrch()
+      const vault = createMemoryVaultFsBlock()
+      setVaultFSInstance(vault.fs)
+      const journal = defineTabJournalOrch({ tab: 'garden', name: 'thoughts' })
+      const log = defineTabLogOrch({ tab: 'garden', name: 'water', columns: { litres: tabField.number() } })
+      await appendTabJournalEntryOrch(journal, { text: 'the first thought', day: '2026-01-01' })
+      await appendTabLogRowOrch(log, { litres: 7 })
+      await saveTabSettingsOrch('garden', { unit: 'litres' })
+      breakIt(vault)
+      await appendTabJournalEntryOrch(journal, { text: 'the second', day: '2026-01-02' }).catch(() => undefined)
+      await appendTabLogRowOrch(log, { litres: 8 }).catch(() => undefined)
+      await saveTabSettingsOrch('garden', { zone: 'north' }).catch(() => undefined)
+      expect(vault.files.get(journal.path)).toContain('the first thought')
+      expect(vault.files.get(log.path)).toMatch(/,7$/m)
+      expect(vault.files.get('personal-tabs/garden/settings.json')).toContain('"litres"')
+    })
+  }
+
+  it('keeps cells a person typed under no heading', async () => {
+    resetVaultFSInstance()
+    resetTabDataCachesOrch()
+    const log = defineTabLogOrch({ tab: 'garden', name: 'water', columns: { litres: tabField.number() } })
+    const vault = createMemoryVaultFsBlock({ [log.path]: 'id,litres,,\nr1,7,by hand,\nr2,8,,and here\n' })
+    setVaultFSInstance(vault.fs)
+    await appendTabLogRowOrch(log, { litres: 9 })
+    expect(vault.files.get(log.path)).toContain('r1,7,by hand,')
+    expect(vault.files.get(log.path)).toContain('and here')
+  })
+})
