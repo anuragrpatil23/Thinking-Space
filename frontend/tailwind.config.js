@@ -159,6 +159,8 @@ export default {
         control: "calc(var(--radius) - 2px)",
         panel: "calc(var(--radius) + 2px)",
         dialog: "calc(var(--radius) + 6px)",
+        /* A label, which only says something. */
+        label: "6px",
       },
     },
   },

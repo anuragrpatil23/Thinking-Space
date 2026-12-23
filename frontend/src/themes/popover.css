@@ -8,6 +8,8 @@
 }
 
 .dark .ltm-popover {
+  /* A label's fill lies on a lighter surface here, so there is less of it. */
+  --night-tint: 11%;
   --control: var(--raised);
   --muted: var(--raised);
   --accent: var(--raised);

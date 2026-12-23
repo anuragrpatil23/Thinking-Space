@@ -196,13 +196,14 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     const tints = new Set<string>()
     for (const vars of grounds) {
       const check = (name: string, text: Rgb, fill: Rgb) => { const r = contrast(text, fill); if (r < 4.5) low.push(`${name}: ${r.toFixed(2)}`) }
-      for (const surface of ['--background', '--card', '--sheet']) {
+      for (const surface of ['--background', '--card', '--sheet', '--paper', '--popover']) {
         const ground = rgb(vars, surface)
+        const tint = nightly(surface === '--popover' && dark ? new Map(declared(['.dark .ltm-popover'])) : vars, '--night-tint', NaN)
         for (const [, tone, vivid, strong] of css.matchAll(/\.ltm-tint-([\w-]+) \{ --tint: var\((--[\w-]+)\); --tint-strong: var\((--[\w-]+)\); \}/g)) {
           tints.add(tone)
           const byDay = tone === 'neutral' ? 0.1 : ['info', 'good', 'warning', 'bad'].includes(tone) ? 0.15 : 0.2
           const from = mixOklab(rgb(vars, strong), nightly(vars, '--night-lift', 0), rgb(vars, vivid))
-          const fill = over(from, nightly(vars, '--night-tint', byDay), ground)
+          const fill = over(from, tint || byDay, ground)
           check(`${tone} on ${surface}`, tone === 'neutral' ? over(rgb(vars, '--foreground'), 0.8, fill) : rgb(vars, strong), fill)
         }
         for (const wash of [0, nightly(vars, '--night-over', 0.04), nightly(vars, '--night-press', 0.07)]) check(`chip off on ${surface}`, rgb(vars, '--foreground'), over(rgb(vars, '--foreground'), wash, rgb(vars, '--muted')))
@@ -222,7 +223,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     const fillLightest = Number(/--on: oklch\([^;]*clamp\(var\(--on-darkest, var\(--bar-darkest\)\), l, var\(--on-lightest, ([\d.]+)\)\)/.exec(css)![1])
     const windowPart = windowVars(page, theme, dark)
     const places: Array<[Vars, string[]]> = [
-      ...grounds.map((vars): [Vars, string[]] => [vars, ['--background', '--card', '--sheet', '--popover']]),
+      ...grounds.map((vars): [Vars, string[]] => [vars, ['--background', '--card', '--sheet', '--paper', '--popover']]),
       [tileVars(page, dark), ['--tile']],
       ...(windowPart === page ? [] : [[windowPart, ['--sidebar', '--background']] as [Vars, string[]]]),
     ]
