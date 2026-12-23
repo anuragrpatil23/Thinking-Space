@@ -72,8 +72,7 @@ Special vault directories the app owns (all optional/opt-in):
   the `writeAiRaw` pref, **off by default** for new users.
 - `ai-activity/` — AI-session digests/summaries. Gated by `writeAiActivity`, off by default.
 - An organizer workspace (`<project>/thinking-organizer/`), where a project has one: tasks and
-  ideas as ordinary YAML notes. An agent's own work is recorded in Threads instead
-  ([THINKSPC-CLI.md](reference/THINKSPC-CLI.md)).
+  ideas as ordinary YAML notes. An agent's own work is not recorded there.
 
 ## Storage locations outside the vault
 

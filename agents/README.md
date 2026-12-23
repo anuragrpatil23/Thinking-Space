@@ -8,7 +8,7 @@ nowhere else:
   fields a new organizer node needs, and the multi-agent discipline (claiming, plans, handoffs,
   commit messages).
 
-Active work is recorded in its topic in Threads (`thinkspc threads`), not in markdown here.
+Active work is not recorded here: the person's own instructions may say where they keep it.
 
 ## Templates
 
