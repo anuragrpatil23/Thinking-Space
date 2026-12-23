@@ -72,15 +72,16 @@
    icon or `aria-pressed` goes with it. Not on what is disabled. */
 .ltm-on:not(:disabled) {
   --on: var(--ltm-explorer-selected-color, #0063e1);
-  background-color: color-mix(in srgb, var(--on) 15%, transparent);
+  background-color: color-mix(in srgb, var(--on) calc(15% + var(--more, 0%)), transparent);
   color: color-mix(in srgb, var(--on) 30%, hsl(var(--foreground)));
 }
-button.ltm-on:not(:disabled):hover { background-color: color-mix(in srgb, var(--on) 20%, transparent); }
-button.ltm-on:not(:disabled):active { background-color: color-mix(in srgb, var(--on) 24%, transparent); }
+button.ltm-on:not(:disabled):hover { background-color: color-mix(in srgb, var(--on) calc(20% + var(--more, 0%)), transparent); }
+button.ltm-on:not(:disabled):active { background-color: color-mix(in srgb, var(--on) calc(24% + var(--more, 0%)), transparent); }
 @supports (color: oklch(from red l c h)) {
   .ltm-on:not(:disabled) {
-    --on: oklch(from var(--ltm-explorer-selected-color, #0063e1) clamp(var(--bar-darkest), l, 0.8) c h);
-    color: oklch(from var(--on) clamp(var(--bar-darkest) + 0.2, l, 1.32 * var(--bar-lightest) - 0.32) c h);
+    --more: var(--on-more, 0%);
+    --on: oklch(from var(--ltm-explorer-selected-color, #0063e1) clamp(var(--on-darkest, var(--bar-darkest)), l, var(--on-lightest, 0.8)) c h);
+    color: oklch(from var(--on) clamp(var(--bar-darkest) + 0.23, l, 1.32 * var(--bar-lightest) - 0.32) c h);
   }
 }
 

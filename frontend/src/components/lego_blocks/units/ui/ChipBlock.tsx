@@ -8,19 +8,19 @@ import { cn } from '@/lib/utils'
 import { FOCUS_RING_CLASS_BLOCK } from './selectedStyleBlock'
 
 const SIZE = {
-  sm: { box: 'h-6 text-label', plain: 'px-2', room: 'px-4', marked: 'pl-1.5 pr-2', remove: 'w-6' },
-  md: { box: 'h-7 text-label', plain: 'px-2.5', room: 'px-[18px]', marked: 'pl-2 pr-2.5', remove: 'w-7' },
+  sm: { box: 'h-6 text-label', plain: 'px-2.5', room: 'px-[18px]', marked: 'pl-2 pr-2.5', words: 'pl-2.5', remove: 'w-6' },
+  md: { box: 'h-7 text-label', plain: 'px-3', room: 'px-5', marked: 'pl-2.5 pr-3', words: 'pl-3', remove: 'w-7' },
 }
 
-const MOTION = 'transition-[color,background-color,transform] duration-100 ease-out motion-reduce:transition-none'
-const OFF = 'bg-muted text-foreground'
-const OFF_PRESS = 'enabled:hover:bg-border/70 enabled:active:bg-border'
+const MOTION = 'transition-[color,background-color,box-shadow,transform] duration-100 ease-out motion-reduce:transition-none'
+// A pale fill (themes/tones.css) and a bordered button's edge, so that it shows it can be pressed.
+const OFF = 'ltm-rest text-foreground shadow-press-edge'
 // The accent the person chose, and its own hover and press (themes/selection.css).
 const ON = 'ltm-on'
 // One half of a chip with a cross: a wash of its own, so it works on a tag's colour too.
 const PART_PRESS = 'enabled:hover:bg-foreground/[0.07] enabled:active:bg-foreground/[0.14]'
 // No fading of the whole chip: its words stay readable. It still takes the pointer, so a title can say why.
-const DISABLED = 'disabled:bg-muted/50 disabled:text-muted-foreground'
+const DISABLED = 'disabled:shadow-none disabled:bg-muted/50 disabled:text-muted-foreground'
 
 export interface ChipBlockProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   children: ReactNode
@@ -55,7 +55,7 @@ export const ChipBlock = forwardRef<HTMLButtonElement, ChipBlockProps>(function 
       {menu && <ChevronDown aria-hidden className="-mr-0.5 h-3.5 w-3.5 shrink-0 opacity-70" />}
     </>
   )
-  const shape = cn('inline-flex max-w-full shrink-0 items-center whitespace-nowrap rounded-control font-medium', box.box)
+  const shape = cn('inline-flex max-w-full shrink-0 items-center whitespace-nowrap rounded-press font-medium', box.box)
 
   if (!onRemove) {
     return (
@@ -65,7 +65,7 @@ export const ChipBlock = forwardRef<HTMLButtonElement, ChipBlockProps>(function 
         aria-pressed={on}
         disabled={disabled}
         style={style}
-        className={cn('ltm-touch-reach justify-center gap-1 enabled:active:scale-[0.97] motion-reduce:enabled:active:scale-100', shape, padding, MOTION, FOCUS_RING_CLASS_BLOCK, on ? ON : cn(OFF, OFF_PRESS), DISABLED, className)}
+        className={cn('ltm-touch-reach justify-center gap-1 enabled:active:scale-[0.97] motion-reduce:enabled:active:scale-100', shape, padding, MOTION, FOCUS_RING_CLASS_BLOCK, on ? ON : cn(OFF, 'enabled:active:shadow-press-edge-down'), DISABLED, className)}
         {...button}
       >
         {words}
@@ -74,7 +74,7 @@ export const ChipBlock = forwardRef<HTMLButtonElement, ChipBlockProps>(function 
   }
 
   // Two things to press, so two buttons side by side in one shape; the words are a button only when they do something.
-  const inner = cn('flex h-full min-w-0 items-center gap-1 rounded-control pr-1.5', size === 'sm' ? 'pl-2' : 'pl-2.5')
+  const inner = cn('flex h-full min-w-0 items-center gap-1 rounded-press pr-1.5', box.words)
   return (
     <span className={cn(shape, disabled ? 'bg-muted/50 text-muted-foreground' : on ? ON : OFF, className)} style={style}>
       {button.onClick
@@ -85,7 +85,7 @@ export const ChipBlock = forwardRef<HTMLButtonElement, ChipBlockProps>(function 
         aria-label={removeLabel ?? (typeof children === 'string' ? `Remove ${children}` : 'Remove')}
         disabled={disabled}
         onClick={onRemove}
-        className={cn('ltm-touch-reach flex h-full shrink-0 items-center justify-center rounded-control [@media(pointer:coarse)]:w-11', box.remove, MOTION, FOCUS_RING_CLASS_BLOCK, PART_PRESS)}
+        className={cn('ltm-touch-reach flex h-full shrink-0 items-center justify-center rounded-press [@media(pointer:coarse)]:w-11', box.remove, MOTION, FOCUS_RING_CLASS_BLOCK, PART_PRESS)}
       >
         <X aria-hidden className="h-3.5 w-3.5 opacity-80" />
       </button>
