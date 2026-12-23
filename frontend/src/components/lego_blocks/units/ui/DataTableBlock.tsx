@@ -644,7 +644,7 @@ export function DataTableBlock<T>({
   const table = {
     'data-shared-table': '',
     'aria-colcount': columnWindow ? shown.length : undefined,
-    className: cn('border-collapse', compact ? 'text-label' : 'text-body', isCards ? 'w-full table-fixed' : isFixed ? 'table-fixed' : naturalWidth ? 'w-max min-w-full' : 'w-full', bare && !compact && '[&_.ltm-table-note]:px-0 [&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0'),
+    className: cn('border-collapse', compact ? 'text-label' : 'text-body', isCards ? 'w-full table-fixed' : isFixed ? 'table-fixed' : naturalWidth ? 'w-max min-w-full' : 'w-full', bare && !compact && '[&_.ltm-table-note]:px-0 [&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0 [&_th:last-child_[data-table-more]]:mr-0'),
     style: ownWidth && !isCards ? { width: ownWidth } : undefined,
   }
   // Headings that are not drawn give no widths.
