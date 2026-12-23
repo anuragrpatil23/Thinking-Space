@@ -13,7 +13,7 @@ import {
   normalizeProjectKindBlock,
   type ProjectKindBlock,
 } from '@/services/lego_blocks/units/projectKindBlock'
-import { renderProjectsMarkdownBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
+import { renderProjectsMarkdownBlock, setCachedProjectKeysBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 
 /**
@@ -133,7 +133,10 @@ function dispatchProjectsChangeBlock(): void {
 
 export async function readProjectsBlock(): Promise<ProjectBlock[]> {
   const state = await readProjectsStateBlock()
-  return state.status === 'ok' ? state.projects : []
+  if (state.status !== 'ok') return []
+  // Here, where every page's projects come from: a colour is the same whichever page read them first.
+  setCachedProjectKeysBlock(state.projects.map(project => project.key).filter(Boolean))
+  return state.projects
 }
 
 async function writeProjectsBlock(projects: ProjectBlock[]): Promise<void> {

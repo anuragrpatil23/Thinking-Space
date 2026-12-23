@@ -37,6 +37,8 @@ import {
   type RunningJob,
 } from '@/services/lego_blocks/units/intelligence/runningJobsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import { HeadingBlock, type HeadingLevelBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 function fmtMs(ms: number): string {
@@ -95,16 +97,6 @@ function fmtClock(ts: number): string {
   return new Date(ts).toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })
 }
 
-/** Section heading — the same quiet small caps as the rest of the app. */
-function SectionLabel({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
-  return (
-    <div className="mb-1 flex items-center gap-2 px-1">
-      <span className="text-caption font-semibold text-muted-foreground">{children}</span>
-      {right}
-    </div>
-  )
-}
-
 /** Column templates, one per table. Each section is its own table with only
  *  the columns that mean something for it; within a table every row shares the
  *  template, so the columns line up. Marker first, cancel slot last. */
@@ -116,12 +108,15 @@ const FINISHED_GRID = 'grid grid-cols-[0.75rem_minmax(0,1fr)_6rem_2.5rem_2.5rem_
  *  the second column are numbers, so they right-align over their values. */
 function RunTableBlock({
   title,
+  level = 'group',
   grid,
   head,
   right,
   children,
 }: {
   title: string
+  /** `label` for a table that is a part of Finished. */
+  level?: HeadingLevelBlock
   grid: string
   head: string[]
   right?: React.ReactNode
@@ -129,7 +124,7 @@ function RunTableBlock({
 }) {
   return (
     <section>
-      <SectionLabel right={right}>{title}</SectionLabel>
+      <HeadingBlock level={level} className="px-1" trailing={right}>{title}</HeadingBlock>
       <div className={cn(grid, 'border-b border-border/50 px-1 pb-1 text-micro text-muted-foreground/80')}>
         {head.map((label, i) => (
           <span key={i} className={cn('truncate', i >= 3 && 'text-right')}>{label}</span>
@@ -469,9 +464,7 @@ export default function IntelligenceRunsTabBlock() {
       <div className="px-1"><AiEngineStatusDetailsBlock status={engineStatus} now={now} /></div>
 
       {!busy && (
-        <div className="px-1 text-caption text-muted-foreground/70">
-          Nothing running. Up to four small jobs run at once, two when a big one is involved; the rest wait in line.
-        </div>
+        <StateLineBlock inline kind="empty" className="px-1">Nothing running. Up to four small jobs run at once, two when a big one is involved; the rest wait in line.</StateLineBlock>
       )}
 
       {running.length > 0 && (
@@ -573,22 +566,22 @@ export default function IntelligenceRunsTabBlock() {
 
       {entries.length === 0 ? (
         <section>
-          <SectionLabel>Finished</SectionLabel>
-          <div className="px-1 text-caption text-muted-foreground/70">
-            No runs yet. Session digests, titles and summaries land here as they run.
-          </div>
+          <HeadingBlock level="group" className="px-1">Finished</HeadingBlock>
+          <StateLineBlock kind="empty" className="px-1">No runs yet. Session digests, titles and summaries land here as they run.</StateLineBlock>
         </section>
       ) : (
         <section className="space-y-4">
-          <SectionLabel
-            right={
-              <Button type="button" variant="outline" destructive size="sm" className="ml-auto" onClick={() => { clearTelemetryBlock(); setEntries([]) }}>
+          <HeadingBlock
+            level="group"
+            className="px-1"
+            trailing={
+              <Button type="button" variant="outline" destructive size="sm" onClick={() => { clearTelemetryBlock(); setEntries([]) }}>
                 Clear
               </Button>
             }
           >
             Finished
-          </SectionLabel>
+          </HeadingBlock>
           {finishedGroups.map(group => {
             const showAll = openGroups.has(group.origin.id)
             const rows = groupFinishedBlock(group.entries)
@@ -596,11 +589,12 @@ export default function IntelligenceRunsTabBlock() {
             return (
               <RunTableBlock
                 key={group.origin.id}
+                level="label"
                 title={`${group.origin.label} · ${group.entries.length} ${group.entries.length === 1 ? 'run' : 'runs'}${group.failed ? ` · ${group.failed} failed` : ''}`}
                 grid={FINISHED_GRID}
                 head={['', 'Subject', 'Job', 'Out', 'e2e/s', 'Took', 'At']}
                 right={group.summary && (
-                  <span className="ml-auto text-micro tabular-nums text-muted-foreground">{group.summary}</span>
+                  <span className="text-micro tabular-nums text-muted-foreground">{group.summary}</span>
                 )}
               >
                 {visible.map(renderFinishedRow)}

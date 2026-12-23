@@ -1,15 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { getProjectColor, registerProjectColors } from '@/components/lego_blocks/units/aiActivityColorsBlock'
+import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { CHART_KINDS_BLOCK, GRAPH_NODE_BLOCK, chartPartsBlock, colourChannelsBlock, darkInkReadsBetterBlock, graphColoursBlock, rgbBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+import { setCachedProjectKeysBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { LOOKS, contrast, shown, themeSurfaces } from './themeColours'
 
 // The charts' colours are not a theme's, so every theme's page has to carry them.
 
 // Sixty projects at once take all sixty places in the palette.
 const NAMES = Array.from({ length: 60 }, (_, i) => `project-${i}`)
-registerProjectColors(NAMES)
+setCachedProjectKeysBlock(NAMES)
 const PROJECTS = [...NAMES, '[noise]', '<unknown>']
 
 describe.each(LOOKS)('charts and the graph on $theme, dark: $dark', ({ theme, dark }) => {

@@ -69,6 +69,7 @@ export default function AiAskedRunsBlock() {
       <Button
         variant="outline"
         size="sm"
+        className="ml-1"
         title="The next run of each task asks the AI again"
         onClick={() => { void clearIntelligenceCacheBlock().then(() => showTabNoticeBlock({ text: 'Saved answers forgotten. Each task asks the AI again next time.' })) }}
       >
