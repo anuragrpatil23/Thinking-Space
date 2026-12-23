@@ -38,7 +38,7 @@ import { cn } from '@/lib/utils'
 const DataTableChartBlock = lazy(() => import('@/components/lego_blocks/units/ui/DataTableChartBlock')) as unknown as typeof DataTableChart
 
 export type { DataTableColumnBlock, DataTableEditBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock }
-export { TableCellBlock, TableNameCellBlock } from '@/components/lego_blocks/units/ui/DataTableNameCellBlock'
+export { TableCellBlock, TableNameCellBlock, TableTreeCellBlock } from '@/components/lego_blocks/units/ui/DataTableNameCellBlock'
 
 /** Past this many lines, only the ones on screen are drawn (useWindowedRowsBlock). */
 const WINDOWED_FROM_LINES = 150

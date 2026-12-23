@@ -3,7 +3,7 @@
 // computer. A program on this machine can still pass a question on: Ollama does it for its
 // cloud models, which it names `…-cloud`, so those are told apart by name.
 // What cannot be seen from here is a gateway the person runs themselves on this machine that
-// forwards to a service. That is their own set-up, and KIT.md says so.
+// forwards to a service. That is their own set-up, and docs/personal-tabs/kit/aikit.md says so.
 
 /** The address is this machine talking to itself. */
 export function isThisComputerUrlBlock(url: string | URL): boolean {

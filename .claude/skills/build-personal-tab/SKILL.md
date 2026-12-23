@@ -89,13 +89,13 @@ The tab's id is the folder's name: lowercase words joined by dashes, the person'
 
 ## Step 6: Build
 
-Keep `docs/personal-tabs/KIT.md` open. Its first table, "Find a piece by what you need", answers "what do I use for X".
+Keep `docs/personal-tabs/KIT.md` open. Its first table, "Find a piece by what you need", answers "what do I use for X", under the heading of the one page in `docs/personal-tabs/kit/` that describes the piece. Open that page, not all of them.
 
 Order of work:
 
 1. `tab.tsx`: id, label, icon, description, `load`.
 2. The data file (`…Block.ts`): the collection, things or log, its type, the label maps, the groups.
-3. If the data comes from the web by itself: `…SyncOrch.ts` with `defineTabSyncOrch`, and `sync` in `tab.tsx` (KIT.md, "Data the tab fetches by itself"; the starter is `starter-weather`). Never write a fetch-on-open, a timer or a "last fetched" note of your own.
+3. If the data comes from the web by itself: `…SyncOrch.ts` with `defineTabSyncOrch`, and `sync` in `tab.tsx` (`docs/personal-tabs/kit/servicekit.md`; the starter is `starter-weather`). Never write a fetch-on-open, a timer or a "last fetched" note of your own.
 4. The frame (`…TabOrch.tsx`): one `TabWorkspaceBlock`; the data hook; what is selected; the sidebar's `sections`.
 5. Each page (`…PageBlock.tsx`): one `TabPageBlock` each, with `DataStateBlock` around what it shows. The first view first, then a thing's own page.
 6. The add/edit panel or dialog, if there is one.

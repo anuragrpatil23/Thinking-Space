@@ -20,8 +20,12 @@ export function TableCellBlock({ primary, secondary, tone }: { primary: ReactNod
 /** How far each step down is set in, in pixels. */
 const STEP = 28
 
-/** Sets a name in by its place among rows under rows, joined to the row above by a line, with a small arrow when it folds. */
-function TreePlace({ place, indent = place.depth * STEP, children }: {
+/**
+ * Sets a cell in by its place among rows under rows, joined to the row above by a line, with a small
+ * arrow when it folds. TableNameCellBlock is built on it, and is what a row's name goes in; this is
+ * in the kit by itself for tabs that used it before there was one.
+ */
+export function TableTreeCellBlock({ place, indent = place.depth * STEP, children }: {
   place: DataTableRowPlaceBlock
   /** Pixels from the left, when a deeper row should line up with something other than its depth. */
   indent?: number
@@ -75,5 +79,5 @@ export function TableNameCellBlock({ name, over, under, mark, place, indent, str
     </div>
   )
   const cell = mark ? <div className={cn('flex gap-3', over || under ? 'items-center' : 'items-start')}><span className="flex shrink-0 items-center">{mark}</span>{words}</div> : words
-  return place ? <TreePlace place={place} indent={indent}>{cell}</TreePlace> : cell
+  return place ? <TableTreeCellBlock place={place} indent={indent}>{cell}</TableTreeCellBlock> : cell
 }

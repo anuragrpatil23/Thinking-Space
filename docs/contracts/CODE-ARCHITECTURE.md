@@ -54,8 +54,9 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
   every importer, the private folder's included (it has a branch beside each public one).
 - `frontend/src/components/kit/index.ts` is the one barrel file in the app (the exception to
   "no barrels"). It is the only app import a personal tab may use. Everything it exports has
-  an entry in `docs/personal-tabs/KIT.md`; `frontend/tests/kitCatalog.test.ts` keeps the two
-  the same list.
+  an entry on its kit's page (`docs/personal-tabs/kit/`), and `docs/personal-tabs/KIT.md` is the
+  map to them; `frontend/tests/kitCatalog.test.ts` keeps the two the same list. A name it once
+  exported keeps working: other people's tabs cannot be seen from here.
 - A personal tab (`frontend/src/personal_extension/my-tabs/<id>/`, `reference-tabs/<id>/`, `example-tabs/<id>/`, and the owner's `thinkingspace-personal/tabs/<id>/`) is one
   folder, found on disk (`personalTabsBlock.ts`). Adding one edits no file outside its folder.
   It imports only the kit, `react`, `lucide-react` and its own files, and keeps data only

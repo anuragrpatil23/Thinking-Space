@@ -9,7 +9,7 @@ This folder is everything an agent needs to build one.
 | Read | For |
 |---|---|
 | this file | what a tab is, where it lives, setting it up, when to offer one |
-| [KIT.md](KIT.md) | every building block, and which one to pick |
+| [KIT.md](KIT.md) | which building block to pick: the map, with a page for each kit in [kit/](kit/) |
 | [DESIGN.md](DESIGN.md) | how to decide what goes on the page, and the checks before calling it done |
 | [DATA.md](DATA.md) | how a tab keeps what the person gives it, and which structure to pick |
 | [STARTERS.md](STARTERS.md) | the working tabs to copy from |
@@ -125,7 +125,7 @@ An artifact, a screenshot or another app is a **reference for what the person wa
 Two things an artifact has that a tab does differently:
 
 - Its data lived in the artifact. In a tab it lives in the vault ([DATA.md](DATA.md)); offer to bring the existing data across if the person can export it.
-- If it called outside services, see "Doing things beyond the tab" in [KIT.md](KIT.md).
+- If it called outside services, see [ServiceKit](kit/servicekit.md).
 
 ## What a tab cannot do
 

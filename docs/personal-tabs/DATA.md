@@ -235,7 +235,7 @@ export default definePersonalTabBlock({
 })
 ```
 
-- The kit's file functions (`listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch`; [KIT.md](KIT.md), "Files of any kind") work only inside the tab's own `personal-tabs/<id>` and these folders.
+- The kit's file functions (`listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch`; [DataKit](kit/datakit.md#files-of-any-kind)) work only inside the tab's own `personal-tabs/<id>` and these folders.
 - `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, as long as the tab is present. Use it for hundreds of statements, not for notes the person reads. It does not add the folder to the vault's `.gitignore`.
 - **Folders the person chooses.** Do not write a path the person might move (a year's folder, where mail drops statements) into `dataFolders`. Every tab's page in Settings → Your tabs lists its folders, says whether each is found, and lets the person give it more, keep one out of search, or take one back. Those are kept in the vault (`personal-tabs/_granted/<id>.json`, where no tab's folders reach) and pass the same guard. A tab cannot give itself a folder: when one it needs is missing, say so on screen and point to Settings. `dataFolders` may not name anything inside `personal-tabs/`.
 - The usual flow: the person drops a file in an inbox folder, the tab reads it, records what it found, and moves the original to where it is kept (`Money/documents/<source>/<year>/`). `hashTabFileOrch` tells a file already imported from a new one.
@@ -248,7 +248,7 @@ You do not write any of this; it is listed so you do not write it again.
 - **Fields the tab does not know are kept**, and handed to the page as `extra`.
 - **A file that cannot be read is reported, never overwritten.** It arrives in `unreadable`; `DataStateBlock` shows it with a link to open it.
 - **A wrong value does not break the page.** A field with the wrong kind of value reads as its fallback.
-- **Nothing is deleted outright.** A removed record moves to `<collection>/_removed/`; a removed row is put back by Undo; a thing is set aside. Nothing empties `_removed/` automatically. The one exception is the person's own: `trashTabFilesOrch` ([KIT.md](KIT.md)) moves files they ticked, from one folder the tab names, to the system's Trash, after the app's own dialog.
+- **Nothing is deleted outright.** A removed record moves to `<collection>/_removed/`; a removed row is put back by Undo; a thing is set aside. Nothing empties `_removed/` automatically. The one exception is the person's own: `trashTabFilesOrch` ([DataKit](kit/datakit.md#files-of-any-kind)) moves files they ticked, from one folder the tab names, to the system's Trash, after the app's own dialog.
 - **It stays fresh without a timer.** Data reloads after any save and when the window comes back to the front.
 - **It opens fast.** Every data hook shows the last answer kept on this device at once, then reads the vault and shows what it says. The kept copy is only a cache: the vault always wins, it can be thrown away at any time (Settings → Advanced → Rebuild the search index), and two vaults never share one. For something slow the tab works out from its data, use `useTabCachedBlock` ([KIT.md](KIT.md)).
 - **Failures are said.** A notice says what could not be saved. A change to a record stays on screen and can be tried again; a failed add, remove or log change is undone on screen.
@@ -259,7 +259,7 @@ You do not write any of this; it is listed so you do not write it again.
 2. Declare collections, things, logs and journals at the top level of a file, never inside a component. The per-thing ones (`tabThing…Orch`) are made from a thing's id, so wrap them in `useMemo`.
 3. Do not rename a field, a collection or a tab id once it holds data: the files on disk keep the old name. To rename what the person sees, change the label.
 4. To add a field, add it. Existing files read it as the fallback until they are next saved.
-5. Never show a stored value raw: format days and numbers with the formatters in [KIT.md](KIT.md).
+5. Never show a stored value raw: format days and numbers with the formatters in [UIKit](kit/uikit-pages.md#numbers-and-days-in-words).
 6. A key or token is not data. It never goes in a file or in the code; use `useTabSecretBlock`.
 7. Do not store what can be worked out (a total, a next-due day). Work it out when showing it.
 

@@ -1,6 +1,6 @@
 # The shared table
 
-`DataTableBlock` (`frontend/src/components/lego_blocks/units/ui/DataTableBlock.tsx`) is the app's one table for rows of data. What a tab can ask of it is in [KIT.md](../../personal-tabs/KIT.md); this is why it is built the way it is.
+`DataTableBlock` (`frontend/src/components/lego_blocks/units/ui/DataTableBlock.tsx`) is the app's one table for rows of data. What a tab can ask of it is in [UIKit: tables](../../personal-tabs/kit/uikit-tables.md); this is why it is built the way it is.
 
 ## What draws again on what
 

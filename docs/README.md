@@ -57,7 +57,7 @@ Status (what is in progress or next) is in none of them. It lives in Threads (`t
 | Doc | Read when |
 |---|---|
 | [personal-tabs/README.md](personal-tabs/README.md) | what a personal tab is, where it lives, when to offer one |
-| [personal-tabs/KIT.md](personal-tabs/KIT.md) | choosing a building block; adding one to the kit |
+| [personal-tabs/KIT.md](personal-tabs/KIT.md) | choosing a building block; adding one to the kit. Each kit's own page is in [personal-tabs/kit/](personal-tabs/kit/) |
 | [personal-tabs/DESIGN.md](personal-tabs/DESIGN.md) | deciding what goes on a tab; the checklist before calling it done |
 | [personal-tabs/DATA.md](personal-tabs/DATA.md) | how a tab keeps data, and which structure to pick |
 | [personal-tabs/STARTERS.md](personal-tabs/STARTERS.md) | the working tabs to copy from |
