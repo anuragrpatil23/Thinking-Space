@@ -214,7 +214,8 @@ interface HomeBoardFeedBlockProps {
 }
 
 export default function HomeBoardFeedBlock({ surface = 'feed', onOpen }: HomeBoardFeedBlockProps = {}) {
-  const theme = useCanvasThemeBlock()
+  // Its own page is one of the app's pages, light by day and dark at night as they are; on Home it stands in the scene.
+  const theme = useCanvasThemeBlock({ followPhase: surface !== 'page' })
   const columnCount = useBoardColumnCountBlock()
   const [tiles, setTiles] = useState<CanvasTile[] | null>(null)
   // Notes jotted on this phone that the desktop board has not pulled in yet
