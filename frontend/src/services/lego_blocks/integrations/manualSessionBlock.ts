@@ -7,6 +7,7 @@
 // NOT the digests-mirror opt-in specifically. Reads are best-effort (show
 // whatever is already in the vault even if the user later toggled off).
 
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
@@ -50,8 +51,7 @@ async function ensureManualDir(fs: VaultFS): Promise<void> {
 let _writeChain: Promise<void> = Promise.resolve()
 
 async function readRecords(fs: VaultFS): Promise<{ text: string; records: ManualSessionRecord[] }> {
-  if (!(await fs.exists(MANUAL_LOG_PATH))) return { text: '', records: [] }
-  const text = await fs.read(MANUAL_LOG_PATH)
+  const text = (await readIfThereBlock(fs, MANUAL_LOG_PATH)) ?? ''
   return { text, records: parseLogText(text) }
 }
 

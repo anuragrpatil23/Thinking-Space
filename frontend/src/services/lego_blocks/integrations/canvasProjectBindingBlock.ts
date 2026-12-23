@@ -1,3 +1,4 @@
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 
 /**
@@ -37,16 +38,8 @@ function normalizeBindingsFileBlock(value: unknown): CanvasBindingsFileBlock {
 }
 
 async function readBindingsFileBlock(): Promise<CanvasBindingsFileBlock> {
-  try {
-    const fs = getVaultFS()
-    if (!(await fs.exists(CANVAS_BINDINGS_PATH_BLOCK))) {
-      return { version: CANVAS_BINDINGS_VERSION_BLOCK, bindings: {} }
-    }
-    const raw = await fs.read(CANVAS_BINDINGS_PATH_BLOCK)
-    return normalizeBindingsFileBlock(JSON.parse(raw))
-  } catch {
-    return { version: CANVAS_BINDINGS_VERSION_BLOCK, bindings: {} }
-  }
+  const raw = await readIfThereBlock(getVaultFS(), CANVAS_BINDINGS_PATH_BLOCK)
+  return normalizeBindingsFileBlock(raw === null ? null : JSON.parse(raw))
 }
 
 async function writeBindingsFileBlock(file: CanvasBindingsFileBlock): Promise<void> {
@@ -63,7 +56,7 @@ async function writeBindingsFileBlock(file: CanvasBindingsFileBlock): Promise<vo
 }
 
 export async function readCanvasProjectBindingBlock(surfaceId: string): Promise<string | null> {
-  const file = await readBindingsFileBlock()
+  const file = await readBindingsFileBlock().catch(() => normalizeBindingsFileBlock(null))
   return file.bindings[surfaceId] ?? null
 }
 

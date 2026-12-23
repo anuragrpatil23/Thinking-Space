@@ -1,6 +1,7 @@
 // Creating a day's todo note and ticking one of its checkboxes (todosOrch).
 // Uses VaultFS abstraction — works on web (via backend) or Capacitor (local fs).
 
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { createNote, generateKey, parseNote, stringifyNote, NODE_TYPE_LEVEL } from '@/services/lego_blocks/units/yamlNoteBlock'
 
@@ -70,9 +71,9 @@ export async function createTodo(
   const now = new Date().toISOString()
   const defaultTitle = `Todos ${dateStr}`
   const todoKeyBase = generateKey(`${folderPath}-${dateStr}-todos`) || generateKey(`${dateStr}-todos`) || 'todos'
-  const fileExists = await fs.exists(filePath)
-  if (fileExists) {
-    const existing = await fs.read(filePath)
+  const existing = await readIfThereBlock(fs, filePath)
+  const fileExists = existing !== null
+  if (existing !== null) {
     const parsed = parseNote(existing)
 
     if (parsed) {
