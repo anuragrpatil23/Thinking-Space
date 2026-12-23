@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { untilDrawnBlock } from './helpers/untilDrawnBlock'
 import { useLatestThreadRoundsBlock, useThreadRoundsBlock } from '@/components/lego_blocks/hooks/useThreadRoundsBlock'
 import { OpeningPictureBlock } from '@/components/lego_blocks/units/ui/LoadedPictureBlock'
 import { linkThreadsFolderOrch, listThreadRoundsOrch, threadsFolderStandingOrch } from '@/services/orchestrators/threadRoundsOrch'
@@ -11,17 +12,17 @@ afterEach(() => { cleanup(); app({}); delete (window as unknown as { electronAPI
 it('shows a picture, and the same one large after a click', async () => {
   const read = vi.fn(async () => 'data:image/png;base64,AA')
   render(<OpeningPictureBlock pictureKey="a" title="look.png" alt="The new list" read={read} />)
-  await screen.findByAltText('The new list')
+  await untilDrawnBlock(() => screen.getByAltText('The new list'))
   fireEvent.click(screen.getByRole('button', { name: 'Make look.png large' }))
   const dialog = screen.getByRole('dialog', { name: 'look.png' })
-  await within(dialog).findByAltText('The new list')
+  await untilDrawnBlock(() => within(dialog).getByAltText('The new list'))
   fireEvent.click(within(dialog).getByText('Close'))
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
 it('says why a picture cannot be shown', async () => {
   render(<OpeningPictureBlock pictureKey="a" title="look.png" alt="x" read={async () => { throw new Error('That file is not on this Mac.') }} />)
-  await screen.findByText('That file is not on this Mac.')
+  await untilDrawnBlock(() => screen.getByText('That file is not on this Mac.'))
 })
 
 /** A linked folder with rounds in it, as the app's doors give it; `files` by their path. */
@@ -51,28 +52,28 @@ const FILES = { 'rounds/1/20261223T090000-a.json': written('One'), 'rounds/2/202
 it('gives the rounds of the topic asked for, and never those of the one before', async () => {
   linked({ ...FILES })
   const { result, rerender } = renderHook(({ topic }: { topic: number | null }) => useThreadRoundsBlock(topic), { initialProps: { topic: 1 as number | null } })
-  await waitFor(() => expect(result.current.map(({ says }) => says)).toEqual(['One']))
+  await untilDrawnBlock(() => expect(result.current.map(({ says }) => says)).toEqual(['One']))
   rerender({ topic: 2 })
   expect(result.current).toEqual([])
-  await waitFor(() => expect(result.current.map(({ says }) => says)).toEqual(['Two']))
+  await untilDrawnBlock(() => expect(result.current.map(({ says }) => says)).toEqual(['Two']))
   rerender({ topic: null })
   expect(result.current).toEqual([])
   const latest = renderHook(() => useLatestThreadRoundsBlock())
-  await waitFor(() => expect(latest.result.current).toEqual({ 1: '2026-12-23T09:00:00Z', 2: '2026-12-23T10:00:00Z' }))
+  await untilDrawnBlock(() => expect(latest.result.current).toEqual({ 1: '2026-12-23T09:00:00Z', 2: '2026-12-23T10:00:00Z' }))
 })
 
 it('reads again when the folder changes, without a timer, and keeps the same list when nothing changed', async () => {
   const folder = linked({ ...FILES })
   const { result } = renderHook(() => useThreadRoundsBlock(1))
-  await waitFor(() => expect(result.current).toHaveLength(1))
+  await untilDrawnBlock(() => expect(result.current).toHaveLength(1))
   const first = result.current
   const asked = folder.describe.mock.calls.length
   await act(async () => { folder.change() })
-  await waitFor(() => expect(folder.describe.mock.calls.length).toBeGreaterThan(asked))
+  await untilDrawnBlock(() => expect(folder.describe.mock.calls.length).toBeGreaterThan(asked))
   expect(result.current).toBe(first)
   folder.files['rounds/1/20261223T110000-c.json'] = written('Later')
   await act(async () => { folder.change() })
-  await waitFor(() => expect(result.current).toHaveLength(2))
+  await untilDrawnBlock(() => expect(result.current).toHaveLength(2))
 })
 
 it('is empty where no copy of the repository is linked, or the app cannot be asked', async () => {
