@@ -100,6 +100,26 @@ export function formatTabTimeBlock(at: string | number | Date, isShort = false):
   return `${time.getHours() % 12 || 12}:${String(time.getMinutes()).padStart(2, '0')}${time.getHours() < 12 ? 'a' : 'p'}`
 }
 
+/**
+ * When something was said: "4:01 PM" today, "Yesterday, 4:01 PM", "Dec 17, 4:01 PM", and with the year when it is not this one.
+ * It goes out of date at midnight: draw it again when `toTabDayBlock()` changes.
+ */
+export function formatTabDayTimeBlock(at: string | number | Date, now: Date = new Date()): string {
+  const date = new Date(at)
+  if (Number.isNaN(date.getTime())) return ''
+  const day = toTabDayBlock(date)
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+  const time = formatTabTimeBlock(date)
+  if (day === toTabDayBlock(now)) return time
+  return `${day === toTabDayBlock(yesterday) ? 'Yesterday' : formatTabDayBlock(day, now)}, ${time}`
+}
+
+/** The whole of it, for a tooltip: "Thursday, December 17, 2026 at 4:01 PM". */
+export function formatTabFullTimeBlock(at: string | number | Date): string {
+  const date = new Date(at)
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(appLocaleBlock(), { dateStyle: 'full', timeStyle: 'short' })
+}
+
 /** An hour under a chart: "9p", or "21" where the region counts to 24. 25 is one at night. */
 export function formatTabHourBlock(hour: number): string {
   const inDay = ((hour % 24) + 24) % 24

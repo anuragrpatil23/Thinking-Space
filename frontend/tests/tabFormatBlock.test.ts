@@ -5,6 +5,8 @@ import { setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatB
 import {
   formatTabCountBlock,
   formatTabDayFromNowBlock,
+  formatTabDayTimeBlock,
+  formatTabFullTimeBlock,
   formatTabHourBlock,
   formatTabNumberBlock,
   formatTabTimeAgoBlock,
@@ -49,6 +51,27 @@ describe('tab formatting', () => {
     expect(formatTabNumberBlock(72, 1, 1)).toMatch(/^72[.,]0$/)
     expect(formatTabCountBlock(1, 'book')).toBe('1 book')
     expect(formatTabCountBlock(3, 'entry', 'entries')).toBe('3 entries')
+  })
+})
+
+describe('when something was said', () => {
+  const now = new Date(2026, 11, 23, 0, 5)
+  const plain = (text: string) => text.replace(/\u202f/g, ' ')
+
+  it('has its day unless that is today, and its year unless that is this one', () => {
+    const said = (...at: [number, number, number, number, number]) => plain(formatTabDayTimeBlock(new Date(...at).toISOString(), now))
+    expect(said(2026, 11, 23, 0, 1)).toBe('12:01 AM')
+    // Six minutes ago, and yesterday all the same.
+    expect(said(2026, 11, 22, 23, 59)).toBe('Yesterday, 11:59 PM')
+    expect(said(2026, 11, 17, 16, 1)).toBe('Dec 17, 4:01 PM')
+    expect(said(2025, 11, 17, 16, 1)).toBe('Dec 17, 2025, 4:01 PM')
+    expect(plain(formatTabDayTimeBlock(new Date(2025, 11, 31, 16, 1), new Date(2026, 0, 1, 9, 0)))).toBe('Yesterday, 4:01 PM')
+    expect(formatTabDayTimeBlock('nonsense', now)).toBe('')
+  })
+
+  it('is written in full for a tooltip', () => {
+    expect(plain(formatTabFullTimeBlock(new Date(2026, 11, 17, 16, 1)))).toBe('Thursday, December 17, 2026 at 4:01 PM')
+    expect(formatTabFullTimeBlock('nonsense')).toBe('')
   })
 })
 

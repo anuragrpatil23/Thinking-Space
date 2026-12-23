@@ -1,3 +1,4 @@
+import { Children, isValidElement, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { markdownTableComponentsBlock } from '@/components/lego_blocks/units/ui/markdownTableBlock'
@@ -10,8 +11,12 @@ import { endMarkdownTablesBlock } from '@/services/lego_blocks/units/markdownTab
 // gives `openLink`, else plain text. Images show their caption, so nothing on
 // this page reaches outside the vault.
 
+/** The paragraph begins with bold words, as one that has a heading of its own does. CSS cannot see that: it does not count the words before an element. */
+const startsBold = (children: ReactNode): boolean => { const [first] = Children.toArray(children); return isValidElement(first) && first.type === 'strong' }
+
 const COMPONENTS: Components = {
-  p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+  // `data-starts-bold`: for a page that gives such a paragraph more room.
+  p: ({ children }) => <p data-starts-bold={startsBold(children) || undefined} className="mb-2 last:mb-0">{children}</p>,
   ul: ({ children }) => <ul className="mb-2 list-disc space-y-1 pl-4 last:mb-0">{children}</ul>,
   // Text can pick a list up again at 2, after a paragraph between.
   ol: ({ children, start }) => <ol start={start} className="mb-2 list-decimal space-y-1 pl-5 last:mb-0">{children}</ol>,
