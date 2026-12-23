@@ -112,7 +112,7 @@ export default function AppRebuildBlock() {
           onClick={handleStartRebuild}
           disabled={isRunning || applying}
         >
-          {isRunning ? 'Building...' : 'Rebuild'}
+          {isRunning ? 'Building…' : 'Rebuild'}
         </Button>
 
         {(isDone || isError) && (
@@ -154,7 +154,7 @@ export default function AppRebuildBlock() {
               onClick={handleApply}
               disabled={applying}
             >
-              {applying ? 'Applying...' : 'Apply & Relaunch'}
+              {applying ? 'Applying…' : 'Apply & Relaunch'}
             </Button>
             <p className="text-xs text-muted-foreground">
               Replaces the current app bundle and restarts.

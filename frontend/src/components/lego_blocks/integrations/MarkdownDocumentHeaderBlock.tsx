@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { X, FileText, BookOpenText, ListTree } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -18,7 +19,7 @@ import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 function formatMemorizedTimeRange(startedIso: string, endedIso: string): string {
   const fmt = (iso: string) =>
-    new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+    new Date(iso).toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })
   return `${fmt(startedIso)}–${fmt(endedIso)}`
 }
 

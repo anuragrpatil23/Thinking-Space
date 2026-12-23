@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useMemo } from 'react'
 import { Layers, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -95,7 +96,7 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
                       {point && !headline && <span className="mt-0.5 block text-label leading-snug text-muted-foreground line-clamp-2">{point}</span>}
                       <span className="mt-1 flex items-center gap-1.5 text-caption text-muted-foreground">
                         <span className="truncate">{rssOutletNameBlock(source)}</span>
-                        {item.pubDate && <span>· {new Date(item.pubDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>}
+                        {item.pubDate && <span>· {new Date(item.pubDate).toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })}</span>}
                         {headline && <span className={cn('rounded px-1 py-px text-micro font-medium', 'bg-muted text-muted-foreground')}>Headline only</span>}
                       </span>
                     </button>

@@ -29,7 +29,7 @@ import { TextAreaBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // Settings-panel vocabulary. Kept as constants so every row in the popover is
 // visually identical — the old panel drifted because each row styled itself.
-const PANEL_LABEL_CLASS = 'text-caption font-semibold uppercase tracking-[0.1em] text-muted-foreground/70'
+const PANEL_LABEL_CLASS = 'text-caption font-semibold text-muted-foreground/70'
 
 /** Title-bar chrome is icon-only, so every control needs a name on hover — and
  *  it is the explorer's tooltip, not the browser's `title=`: native tooltips
@@ -433,7 +433,7 @@ function CreateTab() {
         void composer.requestSave().then(() => setSaveConfirmToken(Date.now()))
       }}
       currentPath={composer.targetPath ?? ''}
-      placeholder={composer.makeThisTodo ? 'One task per line...' : "What's on your mind?"}
+      placeholder={composer.makeThisTodo ? 'One task per line…' : "What's on your mind?"}
       headerControlsContainer={editorControlsSlot}
       headerControlsLayout={isPhoneSurface ? 'menu' : 'bar'}
       // Desktop: Mindmap lives in the formatting toolbar only — the bar keeps
@@ -576,7 +576,7 @@ function CreateTab() {
         )}
       >
         <Plus className={isPhoneSurface ? titleBarIconSizeClass : 'h-3.5 w-3.5 shrink-0'} />
-        {!isPhoneSurface && 'New Note'}
+        {!isPhoneSurface && 'New note'}
       </button>
     </TitleBarTipBlock>
   ) : null

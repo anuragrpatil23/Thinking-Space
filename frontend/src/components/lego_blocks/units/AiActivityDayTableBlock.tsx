@@ -1,3 +1,5 @@
+import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { Fragment, Suspense, lazy, useMemo, useState } from 'react'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { Check, Maximize2, Pencil, Plus, RefreshCw, Share2 } from 'lucide-react'
@@ -146,12 +148,7 @@ function fmtDuration(startIso: string, endIso: string, activeMs = 0): string {
 }
 
 function fmtDividerDate(iso: string): string {
-  const d = new Date(iso + 'T00:00:00')
-  return d.toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  })
+  return new Date(iso + 'T00:00:00').toLocaleDateString(appLocaleBlock(), { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 function hasTokenUsage(
@@ -249,7 +246,7 @@ function buildDrillDownMarkdown(
   }
   lines.push('')
   lines.push(
-    `**Totals:** ${chains.length} chains · ${totalMsgs} msgs · ${formatTokens(
+    `**Totals:** ${formatTabCountBlock(chains.length, 'chain')} · ${formatTabCountBlock(totalMsgs, 'message')} · ${formatTokens(
       totalFresh,
     )} fresh + ${formatTokens(totalCached)} cached tokens · ~${formatUsd(
       totalCost,
@@ -495,11 +492,11 @@ export default function AiActivityDayTableBlock({
             </colgroup>
             )}
             <thead className={stacked ? 'hidden' : undefined}>
-              <tr className="border-b border-border/30 text-left text-micro uppercase tracking-[0.1em] text-muted-foreground">
+              <tr className="border-b border-border/30 text-left text-caption text-muted-foreground">
                 <th className="px-3 py-1.5 font-medium">Time</th>
                 <th className="px-3 py-1.5 text-right font-medium">Duration</th>
                 <th className="px-3 py-1.5 font-medium">Project</th>
-                <th className="px-3 py-1.5 text-right font-medium">Msgs</th>
+                <th className="px-3 py-1.5 text-right font-medium">Messages</th>
                 <th className="px-3 py-1.5 font-medium">Topic</th>
               </tr>
             </thead>
@@ -536,7 +533,7 @@ export default function AiActivityDayTableBlock({
                     <Fragment key={c.key}>
                       {showDivider && (
                         <tr className={cn('border-y border-border/30 bg-muted/20', stacked && 'block')}>
-                          <td colSpan={5} className={cn('px-3 py-1 text-micro uppercase tracking-[0.12em] text-muted-foreground', stacked && 'block')}>
+                          <td colSpan={5} className={cn('px-3 py-1 text-caption text-muted-foreground', stacked &&'block')}>
                             {fmtDividerDate(rowDate)}
                             {anchorDateIso && rowDate > anchorDateIso && (
                               <span className="ml-1.5 text-muted-foreground/60">· overnight tail</span>
@@ -655,7 +652,7 @@ export default function AiActivityDayTableBlock({
                       {isManual ? (
                         stacked ? null : <span className="text-muted-foreground/50">—</span>
                       ) : stacked ? (
-                        `${c.msgCount} msgs`
+                        formatTabCountBlock(c.msgCount, 'message')
                       ) : (
                         c.msgCount
                       )}
@@ -1032,15 +1029,15 @@ function ChainTopicCellBlock({
         )}
         {isReconstructed && (
           <span
-            className="shrink-0 rounded bg-warning-vivid/15 px-1 py-px text-nano uppercase tracking-[0.08em] text-warning-vivid/90"
+            className="shrink-0 rounded bg-warning-vivid/15 px-1 py-px text-micro text-warning-vivid/90"
             title="Rebuilt from the prompt history log — the original transcript was deleted by Claude Code's cleanup. Times and prompt counts are real; tokens and assistant turns are gone."
           >
-            rebuilt
+            Rebuilt
           </span>
         )}
         <span className={cn(stacked ? 'line-clamp-2' : 'truncate', isAi && 'text-foreground/85')}>{title}</span>
         {loading && (
-          <span className="shrink-0 text-nano uppercase tracking-[0.08em] text-muted-foreground/60">
+          <span className="shrink-0 text-micro text-muted-foreground/60">
             …
           </span>
         )}
@@ -1065,7 +1062,7 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-2">
-        <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground/70">
+        <span className="text-caption text-muted-foreground/70">
           Topic
         </span>
         <AiActivitySourceChipBlock generator={generator} />
@@ -1089,7 +1086,7 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
             deciding. Without the label the rule-based title just looks like a
             bad summary. */}
         {blocked && !loading && (
-          <span className="text-nano uppercase tracking-[0.08em] text-muted-foreground/70">
+          <span className="text-micro text-muted-foreground/70">
             {heavyWorkBlockedLabelBlock(blocked)}
           </span>
         )}
@@ -1105,10 +1102,10 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
             reads as a problem rather than as the thing being fixed. */}
         {stale && !loading && (
           <span
-            className="shrink-0 rounded bg-warning-vivid/15 px-1 py-px text-nano uppercase tracking-[0.08em] text-warning-vivid/90"
+            className="shrink-0 rounded bg-warning-vivid/15 px-1 py-px text-micro text-warning-vivid/90"
             title="This summary was written for an earlier shape of the sitting — its message count or time bounds have since changed. It is kept rather than rebuilt automatically, because regenerating costs a model call. Click regenerate to bring it up to date."
           >
-            stale
+            Out of date
           </span>
         )}
         <button
@@ -1118,7 +1115,7 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
             refresh()
           }}
           disabled={loading}
-          className="ml-auto inline-flex items-center gap-1 rounded-full border border-border/40 bg-card/40 px-1.5 py-0.5 text-nano uppercase tracking-[0.08em] text-muted-foreground transition-colors hover:border-border/70 hover:text-foreground disabled:opacity-40"
+          className="ml-auto inline-flex items-center gap-1 rounded-full border border-border/40 bg-card/40 px-1.5 py-0.5 text-micro text-muted-foreground transition-colors hover:border-border/70 hover:text-foreground disabled:opacity-40"
           title={
             blocked
               ? 'Generate this title now — overrides the battery / Low Power Mode pause'
@@ -1126,7 +1123,7 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
           }
         >
           <RefreshCw className={cn('h-2.5 w-2.5', loading && 'animate-spin')} />
-          regenerate
+          Regenerate
         </button>
       </div>
       {/* The chain's own title, set apart from the body it heads. At the same

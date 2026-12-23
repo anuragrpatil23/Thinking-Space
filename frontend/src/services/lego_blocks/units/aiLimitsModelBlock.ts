@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 /**
  * Pure model for the AI usage-limit strip.
  *
@@ -134,7 +135,7 @@ export function toneForWindowBlock(window: AiLimitWindowBlock): AiLimitToneBlock
 }
 
 function clockBlock(at: Date): string {
-  return at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  return at.toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })
 }
 
 /**
@@ -185,26 +186,8 @@ export function formatResetAtBlock(
 ): string | null {
   if (resetsAt == null) return null
   const at = new Date(resetsAt * 1000)
-  const date = at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  const date = at.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
   return `${date}, ${clockBlock(at)}`
-}
-
-/**
- * How long ago the reading was taken.
- *
- * Worth showing because the card doesn't poll: it reads on mount and on window
- * focus, so figures can be minutes old and nothing else on the card would say
- * so. Coarse on purpose — the exact second is noise, and rounding up past a
- * minute avoids a label that claims "just now" for a reading from last night.
- */
-export function formatUpdatedAgoBlock(readAtMs: number, nowMs: number = Date.now()): string {
-  const seconds = Math.max(0, Math.floor((nowMs - readAtMs) / 1000))
-  if (seconds < 45) return 'just now'
-  const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.round(minutes / 60)
-  if (hours < 24) return `${hours}h ago`
-  return `${Math.round(hours / 24)}d ago`
 }
 
 /** Clamp for the meter fill. Overage still reads as a full bar. */

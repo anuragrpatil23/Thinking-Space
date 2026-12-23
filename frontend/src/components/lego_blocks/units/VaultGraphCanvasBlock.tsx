@@ -14,6 +14,7 @@
 //    and the hovered note's metadata lives in a corner card, not on the
 //    canvas.
 
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
@@ -1037,19 +1038,16 @@ export default function VaultGraphCanvasBlock({
               />
               {projectLabelBlock(detailNode.project)}
             </span>
-            <span className="font-mono tabular-nums">
+            <span className="tabular-nums">
               {detailNode.degree} {detailNode.degree === 1 ? 'link' : 'links'}
             </span>
-            <span className="font-mono tabular-nums">
+            <span className="tabular-nums">
               born{' '}
-              {new Date(detailNode.birthMs).toLocaleDateString(undefined, {
-                month: 'short',
-                year: 'numeric',
-              })}
+              {new Date(detailNode.birthMs).toLocaleDateString(appLocaleBlock(), { month: 'short', year: 'numeric' })}
             </span>
             {hoverAiAgeDays !== null && (
-              <span className="font-mono tabular-nums" style={{ color: rgbBlock(graphColoursBlock(isDark).picked) }}>
-                AI · {hoverAiAgeDays <= 0 ? 'today' : `${hoverAiAgeDays}d ago`}
+              <span className="tabular-nums" style={{ color: rgbBlock(graphColoursBlock(isDark).picked) }}>
+                AI · {hoverAiAgeDays <= 0 ? 'today' : hoverAiAgeDays === 1 ? 'yesterday' : `${hoverAiAgeDays} days ago`}
               </span>
             )}
           </div>

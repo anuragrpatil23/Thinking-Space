@@ -32,6 +32,9 @@ describe('tab formatting', () => {
     expect(formatTabTimeAgoBlock(new Date(2026, 11, 10, 14, 59, 40).toISOString(), now)).toBe('just now')
     expect(formatTabTimeAgoBlock(new Date(2026, 11, 10, 14, 48).toISOString(), now)).toBe('12 min ago')
     expect(formatTabTimeAgoBlock(new Date(2026, 11, 10, 12, 0).toISOString(), now)).toBe('3 h ago')
+    expect(formatTabTimeAgoBlock(new Date(2026, 11, 9, 15, 20).toISOString(), now)).toBe('23 h ago')
+    expect(formatTabTimeAgoBlock(new Date(2026, 11, 8, 15, 0).toISOString(), now)).toBe('Dec 8')
+    expect(formatTabTimeAgoBlock(new Date(2026, 11, 10, 15, 1).toISOString(), now)).toBe('just now')
     expect(formatTabTimeAgoBlock('nonsense', now)).toBe('')
   })
 

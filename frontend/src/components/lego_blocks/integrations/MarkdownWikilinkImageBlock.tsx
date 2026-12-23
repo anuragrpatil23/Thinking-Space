@@ -83,7 +83,7 @@ export function MarkdownWikilinkImageBlock({
   if (!imageUrl) {
     return (
       <span className="inline-flex rounded border border-border/50 bg-muted/20 px-2 py-1 text-xs text-muted-foreground">
-        Loading image...
+        Loading image…
       </span>
     )
   }

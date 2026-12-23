@@ -1258,7 +1258,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
             onTouchCancel={handleExplorerDrawerTouchEnd}
           >
             <div className="ltm-shell-segment-header ltm-thinking-space-explorer-chrome flex h-11 shrink-0 items-center justify-between px-2">
-              <span className="px-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              <span className="px-2 text-xs font-semibold text-muted-foreground">
                 Explorer
               </span>
               <Button
@@ -1354,7 +1354,7 @@ function LinkUrlPromptOverlay({
 
   return (
     <DialogBlock
-      title="Add Link"
+      title="Add link"
       width={384}
       onClose={onCancel}
       footer={(

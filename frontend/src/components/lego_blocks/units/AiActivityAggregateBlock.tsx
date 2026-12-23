@@ -1,3 +1,4 @@
+import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import {
@@ -73,7 +74,7 @@ const METRIC_STORAGE_KEY = 'thinkspc.aiActivity.aggGraphMetric.v1'
 const GRAPH_METRICS: ReadonlyArray<{ id: GraphMetric; label: string }> = [
   { id: 'time', label: 'Time' },
   { id: 'chains', label: 'Chains' },
-  { id: 'msgs', label: 'Msgs' },
+  { id: 'msgs', label: 'Messages' },
   { id: 'cost', label: 'Cost' },
 ]
 
@@ -237,7 +238,7 @@ export default function AiActivityAggregateBlock({
    *  copy that invents empty columns is a worse artifact than a narrow one. */
   const copyRowsAsMarkdown = async (which: AggregatePeriodRow[]) => {
     const withTokens = which.some(r => r.hasTokens)
-    const header = ['Period', 'Chains', 'Sessions', 'Msgs', 'Time']
+    const header = ['Period', 'Chains', 'Sessions', 'Messages', 'Time']
     if (withTokens) header.push('Tok in', 'Tok out', 'At list')
     const lines = [
       `| ${header.join(' | ')} |`,
@@ -598,24 +599,24 @@ export default function AiActivityAggregateBlock({
               {anyTokens && <col style={{ width: '70px' }} />}
             </colgroup>
             <thead>
-              <tr className="border-b border-border/30 text-left text-micro uppercase tracking-[0.1em] text-muted-foreground">
+              <tr className="border-b border-border/30 text-left text-caption text-muted-foreground">
                 <th className="px-3 py-1.5 font-medium">Period</th>
                 <th className="px-2 py-1.5 font-medium" aria-label="Relative volume" />
                 <th className="px-2 py-1.5 text-right font-medium">Chains</th>
                 <th className="px-2 py-1.5 text-right font-medium">Sessions</th>
-                <th className="px-2 py-1.5 text-right font-medium">Msgs</th>
+                <th className="px-2 py-1.5 text-right font-medium">Messages</th>
                 <th className="px-2 py-1.5 text-right font-medium">Time</th>
                 {anyTokens && (
                   <th
                     className="px-2 py-1.5 text-right font-medium"
                     title="Fresh input tokens — cache reads/writes excluded"
                   >
-                    Tok in
+                    Tokens in
                   </th>
                 )}
                 {anyTokens && (
                   <th className="px-2 py-1.5 text-right font-medium" title="Output tokens">
-                    Tok out
+                    Tokens out
                   </th>
                 )}
                 {anyTokens && (
@@ -648,7 +649,7 @@ export default function AiActivityAggregateBlock({
                   <td className="whitespace-nowrap px-3 py-1.5 text-foreground/85">
                     {r.label}
                     {r.key === currentPeriodKey && (
-                      <span className="ml-1.5 text-nano uppercase tracking-[0.1em] text-foreground/60">now</span>
+                      <span className="ml-1.5 text-micro text-foreground/60">Now</span>
                     )}
                   </td>
                   <td className="px-2 py-1.5">
@@ -736,8 +737,8 @@ export default function AiActivityAggregateBlock({
                                     {fmtDurationMsBlock(d.durationMs)}
                                   </span>
                                   <span className="tabular-nums text-muted-foreground/60">
-                                    {d.chains} chain{d.chains === 1 ? '' : 's'} ·{' '}
-                                    {d.msgs.toLocaleString()} msgs
+                                    {formatTabCountBlock(d.chains, 'chain')} ·{' '}
+                                    {formatTabCountBlock(d.msgs, 'message')}
                                   </span>
                                 </div>
                                 {d.topics.length > 0 && (
@@ -774,7 +775,7 @@ export default function AiActivityAggregateBlock({
             </tbody>
             <tfoot>
               <tr className="border-t border-border/40 bg-muted/20 font-medium">
-                <td className="whitespace-nowrap px-3 py-1.5 text-micro uppercase tracking-[0.1em] text-muted-foreground">
+                <td className="whitespace-nowrap px-3 py-1.5 text-caption text-muted-foreground">
                   Total
                 </td>
                 <td className="px-2 py-1.5" />

@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useCallback, useEffect, useState } from 'react'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
@@ -20,7 +21,7 @@ import {
 
 const held = (repo: GithubReposStateOrch['repos'][number]) => {
   if (!repo.commitSha) return 'not read yet'
-  const when = repo.committedAt ? new Date(repo.committedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''
+  const when = repo.committedAt ? new Date(repo.committedAt).toLocaleString(appLocaleBlock(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''
   return `last commit ${when} (${repo.commitSha.slice(0, 7)})`
 }
 

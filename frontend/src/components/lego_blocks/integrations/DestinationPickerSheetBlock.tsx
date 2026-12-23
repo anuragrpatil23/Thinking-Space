@@ -142,7 +142,7 @@ export default function DestinationPickerSheetBlock({
   }
 
   const sectionLabelBlock = (label: string) => (
-    <div className="px-4 pb-1 pt-4 text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+    <div className="px-4 pb-1 pt-4 text-caption font-semibold r text-muted-foreground">
       {label}
     </div>
   )
@@ -241,7 +241,7 @@ export default function DestinationPickerSheetBlock({
                   search is built from folders that already contain notes, so a
                   freshly created empty folder is reachable only through here. */}
               <div className="px-4 pb-1 pt-4">
-                <div className="flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="flex items-center gap-1.5 text-caption font-semibold r text-muted-foreground">
                   <FolderTree className="h-3 w-3" />
                   All folders
                 </div>

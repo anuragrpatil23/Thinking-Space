@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Area,
@@ -73,12 +74,12 @@ const ACCENTS: Record<AccentKey, { colour: RgbBlock; chip: string; chipActive: s
 
 function formatTickDate(iso: string): string {
   const d = new Date(iso + 'T00:00:00')
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return d.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
 }
 
 function formatTooltipDate(iso: string): string {
   const d = new Date(iso + 'T00:00:00')
-  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+  return d.toLocaleDateString(appLocaleBlock(), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 interface DashboardChartsBlockProps {
@@ -204,7 +205,7 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
             <span className={cn('rounded-lg p-1.5 ring-1', accent.chipActive)}>
               <Icon className="h-3.5 w-3.5" />
             </span>
-            <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            <span className="text-xs font-medium text-muted-foreground">
               {spec.label}
             </span>
           </div>
@@ -214,7 +215,7 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
           <div className="text-2xl font-semibold tabular-nums text-foreground">
             {loading ? <span className="inline-block h-7 w-10 animate-pulse rounded bg-muted/40" /> : total.toLocaleString()}
           </div>
-          <div className="text-micro uppercase tracking-[0.12em] text-muted-foreground">total</div>
+          <div className="text-caption text-muted-foreground">total</div>
         </div>
       </div>
 
@@ -266,7 +267,7 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
                         <span className="text-base font-semibold tabular-nums" style={{ color: rgbBlock(accent.colour) }}>
                           {point.value}
                         </span>
-                        <span className="text-micro uppercase tracking-[0.12em] text-muted-foreground">
+                        <span className="text-caption text-muted-foreground">
                           {spec.label}
                         </span>
                       </div>

@@ -1383,7 +1383,7 @@ function VaultExplorerBlockInner({
                 style={{ paddingLeft: `${26 + depth * 14}px` }}
               >
                 <APP_ICONS.loading className="h-3 w-3 animate-spin" />
-                Loading...
+                Loading…
               </div>,
             )
           }
@@ -1633,7 +1633,7 @@ function VaultExplorerBlockInner({
       return (
         <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
           <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-          Loading vault...
+          Loading vault…
         </div>
       )
     }
@@ -1727,7 +1727,7 @@ function VaultExplorerBlockInner({
       )}>
         {hasTitle && !calmHeader && (
           <div className="mb-2 flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <div className="text-xs font-semibold text-muted-foreground">
               {title}
             </div>
           </div>
@@ -1881,7 +1881,7 @@ function VaultExplorerBlockInner({
               onSelect={() => {}}
               getItemKey={(value) => value}
               getItemLabel={(value) => value}
-              placeholder={calmHeader ? 'Search files' : 'Filter files...'}
+              placeholder={calmHeader ? 'Search files' : 'Filter files…'}
               className="w-full"
             />
           </div>
@@ -1943,25 +1943,25 @@ function VaultExplorerBlockInner({
                 )}
                 <ToolbarBtn
                   icon={FolderPlus}
-                  label="New Folder"
+                  label="New folder"
                   disabled={!onCreateFolder}
                   onClick={() => { void runContextAction(onCreateFolder ? () => onCreateFolder(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'folder' }) }}
                 />
                 <ToolbarBtn
                   icon={FilePlus}
-                  label="New File"
+                  label="New file"
                   disabled={!onCreateFile}
                   onClick={() => { void runContextAction(onCreateFile ? () => onCreateFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) }}
                 />
                 <ToolbarBtn
                   icon={Link}
-                  label="Add Link Here"
+                  label="Add link here…"
                   disabled={!onCreateLink}
                   onClick={() => { void runContextAction(onCreateLink ? () => onCreateLink(parentPath) : undefined, { refreshPath: parentPath }) }}
                 />
                 <ToolbarBtn
                   icon={APP_ICONS.drawing}
-                  label="New Drawing"
+                  label="New drawing"
                   disabled={!onCreateDrawing}
                   onClick={() => { void runContextAction(onCreateDrawing ? () => onCreateDrawing(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) }}
                 />
@@ -2148,31 +2148,29 @@ function VaultExplorerBlockInner({
         const parentPath = contextMenu.kind === 'folder' ? contextMenu.path : getParentPath(contextMenu.path)
         const filePath = contextMenu.path
         const showFileActions = contextMenu.kind === 'file'
+        const onDelete = showFileActions ? onDeleteFile : onDeleteFolder
         const canOpenFileAsRuledNotebook = filePath.toLowerCase().endsWith('.md') && !isExcalidrawPathBlock(filePath)
         const entries: ContextMenuEntryBlock[] = [
-          { key: 'new-folder', label: 'New Folder', disabled: !onCreateFolder, onClick: () => { void runContextAction(onCreateFolder ? () => onCreateFolder(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'folder' }) } },
-          { key: 'new-file', label: 'New File', disabled: !onCreateFile, onClick: () => { void runContextAction(onCreateFile ? () => onCreateFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
-          { key: 'new-csv', label: 'New CSV File', disabled: !onCreateCsvFile, onClick: () => { void runContextAction(onCreateCsvFile ? () => onCreateCsvFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
-          { key: 'new-drawing', label: 'New Drawing', disabled: !onCreateDrawing, onClick: () => { void runContextAction(onCreateDrawing ? () => onCreateDrawing(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
-          { key: 'add-link', label: 'Add Link Here', disabled: !onCreateLink, onClick: () => { void runContextAction(onCreateLink ? () => onCreateLink(parentPath) : undefined, { refreshPath: parentPath }) } },
-          { key: 'copy-path', label: 'Copy Path', disabled: !onCopyAbsolutePath, onClick: () => { void runContextAction(onCopyAbsolutePath ? () => onCopyAbsolutePath(filePath) : undefined) } },
+          { key: 'new-folder', label: 'New folder', disabled: !onCreateFolder, onClick: () => { void runContextAction(onCreateFolder ? () => onCreateFolder(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'folder' }) } },
+          { key: 'new-file', label: 'New file', disabled: !onCreateFile, onClick: () => { void runContextAction(onCreateFile ? () => onCreateFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
+          { key: 'new-csv', label: 'New CSV file', disabled: !onCreateCsvFile, onClick: () => { void runContextAction(onCreateCsvFile ? () => onCreateCsvFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
+          { key: 'new-drawing', label: 'New drawing', disabled: !onCreateDrawing, onClick: () => { void runContextAction(onCreateDrawing ? () => onCreateDrawing(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
+          { key: 'add-link', label: 'Add link here…', disabled: !onCreateLink, onClick: () => { void runContextAction(onCreateLink ? () => onCreateLink(parentPath) : undefined, { refreshPath: parentPath }) } },
+          { key: 'copy-path', label: 'Copy path', disabled: !onCopyAbsolutePath, onClick: () => { void runContextAction(onCopyAbsolutePath ? () => onCopyAbsolutePath(filePath) : undefined) } },
           { key: 'rename', label: 'Rename', disabled: !onRenamePath, onClick: () => { beginInlineRename(filePath, contextMenu.kind) } },
+          { key: 'sep1', kind: 'separator' },
           ...(showFileActions ? [
-            { key: 'sep1', kind: 'separator' as const },
-            { key: 'open-tab', label: 'Open in New Tab', disabled: !onOpenInNewTab, onClick: () => { void runContextAction(onOpenInNewTab ? () => onOpenInNewTab(filePath) : undefined) } },
-            ...(onOpenInNewWindow ? [{ key: 'open-win', label: 'Open in New Window', onClick: () => { void runContextAction(() => onOpenInNewWindow(filePath)) } }] : []),
+            { key: 'open-tab', label: 'Open in new tab', disabled: !onOpenInNewTab, onClick: () => { void runContextAction(onOpenInNewTab ? () => onOpenInNewTab(filePath) : undefined) } },
+            ...(onOpenInNewWindow ? [{ key: 'open-win', label: 'Open in new window', onClick: () => { void runContextAction(() => onOpenInNewWindow(filePath)) } }] : []),
             { key: 'open-ruled-notebook', label: 'Notebook view', disabled: !onOpenFileAsRuledNotebook || !canOpenFileAsRuledNotebook, onClick: () => { if (onOpenFileAsRuledNotebook && canOpenFileAsRuledNotebook) onOpenFileAsRuledNotebook(filePath) } },
-            { key: 'show-in-graph', label: 'Show in graph', disabled: !onShowInGraph, onClick: () => { if (onShowInGraph) onShowInGraph(filePath, 'file') } },
             { key: 'duplicate', label: 'Duplicate', disabled: !onDuplicateFile, onClick: () => { void runContextAction(onDuplicateFile ? () => onDuplicateFile(filePath) : undefined, { refreshPath: parentPath }) } },
-            { key: 'delete-file', label: 'Delete', disabled: !onDeleteFile, destructive: true, onClick: () => { void runContextAction(onDeleteFile ? () => onDeleteFile(filePath) : undefined, { refreshPath: parentPath }) } },
-            { key: 'finder-file', label: 'Open in Finder', disabled: !onOpenInFinder, onClick: () => { void runContextAction(onOpenInFinder ? () => onOpenInFinder(filePath) : undefined) } },
           ] : [
-            { key: 'sep1', kind: 'separator' as const },
-            { key: 'open-notebook', label: 'Open as Notebook', disabled: !onOpenFolderAsNotebook, onClick: () => { if (onOpenFolderAsNotebook) onOpenFolderAsNotebook(filePath) } },
-            { key: 'show-in-graph', label: 'Show in graph', disabled: !onShowInGraph, onClick: () => { if (onShowInGraph) onShowInGraph(filePath, 'folder') } },
-            { key: 'delete-folder', label: 'Delete Folder', disabled: !onDeleteFolder, destructive: true, onClick: () => { void runContextAction(onDeleteFolder ? () => onDeleteFolder(filePath) : undefined, { refreshPath: getParentPath(filePath) }) } },
-            { key: 'finder-folder', label: 'Open in Finder', disabled: !onOpenInFinder, onClick: () => { void runContextAction(onOpenInFinder ? () => onOpenInFinder(filePath) : undefined) } },
+            { key: 'open-notebook', label: 'Open as notebook', disabled: !onOpenFolderAsNotebook, onClick: () => { if (onOpenFolderAsNotebook) onOpenFolderAsNotebook(filePath) } },
           ]),
+          { key: 'show-in-graph', label: 'Show in graph', disabled: !onShowInGraph, onClick: () => { if (onShowInGraph) onShowInGraph(filePath, contextMenu.kind) } },
+          { key: 'finder', label: 'Open in Finder', disabled: !onOpenInFinder, onClick: () => { void runContextAction(onOpenInFinder ? () => onOpenInFinder(filePath) : undefined) } },
+          { key: 'sep2', kind: 'separator' },
+          { key: 'delete', label: 'Delete', disabled: !onDelete, destructive: true, onClick: () => { void runContextAction(onDelete ? () => onDelete(filePath) : undefined, { refreshPath: getParentPath(filePath) }) } },
         ]
         return (
           <ContextMenuBlock

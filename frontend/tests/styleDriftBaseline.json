@@ -1,117 +1,20 @@
 {
- "components/lego_blocks/integrations/AiStewardPanelBlock.tsx": {
-  "capitals": 1
- },
- "components/lego_blocks/integrations/ChainTranscriptSlideOverBlock.tsx": {
-  "capitals": 2
- },
- "components/lego_blocks/integrations/DashboardChartsBlock.tsx": {
-  "capitals": 3
- },
- "components/lego_blocks/integrations/DebugPanelBlock.tsx": {
-  "capitals": 2
- },
- "components/lego_blocks/integrations/DestinationPickerSheetBlock.tsx": {
-  "capitals": 2
- },
- "components/lego_blocks/integrations/ExtensionSlotBlock.tsx": {
-  "capitals": 1
- },
- "components/lego_blocks/integrations/FileSelectionViewerBlock.tsx": {
-  "capitals": 1
- },
  "components/lego_blocks/integrations/HomeBoardFeedBlock.tsx": {
   "capitals": 1
  },
  "components/lego_blocks/integrations/HomeWelcomeBlock.tsx": {
   "capitals": 1
  },
- "components/lego_blocks/integrations/ManualSessionEditModalBlock.tsx": {
-  "capitals": 7
- },
- "components/lego_blocks/integrations/MonthCalendarBlock.tsx": {
-  "capitals": 1
- },
  "components/lego_blocks/integrations/NotebookTocBlock.tsx": {
-  "pixelFontSize": 1,
-  "capitals": 3
- },
- "components/lego_blocks/integrations/ProfileSwitcherBlock.tsx": {
-  "capitals": 1
- },
- "components/lego_blocks/integrations/ReadingSessionEditModalBlock.tsx": {
-  "capitals": 3
- },
- "components/lego_blocks/integrations/RuledNotebookDocumentBlock.tsx": {
-  "capitals": 3
- },
- "components/lego_blocks/integrations/RuntimeErrorSurfaceBlock.tsx": {
-  "capitals": 3
- },
- "components/lego_blocks/integrations/ScheduleRunControlsBlock.tsx": {
-  "capitals": 3
- },
- "components/lego_blocks/integrations/SourceEnvCheckBlock.tsx": {
-  "capitals": 1
- },
- "components/lego_blocks/integrations/ThisWeekDigestBlock.tsx": {
-  "capitals": 1
- },
- "components/lego_blocks/integrations/VaultExplorerBlock.tsx": {
-  "capitals": 1
- },
- "components/lego_blocks/units/AiActivityAggregateBlock.tsx": {
-  "capitals": 3
- },
- "components/lego_blocks/units/AiActivityDayTableBlock.tsx": {
-  "capitals": 8
- },
- "components/lego_blocks/units/AiActivitySourceChipBlock.tsx": {
-  "capitals": 2
- },
- "components/lego_blocks/units/AiReadBoxBlock.tsx": {
-  "capitals": 1
+  "pixelFontSize": 1
  },
  "components/lego_blocks/units/CanvasTileToolbarBlock.tsx": {
-  "capitals": 3
- },
- "components/lego_blocks/units/DebugToastBlock.tsx": {
-  "capitals": 1
- },
- "components/lego_blocks/units/EditorSlashCommandMenuBlock.tsx": {
-  "capitals": 1
- },
- "components/lego_blocks/units/HomeTileBlock.tsx": {
-  "capitals": 1
- },
- "components/lego_blocks/units/IntelligenceRunsTabBlock.tsx": {
   "capitals": 3
  },
  "components/lego_blocks/units/MoonSceneBlock.tsx": {
   "capitals": 1
  },
- "components/lego_blocks/units/TranscriptViewBlock.tsx": {
-  "capitals": 1
- },
  "components/lego_blocks/units/ZoomIndicatorBlock.tsx": {
-  "capitals": 1
- },
- "components/orchestrators/CommandPaletteOrch.tsx": {
-  "capitals": 1
- },
- "components/orchestrators/SchedulesOrch.tsx": {
-  "capitals": 1
- },
- "components/orchestrators/ThinkingSpaceOrch.tsx": {
-  "capitals": 1
- },
- "components/orchestrators/TodayFileActivityOrch.tsx": {
-  "capitals": 1
- },
- "components/orchestrators/VaultSetupOrch.tsx": {
-  "capitals": 2
- },
- "pages/NewThought.tsx": {
   "capitals": 1
  },
  "services/lego_blocks/units/outlineCounterBlock.ts": {

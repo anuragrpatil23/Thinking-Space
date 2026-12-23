@@ -312,7 +312,7 @@ export default function CascadingFolderPicker({
   }, [destinationPath])
 
   const destinationStateLabel = useMemo(() => {
-    if (destinationState === 'checking') return 'Checking destination status...'
+    if (destinationState === 'checking') return 'Checking destination status…'
     if (destinationState === 'folder') return 'Using existing folder'
     if (destinationState === 'missing') return 'Folder does not exist yet. It will be created on save.'
     if (destinationState === 'file') return 'Destination points to a file. Choose a folder path.'
@@ -341,7 +341,7 @@ export default function CascadingFolderPicker({
                   onValueChange={(value) => { void handleSelect(index, value) }}
                 >
                   <SelectTrigger className="w-full rounded-full">
-                    <SelectValue placeholder={index === 0 ? 'Select folder...' : 'Select subfolder...'} />
+                    <SelectValue placeholder={index === 0 ? 'Select folder…' : 'Select subfolder…'} />
                   </SelectTrigger>
                   <SelectContent>
                     {level.options.map(option => (

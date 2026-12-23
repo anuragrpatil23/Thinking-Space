@@ -1727,7 +1727,7 @@ export default function PdfDocumentBlock({
         {loading && (
           <div className="flex h-full min-h-[200px] items-center justify-center text-sm text-muted-foreground">
             <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-            Loading PDF...
+            Loading PDF…
           </div>
         )}
 
@@ -1775,7 +1775,7 @@ export default function PdfDocumentBlock({
               }}
               loading={(
                 <div className="flex min-h-[160px] items-center justify-center text-sm text-muted-foreground">
-                  Rendering PDF...
+                  Rendering PDF…
                 </div>
               )}
               className="flex w-fit flex-col gap-3"

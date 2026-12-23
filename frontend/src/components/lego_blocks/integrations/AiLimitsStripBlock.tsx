@@ -1,8 +1,8 @@
+import { timeAgoBlock } from '@/services/lego_blocks/units/timeAgoBlock'
 import { useState } from 'react'
 import AiLimitsMeterBlock from '@/components/lego_blocks/units/AiLimitsMeterBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import {
-  formatUpdatedAgoBlock,
   type AiLimitsProviderBlock,
 } from '@/services/lego_blocks/units/aiLimitsModelBlock'
 import { weekUsedNoteBlock } from '@/services/lego_blocks/units/aiPlanUsageHistoryBlock'
@@ -67,7 +67,7 @@ export default function AiLimitsStripBlock({
   // "Updated just now" whenever the app had just re-read a file that could be
   // hours old.
   const asOf =
-    provider.asOfMs != null ? `as of ${formatUpdatedAgoBlock(provider.asOfMs, nowMs)}` : null
+    provider.asOfMs != null ? `as of ${timeAgoBlock(provider.asOfMs, nowMs)}` : null
   const weekNote = weekUsedNoteBlock(weekUsedPct, provider.weekly?.usedPercent)
 
   return (

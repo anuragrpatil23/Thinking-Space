@@ -57,7 +57,7 @@ export function ReaderDocumentRuntimeBlock({
     },
     {
       key: 'open-default-app',
-      label: 'Open With Default App',
+      label: 'Open with default app',
       disabled: !canOpenInSystem,
       onClick: () => {
         setOpenInSystemError(null)
@@ -68,13 +68,13 @@ export function ReaderDocumentRuntimeBlock({
     },
     ...(onOpenPath ? [{ key: 'sep-open', kind: 'separator' as const }, {
       key: 'reveal',
-      label: 'Reveal in Explorer',
+      label: 'Show in explorer',
       onClick: () => { onOpenPath(path) },
     }] : []),
     { key: 'sep-copy', kind: 'separator' },
     {
       key: 'copy-abs',
-      label: 'Copy Absolute Path',
+      label: 'Copy absolute path',
       disabled: getAbsolutePathForClipboardOrch(path) === null,
       onClick: () => {
         const absolute = getAbsolutePathForClipboardOrch(path)
@@ -83,7 +83,7 @@ export function ReaderDocumentRuntimeBlock({
     },
     {
       key: 'copy-rel',
-      label: 'Copy Relative Path',
+      label: 'Copy relative path',
       onClick: () => { void navigator.clipboard.writeText(normalizeVaultRelPathBlock(path)) },
     },
   ], [canOpenInSystem, handleOpenInSystem, onOpenPath, openInSystemButtonLabel, path])

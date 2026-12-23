@@ -92,7 +92,7 @@ it('the AI line says what runs, and nothing red when there is no engine', () => 
 it('the AI engine in full: why it is away, that nothing was lost, and the last failure', () => {
   const away: EngineStateBlock = { ...engine, kind: 'failed', failuresLastHour: 4, lastFailure: { at: new Date(NOW.getTime() - 120_000).toISOString(), reason: 'Out of memory', detail: 'metal::malloc', inFlight: [{ requestId: '1', job: 'session-digest' }] } }
   render(<AiEngineStatusDetailsBlock status={{ ...aiCalm, engine: away, queued: 2 }} now={NOW.getTime()} />)
-  for (const words of ['Down', '4 failures in the last hour', '2 waiting', /^Paused, none lost/, 'Qwen3.8-27B-4bit', /2 minutes ago/, 'metal::malloc', /session-digest/]) expect(screen.getByText(words)).toBeTruthy()
+  for (const words of ['Down', '4 failures in the last hour', '2 waiting', /^Paused, none lost/, 'Qwen3.8-27B-4bit', /2 min ago/, 'metal::malloc', /session-digest/]) expect(screen.getByText(words)).toBeTruthy()
 })
 
 it('what a sync found is said in words', () => {

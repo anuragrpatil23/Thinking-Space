@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useState } from 'react'
 import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 import { clearAiTelemetryEventsBlock } from '@/services/lego_blocks/integrations/aiTelemetryBlock'
@@ -23,8 +24,8 @@ function whatBlock(event: AiTelemetryEvent): string {
 function whenBlock(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-  return date.toDateString() === new Date().toDateString() ? time : `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`
+  const time = date.toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })
+  return date.toDateString() === new Date().toDateString() ? time : `${date.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })}, ${time}`
 }
 
 /** The end of AI Runs: what you asked AI for yourself (writing help, suggested properties, a tab's question), and forgetting saved answers. */

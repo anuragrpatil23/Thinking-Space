@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import { X } from 'lucide-react'
@@ -33,7 +34,7 @@ function fmtClock(iso: string): string {
 
 function fmtWhen(startIso: string, endIso: string): string {
   const start = new Date(startIso)
-  const date = start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  const date = start.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
   const a = fmtClock(startIso)
   const b = endIso ? fmtClock(endIso) : a
   return a === b ? `${date} · ${a}` : `${date} · ${a}–${b}`

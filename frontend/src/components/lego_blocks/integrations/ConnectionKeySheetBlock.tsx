@@ -1,3 +1,4 @@
+import { timeAgoBlock } from '@/services/lego_blocks/units/timeAgoBlock'
 import { useState, type ReactNode } from 'react'
 import { AlertTriangle, Check, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -7,7 +8,7 @@ import { PasswordInputBlock } from '@/components/lego_blocks/units/ui/ControlsBl
 import { ConnectionMarkBlock, type ConnectionMarkIdBlock } from '@/components/lego_blocks/units/ConnectionMarkBlock'
 import { ConnectionStatusBlock, type ConnectionStatusBlock as Status } from '@/components/lego_blocks/units/ConnectionRowBlock'
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
-import { forgetConnectionTestedBlock, noteConnectionTestedBlock, readConnectionTestedAtBlock, testedAgoBlock } from '@/services/lego_blocks/units/connectionTestedAtBlock'
+import { forgetConnectionTestedBlock, noteConnectionTestedBlock, readConnectionTestedAtBlock } from '@/services/lego_blocks/units/connectionTestedAtBlock'
 
 // A connection's sheet in Settings ▸ Accounts: everything you can do to one key.
 // Six states: empty, typing (Paste and Show in the field, a check of its shape),
@@ -219,7 +220,7 @@ export function ConnectionKeySheetBlock({
       <div className="divide-y divide-border/60 overflow-hidden rounded-panel border border-border/60">
         {factRow(keyLabel, savedHint ? <span className="font-mono">…{savedHint}</span> : 'None')}
         {facts.map(([label, value]) => factRow(label, value))}
-        {testedAt !== null && factRow('Last tested', testedAgoBlock(testedAt))}
+        {testedAt !== null && factRow('Last tested', timeAgoBlock(testedAt))}
         {factRow('Kept', `On ${keptWhere} only${keptHow && `, ${keptHow}`}`)}
       </div>
       {tested && (

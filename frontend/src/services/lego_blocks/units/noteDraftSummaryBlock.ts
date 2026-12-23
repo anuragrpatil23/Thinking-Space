@@ -2,6 +2,7 @@
 // where it was headed and when it was last typed. Words only, for the person to
 // know it again; nothing here decides whether a draft is kept.
 
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { parseNoteCanvasBlock } from './noteCanvasBlock'
 import { splitNoteContentExactBlock } from './noteComposerBlock'
 import type { NoteDraftEntryBlock } from './noteDraftJournalBlock'
@@ -44,12 +45,12 @@ const count = (n: number, one: string, many: string) => `${n.toLocaleString()} $
 function typedBlock(updatedAt: string, now: Date): string {
   const at = new Date(updatedAt)
   if (Number.isNaN(at.getTime())) return ''
-  const time = at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  const time = at.toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })
   const day = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
   const daysAgo = Math.round((day(now) - day(at)) / 86_400_000)
   if (daysAgo === 0) return `typed ${time}`
   if (daysAgo === 1) return `typed yesterday, ${time}`
-  return `typed ${at.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) })}`
+  return `typed ${at.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric', ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) })}`
 }
 
 /** `unsaved`: the part its file does not have (`unsavedPartOfDraftBlock`). The line then quotes and

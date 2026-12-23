@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { Bookmark, CalendarDays, Check, Circle, Rss, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -615,7 +616,7 @@ function TimelineCard({
 
   const date = item.pubDate ? new Date(item.pubDate) : null
   const dateLabel = date && !Number.isNaN(date.getTime())
-    ? date.toLocaleString(undefined, {
+    ? date.toLocaleString(appLocaleBlock(), {
       month: 'short', day: 'numeric',
       ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }),
       hour: 'numeric', minute: '2-digit',

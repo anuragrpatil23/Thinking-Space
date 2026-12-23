@@ -22,7 +22,7 @@ import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 // every bar of its chart again. With a stable onOpen it is skipped.
 export default memo(function AiActivityHomeTileBlock({ onOpen }: { onOpen: () => void }) {
   const activity = useAiActivityBlock('7d')
-  const { day, ordinal, month } = fmtDayMonthBlock(activity.endIso)
+  const { day, month, year } = fmtDayMonthBlock(activity.endIso)
   const { hostRef, isDark } = useDarkModeClassBlock()
   const chart = chartPartsBlock(isDark)
 
@@ -89,13 +89,9 @@ export default memo(function AiActivityHomeTileBlock({ onOpen }: { onOpen: () =>
         <span className="mt-4 flex items-end justify-between gap-4">
           <span className="min-w-0">
             <span className="flex items-baseline gap-2 text-display leading-none tracking-[-0.03em]">
-              <span className="flex items-start text-foreground">
-                <span className="font-semibold tabular-nums">{day}</span>
-                <span className="ml-0.5 text-body font-medium leading-none tracking-tight text-foreground/60">
-                  {ordinal}
-                </span>
-              </span>
               <span className="font-normal text-foreground/60">{month}</span>
+              <span className="font-semibold tabular-nums text-foreground">{day}</span>
+              {year && <span className="font-normal text-foreground/60">{year}</span>}
             </span>
             <span className="mt-2.5 block truncate text-body text-muted-foreground">{line}</span>
           </span>

@@ -13,7 +13,7 @@ import { ProfileAvatarIconBlock } from '@/components/lego_blocks/units/ProfileAv
 // Chrome-style profile avatar for the sidebar rail bottom: shows the current
 // profile's glyph inside its accent ring; clicking opens a switcher menu
 // listing every profile (click → that profile's window) plus a link to
-// Settings → Thinking Space Profiles. Falls back to a plain Settings link
+// Settings → Profiles. Falls back to a plain Settings link
 // off-desktop.
 
 const AVATAR_FALLBACK_RING_BLOCK = 'var(--edge)'
@@ -68,7 +68,7 @@ export function ProfileSwitcherBlock() {
     return (
       <Link
         to="/settings?tab=space_profiles"
-        aria-label="Thinking Space Profiles"
+        aria-label="Profiles"
         className="ltm-motion-fast ltm-rail-item inline-flex h-10 w-full items-center justify-center rounded-lg transition-colors"
       >
         <ProfileAvatarFaceBlock profile={currentProfile} sizeClassName="h-7 w-7" />
@@ -101,8 +101,8 @@ export function ProfileSwitcherBlock() {
           layer={80}
           className="rounded-xl p-1.5 text-sm"
         >
-          <p className="px-2 pb-1 pt-1.5 text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            Thinking Space Profiles
+          <p className="px-2 pb-1 pt-1.5 text-caption font-semibold text-muted-foreground">
+            Profiles
           </p>
           {profiles.map((profile) => {
             const isCurrent = profile.id === currentProfile.id
@@ -131,7 +131,7 @@ export function ProfileSwitcherBlock() {
             onClick={() => setOpen(false)}
             className="block rounded-lg px-2 py-1.5 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            Manage Thinking Space Profiles…
+            Manage Profiles…
           </Link>
         </PopoverBlock>
       )}

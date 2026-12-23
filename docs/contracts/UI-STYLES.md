@@ -158,6 +158,22 @@ How each behaves follows Apple's guidelines ([APPLE-HIG.md](APPLE-HIG.md)); here
 
 Only errors (`popsUpBlock`). A `console.warn` goes to the debug panel, counted on its button in the menu, and reaches nobody by itself. So a save, sync or post that did not go through is never only a warning: say it on the screen where it happened, or with `tellFailureBlock` in plain words.
 
+## Words, dates and times: one way to write each
+
+`tests/wordsAndFormats.test.ts` guards these.
+
+| What | How | Written by |
+|---|---|---|
+| how long something took | `45m`, `2h 15m` | `formatTabDurationBlock` |
+| how long ago | `just now`, `12 min ago`, `3 h ago`, then the day | `formatTabTimeAgoBlock` (`timeAgoBlock` from ms) |
+| a day | `Dec 22`, never `22nd Dec`; the order follows Settings, Dates and numbers | `formatTabDayBlock`, else `appLocaleBlock()` as the locale |
+| a count | `1 session`, `2 sessions` | `formatTabCountBlock` |
+| a command | sentence case; "…" when it asks for something before it acts, not when it only asks "are you sure" | |
+
+An unfinished word ends in "…", never three dots. Words are whole: "messages", not "msgs".
+In a menu, Delete comes last, after a line. The Mac's own menu bar and its right-click menu
+keep the system's Title Case, since the system writes half of their rows.
+
 ## Moments: one small picture
 
 A page with nothing else to show gets Home's Clawd, small and still, standing on the page itself with no scene or box around him (`ClawdMomentBlock`), and gets him from `StateBlock.tsx`, never by hand: nothing yet (he thinks of the page's icon), all done (`done`, his flag), still loading after 0.9 s (asleep, over the placeholder rows). All three take the same room. His bubble has the page's colours, so it is never a white block in the dark. Never in a `compact` state, a working list or panel, or an error: an error is plain words and a way to try again. Placeholder rows do not pulse.

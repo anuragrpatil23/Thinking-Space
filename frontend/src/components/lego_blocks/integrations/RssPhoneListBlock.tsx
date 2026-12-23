@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Bookmark, Check, Circle, ListFilter, Star } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -51,7 +52,7 @@ interface Props {
 
 const storyItems = (story: RssStoryBlock) => [story.lead.item, ...story.others.map(other => other.item)]
 const timeOf = (item: RssFeedItemBlock) => (item.pubDate ? Date.parse(item.pubDate) || 0 : 0)
-const clock = (item: RssFeedItemBlock) => (item.pubDate ? new Date(item.pubDate).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '')
+const clock = (item: RssFeedItemBlock) => (item.pubDate ? new Date(item.pubDate).toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' }) : '')
 
 export default function RssPhoneListBlock(props: Props) {
   const { days, byTheme, chips, chosen, onChoose, filterEntries, filterOn, onOpen, presetTags, onRefresh, refreshing, removal, onOpenDigest } = props

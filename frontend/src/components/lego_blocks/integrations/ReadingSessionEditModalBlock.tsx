@@ -1,3 +1,4 @@
+import { humanDurationBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
@@ -35,16 +36,6 @@ function localInputToMs(s: string): number | null {
   if (!s) return null
   const ms = Date.parse(s)
   return Number.isFinite(ms) ? ms : null
-}
-
-function fmtDurationMs(ms: number): string {
-  if (ms <= 0) return '0m'
-  const totalMin = Math.round(ms / 60_000)
-  const h = Math.floor(totalMin / 60)
-  const m = totalMin % 60
-  if (h === 0) return `${m}m`
-  if (m === 0) return `${h}h`
-  return `${h}h ${m}m`
 }
 
 /** Pick the most-recent underlying session in a chain. For reading chains
@@ -169,7 +160,7 @@ export default function ReadingSessionEditModalBlock({
     <div className="space-y-3 text-xs">
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1">
-          <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Start</span>
+          <span className="text-caption text-muted-foreground">Start</span>
           <InputBlock
             type="datetime-local"
             value={startStr}
@@ -178,7 +169,7 @@ export default function ReadingSessionEditModalBlock({
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">End</span>
+          <span className="text-caption text-muted-foreground">End</span>
           <InputBlock
             type="datetime-local"
             value={endStr}
@@ -189,7 +180,7 @@ export default function ReadingSessionEditModalBlock({
       </div>
 
       <label className="flex flex-col gap-1">
-        <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Pages</span>
+        <span className="text-caption text-muted-foreground">Pages</span>
         <InputBlock
           type="number"
           min={1}
@@ -202,7 +193,7 @@ export default function ReadingSessionEditModalBlock({
 
       <div className="flex items-baseline justify-between rounded-md border border-border/30 bg-background/40 px-2.5 py-1.5 text-caption">
         <span className="text-muted-foreground">Duration</span>
-        <span className="tabular-nums text-foreground/85">{fmtDurationMs(durationMs)}</span>
+        <span className="tabular-nums text-foreground/85">{humanDurationBlock(durationMs)}</span>
       </div>
 
       {absorbCount > 0 && isValid && (

@@ -20,7 +20,7 @@ export default function AiReadBoxBlock({ lead, points = [], model, label = 'AI r
   return (
     <div className={cn('rounded-[10px] bg-tone-violet-vivid/5 px-4 py-2.5 text-body leading-snug text-foreground/80', className)}>
       <div className={cn('flex gap-2', open && more ? 'items-start' : 'items-center')}>
-        <span className="shrink-0 rounded bg-tone-violet-vivid/15 px-1 py-px text-nano font-semibold uppercase tracking-wide text-tone-violet" title={model ? `Read by ${model}` : undefined}>{label}</span>
+        <span className="shrink-0 rounded bg-tone-violet-vivid/15 px-1 py-px text-micro font-semibold text-tone-violet" title={model ?`Read by ${model}` : undefined}>{label}</span>
         <span className={cn('min-w-0 flex-1', !open && 'truncate')}>{lead}</span>
         {more && (
           <button

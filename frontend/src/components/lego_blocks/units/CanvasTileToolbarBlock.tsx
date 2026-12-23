@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { Move, Droplet, ArrowUpRight, Timer, Info, FolderInput } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { HOME_CANVAS_PATH } from '@/services/lego_blocks/integrations/homeCanvasStorageBlock'
@@ -58,7 +59,7 @@ const ICON_SIZE = 16
 
 function formatTimestamp(ms: number | undefined): string {
   if (!ms) return 'Unknown'
-  return new Date(ms).toLocaleString(undefined, {
+  return new Date(ms).toLocaleString(appLocaleBlock(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

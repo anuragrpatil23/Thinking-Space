@@ -154,7 +154,7 @@ function LogEntry({ entry }: { entry: DebugLogEntryBlock }) {
 
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex flex-wrap items-center gap-1.5">
-            <span className={`inline-flex items-center rounded-md border px-1.5 py-px text-micro font-semibold uppercase tracking-[0.06em] ${cfg.badge}`}>
+            <span className={`inline-flex items-center rounded-md border px-1.5 py-px text-caption font-semibold ${cfg.badge}`}>
               {entry.level}
             </span>
             {entry.source && (
@@ -327,7 +327,7 @@ function MetricRow({ label, value, sub }: { label: string; value: string; sub?: 
 function MetricSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2">
-      <p className="mb-1 text-micro font-semibold uppercase tracking-widest text-muted-foreground/50">{title}</p>
+      <p className="mb-1 text-caption font-semibold st text-muted-foreground/50">{title}</p>
       <div className="divide-y divide-border/30">{children}</div>
     </div>
   )
@@ -395,7 +395,7 @@ function FrameRecorderSection() {
   }
 
   return (
-    <MetricSection title="Frame Timing">
+    <MetricSection title="Frame timing">
       <div className="flex items-center gap-1.5 pb-2">
         <InputBlock
           value={label}
@@ -524,14 +524,14 @@ function PerformanceTab() {
       <FrameRecorderSection />
       {hostMetrics && (
         <>
-          <MetricSection title="App Health">
+          <MetricSection title="App health">
             <MetricRow label="App CPU" value={fmtPercent(hostMetrics.appCpuPercent)} sub={`${hostMetrics.logicalCpuCount} logical cores`} />
-            <MetricRow label="App RAM Used" value={fmtBytes(hostMetrics.appMemoryWorkingSetBytes)} sub={`${hostMetrics.processCount} processes`} />
-            <MetricRow label="App Peak RAM" value={fmtBytes(hostMetrics.appMemoryPeakWorkingSetBytes)} />
+            <MetricRow label="App RAM used" value={fmtBytes(hostMetrics.appMemoryWorkingSetBytes)} sub={`${hostMetrics.processCount} processes`} />
+            <MetricRow label="App peak RAM" value={fmtBytes(hostMetrics.appMemoryPeakWorkingSetBytes)} />
             <MetricRow label="Threads" value={hostMetrics.threadCount != null ? String(hostMetrics.threadCount) : 'Unavailable'} sub={`${hostMetrics.rendererProcessCount} renderer · ${hostMetrics.utilityProcessCount} utility`} />
           </MetricSection>
 
-          <MetricSection title="App Memory">
+          <MetricSection title="App memory">
             <MetricRow label="RAM Used" value={fmtBytes(hostMetrics.appMemoryWorkingSetBytes)} sub={`${hostMetrics.processCount} processes`} />
             <MetricRow label="Peak RAM" value={fmtBytes(hostMetrics.appMemoryPeakWorkingSetBytes)} />
             <div className="pb-1.5 pt-0.5">
@@ -558,7 +558,7 @@ function PerformanceTab() {
             )}
           </MetricSection>
 
-          <MetricSection title="Top Processes">
+          <MetricSection title="Top processes">
             {hostMetrics.topProcesses.map((processMetric) => (
               <div key={`${processMetric.pid}-${processMetric.type}`} className="flex items-start justify-between gap-3 py-1.5">
                 <div className="min-w-0">
@@ -581,7 +581,7 @@ function PerformanceTab() {
       )}
 
       {hostMetricsError && (
-        <MetricSection title="Host Metrics">
+        <MetricSection title="Host metrics">
           <div className="py-2 text-xs text-muted-foreground/50">{hostMetricsError}</div>
         </MetricSection>
       )}
@@ -590,7 +590,7 @@ function PerformanceTab() {
       {mem ? (
         <MetricSection title="Memory">
           <MetricRow label="JS Heap Used" value={fmtBytes(mem.used)} sub={`/ ${fmtBytes(mem.total)} allocated`} />
-          <MetricRow label="Heap Limit" value={fmtBytes(mem.limit)} />
+          <MetricRow label="Heap limit" value={fmtBytes(mem.limit)} />
           <div className="pb-1.5 pt-0.5">
             <HeapBar used={mem.used} limit={mem.limit} />
           </div>
@@ -610,7 +610,7 @@ function PerformanceTab() {
 
       {/* Navigation timing */}
       {nav && (
-        <MetricSection title="Navigation Timing">
+        <MetricSection title="Navigation timing">
           <MetricRow label="DNS lookup" value={`${Math.round(nav.domainLookupEnd - nav.domainLookupStart)} ms`} />
           <MetricRow label="TCP connect" value={`${Math.round(nav.connectEnd - nav.connectStart)} ms`} />
           <MetricRow label="TTFB" value={`${Math.round(nav.responseStart - nav.requestStart)} ms`} />

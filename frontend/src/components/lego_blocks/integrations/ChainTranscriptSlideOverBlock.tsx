@@ -1,3 +1,5 @@
+import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import ReactMarkdown from 'react-markdown'
@@ -58,7 +60,7 @@ function fmtClock(iso: string): string {
 /** Render a chain's date + time span for the header, e.g. "Jun 11 · 4:48pm–9:14am +1d". */
 function fmtChainWhen(startIso: string, endIso: string): string {
   const start = new Date(startIso)
-  const date = start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  const date = start.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
   const a = fmtClock(startIso)
   const b = endIso ? fmtClock(endIso) : a
   if (!endIso || a === b) return `${date} · ${a}`
@@ -391,17 +393,17 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
           <div className="max-h-52 shrink-0 overflow-auto border-b border-border/40 bg-muted/20">
             <table className="w-full text-caption">
               <thead className="sticky top-0 z-10 bg-muted/60 backdrop-blur-sm">
-                <tr className="text-left uppercase tracking-[0.1em] text-muted-foreground">
+                <tr className="text-left text-muted-foreground">
                   <th className="w-8 px-3 py-1.5 font-medium">#</th>
                   <th className="w-32 px-2 py-1.5 font-medium">When</th>
-                  <th className="w-12 px-2 py-1.5 text-right font-medium">Msgs</th>
+                  <th className="w-20 px-2 py-1.5 text-right font-medium">Messages</th>
                   <th className="px-2 py-1.5 font-medium">Topic</th>
                   <th className="w-24 px-3 py-1.5 text-right font-medium">
                     <button
                       type="button"
                       onClick={() => setSelected('all')}
                       className={cn(
-                        'rounded-full border px-2 py-0.5 text-micro uppercase tracking-[0.1em] transition-colors',
+                        'rounded-full border px-2 py-0.5 text-caption transition-colors',
                         selected === 'all'
                           ? 'border-foreground/50 bg-foreground/10 text-foreground'
                           : 'border-border text-muted-foreground hover:border-border/80 hover:text-foreground',
@@ -517,7 +519,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
                     <div className="mt-0.5 text-caption text-muted-foreground">
                       {fmtSessionWhen(part.session)}
                       {' · '}
-                      {part.session.userMsgCount} msg{part.session.userMsgCount === 1 ? '' : 's'}
+                      {formatTabCountBlock(part.session.userMsgCount, 'message')}
                       {part.session.model ? ` · ${part.session.model}` : ''}
                     </div>
                   </header>

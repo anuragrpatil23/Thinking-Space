@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
@@ -37,7 +38,7 @@ const readCalendar = (): CalendarBlock => getAiActivitySetMode() ? 'sets' : getA
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0]
 /** 4 January 2026 was a Sunday. */
-const weekdayName = (day: number, style: 'short' | 'long') => new Date(2026, 0, 4 + day).toLocaleDateString(undefined, { weekday: style })
+const weekdayName = (day: number, style: 'short' | 'long') => new Date(2026, 0, 4 + day).toLocaleDateString(appLocaleBlock(), { weekday: style })
 
 /** Settings ▸ Activity, first: how the days are drawn, and what they are measured against. */
 export default function AiActivityDaysSettingsBlock() {

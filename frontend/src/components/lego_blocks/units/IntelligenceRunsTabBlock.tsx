@@ -11,6 +11,7 @@
 // In-memory only, deliberately: a prompt carries vault text, and a debug view
 // is not a reason to write your notes to a second place on disk.
 
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useEffect, useState } from 'react'
 import { RotateCw, X } from 'lucide-react'
 import { useAiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
@@ -64,7 +65,7 @@ function fmtSubjectDate(dateIso?: string): string | null {
   if (!dateIso) return null
   const d = new Date(dateIso)
   if (Number.isNaN(d.getTime())) return dateIso
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return d.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
 }
 
 /** Subject first: "Thinking-Space · Oct 30" or "Reuters · Fed holds rates" is
@@ -89,14 +90,14 @@ function fmtTps(tps: number): string {
 }
 
 function fmtClock(ts: number): string {
-  return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  return new Date(ts).toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })
 }
 
 /** Section heading — the same quiet small caps as the rest of the app. */
 function SectionLabel({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
     <div className="mb-1 flex items-center gap-2 px-1">
-      <span className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</span>
+      <span className="text-caption font-semibold text-muted-foreground">{children}</span>
       {right}
     </div>
   )
@@ -293,7 +294,7 @@ function PayloadSection({
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="flex w-full items-center gap-1.5 text-left text-micro uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:text-foreground"
+        className="flex w-full items-center gap-1.5 text-left text-caption text-muted-foreground transition-colors hover:text-foreground"
       >
         <span className="tabular-nums opacity-60">{open ? '▾' : '▸'}</span>
         {label}
@@ -397,7 +398,7 @@ export default function IntelligenceRunsTabBlock() {
                     <div className="space-y-2 px-1 pb-2.5 pl-7">
                       {entry.error && (
                         <div className="rounded border border-destructive-vivid/30 bg-destructive-vivid/5 p-2 text-micro text-destructive-strong">
-                          <span className="font-mono uppercase">{entry.error.kind}</span>
+                          <span className="font-mono">{entry.error.kind}</span>
                           <div className="mt-0.5 opacity-90">{entry.error.message}</div>
                           {entry.error.details && (
                             <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-micro opacity-80">

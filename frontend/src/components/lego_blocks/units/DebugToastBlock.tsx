@@ -66,7 +66,7 @@ export default function DebugToastBlock({ entry, onDismiss, onOpenPanel }: Debug
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${cfg.iconClass}`} />
       <div className="min-w-0 flex-1">
         <div className="mb-0.5 flex items-center gap-1.5">
-          <span className={`text-micro font-semibold uppercase tracking-[0.08em] ${cfg.labelClass}`}>
+          <span className={`text-caption font-semibold ${cfg.labelClass}`}>
             {cfg.label}
           </span>
           {entry.source && (

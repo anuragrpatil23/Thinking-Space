@@ -5,7 +5,7 @@
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { estimateSessionCostUsd } from '@/services/lego_blocks/units/aiPriceTableBlock'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
-import { isoDayLocalBlock, mondayOfBlock, MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
+import { humanDurationBlock, isoDayLocalBlock, mondayOfBlock, MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
 
 /**
  * Wall-clock time across chains: merge the overlapping [start, end] windows of
@@ -48,13 +48,7 @@ export function mergedDurationMsBlock(chains: ReadonlyArray<ActivityChain>): num
 /** `12h 4m`, `3h`, `45m`, `<1m`, or `—` for zero. */
 export function fmtDurationMsBlock(ms: number): string {
   if (ms <= 0) return '—'
-  const totalMin = Math.round(ms / 60_000)
-  if (totalMin < 1) return '<1m'
-  const hours = Math.floor(totalMin / 60)
-  const mins = totalMin % 60
-  if (hours === 0) return `${mins}m`
-  if (mins === 0) return `${hours}h`
-  return `${hours}h ${mins}m`
+  return Math.round(ms / 60_000) < 1 ? '<1m' : humanDurationBlock(ms)
 }
 
 export type AggregateGranularity = 'week' | 'set' | 'month' | 'year'

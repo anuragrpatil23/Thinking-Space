@@ -147,7 +147,7 @@ export default function MarkdownDocumentViewPaneBlock({
       >
         {pendingFullRender && (
           <div className="rounded-lg border border-border/50 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-            Rendering full document...
+            Rendering full document…
           </div>
         )}
         <div

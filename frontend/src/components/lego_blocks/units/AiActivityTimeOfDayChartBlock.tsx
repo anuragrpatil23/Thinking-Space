@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
@@ -46,17 +47,11 @@ const HOUR_TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24]
  *  Fixed for now; the natural home is the thinking-window setting. */
 const GUIDE_HOURS = [8.5, 12, 14.25, 18, 21, 23]
 
-function ordinal(n: number): string {
-  const tens = n % 100
-  if (tens >= 11 && tens <= 13) return `${n}th`
-  return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
-}
-
-/** Row label: just the ordinal (`10th`). The month only appears on the 1st of a
+/** Row label: just the day (`10`). The month only appears on the 1st of a
  *  month when the range crosses one, so a 30-day view still says where it turned. */
 function fmtRowDay(day: string, crossesMonth: boolean): string {
   const [, m, d] = day.split('-').map(Number)
-  return crossesMonth && d === 1 ? `${MONTH_SHORT_BLOCK[m - 1]} ${ordinal(d)}` : ordinal(d)
+  return crossesMonth && d === 1 ? `${MONTH_SHORT_BLOCK[m - 1]} ${d}` : String(d)
 }
 
 function fmtHourTick(h: number): string {
@@ -73,7 +68,7 @@ function fmtApproxMin(min: number): string {
 }
 
 function fmtWeekday(day: string): string {
-  return new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+  return new Date(`${day}T12:00:00`).toLocaleDateString(appLocaleBlock(), { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 /** `11:34a` — compact enough to sit on a block's edge. */
@@ -85,7 +80,7 @@ function fmtClockShort(iso: string): string {
 }
 
 function fmtClock(iso: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })
 }
 
 interface Props {
