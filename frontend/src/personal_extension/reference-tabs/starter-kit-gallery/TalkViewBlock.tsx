@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { MessageSquare } from 'lucide-react'
 import {
-  APP_ICONS, ChipBadgeBlock, ComposerBlock, ConversationBlock, ConversationRowBlock, OpeningPictureBlock, TabSectionBlock,
+  APP_ICONS, ChipBadgeBlock, ComposerBlock, ConversationBlock, ConversationRowBlock, ListGroupBlock, ListRowBlock, OpeningPictureBlock, PageHeaderBlock, TabSectionBlock,
   WorkspacePanelBlock, showTabNoticeBlock, type ConversationItemBlock, type ConversationWhoBlock,
 } from '@/components/kit/UIKit'
 
@@ -49,20 +50,37 @@ export default function TalkViewBlock() {
   const [items, setItems] = useState(LATELY)
   const [hasEarlier, setHasEarlier] = useState(true)
   const [draft, setDraft] = useState('')
+  const [view, setView] = useState('talk')
   const send = (text: string) => {
     setItems(before => [...before, { kind: 'post', id: `mine-${before.length}`, at: new Date().toISOString(), who: YOU, text }])
     setDraft('')
   }
   return (
     <TabSectionBlock title="A conversation">
-      <p className="max-w-[80ch] text-label text-muted-foreground">ConversationBlock, ConversationRowBlock. Who, when and what, a line between messages, each day once. It stays at the newest unless you scroll up. Write something, or show the earlier messages.</p>
+      <p className="max-w-[80ch] text-label text-muted-foreground">PageHeaderBlock, ConversationBlock, ConversationRowBlock. What it is and its two views, then who, when and what, a line between messages, each day once. It stays at the newest unless you scroll up. Write something, or show the earlier messages.</p>
       <WorkspacePanelBlock className="h-[640px] overflow-hidden">
-        <ConversationBlock
-          days
-          items={items}
-          earlier={hasEarlier ? { label: 'Show 2 earlier messages', onShow: () => { setItems(before => [...EARLIER, ...before]); setHasEarlier(false) } } : null}
-          answer={<ComposerBlock value={draft} onChange={setDraft} onSend={send} sendOn="enter" placeholder="Reply…" rows={1} textSize="reading" />}
-        />
+        <div className="flex h-full flex-col">
+          <PageHeaderBlock
+            title="A new bench for the corner by the wall"
+            path="Garden"
+            label={<ChipBadgeBlock tone="warning">Waiting for you</ChipBadgeBlock>}
+            actions={[
+              { key: 'done', label: 'Mark as settled', icon: APP_ICONS.done, onClick: () => { showTabNoticeBlock({ text: 'Settled' }) } },
+              { key: 'share', label: 'Share', icon: APP_ICONS.share, onClick: () => { showTabNoticeBlock({ text: 'Shared' }) } },
+            ]}
+            tabs={{ ariaLabel: 'Views of the bench', value: view, onChange: setView, items: [{ id: 'talk', label: 'Conversation', icon: MessageSquare }, { id: 'files', label: 'Files', icon: APP_ICONS.file, count: 1 }] }}
+          />
+          {view === 'files' ? <div className="p-5"><ListGroupBlock><ListRowBlock title="bench.svg" subtitle="Mira" /></ListGroupBlock></div> : (
+            <div className="min-h-0 flex-1">
+              <ConversationBlock
+                days
+                items={items}
+                earlier={hasEarlier ? { label: 'Show 2 earlier messages', onShow: () => { setItems(before => [...EARLIER, ...before]); setHasEarlier(false) } } : null}
+                answer={<ComposerBlock value={draft} onChange={setDraft} onSend={send} sendOn="enter" placeholder="Reply…" rows={1} textSize="reading" />}
+              />
+            </div>
+          )}
+        </div>
       </WorkspacePanelBlock>
     </TabSectionBlock>
   )

@@ -24,6 +24,7 @@ export { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/u
 export { TabPageBlock, TabSectionBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
 export { WorkspacePanelBlock, panelClassBlock, WorkspaceSectionLabelBlock, WorkspaceSegmentedBlock, WorkspaceFactRowBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 export { HeadingBlock, type HeadingLevelBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
+export { PageHeaderBlock } from '@/components/lego_blocks/units/ui/PageHeaderBlock'
 export { ViewTabsBlock, type ViewTabBlock } from '@/components/lego_blocks/units/ui/ViewTabsBlock'
 export { SidePanelBlock } from '@/components/lego_blocks/units/ui/SidePanelBlock'
 export { WorkspaceWidePanelBlock } from '@/components/lego_blocks/units/ui/WorkspaceWidePanelBlock'

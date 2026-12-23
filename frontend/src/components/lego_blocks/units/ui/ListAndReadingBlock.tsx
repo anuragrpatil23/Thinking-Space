@@ -41,8 +41,11 @@ export function ListAndReadingBlock({ title, action, list, isReading, onBack, on
   onBackInside?: () => void
   /** The line over what is read: where it is kept, what can be done with it. */
   bar?: ReactNode
-  /** What is picked, scrolling by itself; an EmptyStateBlock with `fill` when nothing is. */
-  children: ReactNode
+  /**
+   * What is picked, scrolling by itself; an EmptyStateBlock with `fill` when nothing is. As a function it has a
+   * PageHeaderBlock of its own in place of `bar`, and is given the way back that has to stand in it, if any.
+   */
+  children: ReactNode | ((back: { label: string; onClick: () => void } | null) => ReactNode)
 }) {
   const { isPhone } = useTabLayoutBlock()
   // Held as state: the pane draws it a moment after this does.
@@ -61,6 +64,7 @@ export function ListAndReadingBlock({ title, action, list, isReading, onBack, on
     return () => observer.disconnect()
   }, [frame])
 
+  const back = isNarrow || onBackInside ? { label: onBackInside ? 'Back' : `Back to ${title}`, onClick: onBackInside ?? onBack } : null
   return (
     <WorkspacePaneFillBlock>
       <div ref={hold} className="flex min-h-0 min-w-0 flex-1">
@@ -69,13 +73,13 @@ export function ListAndReadingBlock({ title, action, list, isReading, onBack, on
         )}
         {frame && (!isNarrow || isReading) && (
           <section aria-label="Reading" className="flex min-w-0 flex-1 flex-col">
-            {(bar || isNarrow || onBackInside) && (
-              <div className={cn('flex h-[52px] shrink-0 items-center gap-3 pr-3 text-body text-muted-foreground', isNarrow || onBackInside ? 'pl-2' : 'pl-11')}>
-                {(isNarrow || onBackInside) && <IconButtonBlock icon={APP_ICONS.back} label={onBackInside ? 'Back' : `Back to ${title}`} onClick={onBackInside ?? onBack} />}
+            {typeof children !== 'function' && (bar || back) && (
+              <div className={cn('flex h-[52px] shrink-0 items-center gap-3 pr-3 text-body text-muted-foreground', back ? 'pl-2' : 'pl-11')}>
+                {back && <IconButtonBlock icon={APP_ICONS.back} label={back.label} onClick={back.onClick} />}
                 {bar}
               </div>
             )}
-            <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+            <div className="flex min-h-0 flex-1 flex-col">{typeof children === 'function' ? children(back) : children}</div>
           </section>
         )}
       </div>

@@ -46,6 +46,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | switch between the tab's views | sidebar items (`sections`) |
 | switch between two to four choices on a page | `WorkspaceSegmentedBlock` |
 | switch between several things that share one place on a page (a table's sheets, a record's pages) | `ViewTabsBlock` |
+| head one thing that has several views (a conversation, its record, its files), on a page, in a pane or a sheet | `PageHeaderBlock` |
 | offer several actions | an `actions` list (`TabActionBlock[]`), drawn by `ActionBarBlock` |
 | offer a single action | `Button`, or `IconButtonBlock` when it is only an icon |
 | let a name or a few words in a sentence, a list or a grid open something | `TextLinkBlock` |
