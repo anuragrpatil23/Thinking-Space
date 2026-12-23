@@ -84,6 +84,18 @@ describe('a table in a note', () => {
     expect(data['text/plain']).toBe('Kale\nTomato x')
   })
 
+  it('sorts by a click on a heading or by Enter, not by the click that ends a selection of its words', async () => {
+    render(note(SMALL))
+    await shown()
+    const cost = screen.getByRole('button', { name: 'Cost' })
+    window.getSelection()!.selectAllChildren(cost)
+    fireEvent.click(cost)
+    expect(names()).toEqual(['Kale', 'Tomato x', 'Basil'])
+    window.getSelection()!.removeAllRanges()
+    fireEvent.keyDown(cost, { key: 'Enter' })
+    expect(names()).toEqual(['Basil', 'Kale', 'Tomato x'])
+  })
+
   it('stays as it was on a phone, and when it is very large', () => {
     layoutOf.isPhone = true
     render(note(SMALL))

@@ -641,7 +641,7 @@ export function DataTableBlock<T>({
       hasMenu={hasMenu}
       onSort={column => setSort(nextTableSortBlock(sort, column.key, column.sortFirst))}
       onMenu={(column, anchor) => setMenu(now => (now?.kind === 'heading' && now.key === column.key ? null : { kind: 'heading', key: column.key, anchor }))}
-      movesFrom={canArrange ? fixedColumns : Infinity}
+      movesFrom={canArrange && !inText ? fixedColumns : Infinity}
       onMove={(key, before) => change({ order: moveTableColumnBlock(allColumns.map(column => column.key), key, before) })}
       onWiden={canArrange ? widen : undefined}
       pins={pinCount}
@@ -650,6 +650,7 @@ export function DataTableBlock<T>({
       isSticky={Boolean(maxHeight)}
       isSqueezed={isSqueezed}
       isHidden={!headings}
+      inText={inText}
       hasActions={Boolean(rowActions)}
     />
   )

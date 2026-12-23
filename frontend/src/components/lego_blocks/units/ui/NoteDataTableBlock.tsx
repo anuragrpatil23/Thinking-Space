@@ -26,7 +26,7 @@ export default function NoteDataTableBlock({ content }: { content: NoteTableCont
         filterName: name || `Column ${at + 1}`,
         align: align === 'right' ? 'right' : 'left',
         headerClassName: align === 'center' ? 'text-center' : undefined,
-        className: [align === 'center' && 'text-center', holds.isLong ? 'min-w-[160px]' : name.length > 14 && 'min-w-[120px]', holds.isWhole && '!whitespace-nowrap'].filter(Boolean).join(' ') || undefined,
+        className: [align === 'center' && 'text-center', holds.isLong ? 'min-w-[110px]' : name.length > 14 && 'min-w-[80px]', holds.isWhole && '!whitespace-nowrap'].filter(Boolean).join(' ') || undefined,
         // Nothing is added to the note's words, not even a dash: highlights are found by them.
         blank: '',
         cell: row => row.drawn[at],

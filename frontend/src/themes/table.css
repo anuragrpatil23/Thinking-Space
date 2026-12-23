@@ -139,15 +139,29 @@ table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0;
 .ltm-table-fact > :last-child :is(div, p, .block) + :is(div, p, .block)::before { content: ' · '; }
 .ltm-table-fact:has(> :last-child:empty) { display: none; }
 
-/* A table in a text (a note). Its headings may be sentences and take the lines they need. */
-.ltm-table-card[data-in-text] thead th { height: auto; min-height: 38px; padding-block: 9px; white-space: normal; vertical-align: bottom; }
-.ltm-table-card[data-in-text] thead th button { text-align: inherit; }
+/* A table in a text (a note) reads as the text does: its words are in the note's size and grow with it
+   (14px in a note of 16), its rows are close, and its headings may be sentences and take the lines they need. */
+.ltm-table-card[data-in-text] > .ltm-table-fades table { font-size: 0.875em; line-height: 1.43; }
+.ltm-table-card[data-in-text] > .ltm-table-fades table > * > tr > * { height: auto; padding-block: 6px; font-size: inherit; }
+.ltm-table-card[data-in-text] thead th { white-space: normal; vertical-align: bottom; font-weight: 600; color: hsl(var(--foreground)); }
+.ltm-table-card[data-in-text] thead th [role='button'] { text-align: inherit; user-select: text; -webkit-user-select: text; }
 .ltm-table-card[data-in-text] thead th .truncate { overflow: visible; white-space: normal; }
 /* Without a card it lies on whatever the text lies on: nothing of it is filled, and what goes on
    sideways fades by a mask, not into the card's colour. */
 .ltm-table-card[data-in-text='plain'] thead th { background: none; border-bottom: 1px solid hsl(var(--foreground) / 0.16); }
+.ltm-table-card[data-in-text='plain'] > .ltm-table-fades table > * > tr > * { padding-inline: 0 12px; }
+.ltm-table-card[data-in-text='plain'] > .ltm-table-fades table > * > tr > :last-child { padding-inline-end: 0; }
+.ltm-table-card[data-in-text='plain'] > .ltm-table-fades table > thead > tr > th { padding-top: 0; }
 .ltm-table-card[data-in-text='plain'] > .ltm-table-fades::before { content: none; }
 .ltm-table-card[data-in-text='plain'] > .ltm-table-fades[data-more-right] > .ltm-table-scroll { mask-image: linear-gradient(to left, transparent, #000 32px); }
+/* At rest it is only read: a heading's arrow takes no room beside the words, comes under the pointer or the
+   keyboard, and stays while the column sorts or filters. A finger has no pointer to bring it. */
+@media (hover: hover) {
+  .ltm-table-card[data-in-text='plain'] thead th > span { position: relative; }
+  .ltm-table-card[data-in-text='plain'] thead [data-table-more] { position: absolute; top: 50%; left: 100%; width: 16px; margin: -10px 0 0; }
+  .ltm-table-card[data-in-text='plain'] thead th.text-right [data-table-more] { left: auto; right: 100%; }
+  .ltm-table-card[data-in-text='plain'] thead th:not(:hover, :focus-within, [aria-sort]) [data-table-more]:not([aria-expanded='true'], .ltm-table-filtered) { opacity: 0; }
+}
 /* On paper a table is its rows: no tools, nothing cut off at a side. */
 @media print {
   [data-table-tools], [data-table-bar], [data-table-more], [data-table-block] { display: none !important; }
@@ -157,5 +171,8 @@ table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0;
   .ltm-table-fades::before, .ltm-table-fades::after { content: none !important; }
   .ltm-table-head { --head-fill: transparent !important; }
   .ltm-table-scroll { max-height: none !important; overflow: visible !important; mask-image: none !important; }
+  /* What slides on the screen takes more lines on paper. */
+  .ltm-table-card table { width: 100% !important; }
+  .ltm-table-card :is(th, td) { min-width: 0 !important; overflow-wrap: break-word; }
   .ltm-table-stays thead { position: static !important; transform: none !important; animation: none !important; }
 }

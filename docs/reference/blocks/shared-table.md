@@ -30,6 +30,7 @@ A table in a note that is being read is this table too (`NoteTableBlock.tsx`, th
 - **The note's words must stay the same words in the same order**, because highlights are found by them. What the table says itself (tools, totals, "No rows match") carries `data-not-text`, an empty cell shows nothing, and `noteTextBlock.ts` puts sorted rows back in the file's order for whoever reads the text. Find, highlights and the reading pacer all go by it.
 - **Every row stands on the page** (no windowing), for Find in the note and for print. Past 5,000 cells, on a phone, or when the table's code fails, the plain table of before is drawn.
 - **A press selects nothing.** A drag within a cell is the browser's own selection of words; only one into another cell selects cells, so the note's keys and hold-to-edit stay as they are.
+- **It reads as the text does** (`[data-in-text]` in `themes/table.css`): the note's own size, close rows, headings in ink whose words can be selected. In a small table a heading's arrow takes no room and comes under the pointer. On paper a wide table wraps instead of sliding.
 - The code is loaded when a note has a table, never at startup.
 
 ## Changing cells
