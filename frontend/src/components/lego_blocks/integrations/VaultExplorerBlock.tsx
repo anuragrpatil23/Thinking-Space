@@ -76,6 +76,7 @@ import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColors
 import { writeSortOrdersBlock } from '@/services/lego_blocks/units/notebookOrderBlock'
 import { writeNotebookSidecarBlock } from '@/services/lego_blocks/units/notebookSidecarBlock'
 import { getAbsolutePathForClipboardOrch } from '@/services/orchestrators/fileSystemOrch'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 /** Filter hits drawn in the tree; past this, ranking decides what shows. */
 const SEARCH_TREE_LIMIT = 400
@@ -1379,13 +1380,8 @@ function VaultExplorerBlockInner({
 
           if (folderNode.loading && !folderNode.loaded) {
             rows.push(
-              <div
-                key={`folder-loading-${folderPath}`}
-                className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground"
-                style={{ paddingLeft: `${26 + depth * 14}px` }}
-              >
-                <APP_ICONS.loading className="h-3 w-3 animate-spin" />
-                Loading…
+              <div key={`folder-loading-${folderPath}`} style={{ paddingLeft: `${14 + depth * 14}px` }}>
+                <StateLineBlock kind="waiting">Reading the folder</StateLineBlock>
               </div>,
             )
           }
@@ -1633,19 +1629,13 @@ function VaultExplorerBlockInner({
   const treeContent = useMemo(() => {
     if (rootNode.loading && !rootNode.loaded) {
       return (
-        <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
-          <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-          Loading vault…
-        </div>
+        <StateLineBlock kind="waiting">Reading the vault</StateLineBlock>
       )
     }
 
     if (filterActive && !searchRanking) {
       return (
-        <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
-          <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-          Searching…
-        </div>
+        <StateLineBlock kind="waiting">Searching</StateLineBlock>
       )
     }
 
@@ -2007,12 +1997,9 @@ function VaultExplorerBlockInner({
         )}
 
         {showInfoPanel && loadFileTags && activeFilePath && (
-          <div className="mt-1.5 min-h-[24px] rounded-md border border-border/60 bg-muted/40 px-2 py-1.5">
+          <div className="mt-1.5 min-h-[24px] rounded-control bg-muted/60 px-2 py-1.5">
             {infoPanelLoading ? (
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                <APP_ICONS.loading className="h-3 w-3 animate-spin" />
-                <span>Loading tags…</span>
-              </div>
+              <StateLineBlock kind="waiting" inline>Reading the tags</StateLineBlock>
             ) : (
               <TagChipListBlock
                 tags={infoPanelTags ?? []}

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronRight, Folder, FolderOpen } from 'lucide-react'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_FILE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { explorerBaseFileIconBlock, explorerFileIconColorBlock } from '@/components/lego_blocks/units/explorerFileIconBlock'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 
 // The Explorer's tree, in its look, for a folder that can only be read: folders
 // expand in place and a file is chosen. No rename, drag, menu or new file.
@@ -80,7 +80,7 @@ export default function ReadOnlyFileTreeBlock({ root, reveal = null, load, selec
   const renderPath = (path: string, depth: number): ReactNode[] => {
     const node = nodes[path]
     if (node?.error) return [<p key={`${path}-error`} className="px-2 py-1 text-xs text-muted-foreground" style={{ paddingLeft: `${26 + depth * 14}px` }}>{node.error}</p>]
-    if (!node?.listing) return [<div key={`${path}-loading`} className="px-2 py-1" style={{ paddingLeft: `${26 + depth * 14}px` }}><APP_ICONS.loading className="h-3 w-3 animate-spin text-muted-foreground" /></div>]
+    if (!node?.listing) return [<div key={`${path}-loading`} className="px-2 py-1" style={{ paddingLeft: `${26 + depth * 14}px` }}><SpinnerBlock className="h-3 w-3 text-muted-foreground" /></div>]
     const rows: ReactNode[] = []
     for (const name of node.listing.folders) {
       const folderPath = path ? `${path}/${name}` : name
