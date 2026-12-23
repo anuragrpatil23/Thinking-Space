@@ -32,6 +32,7 @@ import {
   readClaudeHistory,
 } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
 import { parseClaudeHistoryBlock } from '@/services/lego_blocks/units/claudeHistoryParserBlock'
+import { foldSubagentRowsBlock } from '@/services/lego_blocks/units/aiActivitySubagentRowsBlock'
 import { sessionIdOf } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
 import { readVaultSessionPrefixesBlock } from '@/services/lego_blocks/units/aiActivitySourcesBlock'
 import { loadMemorizedSessions } from '@/services/lego_blocks/integrations/memorizedReadingBlock'
@@ -111,7 +112,12 @@ function spawnVerdictFlipped(windows: ParsedSession[], patterns: readonly string
 // v24: windows carry the session's own name (`sessionName`) and agent windows
 // their `spawnedBy` parent; a compaction summary or a slash command's printed
 // output no longer becomes a window's topic. v23 rows lack all three.
-const CACHE_VERSION = 24
+// v25: a forked session no longer counts the history it copied from the session
+// it left (window bounds, message counts, tokens); a response's usage is the
+// largest its lines report, not the first line's; a Codex model switched to
+// mid-session is charged only its own part; what an automation spent before the
+// first sitting is on that sitting.
+const CACHE_VERSION = 25
 
 /** How long to trust the in-memory snapshot before re-walking on the next load call. */
 const MEM_TTL_MS = 5 * 60 * 1000
@@ -451,7 +457,7 @@ async function performLoad(fs: VaultFS): Promise<LoadResult> {
   // same base sessionId. Mixing windows from a real transcript with leftover
   // history windows would double-count, so coverage is all-or-nothing per id.
   const raw = [
-    ...Object.values(next),
+    ...foldSubagentRowsBlock(Object.values(next)),
     ...memorizedSessions,
     ...thinkingspaceReadingSessions,
     ...manualSessions,
@@ -464,8 +470,16 @@ async function performLoad(fs: VaultFS): Promise<LoadResult> {
     if (base.length === 8) coveredShortIds.add(base)
     else coveredFullIds.add(base)
   }
+  // A vault copy of a transcript gives way to the transcript, whichever sittings
+  // that has: a forked session's own first sitting does not carry the bare id.
+  const nativeIds = new Set(raw.filter(s => s.path.startsWith('native/')).map(s => sessionIdOf(s).split('::', 1)[0]))
+  const nativeShortIds = new Set([...nativeIds].map(id => id.slice(0, 8)))
   const all = raw.filter(s => {
-    if (!s.path.startsWith('history/')) return true
+    if (!s.path.startsWith('history/')) {
+      if (s.path.startsWith('native/') || (s.source !== 'claude-code' && s.source !== 'codex')) return true
+      const id = sessionIdOf(s)
+      return !(id.length === 8 ? nativeShortIds : nativeIds).has(id)
+    }
     const base = sessionIdOf(s).split('::', 1)[0]
     if (coveredFullIds.has(base)) return false
     return !coveredShortIds.has(base.slice(0, 8))

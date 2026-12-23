@@ -13,14 +13,22 @@ export const UILayoutContext = createContext<UILayoutContextValue>({
   refreshLayout: () => {},
 })
 
+/**
+ * The layout is measured again at every resize and every time the focus moves, and nearly
+ * always comes out the same. The same object then stays: a new one draws the whole app again.
+ */
+const keepSame = (next: UILayoutState) => (current: UILayoutState): UILayoutState => (
+  JSON.stringify(next) === JSON.stringify(current) ? current : next
+)
+
 export function UILayoutProviderBlock({ children }: { children: ReactNode }) {
   const [layout, setLayout] = useState<UILayoutState>(defaultLayoutState)
 
   const refreshLayout = useCallback(() => {
-    setLayout(getUILayoutStateOrch())
+    setLayout(keepSame(getUILayoutStateOrch()))
   }, [])
 
-  useEffect(() => subscribeUILayoutOrch(setLayout), [])
+  useEffect(() => subscribeUILayoutOrch(next => setLayout(keepSame(next))), [])
 
   const value = useMemo(
     () => ({

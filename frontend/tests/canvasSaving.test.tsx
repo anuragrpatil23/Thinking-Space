@@ -72,6 +72,26 @@ describe('the home board', () => {
     expect(texts()).toEqual(['mine, and more'])
   })
 
+  it('holds the quit until a write that is already running has landed', async () => {
+    start(tile('a', 'mine'))
+    let quit = (_done: () => void) => {}
+    vi.stubGlobal('electronAPI', { onFlushBeforeQuit: (handler: typeof quit) => { quit = handler; return () => {} } })
+    const { result } = openBoard()
+    await pass(1000)
+    const write = vault.fs.write
+    vault.fs.write = async (path, data) => { await new Promise(resolve => setTimeout(resolve, 1000)); await write.call(vault.fs, path, data) }
+    act(() => result.current.updateTileText('a', 'last words'))
+    await pass(600)
+    const done = vi.fn()
+    quit(done)
+    await pass(100)
+    expect(done).not.toHaveBeenCalled()
+    await pass(1000)
+    expect(done).toHaveBeenCalled()
+    expect(texts()).toEqual(['last words'])
+    vi.unstubAllGlobals()
+  })
+
   it('keeps a post-it made before the board had loaded', async () => {
     start(tile('a', 'mine'))
     const read = vault.fs.read
@@ -82,6 +102,19 @@ describe('the home board', () => {
     act(() => result.current.updateTileText(id, 'early'))
     await pass(1500)
     await pass(2500)
+    expect(texts()).toEqual(['mine', 'early'])
+  })
+
+  it('keeps a post-it made before the board had loaded, also when it is left before that', async () => {
+    start(tile('a', 'mine'))
+    const read = vault.fs.read
+    vault.fs.read = async (path) => { await new Promise(resolve => setTimeout(resolve, 1000)); return read(path) }
+    const { result, unmount } = openBoard()
+    let id = ''
+    act(() => { id = result.current.spawnPostIt(0, 0) })
+    act(() => result.current.updateTileText(id, 'early'))
+    unmount()
+    await pass(5000)
     expect(texts()).toEqual(['mine', 'early'])
   })
 

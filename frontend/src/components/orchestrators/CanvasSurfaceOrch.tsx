@@ -1,3 +1,4 @@
+import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHoldForMenuBlock'
 import { Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -274,12 +275,14 @@ export default function CanvasSurfaceOrch({
     }
   }, [loaded, inbox, pullInbox])
 
+  // The welcome words lie in a box as wide as the sky: a press there is a press on the sky.
+  const isEmptySky = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement
+    return target === e.currentTarget || Boolean(target.dataset.canvasBackdrop) || target.closest('[data-canvas-sky]') !== null
+  }
+
   const handleCanvasDoubleClick = (e: React.MouseEvent) => {
-    if (
-      e.target !== e.currentTarget &&
-      !(e.target as HTMLElement).dataset.canvasBackdrop
-    )
-      return
+    if (!isEmptySky(e)) return
     const { x, y } = screenToWorld(e.clientX, e.clientY)
     spawnPostIt(x, y)
   }
@@ -318,9 +321,9 @@ export default function CanvasSurfaceOrch({
     prevFocusedRef.current = focusedId
   }, [focusedId, tiles, removeTile])
 
+  const hold = useHoldForMenuBlock()
   const handleContextMenu = (e: React.MouseEvent) => {
-    const target = e.target as HTMLElement
-    if (target !== e.currentTarget && !target.dataset.canvasBackdrop) return
+    if (!isEmptySky(e)) return
     e.preventDefault()
     const { x: worldX, y: worldY } = screenToWorld(e.clientX, e.clientY)
     setPopover({ kind: 'menu', at: { x: e.clientX, y: e.clientY }, worldX, worldY })
@@ -531,6 +534,8 @@ export default function CanvasSurfaceOrch({
 
       <div
         data-canvas-backdrop="true"
+        {...hold}
+        className="[@media(pointer:coarse)]:select-none [-webkit-touch-callout:none]"
         onDoubleClick={handleCanvasDoubleClick}
         onContextMenu={handleContextMenu}
         onMouseDown={handleBackdropMouseDown}
@@ -590,6 +595,7 @@ export default function CanvasSurfaceOrch({
       {popover?.kind === 'menu' && (
         <CanvasContextMenuBlock
           position={popover.at}
+          onAddPostIt={() => { spawnPostIt(popover.worldX, popover.worldY); setPopover(null) }}
           onAddNote={() =>
             setPopover({
               kind: 'search',
