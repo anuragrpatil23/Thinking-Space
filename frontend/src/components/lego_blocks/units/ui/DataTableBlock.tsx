@@ -5,17 +5,20 @@ import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_
 import type DataTableChart from '@/components/lego_blocks/units/ui/DataTableChartBlock'
 import { DataTableGroupRowBlock } from '@/components/lego_blocks/units/ui/DataTableGroupRowBlock'
 import { DataTableHeadBlock } from '@/components/lego_blocks/units/ui/DataTableHeadBlock'
+import { DataTableCardBlock, DataTableCardHeadBlock, tableCardPlacesBlock, type DataTableCardSpecBlock } from '@/components/lego_blocks/units/ui/DataTableCardsBlock'
+import { DataTableChoicesBlock, DataTableEditorBlock } from '@/components/lego_blocks/units/ui/DataTableEditorBlock'
 import DataTableHeadingMenuBlock, { DataTableColumnsMenuBlock, tableSortWordsBlock } from '@/components/lego_blocks/units/ui/DataTableHeadingMenuBlock'
 import { DataTableRowBlock, type DataTableRowSpecBlock } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
 import { DataTableSelectionBlock, DataTableSumBlock, type TableBlockPlaceBlock } from '@/components/lego_blocks/units/ui/DataTableSelectionBlock'
 import { DataTableLookBlock, DataTableToolsBlock } from '@/components/lego_blocks/units/ui/DataTableToolsBlock'
-import type { DataTableColumnBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
+import type { DataTableColumnBlock, DataTableEditBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { useWheelScrollCaptureBlock } from '@/components/lego_blocks/hooks/shared/useWheelScrollCaptureBlock'
 import { useWindowedColumnsBlock } from '@/components/lego_blocks/hooks/shared/useWindowedColumnsBlock'
 import { useWindowedRowsBlock } from '@/components/lego_blocks/hooks/shared/useWindowedRowsBlock'
 import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHoldForMenuBlock'
 import { useTableCellsBlock } from '@/components/lego_blocks/hooks/units/useTableCellsBlock'
 import { useTableChartBlock } from '@/components/lego_blocks/hooks/units/useTableChartBlock'
+import { useTableEditsBlock } from '@/components/lego_blocks/hooks/units/useTableEditsBlock'
 import { useTableLayoutBlock } from '@/components/lego_blocks/hooks/units/useTableLayoutBlock'
 import { useTableViewBlock } from '@/components/lego_blocks/hooks/units/useTableViewBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
@@ -27,12 +30,12 @@ import { revealTableCellBlock, tableBlockPlaceBlock } from '@/services/lego_bloc
 import { setTableFilterBlock, tableFilterChoicesBlock, type TableFiltersBlock, type TableRangeBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import { formatTabMonthBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { sumTableValuesBlock, tableColumnNameBlock, wordsOfNodeBlock, type TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
-import { tableSelectionBoxBlock, type TableSelectionBoxBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
+import { followTableSelectionBlock, tableSelectionBoxBlock, type TableSelectionBoxBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
 import { cn } from '@/lib/utils'
 
 const DataTableChartBlock = lazy(() => import('@/components/lego_blocks/units/ui/DataTableChartBlock')) as unknown as typeof DataTableChart
 
-export type { DataTableColumnBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock }
+export type { DataTableColumnBlock, DataTableEditBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock }
 
 /** Past this many lines, only the ones on screen are drawn (useWindowedRowsBlock). */
 const WINDOWED_FROM_LINES = 150
@@ -132,6 +135,8 @@ export function DataTableBlock<T>({
   layoutId,
   tools,
   chart = true,
+  onEdit,
+  phone = 'cards',
   initialSort,
   limit,
   empty,
@@ -210,8 +215,19 @@ export function DataTableBlock<T>({
   layoutId?: string | false
   /** Find and Columns in a line over the table. Without it, from 12 rows on, unless the table lies in something of yours (`bare`, `scrollsInParent`). */
   tools?: boolean
-  /** `false` for a table whose rows make no sense as a chart. One inside something of yours, or on a phone, has none. */
+  /** `false` for a table whose rows make no sense as a chart. One inside something of yours has none. */
   chart?: boolean
+  /**
+   * Lets the cells of columns with `edit` be changed: a double-click, F2 or
+   * typing on a selected cell, pasting from a sheet, Delete, and Cmd+Z. Called
+   * once for each, with the rows changed and their new values, in the column's
+   * own form. Save them and give the table its new `rows`; it shows only what
+   * is in them. A promise that fails is said, and the change is not kept for
+   * Cmd+Z. Not on a phone: there a row is changed where it opens.
+   */
+  onEdit?: (edits: Array<DataTableEditBlock<T>>) => unknown
+  /** `table` where a phone too should show columns: figures compared down. Rows under rows, and cells that run across others, always do. */
+  phone?: 'cards' | 'table'
   /** Shows this many rows, then a "Show 12 more" line. */
   limit?: number
   /** Shown in place of the rows when there are none (an EmptyStateBlock). */
@@ -278,8 +294,9 @@ export function DataTableBlock<T>({
   const foldRow = useCallback((key: string) => flip(`row:${key}`), [flip])
   useWheelScrollCaptureBlock(scrollRef, captureWheel ?? 'both', Boolean(captureWheel))
 
-  // A phone keeps the table as it was: whole rows, no selection, no layout of one's own.
+  // A phone shows cards, or the whole rows of a table: no selection, no layout of one's own.
   const hasCells = cells && !isPhone
+  const isCards = isPhone && phone === 'cards' && cells && !childrenOf && !rowFolds && !scrollsInParent && !columns.some(column => column.span)
   const filterable = asksFilter ?? sortable
   const { layout, change } = useTableLayoutBlock(isPhone ? false : layoutId, columns.map(column => column.key))
   const sort = layout.sort === undefined ? initialSort ?? null : layout.sort
@@ -297,7 +314,7 @@ export function DataTableBlock<T>({
     columns,
     shownKeys: columnKeys,
     sort,
-    filterable: !filterable ? 'none' : isPhone ? (asksFilter ? 'named' : 'none') : 'all',
+    filterable: !filterable ? 'none' : isPhone && !isCards ? (asksFilter ? 'named' : 'none') : 'all',
     initialFilters,
     onFiltersChange,
   })
@@ -305,7 +322,7 @@ export function DataTableBlock<T>({
 
   const chartSide = useTableChartBlock({
     card: cardRef,
-    enabled: chart && hasCells && !bare && !scrollsInParent,
+    enabled: chart && (hasCells || isCards) && !bare && !scrollsInParent,
     reads,
     shownKeys: columnKeys,
     rows: view.shown,
@@ -313,7 +330,7 @@ export function DataTableBlock<T>({
   })
   const { isChart } = chartSide
 
-  const pins = Math.min(pinColumns, shown.length)
+  const pins = isCards ? 0 : Math.min(pinColumns, shown.length)
   const lefts = pins === 0 ? [] : pins === 1 ? [0] : measured
   useLayoutEffect(() => {
     const box = scrollRef.current
@@ -354,14 +371,14 @@ export function DataTableBlock<T>({
     clip: maxHeight ? scrollRef : undefined,
     count,
     enabled: count > WINDOWED_FROM_LINES && !scrollsInParent && !isChart,
-    estimate: dense ? 33 : 49,
+    estimate: isCards ? 66 : dense ? 33 : 49,
   })
 
   // Widths the person set: every column has one then, and the table is as wide as they are.
   const widthOf = (column: DataTableColumnBlock<T>) => layout.widths?.[column.key] ?? (/^\d+px$/.test(column.width ?? '') ? parseInt(column.width!, 10) : null)
   const hasOwnWidths = canArrange && layout.widths !== undefined
   const pixelWidths = shown.map(column => widthOf(column) ?? (hasOwnWidths ? TABLE_COLUMN_WIDTH_BLOCK : null))
-  const isFixed = hasOwnWidths || Boolean(tableWidth)
+  const isFixed = !isCards && (hasOwnWidths || Boolean(tableWidth))
   const columnWindow = useWindowedColumnsBlock({
     box: scrollRef,
     cells: headCells,
@@ -379,6 +396,12 @@ export function DataTableBlock<T>({
   const spec = useMemo((): DataTableRowSpecBlock<T> => ({
     columns: shown, rowTitle, rowTone, rowNote, rowClassName, rowAlign, rowActions, onRowClick, onRowContextMenu, onFold: foldRow, opensAt, pad, pins: pinCount, grouped,
   }), [shown, rowTitle, rowTone, rowNote, rowClassName, rowAlign, rowActions, onRowClick, onRowContextMenu, foldRow, opensAt, pad, pinCount, grouped])
+
+  const showLook = useCallback((line: number, anchor: Element) => setLook(now => (now?.line === line ? null : { line, anchor })), [])
+  const cardSpec = useMemo((): DataTableCardSpecBlock<T> => ({
+    places: tableCardPlacesBlock(shown, { opensFrom, kindOf: key => reads.find(read => read.key === key)?.kind ?? 'text', nameOf: tableColumnNameBlock }),
+    grouped, rowTone, rowNote, rowClassName, rowActions, onRowClick, onRowContextMenu, onLook: showLook,
+  }), [shown, opensFrom, reads, grouped, rowTone, rowNote, rowClassName, rowActions, onRowClick, onRowContextMenu, showLook])
 
   const isRow = (line: number) => lines.at(line)?.kind === 'row'
   const readOf = useMemo(() => new Map(reads.map(read => [read.key, read])), [reads])
@@ -401,6 +424,7 @@ export function DataTableBlock<T>({
     if (line.item.folds) foldRow(line.item.key)
     else onRowClick?.(line.item.row)
   }
+  const reveal = (line: number, column: number) => revealTableCellBlock({ box: scrollRef.current, body: bodyRef.current, head: headCells.current[column] ?? null, scrollsDown: Boolean(maxHeight), line, column, pins: pinCount, lineHeight: windowed.lineHeight() })
   const cellsNow = useTableCellsBlock({
     enabled: hasCells && count > 0,
     box: scrollRef,
@@ -412,19 +436,65 @@ export function DataTableBlock<T>({
       return line?.kind === 'row' ? shown.slice(left, right + 1).map(column => valueAt(line, column, true)) : null
     },
     headings: shown.map(tableColumnNameBlock),
-    onOpen: openLine,
+    // Where nothing opens, Enter is for typing.
+    onOpen: at => { if (onRowClick || rowFolds) openLine(at); else edits.start(at, store.get()?.toColumn ?? 0) },
     onLook: (line) => {
       const anchor = lineElement(line)
       setLook(now => (now || !anchor ? null : { line, anchor }))
     },
+    edits: hasCells && onEdit ? {
+      start: (line, column, typed) => edits.start(line, column, typed),
+      paste: text => edits.paste(text),
+      empty: () => edits.empty(),
+      undo: () => edits.undo(),
+      redo: () => edits.redo(),
+    } : undefined,
     reveal: (line, column) => {
-      revealTableCellBlock({ box: scrollRef.current, body: bodyRef.current, head: headCells.current[column] ?? null, scrollsDown: Boolean(maxHeight), line, column, pins: pinCount, lineHeight: windowed.lineHeight() })
+      reveal(line, column)
       if (look) requestAnimationFrame(() => { const anchor = lineElement(line); setLook(anchor && { line, anchor }) })
     },
   })
   const { store } = cellsNow
-  // Other rows under the same cells: what was selected is no longer there.
-  useEffect(() => { store.set(null); setLook(null) }, [store, isChart, sorted, flipped, grouped, columnKeys])
+  const edits = useTableEditsBlock({
+    onEdit: hasCells ? onEdit : undefined,
+    store,
+    say: cellsNow.say,
+    columns: shown,
+    reads: readOf,
+    count,
+    rowAt: (at) => { const line = lines.at(at); return line?.kind === 'row' ? { row: line.item.row, key: line.item.key } : null },
+    findRows: (keys) => {
+      const found = new Map<string, T>()
+      const look = (some: T[]) => {
+        for (const row of some) {
+          if (found.size === keys.size) return
+          const key = rowKey(row)
+          if (keys.has(key)) found.set(key, row)
+          if (childrenOf) look(childrenOf(row, true))
+        }
+      }
+      look(rows)
+      return found
+    },
+    focus: () => scrollRef.current?.focus({ preventScroll: true }),
+  })
+  // Another order or other columns end the selection. The same table with its rows read anew keeps it, on the rows it was on.
+  const arrangement = `${isChart}|${grouped}|${sort?.key}|${sort?.direction}|${columnKeys}`
+  const stood = useRef({ arrangement, lines })
+  useEffect(() => {
+    const was = stood.current
+    stood.current = { arrangement, lines }
+    setLook(null)
+    const isOwn = edits.wasOwn()
+    const at = store.get()
+    if (!at) return
+    const keyAt = (from: typeof lines) => (line: number) => { const one = from.at(line); return one && (one.kind === 'row' ? `row:${one.item.key}` : `group:${one.group.id}`) }
+    const next = was.arrangement === arrangement ? followTableSelectionBlock(at, keyAt(was.lines), keyAt(lines), lines.count) : null
+    cellsNow.follow(next)
+    // The row just changed went to its new place in the order: go with it.
+    if (isOwn && next && next.toLine !== at.toLine) reveal(next.toLine, next.toColumn)
+  // Only when the rows or their arrangement changed; the rest is read as it is then.
+  }, [store, arrangement, sorted, flipped]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const placeOf = (box: TableSelectionBoxBlock): TableBlockPlaceBlock | null => {
     const body = bodyRef.current
@@ -476,9 +546,9 @@ export function DataTableBlock<T>({
 
   if (rows.length === 0 && empty) return <>{empty}</>
 
-  const width = shown.length + (rowActions ? 1 : 0)
+  const width = isCards ? 1 : shown.length + (rowActions ? 1 : 0)
   const isTinted = !isPhone && !bare
-  const hasMenu = (column: DataTableColumnBlock<T>) => (isPhone
+  const hasMenu = (column: DataTableColumnBlock<T>) => (isPhone && !isCards
     ? filterColumns.some(entry => entry.key === column.key)
     : (sortable && column.sortValue !== false) || filterColumns.some(entry => entry.key === column.key) || (canArrange && shown.length > 1))
   /** How a stored filter value reads: the tab's own words, or a month for a day. */
@@ -500,6 +570,7 @@ export function DataTableBlock<T>({
     ].filter(Boolean)
     return words.length ? [{ key: column.key, name: tableColumnNameBlock(column), words: words.join(', ') }] : []
   })
+  const hasCardHead = isCards && !isChart && (rows.length >= TOOLS_FROM_ROWS || Boolean(asksFilter) || filtersSaid.length > 0)
   const narrowed = view.picked ? [...filtersSaid, { key: PICKED, name: 'From the chart', words: view.picked.label }] : filtersSaid
   const hidden = layout.hidden ?? []
   const allColumns = canArrange ? laidOutColumnsBlock(columns, { order: layout.order }, fixedColumns) : columns
@@ -512,7 +583,7 @@ export function DataTableBlock<T>({
     for (let line = top; line <= bottom; line += 1) { const one = lines.at(line); if (one?.kind === 'row') picked.push(one.item.row) }
     chartSide.open({ keys: shown.slice(left, right + 1).map(column => column.key), rows: picked.length > 1 && picked.length < lines.rowCount ? picked : undefined })
   }
-  const hasTools = tools ?? (!isPhone && cells && !bare && !scrollsInParent && rows.length >= TOOLS_FROM_ROWS)
+  const hasTools = tools ?? ((!isPhone || isCards) && cells && !bare && !scrollsInParent && rows.length >= TOOLS_FROM_ROWS)
 
   const widen = (index: number) => {
     // Every column takes the width it has now, so that only this one changes.
@@ -561,8 +632,8 @@ export function DataTableBlock<T>({
   const table = {
     'data-shared-table': '',
     'aria-colcount': columnWindow ? shown.length : undefined,
-    className: cn('border-collapse text-body', isFixed ? 'table-fixed' : naturalWidth ? 'w-max min-w-full' : 'w-full', bare && '[&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0'),
-    style: ownWidth ? { width: ownWidth } : undefined,
+    className: cn('border-collapse text-body', isCards ? 'w-full table-fixed' : isFixed ? 'table-fixed' : naturalWidth ? 'w-max min-w-full' : 'w-full', bare && '[&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0'),
+    style: ownWidth && !isCards ? { width: ownWidth } : undefined,
   }
   const cols = (isFixed || headerSticksToPage) && (
     <colgroup>
@@ -590,7 +661,14 @@ export function DataTableBlock<T>({
     return [
       { key: 'copy', label: 'Copy', detail: '⌘C', onClick: () => cellsNow.copy(false) },
       { key: 'copy-headings', label: 'Copy with headings', onClick: () => cellsNow.copy(true) },
+      ...(onEdit ? [{
+        key: 'paste',
+        label: 'Paste',
+        detail: '⌘V',
+        onClick: () => { (navigator.clipboard?.readText?.() ?? Promise.reject(new Error('no clipboard'))).then(edits.paste, () => cellsNow.say('Press ⌘V to paste')) },
+      }] : []),
       { key: 'line-1', kind: 'separator' },
+      ...(edits.canEdit(cellMenu.line, cellMenu.column) ? [{ key: 'edit', label: 'Edit', detail: 'F2', onClick: () => { edits.start(cellMenu.line, cellMenu.column) } }] : []),
       ...(onRowClick && !line.item.folds ? [{ key: 'open', label: 'Open', detail: '↩', onClick: () => onRowClick(row) }] : []),
       { key: 'look', label: 'Quick look', detail: 'Space', onClick: () => { const anchor = lineElement(cellMenu.line); if (anchor) setLook({ line: cellMenu.line, anchor }) } },
       ...(chartSide.canChart ? [{ key: 'chart', label: 'Chart these cells', onClick: chartCells }] : []),
@@ -601,6 +679,39 @@ export function DataTableBlock<T>({
     ]
   }
   const lookLine = look && lines.at(look.line)
+
+  const { editing } = edits
+  const editColumn = editing ? shown[editing.column] : undefined
+  const choicesHere = editColumn?.edit && editColumn.edit !== true ? editColumn.edit.choices : undefined
+  // Rows read anew meanwhile may have moved the one being changed: the field goes with it.
+  const isStill = (at: number) => { const line = lines.at(at); return line?.kind === 'row' && line.item.key === editing?.key }
+  const editLine = !editing || isStill(editing.line) ? editing?.line ?? -1 : Array.from({ length: count }, (_, at) => at).find(isStill) ?? -1
+  const editPlace = editLine >= 0 && editing && editColumn ? placeOf({ top: editLine, bottom: editLine, left: editing.column, right: editing.column }) : null
+  const editCell = editing && choicesHere ? lineElement(editLine)?.querySelector(`td[data-col="${editing.column}"]`)?.getBoundingClientRect() : null
+  const editor = !editing || !editColumn || !editPlace ? null : choicesHere ? (
+    <DataTableChoicesBlock
+      key={`${editing.key}:${editing.column}`}
+      at={{ x: editCell?.left ?? 0, y: editCell?.bottom ?? 0 }}
+      choices={choicesHere}
+      now={editing.words}
+      label={editColumn.filterLabel ?? String}
+      canBeEmpty={editColumn.edit !== true && !editColumn.edit?.required}
+      onEnd={edits.end}
+    />
+  ) : (
+    <DataTableEditorBlock
+      key={`${editing.key}:${editing.column}`}
+      place={editPlace}
+      name={tableColumnNameBlock(editColumn)}
+      words={editing.words}
+      isTyped={editing.isTyped}
+      isRight={editColumn.align === 'right'}
+      onEnd={edits.end}
+      onNext={(step) => {
+        for (let at = editing.column + step; at >= 0 && at < shown.length; at += step) if (edits.start(editLine, at)) { reveal(editLine, at); return }
+      }}
+    />
+  )
   const isNarrowed = narrowed.length > 0 || view.words.trim() !== ''
 
   return (
@@ -608,6 +719,7 @@ export function DataTableBlock<T>({
       {(hasTools || isChart || narrowed.length > 0) && (
         <DataTableToolsBlock
           find={view.words}
+          isPhone={isPhone}
           onFind={hasTools || view.words ? view.setWords : undefined}
           onColumns={hasTools && !isChart && canArrange && columns.length > 1 ? anchor => setMenu(now => (now ? null : { kind: 'columns', key: '', anchor })) : undefined}
           isChart={isChart}
@@ -629,7 +741,7 @@ export function DataTableBlock<T>({
           label={sayValue(menuColumn.key)}
           onTick={ticked => setFilter(menuColumn.key, ticked)}
           range={ranges[menuColumn.key]}
-          onRange={!isPhone && filterable && !menuFilter && readOf.get(menuColumn.key)?.kind === 'number' ? range => setRange(menuColumn.key, range) : undefined}
+          onRange={(!isPhone || isCards) && filterable && !menuFilter && readOf.get(menuColumn.key)?.kind === 'number' ? range => setRange(menuColumn.key, range) : undefined}
           direction={sort?.key === menuColumn.key ? sort.direction : null}
           onSort={sortable && menuColumn.sortValue !== false ? direction => setSort(direction && { key: menuColumn.key, direction }) : undefined}
           onChart={chartSide.canChart && (chartSide.fields.some(field => field.key === menuColumn.key) || chartSide.measures.some(measure => measure.key === menuColumn.key)) ? () => chartSide.open({ keys: [menuColumn.key] }) : undefined}
@@ -667,7 +779,17 @@ export function DataTableBlock<T>({
           />
         </Suspense>
       )}
-      {headerSticksToPage && !isChart && (
+      {hasCardHead && (
+        <DataTableCardHeadBlock
+          columns={shown.filter(hasMenu)}
+          nameOf={tableColumnNameBlock}
+          sort={sort}
+          filteredKeys={new Set(filtersSaid.map(filter => filter.key))}
+          menuKey={menu?.kind === 'heading' ? menu.key : null}
+          onMenu={(column, anchor) => setMenu({ kind: 'heading', key: column.key, anchor })}
+        />
+      )}
+      {headerSticksToPage && !isChart && !isCards && (
         <div ref={pageHeadRef} className={cn('sticky top-0 z-[6] overflow-hidden border-b border-border/70 bg-card', !hasTools && narrowed.length === 0 && 'rounded-t-panel')}>
           <table {...table}>{cols}{head}</table>
         </div>
@@ -675,6 +797,7 @@ export function DataTableBlock<T>({
       <div ref={frameRef} className={cn('ltm-table-fades relative', isChart && 'hidden')}>
         <div
           ref={scrollRef}
+          data-editing={editor ? '' : undefined}
           onScroll={markEdges}
           style={maxHeight ? { maxHeight } : undefined}
           {...(hasCells ? {
@@ -695,19 +818,21 @@ export function DataTableBlock<T>({
           className={cn('relative', !scrollsInParent && ['ltm-table-scroll', maxHeight ? 'overflow-auto' : 'overflow-x-auto'], captureWheel && 'overscroll-contain', headerSticksToPage && 'rounded-b-panel [&_tbody>tr:first-child]:border-t-0')}
         >
           {hasCells && <DataTableSelectionBlock store={store} placeOf={placeOf} />}
+          {editor}
           <table {...table}>
             {cols}
-            {!headerSticksToPage && head}
-            <tbody ref={bodyRef} className={cn(hasCells && 'select-none')} {...(onRowContextMenu || hasCells ? hold : undefined)}>
+            {!headerSticksToPage && !isCards && head}
+            <tbody ref={bodyRef} className={cn(hasCells && 'select-none')} {...(onRowContextMenu || hasCells || isCards ? hold : undefined)}>
               {windowed.above > 0 && <tr aria-hidden data-stand-in="above" style={{ height: windowed.above }}><td colSpan={width} className="p-0" /></tr>}
               {Array.from({ length: windowed.end - windowed.start }, (_, at) => {
                 const line = windowed.start + at
                 const drawn = lines.at(line)!
                 if (drawn.kind === 'group') {
                   const { id } = drawn.group
-                  return <DataTableGroupRowBlock key={`group:${id}`} group={drawn.group} open={drawn.open} count={drawn.count} columns={shown} hasActions={Boolean(rowActions)} isBand={groupStyle === 'band'} onToggle={foldGroups ? () => flip(`group:${id}`) : undefined} />
+                  return <DataTableGroupRowBlock key={`group:${id}`} group={drawn.group} open={drawn.open} count={drawn.count} columns={shown} hasActions={Boolean(rowActions)} isBand={groupStyle === 'band'} padX={padX} isCard={isCards} onToggle={foldGroups ? () => flip(`group:${id}`) : undefined} />
                 }
                 const { row, key, depth, folds, open } = drawn.item
+                if (isCards) return <DataTableCardBlock key={key} spec={cardSpec} row={row} line={line} position={drawn.position} isPicked={selectedKey === key} />
                 return (
                   <DataTableRowBlock
                     key={key}

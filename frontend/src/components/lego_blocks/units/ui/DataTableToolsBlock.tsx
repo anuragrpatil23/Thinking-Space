@@ -13,7 +13,7 @@ export interface TableFilterSaidBlock { key: string; name: string; words: string
  * The line over the shared table: Find and Columns for a table long enough to
  * need them, and, on any table, what it is filtered by.
  */
-export function DataTableToolsBlock({ find, onFind, onColumns, filters, onClear, onClearAll, shown, total, isChart, onSide }: {
+export function DataTableToolsBlock({ find, onFind, onColumns, filters, onClear, onClearAll, shown, total, isChart, isPhone = false, onSide }: {
   find: string
   onFind?: (words: string) => void
   onColumns?: (anchor: Element) => void
@@ -23,13 +23,15 @@ export function DataTableToolsBlock({ find, onFind, onColumns, filters, onClear,
   shown: number
   total: number
   isChart: boolean
+  /** Find takes the whole line. */
+  isPhone?: boolean
   /** Turns the card to its table or its chart. */
   onSide?: (side: 'table' | 'chart') => void
 }) {
   const isNarrowed = filters.length > 0 || find.trim() !== ''
   return (
     <div data-table-tools="" className="flex flex-wrap items-center gap-2 border-b border-border/70 px-3 py-2 text-label">
-      {onFind && <SearchFieldBlock value={find} onChange={onFind} placeholder="Find in the table" className="w-[220px]" />}
+      {onFind && <SearchFieldBlock value={find} onChange={onFind} placeholder="Find in the table" className={isPhone ? 'max-w-none' : 'w-[220px]'} />}
       {filters.map(filter => (
         <ChipBlock key={filter.key} on size="sm" onRemove={() => onClear(filter.key)} removeLabel={`Clear the filter on ${filter.name}`}>
           {filter.name}: {filter.words}
@@ -58,7 +60,7 @@ export function DataTableLookBlock<T>({ row, columns, nameOf, anchor, onOpen, on
     return value === null || value === undefined || value === '' ? '—' : value
   }
   return (
-    <PopoverBlock anchor={anchor} onClose={onClose} label="Quick look" width={400} align="center" focusIn="never" maxHeight={() => Math.min(520, window.innerHeight * 0.7)} className="rounded-panel p-4">
+    <PopoverBlock anchor={anchor} onClose={onClose} label="Quick look" width={Math.min(400, window.innerWidth - 24)} align="center" focusIn="never" maxHeight={() => Math.min(520, window.innerHeight * 0.7)} className="rounded-panel p-4">
       <div className="mb-3 flex items-start gap-3">
         <div className="min-w-0 flex-1 text-title font-semibold">{drawn(columns[0])}</div>
         {onOpen && <Button variant="outline" size="sm" onClick={onOpen}>Open</Button>}

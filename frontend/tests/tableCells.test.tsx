@@ -123,10 +123,10 @@ describe('cells: what opens a row', () => {
     expect(screen.queryByRole('group', { name: /^Table\./ })).toBeNull()
   })
 
-  it('stays as it was on a phone: the whole row opens', () => {
+  it('keeps whole rows on a phone where a table is asked for', () => {
     layoutOf.isPhone = true
     const open = vi.fn()
-    render(table({ onRowClick: open }))
+    render(table({ onRowClick: open, phone: 'table' }))
     fireEvent.click(cell(0, 3))
     expect(open).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('button', { name: /sort, filter/ })).toBeNull()

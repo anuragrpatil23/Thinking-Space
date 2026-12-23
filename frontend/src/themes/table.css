@@ -90,3 +90,11 @@
 .ltm-table-fades[data-more-down]::after { opacity: 1; }
 .ltm-table-fades[data-slid] .ltm-table-pin-edge { box-shadow: 6px 0 10px -8px rgb(0 0 0 / 0.35); }
 @media (prefers-reduced-motion: reduce) { .ltm-table-fades::before, .ltm-table-fades::after { transition: none; } }
+
+/* The field over a cell being changed: one border, its own; the selection's is away meanwhile. */
+.ltm-table-editor, .ltm-table-editor:focus { border: 0; border-radius: 0; outline: 2px solid var(--accent-line); outline-offset: -2px; box-shadow: none; }
+.ltm-table-scroll[data-editing] [data-table-block] { visibility: hidden; }
+
+/* On a phone: a line of choices that scrolls sideways. */
+.ltm-table-line { display: flex; align-items: center; gap: 6px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.ltm-table-line::-webkit-scrollbar { display: none; }

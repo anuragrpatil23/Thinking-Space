@@ -1,5 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
+import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { ChartBlock, type ChartMarkBlock, type ChartRowBlock, type ChartSeriesBlock } from '@/components/lego_blocks/units/ui/ChartBlock'
 import { CHART_SERIES_COLORS_BLOCK } from '@/components/lego_blocks/units/ui/ChartCanvasBlock'
@@ -25,13 +26,15 @@ const KINDS: Array<{ kind: TableChartKindBlock; label: string; drawing: ReactNod
   { kind: 'line', label: 'Line', drawing: <path d="M2 13 8 6l5 4 7-8" fill="none" stroke="currentColor" strokeWidth="2" /> },
   { kind: 'area', label: 'Area', drawing: <path d="M2 16v-5l6-5 5 3 7-7v14z" /> },
 ]
+/** A table narrower than this has no room for the choices beside a chart: they go under it. */
+const BESIDE_FROM = 640
 /** The amounts' own room at the left of each chart; names under a pair of X columns line up with it. */
 const AXIS_WIDTH = 56
 const short = (words: string) => (words.length > 16 ? `${words.slice(0, 15)}…` : words)
 const joined = (names: string[]) => (names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
 
 /** One choice at the side: a line, ticked when it is on. What makes no sense now is faint and says why. */
-function Choice({ on, mark, whyNot, onClick, children }: { on: boolean; mark?: ReactNode; whyNot?: string | null; onClick: () => void; children: ReactNode }) {
+function Choice({ on, mark, whyNot, isLine, onClick, children }: { on: boolean; isLine: boolean; mark?: ReactNode; whyNot?: string | null; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -39,21 +42,25 @@ function Choice({ on, mark, whyNot, onClick, children }: { on: boolean; mark?: R
       aria-disabled={whyNot ? true : undefined}
       title={whyNot ?? undefined}
       onClick={() => { if (!whyNot) onClick() }}
-      className={cn('flex min-h-7 w-full items-center gap-1.5 rounded-control px-2 py-0.5 text-left text-body', FOCUS_RING_CLASS_BLOCK, on ? 'ltm-on font-medium' : whyNot ? 'cursor-default text-muted-foreground/70' : 'text-foreground hover:bg-muted')}
+      className={cn('flex min-h-7 items-center gap-1.5 rounded-control px-2 py-0.5 text-left text-body', isLine ? 'ltm-touch-reach min-h-8 shrink-0 whitespace-nowrap' : 'w-full', FOCUS_RING_CLASS_BLOCK, on ? 'ltm-on font-medium' : whyNot ? 'cursor-default text-muted-foreground/70' : 'text-foreground hover:bg-muted')}
     >
-      <span className="flex w-4 shrink-0 justify-center tabular-nums">{on ? mark ?? <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={2.4} /> : null}</span>
+      <span className={cn('flex shrink-0 justify-center tabular-nums', !isLine && 'w-4')}>{on ? mark ?? <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={2.4} /> : null}</span>
       <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
       {whyNot && <span className="sr-only">{whyNot}</span>}
     </button>
   )
 }
-const Part = ({ title, children }: { title: string; children: ReactNode }) => (
-  <div role="group" aria-label={title}><h3 className="mb-1 px-2 text-label font-semibold text-muted-foreground">{title}</h3><div className="grid gap-px">{children}</div></div>
+const Part = ({ title, isLine, children }: { title: string; isLine: boolean; children: ReactNode }) => (
+  <div role="group" aria-label={title} className={cn(isLine && 'flex items-center')}>
+    <h3 className={cn('px-2 text-label font-semibold text-muted-foreground', isLine ? 'w-[76px] shrink-0 leading-tight' : 'mb-1')}>{title}</h3>
+    <div className={isLine ? 'ltm-table-line min-w-0 flex-1 py-1.5' : 'grid gap-px'}>{children}</div>
+  </div>
 )
 
 /**
  * The other side of the shared table: its rows as a chart. The choices stand at
- * the left, one per line; a click on a bar goes back to the table with that
+ * the left, one per line, and in a narrow table or on a phone under the chart, each group a line
+ * that scrolls sideways; a click on a bar goes back to the table with that
  * bar's rows. DataTableBlock turns to it; nothing else should.
  */
 export default function DataTableChartBlock<T>({ rows, isPicked, onAllRows, fields, measures, choice: asked, onChoice, onShowRows }: {
@@ -69,6 +76,20 @@ export default function DataTableChartBlock<T>({ rows, isPicked, onAllRows, fiel
   onShowRows: (rows: T[], label: string) => void
 }) {
   const [hidden, setHidden] = useState<{ split: string | null; keys: ReadonlySet<string> }>({ split: null, keys: new Set() })
+  const { isPhone } = useTabLayoutBlock()
+  const box = useRef<HTMLDivElement>(null)
+  const [isTight, setIsTight] = useState(false)
+  useLayoutEffect(() => {
+    const own = box.current
+    if (!own) return
+    const measure = () => setIsTight(own.offsetWidth > 0 && own.offsetWidth < BESIDE_FROM)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(own)
+    return () => observer.disconnect()
+  }, [])
+  const isNarrow = isPhone || isTight
   const [lit, setLit] = useState<string | null>(null)
   const x = useMemo(() => asked.x.flatMap(key => fields.find(field => field.key === key) ?? []), [asked.x, fields])
   const y = useMemo(() => measures.filter(measure => asked.y.includes(measure.key)), [asked.y, measures])
@@ -108,9 +129,9 @@ export default function DataTableChartBlock<T>({ rows, isPicked, onAllRows, fiel
   const isPiled = choice.kind === 'stack' || choice.kind === 'share' || choice.kind === 'area'
   const colours = CHART_SERIES_COLORS_BLOCK
   const inUse = data.series.flatMap((one, at) => (off.has(one.key) ? [] : [{ ...one, at }]))
-  const hasFew = data.bars.length <= 14
-  const isTilted = !isTime && (data.bars.length > 12 || (data.bars.length > 6 && data.bars.some(bar => labelOf(bar).length > 14)))
-  const plotHeight = y.length === 1 ? 400 : y.length === 2 ? 220 : 150
+  const hasFew = data.bars.length <= (isNarrow ? 6 : 14)
+  const isTilted = !isTime && (data.bars.length > (isNarrow ? 5 : 12) || (data.bars.length > (isNarrow ? 3 : 6) && data.bars.some(bar => labelOf(bar).length > (isNarrow ? 10 : 14))))
+  const plotHeight = y.length === 1 ? (isNarrow ? 260 : 400) : y.length === 2 ? (isNarrow ? 180 : 220) : 150
   const title = `${joined(y.map(measure => measure.name))} by ${joined(x.map(field => field.name.toLowerCase()))}`
 
   const plots = y.map((measure, at) => {
@@ -181,26 +202,26 @@ export default function DataTableChartBlock<T>({ rows, isPicked, onAllRows, fiel
   if (x.length > 1) for (const bar of data.bars) { const last = runs[runs.length - 1]; if (last?.value === bar.parts[0]) last.count += 1; else runs.push({ value: bar.parts[0], count: 1 }) }
 
   return (
-    <div className="flex flex-wrap">
-      <div className="flex w-[204px] shrink-0 flex-col gap-3.5 border-r border-border/70 px-2.5 py-4">
-        <Part title="X axis">
+    <div ref={box} className={cn('flex', isNarrow ? 'flex-col-reverse' : 'flex-wrap')}>
+      <div className={cn('flex flex-col', isNarrow ? 'border-t border-border/70 px-1.5 py-3' : 'w-[204px] shrink-0 gap-3.5 border-r border-border/70 px-2.5 py-4')}>
+        <Part isLine={isNarrow} title="X axis">
           {fields.map((field) => {
             const at = choice.x.indexOf(field.key)
-            return <Choice key={field.key} on={at >= 0} mark={choice.x.length > 1 ? at + 1 : undefined} onClick={() => pickX(field)}><span className="truncate">{field.name}</span></Choice>
+            return <Choice isLine={isNarrow} key={field.key} on={at >= 0} mark={choice.x.length > 1 ? at + 1 : undefined} onClick={() => pickX(field)}><span className="truncate">{field.name}</span></Choice>
           })}
         </Part>
-        <Part title="Y axis">
-          {measures.map(measure => <Choice key={measure.key} on={choice.y.includes(measure.key)} onClick={() => pickY(measure.key)}><span className="truncate">{measure.name}</span></Choice>)}
+        <Part isLine={isNarrow} title="Y axis">
+          {measures.map(measure => <Choice isLine={isNarrow} key={measure.key} on={choice.y.includes(measure.key)} onClick={() => pickY(measure.key)}><span className="truncate">{measure.name}</span></Choice>)}
         </Part>
-        <Part title="Split by colour">
-          <Choice on={!split} onClick={() => change({ split: null })}>Nothing</Choice>
+        <Part isLine={isNarrow} title="Split by colour">
+          <Choice isLine={isNarrow} on={!split} onClick={() => change({ split: null })}>Nothing</Choice>
           {fields.filter(field => !field.isName && !field.isDate).map(field => (
-            <Choice key={field.key} on={choice.split === field.key} whyNot={choice.x.includes(field.key) ? 'It is on the X axis' : null} onClick={() => change({ split: field.key })}><span className="truncate">{field.name}</span></Choice>
+            <Choice isLine={isNarrow} key={field.key} on={choice.split === field.key} whyNot={choice.x.includes(field.key) ? 'It is on the X axis' : null} onClick={() => change({ split: field.key })}><span className="truncate">{field.name}</span></Choice>
           ))}
         </Part>
-        <Part title="Drawn as">
+        <Part isLine={isNarrow} title="Drawn as">
           {KINDS.map(({ kind, label, drawing }) => (
-            <Choice key={kind} on={choice.kind === kind} whyNot={whyNotTableChartBlock(kind, { choice, isTime, hasNegative: data.hasNegative })} onClick={() => change({ kind })}>
+            <Choice isLine={isNarrow} key={kind} on={choice.kind === kind} whyNot={whyNotTableChartBlock(kind, { choice, isTime, hasNegative: data.hasNegative })} onClick={() => change({ kind })}>
               <svg aria-hidden viewBox="0 0 22 17" className="h-3.5 w-[18px] shrink-0" fill="currentColor">{drawing}</svg>{kind === 'stack' && !split ? 'Bars' : label}
             </Choice>
           ))}
@@ -209,7 +230,7 @@ export default function DataTableChartBlock<T>({ rows, isPicked, onAllRows, fiel
           <WorkspaceSegmentedBlock size="sm" ariaLabel="Count up" value={choice.how} onChange={how => change({ how })} options={[{ value: 'sum', label: 'Total' }, { value: 'average', label: 'Average' }]} />
         </div>
       </div>
-      <div className="min-w-[min(100%,420px)] flex-1 px-5 py-4">
+      <div className={isNarrow ? 'min-w-0 px-3.5 py-3.5' : 'min-w-[min(100%,420px)] flex-1 px-5 py-4'}>
         <div className="flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-title font-semibold">{title}</h2>

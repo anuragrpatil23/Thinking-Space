@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import type { TableSortDirectionBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
+import type { TableColumnEditBlock } from '@/services/lego_blocks/units/tableEditBlock'
+import type { TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 
 // What a page says to the shared table (DataTableBlock).
 
@@ -32,6 +34,12 @@ export interface DataTableColumnBlock<T> {
   value?: (row: T) => string | number | null | undefined
   /** How an amount of this column is written where it is added up, and in the table's chart: "$1,204", "43.9 kg". */
   formatValue?: (value: number) => string
+  /**
+   * Whether its cells can be changed, in a table with `onEdit`: `true` for a
+   * figure, a day or words as the column holds them, or how (`choices`,
+   * `required`, `when`, words of its own).
+   */
+  edit?: true | TableColumnEditBlock<T>
   /** What the column sorts by. Leave out to sort by `row[key]`; pass `false` for a column that cannot be sorted. */
   sortValue?: ((row: T) => string | number | boolean | null | undefined) | false
   /** Which way the first click sorts: `desc` for a day or an amount, where the newest or largest is wanted. */
@@ -40,8 +48,10 @@ export interface DataTableColumnBlock<T> {
   align?: 'left' | 'right'
   /** A CSS width such as "120px" or "30%". Leave out to share the space. */
   width?: string
-  /** Dropped on a phone, where only the two or three columns that matter fit. */
+  /** Left out of a phone's card, which holds the few things that matter; a long press shows them all. */
   hideOnPhone?: boolean
+  /** On a phone's card: at the top right, beside the name. Without one, the first figure. */
+  phoneCorner?: boolean
   /** Extra classes for this column's cells: `max-w-0` with a `truncate` inside, `whitespace-nowrap`. */
   className?: string | ((row: T) => string | false | null | undefined)
   /** Hover text for one cell. */
@@ -60,6 +70,12 @@ export interface DataTableColumnBlock<T> {
   filterLabel?: (value: string) => string
   /** The column's name in the "Filtered:" line, when its `header` is not plain text. */
   filterName?: string
+}
+
+/** One row's changed cells: the new value of each column, by its key. `null` is an emptied cell. */
+export interface DataTableEditBlock<T> {
+  row: T
+  values: Record<string, TableStoredValueBlock>
 }
 
 export interface DataTableGroupBlock {
