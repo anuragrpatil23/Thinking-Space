@@ -28,6 +28,7 @@ import {
   sameTableBlock,
   sanitizeFormatBlock,
   tableColumnNameBlock,
+  tableColumnOfKeyBlock,
   tableGridRowsBlock,
   tableRowsFromGridBlock,
   unsavedTableTextBlock,
@@ -370,7 +371,7 @@ function TableDocumentBlock({
   }, [columnCount, isEditing])
 
   const gridCellClassName = useCallback((opts: { rowIndex: number; columnId?: string }) => {
-    const colIndex = columnIndexFromKeyBlock(opts.columnId)
+    const colIndex = tableColumnOfKeyBlock(opts.columnId)
     if (colIndex === null) return undefined
     const format = activeSheetRows[opts.rowIndex]?.[colIndex]?.format
     if (!sanitizeFormatBlock(format)) return undefined
@@ -1087,14 +1088,6 @@ function resolveSelectionBoundsBlock(
       col: clampBlock(Math.max(start.col, end.col), 0, Math.max(0, columnCount - 1)),
     },
   }
-}
-
-function columnIndexFromKeyBlock(columnId: string | undefined): number | null {
-  if (!columnId) return null
-  const match = /^c(\d+)$/.exec(columnId)
-  if (!match) return null
-  const out = Number.parseInt(match[1] || '', 10)
-  return Number.isFinite(out) ? out : null
 }
 
 function formattedCellClassNameBlock(rowIndex: number, colIndex: number): string {

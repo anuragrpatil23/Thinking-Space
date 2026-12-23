@@ -74,6 +74,10 @@ export function sameTableBlock(a: TableDocumentModelBlock, b: TableDocumentModel
 export type TableGridRowBlock = Record<string, string | null>
 
 export const tableRowKeyBlock = (col: number) => `c${col}`
+export function tableColumnOfKeyBlock(key: string | undefined): number | null {
+  const match = /^c(\d+)$/.exec(key ?? '')
+  return match ? Number(match[1]) : null
+}
 
 export function tableColumnNameBlock(index: number): string {
   let name = ''
