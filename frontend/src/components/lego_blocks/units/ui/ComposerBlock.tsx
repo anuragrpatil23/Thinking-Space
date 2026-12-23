@@ -37,6 +37,8 @@ export interface ComposerBlockProps {
   sendOn?: 'mod-enter' | 'enter'
   /** Words on the send button ("Save note", "Ask") instead of the arrow. */
   sendLabel?: string
+  /** What the send button does while nothing is written, in its place and with its own words. Only a click does it, never Enter. Needs `sendLabel`. */
+  emptyAction?: { label: string; busy?: boolean; onClick: () => void }
   /** While sending: the button spins and cannot be pressed again. */
   busy?: boolean
   disabled?: boolean
@@ -74,6 +76,7 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
   ariaLabel,
   sendOn = 'mod-enter',
   sendLabel,
+  emptyAction,
   busy = false,
   sendsEmpty = false,
   disabled = false,
@@ -94,6 +97,8 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
   useEffect(() => { preloadInlineEditorBlock() }, [])
   useImperativeHandle(ref, () => ({ focus: () => box.current?.focus() }), [])
   const canSend = Boolean(onSend) && (sendsEmpty || value.trim() !== '') && !busy && !disabled
+
+  const instead = value.trim() === '' && !busy ? emptyAction : undefined
 
   const send = () => {
     if (canSend) onSend?.(value.trim())
@@ -165,7 +170,7 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
             {trailing}
             {trailing && onSend && <span aria-hidden className="mx-1 h-4 w-px bg-border" />}
             {onSend && (sendLabel ? (
-              <Button type="button" size="sm" disabled={!canSend && !busy} busy={busy} onClick={send}>{sendLabel}</Button>
+              <Button type="button" size="sm" disabled={instead ? disabled : !canSend && !busy} busy={instead ? instead.busy : busy} onClick={instead ? instead.onClick : send}>{instead?.label ?? sendLabel}</Button>
             ) : (
               <Button
                 type="button"

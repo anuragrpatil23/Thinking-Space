@@ -179,6 +179,30 @@ export function threadWorkSpellsBlock(posts: readonly MarkedPost[]): ThreadWorkS
   return spells
 }
 
+/** A session's name after @ in the person's words, as the hook that wakes sessions reads it. */
+const NAMED = /(?<![\w.])@([\w=-]+)/
+
+type SpokenPost = Pick<ThreadPostBlock, 'session' | 'text' | 'work'>
+
+/** The session that is woken by these words of the person in a topic: the one they name with @, else the one that spoke last. Null when none has. `posts`: what was said before, the opening too, oldest first. */
+export const threadHearerBlock = (posts: readonly SpokenPost[], words: string): string | null =>
+  NAMED.exec(words)?.[1] ?? posts.filter(({ session }) => session !== null).pop()?.session ?? null
+
+/**
+ * The session the person's last words in a topic went to; null when they have
+ * not spoken to one. `isLast`: nobody has said anything since, so if that session
+ * is closed, nobody has heard them. `isOn`: it is on the topic from then on, until
+ * it stops or pauses, brings a result, or another one starts.
+ */
+export function threadAnsweredBlock(posts: readonly SpokenPost[]): { session: string; isLast: boolean; isOn: boolean } | null {
+  const at = posts.map(({ session }) => session).lastIndexOf(null)
+  const session = at < 0 ? null : threadHearerBlock(posts.slice(0, at), posts[at].text)
+  if (!session) return null
+  const since = posts.slice(at + 1)
+  const isOff = since.some(({ session: by, work }) => work?.step === 'result' || ((work?.step === 'stop' || work?.step === 'pause') && by === session) || (work?.step === 'start' && by !== session))
+  return { session, isLast: since.length === 0, isOn: !isOff }
+}
+
 /** The sessions whose usage counts for a share given at `since`: on the topic then or later, or with a mark in it since. One that was done before is on other things now. */
 export const threadWorkersSinceBlock = (posts: readonly MarkedPost[], since: string): string[] => [...new Set([
   ...threadWorkSpellsBlock(posts).filter(({ until }) => until === null || until >= since).map(({ id }) => id),
