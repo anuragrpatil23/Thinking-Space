@@ -273,11 +273,11 @@ function GridThumbnail({
         const title = lines[0]?.replace(/^#+\s*/, '') ?? entry.name
         const body = lines.slice(1, 6).join('\n')
         setThumbnail(
-          <div className="pointer-events-none flex h-full w-full flex-col overflow-hidden bg-white p-2">
-            <div className="mb-0.5 truncate text-mini font-bold leading-[9px] text-black/80">
+          <div className="pointer-events-none flex h-full w-full flex-col overflow-hidden bg-paper p-2">
+            <div className="mb-0.5 truncate text-mini font-bold leading-[9px] text-foreground">
               {title}
             </div>
-            <div className="flex-1 overflow-hidden text-[5px] leading-[7px] text-black/50">
+            <div className="flex-1 overflow-hidden text-[5px] leading-[7px] text-muted-foreground">
               {body}
             </div>
           </div>,
@@ -288,7 +288,7 @@ function GridThumbnail({
       const Icon = getEntryIcon(entry)
       const iconColor = getEntryIconColor(entry)
       setThumbnail(
-        <div className="flex h-full w-full items-center justify-center bg-white">
+        <div className="flex h-full w-full items-center justify-center bg-paper">
           <Icon className={cn('h-6 w-6', iconColor)} />
         </div>,
       )
