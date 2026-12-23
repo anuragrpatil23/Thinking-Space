@@ -350,7 +350,7 @@ describe('thinkspc threads', () => {
     await tools['threads.give']({ as: 'w-a', where: '7', share: '3' })
     await tools['threads.topic']({ as: 'w-a', where: '7', title: 'A part of it', text: 'The first step' })
     const part = Number((await tools['threads.open']({ where: '7' })).report.match(/(\d+)\. A part of it/)![1])
-    issue(part).comments.push(writeThreadPostBlock({ session: 'w-b', text: 'Started on this.', work: { step: 'start', id: OTHER } }))
+    issue(part).comments.push(writeThreadPostBlock({ session: 'w-b', text: 'Started on this.', work: { step: 'start', id: OTHER, brief: null } }))
     expect((await tools['threads.share']({ where: '7' })).report).toBe('2.0% of the week used, of 3%.')
   })
 
