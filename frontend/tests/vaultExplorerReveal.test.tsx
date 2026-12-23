@@ -61,3 +61,17 @@ it('does not ask for a folder that is not there', async () => {
   await settle()
   expect(loadEntries.mock.calls.map(([path]) => path).filter(path => path.includes('gone'))).toEqual([])
 })
+
+it('leaves a folder closed that the person closed while the way down was still loading', async () => {
+  let arrive = () => {}
+  const waits = new Promise<void>(done => { arrive = done })
+  const load = vi.fn(async (path: string) => { if (path === 'a/one') await waits; return LISTINGS[path] })
+  render(<VaultExplorerBlock loadEntries={load} onOpenFile={() => undefined} selectedPath="a/one/x.md" />)
+  await waitFor(() => expect(row('a/one')).not.toBeNull())
+  await waitFor(() => expect(load).toHaveBeenCalledWith('a/one'))
+  fireEvent.click(row('a')!)
+  await act(async () => { arrive(); await waits })
+  await settle()
+  expect(row('a')).not.toBeNull()
+  expect(row('a/one')).toBeNull()
+})

@@ -113,11 +113,12 @@ export default function AiAssistControlsBlock({
           <Button
             type="button"
             onClick={() => onRunCustomPrompt(customPrompt.trim())}
-            disabled={!canRunPrompt}
+            disabled={!canRunPrompt && runningAction !== 'custom'}
+            busy={runningAction === 'custom'}
             variant="outline"
           >
             <Sparkles />
-            {runningAction === 'custom' ? 'Applying…' : 'Apply'}
+            Apply
           </Button>
         </div>
       </div>
@@ -135,11 +136,12 @@ export default function AiAssistControlsBlock({
           <Button
             type="button"
             onClick={() => onRun(selectedPreset)}
-            disabled={actionDisabled}
+            disabled={actionDisabled && runningAction !== selectedPreset}
+            busy={runningAction === selectedPreset}
             variant="outline"
           >
             <Sparkles />
-            {runningAction === selectedPreset ? 'Running…' : `Run ${AI_ASSIST_ACTIONS.find((item) => item.action === selectedPreset)?.label ?? 'Preset'}`}
+            {`Run ${AI_ASSIST_ACTIONS.find((item) => item.action === selectedPreset)?.label ?? 'Preset'}`}
           </Button>
         </div>
       </div>

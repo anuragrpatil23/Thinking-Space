@@ -104,7 +104,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | fetch mail and its attachments, mark it read or label it | `useTabMailLoginBlock` + `fetchTabMailOrch` + `markTabMailOrch` |
 | let the person ask the tab's tables in SQL (an Access-like query page) | `useTabSqlBlock` + `SqlQueryFieldBlock`, the answer in a `DataTableBlock` |
 | let ⌘K find the tab's own things by their words, and open them in their place | `find` in `tab.tsx` ([What ⌘K finds in a tab](#what-k-finds-in-a-tab)) |
-| find or open the person's notes | `searchTabVaultOrch`, `useOpenVaultFileBlock` |
+| find or open the person's notes | `searchTabVaultOrch`, `useReadVaultFileBlock` (over your page), `useOpenVaultFileBlock` (goes to it) |
 | keep original files (PDFs, statements, receipts): take them in, list, fingerprint, file them away | `dataFolders` in the manifest + `FileDropBlock`, `listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch` |
 | read a PDF's text with positions, a spreadsheet's cells, a zip's files (protected ones too) | `readTabPdfTextOrch`, `readTabSheetOrch`, `readTabZipOrch` + `useTabDocumentPasswordsBlock` |
 | show a PDF's real pages in the tab (protected ones too) | `TabPdfViewBlock` |
@@ -472,7 +472,8 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | `SessionTranscriptBlock` | What was said, over the page: `sittingId` (a sitting's `id`, its id in the stored records, or `null` for closed) and `onClose`. Give several ids to read them as one, with one search across them, and `topic` to say what they are about together. Each is loaded whole, so not more than about 20. |
 | `findTabVaultFileOrch` | Turns a path as someone wrote it into one `useOpenVaultFileBlock` opens; `null` when the vault has no such file. |
 | `searchTabVaultOrch` | Finds notes by words; returns `TabVaultHitBlock[]` (`{ path, name }`). |
-| `useOpenVaultFileBlock` | Returns `openFile(path)`, which opens a vault file in the app. Every record has a `path`. |
+| `useOpenVaultFileBlock` | Returns `openFile(path)`, which leaves your tab and opens a vault file in the Explorer. Every record has a `path`. |
+| `useReadVaultFileBlock` | Returns `readFile(path)`, which opens a vault file in a sheet over your page, to read or change. Closing it leaves the person where they were, so it is the one for a quick look. |
 | `useTabLayoutBlock` | `{ isPhone, isDesktopApp }`. The kit already adapts; ask only to choose a different arrangement. |
 | `toTabCsvOrch` | Rows as CSV text. |
 | `downloadTabTextFileOrch` | Saves text as a file in the person's downloads. |

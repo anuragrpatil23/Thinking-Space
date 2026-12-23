@@ -343,6 +343,12 @@ describe('capabilityRunner CLI argument parsing', () => {
     })
   })
 
+  it('reads the text from stdin for a lone dash', async () => {
+    const input: Record<string, unknown> = { where: '12', text: '-' }
+    await materializeFileBackedInputs(input)
+    expect(input).toEqual({ where: '12', 'text-stdin': true })
+  })
+
   it('materializes --text-file into text payload input', async () => {
     const tempDir = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'thinkspc-cli-'))
     const filePath = path.join(tempDir, 'note.txt')

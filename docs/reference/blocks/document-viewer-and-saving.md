@@ -15,7 +15,7 @@ Any part of the app opens a file with `useMarkdownViewer().openFile(path)`, from
 | Path | Viewer | Can edit |
 |---|---|---|
 | a web link file | `UrlDocumentBlock` | no |
-| csv, tsv, xlsx, a Google Sheet file | `TableDocumentBlock` | yes |
+| csv, tsv, xlsx ([excel-files.md](excel-files.md)), a Google Sheet file | `TableDocumentBlock` | yes |
 | a Google Doc file, docx | `GoogleDocDocumentBlock` | its link and details, not a docx's text |
 | an image | `ImageDocumentRuntimeBlock`, same file | no |
 | pdf, epub | `ReaderDocumentRuntimeBlock`, same file, around `PdfDocumentBlock` or `EpubDocumentBlock` | highlights and ink, kept elsewhere |

@@ -84,7 +84,7 @@ export interface ClaudeSessionsApiBlock {
   claudeSessionsShowLeftTab?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionShownBlock>>
   claudeSessionsLeftTabChoices?(id: string): Promise<ClaudeSessionTabsAnswerBlock<LeftTabChoiceBlock[]>>
   claudeSessionsCloseLeftTab?(id: string): Promise<ClaudeSessionTabsAnswerBlock<'closed' | 'cancelled'>>
-  claudeSessionsStore?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionStoredBlock>>
+  claudeSessionsStore?(id: string, how?: 'store' | 'close'): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionStoredBlock>>
   claudeSessionsStart?(input: ClaudeSessionStartInputBlock): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionStartedBlock>>
   claudeSessionsShownFiles?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeShownFileBlock[]>>
   claudeSessionsShownPicture?(id: string, key: string): Promise<ClaudeSessionTabsAnswerBlock<string>>
