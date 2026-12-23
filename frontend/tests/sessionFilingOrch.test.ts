@@ -1,6 +1,7 @@
 // Loaded with the file, where no time limit applies; the imports inside the tests then return at once.
 import '@/services/orchestrators/assignmentRecordOrch'
 import '@/services/orchestrators/sessionFilingOrch'
+import '@/services/orchestrators/soFarSectionsOrch'
 import '@/services/orchestrators/assignmentQueueOrch'
 import '@/services/orchestrators/aiActivityUndertakingOrch'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
