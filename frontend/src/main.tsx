@@ -5,6 +5,7 @@ import { installConsoleNoiseFilterBlock } from './services/lego_blocks/units/con
 import { enforceIPhoneViewportNoZoomBlock } from './services/lego_blocks/units/iphoneViewportBlock'
 import { requestPersistentStorageBlock } from './services/lego_blocks/units/persistentStorageBlock'
 import { installKeyboardNavBlock } from './services/lego_blocks/units/keyboardNavBlock'
+import { startHoverNamesBlock } from './components/lego_blocks/units/hoverNamesBlock'
 import { seedNavRailDefaultsBlock } from './services/lego_blocks/units/navRailPrefsBlock'
 import { installReadingTraceConsoleBlock } from './services/lego_blocks/units/readingTraceBlock'
 import { drainReadingJournalOrch } from './services/orchestrators/readingJournalDrainOrch'
@@ -13,6 +14,7 @@ import { moveSavedKeysOrch } from '@/services/orchestrators/savedKeysMoveOrch'
 
 installConsoleNoiseFilterBlock()
 installKeyboardNavBlock()
+startHoverNamesBlock()
 enforceIPhoneViewportNoZoomBlock()
 requestPersistentStorageBlock()
 // Before the first render, so the rail never flashes the wrong shape. It does

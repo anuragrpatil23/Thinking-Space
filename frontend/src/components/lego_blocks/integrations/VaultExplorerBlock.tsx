@@ -1856,7 +1856,7 @@ function VaultExplorerBlockInner({
         })()}
 
         {((calmHeader && !calmSearchFolded) || (!calmHeader && ((viewMode !== 'compact' && !collapseSearchToButton) || compactSearchOpen || query))) && (
-          <div
+          <div data-ltm-page-search
             className="flex w-full items-center"
             /* A search opened from the ⌕ folds back once it is left empty. */
             onBlur={calmSessionLine ? () => { if (!query) setCompactSearchOpen(false) } : undefined}

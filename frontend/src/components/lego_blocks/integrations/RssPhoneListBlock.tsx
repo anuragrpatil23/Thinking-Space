@@ -45,6 +45,8 @@ interface Props {
   presetTags: string[]
   onRefresh: () => void
   refreshing: boolean
+  /** Stories are still being read, so an empty list does not say that there are none. */
+  loading: boolean
   /** "Remove read articles" is running: the rows it would take, and its two answers */
   removal: { picks: Set<string>; onToggle: (item: RssFeedItemBlock) => void; onConfirm: () => void; onCancel: () => void } | null
   onOpenDigest?: (entry: RssThemeDigestEntryBlock) => void
@@ -55,7 +57,7 @@ const timeOf = (item: RssFeedItemBlock) => (item.pubDate ? Date.parse(item.pubDa
 const clock = (item: RssFeedItemBlock) => (item.pubDate ? new Date(item.pubDate).toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' }) : '')
 
 export default function RssPhoneListBlock(props: Props) {
-  const { days, byTheme, chips, chosen, onChoose, filterEntries, filterOn, onOpen, presetTags, onRefresh, refreshing, removal, onOpenDigest } = props
+  const { days, byTheme, chips, chosen, onChoose, filterEntries, filterOn, onOpen, presetTags, onRefresh, refreshing, loading, removal, onOpenDigest } = props
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const { pull } = usePullToRefreshBlock(scrollerRef, onRefresh, !refreshing)
   const [selecting, setSelecting] = useState(false)
@@ -168,7 +170,7 @@ export default function RssPhoneListBlock(props: Props) {
             />
           ))}
         </div>
-        {sections.length === 0 && <p className="px-4 py-10 text-center text-section text-muted-foreground">Nothing here.</p>}
+        {sections.length === 0 && <p className="px-4 py-10 text-center text-section text-muted-foreground">{loading ? 'Loading the stories…' : 'Nothing here.'}</p>}
         {sections.map(section => (
           <section key={section.day}>
             <div className="flex items-baseline justify-between px-4 pb-1.5 pt-3.5 text-body font-semibold text-muted-foreground">
@@ -306,7 +308,7 @@ const PhoneStoryRowBlock = memo(function PhoneStoryRowBlock({ story, rowId, onTa
     >
       {mark === 'picked' || mark === 'unpicked'
         ? <span className={cn('absolute left-3.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full border', mark === 'picked' ? 'border-control-on bg-control-on text-white' : 'border-border')}>{mark === 'picked' && <Check className="h-3.5 w-3.5" />}</span>
-        : !story.read && <span className="absolute left-[11px] top-[19px] h-2.5 w-2.5 rounded-full bg-control-on" aria-label="Unread" />}
+        : !story.read && <span className="absolute left-[11px] top-[15px] h-2.5 w-2.5 rounded-full bg-control-on" aria-label="Unread" />}
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5 text-body text-muted-foreground">
           <span className="min-w-0 truncate font-semibold text-foreground">{story.lead.feedTitle}</span>

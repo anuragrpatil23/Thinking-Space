@@ -1,3 +1,4 @@
+import { focusPageSearchBlock, undoFromNoticeBlock } from '@/components/lego_blocks/units/pageKeysBlock'
 import { useEffect } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
 
@@ -40,6 +41,18 @@ export function useAppShortcutsBlock({
         event.preventDefault()
         openCommandPalette()
         return
+      }
+      if (withMeta && !event.shiftKey && !event.altKey && !event.defaultPrevented) {
+        const key = event.key.toLowerCase()
+        if ((key === 'f' && focusPageSearchBlock()) || (key === 'z' && undoFromNoticeBlock(event.target))) {
+          event.preventDefault()
+          return
+        }
+        if (key === ',') {
+          event.preventDefault()
+          navigate('/settings')
+          return
+        }
       }
       if (withMeta && event.key.toLowerCase() === 't') {
         event.preventDefault()

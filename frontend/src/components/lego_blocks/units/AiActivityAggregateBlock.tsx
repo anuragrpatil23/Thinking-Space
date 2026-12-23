@@ -44,6 +44,8 @@ import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 interface AiActivityAggregateBlockProps {
   /** Chains to aggregate — caller pre-filters by project / source / range. */
   chains: ActivityChain[]
+  /** Still being read, so none yet is not "none". */
+  loading?: boolean
   /** Today's local day; marks the period we are in. */
   todayIso: string
   /** Active project filter, used only to tint the relative-volume bars. */
@@ -149,6 +151,7 @@ function readStoredDisplay(): AggregateDisplay | null {
 
 export default function AiActivityAggregateBlock({
   chains,
+  loading = false,
   todayIso,
   filterProject = null,
   onSelectRange,
@@ -410,7 +413,7 @@ export default function AiActivityAggregateBlock({
       </div>
       {rows.length === 0 ? (
         <div className="rounded-lg border border-border/40 bg-card/40 px-3 py-4 text-xs text-muted-foreground">
-          No activity in this range.
+          {loading ? 'Loading sessions…' : 'No activity in this range.'}
         </div>
       ) : display === 'graph' && graph ? (
         <div className="rounded-lg border border-border/40 bg-card/40 px-2 pb-1 pt-2">
@@ -592,10 +595,10 @@ export default function AiActivityAggregateBlock({
               <col />
               <col style={{ width: '70px' }} />
               <col style={{ width: '76px' }} />
-              <col style={{ width: '64px' }} />
+              <col style={{ width: '82px' }} />
               <col style={{ width: '80px' }} />
-              {anyTokens && <col style={{ width: '72px' }} />}
-              {anyTokens && <col style={{ width: '72px' }} />}
+              {anyTokens && <col style={{ width: '80px' }} />}
+              {anyTokens && <col style={{ width: '86px' }} />}
               {anyTokens && <col style={{ width: '70px' }} />}
             </colgroup>
             <thead>

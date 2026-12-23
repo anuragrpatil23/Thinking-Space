@@ -535,7 +535,7 @@ export default function AiActivityPanelBlock({
                   })
                 : undefined
             }
-            chains={drillChains}
+            chains={drillChains} loading={activity.loading}
             summary={drillSummary}
             highlightProject={activeProject}
             onReadingEdited={activity.refresh}
@@ -625,7 +625,7 @@ export default function AiActivityPanelBlock({
           the timeline ends on. */}
       <div className="px-[5px]">
         <AiActivityProjectChipsBlock
-          projects={activity.projects}
+          projects={activity.projects} loading={activity.loading}
           activeProject={activeProject}
           onSelect={setActiveProject}
         />
@@ -794,7 +794,7 @@ export default function AiActivityPanelBlock({
           <Suspense fallback={null}>
             <AiActivityAggregateBlock
               todayIso={activity.todayIso}
-              chains={aggregateChains}
+              chains={aggregateChains} loading={activity.loading}
               filterProject={activeProject}
               onSelectRange={range => drillToRange(range, 'totals')}
             />

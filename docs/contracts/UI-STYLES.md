@@ -158,6 +158,8 @@ How each behaves follows Apple's guidelines ([APPLE-HIG.md](APPLE-HIG.md)); here
 - A second line never repeats the first: `TableCellBlock` leaves out a `secondary` equal to its `primary`.
 - Words on a chart never lie behind a bar. An upright mark with no `labelAt` has its words above the plot.
 - A strip that is wider than its place opens where something is, not at its empty start.
+- "None yet" is said only once the reading is done. Until then a list says what it is loading, in the same place.
+- A tab is named after its page, wherever the page was opened from (`getTabLabel`), never "Workspace".
 
 ## What pops up over the page
 
