@@ -10,7 +10,6 @@ import NotificationsConfigBlock from '@/components/lego_blocks/integrations/Noti
 import { WorkspaceShellBlock } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
 import { ListGroupBlock, ListRowBlock } from '@/components/lego_blocks/units/ui/ListBlock'
 import { BannerBlock, EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
-import { WorkspaceSectionLabelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { WorkspaceSidebarBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
 import { cn } from '@/lib/utils'
 import { isSchedulesBridgeAvailable, type ScheduleSpecBlock, type ScheduleTriggerSpecBlock } from '@/services/lego_blocks/integrations/schedulesBlock'
@@ -150,7 +149,7 @@ function DesktopSchedulesOrch({ active = true }: SchedulesOrchProps) {
               <NotificationsConfigBlock />
               {externalAgents.length > 0 && (
                 <div>
-                  <WorkspaceSectionLabelBlock>{`Other programs' agents · ${externalAgents.length}`}</WorkspaceSectionLabelBlock>
+                  <HeadingBlock level="group" className="mt-0">{`Other programs' agents · ${externalAgents.length}`}</HeadingBlock>
                   <ListGroupBlock>
                     {externalAgents.map(agent => <ListRowBlock key={agent.label} title={agent.label} />)}
                   </ListGroupBlock>

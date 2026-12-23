@@ -10,6 +10,9 @@ import { SheetCloseButtonBlock, SheetFrameBlock } from '@/components/lego_blocks
  * Esc and a click outside close it; its width can be dragged and is
  * remembered. For a form, pass `onSubmit` and put FormActionsBlock in
  * `footer`: the buttons stay pinned while the fields scroll.
+ *
+ * `wide` is for something to look at beside where you are, a table or a whole
+ * brief: nearly the window's width, on the page's ground so that cards show.
  */
 export function SidePanelBlock({
   title,
@@ -21,7 +24,8 @@ export function SidePanelBlock({
   footer,
   onSubmit,
   panelKey,
-  width = 460,
+  wide = false,
+  width,
   children,
 }: {
   title: string
@@ -40,14 +44,17 @@ export function SidePanelBlock({
   onSubmit?: () => void
   /** Names where the dragged width is remembered: one per kind of panel, such as "books-detail". */
   panelKey: string
+  /** For one row's full detail or a table, not a form. It remembers a width of its own. */
+  wide?: boolean
+  /** How wide it opens the first time; 460, and 1180 when it is `wide`. */
   width?: number
   children: ReactNode
 }) {
   return (
     <SheetFrameBlock
-      sheetKey={`personal-tab:${panelKey}`}
-      defaultWidth={width}
-      minWidth={340}
+      sheetKey={`personal-tab:${panelKey}${wide ? ':wide' : ''}`}
+      defaultWidth={width ?? (wide ? Math.min(1180, Math.round(window.innerWidth * 0.94)) : 460)}
+      minWidth={wide ? 520 : 340}
       onClose={onClose}
       ariaLabel={title}
       as={onSubmit ? 'form' : 'div'}
@@ -68,7 +75,7 @@ export function SidePanelBlock({
           <SheetCloseButtonBlock onClose={onClose} />
         </div>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-5 py-5">{children}</div>
+      <div className={wide ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain bg-ground p-4' : 'flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-5 py-5'}>{children}</div>
       {footer && <footer className="shrink-0 border-t border-border/60 px-5 py-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">{footer}</footer>}
     </SheetFrameBlock>
   )

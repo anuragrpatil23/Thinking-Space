@@ -98,16 +98,28 @@ working (which view, a filter) stay in the tab. The Daily log starter has one. S
 
 ### Beside the page, or over it
 
-Editing one thing is a side panel; reading one thing at length is a record panel, or its own page in a page panel; a column that stays while the page is used is a resizable pane.
+Choose by what the person wants to do:
+
+| They want to… | Take |
+|---|---|
+| add or edit one thing, in a form | `SidePanelBlock` |
+| look at one row's full detail, a table or a brief, and close it again | `SidePanelBlock` with `wide` |
+| read one thing at length, over the board or list it came from | `RecordPanelBlock` |
+| open a page that already exists, without leaving this one | `PagePanelBlock` |
+| keep something beside the page while they use it | `ResizablePaneBlock` |
+| see how what they picked on a board connects | `InspectorPanelBlock` ([boards](uikit-boards.md#a-canvas-and-what-is-selected-on-it)) |
+| answer one short question first | `DialogBlock` ([asking and floating](#asking-and-floating)) |
+
+What each takes:
 
 | Piece | Use it when | Not for |
 |---|---|---|
-| `SidePanelBlock` | Adding or editing one thing in a form. Props `title`, `eyebrow`, `description`, `headerAccessory`, `onClose`, `actions`, `footer`, `onSubmit`, `panelKey`. For a form pass `onSubmit` and put `FormActionsBlock` in `footer`. | Reading one thing: it has its own page. A yes/no question. |
-| `WorkspaceWidePanelBlock` | Looking at one row's full detail beside where you are, without leaving the page. Wide. | A form. |
+| `SidePanelBlock` | Adding or editing one thing in a form. Props `title`, `eyebrow`, `description`, `headerAccessory`, `onClose`, `actions`, `footer`, `onSubmit`, `panelKey`. For a form pass `onSubmit` and put `FormActionsBlock` in `footer`. `wide` is for looking, not for a form: nearly the whole window, on the page's ground so that cards and tables show. The person drags either one's width; `panelKey` names where it is remembered, and a wide one has a width of its own. | Reading one thing at length: `RecordPanelBlock`, or its own page. A yes/no question. |
+| `WorkspaceWidePanelBlock` | The older name of `SidePanelBlock` with `wide`, kept for tabs that use it. | Anything new. |
 | `RecordPanelBlock` | Opening one thing up to read, over the page: a wide panel whose title folds into its bar as you scroll, with the path down to the thing drawn beside it. Props `panelKey`, `viewKey`, `fill`, `kind`, `title`, `subtitle`, `date`, `outline` (`RecordPanelOutlineRowBlock[]`) with `levelWords`, `tabs`, `onBack`, `onClose`. Inside: `RecordPanelLeadBlock` (the one thing to take away), `RecordPanelSectionBlock`, `RecordPanelTextBlock`. | A form: `SidePanelBlock`. A thing that has its own page: go there. |
 | `PagePanelBlock` | Opening a thing's own page over the page you are on: the same component its full page uses (one built on `BoardPageBlock`), slid in from the right. Its bar gets "Open full page" and Close instead of the back arrow; on a phone it covers the screen. Props `label`, `panelKey`, `onClose`, `onOpenFull`, and `onBack` when it was opened from another page in the panel. A board in it opens fitted to the width. The page must save what is typed in it as it goes away. | A second, smaller version of the page: write the page once. A form: `SidePanelBlock`. |
 | `ResizablePaneBlock` | A column at the right, in `TabWorkspaceBlock`'s `inspector`, whose width the person drags: a conversation or a document beside the page. `paneId` (panes with one id share a width), `label`, `defaultWidth`. You draw what is in it. | Saying what is selected on a board: `InspectorPanelBlock`. |
-| `WorkspacePaneFillBlock` | The whole of the page, edge to edge, for one that is not the usual titled column: on the phone, what stands beside the page on the Mac. You draw what is in it, scrolling included. | Any page with a title: `TabPageBlock`. |
+| `WorkspacePaneFillBlock` | The phone's form of `ResizablePaneBlock`: there is no room beside the page, so the same content fills it, edge to edge. You draw what is in it, scrolling included. | Any page with a title: `TabPageBlock`. |
 | `PathBlock` | The way from the top down to what is on screen ("Garden › South bed › Tomatoes"), each step a way back up. `steps` are `PathStepBlock`s: `{ key, label, icon, onOpen, keep, detail }`; the one you are on has no `onOpen`, and `keep` is for a name that must not be cut. `size="title"` stands in place of a page's title (a `BoardPageBlock`'s `mark`), `label` is small, above one. | Going back to the last page: the app's own back arrow. |
 
 ## Buttons and typing
@@ -121,7 +133,7 @@ Editing one thing is a side panel; reading one thing at length is a record panel
 | `ActionBarBlock` | You have a list of actions and want the right ones shown as buttons and the rest in a menu. `TabPageBlock` and `SidePanelBlock` already use it for their `actions`. |
 | `TabActionBlock` | The type of one action: `{ key, label, onClick, icon, primary, destructive, disabled, busy }`. While `busy` its button is held with a spinner; one behind the menu holds the menu's button. At most one `primary` per bar. `destructive` ones always go in the menu. |
 
-**Tile, chip or card?** Pressing it opens a thing, and it is one or two lines: a tile. It turns a filter on or off, or can be taken away: a `ChipBlock`. It has a picture or a few lines and stands in an even grid: an `InfoCardBlock` ([tables, lists and charts](uikit-tables.md#lists)).
+**Tile, chip, label or card?** It only says something: a label, `ChipBadgeBlock`. Pressing it turns a filter on or off, or takes it away: a `ChipBlock`. Pressing it opens a thing, and it is one or two lines: a `TileBlock`. It has a picture or a few lines and stands in an even grid: an `InfoCardBlock` ([lists](uikit-tables.md#lists)). It holds something of your own: a `WorkspacePanelBlock`, the plain card.
 
 Every field takes `label`, `hint`, `error`, and hands `onChange` the value itself, never an event. In a form use the fields with a label (`TextFieldBlock`, `SelectFieldBlock`); the bare controls (`InputBlock`, `NativeSelectBlock`) are for a toolbar or a cell. A box to type in with no label, right where the words stand, is `InlineEditorBlock` ([DocumentKit](documentkit.md#notes-and-their-text)).
 
@@ -165,7 +177,7 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 | `OverflowMenuButtonBlock` | A "more" menu of your own. Takes `entries` (`ContextMenuEntryBlock[]`). `label` puts words (or a title) in place of the dots, `align="left"` hangs the menu from the left edge, and `on` fills the trigger while something the menu sets is on (a filter). An entry with `busy` holds the trigger with a spinner: the menu closed when it was picked. | Page or row actions: those have `actions` / `rowActions`. |
 | `ContextMenuBlock` | Your own right-click menu, on something that is not a table row. In `onContextMenu`, call `preventDefault()` and keep `{ x: clientX, y: clientY }`; while you have it, draw the menu with that as `position`, the `entries` (`ContextMenuEntryBlock[]`) and `onClose`. An entry that is being done takes `busy` and cannot be picked again; show the work on the thing itself. | A row of `DataTableBlock`: `onRowContextMenu`. The only way to do something: a right-click is hidden, so offer it on the page too. |
 | `PreviewMenuBlock` | What a press and hold opens on a phone: the thing larger (`preview`), its actions under it (`entries`, the same `ContextMenuEntryBlock[]` as a right-click menu), over a dimmed page. | A menu from a button: `OverflowMenuButtonBlock`. |
-| `OverlaySurfaceBlock` | A sheet or window with a shape none of the others has. It brings the layer, Escape, Tab and the focus; the scrim and the panel (`role="dialog"`, `tabIndex={-1}`) are yours. | Nearly always: `SidePanelBlock`, `WorkspaceWidePanelBlock` or `DialogBlock` is the answer. |
+| `OverlaySurfaceBlock` | A sheet or window with a shape none of the others has. It brings the layer, Escape, Tab and the focus; the scrim and the panel (`role="dialog"`, `tabIndex={-1}`) are yours. | Nearly always: `SidePanelBlock` or `DialogBlock` is the answer. |
 
 Everything that floats (these, the dialogs, the panels, the menus, a select's list) already stays inside the window, the safe areas and the keyboard, scrolls when it is taller than the room, opens above what it was opened from, and closes one at a time with Escape. Never place one by hand with `fixed` or `absolute`; `tests/kitOverlays.test.ts` fails if you do.
 
@@ -173,7 +185,7 @@ Everything that floats (these, the dialogs, the panels, the menus, a select's li
 
 | Piece | Use it when | Not for |
 |---|---|---|
-| `ChipBadgeBlock` | A label that only says something: a state, a kind, a tag, a count. `tone` (`LabelToneBlock`) by what it means: `neutral`, `info`, `good`, `warning`, `bad`, or a category colour (`ToneBlock`) for a kind. `size`: `md` beside text, `sm` in a dense row. `icon`, or `dot` for something that goes on. `color` (`ChipColorBlock`) is the older way. | Anything pressed: `ChipBlock`. Decoration: the words must say it without the colour. |
+| `ChipBadgeBlock` | A label that only says something: a state, a kind, a tag, a count. `tone` (`LabelToneBlock`) by what it means: `neutral`, `info`, `good`, `warning`, `bad`, or a category colour (`ToneBlock`) for a kind. `size`: `md` beside text, `sm` in a dense row. `icon`, or `dot` for something that goes on. | Anything pressed: `ChipBlock`. The older `color` (`ChipColorBlock`): `tone`. Decoration: the words must say it without the colour. |
 | `ChipBlock` | A chip that is pressed. `on` makes it a filter (a check shows it is on, and its width stays), `menu` adds a chevron, `count` a number, `onRemove` a cross of its own (`removeLabel`). `clear` has no edge and no fill, for a chip that opens a menu to pick from. `size`: `md` (28px), `sm` (24px). | One choice of a few that all show: `WorkspaceSegmentedBlock`. An icon alone: `IconButtonBlock`. |
 | `ProjectColorAreaBlock` | A part of a page that belongs to one project, on a faint wash of its colour. `project` as for `ProjectColorMarkBlock`. | Every row of a list: give the row a mark. |
 | `ProjectColorNameBlock` | A project's name in its colour, dark or light enough to be read as text. In the sidebar it is the `drawnLabel` of a group or a row. | Any other text. |
