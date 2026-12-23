@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import { EditorView, runScopeHandlers } from '@codemirror/view'
 import { history, undo } from '@codemirror/commands'
-import { ensureSyntaxTree } from '@codemirror/language'
 import { resolveEditorLanguageBlock } from '@/components/lego_blocks/units/editorLanguageBlock'
 import { createMarkdownSyntaxHidingExtensionBlock } from '@/components/lego_blocks/units/markdownSyntaxHidingExtensionBlock'
 import { createMarkdownTaskCheckboxExtensionBlock } from '@/components/lego_blocks/units/markdownTaskCheckboxExtensionBlock'
@@ -19,6 +18,8 @@ import { getEditorCommandBlock } from '@/components/lego_blocks/units/editorComm
 import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
 import { findNoteMatchesBlock } from '@/services/lego_blocks/units/searchHighlightTermsBlock'
 import { buildMarkdownTableFromRowsBlock, detectAndParseDelimitedTableBlock, formatMarkdownTableAtSelectionBlock } from '@/services/lego_blocks/units/markdownTableBlock'
+import { parsedStateBlock } from './helpers/parsedStateBlock'
+import { untilBlock } from './helpers/untilBlock'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 const views: EditorView[] = []
@@ -33,8 +34,7 @@ const LOOK: Extension[] = [
 /** An editor on `doc`, the cursor where `¦` stands. */
 function open(doc: string, more: Extension = []): EditorView {
   const at = Math.max(0, doc.indexOf('¦'))
-  const state = EditorState.create({ doc: doc.replace('¦', ''), selection: { anchor: at }, extensions: [LOOK, history(), more] })
-  ensureSyntaxTree(state, state.doc.length, 5000)
+  const state = parsedStateBlock({ doc: doc.replace('¦', ''), selection: { anchor: at }, extensions: [LOOK, history(), more] })
   const view = new EditorView({ state, parent: document.body })
   views.push(view)
   return view
@@ -59,14 +59,14 @@ describe('what a note looks like while written', () => {
     expect(plain.contentDOM.querySelectorAll('.ltm-cm-hr, .ltm-cm-inline-image')).toHaveLength(2)
   })
 
-  it('gets its look when a late parse comes in, with no key pressed', () => {
+  it('gets its look when a late parse comes in, with no key pressed', async () => {
     // The grammar arriving later is the same to the marks: a new tree, and not a letter changed
     const grammar = new Compartment()
     const view = new EditorView({ state: EditorState.create({ doc: 'x\n# Late\n- [ ] a **b**', extensions: [grammar.of([]), LOOK.slice(1)] }), parent: document.body })
     views.push(view)
     expect(view.contentDOM.querySelector('.ltm-cm-h1')).toBeNull()
     view.dispatch({ effects: grammar.reconfigure(LOOK[0]) })
-    expect(view.contentDOM.querySelector('.ltm-cm-h1')?.textContent).toBe('Late')
+    await untilBlock(() => expect(view.contentDOM.querySelector('.ltm-cm-h1')?.textContent).toBe('Late'))
     expect(shown(view)[2]).toBe(' a b'.replace(/^/, '- '))
   })
 

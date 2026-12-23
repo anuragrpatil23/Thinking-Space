@@ -29,6 +29,7 @@ time either way. What it buys is every failure in one run.
 
 **A test must pass on a busy Mac.** Other checks often run beside yours, and then everything takes ten times as long.
 - Wait for the thing itself with `untilBlock` (`frontend/tests/helpers/untilBlock.ts`), never a set number of milliseconds. A short wait is right only to show that nothing happens.
+- An editor test starts from `parsedStateBlock` (`frontend/tests/helpers/parsedStateBlock.ts`): the editor's first parse stops after 20 ms, and a busy Mac then shows a half-parsed note.
 - Before a test removes its folder, wait for every write it started.
 - Import heavy modules at the top of the file: inside a test, loading them counts as the test's time.
 - Use no more data than the rule under test needs.

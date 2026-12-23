@@ -1,20 +1,18 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { markdown } from '@codemirror/lang-markdown'
-import { ensureSyntaxTree } from '@codemirror/language'
 import { createMarkdownSyntaxHidingExtensionBlock } from '@/components/lego_blocks/units/markdownSyntaxHidingExtensionBlock'
+import { parsedStateBlock } from './helpers/parsedStateBlock'
 
 // Typing "- " under a paragraph line makes Markdown read the line as a heading
 // for a moment; while the cursor is on that `-`, the editor keeps it as text.
 function pendingLines(doc: string, cursor: number): number[] {
-  const state = EditorState.create({
+  const state = parsedStateBlock({
     doc,
     selection: { anchor: cursor },
     extensions: [markdown(), createMarkdownSyntaxHidingExtensionBlock({ isEnabled: () => true })],
   })
-  ensureSyntaxTree(state, state.doc.length, 5000)
   const view = new EditorView({ state, parent: document.body })
   const lines = [...view.contentDOM.querySelectorAll('.cm-line')]
   const out = lines.flatMap((el, i) => (el.classList.contains('ltm-cm-setext-pending') ? [i + 1] : []))
