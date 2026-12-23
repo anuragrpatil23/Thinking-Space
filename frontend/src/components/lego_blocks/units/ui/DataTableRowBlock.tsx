@@ -29,7 +29,7 @@ export interface DataTableRowSpecBlock<T> {
   rowTitle?: (row: T) => string | undefined
   rowTone?: (row: T) => DataTableRowToneBlock | null | undefined
   rowNote?: (row: T) => ReactNode
-  rowPanel?: (row: T) => ReactNode
+  rowPanel?: (row: T, isOpen: boolean) => ReactNode
   rowClassName?: (row: T) => string | false | null | undefined
   rowAlign: 'middle' | 'top'
   rowActions?: (row: T) => ContextMenuEntryBlock[]
@@ -73,7 +73,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
   const isWhole = opensAt < 0
   const tone = spec.rowTone?.(row)
   const note = spec.rowNote?.(row)
-  const panel = spec.rowPanel?.(row)
+  const panel = spec.rowPanel?.(row, open)
   const isWindowed = from > pins || to < columns.length
   let covered = 0
   const cells = columns.map((column, index) => {
@@ -165,7 +165,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
       {panel && (
         <tr data-continues="true">
           <td colSpan={columns.length + (rowActions ? 1 : 0)} className="select-text border-t border-border/60 p-0">
-            <div className="sticky left-0 w-full max-w-[760px]">{panel}</div>
+            <div className="sticky left-0 w-full max-w-[var(--table-seen,100%)]">{panel}</div>
           </td>
         </tr>
       )}

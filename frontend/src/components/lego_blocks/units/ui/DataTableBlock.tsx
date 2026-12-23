@@ -19,6 +19,7 @@ import { useTableCellsBlock } from '@/components/lego_blocks/hooks/units/useTabl
 import { useTableChartBlock } from '@/components/lego_blocks/hooks/units/useTableChartBlock'
 import { useTableEditsBlock } from '@/components/lego_blocks/hooks/units/useTableEditsBlock'
 import { useTableLayoutBlock } from '@/components/lego_blocks/hooks/units/useTableLayoutBlock'
+import { useStayingHeadBlock } from '@/components/lego_blocks/hooks/units/useStayingHeadBlock'
 import { useTableViewBlock } from '@/components/lego_blocks/hooks/units/useTableViewBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
@@ -35,7 +36,7 @@ import { cn } from '@/lib/utils'
 const DataTableChartBlock = lazy(() => import('@/components/lego_blocks/units/ui/DataTableChartBlock')) as unknown as typeof DataTableChart
 
 export type { DataTableColumnBlock, DataTableEditBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock }
-export { TableCellBlock, TableNameCellBlock, TableTreeCellBlock } from '@/components/lego_blocks/units/ui/DataTableNameCellBlock'
+export { TableCellBlock, TableNameCellBlock } from '@/components/lego_blocks/units/ui/DataTableNameCellBlock'
 
 /** Past this many lines, only the ones on screen are drawn (useWindowedRowsBlock). */
 const WINDOWED_FROM_LINES = 150
@@ -66,8 +67,7 @@ type DrawnLine<T> = TableLineBlock<T, DataTableGroupBlock>
  * line, and can have rows of their own under them, as deep as needed.
  *
  * Any number of rows: past 150 lines, only those on screen are drawn, so
- * 100,000 scroll smoothly. Give a long table `maxHeight` (or
- * `headerSticksToPage`) so its header stays in view.
+ * 100,000 scroll smoothly, and the headings stay in view.
  *
  * It is not for a list of things with one name and one detail each: that is a
  * ListGroupBlock. A small grid of figures, years across and measures down, is a
@@ -116,7 +116,7 @@ export function DataTableBlock<T>({
   pinColumns = pinFirstColumn ? 1 : 0,
   scrollsInParent = false,
   maxHeight,
-  headerSticksToPage = false,
+  rowWord,
   captureWheel,
   tableWidth,
   naturalWidth = false,
@@ -140,8 +140,13 @@ export function DataTableBlock<T>({
   rowTone?: (row: T) => DataTableRowToneBlock | null | undefined
   /** A quiet line under a row, across the whole table: what it replaced, why it failed. */
   rowNote?: (row: T) => ReactNode
-  /** Something larger open under a row, its text to be selected: details, a field for notes. `null` where none is open. */
-  rowPanel?: (row: T) => ReactNode
+  /**
+   * A row's own part under it, as wide as is seen of the table: details, a
+   * field for notes, a chart. Not a row: Find, a copy and the chart leave it
+   * out. `isOpen` says whether a row that folds (`rowFolds`) is unfolded; a page
+   * that opens it another way gives `null` where it is shut.
+   */
+  rowPanel?: (row: T, isOpen: boolean) => ReactNode
   /** `top` when cells hold paragraphs of different lengths. */
   rowAlign?: 'middle' | 'top'
   /** The row whose panel is open, drawn highlighted. */
@@ -193,6 +198,8 @@ export function DataTableBlock<T>({
    * two different tables in a tab have the same columns. `false`: not remembered.
    */
   layoutId?: string | false
+  /** What the rows are, for the count beside Columns: "plants". Without it, "rows". */
+  rowWord?: string
   /** Find and Columns in a line over the table. Without it, from 12 rows on, unless the table lies in something of yours (`bare`, `scrollsInParent`). */
   tools?: boolean
   /** `false` for a table whose rows make no sense as a chart. One inside something of yours has none. */
@@ -228,12 +235,6 @@ export function DataTableBlock<T>({
   scrollsInParent?: boolean
   /** The table scrolls down inside this height, its header staying in view. */
   maxHeight?: number
-  /**
-   * A long table on a page that scrolls: the header stays at the top of the
-   * page while the rows scroll sideways under it. Needs `tableWidth` and a
-   * `width` on every column but one.
-   */
-  headerSticksToPage?: boolean
   /** A table on a board: `both` gives it the trackpad while the pointer is over it; `sideways` only sideways swipes. */
   captureWheel?: 'both' | 'sideways'
   /**
@@ -258,7 +259,6 @@ export function DataTableBlock<T>({
   const scrollRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLTableSectionElement>(null)
-  const pageHeadRef = useRef<HTMLDivElement>(null)
   const headCells = useRef<Array<HTMLTableCellElement | null>>([])
   const hold = useHoldForMenuBlock()
   const { isPhone } = useTabLayoutBlock()
@@ -366,6 +366,10 @@ export function DataTableBlock<T>({
     enabled: count > WINDOWED_FROM_LINES && !scrollsInParent && !isChart,
     estimate: isCards ? 66 : dense ? 33 : 49,
   })
+
+  // A table with a height of its own has its headings sticky in it. An empty one has none.
+  const headStays = !maxHeight && !isCards && !isChart
+  useStayingHeadBlock({ frame: frameRef, enabled: headStays && rows.length > 0 })
 
   // Widths the person set: every column has one then, and the table is as wide as they are.
   const widthOf = (column: DataTableColumnBlock<T>) => layout.widths?.[column.key] ?? (/^\d+px$/.test(column.width ?? '') ? parseInt(column.width!, 10) : null)
@@ -518,7 +522,7 @@ export function DataTableBlock<T>({
     const box = scrollRef.current
     const frame = frameRef.current
     if (!box || !frame) return
-    if (pageHeadRef.current) pageHeadRef.current.scrollLeft = box.scrollLeft
+    frame.style.setProperty('--table-seen', `${box.clientWidth}px`)
     frame.toggleAttribute('data-slid', box.scrollLeft > 0)
     frame.toggleAttribute('data-more-right', box.scrollLeft + box.clientWidth < box.scrollWidth - 3)
     frame.toggleAttribute('data-more-down', Boolean(maxHeight) && box.scrollTop + box.clientHeight < box.scrollHeight - 3)
@@ -621,7 +625,6 @@ export function DataTableBlock<T>({
       pins={pinCount}
       padX={padX}
       isTinted={isTinted}
-      isSolid={Boolean(maxHeight || headerSticksToPage)}
       isSticky={Boolean(maxHeight)}
       isSqueezed={isSqueezed}
       hasActions={Boolean(rowActions)}
@@ -634,7 +637,7 @@ export function DataTableBlock<T>({
     className: cn('border-collapse text-body', isCards ? 'w-full table-fixed' : isFixed ? 'table-fixed' : naturalWidth ? 'w-max min-w-full' : 'w-full', bare && '[&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0'),
     style: ownWidth && !isCards ? { width: ownWidth } : undefined,
   }
-  const cols = (isFixed || headerSticksToPage) && (
+  const cols = isFixed && (
     <colgroup>
       {shown.map((column, at) => {
         const own = hasOwnWidths ? `${pixelWidths[at]}px` : column.width
@@ -643,8 +646,8 @@ export function DataTableBlock<T>({
       {rowActions && <col className="w-10" />}
     </colgroup>
   )
-  // Nothing may clip a header that sticks to the page, so the corners are rounded where they are drawn.
-  const clips = !scrollsInParent && !headerSticksToPage && !bare
+  // Clipped, not hidden: what hides is itself something the headings would stay in.
+  const clips = !scrollsInParent && !bare
   const pinPlaces = Object.fromEntries(lefts.map((left, at) => [`--table-pin-${at}`, `${left}px`]))
 
   const cellEntries = (): ContextMenuEntryBlock[] => {
@@ -729,9 +732,11 @@ export function DataTableBlock<T>({
           onClearAll={view.clear}
           shown={view.matched.length}
           total={view.all.length}
+          seen={rows.length + lines.underCount}
+          word={rowWord}
         />
       )}
-      <div ref={cardRef} className={cn('ltm-table-card', clips && 'overflow-hidden', !bare && WORKSPACE_PANEL_CLASS_BLOCK)} style={pinPlaces as CSSProperties}>
+      <div ref={cardRef} className={cn('ltm-table-card', clips && 'overflow-clip', !bare && WORKSPACE_PANEL_CLASS_BLOCK)} style={pinPlaces as CSSProperties}>
       {menu && menuColumn && (
         <DataTableHeadingMenuBlock
           title={tableColumnNameBlock(menuColumn)}
@@ -791,12 +796,7 @@ export function DataTableBlock<T>({
           onMenu={(column, anchor) => setMenu({ kind: 'heading', key: column.key, anchor })}
         />
       )}
-      {headerSticksToPage && !isChart && !isCards && (
-        <div ref={pageHeadRef} className={cn('sticky top-0 z-[6] overflow-hidden rounded-t-panel bg-card')}>
-          <table {...table}>{cols}{head}</table>
-        </div>
-      )}
-      <div ref={frameRef} className={cn('ltm-table-fades relative', isChart && 'hidden')}>
+      <div ref={frameRef} className={cn('ltm-table-fades relative', headStays && 'ltm-table-stays', isChart && 'hidden')}>
         <div
           ref={scrollRef}
           data-editing={editor ? '' : undefined}
@@ -817,13 +817,13 @@ export function DataTableBlock<T>({
               setCellMenu({ x: event.clientX, y: event.clientY, line: at.line, column: at.column })
             },
           } : undefined)}
-          className={cn('relative', !scrollsInParent && ['ltm-table-scroll', maxHeight ? 'overflow-auto' : 'overflow-x-auto'], captureWheel && 'overscroll-contain', headerSticksToPage && 'rounded-b-panel [&_tbody>tr:first-child]:border-t-0')}
+          className={cn('relative', !scrollsInParent && ['ltm-table-scroll', maxHeight ? 'overflow-auto' : 'overflow-x-auto'], captureWheel && 'overscroll-contain')}
         >
           {hasCells && <DataTableSelectionBlock store={store} placeOf={placeOf} />}
           {editor}
           <table {...table}>
             {cols}
-            {!headerSticksToPage && !isCards && head}
+            {!isCards && head}
             <tbody ref={bodyRef} className={cn(hasCells && 'select-none')} {...(onRowContextMenu || hasCells || isCards ? hold : undefined)}>
               {windowed.above > 0 && <tr aria-hidden data-stand-in="above" style={{ height: windowed.above }}><td colSpan={width} className="p-0" /></tr>}
               {Array.from({ length: windowed.end - windowed.start }, (_, at) => {

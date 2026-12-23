@@ -150,4 +150,23 @@ describe('a table with rows under rows does what a flat one does', () => {
     expect(cards()).toHaveLength(6)
     expect(cards()[1].querySelector('td')!.style.paddingLeft).toBe('30px')
   })
+
+  it('unfolds a part of a row\'s own, asked for only while it is open and never counted as a row', () => {
+    const part = vi.fn((one: Row, isOpen: boolean) => isOpen && <p>About {one.name}</p>)
+    render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={one => one.id} rowFolds={() => true} rowPanel={part} tools rowWord="beds" />)
+    expect(screen.queryByText('About north')).toBeNull()
+    fireEvent.click(screen.getByText('north'))
+    expect(screen.getByText('About north')).toBeTruthy()
+    expect(names()).toEqual(['north', 'south', 'pots', 'trellis'])
+    expect(screen.getByText('4 beds')).toBeTruthy()
+    fireEvent.click(screen.getByText('north'))
+    expect(screen.queryByText('About north')).toBeNull()
+  })
+
+  it('counts the rows, and those unfolded under them', () => {
+    render(table())
+    expect(screen.getByText('4 rows')).toBeTruthy()
+    fireEvent.click(screen.getByText('north'))
+    expect(screen.getByText('6 rows')).toBeTruthy()
+  })
 })

@@ -230,6 +230,7 @@ How each behaves follows Apple's guidelines ([APPLE-HIG.md](APPLE-HIG.md)); here
 - A cell being changed has one border, its field's (`ltm-table-editor`); the selection's is away meanwhile.
 - On the iPhone a table's rows are cards, and a line of choices scrolls sideways (`ltm-table-line`) instead of wrapping.
 - A table has no scroll bars: a soft fade at an edge that has more.
+- What names a row is a `TableNameCellBlock`: one size of mark, one quiet line, one way to be set in under a parent. A tab does not lay out its own.
 - A second line never repeats the first: `TableCellBlock` leaves out a `secondary` equal to its `primary`.
 - Words on a chart never lie behind a bar. An upright mark with no `labelAt` has its words above the plot.
 - A strip that is wider than its place opens where something is, not at its empty start.

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
-import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import type { DataTableRowPlaceBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { cn } from '@/lib/utils'
 
@@ -20,12 +20,8 @@ export function TableCellBlock({ primary, secondary, tone }: { primary: ReactNod
 /** How far each step down is set in, in pixels. */
 const STEP = 28
 
-/**
- * Sets anything in by its place among rows under rows, joined to the row above
- * by a line, with a small arrow when it folds. A row's name goes in a
- * TableNameCellBlock, which does this too.
- */
-export function TableTreeCellBlock({ place, indent = place.depth * STEP, children }: {
+/** Sets a name in by its place among rows under rows, joined to the row above by a line, with a small arrow when it folds. */
+function TreePlace({ place, indent = place.depth * STEP, children }: {
   place: DataTableRowPlaceBlock
   /** Pixels from the left, when a deeper row should line up with something other than its depth. */
   indent?: number
@@ -38,15 +34,14 @@ export function TableTreeCellBlock({ place, indent = place.depth * STEP, childre
     <div className="flex items-start gap-2" style={indent > 0 ? { paddingLeft: indent } : undefined}>
       {place.depth > 0 && <span aria-hidden className="-ml-4 -mt-2 h-6 w-3 shrink-0 rounded-bl border-b-2 border-l-2 border-border" />}
       {place.folds && (onFold ? (
-        <button
-          type="button"
-          aria-label={place.open ? 'Fold' : 'Unfold'}
+        <IconButtonBlock
+          icon={Chevron}
+          label={place.open ? 'Fold' : 'Unfold'}
           aria-expanded={place.open}
+          size="sm"
           onClick={(event) => { event.stopPropagation(); onFold() }}
-          className={cn('ltm-touch-reach -ml-1 flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground', FOCUS_RING_CLASS_BLOCK)}
-        >
-          <Chevron aria-hidden className="h-3.5 w-3.5" />
-        </button>
+          className="-ml-1 h-5 w-5"
+        />
       ) : <Chevron aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />)}
       <div className="min-w-0 flex-1">{children}</div>
     </div>
@@ -80,5 +75,5 @@ export function TableNameCellBlock({ name, over, under, mark, place, indent, str
     </div>
   )
   const cell = mark ? <div className={cn('flex gap-3', over || under ? 'items-center' : 'items-start')}><span className="flex shrink-0 items-center">{mark}</span>{words}</div> : words
-  return place ? <TableTreeCellBlock place={place} indent={indent}>{cell}</TableTreeCellBlock> : cell
+  return place ? <TreePlace place={place} indent={indent}>{cell}</TreePlace> : cell
 }

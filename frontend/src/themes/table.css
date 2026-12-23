@@ -64,6 +64,18 @@ table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0;
 .ltm-table-scroll:focus { outline: none; }
 /* Its focus shows as the selected cell; the ring is for a keyboard that has come in and selected nothing. */
 :root[data-keyboard-nav] .ltm-table-scroll:focus:not([data-selecting]) { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
+/* The headings stay in sight while the page scrolls the table past them (useStayingHeadBlock): from where the
+   frame's top leaves the page's to where only the headings' own height is left of it. */
+.ltm-table-stays { view-timeline: --ltm-table block; }
+.ltm-table-stays thead {
+  position: relative;
+  z-index: 4;
+  animation: ltm-table-stay linear both;
+  animation-timeline: --ltm-table;
+  animation-range: exit-crossing 0% exit-crossing calc(100% - var(--table-head-height, 38px));
+}
+@supports not (animation-timeline: view()) { .ltm-table-stays thead { animation: none; } }
+@keyframes ltm-table-stay { to { transform: translateY(var(--table-head-room, 0)); } }
 .ltm-table-fades::before,
 .ltm-table-fades::after {
   content: '';
@@ -100,3 +112,8 @@ table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0;
 /* On a phone: a line of choices that scrolls sideways. */
 .ltm-table-line { display: flex; align-items: center; gap: 6px; overflow: auto hidden; overscroll-behavior-x: contain; }
 .ltm-table-line::-webkit-scrollbar { display: none; }
+
+/* On a card a cell of two lines is one, and a label with nothing after it is not there. */
+.ltm-table-fact > :last-child :is(div, p, .block) { display: inline; }
+.ltm-table-fact > :last-child :is(div, p, .block) + :is(div, p, .block)::before { content: ' · '; }
+.ltm-table-fact:has(> :last-child:empty) { display: none; }

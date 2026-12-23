@@ -45,7 +45,7 @@ export interface DataTableCardSpecBlock<T> {
   grouped: boolean
   rowTone?: (row: T) => DataTableRowToneBlock | null | undefined
   rowNote?: (row: T) => ReactNode
-  rowPanel?: (row: T) => ReactNode
+  rowPanel?: (row: T, isOpen: boolean) => ReactNode
   rowClassName?: (row: T) => string | false | null | undefined
   rowActions?: (row: T) => ContextMenuEntryBlock[]
   onRowClick?: (row: T) => void
@@ -86,10 +86,10 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
   const corner = places.corner && drawn(places.corner)
   const facts = places.facts.flatMap(({ column, label }) => {
     const words = drawn(column)
-    return words === null ? [] : [pressed(column, 'min-w-0 max-w-full truncate', <>{label && `${label} `}<span className={cn(label && 'tabular-nums text-foreground')}>{words}</span></>)]
+    return words === null ? [] : [pressed(column, 'ltm-table-fact min-w-0 max-w-full truncate', <>{label && `${label} `}<span className={cn(label && 'tabular-nums text-foreground')}>{words}</span></>)]
   })
   const note = spec.rowNote?.(row)
-  const panel = spec.rowPanel?.(row)
+  const panel = spec.rowPanel?.(row, open)
   const actions = rowActions?.(row) ?? []
   const tone = spec.rowTone?.(row)
   return (
