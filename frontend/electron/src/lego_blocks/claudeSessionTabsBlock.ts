@@ -498,16 +498,17 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     }
   }
 
-  /** The open session of this id, if it can be stored; else a plain sentence that says why not. */
-  async function storable(id: unknown, all: OpenRecord[]): Promise<OpenRecord> {
+  /** The open session of this id, if it can be stored or closed; else a plain sentence that says why not. One that is only closed need not be fit to open again. */
+  async function storable(id: unknown, all: OpenRecord[], isClosing: boolean): Promise<OpenRecord> {
     if (typeof id !== 'string' || !UUID.test(id)) throw new Problem('That session is not valid.');
     const record = all.find(entry => entry.id === id && !entry.isHost);
     if (!record) throw new Problem('That session is not open any more.');
-    if (ending.has(id)) throw new Problem('That session is being stored.');
-    if (record.state === 'busy') throw new Problem('It is at work. Store it when it is done.');
-    if (record.state === 'waiting') throw new Problem('It waits for an answer from you. Answer it first, then store it.');
+    if (ending.has(id)) throw new Problem('That session is closing already.');
+    if (record.state === 'busy') throw new Problem('It is at work. Wait until it is done.');
+    if (record.state === 'waiting') throw new Problem('It waits for an answer from you. Answer it first.');
     if (record.state !== 'quiet') throw new Problem('Whether it is at work is not known, so it was left open.');
-    if (record.isRunning) throw new Problem('Something it started is still running, and would end with it. Stop that first, then store it.');
+    if (record.isRunning) throw new Problem('Something it started is still running, and would end with it. Stop that first.');
+    if (isClosing) return record;
     if (!(await transcriptOf(id))) throw new Problem('Nothing was said in it yet, so there is nothing to store.');
     // Read as it will be to open it again: one that could not be is not ended.
     await closedSession(id);
@@ -641,17 +642,17 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     }),
 
     /** Whether an open session can be stored, and what the person should know before they say yes. Changes nothing. */
-    storing: (id: unknown) => answer(async (): Promise<ClaudeSessionStoringBlock> => {
-      const record = await storable(id, await openRecords());
+    storing: (id: unknown, isClosing = false) => answer(async (): Promise<ClaudeSessionStoringBlock> => {
+      const record = await storable(id, await openRecords(), isClosing);
       const left = deps.git ? await claudeSessionFilesLeftBlock(record.folder, null, deps.git) : null;
       return { id: record.id, name: record.name, unsavedFiles: left?.unsavedFiles ?? null };
     }),
 
     /** Not a door for a page: the person has said yes to this one. It is looked at once more, ended, and its empty tab closed. */
-    store: (id: string) => answer(async (): Promise<ClaudeSessionStoredBlock> => {
-      if (!deps.ending) throw new Problem('A session cannot be stored here.');
+    store: (id: string, isClosing = false) => answer(async (): Promise<ClaudeSessionStoredBlock> => {
+      if (!deps.ending) throw new Problem('A session cannot be closed here.');
       const all = await openRecords();
-      const record = await storable(id, all);
+      const record = await storable(id, all, isClosing);
       ending.add(id);
       try {
         const running = await processes();

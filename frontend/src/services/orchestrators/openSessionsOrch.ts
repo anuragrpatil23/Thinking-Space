@@ -133,5 +133,5 @@ export const closeLeftSessionTabOrch = (id: string): Promise<'closed' | 'cancell
 /** Bring a session on screen in iTerm: its tab when it is open, a new tab that resumes it when it is not. */
 export const showSessionOrch = (id: string): Promise<ClaudeSessionShownBlock> => ask(api => api.claudeSessionsShow?.(id))
 
-/** End an idle session and close its tab, once the person says yes to the app's own question; `showSessionOrch` opens it again. */
-export const storeSessionOrch = (id: string): Promise<ClaudeSessionStoredBlock> => ask(api => api.claudeSessionsStore?.(id))
+/** End an idle session and close its tab, once the person says yes to the app's own question; `showSessionOrch` opens it again. `how` is what the question calls it. */
+export const storeSessionOrch = (id: string, how: 'store' | 'close' = 'store'): Promise<ClaudeSessionStoredBlock> => ask(api => api.claudeSessionsStore?.(id, how))
