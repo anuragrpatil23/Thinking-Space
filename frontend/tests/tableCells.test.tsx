@@ -1,0 +1,239 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { DataTableBlock, type DataTableColumnBlock } from '@/components/kit'
+import { orderTableRowsBlock, tableSortKeysBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
+import { copiedTableBlock } from '@/services/lego_blocks/units/tableCopyBlock'
+import { laidOutColumnsBlock, moveTableColumnBlock, readTableLayoutBlock } from '@/services/lego_blocks/units/tableLayoutBlock'
+import { rangeTableRowsBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
+import { moveTableSelectionBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
+import { sumTableValuesBlock, tableColumnReadBlock, wordsOfNodeBlock } from '@/services/lego_blocks/units/tableValuesBlock'
+
+const layoutOf = vi.hoisted(() => ({ isPhone: false }))
+vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: layoutOf.isPhone, isDesktopApp: true }) }))
+afterEach(() => { cleanup(); localStorage.clear(); layoutOf.isPhone = false })
+
+// Made-up plants, nothing of anyone's.
+interface Plant { id: string; name: string; bed: string; sown: string; kg: number; rank: number }
+const PLANTS: Plant[] = [
+  { id: 'a', name: 'Tomato', bed: 'North', sown: '2026-03-02', kg: 4.5, rank: 2 },
+  { id: 'b', name: 'Basil', bed: 'South', sown: '2026-03-20', kg: 1.5, rank: 0 },
+  { id: 'c', name: 'Leek', bed: 'North', sown: '2026-05-01', kg: 3, rank: 1 },
+]
+let drawn = 0
+const COLUMNS: Array<DataTableColumnBlock<Plant>> = [
+  { key: 'name', header: 'Plant' },
+  { key: 'bed', header: 'Bed', cell: (plant) => { drawn += 1; return <b>{plant.bed}</b> } },
+  { key: 'sown', header: 'Sown' },
+  { key: 'kg', header: 'Harvest', align: 'right', cell: plant => `${plant.kg} kg` },
+  { key: 'state', header: 'State', sortValue: plant => plant.rank, cell: plant => <span>{['Waiting', 'Growing', 'Picked'][plant.rank]}</span> },
+]
+const table = (extra = {}) => <DataTableBlock rows={PLANTS} columns={COLUMNS} rowKey={plant => plant.id} {...extra} />
+const box = () => screen.getByRole('group', { name: /^Table\./ })
+const cell = (line: number, column: number) => document.querySelector(`tr[data-line="${line}"] > td[data-col="${column}"]`)!
+const names = () => [...document.querySelectorAll('tbody tr[data-line]')].map(row => row.querySelector('td')?.textContent)
+const drag = (from: Element, to: Element) => {
+  fireEvent.pointerDown(from, { button: 0 })
+  fireEvent.pointerMove(to)
+  fireEvent.pointerUp(to)
+}
+const copied = () => {
+  const data: Record<string, string> = {}
+  fireEvent.copy(box(), { clipboardData: { setData: (kind: string, value: string) => { data[kind] = value } } })
+  return data
+}
+
+describe('cells: what a selection copies and adds up', () => {
+  it('copies the stored values of a dragged block, and the words of a column that has only a drawing', () => {
+    render(table())
+    drag(cell(0, 1), cell(1, 4))
+    expect(copied()['text/plain']).toBe('North\t2026-03-02\t4.5\tPicked\nSouth\t2026-03-20\t1.5\tWaiting')
+    expect(copied()['text/html']).toContain('<td>4.5</td>')
+  })
+
+  it('says how many cells, with a total only for one column of numbers', async () => {
+    render(table())
+    drag(cell(0, 3), cell(2, 3))
+    await waitFor(() => expect(document.querySelector('[data-table-bar]')?.textContent).toContain('3 cells'))
+    expect(document.querySelector('[data-table-bar]')!.textContent).toContain('Total 9')
+    expect(document.querySelector('[data-table-bar]')!.textContent).toContain('Average 3')
+    act(() => { fireEvent.pointerDown(document.body) })
+    await waitFor(() => expect(document.querySelector('[data-table-bar]')).toBeNull())
+  })
+
+  it('selecting, dragging and the arrow keys draw no row again', () => {
+    render(table())
+    const before = drawn
+    drag(cell(0, 1), cell(2, 3))
+    fireEvent.keyDown(box(), { key: 'ArrowDown' })
+    fireEvent.keyDown(box(), { key: 'a', metaKey: true })
+    expect(copied()['text/plain'].split('\n')).toHaveLength(3)
+    expect(drawn).toBe(before)
+  })
+
+  it('leaves a group\'s own line out of a copy, and steps over it', () => {
+    render(table({ groups: [{ id: 'North', label: 'North' }, { id: 'South', label: 'South' }], groupOf: (plant: Plant) => plant.bed }))
+    fireEvent.pointerDown(cell(2, 1), { button: 0 })
+    fireEvent.keyDown(box(), { key: 'ArrowDown', shiftKey: true })
+    expect(copied()['text/plain']).toBe('North\nSouth')
+  })
+})
+
+describe('cells: what opens a row', () => {
+  it('the name opens it, a click on another cell does not, a double-click and Enter do', () => {
+    const open = vi.fn()
+    render(table({ onRowClick: open }))
+    fireEvent.click(cell(0, 1))
+    expect(open).not.toHaveBeenCalled()
+    fireEvent.click(cell(0, 0))
+    expect(open).toHaveBeenLastCalledWith(PLANTS[0])
+    fireEvent.doubleClick(cell(1, 1))
+    expect(open).toHaveBeenLastCalledWith(PLANTS[1])
+    fireEvent.pointerDown(cell(2, 1), { button: 0 })
+    fireEvent.keyDown(box(), { key: 'Enter' })
+    expect(open).toHaveBeenLastCalledWith(PLANTS[2])
+    expect(open).toHaveBeenCalledTimes(3)
+  })
+
+  it('a table can say which column opens, and can keep whole rows that are pressed', () => {
+    const open = vi.fn()
+    render(table({ onRowClick: open, opensFrom: 'bed' }))
+    fireEvent.click(cell(0, 0))
+    expect(open).not.toHaveBeenCalled()
+    fireEvent.click(cell(0, 1))
+    expect(open).toHaveBeenCalledTimes(1)
+    cleanup()
+    render(table({ onRowClick: open, cells: false }))
+    fireEvent.click(cell(0, 3))
+    expect(open).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('group', { name: /^Table\./ })).toBeNull()
+  })
+
+  it('stays as it was on a phone: the whole row opens', () => {
+    layoutOf.isPhone = true
+    const open = vi.fn()
+    render(table({ onRowClick: open }))
+    fireEvent.click(cell(0, 3))
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: /sort, filter/ })).toBeNull()
+  })
+
+  it('Space shows every column, a hidden one too', () => {
+    render(table())
+    fireEvent.click(screen.getByRole('button', { name: /^Sown: sort/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Hide column' }))
+    expect(screen.queryByText('2026-03-02')).toBeNull()
+    fireEvent.pointerDown(cell(0, 1), { button: 0 })
+    fireEvent.keyDown(box(), { key: ' ' })
+    expect(within(screen.getByRole('dialog', { name: 'Quick look' })).getByText('2026-03-02')).toBeTruthy()
+  })
+})
+
+describe('the layout is remembered', () => {
+  const heads = () => [...document.querySelectorAll('th')].map(head => head.textContent)
+  it('keeps hidden columns and the sort for the next time, until everything is put back', () => {
+    render(table())
+    fireEvent.click(screen.getByRole('button', { name: /^Bed: sort/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Hide column' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Harvest' }))
+    cleanup()
+    render(table())
+    expect(heads()).toEqual(['Plant', 'Sown', 'Harvest', 'State'])
+    expect(names()).toEqual(['Basil', 'Leek', 'Tomato'])
+    fireEvent.click(screen.getByRole('button', { name: /^Sown: sort/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Columns…' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Put everything back' }))
+    expect(heads()).toEqual(['Plant', 'Bed', 'Sown', 'Harvest', 'State'])
+    expect(names()).toEqual(['Tomato', 'Basil', 'Leek'])
+  })
+
+  it('two tables with a layoutId of their own do not share one', () => {
+    render(table({ layoutId: 'one' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Harvest' }))
+    cleanup()
+    render(table({ layoutId: 'two' }))
+    expect(names()).toEqual(['Tomato', 'Basil', 'Leek'])
+  })
+})
+
+describe('long tables', () => {
+  const many = Array.from({ length: 20_000 }, (_, at): Plant => ({ ...PLANTS[at % 3], id: `p${at}`, name: `Plant ${at}`, kg: at }))
+  it('Find, sort, filter and Cmd+A draw only the rows on screen, whatever the length', async () => {
+    render(table({ rows: many, maxHeight: 600 }))
+    const most = 400
+    const costs = (act: () => void) => { const before = drawn; act(); return drawn - before }
+    expect(costs(() => fireEvent.click(screen.getByRole('button', { name: 'Harvest' })))).toBeLessThan(most)
+    expect(costs(() => fireEvent.keyDown(box(), { key: 'a', metaKey: true }))).toBe(0)
+    expect(costs(() => fireEvent.click(screen.getByRole('button', { name: /^Bed: sort/ })))).toBe(0)
+    const field = screen.getByPlaceholderText('Find in the table')
+    const before = drawn
+    fireEvent.change(field, { target: { value: 'plant 1999' } })
+    await waitFor(() => expect(screen.getByText('11 of 20,000 rows')).toBeTruthy(), { timeout: 5000 })
+    expect(drawn - before).toBeLessThan(most)
+  })
+
+  it('keeps the sort when the page draws it again with the same rows', () => {
+    const asked = vi.fn((plant: Plant) => plant.kg)
+    const compared = vi.spyOn(Uint32Array.prototype, 'sort')
+    const columns = () => [{ key: 'name', header: 'Plant' }, { key: 'kg', header: 'Harvest', sortValue: asked }]
+    const { rerender } = render(<DataTableBlock rows={many} columns={columns()} rowKey={plant => plant.id} initialSort={{ key: 'kg', direction: 'desc' }} maxHeight={600} />)
+    const sorts = compared.mock.calls.length
+    rerender(<DataTableBlock rows={[...many]} columns={columns()} rowKey={plant => plant.id} initialSort={{ key: 'kg', direction: 'desc' }} maxHeight={600} />)
+    expect(compared.mock.calls.length).toBe(sorts)
+    compared.mockRestore()
+  })
+
+  it('has no Find and Columns over a few rows', () => {
+    render(table())
+    expect(screen.queryByPlaceholderText('Find in the table')).toBeNull()
+  })
+})
+
+describe('the parts, by themselves', () => {
+  it('sorts words as a person does, numbers in words by size, empty last both ways, ties as they came', () => {
+    const sorted = (values: unknown[], direction: 'asc' | 'desc') => orderTableRowsBlock(values, tableSortKeysBlock(values), direction)
+    expect(sorted(['Row 10', 'row 2', '', 'Äpfel', 'apple'], 'asc')).toEqual(['Äpfel', 'apple', 'row 2', 'Row 10', ''])
+    expect(sorted(['b 2', 'B 10', 'a', null], 'desc')).toEqual(['B 10', 'b 2', 'a', null])
+    expect(sorted(['x', 'X', 'x'], 'desc')).toEqual(['x', 'X', 'x'])
+    expect(sorted([3, NaN, 1, 2], 'asc')).toEqual([1, 2, 3, NaN])
+  })
+
+  it('knows what a column holds, and never takes a rank for a figure', () => {
+    const read = (key: string) => tableColumnReadBlock(COLUMNS.find(column => column.key === key)!, PLANTS)
+    expect([read('name').kind, read('sown').kind, read('kg').kind]).toEqual(['text', 'date', 'number'])
+    expect(read('kg').stored!(PLANTS[0])).toBe(4.5)
+    expect(read('state').stored).toBeUndefined()
+    expect(wordsOfNodeBlock(<span>Needs <b>water</b>{null}{3}</span>)).toBe('Needs water 3')
+  })
+
+  it('adds up without the machine\'s stray digits, and leaves the empty ones out of the average', () => {
+    expect(sumTableValuesBlock([0.1, 0.2, null])).toEqual({ count: 2, total: 0.3, average: 0.15 })
+    expect(sumTableValuesBlock([null, 'x'])).toBeNull()
+  })
+
+  it('writes a cell with a tab, a line break or a tag so that a sheet reads it back', () => {
+    expect(copiedTableBlock([['a\tb', 'say "x"', '<i>', null]])).toEqual({ text: '"a\tb"\t"say ""x"""\t<i>\t', html: '<table><tr><td>a\tb</td><td>say "x"</td><td>&lt;i&gt;</td><td></td></tr></table>' })
+  })
+
+  it('filters numbers by more than and less than', () => {
+    expect(rangeTableRowsBlock(PLANTS, () => plant => plant.kg, { kg: { more: 1.5, less: 4.5 } }).map(plant => plant.id)).toEqual(['c'])
+  })
+
+  it('sets columns out: the first ones stay, a new column goes where the table has it', () => {
+    const columns = ['name', 'a', 'b', 'c'].map(key => ({ key }))
+    const keys = (layout: Parameters<typeof laidOutColumnsBlock>[1]) => laidOutColumnsBlock(columns, layout, 1).map(column => column.key)
+    expect(keys({ order: ['c', 'a'], hidden: ['name'] })).toEqual(['name', 'c', 'a', 'b'])
+    expect(keys({ hidden: ['b'] })).toEqual(['name', 'a', 'c'])
+    expect(moveTableColumnBlock(['name', 'a', 'b', 'c'], 'c', 'a')).toEqual(['name', 'c', 'a', 'b'])
+    expect(moveTableColumnBlock(['name', 'a', 'b'], 'a', null)).toEqual(['name', 'b', 'a'])
+    expect(readTableLayoutBlock({ order: [1], widths: { a: 'x' }, sort: { key: 'a', direction: 'up' } })).toEqual({ order: undefined, hidden: undefined, widths: undefined, sort: undefined })
+  })
+
+  it('moves by the arrow keys: Cmd to the end, Shift keeps where it began', () => {
+    const at = { line: 1, column: 1, toLine: 1, toColumn: 1 }
+    const over = { lines: 5, columns: 3, isRow: (line: number) => line !== 0 }
+    expect(moveTableSelectionBlock(at, 'ArrowDown', { ...over, far: true, extend: true })).toEqual({ line: 1, column: 1, toLine: 4, toColumn: 1 })
+    expect(moveTableSelectionBlock(at, 'ArrowUp', over)?.toLine).toBe(1)
+    expect(moveTableSelectionBlock(null, 'ArrowDown', over)).toEqual({ line: 1, column: 0, toLine: 1, toColumn: 0 })
+  })
+})

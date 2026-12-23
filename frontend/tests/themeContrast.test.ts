@@ -289,6 +289,19 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
+  it('a table\'s headings read in any accent (ltm-table-head)', () => {
+    const low: string[] = []
+    const byDay = Number(/--table-head-tint, (\d+)%/.exec(css)![1]) / 100
+    const byNight = Number(/\.dark \{ --table-head-tint: (\d+)%/.exec(css)![1]) / 100
+    for (const [name, hue] of Object.entries({ ...MAC_ACCENTS.light, ...MAC_ACCENTS.dark, ...OWN_PICKS })) {
+      const [l, c, h] = toOklch([1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb)
+      const held = fromOklch([Math.max(Number(page.get('--bar-darkest')), Math.min(Number(page.get('--bar-lightest')), l)), c, h])
+      const ratio = contrast(rgb(page, '--foreground'), over(held, dark ? byNight : byDay, rgb(page, '--card')))
+      if (!(ratio >= 4.5)) low.push(`${name}: ${ratio.toFixed(2)}`)
+    }
+    expect(low).toEqual([])
+  })
+
   it('the rail, the sidebars and the top bar read, whatever their colour', () => {
     const low: string[] = []
     const vars = windowVars(page, theme, dark)

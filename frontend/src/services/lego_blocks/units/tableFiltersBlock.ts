@@ -34,6 +34,23 @@ export function filterTableRowsBlock<T>(rows: readonly T[], columns: ReadonlyArr
   return rows.filter(row => active.every(({ column, keep }) => keep.has(valueOf(column, row))))
 }
 
+/** A column of numbers is filtered by size: more than, less than, or between the two. */
+export interface TableRangeBlock { more?: number; less?: number }
+export type TableRangesBlock = Readonly<Record<string, TableRangeBlock>>
+
+/** The rows whose number lies in every range. An empty value is in none. */
+export function rangeTableRowsBlock<T>(rows: readonly T[], numberOf: (key: string) => ((row: T) => unknown) | undefined, ranges: TableRangesBlock): T[] {
+  const active = Object.entries(ranges).flatMap(([key, range]) => {
+    const read = numberOf(key)
+    return read && (range.more !== undefined || range.less !== undefined) ? [{ read, range }] : []
+  })
+  if (!active.length) return rows as T[]
+  return rows.filter(row => active.every(({ read, range }) => {
+    const value = read(row)
+    return typeof value === 'number' && (range.more === undefined || value > range.more) && (range.less === undefined || value < range.less)
+  }))
+}
+
 const order = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 /**
@@ -55,12 +72,12 @@ export function tableFilterChoicesBlock<T>(rows: readonly T[], columns: Readonly
 }
 
 /**
- * The filters after ticking or unticking in one column's list. `ticked` is what is
- * ticked now out of `offered`; everything ticked takes the column's filter away.
+ * The filters after ticking or unticking one value. Nothing ticked is no
+ * filter; so is every value ticked, out of the `offered` ones.
  */
-export function setTableFilterBlock(filters: TableFiltersBlock, key: string, ticked: readonly string[] | null, offered: readonly string[]): TableFiltersBlock {
+export function setTableFilterBlock(filters: TableFiltersBlock, key: string, ticked: readonly string[] | null, offered: readonly string[] = []): TableFiltersBlock {
   const next = { ...filters }
-  if (ticked === null || offered.every(value => ticked.includes(value))) delete next[key]
+  if (!ticked?.length || (offered.length > 0 && offered.every(value => ticked.includes(value)))) delete next[key]
   else next[key] = [...ticked]
   return next
 }

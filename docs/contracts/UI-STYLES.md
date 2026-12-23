@@ -224,6 +224,9 @@ How each behaves follows Apple's guidelines ([APPLE-HIG.md](APPLE-HIG.md)); here
 - A mark before a right-aligned number does not slide with its digits: give the number the width of the longest
   (`min-w-[2ch] text-right tabular-nums`).
 - A number on a tint takes the ink that reads on it (`darkInkReadsBetterBlock`), not one chosen by how busy the day was.
+- A table's headings lie on a pale tint of the accent (`ltm-table-head`, `themes/table.css`), solid, so rows pass under them. Never a grey strip. An arrow in each says that it has a menu; a solid filter sign takes its place while a filter is on.
+- The cell that opens a row says so: underlined under the pointer, with a quiet "Open" at its end while the pointer is on the row. Selected cells are one rectangle in the accent's line, never a colour per cell.
+- A table has no scroll bars: a soft fade at an edge that has more.
 - A second line never repeats the first: `TableCellBlock` leaves out a `secondary` equal to its `primary`.
 - Words on a chart never lie behind a bar. An upright mark with no `labelAt` has its words above the plot.
 - A strip that is wider than its place opens where something is, not at its empty start.

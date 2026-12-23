@@ -26,6 +26,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [drawing-kit-components.md](drawing-kit-components.md) | touching `kit.component` or `thinkspc drawing components / add / update / share`: the drawing kit's shared components |
 | [electron-main.md](electron-main.md) | touching profiles, the vault path guard, live source mode, vault-write prefs, or the update notice for custom builds |
 | [settings-from-outside.md](settings-from-outside.md) | touching `thinkspc settings`, the queue of waiting changes, or how the app reads `ui.json` again |
+| [shared-table.md](shared-table.md) | The shared table: what draws again on what, selecting cells, sorting, stored values, the remembered layout |
 | [epub-reader.md](epub-reader.md) | touching EPUB page turns, live slots, or the vendored reader |
 | [feed-and-sync-engine.md](feed-and-sync-engine.md) | touching the Feed's reading notes and day log, where they are kept, or the engine that fetches things on a schedule |
 | [intelligence.md](intelligence.md) | adding or changing an internal AI task, the local engine, its cache, or the incognito Claude CLI provider |
