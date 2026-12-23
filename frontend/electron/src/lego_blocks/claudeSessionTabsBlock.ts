@@ -18,7 +18,6 @@
 // every value is quoted.
 
 import * as os from 'os';
-import * as path from 'path';
 import { displayNameBlock } from './appIdentityBlock';
 import { closeEmptyTabBlock, endClaudeSessionBlock, type EndClaudeSessionDepsBlock } from './claudeSessionEndBlock';
 import { claudeSessionFilesLeftBlock, claudeSessionUnsavedFilesBlock, memoryOfTreeBlock, type ClaudeSessionLeftoversBlock, type RunGitBlock } from './claudeSessionLeftoversBlock';

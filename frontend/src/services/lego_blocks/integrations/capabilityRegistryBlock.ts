@@ -1,4 +1,5 @@
 import { DRAWING_CAPABILITIES_BLOCK, type DrawingCapabilityInputs, type DrawingCapabilityName, type DrawingCapabilityOutputs } from '@/services/lego_blocks/units/drawingCapabilityBlock'
+import { SESSIONS_CAPABILITIES_BLOCK, type SessionsCapabilityInputs, type SessionsCapabilityName, type SessionsCapabilityOutputs } from '@/services/lego_blocks/units/sessionsCapabilityBlock'
 import { SETTINGS_CAPABILITIES_BLOCK, type SettingsCapabilityInputs, type SettingsCapabilityName, type SettingsCapabilityOutputs } from '@/services/lego_blocks/units/settingsCapabilityBlock'
 import { THREADS_CAPABILITIES_BLOCK, type ThreadsCapabilityInputs, type ThreadsCapabilityName, type ThreadsCapabilityOutputs } from '@/services/lego_blocks/units/threadsCapabilityBlock'
 import type { SkillCheckBlock, SkillContractBlock } from '@/services/lego_blocks/units/skillContractBlock'
@@ -34,6 +35,7 @@ export type CapabilityName =
   | DrawingCapabilityName
   | ThreadsCapabilityName
   | SettingsCapabilityName
+  | SessionsCapabilityName
   | 'read_note'
   | 'write_note'
   | 'patch_note_frontmatter'
@@ -89,7 +91,7 @@ export type CapabilityName =
   | 'ai_activity.chains.list'
   | 'ai_activity.session.set_project'
 
-export interface CapabilityInputMap extends DrawingCapabilityInputs, SettingsCapabilityInputs, ThreadsCapabilityInputs {
+export interface CapabilityInputMap extends DrawingCapabilityInputs, SessionsCapabilityInputs, SettingsCapabilityInputs, ThreadsCapabilityInputs {
   'read_note': {
     path: string
   }
@@ -422,7 +424,7 @@ export interface CapabilityInputMap extends DrawingCapabilityInputs, SettingsCap
   }
 }
 
-export interface CapabilityOutputMap extends DrawingCapabilityOutputs, SettingsCapabilityOutputs, ThreadsCapabilityOutputs {
+export interface CapabilityOutputMap extends DrawingCapabilityOutputs, SessionsCapabilityOutputs, SettingsCapabilityOutputs, ThreadsCapabilityOutputs {
   'read_note': {
     path: string
     exists: boolean
@@ -698,6 +700,7 @@ export const CAPABILITY_REGISTRY: CapabilityDefinition[] = [
   ...DRAWING_CAPABILITIES_BLOCK,
   ...THREADS_CAPABILITIES_BLOCK,
   ...SETTINGS_CAPABILITIES_BLOCK,
+  ...SESSIONS_CAPABILITIES_BLOCK,
   {
     name: 'read_note',
     description: 'Read a markdown note as structured frontmatter plus body.',

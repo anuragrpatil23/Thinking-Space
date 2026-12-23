@@ -9,7 +9,7 @@ type Listed = CapabilityOutputMap['ai_activity.undertakings.list']
 const isWords = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
 
 /** Whether a command, as it was typed, answers in words unless JSON is asked for. */
-export const answersInWords = (typed: readonly string[]): boolean => /^(?:threads[. ]|threads$|ai_activity\.undertakings\.list |skill[. ](?:get|file) )/.test(`${typed.slice(0, 2).join(' ')} `)
+export const answersInWords = (typed: readonly string[]): boolean => /^(?:threads[. ]|threads$|sessions[. ]|sessions$|ai_activity\.undertakings\.list |skill[. ](?:get|file) )/.test(`${typed.slice(0, 2).join(' ')} `)
 
 /** So Far's sections in their order, and under each its lines: key and title. */
 function linesOf({ undertakings, sections }: Listed): string {

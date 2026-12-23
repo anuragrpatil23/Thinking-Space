@@ -144,6 +144,23 @@ thinkspc settings set writing.textSize 18 --profile Work
 - An iPhone or iPad follows what is kept in the vault. What such a device keeps itself is changed on it.
 - To try it without touching anything real, set `THINKSPC_HOME` and `THINKSPC_VAULT_ROOT` to empty folders.
 
+## Sessions: other Claude Code sessions in iTerm
+
+```bash
+thinkspc sessions new w-my-project-sidebar ~/code/my-project briefs/sidebar.md   # --model, --window, --compact-at
+thinkspc sessions type w-my-project-sidebar /compact   # as if at the keyboard; a message cannot run a slash command
+thinkspc sessions done                                 # the finished workers, and why the idle others are not
+thinkspc sessions close w-my-project-sidebar           # several names at once; --anyway against a refusal
+thinkspc sessions restore                              # what ended in the last day; with names, brings those back
+```
+
+- How to hand work over well is a skill: `thinkspc skill get --name sessions`. It needs a Mac, iTerm and Claude Code.
+- **Window.** A session opens in the window "<project> workers", which starts in the Dock. The project is the one the name says (`w-<project>-...`), else the one that holds the folder, both from the person's projects in Settings. The window in front stays in front.
+- **iTerm profiles.** A tab closes with its session and a window has its title through a small profile, one file for each window name, `thinking-space-*.json` in iTerm's `DynamicProfiles` folder. It is also how the window is found again. They can be deleted when no such window is open.
+- **`restore` cannot tell** a session closed on purpose from one that was cut off: Claude Code writes the same at both ends. So it lists what ended, those that ended together side by side, and brings back only what is named.
+- **What was left out:** a command for `/compact` alone (`type` does it), and a setting for the model (without `--model` it is the person's own Claude Code default).
+- What it may do, and why the app's window may not: [SECURITY.md](../contracts/SECURITY.md), "Sessions from the command line".
+
 ## Browser URLs are not agent targets
 
 Organizer links like `http://localhost:5173/.../thinking-organizer?tab=backlog&projectRoot=...` are human navigation links. Translate them first, then run capability commands:

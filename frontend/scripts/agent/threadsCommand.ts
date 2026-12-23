@@ -8,22 +8,12 @@ import * as path from 'node:path'
 import { readThreadsSettingsBlock, threadsRepoBlock } from '../../electron/src/lego_blocks/threadsSettingsCoreBlock'
 import { askGithubBlock, threadsBotTokenBlock, threadsListenersBlock } from '../../src/services/lego_blocks/integrations/threadsBotBlock'
 import { createThreadsToolsBlock } from '../../src/services/lego_blocks/integrations/threadsToolsBlock'
-import { normalizeProjectsFileBlock } from '../../src/services/lego_blocks/units/projectBlock'
 import { fileTopicOrch, lineNamedOrch } from '../../src/services/orchestrators/sessionFilingOrch'
-import { projectRegistryFromProjectsBlock } from '../../src/services/lego_blocks/units/projectRegistryBlock'
+import { readProjectFolders } from './projectFolders'
 import { roundsIn, threadsCopy } from './threadRoundsPlace'
 import { createThreadRoundsStore } from './threadRoundsStore'
-import { keepRounds, type ProjectFolders } from './threadRoundsCommand'
+import { keepRounds } from './threadRoundsCommand'
 import type { ThreadsToolsBlock } from '../../src/services/lego_blocks/units/threadsCapabilityBlock'
-
-/** The person's projects: every name each goes by, the main one first, and their folders on this computer. */
-function readProjectFolders(vaultRoot: string): ProjectFolders[] {
-  let raw: string
-  try { raw = fs.readFileSync(path.join(vaultRoot, '.thinking-space', 'projects.json'), 'utf-8') } catch { return [] }
-  const projects = normalizeProjectsFileBlock(JSON.parse(raw))?.projects ?? []
-  const foldersOf = new Map(projectRegistryFromProjectsBlock(projects, vaultRoot).map(({ project, paths }) => [project, paths]))
-  return projects.map(({ key, name, aliases }) => ({ key, names: [key, name, ...aliases].filter(Boolean), folders: foldersOf.get(key) ?? [] }))
-}
 
 export const readProjectNames = (vaultRoot: string): string[][] => readProjectFolders(vaultRoot).map(({ names }) => names).filter(names => names.length > 0)
 
