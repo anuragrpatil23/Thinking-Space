@@ -64,11 +64,12 @@ export function WorkspaceSectionLabelBlock({ children, trailing, large = false, 
   return <HeadingBlock level={large ? 'section' : 'group'} trailing={trailing} className={cn('mt-0', className)}>{children}</HeadingBlock>
 }
 
-/** A label that turns semibold when selected, kept at its semibold width so nothing beside it moves. */
-export function KeepWidthBlock({ children }: { children: string }) {
+/** A label that turns semibold when selected, kept at its semibold width so nothing beside it moves.
+ *  `truncate` where the label can be longer than its place. */
+export function KeepWidthBlock({ children, truncate = false }: { children: string; truncate?: boolean }) {
   return (
-    <span data-text={children} className="inline-grid after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-text)]">
-      {children}
+    <span data-text={children} className={cn('inline-grid after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-text)]', truncate && 'min-w-0 grid-cols-[minmax(0,auto)]')}>
+      {truncate ? <span className="truncate">{children}</span> : children}
     </span>
   )
 }

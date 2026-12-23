@@ -73,6 +73,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | offer actions on a row | `rowActions` on the table, or `OverflowMenuButtonBlock` |
 | switch between the tab's views | sidebar items (`sections`) |
 | switch between two to four choices on a page | `WorkspaceSegmentedBlock` |
+| switch between several things that share one place on a page (a table's sheets, a record's pages) | `ViewTabsBlock` |
 | handle loading, empty and failed | `DataStateBlock` (wraps all three); in one line, `StateLineBlock` |
 | say something that passes | `showTabNoticeBlock` / `showTabErrorNoticeBlock` |
 | say something that stays | `BannerBlock` |
@@ -173,6 +174,7 @@ The reading list starter shows it.
 | `HeadingBlock` | A heading that no other piece draws. `level` (`HeadingLevelBlock`) is `page`, `section`, `group` or `label`; it brings its size and the space above and below; `trailing` is on its line. | A page's title (`TabPageBlock`), a part of a page (`TabSectionBlock`), a dialog's or panel's title. |
 | `WorkspaceSectionLabelBlock` | The older name of `HeadingBlock`, kept for tabs that use it. | Anything new. |
 | `WorkspaceSegmentedBlock` | Two to four choices that should all be visible, on a page: a range, a status. `options` are `{ value, label, count?, icon?, title? }`; `size` is `sm` (toolbar; on the iPhone it grows to iOS's own 32pt), `md` (form row) or `lg` (touch); `equalWidths` makes every choice as wide as the widest; `disabled` greys the whole control; an option's `countTone: 'warn'` draws its count as an amber mark. The app's only segmented control. | The tab's views: those go in the sidebar. More than four: `SelectFieldBlock`. |
+| `ViewTabsBlock` | A strip of tabs over the one view they share, when there can be many or the person makes them: `tabs` (`ViewTabBlock[]`: `id`, `label`, `icon?`, `count?`, `disabled?`, `title?`), `value`, `onChange`, `ariaLabel`. `add` (`{ label, onAdd }`) ends it with "+ Sheet". The arrow keys move between tabs, and a long strip scrolls sideways. | The tab's own views: the sidebar. Two to four fixed choices, or another way to show the same thing: `WorkspaceSegmentedBlock`. Narrowing a list: `ChipBlock`. |
 | `WorkspaceFactRowBlock` | One label-and-value row inside your own panel. `tone` colours the value, `divided` starts a group, `dense` sets rows closer in a small window. | A whole set of facts: `SummaryPanelBlock`. |
 | `SidePanelBlock` | Adding or editing one thing in a form. Props `title`, `eyebrow`, `description`, `headerAccessory`, `onClose`, `actions`, `footer`, `onSubmit`, `panelKey`. For a form pass `onSubmit` and put `FormActionsBlock` in `footer`. | Reading one thing: it has its own page. A yes/no question. |
 | `WorkspaceWidePanelBlock` | Looking at one row's full detail beside where you are, without leaving the page. Wide. | A form. |

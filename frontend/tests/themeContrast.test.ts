@@ -215,7 +215,12 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
           check(`${tone} on ${surface}`, tone === 'neutral' ? over(rgb(vars, '--foreground'), 0.8, fill) : rgb(vars, strong), fill)
         }
         for (const wash of [0, nightly(vars, '--night-over', 0.04), nightly(vars, '--night-press', 0.07)]) check(`chip off on ${surface}`, rgb(vars, '--foreground'), over(rgb(vars, '--foreground'), wash, rgb(vars, '--muted')))
-        check(`chip disabled on ${surface}`, rgb(vars, '--muted-foreground'), over(rgb(vars, '--muted'), 0.5, ground))
+        // Switched off: faint on purpose, but still to be made out, as a disabled button (2.4:1). The last is a picked tab's fill.
+        for (const wash of [0, 0.05]) {
+          const under = over(rgb(vars, '--foreground'), wash, ground)
+          const off = contrast(over(rgb(vars, '--muted-foreground'), 0.7, under), under)
+          if (!(off >= 2.4)) low.push(`disabled, ${wash}, on ${surface}: ${off.toFixed(2)}`)
+        }
       }
     }
     expect(tints.size).toBe(16)
