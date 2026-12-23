@@ -84,19 +84,37 @@ async function findLine(key: string): Promise<{ projectId: string; keys: Readonl
   return null
 }
 
-/** Put a topic of Threads, and the sessions that worked on it, under a line. `sessions`: from when to when each was on it. */
-export async function fileTopicOrch({ line, topic, sessions }: {
-  line: string
+interface TopicFiling {
+  /** Left out, it is the line the topic is under already. */
+  line?: string
   topic: { number: number; title: string }
+  /** From when to when each was on it; none when the work only begins. */
   sessions: Array<{ id: string; since: string; until: string }>
-}): Promise<{ key: string; title: string }> {
-  return inTurn(() => fileTopicNow({ line, topic, sessions }))
 }
 
-async function fileTopicNow({ line, topic, sessions }: Parameters<typeof fileTopicOrch>[0]): Promise<{ key: string; title: string }> {
+/** A line work can be put under, by its key; throws when there is none. */
+export async function lineNamedOrch(line: string): Promise<{ projectId: string; record: UndertakingRecord }> {
   const projectId = (await findLine(line))?.projectId
   const record = projectId ? await getUndertakingBlock(projectId, line) : null
   if (!projectId || !record || record.bucket) throw new Error(`There is no line ${line} in So Far. \`thinkspc ai_activity.undertakings.list --projectId <project>\` shows them.`)
+  return { projectId, record }
+}
+
+/** The lines a topic is under: one, unless a hand put it under more. */
+async function linesOfTopic(number: number): Promise<Array<{ projectId: string; record: UndertakingRecord }>> {
+  const projects = await getVaultFS().list('ai-activity/thinking-organizer').then(found => found.folders, () => [])
+  const found = await Promise.all(projects.map(async projectId => (await listUndertakingFilesBlock(projectId)).map(record => ({ projectId, record }))))
+  return found.flat().filter(({ record }) => !record.mergedInto && record.topics?.some(entry => entry.startsWith(`#${number} `)))
+}
+
+/** Put a topic of Threads, and the sessions that worked on it, under a line, in place of the one it was under. Null when none is named and it is under none. */
+export const fileTopicOrch = (filing: TopicFiling): Promise<{ key: string; title: string } | null> => inTurn(() => fileTopicNow(filing))
+
+async function fileTopicNow({ line, topic, sessions }: TopicFiling): Promise<{ key: string; title: string } | null> {
+  const before = await linesOfTopic(topic.number)
+  const target = line ? await lineNamedOrch(line) : before[0]
+  if (!target) return null
+  const { projectId, record } = target
   const proposedAt = new Date().toISOString()
   const { verified, path } = await appendProposalsBlock(projectId, sessions.map(({ id, since, until }): AssignmentProposalBlock => ({
     sessionId: id, projectId, target: { kind: 'existing', key: record.key }, confidence: 1,
@@ -105,6 +123,10 @@ async function fileTopicNow({ line, topic, sessions }: Parameters<typeof fileTop
   if (!verified) throw new Error(`${path} could not be written.`)
   const others = (record.topics ?? []).filter(entry => !entry.startsWith(`#${topic.number} `))
   await writeUndertakingBlock(projectId, { ...record, topics: [...others, `#${topic.number} ${topic.title}`], updatedAt: todayOf() })
+  // Another line was named: a guess made when the work began gives way.
+  if (line) for (const { projectId: home, record: other } of before) {
+    if (other.key !== record.key) await writeUndertakingBlock(home, { ...other, topics: other.topics?.filter(entry => !entry.startsWith(`#${topic.number} `)) })
+  }
   await fileNow(projectId)
   return { key: record.key, title: record.title }
 }

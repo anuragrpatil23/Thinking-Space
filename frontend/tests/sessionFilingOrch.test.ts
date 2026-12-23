@@ -293,10 +293,26 @@ describe('filing by itself', () => {
     seedRecord('F9', makeRecord({ key: 'a' }))
     sitting(S, 10); sitting(`${S}::two`, 12)
     const filed = await fileTopicOrch({ line: 'a', topic: { number: 69, title: 'A canvas' }, sessions: [{ id: S, since: '2026-12-12T10:30:00Z', until: '2026-12-12T11:00:00Z' }] })
-    expect(filed.title).toBe('Micron memory cycle')
+    expect(filed?.title).toBe('Micron memory cycle')
     expect(line('a')!.topics).toEqual(['#69 A canvas'])
     expect([on(S), on(`${S}::two`)]).toEqual([[], ['a']])
     await expect(fileTopicOrch({ line: 'nope', topic: { number: 1, title: 'x' }, sessions: [] })).rejects.toThrow('no line nope')
+  })
+
+  it('takes a topic before anyone worked on it, finds its line again, and lets it go when another is named', async () => {
+    seedRecord('F9', makeRecord({ key: 'a' }))
+    seedRecord('F9', makeRecord({ key: 'b', uuid: 'b', title: 'Another', topics: ['#6 Six'] }))
+    sitting(S, 10)
+    const topic = { number: 69, title: 'A canvas' }
+    const worked = [{ id: S, since: '2026-12-10T10:30:00Z', until: '2026-12-10T11:00:00Z' }]
+    expect(await fileTopicOrch({ topic, sessions: worked })).toBeNull()
+    await fileTopicOrch({ line: 'a', topic, sessions: [] })
+    expect([line('a')!.topics, on(S)]).toEqual([['#69 A canvas'], []])
+    // Without a line named, the sessions go where the topic is.
+    expect((await fileTopicOrch({ topic, sessions: worked }))?.key).toBe('a')
+    expect(on(S)).toEqual(['a'])
+    await fileTopicOrch({ line: 'b', topic, sessions: [] })
+    expect([line('a')!.topics ?? [], line('b')!.topics]).toEqual([[], ['#6 Six', '#69 A canvas']])
   })
 })
 

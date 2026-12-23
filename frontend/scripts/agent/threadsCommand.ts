@@ -9,7 +9,7 @@ import { readThreadsSettingsBlock, threadsRepoBlock } from '../../electron/src/l
 import { askGithubBlock, threadsBotTokenBlock, threadsListenersBlock } from '../../src/services/lego_blocks/integrations/threadsBotBlock'
 import { createThreadsToolsBlock } from '../../src/services/lego_blocks/integrations/threadsToolsBlock'
 import { normalizeProjectsFileBlock } from '../../src/services/lego_blocks/units/projectBlock'
-import { fileTopicOrch } from '../../src/services/orchestrators/sessionFilingOrch'
+import { fileTopicOrch, lineNamedOrch } from '../../src/services/orchestrators/sessionFilingOrch'
 import type { ThreadsToolsBlock } from '../../src/services/lego_blocks/units/threadsCapabilityBlock'
 
 /** Every name each of the person's projects goes by, the main one first. */
@@ -41,6 +41,9 @@ export function createThreadsTools(vaultRoot: string): ThreadsToolsBlock {
     github: async (method, below, body) => askGithubBlock(fetch, await threadsBotTokenBlock(settings.botFolder, repo, fetch), method, below, body),
     projects: async () => readProjectNames(vaultRoot),
     usageLog: readUsageLog,
+    // From the folder the command was given in; the wrapper of the repository changes it.
+    readFile: async file => fs.promises.readFile(path.resolve(process.env.THINKSPC_CALLER_CWD || process.cwd(), file), 'utf-8'),
+    mustBeLine: lineNamedOrch,
     file: fileTopicOrch,
     listeners: threadsListenersBlock(settings.botFolder, sessionId),
   })
@@ -49,6 +52,7 @@ export function createThreadsTools(vaultRoot: string): ThreadsToolsBlock {
 export const THREADS_COMMAND_EXAMPLES: Record<string, string[]> = {
   'threads.open': ['thinkspc threads open', 'thinkspc threads open my-project/ideas'],
   'threads.read': ['thinkspc threads read 12', 'thinkspc threads read my-project/general'],
+  'threads.brief': ['thinkspc threads brief 12'],
   'threads.post': ['thinkspc threads post 12 "It works on the phone too." --as my-session', 'thinkspc threads post 12 - --as my-session --to other-session < words.md'],
   'threads.topic': ['thinkspc threads topic my-project/ideas "A smaller sidebar" "Could it fold away?" --as my-session'],
   'threads.move': ['thinkspc threads move 12 my-project/general --as my-session'],
@@ -56,6 +60,7 @@ export const THREADS_COMMAND_EXAMPLES: Record<string, string[]> = {
   'threads.channel': ['thinkspc threads channel my-project/design'],
   'threads.work': ['thinkspc threads work 12 --as my-session --brief briefs/sidebar.md', 'thinkspc threads work 12 --as my-session --instead-of w-gone'],
   'threads.stop': ['thinkspc threads stop 12 --as my-session', 'thinkspc threads stop 12 --as my-project-coordinator --instead-of w-gone'],
+  'threads.line': ['thinkspc threads line 12 my-project-und-sidebar --as my-session'],
   'threads.join': ['thinkspc threads join --as my-project-coordinator'],
   'threads.share': ['thinkspc threads share my-project'],
   'threads.result': ['thinkspc threads result 12 "It folds away." --as my-session --checks "All pass" --link https://github.com/me/app/pull/7'],
@@ -66,18 +71,21 @@ const AS: Field = { flag: 'as', required: true, note: "this session's own name; 
 const TOPIC: Field = { flag: 'where', required: true, note: 'the number of a topic; the flag itself can be left out' }
 const PLACE: Field = { flag: 'where', required: true, note: 'the number of a topic, or a channel: my-project/ideas, my-project (its general), or ideas for what is in no project; the flag itself can be left out' }
 const TO: Field = { flag: 'to', required: false, note: 'who should look: a session, or the person, who then sees that it waits for them. In topics only' }
+const LINE: Field = { flag: 'line', required: false, note: 'the key of the line in So Far this belongs under; `thinkspc ai_activity.undertakings.list` shows them' }
 const text = (note: string): Field => ({ flag: 'text', required: true, note: `${note}; the flag itself can be left out, and - reads it from stdin` })
 
 export const THREADS_COMMAND_FIELDS: Record<string, Field[]> = {
   'threads.open': [{ ...PLACE, required: false }],
   'threads.read': [PLACE],
+  'threads.brief': [TOPIC],
   'threads.post': [PLACE, text('the words'), AS, TO],
-  'threads.topic': [PLACE, { flag: 'title', required: true }, text('the opening post'), AS, TO],
+  'threads.topic': [PLACE, { flag: 'title', required: true }, text('the opening post'), AS, TO, LINE],
   'threads.move': [TOPIC, { flag: 'into', required: true, note: 'a topic or a channel' }, AS],
   'threads.settle': [TOPIC, text('the answer'), AS],
   'threads.channel': [{ flag: 'where', required: true, note: '<project>/<channel>. general and ideas appear by themselves at their first post' }],
-  'threads.work': [TOPIC, AS, { flag: 'brief', required: false, note: 'the file the session works from' }, { flag: 'insteadOf', required: false, note: 'the session this one takes the topic over from: it handed it over, or is gone' }],
+  'threads.work': [TOPIC, AS, { flag: 'brief', required: false, note: 'the file the session works from; its words go into the topic, folded, so nothing secret may be in it' }, { flag: 'insteadOf', required: false, note: 'the session this one takes the topic over from: it handed it over, or is gone' }, LINE],
   'threads.stop': [TOPIC, AS, { flag: 'insteadOf', required: false, note: 'say it for another session, which is gone' }],
+  'threads.line': [TOPIC, { ...LINE, required: true }, AS],
   'threads.join': [AS],
   'threads.share': [{ flag: 'where', required: true, note: 'a project; the flag itself can be left out' }],
   'threads.result': [
@@ -85,6 +93,6 @@ export const THREADS_COMMAND_FIELDS: Record<string, Field[]> = {
     { flag: 'checks', required: false, note: 'what was checked, and how it went; 300 characters at most' },
     { flag: 'review', required: false, note: 'what a review found; 300 characters at most' },
     { flag: 'link', required: false, note: 'a pull request or a commit on GitHub' },
-    { flag: 'line', required: false, note: 'the key of the line in So Far this belongs under; `thinkspc ai_activity.undertakings.list` shows them' },
+    { ...LINE, note: `${LINE.note}. Left out, it is the line the topic is under already` },
   ],
 }

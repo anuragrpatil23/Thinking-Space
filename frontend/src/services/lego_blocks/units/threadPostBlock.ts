@@ -34,10 +34,16 @@ export interface ThreadPostBlock {
   to: string | null
   text: string
   work: ThreadWorkMarkBlock | null
+  /** The words of the brief a session started from: long, so whoever shows the post folds them. */
+  brief?: string
 }
 
 const SESSION_LINE = /^<!-- session:(.+?) -->\s*\*\*.+?\*\*(?: to: (\S+))?[ \t]*\n*/
 const WORK_MARK = /^<!-- work:(\{[^\n]*?\}) -->[ \t]*\n*/
+/** Folded on GitHub as well. Last in a post that says a session started. */
+const BRIEF = /\n*<details><summary>The brief<\/summary>\n\n([\s\S]*)\n\n<\/details>\s*$/
+/** The most characters GitHub takes in one post. */
+export const THREAD_POST_LIMIT_BLOCK = 65_536
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const PULL_REQUEST_OR_COMMIT = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:pull|commit)\/\w+$/
 /** What can stand on a post's first line without changing how that line is read. */
@@ -80,12 +86,15 @@ export function readThreadPostBlock(body: string): ThreadPostBlock {
   const line = SESSION_LINE.exec(body)
   // Only a session's: in the person's own post it is just what they wrote.
   const { work, text } = line ? readWorkMark(body.slice(line[0].length)) : { work: null, text: body }
+  // The space of no width that writing puts after @ is not part of the words.
+  const plain = (said: string) => said.replace(/\u200b/g, '').trim()
+  const brief = work?.step === 'start' ? BRIEF.exec(text) : null
   return {
     session: line?.[1] ?? null,
     to: line?.[2] ?? null,
-    // The space of no width that writing puts after @ is not part of the words.
-    text: text.replace(/\u200b/g, '').trim(),
+    text: plain(brief ? text.slice(0, brief.index) : text),
     work,
+    ...(brief ? { brief: plain(brief[1]) } : {}),
   }
 }
 
@@ -154,11 +163,11 @@ export function weekShareInBlock(posts: ReadonlyArray<Pick<ThreadPostBlock, 'ses
 }
 
 /** A session's post as it goes to GitHub. */
-export function writeThreadPostBlock(post: { session: string; to?: string | null; text: string; work?: ThreadWorkMarkBlock | null }): string {
+export function writeThreadPostBlock(post: { session: string; to?: string | null; text: string; work?: ThreadWorkMarkBlock | null; brief?: string }): string {
   // A space of no width after @ keeps a word like @name from notifying whoever has that name on GitHub.
   const quiet = (text: string) => text.replace(/(?<![\w`])@(?=\w)/g, '@\u200b')
   const set = Object.fromEntries(Object.entries(post.work ?? {}).map(([key, value]) => [key, words(value === true ? 'yes' : value)]).filter(([, value]) => value !== null)) as Record<string, string>
   // "--" and ">" could end the comment the mark is in, so they are written the way JSON also reads.
   const mark = post.work ? `<!-- work:${JSON.stringify(set).replace(/-(?=-)/g, '\\u002d').replace(/>/g, '\\u003e')} -->\n` : ''
-  return `<!-- session:${post.session} -->\n**${post.session}**${post.to ? ` to: ${post.to}` : ''}\n\n${mark}${quiet(post.text)}`
+  return `<!-- session:${post.session} -->\n**${post.session}**${post.to ? ` to: ${post.to}` : ''}\n\n${mark}${quiet(post.text)}${post.brief ? `\n\n<details><summary>The brief</summary>\n\n${quiet(post.brief)}\n\n</details>` : ''}`
 }
