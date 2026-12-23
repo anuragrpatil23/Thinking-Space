@@ -38,6 +38,16 @@ describe('ChipBlock', () => {
     render(<ChipBlock disabled onClick={() => {}} onRemove={() => {}}>garden</ChipBlock>)
     for (const button of screen.getAllByRole('button')) expect((button as HTMLButtonElement).disabled).toBe(true)
   })
+
+  it('has no fill and no drop shadow when clear, and still fills when on', () => {
+    const { rerender } = render(<ChipBlock clear menu>7d</ChipBlock>)
+    const look = () => screen.getByRole('button').className.split(' ')
+    expect(look()).toEqual(expect.arrayContaining(['bg-transparent', 'shadow-press-off']))
+    expect(look()).not.toContain('ltm-rest')
+    rerender(<ChipBlock clear on>7d</ChipBlock>)
+    expect(look()).toContain('ltm-on')
+    expect(look()).not.toContain('bg-transparent')
+  })
 })
 
 describe('ChipBadgeBlock', () => {

@@ -957,7 +957,7 @@ function ActorMenu({
     <span className="relative">
       <ChipBlock
         ref={buttonRef}
-        size="sm"
+        size="sm" clear
         menu
         onClick={() => setOpen(o => !o)}
         title="Whose time to show: sessions you worked in, or work other sessions handed to agents"
@@ -1037,7 +1037,7 @@ function SourceMenu({
     <span className="relative">
       <ChipBlock
         ref={buttonRef}
-        size="sm"
+        size="sm" clear
         menu
         onClick={() => setOpen(o => !o)}
         title="Which sessions to show"
@@ -1181,7 +1181,7 @@ function QuickRangeMenu({
     <span className="relative">
       <ChipBlock
         ref={buttonRef}
-        size="sm"
+        size="sm" clear
         menu
         onClick={() => setOpen(o => !o)}
         title="Range — rolling, this week, last week, this month, custom"

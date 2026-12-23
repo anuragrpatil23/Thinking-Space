@@ -14,7 +14,9 @@ const SIZE = {
 
 const MOTION = 'transition-[color,background-color,box-shadow,transform] duration-100 ease-out motion-reduce:transition-none'
 // A pale fill (themes/tones.css) and a bordered button's edge, so that it shows it can be pressed.
-const OFF = 'ltm-rest text-foreground shadow-press-edge'
+const OFF = 'ltm-rest text-foreground shadow-press-edge enabled:active:shadow-press-edge-down'
+// No fill and no shadow, only a thin line: a pale fill with a shadow on a coloured card looks like glass.
+const CLEAR = 'bg-transparent text-foreground shadow-press-off enabled:hover:bg-foreground/[0.06] enabled:active:bg-foreground/[0.1]'
 // The accent the person chose, and its own hover and press (themes/selection.css).
 const ON = 'ltm-on'
 // One half of a chip with a cross: a wash of its own, so it works on a tag's colour too.
@@ -26,6 +28,8 @@ export interface ChipBlockProps extends Omit<ButtonHTMLAttributes<HTMLButtonElem
   children: ReactNode
   /** A filter: on or off. Left out, the chip is not a toggle (it opens a menu, or can only be removed). */
   on?: boolean
+  /** See-through while it is off, for a card with a colour, a picture or a pattern behind it. */
+  clear?: boolean
   /** `md` (28px) beside buttons and fields; `sm` (24px) in a dense row. */
   size?: 'sm' | 'md'
   /** Before the words. While the chip is on, the check takes its place. */
@@ -41,7 +45,7 @@ export interface ChipBlockProps extends Omit<ButtonHTMLAttributes<HTMLButtonElem
 }
 
 export const ChipBlock = forwardRef<HTMLButtonElement, ChipBlockProps>(function ChipBlock({
-  children, on, size = 'md', icon, count, menu = false, onRemove, removeLabel, className, style, disabled, type = 'button', ...button
+  children, on, clear = false, size = 'md', icon, count, menu = false, onRemove, removeLabel, className, style, disabled, type = 'button', ...button
 }, ref) {
   const box = SIZE[size]
   const Mark = on ? Check : icon
@@ -65,7 +69,7 @@ export const ChipBlock = forwardRef<HTMLButtonElement, ChipBlockProps>(function 
         aria-pressed={on}
         disabled={disabled}
         style={style}
-        className={cn('ltm-touch-reach justify-center gap-1 enabled:active:scale-[0.97] motion-reduce:enabled:active:scale-100', shape, padding, MOTION, FOCUS_RING_CLASS_BLOCK, on ? ON : cn(OFF, 'enabled:active:shadow-press-edge-down'), DISABLED, className)}
+        className={cn('ltm-touch-reach justify-center gap-1 enabled:active:scale-[0.97] motion-reduce:enabled:active:scale-100', shape, padding, MOTION, FOCUS_RING_CLASS_BLOCK, on ? ON : clear ? CLEAR : OFF, DISABLED, className)}
         {...button}
       >
         {words}
@@ -76,7 +80,7 @@ export const ChipBlock = forwardRef<HTMLButtonElement, ChipBlockProps>(function 
   // Two things to press, so two buttons side by side in one shape; the words are a button only when they do something.
   const inner = cn('flex h-full min-w-0 items-center gap-1 rounded-press pr-1.5', box.words)
   return (
-    <span className={cn(shape, disabled ? 'text-muted-foreground/70 shadow-press-off' : on ? ON : OFF, className)} style={style}>
+    <span className={cn(shape, disabled ? 'text-muted-foreground/70 shadow-press-off' : on ? ON : clear ? CLEAR : OFF, className)} style={style}>
       {button.onClick
         ? <button ref={ref} type={type} aria-pressed={on} disabled={disabled} className={cn('ltm-touch-reach', inner, MOTION, FOCUS_RING_CLASS_BLOCK, PART_PRESS)} {...button}>{words}</button>
         : <span className={inner}>{words}</span>}

@@ -8,10 +8,10 @@
   --main-sink: 45%;  /* and how much darker it is under the finger */
   --remove: 356 64% 47%;
   --shadow-press-filled: inset 0 0.5px 0 rgb(255 255 255 / 0.28), inset 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 1px 1px rgb(20 20 30 / 0.1), 0 1.5px 3px -0.5px rgb(20 20 30 / 0.18);
-  --shadow-press-edge: 0 0 0 0.5px rgb(20 20 30 / 0.24), 0 1px 1.5px rgb(20 20 30 / 0.08);
+  --shadow-press-edge: inset 0 0 0 0.5px rgb(20 20 30 / 0.3); /* a line and no shadow: with one, a pale button looks like glass */
   --shadow-press-off: inset 0 0 0 0.5px rgb(20 20 30 / 0.2); /* disabled: an edge and nothing else */
   --shadow-press-down: inset 0 1px 2.5px rgb(0 0 0 / 0.3);
-  --shadow-press-edge-down: 0 0 0 0.5px rgb(20 20 30 / 0.26), inset 0 1px 2px rgb(20 20 30 / 0.12);
+  --shadow-press-edge-down: inset 0 0 0 0.5px rgb(20 20 30 / 0.36);
 }
 /* Moon's main button is a blue by day, not a near-black: kept as it is, and darker under the pointer. */
 [data-ltm-theme='moon']:not(.dark) {
@@ -24,9 +24,9 @@
   --main-sink: 18%;
   --remove: 356 60% 49%;
   --shadow-press-filled: inset 0 0.5px 0 rgb(255 255 255 / 0.22), inset 0 0 0 0.5px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.35);
-  --shadow-press-edge: inset 0 0.5px 0 rgb(255 255 255 / 0.16), inset 0 0 0 0.5px rgb(255 255 255 / 0.18), 0 1px 1.5px rgb(0 0 0 / 0.28);
+  --shadow-press-edge: inset 0 0 0 0.5px rgb(255 255 255 / 0.24);
   --shadow-press-off: inset 0 0 0 0.5px rgb(255 255 255 / 0.16);
-  --shadow-press-edge-down: inset 0 0 0 0.5px rgb(255 255 255 / 0.14), inset 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-press-edge-down: inset 0 0 0 0.5px rgb(255 255 255 / 0.18);
 }
 
 /* Done, filled with the accent (`--selected-accent-solid`, selection.css). Under the pointer and the finger
