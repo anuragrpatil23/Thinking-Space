@@ -548,6 +548,7 @@ they choose. Do not pass a locale of your own; a format the region does not give
 | Piece | Gives |
 |---|---|
 | `formatTabDayBlock` | "Dec 10", or "Dec 10, 2025" in another year |
+| `formatTabMonthBlock` | The month a day is in: "July 2026"; `formatTabMonthBlock(day, true)` → "Jul" |
 | `formatTabDayFromNowBlock` | "Today", "Yesterday", "in 3 days", then the day |
 | `formatTabTimeAgoBlock` | "just now", "12 min ago", "3 h ago" (for `created` / `updated`) |
 | `formatTabDurationBlock` | how long something took, from milliseconds: "45m", "2h 15m" |

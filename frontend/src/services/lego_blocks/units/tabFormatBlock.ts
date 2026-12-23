@@ -84,3 +84,8 @@ export function formatTabPercentBlock(fraction: number | null | undefined, maxDe
 export function formatTabCountBlock(count: number, one: string, many: string = `${one}s`): string {
   return `${count.toLocaleString(appLocaleBlock())} ${count === 1 ? one : many}`
 }
+
+/** The month a day is in: "July 2026", or "Jul" when short. */
+export function formatTabMonthBlock(day: string, isShort = false): string {
+  return new Date(`${day}T12:00:00`).toLocaleDateString(appLocaleBlock(), isShort ? { month: 'short' } : { month: 'long', year: 'numeric' })
+}

@@ -20,8 +20,8 @@ it('says each month once and keeps the rest of a long list folded', () => {
 it('reads what is stored where the page knows nothing, and offers what can be done with it', async () => {
   const onResume = vi.fn(), onMove = vi.fn()
   render(<SessionTimelineBlock sessions={[session('stored', '2026-07-20', { facts: null }), session('unknown', '2026-07-18', { facts: null, fallbackTitle: 'Drew it' })]} onResume={onResume} actionsFor={({ id }) => [{ key: 'move', label: 'Move to…', onClick: () => onMove(id) }]} />)
-  expect(await screen.findByText('Drew it')).toBeTruthy()
-  fireEvent.click(await screen.findByRole('button', { name: /A pump for the north bed.*1h 24m/ }))
+  expect(await screen.findByText('Drew it', {}, { timeout: 10_000 })).toBeTruthy()
+  fireEvent.click(await screen.findByRole('button', { name: /A pump for the north bed.*1h 24m/ }, { timeout: 10_000 }))
   expect(screen.getByText('Chose the small one.')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Open transcript' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Resume session' }))

@@ -5,7 +5,7 @@ import { SessionShownFilesBlock } from '@/components/lego_blocks/integrations/Se
 import LightMarkdownTextBlock from '@/components/lego_blocks/units/LightMarkdownTextBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { TONE_CLASS_BLOCK, type ToneBlock } from '@/components/lego_blocks/units/ui/toneClassBlock'
-import { formatTabDayBlock, formatTabDurationBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { formatTabDayBlock, formatTabDurationBlock, formatTabMonthBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 
 /** What is known of a session's sitting. */
 export interface TimelineSessionFactsBlock {
@@ -39,7 +39,6 @@ export interface TimelineSessionActionBlock { key: string; label: string; onClic
 const AT_FIRST = 8
 const MORE_AT_ONCE = 100
 const monthOf = (day: string) => day.slice(0, 7)
-const monthName = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
 
 /** AI sessions on a thread of time, by month, in the order given. A click opens what one did, its transcript, and what can be done with it. */
 export function SessionTimelineBlock({ sessions, tone, first = AT_FIRST, onResume, actionsFor }: {
@@ -63,7 +62,7 @@ export function SessionTimelineBlock({ sessions, tone, first = AT_FIRST, onResum
           const Row = session.facts ? RowBlock : StoredRowBlock
           return (
             <li key={session.id}>
-              {(index === 0 || monthOf(sessions[index - 1].day) !== monthOf(session.day)) && <p className="pb-1 pt-2 text-label font-medium text-muted-foreground">{monthName(session.day)}</p>}
+              {(index === 0 || monthOf(sessions[index - 1].day) !== monthOf(session.day)) && <p className="pb-1 pt-2 text-label font-medium text-muted-foreground">{formatTabMonthBlock(session.day)}</p>}
               <Row session={session} facts={session.facts} tone={tone} onRead={title => setReading({ id: session.id, title })} onResume={onResume} actionsFor={actionsFor} />
             </li>
           )

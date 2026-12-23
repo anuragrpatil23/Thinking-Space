@@ -309,6 +309,7 @@ export { SyncPanelBlock, type SyncRowBlock, type SyncMarkBlock, type SyncRecentG
 // ── Writing numbers and days for people ──
 export {
   formatTabDayBlock,
+  formatTabMonthBlock,
   formatTabDayFromNowBlock,
   formatTabTimeAgoBlock,
   formatTabDurationBlock,
