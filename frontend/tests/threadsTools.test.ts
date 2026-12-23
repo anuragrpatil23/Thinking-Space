@@ -18,7 +18,7 @@ const WAITING = 'waiting for Ada'
 
 interface Issue { number: number; title: string; body: string; labels: string[]; parent: number | null; open: boolean; comments: string[] }
 
-function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: string | undefined; isPrivate?: boolean; hide?: number; usage?: string; file?: (work: unknown) => Promise<{ title: string }>; listening?: string[] } = {}) {
+function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: string | undefined; isPrivate?: boolean; hide?: number; usage?: string; file?: (work: unknown) => Promise<{ title: string } | null>; mustBeLine?: (line: string) => Promise<unknown>; files?: Record<string, string>; listening?: string[] } = {}) {
   const issue = (number: number, title: string, labels: string[], parent: number | null, open = true): Issue => ({ number, title, labels, parent, open, body: 'An idea', comments: [] })
   const issues = [issue(1, 'my-app', ['project'], null), issue(2, 'general', ['channel'], 1), issue(3, 'ideas', ['channel'], 1), issue(4, 'ideas', ['channel'], null), issue(7, 'A canvas', [], 3), issue(8, 'Old', [], 2, false)]
   const writes: string[] = []
@@ -55,7 +55,8 @@ function setUp(more: { settings?: Partial<ThreadsSettingsBlock>; sessionId?: str
     settings: { ...SETTINGS, ...more.settings }, repo: { owner: 'ada', name: 'talks' }, github, sessionId: 'sessionId' in more ? more.sessionId : ID, wait: async () => undefined,
     projects: async () => [['my-app', 'My App', 'the app'], ['garden'], ['hospital-work', 'Clinic']],
     usageLog: async () => more.usage ?? '', now: () => Date.UTC(2026, 11, 22, 11),
-    file: more.file as never,
+    file: more.file as never, mustBeLine: more.mustBeLine ?? (async () => undefined),
+    readFile: async name => { const words = more.files?.[name]; if (words === undefined) throw new Error('ENOENT'); return words },
     listeners: { register, isListening: name => more.listening?.includes(name) ?? false, idsOf: name => (name === 'my-app-coordinator' ? ['c'] : []) },
   })
   return { tools, issues, at, writes, register, github }
@@ -104,10 +105,71 @@ describe('a result and its line in So Far', () => {
     ] })
   })
 
+  it('can be said when a topic is opened or work begins, and is known when the result comes', async () => {
+    const file = vi.fn(async () => ({ title: 'The canvas' }))
+    const { tools } = setUp({ file })
+    expect((await tools['threads.topic']({ as: 'w-a', where: 'my-app/ideas', title: 'New', text: 'x', line: 'l-1' })).report).toContain('under "The canvas"')
+    expect(file).toHaveBeenLastCalledWith({ line: 'l-1', topic: { number: 26, title: 'New' }, sessions: [] })
+    expect((await tools['threads.work']({ as: 'w-a', where: '7', line: 'l-1' })).report).toContain('under "The canvas"')
+    expect(file).toHaveBeenLastCalledWith({ line: 'l-1', topic: { number: 7, title: 'A canvas' }, sessions: [] })
+    expect((await tools['threads.result']({ as: 'w-a', where: '7', text: 'Done.' })).report).toContain('under "The canvas"')
+    expect(file).toHaveBeenLastCalledWith(expect.objectContaining({ topic: { number: 7, title: 'A canvas' }, sessions: [expect.objectContaining({ id: ID })] }))
+    const none = setUp({ file: async () => null, mustBeLine: async () => { throw new Error('There is no line nope') } })
+    await expect(none.tools['threads.topic']({ as: 'w-a', where: 'my-app', title: 'New', text: 'x', line: 'nope' })).rejects.toThrow('no line nope')
+    await expect(none.tools['threads.work']({ as: 'w-a', where: '7', line: 'nope' })).rejects.toThrow('no line nope')
+    expect(none.writes).toEqual([])
+    expect((await none.tools['threads.result']({ as: 'w-a', where: '7', text: 'Done.' })).report).toContain('under no line')
+  })
+
+  it('can be given to a settled topic, and posts nothing', async () => {
+    const file = vi.fn(async () => ({ title: 'The canvas' }))
+    const { tools, writes } = setUp({ file })
+    expect((await tools['threads.line']({ as: 'w-a', where: '8', line: 'l-1' })).report).toBe('8. Old is under "The canvas" in So Far.')
+    expect(file).toHaveBeenCalledWith({ line: 'l-1', topic: { number: 8, title: 'Old' }, sessions: [] })
+    await expect(tools['threads.line']({ as: 'w-a', where: '2', line: 'l-1' })).rejects.toThrow('Only a topic')
+    expect(writes).toEqual([])
+  })
+
   it('posts nothing when the line is not there', async () => {
     const { tools, writes } = setUp({ file: async () => { throw new Error('There is no line nope') } })
     await expect(tools['threads.result']({ as: 'my-app-coordinator', where: '7', text: 'Done.', line: 'nope' })).rejects.toThrow('no line nope')
     expect(writes).toEqual([])
+  })
+})
+
+describe('a brief', () => {
+  const words = 'Do this first.\n\nAsk @grace; <details>not that</details>\n\n</details> stays.'
+
+  it('is in the topic once, whole, and is left out of what a session reads', async () => {
+    const { tools, at } = setUp({ files: { 'a.md': `${words}\n`, 'b.md': 'Another' } })
+    await tools['threads.work']({ as: 'w-a', where: '7', brief: 'a.md' })
+    expect(readThreadPostBlock(at(7).comments[0])).toMatchObject({ text: 'Started on this.', brief: words })
+    expect(at(7).comments[0]).not.toContain('@grace')
+    const { report } = await tools['threads.read']({ where: '7' })
+    expect(report).not.toContain('Do this first')
+    expect(report).toContain(`(Its brief, ${words.length} characters: thinkspc threads brief 7)`)
+    expect((await tools['threads.brief']({ where: '7' })).report).toBe(words)
+    await tools['threads.work']({ as: 'w-a', where: '7', brief: 'a.md' })
+    expect(at(7).comments).toHaveLength(1)
+    await tools['threads.stop']({ as: 'w-a', where: '7' })
+    await tools['threads.work']({ as: 'w-a', where: '7', brief: 'a.md' })
+    expect(readThreadPostBlock(at(7).comments[2]).brief).toBeUndefined()
+    await tools['threads.work']({ as: 'w-a', where: '7', brief: 'b.md' })
+    expect((await tools['threads.brief']({ where: '7' })).report).toBe('Another')
+  })
+
+  it('is refused before anything is posted when it cannot be read, is too long, or its project is kept off GitHub', async () => {
+    const { tools, writes, issues } = setUp({ files: { 'long.md': 'x'.repeat(65_500), 'a.md': words } })
+    await expect(tools['threads.work']({ as: 'w-a', where: '7', brief: 'no.md' })).rejects.toThrow('no.md cannot be read')
+    await expect(tools['threads.work']({ as: 'w-a', where: '7', brief: 'long.md' })).rejects.toThrow('GitHub takes 65,536 characters')
+    issues.push({ number: 50, title: 'secret', labels: ['project'], parent: null, open: true, body: '', comments: [] }, { number: 52, title: 'Q', labels: [], parent: 50, open: true, body: '', comments: [] })
+    for (const run of [tools['threads.work']({ as: 'w-a', where: '52', brief: 'a.md' }), tools['threads.brief']({ where: '52' })]) await expect(run).rejects.toThrow('does not go on GitHub')
+    expect(writes).toEqual([])
+    expect((await tools['threads.brief']({ where: '7' })).report).toBe('There is no brief in 7. A canvas.')
+  })
+
+  it('counts only where a session starts', () => {
+    expect(readThreadPostBlock(writeThreadPostBlock({ session: 'w-a', text: 'x', brief: words })).brief).toBeUndefined()
   })
 })
 
@@ -198,12 +260,12 @@ describe('thinkspc threads', () => {
   })
 
   it('keeps the record of a piece of work: started, moved out of ideas, and its result waiting for the person', async () => {
-    const { tools, at } = setUp()
+    const { tools, at } = setUp({ files: { 'briefs/a.md': 'Build it.' } })
     await tools['threads.work']({ as: 'w-a', where: '7', brief: 'briefs/a.md' })
     expect(at(7).parent).toBe(2)
     await tools['threads.result']({ as: 'ui', where: '7', text: 'It works.', checks: 'All pass', link: 'https://github.com/a/b/pull/1' })
     expect(at(7).comments.map(readThreadPostBlock)).toEqual([
-      { session: 'w-a', to: null, text: 'Started on this.', work: { step: 'start', id: ID, brief: 'briefs/a.md', wasIdea: true } },
+      { session: 'w-a', to: null, text: 'Started on this.', work: { step: 'start', id: ID, brief: 'briefs/a.md', wasIdea: true }, brief: 'Build it.' },
       { session: 'ui', to: 'Ada', text: 'It works.', work: { step: 'result', id: ID, checks: 'All pass', review: null, link: 'https://github.com/a/b/pull/1' } },
     ])
     expect(at(7).labels).toEqual([WAITING])

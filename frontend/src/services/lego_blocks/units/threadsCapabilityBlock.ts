@@ -11,14 +11,16 @@ type Where = { where: string }
 export interface ThreadsCapabilityInputs {
   'threads.open': Partial<Where>
   'threads.read': Where
+  'threads.brief': Where
   'threads.post': As & Where & { text: string; to?: string }
-  'threads.topic': As & Where & { title: string; text: string; to?: string }
+  'threads.topic': As & Where & { title: string; text: string; to?: string; line?: string }
   'threads.move': As & Where & { into: string }
   'threads.settle': As & Where & { text: string }
   'threads.channel': Where
-  'threads.work': As & Where & { brief?: string; insteadOf?: string }
+  'threads.work': As & Where & { brief?: string; insteadOf?: string; line?: string }
   'threads.stop': As & Where & { insteadOf?: string }
   'threads.past': As & Where & { text: string; session: string; from: string; until: string }
+  'threads.line': As & Where & { line: string }
   'threads.join': As
   'threads.share': Where
   'threads.result': As & Where & { text: string; checks?: string; review?: string; link?: string; line?: string }
@@ -31,6 +33,7 @@ export type ThreadsCapabilityOutputs = Record<ThreadsCapabilityName, ThreadsTool
 export const THREADS_CAPABILITIES_BLOCK: { name: ThreadsCapabilityName; description: string; readOnly: boolean }[] = [
   { name: 'threads.open', description: 'The open topics in Threads, as a tree: everywhere, or inside one place.', readOnly: true },
   { name: 'threads.read', description: 'A topic or channel in Threads: the path down to it, then its conversation.', readOnly: true },
+  { name: 'threads.brief', description: 'The brief a session started on a topic from; reading the topic leaves it out.', readOnly: true },
   { name: 'threads.post', description: 'Post in a channel or topic.', readOnly: false },
   { name: 'threads.topic', description: 'Open a topic inside a channel or topic.', readOnly: false },
   { name: 'threads.move', description: 'Put a topic, with all it holds, somewhere else.', readOnly: false },
@@ -39,6 +42,7 @@ export const THREADS_CAPABILITIES_BLOCK: { name: ThreadsCapabilityName; descript
   { name: 'threads.work', description: 'Say this session starts on a topic; it moves from its project\'s ideas to its general. Refused while another session is on it.', readOnly: false },
   { name: 'threads.stop', description: 'Say this session stopped on a topic without a result; what was an idea goes back to ideas.', readOnly: false },
   { name: 'threads.past', description: 'Write down a session that did what a topic is about before the topic was there.', readOnly: false },
+  { name: 'threads.line', description: 'Put a topic, also a settled one, under a line of So Far, with the sessions that worked on it.', readOnly: false },
   { name: 'threads.join', description: 'Be woken under this name when someone in Threads waits for this session; posting does the same.', readOnly: false },
   { name: 'threads.share', description: 'The part of the week a project\'s coordinator may use for its ideas, and how much of it is used.', readOnly: true },
   { name: 'threads.result', description: 'Post what came of a topic, for the person to look at.', readOnly: false },
@@ -48,6 +52,7 @@ export const THREADS_CAPABILITIES_BLOCK: { name: ThreadsCapabilityName; descript
 export const THREADS_POSITIONS_BLOCK: Record<ThreadsCapabilityName, string[]> = {
   'threads.open': ['where'],
   'threads.read': ['where'],
+  'threads.brief': ['where'],
   'threads.post': ['where', 'text'],
   'threads.topic': ['where', 'title', 'text'],
   'threads.move': ['where', 'into'],
@@ -56,6 +61,7 @@ export const THREADS_POSITIONS_BLOCK: Record<ThreadsCapabilityName, string[]> = 
   'threads.work': ['where'],
   'threads.stop': ['where'],
   'threads.past': ['where', 'text'],
+  'threads.line': ['where', 'line'],
   'threads.join': [],
   'threads.share': ['where'],
   'threads.result': ['where', 'text'],

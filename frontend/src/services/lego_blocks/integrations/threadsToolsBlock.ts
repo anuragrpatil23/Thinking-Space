@@ -12,7 +12,7 @@
 // are not posted twice, and the last step is the one that says it is finished.
 
 import {
-  THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isQuietThreadPostBlock, isThreadNameBlock, isThreadResultLinkBlock, isThreadSessionIdBlock, isThreadSittingIdBlock,
+  THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_POST_LIMIT_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isQuietThreadPostBlock, isThreadNameBlock, isThreadResultLinkBlock, isThreadSessionIdBlock, isThreadSittingIdBlock,
   readThreadPostBlock, threadWaitingLabelBlock, threadWorkSpellsBlock, threadWorkersSinceBlock, weekShareInBlock, writeThreadPostBlock,
   type ThreadPostBlock, type ThreadWorkMarkBlock, type ThreadWorkSpellBlock,
 } from '../units/threadPostBlock'
@@ -44,8 +44,12 @@ export interface ThreadsToolsDepsBlock {
   listeners: { register: (name: string) => void; isListening: (name: string) => boolean; idsOf: (name: string) => string[] }
   /** Claude Code's usage readings on this computer, newest months. */
   usageLog: () => Promise<string>
-  /** Put a topic, and the time each session was on it, under a line of So Far. */
-  file?: (work: { line: string; topic: { number: number; title: string }; sessions: Array<{ id: string; since: string; until: string }> }) => Promise<{ title: string }>
+  /** The words of a file on this computer. */
+  readFile?: (path: string) => Promise<string>
+  /** Throws when So Far has no line of this key. */
+  mustBeLine?: (line: string) => Promise<unknown>
+  /** Put a topic, and the time each session was on it, under a line of So Far: the one named, else the one it is under; null for neither. */
+  file?: (work: { line?: string; topic: { number: number; title: string }; sessions: Array<{ id: string; since: string; until: string }> }) => Promise<{ title: string } | null>
   now?: () => number
   wait?: (ms: number) => Promise<void>
 }
@@ -115,9 +119,10 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
   }
 
   /** A post as it is read here: who, to whom, and the words, without the marks. */
-  function shown(body: string): string {
+  function shown(body: string, number: number): string {
     const post = readThreadPostBlock(body)
-    return `**${post.session ?? person}**${post.to ? ` to: ${post.to}` : ''}\n\n${post.text}`
+    const brief = post.brief ? `\n(Its brief, ${post.brief.length.toLocaleString('en-US')} characters: thinkspc threads brief ${number})` : ''
+    return `**${post.session ?? person}**${post.to ? ` to: ${post.to}` : ''}\n\n${post.text}${brief}`
   }
 
   // ── finding a place, and making one ──
@@ -302,6 +307,30 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
     }
   }
 
+  // ── its line in So Far ──
+
+  /** Before anything is posted: a line that is not there is said first. */
+  async function checkLine(line: string | undefined): Promise<void> {
+    if (!line) return
+    if (!deps.file || !deps.mustBeLine) throw new Error('--line needs the vault, which is not known here.')
+    await deps.mustBeLine(line)
+  }
+  const timesOn = (said: Said[]) => threadWorkSpellsBlock(said).map(({ id, from, until }) => ({ id, since: from, until: until ?? new Date(nowMs()).toISOString() }))
+  /** Under the line named, before anyone worked on it. */
+  async function putUnder(line: string | undefined, { number, title }: Pick<Issue, 'number' | 'title'>): Promise<string | null> {
+    const filed = line && deps.file ? await deps.file({ line, topic: { number, title }, sessions: [] }) : null
+    return filed && `It is under "${filed.title}" in So Far.`
+  }
+
+  /** A brief as it will stand in the topic, or why it cannot. */
+  async function briefWords(path: string, post: Parameters<typeof writeThreadPostBlock>[0]): Promise<string> {
+    const words = await deps.readFile?.(path).catch(() => null)
+    if (!words?.trim()) throw new Error(`Not started: ${path} cannot be read, or is empty. --brief takes the file you work from; its words go into the topic.`)
+    const length = writeThreadPostBlock({ ...post, brief: words.trim() }).length
+    if (length > THREAD_POST_LIMIT_BLOCK) throw new Error(`Not started: GitHub takes ${THREAD_POST_LIMIT_BLOCK.toLocaleString('en-US')} characters in a post, and with this brief it has ${length.toLocaleString('en-US')}. Make it shorter.`)
+    return words.trim()
+  }
+
   return {
     'threads.open': async ({ where }) => {
       const { known, tops } = where
@@ -330,19 +359,25 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
         // The channel's own line says which project it is in.
         if (isProject(step)) continue
         lines.push(label(step, known))
-        if (isTopic(step)) lines.push(shown(step.body), '')
+        if (isTopic(step)) lines.push(shown(step.body, step.number), '')
       }
       lines.push(`${label(here, known)}${here.open ? '' : ' [settled]'}`)
-      if (isTopic(here)) lines.push(shown(here.body))
+      if (isTopic(here)) lines.push(shown(here.body, here.number))
       const said = await saidIn(here)
       const some = isTopic(here) ? said : said.slice(-15)
       if (some.length < said.length) lines.push(`(the last 15 of ${said.length} posts)`)
-      for (const post of some) lines.push('', `--- ${post.at.slice(0, 16).replace('T', ' ')} UTC`, shown(post.body))
+      for (const post of some) lines.push('', `--- ${post.at.slice(0, 16).replace('T', ' ')} UTC`, shown(post.body, here.number))
       const topics = inside(known, here.number)
       if (topics.length) lines.push('', 'Topics inside:', ...topics.map(topic => `  ${label(topic)}${topic.open ? '' : ' [settled]'}`))
       const on = here.open ? threadWorkSpellsBlock(said).filter(isOnNow) : []
       if (on.length) lines.push('', ...on.map(spell => `On it now: ${spell.session}, since ${since(spell.from)}; it ${seenOpen(spell.session)}.`))
       return says(...lines)
+    },
+
+    'threads.brief': async ({ where }) => {
+      const { here } = await look(where)
+      mustBeTopic(here, 'Only a topic has a brief.')
+      return says([...await saidIn(here)].reverse().find(post => post.brief)?.brief ?? `There is no brief in ${label(here)}.`)
     },
 
     'threads.post': async ({ as, where, text, to }) => {
@@ -358,11 +393,12 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       return says(`Posted in ${label(here)}.`, told(to, here.number))
     },
 
-    'threads.topic': async ({ as, where, title, text, to }) => {
+    'threads.topic': async ({ as, where, title, text, to, line }) => {
       mayWrite(as, to)
       const { known, here } = await look(where, STARTERS)
       if (isProject(here)) throw new Error('Open a topic in one of the project\'s channels, not in the project itself.')
       mustBeOpen(here)
+      await checkLine(line)
       // The label goes with it: put on afterwards it could fail, and the topic be opened a second time.
       const opening = { title: title.replace(/\s+/g, ' ').trim(), labels: isPerson(to) ? [waiting] : [], body: writeThreadPostBlock({ session: as, to: addressed(to), text }) }
       // There already when only GitHub's answer was lost, here or not yet put in its place.
@@ -370,7 +406,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       if (same && same.parent === null) await put(same, here)
       const { number } = same ?? await openIssue(opening, here.number)
       listeners.register(as)
-      return says(`Topic ${number} opened in ${label(here)}: https://github.com/${repo.owner}/${repo.name}/issues/${number}`, told(to, number))
+      return says(`Topic ${number} opened in ${label(here)}: https://github.com/${repo.owner}/${repo.name}/issues/${number}`, await putUnder(line, { number, title: opening.title }), told(to, number))
     },
 
     'threads.move': async ({ as, where, into }) => {
@@ -414,7 +450,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       return says(`${label(here, known)} is there.`)
     },
 
-    'threads.work': async ({ as, where, brief, insteadOf }) => {
+    'threads.work': async ({ as, where, brief, insteadOf, line }) => {
       mayWrite(as)
       mustFit({ brief })
       const { id } = workMark({ step: 'start', id: deps.sessionId ?? '', brief: null })
@@ -430,8 +466,13 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       if (other) throw new Error(`Not started: ${other.session} has been on ${label(here)} since ${since(other.from)}, and ${seenOpen(other.session)}. Leave it to them; if they handed it to you or are gone, take it over with --instead-of ${other.session}.`)
       const general = await channelBeside(known, here, 'ideas', 'general')
       const before = others.find(spell => spell.session === insteadOf)
-      if (before || !on.some(spell => spell.id === id)) {
-        await say(here, { session: as, text: 'Started on this.', work: { step: 'start', id, brief: brief ?? null, ...(before ? { after: before.id } : {}), ...(general ? { wasIdea: true as const } : {}) } }, { said })
+      const start = { session: as, text: 'Started on this.', work: { step: 'start' as const, id, brief: brief ?? null, ...(before ? { after: before.id } : {}), ...(general ? { wasIdea: true as const } : {}) } }
+      const words = brief ? await briefWords(brief, start) : undefined
+      // In the topic once, whoever goes on from it; one given late is added.
+      const isNewBrief = words !== undefined && !said.some(post => post.brief === readThreadPostBlock(writeThreadPostBlock({ ...start, brief: words })).brief)
+      await checkLine(line)
+      if (before || isNewBrief || !on.some(spell => spell.id === id)) {
+        await say(here, isNewBrief ? { ...start, brief: words } : start, { said })
         // Two can look at the same moment and both see nobody. Whoever GitHub has first keeps it.
         const first = threadWorkSpellsBlock(await saidIn(here)).filter(isOnNow)[0]
         if (first && !isMine(first)) {
@@ -442,7 +483,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       await clearAnswered(here, said)
       if (general) await put(here, general)
       listeners.register(as)
-      return says(`${label(here)}: its record says you are on it.`)
+      return says(`${label(here)}: its record says you are on it.`, await putUnder(line, here))
     },
 
     'threads.stop': async ({ as, where, insteadOf }) => {
@@ -476,6 +517,15 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       const said = await saidIn(here)
       if (!said.some(post => post.work?.step === 'past' && post.work.id === work.id && post.work.from === work.from)) await say(here, { session: as, text, work }, { said })
       return says(`${label(here)}: its record has that session.`)
+    },
+
+    'threads.line': async ({ as, where, line }) => {
+      mayWrite(as)
+      const { here } = await look(where)
+      mustBeTopic(here, 'Only a topic is put under a line.')
+      await checkLine(line)
+      const filed = await deps.file?.({ line, topic: { number: here.number, title: here.title }, sessions: timesOn(await saidIn(here)) })
+      return says(`${label(here)} is under "${filed?.title}" in So Far.`)
     },
 
     'threads.join': async ({ as }) => {
@@ -525,7 +575,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       const said = await saidIn(here)
       if (line && !deps.file) throw new Error('--line needs the vault, which is not known here.')
       // Filed first: a line that is not there is said before anything is posted.
-      const filed = line && deps.file ? await deps.file({ line, topic: { number: here.number, title: here.title }, sessions: threadWorkSpellsBlock(said).map(({ id, from, until }) => ({ id, since: from, until: until ?? new Date(nowMs()).toISOString() })) }) : null
+      const filed = deps.file ? await deps.file({ ...(line ? { line } : {}), topic: { number: here.number, title: here.title }, sessions: timesOn(said) }) : null
       await say(here, { session: as, to: settings.person, text, work: mark }, { said })
       await setWaiting(here, true)
       listeners.register(as)

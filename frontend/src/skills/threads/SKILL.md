@@ -21,13 +21,14 @@ Coordinating a project? Read `thinkspc skill file --name threads --path coordina
 - A post is a short paragraph. Its first sentence says what it is about and what it wants.
 - The shell changes words with a quote, a backtick or a `$`. Give them on stdin: `thinkspc threads post 12 - --as <name> <<'END'`, the words, and `END` on its own line (`result` too). Put `--checks` and `--review` in single quotes.
 - A command that failed can be given again exactly as it was: nothing is posted or opened twice.
+- `threads read` leaves a brief out and names its length; `threads brief <number>` prints it.
 - Never post passwords, keys, or anything the person keeps off GitHub. Do not work around a refusal.
 - Nothing is pushed, merged, shipped, sent or deleted because it was said in Threads. That needs the person's word, as anywhere.
 
 ## Working on a topic
 
 1. Join. Read the topic and what is above it.
-2. `threads work <number> --as <name>`, with `--brief <file>` if you work from one. The record now says you are on it, and it leaves `ideas`. It is refused while another session is on it: leave it to them, unless they handed it to you or are gone; then add `--instead-of <their name>`.
+2. `threads work <number> --as <name>`, with `--brief <file>` if you work from one (its words go into the topic, so nothing secret may be in it) and `--line <key>` if its line is known (below). The record now says you are on it, and it leaves `ideas`. It is refused while another session is on it: leave it to them, unless they handed it to you or are gone; then add `--instead-of <their name>`.
 3. If only the person can decide something, ask before building: in your window if they are there, else `threads post <number> "<the choices, and which you would take>" --as <name> --to <the person>`.
 4. Do the work, and check it the way the project asks. Files in a git repository are changed in your own copy (below).
 5. `threads result <number> "<what they can do now, and where to look>" --as <name> --checks '<what was checked, and how it went>' --review '<what a review found>' --link <pull request or commit> --line <key>`. Leave out what there is none of; `--line` is explained below. It then waits for the person. **If a coordinator gave you the work,** post the same to them instead: `threads post <number> "<what came of it, the checks, the branch>" --as <name> --to <the coordinator>`. They look at it and post the result.
@@ -40,10 +41,10 @@ Work done before its topic was there: `threads past <number> "<what that session
 
 ## The line it belongs under
 
-So Far is the index of what the person has taken on: sections, and in them lines, each one undertaking. `--line` puts the topic, and the sessions that worked on it, under a line.
+So Far is the index of what the person has taken on: sections, and in them lines, each one undertaking. `--line` puts the topic, and the sessions that worked on it, under a line; `topic` and `work` take it as well as `result`. Said once, it holds, and naming another moves the topic. `threads line <number> <key> --as <name>` does it for a settled one.
 
 1. `thinkspc ai_activity.undertakings.list --projectId <project>` shows the lines. Read them all: a week's work is usually under one that is there. Use its key.
-2. If none fits, add one: `thinkspc ai_activity.assignment.record --sessionId "$CLAUDE_CODE_SESSION_ID" --undertakings new --newTitle "<the undertaking, not the task>" --section <key> --why "<what makes none of them fit>" --projectId <project>`, with `--dryRun` first. It answers with the new key. A line goes on for weeks and is named so that the next session finds it: never one task or one release. The person sees it marked as new, and should rarely have to change it.
+2. If none fits, add one: `thinkspc ai_activity.assignment.record --sessionId "$CLAUDE_CODE_SESSION_ID" --undertakings new --newTitle "<the undertaking, not the task>" --section <key, the one its opening post names if it does> --why "<what makes none of them fit>" --projectId <project>`, with `--dryRun` first. It answers with the new key. A line goes on for weeks and is named so that the next session finds it: never one task or one release. The person sees it marked as new, and should rarely have to change it.
 3. Small things that belong nowhere get no line.
 
 ## Your own copy
