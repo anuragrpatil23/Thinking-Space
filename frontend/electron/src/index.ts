@@ -304,7 +304,6 @@ const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
   app.quit();
 } else {
-  // The error log on this Mac, by the one instance that stays (docs/contracts/SECURITY.md)
   startProblemsBlock(myCapacitorApp.getAppPage);
   app.on('second-instance', () => {
     const existingWindow = BrowserWindow.getAllWindows().find(win => !win.isDestroyed());
@@ -337,7 +336,6 @@ app.on('open-file', (event, filePath) => {
   openExternalFile(filePath);
 });
 
-
 // If deeplinking is enabled then we will set it up here.
 if (capacitorFileConfig.electron?.deepLinkingEnabled) {
   setupElectronDeepLinking(myCapacitorApp, {
@@ -350,7 +348,6 @@ if (electronIsDev) {
   setupReloadWatcher(myCapacitorApp);
 }
 
-// Run Application
 // The reader's in-app browser only: ads blocked, human checks noticed (readerPagesBlock.ts)
 installReaderPagesBlock();
 
