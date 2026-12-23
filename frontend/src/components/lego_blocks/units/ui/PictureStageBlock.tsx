@@ -8,6 +8,7 @@ import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { copyPictureToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { cn } from '@/lib/utils'
+import '@/themes/pictures.css'
 
 const SAID_MS = 2_000
 
