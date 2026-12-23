@@ -19,8 +19,8 @@ const OFF = 'ltm-rest text-foreground shadow-press-edge'
 const ON = 'ltm-on'
 // One half of a chip with a cross: a wash of its own, so it works on a tag's colour too.
 const PART_PRESS = 'enabled:hover:bg-foreground/[0.07] enabled:active:bg-foreground/[0.14]'
-// No fading of the whole chip: its words stay readable. It still takes the pointer, so a title can say why.
-const DISABLED = 'disabled:shadow-none disabled:bg-muted/50 disabled:text-muted-foreground'
+// As a disabled button: no fill, faint words, a faint edge. It still takes the pointer, so a title can say why.
+const DISABLED = 'disabled:bg-transparent disabled:text-muted-foreground/70 disabled:shadow-press-off'
 
 export interface ChipBlockProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   children: ReactNode
@@ -76,7 +76,7 @@ export const ChipBlock = forwardRef<HTMLButtonElement, ChipBlockProps>(function 
   // Two things to press, so two buttons side by side in one shape; the words are a button only when they do something.
   const inner = cn('flex h-full min-w-0 items-center gap-1 rounded-press pr-1.5', box.words)
   return (
-    <span className={cn(shape, disabled ? 'bg-muted/50 text-muted-foreground' : on ? ON : OFF, className)} style={style}>
+    <span className={cn(shape, disabled ? 'text-muted-foreground/70 shadow-press-off' : on ? ON : OFF, className)} style={style}>
       {button.onClick
         ? <button ref={ref} type={type} aria-pressed={on} disabled={disabled} className={cn('ltm-touch-reach', inner, MOTION, FOCUS_RING_CLASS_BLOCK, PART_PRESS)} {...button}>{words}</button>
         : <span className={inner}>{words}</span>}

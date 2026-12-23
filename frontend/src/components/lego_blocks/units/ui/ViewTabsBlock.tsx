@@ -24,9 +24,10 @@ const TAB = cn(
   FOCUS_RING_CLASS_BLOCK,
 )
 // Words at full strength: faint ones with a faint edge would read as switched off.
-const QUIET = 'border-border text-foreground enabled:hover:bg-foreground/[0.05] enabled:active:bg-foreground/[0.1] disabled:border-border/60 disabled:text-muted-foreground'
-// Switched off, the picked one keeps its fill and weight, so it still shows where you are, but is flat and faint.
-const PICKED = `${SELECTED_CLASS_BLOCK} border-transparent disabled:bg-foreground/[0.07] disabled:text-muted-foreground disabled:shadow-none`
+const QUIET = 'border-border text-foreground enabled:hover:bg-foreground/[0.05] enabled:active:bg-foreground/[0.1] disabled:border-border/60 disabled:text-muted-foreground/70'
+// Switched off, the picked one keeps a pale fill and its weight, so it still shows where you are. It gets the faint
+// edge as well: a fill without one is a working button's.
+const PICKED = `${SELECTED_CLASS_BLOCK} border-transparent disabled:border-border/60 disabled:bg-foreground/[0.05] disabled:text-muted-foreground/70 disabled:shadow-none`
 
 /** Fades the side where more tabs are hidden (themes/controls.css). */
 function markCutEdges(box: HTMLElement): void {
