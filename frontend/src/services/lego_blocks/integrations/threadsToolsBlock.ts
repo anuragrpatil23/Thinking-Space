@@ -13,7 +13,7 @@
 
 import { threadStatePageProblemBlock } from '@/services/lego_blocks/units/threadStatePageBlock'
 import {
-  THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_POST_LIMIT_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isThreadNameBlock, isThreadResultLinkBlock, isThreadDayBlock, isThreadShareBlock, isThreadVaultFileBlock, threadGivenBlock, threadStateBlock, isThreadSessionIdBlock, isThreadSittingIdBlock,
+  THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_POST_LIMIT_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isThreadNameBlock, isThreadResultLinkBlock, isThreadDayBlock, isThreadShareBlock, isThreadVaultFileBlock, threadAnsweredBlock, threadGivenBlock, threadStateBlock, isThreadSessionIdBlock, isThreadSittingIdBlock,
   readThreadPostBlock, threadWaitingLabelBlock, threadWorkSpellsBlock, threadWorkersSinceBlock, weekShareInBlock, plainThreadWordsBlock, writeThreadPostBlock,
   type ThreadPostBlock, type ThreadWorkMarkBlock, type ThreadWorkSpellBlock,
 } from '../units/threadPostBlock'
@@ -591,14 +591,17 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       const on = threadWorkSpellsBlock(said).filter(isOnNow)
       // By its name too: a session that was opened anew has another id than the one that started.
       const mine = insteadOf ? on.find(spell => spell.session === insteadOf) : on.find(spell => spell.id === id) ?? on.find(spell => spell.session === as)
-      if (mine) await say(here, { session: as, text: insteadOf ? `${insteadOf} is no longer on this.` : 'Stopped.', work: { step: 'stop', id: mine.id } }, { said })
+      // One the person answered is on it too, though it never said that it started.
+      const answered = insteadOf || mine ? null : threadAnsweredBlock([readThreadPostBlock(here.body), ...said])
+      const isAnswered = answered?.session === as && answered.isOn
+      if (mine || isAnswered) await say(here, { session: as, text: insteadOf ? `${insteadOf} is no longer on this.` : 'Stopped.', work: { step: 'stop', id: mine?.id ?? id } }, { said })
       // An idea nobody finished is an idea again, or it would never be taken up.
       const sinceResult = said.slice(said.map(post => post.work?.step).lastIndexOf('result') + 1)
       const isIdea = on.every(spell => spell === mine) && sinceResult.some(({ work }) => work?.step === 'start' && work.wasIdea)
       const ideas = isIdea ? await channelBeside(known, here, 'general', 'ideas') : null
       if (ideas) await put(here, ideas)
       listeners.register(as)
-      return says(mine ? `${label(here)}: its record says ${insteadOf ?? 'you'} stopped.` : `${label(here)}: its record has ${insteadOf ? `no ${insteadOf}` : 'you not'} on it, so there was nothing to stop.`, ideas ? 'It is back in ideas.' : null)
+      return says(mine || isAnswered ? `${label(here)}: its record says ${insteadOf ?? 'you'} stopped.` : `${label(here)}: its record has ${insteadOf ? `no ${insteadOf}` : 'you not'} on it, so there was nothing to stop.`, ideas ? 'It is back in ideas.' : null)
     },
 
     'threads.state': async ({ as, where, text }) => {
