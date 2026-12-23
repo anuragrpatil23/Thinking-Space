@@ -26,7 +26,7 @@ export function useOpenNoteDraftsBlock({ path, offers, phone, content, text, bus
   onRestored: (draftId: string, text: string, file: { content: string; mtime: number; hash: string }) => void
   onStopped: (reason: string) => void
 }): ReactNode {
-  const { recoverableDrafts, changedSince, discardDraft, forgetDraft, recheck } = useNoteDraftRecoveryBlock({ own: [ownDraftId], onlyNote: offers ? path : null })
+  const { recoverableDrafts, besideFile, discardDraft, forgetDraft, recheck } = useNoteDraftRecoveryBlock({ own: [ownDraftId], onlyNote: offers ? path : null })
   // The file was written, here or elsewhere: it may have the words by now.
   useEffect(() => { recheck() }, [content, recheck])
 
@@ -69,7 +69,7 @@ export function useOpenNoteDraftsBlock({ path, offers, phone, content, text, bus
   if (recoverableDrafts.length === 0) return null
   const line = (
     <NoteDraftBannerBlock
-      drafts={recoverableDrafts} changedSince={changedSince} phone={phone}
+      drafts={recoverableDrafts} besideFile={besideFile} phone={phone}
       onRestore={restore} onDiscard={(id) => { void discardDraft(id) }}
     />
   )

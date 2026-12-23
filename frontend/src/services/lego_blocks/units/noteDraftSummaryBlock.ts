@@ -7,7 +7,7 @@ import { splitNoteContentExactBlock } from './noteComposerBlock'
 import type { NoteDraftEntryBlock } from './noteDraftJournalBlock'
 
 export interface NoteDraftSummaryBlock {
-  what: 'Unsaved note' | 'Unsaved tasks' | 'Unsaved drawing'
+  what: 'Unsaved note' | 'Unsaved words' | 'Unsaved tasks' | 'Unsaved drawing'
   /** The draft's words on one line, without markdown's marks. Empty when it has none. */
   text: string
   /** What to say where there are no words. */
@@ -20,6 +20,7 @@ export interface NoteDraftSummaryBlock {
   typed: string
 }
 
+const NO_WORDS = 'no words, only its details'
 const IMAGE = /!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)/g
 
 /** Markdown as it reads: the words, on one line. */
@@ -51,7 +52,13 @@ function typedBlock(updatedAt: string, now: Date): string {
   return `typed ${at.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) })}`
 }
 
-export function noteDraftSummaryBlock(entry: NoteDraftEntryBlock, now = new Date()): NoteDraftSummaryBlock {
+/** `unsaved`: the part its file does not have (`unsavedPartOfDraftBlock`). The line then quotes and
+ *  counts that; without it, or when there is nothing in it to read, the whole draft. */
+export function noteDraftSummaryBlock(entry: NoteDraftEntryBlock, now = new Date(), unsaved: string | null = null): NoteDraftSummaryBlock {
+  if (unsaved !== null && (entry.kind ?? 'note') === 'note') {
+    const part = noteDraftSummaryBlock({ ...entry, content: `\n${unsaved}` }, now)
+    if (part.size || part.instead !== NO_WORDS) return part.text ? { ...part, what: 'Unsaved words' } : part
+  }
   const place = entry.targetPath ? entry.targetPath.replace(/(\.excalidraw)?\.md$/i, '') : ''
   const typed = typedBlock(entry.updatedAt, now)
   if (entry.kind === 'excalidraw-delta') return { what: 'Unsaved drawing', text: '', instead: 'changes to a drawing', size: '', place, typed }
@@ -68,7 +75,7 @@ export function noteDraftSummaryBlock(entry: NoteDraftEntryBlock, now = new Date
   return {
     what: 'Unsaved note',
     text,
-    instead: also || 'no words, only its details',
+    instead: also || NO_WORDS,
     size: words && also ? `${words} and ${also}` : words,
     place,
     typed,

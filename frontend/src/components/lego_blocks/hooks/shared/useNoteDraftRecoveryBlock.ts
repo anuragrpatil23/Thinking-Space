@@ -16,6 +16,7 @@ import {
   isDraftCoveredByDiskBlock,
   sortDraftsByRecencyBlock,
   unresolvedDraftsBlock,
+  unsavedPartOfDraftBlock,
   type NoteDraftEntryBlock,
 } from '@/services/lego_blocks/units/noteDraftJournalBlock'
 import {
@@ -27,11 +28,18 @@ import {
  *  left and opened again, or another window has it. */
 export const DRAFT_SETTLES_AFTER_MS_BLOCK = 5000
 
+export type DraftsBesideFileBlock = ReadonlyMap<string, {
+  /** The file was written later and has text the draft does not. */
+  changedSince: boolean
+  /** The part the file does not have; null when there is no file, or nothing to point at. */
+  unsaved: string | null
+}>
+
 export interface NoteDraftRecoveryBlock {
   /** Drafts holding text that is nowhere else. Newest first. */
   recoverableDrafts: NoteDraftEntryBlock[]
-  /** Of those, the ones whose file was written later and has text the draft does not. */
-  changedSince: ReadonlySet<string>
+  /** What each of them is beside its file, by id. */
+  besideFile: DraftsBesideFileBlock
   /** Drop a draft the user has declined. The only path that deletes journal
    *  text, and it is always a person's explicit choice. */
   discardDraft: (id: string) => Promise<void>
@@ -42,10 +50,10 @@ export interface NoteDraftRecoveryBlock {
   recheck: () => void
 }
 
-interface FoundBlock { drafts: NoteDraftEntryBlock[]; changedSince: ReadonlySet<string> }
-const NOTHING: FoundBlock = { drafts: [], changedSince: new Set() }
+interface FoundBlock { drafts: NoteDraftEntryBlock[]; besideFile: DraftsBesideFileBlock }
+const NOTHING: FoundBlock = { drafts: [], besideFile: new Map() }
 
-/** The drafts whose text is in no file, and which of their files went on without them. */
+/** The drafts whose text is in no file, each with what it is beside its file. */
 async function unsettledDraftsBlock(candidates: NoteDraftEntryBlock[]): Promise<FoundBlock> {
   const fs = getVaultFS()
   const diskByPath = new Map<string, string | null>()
@@ -64,13 +72,16 @@ async function unsettledDraftsBlock(candidates: NoteDraftEntryBlock[]): Promise<
     }
   }
   const drafts = sortDraftsByRecencyBlock(unresolvedDraftsBlock(candidates, diskByPath))
-  const changedSince = new Set(drafts.filter(({ content, kind, targetPath, updatedAt }) => {
+  const besideFile = new Map(drafts.flatMap(({ id, content, kind, targetPath, updatedAt }) => {
     const disk = targetPath ? diskByPath.get(targetPath) : null
-    return (kind ?? 'note') === 'note' && typeof disk === 'string'
-      && (writtenAt.get(targetPath!) ?? 0) > Date.parse(updatedAt)
-      && !isDraftCoveredByDiskBlock(disk, content)
-  }).map(draft => draft.id))
-  return { drafts, changedSince }
+    if ((kind ?? 'note') !== 'note' || typeof disk !== 'string') return []
+    const later = (writtenAt.get(targetPath!) ?? 0) > Date.parse(updatedAt)
+    return [[id, {
+      changedSince: later && !isDraftCoveredByDiskBlock(disk, content),
+      unsaved: unsavedPartOfDraftBlock(content, disk),
+    }] as const]
+  }))
+  return { drafts, besideFile }
 }
 
 /** `own`: this page's own drafts, which are being typed now. `onlyNote`: a note's
@@ -118,7 +129,7 @@ export function useNoteDraftRecoveryBlock({ own, onlyNote }: {
       const next = await unsettledDraftsBlock(listed.current.flatMap(entry => kept.get(entry.id) ?? []))
       const still = new Set(next.drafts.map(entry => entry.id))
       // One that was taken off the list during the look stays off it.
-      setFound(current => ({ drafts: current.drafts.filter(entry => still.has(entry.id)), changedSince: next.changedSince }))
+      setFound(current => ({ drafts: current.drafts.filter(entry => still.has(entry.id)), besideFile: next.besideFile }))
     })().catch(() => { /* cannot be read now: what is offered stays offered */ })
   }, [])
   useRouteActivityListenerBlock((here) => { if (here) recheck() })
@@ -132,5 +143,5 @@ export function useNoteDraftRecoveryBlock({ own, onlyNote }: {
     await resolveDraftBlock(id)
   }, [forgetDraft])
 
-  return { recoverableDrafts: found.drafts, changedSince: found.changedSince, discardDraft, forgetDraft, recheck }
+  return { recoverableDrafts: found.drafts, besideFile: found.besideFile, discardDraft, forgetDraft, recheck }
 }

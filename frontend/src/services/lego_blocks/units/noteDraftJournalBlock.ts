@@ -18,6 +18,8 @@
 // purpose. If the app never launches again the draft has to open in TextEdit or
 // Obsidian. Recovery must never depend on the software that crashed.
 
+import { parseNoteCanvasBlock } from './noteCanvasBlock'
+
 export const DRAFT_JOURNAL_HOT_KEY_BLOCK = 'ltm-note-draft-journal'
 export const DRAFT_JOURNAL_DIR_BLOCK = '.thinking-space/drafts'
 
@@ -183,6 +185,27 @@ function stripFrontmatterForCompareBlock(content: string): string {
   const closingIndex = lines.indexOf('---', 1)
   if (closingIndex < 0) return normalized
   return lines.slice(closingIndex + 1).join('\n')
+}
+
+/** The part of a note's draft that its file does not have, for a person to know it by: the lines
+ *  that are not covered, by the same question as for the whole. Where a line only goes on from
+ *  one of the file's, what was added to it. `null` when there is no such line to point at.
+ *
+ *  For showing only. It never decides whether a draft is offered or what Restore puts back. */
+export function unsavedPartOfDraftBlock(draftContent: string, diskContent: string | null): string | null {
+  if (diskContent === null) return null
+  const mine = parseNoteCanvasBlock(stripFrontmatterForCompareBlock(draftContent))
+  const inFile = new Set(stripFrontmatterForCompareBlock(diskContent).split('\n').map(line => line.trimEnd()).filter(line => line.trim()))
+  const added = (line: string): string => {
+    // The longest of the file's lines that this one begins with, whole words only.
+    for (let end = line.length - 1; end > 0; end -= 1) {
+      if (/\s/.test(line[end]) && inFile.has(line.slice(0, end).trimEnd())) return line.slice(end)
+    }
+    return line
+  }
+  const parts = mine.bodyWithoutCanvas.split('\n').filter(line => !isNoteDraftCoveredByDiskBlock(line, diskContent)).map(added)
+  if (mine.fence !== null && !isNoteDraftCoveredByDiskBlock(mine.fence, diskContent)) parts.push('', mine.fence)
+  return parts.length > 0 ? parts.join('\n') : null
 }
 
 /** Which drafts still hold text that is nowhere else.

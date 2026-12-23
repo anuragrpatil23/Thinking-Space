@@ -67,6 +67,16 @@ describe('opening a note that has unsaved words', () => {
     expect(draftFiles()).toHaveLength(1)
   })
 
+  it('quotes and counts the unsaved words, not the start of the note', async () => {
+    const quoted = () => screen.getByRole('region', { name: 'Unsaved notes' }).textContent
+    await open(FILE, [words()])
+    expect(quoted()).toContain('Unsaved words: “and words typed before the app closed”')
+    expect(quoted()).toContain('7 words')
+    cleanup()
+    await open(FILE, [words({ content: `${FILE} goes on` })])
+    expect(quoted()).toContain('“goes on”2 words')
+  })
+
   it('puts them in the editor on Restore, and forgets the draft once the file has them', async () => {
     await open(FILE, [words()])
     await restore()

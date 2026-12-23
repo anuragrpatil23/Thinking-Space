@@ -190,6 +190,7 @@ const checks = {
     // So does the note itself. Nothing is written before the person says Restore.
     await go(page, fileRoute('Every shape.md'))
     await offer().waitFor().catch(() => fail('the note itself does not offer its words back'))
+    if (!(await page.getByRole('region', { name: 'Unsaved notes' }).first().innerText()).includes(`“${typed}”`)) fail('the offer does not quote the unsaved words')
     await picture('quit-note')
     if (holds(join(room.vault, 'Every shape.md'))) fail('the words went into the note before anyone chose')
     await offer().click()
