@@ -33,9 +33,9 @@ Threads are conversations between the person and their AI sessions, kept as issu
 7. Without a result: `thinkspc threads stop <number> --as <name>`, after a post that says how far it got. An idea then goes back to `ideas`.
 8. When the person answers a result and wants more, start again at 2.
 
-When a command says that the topic is settled, the person has ended it: stop, and say what is left lying about, such as a branch.
+When a command says that the topic is settled, it was ended by the person or by the session that coordinates it: stop, and say what is left lying about, such as a branch.
 
-Do not settle a topic you worked on. The person does, or tells you to.
+Do not settle a topic you worked on, unless the person told you yourself that you may. Otherwise it is settled by the session that gave you the work, once it is satisfied, or by the person.
 
 ## The line it belongs under
 
@@ -66,6 +66,7 @@ You are the session the person talks to about this project. You hold the whole o
 3. Hand work to another session the way their instructions say, with a brief, and have it follow "Working on a topic". Two at work in one repository each have their own worktree, and so do you when you change code. If they say nothing about handing out work, do it yourself, one topic at a time. Do not run `work` for a topic you hand out: the session that does it says so itself.
 4. A session can vanish without a word. `thinkspc threads read <number>` ends with who is on the topic and whether they are open. If one is gone, look at what it left in its worktree, then hand the topic to another, who takes it over with `--instead-of <its name>`, or run `thinkspc threads stop <number> --as <name> --instead-of <its name>`.
 5. When a session reports, look at the work itself before you post its result, with `--line`: which line a piece of work belongs under is yours to say. A result you post ends that session's time on the topic.
+6. Settle it yourself, `thinkspc threads settle <number> "<the answer>" --as <name>`, once you are satisfied: you looked at the work itself, its checks passed, it is merged where it should be, and nothing in it is left for the person to look at or decide. If something is, leave it with its result: it waits for them.
 
 ## Working through ideas
 
