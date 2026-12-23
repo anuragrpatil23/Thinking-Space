@@ -4,7 +4,6 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { articleSummaryPointsBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
 import { BookOpen, Bookmark, Check, ChevronLeft, ChevronRight, FolderInput, Globe, Star, Tag, X } from 'lucide-react'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { loadReaderViewOrch, readerViewAvailableOrch } from '@/services/orchestrators/rssReaderViewOrch'
 import { rssLinkPaywalledBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { rssItemHasFeedTextBlock, rssTextParagraphsBlock } from '@/services/lego_blocks/units/rssFeedTextBlock'
@@ -19,8 +18,6 @@ import {
 } from '@/services/orchestrators/rssFeedOrch'
 import {
   hasTagBlock,
-  tagColorClassBlock,
-  tagColorStyleBlock,
   tagLookupKeyBlock,
 } from '@/services/lego_blocks/units/tagBlock'
 import type {
@@ -35,6 +32,9 @@ import { RssReadingArticleBarBlock, RssReadingArticleHeadBlock } from './RssRead
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { cn } from '@/lib/utils'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import TagLabelBlock from '@/components/lego_blocks/units/TagLabelBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 const MOVE_RECENTS_KEY = 'ltm-rss-move-to-vault-recents'
 
@@ -423,48 +423,22 @@ export default function RssArticleViewBlock({
           </div>
         )}
         {native && tags.filter(t => presetTags.some(p => p.toLowerCase() === t.toLowerCase())).map(tag => (
-          <span key={`applied-${tag}`} className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-caption text-muted-foreground">{tag}</span>
+          <TagLabelBlock key={`applied-${tag}`} tag={tag} color={tagColors[tagLookupKeyBlock(tag)]} />
         ))}
 
         {/* Preset tag chips — toggle on/off */}
         {!native && presetTags.map(tag => {
           const selected = hasTagBlock(tags, tag)
           return (
-            <button
-              key={`preset-${tag}`}
-              type="button"
-              onClick={() => toggleTag(tag)}
-              title={selected ? `Remove ${tag}` : `Add ${tag}`}
-              className={cn(
-                'inline-flex items-center rounded-full border px-2 py-0.5 text-micro font-medium transition-colors',
-                tagColorClassBlock(tag, selected ? 'selected' : 'unselected'),
-              )}
-              style={tagColorStyleBlock(tag, selected ? 'selected' : 'unselected', tagColors[tagLookupKeyBlock(tag)])}
-            >
+            <ChipBlock key={`preset-${tag}`} size="sm" on={selected} onClick={() => toggleTag(tag)} title={selected ? `Remove ${tag}` : `Add ${tag}`}>
               {tag}
-            </button>
+            </ChipBlock>
           )
         })}
 
         {/* Show any tags not in presets (legacy free-form) as removable chips */}
         {tags.filter(t => !presetTags.some(p => p.toLowerCase() === t.toLowerCase())).map(tag => (
-          <span
-            key={`extra-${tag}`}
-            className={cn(
-              'inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-micro font-medium',
-              tagColorClassBlock(tag, 'solid'),
-            )}
-            style={tagColorStyleBlock(tag, 'solid', tagColors[tagLookupKeyBlock(tag)])}
-          >
-            {tag}
-            <button
-              type="button"
-              onClick={() => toggleTag(tag)}
-              className="ml-0.5 rounded-full opacity-60 hover:opacity-100"
-            >
-              <X className="h-2.5 w-2.5" />
-            </button>
-          </span>
+          <TagLabelBlock key={`extra-${tag}`} tag={tag} color={tagColors[tagLookupKeyBlock(tag)]} onRemove={() => toggleTag(tag)} />
         ))}
 
         <RssItemAnnotationMarksBlock itemId={item.id} />
@@ -567,17 +541,13 @@ export default function RssArticleViewBlock({
            flex-allocated space, not the full container (fixes iOS WKWebView overlap) */}
       <div className="relative min-h-0 flex-1">
         {readerNote && (
-          <div className="absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full bg-ink/85 px-3 py-1 text-caption text-white shadow">{readerNote}</div>
+          <div className="absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-control bg-ink/85 px-3 py-1 text-caption text-white shadow">{readerNote}</div>
         )}
         {textShown && !preparing ? (
           // Made anew for each story, so it opens at its top and not where the last one was left
           <CachedArticleTextBlock key={item.id} item={item} native={native} titled={!reading} sourceLabel={sourceLabel} scrollerRef={articleScrollerRef} />
         ) : preparing ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-body text-muted-foreground">
-            <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-            Preparing the reader view…
-            <Button type="button" onClick={showPage} variant="link" size="sm">Show the page instead</Button>
-          </div>
+          <StateLineBlock kind="waiting" className="absolute inset-0 justify-center" action={{ label: 'Show the page instead', onClick: showPage }}>Preparing the reader view…</StateLineBlock>
         ) : (
         <UrlDocumentBlock
           url={item.link}

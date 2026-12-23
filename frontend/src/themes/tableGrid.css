@@ -1,0 +1,54 @@
+/* The grid of a table (react-datasheet-grid) in the app's colours. It comes white, with its own names for
+   every colour; loaded with the grid, not at startup. */
+.ltm-table-grid.dsg-container,
+.ltm-table-grid .dsg-container {
+  --dsg-border-color: hsl(var(--border));
+  --dsg-cell-background-color: hsl(var(--paper));
+  --dsg-cell-disabled-background-color: hsl(var(--paper));
+  --dsg-header-text-color: hsl(var(--muted-foreground));
+  --dsg-header-active-text-color: hsl(var(--foreground));
+  --dsg-selection-border-color: var(--accent-line);
+  --dsg-selection-background-color: color-mix(in srgb, var(--accent-line) 8%, transparent);
+  --dsg-selection-disabled-border-color: hsl(var(--muted-foreground));
+  --dsg-selection-disabled-background-color: hsl(var(--muted-foreground) / 0.08);
+  color: hsl(var(--foreground));
+  background: hsl(var(--paper));
+}
+
+/* A cell that cannot be typed in: a formula, a part of a merged cell. */
+.ltm-table-grid.is-editing.dsg-container,
+.ltm-table-grid.is-editing .dsg-container {
+  --dsg-cell-disabled-background-color: hsl(var(--muted));
+}
+
+.ltm-table-grid .dsg-cell-gutter,
+.ltm-table-grid .dsg-cell-header {
+  background: hsl(var(--paper));
+}
+
+.ltm-table-grid .dsg-input {
+  color: inherit;
+}
+
+.dsg-add-row,
+.dsg-add-row-btn,
+.dsg-add-row-input {
+  color: hsl(var(--foreground));
+  background: hsl(var(--paper));
+  border-color: hsl(var(--border));
+}
+
+.dsg-add-row-btn,
+.dsg-add-row-input {
+  background: hsl(var(--control));
+}
+
+.dsg-context-menu {
+  color: hsl(var(--foreground));
+  background: hsl(var(--popover));
+  box-shadow: var(--shadow-menu);
+}
+
+.dsg-context-menu-item:hover {
+  background: hsl(var(--raised));
+}
