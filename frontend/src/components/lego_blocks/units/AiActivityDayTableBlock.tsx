@@ -1,4 +1,5 @@
 import { Fragment, Suspense, lazy, useMemo, useState } from 'react'
+import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { Check, Maximize2, Pencil, Plus, RefreshCw, Share2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { isReadingSource, isManualSource, type ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
@@ -32,7 +33,7 @@ import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/use
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { loadVaultGraph } from '@/services/orchestrators/vaultGraphOrch'
 import { fmtDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
-import { clockTimeBlock, isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
+import { clockTimeBlock } from '@/services/lego_blocks/units/localDateBlock'
 
 const SessionGraphSlideOverBlock = lazy(
   () => import('@/components/lego_blocks/integrations/SessionGraphSlideOverBlock'),
@@ -504,13 +505,10 @@ export default function AiActivityDayTableBlock({
             </thead>
             <tbody className={stacked ? 'block' : undefined}>
               {(() => {
-                // Track the last calendar date emitted so we can drop a divider
-                // when the table crosses midnight. Initialise with anchor (the
-                // day the user clicked) so the very first row doesn't get a
-                // divider unless it's already on a different day.
-                let lastDate = anchorDateIso ?? (sorted[0] ? isoDayLocalBlock(sorted[0].startedIso) : null)
+                // A divider where the table goes on to another day than the one clicked, or than the row before.
+                let lastDate = anchorDateIso ?? (sorted[0] ? wakingDayBlock(sorted[0].startedIso) : null)
                 return sorted.map(c => {
-                  const rowDate = isoDayLocalBlock(c.startedIso)
+                  const rowDate = wakingDayBlock(c.startedIso)
                   const showDivider = rowDate !== lastDate
                   lastDate = rowDate
                   const color = getProjectColor(c.project, isDark)

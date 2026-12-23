@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
@@ -45,6 +46,8 @@ const PILL_DEFAULT_DURATION_MIN = 15
 // their bounding boxes technically overlap. Stops a flurry of short sessions
 // from exploding the strip vertically.
 const ROW_PACK_SLACK_PX = 14
+/** Hours after the day's midnight: someone who woke at night and slept a day and a half later. */
+const LAST_HOUR = 60
 function fmtHour(h: number): string {
   // h may exceed 24 for overnight tail — wrap to 0-23 for display.
   const display = ((h % 24) + 24) % 24
@@ -55,9 +58,8 @@ function fmtHour(h: number): string {
 
 /**
  * Project chains onto a horizontal time strip for a single day. The strip
- * covers from earliest 00:00 (or first chain if it starts before 00:00 of the
- * selected day — shouldn't happen) up to 06:00 of the next day so overnight
- * sessions stay on the same row.
+ * covers from 00:00 to 24:00, and on past it for as long as the day went on: a
+ * day ends at the next waking up (`wakingDayBlock`).
  */
 export default function AiActivityDayTimelineBlock({
   dateIso,
@@ -75,14 +77,13 @@ export default function AiActivityDayTimelineBlock({
     [dateIso],
   )
 
-  // Now marker, whenever "now" falls on this strip — today, and also
-  // yesterday's strip after midnight, which runs on to 06:00 (it used to be
-  // today-only, so at 1:40am yesterday's strip showed no marker). Ticks once
+  // Now marker, whenever "now" falls on this strip: today, which after midnight
+  // is still the day before until the person wakes up. Ticks once
   // a minute only while visible and in range (ENERGY: no unconditional
   // timers); any other day holds no interval at all.
   const [nowMs, setNowMs] = useState(() => Date.now())
   const nowHour = (nowMs - dayStartMs) / 3_600_000
-  const nowOnStrip = nowHour >= 0 && nowHour < 30
+  const nowOnStrip = wakingDayBlock(nowMs) === dateIso
   useVisibleIntervalBlock(() => setNowMs(Date.now()), nowOnStrip ? 60_000 : null)
 
   // Collapse overlapping same-project chains into a single visual pill so two
@@ -163,7 +164,7 @@ export default function AiActivityDayTimelineBlock({
   }, [chains])
 
   // Compute axis: start at hour 0; end at the later of 24 and the latest
-  // pill-end hour (rounded up), capped at 30 to avoid runaway widths.
+  // pill-end hour (rounded up), capped to avoid runaway widths.
   const { startHour, endHour } = useMemo(() => {
     if (pills.length === 0) return { startHour: 0, endHour: 24 }
     let latestHourFractional = 24
@@ -174,8 +175,7 @@ export default function AiActivityDayTimelineBlock({
       if (lastTouched > latestHourFractional) latestHourFractional = lastTouched
     }
     // Reaches "now" too, so the marker always has a place on the strip.
-    const end = Math.min(30, Math.ceil(Math.max(latestHourFractional, nowOnStrip ? nowHour + 0.25 : 0)))
-    if (!fitActive) return { startHour: 0, endHour: end }
+    const end = Math.min(LAST_HOUR, Math.ceil(Math.max(latestHourFractional, nowOnStrip ? nowHour + 0.25 : 0)))
     let first = 24
     let last = 0
     for (const p of pills) {
@@ -184,6 +184,8 @@ export default function AiActivityDayTimelineBlock({
       first = Math.min(first, startedH)
       last = Math.max(last, startedH + PILL_DEFAULT_DURATION_MIN / 60, endedH)
     }
+    // A day that began late and ran far past midnight starts where it began.
+    if (!fitActive) return { startHour: end > 30 ? Math.max(0, Math.floor(first) - 1) : 0, endHour: end }
     return {
       startHour: Math.max(0, Math.floor(first) - 1),
       endHour: Math.min(end, Math.ceil(last) + 1),

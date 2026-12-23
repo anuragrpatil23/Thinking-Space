@@ -32,6 +32,7 @@ import {
   readClaudeHistory,
 } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
 import { parseClaudeHistoryBlock } from '@/services/lego_blocks/units/claudeHistoryParserBlock'
+import { setWakingTimesBlock, wakingTimesBlock, writingSpansBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { foldSubagentRowsBlock } from '@/services/lego_blocks/units/aiActivitySubagentRowsBlock'
 import { sessionIdOf } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
 import { readVaultSessionPrefixesBlock } from '@/services/lego_blocks/units/aiActivitySourcesBlock'
@@ -116,7 +117,8 @@ function spawnVerdictFlipped(windows: ParsedSession[], patterns: readonly string
 // it left (window bounds, message counts, tokens); a response's usage is the
 // largest its lines report, not the first line's; a Codex model switched to
 // mid-session is charged only its own part; what an automation spent before the
-// first sitting is on that sitting.
+// first sitting is on that sitting; rows carry when the person wrote (`said`), and
+// speaking again after a night's silence starts a sitting.
 const CACHE_VERSION = 25
 
 /** How long to trust the in-memory snapshot before re-walking on the next load call. */
@@ -549,6 +551,7 @@ export async function loadAiActivity(
   const hadSnapshot = _snapshot != null
 
   const promise = performLoad(fs).then(result => {
+    setWakingTimesBlock(wakingTimesBlock(writingSpansBlock(result.sessions)))
     _snapshot = { result, ts: Date.now() }
     _inflight = null
     void writePersistedAiActivitySnapshotBlock(CACHE_VERSION, vaultRootKey(), result.sessions)
@@ -573,6 +576,7 @@ export async function loadAiActivity(
     ).catch(() => null)
     if (persisted && !_snapshot) {
       const seeded: LoadResult = { sessions: persisted, reparsed: 0 }
+      setWakingTimesBlock(wakingTimesBlock(writingSpansBlock(persisted)))
       _snapshot = { result: seeded, ts: 0 }
       // The background load's rejection is surfaced to any caller awaiting
       // _inflight; this seed path just must not leave it unhandled.

@@ -24,6 +24,7 @@ import { mergedDurationMsBlock } from '@/services/lego_blocks/units/aiActivitySt
 import { registerProjectColors } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { calendarRangeBlock } from '@/services/lego_blocks/units/aiActivityRangeBlock'
+import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { useTodayIsoBlock } from './useTodayIsoBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 // Local preset list — the shared DashboardRangePreset is tuned for the file
@@ -396,7 +397,7 @@ export function useAiActivityBlock(
       if (t < minMs) minMs = t
     }
     if (!Number.isFinite(minMs)) return null
-    return isoDayLocalBlock(new Date(minMs))
+    return wakingDayBlock(minMs)
   }, [allSessions])
 
   useEffect(() => {
@@ -491,47 +492,33 @@ export function useAiActivityBlock(
     return sourceOnlySessions.filter(s => (s.actor === 'agent') === wantAgent)
   }, [sourceOnlySessions, actorView])
   const { actorCounts, touchIsos } = useMemo(() => {
-    const startMs = Date.parse(startIso + 'T00:00:00')
-    const endMs = Date.parse(endIso + 'T23:59:59')
+    const inRange = (at: string) => { const day = wakingDayBlock(at); return day >= startIso && day <= endIso }
     let me = 0
     let agents = 0
     const touches: string[] = []
     for (const s of sourceOnlySessions) {
-      const sStart = Date.parse(s.startedIso)
-      const sEnd = Date.parse(s.endedIso ?? s.startedIso)
-      if (sEnd >= startMs && sStart <= endMs) {
+      if (inRange(s.startedIso)) {
         if (s.actor === 'agent') agents++
         else me++
       }
       for (const t of s.touchIsos ?? []) {
-        const ms = Date.parse(t)
-        if (ms >= startMs && ms <= endMs) touches.push(t)
+        if (inRange(t)) touches.push(t)
       }
     }
     touches.sort()
     return { actorCounts: { me, agents }, touchIsos: touches }
   }, [sourceOnlySessions, startIso, endIso])
 
-  // Sessions whose activity window OVERLAPS the visible range. A long-running
-  // session (e.g. an 8-day Claude chat started a week ago but still active
-  // yesterday) should appear in 7d view because there's recent activity, not
-  // disappear because the *start* is older than the range.
+  // The sittings of the days in range. A session that goes on for days is many sittings.
   const sessions = useMemo(() => {
-    const startMs = Date.parse(startIso + 'T00:00:00')
-    const endMs = Date.parse(endIso + 'T23:59:59')
-    return sourceFilteredSessions.filter(s => {
-      const sStart = Date.parse(s.startedIso)
-      const sEnd = Date.parse(s.endedIso ?? s.startedIso)
-      // Overlap: [sStart, sEnd] intersects [startMs, endMs]
-      return sEnd >= startMs && sStart <= endMs
-    })
+    const inRange = (at: string) => { const day = wakingDayBlock(at); return day >= startIso && day <= endIso }
+    return sourceFilteredSessions.filter(s => inRange(s.startedIso))
   }, [sourceFilteredSessions, startIso, endIso])
 
   // Counts for the pill labels — computed on the range-filtered superset (ignoring
   // the source filter) so each pill shows how many sessions it would surface.
   const { sourceCounts, readingCounts } = useMemo(() => {
-    const startMs = Date.parse(startIso + 'T00:00:00')
-    const endMs = Date.parse(endIso + 'T23:59:59')
+    const inRange = (at: string) => { const day = wakingDayBlock(at); return day >= startIso && day <= endIso }
     let claudeCode = 0
     let codex = 0
     let chatgpt = 0
@@ -543,9 +530,7 @@ export function useAiActivityBlock(
     let readingEpub = 0
     let workingApp = 0
     for (const s of enrichedSessions) {
-      const sStart = Date.parse(s.startedIso)
-      const sEnd = Date.parse(s.endedIso ?? s.startedIso)
-      if (sEnd < startMs || sStart > endMs) continue
+      if (!inRange(s.startedIso)) continue
       const src: ActivitySource = s.source
       if (src === 'codex') codex += 1
       else if (src === 'chatgpt') chatgpt += 1
@@ -573,7 +558,7 @@ export function useAiActivityBlock(
     // Source filter still applies — a "Codex only" view's auto-post-it should
     // reflect Codex activity, not the merged today list.
     const todaySessions = sourceFilteredSessions.filter(
-      s => isoDayLocalBlock(new Date(s.startedIso)) === todayIso,
+      s => wakingDayBlock(s.startedIso) === todayIso,
     )
     return buildChains(todaySessions)
   }, [sourceFilteredSessions, todayIso])
@@ -591,13 +576,9 @@ export function useAiActivityBlock(
         byChainProjectDurationMs: {},
       })
     }
-    // Day-bucketing uses LOCAL calendar day, not UTC. The drill-down filter
-    // (AiActivityPanelBlock) computes day boundaries via `Date.parse(selectedDate
-    // + 'T00:00:00')` which is local midnight; if we slice startedIso (UTC) here
-    // a late-night chain in CT lands in tomorrow UTC, the heatmap tints the
-    // wrong cell, and clicking it shows zero matching chains.
+    // Every count by day asks `wakingDayBlock`, here and in the opened day, so a cell and what it opens agree.
     for (const s of sessions) {
-      const date = isoDayLocalBlock(new Date(s.startedIso))
+      const date = wakingDayBlock(s.startedIso)
       const day = map.get(date)
       if (!day) continue
       day.totalMsgs += s.userMsgCount
@@ -605,7 +586,7 @@ export function useAiActivityBlock(
     }
     // Chain counts per day (a chain belongs to its start day).
     for (const c of chains) {
-      const date = isoDayLocalBlock(new Date(c.startedIso))
+      const date = wakingDayBlock(c.startedIso)
       const day = map.get(date)
       if (day) {
         day.totalChains += 1
@@ -659,7 +640,7 @@ export function useAiActivityBlock(
       const p = ensureProject(c.project)
       p.totalMsgs += c.msgCount
       p.totalChains += 1
-      const idx = dayIndex.get(isoDayLocalBlock(new Date(c.startedIso)))
+      const idx = dayIndex.get(wakingDayBlock(c.startedIso))
       if (idx != null) p.sparkline[idx] += c.msgCount
       const list = chainsByProject.get(c.project)
       if (list) list.push(c)

@@ -50,7 +50,8 @@ import {
 } from '@/services/lego_blocks/units/aiActivityStatsBlock'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { getVaultWriteAiActivityAnyEnabled } from '@/services/lego_blocks/units/vaultWritePrefsBlock'
-import { isoDayLocalBlock, MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
+import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
+import { MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
 import {
   anchorDayBlock,
   calendarRangeBlock,
@@ -254,20 +255,10 @@ export default function AiActivityPanelBlock({
   const drillChains = useMemo(() => {
     let base: ActivityChain[] = []
     if (selectedDate) {
-      // Overnight-aware "day": chains starting between selectedDate 00:00 and
-      // 06:00 the next morning still belong to the selected day, so a 2-3am
-      // session at the end of a long night doesn't get orphaned onto tomorrow.
-      const dayStart = Date.parse(selectedDate + 'T00:00:00')
-      const nextMorningCutoff = dayStart + 30 * 3_600_000
-      base = activity.chains.filter(c => {
-        const t = Date.parse(c.startedIso)
-        return t >= dayStart && t < nextMorningCutoff
-      })
+      base = activity.chains.filter(c => wakingDayBlock(c.startedIso) === selectedDate)
     } else if (selectedRange) {
-      // Compare in local-calendar day, not UTC slice — matches how the heatmap
-      // buckets chains into days (see useAiActivityBlock days memo).
       base = activity.chains.filter(c => {
-        const localDay = isoDayLocalBlock(c.startedIso)
+        const localDay = wakingDayBlock(c.startedIso)
         return localDay >= selectedRange.startIso && localDay <= selectedRange.endIso
       })
     } else {
@@ -316,17 +307,14 @@ export default function AiActivityPanelBlock({
       ? `${fmtDateShort(selectedRange.startIso)} → ${fmtDateShort(selectedRange.endIso)}`
       : ''
 
-  // Whether an instant falls in the drilled day (with the same overnight
-  // allowance the chain filter uses) or range — for counting touches.
+  // Whether an instant falls in the drilled day or range — for counting touches.
   const inDrillWindow = useCallback(
     (iso: string) => {
-      const t = Date.parse(iso)
       if (selectedDate) {
-        const dayStart = Date.parse(selectedDate + 'T00:00:00')
-        return t >= dayStart && t < dayStart + 30 * 3_600_000
+        return wakingDayBlock(iso) === selectedDate
       }
       if (selectedRange) {
-        const localDay = isoDayLocalBlock(iso)
+        const localDay = wakingDayBlock(iso)
         return localDay >= selectedRange.startIso && localDay <= selectedRange.endIso
       }
       return false
@@ -437,7 +425,7 @@ export default function AiActivityPanelBlock({
       drillToDate(null, 'heatmap')
       return
     }
-    drillToDate(anchorDayBlock(isoDayLocalBlock(new Date()), range), 'heatmap')
+    drillToDate(anchorDayBlock(wakingDayBlock(new Date()), range), 'heatmap')
   }
 
   const drillActive = selectedDate != null || selectedRange != null
@@ -1272,7 +1260,7 @@ function QuickRangeMenu({
                   aria-checked={active}
                   onClick={() => {
                     // Re-picking the active range clears it (back to the preset).
-                    const days = calendarRangeBlock(o.id, isoDayLocalBlock(new Date()))
+                    const days = calendarRangeBlock(o.id, wakingDayBlock(new Date()))
                     onSelect(active || !days ? null : { ...o, ...days })
                     setOpen(false)
                   }}
