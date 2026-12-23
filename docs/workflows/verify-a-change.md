@@ -55,12 +55,50 @@ If you changed **any import graph**: `BUILD_TARGET=electron npx vite build` and 
 Commits follow `agents/TEMPLATES/COMMIT_MESSAGE_TEMPLATE.md`: scoped subject, body = the final
 task output verbatim.
 
-## Seeing it run: the web app or a ship, never a dev Electron
+## Seeing it run: the web app, the hidden desktop app, or a ship
 
-**Never launch a development Electron** (`electron .`, the `Electron.app` under `node_modules`, a contained `run-app` with its own user data). It shows up in the person's Dock as a second Thinking Space, and they cannot tell which one is real (Anurag, 2026-12-18). There are two ways to see a change run:
+**Never launch a development Electron** (`electron .`, the `Electron.app` under `node_modules`, a contained `run-app` with its own user data). It shows up in the person's Dock as a second Thinking Space, and they cannot tell which one is real (Anurag, 2026-12-18). Use the first of these that can show the change:
 
-- **The web app**: the dev server (`./build.sh dev`, `/thinking-space/`), or the same in a headless browser for screenshots and measurements, with no window on their screen.
-- **A ship**: `./scripts/checkpoint-ship.sh`, and only when they say to ship. It replaces the one installed app.
+| See it in | When | How |
+|---|---|---|
+| **The web app** | anything drawn on a page: layout, notes, the editor, a tab, settings | `./build.sh dev` (`/thinking-space/`), or `npm run look` for pictures |
+| **The hidden desktop app** | anything the web app does not have: main, preload, an IPC channel, windows, web cards and HTML pages, PDF export, files on disk, quitting | `npm run look:app` |
+| **A ship** | signing, the Keychain, notifications, updates, the Dock and its icon, deep links, opening another app, the scheduler, real AI programs, anything on the internet | `./scripts/checkpoint-ship.sh`, only when they say to ship. It replaces the one installed app |
+
+## The real desktop app, unseen: `npm run look:app`
+
+```bash
+cd frontend
+npm run look:app                        # build, then every check (about two minutes)
+npm run look:app -- --pages kept        # main or preload changed, the pages did not (under a minute)
+npm run look:app -- note quit           # only these checks
+npm run look:app -- --out /tmp/shots    # where the pictures go
+```
+
+It starts the real main process and preload with the built pages, on a made-up vault, and shows
+nothing: no Dock icon, no window, no sound. The checks: `opens`, `note` (save, quit, open again),
+`window` (a second one), `web` (a web card, an HTML drawing), `refuses` (a path outside the vault,
+another site in the app's window, another site on the bridge), `pdf`, `settings`, `quit` (in the
+middle of typing). It ends every process it started, also when a check fails, and stops 150
+seconds after the build. It is not part of `npm run check`. To check something new,
+add a function to `checks` in `frontend/scripts/look-app/look-app.mjs`.
+
+**Why this one is allowed.** Three things in `frontend/scripts/look-app/` keep it off the real computer:
+
+- `sandbox.mjs`, the walls: macOS itself refuses the copy, and everything it starts, to run another
+  program, write outside its temporary folder, read the home folder, reach anything but this
+  computer, or use the Keychain, clipboard, notifications or sound. Four of the walls are tried before each
+  run; if one is open, the app is not started.
+- `entry.cjs`, the stand-ins: loaded in place of main, then loads main unchanged. It keeps windows
+  hidden and lists what main asked the system for. It is never compiled or packaged, so the shipped
+  app has no switch that could be turned from outside. Keep it that way.
+- `copy.mjs`: a copy of Electron with its own name and no Dock icon, in `frontend/.cache/look-app/`.
+  Never change the one in `node_modules`; every worktree shares it.
+
+What it cannot tell you: whether a window comes to the front or looks right on a real screen, how
+Chromium's own sandbox behaves (it is off here, since one cannot sit inside the other), and anything
+in the ship row above. Electron also waits a few seconds for the script to let go after a quit; that
+wait is not the app's.
 
 ## Screenshots without a window: `npm run look`
 
