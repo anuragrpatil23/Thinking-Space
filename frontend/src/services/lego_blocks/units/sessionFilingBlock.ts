@@ -35,6 +35,21 @@ export interface FilingBlock {
 
 const timeOf = (iso: string): number => Date.parse(iso)
 
+/**
+ * A line that was asked for and is there by now is an ordinary line: the claim
+ * then names it. Told by its title, as when a session asks for one that exists.
+ */
+export function claimsOfMadeLinesBlock(claims: AssignmentProposalBlock[], lines: Array<{ key: string; title: string }>): AssignmentProposalBlock[] {
+  const plain = (title: string): string => title.trim().toLowerCase()
+  const byTitle = new Map(lines.map(({ key, title }) => [plain(title), key]))
+  return claims.map(claim => {
+    const key = claim.target.kind === 'new' ? byTitle.get(plain(claim.target.title)) : undefined
+    if (!key || claim.target.kind !== 'new') return claim
+    const head = claim.head ?? claim.target.head
+    return { ...claim, target: { kind: 'existing', key }, ...(head ? { head } : {}) }
+  })
+}
+
 /** What a session said of itself, by when: all it said at one moment is one answer. */
 function answersOf(claims: AssignmentProposalBlock[]): AssignmentProposalBlock[][] {
   const byMoment = new Map<string, AssignmentProposalBlock[]>()
@@ -49,16 +64,19 @@ function answersOf(claims: AssignmentProposalBlock[]): AssignmentProposalBlock[]
  * answers under one id. An answer is about the sitting it was given in, where
  * the last one given counts; a sitting without one goes with the next answer,
  * which looks back. A claim with a span is about the sittings inside that span.
- * A backfill only fills: where a session spoke for itself, that counts alone.
+ * A backfill gives way to what was said in the sitting itself, and goes before
+ * an answer that only looks back: a long session's last answer is a poor guess
+ * at what it did weeks earlier, and the backfill was read sitting by sitting.
  */
 function claimsFor(sitting: SittingBlock, next: SittingBlock | undefined, claims: AssignmentProposalBlock[]): AssignmentProposalBlock[] {
   const [from, to] = [timeOf(sitting.startedIso), timeOf(sitting.endedIso)]
   const spans = claims.filter(({ since, until }) => since !== undefined && timeOf(since) <= to && (until === undefined || timeOf(until) >= from))
   const answers = answersOf(claims.filter(({ since }) => since === undefined)).filter(([first]) => timeOf(first.proposedAt) >= from)
   const within = answers.filter(([first]) => !next || timeOf(first.proposedAt) < timeOf(next.startedIso))
-  const all = [...within[within.length - 1] ?? answers[0] ?? [], ...spans]
-  const own = all.filter(({ proposedBy }) => proposedBy !== BACKFILL_BLOCK)
-  return own.length > 0 ? own : all
+  const said = [...within[within.length - 1] ?? [], ...spans.filter(({ proposedBy }) => proposedBy !== BACKFILL_BLOCK)]
+  if (within.length > 0) return said
+  const backfill = spans.filter(({ proposedBy }) => proposedBy === BACKFILL_BLOCK)
+  return backfill.length > 0 && said.length === 0 ? backfill : [...answers[0] ?? [], ...said]
 }
 
 /**

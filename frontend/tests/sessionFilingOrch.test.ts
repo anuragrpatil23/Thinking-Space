@@ -193,7 +193,7 @@ describe('filing by itself', () => {
     expect(line('a')!.head).toBe('HBM is the thesis.')
   })
 
-  it('files an agreed backfill at the very sitting, and only where the session never spoke for itself', async () => {
+  it('files an agreed backfill at the very sitting, and unless the session spoke for itself in it', async () => {
     for (const key of ['a', 'b']) seedRecord('F9', makeRecord({ key, uuid: key }))
     sitting(S, 10); sitting(`${S}::two`, 12); sitting(`${S}::three`, 14)
     const old = (sessionId: string, day: number) => claim('a', '2026-12-20T09:00:00Z', { sessionId, proposedBy: 'backfill', since: `2026-12-${day}T11:00:00Z`, until: `2026-12-${day}T11:00:00Z` })
@@ -202,7 +202,20 @@ describe('filing by itself', () => {
     expect([on(S), on(`${S}::two`), on(`${S}::three`)]).toEqual([['a'], ['a'], []])
     await claim('b', '2026-12-12T11:00:00Z')
     await fileClaimsOrch('F9')
-    expect([on(S), on(`${S}::two`), on(`${S}::three`)]).toEqual([['b'], ['b'], []])
+    expect([on(S), on(`${S}::two`), on(`${S}::three`)]).toEqual([['a'], ['b'], []])
+  })
+
+  it('files under both lines a session named, once the one it asked for is there', async () => {
+    seedRecord('F9', makeRecord({ key: 'a' }))
+    sitting(S, 10)
+    await claim('a', '2026-12-10T11:00:00Z')
+    await claim('', '2026-12-10T11:00:00Z', { target: { kind: 'new', title: 'AT&T: a pass', head: 'Paid for being the narrowest point.' } })
+    await fileClaimsOrch('F9')
+    expect(on(S)).toEqual(['a'])
+    seedRecord('F9', makeRecord({ key: 'att', uuid: 'att', title: 'AT&T: a pass', head: '' }))
+    await fileClaimsOrch('F9')
+    expect(on(S)).toEqual(['a', 'att'])
+    expect(line('att')!.head).toBe('Paid for being the narrowest point.')
   })
 
   it('never touches what the person decided, files no guess, and leaves an unknown line alone', async () => {

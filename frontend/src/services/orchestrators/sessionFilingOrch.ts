@@ -9,7 +9,7 @@
 import type { AssignmentProposalBlock } from '@/services/lego_blocks/units/assignmentProposalBlock'
 import type { AssignmentVerdictBlock } from '@/services/lego_blocks/units/assignmentVerdictBlock'
 import type { UndertakingComment, UndertakingRecord } from '@/services/lego_blocks/units/aiActivityUndertakingBlock'
-import { SELF_FILERS_BLOCK, planFilingBlock } from '@/services/lego_blocks/units/sessionFilingBlock'
+import { SELF_FILERS_BLOCK, claimsOfMadeLinesBlock, planFilingBlock } from '@/services/lego_blocks/units/sessionFilingBlock'
 import { appendProposalsBlock, appendVerdictsBlock, readAllVerdictsBlock, readProposalsBlock } from '@/services/lego_blocks/integrations/assignmentLogStoreBlock'
 import {
   deleteUndertakingBlock, getUndertakingBlock, lineResolverBlock, listUndertakingFilesBlock, writeUndertakingBlock,
@@ -36,13 +36,13 @@ export function fileClaimsOrch(projectId: string): Promise<Array<{ sessionId: st
 
 async function fileNow(projectId: string): Promise<Array<{ sessionId: string; keys: string[] }>> {
   const { proposals } = await readProposalsBlock(projectId)
-  const claims = proposals.filter(claim => SELF_FILERS_BLOCK.has(claim.proposedBy) && claim.target.kind !== 'new')
+  const said = proposals.filter(claim => SELF_FILERS_BLOCK.has(claim.proposedBy))
   const verdicts = (await readAllVerdictsBlock()).verdicts.filter(verdict => verdict.projectId === projectId)
-  if (claims.length === 0 && verdicts.length === 0) return []
+  if (said.length === 0 && verdicts.length === 0) return []
   const files = await listUndertakingFilesBlock(projectId)
   const plan = planFilingBlock({
     sittings: await listProjectSessionDigestsBlock(projectId),
-    claims,
+    claims: claimsOfMadeLinesBlock(said, files),
     verdicts,
     resolve: lineResolverBlock(files),
   })
