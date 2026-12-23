@@ -23,7 +23,7 @@ export { TabWorkspaceBlock } from '@/components/lego_blocks/integrations/TabWork
 export type { WorkspaceNavSectionBlock, WorkspaceNavGroupBlock, WorkspaceNavItemBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
 export { TabPageBlock, TabSectionBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
 export { HeadingBlock, type HeadingLevelBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
-export { WorkspacePanelBlock, WorkspaceSectionLabelBlock, WorkspaceSegmentedBlock, WorkspaceFactRowBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+export { WorkspacePanelBlock, panelClassBlock, WorkspaceSectionLabelBlock, WorkspaceSegmentedBlock, WorkspaceFactRowBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 export { WorkspaceWidePanelBlock } from '@/components/lego_blocks/units/ui/WorkspaceWidePanelBlock'
 export { ActionBarBlock, IconButtonBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 export { SidePanelBlock } from '@/components/lego_blocks/units/ui/SidePanelBlock'
