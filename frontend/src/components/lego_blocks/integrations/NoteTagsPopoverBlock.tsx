@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { X } from 'lucide-react'
 import {
   normalizeTagListBlock,
   splitTagInputBlock,
-  tagColorClassBlock,
 } from '@/services/lego_blocks/units/tagBlock'
-import { cn } from '@/lib/utils'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 
 // Tagging is typing, so this is a small popover under its trigger rather than
 // the full-surface room the mood picker gets. Deliberately not
@@ -54,28 +52,12 @@ export default function NoteTagsPopoverBlock({
 
   return (
     <div className="w-[min(22rem,calc(100vw-2rem))] p-3">
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex min-h-6 flex-wrap items-center gap-1.5">
         {tags.length === 0 && (
           <span className="py-0.5 text-xs text-muted-foreground/70">No tags yet.</span>
         )}
         {tags.map((tag) => (
-          <span
-            key={tag}
-            className={cn(
-              'ltm-tag-pop inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs',
-              tagColorClassBlock(tag, 'solid'),
-            )}
-          >
-            {tag}
-            <button
-              type="button"
-              onClick={() => removeTag(tag)}
-              aria-label={`Remove tag ${tag}`}
-              className="ltm-motion-fast rounded-full opacity-50 transition-opacity hover:opacity-100"
-            >
-              <X className="h-2.5 w-2.5" />
-            </button>
-          </span>
+          <ChipBlock key={tag} size="sm" className="ltm-tag-pop" onRemove={() => removeTag(tag)} removeLabel={`Remove tag ${tag}`}>{tag}</ChipBlock>
         ))}
       </div>
 
@@ -101,23 +83,13 @@ export default function NoteTagsPopoverBlock({
         }}
         placeholder="Add a tag, Enter to commit…"
         aria-label="Add a tag"
-        className="mt-2.5 h-8 w-full px-2.5 text-xs"
+        className="mt-2.5 h-8 w-full px-2.5 text-body"
       />
 
       {matches.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {matches.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => commit(tag)}
-              className={cn(
-                'ltm-motion-fast rounded-full border px-2 py-0.5 text-xs transition-transform hover:scale-105',
-                tagColorClassBlock(tag, 'unselected'),
-              )}
-            >
-              {tag}
-            </button>
+            <ChipBlock key={tag} size="sm" onClick={() => commit(tag)}>{tag}</ChipBlock>
           ))}
         </div>
       )}

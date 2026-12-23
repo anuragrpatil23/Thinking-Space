@@ -559,14 +559,14 @@ export default function AiActivityPanelBlock({
       {/* Header — title, range pills, totals. Content below flows naturally
           and the surrounding container (canvas tile / page section) grows to
           fit; no internal scroll. */}
-      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {/* A page host names the panel in its own title bar. */}
         {!onPage && (
-        <div className="sm:min-w-0 sm:flex-1">
-          <h3 className="text-base font-semibold text-foreground">AI activity</h3>
-          {/* On one line: in a narrow card its end runs on under the chips. */}
-          <p className="text-xs text-muted-foreground sm:whitespace-nowrap">AI sessions, messages and projects over time</p>
-        </div>
+        <>
+          <h3 className="w-full text-base font-semibold text-foreground sm:w-auto sm:flex-1">AI activity</h3>
+          {/* Under the title and the chips, so it has the card's whole width; on a phone the chips come last. */}
+          <p className="mb-2 w-full text-xs text-muted-foreground sm:order-last sm:mb-0">AI sessions, messages and projects over time</p>
+        </>
         )}
         {/* Three words in the corner say what is in effect — whose, source, then range
             — and each opens its own short list. */}
