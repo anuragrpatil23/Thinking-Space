@@ -270,11 +270,13 @@ What does not fit its column is refused, said in the bar at the foot, and the ol
 
 **Its other side is a chart.** "Table | Chart" in the line over the table turns the whole card; so do "Chart this column" in a heading's menu, and "Chart" in the bar for the cells selected. The choices stand at the left; on the iPhone and in a table under 640 px wide they are under the chart, in lines that scroll sideways: up to two columns along the X axis (days by month), several amounts on the Y axis (one chart under the other, never two scales in one), a split by colour, stacked, side by side, share, line or area, total or average. What makes no sense is faint and says why. A click on a bar goes back to the table with that bar's rows. It draws the 40 largest bars (120 months) and says how many are left out. It needs nothing from the tab; `formatValue` on a column of numbers says how its totals are written ("$1,204"), here and in the bar. `chart={false}` for a table whose rows make no sense as one. A table inside something of yours (`bare`, `scrollsInParent`) has none.
 
+**Rows under rows are all looked at.** With `childrenOf`, Find, the filters and the chart take every row at any depth, folded or not. What matches is shown unfolded; the rows that only lead to it stay in sight, quiet, and are not counted; a row that matches keeps what is under it. Folded groups open while something is searched for, and are as before after it. Where a row's figures are the total of what is under it, say so with `isTotalRow={row => …}`: they are drawn and copied, but left out of the sum in the bar and of the chart, which says how many it left out. Nothing is then added up twice.
+
 **Give it stored values.** A copy, a sum, a filter and Find read what is stored, never what is drawn: `row[key]`, else the column's `value`. A column whose key is not a field of the row, or whose field is a code, needs `value: row => …` (a figure as a number, a day as YYYY-MM-DD); without it only a copy works, from the words of the drawn cell. A `sortValue` that is a rank is never taken for a figure.
 
 **Keep it fast.** 100,000 rows are fine: only rows on screen are drawn, and scrolling, selecting or widening draws no row again. Keep `columns`, `rowKey` and the other functions the same between drawings (a constant, `useMemo`, `useCallback`); functions made anew each time draw the rows on screen again each time the page does. `frontend/scripts/table-speed/run.mjs` measures it.
 
-What is left out on purpose: a table with a `span` column keeps its column order; pinned columns stay first; a group's own line is not copied or added up; sort, filter and Find go by the top rows, and what lies under them comes along.
+What is left out on purpose: a table with a `span` column keeps its column order; pinned columns stay first; a group's own line is not copied or added up; a sort moves the top rows, and what lies under them comes along in its own order.
 
 The rest is off until asked for.
 
@@ -295,6 +297,7 @@ The rest is off until asked for.
 | keep whole rows that are pressed (a short list to pick from) | `cells={false}` |
 | let the person change cells | `onEdit` on the table, `edit` on the columns (above) |
 | keep columns on the iPhone | `phone="table"` |
+| have a row that totals the rows under it | `isTotalRow` |
 | have two tables with the same columns in one tab | `layoutId="…"` on each, or they share widths and sort; `layoutId={false}` remembers nothing |
 | show or leave out Find and Columns | `tools`, `tools={false}` (the page has a search of its own) |
 | show only the first few | `limit`, with a "Show 12 more" line |

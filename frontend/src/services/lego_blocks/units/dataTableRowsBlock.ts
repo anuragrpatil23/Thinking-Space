@@ -93,7 +93,7 @@ export interface TableTreeRowBlock<T> {
 }
 
 // Deep enough for any real nesting; a row that (wrongly) sits under itself stops here.
-const DEEPEST = 8
+export const TABLE_DEEPEST_BLOCK = 8
 
 /**
  * The rows with what sits under each one after it, as deep as it goes. Only
@@ -116,7 +116,7 @@ export function tableTreeRowsBlock<T>(rows: T[], {
     const canFold = folds(row)
     const open = !canFold || isOpen(key, row)
     out.push({ row, key, depth, folds: canFold, open })
-    if (depth >= DEEPEST) return
+    if (depth >= TABLE_DEEPEST_BLOCK) return
     for (const child of childrenOf?.(row, open) ?? []) add(child, depth + 1)
   }
   for (const row of rows) add(row, 0)

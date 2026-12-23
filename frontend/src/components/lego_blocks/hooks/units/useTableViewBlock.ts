@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { orderTableRowsBlock, tableSortKeysBlock, type TableSortBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { filterTableRowsBlock, rangeTableRowsBlock, type TableFilterColumnBlock, type TableFiltersBlock, type TableRangesBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
+import { tableSightBlock, tableTreeBlock } from '@/services/lego_blocks/units/tableTreeBlock'
 import { tableColumnReadBlock, type TableColumnReadBlock, type TableValueColumnBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 
 /** The same rows in the same order: the list from before is kept, so what hangs on it is not done again. */
@@ -59,9 +60,15 @@ function useFoundRows<T>(rows: T[], reads: ReadonlyArray<TableColumnReadBlock<T>
  * Which of a table's rows show, and in what order: Find, the filters, the sort.
  * Each is worked out once per change, from stored values, and a page that draws
  * the table again with the same rows and values costs no new sort.
+ *
+ * Where rows sit under one another, all of them are looked at, folded or not:
+ * `matched` is what was found at any depth, `shown` the top rows that lead to it.
  */
-export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, sort, filterable, initialFilters, onFiltersChange }: {
+export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, sort, filterable, initialFilters, onFiltersChange, childrenOf, isTotalRow }: {
   rows: T[]
+  childrenOf?: (row: T, open: boolean) => T[]
+  /** Its figures are the sum of what is under it: never counted beside them. */
+  isTotalRow?: (row: T) => boolean
   rowKey: (row: T) => string
   columns: ReadonlyArray<TableValueColumnBlock<T>>
   /** The columns on screen, joined by `|`: Find never matches words the person cannot see. */
@@ -73,13 +80,15 @@ export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, 
   onFiltersChange?: (filters: TableFiltersBlock, shownRows: T[]) => void
 }) {
   const rows = useSameRows(given)
+  const tree = useMemo(() => (childrenOf ? tableTreeBlock(rows, childrenOf) : null), [rows, childrenOf])
+  const all = useSameRows(tree?.rows ?? rows)
   const [filters, setFilters] = useState<TableFiltersBlock>(initialFilters ?? {})
   const [ranges, setRanges] = useState<TableRangesBlock>({})
   const [words, setWords] = useState('')
   // The rows of one bar of the chart, by their keys: they stay when the page reads its rows again.
   const [picked, setPicked] = useState<{ label: string; keys: ReadonlySet<string> } | null>(null)
 
-  const reads = useMemo(() => columns.map(column => tableColumnReadBlock(column, rows)), [columns, rows])
+  const reads = useMemo(() => columns.map(column => tableColumnReadBlock(column, all)), [columns, all])
   const seen = useMemo(() => { const keys = new Set(shownKeys.split('|')); return reads.filter(read => keys.has(read.key)) }, [reads, shownKeys])
   const filterColumns = useMemo(() => (filterable === 'none' ? [] : columns.flatMap((column, at): Array<TableFilterColumnBlock<T>> => {
     if (column.filterValue) return [{ key: column.key, filterValue: column.filterValue }]
@@ -92,22 +101,30 @@ export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, 
   const numberOf = useCallback((key: string) => reads.find(read => read.key === key && read.kind === 'number')?.stored, [reads])
 
   const kept = useSameRows(useMemo(
-    () => rangeTableRowsBlock(filterTableRowsBlock(rows, filterColumns, filters), numberOf, ranges),
-    [rows, filterColumns, filters, numberOf, ranges],
+    () => rangeTableRowsBlock(filterTableRowsBlock(all, filterColumns, filters), numberOf, ranges),
+    [all, filterColumns, filters, numberOf, ranges],
   ))
   const keyOf = useRef(rowKey)
   keyOf.current = rowKey
   const found = useFoundRows(kept, seen, words)
-  const shown = useSameRows(useMemo(() => (picked ? found.filter(row => picked.keys.has(keyOf.current(row))) : found), [found, picked]))
+  const matched = useSameRows(useMemo(() => (picked ? found.filter(row => picked.keys.has(keyOf.current(row))) : found), [found, picked]))
+  const isAll = matched.length === all.length
+  // The bar of a chart is exactly its rows; what a filter or Find leaves keeps what is under it.
+  const sight = useMemo(() => (tree && !isAll ? tableSightBlock(tree, new Set(matched.map(row => keyOf.current(row))), row => keyOf.current(row), !picked) : null), [tree, isAll, matched, picked])
+  const shown = useSameRows(useMemo(() => (!tree ? matched : sight ? rows.filter(row => sight.inSight.has(keyOf.current(row))) : rows), [tree, sight, matched, rows]))
+  const counted = useSameRows(isTotalRow ? matched.filter(row => !isTotalRow(row)) : matched)
 
   const told = useRef<T[] | null>(null)
   const tell = useRef(onFiltersChange)
   tell.current = onFiltersChange
   useEffect(() => {
-    if (!tell.current || told.current === shown) return
-    told.current = shown
-    tell.current(filters, shown)
-  }, [filters, shown])
+    if (!tell.current || told.current === matched) return
+    // What is under a row may come as new objects each time: the same rows are told once.
+    const before = told.current
+    if (tree && before?.length === matched.length && matched.every((row, at) => keyOf.current(row) === keyOf.current(before[at]))) return
+    told.current = matched
+    tell.current(filters, matched)
+  }, [filters, matched, tree])
 
   // The order from before is kept while the rows and what they sort by are the same.
   const ordered = useRef<{ rows: T[]; key: string; direction: string; values: unknown[]; keys: Float64Array; sorted: T[] } | null>(null)
@@ -126,5 +143,9 @@ export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, 
   }, [shown, columns, sort])
 
   const clear = useCallback(() => { setFilters({}); setRanges({}); setWords(''); setPicked(null) }, [])
-  return { rows, reads, shown, sorted, filters, setFilters, ranges, setRanges, filterColumns, words, setWords, picked, setPicked, clear }
+  // How the table starts is not a search: its folded groups stay as the page wants them.
+  const [first] = useState(filters)
+  const search = words.trim() !== '' || picked || Object.keys(ranges).length > 0 || filters !== first
+    ? JSON.stringify([words.trim(), picked?.label, ranges, filters]) : null
+  return { rows, all, matched, counted, sight, search, reads, shown, sorted, filters, setFilters, ranges, setRanges, filterColumns, words, setWords, picked, setPicked, clear }
 }

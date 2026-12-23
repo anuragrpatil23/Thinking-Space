@@ -55,12 +55,14 @@ interface DataTableRowProps<T> {
   /** Its number among the rows. */
   position: number
   isPicked: boolean
+  /** No match itself, only what a match sits under: quiet. */
+  isLeading: boolean
   /** The columns drawn, past the pinned ones: all, unless the table has many. */
   from: number
   to: number
 }
 
-function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position, isPicked, from, to }: DataTableRowProps<T>) {
+function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position, isPicked, isLeading, from, to }: DataTableRowProps<T>) {
   const { columns, pad, pins, opensAt, rowActions, onRowClick, onRowContextMenu } = spec
   const place: DataTableRowPlaceBlock = { depth, folds, open, position, grouped: spec.grouped }
   const actions = rowActions?.(row) ?? []
@@ -138,6 +140,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
           (onOpen || !isWhole) && (pins > 0 ? 'hover:bg-muted focus-visible:bg-muted' : 'hover:bg-muted/50 focus-visible:bg-muted/50'),
           tone && TABLE_ROW_TONE_CLASS_BLOCK[tone],
           isPicked && 'bg-selected-quiet',
+          isLeading && 'text-muted-foreground',
           spec.rowClassName?.(row),
         )}
       >
