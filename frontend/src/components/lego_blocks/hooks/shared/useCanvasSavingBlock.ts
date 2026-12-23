@@ -25,7 +25,10 @@ export function useCanvasSavingBlock({ storage, tiles, setAllTiles, onWritten }:
   latest.current = tiles
   const written = useRef(onWritten)
   written.current = onWritten
+  const starting = useRef(tiles)
   const starters = useRef(new Set(tiles.map(tile => tile.id)))
+  const loadedRef = useRef(loaded)
+  loadedRef.current = loaded
   const waiting = useRef(false)
   const running = useRef<Promise<void>>(Promise.resolve())
   const failures = useRef(0)
@@ -101,8 +104,14 @@ export function useCanvasSavingBlock({ storage, tiles, setAllTiles, onWritten }:
       document.removeEventListener('visibilitychange', hide)
       offQuit?.()
       leave()
+      // Left before the board arrived: what was made is put onto it, once it can be read.
+      const made = loadedRef.current ? [] : latest.current.filter(tile => !starters.current.has(tile.id))
+      if (made.length > 0) {
+        void storage.read().then(saved => storage.write([...(saved ?? starting.current), ...made]))
+          .catch((error: unknown) => tellFailureBlock('What you put on your board just now could not be saved.', error, 'Home'))
+      }
     }
-  }, [flush])
+  }, [flush, storage])
 
   return { loaded }
 }

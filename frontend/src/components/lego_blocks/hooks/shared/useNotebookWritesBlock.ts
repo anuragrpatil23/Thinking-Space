@@ -43,7 +43,7 @@ export function useNotebookWritesBlock(path: string, onContent: (content: string
   const flushInk = useCallback(async () => {
     clearTimeout(timer.current)
     const strokes = ink.current
-    if (!strokes) return
+    if (!strokes) { await chain.current; return }
     ink.current = null
     try {
       await change(content => joinInkFencedBlock(splitInkFencedBlock(content).body, strokes))
@@ -64,7 +64,12 @@ export function useNotebookWritesBlock(path: string, onContent: (content: string
     const hide = () => { if (document.visibilityState === 'hidden') leave() }
     window.addEventListener('pagehide', leave)
     document.addEventListener('visibilitychange', hide)
+    const api = (window as unknown as {
+      electronAPI?: { onFlushBeforeQuit?: (handler: (done: () => void) => void) => () => void }
+    }).electronAPI
+    const offQuit = api?.onFlushBeforeQuit?.(done => { void flushInk().finally(done) })
     return () => {
+      offQuit?.()
       window.removeEventListener('pagehide', leave)
       document.removeEventListener('visibilitychange', hide)
       leave()

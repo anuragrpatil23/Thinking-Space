@@ -105,6 +105,19 @@ describe('the home board', () => {
     expect(texts()).toEqual(['mine', 'early'])
   })
 
+  it('keeps a post-it made before the board had loaded, also when it is left before that', async () => {
+    start(tile('a', 'mine'))
+    const read = vault.fs.read
+    vault.fs.read = async (path) => { await new Promise(resolve => setTimeout(resolve, 1000)); return read(path) }
+    const { result, unmount } = openBoard()
+    let id = ''
+    act(() => { id = result.current.spawnPostIt(0, 0) })
+    act(() => result.current.updateTileText(id, 'early'))
+    unmount()
+    await pass(5000)
+    expect(texts()).toEqual(['mine', 'early'])
+  })
+
   it('tries a failed write again', async () => {
     start(tile('a', 'mine'))
     const { result } = openBoard()
