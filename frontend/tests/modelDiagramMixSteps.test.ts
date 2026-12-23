@@ -7,6 +7,7 @@ import { load } from 'js-yaml'
 import { mergeModelWeightsBlock, parseModelSpecBlock, parseModelValuesBlock, parseModelWeightsBlock, serializeModelSpecBlock } from '../src/services/lego_blocks/units/modelDiagramFormatBlock'
 import { layoutModelDiagramBlock, MODEL_DIAGRAM_START_STATE_BLOCK, modelDiagramPlanOfBlock, modelDiagramSignedBlock } from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
 import { explainModelMixStepBlock, isModelMixUnitBlock, type ModelMixFactsBlock } from '../src/services/lego_blocks/units/modelDiagramMixStepsBlock'
+import { lightModelDiagramSceneBlock, modelDiagramLightBlock, modelDiagramPiecesBlock } from '../src/services/lego_blocks/units/modelDiagramLightBlock'
 import { validateDiagramFormatBlock } from './helpers/diagramFormatsBlock'
 
 const at = (f: string) => readFileSync(join(__dirname, 'fixtures/model-diagram-engine/nanochat', f), 'utf8')
@@ -60,6 +61,17 @@ describe('nanochat’s five steps', () => {
       expect(numbers.every(Number.isFinite), `${focus}`).toBe(true)
       expect(scene.labels.flatMap((l) => l.parts.map((p) => p[1])).filter((x) => /NaN|undefined/.test(x)), `${focus}`).toEqual([])
     }
+  })
+
+  it('can be lit by their ids, several at once, as a drawing lights them', () => {
+    const steps = (id: string) => modelDiagramPiecesBlock(spec, id).map((p) => ('stop' in p ? p.stop : p.key))
+    expect(steps('blend')).toEqual(['blend'])
+    expect(steps('smear')).toEqual(['smear'])
+    expect(steps('smear.gate.weight')).toEqual(['smear.gate'])
+    expect(steps('b2_table.out')).toEqual(['b2_table'])
+    const ids = ['smear', 'blend', 'b2_table', 'b2_attn.v_sum', 'backout', 'softcap'], pieces = ids.flatMap((id) => modelDiagramPiecesBlock(spec, id))
+    const scene = layoutModelDiagramBlock(spec, values, { ...MODEL_DIAGRAM_START_STATE_BLOCK, light: modelDiagramLightBlock(pieces) })
+    expect(lightModelDiagramSceneBlock(scene, spec, pieces, 5).every((l) => l.out)).toBe(true)
   })
 
   it('are written back as they were read', () => {
