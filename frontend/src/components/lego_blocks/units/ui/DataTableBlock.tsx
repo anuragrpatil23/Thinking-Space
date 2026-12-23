@@ -124,6 +124,7 @@ export function DataTableBlock<T>({
   childrenOf,
   rowFolds,
   rowStartsOpen,
+  isTotalRow,
   groups,
   groupOf,
   foldGroups = false,
@@ -186,6 +187,12 @@ export function DataTableBlock<T>({
   /** Which rows fold. Such a row starts folded, and clicking it folds and unfolds it instead of `onRowClick`. */
   rowFolds?: (row: T) => boolean
   rowStartsOpen?: (row: T) => boolean
+  /**
+   * A row whose figures are the total of what is under it. They are drawn and
+   * copied, but left out of the chart, the sum in the bar and the number of
+   * rows charted, so that nothing is added up twice.
+   */
+  isTotalRow?: (row: T) => boolean
   /** Divides the rows under headings ("● Reading 3"), in this order. Sorting then happens within each group. */
   groups?: DataTableGroupBlock[]
   /** Which group a row is in (the id of one of `groups`). Required with `groups`. Asked of top rows only. */
@@ -285,13 +292,14 @@ export function DataTableBlock<T>({
   const [measured, setMeasured] = useState<number[]>([0])
   const [showAll, setShowAll] = useState(false)
   // Only what the person has changed from how it starts: the rows may still be loading.
+  const foldIdOf = useRef((id: string) => id)
   const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set())
   const flip = useCallback((id: string) => setFlipped((before) => {
     const next = new Set(before)
     if (!next.delete(id)) next.add(id)
     return next
   }), [])
-  const foldRow = useCallback((key: string) => flip(`row:${key}`), [flip])
+  const foldRow = useCallback((key: string) => flip(foldIdOf.current(`row:${key}`)), [flip])
   useWheelScrollCaptureBlock(scrollRef, captureWheel ?? 'both', Boolean(captureWheel))
 
   // A phone shows cards, or the whole rows of a table: no selection, no layout of one's own.
@@ -317,6 +325,8 @@ export function DataTableBlock<T>({
     filterable: !filterable ? 'none' : isPhone && !isCards ? (asksFilter ? 'named' : 'none') : 'all',
     initialFilters,
     onFiltersChange,
+    childrenOf,
+    isTotalRow,
   })
   const { sorted, filters, ranges, filterColumns, reads } = view
 
@@ -325,7 +335,7 @@ export function DataTableBlock<T>({
     enabled: chart && (hasCells || isCards) && !bare && !scrollsInParent,
     reads,
     shownKeys: columnKeys,
-    rows: view.shown,
+    rows: view.counted,
     formatOf: key => columns.find(column => column.key === key)?.formatValue,
   })
   const { isChart } = chartSide
@@ -348,21 +358,27 @@ export function DataTableBlock<T>({
 
   const sortedColumn = sort && columns.find(column => column.key === sort.key && column.sortValue !== false)
   const grouped = Boolean(groups && groupOf && !(sortedColumn && groupSorts && !groupSorts.includes(sortedColumn.key)))
+  // While something is searched for, what leads to a match stands open: the groups, and the rows over it. The person
+  // may fold those for this one search; how they had folded them before comes back after it.
+  const { sight, search } = view
+  const openedKeys = useMemo(() => new Set(sight ? Array.from(sight.opened, key => `row:${key}`) : []), [sight])
+  const foldId = (id: string) => (search !== null && (id.startsWith('group:') || openedKeys.has(id)) ? `${search}${id}` : id)
+  foldIdOf.current = foldId
   const lines = useMemo(() => tableLinesBlock({
     rows: sorted,
     rowKey,
-    childrenOf,
+    childrenOf: childrenOf && sight ? (row, open) => childrenOf(row, open).filter(child => sight.inSight.has(rowKey(child))) : childrenOf,
     rowFolds,
-    rowStartsOpen,
-    isFlipped: id => flipped.has(id),
+    rowStartsOpen: sight ? row => sight.opened.has(rowKey(row)) || (rowStartsOpen?.(row) ?? false) : rowStartsOpen,
+    isFlipped: id => flipped.has(foldId(id)),
     groups: grouped ? groups : undefined,
     groupOf,
     // Sorted by a column the groups go by, they come in the rows' order; else in their own.
     groupsFollowRows: Boolean(sortedColumn && groupSorts),
     foldGroups,
-    // The rows of a bar of the chart are shown, also those of a folded year.
-    groupStartsOpen: view.picked ? undefined : groupStartsOpen,
-  }), [sorted, view.picked, flipped, rowKey, childrenOf, rowFolds, rowStartsOpen, grouped, groups, groupOf, sortedColumn, groupSorts, foldGroups, groupStartsOpen])
+    groupStartsOpen: search !== null ? undefined : groupStartsOpen,
+  // `foldId` hangs on the search and what it opened.
+  }), [sorted, sight, search, openedKeys, flipped, rowKey, childrenOf, rowFolds, rowStartsOpen, grouped, groups, groupOf, sortedColumn, groupSorts, foldGroups, groupStartsOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const over = limit !== undefined && lines.rowCount > limit
   const count = over && !showAll ? lines.countFor(limit) : lines.count
@@ -494,7 +510,7 @@ export function DataTableBlock<T>({
     // The row just changed went to its new place in the order: go with it.
     if (isOwn && next && next.toLine !== at.toLine) reveal(next.toLine, next.toColumn)
   // Only when the rows or their arrangement changed; the rest is read as it is then.
-  }, [store, arrangement, sorted, flipped]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [store, arrangement, sorted, sight, flipped]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const placeOf = (box: TableSelectionBoxBlock): TableBlockPlaceBlock | null => {
     const body = bodyRef.current
@@ -508,7 +524,10 @@ export function DataTableBlock<T>({
     const [only] = figures
     // Litres and dollars have no total together.
     const sum = figures.length === 1 ? sumTableValuesBlock((function* () {
-      for (let line = top; line <= bottom; line += 1) yield valueAt(lines.at(line)!, only, false)
+      for (let line = top; line <= bottom; line += 1) {
+        const one = lines.at(line)!
+        if (one.kind === 'row' && !isTotalRow?.(one.item.row)) yield valueAt(one, only, false)
+      }
     })()) : null
     return { cells: drawn * (right - left + 1), columns: right - left + 1, sum, say: only?.formatValue }
   }
@@ -540,8 +559,8 @@ export function DataTableBlock<T>({
   const menuColumn = menu?.kind === 'heading' ? shown.find(column => column.key === menu.key) : undefined
   const menuFilter = menuColumn && filterColumns.find(column => column.key === menuColumn.key)
   const choices = useMemo(
-    () => (menuFilter ? tableFilterChoicesBlock(view.rows, filterColumns, filters, menuFilter.key) : undefined),
-    [view.rows, filterColumns, filters, menuFilter],
+    () => (menuFilter ? tableFilterChoicesBlock(view.all, filterColumns, filters, menuFilter.key) : undefined),
+    [view.all, filterColumns, filters, menuFilter],
   )
 
   if (rows.length === 0 && empty) return <>{empty}</>
@@ -558,7 +577,7 @@ export function DataTableBlock<T>({
     return (value: string) => (/^\d{4}-\d{2}$/.test(value) && readOf.get(key)?.kind === 'date' && !column?.filterValue
       ? formatTabMonthBlock(`${value}-01`) : value)
   }
-  const setFilter = (key: string, ticked: string[] | null) => view.setFilters(before => setTableFilterBlock(before, key, ticked, tableFilterChoicesBlock(view.rows, filterColumns, before, key).map(choice => choice.value)))
+  const setFilter = (key: string, ticked: string[] | null) => view.setFilters(before => setTableFilterBlock(before, key, ticked, tableFilterChoicesBlock(view.all, filterColumns, before, key).map(choice => choice.value)))
   const setRange = (key: string, range: TableRangeBlock | null) => view.setRanges(({ [key]: _, ...others }) => (range && (range.more !== undefined || range.less !== undefined) ? { ...others, [key]: range } : others))
   const filtersSaid = columns.flatMap((column) => {
     const ticked = filters[column.key]
@@ -580,7 +599,7 @@ export function DataTableBlock<T>({
     if (!at) return
     const { top, bottom, left, right } = tableSelectionBoxBlock(at)
     const picked: T[] = []
-    for (let line = top; line <= bottom; line += 1) { const one = lines.at(line); if (one?.kind === 'row') picked.push(one.item.row) }
+    for (let line = top; line <= bottom; line += 1) { const one = lines.at(line); if (one?.kind === 'row' && !isTotalRow?.(one.item.row)) picked.push(one.item.row) }
     chartSide.open({ keys: shown.slice(left, right + 1).map(column => column.key), rows: picked.length > 1 && picked.length < lines.rowCount ? picked : undefined })
   }
   const hasTools = tools ?? ((!isPhone || isCards) && cells && !bare && !scrollsInParent && rows.length >= TOOLS_FROM_ROWS)
@@ -727,8 +746,8 @@ export function DataTableBlock<T>({
           filters={narrowed}
           onClear={(key) => { if (key === PICKED) view.setPicked(null); else { setFilter(key, null); setRange(key, null) } }}
           onClearAll={view.clear}
-          shown={view.shown.length}
-          total={rows.length}
+          shown={view.matched.length}
+          total={view.all.length}
         />
       )}
       {menu && menuColumn && (
@@ -770,6 +789,7 @@ export function DataTableBlock<T>({
           <DataTableChartBlock
             rows={chartSide.rows}
             isPicked={chartSide.isPicked}
+            totals={chartSide.isPicked ? 0 : view.matched.length - view.counted.length}
             onAllRows={chartSide.allRows}
             fields={chartSide.fields}
             measures={chartSide.measures}
@@ -829,7 +849,7 @@ export function DataTableBlock<T>({
                 const drawn = lines.at(line)!
                 if (drawn.kind === 'group') {
                   const { id } = drawn.group
-                  return <DataTableGroupRowBlock key={`group:${id}`} group={drawn.group} open={drawn.open} count={drawn.count} columns={shown} hasActions={Boolean(rowActions)} isBand={groupStyle === 'band'} padX={padX} isCard={isCards} onToggle={foldGroups ? () => flip(`group:${id}`) : undefined} />
+                  return <DataTableGroupRowBlock key={`group:${id}`} group={drawn.group} open={drawn.open} count={drawn.count} columns={shown} hasActions={Boolean(rowActions)} isBand={groupStyle === 'band'} padX={padX} isCard={isCards} onToggle={foldGroups ? () => flip(foldId(`group:${id}`)) : undefined} />
                 }
                 const { row, key, depth, folds, open } = drawn.item
                 if (isCards) return <DataTableCardBlock key={key} spec={cardSpec} row={row} line={line} position={drawn.position} isPicked={selectedKey === key} />
@@ -845,6 +865,7 @@ export function DataTableBlock<T>({
                     line={line}
                     position={drawn.position}
                     isPicked={selectedKey === key}
+                    isLeading={sight?.leading.has(key) ?? false}
                     from={columnWindow?.from ?? 0}
                     to={columnWindow?.to ?? shown.length}
                   />

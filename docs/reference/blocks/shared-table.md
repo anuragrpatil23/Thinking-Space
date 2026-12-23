@@ -12,6 +12,12 @@ The aim is that 100,000 rows feel like 100. Three things carry that:
 
 A plain list of rows is never turned into a list of lines (`tableLinesBlock.ts`): a line is made when it is asked for.
 
+## Rows under rows
+
+`tableTreeBlock.ts` goes through the whole tree once (`childrenOf(row, true)`), and `useTableViewBlock.ts` filters and searches that list; the kinds of the columns are read from it too, since a column may be filled only in the rows below. From the matches follows what is in sight, by key and not by object: a page may make the children anew each time it is asked. A flat table takes none of this.
+
+While something is searched for, folding is remembered under that search (`foldId`): what leads to a match starts open, and what the person had folded before is untouched.
+
 ## Values
 
 `tableValuesBlock.ts` decides what a column holds by looking at its first filled rows. The trap is `sortValue`: often it is a rank (a status, 0 to 3), so it is taken for the figure only at the right, where figures stand. A copy may fall back on the words of the drawn cell; a sum, a filter and Find never do, so that no cell is drawn off screen for them.

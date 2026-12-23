@@ -63,10 +63,12 @@ const Part = ({ title, isLine, children }: { title: string; isLine: boolean; chi
  * that scrolls sideways; a click on a bar goes back to the table with that
  * bar's rows. DataTableBlock turns to it; nothing else should.
  */
-export default function DataTableChartBlock<T>({ rows, isPicked, onAllRows, fields, measures, choice: asked, onChoice, onShowRows }: {
+export default function DataTableChartBlock<T>({ rows, isPicked, totals = 0, onAllRows, fields, measures, choice: asked, onChoice, onShowRows }: {
   /** The rows the table shows now, or those selected in it. */
   rows: T[]
   isPicked: boolean
+  /** How many rows are totals of others and so are not in `rows`. */
+  totals?: number
   onAllRows: () => void
   fields: Array<TableChartFieldBlock<T>>
   measures: Array<TableChartMeasureBlock<T>>
@@ -236,6 +238,7 @@ export default function DataTableChartBlock<T>({ rows, isPicked, onAllRows, fiel
             <h2 className="text-title font-semibold">{title}</h2>
             <p className="text-label text-muted-foreground">
               {isPicked ? `From the ${rows.length.toLocaleString()} rows you selected` : `From all ${rows.length.toLocaleString()} rows shown`}
+              {totals > 0 && `, without ${totals.toLocaleString()} that ${totals === 1 ? 'totals' : 'total'} the rows under ${totals === 1 ? 'it' : 'them'}`}
               {choice.how === 'average' && ', averages'}{choice.kind === 'share' && ', each as a share of its bar'}
               {data.left > 0 && `. The ${isTime ? 'latest' : 'largest'} ${data.bars.length}; ${data.left.toLocaleString()} more are left out`}
             </p>
