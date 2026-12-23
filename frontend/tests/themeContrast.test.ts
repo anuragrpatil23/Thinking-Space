@@ -227,6 +227,32 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
+  it('a button reads at rest, under the pointer, pressed and disabled (button.tsx, buttons.css)', () => {
+    const low: string[] = []
+    const share = (vars: Vars, name: string) => parseFloat(vars.get(name)!) / 100
+    const black: Rgb = [0, 0, 0]
+    const white: Rgb = [1, 1, 1]
+    for (const vars of grounds) {
+      const check = (name: string, text: Rgb, fill: Rgb) => { const r = contrast(text, fill); if (!(r >= 4.5)) low.push(`${name}: ${r.toFixed(2)}`) }
+      const [main, words, remove, control, text] = ['--primary', '--primary-foreground', '--remove', '--control', '--foreground'].map(name => rgb(vars, name))
+      const toward = vars.get('--main-toward') === 'black' ? black : words
+      check('main', words, over(words, share(vars, '--main-soft'), main))
+      check('main, over', words, over(toward, share(vars, '--main-soft') + 0.08, main))
+      check('main, pressed', words, over(black, share(vars, '--main-sink'), main))
+      for (const sink of [0, 0.09, 0.2]) check(`delete, ${sink}`, white, over(black, sink, remove))
+      for (const wash of [0, 0.06]) check(`remove, at rest, over and pressed, ${wash}`, rgb(vars, '--destructive-strong'), over(text, wash, control))
+      for (const wash of [0, 0.06, 0.12]) check(`ordinary, ${wash}`, text, over(text, wash, control))
+      for (const surface of ['--background', '--card', '--paper']) {
+        const ground = rgb(vars, surface)
+        for (const wash of [0.08, 0.12, 0.17]) check(`soft, ${wash} on ${surface}`, text, over(text, wash, ground))
+        // Off is faint on purpose, and still there to be read.
+        const off = contrast(over(rgb(vars, '--muted-foreground'), 0.7, ground), ground)
+        if (!(off >= 2.4)) low.push(`disabled on ${surface}: ${off.toFixed(2)}`)
+      }
+    }
+    expect(low).toEqual([])
+  })
+
   it('what is on reads in any accent, at rest, under the pointer and pressed (ltm-on)', () => {
     const low: string[] = []
     const share = Number(/color: color-mix\(in srgb, var\(--on\) (\d+)%, hsl\(var\(--foreground\)\)\)/.exec(css)![1]) / 100
@@ -479,6 +505,28 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
       const [l, c] = toOklch(disc)
       if (c < picked[1] * 0.9) low.push(`${name} is dull: ${c.toFixed(3)} of ${picked[1].toFixed(3)}`)
       if (l < Math.min(picked[0], 0.535) - 0.01) low.push(`${name} is too dark: ${l.toFixed(2)}`)
+    }
+    expect(low).toEqual([])
+  })
+
+  it('a progress bar shows on its track in any accent, done and stopped too', () => {
+    const low: string[] = []
+    const accents = [...Object.values(MAC_ACCENTS.light), ...Object.values(MAC_ACCENTS.dark), ...Object.values(OWN_PICKS)]
+    for (const vars of [...grounds, windowVars(page, theme, dark), tileVars(page, dark)]) {
+      const fills: Array<[string, Rgb]> = [
+        ...accents.map((hue): [string, Rgb] => [hue, [1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb]),
+        ...['--success-vivid', '--warning-vivid', '--destructive-vivid'].map((name): [string, Rgb] => [name, rgb(vars, name)]),
+      ]
+      const [darkest, lightest] = [Number(vars.get('--bar-darkest')), Number(vars.get('--bar-lightest'))]
+      // On a selected tile the ground is the tile.
+      for (const surface of vars.get('--foreground') === 'var(--tile-foreground)' ? ['--tile'] : ['--background', '--card']) {
+        const track = over(rgb(vars, '--foreground'), 0.1, rgb(vars, surface))
+        for (const [name, colour] of fills) {
+          const [l, c, h] = toOklch(colour)
+          const ratio = contrast(fromOklch([Math.min(lightest, Math.max(darkest, l)), c, h]), track)
+          if (!(ratio >= 3)) low.push(`${name} on ${surface}: ${ratio.toFixed(2)}`)
+        }
+      }
     }
     expect(low).toEqual([])
   })

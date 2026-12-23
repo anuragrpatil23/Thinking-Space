@@ -160,13 +160,13 @@ export default function RuntimeErrorSurfaceBlock({
               {reports.length} error{reports.length === 1 ? '' : 's'} captured this session
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" size="sm" variant="outline" onClick={onCopyAll}>
-                <APP_ICONS.copy className="mr-1.5 h-3.5 w-3.5" />
+              <Button type="button" variant="outline" onClick={onCopyAll}>
+                <APP_ICONS.copy />
                 Copy all
               </Button>
               {onReloadApp ? (
-                <Button type="button" size="sm" onClick={onReloadApp}>
-                  <APP_ICONS.refresh className="mr-1.5 h-3.5 w-3.5" />
+                <Button type="button" onClick={onReloadApp}>
+                  <APP_ICONS.refresh />
                   Reload
                 </Button>
               ) : null}

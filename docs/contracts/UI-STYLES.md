@@ -133,14 +133,35 @@ in a `.ts` file, starts with the line `// style-drift: palette`, and is named
 here; a test fails if it is not. Reach for the `tone-` names first, and for
 `chartPaletteBlock.ts` when it is a chart: a new chart does not bring a palette of its own.
 
-## Corners: three sizes
+## Buttons
 
-`rounded-control` (10px) for what is pressed or typed in: a button, a field, a row, a
+Every button is `Button`, or `IconButtonBlock` when it is only an icon (`units/ui/`). Round (`rounded-press`) means it can be
+pressed, so a button and a chip are capsules and nothing else with words is. The fills and edges are in `themes/buttons.css`.
+
+| Kind | Write | For |
+|---|---|---|
+| main | `<Button>` | the one main thing of a view |
+| ordinary | `variant="outline"` | every other button with words, Cancel too |
+| delete, last step | `destructive` | in the dialog that asks |
+| remove | `variant="outline" destructive` | anywhere else |
+| soft | `variant="soft"` | the single button that ends a mode in a bar (Done); never Cancel, never in a dialog |
+| link | `variant="link"` | words that only lead somewhere |
+| only an icon | `IconButtonBlock` | bars and rows; bare until it is touched |
+
+- **Every button with words has an edge or a fill** (2026-12-23). There is no `ghost`.
+- **Heights** are the fields': `sm` 28px, `md` 32px (the usual one), `lg` 36px. Buttons that stand together have one height.
+  Never a height, a corner or a text size by class. Not `ltm-touch-target` either: it is 36px on the Mac too.
+- **States** come with it: over, pressed, disabled (no fill, faint words and a faint edge, so it is never taken for `soft`; its `title` still shows), `on` for a toggle,
+  `busy` (a spinner at the same width; it keeps the focus and cannot be pressed again) and `done` ("Copied", with a tick).
+- `tests/button.test.tsx` holds the behaviour, `tests/themeContrast.test.ts` the colours in every theme.
+
+## Corners: by what a thing is
+
+`rounded-press` (round) for a button and a chip. `rounded-control` (10px) for what is typed in or picked: a field, a row, a
 selected tile. `rounded-panel` (14px) for what holds them: a card, a list, an opened
 menu's frame. `rounded-dialog` (18px) for a dialog. What lies inside has the smaller
-corner; Tailwind's `rounded-lg` and `rounded-xl` are the same 12px here, so a button
-had its panel's corner. `rounded-press` (round ends) for a button with
-words and a chip, `rounded-label` (6px) for a label, `rounded-tab` (6px) for a tab in a strip, `rounded-full` for dots and avatars, `rounded` for a checkbox.
+corner; Tailwind's `rounded-lg` and `rounded-xl` are the same 12px here. `rounded-label` (6px) for a label, `rounded-tab` (6px) for
+a tab in a strip, `rounded-full` for dots and avatars, `rounded` for a checkbox.
 
 ## Labels and chips
 
@@ -233,6 +254,21 @@ keep the system's Title Case, since the system writes half of their rows.
 ## Moments: one small picture
 
 A page with nothing else to show gets Home's Clawd, small and still, standing on the page itself with no scene or box around him (`ClawdMomentBlock`), and gets him from `StateBlock.tsx`, never by hand: nothing yet (he thinks of the page's icon), all done (`done`, his flag), still loading after 0.9 s (asleep, over the placeholder rows). All three take the same room. His bubble has the page's colours, so it is never a white block in the dark. Never in a `compact` state, a working list or panel, or an error: an error is plain words and a way to try again. Placeholder rows do not pulse.
+
+## Waiting, and how it ends
+
+| The wait | What shows | Piece |
+|---|---|---|
+| a page or a panel, for the first time | the shape of what will come; after 0.9 s Clawd asleep, with what is being done | `LoadingStateBlock` (`rows`, `text`, `pane`) |
+| a small part: a folder in a tree, a menu, more of a list | the turning mark and its words, in one line | `StateLineBlock` |
+| a button's own work | the mark in the button | `SpinnerBlock` |
+| long, and the share is known | a bar with "3 of 12" | `ProgressBarBlock` |
+| long, and the share is not known yet | the same bar, empty, the mark beside its words | `ProgressBarBlock value={null}` |
+| long, and it never will be | no bar: what is being done now | `StateLineBlock` |
+| the same thing read again, or work in the background | what was there stays; at most the refresh icon turns, or the line that reports on it says so | `SpinnerBlock icon turning` |
+| nothing there, failed, all done | what would be here; what failed and a way to try again; it is done | `EmptyStateBlock`, `ErrorStateBlock`, or `StateLineBlock` |
+
+A wait under 0.2 s shows nothing but keeps its room (`ltm-waiting-soon`, no timer). The words say what is being done or what to do next, never only "Loading". The mark turns only while something small is really being done, and stands still with reduced motion. The bar is the accent the person chose (`ltm-bar-fill`, its lightness held so that it shows on every ground); green when all is done and red when it stopped, each with its mark and a word in `detail`, since an accent can be green or red too. A bar is for a wait: a share that is a figure is a chart and stays one.
 
 ## Motion
 

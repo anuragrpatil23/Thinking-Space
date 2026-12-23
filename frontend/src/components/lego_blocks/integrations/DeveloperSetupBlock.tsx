@@ -253,7 +253,7 @@ export default function DeveloperSetupBlock() {
                 <span className="text-muted-foreground">Not set</span>
               )}
             </div>
-            <Button size="sm" variant="outline" onClick={() => void handlePickPath()} disabled={saving}>
+            <Button variant="outline" onClick={() => void handlePickPath()} disabled={saving}>
               Change
             </Button>
           </div>

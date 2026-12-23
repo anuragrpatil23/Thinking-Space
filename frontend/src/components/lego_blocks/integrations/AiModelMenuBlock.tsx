@@ -61,8 +61,8 @@ export default function AiModelMenuBlock({ providers, value, onPick, sameLabel, 
           }}
           footer={(
             <>
-              <Button type="button" size="sm" variant="outline" onClick={() => setTyped(null)}>Cancel</Button>
-              <Button type="submit" size="sm" disabled={!model}>Use it</Button>
+              <Button type="button" variant="outline" onClick={() => setTyped(null)}>Cancel</Button>
+              <Button type="submit" disabled={!model}>Use it</Button>
             </>
           )}
         >

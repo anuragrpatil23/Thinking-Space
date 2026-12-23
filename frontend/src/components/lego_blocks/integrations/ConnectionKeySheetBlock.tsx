@@ -154,8 +154,8 @@ export function ConnectionKeySheetBlock({
         onSubmit={() => { void onSave() }}
         footer={(
           <>
-            <Button type="button" size="sm" variant="outline" disabled={working !== null} onClick={saved ? () => { setMode('view'); setKey(''); setWrong(null) } : onClose}>Cancel</Button>
-            <Button type="submit" size="sm" disabled={!canSave}>{wrong ? 'Try again' : 'Save'}</Button>
+            <Button type="button" variant="outline" disabled={working !== null} onClick={saved ? () => { setMode('view'); setKey(''); setWrong(null) } : onClose}>Cancel</Button>
+            <Button type="submit" disabled={!canSave}>{wrong ? 'Try again' : 'Save'}</Button>
           </>
         )}
       >
@@ -202,18 +202,18 @@ export function ConnectionKeySheetBlock({
       footer={mode === 'removing'
         ? (
           <>
-            <Button type="button" size="sm" variant="outline" disabled={working !== null} onClick={() => setMode('view')}>Cancel</Button>
-            <Button type="button" size="sm" className="bg-destructive-solid text-white hover:opacity-90" disabled={working !== null} onClick={() => { void onRemove() }}>
+            <Button type="button" variant="outline" disabled={working !== null} onClick={() => setMode('view')}>Cancel</Button>
+            <Button type="button" destructive disabled={working !== null} onClick={() => { void onRemove() }}>
               {working === 'removing' ? 'Removing…' : 'Remove key'}
             </Button>
           </>
         )
         : (
           <>
-            {remove && <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => setMode('removing')}>Remove key…</Button>}
-            {test && <Button type="button" size="sm" variant="outline" disabled={working !== null} onClick={() => { void onTest() }}>{working === 'testing' ? 'Testing…' : 'Test'}</Button>}
-            <Button type="button" size="sm" variant="outline" onClick={() => { setMode('edit'); setTested(null) }}>Replace</Button>
-            <Button type="button" size="sm" onClick={onClose}>Done</Button>
+            {remove && <Button type="button" variant="outline" destructive className="mr-auto" onClick={() => setMode('removing')}>Remove key…</Button>}
+            {test && <Button type="button" variant="outline" disabled={working !== null} onClick={() => { void onTest() }}>{working === 'testing' ? 'Testing…' : 'Test'}</Button>}
+            <Button type="button" variant="outline" onClick={() => { setMode('edit'); setTested(null) }}>Replace</Button>
+            <Button type="button" onClick={onClose}>Done</Button>
           </>
         )}
     >

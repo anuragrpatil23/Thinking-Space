@@ -2,6 +2,7 @@ import type { ComponentType, ReactNode } from 'react'
 import { Info, Inbox } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 import type { TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLoadedBlock'
 import type { TabUnreadableFileBlock } from '@/services/orchestrators/tabDataOrch'
 import ClawdMomentBlock from '@/components/lego_blocks/units/ClawdMomentBlock'
@@ -11,7 +12,8 @@ import { cn } from '@/lib/utils'
 // What a page shows when it has nothing to show yet. Every list, table and
 // board has three such moments (still loading, nothing there, something broke)
 // and a tab that skips one looks broken at exactly the moment a new person
-// first opens it. DataStateBlock handles all three in one line.
+// first opens it. DataStateBlock handles all three in one line. StateLineBlock is the
+// same in one line of text, and ProgressBarBlock is for a wait whose share is known.
 
 /** Nothing here yet: say what would be here, and offer the one way to add it. */
 export function EmptyStateBlock({
@@ -53,8 +55,8 @@ export function EmptyStateBlock({
         {description && <p className="mx-auto mt-1 max-w-[42ch] text-body leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {action && (
-        <Button type="button" size="sm" onClick={action.onClick} className="mt-1 gap-1.5">
-          {ActionIcon && <ActionIcon className="h-4 w-4" />}
+        <Button type="button" className="mt-1" onClick={action.onClick}>
+          {ActionIcon && <ActionIcon />}
           {action.label}
         </Button>
       )}
@@ -62,24 +64,97 @@ export function EmptyStateBlock({
   )
 }
 
-/** Grey rows standing in for what is loading, so the page does not jump when it arrives.
-    Should it take longer than a moment, Clawd is asleep over them (.ltm-waiting). */
-export function LoadingStateBlock({ rows = 4, label = 'Loading', bare = false }: {
+/** Mixed from the words' colour, so it is seen on a white card and on the grey page alike. */
+const SHAPE = 'rounded-full bg-foreground/[0.07]'
+
+/** As wide as the lines of a paragraph, always the same: a random width would jump at every redraw. */
+const TEXT_WIDTHS = ['92%', '98%', '86%', '95%', '61%', '0%', '94%', '89%', '97%', '72%']
+
+/** What stands in for a page or a panel while it loads, in the shape of what will come, so nothing
+    jumps when it does. A quick load shows none of it (.ltm-waiting-soon). Should it take longer
+    than a moment, Clawd is asleep over it with the words of `label` (.ltm-waiting). */
+export function LoadingStateBlock({ shape = 'rows', rows = shape === 'text' ? 8 : 4, label, bare = false }: {
+  /** `rows`: a list or a table. `text`: a note or an article. `pane`: what has no shape beforehand
+      (a PDF, a picture, a drawing, a page whose code is still coming), centred in all of it. */
+  shape?: 'rows' | 'text' | 'pane'
+  /** As many as will come. */
   rows?: number
+  /** What is being done, in a few words: "Reading the runs". */
   label?: string
   /** Inside a panel or a window that is already there: the rows alone, with no panel of their own. */
   bare?: boolean
 }) {
+  const clawd = (
+    <>
+      <ClawdMomentBlock kind="waiting" />
+      {label && <p className="mt-2 text-body text-muted-foreground">{label}</p>}
+    </>
+  )
+  // Room for Clawd and his words.
+  const long = rows >= (shape === 'text' ? 5 : 4)
+  if (shape === 'pane') {
+    return (
+      <div role="status" aria-label={label ?? 'Loading'} className="ltm-waiting-soon flex h-full min-h-[160px] flex-1 flex-col items-center justify-center px-6 text-center">
+        {clawd}
+      </div>
+    )
+  }
   return (
-    <div role="status" aria-label={label} className={cn('relative divide-y divide-border/60 overflow-hidden', !bare && WORKSPACE_PANEL_CLASS_BLOCK)}>
-      {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="flex items-center gap-3 px-3.5 py-3">
-          <div className="h-3 rounded-full bg-muted" style={{ width: `${38 - (index % 3) * 9}%` }} />
-          <div className="ml-auto h-3 w-12 rounded-full bg-muted" />
-        </div>
-      ))}
-      {rows >= 4 && <div className="ltm-waiting absolute inset-0 flex items-center justify-center border-0"><div className="bg-card px-14 py-2"><ClawdMomentBlock kind="waiting" /></div></div>}
+    <div role="status" aria-label={label ?? 'Loading'} className={cn('relative overflow-hidden', shape === 'rows' && !bare && WORKSPACE_PANEL_CLASS_BLOCK)}>
+      <div className={cn(long ? 'ltm-waiting-gap' : 'ltm-waiting-soon', shape === 'rows' ? 'divide-y divide-border/60' : 'space-y-3')}>
+        {Array.from({ length: rows }, (_, index) => shape === 'text' ? (
+          <div key={index} className={cn('h-3.5', SHAPE)} style={{ width: TEXT_WIDTHS[index % TEXT_WIDTHS.length] }} />
+        ) : (
+          <div key={index} className="flex items-center gap-3 px-3.5 py-3">
+            <div className={cn('h-3', SHAPE)} style={{ width: `${38 - (index % 3) * 9}%` }} />
+            <div className={cn('ml-auto h-3 w-12', SHAPE)} />
+          </div>
+        ))}
+      </div>
+      {long
+        ? <div className="ltm-waiting absolute inset-0 flex flex-col items-center justify-center">{clawd}</div>
+        : label && <span className="sr-only">{label}</span>}
     </div>
+  )
+}
+
+function LineMarkBlock({ kind }: { kind: 'failed' | 'done' }) {
+  const Icon = kind === 'failed' ? APP_ICONS.error : APP_ICONS.done
+  return <Icon aria-hidden className={cn('h-3.5 w-3.5 shrink-0', kind === 'failed' ? 'text-destructive' : 'text-success-strong')} />
+}
+
+/**
+ * One line, where a whole state would shout: a folder in a tree, a menu, a card, the end of a list.
+ * All four take the same room, so one takes another's place without a jump:
+ *
+ *   waiting   the turning mark, and what is being done: "Reading the folder…"
+ *   empty     what would be here, or what to do: "No tags yet."
+ *   failed    what did not work, with `action` to try again
+ *   done      it is finished, where the person was waiting for it
+ */
+export function StateLineBlock({ kind, children, action, inline = false, className }: {
+  kind: 'waiting' | 'empty' | 'failed' | 'done'
+  children: ReactNode
+  action?: { label: string; onClick: () => void }
+  /** Inside a line or a cell that has its own room: no padding of its own. */
+  inline?: boolean
+  /** Where it stands (an indent), not how it looks. */
+  className?: string
+}) {
+  return (
+    <span
+      role={kind === 'failed' ? 'alert' : 'status'}
+      className={cn('items-center gap-2 text-body text-muted-foreground', inline ? 'inline-flex' : 'flex min-h-8 px-3 py-1.5', kind === 'waiting' && 'ltm-waiting-soon', className)}
+    >
+      {kind === 'waiting' && <SpinnerBlock />}
+      {(kind === 'failed' || kind === 'done') && <LineMarkBlock kind={kind} />}
+      <span className={cn('min-w-0', kind === 'failed' && 'text-foreground')}>{children}</span>
+      {action && (
+        <button type="button" onClick={action.onClick} className="ltm-touch-reach shrink-0 rounded-sm font-medium text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {action.label}
+        </button>
+      )}
+    </span>
   )
 }
 
@@ -89,23 +164,26 @@ export function ErrorStateBlock({
   description,
   onRetry,
   compact = false,
+  fill = false,
 }: {
   title?: string
   description?: ReactNode
   onRetry?: () => void
   /** Inside a panel or a column, where the full size would shout. */
   compact?: boolean
+  /** The whole pane failed: centred in all of it, with no box around it. */
+  fill?: boolean
 }) {
   return (
-    <div role="alert" className={cn('flex flex-col items-center rounded-panel border border-destructive-vivid/30 bg-destructive-vivid/[0.04] px-6 text-center', compact ? 'gap-2 py-5' : 'gap-3 py-10')}>
+    <div role="alert" className={cn('flex flex-col items-center px-6 text-center', fill ? 'h-full min-h-0 flex-1 justify-center' : 'rounded-panel border border-destructive-vivid/30 bg-destructive-vivid/[0.04]', compact ? 'gap-2 py-5' : 'gap-3 py-10')}>
       <APP_ICONS.error className="h-6 w-6 text-destructive" />
       <div>
         <p className="text-sm font-medium text-foreground">{title}</p>
         {description && <p className="mx-auto mt-1 max-w-[52ch] text-body leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {onRetry && (
-        <Button type="button" size="sm" variant="outline" onClick={onRetry} className="gap-1.5">
-          <APP_ICONS.refresh className="h-4 w-4" />
+        <Button type="button" variant="outline" onClick={onRetry}>
+          <APP_ICONS.refresh />
           Try again
         </Button>
       )}
@@ -143,7 +221,7 @@ export function BannerBlock({
         {children && <div className={cn(title && 'mt-0.5', 'text-muted-foreground')}>{children}</div>}
       </div>
       {action && (
-        <Button type="button" size="sm" variant="outline" onClick={action.onClick} className="shrink-0">
+        <Button type="button" variant="outline" className="shrink-0" onClick={action.onClick}>
           {action.label}
         </Button>
       )}
@@ -203,6 +281,7 @@ export function DataStateBlock({
   unreadable = [],
   onOpenFile,
   loadingRows,
+  loadingLabel,
   children,
 }: {
   status: TabLoadStatusBlock
@@ -213,9 +292,11 @@ export function DataStateBlock({
   unreadable?: TabUnreadableFileBlock[]
   onOpenFile?: (path: string) => void
   loadingRows?: number
+  /** What is being read, in a few words: "Reading your books". */
+  loadingLabel?: string
   children: ReactNode
 }) {
-  if (status === 'loading') return <LoadingStateBlock rows={loadingRows} />
+  if (status === 'loading') return <LoadingStateBlock rows={loadingRows} label={loadingLabel} />
   if (status === 'error') return <ErrorStateBlock description={error} onRetry={onRetry} />
   return (
     <>
@@ -225,26 +306,36 @@ export function DataStateBlock({
   )
 }
 
-/** How far along something is. `value` runs from 0 to 1. */
+/**
+ * How far along something is. `value` runs from 0 to 1; `null` while it is not known yet: the mark
+ * turns beside the words and the bar stays empty, so it begins to fill in the same place. When the
+ * share will never be known there is no bar: say what is being done (StateLineBlock).
+ */
 export function ProgressBarBlock({
   value,
   label,
   detail,
   tone = 'plain',
+  thin = false,
 }: {
-  value: number
+  value: number | null
   label?: string
   /** Right of the label: "3 of 12", "42%". */
   detail?: ReactNode
+  /** `plain` is the accent the person chose. `good` when all is done, `bad` when it stopped; `detail` says so too. */
   tone?: 'plain' | 'good' | 'warn' | 'bad'
+  /** The bar alone, 2px, along the edge of a line or a card that has the words. */
+  thin?: boolean
 }) {
-  const clamped = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0))
-  const fill = tone === 'good' ? 'bg-success-vivid' : tone === 'warn' ? 'bg-warning-vivid' : tone === 'bad' ? 'bg-destructive-vivid' : 'bg-foreground'
+  const known = value !== null
+  const clamped = Math.max(0, Math.min(1, known && Number.isFinite(value) ? value : 0))
+  // The accent can be green or red too, so the end is told by a mark and the words as well.
+  const ended = tone === 'bad' ? 'failed' : tone === 'good' && clamped === 1 ? 'done' : null
   return (
     <div>
-      {(label || detail) && (
-        <div className="mb-1 flex items-baseline justify-between gap-3 text-label">
-          {label && <span className="font-medium text-foreground">{label}</span>}
+      {!thin && (label || detail) && (
+        <div className="mb-1 flex items-center justify-between gap-3 text-label">
+          {label && <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">{!known && <SpinnerBlock className="h-3 w-3" />}{ended && <LineMarkBlock kind={ended} />}<span className="min-w-0">{label}</span></span>}
           {detail && <span className="tabular-nums text-muted-foreground">{detail}</span>}
         </div>
       )}
@@ -253,10 +344,12 @@ export function ProgressBarBlock({
         aria-label={label}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={Math.round(clamped * 100)}
-        className="h-1.5 overflow-hidden rounded-full bg-muted"
+        aria-valuenow={known ? Math.round(clamped * 100) : undefined}
+        aria-valuetext={typeof detail === 'string' ? detail : undefined}
+        className={cn('overflow-hidden bg-foreground/10', thin ? 'h-0.5' : 'h-1.5 rounded-full')}
       >
-        <div className={cn('h-full rounded-full transition-[width] duration-300 ease-out', fill)} style={{ width: `${clamped * 100}%` }} />
+        {/* Slid in, not widened: that needs no layout. */}
+        <div className={cn('ltm-bar-fill h-full w-full transition-transform duration-300 ease-out motion-reduce:transition-none', !thin && 'rounded-full')} data-tone={tone} style={{ transform: `translateX(${clamped * 100 - 100}%)` }} />
       </div>
     </div>
   )

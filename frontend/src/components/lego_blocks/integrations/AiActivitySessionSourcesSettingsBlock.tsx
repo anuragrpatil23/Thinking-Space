@@ -95,9 +95,9 @@ export default function AiActivitySessionSourcesSettingsBlock() {
           onSubmit={() => { void saveRoot(tool.id, tool.path.trim() || null) }}
           footer={(
             <>
-              {roots?.[tool.id] !== defaultOf(tool.id) && <Button type="button" size="sm" variant="ghost" className="mr-auto" onClick={() => { void saveRoot(tool.id, null) }}>Use the usual folder</Button>}
-              <Button type="button" size="sm" variant="outline" onClick={() => setTool(null)}>Cancel</Button>
-              <Button type="submit" size="sm" disabled={tool.path.trim() === roots?.[tool.id]}>Save</Button>
+              {roots?.[tool.id] !== defaultOf(tool.id) && <Button type="button" variant="outline" className="mr-auto" onClick={() => { void saveRoot(tool.id, null) }}>Use the usual folder</Button>}
+              <Button type="button" variant="outline" onClick={() => setTool(null)}>Cancel</Button>
+              <Button type="submit" disabled={tool.path.trim() === roots?.[tool.id]}>Save</Button>
             </>
           )}
         >
@@ -113,14 +113,14 @@ export default function AiActivitySessionSourcesSettingsBlock() {
           onClose={() => setFoldersOpen(false)}
           footer={(
             <>
-              {!prefixesAreDefault && <Button type="button" size="sm" variant="ghost" className="mr-auto" onClick={() => savePrefixes([...DEFAULT_VAULT_SESSION_PREFIXES])}>Use the usual folders</Button>}
-              <Button type="button" size="sm" onClick={() => setFoldersOpen(false)}>Done</Button>
+              {!prefixesAreDefault && <Button type="button" variant="outline" className="mr-auto" onClick={() => savePrefixes([...DEFAULT_VAULT_SESSION_PREFIXES])}>Use the usual folders</Button>}
+              <Button type="button" onClick={() => setFoldersOpen(false)}>Done</Button>
             </>
           )}
         >
           <SettingsGroupBlock>
             {prefixes.map(prefix => (
-              <SettingsRowBlock key={prefix} inline label={<span className="block break-all">{prefix}</span>} control={<Button type="button" size="sm" variant="ghost" onClick={() => savePrefixes(prefixes.filter(entry => entry !== prefix))}>Remove</Button>} />
+              <SettingsRowBlock key={prefix} inline label={<span className="block break-all">{prefix}</span>} control={<Button type="button" variant="outline" destructive onClick={() => savePrefixes(prefixes.filter(entry => entry !== prefix))}>Remove</Button>} />
             ))}
             <SettingsAddRowBlock label="Add a folder" onAdd={() => setAdding(true)} />
           </SettingsGroupBlock>

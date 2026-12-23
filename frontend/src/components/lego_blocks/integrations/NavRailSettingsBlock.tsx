@@ -89,8 +89,8 @@ export function NavRailSettingsBlock() {
                     </button>
                     {/* A finger has no hover and may not drag: it gets two buttons instead of the grip. */}
                     <span className="hidden [@media(pointer:coarse)]:flex">
-                      <Button type="button" variant="ghost" size="sm" disabled={index === 0} aria-label={`Move ${item.label} up`} onClick={() => moveNavRailItemBlock(order, id, 'up')}><ChevronUp className="h-4 w-4" /></Button>
-                      <Button type="button" variant="ghost" size="sm" disabled={index === order.length - 1} aria-label={`Move ${item.label} down`} onClick={() => moveNavRailItemBlock(order, id, 'down')}><ChevronDown className="h-4 w-4" /></Button>
+                      <Button type="button" square disabled={index === 0} aria-label={`Move ${item.label} up`} onClick={() => moveNavRailItemBlock(order, id, 'up')}><ChevronUp /></Button>
+                      <Button type="button" square disabled={index === order.length - 1} aria-label={`Move ${item.label} down`} onClick={() => moveNavRailItemBlock(order, id, 'down')}><ChevronDown /></Button>
                     </span>
                   </>
                 )}
@@ -135,7 +135,7 @@ export function NavRailSettingsBlock() {
       {renderGroup('tools', 'Tools', 'A page you switch off still opens from search.')}
 
       <SettingsGroupBlock>
-        <SettingsRowBlock label="Put it back as it came" inline control={<Button type="button" variant="outline" size="sm" onClick={reset}>Reset</Button>} />
+        <SettingsRowBlock label="Put it back as it came" inline control={<Button type="button" variant="outline" onClick={reset}>Reset</Button>} />
       </SettingsGroupBlock>
     </>
   )

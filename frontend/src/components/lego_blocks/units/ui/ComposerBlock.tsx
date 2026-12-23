@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, type CSSProperties, type ReactNode } from 'react'
 import { ArrowUp, ChevronDown, type LucideIcon } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { cn } from '@/lib/utils'
 
@@ -162,34 +163,21 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
             {trailing}
             {trailing && onSend && <span aria-hidden className="mx-1 h-4 w-px bg-border" />}
             {onSend && (sendLabel ? (
-              <button
-                type="button"
-                disabled={!canSend}
-                onClick={send}
-                className={cn(
-                  'inline-flex h-7 items-center gap-1.5 rounded-control px-3 text-label font-medium transition-colors',
-                  TARGET,
-                  canSend ? 'bg-control-on text-white hover:bg-control-on/90 active:bg-control-on/80' : 'bg-muted text-muted-foreground',
-                )}
-              >
-                {busy && <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />}
-                {sendLabel}
-              </button>
+              <Button type="button" size="sm" disabled={!canSend && !busy} busy={busy} onClick={send}>{sendLabel}</Button>
             ) : (
-              <button
+              <Button
                 type="button"
+                variant="default"
+                size="sm"
+                square
                 aria-label={busy ? 'Sending' : 'Send'}
                 title={sendOn === 'enter' ? 'Send (Enter)' : 'Send (⌘↩)'}
-                disabled={!canSend}
+                disabled={!canSend && !busy}
+                busy={busy}
                 onClick={send}
-                className={cn(
-                  'flex h-7 w-7 items-center justify-center rounded-full transition-colors',
-                  TARGET,
-                  canSend ? 'bg-control-on text-white hover:bg-control-on/90 active:bg-control-on/80' : 'bg-muted text-muted-foreground',
-                )}
               >
-                {busy ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : <ArrowUp className="h-4 w-4" strokeWidth={2.25} />}
-              </button>
+                <ArrowUp strokeWidth={2.25} />
+              </Button>
             ))}
           </div>
         </div>

@@ -16,13 +16,14 @@ import {
   AlignLeft,
   RotateCcw,
   RotateCw,
-  Sparkles,
   Workflow,
 } from 'lucide-react'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import type { AiSettingsScope } from '@/services/lego_blocks/integrations/aiSettingsBlock'
 import type { AiProvider } from '@/services/orchestrators/chatOrch'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import AiAssistControlsBlock from '@/components/lego_blocks/integrations/AiAssistControlsBlock'
 import AiAssistReviewBlock from '@/components/lego_blocks/integrations/AiAssistReviewBlock'
 import AiStewardPanelBlock from '@/components/lego_blocks/integrations/AiStewardPanelBlock'
@@ -211,7 +212,6 @@ interface SlashMenuNavBlock {
   close: () => void
 }
 
-const TOOLBAR_BTN = 'ltm-touch-reach rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground'
 interface InlineDiffWidgetActionsBlock {
   onAccept: (hunkId: string) => void
   onReject: (hunkId: string) => void
@@ -1410,9 +1410,12 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   // made the icons overlap the filename (2026-08-01) — so on phone they move
   // behind `…` and get their names back, since a menu has room to say them.
   const headerControlsMenuLayout = headerControlsLayout === 'menu'
-  const headerControlRowClass = headerControlsMenuLayout
-    ? 'w-full justify-start gap-2.5 rounded-lg px-3 py-2 text-sm font-medium'
-    : 'ltm-touch-reach gap-1 rounded-md px-1.5 py-1 text-xs font-semibold'
+  const headerControls = [
+    { key: 'ai', shown: enableAiAssist && !showToolbar, name: 'AI', icon: APP_ICONS.ai, isOpen: aiPanelOpen, tools: 'AI tools', onClick: toggleAiPanel },
+    { key: 'mindmap', shown: supportsMindmap && headerMindmap && !showToolbar, name: 'Mindmap', icon: Workflow, isOpen: mindmapPanelOpen, tools: 'mindmap tools', onClick: toggleMindmapPanel },
+    // Text lines, not a pencil: this opens *formatting*, and a pencil reads as "edit", which is already the mode you're in.
+    { key: 'formatting', shown: true, name: 'Formatting', icon: AlignLeft, isOpen: toolbarOpen, tools: 'formatting', onClick: () => setToolbarOpen(prev => !prev) },
+  ].filter(({ shown }) => shown)
   const headerControlsBlock = (enableFormattingToolbar && !toolbarAlwaysVisible) ? (
     <div
       className={cn(
@@ -1422,56 +1425,23 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
         !headerControlsContainer && !headerControlsMenuLayout && 'px-2 pt-1.5',
       )}
     >
-          {enableAiAssist && !showToolbar && (
-            <button
-              type="button"
-              onClick={toggleAiPanel}
-              className={cn(
-                'inline-flex items-center text-muted-foreground hover:bg-muted hover:text-foreground',
-                headerControlRowClass,
-                aiPanelOpen && 'bg-muted text-foreground',
-              )}
-              title={aiPanelOpen ? 'Hide AI tools' : 'Show AI tools'}
-              aria-label={aiPanelOpen ? 'Hide AI tools' : 'Show AI tools'}
-            >
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
-              {(headerControlsMenuLayout || !compactMobile) && 'AI'}
-            </button>
-          )}
-          {supportsMindmap && headerMindmap && !showToolbar && (
-            <button
-              type="button"
-              onClick={toggleMindmapPanel}
-              className={cn(
-                'inline-flex items-center text-muted-foreground hover:bg-muted hover:text-foreground',
-                headerControlRowClass,
-                mindmapPanelOpen && 'bg-muted text-foreground',
-              )}
-              title={mindmapPanelOpen ? 'Hide mindmap tools' : 'Show mindmap tools'}
-              aria-label={mindmapPanelOpen ? 'Hide mindmap tools' : 'Show mindmap tools'}
-            >
-              <Workflow className="h-3.5 w-3.5 shrink-0" />
-              {(headerControlsMenuLayout || !compactMobile) && 'Mindmap'}
-            </button>
-          )}
+      {headerControls.map(({ key, name, icon: Icon, isOpen, tools, onClick }) => {
+        const label = `${isOpen ? 'Hide' : 'Show'} ${tools}`
+        if (!headerControlsMenuLayout) return <IconButtonBlock key={key} icon={Icon} label={label} on={isOpen} onClick={onClick} />
+        return (
           <button
+            key={key}
             type="button"
-            onClick={() => setToolbarOpen(prev => !prev)}
-            className={cn(
-              'text-muted-foreground hover:bg-muted hover:text-foreground',
-              headerControlsMenuLayout
-                ? cn('inline-flex items-center', headerControlRowClass)
-                : 'ltm-touch-reach rounded-md p-1.5',
-              toolbarOpen && 'bg-muted text-foreground',
-            )}
-            title={toolbarOpen ? 'Hide formatting' : 'Show formatting'}
+            onClick={onClick}
+            title={label}
+            aria-label={label}
+            className={cn('inline-flex w-full items-center justify-start gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground', isOpen && 'bg-muted text-foreground')}
           >
-            {/* Text-lines glyph, not a pencil: this opens *formatting*, and a
-                pencil reads as "edit" — which is already the mode you're in.
-                Mirrors iA Writer's format control. */}
-            <AlignLeft className={headerControlsMenuLayout ? 'h-3.5 w-3.5 shrink-0' : 'h-4 w-4'} />
-            {headerControlsMenuLayout && 'Formatting'}
+            <Icon className="h-3.5 w-3.5 shrink-0" />
+            {name}
           </button>
+        )
+      })}
     </div>
   ) : null
 
@@ -1492,24 +1462,11 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
 
       {/* Formatting toolbar */}
       {showToolbar && (
-        <div className={cn("sticky top-0 z-30 flex flex-wrap items-center gap-1 border-b border-border/20 bg-background p-2", /* a phone: one sideways row of 44pt controls, as iOS's format bar */ compactMobile && 'flex-nowrap gap-0 overflow-x-auto overscroll-x-contain px-1 py-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&_button]:inline-flex [&_button]:min-h-11 [&_button]:min-w-11 [&_button]:items-center [&_button]:justify-center', toolbarClassName)}>
+        <div className={cn("sticky top-0 z-30 flex flex-wrap items-center gap-0.5 border-b border-border/20 bg-background p-2", /* a phone: one sideways row of 44pt controls, as iOS's format bar */ compactMobile && 'flex-nowrap gap-0 overflow-x-auto overscroll-x-contain px-1 py-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&_button]:inline-flex [&_button]:min-h-11 [&_button]:min-w-11 [&_button]:items-center [&_button]:justify-center', toolbarClassName)}>
           {TOOLBAR_COMMAND_IDS_BLOCK.map((id) => {
             const command = getEditorCommandBlock(id)
             if (!command) return null
-            const Icon = command.icon
-            return (
-              <button
-                key={command.id}
-                type="button"
-                onClick={() => applyPatch(command.patch)}
-                className={command.toolbarGlyph
-                  ? 'rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground'
-                  : TOOLBAR_BTN}
-                title={command.label}
-              >
-                {command.toolbarGlyph ?? <Icon className="h-4 w-4" />}
-              </button>
-            )
+            return <IconButtonBlock key={command.id} icon={command.icon} label={command.label} onClick={() => applyPatch(command.patch)} />
           })}
           <MarkdownTableOfContentsBlock
             content={value}
@@ -1517,43 +1474,13 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
             compact={compactMobile}
             onSelectHeading={(heading) => jumpToHeadingLine(heading.line)}
           />
-          <button type="button" onClick={undoEditor} className={TOOLBAR_BTN} title="Undo">
-            <RotateCcw className="h-4 w-4" />
-          </button>
-          <button type="button" onClick={redoEditor} className={TOOLBAR_BTN} title="Redo">
-            <RotateCw className="h-4 w-4" />
-          </button>
+          <IconButtonBlock icon={RotateCcw} label="Undo" onClick={undoEditor} />
+          <IconButtonBlock icon={RotateCw} label="Redo" onClick={redoEditor} />
           {(enableAiAssist || supportsMindmap) && (
             <span className="mx-1 h-4 w-px bg-border/60" aria-hidden="true" />
           )}
-          {enableAiAssist && (
-            <button
-              type="button"
-              onClick={toggleAiPanel}
-              className={cn(
-                'ltm-touch-reach inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
-                aiPanelOpen && 'bg-muted text-foreground',
-              )}
-              title={aiPanelOpen ? 'Hide AI tools' : 'Show AI tools'}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              AI
-            </button>
-          )}
-          {supportsMindmap && (
-            <button
-              type="button"
-              onClick={toggleMindmapPanel}
-              className={cn(
-                'ltm-touch-reach inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
-                mindmapPanelOpen && 'bg-muted text-foreground',
-              )}
-              title={mindmapPanelOpen ? 'Hide mindmap tools' : 'Show mindmap tools'}
-            >
-              <Workflow className="h-3.5 w-3.5" />
-              Mindmap
-            </button>
-          )}
+          {enableAiAssist && <IconButtonBlock icon={APP_ICONS.ai} label={aiPanelOpen ? 'Hide AI tools' : 'Show AI tools'} on={aiPanelOpen} onClick={toggleAiPanel} />}
+          {supportsMindmap && <IconButtonBlock icon={Workflow} label={mindmapPanelOpen ? 'Hide mindmap tools' : 'Show mindmap tools'} on={mindmapPanelOpen} onClick={toggleMindmapPanel} />}
         </div>
       )}
 

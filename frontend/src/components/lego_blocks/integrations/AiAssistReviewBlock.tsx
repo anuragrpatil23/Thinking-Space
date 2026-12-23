@@ -64,8 +64,8 @@ export default function AiAssistReviewBlock({ suggestion, onApply, onDiscard, on
       />
 
       <div className="flex items-center gap-2">
-        <Button type="button" size="sm" onClick={() => onApply(editedContent)}>Apply suggestion</Button>
-        <Button type="button" size="sm" variant="outline" onClick={onDiscard}>Discard</Button>
+        <Button type="button" onClick={() => onApply(editedContent)}>Apply suggestion</Button>
+        <Button type="button" variant="outline" onClick={onDiscard}>Discard</Button>
       </div>
     </div>
   )

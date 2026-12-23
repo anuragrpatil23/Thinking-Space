@@ -113,7 +113,7 @@ function PlantPage({ plant, onWatered, onSetAside }: { plant: Plant; onWatered: 
       <TabSectionBlock title="Care journal">
         <WorkspacePanelBlock className="flex flex-col gap-3 p-4">
           <TextAreaFieldBlock value={entry} onChange={setEntry} rows={2} placeholder="What did you do, or decide? Repotted it, moved it, noticed brown tips…" hint="Entries are dated and only ever added to. A change of mind is a new entry." />
-          <div><Button type="button" size="sm" disabled={!entry.trim()} onClick={() => void addEntry()}>Add entry</Button></div>
+          <div><Button type="button" disabled={!entry.trim()} onClick={() => void addEntry()}>Add entry</Button></div>
         </WorkspacePanelBlock>
         {care.entries.length === 0 ? (
           <p className="text-muted-foreground">Nothing written yet.</p>

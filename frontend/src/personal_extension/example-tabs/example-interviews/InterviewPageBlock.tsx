@@ -82,7 +82,7 @@ export default function InterviewPageBlock({ study, person, goTo, onWithdraw }: 
               <p className="font-serif text-lead leading-relaxed">{picked.quote}</p>
               <div className="flex flex-wrap items-center gap-2">
                 <WorkspaceSegmentedBlock ariaLabel="What this passage says" value={picked.stance} onChange={next => void save.passages.update(picked.id, { stance: next })} options={[{ value: 'says', label: 'Says it' }, { value: 'opposite', label: 'The opposite' }]} />
-                <Button type="button" size="sm" variant="ghost" onClick={() => { setLit(null); void save.passages.remove(picked.id) }}>Unmark</Button>
+                <Button type="button" variant="outline" onClick={() => { setLit(null); void save.passages.remove(picked.id) }}>Unmark</Button>
               </div>
             </WorkspacePanelBlock>
           )}
@@ -94,8 +94,8 @@ export default function InterviewPageBlock({ study, person, goTo, onWithdraw }: 
                 <p className="font-serif text-lead leading-relaxed">{passage.quote}</p>
                 {passage.why && <p className="text-label text-muted-foreground">{passage.why}</p>}
                 <div className="flex gap-2">
-                  <Button type="button" size="sm" variant="outline" className="flex-1" onClick={() => void save.passages.update(passage.id, { state: 'declined' })}>Not this</Button>
-                  <Button type="button" size="sm" variant="secondary" className="flex-1" onClick={() => void save.passages.update(passage.id, { state: 'agreed' })}>Add to theme</Button>
+                  <Button type="button" variant="outline" className="flex-1" onClick={() => void save.passages.update(passage.id, { state: 'declined' })}>Not this</Button>
+                  <Button type="button" variant="outline" className="flex-1" onClick={() => void save.passages.update(passage.id, { state: 'agreed' })}>Add to theme</Button>
                 </div>
               </WorkspacePanelBlock>
             )

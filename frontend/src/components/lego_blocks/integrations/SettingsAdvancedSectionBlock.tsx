@@ -28,7 +28,7 @@ export default function SettingsAdvancedSectionBlock({ schedulerSettings, onSche
   const [consoleShown, setConsoleShown] = useState(isConsoleWarningsVisible)
   const [setupOpen, setSetupOpen] = useState(false)
   const action = (id: typeof repairs.busy, label: string, busyLabel: string, run: () => Promise<void>, red = false) => (
-    <Button type="button" size="sm" variant="outline" className={red ? 'text-destructive hover:text-destructive' : undefined} disabled={repairs.busy !== null} onClick={() => { void run() }}>
+    <Button type="button" variant="outline" destructive={red} disabled={repairs.busy !== null} onClick={() => { void run() }}>
       {repairs.busy === id ? busyLabel : label}
     </Button>
   )
@@ -56,7 +56,7 @@ export default function SettingsAdvancedSectionBlock({ schedulerSettings, onSche
         heading="For developers"
         scope="device"
       >
-        <SettingsRowBlock inline label="Debug console" description="What the app reported while running." control={<Button type="button" size="sm" variant="outline" onClick={() => requestAppBlock('debug-console')}>Open</Button>} />
+        <SettingsRowBlock inline label="Debug console" description="What the app reported while running." control={<Button type="button" variant="outline" onClick={() => requestAppBlock('debug-console')}>Open</Button>} />
         <SettingsRowBlock
           as="label"
           label="Show console warnings"
@@ -75,7 +75,7 @@ export default function SettingsAdvancedSectionBlock({ schedulerSettings, onSche
       </SettingsGroupBlock>
 
       {setupOpen && (
-        <DialogBlock title="Change the app itself" width={680} onClose={() => setSetupOpen(false)} footer={<Button type="button" size="sm" onClick={() => setSetupOpen(false)}>Done</Button>}>
+        <DialogBlock title="Change the app itself" width={680} onClose={() => setSetupOpen(false)} footer={<Button type="button" onClick={() => setSetupOpen(false)}>Done</Button>}>
           <DeveloperSetupBlock />
         </DialogBlock>
       )}

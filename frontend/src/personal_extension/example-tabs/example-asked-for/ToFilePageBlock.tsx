@@ -33,9 +33,9 @@ function ArrivedBlock({ asking, voice, onNewRequest }: { asking: Asking; voice: 
       <p className="whitespace-pre-line pl-[34px] font-serif text-lead leading-relaxed">{voice.quote}</p>
       <div className="flex flex-wrap items-end gap-2 pl-[34px]">
         <SelectFieldBlock className="w-full sm:w-72" label={guess && !choice ? 'Sounds like' : 'Asks for'} value={request} onChange={setChoice} options={requests.map(entry => ({ value: entry.id, label: entry.title }))} />
-        <Button type="button" size="sm" disabled={!request} onClick={() => void file()}>Count it</Button>
-        <Button type="button" size="sm" variant="outline" onClick={onNewRequest}>Something new</Button>
-        <Button type="button" size="sm" variant="ghost" onClick={() => void save.voices.update(voice.id, { dismissed: true })}>Not a request</Button>
+        <Button type="button" disabled={!request} onClick={() => void file()}>Count it</Button>
+        <Button type="button" variant="outline" onClick={onNewRequest}>Something new</Button>
+        <Button type="button" variant="outline" onClick={() => void save.voices.update(voice.id, { dismissed: true })}>Not a request</Button>
       </div>
     </WorkspacePanelBlock>
   )

@@ -241,7 +241,7 @@ export default function VaultSetup({ onComplete: finish }: Props) {
             <Button size="lg" onClick={handleNativeSelect} disabled={selecting}>
               {selecting ? 'Selecting…' : (
                 <>
-                  <FolderOpen className="mr-2 h-4 w-4" />
+                  <FolderOpen />
                   Choose folder
                 </>
               )}
@@ -252,7 +252,7 @@ export default function VaultSetup({ onComplete: finish }: Props) {
             <Button size="lg" onClick={() => { void handleBrowserFolderReopen() }} disabled={selecting}>
               {selecting ? 'Opening…' : (
                 <>
-                  <FolderOpen className="mr-2 h-4 w-4" />
+                  <FolderOpen />
                   Reopen “{reopenFolderName}”
                 </>
               )}
@@ -261,14 +261,13 @@ export default function VaultSetup({ onComplete: finish }: Props) {
 
           {hasBrowserFS && (
             <Button
-              size="lg"
-              variant={reopenFolderName ? 'outline' : 'default'}
+              variant={reopenFolderName ? 'outline' : 'default'} size="lg"
               onClick={handleBrowserFolderPick}
               disabled={selecting}
             >
               {selecting ? 'Opening…' : (
                 <>
-                  <FolderOpen className="mr-2 h-4 w-4" />
+                  <FolderOpen />
                   Choose folder
                 </>
               )}

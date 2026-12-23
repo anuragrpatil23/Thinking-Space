@@ -123,7 +123,7 @@ function ResetDayRowBlock() {
         onOpen={() => setOpen(true)}
       />
       {open && (
-        <DialogBlock title="The day Claude’s limit resets" onClose={() => setOpen(false)} footer={<Button type="button" size="sm" onClick={() => setOpen(false)}>Done</Button>}>
+        <DialogBlock title="The day Claude’s limit resets" onClose={() => setOpen(false)} footer={<Button type="button" onClick={() => setOpen(false)}>Done</Button>}>
           {(resetsAt !== null || auto) && (
             <SwitchFieldBlock
               label="Read it from Claude Code"

@@ -74,7 +74,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | switch between the tab's views | sidebar items (`sections`) |
 | switch between two to four choices on a page | `WorkspaceSegmentedBlock` |
 | switch between several things that share one place on a page (a table's sheets, a record's pages) | `ViewTabsBlock` |
-| handle loading, empty and failed | `DataStateBlock` (wraps all three) |
+| handle loading, empty and failed | `DataStateBlock` (wraps all three); in one line, `StateLineBlock` |
 | say something that passes | `showTabNoticeBlock` / `showTabErrorNoticeBlock` |
 | say something that stays | `BannerBlock` |
 | take typed input | the fields: `TextFieldBlock`, `NumberFieldBlock`, `DateFieldBlock`, … (a time of day: a `TextFieldBlock`, kept as `19:30` in a `text()` field) |
@@ -184,7 +184,7 @@ The reading list starter shows it.
 | `useConfirmDialogBlock` | The same question as one awaited line inside a handler: `const { confirm, confirmDialog } = useConfirmDialogBlock()`, then `if (!await confirm({ title, description, confirmLabel, destructive })) return`. Draw `{confirmDialog}` once in the component. Its argument is a `ConfirmQuestionBlock`. | The browser's own `window.confirm`: never use that. |
 | `ActionBarBlock` | You have a list of actions and want the right ones shown as buttons and the rest in a menu. `TabPageBlock` and `SidePanelBlock` already use it for their `actions`. | — |
 | `TabActionBlock` | The type of one action: `{ key, label, onClick, icon, primary, destructive, disabled }`. At most one `primary` per bar. `destructive` ones always go in the menu. | — |
-| `IconButtonBlock` | A button that is only an icon. `label` is required (tooltip and screen reader). | A main action: give that a word. |
+| `IconButtonBlock` | A button that is only an icon. `label` is required (tooltip and screen reader). Takes `size`, `on`, `busy`, `done` and `destructive` as `Button` does. | A main action: give that a word. |
 | `OverflowMenuButtonBlock` | A "more" menu of your own. Takes `entries` (`ContextMenuEntryBlock[]`). `label` puts words (or a title) in place of the dots, `align="left"` hangs the menu from the left edge, and `on` fills the trigger while something the menu sets is on (a filter). | Page or row actions: those have `actions` / `rowActions`. |
 | `ContextMenuBlock` | Your own right-click menu, on something that is not a table row. In `onContextMenu`, call `preventDefault()` and keep `{ x: clientX, y: clientY }`; while you have it, draw the menu with that as `position`, the `entries` (`ContextMenuEntryBlock[]`) and `onClose`. | A row of `DataTableBlock`: `onRowContextMenu`. The only way to do something: a right-click is hidden, so offer it on the page too. |
 | `PopoverBlock` | A small panel or list of your own, tied to the button that opens it. `anchor` is the button's ref; draw it only while open; `onClose` closes it. Props are `PopoverBlockProps`: `side`, `align`, `gap`, `width`, `maxHeight`, `label` (its name), `role`. Its corners, padding and type go in `className`. For a header or footer that stays put, pass `scroll={false}` and give the middle part `min-h-0 flex-1 overflow-y-auto`. | A list of actions: `OverflowMenuButtonBlock`. A form: `SidePanelBlock`. |
@@ -310,13 +310,15 @@ A colour is one value or a `ChartColorBlock` with one for each mode.
 
 | Piece | Use it when |
 |---|---|
-| `DataStateBlock` | Around anything a data hook feeds. Give it `status`, `error`, `onRetry`, `unreadable`, `isEmpty`, `empty`; its children show only when there is something. Its `status` is a `TabLoadStatusBlock`. |
+| `DataStateBlock` | Around anything a data hook feeds. Give it `status`, `error`, `onRetry`, `unreadable`, `isEmpty`, `empty`; its children show only when there is something. `loadingLabel` says what is being read. Its `status` is a `TabLoadStatusBlock`. |
 | `EmptyStateBlock` | There is nothing yet. Title says what would be here ("No books yet"), description says what to do, `action` is the one way to add. At full size it shows Clawd thinking of your `icon`; `done` when it is empty because all is dealt with, and his flag is up. `compact` inside a panel or column, without the picture; `fill` when a whole pane is empty (centred in it, no dashed box). `picture` takes the icon's place where being done is worth one: a `MoonStillBlock`, Home's moon standing still. |
-| `LoadingStateBlock` | You show loading yourself (rare; `DataStateBlock` does it), or as a `<Suspense>` fallback, never `null`: a blank page looks broken. `rows` as many as will come; `bare` inside a panel that is already there. |
-| `ErrorStateBlock` | You show a failure yourself. What failed, why, `onRetry`. `compact` inside a panel. |
+| `LoadingStateBlock` | You show loading yourself (rare; `DataStateBlock` does it), or as a `<Suspense>` fallback, never `null`: a blank page looks broken. `rows` as many as will come; `shape`: `rows` for a list or table, `text` for a note or an article, `pane` for what has no shape beforehand (a PDF, a picture, a page whose code is coming). `label` says what is being done ("Reading your books") and is shown once the wait is worth a word. `bare` inside a panel that is already there. |
+| `ErrorStateBlock` | You show a failure yourself. What failed, why, `onRetry`. `compact` inside a panel; `fill` when a whole pane failed. |
+| `StateLineBlock` | The same in one line, where a whole state would shout (a folder in a tree, a menu, a card, the end of a list): `kind` is `waiting`, `empty`, `failed` (with `action` to try again) or `done`. All four take the same room. `inline` inside a line or a cell. |
+| `SpinnerBlock` | The turning mark by itself: in a busy button, or a refresh button's own icon (`icon`, `turning`). Never for a page or a panel, and never without words nearby. |
 | `UnreadableFilesBlock` | You show unreadable files yourself (takes `TabUnreadableFileBlock[]`). Never hide them: the person's data is in them. |
 | `BannerBlock` | A message that stays until its cause is gone. `tone` is a `BannerToneBlock`: `info`, `good`, `warn`, `bad`. |
-| `ProgressBarBlock` | How far along something is, 0 to 1. |
+| `ProgressBarBlock` | How far along something is, 0 to 1, with `detail` in words ("3 of 12"); `null` until the share is known. It has the accent the person chose; `tone` `good` when done, `bad` when it stopped, and `detail` says so. `thin` along the edge of a line that has the words. A share that is a figure and not a wait is a chart. |
 | `showTabNoticeBlock` | A message that passes: `showTabNoticeBlock({ text, tone, action })`. An `action` (Undo) keeps it up longer. |
 | `showTabErrorNoticeBlock` | The same for a caught error: `showTabErrorNoticeBlock('Could not save', error)`. |
 
@@ -352,7 +354,7 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 | `FieldRowBlock` | Two fields on one line where there is room. |
 | `FormActionsBlock` | The Save and Cancel pair. `busy` while saving (`busyLabel` says what is happening); `extra` sits on the left. |
 | `FieldBlock` | The label-and-hint wrapper, for a control the kit does not have. |
-| `Button` | A button with words. `variant`: `default` (filled, the main action), `outline`, `ghost`. Use `size="sm"`. |
+| `Button` | A button with words. `variant`: `default` (filled, the one main action), `outline` (every other one, Cancel too), `soft` (the one Done that ends a mode in a bar), `link` (words that only lead somewhere). `destructive` for what takes something away. `size`: `sm` 28px, `md` 32px (leave it out), `lg` 36px. `busy` while it works, `done="Copied"` for a moment after, `on` for a toggle. |
 
 ## Keeping data
 

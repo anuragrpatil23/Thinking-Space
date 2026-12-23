@@ -1433,14 +1433,12 @@ export default function PdfDocumentBlock({
     <>
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           disabled={!canGoPrev}
           onClick={() => { const p = Math.max(1, pageNumber - 1); scrollToPage(p) }}
           title="Previous page"
         >
-          <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+          <ChevronLeft strokeWidth={1.75} />
         </Button>
         <PdfPageJumpBlock
           pageNumber={pageNumber}
@@ -1454,41 +1452,37 @@ export default function PdfDocumentBlock({
         {chapterProgress && (
           <PdfToolbarMenuBlock
             title={chapterProgress.title ? `Chapters · in: ${chapterProgress.title}` : 'Chapters'}
-            className="px-2 text-xs font-normal tabular-nums text-muted-foreground"
+            className="tabular-nums"
             label={formatPdfChapterProgressBlock(chapterProgress)}
             entries={chapterEntries}
           />
         )}
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           disabled={!canGoNext}
           onClick={() => { const p = numPages > 0 ? Math.min(numPages, pageNumber + 1) : pageNumber; scrollToPage(p) }}
           title="Next page"
         >
-          <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+          <ChevronRight strokeWidth={1.75} />
         </Button>
 
-        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
+        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
 
         {/* Buttons first, menu second: pinch and ⌘-scroll are imprecise on a
             trackpad, and a click that lands on a round number every time is
             what people actually reach for. */}
         {!(isIosSurface && layout.mode === 'phone') && <Button /* the phone pinches to zoom; the steps would push the row past the screen */
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           onClick={() => stepZoomBlock(-1)}
           title="Zoom out (⌘−)"
         >
-          <Minus className="h-4 w-4" strokeWidth={1.75} />
+          <Minus strokeWidth={1.75} />
         </Button>}
         <PdfToolbarMenuBlock
           title="Zoom"
-          className="min-w-[4.5rem] px-2 text-body font-medium tabular-nums"
+          className="min-w-[4.5rem] tabular-nums"
           label={`${(displayedScale * 100).toFixed(0)}%`}
           entries={[
             {
@@ -1513,41 +1507,35 @@ export default function PdfDocumentBlock({
         />
         {!(isIosSurface && layout.mode === 'phone') && <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           onClick={() => stepZoomBlock(1)}
           title="Zoom in (⌘+)"
         >
-          <Plus className="h-4 w-4" strokeWidth={1.75} />
+          <Plus strokeWidth={1.75} />
         </Button>}
 
-        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
+        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
 
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           disabled={!docProxy || error !== null}
           onClick={find.open}
           title="Find (⌘F)"
           aria-label="Find in document"
         >
-          <APP_ICONS.search className="h-4 w-4" strokeWidth={1.75} />
+          <APP_ICONS.search strokeWidth={1.75} />
         </Button>
         <ReaderPaperMenuBlock value={paperTheme} onChange={applyPaperThemeBlock} />
         <PdfMarkSettingsBlock style={markStyle} onChange={applyMarkStyleBlock} />
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           onClick={undoLastMark}
           disabled={!canUndoMark}
           title="Undo the last mark (⌘Z)"
         >
-          <Undo2 className="h-4 w-4" strokeWidth={1.75} />
+          <Undo2 strokeWidth={1.75} />
         </Button>
 
         {/* A mark is journalled on this device the moment it is made, so
@@ -1562,7 +1550,7 @@ export default function PdfDocumentBlock({
           </span>
         )}
 
-        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
+        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
 
         <ReadingPacerBlock scrollRef={viewportRef} filePath={path} source="reading-pdf" /><ReaderFocusButtonBlock focusMode={focusMode} onToggle={toggleFocusMode} />
     </>
@@ -1672,7 +1660,7 @@ export default function PdfDocumentBlock({
 
           It never hides, in focus mode or out of it. */}
       {docked ? createPortal(
-        <div className={cn('flex items-center gap-0.5 [&_button]:h-8 [&_button]:rounded-full', (isIosSurface && layout.mode === 'phone') && 'gap-0 [&_button]:h-11 [&_button]:min-w-11')}>
+        <div className={'flex items-center gap-0.5 [&_button]:h-8 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-1'}>
           {toolbarControls}
         </div>,
         toolbarHost,
@@ -1681,7 +1669,7 @@ export default function PdfDocumentBlock({
         className={cn(
           'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/60 bg-glass/85 px-1.5 py-1 shadow-float backdrop-blur-xl [scrollbar-width:none]',
           electronRuntime && '[-webkit-app-region:no-drag]',
-          '[&_button]:h-8 [&_button]:rounded-full',
+          '[&_button]:h-8',
         )}
         style={{
           top: focusMode && !electronRuntime

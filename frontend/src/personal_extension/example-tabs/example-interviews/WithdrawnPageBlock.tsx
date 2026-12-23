@@ -34,8 +34,8 @@ function PersonPart({ study, person }: { study: Study; person: Interview }) {
         <h2 className="text-section font-semibold">{person.title}</h2>
         <ConsentChipBlock person={person} />
         <span className="flex-1" />
-        <Button type="button" size="sm" variant="ghost" onClick={() => void set('given', `${person.title} is back in the study`)}>They changed their mind</Button>
-        {!out && <Button type="button" size="sm" onClick={() => void set('out', `${person.title} is out of every page and every count`)}>Take {person.title} out</Button>}
+        <Button type="button" variant="outline" onClick={() => void set('given', `${person.title} is back in the study`)}>They changed their mind</Button>
+        {!out && <Button type="button" onClick={() => void set('out', `${person.title} is out of every page and every count`)}>Take {person.title} out</Button>}
       </div>
       {out && (
         <p className="max-w-[72ch] text-muted-foreground">

@@ -9,7 +9,7 @@ export default function AddCityDialogBlock({ onClose, onAdd }: { onClose: () => 
   const search = useTabTaskBlock(async () => { setFound(await findCities(name)) })
   const look = () => { if (name.trim() && !search.busy) void search.run() }
   return (
-    <DialogBlock title="Add a city" description="Its forecast comes from Open-Meteo, every six hours." onClose={onClose} footer={<Button type="button" size="sm" variant="ghost" onClick={onClose}>Cancel</Button>}>
+    <DialogBlock title="Add a city" description="Its forecast comes from Open-Meteo, every six hours." onClose={onClose} footer={<Button type="button" variant="outline" onClick={onClose}>Cancel</Button>}>
       <TextFieldBlock label="Name" value={name} onChange={setName} autoFocus onEnter={look} placeholder="Lisbon" hint="Press Enter to look it up." />
       {search.error && <p className="text-label text-destructive">{search.error}</p>}
       {found?.length === 0 && <p className="text-label text-muted-foreground">No place has that name.</p>}

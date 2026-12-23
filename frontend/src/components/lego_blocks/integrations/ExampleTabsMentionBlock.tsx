@@ -17,7 +17,7 @@ export default function ExampleTabsMentionBlock() {
       <div className="min-w-0 flex-1">
         <p className="text-body font-semibold">See what a tab can do</p>
         <p className="mt-0.5 text-body text-muted-foreground">Three whole tabs to try on made-up files: interviews, customer requests, past exam papers.</p>
-        <Button type="button" size="sm" variant="secondary" className="mt-2.5" onClick={() => { end(); navigate('/settings?tab=example_tabs') }}>Look at them</Button>
+        <Button type="button" variant="outline" className="mt-2.5" onClick={() => { end(); navigate('/settings?tab=example_tabs') }}>Look at them</Button>
       </div>
       <IconButtonBlock icon={APP_ICONS.close} label="Not now" onClick={end} />
     </aside>

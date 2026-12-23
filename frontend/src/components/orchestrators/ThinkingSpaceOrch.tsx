@@ -1262,13 +1262,11 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
                 Explorer
               </span>
               <Button
-                variant="ghost"
-                size="icon"
-                className="ltm-touch-target h-8 w-8"
+                square
                 onClick={() => setMobileExplorerOpen(false)}
                 title="Close explorer"
               >
-                <PanelLeftClose className="h-4 w-4" />
+                <PanelLeftClose />
               </Button>
             </div>
             {rssPanelOpen ? (
@@ -1359,8 +1357,8 @@ function LinkUrlPromptOverlay({
       onClose={onCancel}
       footer={(
         <>
-          <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
-          <Button type="button" size="sm" onClick={handleSubmit} disabled={!value.trim()}>Add</Button>
+          <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+          <Button type="button" onClick={handleSubmit} disabled={!value.trim()}>Add</Button>
         </>
       )}
     >

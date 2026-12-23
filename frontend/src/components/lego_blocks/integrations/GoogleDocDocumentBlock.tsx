@@ -32,6 +32,8 @@ import {
 } from '@/services/orchestrators/googleDrivePickerOrch'
 import { isGoogleDriveVaultOrch } from '@/services/orchestrators/googleDriveVaultOrch'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 type ViewerModeBlock = 'view' | 'edit'
 
@@ -332,19 +334,12 @@ function GoogleDocDocumentBlock({
             isIosPhone && 'w-full min-w-0 flex-wrap justify-start gap-1.5',
           )}>
             {!isEditing && (
-              <button
-                type="button"
-                onClick={() => {
+              <IconButtonBlock size="sm" icon={APP_ICONS.edit} label="Edit Google document settings" onClick={() => {
                   setMode('edit')
                   setShowSettings(false)
                   setSaveError(null)
                   setConflict(null)
-                }}
-                className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                title="Edit Google document settings"
-              >
-                <APP_ICONS.edit className="h-4 w-4" />
-              </button>
+                }} />
             )}
 
             {isEditing && (
@@ -392,49 +387,32 @@ function GoogleDocDocumentBlock({
               </>
             )}
 
-            <button
+            <Button size="sm" variant="outline"
               type="button"
               onClick={handleOpenGoogleDocs}
               disabled={!canOpenGoogleDocs}
-              className={cn(
-                'inline-flex items-center gap-1 border border-border font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent disabled:hover:text-muted-foreground',
-                isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
-              )}
               title={openUrl
                 ? 'Open in Google Docs'
                 : canOpenInSystem
                   ? `Open file in ${openInSystemButtonLabel}`
                   : 'Add file ID or open URL in Settings to enable Google Docs open'}
             >
-              <APP_ICONS.openOutside className="h-3.5 w-3.5" />
+              <APP_ICONS.openOutside />
               <span className="hidden sm:inline">Google Docs</span>
-            </button>
+            </Button>
 
-            <button
+            <Button size="sm" variant="outline"
               type="button"
               onClick={handleOpenInSystem}
               disabled={!canOpenInSystem}
-              className={cn(
-                'inline-flex items-center gap-1 border border-border font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent disabled:hover:text-muted-foreground',
-                isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
-              )}
               title={canOpenInSystem ? `Open file in ${openInSystemButtonLabel}` : 'Open in system file manager is unavailable on web'}
             >
-              <FolderOpen className="h-3.5 w-3.5" />
+              <FolderOpen />
               <span className="hidden sm:inline">{openInSystemButtonLabel}</span>
-            </button>
+            </Button>
 
             {showCloseButton && onClose && (
-              <button
-                onClick={onClose}
-                className={cn(
-                  'transition-colors hover:bg-muted',
-                  isIosPhone ? 'rounded-md p-1.5' : 'rounded-lg p-1.5',
-                )}
-                title="Close"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <IconButtonBlock size="sm" icon={X} label="Close" onClick={onClose} />
             )}
           </div>
         </div>

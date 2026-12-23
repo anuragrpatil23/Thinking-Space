@@ -189,13 +189,13 @@ export default function ManualSessionEditModalBlock({
       footer={(
         <>
           {isEdit && (
-            <Button type="button" size="sm" variant="ghost" onClick={handleDelete} disabled={saving} className="mr-auto text-destructive-strong hover:bg-destructive-vivid/10 hover:text-destructive-strong">
-              <APP_ICONS.delete className="mr-1.5 h-3.5 w-3.5" />
+            <Button type="button" variant="outline" destructive className="mr-auto" onClick={handleDelete} disabled={saving}>
+              <APP_ICONS.delete />
               Delete
             </Button>
           )}
-          <Button type="button" size="sm" variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="button" size="sm" onClick={handleSave} disabled={!isValid || saving}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button type="button" onClick={handleSave} disabled={!isValid || saving}>
             {saving ? 'Saving…' : isEdit ? 'Save' : 'Log session'}
           </Button>
         </>

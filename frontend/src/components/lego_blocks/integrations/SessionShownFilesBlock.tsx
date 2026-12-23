@@ -66,7 +66,7 @@ export function SessionShownFilesBlock({ sessionId, label, since, until }: {
           </li>
         ))}
       </ul>
-      {!isWhole && others.length > OLDER_SHOWN && <Button variant="ghost" size="sm" onClick={() => setWhole(true)}>Show all {files.length}</Button>}
+      {!isWhole && others.length > OLDER_SHOWN && <Button variant="link" onClick={() => setWhole(true)}>Show all {files.length}</Button>}
       {open && (
         <DialogBlock
           title={`${open.number}. ${open.name}`}
@@ -75,8 +75,8 @@ export function SessionShownFilesBlock({ sessionId, label, since, until }: {
           onClose={() => setLarge(null)}
           footer={(
             <>
-              <Button variant="ghost" disabled={at === pictures.length - 1} onClick={() => setLarge(pictures[at + 1].key)}>Earlier</Button>
-              <Button variant="ghost" disabled={at === 0} onClick={() => setLarge(pictures[at - 1].key)}>Later</Button>
+              <Button variant="outline" disabled={at === pictures.length - 1} onClick={() => setLarge(pictures[at + 1].key)}>Earlier</Button>
+              <Button variant="outline" disabled={at === 0} onClick={() => setLarge(pictures[at - 1].key)}>Later</Button>
               <Button onClick={() => setLarge(null)}>Close</Button>
             </>
           )}

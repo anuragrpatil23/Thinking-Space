@@ -14,7 +14,7 @@ export function SettingsSetInConnectionsRowBlock({ label, description }: { label
       label={label}
       description={description}
       control={(
-        <Button type="button" size="sm" variant="outline" onClick={() => navigate('/settings?tab=accounts')}>
+        <Button type="button" variant="outline" onClick={() => navigate('/settings?tab=accounts')}>
           Open Accounts
         </Button>
       )}

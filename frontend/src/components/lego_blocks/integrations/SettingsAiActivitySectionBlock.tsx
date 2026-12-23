@@ -64,11 +64,11 @@ export default function SettingsAiActivitySectionBlock() {
           description="Files you edit in these places are not counted. AI sessions are not affected."
           width={520}
           onClose={() => setIgnoredOpen(false)}
-          footer={<Button type="button" size="sm" onClick={() => setIgnoredOpen(false)}>Done</Button>}
+          footer={<Button type="button" onClick={() => setIgnoredOpen(false)}>Done</Button>}
         >
           <SettingsGroupBlock>
             {ignored.map(path => (
-              <SettingsRowBlock key={path} inline label={<span className="block break-all">{path}</span>} control={<Button type="button" size="sm" variant="ghost" onClick={() => { void saveIgnored(ignored.filter(entry => entry !== path)) }}>Remove</Button>} />
+              <SettingsRowBlock key={path} inline label={<span className="block break-all">{path}</span>} control={<Button type="button" variant="outline" destructive onClick={() => { void saveIgnored(ignored.filter(entry => entry !== path)) }}>Remove</Button>} />
             ))}
             <SettingsAddRowBlock label="Leave out a folder" onAdd={() => setAdding(true)} />
           </SettingsGroupBlock>
@@ -92,10 +92,9 @@ export default function SettingsAiActivitySectionBlock() {
           onClose={() => setOpeningsDraft(null)}
           footer={(
             <>
-              <Button type="button" size="sm" variant="outline" onClick={() => setOpeningsDraft(null)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => setOpeningsDraft(null)}>Cancel</Button>
               <Button
                 type="button"
-                size="sm"
                 onClick={() => {
                   const before = openings
                   saveOpenings(openingsDraft.split('\n'))

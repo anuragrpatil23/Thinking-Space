@@ -6,6 +6,7 @@ import {
   type MarkdownTableOfContentsItemBlock,
 } from '@/services/lego_blocks/units/markdownTableOfContentsBlock'
 import { assignSectionOutlineLabelsBlock } from '@/services/lego_blocks/units/outlineCounterBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import DocumentOutlinePanelBlock, {
   type DocumentOutlineRowBlock,
@@ -56,23 +57,14 @@ export default function MarkdownTableOfContentsBlock({
 
   return (
     <div className="relative">
-      <button
+      <IconButtonBlock
         ref={buttonRef}
-        type="button"
+        icon={ListTree}
+        label={items.length > 0 ? 'Table of contents' : 'No headings yet'}
+        aria-expanded={open}
+        className={cn(open && 'bg-muted text-foreground', items.length === 0 && 'opacity-55')}
         onClick={() => setOpen(prev => !prev)}
-        className={cn(
-          'inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
-          open && 'bg-muted text-foreground',
-          items.length === 0 && 'opacity-55',
-        )}
-        title={items.length > 0 ? 'Open table of contents' : 'No headings found yet'}
-      >
-        <ListTree className="h-3.5 w-3.5" />
-        <span>Contents</span>
-        <span className="rounded bg-background/80 px-1 py-0.5 text-micro leading-none text-muted-foreground">
-          {items.length}
-        </span>
-      </button>
+      />
 
       {open && (
         <PopoverBlock anchor={buttonRef} onClose={() => setOpen(false)} label="Table of contents" gap={8} width="22rem" scroll={false} className="rounded-xl">

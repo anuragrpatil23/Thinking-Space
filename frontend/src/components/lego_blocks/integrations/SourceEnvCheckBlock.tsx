@@ -166,10 +166,8 @@ export default function SourceEnvCheckBlock({ onStatusChange }: SourceEnvCheckBl
             action={
               (!status.nodeVersion || !status.nodeMeetsMinimum) ? (
                 <Button
-                  size="sm"
-                  variant="outline"
+                  variant="outline" size="sm"
                   onClick={() => void handleOpenNodeDownload()}
-                  className="h-7 text-xs"
                 >
                   Download Node.js →
                 </Button>
@@ -190,10 +188,8 @@ export default function SourceEnvCheckBlock({ onStatusChange }: SourceEnvCheckBl
             action={
               (!status.nodeVersion || !nodeSupportsAppBuild) ? (
                 <Button
-                  size="sm"
-                  variant="outline"
+                  variant="outline" size="sm"
                   onClick={() => void handleOpenNodeDownload()}
-                  className="h-7 text-xs"
                 >
                   Update Node.js →
                 </Button>
@@ -224,7 +220,6 @@ export default function SourceEnvCheckBlock({ onStatusChange }: SourceEnvCheckBl
                     size="sm"
                     onClick={() => void handleInstall()}
                     disabled={installState === 'running'}
-                    className="h-7 text-xs"
                   >
                     {installState === 'running' ? 'Installing…' : 'Install Dependencies'}
                   </Button>

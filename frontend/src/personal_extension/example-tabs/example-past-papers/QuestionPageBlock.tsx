@@ -99,7 +99,7 @@ function TryBlock({ studying, question, goingOn, onKept }: { studying: Studying;
         </div>
         <div className="flex flex-wrap gap-1" role="group" aria-label="Your mark">
           {Array.from({ length: marks ? marks + 1 : 0 }, (_, mark) => (
-            <Button key={mark} type="button" size="sm" variant={answer.marks === mark ? 'default' : 'outline'} aria-pressed={answer.marks === mark} className="min-w-8 px-0 tabular-nums" onClick={() => setAnswer({ ...answer, marks: answer.marks === mark ? null : mark })}>{mark}</Button>
+            <Button key={mark} type="button" variant="outline" className="min-w-8 tabular-nums" on={answer.marks === mark} onClick={() => setAnswer({ ...answer, marks: answer.marks === mark ? null : mark })}>{mark}</Button>
           ))}
         </div>
       </WorkspacePanelBlock>

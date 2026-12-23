@@ -541,8 +541,8 @@ export function SecretFieldBlock({
             }
           }}
         />
-        <Button type="button" size="sm" disabled={!draft.trim() || busy} onClick={() => void save()}>Save</Button>
-        {secret.saved && <Button type="button" size="sm" variant="outline" onClick={() => void secret.clear()}>Clear</Button>}
+        <Button type="button" disabled={!draft.trim() || busy} onClick={() => void save()}>Save</Button>
+        {secret.saved && <Button type="button" variant="outline" onClick={() => void secret.clear()}>Clear</Button>}
       </div>
     </FieldBlock>
   )
@@ -595,8 +595,8 @@ export function FormActionsBlock({
     <div className="flex items-center gap-2">
       {extra}
       <div className="ml-auto flex items-center gap-2">
-        {onCancel && <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>}
-        <Button type="submit" size="sm" disabled={busy || disabled}>{busy ? busyLabel : submitLabel}</Button>
+        {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
+        <Button type="submit" disabled={busy || disabled}>{busy ? busyLabel : submitLabel}</Button>
       </div>
     </div>
   )

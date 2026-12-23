@@ -104,13 +104,11 @@ export default function VaultGraphTimelineBlock({
   return (
     <div className="flex items-center gap-3">
       <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
+        square className="shrink-0"
         onClick={onTogglePlay}
         aria-label={playing ? 'Pause replay' : 'Replay vault growth'}
       >
-        {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+        {playing ? <Pause /> : <Play />}
       </Button>
 
       <div

@@ -98,12 +98,12 @@ export function SettingsRssSectionBlock() {
       <SettingsGroupBlock heading="What you follow">
         <div className="flex items-center gap-2 px-3.5 py-2.5">
           <SettingsTextInputBlock value={newUrl} onChange={setNewUrl} onCommit={() => { void follow() }} placeholder="Paste a feed’s address" ariaLabel="Feed address" inputMode="url" className="min-w-0 flex-1" />
-          <Button type="button" size="sm" variant="outline" onClick={() => { void follow() }} disabled={!newUrl.trim() || adding}>{adding ? 'Adding…' : 'Follow'}</Button>
+          <Button type="button" variant="outline" onClick={() => { void follow() }} disabled={!newUrl.trim() || adding}>{adding ? 'Adding…' : 'Follow'}</Button>
         </div>
         {loose.map(feedRow)}
         {groups.map(entry => (
           <div key={entry.id} className="divide-y divide-border/60">
-            <SettingsSubheadingBlock action={<Button type="button" size="sm" variant="ghost" onClick={() => setGroup({ id: entry.id, name: entry.name, parentGroupId: entry.parentGroupId ?? NO_GROUP })}>Edit group</Button>}>
+            <SettingsSubheadingBlock action={<Button type="button" variant="outline" onClick={() => setGroup({ id: entry.id, name: entry.name, parentGroupId: entry.parentGroupId ?? NO_GROUP })}>Edit group</Button>}>
               {groupPathLabelBlock(groups, entry.id)}
             </SettingsSubheadingBlock>
             {feeds.filter(item => item.groupId === entry.id).map(feedRow)}
@@ -140,9 +140,9 @@ export function SettingsRssSectionBlock() {
           onSubmit={saveFeed}
           footer={(
             <>
-              <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => { void unfollow(feed) }}>Stop following</Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => setFeed(null)}>Cancel</Button>
-              <Button type="submit" size="sm" disabled={!feed.title.trim()}>Save</Button>
+              <Button type="button" variant="outline" destructive className="mr-auto" onClick={() => { void unfollow(feed) }}>Stop following</Button>
+              <Button type="button" variant="outline" onClick={() => setFeed(null)}>Cancel</Button>
+              <Button type="submit" disabled={!feed.title.trim()}>Save</Button>
             </>
           )}
         >
@@ -159,9 +159,9 @@ export function SettingsRssSectionBlock() {
           onSubmit={saveGroup}
           footer={(
             <>
-              {group.id && <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => { void run(() => removeRssFeedGroupOrch(group.id as string)) }}>Remove group</Button>}
-              <Button type="button" size="sm" variant="outline" onClick={() => setGroup(null)}>Cancel</Button>
-              <Button type="submit" size="sm" disabled={!group.name.trim()}>{group.id ? 'Save' : 'Add group'}</Button>
+              {group.id && <Button type="button" variant="outline" destructive className="mr-auto" onClick={() => { void run(() => removeRssFeedGroupOrch(group.id as string)) }}>Remove group</Button>}
+              <Button type="button" variant="outline" onClick={() => setGroup(null)}>Cancel</Button>
+              <Button type="submit" disabled={!group.name.trim()}>{group.id ? 'Save' : 'Add group'}</Button>
             </>
           )}
         >
@@ -176,7 +176,7 @@ export function SettingsRssSectionBlock() {
           description="Shown as buttons when you tag an article."
           onClose={() => setTagsOpen(false)}
           onSubmit={() => { void addTags() }}
-          footer={<Button type="button" size="sm" onClick={() => setTagsOpen(false)}>Done</Button>}
+          footer={<Button type="button" onClick={() => setTagsOpen(false)}>Done</Button>}
         >
           {presetTags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
@@ -190,7 +190,7 @@ export function SettingsRssSectionBlock() {
           )}
           <div className="flex items-end gap-2">
             <TextFieldBlock className="flex-1" label="Add tags" value={tagDraft} placeholder="read later, markets" onChange={setTagDraft} />
-            <Button type="submit" size="sm" variant="outline" className="h-9" disabled={!tagDraft.trim()}>Add</Button>
+            <Button type="submit" variant="outline" disabled={!tagDraft.trim()}>Add</Button>
           </div>
         </DialogBlock>
       )}
