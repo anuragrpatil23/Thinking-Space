@@ -69,6 +69,17 @@ export async function refreshNamedSessionsOrch(current: Record<string, NamedSess
   ]))
 }
 
+export interface SessionSummaryBlock { title: string; summary: string; startedIso: string; activeMs: number }
+
+/** The stored title and summary of one sitting, by the path it was read from or its id in the stored records; null when none was made. */
+export async function sessionSummaryOrch(id: string): Promise<SessionSummaryBlock | null> {
+  const { sessions } = await loadAiActivity(getVaultFS())
+  const session = sessions.find(entry => entry.path === id || sessionIdOf(entry) === id)
+  const digest = session ? await getProjectSessionDigestBlock(session.project, sessionIdOf(session)) : null
+  if (!session || !digest?.title || EMPTY_TITLE.test(digest.title)) return null
+  return { title: digest.title, summary: digest.summary.trim(), startedIso: digest.startedIso, activeMs: session.activeDurationMs ?? 0 }
+}
+
 /**
  * Sittings in the shape the transcript panel reads, as one, the earliest first. Each is named by
  * the path it was read from or by its id in the stored records. Null when none is known any more.

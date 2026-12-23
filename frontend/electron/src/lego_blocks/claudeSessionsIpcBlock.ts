@@ -77,7 +77,7 @@ export function registerClaudeSessionsIpcBlock(): void {
       defaultId: 1,
       cancelId: 1,
       message: `Close the iTerm tab “${title ?? `Tab ${place}`}”?`,
-      detail: `No session runs in it, only a shell in\n${folder}\n\nWhat the tab still shows goes with it. Its conversation is kept.`,
+      detail: `No session runs in it, only a shell in\n${folder}\n\nWhat the tab still shows goes with it. The session's transcript is kept.`,
     };
     const owner = BrowserWindow.fromWebContents(event.sender);
     const { response } = owner ? await dialog.showMessageBox(owner, options) : await dialog.showMessageBox(options);
@@ -99,7 +99,7 @@ export function registerClaudeSessionsIpcBlock(): void {
       cancelId: 1,
       message: `Store “${name}”?`,
       detail: [
-        'It closes, with its iTerm tab. The whole conversation is kept, and a click on it under Stored opens it again where you left off.',
+        'It closes, with its iTerm tab. Its transcript is kept, and a click on it under Stored resumes it where you left off.',
         'Words typed there and not sent, and timers it has set, are not kept.',
         unsavedFiles ? `${unsavedFiles === 1 ? 'One file in its folder is' : `${unsavedFiles} files in its folder are`} not committed. They stay as they are.` : '',
       ].filter(Boolean).join('\n\n'),

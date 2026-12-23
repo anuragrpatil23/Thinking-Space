@@ -26,7 +26,7 @@ export default function SessionTranscriptBlock({ sittingId, topic, onClose }: {
         if (!isCurrent) return
         const found = orch.sittingsChainOrch(wanted.split('\n'), topic)
         setChain(found)
-        if (!found) { showTabNoticeBlock({ text: 'That conversation is not on this device any more' }); closeRef.current() }
+        if (!found) { showTabNoticeBlock({ text: 'That transcript is not on this device any more' }); closeRef.current() }
       })
     }
     return () => { isCurrent = false }
