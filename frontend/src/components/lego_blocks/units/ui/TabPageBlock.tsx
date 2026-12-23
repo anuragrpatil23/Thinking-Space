@@ -69,7 +69,7 @@ export function TabPageBlock({
       </div>
       <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-2 pt-1">
         {meta && <div className="text-label tabular-nums text-muted-foreground">{meta}</div>}
-        <ActionBarBlock actions={actions} />
+        <ActionBarBlock actions={actions} className="shrink flex-wrap" />
       </div>
     </header>
   )
