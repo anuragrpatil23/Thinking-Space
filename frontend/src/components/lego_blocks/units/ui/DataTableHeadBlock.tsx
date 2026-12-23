@@ -136,7 +136,7 @@ export function DataTableHeadBlock<T>({
               onContextMenu={more ? (event) => { event.preventDefault(); onMenu(column, event.currentTarget) } : undefined}
               className={cn(
                 padX,
-                'h-[38px] whitespace-nowrap py-0 text-label',
+                'h-[38px] whitespace-nowrap py-0 text-body',
                 isTinted ? 'ltm-table-head font-semibold' : 'font-medium text-muted-foreground',
                 isRight ? 'text-right' : 'text-left',
                 column.headerClassName,

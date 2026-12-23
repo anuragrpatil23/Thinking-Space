@@ -8,9 +8,9 @@ import { cn } from '@/lib/utils'
 // Solid tints, mixed into the panel's own colour: a pinned cell takes its
 // row's background, and the rest of the row slides under it.
 export const TABLE_ROW_TONE_CLASS_BLOCK: Record<DataTableRowToneBlock, string> = {
-  info: 'bg-[color-mix(in_srgb,hsl(var(--card))_92%,hsl(var(--info)))] hover:bg-[color-mix(in_srgb,hsl(var(--card))_86%,hsl(var(--info)))]',
-  good: 'bg-[color-mix(in_srgb,hsl(var(--card))_91%,hsl(var(--success)))] hover:bg-[color-mix(in_srgb,hsl(var(--card))_85%,hsl(var(--success)))]',
-  warn: 'bg-[color-mix(in_srgb,hsl(var(--card))_91%,hsl(var(--warning)))] hover:bg-[color-mix(in_srgb,hsl(var(--card))_85%,hsl(var(--warning)))]',
+  info: 'bg-[color-mix(in_srgb,hsl(var(--card))_92%,hsl(var(--info)))] [&:hover:not([data-in])]:bg-[color-mix(in_srgb,hsl(var(--card))_86%,hsl(var(--info)))]',
+  good: 'bg-[color-mix(in_srgb,hsl(var(--card))_91%,hsl(var(--success)))] [&:hover:not([data-in])]:bg-[color-mix(in_srgb,hsl(var(--card))_85%,hsl(var(--success)))]',
+  warn: 'bg-[color-mix(in_srgb,hsl(var(--card))_91%,hsl(var(--warning)))] [&:hover:not([data-in])]:bg-[color-mix(in_srgb,hsl(var(--card))_85%,hsl(var(--warning)))]',
   quiet: 'text-muted-foreground',
 }
 
@@ -143,7 +143,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
           pins > 0 && 'bg-card',
           (onOpen || !isWhole) && 'transition-colors focus-visible:outline-none',
           // A pinned cell is solid, so a pinned table's hover is a solid tint across the row.
-          (onOpen || !isWhole) && (pins > 0 ? 'hover:bg-muted focus-visible:bg-muted' : 'hover:bg-muted/50 focus-visible:bg-muted/50'),
+          (onOpen || !isWhole) && (pins > 0 ? '[&:hover:not([data-in])]:bg-muted focus-visible:bg-muted' : '[&:hover:not([data-in])]:bg-muted/50 focus-visible:bg-muted/50'),
           tone && TABLE_ROW_TONE_CLASS_BLOCK[tone],
           isPicked && 'bg-selected-quiet',
           isLeading && 'text-muted-foreground',

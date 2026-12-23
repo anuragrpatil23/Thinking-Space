@@ -27,7 +27,10 @@ const hasUnder = (one: Row) => Boolean(one.under)
 const under = (one: Row, open: boolean) => (open ? (one.under ?? []).map(child => ({ ...child })) : [])
 const table = (extra = {}) => <DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={one => one.id} childrenOf={under} rowFolds={hasUnder} tools isTotalRow={hasUnder} {...extra} />
 const names = () => [...document.querySelectorAll('tbody tr[data-line]')].map(line => line.querySelector('td')?.textContent)
-const find = (words: string) => fireEvent.change(screen.getByPlaceholderText('Find in the table'), { target: { value: words } })
+const find = (words: string) => {
+  if (!screen.queryByPlaceholderText('Find in the table')) fireEvent.click(screen.getByRole('button', { name: 'Find in the table' }))
+  fireEvent.change(screen.getByPlaceholderText('Find in the table'), { target: { value: words } })
+}
 const lineOf = (name: string) => screen.getByText(name).closest('tr')!
 const drag = (from: Element, to: Element) => { fireEvent.pointerDown(from, { button: 0 }); fireEvent.pointerMove(to); fireEvent.pointerUp(to) }
 
@@ -37,7 +40,7 @@ describe('a table with rows under rows looks at all of them', () => {
     expect(names()).toEqual(['north', 'south', 'pots', 'trellis'])
     find('second')
     expect(names()).toEqual(['north', 'tomato', 'second picking'])
-    expect(screen.getByText('1 of 10 rows')).toBeTruthy()
+    expect(document.querySelector('.ltm-table-rows')?.textContent).toBe('1 of 10 rows')
     expect(lineOf('north').className).toContain('text-muted-foreground')
     expect(lineOf('second picking').className).not.toContain('text-muted-foreground')
     find('')
@@ -61,7 +64,7 @@ describe('a table with rows under rows looks at all of them', () => {
     fireEvent.click(screen.getByRole('button', { name: /^State: sort/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /Stored/ }))
     expect(names()).toEqual(['north', 'tomato', 'second picking', 'trellis', 'bean'])
-    expect(screen.getByText('2 of 10 rows')).toBeTruthy()
+    expect(document.querySelector('.ltm-table-rows')?.textContent).toBe('2 of 10 rows')
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     fireEvent.keyDown(document.body, { key: 'Escape' })
     fireEvent.click(screen.getByRole('button', { name: /^Harvest: sort/ }))
@@ -94,8 +97,8 @@ describe('a total is never added to what it totals', () => {
     render(table({ rowStartsOpen: () => true }))
     // north 6, tomato 5 (totals), first picking 2, second picking 3, basil 1
     drag(document.querySelector('tr[data-line="0"] > td[data-col="2"]')!, document.querySelector('tr[data-line="4"] > td[data-col="2"]')!)
-    await waitFor(() => expect(document.querySelector('[data-table-bar]')?.textContent).toContain('Total 6 kg'))
-    expect(document.querySelector('[data-table-bar]')!.textContent).toContain('5 cells')
+    await waitFor(() => expect(document.querySelector('[data-table-sum]')?.textContent).toContain('Total 6 kg'))
+    expect(document.querySelector('[data-table-sum]')!.textContent).toContain('5 cells')
   })
 
   it('in the chart, which takes folded rows and groups too and says what it left out', async () => {
@@ -164,15 +167,15 @@ describe('a table with rows under rows does what a flat one does', () => {
     fireEvent.click(screen.getByText('north'))
     expect(screen.getByText('About north')).toBeTruthy()
     expect(names()).toEqual(['north', 'south', 'pots', 'trellis'])
-    expect(screen.getByText('4 beds')).toBeTruthy()
+    expect(document.querySelector('.ltm-table-rows')?.textContent).toBe('4 beds')
     fireEvent.click(screen.getByText('north'))
     expect(screen.queryByText('About north')).toBeNull()
   })
 
   it('counts the rows, and those unfolded under them', () => {
     render(table())
-    expect(screen.getByText('4 rows')).toBeTruthy()
+    expect(document.querySelector('.ltm-table-rows')?.textContent).toBe('4 rows')
     fireEvent.click(screen.getByText('north'))
-    expect(screen.getByText('6 rows')).toBeTruthy()
+    expect(document.querySelector('.ltm-table-rows')?.textContent).toBe('6 rows')
   })
 })

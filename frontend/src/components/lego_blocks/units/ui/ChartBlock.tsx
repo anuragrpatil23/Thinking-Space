@@ -33,7 +33,7 @@ export interface ChartSeriesBlock<T extends object = ChartRowBlock> {
   mark?: 'circle' | 'square' | 'diamond'
   /** An area that fades out downward instead of one flat tint. */
   fade?: boolean
-  /** An area filled with its colour whole: parts of one sum, each standing on the one below. */
+  /** Parts of one sum, each standing on the one below: an area filled with its colour whole, a bar with a thin gap to the next part. */
   solid?: boolean
   /** Series with the same name here are piled on one another as one bar. */
   stack?: string

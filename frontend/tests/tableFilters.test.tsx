@@ -60,7 +60,7 @@ describe('DataTableBlock: filters in the headings', () => {
     tick('Beta')
     tick('Gamma')
     expect(ids()).toEqual(['n2', 'n4'])
-    expect(screen.getByText(/2 of 4 rows/)).toBeTruthy()
+    expect(document.querySelector('.ltm-table-rows')?.textContent).toBe('2 of 4 rows')
     expect(screen.getByText(/Broker: Beta, Gamma/)).toBeTruthy()
   })
 

@@ -8,7 +8,8 @@ import { DataTableCardBlock, DataTableCardHeadBlock, tableCardPlacesBlock, type 
 import { DataTableChoicesBlock, DataTableEditorBlock } from '@/components/lego_blocks/units/ui/DataTableEditorBlock'
 import DataTableHeadingMenuBlock, { DataTableColumnsMenuBlock, tableSortWordsBlock } from '@/components/lego_blocks/units/ui/DataTableHeadingMenuBlock'
 import { DataTableRowBlock, type DataTableRowSpecBlock } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
-import { DataTableSelectionBlock, DataTableSumBlock, type TableBlockPlaceBlock } from '@/components/lego_blocks/units/ui/DataTableSelectionBlock'
+import { DataTableSelectionBlock,  type TableBlockPlaceBlock } from '@/components/lego_blocks/units/ui/DataTableSelectionBlock'
+import { DataTableSumBlock } from '@/components/lego_blocks/units/ui/DataTableSumBlock'
 import { DataTableLookBlock, DataTableToolsBlock } from '@/components/lego_blocks/units/ui/DataTableToolsBlock'
 import type { DataTableColumnBlock, DataTableEditBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { useWheelScrollCaptureBlock } from '@/components/lego_blocks/hooks/shared/useWheelScrollCaptureBlock'
@@ -31,7 +32,7 @@ import { revealTableCellBlock, tableBlockPlaceBlock } from '@/services/lego_bloc
 import { setTableFilterBlock, tableFilterChoicesBlock, type TableFiltersBlock, type TableRangeBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import { formatTabMonthBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { sumTableValuesBlock, tableColumnNameBlock, wordsOfNodeBlock, type TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
-import { followTableSelectionBlock, tableSelectionBoxBlock, type TableSelectionBoxBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
+import { followTableSelectionBlock, isInTableSelectionBlock, tableSelectionBoxBlock, type TableSelectionBoxBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
 import { cn } from '@/lib/utils'
 
 const DataTableChartBlock = lazy(() => import('@/components/lego_blocks/units/ui/DataTableChartBlock')) as unknown as typeof DataTableChart
@@ -372,7 +373,7 @@ export function DataTableBlock<T>({
     clip: maxHeight ? scrollRef : undefined,
     count,
     enabled: count > WINDOWED_FROM_LINES && !scrollsInParent && !isChart,
-    estimate: isCards ? 66 : compact ? 28 : dense ? 33 : 49,
+    estimate: isCards ? 66 : compact ? 28 : dense ? 33 : 40,
   })
 
   // A table with a height of its own has its headings sticky in it. An empty one has none.
@@ -395,7 +396,7 @@ export function DataTableBlock<T>({
   // A phone's table is squeezed, not wide: its first column, the name, takes what the others leave.
   const isSqueezed = isPhone && !compact && !tableWidth && !naturalWidth
   const padX = compact ? 'px-1.5 first:pl-2 last:pr-2' : isSqueezed ? 'px-2 first:pl-3.5 last:pr-3.5' : 'px-3.5'
-  const pad = cn(padX, compact ? (isPhone ? 'h-11' : 'h-7') : dense ? 'py-1.5' : 'py-3')
+  const pad = cn(padX, compact ? (isPhone ? 'h-11' : 'h-7') : dense ? 'py-1.5' : 'h-10 py-[9px]')
   const opensAt = hasCells ? Math.max(0, shown.findIndex(column => column.key === opensFrom)) : -1
   const pinCount = lefts.length
   const spec = useMemo((): DataTableRowSpecBlock<T> => ({
@@ -544,6 +545,7 @@ export function DataTableBlock<T>({
     return () => observer.disconnect()
   }, [markEdges])
 
+  const [isFinding, setIsFinding] = useState(false)
   const [menu, setMenu] = useState<{ kind: 'heading' | 'columns'; key: string; anchor: Element } | null>(null)
   const [cellMenu, setCellMenu] = useState<{ x: number; y: number; line: number; column: number } | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
@@ -727,27 +729,40 @@ export function DataTableBlock<T>({
     />
   )
   const isNarrowed = narrowed.length > 0 || view.words.trim() !== ''
+  // The tab over the card's right corner is there when it has something to press.
+  const hasTab = hasTools || isChart || view.words !== ''
+  const rowsSaid = <><b className="font-semibold text-foreground">{(isNarrowed ? view.matched.length : rows.length + lines.underCount).toLocaleString()}</b>{isNarrowed && ` of ${view.all.length.toLocaleString()}`} {rowWord ?? 'rows'}</>
 
   return (
-    <div className={cn(fills && 'flex h-full min-h-0 flex-1 flex-col', className)}>
-      {(hasTools || isChart || narrowed.length > 0) && (
+    <div
+      className={cn(fills && 'flex h-full min-h-0 flex-1 flex-col', className)}
+      onKeyDown={hasTools ? (event) => {
+        if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'f') return
+        // The page's own search leaves it alone then.
+        event.preventDefault()
+        setIsFinding(true)
+        frameRef.current?.parentElement?.parentElement?.querySelector<HTMLInputElement>('.ltm-table-find')?.select()
+      } : undefined}
+    >
+      {(hasTab || narrowed.length > 0) && (
         <DataTableToolsBlock
+          count={hasTab && hasCells && !isChart ? <DataTableSumBlock store={store} frame={frameRef} sumOf={sumOf} said={cellsNow.said}>{rowsSaid}</DataTableSumBlock> : <span className="ltm-table-rows tabular-nums">{rowsSaid}</span>}
           find={view.words}
-          isPhone={isPhone}
           onFind={hasTools || view.words ? view.setWords : undefined}
+          isFinding={isFinding || view.words !== ''}
+          onFinding={setIsFinding}
+          columns={{ shown: allColumns.filter(column => !hidden.includes(column.key)).length, all: columns.length }}
           onColumns={hasTools && !isChart && canArrange && columns.length > 1 ? anchor => setMenu(now => (now ? null : { kind: 'columns', key: '', anchor })) : undefined}
+          isColumnsOpen={menu?.kind === 'columns'}
           isChart={isChart}
           onSide={isChart || (hasTools && chartSide.canChart) ? side => { if (side === 'table') chartSide.close(); else { view.setPicked(null); chartSide.open() } } : undefined}
           filters={narrowed}
           onClear={(key) => { if (key === PICKED) view.setPicked(null); else { setFilter(key, null); setRange(key, null) } }}
           onClearAll={view.clear}
-          shown={view.matched.length}
-          total={view.all.length}
-          seen={rows.length + lines.underCount}
-          word={rowWord}
+          isBare={bare}
         />
       )}
-      <div ref={cardRef} className={cn('ltm-table-card', fills && 'flex min-h-0 flex-1 flex-col', clips && 'overflow-clip', !bare && WORKSPACE_PANEL_CLASS_BLOCK)} style={pinPlaces as CSSProperties}>
+      <div ref={cardRef} className={cn('ltm-table-card', fills && 'flex min-h-0 flex-1 flex-col', clips && 'overflow-clip', !bare && WORKSPACE_PANEL_CLASS_BLOCK, hasTab && !bare && 'relative rounded-tr-none')} style={pinPlaces as CSSProperties}>
       {menu && menuColumn && (
         <DataTableHeadingMenuBlock
           title={tableColumnNameBlock(menuColumn)}
@@ -818,6 +833,15 @@ export function DataTableBlock<T>({
             role: 'group',
             'aria-label': 'Table. The arrow keys move between cells.',
             ...cellsNow.handlers,
+            // On a block of several cells the menu is the block's, also where a page has a menu for its rows.
+            onContextMenuCapture: (event: MouseEvent) => {
+              const at = onRowContextMenu && cellsNow.cellAt(event.target)
+              const now = store.get()
+              if (!at || !now || (now.line === now.toLine && now.column === now.toColumn) || !isInTableSelectionBlock(now, at.line, at.column)) return
+              event.preventDefault()
+              event.stopPropagation()
+              setCellMenu({ x: event.clientX, y: event.clientY, line: at.line, column: at.column })
+            },
             onContextMenu: (event: MouseEvent) => {
               const at = cellsNow.cellAt(event.target)
               if (!at) return
@@ -885,7 +909,7 @@ export function DataTableBlock<T>({
         <div className={cn('border-t border-border/60 px-3.5 py-2 text-label text-muted-foreground', !bare && 'bg-muted/30')}>{footer}</div>
       )}
       </div>
-      {hasCells && <DataTableSumBlock store={store} frame={frameRef} sumOf={sumOf} said={cellsNow.said} onCopy={cellsNow.copy} onChart={chartSide.canChart ? chartCells : undefined} />}
+      {hasCells && !hasTab && <DataTableSumBlock store={store} frame={frameRef} sumOf={sumOf} said={cellsNow.said} />}
     </div>
   )
 }
