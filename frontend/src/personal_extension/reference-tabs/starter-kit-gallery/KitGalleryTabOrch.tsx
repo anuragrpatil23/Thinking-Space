@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Bell, CalendarDays, ChartColumn, Cloud, Eye, FileSearch, FileText, Keyboard, KeyRound, Leaf, MapPin, MessageSquare, Signpost, Sparkles, Sprout } from 'lucide-react'
+import { Bell, CalendarDays, ChartColumn, Cloud, Eye, FileSearch, FileText, Keyboard, KeyRound, Leaf, MapPin, MessageSquare, MessagesSquare, Signpost, Sparkles, Sprout } from 'lucide-react'
 import {
   BannerBlock, Button, CalendarMonthBlock, CardGridBlock, HeadingBlock, CheckboxBlock, ChipBadgeBlock,
   ConfirmDialogBlock, EmptyStateBlock, ErrorStateBlock, IconButtonBlock, InfoCardBlock, InitialMarkBlock,
@@ -15,14 +15,16 @@ import { askTabAiOrch } from '@/components/kit/AIKit'
 import CompareViewBlock from './CompareViewBlock'
 import FilesViewBlock from './FilesViewBlock'
 import OpenViewBlock from './OpenViewBlock'
+import TalkViewBlock from './TalkViewBlock'
 import TypeViewBlock from './TypeViewBlock'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // REFERENCE TAB: the gallery. Sample data only; nothing is saved but the one note of the Files view.
 //
-// Eight views, by what the pieces are for:
+// Nine views, by what the pieces are for:
 //   Show     lists, the facts about one thing, cards, a calendar, a timeline
 //   Open     words, tiles and a path that open something; who speaks; undo; a board's colours
+//   Talk     a conversation: who said what, when, and a place to answer
 //   Compare  figures: a strip of them, charts, shares, a table that folds, a grid
 //   Type     every field and control, to be clicked, tabbed and typed in
 //   Tell     the states and messages a page uses to talk to the person
@@ -32,7 +34,7 @@ import TypeViewBlock from './TypeViewBlock'
 // The sidebar, month strip, grouped table, board, chart, forms and side panel are in the other two starters.
 // ─────────────────────────────────────────────────────────────────────────────
 
-type View = 'show' | 'open' | 'compare' | 'type' | 'tell' | 'files' | 'ask' | 'connect'
+type View = 'show' | 'open' | 'talk' | 'compare' | 'type' | 'tell' | 'files' | 'ask' | 'connect'
 
 function dayFromToday(offset: number): string {
   const date = new Date()
@@ -50,6 +52,7 @@ const PLANTS = [
 const VIEWS: Array<{ id: View; label: string; icon: typeof Eye; title: string; description: string }> = [
   { id: 'show', label: 'Show', icon: Eye, title: 'Show', description: 'Lists, facts, cards, a calendar, a timeline.' },
   { id: 'open', label: 'Open', icon: Signpost, title: 'Open', description: 'Words, tiles and a path that open something, who speaks, undo, a board’s colours.' },
+  { id: 'talk', label: 'Talk', icon: MessagesSquare, title: 'Talk', description: 'A conversation, and a place to answer.' },
   { id: 'compare', label: 'Compare', icon: ChartColumn, title: 'Compare', description: 'Figures, charts, a table that folds, a grid of numbers.' },
   { id: 'type', label: 'Type', icon: Keyboard, title: 'Type', description: 'Fields, switches and buttons, and how each looks focused, pressed and wrong.' },
   { id: 'tell', label: 'Tell', icon: MessageSquare, title: 'Tell', description: 'The states and messages a page uses to talk to the person.' },
@@ -71,6 +74,7 @@ export default function KitGalleryTabOrch() {
       <TabPageBlock title={current.title} description={current.description} meta={current.id === 'files' ? 'Saves one note, in personal-tabs/starter-kit-gallery' : 'Sample data; nothing here is saved'}>
         {current.id === 'show' && <ShowView />}
         {current.id === 'open' && <OpenViewBlock />}
+        {current.id === 'talk' && <TalkViewBlock />}
         {current.id === 'compare' && <CompareViewBlock />}
         {current.id === 'type' && <TypeViewBlock />}
         {current.id === 'tell' && <TellView />}

@@ -120,6 +120,25 @@ A bed and its plants, a company and its positions, an experiment and its parts. 
 | `SwipeRowBlock` | A row of a phone list with Mail's gestures: `leading` is one action on a swipe right (read), `trailing` a few on a swipe left (save, more; a long swipe does the first), `onLongPress` a menu. Each action is a `SwipeActionBlock` (`{ key, label, icon, tone, onAction }`, tone `accent`, `warning`, `muted` or `destructive`). Only a finger swipes: a mouse gets the plain row. | The only way to do something: a swipe is hidden, so put the same actions in the long-press menu or on the row's page. |
 | `usePullToRefreshBlock` | Pull down at the top of a list to refresh it: `const { pull } = usePullToRefreshBlock(scrollerRef, refresh)`; `pull` runs 0 to 1 for a small indicator you draw. Touch only, no timers. | A list that fetches nothing: leave it out. |
 
+## A conversation
+
+Posts with who, when and what: messages, a discussion, what AI sessions said to each other. The page owns the messages and what sending does.
+
+```tsx
+<ConversationBlock
+  items={messages.map(m => ({ kind: 'post', id: m.id, at: m.at, who: { name: m.from, isSelf: m.from === me }, text: m.words }))}
+  earlier={more > 0 ? { label: `Show ${more} earlier messages`, onShow: showMore } : null}
+  answer={<ComposerBlock value={draft} onChange={setDraft} onSend={send} sendOn="enter" placeholder="Reply…" />}
+/>
+```
+
+| Piece | Use it when | Not for |
+|---|---|---|
+| `ConversationBlock` | The whole of it, in a place that has a height. `items`, the oldest first (`ConversationItemBlock`), are of three kinds: `post`, somebody's words; `quiet`, a line that is no message ("Mira joined", its time is added); `own`, a thing the page draws, such as a card. It draws the line between messages, one name over what a person says within five minutes, and with `days` a heading over each day. It opens at the newest and stays there, unless the person has scrolled up; what they write themself is always shown. `opensAt` makes it something to read through, from the `'start'` or from `{ post }`. `head` and `foot` stand before and after the messages, `earlier` says or shows that there is more, `answer` is the place to answer, `openLink` opens a link to a note. `newestOwn` is only for a page where the person's last act is no post. | What a session did, step by step, with its tools and files: `SessionTranscriptBlock`. A history of events: `TimelineBlock`. |
+| `ConversationPostBlock` | One message by itself, as the first one in `head`. A post (`ConversationPostContentBlock`) is `id`, `at`, `who`, `text` as markdown (or `words` the page draws), `under` for pictures and files (`OpeningPictureBlock`, a list), a `label` after the time, `did` before it ("started this"), `place` for something said elsewhere ("by mail"). `who` (`ConversationWhoBlock`) is `name`, `isSelf` for the person themself, `place` and `lamp` as on `InitialMarkBlock`, `onOpen` to make the name a way to them. | The messages in `items`: the conversation draws those. |
+| `ConversationRowBlock` | Something of the page's own that stands on the conversation's two edges: `mark` at the left, the rest where the words are. `onClick` makes the row a button. | |
+| `ConversationWordsBlock`, `ConversationTimeBlock` | The words and the time as a message has them, for a card or a `head` of the page's own. The time has its day unless that is today; `isInSentence` where words stand before it. | |
+
 ## Days
 
 | Piece | Use it when | Not for |

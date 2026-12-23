@@ -157,6 +157,18 @@ export { ListAndReadingBlock, ReadingListGroupBlock, ReadingListRowBlock } from 
 export { SwipeRowBlock, type SwipeActionBlock } from '@/components/lego_blocks/units/ui/SwipeRowBlock'
 export { usePullToRefreshBlock } from '@/components/lego_blocks/hooks/shared/usePullToRefreshBlock'
 
+// ── A conversation ──
+export {
+  ConversationBlock,
+  ConversationPostBlock,
+  ConversationRowBlock,
+  ConversationWordsBlock,
+  ConversationTimeBlock,
+  type ConversationItemBlock,
+  type ConversationPostContentBlock,
+  type ConversationWhoBlock,
+} from '@/components/lego_blocks/units/ui/ConversationBlock'
+
 // ── Days ──
 export { CalendarMonthBlock, monthOfTabDayBlock } from '@/components/lego_blocks/units/ui/CalendarMonthBlock'
 export { TimelineBlock, type TimelineItemBlock } from '@/components/lego_blocks/units/ui/TimelineBlock'
