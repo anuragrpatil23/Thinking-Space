@@ -29,7 +29,7 @@
   --control: 222 24% 26.5%;
   --muted: 222 24% 26.5%;
   --accent: 222 24% 26.5%;
-  --selected-quiet: 222 24% 29%;
+  --picked: 222 24% 29%;
   --tile: 240 5% 96%;
   --tile-foreground: 0 0% 9%;
   --tile-muted-foreground: 0 0% 40%;
@@ -94,7 +94,7 @@
   --control: 222 15% 19.5%;
   --muted: 222 15% 19.5%;
   --accent: 222 15% 19.5%;
-  --selected-quiet: 222 15% 23%;
+  --picked: 222 15% 23%;
   --border: 222 15% 26%;
   --raised: 222 15% 31%;
 }

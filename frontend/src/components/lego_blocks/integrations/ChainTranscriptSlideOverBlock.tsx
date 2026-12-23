@@ -28,6 +28,7 @@ import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { BannerBlock, ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 /**
  * A chain's transcript, session by session.
@@ -386,9 +387,10 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
                       // otherwise the only way out of one session is the header
                       // button, which is nowhere near the row you just clicked.
                       onClick={() => setSelected(isSelected ? 'all' : part.index)}
+                      aria-selected={isSelected}
                       className={cn(
                         'border-t border-border/30 transition-colors',
-                        isSelected ? 'bg-foreground/[0.06]' : 'hover:bg-foreground/[0.04]',
+                        isSelected ? SELECTED_ITEM_CLASS_BLOCK : 'hover:bg-foreground/[0.04]',
                       )}
                       title={part.session.topic || '(no topic)'}
                     >

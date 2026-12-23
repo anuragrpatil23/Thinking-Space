@@ -36,7 +36,7 @@ Values are `H S% L%`, used as `hsl(var(--card))` or by Tailwind name (`bg-card`)
 | `muted` | **a quiet fill**: sunken by day, at night a step above the card | a code block, a badge, the track of a switch |
 | `accent` | **hovered** | the row under the pointer |
 | `tile`, `tile-foreground`, `tile-muted-foreground`, `shadow-picked-row` | **selected**, in the rail, a sidebar, the tabs | through `selectedStyleBlock.ts` |
-| `selected-quiet` | **selected**, on a white panel | a list, a tree in a dialog |
+| `picked` | **the open or picked item** | a list, a table, a set of cards |
 | `border` | **a line** on a page | cards, rows, fields |
 | `divider` | the shell's line, a whole colour with its own alpha | the shell only, which draws four shares of it (`edge`, `divider-strong`, `-soft`, `-group`) |
 | `ink`, `ink-foreground` | dark in both modes | tooltips, consoles |

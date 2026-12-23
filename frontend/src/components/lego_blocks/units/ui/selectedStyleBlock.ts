@@ -16,8 +16,9 @@ export const SELECTED_ROW_CLASS_BLOCK = 'ltm-tile bg-tile font-semibold text-for
 /** The open tab at the top: the same tile, its shadow the softer one. */
 export const SELECTED_TAB_CLASS_BLOCK = 'ltm-tile bg-tile font-semibold text-foreground shadow-picked'
 
-/** On a white panel, where raised white would not show: a quiet tint. */
-export const SELECTED_ON_PANEL_CLASS_BLOCK = 'bg-selected-quiet font-semibold text-foreground'
+/** The one that is open or picked, in a list, a table or a set of cards: raised, with a thin line in the accent.
+ *  The line lies on it (`.ltm-picked`), so nothing moves and nothing cuts it off. A pointer over it changes nothing. */
+export const SELECTED_ITEM_CLASS_BLOCK = 'ltm-picked bg-picked shadow-picked-row'
 
 /** The explorer's open file: the same tile. Its number's disc, or its icon, is in the accent. */
 export const SELECTED_FILE_CLASS_BLOCK = `${SELECTED_ROW_CLASS_BLOCK} hover:bg-tile`

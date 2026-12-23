@@ -28,7 +28,7 @@
   --control: 42 70% 98%;
   --muted: 41 40% 92%;
   --accent: 40 38% 90%;
-  --selected-quiet: 42 34% 90%;
+  --picked: 45 70% 97%;
   --tile: 45 70% 97%;
   --tile-foreground: 0 0% 9%;
   --tile-muted-foreground: 36 14% 32%;
@@ -90,7 +90,7 @@
   --control: 37 13% 19.8%;
   --muted: 37 13% 19.8%;
   --accent: 37 13% 19.8%;
-  --selected-quiet: 37 13% 22.6%;
+  --picked: 37 13% 22.6%;
   --tile: 45 70% 97%;
   --tile-foreground: 0 0% 9%;
   --tile-muted-foreground: 0 0% 40%;

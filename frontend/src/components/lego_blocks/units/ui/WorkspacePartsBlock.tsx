@@ -1,7 +1,7 @@
 import type { ComponentType, HTMLAttributes, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
-import { FOCUS_RING_CLASS_BLOCK, SELECTED_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { FOCUS_RING_CLASS_BLOCK, SELECTED_CLASS_BLOCK, SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 // The visual parts every workspace tab is built from, macOS-native in feel:
 // white grouped panels on a soft grey ground, small grey section labels,
@@ -31,12 +31,12 @@ export function panelClassBlock({ press = false, picked = false, dragged = false
   return cn(
     WORKSPACE_PANEL_CLASS_BLOCK,
     press && [
-      'transition-[box-shadow,background-color,transform] duration-150 active:scale-[0.99] active:bg-muted motion-reduce:active:scale-100',
-      !picked && 'hover:shadow-card-over',
+      'transition-[box-shadow,background-color,transform] duration-150 active:scale-[0.99] motion-reduce:active:scale-100',
+      !picked && 'hover:shadow-card-over active:bg-muted',
       FOCUS_RING_CLASS_BLOCK,
       'focus-visible:ring-offset-2 focus-visible:ring-offset-background',
     ],
-    picked && 'shadow-card-picked',
+    picked && SELECTED_ITEM_CLASS_BLOCK,
     dragged && 'opacity-40',
   )
 }

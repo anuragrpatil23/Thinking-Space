@@ -10,7 +10,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { ChevronRight } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
-import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { FOCUS_RING_CLASS_BLOCK, SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
@@ -190,7 +190,7 @@ export function ReadingListRowBlock({ dot = 'none', title, detail, hint, meta, t
 }) {
   const passing = useContext(PassingContext)
   return (
-    <div className={cn('flex items-start rounded-control', isPicked ? 'bg-selected-quiet' : 'hover:bg-muted/60 [[data-by-keys]_&]:hover:bg-transparent')}>
+    <div className={cn('flex items-start rounded-control', isPicked ? SELECTED_ITEM_CLASS_BLOCK : 'hover:bg-muted/60 [[data-by-keys]_&]:hover:bg-transparent')}>
       <button
         type="button"
         tabIndex={-1}

@@ -2,7 +2,8 @@
    night: a white tile (`tile`) with dark text, in the rail, the sidebars, the
    explorer's open file and the top tab. Its colour, its text and its edge are the theme's
    (`tile`, `tile-foreground`, `shadow-picked-row` in themes/named/). The picked
-   part of a switch is `raised`; on a white panel, `selected-quiet`.
+   part of a switch is `raised`; the open item of a list, a table or a set of cards
+   is `picked`, with a line in the accent.
    tests/themeContrast.test.ts checks that each shows and reads. */
 
 :root {
@@ -125,16 +126,27 @@ button.ltm-on:not(:disabled):active { background-color: color-mix(in srgb, var(-
   }
 }
 
-/* A card under the pointer, and the open one of several (panelClassBlock): a thin edge and a pale wash. */
-:root {
-  --shadow-card-over: 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.08);
-  --shadow-card-picked: 0 0 0 1px color-mix(in srgb, var(--accent-line) 55%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--accent-line) 6%, transparent);
+/* The one that is open or picked in a list, a table or a set of cards (SELECTED_ITEM_CLASS_BLOCK).
+   Its fill is `picked`: white by day, at night a step above a card. All that can be chosen about the
+   look is here. The line is an outline, drawn over what is inside: it takes no room, follows the
+   corner, and a panel does not cut it off. Under the keyboard the focus ring takes its place. */
+.ltm-picked { --picked-line: var(--accent-line); }
+:root .ltm-picked:not(tr):not(:root[data-keyboard-nav] :focus-visible) {
+  outline: 1px solid var(--picked-line);
+  outline-offset: -1px;
 }
-/* At night the wash is stronger: a pale one is only another grey. */
-.dark {
-  --shadow-card-over: 0 0 0 1px rgba(255, 255, 255, 0.24);
-  --shadow-card-picked: 0 0 0 1px color-mix(in srgb, var(--accent-line) 80%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--accent-line) 16%, transparent);
+/* A table's row: its cells draw the line, since a pinned one lies over the row. */
+tr.ltm-picked > td {
+  box-shadow: inset 0 1px var(--picked-line), inset 0 -1px var(--picked-line), inset var(--picked-start, 0) 0 var(--picked-line), inset var(--picked-end, 0) 0 var(--picked-line);
 }
+/* A row drawn as a card has one cell. */
+tr[data-table-card].ltm-picked > td { box-shadow: none; outline: 1px solid var(--picked-line); outline-offset: -1px; }
+tr.ltm-picked > td:first-child { --picked-start: 1px; }
+tr.ltm-picked > td:last-child { --picked-end: -1px; }
+
+/* A card under the pointer: only a firmer edge, quieter than the picked one. */
+:root { --shadow-card-over: 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.06); }
+.dark { --shadow-card-over: 0 0 0 1px rgba(255, 255, 255, 0.14); }
 .dark .ltm-tile {
   --control: 0 0% 100%;
 }
