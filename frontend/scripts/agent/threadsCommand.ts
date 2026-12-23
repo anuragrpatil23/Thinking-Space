@@ -78,7 +78,7 @@ const TOPIC: Field = { flag: 'where', required: true, note: 'the number of a top
 const PLACE: Field = { flag: 'where', required: true, note: 'the number of a topic, or a channel: my-project/ideas, my-project (its general), or ideas for what is in no project; the flag itself can be left out' }
 const TO: Field = { flag: 'to', required: false, note: 'the person, who then sees that it waits for them; or a session that a message cannot reach. In topics only' }
 const LINE: Field = { flag: 'line', required: false, note: 'the key of the line in So Far this belongs under; `thinkspc ai_activity.undertakings.list` shows them' }
-const BRIEF: Field = { flag: 'brief', required: false, note: 'the file the work is done from; its words go into the topic, folded, so nothing secret may be in it' }
+const BRIEF: Field = { flag: 'brief', required: false, note: 'the file the work is done from; it is attached to the topic on GitHub, so nothing secret may be in it' }
 const text = (note: string): Field => ({ flag: 'text', required: true, note: `${note}; the flag itself can be left out, and - reads it from stdin` })
 
 export const THREADS_COMMAND_FIELDS: Record<string, Field[]> = {

@@ -3,6 +3,7 @@ import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { getVaultFS, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
+import { plainThreadWordsBlock } from '@/services/lego_blocks/units/threadPostBlock'
 import type { GithubThreadsAnswerBlock, GithubThreadsProblemBlock, GithubThreadsStateBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 
 // What a personal tab can ask the app to do besides keep its data
@@ -242,6 +243,8 @@ export const githubThreadsOrch = {
   known: (): Promise<GithubThreadsStateBlock | null> => threadsAnswer(api => api.githubThreadsKnown?.()),
   /** Ask GitHub what is new, or for everything. `has` is the revision on screen: when that is still right, `issues` is null. */
   look: (has: number, isWhole: boolean): Promise<GithubThreadsStateBlock> => threadsAnswer(api => api.githubThreadsLook?.(has, isWhole)),
+  /** The words of a brief attached to an issue, by the number its post gives (`briefArtifact`). Text from the network: show it with MarkdownTextBlock. */
+  brief: async (number: number, artifact: number): Promise<string> => plainThreadWordsBlock(await threadsAnswer(api => api.githubThreadsBrief?.(number, artifact))),
   comment: (number: number, body: string): Promise<void> => threadsAnswer(api => api.githubThreadsComment?.(number, body)),
   /** Open an issue nested inside another; gives its number. */
   open: (parent: number, title: string, body: string): Promise<number> => threadsAnswer(api => api.githubThreadsOpen?.(parent, title, body)),
