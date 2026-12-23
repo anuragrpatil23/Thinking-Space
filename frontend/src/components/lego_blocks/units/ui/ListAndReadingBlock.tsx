@@ -5,7 +5,7 @@
 //
 // Not for a thing with many properties to compare (a table), and not for a
 // thing opened beside a page now and then (ResizablePaneBlock).
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
@@ -39,10 +39,14 @@ export function ListAndReadingBlock({ title, action, list, isReading, onBack, ba
   // Held as state: the pane draws it a moment after this does.
   const [frame, setFrame] = useState<HTMLDivElement | null>(null)
   const [isNarrow, setNarrow] = useState(isPhone)
+  // Measured as it is drawn, and nothing is read before that: what is only shown for want of a width must not count as read.
+  const hold = useCallback((element: HTMLDivElement | null) => {
+    if (element) setNarrow(element.clientWidth < BOTH_NEED_PX)
+    setFrame(element)
+  }, [])
   useLayoutEffect(() => {
     if (!frame) return
     const measure = () => setNarrow(frame.clientWidth < BOTH_NEED_PX)
-    measure()
     const observer = new ResizeObserver(measure)
     observer.observe(frame)
     return () => observer.disconnect()
@@ -50,11 +54,11 @@ export function ListAndReadingBlock({ title, action, list, isReading, onBack, ba
 
   return (
     <WorkspacePaneFillBlock>
-      <div ref={setFrame} className="flex min-h-0 min-w-0 flex-1">
+      <div ref={hold} className="flex min-h-0 min-w-0 flex-1">
         {!(isNarrow && isReading) && (
           <ListPaneBlock title={title} action={action} isNarrow={isNarrow} isPhone={isPhone}>{list}</ListPaneBlock>
         )}
-        {(!isNarrow || isReading) && (
+        {frame && (!isNarrow || isReading) && (
           <section aria-label="Reading" className="flex min-w-0 flex-1 flex-col">
             {(bar || isNarrow) && (
               <div className={cn('flex h-[52px] shrink-0 items-center gap-3 pr-3 text-body text-muted-foreground', isNarrow ? 'pl-2' : 'pl-11')}>

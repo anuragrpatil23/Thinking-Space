@@ -1,7 +1,7 @@
-import { Move, Droplet, ArrowUpRight, Timer, Info, FolderInput, ListChecks } from 'lucide-react'
+import { Move, Droplet, ArrowUpRight, Timer, Info, FolderInput } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { HOME_CANVAS_PATH } from '@/services/lego_blocks/integrations/homeCanvasStorageBlock'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ComponentType } from 'react'
 import type {
   CanvasTile,
   PostItFontSize,
@@ -29,8 +29,9 @@ interface Props {
   onOpenInPage?: (filePath: string) => void
   /** Post-its only: open the save-to-vault dialog for this tile. */
   onSaveToVault?: (id: string) => void
-  /** Sort a post-it's lines into somewhere else (an extension's sheet); absent when nothing offers it. */
-  onSortNote?: (id: string) => void
+  /** What else can be made of a post-it, each a button; none when nothing offers it. */
+  noteActions?: Array<{ key: string; label: string; icon: ComponentType<{ size?: string | number }> }>
+  onNoteAction?: (id: string, key: string) => void
   onRefreshWidget?: (id: string) => void
   onSetWidgetRefreshSec?: (id: string, refreshSec: number | undefined) => void
 }
@@ -91,7 +92,8 @@ export default function CanvasTileToolbarBlock({
   onRemove,
   onOpenInPage,
   onSaveToVault,
-  onSortNote,
+  noteActions,
+  onNoteAction,
   onRefreshWidget,
   onSetWidgetRefreshSec,
 }: Props) {
@@ -413,15 +415,11 @@ export default function CanvasTileToolbarBlock({
           <FolderInput size={ICON_SIZE} />
         </button>
       )}
-      {isPostIt && onSortNote && tile.text.trim() && (
-        <button
-          style={buttonStyle}
-          onClick={() => onSortNote(tile.id)}
-          title="Sort this note: send its lines to study, questions and comments"
-        >
-          <ListChecks size={ICON_SIZE} />
+      {isPostIt && tile.text.trim() && noteActions?.map(({ key, label, icon: Icon }) => (
+        <button key={key} style={buttonStyle} onClick={() => onNoteAction?.(tile.id, key)} title={label}>
+          <Icon size={ICON_SIZE} />
         </button>
-      )}
+      ))}
       {isNote && onOpenInPage && (
         <button
           style={buttonStyle}

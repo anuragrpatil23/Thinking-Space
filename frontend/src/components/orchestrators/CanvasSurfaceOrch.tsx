@@ -56,14 +56,22 @@ export interface CanvasSurfaceOrchProps {
     read: () => Promise<BoardInboxNoteBlock[]>
     remove: (ids: string[]) => Promise<void>
   }
-  /**
-   * A sheet that sorts a post-it's lines into somewhere else (an extension's:
-   * the canvas does not know where). It hands back the note's text with the
-   * sent lines gone; '' means every line went, and the post-it is removed.
-   * Each post-it's toolbar offers it when this is given.
-   */
-  noteSorter?: ComponentType<{ text: string; createdAt?: number; onChangeText: (next: string) => void; onClose: () => void }>
+  /** What can be made of a post-it: a button in its toolbar for each. Keep the list the same between renders. */
+  noteSheets?: CanvasNoteSheet[]
 }
+
+/**
+ * Something else a post-it can become (an extension's: the canvas does not know
+ * what). Its sheet gets the note's text and hands back what the note says
+ * afterwards; '' removes the post-it.
+ */
+export interface CanvasNoteSheet {
+  key: string
+  label: string
+  icon: ComponentType<{ size?: string | number }>
+  Sheet: ComponentType<{ text: string; createdAt?: number; onChangeText: (next: string) => void; onClose: () => void }>
+}
+const NO_SHEETS: CanvasNoteSheet[] = []
 
 const DEFAULT_WORLD_WIDTH = 4500
 const DEFAULT_WORLD_HEIGHT = 3000
@@ -79,7 +87,7 @@ export default function CanvasSurfaceOrch({
   worldExtras,
   showGrid = true,
   inbox,
-  noteSorter: NoteSorter,
+  noteSheets = NO_SHEETS,
 }: CanvasSurfaceOrchProps) {
   const navigate = useNavigate()
   const theme = useCanvasThemeBlock()
@@ -171,7 +179,7 @@ export default function CanvasSurfaceOrch({
     | { kind: 'search'; at: { x: number; y: number }; worldX: number; worldY: number }
     | { kind: 'widget-picker'; worldX: number; worldY: number }
     | { kind: 'save-to-vault'; tileId: string }
-    | { kind: 'sort-note'; tileId: string }
+    | { kind: 'note-sheet'; key: string; tileId: string }
     | null
   const [popover, setPopover] = useState<CanvasPopover>(null)
   const [widgetReloadKeys, setWidgetReloadKeys] = useState<Record<string, number>>({})
@@ -336,7 +344,8 @@ export default function CanvasSurfaceOrch({
   }
 
   const saveTile = popover?.kind === 'save-to-vault' ? tiles.find(t => t.id === popover.tileId) : undefined
-  const sortTile = popover?.kind === 'sort-note' ? tiles.find(t => t.id === popover.tileId) : undefined
+  const sheetTile = popover?.kind === 'note-sheet' ? tiles.find(t => t.id === popover.tileId) : undefined
+  const NoteSheet = popover?.kind === 'note-sheet' ? noteSheets.find(sheet => sheet.key === popover.key)?.Sheet : undefined
   const handleSaveToVault = async (folderPath: string, filename: string) => {
     if (!saveTile || saveTile.type !== 'post-it') return
     // Throws on failure; the dialog shows the error and the post-it is untouched.
@@ -586,7 +595,8 @@ export default function CanvasSurfaceOrch({
           onRemove={removeTile}
           onOpenInPage={handleOpenInPage}
           onSaveToVault={id => setPopover({ kind: 'save-to-vault', tileId: id })}
-          onSortNote={NoteSorter ? id => setPopover({ kind: 'sort-note', tileId: id }) : undefined}
+          noteActions={noteSheets}
+          onNoteAction={(id, key) => setPopover({ kind: 'note-sheet', key, tileId: id })}
           onRefreshWidget={refreshWidget}
           onSetWidgetRefreshSec={setWidgetRefreshSec}
         />
@@ -621,12 +631,12 @@ export default function CanvasSurfaceOrch({
           onPick={handlePickNote}
         />
       )}
-      {NoteSorter && sortTile && sortTile.type === 'post-it' && (
+      {NoteSheet && sheetTile?.type === 'post-it' && (
         <Suspense fallback={null}>
-          <NoteSorter
-            text={sortTile.text}
-            createdAt={sortTile.createdAt}
-            onChangeText={(next) => { if (next.trim()) updateTileText(sortTile.id, next); else removeTile(sortTile.id) }}
+          <NoteSheet
+            text={sheetTile.text}
+            createdAt={sheetTile.createdAt}
+            onChangeText={(next) => { if (next.trim()) updateTileText(sheetTile.id, next); else removeTile(sheetTile.id) }}
             onClose={() => setPopover(null)}
           />
         </Suspense>
