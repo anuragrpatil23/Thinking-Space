@@ -3,7 +3,7 @@
 
 import { afterEach, expect, it } from 'vitest'
 
-import { appendProposalsBlock, appendVerdictsBlock } from '@/services/lego_blocks/integrations/assignmentLogStoreBlock'
+import { appendProposalsBlock, appendVerdictsBlock, readAllVerdictsBlock, readProposalsBlock } from '@/services/lego_blocks/integrations/assignmentLogStoreBlock'
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
@@ -31,3 +31,24 @@ for (const [name, { file, add }] of Object.entries(stores)) {
     expect(vault.files.get(file)).toContain('s-new')
   })
 }
+
+it('reading them says so too, when nobody can say whether they are there', async () => {
+  const vault = createMemoryVaultFsBlock({ 'ai-activity/proposals/example.jsonl': '{}\n', 'ai-activity/assignment-log/2026-01.jsonl': '{}\n' })
+  setVaultFSInstance(vault.fs)
+  // The phone while iCloud does not answer: `exists` says no, a folder lists as empty.
+  vault.fs.exists = async () => false
+  vault.fs.read = async () => { throw new Error('no answer') }
+  vault.fs.list = async () => ({ files: [], folders: [] })
+  vault.fs.listFileStats = async () => []
+  vault.fs.isMissing = async () => { throw new Error('no answer') }
+  await expect(readProposalsBlock('example')).rejects.toThrow('no answer')
+  await expect(readAllVerdictsBlock()).rejects.toThrow('no answer')
+})
+
+it('a project and a vault without any log yet read as empty', async () => {
+  const vault = createMemoryVaultFsBlock()
+  setVaultFSInstance(vault.fs)
+  vault.fs.isMissing = async path => !(await vault.fs.exists(path))
+  expect((await readProposalsBlock('example')).proposals).toEqual([])
+  expect((await readAllVerdictsBlock()).verdicts).toEqual([])
+})

@@ -97,3 +97,13 @@ it('is kept as a draft when it cannot be saved on the way out', async () => {
   await settle()
   expect(Object.values({ ...localStorage }).join('')).toContain('typed')
 })
+
+it('is saved before the app quits', async () => {
+  let quit: (done: () => void) => void = () => {}
+  const bridge = window as unknown as { electronAPI?: unknown }
+  bridge.electronAPI = { onFlushBeforeQuit: (handler: typeof quit) => { quit = handler; return () => {} } }
+  await open()
+  delete bridge.electronAPI
+  await act(async () => { await new Promise<void>(resolve => { quit(resolve); setTimeout(resolve, 500) }) })
+  expect(vault.files.get(PATH)).toContain('typed')
+})

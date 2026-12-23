@@ -33,7 +33,7 @@ it('stays on screen, also after a reload, and is saved by trying again', async (
   await act(async () => { await tab.result.current.reload() })
   expect(tab.result.current.records[0].body).toBe('a long thought')
   tab.mend()
-  await act(async () => { await getTabNoticesBlock().at(-1)!.action!.run() })
+  await act(async () => { await getTabNoticesBlock().slice(-1)[0].action!.run() })
   expect(tab.file()).toContain('a long thought')
 })
 

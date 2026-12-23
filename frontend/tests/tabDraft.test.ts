@@ -68,7 +68,7 @@ describe('leaving while the save fails', () => {
     unmount()
     await settle(100)
     expect(kept()).toContain('a whole page')
-    expect(getTabNoticesBlock().at(-1)?.text).toContain('New Note')
+    expect(getTabNoticesBlock().slice(-1)[0]?.text).toContain('New Note')
   })
   it('leaves no draft when the save works after all', async () => {
     const { result, unmount } = renderHook(() => useTabDraftBlock<string>('', async () => undefined))
@@ -83,8 +83,26 @@ describe('leaving while the save fails', () => {
     act(() => result.current[1]([1, 2]))
     unmount()
     await settle(100)
-    await act(async () => { await getTabNoticesBlock().at(-1)?.action?.run() })
+    await act(async () => { await getTabNoticesBlock().slice(-1)[0]?.action?.run() })
     expect(save).toHaveBeenLastCalledWith([1, 2])
     expect(save).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('the app quitting', () => {
+  it('waits for the save of what is typed or drawn', async () => {
+    let quit: (done: () => void) => void = () => {}
+    const bridge = window as unknown as { electronAPI?: unknown }
+    bridge.electronAPI = { onFlushBeforeQuit: (handler: typeof quit) => { quit = handler; return () => {} } }
+    const written: number[][] = []
+    const { result } = renderHook(() => useTabDraftBlock<number[]>([], async (value) => { await new Promise(done => setTimeout(done, 50)); written.push(value) }))
+    act(() => result.current[1]([1]))
+    const done = vi.fn()
+    quit(done)
+    expect(done).not.toHaveBeenCalled()
+    await settle(60)
+    expect(written).toEqual([[1]])
+    expect(done).toHaveBeenCalledTimes(1)
+    delete bridge.electronAPI
   })
 })

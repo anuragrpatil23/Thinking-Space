@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { keepTextAsDraftBlock } from '@/services/lego_blocks/integrations/keepTextAsDraftBlock'
+import { beforeQuitBlock } from '@/services/lego_blocks/units/beforeQuitBlock'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 
 const PAUSE_MS = 600
@@ -74,16 +75,20 @@ export function useTabDraftBlock<T>(kept: T, save: (value: T) => Promise<unknown
     const leave = () => { if (waiting.current) void flush() }
     const hide = () => { if (document.visibilityState === 'hidden') leave() }
     // The window may be gone before the save has answered: text is kept first.
-    const close = () => {
+    const saveOrKeep = async () => {
       const mine = waiting.current?.value
       const forget = typeof mine === 'string' && mine.trim() ? keepTextAsDraftBlock(mine) : null
-      if (waiting.current) void flush().then(() => { if (!waiting.current) forget?.() })
+      if (waiting.current) await flush()
+      if (!waiting.current) forget?.()
     }
+    const close = () => { void saveOrKeep() }
     document.addEventListener('visibilitychange', hide)
     window.addEventListener('pagehide', close)
+    const offQuit = beforeQuitBlock(saveOrKeep)
     return () => {
       document.removeEventListener('visibilitychange', hide)
       window.removeEventListener('pagehide', close)
+      offQuit()
       left.current = true
       leave()
     }

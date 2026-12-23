@@ -168,6 +168,7 @@ mode, after any tasks already there. Rule: **one journal holds one document.**
 | Table | cells not saved, on ✕ or leaving | ✕ saves first and stays open if that fails (`tableDocumentLeave.test.tsx`) |
 | Highlights; a tab's log, journal and settings; notes on articles; feeds; web sites; hand-entered sessions; review answers; reading time; to-dos | everything in the file, when it could not be read for a moment | read before a whole-file write with `readIfThereBlock`: `exists` saying no, or a failed read, is not an empty file (`unreadableStores.test.ts`). Null means certainly not there: the desktop's and browser's own "no such file", or on the phone a folder that was listed and does not hold it (`isMissing`, `readIfThere.test.ts`) |
 | Home board, table, a tab's draft | a change whose save failed on the way out | the board keeps it on the device and joins it in at the next read; text and tables become a draft that New Note offers (`keepTextAsDraftBlock`) |
+| Table, a tab's draft, on quitting | what was typed last | `beforeQuitBlock`: the app waits for the save, for a moment |
 | Any file on the phone | the old text and the new, when a rename was refused twice; a note the folder listing did not show | the old file is moved aside, never deleted first (`phoneFileWrite.test.ts`) |
 | Any file, app and command line together | a write whose half-written copy the other program tidied away | the sweep leaves the temp of a process that still runs |
 
