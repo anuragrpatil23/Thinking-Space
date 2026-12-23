@@ -51,6 +51,20 @@ describe('cells: what a selection copies and adds up', () => {
     expect(copied()['text/html']).toContain('<td>4.5</td>')
   })
 
+  it('counts, copies and finds only the columns that are shown', async () => {
+    render(table({ tools: true }))
+    fireEvent.click(screen.getByRole('button', { name: /^Bed: sort/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Hide column' }))
+    drag(cell(0, 0), cell(1, 1))
+    expect(copied()['text/plain']).toBe('Tomato\t2026-03-02\nBasil\t2026-03-20')
+    fireEvent.keyDown(box(), { key: 'a', metaKey: true })
+    await waitFor(() => expect(document.querySelector('[data-table-bar]')?.textContent).toContain('12 cells in 4 columns'))
+    fireEvent.change(screen.getByPlaceholderText('Find in the table'), { target: { value: 'South' } })
+    expect(names()).toEqual([])
+    fireEvent.change(screen.getByPlaceholderText('Find in the table'), { target: { value: 'Basil' } })
+    expect(names()).toEqual(['Basil'])
+  })
+
   it('says how many cells, with a total only for one column of numbers', async () => {
     render(table())
     drag(cell(0, 3), cell(2, 3))

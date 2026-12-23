@@ -60,9 +60,11 @@ function useFoundRows<T>(rows: T[], reads: ReadonlyArray<TableColumnReadBlock<T>
  * Each is worked out once per change, from stored values, and a page that draws
  * the table again with the same rows and values costs no new sort.
  */
-export function useTableViewBlock<T>({ rows: given, columns, sort, filterable, initialFilters, onFiltersChange }: {
+export function useTableViewBlock<T>({ rows: given, columns, shownKeys, sort, filterable, initialFilters, onFiltersChange }: {
   rows: T[]
   columns: ReadonlyArray<TableValueColumnBlock<T>>
+  /** The columns on screen, joined by `|`: Find never matches words the person cannot see. */
+  shownKeys: string
   sort: TableSortBlock | null
   /** Which columns get a filter: every one with a stored value, only those with a `filterValue`, or none. */
   filterable: 'all' | 'named' | 'none'
@@ -75,6 +77,7 @@ export function useTableViewBlock<T>({ rows: given, columns, sort, filterable, i
   const [words, setWords] = useState('')
 
   const reads = useMemo(() => columns.map(column => tableColumnReadBlock(column, rows)), [columns, rows])
+  const seen = useMemo(() => { const keys = new Set(shownKeys.split('|')); return reads.filter(read => keys.has(read.key)) }, [reads, shownKeys])
   const filterColumns = useMemo(() => (filterable === 'none' ? [] : columns.flatMap((column, at): Array<TableFilterColumnBlock<T>> => {
     if (column.filterValue) return [{ key: column.key, filterValue: column.filterValue }]
     const { stored, kind } = reads[at]
@@ -89,7 +92,7 @@ export function useTableViewBlock<T>({ rows: given, columns, sort, filterable, i
     () => rangeTableRowsBlock(filterTableRowsBlock(rows, filterColumns, filters), numberOf, ranges),
     [rows, filterColumns, filters, numberOf, ranges],
   ))
-  const shown = useSameRows(useFoundRows(kept, reads, words))
+  const shown = useSameRows(useFoundRows(kept, seen, words))
 
   const told = useRef<T[] | null>(null)
   const tell = useRef(onFiltersChange)

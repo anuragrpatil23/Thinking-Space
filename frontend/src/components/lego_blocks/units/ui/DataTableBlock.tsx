@@ -280,9 +280,11 @@ export function DataTableBlock<T>({
   const arranged = useMemo(() => (canArrange ? laidOutColumnsBlock(columns, layout, fixedColumns) : columns), [columns, layout, fixedColumns, canArrange])
   const shown = useMemo(() => arranged.filter(column => !(isPhone && column.hideOnPhone)), [arranged, isPhone])
 
+  const columnKeys = shown.map(column => column.key).join('|')
   const view = useTableViewBlock({
     rows,
     columns,
+    shownKeys: columnKeys,
     sort,
     filterable: !filterable ? 'none' : isPhone ? (asksFilter ? 'named' : 'none') : 'all',
     initialFilters,
@@ -292,7 +294,6 @@ export function DataTableBlock<T>({
 
   const pins = Math.min(pinColumns, shown.length)
   const lefts = pins === 0 ? [] : pins === 1 ? [0] : measured
-  const columnKeys = shown.map(column => column.key).join('|')
   useLayoutEffect(() => {
     const box = scrollRef.current
     if (pins < 2 || !box) return
@@ -417,7 +418,7 @@ export function DataTableBlock<T>({
     const sum = figures.length === 1 ? sumTableValuesBlock((function* () {
       for (let line = top; line <= bottom; line += 1) yield valueAt(lines.at(line)!, only, false)
     })()) : null
-    return { cells: drawn * (right - left + 1), sum }
+    return { cells: drawn * (right - left + 1), columns: right - left + 1, sum }
   }
 
   // The fades and the pinned column's shadow are marks on the frame, not state: a scroll draws nothing.
@@ -694,7 +695,7 @@ export function DataTableBlock<T>({
       {footer && (
         <div className={cn('border-t border-border/60 px-3.5 py-2 text-label text-muted-foreground', !bare && 'bg-muted/30')}>{footer}</div>
       )}
-      {hasCells && <DataTableSumBlock store={store} sumOf={sumOf} said={cellsNow.said} onCopy={cellsNow.copy} />}
+      {hasCells && <DataTableSumBlock store={store} frame={frameRef} sumOf={sumOf} said={cellsNow.said} onCopy={cellsNow.copy} />}
     </div>
   )
 }

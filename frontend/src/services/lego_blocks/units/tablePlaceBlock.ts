@@ -16,7 +16,7 @@ export function tableBlockPlaceBlock({ body, cells, box, pins, start, end, lineH
   start: number
   end: number
   lineHeight: number
-}): { top: number; height: number; left: number; width: number; pinned: { left: number; width: number } | null } | null {
+}): { top: number; height: number; left: number; width: number; behind: number | null; pinned: { left: number; width: number } | null } | null {
   const edgeOf = (line: number, isBottom: boolean) => {
     const row = lineAt(body, line)
     if (row) return row.offsetTop + (isBottom ? row.offsetHeight : 0)
@@ -38,13 +38,15 @@ export function tableBlockPlaceBlock({ body, cells, box, pins, start, end, lineH
   return {
     top,
     height,
+    behind: pins > 0 ? left - before(pins) : null,
     left,
     width: free > box.right ? 0 : before(box.right + 1) - left,
     pinned: isOnPins ? { left: pinnedLeft, width: before(Math.min(box.right + 1, pins)) - pinnedLeft } : null,
   }
 }
 
-function scrollsDown(from: HTMLElement): HTMLElement | null {
+/** The nearest thing round an element that scrolls down; `null` for the window. */
+export function scrollsDownBlock(from: HTMLElement): HTMLElement | null {
   for (let at = from.parentElement; at; at = at.parentElement) {
     if (/(auto|scroll)/.test(getComputedStyle(at).overflowY) && at.scrollHeight > at.clientHeight) return at
   }
@@ -73,7 +75,7 @@ export function revealTableCellBlock(given: {
     if (cell.left < seen.left + pinned) box.scrollLeft -= seen.left + pinned - cell.left
     else if (cell.right > seen.right) box.scrollLeft += Math.min(cell.right - seen.right, cell.left - seen.left - pinned)
   }
-  const scroller = given.scrollsDown ? box : scrollsDown(box)
+  const scroller = given.scrollsDown ? box : scrollsDownBlock(box)
   if (!scroller) return
   const room = scroller.getBoundingClientRect()
   const covered = head ? head.getBoundingClientRect().height : 0

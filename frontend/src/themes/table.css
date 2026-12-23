@@ -4,6 +4,8 @@
 /* A line between rows is a row's border, and shows only where cells share theirs; the imported
    obsidian-cupertino.css sets every table's apart. */
 :root table[data-shared-table] { border-collapse: collapse; }
+/* At night the border's colour is close to the card's: a line of the text's colour shows. */
+.dark table[data-shared-table] tbody tr { border-color: hsl(var(--foreground) / 0.13); }
 
 /* Headings: a pale tint of the accent, solid, since rows pass under it. The accent is held as
    a progress bar's fill is (selection.css), so that navy shows at night and white by day. */
@@ -20,7 +22,7 @@
   .ltm-table-head { --head: oklch(from var(--ltm-explorer-selected-color, #0063e1) clamp(var(--bar-darkest), l, var(--bar-lightest)) c h); }
 }
 /* The arrow of a filtered column: a solid sign. */
-.ltm-table-filtered { background-color: hsl(var(--foreground)); color: hsl(var(--card)); }
+.ltm-table-filtered { background-color: var(--accent-line); color: hsl(var(--card)); }
 
 /* A heading's right edge: drag it to widen the column. */
 .ltm-table-widen {

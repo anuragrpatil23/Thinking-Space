@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { tableSelectionBoxBlock, type TableSelectionBoxBlock, type TableSelectionStoreBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
+import { scrollsDownBlock } from '@/services/lego_blocks/units/tablePlaceBlock'
 import type { TableSumBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 import { formatTabNumberBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { cn } from '@/lib/utils'
@@ -13,6 +14,8 @@ export interface TableBlockPlaceBlock {
   /** The part that scrolls sideways. */
   left: number
   width: number
+  /** How far the table can slide before the moving part goes behind the pinned columns; `null` with none pinned. */
+  behind: number | null
   /** The part over the pinned columns, which stay. */
   pinned: { left: number; width: number } | null
 }
@@ -32,6 +35,11 @@ export function DataTableSelectionBlock({ store, placeOf }: {
   const pinned = useRef<HTMLDivElement>(null)
   const latest = useRef(placeOf)
   latest.current = placeOf
+  // What has slid behind the pinned columns is cut off there: under their cells it would show through at the lines between rows.
+  const clip = useRef((behind: number | null) => {
+    const mark = moving.current
+    if (mark) mark.style.clipPath = behind === null ? '' : `inset(0 0 0 ${Math.max(0, (mark.parentElement?.scrollLeft ?? 0) - behind)}px)`
+  })
   const place = useRef(() => {
     const at = store.get()
     const now = at && latest.current(tableSelectionBoxBlock(at))
@@ -42,6 +50,7 @@ export function DataTableSelectionBlock({ store, placeOf }: {
       Object.assign(mark.style, { transform: `translate(${left}px, ${now.top}px)`, width: `${width}px`, height: `${now.height}px` })
     }
     put(moving.current, now?.left ?? 0, now?.width ?? 0)
+    clip.current(now?.behind ?? null)
     put(pinned.current, now?.pinned?.left ?? 0, now?.pinned?.width ?? 0)
     if (moving.current && pinned.current && now) {
       // One block: no line where the two halves meet.
@@ -52,6 +61,16 @@ export function DataTableSelectionBlock({ store, placeOf }: {
   // After each drawing of the table: other rows may be on screen, or other columns.
   useLayoutEffect(() => place.current())
   useEffect(() => store.subscribe(place.current), [store])
+  useEffect(() => {
+    const box = moving.current?.parentElement
+    const onScroll = () => {
+      const at = store.get()
+      const now = at && latest.current(tableSelectionBoxBlock(at))
+      if (now && now.behind !== null) clip.current(now.behind)
+    }
+    box?.addEventListener('scroll', onScroll, { passive: true })
+    return () => box?.removeEventListener('scroll', onScroll)
+  }, [store])
   return (
     <>
       <div className="sticky left-0 z-[2] h-0 w-0"><div ref={pinned} data-table-block="" className={EDGE} /></div>
@@ -63,14 +82,31 @@ export function DataTableSelectionBlock({ store, placeOf }: {
 /** Past this many lines, the bar waits for the drag to rest before it adds up. */
 const ADD_UP_AT_ONCE = 5_000
 
-/** What is selected, at the bottom of the window: how many cells, their total and average, and copying them. */
-export function DataTableSumBlock({ store, sumOf, said, onCopy }: {
+/** A table this low would lie under its own bar: the bar goes below it. */
+const LOW_TABLE = 200
+
+/** Puts the bar at the foot of its table, or of the part of it in view; out of view, away. */
+function placeBar(bar: HTMLElement, frame: HTMLElement) {
+  const table = frame.getBoundingClientRect()
+  const room = scrollsDownBlock(frame)?.getBoundingClientRect()
+  const top = Math.max(0, room?.top ?? 0)
+  const bottom = Math.min(window.innerHeight, room?.bottom ?? Infinity)
+  const foot = table.height < LOW_TABLE ? table.bottom + bar.offsetHeight + 8 : table.bottom - 12
+  bar.style.visibility = table.bottom < top + bar.offsetHeight || table.top > bottom - bar.offsetHeight ? 'hidden' : ''
+  bar.style.top = `${Math.round(Math.min(foot, bottom - 12) - bar.offsetHeight)}px`
+  bar.style.left = `${Math.round((Math.max(0, table.left) + Math.min(window.innerWidth, table.right)) / 2)}px`
+}
+
+/** What is selected, at the foot of its table: how many cells, their total and average, and copying them. */
+export function DataTableSumBlock({ store, frame, sumOf, said, onCopy }: {
   store: TableSelectionStoreBlock
-  sumOf: (box: TableSelectionBoxBlock) => { cells: number; sum: TableSumBlock | null }
+  /** What the table is drawn in. */
+  frame: RefObject<HTMLElement | null>
+  sumOf: (box: TableSelectionBoxBlock) => { cells: number; columns: number; sum: TableSumBlock | null }
   said: string
   onCopy: (withHeadings: boolean) => void
 }) {
-  const [now, setNow] = useState<{ cells: number; sum: TableSumBlock | null } | null>(null)
+  const [now, setNow] = useState<{ cells: number; columns: number; sum: TableSumBlock | null } | null>(null)
   const latest = useRef(sumOf)
   latest.current = sumOf
   useEffect(() => {
@@ -90,12 +126,27 @@ export function DataTableSumBlock({ store, sumOf, said, onCopy }: {
     return () => { unsubscribe(); window.clearTimeout(timer); cancelAnimationFrame(frame) }
   }, [store])
   const isShown = now !== null && (now.cells > 1 || said !== '')
+  const bar = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!isShown) return
+    let moved = 0
+    const put = () => { moved = 0; if (bar.current && frame.current) placeBar(bar.current, frame.current) }
+    const later = () => { if (!moved) moved = requestAnimationFrame(put) }
+    put()
+    window.addEventListener('scroll', later, { capture: true, passive: true })
+    window.addEventListener('resize', later, { passive: true })
+    return () => {
+      cancelAnimationFrame(moved)
+      window.removeEventListener('scroll', later, { capture: true })
+      window.removeEventListener('resize', later)
+    }
+  }, [isShown, frame, now])
   return createPortal(
     <>
       <span role="status" className="sr-only">{said}</span>
       {isShown && (
-        <div data-table-bar="" className="ltm-popover fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 whitespace-nowrap rounded-full py-1.5 pl-4 pr-1.5 text-body tabular-nums">
-          {said ? <span className="font-medium">{said}</span> : <span><b className="font-semibold">{now.cells.toLocaleString()}</b> <span className="text-muted-foreground">cells</span></span>}
+        <div ref={bar} data-table-bar="" className="ltm-popover fixed z-40 flex -translate-x-1/2 items-center gap-4 whitespace-nowrap rounded-full py-1.5 pl-4 pr-1.5 text-body tabular-nums">
+          {said ? <span className="font-medium">{said}</span> : <span><b className="font-semibold">{now.cells.toLocaleString()}</b> <span className="text-muted-foreground">cells{now.columns > 1 && ` in ${now.columns} columns`}</span></span>}
           {now.sum && now.sum.count > 1 && (
             <>
               <span><span className="text-muted-foreground">Total</span> <b className="font-semibold">{formatTabNumberBlock(now.sum.total)}</b></span>
