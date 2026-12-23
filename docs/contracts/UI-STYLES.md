@@ -199,7 +199,7 @@ A page with nothing else to show gets Home's Clawd, small and still, standing on
 | the same thing read again, or work in the background | what was there stays; at most the refresh icon turns, or the line that reports on it says so | `SpinnerBlock icon turning` |
 | nothing there, failed, all done | what would be here; what failed and a way to try again; it is done | `EmptyStateBlock`, `ErrorStateBlock`, or `StateLineBlock` |
 
-A wait under 0.2 s shows nothing but keeps its room (`ltm-waiting-soon`, no timer). The words say what is being done or what to do next, never only "Loading". The mark turns only while something small is really being done, and stands still with reduced motion. A bar is for a wait: a share that is a figure is a chart and stays one.
+A wait under 0.2 s shows nothing but keeps its room (`ltm-waiting-soon`, no timer). The words say what is being done or what to do next, never only "Loading". The mark turns only while something small is really being done, and stands still with reduced motion. The bar is the accent the person chose (`ltm-bar-fill`, its lightness held so that it shows on every ground); green when all is done and red when it stopped, each with its mark and a word in `detail`, since an accent can be green or red too. A bar is for a wait: a share that is a figure is a chart and stays one.
 
 ## Motion
 

@@ -73,6 +73,12 @@ describe('waiting, and how it ends', () => {
     rerender(<ProgressBarBlock value={0.25} label="Copying" detail="3 of 12" />)
     expect(getByRole('progressbar', { name: 'Copying' }).getAttribute('aria-valuenow')).toBe('25')
     expect(getByRole('progressbar').getAttribute('aria-valuetext')).toBe('3 of 12')
+    const marks = () => getByRole('progressbar').parentElement!.querySelectorAll('svg').length
+    expect(marks()).toBe(0)
+    rerender(<ProgressBarBlock value={1} tone="good" label="Copying" detail="All 12" />)
+    expect(marks()).toBe(1)
+    rerender(<ProgressBarBlock value={0.5} tone="bad" label="Copying" detail="Stopped at 6" />)
+    expect(marks()).toBe(1)
   })
 })
 

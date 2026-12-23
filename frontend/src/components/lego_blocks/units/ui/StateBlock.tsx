@@ -118,6 +118,11 @@ export function LoadingStateBlock({ shape = 'rows', rows = shape === 'text' ? 8 
   )
 }
 
+function LineMarkBlock({ kind }: { kind: 'failed' | 'done' }) {
+  const Icon = kind === 'failed' ? APP_ICONS.error : APP_ICONS.done
+  return <Icon aria-hidden className={cn('h-3.5 w-3.5 shrink-0', kind === 'failed' ? 'text-destructive' : 'text-success-strong')} />
+}
+
 /**
  * One line, where a whole state would shout: a folder in a tree, a menu, a card, the end of a list.
  * All four take the same room, so one takes another's place without a jump:
@@ -142,8 +147,7 @@ export function StateLineBlock({ kind, children, action, inline = false, classNa
       className={cn('items-center gap-2 text-body text-muted-foreground', inline ? 'inline-flex' : 'flex min-h-8 px-3 py-1.5', kind === 'waiting' && 'ltm-waiting-soon', className)}
     >
       {kind === 'waiting' && <SpinnerBlock />}
-      {kind === 'failed' && <APP_ICONS.error aria-hidden className="h-3.5 w-3.5 shrink-0 text-destructive" />}
-      {kind === 'done' && <APP_ICONS.done aria-hidden className="h-3.5 w-3.5 shrink-0 text-success-strong" />}
+      {(kind === 'failed' || kind === 'done') && <LineMarkBlock kind={kind} />}
       <span className={cn('min-w-0', kind === 'failed' && 'text-foreground')}>{children}</span>
       {action && (
         <button type="button" onClick={action.onClick} className="ltm-touch-reach shrink-0 rounded-sm font-medium text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -318,18 +322,20 @@ export function ProgressBarBlock({
   label?: string
   /** Right of the label: "3 of 12", "42%". */
   detail?: ReactNode
+  /** `plain` is the accent the person chose. `good` when all is done, `bad` when it stopped; `detail` says so too. */
   tone?: 'plain' | 'good' | 'warn' | 'bad'
   /** The bar alone, 2px, along the edge of a line or a card that has the words. */
   thin?: boolean
 }) {
   const known = value !== null
   const clamped = Math.max(0, Math.min(1, known && Number.isFinite(value) ? value : 0))
-  const fill = tone === 'good' ? 'bg-success-vivid' : tone === 'warn' ? 'bg-warning-vivid' : tone === 'bad' ? 'bg-destructive-vivid' : 'bg-foreground'
+  // The accent can be green or red too, so the end is told by a mark and the words as well.
+  const ended = tone === 'bad' ? 'failed' : tone === 'good' && clamped === 1 ? 'done' : null
   return (
     <div>
       {!thin && (label || detail) && (
-        <div className="mb-1 flex items-baseline justify-between gap-3 text-label">
-          {label && <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">{!known && <SpinnerBlock className="h-3 w-3" />}<span className="min-w-0">{label}</span></span>}
+        <div className="mb-1 flex items-center justify-between gap-3 text-label">
+          {label && <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">{!known && <SpinnerBlock className="h-3 w-3" />}{ended && <LineMarkBlock kind={ended} />}<span className="min-w-0">{label}</span></span>}
           {detail && <span className="tabular-nums text-muted-foreground">{detail}</span>}
         </div>
       )}
@@ -343,7 +349,7 @@ export function ProgressBarBlock({
         className={cn('overflow-hidden bg-foreground/10', thin ? 'h-0.5' : 'h-1.5 rounded-full')}
       >
         {/* Slid in, not widened: that needs no layout. */}
-        <div className={cn('h-full w-full transition-transform duration-300 ease-out motion-reduce:transition-none', !thin && 'rounded-full', fill)} style={{ transform: `translateX(${clamped * 100 - 100}%)` }} />
+        <div className={cn('ltm-bar-fill h-full w-full transition-transform duration-300 ease-out motion-reduce:transition-none', !thin && 'rounded-full')} data-tone={tone} style={{ transform: `translateX(${clamped * 100 - 100}%)` }} />
       </div>
     </div>
   )

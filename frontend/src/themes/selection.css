@@ -13,17 +13,38 @@
   --selected-accent-icon: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 75%, black);
   --selected-accent-solid: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 20%, white);
   --selected-accent-digit: hsl(0 0% 9%);
+  --bar-darkest: 0;
+  --bar-lightest: 0.56;
+}
+
+/* How far along something is (ProgressBarBlock): the same accent, or a tone. Its hue
+   stays; its lightness is held where it shows on its track (3:1), by day and on a dark
+   ground. Only the two limits change with the ground. Every theme and accent is checked
+   in tests/themeContrast.test.ts. */
+.ltm-bar-fill {
+  --bar: var(--ltm-explorer-selected-color, #0063e1);
+  background: var(--bar);
+}
+.ltm-bar-fill[data-tone='good'] { --bar: hsl(var(--success-vivid)); }
+.ltm-bar-fill[data-tone='warn'] { --bar: hsl(var(--warning-vivid)); }
+.ltm-bar-fill[data-tone='bad'] { --bar: hsl(var(--destructive-vivid)); }
+@supports (color: oklch(from red l c h)) {
+  .ltm-bar-fill { background: oklch(from var(--bar) clamp(var(--bar-darkest), l, var(--bar-lightest)) c h); }
 }
 
 /* On a dark ground the tile needs no edge: a shadow there only looks dirty. */
 .dark {
   --shadow-picked: 0 0 0 0 transparent;
+  --bar-darkest: 0.72;
+  --bar-lightest: 1;
 }
 
 /* Inside a tile it is day, also at night: the names below mean what they mean in
    light mode, so a count, a dot or an icon in a selected row reads without
    knowing that it lies on one. The tones are in index.css, with `:root`. */
 .dark .ltm-tile {
+  --bar-darkest: 0;
+  --bar-lightest: 0.56;
   --foreground: var(--tile-foreground);
   --card-foreground: var(--tile-foreground);
   --muted-foreground: var(--tile-muted-foreground);

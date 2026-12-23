@@ -323,6 +323,28 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
+  it('a progress bar shows on its track in any accent, done and stopped too', () => {
+    const low: string[] = []
+    const accents = [...Object.values(MAC_ACCENTS.light), ...Object.values(MAC_ACCENTS.dark), ...Object.values(OWN_PICKS)]
+    for (const vars of [...grounds, windowVars(page, theme, dark), tileVars(page, dark)]) {
+      const fills: Array<[string, Rgb]> = [
+        ...accents.map((hue): [string, Rgb] => [hue, [1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb]),
+        ...['--success-vivid', '--warning-vivid', '--destructive-vivid'].map((name): [string, Rgb] => [name, rgb(vars, name)]),
+      ]
+      const [darkest, lightest] = [Number(vars.get('--bar-darkest')), Number(vars.get('--bar-lightest'))]
+      // On a selected tile the ground is the tile.
+      for (const surface of vars.get('--foreground') === 'var(--tile-foreground)' ? ['--tile'] : ['--background', '--card']) {
+        const track = over(rgb(vars, '--foreground'), 0.1, rgb(vars, surface))
+        for (const [name, colour] of fills) {
+          const [l, c, h] = toOklch(colour)
+          const ratio = contrast(fromOklch([Math.min(lightest, Math.max(darkest, l)), c, h]), track)
+          if (!(ratio >= 3)) low.push(`${name} on ${surface}: ${ratio.toFixed(2)}`)
+        }
+      }
+    }
+    expect(low).toEqual([])
+  })
+
   it('the open file reads where the browser cannot make that colour', () => {
     const low: string[] = []
     const plain = declared([':root']).filter(([name]) => name.startsWith('--selected-accent')).slice(0, 3)
