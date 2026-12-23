@@ -3,7 +3,7 @@
 // comparison of two sets of them. How a change is looked at before it ships (never a development
 // Electron, never the live vault: docs/workflows/verify-a-change.md).
 //
-//   npm run look -- [page ...] [--vault small|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad] [--audit] [--keyboard] [--empty] [--samples] [--references] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
+//   npm run look -- [page ...] [--vault small|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad] [--landscape] [--audit] [--keyboard] [--empty] [--samples] [--references] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
@@ -55,6 +55,7 @@ function parseArgs(argv) {
     else if (a === '--phone') opts.phone = true
     else if (a === '--pad') opts.pad = true
     else if (a === '--keyboard') opts.keyboard = true
+    else if (a === '--landscape') opts.landscape = true
     else if (a === '--audit') opts.audit = true
     else if (a === '--empty') opts.empty = true
     else if (a === '--samples') opts.samples = true
@@ -145,6 +146,7 @@ async function openSession(opts) {
     : opts.pad
       ? { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }
       : { viewport: { width: 1440, height: 900 } }
+  if (opts.landscape) device.viewport = { width: device.viewport.height, height: device.viewport.width }
   const context = await browser.newContext({ ...device, colorScheme: opts.dark ? 'dark' : 'light', reducedMotion: 'reduce' })
   if (opts.phone || opts.pad) {
     await context.addInitScript((pad) => {
@@ -217,6 +219,16 @@ async function openSession(opts) {
   return { page, base, close, reportErrors }
 }
 
+/** A finger held on the element reading `label`, or on a place, for longer than a press and hold takes. */
+async function holdHere(page, label) {
+  const at = /^(\d+),(\d+)$/.exec(label)
+  const box = at ? { x: Number(at[1]), y: Number(at[2]), width: 0, height: 0 } : await page.getByText(label, { exact: true }).first().boundingBox({ timeout: 8000 })
+  const touch = await page.context().newCDPSession(page)
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] })
+  await page.waitForTimeout(800)
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+}
+
 async function shoot(opts) {
   const out = opts.out ?? join(tmpdir(), 'thinking-space-look', new Date().toISOString().replace(/[:.]/g, '-'))
   mkdirSync(out, { recursive: true })
@@ -230,6 +242,12 @@ async function shoot(opts) {
       const name = (route || 'home').replace(/[^a-z0-9-]+/gi, '_')
       try {
         for (const click of clicks) {
+          // `hold:Label` (or `hold:300,500`, a place) presses and holds, as a finger does for a menu.
+          if (click.startsWith('hold:')) {
+            await holdHere(page, click.slice(5))
+            await page.waitForTimeout(opts.wait * 1000)
+            continue
+          }
           // A button is found by its name (an icon's aria-label), anything else by its text.
           const button = page.getByRole('button', { name: click, exact: true })
           const field = page.getByLabel(click, { exact: true }).or(page.getByPlaceholder(click, { exact: true }))
