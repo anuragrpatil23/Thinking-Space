@@ -171,6 +171,24 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
+  it('a label and a chip read in every tone and state (ChipBadgeBlock, ChipBlock)', () => {
+    const low: string[] = []
+    for (const vars of grounds) {
+      const check = (name: string, text: Rgb, fill: Rgb) => { const r = contrast(text, fill); if (r < 4.5) low.push(`${name}: ${r.toFixed(2)}`) }
+      for (const surface of ['--background', '--card', '--sheet']) {
+        const ground = rgb(vars, surface)
+        const neutral = over(rgb(vars, '--muted-foreground'), 0.1, ground)
+        check(`neutral on ${surface}`, over(rgb(vars, '--foreground'), 0.8, neutral), neutral)
+        for (const tone of ['info', 'success', 'warning', 'destructive']) check(`${tone} on ${surface}`, rgb(vars, `--${tone}-strong`), over(rgb(vars, `--${tone}-vivid`), 0.15, ground))
+        for (const tone of ['blue', 'teal', 'violet', 'orange', 'rose', 'indigo', 'lime', 'fuchsia', 'cyan', 'brown', 'slate']) check(`${tone} on ${surface}`, rgb(vars, `--tone-${tone}-strong`), over(rgb(vars, `--tone-${tone}-vivid`), 0.2, ground))
+        for (const alpha of [0.15, 0.25, 0.3]) check(`chip on, ${alpha}, on ${surface}`, rgb(vars, '--info-strong'), over(rgb(vars, '--info-vivid'), alpha, ground))
+        for (const fill of [rgb(vars, '--muted'), over(rgb(vars, '--border'), 0.7, ground), rgb(vars, '--border')]) check(`chip off on ${surface}`, rgb(vars, '--foreground'), fill)
+        check(`chip disabled on ${surface}`, rgb(vars, '--muted-foreground'), over(rgb(vars, '--muted'), 0.5, ground))
+      }
+    }
+    expect(low).toEqual([])
+  })
+
   it('the rail, the sidebars and the top bar read, whatever their colour', () => {
     const low: string[] = []
     const vars = windowVars(page, theme, dark)

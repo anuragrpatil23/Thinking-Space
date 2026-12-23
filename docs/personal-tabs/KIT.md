@@ -58,6 +58,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show a value with a quieter line under it, in a table | `TableCellBlock` |
 | group a table's rows under headings | `groups` + `groupOf` on `DataTableBlock` |
 | show a state or a label on a thing | `ChipBadgeBlock` |
+| filter a list by something that is on or off, or show a thing that can be taken away | `ChipBlock` |
 | show a line or two the AI wrote (bold, italic, bullets) | `LightMarkdownTextBlock` |
 | open one thing | its own page: select it in the sidebar (`TabWorkspaceBlock`) |
 | add or edit one thing in a form | `SidePanelBlock` |
@@ -239,7 +240,8 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 | `ChartLegendBlock` | The key to a `bare` chart, in your own heading. `items` (`ChartLegendItemBlock[]`: `label`, `color`, `mark`: `dot`, `square`, `diamond`, `line`, `dashed`, `dotted`). | A chart with its own legend. |
 | `DonutChartBlock` | Shares of one whole, the point of it written in the hole (`children`). `slices` (`DonutSliceBlock[]`: `key, label, value, color, opacity`), `labelOf` names the large ones, `onPick`, `inner` / `outer`, size by `className`. Put a list with every figure beside it. | Change over time; parts of nearly equal size (bars). |
 | `SparklineBlock` | A trend beside a number, in a `StatBlock`'s `aside` or a table cell. | Reading exact values. |
-| `ChipBadgeBlock` | A state or label on a thing. `color` is a `ChipColorBlock` name such as `zinc`, `blue`, `emerald`, `amber`, `red`. | Decoration: a colour should mean a state. |
+| `ChipBadgeBlock` | A label that only says something: a state, a kind, a tag, a count. `tone` (`LabelToneBlock`) by what it means: `neutral`, `info`, `good`, `warning`, `bad`, or a category colour (`ToneBlock`) for a kind. `size`: `md` beside text, `sm` in a dense row. `icon`, or `dot` for something that goes on. `color` (`ChipColorBlock`) is the older way. | Anything pressed: `ChipBlock`. Decoration: the words must say it without the colour. |
+| `ChipBlock` | A chip that is pressed. `on` makes it a filter (a check shows it is on, and its width stays), `menu` adds a chevron, `count` a number, `onRemove` a cross of its own (`removeLabel`). `size`: `md` (28px), `sm` (24px). | One choice of a few that all show: `WorkspaceSegmentedBlock`. An icon alone: `IconButtonBlock`. |
 | `LightMarkdownTextBlock` | A line or two from the AI: bold, italic, ~~struck~~, `code`, bullets and headings, everything else as typed. `tone="inherit"` keeps bold in the text's own colour. | A note's text: `MarkdownTextBlock`. |
 
 ### What the table can do

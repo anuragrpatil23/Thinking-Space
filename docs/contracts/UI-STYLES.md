@@ -135,6 +135,12 @@ corner; Tailwind's `rounded-lg` and `rounded-xl` are the same 12px here, so a bu
 had its panel's corner. `rounded-full` for pills, dots and avatars, `rounded` for a
 checkbox or a badge.
 
+## Labels and chips
+
+- **It only says something** (a state, a kind, a tag, a count): `ChipBadgeBlock`, fully round, 22px (`md`) or 18px (`sm`), in a `tone` by meaning: `neutral`, `info`, `good`, `warning`, `bad`; a category colour is for a kind, never for a state. The words, or an icon with them, say it without the colour.
+- **It is pressed** (a filter, a chip with a menu, a thing to take away): `ChipBlock`, with a button's corner, 28px or 24px. On shows a check as well as the colour, and the width does not change. A disabled chip keeps readable words.
+- `tests/themeContrast.test.ts` measures both in every theme.
+
 ## Fields, focus and pressed
 
 How each behaves follows Apple's guidelines ([APPLE-HIG.md](APPLE-HIG.md)); here is how it looks.
