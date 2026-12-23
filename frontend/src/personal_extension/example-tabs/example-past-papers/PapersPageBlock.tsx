@@ -42,7 +42,7 @@ export function PapersPageBlock({ studying, onOpen }: { studying: Studying; onOp
     { key: 'tried', header: 'Tried', align: 'right', cell: triedOf, sortValue: triedOf },
   ]
   return (
-    <TabPageBlock title="Papers" description="Drop a past paper and it is cut into its questions." meta={formatTabCountBlock(papers.length, 'paper')}>
+    <TabPageBlock title="Papers" description="Add a past paper and it is cut into its questions." meta={formatTabCountBlock(papers.length, 'paper')}>
       <FileDropBlock tab={TAB} folder={FILES} accept=".pdf" label={reading ? `Reading ${reading}…` : 'Drop past papers here'} hint="PDFs, one a year. They stay in your vault." onSaved={saved => void take(saved)} />
       {papers.length > 0 && <DataTableBlock rows={papers} columns={columns} rowKey={paper => paper.id} onRowClick={paper => onOpen(paper.id)} initialSort={{ key: 'title', direction: 'desc' }} />}
     </TabPageBlock>

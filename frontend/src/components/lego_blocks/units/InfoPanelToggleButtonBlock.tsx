@@ -22,7 +22,7 @@ export default function InfoPanelToggleButtonBlock({
       onClick={onToggle}
       disabled={disabled}
       className={cn(
-        'rounded-lg p-1.5 transition-colors',
+        'ltm-touch-reach rounded-lg p-1.5 transition-colors',
         active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
         disabled && 'cursor-not-allowed opacity-50',
         className,

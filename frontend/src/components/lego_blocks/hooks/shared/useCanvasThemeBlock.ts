@@ -124,7 +124,7 @@ const DARK: CanvasThemeTokens = {
   anchorPanelBorder: 'rgba(255,255,255,0.05)',
   anchorPanelShadow: '0 12px 36px rgba(0,0,0,0.45)',
   anchorHeading: 'rgba(255,255,255,0.95)',
-  anchorEyebrow: 'rgba(255,255,255,0.45)',
+  anchorEyebrow: 'rgba(255,255,255,0.62)',
 }
 
 // Light-mode tokens shared between day + golden (only backdrop/nebula change).
@@ -164,7 +164,7 @@ const LIGHT_GLASS: Omit<
   anchorPanelBorder: 'rgba(20,20,24,0.06)',
   anchorPanelShadow: '0 8px 24px rgba(20,20,24,0.06)',
   anchorHeading: 'rgba(20,20,24,0.92)',
-  anchorEyebrow: 'rgba(20,20,24,0.45)',
+  anchorEyebrow: 'rgba(20,20,24,0.64)',
 }
 
 const DAY: CanvasThemeTokens = {

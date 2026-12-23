@@ -115,6 +115,15 @@ export class MarkdownDocumentConflictError extends Error {
   }
 }
 
+/** What to say when a note cannot be opened. The system's own words for a missing file name neither the file nor the reason. */
+export function documentErrorWordsBlock(error: unknown): string {
+  const message = error instanceof Error ? error.message : ''
+  if ((error instanceof Error && error.name === 'NotFoundError') || /ENOENT|no such file|does(n't| not) exist|could not be found/i.test(message)) {
+    return 'This file is not in your folder. It may have been moved, renamed or deleted.'
+  }
+  return message || 'This file could not be opened.'
+}
+
 export async function readMarkdownDocument(path: string): Promise<{
   path: string
   content: string

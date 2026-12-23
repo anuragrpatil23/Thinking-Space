@@ -1374,7 +1374,7 @@
        content clear of the clock at rest, then scrolls away underneath the
        frosting bar. Edge-bleed pages (Home backdrop) opt out — they deliberately
        run their canvas under the status bar. */
-    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-app-main:not(:has(.ltm-page-edge-bleed:not([aria-hidden='true'] *))) {
+    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-app-main:not(:where(:has(.ltm-page-edge-bleed:not([aria-hidden='true'] *)))) {
       /* Safe-area plus a touch of breathing room — content resting flush
          against the status-bar line reads as a layout bug, not a design. */
       padding-top: calc(var(--ltm-safe-top) + 0.5rem);
@@ -1388,7 +1388,8 @@
        `--ltm-safe-top` as padding instead, so the strip is paper. Distinct
        from `ltm-page-edge-bleed`, which also drops the stage's side/bottom
        insets — this one touches nothing but the top. Declared after the rule
-       above so it wins on equal specificity.
+       above, and the `:where()` in that one keeps its specificity below this
+       one's: without it the grey band was back above New Note (2026-12-23).
 
        Keyed off the shell's route-driven `data-ltm-page-top-inset`, NOT off
        `:has(.ltm-page-flush-top)`. New Note is a persistent route mount — it
@@ -1487,7 +1488,7 @@
      glass bar, and the clearance it bought was never the ask — the breathing
      room people read as missing is the bar's own, below the buttons
      (nativeChromePadBarHeight). */
-  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-native-chrome='true'][data-ltm-mode='tablet'] .ltm-app-main:not(:has(.ltm-page-edge-bleed:not([aria-hidden='true'] *))) {
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-native-chrome='true'][data-ltm-mode='tablet'] .ltm-app-main:not(:where(:has(.ltm-page-edge-bleed:not([aria-hidden='true'] *)))) {
     padding-top: calc(var(--ltm-safe-top) + 64px);
   }
 
@@ -1551,9 +1552,6 @@
       height: 100dvh;
     }
 
-    .ltm-page {
-      min-height: 100%;
-    }
   }
 
   .ltm-app-main {
@@ -1580,6 +1578,14 @@
     width: 100%;
     max-width: 100%;
     min-height: calc(100dvh - 3.5rem);
+  }
+
+  /* After the rule above, or that one wins: then a page is a few pixels taller than the room it
+     has, and the main area scrolls under a page that scrolls by itself. */
+  @media (max-width: 1023px) {
+    .ltm-page {
+      min-height: 100%;
+    }
   }
 
   .ltm-page-fixed-bg-anchor {
@@ -2439,7 +2445,29 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
   animation: ltm-bubble-in 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* On the iPhone nothing a person reads is under 13pt (APPLE-HIG.md, "Type"): the Mac's small sizes
+   (tailwind.config.js) take their value from here. Marks inside a chart (micro, nano, mini) stay. */
+html[data-ltm-ios-phone='true'] {
+  --type-caption: 13px;
+  --type-label: 13px;
+  --type-xs: 13px;
+}
+
+/* A finger gets 44 points in height on a control that keeps its own, smaller look (a segment, a
+   switch, a chip). Upwards and downwards only: sideways it would take its neighbour's touches. */
 @media (pointer: coarse) {
+  .ltm-touch-reach:not(:disabled) {
+    position: relative;
+  }
+  .ltm-touch-reach:not(:disabled)::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: max(100%, 2.75rem);
+    transform: translateY(-50%);
+  }
+
   .ltm-touch-target {
     min-width: 2.75rem !important;
     min-height: 2.75rem !important;

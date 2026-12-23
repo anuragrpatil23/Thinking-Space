@@ -129,7 +129,7 @@ export function SheetCloseButtonBlock({ onClose, className }: { onClose: () => v
     <button
       type="button"
       onClick={onClose}
-      className={cn('rounded-md p-1 text-muted-foreground hover:bg-muted', className)}
+      className={cn('ltm-touch-target inline-flex items-center justify-center rounded-md p-1 text-muted-foreground hover:bg-muted', className)}
       aria-label="Close"
     >
       <X className="h-5 w-5" />

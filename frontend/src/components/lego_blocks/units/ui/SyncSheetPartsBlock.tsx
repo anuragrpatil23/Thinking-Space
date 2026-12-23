@@ -84,7 +84,7 @@ export function SyncLineBlock({ tone, text, title, share, action, open, onOpenCh
         onClick={() => onOpenChange(!open)}
         aria-expanded={open}
         title={title}
-        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-muted-foreground hover:bg-muted-foreground/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-info-vivid/50"
+        className="ltm-touch-reach flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-muted-foreground hover:bg-muted-foreground/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-info-vivid/50"
       >
         <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', SYNC_TONE_DOT[tone])} />
         <span className="truncate">{text}</span>

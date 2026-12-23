@@ -407,7 +407,7 @@ export default function AiActivityAggregateBlock({
         />
       </div>
       {rows.length === 0 ? (
-        <div className="rounded-lg border border-border/40 bg-card/40 px-3 py-4 text-xs text-muted-foreground/70">
+        <div className="rounded-lg border border-border/40 bg-card/40 px-3 py-4 text-xs text-muted-foreground">
           No activity in this range.
         </div>
       ) : display === 'graph' && graph ? (
@@ -815,10 +815,10 @@ export default function AiActivityAggregateBlock({
           </table>
         </div>
       )}
-      <p className="text-micro text-muted-foreground/60">
+      <p className="text-caption text-muted-foreground">
         {display === 'graph'
-          ? `Bars stack ${metric === 'time' ? 'time' : metric === 'cost' ? '~cost' : metric} per period by project · click a bar to drill in`
-          : 'Bars show relative time per period · click a row for a summary of what was worked on'}
+          ? `Bars stack ${metric === 'time' ? 'time' : metric === 'cost' ? '~cost' : metric} per period by project · open a bar for its sessions`
+          : 'Bars show relative time per period · open a row for a summary of what was worked on'}
         {display === 'table' && anyPartial && (
           <>
             {' '}· <span className="text-warning-vivid/80">*</span> partial data — some chains

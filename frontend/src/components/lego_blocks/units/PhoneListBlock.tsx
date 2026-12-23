@@ -22,7 +22,7 @@ export function PhoneListSectionHeaderBlock({ children, className }: {
 }) {
   return (
     <p className={cn(
-      'px-4 pb-2 pt-6 text-body font-normal uppercase tracking-[0.06em] text-muted-foreground',
+      'px-4 pb-2 pt-6 text-body font-medium text-muted-foreground',
       className,
     )}>
       {children}
@@ -202,7 +202,7 @@ export function PhoneLargeTitleBlock({ title, trailing, compactTitle, below }: {
       </div>
       <h1
         ref={titleRef}
-        className="px-4 pb-1 text-4xl font-bold leading-[1.15] tracking-[-0.02em] text-foreground"
+        className="px-4 pb-2 text-4xl font-bold leading-[1.15] tracking-[-0.02em] text-foreground"
       >
         {title}
       </h1>

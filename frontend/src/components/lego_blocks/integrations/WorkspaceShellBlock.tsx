@@ -39,6 +39,8 @@ export function WorkspaceShellBlock({
   children: ReactNode
 }) {
   const { phoneListMode, phoneDetailMode, collapsed } = shell
+  // On the iPhone the page runs up to the clock, whose strip is the app's own ground: one colour, no seam.
+  const isGround = paneClassName === WORKSPACE_GROUND_CLASS_BLOCK
   const width = isSidebarWide ? 'w-[300px]' : 'w-[220px]'
   return (
     <div ref={shellRef} className="ltm-workspace-shell flex h-full min-h-0 w-full">
@@ -82,7 +84,7 @@ export function WorkspaceShellBlock({
       <div
         data-workspace-pane=""
         {...paneProps}
-        className={cn('relative min-w-0 overflow-auto', paneClassName, phoneListMode ? 'hidden' : 'flex-1')}
+        className={cn('relative min-w-0 overflow-auto', paneClassName, phoneListMode ? 'hidden' : 'flex-1', isGround && phoneDetailMode && 'bg-background')}
       >
         {children}
       </div>

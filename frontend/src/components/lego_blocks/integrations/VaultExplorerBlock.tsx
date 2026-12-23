@@ -1816,7 +1816,7 @@ function VaultExplorerBlockInner({
                       window.requestAnimationFrame(() => calmSearchInputRef.current?.focus())
                     }}
                     className={cn(
-                      'rounded-lg p-1.5 transition-colors hover:bg-muted hover:text-foreground',
+                      'ltm-touch-target inline-flex items-center justify-center rounded-lg p-1.5 transition-colors hover:bg-muted hover:text-foreground',
                       calmSearchFolded ? 'text-muted-foreground' : 'bg-muted text-foreground',
                     )}
                   >

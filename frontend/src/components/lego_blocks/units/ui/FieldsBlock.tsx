@@ -81,7 +81,7 @@ export function TextFieldBlock({
       <div
         ref={frameRef}
         onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
-        className={cn(TEXT_CONTROL_CLASS, 'flex h-9 items-center', disabled && 'opacity-50', chrome.error && 'border-destructive-vivid/60')}
+        className={cn(TEXT_CONTROL_CLASS, 'flex h-9 [@media(pointer:coarse)]:min-h-11 items-center', disabled && 'opacity-50', chrome.error && 'border-destructive-vivid/60')}
       >
         <InlineEditorBlock
           ref={editorRef}
@@ -438,13 +438,13 @@ export function TagsFieldBlock({
   return (
     <FieldBlock {...chrome} htmlFor={id}>
       <div
-        className={cn(FIELD_FRAME_CLASS_BLOCK, 'flex min-h-9 cursor-text flex-wrap items-center gap-1.5 px-2 py-1.5 text-body')}
+        className={cn(FIELD_FRAME_CLASS_BLOCK, 'flex min-h-9 [@media(pointer:coarse)]:min-h-11 cursor-text flex-wrap items-center gap-1.5 px-2 py-1.5 text-body')}
         onClick={() => inputRef.current?.focus()}
       >
         {value.map(tag => (
           <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-label text-foreground">
             {tag}
-            <button type="button" aria-label={`Remove ${tag}`} onClick={() => onChange(value.filter(existing => existing !== tag))} className="rounded-full text-muted-foreground hover:text-foreground">
+            <button type="button" aria-label={`Remove ${tag}`} onClick={() => onChange(value.filter(existing => existing !== tag))} className="ltm-touch-reach rounded-full text-muted-foreground hover:text-foreground [@media(pointer:coarse)]:px-2">
               <APP_ICONS.close className="h-3 w-3" />
             </button>
           </span>

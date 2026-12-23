@@ -48,7 +48,7 @@ export function ReadingPacerBlock({ look = 'toolbar', disabled, ...options }: Re
       <Ruler className="h-4 w-4" strokeWidth={1.75} />
     </Button>
   ) : (
-    <button type="button" onClick={toggle} disabled={disabled} title={title} aria-label="Reading pacer" aria-pressed={on} className={cn('rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', on && 'bg-muted text-foreground')}>
+    <button type="button" onClick={toggle} disabled={disabled} title={title} aria-label="Reading pacer" aria-pressed={on} className={cn('ltm-touch-reach rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', on && 'bg-muted text-foreground')}>
       <Ruler className="h-4 w-4" />
     </button>
   )
