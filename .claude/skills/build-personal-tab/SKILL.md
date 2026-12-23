@@ -106,9 +106,18 @@ If the kit has no piece for something, read `docs/personal-tabs/README.md`, sect
 
 ## Step 7: Look at it and fix it
 
-Start the app (`./build.sh dev`, then http://localhost:5173 → your tab's icon in the side rail). If you can drive a browser, do; if not, ask the person to open it and send a screenshot.
+Take pictures of it yourself, from `frontend/` (it needs Google Chrome and opens no window):
 
-Go through the checklist in `docs/personal-tabs/DESIGN.md`, step 8, line by line, against what is actually on screen. Add five or more realistic items yourself to see it with data, with real names and varied dates. Fix what fails and look again. Three rounds at most.
+```bash
+npm run look -- tab/<id> tab/<id>@Songs --out /tmp/look                      # empty, then the view called Songs
+npm run look -- tab/<id> --add-files /tmp/things.json --out /tmp/look        # with things in it; add --dark or --phone
+```
+
+It runs on a made-up vault, never the person's. `things.json` holds files by path, in the shapes of `DATA.md`: `{ "personal-tabs/<id>/songs/dreams.md": "---\ntitle: Dreams\nstate: ready\n---\n" }`. Its clock always says 18 December 2026, so date things around that day. More: `docs/workflows/verify-a-change.md`.
+
+Then start the app for the person (`./build.sh dev`, http://localhost:5173 → the tab's icon in the side rail). The first time, the page asks for a folder: they choose the one their notes are in, in Chrome or Edge. Without Chrome on the computer, ask them for a screenshot instead of taking one.
+
+Go through the checklist in `docs/personal-tabs/DESIGN.md`, step 8, line by line, against what is actually on screen. Put five or more realistic items in the made-up vault to see it with data, with real names and varied dates; never add made-up things to the person's own. Fix what fails and look again. Three rounds at most.
 
 Do not say the tab is done before you have seen it on screen.
 
