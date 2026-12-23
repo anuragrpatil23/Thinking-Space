@@ -6,8 +6,8 @@ import { parseModelSpecBlock, parseModelValuesBlock, type ModelValues } from '..
 import { layoutModelDiagramBlock } from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
 import { parseTrainingCurveBlock, parseTrainingRunBlock, parseTrainingSnapshotBlock, parseTrainingWorldBlock, trainingFocusAtBlock, trainingFocusBlock, type TrainingLandscapeBlock } from '../src/services/lego_blocks/units/trainingRunFormatBlock'
 import { thinOnLogAxisBlock } from '../src/services/lego_blocks/units/trainingPictureMathBlock'
-import { MODEL_DIAGRAM_SURFACE_RAMP_BLOCK } from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
-import { modelDiagramSurfaceAxesBlock, modelDiagramSurfacePointBlock, modelDiagramSurfacePointsBlock, type ModelDiagramSceneBlock, type ModelDiagramVec3Block } from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
+import type { ModelDiagramSceneBlock, ModelDiagramVec3Block } from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
+import { MODEL_DIAGRAM_SURFACE_RAMP_BLOCK, modelDiagramSurfaceAxesBlock, modelDiagramSurfacePointBlock, modelDiagramSurfacePointsBlock } from '../src/services/lego_blocks/units/modelDiagramSurfaceBlock'
 import {
   TRAINING_BOWL_REACH_BLOCK, TRAINING_BOWL_SIDE_BLOCK, trainingBowlLossBlock, trainingBowlSharesBlock,
   decodeFloat16Block, shrinkModelSceneBlock, trainingInsideValuesBlock, layoutTrainingDiagramBlock, trainingDiagramStopsBlock, trainingPieceNameBlock, trainingSmallNumberBlock, trainingTableAddressBlock,

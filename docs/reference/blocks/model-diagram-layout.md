@@ -6,8 +6,10 @@ The engine around this is in [model-diagram-engine.md](model-diagram-engine.md).
 
 | File | Holds |
 |---|---|
-| `modelDiagramLayoutBlock` | the scene's types, the planner (`planOf`), the scene (`layoutOnce`), surfaces, addresses and overlays, part boxes |
+| `modelDiagramLayoutBlock` | the scene's types, the planner (`planOf`), the scene (`layoutOnce`), addresses and overlays, part boxes |
 | `modelDiagramOpKindsBlock` | one entry per op kind: how it is planned into bars and steps |
+| `modelDiagramMixStepsBlock` | the sums of the steps that mix rows by a share, and the path of rows kept for later |
+| `modelDiagramSurfaceBlock` | surfaces: the type, the geometry, the light |
 | `modelDiagramTextsBlock` | the standard words for each kind of part |
 | `modelDiagramLabelsBlock` | which labels stay, move, shrink or give way, in screen space |
 
@@ -29,6 +31,23 @@ The layout is pure: the same spec, values and state always give the same scene. 
 - **The step in focus takes the room it needs.** Inside its `focusBox` a neighbour keeps its bar and gives up its circle, fan of lines and title. A bar that still sits inside the view steps back, up or down, until it is clear (`layoutShifted` lays the scene out a second time for this).
 - **Spacing depends on the stage.** The mount passes the stage's size (`state.stage`, to the nearest 5 px) and lays the focused step out again when it changes, so numbers do not run together in a small window.
 - More than 24 stops makes a model `dense`: titles are set on one line.
+
+## Steps that mix rows by a share
+
+Made for nanochat (2026-12-23), for any model that has them. Their arithmetic is `modelDiagramMixStepsBlock`; `tests/modelDiagramMixSteps.test.ts` holds every sum shown to the number the model made.
+
+| Step | In the file | Saved numbers it reads |
+|---|---|---|
+| Smear: a row takes a share of the row before | kind `smear`, one input | `<op>.gate` (a sum per row, the first written -1e9), `<op>.gate.weight`, `<op>.scale` |
+| Blend: the stream and an earlier row, each times a number | kind `blend`, two inputs, the stream first | `<op>.scale`: one number per input |
+| Backout: a share of kept rows is taken away | kind `blend` with `minus: true` | `<op>.scale`: one number, the second input's |
+| Value table: a second token table added to attention's values | an `embed` op in the block; its output is the attention op's second input, with `gate_max` | `<attn>.table_gate` (a sum per head), `<attn>.table_gate.weight`, `<attn>.v_sum`; other heads: `attention_heads.<attn>.<head>.v_sum` |
+| Softcap | kind `act` with `cap`, called `softcap` when it stands on the scores | `<op>.top`, also in `top_by_pass` |
+
+- **A gate is saved before its sigmoid**, so its layer's sum adds up; the step that uses it works the share out and says so.
+- A kind with `onRow` (blend, smear) stands on the stream's own row when it comes before a block's branch.
+- **Rows kept for later are carried by an orange line** (`plan.kept`): from the step that made them to a blend further on, or out of the repeated blocks when no drawn step made them.
+- Blocks that differ (every second one has a value table) are two blocks in the file, each drawn once.
 
 ## Where the numbers come from
 

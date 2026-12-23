@@ -9,6 +9,8 @@
 // above the stream, z is the stack (the batch behind each bar).
 import type { ModelOpBlock, ModelSpec, ModelValues } from './modelDiagramFormatBlock'
 import type { ModelDiagramLightStateBlock } from './modelDiagramLightBlock'
+import { explainModelMixStepBlock, isModelMixUnitBlock, MODEL_MIX_TAGS_BLOCK, modelKeptEndBlock, modelKeptRoutePathBlock, modelMixWeightsBlock, type ModelKeptRouteBlock, type ModelMixFactsBlock } from './modelDiagramMixStepsBlock'
+import type { ModelDiagramSurfaceBlock } from './modelDiagramSurfaceBlock'
 import { MODEL_BRANCH_HEADINGS_BLOCK, MODEL_OP_PITCH_BLOCK, MODEL_OP_REGISTRY_BLOCK, MODEL_OP_ROW_BLOCK, MODEL_OP_ROW_TALL_BLOCK, modelOpActBlock, type ModelBranchKindBlock, type ModelOpCursorBlock } from './modelDiagramOpKindsBlock'
 import {
   MODEL_DIAGRAM_CIRCLE_BLOCK, MODEL_DIAGRAM_UNIT_TAG_BLOCK, modelDiagramPartTextBlock,
@@ -34,166 +36,6 @@ export interface ModelDiagramGridBlock {
   pick: { stop: string; rows?: number[]; /** A click picks one tile, counted row by row (a method's weights). */ cells?: boolean; /** A click also records its tile under this key of the state's `sel`, as `base` plus the tile's place counted row by row. */ sel?: { key: string; base: number } } | null
 }
 export interface ModelDiagramSlabBlock { c: V3; w: number; h: number; d: number; color: Col; opacity: number; edge: Col; edgeOpacity: number; /** What a click on it means, for a slab that stands for a word. */ pick?: { stop: string; t?: number; /** A selection the click also makes, kept in the state's `sel` under this key. */ sel?: { key: string; value: number } } }
-/**
- * A surface: a height over every point of a rectangle of ground, drawn as one smooth coloured sheet with a
- * fine mesh on it. It is for a quantity that truly is a function of two ordered numbers (a loss as two
- * scores move); a table whose rows are things with names stays a grid of tiles.
- *
- * The ground is a rectangle `w` by `d` about `c`. It does not lie in the drawing's plane, where the reader
- * looks straight down on it and no height shows: it is leant back by `tilt` and turned by `turn`, so it reads
- * as a landscape seen from above and to one side (see modelDiagramSurfaceAxesBlock). Heights rise along the
- * ground's own "up".
- */
-export interface ModelDiagramSurfaceBlock {
-  key: string
-  /** The middle of its ground rectangle. */
-  c: V3
-  /** The ground's size: `w` along its first axis (left to right), `d` along its second (front to back). */
-  w: number; d: number
-  /** How many heights along each axis; at least 2 of each. */
-  nx: number; ny: number
-  /** `nx * ny` heights in scene units, front row first: `heights[j * nx + i]`, `i` along `w`, `j` along `d`. */
-  heights: number[]
-  /** Where each column and row stands along its axis, from 0 to 1, rising; left out, they are evenly spaced. */
-  us?: number[]; vs?: number[]
-  /**
-   * One colour for each height, or colours blended by height: the first of `stops` at height `from` and
-   * below, the last at `to` and above, the others evenly between (left out: the lowest and the highest
-   * height of this surface). `low` and `high` are two stops.
-   */
-  colors: Col[] | { low: Col; high: Col; from?: number; to?: number } | { stops: Col[]; from?: number; to?: number }
-  opacity: number
-  /** The mesh drawn on it: lines along every few rows and columns, and round its edge. */
-  mesh: boolean
-  /** Lines along every `every`-th row and column; left out, about twelve each way. */
-  every?: number
-  /** The mesh's colour and how strong it is; left out, the background colour at 0.45 (a light line on a light page). */
-  line?: Col; lineOpacity?: number
-  /** A curtain from its edges down to the ground (a ribbon that stands on its base). */
-  skirt?: boolean
-  /** How far the ground leans back from the reader, and how far it is turned, in radians; left out, the engine's own. */
-  tilt?: number; turn?: number
-  /** What a click on it means: it flies to `stop`, and with `sel` it records which height was nearest the click (`j * nx + i`) under that key of the state's `sel`. */
-  pick?: { stop: string; sel?: { key: string } }
-}
-
-/**
- * The colour stops of a height, low to high, from the theme's own colours: deep blue, teal, green, yellow,
- * warm orange. Every surface that shows "how much" by height uses it.
- */
-export const MODEL_DIAGRAM_SURFACE_RAMP_BLOCK: Col[] = ['c4', 'c5', 'c6', 'c8', 'c1']
-
-/**
- * How far along a surface's colours a height is, as which two stops it lies between and how far from the
- * first to the second: `[index of the first, share of the way]`. The renderer blends the two with it.
- */
-export function modelDiagramSurfaceStopBlock(colors: Exclude<ModelDiagramSurfaceBlock['colors'], Col[]>, heights: number[], h: number): [number, number] {
-  const count = 'stops' in colors ? colors.stops.length : 2
-  const from = colors.from ?? Math.min(...heights), to = colors.to ?? Math.max(...heights)
-  const t = Math.min(1, Math.max(0, (h - from) / Math.max(1e-9, to - from))) * (count - 1)
-  const k = Math.min(count - 2, Math.floor(t))
-  return count < 2 ? [0, 0] : [k, t - k]
-}
-/** The lean and the turn a surface has when it names none: seen from about 30 degrees above its ground, one corner forward. */
-export const MODEL_DIAGRAM_SURFACE_TILT_BLOCK = 0.42
-export const MODEL_DIAGRAM_SURFACE_TURN_BLOCK = 0.5
-
-/**
- * The three directions of a surface, each of length one: `u` along its ground from left to right, `v` along
- * its ground from front to back, and `up`, the way its heights rise. With no tilt the ground is seen edge on
- * (`up` is the page's up, `v` goes straight into the page); a tilt of a quarter turn lays it flat in the
- * drawing's plane, heights toward the reader, as a grid of tiles is. The turn is about `up`.
- */
-export function modelDiagramSurfaceAxesBlock(s: { tilt?: number; turn?: number }): { u: V3; v: V3; up: V3 } {
-  const t = s.tilt ?? MODEL_DIAGRAM_SURFACE_TILT_BLOCK, f = s.turn ?? MODEL_DIAGRAM_SURFACE_TURN_BLOCK
-  const ct = Math.cos(t), st = Math.sin(t), cf = Math.cos(f), sf = Math.sin(f)
-  // before the turn: u = (1, 0, 0), v = (0, st, -ct), up = (0, ct, st)
-  return { u: [cf, sf * st, -sf * ct], v: [-sf, cf * st, -cf * ct], up: [0, ct, st] }
-}
-
-/**
- * A point of a surface's space: `a` of the way along its ground from left to right and `b` from front to
- * back (each 0 to 1), `h` above the ground. The renderer places every corner of the sheet with this, and the
- * layout places whatever sits on the sheet (a dot, an arrow, a word) with it, so they meet exactly.
- */
-export function modelDiagramSurfacePointBlock(s: Pick<ModelDiagramSurfaceBlock, 'c' | 'w' | 'd' | 'tilt' | 'turn'>, a: number, b: number, h = 0): V3 {
-  const { u, v, up } = modelDiagramSurfaceAxesBlock(s), x = (a - 0.5) * s.w, y = (b - 0.5) * s.d
-  return [s.c[0] + x * u[0] + y * v[0] + h * up[0], s.c[1] + x * u[1] + y * v[1] + h * up[1], s.c[2] + x * u[2] + y * v[2] + h * up[2]]
-}
-
-/** Where column `i` and row `j` of a surface stand along its ground, each from 0 to 1. */
-export function modelDiagramSurfaceAtBlock(s: Pick<ModelDiagramSurfaceBlock, 'nx' | 'ny' | 'us' | 'vs'>, i: number, j: number): [number, number] {
-  return [s.us ? s.us[i] : i / (s.nx - 1), s.vs ? s.vs[j] : j / (s.ny - 1)]
-}
-
-/** Every corner of a surface's sheet as a point in the scene, in the order of its heights. */
-export function modelDiagramSurfacePointsBlock(s: ModelDiagramSurfaceBlock): V3[] {
-  const out: V3[] = []
-  for (let j = 0; j < s.ny; j++) for (let i = 0; i < s.nx; i++) {
-    const [a, b] = modelDiagramSurfaceAtBlock(s, i, j)
-    out.push(modelDiagramSurfacePointBlock(s, a, b, s.heights[j * s.nx + i]))
-  }
-  return out
-}
-
-/**
- * A surface as the triangles and lines the renderer draws, worked out here so it can be checked without a
- * browser. `positions` holds three numbers for each corner; `of` says which height each corner stands for
- * (so which colour it takes); `index` holds three corners for each triangle; `lines` holds six numbers for
- * each stretch of the mesh drawn on it, lifted a hair off the sheet so it shows. A sheet has `nx * ny`
- * corners and two triangles for each cell; a curtain adds four corners and two triangles for each stretch
- * of the edge.
- *
- * `light` is how brightly each corner is lit, 0 to 1: the sheet carries its own light, from the front left
- * and above, so a slope facing it is bright and one facing away is dark and the shape reads without the mesh.
- * Level ground is lit MODEL_DIAGRAM_SURFACE_LEVEL_LIGHT_BLOCK.
- */
-export function modelDiagramSurfaceMeshBlock(s: ModelDiagramSurfaceBlock): { positions: number[]; of: number[]; light: number[]; index: number[]; lines: number[] } {
-  const { nx, ny } = s, positions: number[] = [], of: number[] = [], light: number[] = [], index: number[] = [], lines: number[] = []
-  if (nx < 2 || ny < 2 || s.heights.length !== nx * ny) return { positions, of, light, index, lines }
-  const pts = modelDiagramSurfacePointsBlock(s)
-  // the slope at each corner, from its neighbours, in the ground's own units; the light falls along SUN
-  const x = (i: number) => modelDiagramSurfaceAtBlock(s, i, 0)[0] * s.w, y = (j: number) => modelDiagramSurfaceAtBlock(s, 0, j)[1] * s.d
-  const H = (i: number, j: number) => s.heights[j * nx + i]
-  pts.forEach((q, k) => {
-    const i = k % nx, j = Math.floor(k / nx), i0 = Math.max(0, i - 1), i1 = Math.min(nx - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(ny - 1, j + 1)
-    const hx = (H(i1, j) - H(i0, j)) / Math.max(1e-9, x(i1) - x(i0)), hy = (H(i, j1) - H(i, j0)) / Math.max(1e-9, y(j1) - y(j0))
-    const n = Math.hypot(hx, hy, 1)
-    positions.push(q[0], q[1], q[2]); of.push(k); light.push(Math.min(1, Math.max(0, (-hx * SUN[0] - hy * SUN[1] + SUN[2]) / n)))
-  })
-  for (let j = 0; j + 1 < ny; j++) for (let i = 0; i + 1 < nx; i++) {
-    const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1
-    index.push(a, b, d, a, d, c)
-  }
-  if (s.skirt) {
-    // round the edge, in order: front, right, back, left; from each stretch straight down to the ground
-    const rim: number[] = [], { up } = modelDiagramSurfaceAxesBlock(s)
-    for (let i = 0; i < nx; i++) rim.push(i)
-    for (let j = 1; j < ny; j++) rim.push(j * nx + nx - 1)
-    for (let i = nx - 2; i >= 0; i--) rim.push((ny - 1) * nx + i)
-    for (let j = ny - 2; j >= 1; j--) rim.push(j * nx)
-    rim.forEach((a, n) => {
-      const b = rim[(n + 1) % rim.length], at = positions.length / 3
-      for (const k of [a, b]) { positions.push(pts[k][0], pts[k][1], pts[k][2]); of.push(k); light.push(0.55) }
-      for (const k of [a, b]) { const h = s.heights[k]; positions.push(pts[k][0] - h * up[0], pts[k][1] - h * up[1], pts[k][2] - h * up[2]); of.push(k); light.push(0.55) }
-      index.push(at, at + 1, at + 3, at, at + 3, at + 2)
-    })
-  }
-  if (s.mesh) {
-    const every = Math.max(1, Math.round(s.every ?? Math.max(nx, ny) / 12)), { up } = modelDiagramSurfaceAxesBlock(s), LIFT = 0.02
-    const seg = (a: V3, b: V3) => { lines.push(a[0] + LIFT * up[0], a[1] + LIFT * up[1], a[2] + LIFT * up[2], b[0] + LIFT * up[0], b[1] + LIFT * up[1], b[2] + LIFT * up[2]) }
-    for (let j = 0; j < ny; j++) if (j % every === 0 || j === ny - 1) for (let i = 0; i + 1 < nx; i++) seg(pts[j * nx + i], pts[j * nx + i + 1])
-    for (let i = 0; i < nx; i++) if (i % every === 0 || i === nx - 1) for (let j = 0; j + 1 < ny; j++) seg(pts[j * nx + i], pts[(j + 1) * nx + i])
-  }
-  return { positions, of, light, index, lines }
-}
-/** Where a surface's light comes from, in its own directions (left to right, front to back, up): the front left, above. */
-const SUN: V3 = [-0.55 / Math.hypot(0.55, 0.35, 0.76), -0.35 / Math.hypot(0.55, 0.35, 0.76), 0.76 / Math.hypot(0.55, 0.35, 0.76)]
-/** How brightly level ground is lit, 0 to 1. */
-export const MODEL_DIAGRAM_SURFACE_LEVEL_LIGHT_BLOCK = SUN[2]
-/** How dark the darkest slope is drawn: a corner's colour is multiplied by this plus the rest times its light. */
-export const MODEL_DIAGRAM_SURFACE_SHADE_BLOCK = 0.4
-
 export interface ModelDiagramRodBlock { a: V3; b: V3; r: number; color: Col; opacity: number }
 export interface ModelDiagramLineBlock { a: V3; b: V3; color: Col; opacity: number }
 export interface ModelDiagramSpriteBlock { p: V3; text: string; stop: string; /** Its size against the usual circle; 1 when left out. */ s?: number }
@@ -380,6 +222,10 @@ interface StopPlan {
   pre?: string
   act?: string
   noBias?: boolean
+  /** How many numbers of a row the layer reads, when not all of them. */
+  reads?: number
+  /** A blend that takes away, a softcap's cap, the most a value table's gate lets in, a table's size in words. */
+  minus?: boolean; cap?: number; gateMax?: number; table?: string
 }
 interface Plan {
   stops: StopPlan[]
@@ -391,6 +237,8 @@ interface Plan {
   carries: { from: [number, number]; midY: number; left: number; to: string; label: string }[]
   /** A second tower's result brought across to the op that joins it in. */
   routes: { fromKey: string; stop: string; viaX: number }[]
+  /** Rows kept for a later step, carried there round the drawing. */
+  kept: ModelKeptRouteBlock[]
   /** A memory's state, drawn as a block of fixed size over its unit. */
   cubes: { x: number; y: number; dims: number[]; stop: string }[]
   groupLabels: { x: number; y: number; z: number; parts: [string, string][]; region?: boolean }[]
@@ -423,12 +271,12 @@ function planOf(spec: ModelSpec): Plan {
     width: fmtN(width), mlpWidth: fmtN(spec.axes.mlp_width ?? width * 4), vocab: fmtN(spec.axes.vocab ?? 0), act: actName, addStep: 0,
   }
 
-  const plan: Plan = { stops: [], bars: new Map(), extraBars: [], ghosts: [], carries: [], routes: [], cubes: [], groupLabels: [], embed: null, strip: [], feedback: null, legend: [], facts, alias: new Map() }
+  const plan: Plan = { stops: [], bars: new Map(), extraBars: [], ghosts: [], carries: [], routes: [], kept: [], cubes: [], groupLabels: [], embed: null, strip: [], feedback: null, legend: [], facts, alias: new Map() }
   const text = (part: string) => modelDiagramPartTextBlock(part, facts)
   let maxX = 0
   const bar = (b: BarPlan) => { plan.bars.set(b.key, b); if (b.x > maxX) maxX = b.x; return b }
   const stop = (s: Omit<StopPlan, 'circle' | 'w' | 'b'> & Partial<Pick<StopPlan, 'circle' | 'w' | 'b'>>) => {
-    plan.stops.push({ circle: MODEL_DIAGRAM_CIRCLE_BLOCK[s.unit] ?? 'Σ', w: [], b: [], ...s }); if (s.ux + 11 > maxX) maxX = s.ux + 11; return s
+    plan.stops.push({ circle: MODEL_DIAGRAM_CIRCLE_BLOCK[s.unit] ?? 'Σ', w: [], b: [], ...s, ...(s.circle ? {} : { circle: MODEL_DIAGRAM_CIRCLE_BLOCK[s.unit] ?? 'Σ' }) }); if (s.ux + 11 > maxX) maxX = s.ux + 11; return s
   }
   const resolve = (id: string) => plan.alias.get(id) ?? id
 
@@ -447,7 +295,7 @@ function planOf(spec: ModelSpec): Plan {
   let seenBlock = false
   const ops = spec.ops
   const kindOf = (o: ModelOpBlock) => MODEL_OP_REGISTRY_BLOCK[o.kind]
-  const startsLane = (o: ModelOpBlock) => !!kindOf(o).tower && o.in.length > 0 && o.in.every((id) => inputOuts.has(id))
+  const startsLane = (o: ModelOpBlock) => !!kindOf(o).tower && !o.block && o.in.length > 0 && o.in.every((id) => inputOuts.has(id))
   const laneCount = Math.max(1, spec.ops.filter(startsLane).length)
   const branchKindFrom = (from: number): ModelBranchKindBlock => {
     for (let j = from; j < ops.length; j++) { const b = kindOf(ops[j]).branch; if (b) return b }
@@ -455,7 +303,7 @@ function planOf(spec: ModelSpec): Plan {
   }
   const group = (op: ModelOpBlock) => {
     if (!op.block) { const g = handOver ? 'Hand-over' : seenBlock ? 'Out' : 'In'; return laneCount > 1 ? `${laneLabel}: ${g}` : g }
-    const kind = branch?.kind === 'att' ? 'Attention' : branch?.kind === 'mem' ? 'Memory' : 'MLP'
+    const kind = !branch && kindOf(op).onRow ? kindOf(op).onRow : branch?.kind === 'att' ? 'Attention' : branch?.kind === 'mem' ? 'Memory' : 'MLP'
     return spec.blocks.length > 1 ? `${blockName(op.block)}: ${kind}` : `Block 1: ${kind}`
   }
   // What a kind is handed to plan its op with: the planner's own place, read and moved on through this.
@@ -484,7 +332,7 @@ function planOf(spec: ModelSpec): Plan {
     const inBlock = Boolean(op.block)
 
     if (kind.closes) kind.closes(c, op, i, inBlock)
-    else if (inBlock) {
+    else if (inBlock && (branch || !kind.onRow)) {
       if (!branch) {
         branch = { kind: branchKindFrom(i), x, norms: 0 }
         const h = MODEL_BRANCH_HEADINGS_BLOCK[branch.kind]
@@ -492,7 +340,7 @@ function planOf(spec: ModelSpec): Plan {
       }
       kind.inBranch(c, op, resolve(op.in[0] ?? streamKey), group(op))
     } else {
-      // After the blocks, along the stream's own row.
+      // After the blocks, or before a block's branch: along the stream's own row.
       const src = resolve(op.in.find((id) => resolve(id) === streamKey) ?? op.in[0] ?? streamKey)
       x += PITCH
       kind.onStream(c, op, src)
@@ -562,12 +410,18 @@ function planOf(spec: ModelSpec): Plan {
 
 // ---------------------------------------------------------------- the scene
 
+export type ModelDiagramTermBlock = Term
+export type ModelDiagramExplainBlock = Explain
 type Part = { type: 'act'; k: string; t: number; i: number; val: number } | { type: 'w'; label: string; val: number }
 interface Term { label: string; parts: Part[]; product: number }
 interface Explain {
   kind: string
   value: number
   formula?: string
+  /** Words under the working part. */
+  say?: string[]
+  /** A tile a share was worked out from: joined to the step by a line of its own. */
+  via?: { k: string; t: number; i: number }
   terms: Term[]
   bias?: { label: string; val: number } | null
   restN?: number; restSum?: number; restPct?: boolean
@@ -737,8 +591,8 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
   const put = (key: string, slice: string, kind: Reg['kind'], size: number, square: boolean, cols?: number, masked = true) => {
     let src = sliceRows(slice)
     // another head's own columns of the queries, keys and values, when the file has them (`attention_heads`)
-    const hp = head > 0 && !square ? /^(.+)\.(q|k|v)$/.exec(slice) : null
-    const hr = hp ? values?.attention_heads?.[hp[1]]?.[String(head)]?.[hp[2] as 'q' | 'k' | 'v'] : undefined
+    const hp = head > 0 && !square ? /^(.+)\.(q|k|v|v_sum)$/.exec(slice) : null
+    const hr = hp ? values?.attention_heads?.[hp[1]]?.[String(head)]?.[hp[2] as 'q' | 'k' | 'v' | 'v_sum'] : undefined
     if (hr && hr.length) { src = hr; headCols.add(key) }
     let lastRow: number[] | null = null
     // another head's similarity scores come from `attention_scores` when the file has them; without them its bar is
@@ -800,8 +654,10 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
   // ---- the arithmetic behind one number
   const A = (k: string, t: number, i: number): Part => ({ type: 'act', k, t, i, val: val(k, t, i) })
   const Wt = (label: string, v: number): Part => ({ type: 'w', label, val: v })
+  const mixFacts: ModelMixFactsBlock = { act: A, vec: firstVec, signed: sg, word, headWidth: HS }
   const explain = (s: StopPlan, key: string, t: number, i: number): Explain => {
     const y = val(key, t, i)
+    if (isModelMixUnitBlock(s.unit)) return explainModelMixStepBlock(s, y, t, i, mixFacts)
     const inKey = s.ins[0]
     const real = (k: string | undefined) => Boolean(k && reg.get(k)?.real)
     switch (key === s.pre ? 'linear' : s.unit) {
@@ -823,7 +679,7 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
         return { kind: 'norm', value: y, terms: [{ label: '', parts: [a], product: a.val }], mean: st?.mean[t], sd: st?.sd[t], g: g?.[i], shift: b?.[i], rowKey: inKey, formula: '( x − mean ) ÷ spread × g + b' }
       }
       case 'linear': case 'relu': {
-        const nIn = reg.get(inKey)?.size ?? 0, nOut = reg.get(s.key)!.size
+        const nIn = s.reads ?? reg.get(inKey)?.size ?? 0, nOut = reg.get(s.key)!.size
         const W = firstRows(s.w), bv = s.noBias ? null : firstVec(s.b)
         const formula = `y${i + 1} = a${i + 1},1·x1 + … + a${i + 1},${fmtN(nIn)}·x${fmtN(nIn)}${s.noBias ? '' : ` + b${i + 1}`}`
         const base: Explain = { kind: 'linear', value: y, terms: [], nIn, nOut, formula, bias: s.noBias ? null : { label: `b${i + 1}`, val: bv?.[i] ?? NaN }, W: W ?? undefined, Wb: bv }
@@ -936,6 +792,7 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
   for (const st of steps.values()) {
     if (light ? !light.reads.includes(st.s.id) : focus && st.s.id !== focus) continue
     for (const x of st.EL.terms) for (const p of x.parts) if (p.type === 'act') mark(p.k, `${p.t},${p.i}`, st.shown.includes(x) ? 2 : 1)
+    if (st.EL.via) mark(st.EL.via.k, `${st.EL.via.t},${st.EL.via.i}`, 2)
     if (st.EL.kind === 'norm' && st.EL.rowKey && reg.has(st.EL.rowKey)) {
       const n = reg.get(st.EL.rowKey)!.rows[0].length
       for (let c = 0; c < n; c++) mark(st.EL.rowKey, `${st.t},${c}`, 1)
@@ -1131,7 +988,7 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
     const xs = [ux - 2.6, ux + 2.6], ys = [uy - st.half - 1.2, uy + st.half + 1.6]
     for (const k of st.inKeys.concat([st.s.key])) {
       const b = bars.get(k)!
-      if (st.s.unit === 'sum' && Math.abs(b.cx - ux) + Math.abs(b.cy - uy) > 20) continue
+      if ((st.s.unit === 'sum' || st.s.unit === 'blend') && Math.abs(b.cx - ux) + Math.abs(b.cy - uy) > 20) continue
       xs.push(b.cx - b.w / 2 - 1.6, b.cx + b.w / 2 + 1.6); ys.push(b.cy - b.h / 2 - 1.0, b.cy + b.h / 2 + 1.9)
     }
     if (st.s.unit === 'sum') { xs.push(ux - 7, ux + 7); ys.push(uy - 4.5, uy + 4.5) }
@@ -1158,7 +1015,7 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
       st.extra = base
       around()
       const f = frameOf(st), eff = Math.max(f.hh, f.hw / ASPECT) * 1.06
-      st.sp = Math.max(st.sp, (PILL * 2 * eff) / STAGE); st.y0 = ((st.n - 1) / 2) * st.sp; st.half = Math.max(st.y0 + 0.5, 1.25)
+      st.sp = Math.max(st.sp, ((isModelMixUnitBlock(st.s.unit) ? 1.35 : 1) * PILL * 2 * eff) / STAGE); st.y0 = ((st.n - 1) / 2) * st.sp; st.half = Math.max(st.y0 + 0.5, 1.25)
     }
     // The room the step in focus takes, with its numbers, its table and its sums: a neighbour's working part inside it is not drawn.
     st.extra = base; around()
@@ -1194,7 +1051,7 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
       const y = pillAt(text, ws.length > 0, ci), end: V3 = [px - 0.8, y, 0.4]
       if (s.unit === 'lookup' && tabPts[xi]) { const tc = `c${(st.i % 8) + 1}`; thin(tabPts[xi], end, tc, 0.75); st.lines.push({ a: tabPts[xi], b: end, color: tc, r: 0.03, opacity: 1 }) }
       for (const p of acts) {
-        const a = tilePt(p.k, p.t, p.i), col = `c${(p.i % 8) + 1}`, neg = ws.length > 0 && ws[0].val < 0
+        const a = modelKeptEndBlock(plan.kept, s, p.k) ?? tilePt(p.k, p.t, p.i), col = `c${(p.i % 8) + 1}`, neg = ws.length > 0 && ws[0].val < 0
         thin(a, end, col, neg ? 0.35 : 0.75)
         st.lines.push({ a, b: end, color: col, r: EL.kind === 'linear' ? 0.016 + 0.05 * Math.min(1, Math.abs(ws[0].val)) : 0.03, opacity: neg ? 0.45 : 1 })
       }
@@ -1225,7 +1082,7 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
     thin([bx0, uy + st.half, 0.4], [bx1, uy + st.half, 0.4], 'neuron', 0.7); thin([bx1, uy + st.half, 0.4], [bx1, uy - st.half, 0.4], 'neuron', 0.7)
     thin([bx1, uy - st.half, 0.4], [bx0, uy - st.half, 0.4], 'neuron', 0.7); thin([bx0, uy - st.half, 0.4], [bx0, uy + st.half, 0.4], 'neuron', 0.7)
     const opKind = spec.ops.find((o) => o.id === s.opId)?.kind ?? ''
-    const unitTag = s.unit === 'plain' ? ({ state: 'FADE, THEN WRITE', read: 'READ THE MEMORY', times: 'BEND, THEN MULTIPLY' } as Record<string, string>)[s.part] ?? MODEL_DIAGRAM_UNIT_TAG_BLOCK[opKind] ?? 'UNIT' : EL.kind === 'linear' ? `NEURON y${st.i + 1} OF ${fmtN(EL.nOut ?? 0)}` : s.unit === 'lookup' ? MODEL_DIAGRAM_UNIT_TAG_BLOCK.lookup : MODEL_DIAGRAM_UNIT_TAG_BLOCK[st.E.kind] ?? MODEL_DIAGRAM_UNIT_TAG_BLOCK[spec.ops.find((o) => o.id === s.opId)?.kind ?? ''] ?? 'UNIT'
+    const unitTag = isModelMixUnitBlock(s.unit) ? (s.minus ? 'SCALE, THEN TAKE AWAY' : MODEL_MIX_TAGS_BLOCK[s.unit]) : s.unit === 'plain' ? ({ state: 'FADE, THEN WRITE', read: 'READ THE MEMORY', times: 'BEND, THEN MULTIPLY' } as Record<string, string>)[s.part] ?? MODEL_DIAGRAM_UNIT_TAG_BLOCK[opKind] ?? 'UNIT' : EL.kind === 'linear' ? `NEURON y${st.i + 1} OF ${fmtN(EL.nOut ?? 0)}` : s.unit === 'lookup' ? MODEL_DIAGRAM_UNIT_TAG_BLOCK.lookup : MODEL_DIAGRAM_UNIT_TAG_BLOCK[st.E.kind] ?? MODEL_DIAGRAM_UNIT_TAG_BLOCK[spec.ops.find((o) => o.id === s.opId)?.kind ?? ''] ?? 'UNIT'
     lab(tg, '', cc[0] - 0.05, uy + st.half - 0.27, 0.4, [['tag nr', unitTag]])
     // A step with nothing to show its working by: what it reads was not saved for this model. It is still joined to
     // the bars it reads, by plain lines, and says why there are no numbers.
@@ -1252,7 +1109,7 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
         const T2 = makeTable(tab, tcx, tcy, 0.3, rws.indexOf(st.i), -1, 'a: this layer’s table of weights', 'a row is one neuron; a column is one input',
           `a${st.i + 1},1 is row ${st.i + 1}, column 1. Click a row to put that neuron in the box above`, 'this neuron', tg, {
             key: `table:${s.id}`, pick: { stop: s.id, rows: rws }, rowNames: rws.map((r) => String(r + 1)), colNames: ['1', '2', '3', '4', '5', '6', '7', '8'],
-            rowsTitle: [`${fmtN(nOut)} rows`, `= ${fmtN(nOut)} neurons`, `${rws.length} drawn`],
+            rowsTitle: [`${fmtN(nOut)} row${nOut === 1 ? '' : 's'}`, `= ${fmtN(nOut)} neuron${nOut === 1 ? '' : 's'}`, `${rws.length} drawn`],
             colsTitle: [`${fmtN(nIn)} columns = ${fmtN(nIn)} inputs, so ${fmtN(nIn)} slopes in each row`, 'the first 8 drawn'],
           })
         thin(T2.rowPt, [bx0, uy - st.half, 0.4], 'neuron', 0.9)
@@ -1268,6 +1125,11 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
       lab(tg, 'pu', px - 3.2, uy - 2.2, 0.4, [['', 'the dashed line from the left is the stream,'], ['', 'carried past this branch unchanged']])
       lab(tg, 'pu', cc[0] + 3.6, uy + 0.9, 0.4, [['', 'the sum goes on as the new stream']])
     }
+    if (EL.via) {
+      const a = tilePt(EL.via.k, EL.via.t, EL.via.i), end: V3 = [px, uy + (a[1] > uy ? st.half : -st.half), 0.4]
+      thin(a, end, 'neuron', 0.75); st.lines.push({ a, b: end, color: 'neuron', r: 0.03, opacity: 1 })
+    }
+    if (EL.say) lab(tg, 'pu', cc[0] - 0.6, uy - st.half - 0.45 - 0.3 * (EL.say.length - 1), 0.4, EL.say.map((x) => ['', x]))
     if (EL.kind === 'softmax') lab(tg, 'pu', cc[0] - 0.6, uy - st.half - 0.45, 0.4, [['', 'each e^score ÷ the sum of them all'], ['', 'so the row adds up to 100%']])
     lab('*', 'ttl', ux, uy + st.half + 0.75, 0.4, [['', `${n + 1}. ${s.chip}`]], { stop: s.id, short: String(n + 1) })
 
@@ -1303,6 +1165,12 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
     const pts: V3[] = [[from.cx + from.w / 2 + 0.2, from.cy, 0.4], [r.viaX, from.cy, 0.4], [r.viaX, top, 0.4], [ux, top, 0.4], [ux, st.s.uy + 0.75, 0.4]]
     for (let q = 0; q < pts.length - 1; q++) rod(pts[q], pts[q + 1], 0.07, 'bar', 1)
     lab('*', 'or', (r.viaX + ux) / 2, top + 0.9, 0.4, [['', 'the picture’s rows go in among the words']], { mode: 'slide', rank: 120 })
+  }
+  for (const r of plan.kept) {
+    const path = modelKeptRoutePathBlock(r, (k) => bars.get(k), (id) => steps.get(id)?.s)
+    if (!path) continue
+    for (let q = 0; q < path.points.length - 1; q++) rod(path.points[q], path.points[q + 1], 0.07, 'bar', 1)
+    lab('*', 'or', ...path.label, [['', r.say]], { mode: 'slide', rank: 120 })
   }
   for (const c of plan.cubes) {
     const n = Math.max(2, Math.min(8, Math.round(Math.log2((c.dims[0] ?? 4) + 1))))
@@ -1425,6 +1293,9 @@ function layoutOnce(spec: ModelSpec, values: ModelValues | null, state: ModelDia
     } else if (s.unit === 'lookup') {
       wts.push({ t: 'h3', text: plan.embed && plan.embed.tables.length > 1 ? 'Two lookup tables' : 'A lookup table' })
       wts.push({ t: 'note', text: `${plan.embed?.tables.map((tb) => `The ${tb.title}: ${tb.size}.`).join(' ')} A lookup picks one row. There is no sum over inputs and no neuron here.` })
+    } else if (isModelMixUnitBlock(s.unit) && modelMixWeightsBlock(s, mixFacts)) {
+      const own = modelMixWeightsBlock(s, mixFacts)!
+      wts.push({ t: 'h3', text: own.title }, { t: 'note', text: own.text })
     } else if (E.kind === 'norm') {
       wts.push({ t: 'h3', text: `A scale and a shift per column: ${fmtN(2 * R.size)} weights` })
       wts.push({ t: 'note', text: `Layer norm has one scale and one shift for each of the ${fmtN(R.size)} columns. The mean and the spread are not weights. They are worked out fresh from each row.` })

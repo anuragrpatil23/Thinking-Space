@@ -1,0 +1,133 @@
+# nanochat (Karpathy), a llm, written by modeldiagram nanochat-spec (Learn-AI/model-diagrams) on 2026-12-23.
+# Every shape is from one pass of gpt.py's own forward on the meta device (batch 1, 16 tokens), with the sizes of d6 step 2500.
+# Do not edit by hand: change the generator and run it again.
+source: {model: nanochat, revision: 'model_002500.pt step 2500, nanochat commit 92d63d4e8bb4df75c3b71618f31ddde2378b2bcd', generator_commit: 4f42050, date: '2026-12-23'}
+axes: {batch: 1, tokens: 16, vocab: 32768, width: 384, heads: 6, head_width: 64, mlp_width: 1536}
+tensors:
+  - {id: ids, axes: [batch, tokens], role: activation, note: 'the tokens, each a number'}
+  - {id: embed.weight, axes: [vocab, width], role: weight, note: one row per token of the vocabulary}
+  - {id: embed.out, axes: [batch, tokens, width], role: activation}
+  - {id: norm0.out, axes: [batch, tokens, width], role: activation}
+  - {id: smear.gate, axes: [batch, tokens, 1], role: activation, note: 'one sum per row, before the sigmoid; the first row has none'}
+  - {id: smear.out, axes: [batch, tokens, width], role: activation, note: 'the first rows, kept for every block''s blend'}
+  - {id: smear.gate.weight, axes: [1, 24], role: weight}
+  - {id: smear.scale, axes: [1], role: weight}
+  - {id: block_in, axes: [batch, tokens, width], role: activation, note: the rows as block 1 gets them}
+  - {id: blend.scale, axes: [2], role: weight, note: block 1's number for the stream and its number for the first rows}
+  - {id: norm1.out, axes: [batch, tokens, width], role: activation}
+  - {id: attn.q.weight, axes: [width, width], role: weight}
+  - {id: attn.q, axes: [batch, tokens, width], role: activation, note: 'the queries: what each token is looking for, before they are turned by place and evened out'}
+  - {id: attn.k.weight, axes: [width, width], role: weight}
+  - {id: attn.k, axes: [batch, tokens, width], role: activation, note: 'the keys: what each token offers, before they are turned by place and evened out'}
+  - {id: attn.v.weight, axes: [width, width], role: weight}
+  - {id: attn.v, axes: [batch, tokens, width], role: activation, note: 'the values: what each token passes on'}
+  - {id: attn.scores, axes: [batch, heads, tokens, tokens], role: activation, note: 'each query against each key, after both are turned by place and evened out, the later keys masked'}
+  - {id: attn.weights, axes: [batch, heads, tokens, tokens], role: activation, note: each row of scores turned into weights that add up to one}
+  - {id: attn.mixed, axes: [batch, tokens, width], role: activation, note: 'each token''s mix of values, the heads side by side'}
+  - {id: attn.out.weight, axes: [width, width], role: weight}
+  - {id: attn.out, axes: [batch, tokens, width], role: activation, note: what attention adds to the stream}
+  - {id: add1.out, axes: [batch, tokens, width], role: activation, note: the stream with what attention found added}
+  - {id: norm2.out, axes: [batch, tokens, width], role: activation}
+  - {id: mlp.pre, axes: [batch, tokens, mlp_width], role: activation, note: 'the first layer''s sums, before the bend'}
+  - {id: mlp.act, axes: [batch, tokens, mlp_width], role: activation, note: 'after the bend: below zero becomes zero, above zero is squared'}
+  - {id: mlp.up.weight, axes: [mlp_width, width], role: weight}
+  - {id: mlp.down.weight, axes: [width, mlp_width], role: weight}
+  - {id: mlp.out, axes: [batch, tokens, width], role: activation, note: what the MLP adds to the stream}
+  - {id: add2.out, axes: [batch, tokens, width], role: activation, note: the stream with what the MLP found added}
+  - {id: b2_from, axes: [batch, tokens, width], role: activation, note: the stream as block 1 left it}
+  - {id: b2_block_in, axes: [batch, tokens, width], role: activation, note: the rows as block 2 gets them}
+  - {id: b2_blend.scale, axes: [2], role: weight, note: block 2's number for the stream and its number for the first rows}
+  - {id: b2_norm1.out, axes: [batch, tokens, width], role: activation}
+  - {id: b2_table.weight, axes: [vocab, width], role: weight, note: 'this block''s own table, one row per token of the vocabulary'}
+  - {id: b2_table.out, axes: [batch, tokens, width], role: activation, note: each token's row of the block's own table}
+  - {id: b2_attn.q.weight, axes: [width, width], role: weight}
+  - {id: b2_attn.q, axes: [batch, tokens, width], role: activation, note: 'the queries: what each token is looking for, before they are turned by place and evened out'}
+  - {id: b2_attn.k.weight, axes: [width, width], role: weight}
+  - {id: b2_attn.k, axes: [batch, tokens, width], role: activation, note: 'the keys: what each token offers, before they are turned by place and evened out'}
+  - {id: b2_attn.v.weight, axes: [width, width], role: weight}
+  - {id: b2_attn.v, axes: [batch, tokens, width], role: activation, note: 'the values: what each token passes on'}
+  - {id: b2_attn.table_gate.weight, axes: [heads, 12], role: weight}
+  - {id: b2_attn.table_gate, axes: [batch, tokens, heads], role: activation, note: 'one sum per head, before the sigmoid'}
+  - {id: b2_attn.v_sum, axes: [batch, tokens, width], role: activation, note: the values with each head's share of the table's row added}
+  - {id: b2_attn.scores, axes: [batch, heads, tokens, tokens], role: activation, note: 'each query against each key, after both are turned by place and evened out, the later keys masked'}
+  - {id: b2_attn.weights, axes: [batch, heads, tokens, tokens], role: activation, note: each row of scores turned into weights that add up to one}
+  - {id: b2_attn.mixed, axes: [batch, tokens, width], role: activation, note: 'each token''s mix of values, the heads side by side'}
+  - {id: b2_attn.out.weight, axes: [width, width], role: weight}
+  - {id: b2_attn.out, axes: [batch, tokens, width], role: activation, note: what attention adds to the stream}
+  - {id: b2_add1.out, axes: [batch, tokens, width], role: activation, note: the stream with what attention found added}
+  - {id: b2_norm2.out, axes: [batch, tokens, width], role: activation}
+  - {id: b2_mlp.pre, axes: [batch, tokens, mlp_width], role: activation, note: 'the first layer''s sums, before the bend'}
+  - {id: b2_mlp.act, axes: [batch, tokens, mlp_width], role: activation, note: 'after the bend: below zero becomes zero, above zero is squared'}
+  - {id: b2_mlp.up.weight, axes: [mlp_width, width], role: weight}
+  - {id: b2_mlp.down.weight, axes: [width, mlp_width], role: weight}
+  - {id: b2_mlp.out, axes: [batch, tokens, width], role: activation, note: what the MLP adds to the stream}
+  - {id: b2_add2.out, axes: [batch, tokens, width], role: activation, note: the stream with what the MLP found added}
+  - {id: after_blocks, axes: [batch, tokens, width], role: activation, note: the stream after all 6 blocks}
+  - {id: half_out, axes: [batch, tokens, width], role: activation, note: 'the stream as block 4 left it, kept'}
+  - {id: backout.out, axes: [batch, tokens, width], role: activation, note: the stream less a share of the kept rows}
+  - {id: backout.scale, axes: [1], role: weight}
+  - {id: norm.out, axes: [batch, tokens, width], role: activation}
+  - {id: unembed.weight, axes: [vocab, width], role: weight, note: 'its own table, not the token table'}
+  - {id: unembed.out, axes: [batch, tokens, vocab], role: activation, note: 'a score for every token, before the softcap'}
+  - {id: softcap.out, axes: [batch, tokens, vocab], role: activation, note: 'the scores, none past 15'}
+  - {id: output.out, axes: [batch, tokens, vocab], role: activation, note: the squashed scores turned into chances that add up to one}
+  - {id: unembed.top, axes: [batch, tokens, vocab], role: activation, note: 'the scores, at the columns of the last row''s top 8 tokens; values.labels names them'}
+  - {id: softcap.top, axes: [batch, tokens, vocab], role: activation, note: 'the squashed scores, at the same 8 columns'}
+  - {id: output.top, axes: [batch, tokens, vocab], role: activation, note: 'the chances, at the same 8 columns'}
+  - {id: unembed.top.weight, axes: [vocab, width], role: weight, note: the rows of the table for those 8 tokens}
+ops:
+  - {id: tokens_in, name: The tokens, kind: input, in: [], out: [ids], weights: [], note: 'the text, cut into tokens; the first is the start mark'}
+  - {id: embed, name: Token to row, kind: embed, in: [ids], out: [embed.out], weights: [embed.weight]}
+  - {id: norm0, name: Even out the rows, kind: norm, in: [embed.out], out: [norm0.out], weights: [], note: 'divided by its root mean square, with no weights of its own'}
+  - {id: smear, name: Smear, kind: smear, in: [norm0.out], out: [smear.out], weights: [smear.gate.weight, smear.scale], note: each row takes a share of the row before it; the share comes from the row's own first 24 numbers}
+  - {id: blend, name: Blend, kind: blend, in: [smear.out, smear.out], out: [block_in], weights: [blend.scale], block: block, note: 'the stream times one learnt number, plus the first rows times another'}
+  - {id: norm1, name: Norm, kind: norm, in: [block_in], out: [norm1.out], weights: [], block: block, note: 'divided by its root mean square, with no weights of its own'}
+  - {id: attn, name: Attention, kind: attention, in: [norm1.out], out: [attn.out], weights: [attn.q.weight, attn.k.weight, attn.v.weight, attn.out.weight], block: block, note: queries and keys are turned by their place (rotary) and evened out (QK norm) before they are compared, mask: causal, heads: 6}
+  - {id: add1, name: Add to the stream, kind: add, in: [block_in, attn.out], out: [add1.out], weights: [], block: block}
+  - {id: norm2, name: Norm, kind: norm, in: [add1.out], out: [norm2.out], weights: [], block: block, note: 'divided by its root mean square, with no weights of its own'}
+  - {id: mlp, name: 'MLP, ReLU squared', kind: mlp, in: [norm2.out], out: [mlp.out], weights: [mlp.up.weight, mlp.down.weight], block: block, act: ReLU squared}
+  - {id: add2, name: Add to the stream, kind: add, in: [add1.out, mlp.out], out: [add2.out], weights: [], block: block}
+  - {id: b2_blend, name: Blend, kind: blend, in: [b2_from, smear.out], out: [b2_block_in], weights: [b2_blend.scale], block: block2, note: 'the stream times one learnt number, plus the first rows times another'}
+  - {id: b2_norm1, name: Norm, kind: norm, in: [b2_block_in], out: [b2_norm1.out], weights: [], block: block2, note: 'divided by its root mean square, with no weights of its own'}
+  - {id: b2_table, name: Value table, kind: embed, in: [ids], out: [b2_table.out], weights: [b2_table.weight], block: block2}
+  - {id: b2_attn, name: Attention, kind: attention, in: [b2_norm1.out, b2_table.out], out: [b2_attn.out], weights: [b2_attn.q.weight, b2_attn.k.weight, b2_attn.v.weight, b2_attn.table_gate.weight, b2_attn.out.weight], block: block2, note: queries and keys are turned by their place (rotary) and evened out (QK norm) before they are compared, mask: causal, heads: 6, gate_max: 3}
+  - {id: b2_add1, name: Add to the stream, kind: add, in: [b2_block_in, b2_attn.out], out: [b2_add1.out], weights: [], block: block2}
+  - {id: b2_norm2, name: Norm, kind: norm, in: [b2_add1.out], out: [b2_norm2.out], weights: [], block: block2, note: 'divided by its root mean square, with no weights of its own'}
+  - {id: b2_mlp, name: 'MLP, ReLU squared', kind: mlp, in: [b2_norm2.out], out: [b2_mlp.out], weights: [b2_mlp.up.weight, b2_mlp.down.weight], block: block2, act: ReLU squared}
+  - {id: b2_add2, name: Add to the stream, kind: add, in: [b2_add1.out, b2_mlp.out], out: [b2_add2.out], weights: [], block: block2}
+  - {id: backout, name: Take away the kept rows, kind: blend, in: [after_blocks, half_out], out: [backout.out], weights: [backout.scale], note: a share of what block 4 left is taken away, minus: true}
+  - {id: norm, name: Final norm, kind: norm, in: [backout.out], out: [norm.out], weights: [], note: 'divided by its root mean square, with no weights of its own'}
+  - {id: unembed, name: Score per token, kind: unembed, in: [norm.out], out: [unembed.out], weights: [unembed.weight], note: 'its own table, not the token table'}
+  - {id: softcap, name: Softcap, kind: act, in: [unembed.out], out: [softcap.out], weights: [], note: 15 x tanh(score / 15), act: softcap, cap: 15}
+  - {id: output, name: Chance of each token, kind: output, in: [softcap.out], out: [output.out], weights: []}
+blocks:
+  - {id: block, name: Plain block, ops: [blend, norm1, attn, add1, norm2, mlp, add2], repeat: 3, pattern: 'blocks 1, 3 and 5'}
+  - {id: block2, name: Table block, ops: [b2_blend, b2_norm1, b2_table, b2_attn, b2_add1, b2_norm2, b2_mlp, b2_add2], repeat: 3, pattern: 'blocks 2, 4 and 6'}
+stream: [block_in, add1.out, add2.out, b2_block_in, b2_add1.out, b2_add2.out, after_blocks]
+steps:
+  - {id: tokens_in, name: The tokens, text: 'The text is cut into tokens, and each token is a number from 0 to 32,767. The first token is the start mark.'}
+  - {id: embed, name: Token to row, text: 'Each token picks its own row of 384 numbers from a table with one row for each of the 32,768 tokens. There is no table for places.'}
+  - {id: norm0, name: Even out the rows, text: 'Each row is divided by its root mean square, so its size is about one. This norm has no weights of its own.'}
+  - {id: smear, name: Smear, text: 'Each row takes in a share of the row before it. The share is worked out from the row''s own first 24 numbers. These rows are kept: every block gets some of them again.'}
+  - {id: blend, name: Blend, text: 'The stream times one learnt number, plus the first rows times another. In block 1 the stream still is the first rows, so both are the same.'}
+  - {id: norm1, name: Norm, text: Each row is evened out the same way before attention reads it.}
+  - {id: attn, name: Attention, text: 'Each token makes a query, a key and a value. Queries and keys are turned by their place and evened out, then each query is compared with the keys of itself and every token before it, and the token takes a mix of their values. 6 heads do this side by side, each 64 numbers wide.'}
+  - {id: add1, name: Add to the stream, text: What attention found is added onto the stream.}
+  - {id: norm2, name: Norm, text: Each row is evened out again before the MLP.}
+  - {id: mlp, name: 'MLP, ReLU squared', text: 'Each token''s row, on its own, is widened to 1,536 numbers, bent (below zero becomes zero, above zero is squared), and brought back to 384.'}
+  - {id: add2, name: Add to the stream, text: What the MLP found is added onto the stream.}
+  - {id: block, name: Plain block, text: 'Blocks 1, 3 and 5 are of this kind, each with its own weights. They take turns with the other kind.'}
+  - {id: b2_blend, name: Blend, text: 'The stream times one learnt number, plus the first rows times another.'}
+  - {id: b2_norm1, name: Norm, text: Each row is evened out the same way before attention reads it.}
+  - {id: b2_table, name: Value table, text: 'Each token picks a row from a second table, which belongs to this block alone. Only blocks 2, 4 and 6 have one.'}
+  - {id: b2_attn, name: Attention, text: 'Each token makes a query, a key and a value. Queries and keys are turned by their place and evened out, then each query is compared with the keys of itself and every token before it, and the token takes a mix of their values. 6 heads do this side by side, each 64 numbers wide. Before the mix, each head adds a share of the table''s row to the value.'}
+  - {id: b2_add1, name: Add to the stream, text: What attention found is added onto the stream.}
+  - {id: b2_norm2, name: Norm, text: Each row is evened out again before the MLP.}
+  - {id: b2_mlp, name: 'MLP, ReLU squared', text: 'Each token''s row, on its own, is widened to 1,536 numbers, bent (below zero becomes zero, above zero is squared), and brought back to 384.'}
+  - {id: b2_add2, name: Add to the stream, text: What the MLP found is added onto the stream.}
+  - {id: block2, name: Table block, text: 'Blocks 2, 4 and 6 are of this kind, each with its own weights. They take turns with the other kind.'}
+  - {id: backout, name: Take away the kept rows, text: The stream was kept as block 4 left it. A share of that is taken away here.}
+  - {id: norm, name: Final norm, text: At the end each row is evened out once more.}
+  - {id: unembed, name: Score per token, text: 'Each token''s final row is compared with every row of the last layer''s own table, a different table from the token table, giving a score for each of the 32,768 tokens.'}
+  - {id: softcap, name: Softcap, text: The scores are squashed to lie between -15 and 15.}
+  - {id: output, name: Chance of each token, text: The squashed scores are turned into chances that add up to one.}

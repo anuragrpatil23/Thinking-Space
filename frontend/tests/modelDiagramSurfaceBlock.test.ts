@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   MODEL_DIAGRAM_SURFACE_LEVEL_LIGHT_BLOCK, MODEL_DIAGRAM_SURFACE_RAMP_BLOCK, MODEL_DIAGRAM_SURFACE_TILT_BLOCK, MODEL_DIAGRAM_SURFACE_TURN_BLOCK, modelDiagramSurfaceStopBlock,
   modelDiagramSurfaceAtBlock, modelDiagramSurfaceAxesBlock, modelDiagramSurfaceMeshBlock, modelDiagramSurfacePointBlock, modelDiagramSurfacePointsBlock,
-  type ModelDiagramSurfaceBlock, type ModelDiagramVec3Block,
-} from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
+  type ModelDiagramSurfaceBlock,
+} from '../src/services/lego_blocks/units/modelDiagramSurfaceBlock'
+import type { ModelDiagramVec3Block } from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
 
 type V3 = ModelDiagramVec3Block
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]

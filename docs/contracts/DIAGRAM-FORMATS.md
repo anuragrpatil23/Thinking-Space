@@ -33,6 +33,12 @@ The description also says which file is which kind (`kinds.<kind>.path`), so bot
 5. **Two checkers, held equal.** `frontend/tests/helpers/diagramFormatsBlock.ts` (ours) and `scripts/diagram_formats.py` (the one the writing side runs; standard library, and PyYAML for `.yaml`) read the same keywords and say the same words. `diagramFormats.test.ts` runs both on the same documents and fails when they differ, and, where `ajv` is installed, checks ours against a full JSON Schema validator. A keyword outside the listed set is refused by both, so neither can quietly mean something else.
 6. **Do not loosen the description to make a file pass.** If a real file is refused, either the file is wrong or the format grew: decide which, and if the format grew, add the field with what it means.
 
+## Steps of a model that are plain arithmetic
+
+A model's code may mix rows without a module for it. Each such step is an op of its own (`smear`, `blend`) or a field on an existing kind (`cap` on an `act`, `minus` on a `blend`, `gate_max` on an attention op with a second input); [model-diagram-layout.md](../reference/blocks/model-diagram-layout.md) lists the saved numbers each reads. A learnt number is a weight tensor in `weights.json`, never a number typed into the model file; a number fixed in the model's code (a softcap's 15) is the field.
+
+**A new kind ships here before a file with it is put where the app reads it:** an older app refuses the whole file, by name.
+
 ## Growing the method format
 
 A new rule goes into `definitions.mark_rule` and a new field under the `parts` of `definitions.method`, together with the parser. What the description cannot say stays with the parser: `limit` is a number to the description, and the parser asks that it lies between 0 and 1 and stands on a `limited` mark only. The test checks that the two agree on every method in the vault.

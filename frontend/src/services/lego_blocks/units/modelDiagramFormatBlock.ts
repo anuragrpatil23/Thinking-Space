@@ -10,7 +10,7 @@ import { dump as dumpYaml, load as loadYaml } from 'js-yaml'
 /** The fixed list of op kinds; each has one standard 3D shape in the engine. */
 export const MODEL_OP_KINDS = [
   'input', 'embed', 'patchify', 'position', 'norm', 'linear', 'attention',
-  'memory', 'mlp', 'act', 'add', 'join', 'unembed', 'output',
+  'memory', 'mlp', 'act', 'add', 'blend', 'smear', 'join', 'unembed', 'output',
 ] as const
 export type ModelOpKind = (typeof MODEL_OP_KINDS)[number]
 
@@ -51,6 +51,12 @@ export interface ModelOpBlock {
   act?: string
   /** An MLP whose bent layer multiplies a second layer. */
   gated?: boolean
+  /** act only: the bend is a softcap, cap x tanh(number / cap). */
+  cap?: number
+  /** blend only: the second input is taken away. */
+  minus?: boolean
+  /** attention with a value table (a second input) only: a head's share of the table's row is this times a sigmoid. */
+  gate_max?: number
 }
 
 export interface ModelRepeatBlock {
@@ -148,6 +154,7 @@ export interface ModelValueSliceBlock {
 /** The likeliest next tokens on one pass. */
 export interface ModelTopPassBlock {
   'unembed.top'?: number[][]
+  'softcap.top'?: number[][]
   'output.top'?: number[][]
   'unembed.top.weight'?: number[][]
   labels?: string[]
@@ -180,7 +187,7 @@ export interface ModelValues {
   attention_scores_row_ids?: Record<string, Record<string, number[]>>
   attention_scores_col_ids?: Record<string, Record<string, number[]>>
   /** Each head's own columns of the queries, keys and values: the rows of the `<op>.q` slice, the first drawn columns of that head. Head 0 equals the slices. */
-  attention_heads?: Record<string, Record<string, { q?: number[][]; k?: number[][]; v?: number[][] }>>
+  attention_heads?: Record<string, Record<string, { q?: number[][]; k?: number[][]; v?: number[][]; v_sum?: number[][] }>>
   row_lengths?: Record<string, number[]>
   reply?: string
   /** Optional extras the engine reads when present. */
@@ -219,12 +226,12 @@ const list = (value: unknown): unknown[] => value === undefined || value === nul
 const ids = (value: unknown): string[] => list(value).map(str).filter((s): s is string => s !== null)
 const isPositiveInt = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value > 0
 
-const ELEMENTWISE_KINDS: ReadonlySet<ModelOpKind> = new Set(['norm', 'act', 'add', 'position'])
+const ELEMENTWISE_KINDS: ReadonlySet<ModelOpKind> = new Set(['norm', 'act', 'add', 'position', 'blend', 'smear'])
 // Kinds that keep every axis but the last (the features) from input to output.
 const LEADING_KEPT_KINDS: ReadonlySet<ModelOpKind> = new Set(['linear', 'mlp', 'attention', 'unembed'])
 
 /**
- * The shape rules the kinds carry: a norm, act, add or position keeps its
+ * The shape rules the kinds carry: a norm, act, add, position, blend or smear keeps its
  * shape; a linear, mlp, attention or unembed keeps every axis but the last.
  * The parser runs it on a file; modelDiagramComposeBlock runs it again on an
  * expanded spec, where a caller's sizes have been set into a used model.
@@ -408,6 +415,18 @@ export function parseModelSpecBlock(source: string): ModelParseResultBlock<Model
     const act = str(o.act)
     if (act) op.act = act
     if (o.gated === true) op.gated = true
+    if (o.minus === true) op.minus = true
+    for (const field of ['cap', 'gate_max'] as const) {
+      const value = o[field]
+      if (value === undefined) continue
+      if (typeof value === 'number' && Number.isFinite(value) && value > 0) op[field] = value
+      else problem(at, `"${field}" is ${JSON.stringify(value)}, which is not a number above 0.`)
+    }
+    if (op.cap && kind !== 'act') problem(at, `"cap" is for an act, and this is a ${kind}.`)
+    if (op.minus && kind !== 'blend') problem(at, `"minus" is for a blend, and this is a ${kind}.`)
+    if (op.gate_max && (kind !== 'attention' || op.in.length < 2)) problem(at, '"gate_max" is for an attention op with a second input, the value table\'s rows.')
+    if (kind === 'blend' && op.in.length !== 2) problem(at, `A blend reads two inputs, and this one has ${op.in.length}.`)
+    if (kind === 'smear' && op.in.length !== 1) problem(at, `A smear reads one input, and this one has ${op.in.length}.`)
     if (kind === 'attention') {
       const mask = str(o.mask) ?? 'none'
       if (mask !== 'causal' && mask !== 'none') problem(at, `The mask "${mask}" is neither causal nor none.`)
@@ -562,7 +581,7 @@ export function serializeModelSpecBlock(spec: ModelSpec, header: string[] = []):
     if (!op) continue
     lines.push(`  - ${flow(kept({
       id: op.id, name: op.name, kind: op.kind, in: op.in, out: op.out, weights: op.weights, block: op.block,
-      mask: op.mask, heads: op.heads, kv_heads: op.kv_heads, state: op.state, act: op.act, gated: op.gated, note: op.note,
+      mask: op.mask, heads: op.heads, kv_heads: op.kv_heads, state: op.state, act: op.act, gated: op.gated, cap: op.cap, minus: op.minus, gate_max: op.gate_max, note: op.note,
     }))}`)
   }
   if (spec.blocks.length > 0) {
@@ -677,11 +696,11 @@ export function parseModelValuesBlock(source: string, input: string, spec: Model
   for (const [opId, heads] of Object.entries(isObject(raw.attention_heads) ? raw.attention_heads : {})) {
     if (!attentionOps.has(opId)) { problem(`attention_heads.${opId}`, `"${opId}" is not an attention op in the spec.`); continue }
     if (!isObject(heads)) { problem(`attention_heads.${opId}`, 'Each head\'s columns are given by head index.'); continue }
-    const out: Record<string, { q?: number[][]; k?: number[][]; v?: number[][] }> = {}
+    const out: NonNullable<ModelValues['attention_heads']>[string] = {}
     for (const [head, parts] of Object.entries(heads)) {
       if (!isObject(parts)) { problem(`attention_heads.${opId}.${head}`, 'A head holds { q, k, v }, each a list of rows.'); continue }
-      const one: { q?: number[][]; k?: number[][]; v?: number[][] } = {}
-      for (const p of ['q', 'k', 'v'] as const) {
+      const one: (typeof out)[string] = {}
+      for (const p of ['q', 'k', 'v', 'v_sum'] as const) {
         if (parts[p] === undefined) continue
         if (!Array.isArray(parts[p]) || !(parts[p] as unknown[]).every(Array.isArray)) { problem(`attention_heads.${opId}.${head}.${p}`, 'A list of rows of numbers.'); continue }
         one[p] = parts[p] as number[][]
