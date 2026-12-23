@@ -11,7 +11,7 @@ import type {
   SessionTelemetrySession,
   SessionTelemetryView,
 } from '@/services/orchestrators/sessionTelemetryOrch'
-import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { EDGE_ROW_CLASS_BLOCK, SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 export interface SessionTelemetryStripBlockProps {
   telemetry: SessionTelemetry
@@ -163,7 +163,7 @@ export default function SessionTelemetryStripBlock({
                 onClick={() => onSelectSession(session?.sessionKey ?? null)}
                 title={session ? session.topic : 'Every AI session from the last 12 hours'}
                 className={cn(
-                  'flex w-full items-center gap-1.5 px-2 py-1 text-left',
+                  'flex w-full items-center gap-1.5 px-2 py-1 text-left', EDGE_ROW_CLASS_BLOCK,
                   isSelected ? cn(SELECTED_ITEM_CLASS_BLOCK, 'text-foreground') : 'text-muted-foreground hover:bg-muted/60',
                 )}
               >

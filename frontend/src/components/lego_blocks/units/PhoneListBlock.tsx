@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { EDGE_ROW_CLASS_BLOCK, SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 /**
  * iOS inset-grouped list primitives, for the phone pages whose "list" is a
@@ -82,7 +82,8 @@ export function PhoneListRowBlock({
         'after:pointer-events-none after:absolute after:bottom-0 after:right-0 after:h-px after:bg-border/60',
         icon ? 'after:left-[3.25rem]' : 'after:left-4',
         'last:after:hidden',
-        selected && SELECTED_ITEM_CLASS_BLOCK,
+        EDGE_ROW_CLASS_BLOCK,
+        selected && [SELECTED_ITEM_CLASS_BLOCK, 'after:hidden'],
         className,
       )}
     >

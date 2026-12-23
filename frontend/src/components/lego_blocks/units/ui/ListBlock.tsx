@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
-import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { EDGE_ROW_CLASS_BLOCK, SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 /**
  * A group of rows in one card, divided by hairlines: the shape a list of
@@ -78,7 +78,7 @@ export function ListRowBlock({
     </>
   )
   return (
-    <div className={cn('flex items-center gap-3 px-3.5 py-2.5 transition-colors', selected ? SELECTED_ITEM_CLASS_BLOCK : onClick && 'has-[>button:active]:bg-foreground/[0.05]', className)}>
+    <div className={cn('flex items-center gap-3 px-3.5 py-2.5 transition-colors', EDGE_ROW_CLASS_BLOCK, selected ? SELECTED_ITEM_CLASS_BLOCK : onClick && 'has-[>button:active]:bg-foreground/[0.05]', className)}>
       {leading && <div className="flex shrink-0 items-center">{leading}</div>}
       {onClick ? (
         <button

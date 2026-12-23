@@ -143,6 +143,9 @@ tr.ltm-picked > td {
 tr[data-table-card].ltm-picked > td { box-shadow: none; outline: 1px solid var(--picked-line); outline-offset: -1px; }
 tr.ltm-picked > td:first-child { --picked-start: 1px; }
 tr.ltm-picked > td:last-child { --picked-end: -1px; }
+/* The shared table's last row takes its panel's corners, or the panel would cut the line off there. */
+.ltm-table-card [data-shared-table] > tbody:last-child > tr:last-child.ltm-picked > td:first-child { border-bottom-left-radius: calc(var(--radius) + 2px); }
+.ltm-table-card [data-shared-table] > tbody:last-child > tr:last-child.ltm-picked > td:last-child { border-bottom-right-radius: calc(var(--radius) + 2px); }
 
 /* A card under the pointer: only a firmer edge, quieter than the picked one. */
 :root { --shadow-card-over: 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.06); }

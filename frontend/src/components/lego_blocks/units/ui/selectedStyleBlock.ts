@@ -33,3 +33,7 @@ export const filterChipClassBlock = (on: boolean): string => [
   FOCUS_RING_CLASS_BLOCK,
   on ? 'bg-info-vivid/15 text-info-strong hover:bg-info-vivid/25 active:bg-info-vivid/30' : 'bg-muted text-foreground hover:bg-border/70 active:bg-border',
 ].join(' ')
+
+/** A row that goes from edge to edge of its rounded panel: the first and the last take the panel's
+    corners, or the panel would cut a picked one's line off there. */
+export const EDGE_ROW_CLASS_BLOCK = 'first:rounded-t-[inherit] last:rounded-b-[inherit]'
