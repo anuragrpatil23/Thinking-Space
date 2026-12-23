@@ -160,6 +160,12 @@ A box inside a card is `quiet`: `bg-muted/60`, `rounded-control`, no edge. Paddi
 Rightly different: a sheet of paper (PDF, ink, a book's cover), the canvas boards' cards, a menu or a chart's
 tooltip (`ltm-popover`), a field, a coloured notice (`BannerBlock`).
 
+## Labels and chips
+
+- **It only says something** (a state, a kind, a tag, a count): `ChipBadgeBlock`, fully round, 22px (`md`) or 18px (`sm`), in a `tone` by meaning: `neutral`, `info`, `good`, `warning`, `bad`; a category colour is for a kind, never for a state. The words, or an icon with them, say it without the colour.
+- **It is pressed** (a filter, a chip with a menu, a thing to take away): `ChipBlock`, with a button's corner, 28px or 24px. On is `ltm-on` (`themes/selection.css`), a pale fill of the accent the person chose, with a check as well as the colour; the width does not change. A disabled chip keeps readable words.
+- `tests/themeContrast.test.ts` measures both in every theme.
+
 ## Fields, focus and pressed
 
 How each behaves follows Apple's guidelines ([APPLE-HIG.md](APPLE-HIG.md)); here is how it looks.

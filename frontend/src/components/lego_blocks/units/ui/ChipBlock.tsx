@@ -1,0 +1,94 @@
+// The one chip that is pressed: a filter that is on or off, a chip that opens a menu, a thing that
+// can be taken away. What only says something is ChipBadgeBlock. One choice out of a few that are
+// always all shown is WorkspaceSegmentedBlock, and an icon alone is IconButtonBlock.
+
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { Check, ChevronDown, X, type LucideIcon } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { FOCUS_RING_CLASS_BLOCK } from './selectedStyleBlock'
+
+const SIZE = {
+  sm: { box: 'h-6 text-label', plain: 'px-2', room: 'px-4', marked: 'pl-1.5 pr-2', remove: 'w-6' },
+  md: { box: 'h-7 text-label', plain: 'px-2.5', room: 'px-[18px]', marked: 'pl-2 pr-2.5', remove: 'w-7' },
+}
+
+const MOTION = 'transition-[color,background-color,transform] duration-100 ease-out motion-reduce:transition-none'
+const OFF = 'bg-muted text-foreground'
+const OFF_PRESS = 'enabled:hover:bg-border/70 enabled:active:bg-border'
+// The accent the person chose, and its own hover and press (themes/selection.css).
+const ON = 'ltm-on'
+// One half of a chip with a cross: a wash of its own, so it works on a tag's colour too.
+const PART_PRESS = 'enabled:hover:bg-foreground/[0.07] enabled:active:bg-foreground/[0.14]'
+// No fading of the whole chip: its words stay readable. It still takes the pointer, so a title can say why.
+const DISABLED = 'disabled:bg-muted/50 disabled:text-muted-foreground'
+
+export interface ChipBlockProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
+  children: ReactNode
+  /** A filter: on or off. Left out, the chip is not a toggle (it opens a menu, or can only be removed). */
+  on?: boolean
+  /** `md` (28px) beside buttons and fields; `sm` (24px) in a dense row. */
+  size?: 'sm' | 'md'
+  /** Before the words. While the chip is on, the check takes its place. */
+  icon?: LucideIcon
+  /** How many it would show, after the words. */
+  count?: number
+  /** Shows a chevron: it opens a menu. */
+  menu?: boolean
+  /** Shows a cross that takes the thing away, a button of its own. */
+  onRemove?: () => void
+  /** What the cross says to a screen reader, such as "Remove garden". */
+  removeLabel?: string
+}
+
+export const ChipBlock = forwardRef<HTMLButtonElement, ChipBlockProps>(function ChipBlock({
+  children, on, size = 'md', icon, count, menu = false, onRemove, removeLabel, className, style, disabled, type = 'button', ...button
+}, ref) {
+  const box = SIZE[size]
+  const Mark = on ? Check : icon
+  // A filter without an icon keeps the check's room while it is off, so its neighbours never move.
+  const padding = Mark ? box.marked : on === false ? box.room : box.plain
+  const words = (
+    <>
+      {Mark && <Mark aria-hidden className="h-3.5 w-3.5 shrink-0" strokeWidth={on ? 2.4 : 2} />}
+      <span className="min-w-0 truncate">{children}</span>
+      {count !== undefined && <span className="shrink-0 font-normal tabular-nums">{count}</span>}
+      {menu && <ChevronDown aria-hidden className="-mr-0.5 h-3.5 w-3.5 shrink-0 opacity-70" />}
+    </>
+  )
+  const shape = cn('inline-flex max-w-full shrink-0 items-center whitespace-nowrap rounded-control font-medium', box.box)
+
+  if (!onRemove) {
+    return (
+      <button
+        ref={ref}
+        type={type}
+        aria-pressed={on}
+        disabled={disabled}
+        style={style}
+        className={cn('ltm-touch-reach justify-center gap-1 enabled:active:scale-[0.97] motion-reduce:enabled:active:scale-100', shape, padding, MOTION, FOCUS_RING_CLASS_BLOCK, on ? ON : cn(OFF, OFF_PRESS), DISABLED, className)}
+        {...button}
+      >
+        {words}
+      </button>
+    )
+  }
+
+  // Two things to press, so two buttons side by side in one shape; the words are a button only when they do something.
+  const inner = cn('flex h-full min-w-0 items-center gap-1 rounded-control pr-1.5', size === 'sm' ? 'pl-2' : 'pl-2.5')
+  return (
+    <span className={cn(shape, disabled ? 'bg-muted/50 text-muted-foreground' : on ? ON : OFF, className)} style={style}>
+      {button.onClick
+        ? <button ref={ref} type={type} aria-pressed={on} disabled={disabled} className={cn('ltm-touch-reach', inner, MOTION, FOCUS_RING_CLASS_BLOCK, PART_PRESS)} {...button}>{words}</button>
+        : <span className={inner}>{words}</span>}
+      <button
+        type="button"
+        aria-label={removeLabel ?? (typeof children === 'string' ? `Remove ${children}` : 'Remove')}
+        disabled={disabled}
+        onClick={onRemove}
+        className={cn('ltm-touch-reach flex h-full shrink-0 items-center justify-center rounded-control [@media(pointer:coarse)]:w-11', box.remove, MOTION, FOCUS_RING_CLASS_BLOCK, PART_PRESS)}
+      >
+        <X aria-hidden className="h-3.5 w-3.5 opacity-80" />
+      </button>
+    </span>
+  )
+})

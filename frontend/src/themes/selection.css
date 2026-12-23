@@ -65,6 +65,25 @@
   --ring: 214 100% 44%;
 }
 
+/* On, for what is pressed among others (a filter chip, a toggle button): a pale fill of the
+   accent, with words in the same accent. Both are held as a progress bar's fill is
+   (`--bar-darkest`, `--bar-lightest`): the fill so that a navy shows at night and a white by
+   day, the words a step further, since they need 4.5:1. Never the colour alone: a check, an
+   icon or `aria-pressed` goes with it. Not on what is disabled. */
+.ltm-on:not(:disabled) {
+  --on: var(--ltm-explorer-selected-color, #0063e1);
+  background-color: color-mix(in srgb, var(--on) 15%, transparent);
+  color: color-mix(in srgb, var(--on) 30%, hsl(var(--foreground)));
+}
+button.ltm-on:not(:disabled):hover { background-color: color-mix(in srgb, var(--on) 20%, transparent); }
+button.ltm-on:not(:disabled):active { background-color: color-mix(in srgb, var(--on) 24%, transparent); }
+@supports (color: oklch(from red l c h)) {
+  .ltm-on:not(:disabled) {
+    --on: oklch(from var(--ltm-explorer-selected-color, #0063e1) clamp(var(--bar-darkest), l, 0.8) c h);
+    color: oklch(from var(--on) clamp(var(--bar-darkest) + 0.2, l, 1.32 * var(--bar-lightest) - 0.32) c h);
+  }
+}
+
 /* The accent, made to carry a white digit (4.5:1): its hue and strength stay, its
    lightness comes down as far as that needs. Three hues need a word of their
    own, each a soft bump around its angle: orange turns a little to red, or it
