@@ -14,7 +14,7 @@
 import { useMemo, useState } from 'react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
-import { SELECTED_ON_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
 import type { ProjectDestinationBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
@@ -65,7 +65,7 @@ export default function ProjectDestinationListBlock({
   const rowClass = (active: boolean) => cn(
     'ltm-motion-fast flex w-full items-baseline gap-2 rounded-lg px-2.5 text-left transition-colors',
     touch ? 'min-h-[44px] py-2 text-sm' : 'py-1.5 text-body',
-    active ? SELECTED_ON_PANEL_CLASS_BLOCK : 'hover:bg-muted',
+    active ? cn(SELECTED_ITEM_CLASS_BLOCK, 'font-semibold text-foreground') : 'hover:bg-muted',
   )
 
   return (

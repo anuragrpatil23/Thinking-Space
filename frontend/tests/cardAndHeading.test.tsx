@@ -20,14 +20,14 @@ describe('the one card (docs/contracts/UI-STYLES.md, "Cards")', () => {
     expect(open).toHaveBeenCalledOnce()
     expect(card.getAttribute('aria-current')).toBe('true')
     // Picked and focused are told apart: an edge on the card, a ring off it. A hover does not hide the edge.
-    expect(card.className).toContain('shadow-card-picked')
+    expect(card.className).toContain('ltm-picked')
     expect(card.className).toContain('focus-visible:ring-offset-2')
     expect(card.className).not.toContain('hover:shadow')
   })
 
   it('has the same states when it is an InfoCardBlock', () => {
     render(<InfoCardBlock title="Fern" selected onClick={() => {}} />)
-    expect(screen.getByRole('button').className).toContain('shadow-card-picked')
+    expect(screen.getByRole('button').className).toContain('ltm-picked')
   })
 })
 

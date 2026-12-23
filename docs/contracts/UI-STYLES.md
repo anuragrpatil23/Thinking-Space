@@ -38,7 +38,7 @@ reader needs stays in the label.
 | a chart's axis, grid and series, the heatmap, the graph | `chartPaletteBlock.ts` ([themes.md](../reference/blocks/themes.md), "Charts and the graph") | `rgba(148,163,184,0.7)` |
 | a category (a tag, a kind of thing) | `tone-blue`, `indigo`, `violet`, `fuchsia`, `rose`, `orange`, `brown`, `lime`, `teal`, `cyan`, `slate`, in the same four steps: `text-tone-violet` | `text-violet-700 dark:text-violet-300` |
 | font size | `text-nano` 9px, `micro` 10, `caption` 11, `label` 12 (both 13 on the iPhone), `body` 13, `reading` 14, `title` 15, `lead` 16, `section` 17, `heading` 20, `page` 24, `display` 26, `hero` 40 (and `mini` 7, for a number drawn inside an icon); Tailwind's `text-3xl` / `4xl` between them | `text-[11.5px]` |
-| shadow | `shadow-hairline` (a 0.5px edge), `card-over` and `card-picked` (a card's states), `edge` (a sidebar's or pinned column's side), `lift` (the picked part of a switch), `float` (a popover or toolbar), `menu` (a menu with its own edge), `modal` (a dialog), or `shadow-sm` / `md` / `lg` | `shadow-[0_6px_24px…]` |
+| shadow | `shadow-hairline` (a 0.5px edge), `card-over` (a card under the pointer), `edge` (a sidebar's or pinned column's side), `lift` (the picked part of a switch), `float` (a popover or toolbar), `menu` (a menu with its own edge), `modal` (a dialog), or `shadow-sm` / `md` / `lg` | `shadow-[0_6px_24px…]` |
 
 Single-purpose shadows: `page` (a PDF page), `knob` and `swatch` (a marker,
 a colour dot), `inset-top` and `inset-both` (an opened row), `drop-before` and
@@ -84,15 +84,22 @@ contrast, light and dark: 4.5:1 for text, 3:1 for a focus ring, and that what is
 selected stands out from what it lies on. A new theme is
 checked by being in the list.
 
-**What is selected** has one look, from `units/ui/selectedStyleBlock.ts`. Never a
-solid block of the text colour: that is the main action button's, and only its.
+**What is selected** has two looks, from `units/ui/selectedStyleBlock.ts`: where you are,
+and which item is open or picked. Never a solid block of the text colour: that is the main
+action button's, and only its.
 
 | Where | Class | Look |
 |---|---|---|
 | a rail icon, a sidebar row, the explorer's open file, the top tab | `SELECTED_ROW_CLASS_BLOCK`, `SELECTED_FILE_CLASS_BLOCK`, `SELECTED_TAB_CLASS_BLOCK` | **a white tile with dark text, by day and at night** (`bg-tile`; Kraft's own cream). By day a hairline and a soft shadow show it, a little firmer in Classic and Kraft; at night the fill does, with no shadow |
 | a switch's picked choice | `SELECTED_CLASS_BLOCK` | a raised surface: `raised` with `shadow-picked`; in the dark a lighter fill, no shadow |
-| on a white panel: a list, a tree in a dialog | `SELECTED_ON_PANEL_CLASS_BLOCK` (a fill alone: `bg-selected-quiet`) | a quiet tint |
+| the item that is open or picked, in a list, a table, a tree in a dialog or a set of cards | `SELECTED_ITEM_CLASS_BLOCK` | the tile's family: raised (`bg-picked`, white by day, at night a step above a card) with a thin line in the accent the person chose |
 | a filter that is on, among others ("Unread", "By theme") | `filterChipClassBlock(on)` | a pale `info` chip; a grey one when off |
+
+The line of a picked item is drawn over it (`.ltm-picked` in `themes/selection.css`), so it moves
+nothing, takes no room and is not cut off by the panel; a table's row has it round the whole row. The
+whole look is set in that one place. A row under the pointer is a quiet grey, a card gets a slightly
+firmer edge: a hover never looks like selected, and a picked one does not change under the pointer.
+A highlight that the arrow keys move in a menu or a pick dialog is a hover (`bg-accent`).
 
 A tile carries `ltm-tile`: inside it every colour name has its light value, at night
 too (`themes/selection.css`, `themes/tones.css`), so a count, a dot or an icon in a
@@ -207,9 +214,9 @@ Never a corner, an edge and a fill by hand.
 | State | Look |
 |---|---|
 | rest | `bg-card`, `rounded-panel`, `shadow-hairline` |
-| over (only when a press does something) | `shadow-card-over`: a firmer edge, by day with a soft shadow |
+| over (only when a press does something) | `shadow-card-over`: a slightly firmer edge, quieter than the picked one |
 | pressed | `bg-muted` and a hair smaller |
-| picked (`picked`) | `shadow-card-picked`: a pale wash and a thin edge in the accent the person chose, and `aria-current` |
+| picked (`picked`) | `SELECTED_ITEM_CLASS_BLOCK`: raised, with a thin line in the accent the person chose, and `aria-current` |
 | keyboard focus | the ring, 2px off the card, so it shows on a picked one too |
 | dragged (`dragged`) | the place it left, at 40% |
 

@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 /** A theme's digest as opened from the list: its key, the label the list shows, the digest. */
 export interface RssThemeDigestEntryBlock {
@@ -268,18 +269,19 @@ function ThemeDigestRowBlock({ entry, active, onOpen, onKeyDown }: { entry: RssT
   return (
     <button
       type="button"
+      aria-current={active || undefined}
       onClick={() => onOpen(entry)}
       onKeyDown={onKeyDown}
       className={cn(
         'flex w-full items-start gap-2 border-b border-border/40 px-3 py-3 text-left text-xs outline-none',
-        active ? 'border-[var(--ltm-explorer-selected-color,#c73773)] bg-[var(--ltm-explorer-selected-color,#c73773)] text-white' : 'hover:bg-muted/40',
+        active ? SELECTED_ITEM_CLASS_BLOCK : 'hover:bg-muted/40',
       )}
     >
-      <Layers className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', active ? 'text-white/80' : 'text-tone-violet-vivid')} />
+      <Layers className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', 'text-tone-violet-vivid')} />
       <div className="min-w-0 flex-1">
         <div className="font-medium leading-snug">From other sources</div>
-        <div className={cn('mt-0.5 line-clamp-3 text-caption leading-snug', active ? 'text-white/85' : 'text-muted-foreground')}>{lead}</div>
-        <div className={cn('mt-0.5 truncate text-micro leading-tight', active ? 'text-white/60' : 'text-muted-foreground/70')} title={digest.sources.map(rssOutletNameBlock).join(', ')}>
+        <div className={cn('mt-0.5 line-clamp-3 text-caption leading-snug', 'text-muted-foreground')}>{lead}</div>
+        <div className={cn('mt-0.5 truncate text-micro leading-tight', 'text-muted-foreground/70')} title={digest.sources.map(rssOutletNameBlock).join(', ')}>
           {digest.sources.length} {digest.sources.length === 1 ? 'outlet' : 'outlets'} · {digest.sources.map(rssOutletNameBlock).join(', ')}
         </div>
       </div>

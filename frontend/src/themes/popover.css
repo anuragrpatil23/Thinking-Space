@@ -13,7 +13,7 @@
   --control: var(--raised);
   --muted: var(--raised);
   --accent: var(--raised);
-  --selected-quiet: var(--raised);
+  --picked: var(--raised);
   /* Red has to read on the lifted row too, Ink's most of all. */
   --destructive: 0 94% 87%;
 }

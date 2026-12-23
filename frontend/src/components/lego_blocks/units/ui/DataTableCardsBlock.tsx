@@ -8,6 +8,7 @@ import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowM
 import type { TableSortBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import type { TableColumnKindBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 import { cn } from '@/lib/utils'
+import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 /** More than this under a name is not read at a glance: a long press shows the rest. */
 const FACTS = 6
@@ -115,7 +116,7 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
       className={cn(
         'border-t border-border/70 transition-colors first:border-t-0 active:bg-muted focus-visible:bg-muted focus-visible:outline-none',
         tone && TABLE_ROW_TONE_CLASS_BLOCK[tone],
-        isPicked && 'bg-selected-quiet',
+        isPicked && SELECTED_ITEM_CLASS_BLOCK,
         isLeading && 'opacity-70',
         spec.rowClassName?.(row),
       )}
