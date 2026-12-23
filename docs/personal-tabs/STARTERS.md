@@ -80,7 +80,7 @@ Then, in `my-tabs/recipes/`:
 | `AddCityDialogBlock.tsx` | looking something up on a site from a dialog |
 | `tests/forecast.test.ts` | testing the reading of an answer without asking the site |
 
-`starter-kit-gallery/KitGalleryTabOrch.tsx` has one function per view: `ShowView` (lists, facts, cards, calendar, timeline), `TellView` (states, banners, notices, confirm), `AskView` (AI, web, vault search), `ConnectView` (a secret and a request with it).
+`starter-kit-gallery/KitGalleryTabOrch.tsx` has one function per view: `ShowView` (lists, facts, cards, calendar, timeline), `TellView` (states, banners, notices, confirm), `FilesViewBlock.tsx` (a note anywhere in the vault: loaded, listed, and saved without writing over someone else's change; how the person likes the list, remembered on the device), `AskView` (AI, web, vault search), `ConnectView` (a secret and a request with it).
 
 ## Where the pieces came from
 

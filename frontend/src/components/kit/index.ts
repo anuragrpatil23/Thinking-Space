@@ -239,7 +239,11 @@ export { FileDropBlock } from '@/components/lego_blocks/units/ui/FileDropBlock'
 export { saveTabFilesOrch, listTabFilesOrch, hashTabFileOrch, moveTabFileOrch, type TabFileBlock, type TabSavedFileBlock } from '@/services/orchestrators/tabFilesOrch'
 export { trashTabFilesOrch, type TabTrashResultBlock } from '@/services/orchestrators/tabFileTrashOrch'
 
+// ── Any text file in the vault ──
+export { readTabVaultTextOrch, readTabVaultNoteOrch, listTabVaultFilesOrch, writeTabVaultTextOrch, TabVaultFileChangedBlock, type TabVaultNoteBlock, type TabVaultListOptionsBlock } from '@/services/orchestrators/tabVaultFilesOrch'
+
 // ── Kept for a while ──
+export { useTabChoiceBlock } from '@/components/lego_blocks/hooks/useTabChoiceBlock'
 export { useSessionStateBlock } from '@/components/lego_blocks/hooks/shared/useSessionStateBlock'
 export { defineTabReadCacheBlock, type TabReadCacheBlock, type TabReadCacheOptionsBlock } from '@/services/lego_blocks/integrations/tabReadCacheBlock'
 export { useTabCachedBlock, type TabCachedBlock, type TabCachedOptionsBlock, type TabCachedStatusBlock } from '@/components/lego_blocks/hooks/useTabCachedBlock'
