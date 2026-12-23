@@ -20,6 +20,8 @@ export interface OpenClaudeSessionBlock {
   since: string | null
   /** When the usage limit resets that stopped it in the middle of its work; absent or null when none did, or it has gone on since. */
   limitResetsAt?: string | null
+  /** Until when what it knows is still kept, so that going on with it costs little; absent or null when it is at work, or not known. */
+  warmUntil?: string | null
   /** It runs without a tab of its own. */
   isBackground: boolean
   /** The ids it had before it was moved to the background, where a tab still says so. */

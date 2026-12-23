@@ -39,6 +39,8 @@ export interface OpenClaudeSessionBlock {
   since: string | null;
   /** When the usage limit resets that stopped it in the middle of its work; null when none did, or it has gone on since. */
   limitResetsAt: string | null;
+  /** Until when what it knows is still kept, so that going on costs little; null when it is at work, or not known. */
+  warmUntil: string | null;
   /** It runs without a tab of its own. */
   isBackground: boolean;
   /** The ids it had before it was moved to the background, where a tab still says so. */
@@ -62,6 +64,8 @@ export interface ClaudeSessionTabsDepsBlock {
   launchDir: string;
   /** When the limit resets that cut off the work in this transcript, in ms; null when none did. */
   limitStopIn: (transcript: string) => Promise<number | null>;
+  /** Until when what the session of this transcript last sent is kept, in ms; null when not known. */
+  warmUntilIn?: (transcript: string) => Promise<number | null>;
   isAlive: (pid: number) => boolean;
   /** Run a program without a shell; rejects with what it wrote to stderr. */
   run: (program: string, args: string[], stdin?: string) => Promise<string>;
@@ -94,7 +98,7 @@ const LOOKED_AT_ONCE = 3;
 const isLine = (value: unknown, limit: number): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= limit && !CONTROL.test(value);
 
-interface OpenRecord extends Omit<OpenClaudeSessionBlock, 'worktreeOf' | 'limitResetsAt' | 'was'> {
+interface OpenRecord extends Omit<OpenClaudeSessionBlock, 'worktreeOf' | 'limitResetsAt' | 'warmUntil' | 'was'> {
   pid: number;
   /** When its process began, as `ps` says it in UTC: a number alone can be another program's by now. */
   began: string | null;
@@ -315,6 +319,12 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     const transcript = state === 'quiet' ? await transcriptOf(id) : null;
     const resets = transcript ? await deps.limitStopIn(transcript) : null;
     return resets === null ? null : new Date(resets).toISOString();
+  }
+
+  async function warmUntil({ id, state }: OpenRecord): Promise<string | null> {
+    const transcript = state === 'quiet' ? await transcriptOf(id) : null;
+    const until = transcript ? await deps.warmUntilIn?.(transcript) ?? null : null;
+    return until === null ? null : new Date(until).toISOString();
   }
 
   /** The session that started this one: the first words it was given say so (sessionAuthorshipBlock.ts). */
@@ -545,9 +555,9 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
       const all = await openRecords();
       return Promise.all(all.filter(record => !record.isHost).map(async (record) => {
         const { id, name, isNamed, folder, state, waitingFor, since, isBackground } = record;
-        const [repository, resets] = await Promise.all([worktreeOf(folder), limitResetsAt(record)]);
+        const [repository, resets, warm] = await Promise.all([worktreeOf(folder), limitResetsAt(record), warmUntil(record)]);
         const was = isBackground && record.jobId ? all.filter(entry => entry.becameJob === record.jobId).map(entry => entry.id) : [];
-        return { id, name, isNamed, folder, worktreeOf: repository, state, waitingFor, since, limitResetsAt: resets, isBackground, was };
+        return { id, name, isNamed, folder, worktreeOf: repository, state, waitingFor, since, limitResetsAt: resets, warmUntil: warm, isBackground, was };
       }));
     }),
 
