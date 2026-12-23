@@ -59,7 +59,7 @@ const RENAMED = {
   WorkspaceSectionLabelBlock: 'HeadingBlock',
   StatBlock: 'StatCellBlock in a StatStripBlock',
   StatRowBlock: 'StatStripBlock',
-  TableTreeCellBlock: 'TreePlace',
+  TableTreeCellBlock: 'TableNameCellBlock',
 }
 const OLD_NAME = new RegExp(`\\b(?:${Object.keys(RENAMED).join('|')})\\b`, 'g')
 
