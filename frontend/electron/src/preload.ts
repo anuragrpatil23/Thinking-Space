@@ -570,6 +570,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   runAfterDailyPassHook: () => ipcRenderer.invoke('hooks:afterDailyPass') as Promise<{ ran: boolean; code: number | null; output: string }>,
   fetchText: (url: string, options?: { userAgent?: string }) => ipcRenderer.invoke('net:fetchText', url, options) as Promise<{ status: number; body: string }>,
   webPagePdf: (url: string, options?: { userAgent?: string }) => ipcRenderer.invoke('net:webPagePdf', url, options) as Promise<{ bytesBase64: string }>,
+  exportedPagePdf: (html: string) => ipcRenderer.invoke('exportedPage:pdf', html) as Promise<{ bytesBase64: string }>,
+  exportedPageStills: (html: string, width: number, height: number) => ipcRenderer.invoke('exportedPage:stills', html, width, height),
   // Engines: a personal tab's main-process part, named by id and call (enginesIpcBlock.ts). The list is
   // kept here because pages ask for it while drawing.
   enginesList: () => {
