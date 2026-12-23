@@ -16,7 +16,7 @@ import {
   readIntelligenceCacheBlock,
   writeIntelligenceCacheBlock,
 } from '@/services/lego_blocks/integrations/intelligence/intelligenceCacheBlock'
-import { readOnceBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
+import { readOnceBlock, type ReadFolderBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
 import { getVaultWriteAiActivityEnabled } from '@/services/lego_blocks/units/vaultWritePrefsBlock'
 
 const digestFiles = readOnceBlock(parseProjectSessionDigestMarkdownBlock)
@@ -137,7 +137,9 @@ export async function listSessionProjectsBlock(): Promise<string[]> {
   const fs = getVaultFS()
   try {
     return (await fs.list(SESSIONS_ROOT)).folders.slice().sort((a, b) => a.localeCompare(b))
-  } catch {
+  } catch (error) {
+    // There and out of reach is not the same as none yet.
+    if (await fs.exists(SESSIONS_ROOT).catch(() => true)) throw error
     return []
   }
 }
@@ -193,12 +195,16 @@ export async function patchSessionUndertakingBlock(
  * another device. Missing directory reads as "no digests yet", not an error —
  * a project the user has never opened an AI session in is the normal case.
  */
-export async function listProjectSessionDigestsBlock(
+export async function readProjectSessionDigestsBlock(
   projectId: string,
-): Promise<ProjectSessionDigest[]> {
+): Promise<ReadFolderBlock<ProjectSessionDigest>> {
   const fs = getVaultFS()
-  if (!fs) return []
+  if (!fs) return { values: [], unread: [] }
   const dir = sessionDigestProjectDirBlock(projectId)
-  return (await digestFiles.folder(fs, dir, '.md')).values
-    .sort((a, b) => Date.parse(a.startedIso) - Date.parse(b.startedIso))
+  const { values, unread } = await digestFiles.folder(fs, dir, '.md')
+  return { values: values.sort((a, b) => Date.parse(a.startedIso) - Date.parse(b.startedIso)), unread }
 }
+
+/** Those that can be read; for who can do without the rest. */
+export const listProjectSessionDigestsBlock = async (projectId: string): Promise<ProjectSessionDigest[]> =>
+  (await readProjectSessionDigestsBlock(projectId)).values

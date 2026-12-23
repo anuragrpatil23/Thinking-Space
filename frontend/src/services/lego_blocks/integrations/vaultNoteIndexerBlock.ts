@@ -2,6 +2,7 @@
 // and its links, and follow a note that moved. The sync orchestrators decide which
 // files; this is what happens to them.
 
+import { NoAnswerError, withinReadLimit } from '@/services/lego_blocks/units/readLimitBlock'
 import { getPlatformName, type VaultFS, type VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   parseNote,
@@ -115,28 +116,9 @@ export function toVaultFileRecords(entries: VaultEntry[]): VaultFileRecord[] {
 
 // ── Reads that may never answer ──
 
-/** How long a sync waits for one file. The native read has no limit of its own: a file
- *  iCloud has not downloaded answers when it has come, which can be never. One that is on
- *  the device takes milliseconds, so this leaves time for a small download. */
-const READ_LIMIT_MS = 15_000
 /** After this many in one sync the rest is left for the next: at 15 s each, waiting for
  *  every file that is not there would hold up all later syncs. */
 const MAX_UNANSWERED_READS = 8
-
-class NoAnswerError extends Error {}
-
-/** `work`, or a failure after the limit. What `work` still brings later goes nowhere. */
-export async function withinReadLimit<T>(work: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const limit = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new NoAnswerError(`No answer in ${READ_LIMIT_MS / 1000} seconds; it may not be downloaded yet`)), READ_LIMIT_MS)
-  })
-  try {
-    return await Promise.race([work, limit])
-  } finally {
-    clearTimeout(timer)
-  }
-}
 
 /** The files that gave no answer when they were last asked for, until they give one. */
 const unansweredIn = new WeakMap<VaultFS, Set<string>>()

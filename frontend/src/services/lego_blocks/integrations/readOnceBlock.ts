@@ -1,4 +1,5 @@
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { NoAnswerError, withinReadLimit } from '@/services/lego_blocks/units/readLimitBlock'
 
 // Records are asked for far more often than they change: So Far alone looks at
 // thousands each time it is opened. What was read is kept while its file has the
@@ -8,17 +9,30 @@ import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 /** In all, not per folder: So Far opens every project's folders together, and thousands of reads would be waiting at once. */
 const READS_AT_ONCE = 24
 let reading = 0
-const waiting: Array<() => void> = []
+const waiting: Array<{ go: () => void; giveUp: (error: unknown) => void }> = []
+/** Reads in a row that gave no answer, and after how many the rest is left for the next look (as in a vault sync). */
+let silent = 0
+const MAX_SILENT = 8
 
 async function inTurn<T>(read: () => Promise<T>): Promise<T> {
   // A place that comes free is handed on, so nobody else can take it in between.
-  if (reading >= READS_AT_ONCE) await new Promise<void>((resolve) => { waiting.push(resolve) })
+  if (reading >= READS_AT_ONCE) await new Promise<void>((go, giveUp) => { waiting.push({ go, giveUp }) })
   else reading += 1
   try {
-    return await read()
+    const answer = await withinReadLimit(read())
+    silent = 0
+    return answer
+  } catch (error) {
+    // The rest would each wait as long, for nothing.
+    if (!(error instanceof NoAnswerError)) silent = 0
+    else if (++silent >= MAX_SILENT) {
+      silent = 0
+      for (const { giveUp } of waiting.splice(0)) giveUp(error)
+    }
+    throw error
   } finally {
     const next = waiting.shift()
-    if (next) next()
+    if (next) next.go()
     else reading -= 1
   }
 }

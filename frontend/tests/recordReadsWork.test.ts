@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { appendProposalsBlock, appendVerdictsBlock, readAllVerdictsBlock } from '@/services/lego_blocks/integrations/assignmentLogStoreBlock'
-import { deleteUndertakingBlock, listSectionRecordsBlock, listUndertakingFilesBlock, writeSectionBlock, writeUndertakingBlock } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
+import { deleteUndertakingBlock, listSectionRecordsBlock, listUndertakingFilesBlock, readUndertakingFilesBlock, writeSectionBlock, writeUndertakingBlock } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
 import type { UndertakingRecord } from '@/services/lego_blocks/units/aiActivityUndertakingBlock'
 import type { AssignmentVerdictBlock } from '@/services/lego_blocks/units/assignmentVerdictBlock'
 import { fileClaimsOrch } from '@/services/orchestrators/sessionFilingOrch'
@@ -13,7 +13,7 @@ const files = new Map<string, { text: string; mtimeMs: number }>()
 const within = (dir: string) => [...files.keys()].filter(path => path.startsWith(`${dir}/`)).map(path => path.slice(dir.length + 1)).filter(name => !name.includes('/'))
 const reads: string[] = []
 const fs = {
-  read: async (path: string) => { reads.push(path); const file = files.get(path); if (!file) throw new Error(`Missing ${path}`); return file.text },
+  read: async (path: string) => { reads.push(path); const file = files.get(path); if (!file) throw new Error(`No such file: ${path}`); return file.text },
   // The same time after its own writing, as for two writes within one tick.
   write: async (path: string, text: string) => { files.set(path, { text, mtimeMs: files.get(path)?.mtimeMs ?? 1 }) },
   delete: async (path: string) => { files.delete(path) },
@@ -94,4 +94,26 @@ it('has at most 24 reads waiting on the disk, however many folders are opened to
   expect([most, now, lines.flat().length]).toEqual([24, 0, 80])
   // The ones that failed are not kept as missing.
   expect((await Promise.all(projects.map(listUndertakingFilesBlock))).flat()).toHaveLength(120)
+})
+
+it('gives up on a file that never answers, and on the rest at once when none does', async () => {
+  vi.useFakeTimers()
+  const [never, project] = [new Promise<string>(() => undefined), 'ai-activity/thinking-organizer/S/undertakings']
+  const text = files.get('ai-activity/thinking-organizer/P/undertakings/a.md')!.text
+  for (let at = 0; at < 100; at += 1) files.set(`${project}/${at}.md`, { text, mtimeMs: 1 })
+  const read = vi.spyOn(fs, 'read').mockImplementation(async path => (path.endsWith('/7.md') ? never : text))
+  const one = readUndertakingFilesBlock('S')
+  await vi.advanceTimersByTimeAsync(0)
+  await vi.advanceTimersByTimeAsync(15_000)
+  expect((await one).unread.map(({ path }) => path)).toEqual([`${project}/7.md`])
+  for (let at = 0; at < 100; at += 1) files.set(`${project}/${at}.md`, { text, mtimeMs: 2 })
+  read.mockImplementation(() => never)
+  const none = readUndertakingFilesBlock('S')
+  await vi.advanceTimersByTimeAsync(0)
+  await vi.advanceTimersByTimeAsync(30_000)
+  expect((await none).unread).toHaveLength(100)
+  read.mockImplementation(async () => text)
+  expect((await readUndertakingFilesBlock('S')).values).toHaveLength(100)
+  read.mockRestore()
+  vi.useRealTimers()
 })
