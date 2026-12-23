@@ -93,7 +93,7 @@ Then, in `my-tabs/recipes/`:
 | `StatementsAccountsOrch.tsx` | a mail sign-in and saved passwords in Settings, Accounts |
 | `tests/readStatement.test.ts` | testing the reading without a file |
 
-`starter-kit-gallery/KitGalleryTabOrch.tsx` has one function per view: `ShowView` (lists, facts, cards, calendar, timeline), `TellView` (states, banners, notices, confirm), `FilesViewBlock.tsx` (a note anywhere in the vault: loaded, listed, and saved without writing over someone else's change; how the person likes the list, remembered on the device), `AskView` (AI, web, vault search), `ConnectView` (a secret and a request with it).
+`starter-kit-gallery/KitGalleryTabOrch.tsx` has one function per view: `ShowView` (lists, facts, cards, calendar, timeline), `TellView` (states, banners, notices, confirm), `FilesViewBlock.tsx` (a note anywhere in the vault: loaded, listed, and saved without writing over someone else's change; how the person likes the list, remembered on the device), `KeepViewBlock.tsx` (original files taken in, compared, filed and thrown away; a journal), `AskView` (AI, web, vault search), `ConnectView` (a secret and a request with it).
 
 ## Where the pieces came from
 

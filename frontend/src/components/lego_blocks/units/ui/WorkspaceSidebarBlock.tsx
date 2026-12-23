@@ -7,6 +7,7 @@ import {
   PhoneListRowBlock,
   PhoneListSectionHeaderBlock,
 } from '@/components/lego_blocks/units/PhoneListBlock'
+import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { cn } from '@/lib/utils'
 import { FOCUS_RING_CLASS_BLOCK, SELECTED_ROW_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
@@ -26,6 +27,8 @@ export interface WorkspaceNavItemBlock {
   label: string
   /** The label as it is drawn, when plain words are not enough: a project's name in its colour. The row that is picked keeps its plain words, which are read on its ground. */
   drawnLabel?: ReactNode
+  /** The project it belongs to, by key or name: its icon and name are drawn in that colour, but not while it is picked. */
+  project?: string
   /** A view's icon (lucide). A thing usually has `leading` instead. */
   icon?: ComponentType<{ className?: string }>
   /** A small mark before the label: a logo, an avatar, an initial. Sized by the caller for the sidebar (16px). */
@@ -154,6 +157,9 @@ function dragProps(item: WorkspaceNavItemBlock, { id, over, set }: Dragging) {
 
 const isEmptySection = (section: WorkspaceNavSectionBlock) => !section.items?.length && !section.groups?.some(group => group.items.length > 0)
 
+/** A row's icon or name, in the colour of the project it belongs to. */
+const tinted = (item: WorkspaceNavItemBlock, drawn: ReactNode) => (item.project ? <ProjectColorNameBlock project={item.project}>{drawn}</ProjectColorNameBlock> : drawn)
+
 /** One row, as a section shows it (`view`) or inside a group, where it is indented. */
 function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; place: 'view' | 'group'; dragging: Dragging }) {
   const Icon = item.icon
@@ -175,9 +181,9 @@ function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; p
         dragging.over === item.id && 'ring-2 ring-inset ring-info-vivid',
       )}
     >
-      {Icon ? <Icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-foreground' : 'text-muted-foreground')} /> : item.leading}
+      {Icon ? (item.active ? <Icon className="h-4 w-4 shrink-0 text-foreground" /> : tinted(item, <Icon className={cn('h-4 w-4 shrink-0', !item.project && 'text-muted-foreground')} />)) : item.leading}
       <span className={cn('min-w-0 flex-1', !item.isLong && 'truncate')}>
-        {item.isLong ? <span className="line-clamp-2 leading-snug">{item.label}</span> : (!item.active && item.drawnLabel) || item.label}
+        {item.isLong ? <span className="line-clamp-2 leading-snug">{item.active ? item.label : tinted(item, item.label)}</span> : item.active ? item.label : tinted(item, item.drawnLabel ?? item.label)}
         {item.detail && <span className={cn('block truncate text-caption', item.active ? 'font-normal text-foreground/75' : 'text-muted-foreground')}>{item.detail}</span>}
       </span>
       {item.trailing !== undefined && (
@@ -241,10 +247,10 @@ function PhoneNavRowBlock({ item }: { item: WorkspaceNavItemBlock }) {
   const Icon = item.icon
   return (
     <PhoneListRowBlock
-      icon={item.phoneLeading ?? (Icon ? <Icon className={PHONE_LIST_ICON_CLASS_BLOCK} /> : item.leading)}
+      icon={item.phoneLeading ?? (Icon ? tinted(item, <Icon className={cn(PHONE_LIST_ICON_CLASS_BLOCK, item.project && 'text-inherit')} />) : item.leading)}
       label={item.detail
-        ? <>{item.drawnLabel ?? item.label}<span className="block truncate text-body text-muted-foreground">{item.detail}</span></>
-        : item.drawnLabel ?? item.label}
+        ? <>{tinted(item, item.drawnLabel ?? item.label)}<span className="block truncate text-body text-muted-foreground">{item.detail}</span></>
+        : tinted(item, item.drawnLabel ?? item.label)}
       trailing={item.phoneTrailing ?? item.trailing}
       onClick={item.onSelect}
     />

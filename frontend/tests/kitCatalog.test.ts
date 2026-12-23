@@ -1,8 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain ES module script, no type declarations
 import { KITS, kitOfNames } from '../scripts/kit-names.mjs'
+// @ts-expect-error plain ES module script, no type declarations
+import { RENAMED } from '../scripts/personal-tabs-check.mjs'
 
 // The kit is only useful if an agent can find what is in it. This keeps the
 // catalogue (a page for each kit in docs/personal-tabs/kit/, and KIT.md, the map
@@ -23,6 +25,42 @@ const pages = readdirSync(join(DOCS, 'kit')).filter(name => name.endsWith('.md')
 const wordsIn = (text: string) => new Set(
   [...text.matchAll(/`([^`\n]+)`/g)].flatMap(span => [...span[1].replace(/…\w+/g, '').matchAll(/[A-Za-z]\w+/g)].map(word => word[0])),
 )
+
+const PRIVATE = join(SRC, 'personal_extension/thinkingspace-personal')
+
+/** At work in the app owner's own tabs and shown nowhere else. A checkout without them cannot see that, so it is written down. */
+const USED_IN_A_PRIVATE_TAB = new Set(`
+  ConversationPostBlock ConversationTimeBlock ConversationWordsBlock
+  GithubThreadsErrorBlock MarkdownTableBlock MoonStillBlock OpeningPageBlock PagePanelBlock
+  PickDialogBlock ProjectColorAreaBlock ProjectColorMarkBlock RecordPanelLeadBlock
+  RecordPanelTextBlock SessionTimelineBlock THREAD_STATE_FOR_PERSON_BLOCK TableBarBlock TextInPlaceBlock
+  centreOnBoardBlock defineTabReadCacheBlock findTabVaultFileOrch
+  githubThreadsOrch isQuietThreadPostBlock readSoFarSectionsOrch readThreadRoundPageOrch readThreadRoundPictureOrch
+  readThreadStatePageBlock sittingAtBlock threadHearerBlock threadPausedBlock threadRemindOnBlock threadRoundPathOrch
+  useLatestThreadRoundsBlock useLeftSessionTabsBlock useNamedSessionsBlock useOpenSessionsBlock useOpenTabBlock
+  usePlanWeekBlock useReadVaultFileBlock useSessionStateBlock useThreadRoundsBlock useWeekShareUsedBlock
+  writeWeekShareBlock
+`.trim().split(/\s+/))
+
+const valuesOf = (kit: string) => [...kit.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').matchAll(/export\s*\{([^}]*)\}/g)]
+  .flatMap(list => list[1].split(',').map(part => part.trim()).filter(part => part && !part.startsWith('type ')).map(part => part.split(/\s+as\s+/).pop() as string))
+
+/** Every name the files in these folders of src import, tests left out. */
+function takenIn(folders: string[], leftOut = /^$/): Set<string> {
+  const names = new Set<string>()
+  const read = (file: string) => {
+    if (!/\.tsx?$/.test(file) || /(?:^|\/)tests\/|\.test\./.test(file) || leftOut.test(relative(SRC, file))) return
+    for (const [, single, list] of readFileSync(file, 'utf-8').matchAll(/^import\s+(?:(\w+)\s*,?\s*)?(?:\{([^}]*)\})?\s*from/gm)) {
+      if (single) names.add(single)
+      for (const part of (list ?? '').split(',')) names.add(part.trim().split(/\s+as\s+/)[0])
+    }
+  }
+  for (const folder of folders.map(name => join(SRC, name))) {
+    if (statSync(folder).isDirectory()) for (const entry of readdirSync(folder, { recursive: true })) read(join(folder, String(entry)))
+    else read(folder)
+  }
+  return names
+}
 
 describe('kit catalogue', () => {
   const names = [...kitOf.keys()]
@@ -102,5 +140,25 @@ describe('kit catalogue', () => {
     const importing = app.filter(file => /^(?!\s*(?:\/\/|\*)).*(?:from|import\()\s*['"][^'"]*components\/kit(?:['"/])/m.test(readFileSync(file, 'utf-8')))
     expect(importing.map(file => relative(SRC, file))).toEqual([])
     expect((KITS as string[]).filter(kit => /^export .*from '(?:\.|@\/components\/kit)/m.test(kitText(kit)))).toEqual([])
+  })
+
+  // A piece nobody has used is a promise. Shown in a starter or an example, or at work in the app, it
+  // is proven; else its row says "Not yet proven", so that whoever picks it knows to try it first.
+  it('has no piece that is neither in use nor marked "Not yet proven"', () => {
+    const values = (KITS as string[]).flatMap(kit => valuesOf(kitText(kit)))
+    const older = Object.keys(RENAMED)
+    const tabs = takenIn(['personal_extension/example-tabs', 'personal_extension/reference-tabs'])
+    const app = takenIn(readdirSync(SRC).filter(name => name !== 'personal_extension'), /^components\/kit\//)
+    const marked = new Set(pages.flatMap(page => page.text.split('\n').filter(line => /^\| `/.test(line) && /not yet proven/i.test(line)).flatMap(line => [...wordsIn(line.split(' | ')[0])])))
+    const isUsed = (name: string) => tabs.has(name) || app.has(name) || USED_IN_A_PRIVATE_TAB.has(name)
+    expect(values.filter(name => !older.includes(name) && !isUsed(name) && !marked.has(name))).toEqual([])
+    // A mark that has outlived its reason sends people away from a piece that works.
+    expect([...marked].filter(name => isUsed(name))).toEqual([])
+    expect([...USED_IN_A_PRIVATE_TAB].filter(name => tabs.has(name) || app.has(name) || !values.includes(name))).toEqual([])
+  })
+
+  it.runIf(existsSync(PRIVATE))('has the pieces it says only a private tab uses, used there', () => {
+    const taken = takenIn(['personal_extension/thinkingspace-personal'])
+    expect([...USED_IN_A_PRIVATE_TAB].filter(name => !taken.has(name))).toEqual([])
   })
 })

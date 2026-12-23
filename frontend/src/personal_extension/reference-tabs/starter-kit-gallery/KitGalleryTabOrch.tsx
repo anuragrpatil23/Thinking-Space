@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Bell, CalendarDays, ChartColumn, Cloud, Eye, FileSearch, FileText, Keyboard, KeyRound, Leaf, MapPin, MessageSquare, Signpost, Sparkles, Sprout } from 'lucide-react'
+import { Archive, Bell, CalendarDays, ChartColumn, Cloud, Eye, FileSearch, FileText, Keyboard, KeyRound, Leaf, MapPin, MessageSquare, MessagesSquare, Signpost, Sparkles, Sprout } from 'lucide-react'
 import {
   BannerBlock, Button, CalendarMonthBlock, CardGridBlock, HeadingBlock, CheckboxBlock, ChipBadgeBlock,
   ConfirmDialogBlock, EmptyStateBlock, ErrorStateBlock, IconButtonBlock, InfoCardBlock, InitialMarkBlock,
@@ -14,25 +14,29 @@ import { SecretFieldBlock, fetchTabWebJsonOrch, requestWithTabSecretOrch, useTab
 import { askTabAiOrch } from '@/components/kit/AIKit'
 import CompareViewBlock from './CompareViewBlock'
 import FilesViewBlock from './FilesViewBlock'
+import KeepViewBlock from './KeepViewBlock'
 import OpenViewBlock from './OpenViewBlock'
+import TalkViewBlock from './TalkViewBlock'
 import TypeViewBlock from './TypeViewBlock'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // REFERENCE TAB: the gallery. Sample data only; nothing is saved but the one note of the Files view.
 //
-// Eight views, by what the pieces are for:
+// Nine views, by what the pieces are for:
 //   Show     lists, the facts about one thing, cards, a calendar, a timeline
 //   Open     words, tiles and a path that open something; who speaks; undo; a board's colours
+//   Talk     a conversation: who said what, when, and a place to answer
 //   Compare  figures: a strip of them, charts, shares, a table that folds, a grid
 //   Type     every field and control, to be clicked, tabbed and typed in
 //   Tell     the states and messages a page uses to talk to the person
 //   Files    a note in the vault: read, listed, and saved without writing over someone else's change
+//   Keep     original files: taken in, compared, filed, thrown away; a journal
 //   Ask      the AI, a web page, the vault's search: slow things behind a button
 //   Connect  a secret key and a request made with it
 // The sidebar, month strip, grouped table, board, chart, forms and side panel are in the other two starters.
 // ─────────────────────────────────────────────────────────────────────────────
 
-type View = 'show' | 'open' | 'compare' | 'type' | 'tell' | 'files' | 'ask' | 'connect'
+type View = 'show' | 'open' | 'talk' | 'compare' | 'type' | 'tell' | 'files' | 'keep' | 'ask' | 'connect'
 
 function dayFromToday(offset: number): string {
   const date = new Date()
@@ -50,10 +54,12 @@ const PLANTS = [
 const VIEWS: Array<{ id: View; label: string; icon: typeof Eye; title: string; description: string }> = [
   { id: 'show', label: 'Show', icon: Eye, title: 'Show', description: 'Lists, facts, cards, a calendar, a timeline.' },
   { id: 'open', label: 'Open', icon: Signpost, title: 'Open', description: 'Words, tiles and a path that open something, who speaks, undo, a board’s colours.' },
+  { id: 'talk', label: 'Talk', icon: MessagesSquare, title: 'Talk', description: 'A conversation, and a place to answer.' },
   { id: 'compare', label: 'Compare', icon: ChartColumn, title: 'Compare', description: 'Figures, charts, a table that folds, a grid of numbers.' },
   { id: 'type', label: 'Type', icon: Keyboard, title: 'Type', description: 'Fields, switches and buttons, and how each looks focused, pressed and wrong.' },
   { id: 'tell', label: 'Tell', icon: MessageSquare, title: 'Tell', description: 'The states and messages a page uses to talk to the person.' },
   { id: 'files', label: 'Files', icon: FileText, title: 'Files', description: 'Any note in the vault: read it, list a folder, save without writing over a change.' },
+  { id: 'keep', label: 'Keep', icon: Archive, title: 'Keep', description: 'Original files, taken in and filed or thrown away, and a journal.' },
   { id: 'ask', label: 'Ask', icon: Sparkles, title: 'Ask', description: 'The AI, a web page, the vault: slow things behind a button.' },
   { id: 'connect', label: 'Connect', icon: KeyRound, title: 'Connect', description: 'A secret key, and a request made with it.' },
 ]
@@ -68,13 +74,15 @@ export default function KitGalleryTabOrch() {
   }]
   return (
     <TabWorkspaceBlock tab="starter-kit-gallery" title="Kit gallery" sections={sections}>
-      <TabPageBlock title={current.title} description={current.description} meta={current.id === 'files' ? 'Saves one note, in personal-tabs/starter-kit-gallery' : 'Sample data; nothing here is saved'}>
+      <TabPageBlock title={current.title} description={current.description} meta={current.id === 'files' || current.id === 'keep' ? 'Saves in personal-tabs/starter-kit-gallery' : 'Sample data; nothing here is saved'}>
         {current.id === 'show' && <ShowView />}
         {current.id === 'open' && <OpenViewBlock />}
+        {current.id === 'talk' && <TalkViewBlock />}
         {current.id === 'compare' && <CompareViewBlock />}
         {current.id === 'type' && <TypeViewBlock />}
         {current.id === 'tell' && <TellView />}
         {current.id === 'files' && <FilesViewBlock />}
+        {current.id === 'keep' && <KeepViewBlock />}
         {current.id === 'ask' && <AskView />}
         {current.id === 'connect' && <ConnectView />}
       </TabPageBlock>
