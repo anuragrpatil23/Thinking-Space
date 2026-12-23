@@ -7,6 +7,7 @@
 import { useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { useDelayedDiscardBlock } from '@/components/lego_blocks/hooks/shared/useDelayedDiscardBlock'
+import type { DraftsBesideFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftRecoveryBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { noteDraftSummaryBlock } from '@/services/lego_blocks/units/noteDraftSummaryBlock'
@@ -16,10 +17,12 @@ import { cn } from '@/lib/utils'
 /** As much of the text as a hover can show without filling the screen. */
 const HOVER_CHARS = 600
 
-function DraftRowBlock({ draft, changed, discarded, phone, more, onRestore, onDiscard, onUndo }: {
+function DraftRowBlock({ draft, changed, unsaved, discarded, phone, more, onRestore, onDiscard, onUndo }: {
   draft: NoteDraftEntryBlock
   /** Its file has been written since, with text the draft does not have */
   changed: boolean
+  /** The part its file does not have */
+  unsaved: string | null
   discarded: boolean
   phone: boolean
   /** On the first line, when there are others */
@@ -28,7 +31,7 @@ function DraftRowBlock({ draft, changed, discarded, phone, more, onRestore, onDi
   onDiscard: () => void
   onUndo: () => void
 }) {
-  const { what, text, instead, size, place, typed } = noteDraftSummaryBlock(draft)
+  const { what, text, instead, size, place, typed } = noteDraftSummaryBlock(draft, new Date(), unsaved)
   const button = cn('ltm-motion-fast inline-flex shrink-0 items-center rounded-md transition-colors', FOCUS_RING_CLASS_BLOCK, phone ? 'h-11 px-4 text-title' : 'h-7 px-2.5 text-label')
   const quiet = 'text-muted-foreground hover:bg-muted hover:text-foreground'
   return (
@@ -72,10 +75,10 @@ function DraftRowBlock({ draft, changed, discarded, phone, more, onRestore, onDi
   )
 }
 
-export default function NoteDraftBannerBlock({ drafts, changedSince, phone, onRestore, onDiscard }: {
+export default function NoteDraftBannerBlock({ drafts, besideFile, phone, onRestore, onDiscard }: {
   /** Newest first */
   drafts: NoteDraftEntryBlock[]
-  changedSince?: ReadonlySet<string>
+  besideFile?: DraftsBesideFileBlock
   phone: boolean
   onRestore: (draft: NoteDraftEntryBlock) => void
   /** Deletes the draft. Called once the time to undo has passed, or the person has left the page. */
@@ -92,7 +95,8 @@ export default function NoteDraftBannerBlock({ drafts, changedSince, phone, onRe
           <DraftRowBlock
             key={draft.id}
             draft={draft}
-            changed={changedSince?.has(draft.id) ?? false}
+            changed={besideFile?.get(draft.id)?.changedSince ?? false}
+            unsaved={besideFile?.get(draft.id)?.unsaved ?? null}
             discarded={discarded.has(draft.id)}
             phone={phone}
             more={index === 0 && drafts.length > 1 ? { count: drafts.length - 1, open, toggle: () => setOpen(was => !was) } : undefined}

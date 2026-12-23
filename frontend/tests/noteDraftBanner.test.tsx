@@ -6,7 +6,7 @@ import { DISCARD_AFTER_MS_BLOCK } from '@/components/lego_blocks/hooks/shared/us
 import { RouteActivityContextBlock } from '@/components/lego_blocks/units/RouteActivityProviderBlock'
 import { appendCanvasFence } from '@/services/lego_blocks/units/noteCanvasBlock'
 import { noteDraftSummaryBlock, plainDraftTextBlock } from '@/services/lego_blocks/units/noteDraftSummaryBlock'
-import type { NoteDraftEntryBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
+import { unsavedPartOfDraftBlock, type NoteDraftEntryBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
 
 const NOW = new Date(2026, 11, 17, 18, 0)
 const draft = (over: Partial<NoteDraftEntryBlock> = {}): NoteDraftEntryBlock => ({
@@ -41,6 +41,32 @@ describe('a draft in one line', () => {
     expect(line({ updatedAt: new Date(2026, 11, 16, 23, 0).toISOString() }).typed).toMatch(/^typed yesterday, /)
     expect(line({ updatedAt: new Date(2026, 11, 2).toISOString() }).typed).not.toMatch(/:/)
     expect(line({ updatedAt: '' }).typed).toBe('')
+  })
+})
+
+describe('the part its file does not have', () => {
+  const FILE = '---\ntitle: "T"\n---\n# Garden\n\nRows of beans by the wall.\n\nWater them.\n'
+  const said = (content: string, file: string | null) => noteDraftSummaryBlock(draft({ content }), NOW, unsavedPartOfDraftBlock(content, file))
+
+  it('is what was typed at the end, also at the end of a line', () => {
+    expect(said(`${FILE}\nPick on Friday.\nThen eat.`, FILE)).toMatchObject({ what: 'Unsaved words', text: 'Pick on Friday. Then eat.', size: '5 words' })
+    expect(said(FILE.replace('wall.', 'wall. Peas too.'), FILE)).toMatchObject({ text: 'Peas too.', size: '2 words' })
+  })
+  it('is the changed line, when one in the middle was changed', () => {
+    expect(said(FILE.replace('Rows of beans', 'Rows of peas'), FILE)).toMatchObject({ text: 'Rows of peas by the wall.', size: '6 words' })
+  })
+  it('is the whole draft when the file is gone, or nothing in particular is new', () => {
+    expect(said(FILE, null)).toMatchObject({ what: 'Unsaved note', text: 'Garden Rows of beans by the wall. Water them.', size: '9 words' })
+    expect(said('Water them.\n\nRows of beans by the wall.', FILE)).toMatchObject({ what: 'Unsaved note', size: '8 words' })
+    expect(said(`${FILE}\n***`, FILE)).toMatchObject({ what: 'Unsaved note', size: '9 words' })
+  })
+  it('does not take the line ends of a Windows note for new words', () => {
+    expect(said(`${FILE}Pick on Friday.`, FILE.replace(/\n/g, '\r\n'))).toMatchObject({ text: 'Pick on Friday.', size: '3 words' })
+  })
+  it('says when a drawing is new too', () => {
+    const canvas = '```thinkspace-canvas v1\n{"elements":[]}\n```'
+    expect(said(appendCanvasFence(`${FILE}\nPick.\n`, canvas), FILE)).toMatchObject({ text: 'Pick.', size: '1 word and a drawing' })
+    expect(said(appendCanvasFence(FILE, canvas), FILE)).toMatchObject({ what: 'Unsaved note', text: '', instead: 'a drawing' })
   })
 })
 
