@@ -93,6 +93,14 @@ function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: 
     if (!isElsewhere) pane.current?.querySelector<HTMLElement>('[data-reading-row][aria-current]')?.focus({ preventScroll: true })
   }, [])
 
+  // Tab goes into the list once and then out of it, as on a Mac: through every row it would leave the ring on one and the pick on another.
+  const keepOneStop = () => {
+    const rows = [...(pane.current?.querySelectorAll<HTMLElement>('[data-reading-row]') ?? [])]
+    const stop = rows.find(row => row === document.activeElement) ?? rows.find(row => row.hasAttribute('aria-current')) ?? rows[0]
+    for (const row of rows) row.tabIndex = row === stop ? 0 : -1
+  }
+  useLayoutEffect(keepOneStop)
+
   const step = (event: KeyboardEvent<HTMLElement>) => {
     const by = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
     if (by === 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
@@ -100,6 +108,8 @@ function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: 
     const at = rows.findIndex(row => row.parentElement?.contains(event.target as Node))
     const next = rows[at < 0 ? 0 : at + by]
     event.preventDefault()
+    // The row under a pointer at rest is not lit beside the one the keys are on.
+    event.currentTarget.dataset.byKeys = ''
     if (!next) return
     next.focus()
     // Beside what is read, going to a row shows it; a row that folds waits for Enter, and so does one that would take the list away.
@@ -115,6 +125,8 @@ function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: 
       ref={pane}
       aria-label={title}
       onKeyDown={step}
+      onFocus={keepOneStop}
+      onPointerMove={event => { delete event.currentTarget.dataset.byKeys }}
       className={cn(
         'flex w-full flex-col overflow-y-auto overscroll-contain px-3 py-5',
         !isNarrow && 'h-full border-r border-border/60',
@@ -178,15 +190,16 @@ export function ReadingListRowBlock({ dot = 'none', title, detail, hint, meta, t
 }) {
   const passing = useContext(PassingContext)
   return (
-    <div className={cn('flex items-start rounded-control transition-colors', isPicked ? 'bg-selected-quiet' : 'hover:bg-muted/60')}>
+    <div className={cn('flex items-start rounded-control', isPicked ? 'bg-selected-quiet' : 'hover:bg-muted/60 [[data-by-keys]_&]:hover:bg-transparent')}>
       <button
         type="button"
+        tabIndex={-1}
         data-reading-row={expanded === undefined ? 'opens' : 'folds'}
         aria-current={isPicked || undefined}
         aria-expanded={expanded}
         title={hint}
         onClick={() => onClick(passing.current)}
-        className={cn('flex min-w-0 flex-1 rounded-control text-left', FOCUS_RING_CLASS_BLOCK, inset ? 'gap-2.5 py-1.5 pl-6 pr-2.5' : expanded === undefined ? 'gap-2.5 p-2.5' : 'gap-1.5 py-2 pl-1.5')}
+        className={cn('flex min-w-0 flex-1 rounded-control text-left', FOCUS_RING_CLASS_BLOCK, 'focus-visible:ring-inset', inset ? 'gap-2.5 py-1.5 pl-6 pr-2.5' : expanded === undefined ? 'gap-2.5 p-2.5' : 'gap-1.5 py-2 pl-1.5')}
       >
         {expanded === undefined
           ? <span className={cn('mt-1.5 shrink-0 rounded-full', inset ? 'h-1.5 w-1.5' : 'h-2 w-2', DOTS[dot])} />

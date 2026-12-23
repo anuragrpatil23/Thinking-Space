@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-// The line between a list and what is read beside it is the person's to drag (ListAndReadingBlock).
+// A list and what is read beside it (ListAndReadingBlock): the line between them is the person's to drag, and the keys go through the rows.
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { ListAndReadingBlock } from '@/components/kit'
+import { ListAndReadingBlock, ReadingListRowBlock } from '@/components/kit'
 
 let host: HTMLDivElement
 let root: Root
@@ -54,4 +54,21 @@ test('where there is room for the list alone there is nothing to drag', async ()
   await show()
   expect(host.textContent).toContain('rows')
   expect(edge()).toBe(null)
+})
+
+test('Tab stops at the list once, at the row the keys are on', async () => {
+  const names = ['one', 'two', 'three']
+  const draw = (picked: string | null) => act(async () => root.render(
+    <ListAndReadingBlock title="Ideas" list={names.map(name => <ReadingListRowBlock key={name} title={name} isPicked={name === picked} onClick={() => void draw(name)} />)} isReading={false} onBack={() => {}}>words</ListAndReadingBlock>,
+  ))
+  const rows = () => [...host.querySelectorAll<HTMLElement>('[data-reading-row]')]
+  const stops = () => rows().filter(row => row.tabIndex === 0).map(row => row.textContent)
+  await draw(null)
+  expect(stops()).toEqual(['one'])
+  await draw('two')
+  expect(stops()).toEqual(['two'])
+  await act(async () => { rows()[1].focus(); rows()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })) })
+  expect(document.activeElement).toBe(rows()[2])
+  expect(rows()[2].getAttribute('aria-current')).toBe('true')
+  expect(stops()).toEqual(['three'])
 })

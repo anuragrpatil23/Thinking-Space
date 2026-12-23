@@ -2,9 +2,12 @@
    (docs/contracts/UI-STYLES.md, "Focus, fields and pressed"). */
 
 /* The browser's own focus outline, under the same rule as the focus-visible:
-   classes: only while moving around with the keyboard (keyboardNavBlock.ts). */
+   classes: only while moving around with the keyboard (keyboardNavBlock.ts).
+   Clear and not `none`: `none` takes the text's colour, and on a control with a
+   transition that colour faded out where focus had just been, a ring around
+   each row the arrow keys left (2026-12-23). */
 :root:not([data-keyboard-nav]) :focus-visible:not(input, textarea, select, [contenteditable]) {
-  outline: none;
+  outline: 2px solid transparent;
 }
 /* With the keyboard, anything without a ring of its own gets the app's: the
    accent, 2px, just outside. Never the browser's own (`auto` is a near-black
