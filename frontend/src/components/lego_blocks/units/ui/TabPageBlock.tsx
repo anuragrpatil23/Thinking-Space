@@ -141,7 +141,7 @@ function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
           notice.tone === 'good' ? 'bg-success-vivid' : notice.tone === 'bad' ? 'bg-destructive-vivid' : 'bg-muted-foreground/50',
         )}
       />
-      <span className="min-w-0 flex-1 leading-snug">{notice.text}</span>
+      <span className="line-clamp-4 min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">{notice.text}</span>
       {notice.action && (
         <button
           type="button"
