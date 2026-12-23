@@ -80,6 +80,8 @@ export interface ModelOpKindBlock {
   tower?: { name: string; heading: [string, string][] }
   /** A block that holds it is this branch (the first such op from where the branch starts decides). */
   branch?: ModelBranchKindBlock
+  /** In a block, before its branch starts, it stands on the stream's own row, and its steps are listed under this name. */
+  onRow?: string
   /** It opens the stream. Returns the place of the last op it took in with it. */
   opens: (c: ModelOpCursorBlock, op: ModelOpBlock, i: number) => number
   /** It ends a branch, wherever it stands; a kind that has this is never planned any other way. */
@@ -185,6 +187,33 @@ function normInBranch(c: ModelOpCursorBlock, op: ModelOpBlock, src: string, g: s
   branch.x += PITCH
 }
 
+const TABLE = { row: -7.5, gate: -1, add: 2 }
+/** Whether an op's rows are added to the values of an attention op: the table's own step then stands beside that attention. */
+const isValueTable = (c: ModelOpCursorBlock, op: ModelOpBlock) => c.ops.some((o) => o.kind === 'attention' && o.in.slice(1).some((id) => op.out.includes(id)))
+
+/** A table inside a block: each token's row of it, picked by the token's number. */
+function embedInBranch(c: ModelOpCursorBlock, op: ModelOpBlock, src: string, g: string): void {
+  if (!isValueTable(c, op)) return plainInBranch('plain')(c, op, src, g)
+  const { tensor, axis, lastSize, width, bar, stop, text } = c
+  const key = op.out[0] ?? op.id, bx = c.branch!.x, y = c.row + TABLE.row
+  const t = tensor.get(op.weights[0] ?? ''), [rows, cols] = t ? t.axes.map(axis) : [0, 0]
+  bar({ key, x: bx + PITCH, y, kind: 'act', size: lastSize(key) || width, name: 'each word’s row of the block’s own table', slice: key, square: false })
+  stop({ id: op.id, opId: op.id, part: '', unit: 'pick', key, ux: bx + 6, uy: y, group: g, chip: 'Value table', text: text('value-table'), ins: [], table: t ? `${fmtN(rows)} rows x ${fmtN(cols)} = ${fmtN(rows * cols)} weights.` : undefined })
+}
+
+/** The value table's gate and the add, when attention has a second input. Returns the bar the mix reads its values from. */
+function valueTableInBranch(c: ModelOpCursorBlock, op: ModelOpBlock, src: string, g: string): string {
+  const { plan, lastSize, width, heads, bar, stop, text } = c
+  const v = `${op.id}.v`, table = op.in.slice(1).map(c.resolve).find((k) => plan.bars.has(k))
+  if (!table) return v
+  const row = c.row, bx = c.branch!.x, gate = `${op.id}.table_gate`, sum = `${op.id}.v_sum`
+  bar({ key: gate, x: bx + PITCH, y: row + TABLE.gate, kind: 'act', size: lastSize(gate) || (op.kv_heads ?? op.heads ?? heads), name: 'the gate on the table: one sum for each head', slice: gate, square: false })
+  stop({ id: gate, opId: op.id, part: 'table_gate', unit: 'linear', key: gate, ux: bx + 6, uy: row + TABLE.gate, group: g, chip: 'Table gate', text: text('table-gate'), ins: [src], w: [`${gate}.weight`], noBias: true, reads: lastSize(`${gate}.weight`) || undefined })
+  bar({ key: sum, x: bx + 2.5 * PITCH, y: row + TABLE.add, kind: 'act', size: lastSize(sum) || lastSize(v) || width, name: 'values with the table’s row added', slice: sum, square: false })
+  stop({ id: sum, opId: op.id, part: 'v_sum', unit: 'table-add', key: sum, ux: bx + 2 * PITCH, uy: row + TABLE.add, group: g, chip: 'Add the table’s row', text: text('table-add'), ins: [v, table, gate], gateMax: op.gate_max })
+  return sum
+}
+
 /** Attention: queries, keys and values; their similarity, the weights it becomes, the values mixed by them, and the layer out. */
 function attentionInBranch(c: ModelOpCursorBlock, op: ModelOpBlock, src: string, g: string): void {
   const { spec, plan, tensor, lastSize, width, heads, bar, stop, text } = c
@@ -198,6 +227,7 @@ function attentionInBranch(c: ModelOpCursorBlock, op: ModelOpBlock, src: string,
     bar({ key, x: bx + PITCH, y: row + dy, kind: 'act', size: lastSize(key) || lastSize(src) || width, name, slice: key, square: false })
     stop({ id: key, opId: op.id, part, unit: 'linear', key, ux: bx + 6, uy: row + dy, group: g, chip, text: text(part), ins: [src], w: [`${key}.weight`], b: [`${key}.bias`] })
   }
+  const vKey = valueTableInBranch(c, op, src, g)
   const sKey = `${op.id}.scores`, aKey = `${op.id}.weights`, mKey = `${op.id}.mixed`
   const masked = op.mask !== 'none'
   bar({ key: sKey, x: bx + 2 * PITCH, y: row + ATT.grid, kind: 'score', size: T, name: 'similarity between a query and a key', slice: sKey, square: true, heads: op.heads ?? heads, masked })
@@ -205,7 +235,7 @@ function attentionInBranch(c: ModelOpCursorBlock, op: ModelOpBlock, src: string,
   bar({ key: aKey, x: bx + 3 * PITCH, y: row + ATT.grid, kind: 'prob', size: T, name: 'attention weights', slice: aKey, square: true, heads: op.heads ?? heads, masked })
   stop({ id: aKey, opId: op.id, part: 'weights', unit: 'softmax', key: aKey, ux: bx + 30, uy: row + ATT.grid, group: g, chip: 'Attention weights', text: text('weights'), ins: [sKey] })
   bar({ key: mKey, x: bx + 4 * PITCH, y: row + ATT.mix, kind: 'act', size: lastSize(mKey) || lastSize(src) || width, name: 'values mixed across positions', slice: mKey, square: false })
-  stop({ id: mKey, opId: op.id, part: 'mix', unit: 'mix', key: mKey, ux: bx + 42, uy: row + ATT.mix, group: g, chip: 'Mix the values', text: text('mix'), ins: [aKey, `${op.id}.v`] })
+  stop({ id: mKey, opId: op.id, part: 'mix', unit: 'mix', key: mKey, ux: bx + 42, uy: row + ATT.mix, group: g, chip: 'Mix the values', text: text('mix'), ins: [aKey, vKey] })
   const gKey = `${op.id}.gate`
   if (tensor.has(gKey)) {
     bar({ key: gKey, x: bx + 4 * PITCH, y: row + ATT.q, kind: 'act', size: lastSize(gKey) || width, name: 'the gate: how much of each head’s result to let through', slice: gKey, square: false })
@@ -294,6 +324,14 @@ function normOnStream(c: ModelOpCursorBlock, op: ModelOpBlock, src: string): voi
   const { lastSize, width, bar, stop, text, group } = c
   const out = op.out[0] ?? op.id
   const row = c.row, x = c.x
+  const firstInBlock = c.ops.findIndex((o) => o.block)
+  if (firstInBlock > c.ops.indexOf(op)) {
+    // before any block: the rows are evened out as they come in
+    c.normsSeen++
+    bar({ key: out, x, y: row, kind: 'act', size: lastSize(out) || width, name: 'the rows, evened out', slice: out, square: false })
+    stop({ id: op.id, opId: op.id, part: '', unit: 'norm', key: out, ux: x - 6, uy: row, group: group(op), chip: normName(op), text: text('norm'), ins: [src], w: [`${op.id}.weight`, ...op.weights.slice(0, 1)], b: [`${op.id}.bias`, ...op.weights.slice(1, 2)] })
+    return
+  }
   bar({ key: out, x, y: row, kind: 'act', size: lastSize(out) || width, name: 'The stream after the final layer norm', slice: out, square: false })
   stop({ id: op.id, opId: op.id, part: '', unit: 'norm', key: out, ux: x - 6, uy: row, group: group(op), chip: `Final ${normName(op).replace('L', 'l')}`, text: text('norm-final'), ins: [src], w: [`${op.id}.weight`, ...op.weights.slice(0, 1)], b: [`${op.id}.bias`, ...op.weights.slice(1, 2)] })
 }
@@ -321,6 +359,43 @@ const plainOnStream = (unit: ModelDiagramUnitKind) => function onStream(c: Model
   bar({ key: out, x, y: row, kind: 'act', size: lastSize(out) || width, name: plainName(op), slice: out, square: false })
   stop({ id: op.id, opId: op.id, part: '', unit, circle: MODEL_DIAGRAM_CIRCLE_BLOCK[op.kind] ?? 'Σ', key: out, ux: x - 6, uy: row, group: group(op), chip: plainName(op), text: text(op.kind), ins: [src], w: wOf(c, op, op.id), b: bOf(c, op, op.id) })
 }
+const SMEAR_GATE_Y = 8
+/** Each row takes some of the row before it: the gate that says how much, over the stream, then the add. */
+function smearOnStream(c: ModelOpCursorBlock, op: ModelOpBlock, src: string): void {
+  const { lastSize, width, bar, stop, text, group } = c
+  const out = op.out[0] ?? op.id, row = c.row, gate = `${op.id}.gate`, g = group(op)
+  bar({ key: gate, x: c.x, y: row + SMEAR_GATE_Y, kind: 'act', size: lastSize(gate) || 1, name: 'the gate: one sum for each row', slice: gate, square: false })
+  stop({ id: gate, opId: op.id, part: 'gate', unit: 'linear', key: gate, ux: c.x - 6, uy: row + SMEAR_GATE_Y, group: g, chip: 'Smear gate', text: text('smear-gate'), ins: [src], w: [`${gate}.weight`], noBias: true, reads: lastSize(`${gate}.weight`) || undefined })
+  c.x += PITCH
+  bar({ key: out, x: c.x, y: row, kind: 'act', size: lastSize(out) || width, name: 'each row with some of the row before it', slice: out, square: false })
+  stop({ id: op.id, opId: op.id, part: '', unit: 'smear', key: out, ux: c.x - 6, uy: row, group: g, chip: 'Smear', text: text('smear'), ins: [src, gate], w: [`${op.id}.scale`] })
+}
+
+/** Two rows, each times a number: the first rows blended back in before a block, or rows kept half-way taken away. */
+function blendOnStream(c: ModelOpCursorBlock, op: ModelOpBlock, src: string): void {
+  const { plan, lastSize, width, bar, stop, text, group } = c
+  const out = op.out[0] ?? op.id, row = c.row, x = c.x
+  const other = c.resolve(op.in.find((id) => c.resolve(id) !== src) ?? src)
+  if (!plan.bars.has(other)) {
+    // rows no drawn step made: they were kept inside the repeated blocks
+    const ghosts = plan.ghosts[plan.ghosts.length - 1], note = c.tensor.get(other)?.note
+    bar({ key: other, x: x - PITCH, y: row + 11, kind: 'act', size: lastSize(other) || width, name: note ?? 'rows kept from inside the blocks', slice: other, square: false })
+    plan.extraBars.push({ key: other, rowOf: op.id })
+    if (ghosts) plan.kept.push({ from: { ghosts: [ghosts.xs[2] + 1, ghosts.y] }, to: { bar: other }, say: 'kept half-way' })
+  } else if (other !== src) plan.kept.push({ from: { bar: other }, to: { stop: op.id, left: c.ox - 9.5 }, say: 'the first rows are kept, and go into every block' })
+  bar({ key: out, x, y: row, kind: 'act', size: lastSize(out) || width, name: op.minus ? 'the stream, less a share of the kept rows' : 'the stream with the first rows blended in', slice: out, square: false })
+  stop({ id: op.id, opId: op.id, part: '', unit: 'blend', key: out, ux: x - 6, uy: row, group: group(op), chip: op.minus ? 'Take away the kept rows' : 'Blend in the first rows', circle: op.minus ? '× −' : undefined, text: text(op.minus ? 'backout' : 'blend'), ins: [src, other], w: [`${op.id}.scale`], minus: op.minus })
+}
+
+/** A bend on its own; a softcap shows its sum, and one on the scores keeps the columns the scores are drawn with. */
+function actOnStream(c: ModelOpCursorBlock, op: ModelOpBlock, src: string): void {
+  if (!op.cap) return plainOnStream('plain')(c, op, src)
+  const { plan, lastSize, bar, stop, text, group } = c
+  const out = op.out[0] ?? op.id, cols = plan.bars.get(src)?.cols
+  bar({ key: out, x: c.x, y: c.row, kind: 'act', size: lastSize(out), name: `the scores, none past ${op.cap}`, slice: cols ? `${op.id}.top` : out, square: false, cols })
+  stop({ id: op.id, opId: op.id, part: '', unit: 'cap', key: out, ux: c.x - 6, uy: c.row, group: group(op), chip: 'Softcap', text: text('cap'), ins: [src], cap: op.cap })
+}
+
 /** A second tower's result is brought across to the op that joins it in. */
 function joinOnStream(c: ModelOpCursorBlock, op: ModelOpBlock, src: string): void {
   const other = op.in.map(c.resolve).find((k) => k !== src && c.plan.bars.has(k))
@@ -335,7 +410,7 @@ const plain = (unit: ModelDiagramUnitKind = 'plain'): ModelOpKindBlock => ({ ope
 
 export const MODEL_OP_REGISTRY_BLOCK: Record<ModelOpKind, ModelOpKindBlock> = {
   input: { ...plain(), given: true },
-  embed: { ...plain(), opens: opensEmbed, tower: { name: 'Language', heading: [['', 'LANGUAGE MODEL'], ['sm', 'the words and the picture’s rows, in one line']] } },
+  embed: { ...plain(), opens: opensEmbed, inBranch: embedInBranch, tower: { name: 'Language', heading: [['', 'LANGUAGE MODEL'], ['sm', 'the words and the picture’s rows, in one line']] } },
   patchify: { ...plain(), opens: opensPlain(true), tower: { name: 'Vision', heading: [['', 'VISION TOWER'], ['sm', 'the picture, cut into patches, each one a row']] } },
   position: plain(),
   norm: { ...plain(), inBranch: normInBranch, onStream: normOnStream },
@@ -343,8 +418,10 @@ export const MODEL_OP_REGISTRY_BLOCK: Record<ModelOpKind, ModelOpKindBlock> = {
   attention: { ...plain(), branch: 'att', inBranch: attentionInBranch },
   memory: { ...plain(), branch: 'mem', inBranch: memoryInBranch },
   mlp: { ...plain(), branch: 'mlp', inBranch: (c, op, src, g) => (c.tensor.has(`${op.id}.up`) && op.weights.includes(`${op.id}.gate.weight`) ? gatedMlpInBranch : mlpInBranch)(c, op, src, g) },
-  act: plain(),
+  act: { ...plain(), onStream: actOnStream },
   add: { ...plain(), branch: 'mlp', closes: closesAdd },
+  blend: { ...plain(), onRow: 'Blend', onStream: blendOnStream },
+  smear: { ...plain(), onRow: 'Smear', onStream: smearOnStream },
   join: { ...plain(), onStream: joinOnStream },
   unembed: { ...plain(), onStream: unembedOnStream },
   output: { ...plain(), onStream: outputOnStream },

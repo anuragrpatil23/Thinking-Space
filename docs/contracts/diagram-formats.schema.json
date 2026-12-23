@@ -97,6 +97,8 @@
     "mlp",
     "act",
     "add",
+    "blend",
+    "smear",
     "join",
     "unembed",
     "output"
@@ -433,6 +435,18 @@
        "act": {
         "type": "string"
        },
+       "cap": {
+        "type": "number",
+        "description": "act only: the bend squashes each number to between -cap and cap, as cap x tanh(number / cap) (a softcap)."
+       },
+       "minus": {
+        "type": "boolean",
+        "description": "blend only: the second input is taken away, not added."
+       },
+       "gate_max": {
+        "type": "number",
+        "description": "attention with a value table (a second input, one row per token, added to the values) only: each head's share of the table's row is this times the sigmoid of <op>.table_gate."
+       },
        "gated": {
         "type": "boolean"
        },
@@ -703,6 +717,10 @@
         "v": {
          "$ref": "#/definitions/grid"
         },
+        "v_sum": {
+         "$ref": "#/definitions/grid",
+         "description": "The values after a value table's row was added."
+        },
         "row_ids": {
          "type": "array",
          "items": {
@@ -797,6 +815,9 @@
       "type": "object",
       "properties": {
        "unembed.top": {
+        "$ref": "#/definitions/grid"
+       },
+       "softcap.top": {
         "$ref": "#/definitions/grid"
        },
        "output.top": {

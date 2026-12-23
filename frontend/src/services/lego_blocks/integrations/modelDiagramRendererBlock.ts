@@ -15,10 +15,8 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { HorizontalBlurShader } from 'three/examples/jsm/shaders/HorizontalBlurShader.js'
 import { VerticalBlurShader } from 'three/examples/jsm/shaders/VerticalBlurShader.js'
-import {
-  modelDiagramSurfacePointBlock,
-  type ModelDiagramFrameBlock, type ModelDiagramLabelBlock, type ModelDiagramSceneBlock, type ModelDiagramVec3Block,
-} from '../units/modelDiagramLayoutBlock'
+import type { ModelDiagramFrameBlock, ModelDiagramLabelBlock, ModelDiagramSceneBlock, ModelDiagramVec3Block } from '../units/modelDiagramLayoutBlock'
+import { modelDiagramSurfacePointBlock } from '../units/modelDiagramSurfaceBlock'
 import { createModelDiagramObjectsBlock } from '../units/modelDiagramObjectsBlock'
 import { placeModelDiagramLabelsBlock, type ModelDiagramLabelBoxBlock } from '../units/modelDiagramLabelsBlock'
 

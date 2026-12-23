@@ -5,13 +5,15 @@
 // (gpt-with-sparse-network.html). A model's own sentence for a step comes from
 // its spec and is shown above the standard explanation.
 
+import type { ModelMixUnitBlock } from './modelDiagramMixStepsBlock'
+
 /** The kinds of unit the drawing knows how to open up. */
 export type ModelDiagramUnitKind =
-  | 'lookup' | 'norm' | 'linear' | 'dot' | 'softmax' | 'mix' | 'sum' | 'relu' | 'plain'
+  | 'lookup' | 'norm' | 'linear' | 'dot' | 'softmax' | 'mix' | 'sum' | 'relu' | 'plain' | ModelMixUnitBlock
 
 export const MODEL_DIAGRAM_CIRCLE_BLOCK: Record<string, string> = {
   linear: 'Σ', sum: '+', norm: 'norm', softmax: 'softmax', dot: 'q·k', mix: 'Σ', leaf: 'mask',
-  lookup: '+', patchify: 'cut', join: 'join', memory: 'mem', act: 'f', plain: 'Σ',
+  lookup: '+', patchify: 'cut', join: 'join', memory: 'mem', act: 'f', plain: 'Σ', smear: '+', blend: '× +', pick: 'row', 'table-add': '× +', cap: 'tanh',
 }
 
 export const MODEL_DIAGRAM_UNIT_TAG_BLOCK: Record<string, string> = {
@@ -107,6 +109,22 @@ export function modelDiagramPartTextBlock(part: string, f: ModelDiagramTextFacts
       return 'The picture is cut into small squares, and each square’s pixel numbers are laid out as one row: that is the bar on the left, one row per square. A linear layer then turns each row of pixel numbers into a row of the width the tower works in. Each neuron is one equation, with one slope for every pixel number of a square. From here on a square is a token like any word.'
     case 'position':
       return 'Each position picks a row from the position table, so the network can tell the first token from the fifth.'
+    case 'smear-gate':
+      return 'A small linear layer with one neuron. It reads only the first few numbers of each row and gives one number per row. Squeezed to between 0 and 1, that number says how much of the row before to take in.'
+    case 'smear':
+      return 'Each row takes in a share of the row just before it, number by number: same channel, one word back. The share is the squeezed gate times one learnt number, so it is the same for the whole row and different for every word. The first row has nothing before it. After this step a row already says something about a pair of words, before any attention.'
+    case 'blend':
+      return 'Before the block, the stream is multiplied by one learnt number and the first rows, kept from the start of the model, are multiplied by another and added. So every block can still see the words as they came in, however much the stream has changed. Both numbers are the same for every word and channel, and each block has its own two.'
+    case 'backout':
+      return 'A copy of the stream was kept half-way through the blocks. Here a share of it is taken away, number by number, with one learnt number for all of it. What is left is mostly what the later blocks wrote.'
+    case 'value-table':
+      return 'This block has a table of its own with one row for every word the network knows. Each word picks its row, by its number, straight from the text and not from the stream. The row will be added to the word’s value.'
+    case 'table-gate':
+      return 'A small linear layer with one neuron for each head. It reads only the first few numbers of the row. Squeezed, its result says how much of the table’s row that head lets in.'
+    case 'table-add':
+      return 'The word’s row from the block’s own table is added to its value, head by head, each head by its own share. So what a word hands over holds a little of the plain word itself, whatever the stream has become. The mixing step reads these values.'
+    case 'cap':
+      return 'Each score is squashed so that none can pass the cap, up or down. Small scores hardly change and large ones flatten off. The order of the scores stays the same.'
     case 'act':
       return 'A bend applied to each number on its own. Without it, layers of sums would collapse into one sum.'
     default:
