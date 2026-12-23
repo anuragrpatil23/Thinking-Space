@@ -38,6 +38,7 @@ export default function PdfToolbarMenuBlock({
         ref={buttonRef}
         type="button"
         variant="outline"
+        size="sm"
         on={active || undefined}
         className={cn(open && !active && 'bg-control-press', className)}
         title={title}

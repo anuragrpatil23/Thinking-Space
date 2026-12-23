@@ -109,9 +109,9 @@ export function SettingsStepperBlock({ value, onChange, min, max, step = 1, unit
   const to = (by: number) => onChange(Math.min(max, Math.max(min, Math.round((value + by) / step) * step)))
   return (
     <span className="flex items-center gap-1.5" role="group" aria-label={label}>
-      <Button type="button" variant="outline" onClick={() => to(-step)} disabled={value <= min} aria-label={`${label}: less`}><Minus /></Button>
+      <Button type="button" variant="outline" square onClick={() => to(-step)} disabled={value <= min} aria-label={`${label}: less`}><Minus /></Button>
       <span className="min-w-[4rem] text-center text-body tabular-nums text-foreground" aria-live="polite">{value}{unit ? ` ${unit}` : ''}</span>
-      <Button type="button" variant="outline" onClick={() => to(step)} disabled={value >= max} aria-label={`${label}: more`}><Plus /></Button>
+      <Button type="button" variant="outline" square onClick={() => to(step)} disabled={value >= max} aria-label={`${label}: more`}><Plus /></Button>
     </span>
   )
 }

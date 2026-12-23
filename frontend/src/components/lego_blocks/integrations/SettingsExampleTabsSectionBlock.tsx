@@ -97,7 +97,7 @@ export function SettingsExampleTabsSectionBlock() {
                       <Button type="button" variant="outline" aria-label={`Open ${tab.label}`} onClick={() => navigate(personalTabRouteBlock(tab.id))}>Open</Button>
                     </>
                   )
-                  : <Button type="button" disabled={busy !== null} aria-label={`Try ${tab.label}`} onClick={() => void tryIt(tab)}>{busy === tab.id ? 'Setting it up…' : 'Try it'}</Button>}
+                  : <Button type="button" variant="outline" busy={busy === tab.id} disabled={busy !== null && busy !== tab.id} aria-label={`Try ${tab.label}`} onClick={() => void tryIt(tab)}>Try it</Button>}
               </div>
             </div>
           </WorkspacePanelBlock>

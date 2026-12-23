@@ -108,10 +108,12 @@ export default function AppRebuildBlock() {
 
       <div className="flex items-center gap-2">
         <Button
+          variant={isDone ? 'outline' : undefined}
           onClick={handleStartRebuild}
-          disabled={isRunning || applying}
+          busy={isRunning}
+          disabled={applying}
         >
-          {isRunning ? 'Building…' : 'Rebuild'}
+          Rebuild
         </Button>
 
         {(isDone || isError) && (

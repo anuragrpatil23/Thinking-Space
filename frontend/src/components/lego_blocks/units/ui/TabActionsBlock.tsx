@@ -48,13 +48,11 @@ export function ActionBarBlock({
           <Button
             key={action.key}
             type="button"
-            size="sm"
             variant={action.primary ? 'default' : 'outline'}
             disabled={action.disabled}
             onClick={action.onClick}
-            className="gap-1.5"
           >
-            {Icon && <Icon className="h-4 w-4" />}
+            {Icon && <Icon />}
             {action.label}
           </Button>
         )
