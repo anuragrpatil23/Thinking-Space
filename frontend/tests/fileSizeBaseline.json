@@ -19,6 +19,6 @@
  "src/services/orchestrators/capabilityRouterOrch.ts": 1508,
  "src/services/orchestrators/fileSystemOrch.ts": 1162,
  "src/services/orchestrators/rssFeedOrch.ts": 1031,
- "electron/src/index.ts": 2064,
+ "electron/src/index.ts": 2041,
  "electron/src/setup.ts": 1182
 }

@@ -1,4 +1,4 @@
-// ⌘K: jump to a page or a file. App owns whether it is open and the list of
+// ⌘K: jump to a page, a file, or something a personal tab holds (`find` in its tab.tsx). App owns whether it is open and the list of
 // pages; everything typed, ranked and shown lives here, so a keystroke draws
 // this and not the whole shell.
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -7,6 +7,9 @@ import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
 import { UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
 import { useVaultSearchBlock } from '@/components/lego_blocks/hooks/units/useVaultSearchBlock'
+import { useTabFindBlock } from '@/components/lego_blocks/hooks/useTabFindBlock'
+import { isPersonalTabRouteBlock, personalTabPlaceRouteBlock, personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
+import { isTabFindRecordBlock, rankTabFindBlock } from '@/services/lego_blocks/units/tabFindBlock'
 import { listRecentVaultFilesOrch } from '@/services/orchestrators/vaultSearchOrch'
 import { isNavItemActiveBlock } from '@/services/lego_blocks/units/navItemActiveBlock'
 import { setSearchHighlightQueryBlock } from '@/services/lego_blocks/units/searchHighlightTermsBlock'
@@ -16,10 +19,12 @@ import { normalizeTabRoute, parseTabRoute } from '@/services/lego_blocks/integra
 export interface CommandItem {
   to: string
   label: string
-  group: 'Recent' | 'Core' | 'Workspace' | 'Tools' | 'Files'
+  group: 'Recent' | 'Core' | 'Workspace' | 'Tools' | 'Files' | 'In a tab'
   activePaths?: string[]
   keywords?: string
   description?: string
+  /** Said at the end of the row in place of the group: the tab that holds it. */
+  from?: string
 }
 
 function buildThinkingSpaceFileRoute(path: string): string {
@@ -27,6 +32,8 @@ function buildThinkingSpaceFileRoute(path: string): string {
 }
 
 const FILE_LIMIT = 40
+// A common word is in hundreds of a tab's things; the best few are enough, and notes keep their room.
+const TAB_THING_LIMIT = 20
 const RECENT_FILES = 30
 // Notes you visited lately (any tab), listed first when ⌘K opens empty.
 const RECENT_VISITS = 8
@@ -115,18 +122,26 @@ export default memo(function CommandPaletteOrch({
     limit: FILE_LIMIT,
   })
   const commandDocs = useMemo(() => commands.map(commandItemSearchDocBlock), [commands])
+  const commandByKey = useMemo(() => new Map(commands.map(item => [item.to, item])), [commands])
+  // Only of tabs that are on the rail: what the person hid stays out of here too.
+  const shownTabs = useMemo(() => new Set(commands.filter(item => isPersonalTabRouteBlock(item.to)).map(item => item.to.slice(personalTabRouteBlock('').length))), [commands])
+  const tabThings = useTabFindBlock(open && vaultReady && query.trim() ? openCount : 0, shownTabs)
   const paletteItems = useMemo<CommandItem[]>(() => {
     const trimmed = query.trim()
     if (!trimmed) return [...recentVisitItems, ...commands, ...recentFileItems]
-    const commandByKey = new Map(commands.map(item => [item.to, item]))
     const scored = [
       ...rankVaultSearchBlock(commandDocs, trimmed).hits
         .map(hit => ({ score: hit.score, item: commandByKey.get(hit.path)! })),
       ...(fileRanking?.hits ?? [])
+        .filter(hit => !isTabFindRecordBlock(tabThings, hit.path))
         .map(hit => ({ score: hit.score, item: fileCommandItemBlock(hit) })),
+      ...rankTabFindBlock(tabThings, trimmed, TAB_THING_LIMIT).map(({ tabId, item, score }) => ({
+        score,
+        item: { to: personalTabPlaceRouteBlock(tabId, item.place), label: item.title, description: item.description, group: 'In a tab' as const, from: commandByKey.get(personalTabRouteBlock(tabId))?.label },
+      })),
     ]
     return scored.sort((a, b) => b.score - a.score).map(entry => entry.item)
-  }, [commands, commandDocs, fileRanking, query, recentFileItems, recentVisitItems])
+  }, [commandByKey, commands, commandDocs, fileRanking, query, recentFileItems, recentVisitItems, tabThings])
 
   const loadRecent = useCallback(async () => {
     if (!vaultReady) return
@@ -211,7 +226,7 @@ export default memo(function CommandPaletteOrch({
               getItemKey={item => `${item.group}:${item.to}`}
               getItemLabel={item => item.label}
               getItemDescription={item => item.description}
-              placeholder="Jump to a page or file..."
+              placeholder="Find a page, a file or anything in your tabs"
               open
               onEscapeKeyDown={onClose}
               inputRef={inputRef}
@@ -234,7 +249,7 @@ export default memo(function CommandPaletteOrch({
                     </div>
                     <div className={`ml-3 inline-flex items-center gap-1.5 text-micro uppercase tracking-[0.14em] text-muted-foreground`}>
                       {item.group === 'Files' ? <APP_ICONS.note className="h-3 w-3" /> : null}
-                      <span>{item.group}</span>
+                      <span>{item.from ?? item.group}</span>
                     </div>
                   </div>
                 )

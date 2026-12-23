@@ -30,8 +30,8 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show a small grid of figures (years across, measures down), nothing to sort or open | `NumberGridBlock` |
 | show rows that sit under other rows | `childrenOf` on `DataTableBlock`, first cell in a `TableTreeCellBlock` |
 | fold a long table by year, with each year's totals | `groups` with `totals`, and `foldGroups`, on `DataTableBlock` |
-| show things with a name and one detail | `ListAndReadingBlock` | A page for going through things one after the other: the list at the left, the whole of what is picked at the right. It is the page itself, edge to edge, in place of `TabPageBlock`. Props `title`, `action` (one button by the title), `list`, `bar` (the line over what is read), and the reading as its children, which scrolls itself. On a narrow window it shows the list, then what was picked: `isReading` says which, `onBack` goes back. The arrow keys go through the rows. In `list` put `ReadingListGroupBlock`s (`heading`, `trailing`) holding `ReadingListRowBlock`s: `title` (as many lines as it takes), `detail`, `meta`, `dot` (`waiting`, `new`, `done`), `isPicked`, `isStrong`, `onClick` (told whether an arrow key brought it, so passing over a row need not count as reading it); with `expanded` a row folds the `inset` rows you put under it. | Comparing things by their values: a table. Something opened beside a page now and then: `ResizablePaneBlock`. |
-| `ListGroupBlock` + `ListRowBlock` |
+| show things with a name and one detail | `ListGroupBlock` + `ListRowBlock` |
+| tick several of a list (songs to play), or give each one an answer (coming, can't, no answer) | `ListRowBlock`s with a `CheckboxBlock` in `leading`, or a `WorkspaceSegmentedBlock` in `trailing` |
 | show things browsed by sight | `CardGridBlock` + `InfoCardBlock` |
 | show things moving through stages | `BoardBlock` |
 | show things joined by what led to what, on a canvas you can move and zoom | `LinkedBoardBlock` on a `BoardSheetBlock`, inside a `BoardPageBlock` |
@@ -74,7 +74,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | handle loading, empty and failed | `DataStateBlock` (wraps all three) |
 | say something that passes | `showTabNoticeBlock` / `showTabErrorNoticeBlock` |
 | say something that stays | `BannerBlock` |
-| take typed input | the fields: `TextFieldBlock`, `NumberFieldBlock`, `DateFieldBlock`, … |
+| take typed input | the fields: `TextFieldBlock`, `NumberFieldBlock`, `DateFieldBlock`, … (a time of day: a `TextFieldBlock`, kept as `19:30` in a `text()` field) |
 | keep a set of things, one note each | `defineTabCollectionOrch` + `useTabRecordsBlock` |
 | keep things that each gather their own files | `defineTabThingsOrch` + `useTabThingsBlock` |
 | keep a running log of entries | `defineTabLogOrch` + `useTabLogBlock` |
@@ -83,9 +83,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | keep the tab's own choices | `useTabSettingsBlock` |
 | give the tab a page in Settings | `settings` in `tab.tsx`, drawn with `SettingsGroupBlock` + `SettingsRowBlock` |
 | ask for a key, a password or a sign-in | `accounts` in `tab.tsx`, drawn with `ConnectionRowBlock` |
-| keep which view is open or which thing is selected, so Back steps through it | `loadTabSettingsOrch` | Those choices outside a screen: `const { settings } = await loadTabSettingsOrch(tabId, DEFAULTS)`. For a sync that reads which account or folder the person chose. |
-| `useTabDraftBlock` | Something typed or drawn that saves itself, with no Save button: `const [text, setText] = useTabDraftBlock(record.body, body => updateTabRecordOrch(notes, record.id, { body }))`. Saved a moment after the last change, and at once when the page goes away. The save must throw when it fails: what was typed then stays and is tried again. Give the component `key={record.id}`. |
-| `useTabPlaceBlock` |
+| keep which view is open or which thing is selected, so Back steps through it | `useTabPlaceBlock` |
 | remember something else for this visit only (a draft, what is folded) | `useSessionStateBlock` |
 | keep something slow to work out (totals over every record, a chart's series) so the tab opens with it | `useTabCachedBlock` |
 | read a file or a download once for many rows, or keep a download between visits | `defineTabReadCacheBlock` |
@@ -102,6 +100,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | call a service that needs a key | `useTabSecretBlock` + `SecretFieldBlock` + `requestWithTabSecretOrch` |
 | fetch mail and its attachments, mark it read or label it | `useTabMailLoginBlock` + `fetchTabMailOrch` + `markTabMailOrch` |
 | let the person ask the tab's tables in SQL (an Access-like query page) | `useTabSqlBlock` + `SqlQueryFieldBlock`, the answer in a `DataTableBlock` |
+| let ⌘K find the tab's own things by their words, and open them in their place | `find` in `tab.tsx` ([What ⌘K finds in a tab](#what-k-finds-in-a-tab)) |
 | find or open the person's notes | `searchTabVaultOrch`, `useOpenVaultFileBlock` |
 | keep original files (PDFs, statements, receipts): take them in, list, fingerprint, file them away | `dataFolders` in the manifest + `FileDropBlock`, `listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch` |
 | read a PDF's text with positions, a spreadsheet's cells, a zip's files (protected ones too) | `readTabPdfTextOrch`, `readTabSheetOrch`, `readTabZipOrch` + `useTabDocumentPasswordsBlock` |
@@ -119,6 +118,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order, dataFolders, settings, accounts, sync }`, and the rarer ones below the table. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. `dataFolders` is optional: see below. `settings` is optional too: `() => import('./…SettingsOrch')`, the tab's own page in Settings under "Your tabs" (see [The tab's page in Settings](#the-tabs-page-in-settings)). `accounts` is `() => import('./…AccountsOrch')`: the tab's keys and sign-ins, shown on Settings ▸ Accounts. |
 | `personalTabRouteBlock` | The address of a tab, from its id (`/tab/<id>`). Rarely needed. |
 | `PersonalTabManifestBlock` | The type of that object. |
+| `TabFindBlock`, `TabFindItemBlock` | What the file named in `find` answers with, and one thing in it: see [What ⌘K finds in a tab](#what-k-finds-in-a-tab). |
 | `ExampleTabBlock`, `ExampleFilesBlock`, `ExampleFileBlock` | For a tab the app itself ships as an example: the manifest's `example` field, the function that makes its made-up files, and one such file. Not for a person's own tab ([EXAMPLES.md](EXAMPLES.md)). |
 | `TabDataFolderBlock` | One entry of `dataFolders`: `{ path, indexed }`. `path` is a vault folder the tab keeps files in besides its own `personal-tabs/<id>`; the file functions below work only inside those. `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, for files that are data, not notes. It is not added to the vault's `.gitignore`. |
 
@@ -135,12 +135,34 @@ Rarer things `tab.tsx` may say, each for a need most tabs do not have:
 | `formerNameSettings` | the tab's name and icon were once kept in the app's preferences file (`ui.json`): what they were called there, so a name chosen then still counts |
 | `feedAddress` | the tab shows the Feed itself: links to the Feed then open there. With `show=page` in it, the iPhone opens the page and not the tab's list |
 
+### What ⌘K finds in a tab
+
+`find: () => import('./find…Orch')` in `tab.tsx` lets the app's search find the tab's things by their words. The file's default export reads them and answers with a `TabFindBlock`:
+
+```ts
+export default async function findBooksOrch(): Promise<TabFindBlock> {
+  const { records } = await loadTabRecordsOrch(books)
+  return {
+    items: records.map(book => ({ title: book.title, description: book.author, text: book.body, at: book.updated, place: { kind: 'book', id: book.id } })),
+    recordFolders: [books.folder],
+  }
+}
+```
+
+- Each `TabFindItemBlock` has a `title`, and optionally a `description` (where it belongs, shown under it), `text` (what else it is found by) and `at` (when it last changed). `place` is where the tab opens: the value it keeps with `useTabPlaceBlock`.
+- `recordFolders` are the folders whose files are these same things. ⌘K then shows the thing and leaves out its file, which it would otherwise find as a note. Everything worth finding in those files must be in `text`.
+- The file is fetched and run at the first letter typed in ⌘K, once each time ⌘K is opened. So it works for a tab that was never opened and costs the start nothing. It must not import the tab's page, and it asks nothing of the web: it answers with what is on this device.
+- Of a note and a thing that match equally well, the note comes first. A tab hidden from the rail is not asked.
+- Worth it for things with a name the person remembers (a book, a topic, a project). Not for rows of a log.
+
+The reading list starter shows it.
+
 ## The tab's frame and its pages
 
 | Piece | Use it when | Not for |
 |---|---|---|
 | `TabWorkspaceBlock` | Always. It is the tab: the sidebar, the grey ground, the notices, the top bar's sidebar button, the iPhone's list-then-page flow. Props `tab` (the id), `title`, `sections`, `sidebarFooter`, `isSidebarWide` (for rows that are read, like questions, not names), `inspector` (a column at the right for what is selected on the page). With no `sections` there is no sidebar, only the page. | Nesting. One per tab. |
-| `WorkspaceNavSectionBlock` | The type of one sidebar section: `{ id, label, trailing, items, empty, groups }`. `items` are the views (each a `WorkspaceNavItemBlock`: `id, label, icon, detail, trailing, active, onSelect`; `detail` is a second quiet line; `isLong` lets a long name go on over two lines; `draggable` and `takes` let a row be dragged onto another, such as a topic onto a channel). Several sections, each with a `label` and a few `items`, is how a long list of views gets headings (Settings' sidebar). On the iPhone's list page each `label` is a heading too, unless it only repeats the tab's title; `phoneLabel` says something else there, or `''` for nothing. `empty` is the line shown when `items` has nothing in it. `groups` are folding groups of things (each a `WorkspaceNavGroupBlock`: `id, label, hint, count, items`; `startsOpen` shows it unfolded the first time, `foldedTrailing` is a mark seen only while it is folded, such as a dot for something new inside, and `heading` makes its name open a page while the arrow folds it), whose items take `leading` (an `InitialMarkBlock`) instead of `icon`. A group with `folds: false` never folds: for a few projects, each with its own views (si-research's sidebar). | — |
+| `WorkspaceNavSectionBlock` | The type of one sidebar section: `{ id, label, trailing, items, empty, groups }`. `items` are the views (each a `WorkspaceNavItemBlock`: `id, label, icon, detail, trailing, active, onSelect`; `detail` is a second quiet line; `isLong` lets a long name go on over two lines; `draggable` and `takes` let a row be dragged onto another, such as a topic onto a channel). Several sections, each with a `label` and a few `items`, is how a long list of views gets headings (Settings' sidebar). On the iPhone's list page each `label` is a heading too, unless it only repeats the tab's title; `phoneLabel` says something else there, or `''` for nothing. `empty` is the line shown when the section holds nothing yet; without it the empty section is left out, heading and all. `groups` are folding groups of things (each a `WorkspaceNavGroupBlock`: `id, label, hint, count, items`; `startsOpen` shows it unfolded the first time, `foldedTrailing` is a mark seen only while it is folded, such as a dot for something new inside, and `heading` makes its name open a page while the arrow folds it), whose items take `leading` (an `InitialMarkBlock`) instead of `icon`. A group with `folds: false` never folds: for a few projects, each with its own views (si-research's sidebar). | — |
 | `TabPageBlock` | Each view and each thing's page. Props `title`, `description` (one line under it), `meta` (small text on the right), `actions`, `toolbar`, `aside` (the summary column), `lead` (the one chart or timeline the page opens on: `aside` then sits beside it from the title's line, and the rest runs full width under both), `wide` (no widest size, for tables of many columns). `onSheet` makes the page one white sheet, edge to edge, for content without panels of its own. | Setting margins or the ground: the frame does that. |
 | `TabSectionBlock` | A page has more than one part. `title` is the small grey label; `trailing` puts a control on its line. | Nesting. |
 | `WorkspacePanelBlock` | Anything of your own that should sit on a white panel. Give it padding (`className="p-4"`). | Pieces that already are panels (table, list, chart, summary). |
@@ -204,6 +226,7 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 | `SummaryPanelBlock` | The page's answer in a few numbers (in `aside`), or the facts about one thing. `label`, optional large `value` and `note`, then `rows` (`SummaryRowBlock[]`: `label, value, sub, tone, divided`). A row with an empty value is left out. | More than about six rows. |
 | `InitialMarkBlock` | A small round mark for a thing with no picture: its first letter on a tint worked out from its name. `size` 16 in the sidebar, 22 in a table or month strip. | — |
 | `ListGroupBlock` + `ListRowBlock` | A list of things, each a name, maybe a second line, something small on the right. A row with `onClick` gets its chevron; with `expanded` too, it folds the rows you put under it. `leading` takes a `CheckboxBlock`. | Comparing numbers across rows. |
+| `ListAndReadingBlock` | A page for going through things one after the other: the list at the left, the whole of what is picked at the right. It is the page itself, edge to edge, in place of `TabPageBlock`. Props `title`, `action` (one button by the title), `list`, `bar` (the line over what is read), and the reading as its children, which scrolls itself. On a narrow window it shows the list, then what was picked: `isReading` says which, `onBack` goes back. The arrow keys go through the rows. In `list` put `ReadingListGroupBlock`s (`heading`, `trailing`) holding `ReadingListRowBlock`s: `title` (as many lines as it takes), `detail`, `meta`, `dot` (`waiting`, `new`, `done`), `isPicked`, `isStrong`, `onClick` (told whether an arrow key brought it, so passing over a row need not count as reading it); with `expanded` a row folds the `inset` rows you put under it. | Comparing things by their values: a table. Something opened beside a page now and then: `ResizablePaneBlock`. |
 | `CardGridBlock` + `InfoCardBlock` | Things recognised by sight or browsed: recipes, places, projects. | Dense data. |
 | `BoardBlock` | Things that move through three to five stages. Drag with a mouse; a "Move to" menu everywhere. Props `columns` (`BoardColumnBlock[]`), `items`, `itemKey`, `columnOf`, `onMove`, `renderCard`, `onCardClick`, `onAdd`. | More than five stages, or when order within a stage matters. |
 | `CalendarMonthBlock` | The date is the point: appointments, due dates. Hold the month with `useState(monthOfTabDayBlock())`. | A history: that is `TimelineBlock`. |
@@ -344,6 +367,8 @@ Full rules and the choosing table: [DATA.md](DATA.md).
 | `useTabJournalBlock` | The journal on screen: `{ status, entries, unreadable, error, append, reload }` (a `UseTabJournalBlock`). Entries are `TabJournalEntryBlock`s (`id, day, text`), oldest first. There is no edit or remove. |
 | `usePersonalTabNameBlock` | What the tab is called now: `usePersonalTabNameBlock(tabId, 'Reading list')` gives the name the person set in Settings, or yours. `TabWorkspaceBlock` does this for its title already; use it where a page writes the tab's name itself. |
 | `useTabSettingsBlock` | The tab's own choices, kept in the vault: `const [settings, setSettings] = useTabSettingsBlock(tabId, DEFAULTS)`. |
+| `loadTabSettingsOrch` | Those choices outside a screen: `const { settings } = await loadTabSettingsOrch(tabId, DEFAULTS)`. For a sync that reads which account or folder the person chose. |
+| `useTabDraftBlock` | Something typed or drawn that saves itself, with no Save button: `const [text, setText] = useTabDraftBlock(record.body, body => updateTabRecordOrch(notes, record.id, { body }))`. Saved a moment after the last change, and at once when the page goes away. The save must throw when it fails: what was typed then stays and is tried again. Give the component `key={record.id}`. |
 | `useTabPlaceBlock` | Where the tab is: `const [place, setPlace] = useTabPlaceBlock(tabId, { kind: 'today' })`. Like `useState`, but kept in the tab's address, so the top bar's Back and Forward step through every view and thing opened, and it survives leaving the tab and coming back. One value per tab: put everything that says where the tab is in one object. An old address gives what it held then, so read it as possibly out of date (a thing since deleted). |
 | `useOpenTabBlock` | Going from one tab to a place in another: `const openTab = useOpenTabBlock()`, then `openTab('threads', { page: 96, side: null })`. The place is what that tab keeps with `useTabPlaceBlock`; without one it opens as it was left. Back returns. Only between tabs of one person: a tab made for others cannot know the other is there. |
 | `useSessionStateBlock` | Like `useState`, but survives leaving the tab and coming back during this visit. For a draft or what is folded; where the tab is goes in `useTabPlaceBlock`. Not for the person's data. |
@@ -408,6 +433,8 @@ Desktop only (`canReadTabDocumentsOrch()` says whether it can here). The desktop
 | `weekShareInBlock` | The part of the week the person last gave a coordinator for a project's ideas, out of a channel's posts, oldest first: `{ to, share, at }`, or `null` when there is none or it was ended. Only the person's own posts count. `thinkspc threads share` reads the same. |
 | `writeWeekShareBlock` | The sentence that gives it, or ends it with `share: null`: `writeWeekShareBlock({ to, share: 10 })`. Post it as the person in the project's general channel. |
 | `isQuietThreadPostBlock` | Whether a post only says that a session started or stopped: true, but nothing to read. |
+| `threadWorkSpellsBlock` | From when to when each session was on a topic, out of its posts, oldest first: `ThreadWorkSpellBlock`s `{ session, id, from, until }`, `until` null while it is on it. A session that took the topic over, or was opened anew under its name, ends the one before; a result ends everyone's. |
+| `threadWorkersSinceBlock` | Whose usage counts for a share of the week given at a moment: `threadWorkersSinceBlock(posts, since)` → the ids of the sessions that were on the topic then or later. `thinkspc threads share` counts the same. |
 | `useVisibleIntervalBlock` | Looks again every so often, only while the window and the tab are on screen (a tab stays mounted, hidden, after you leave it): `useVisibleIntervalBlock(reload, 15_000)`, or `null` to stop. For something outside the vault that changes by itself; vault data reloads without it. |
 | `useRouteActivityBlock` | Whether the tab is on screen, drawn again when that changes: `const shown = useRouteActivityBlock()`. For something drawn differently while hidden, such as a portal of the tab's own; for a listener or a timer, the next one. |
 | `useRouteActivityListenerBlock` | Whether the tab is on screen, without drawing it again: `const shown = useRouteActivityListenerBlock(onShowOrHide)`, then `shown.current`. A key listener of the tab's own on `window` or `document` returns at once when `shown.current` is false, or it hears keys meant for the place in front. |

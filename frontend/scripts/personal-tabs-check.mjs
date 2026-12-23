@@ -40,7 +40,7 @@ const HAND_BUILT = [
   [/<button[\s>]/, 'a hand-built <button>', 'Button, IconButtonBlock, or an `actions` list (ActionBarBlock)'],
   [/<table[\s>]/, 'a hand-built <table>', 'DataTableBlock'],
   [/<input[\s/>]/, 'a hand-built <input>', 'TextFieldBlock, NumberFieldBlock, DateFieldBlock, CheckboxBlock or SearchFieldBlock'],
-  [/<select[\s>]/, 'a hand-built <select>', 'SelectFieldBlock (or SegmentedToggleBlock for two or three choices)'],
+  [/<select[\s>]/, 'a hand-built <select>', 'SelectFieldBlock (or WorkspaceSegmentedBlock for two to four choices)'],
   [/<textarea[\s>]/, 'a hand-built <textarea>', 'TextAreaFieldBlock'],
   [/<form[\s>]/, 'a hand-built <form>', 'FormBlock, or `onSubmit` on SidePanelBlock'],
   [/<dialog[\s>]/, 'a hand-built <dialog>', 'DialogBlock, ConfirmDialogBlock or SidePanelBlock'],

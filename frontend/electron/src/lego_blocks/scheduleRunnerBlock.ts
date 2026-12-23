@@ -37,7 +37,10 @@ export interface ScheduleRunOptionsBlock {
   onChunk?: (chunk: ScheduleRunChunkBlock) => void;
 }
 
-const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
+// The runner ends a run after ten minutes itself, writes that down and tells
+// it. Ending the runner first would leave the run going with nobody watching,
+// so this is only for a runner that hangs.
+const RUNNER_HUNG_MS = 15 * 60 * 1000;
 
 function getTranscriptDirBlock(key: string): string {
   return path.join(app.getPath('userData'), 'transcripts', key);
@@ -115,12 +118,13 @@ export async function runScheduleBlock(
     child.stdout?.on('data', () => {});
     child.stderr?.on('data', () => {});
 
-    const timeout = setTimeout(() => {
+    // A window schedule runs until its window ends, which the runner sees to.
+    const timeout = spec.schedule.kind === 'window' ? undefined : setTimeout(() => {
       if (!child.killed) {
-        errorMessage = `runner timeout after ${DEFAULT_TIMEOUT_MS}ms`;
+        errorMessage = `runner timeout after ${RUNNER_HUNG_MS}ms`;
         child.kill('SIGTERM');
       }
-    }, DEFAULT_TIMEOUT_MS);
+    }, RUNNER_HUNG_MS);
 
     child.on('error', (err) => {
       errorMessage = err.message;

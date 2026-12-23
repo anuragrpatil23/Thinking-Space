@@ -61,6 +61,19 @@ export async function walkVaultNativeBlock(
   }))
 }
 
+/** Reads the plugin has not answered yet. Each holds one of its few places until the file has come. */
+const reading = new Map<string, Promise<string>>()
+
+/** One read of a file at a time: asked for again at every sync, a file that never comes would take all the places. */
+function readOnce(plugin: VaultWalkPluginBlock, root: string, path: string): Promise<string> {
+  const key = `${root}\n${path}`
+  const before = reading.get(key)
+  if (before) return before
+  const read = plugin.read({ root, path }).then(({ data }) => data).finally(() => { reading.delete(key) })
+  reading.set(key, read)
+  return read
+}
+
 /**
  * One file's text, or null when the installed shell is older than this bundle.
  * Capacitor runs all plugin calls one after another, and `Filesystem.readFile` holds that
@@ -71,7 +84,7 @@ export async function readVaultFileNativeBlock(root: string, path: string): Prom
   const plugin = (await vaultWalkPluginBlock())?.plugin
   if (!plugin) return null
   try {
-    return (await plugin.read({ root, path })).data
+    return await readOnce(plugin, root, path)
   } catch (err) {
     if ((err as { code?: string } | null)?.code === 'UNIMPLEMENTED') return null
     throw err

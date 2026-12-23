@@ -45,14 +45,14 @@ import {
 const PROPOSALS_ROOT = 'ai-activity/proposals'
 const VERDICTS_ROOT = 'ai-activity/assignment-log'
 
+/**
+ * A log's text, empty when there is none yet. One that is there and cannot be read
+ * (iCloud has not downloaded it) is an error: taken for empty, the next append would
+ * write over all of it, and filing would forget what the person decided.
+ */
 async function readIfPresentBlock(path: string): Promise<string> {
   const fs = getVaultFS()
-  try {
-    if (!(await fs.exists(path))) return ''
-    return await fs.read(path)
-  } catch {
-    return ''
-  }
+  return await fs.exists(path) ? fs.read(path) : ''
 }
 
 /**
@@ -140,7 +140,8 @@ export async function readAllVerdictsBlock(): Promise<VerdictLogReadBlock> {
   let names: string[] = []
   try {
     names = (await fs.list(VERDICTS_ROOT)).files.filter(name => name.endsWith('.jsonl')).sort()
-  } catch {
+  } catch (error) {
+    if (await fs.exists(VERDICTS_ROOT)) throw error
     return { verdicts: [], skipped: 0, samples: [] }
   }
   const verdicts: AssignmentVerdictBlock[] = []
@@ -157,7 +158,8 @@ export async function readAllVerdictsBlock(): Promise<VerdictLogReadBlock> {
 
 /** Append verdicts, fanned out to the month each one belongs to. A batch that
  *  straddles midnight on the 1st writes two files rather than filing January's
- *  decision under February. */
+ *  decision under February. Throws when they are not in the log: what they
+ *  decide is then not to be done either. */
 export async function appendVerdictsBlock(verdicts: AssignmentVerdictBlock[]): Promise<string[]> {
   const byMonth = new Map<string, string[]>()
   for (const verdict of verdicts) {
@@ -169,7 +171,8 @@ export async function appendVerdictsBlock(verdicts: AssignmentVerdictBlock[]): P
   const paths: string[] = []
   for (const [month, lines] of byMonth) {
     const path = verdictLogPathBlock(month)
-    await appendLinesBlock(VERDICTS_ROOT, path, lines)
+    const { verified } = await appendLinesBlock(VERDICTS_ROOT, path, lines)
+    if (!verified) throw new Error(`${path} could not be written.`)
     paths.push(path)
   }
   return paths

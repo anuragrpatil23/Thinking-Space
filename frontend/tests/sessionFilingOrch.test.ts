@@ -346,6 +346,46 @@ describe('fixing it', () => {
     expect(line('b')).not.toBeNull()
   })
 
+  it('keeps a line that another project\'s session is under by the key of one merged into it', async () => {
+    seedRecord('F9', makeRecord({ key: 'a' }))
+    seedRecord('F9', makeRecord({ key: 'b' }))
+    seedChain(makeChain({ projectId: 'Garden', sessionId: 'g', undertaking: ['a'] }))
+    await mergeLinesOrch('F9', 'a', 'b')
+    await expect(takeLineAwayOrch('F9', 'b')).rejects.toThrow('There are sessions under this line')
+    expect(line('b')).not.toBeNull()
+  })
+
+  it('files nothing and changes no log while a log cannot be read', async () => {
+    seedRecord('F9', makeRecord({ key: 'a' }))
+    sitting(S, 10)
+    await claim('a', '2026-12-10T11:00:00Z')
+    await fileClaimsOrch('F9')
+    await fileSessionOrch({ projectId: 'F9', sessionId: S, from: 'a' })
+    const before = new Map(fakeFs.files)
+    const read = fakeFs.read.bind(fakeFs)
+    for (const part of ['/assignment-log/', '/proposals/']) {
+      const failing = vi.spyOn(fakeFs, 'read').mockImplementation(async (path) => { if (path.includes(part)) throw new Error('not downloaded'); return read(path) })
+      await expect(fileClaimsOrch('F9')).rejects.toThrow('not downloaded')
+      if (part === '/proposals/') await expect(claim('a', '2026-12-10T11:30:00Z')).rejects.toThrow('not downloaded')
+      else await expect(fileSessionOrch({ projectId: 'F9', sessionId: S, to: 'a' })).rejects.toThrow('not downloaded')
+      failing.mockRestore()
+    }
+    // What the person decided is still in the log, and still stands.
+    expect(new Map(fakeFs.files)).toEqual(before)
+    await fileClaimsOrch('F9')
+    expect(on(S)).toEqual([])
+  })
+
+  it('changes no session when the log of it cannot be written', async () => {
+    seedRecord('F9', makeRecord({ key: 'a' }))
+    sitting(S, 10)
+    const write = fakeFs.write.bind(fakeFs)
+    const failing = vi.spyOn(fakeFs, 'write').mockImplementation(async (path, text) => { if (!path.includes('/assignment-log/')) await write(path, text) })
+    await expect(fileSessionOrch({ projectId: 'F9', sessionId: S, to: 'a' })).rejects.toThrow('could not be written')
+    failing.mockRestore()
+    expect(on(S)).toEqual([])
+  })
+
   it('lets the person decide while it files by itself, and never writes over their words', async () => {
     seedRecord('F9', makeRecord({ key: 'a', head: '' })); seedRecord('F9', makeRecord({ key: 'b', uuid: 'b' }))
     sitting(S, 10)

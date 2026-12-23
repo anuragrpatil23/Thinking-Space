@@ -16,6 +16,7 @@
 // ── Declaring a tab ──
 export type { ExampleTabBlock, ExampleFileBlock, ExampleFilesBlock } from '@/services/lego_blocks/units/exampleTabBlock'
 export { definePersonalTabBlock, personalTabRouteBlock, type PersonalTabManifestBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
+export type { TabFindBlock, TabFindItemBlock } from '@/services/lego_blocks/units/tabFindBlock'
 
 // ── The tab's frame and its pages ──
 export { TabWorkspaceBlock } from '@/components/lego_blocks/integrations/TabWorkspaceBlock'
@@ -270,7 +271,7 @@ export {
   type TabWebBytesBlock,
 } from '@/services/orchestrators/tabServicesOrch'
 export type { GithubThreadIssueBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
-export { isQuietThreadPostBlock, readThreadPostBlock, weekShareInBlock, writeWeekShareBlock, type ThreadPostBlock, type ThreadWorkMarkBlock } from '@/services/lego_blocks/units/threadPostBlock'
+export { isQuietThreadPostBlock, readThreadPostBlock, threadWorkersSinceBlock, threadWorkSpellsBlock, weekShareInBlock, writeWeekShareBlock, type ThreadPostBlock, type ThreadWorkMarkBlock, type ThreadWorkSpellBlock } from '@/services/lego_blocks/units/threadPostBlock'
 // The tab's own main-process code, for the few things the kit cannot do (docs/personal-tabs/ENGINES.md)
 export { useTabEngineBlock, type UseTabEngineBlock } from '@/components/lego_blocks/hooks/useTabEngineBlock'
 export { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
