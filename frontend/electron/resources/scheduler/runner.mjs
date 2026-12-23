@@ -13,26 +13,19 @@
 //                                     active conv's Claude session on reply
 
 import { spawn } from 'node:child_process';
-import { createWriteStream, mkdirSync, openSync, futimesSync, closeSync,
-         readFileSync, writeFileSync, renameSync, statSync, appendFileSync,
-         readdirSync, existsSync, unlinkSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { createWriteStream, openSync, futimesSync, closeSync,
+         readFileSync, statSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { deleteClaudeSessionFilesBlock } from './claudeSessionCleanupBlock.mjs';
+import { computeMostRecentScheduledTime, nextWindowStop, openWindowEnd } from './scheduleTimesBlock.mjs';
+import { SECRETS_PATH, readSecrets, sendNtfy, sendTelegram, startTelegramTyping } from './schedulerNotifyBlock.mjs';
+import {
+  HOME, LOG_PATH, USERDATA, clearLeftBehindLock, ensureDir, lockedKeys, logEvent, nowIso, readJsonOr,
+  readState, releaseLock, tryAcquireLock, updateScheduleState, updateState, writeJsonAtomic,
+} from './schedulerStateBlock.mjs';
 
-const HOME = homedir();
-// userData path is injected by the Electron provisioner via the plist
-// EnvironmentVariables dict. The provisioner uses app.getPath('userData'),
-// which is the only correct value (it depends on package.json name vs
-// productName and on dev vs packaged builds). Fallback is best-effort.
-const USERDATA = process.env.THINKING_SPACE_USERDATA
-  ?? join(HOME, 'Library', 'Application Support', 'Thinking Space');
 const SCHEDULES_DIR = join(USERDATA, 'state', 'schedules');
 const TRANSCRIPTS_DIR = join(USERDATA, 'transcripts');
-const SECRETS_PATH = join(HOME, '.thinking-space', 'secrets.json');
-const STATE_DIR = join(HOME, '.thinking-space', 'scheduler');
-const STATE_PATH = join(STATE_DIR, 'state.json');
-const LOG_PATH = join(STATE_DIR, 'runner.log');
 const HEARTBEAT_ELECTRON_PATH = join(HOME, '.thinking-space-alive');
 const HEARTBEAT_RUNNER_PATH = join(HOME, '.thinking-space-runner-alive');
 const TELEGRAM_STATE_DIR = join(HOME, '.thinking-space', 'state', 'telegram');
@@ -53,29 +46,23 @@ const DEFAULT_CLAUDE_BINARY = '/opt/homebrew/bin/claude';
 // Catch-up only fires a scheduled slot if it's at least this old. Gives
 // launchd time to do its normal on-time fire without us racing it.
 const CATCHUP_MIN_AGE_MS = 2 * 60 * 1000;
-// Lock files older than this are considered stale (process died). 2x the
-// schedule timeout: enough slack for slow exits, short enough that a real
-// hang doesn't block catch-up for hours.
-const LOCK_STALE_MS = 20 * 60 * 1000;
-const LOCKS_DIR = join(STATE_DIR, 'locks');
+// launchd may fire a moment before the time. Without this the run would count
+// for the time before, which is done already.
+const LAUNCHD_EARLY_MS = 60 * 1000;
+// Between asking a run to stop and ending it, and between its end and giving up
+// on what it left behind holding its output open.
+const STOP_GRACE_MS = 10 * 1000;
+// The same when launchd is stopping us: it waits seconds, not minutes.
+const TOLD_TO_STOP_GRACE_MS = 2 * 1000;
+// How often a running window schedule looks whether its window has ended. The
+// clock is read, not counted, because a timer stands still while the Mac sleeps.
+const WINDOW_CHECK_MS = 30 * 1000;
+
+// launchd stops us when the schedule is changed or removed, at logout and at
+// shutdown. The run in hand is stopped and written down; no other is started.
+let toldToStop = false;
 
 // ---------- low-level helpers ----------
-
-function ensureDir(path) {
-  mkdirSync(path, { recursive: true });
-}
-
-function readJsonOr(path, fallback) {
-  try { return JSON.parse(readFileSync(path, 'utf-8')); }
-  catch { return fallback; }
-}
-
-function writeJsonAtomic(path, value) {
-  ensureDir(dirname(path));
-  const tmp = `${path}.${process.pid}.tmp`;
-  writeFileSync(tmp, JSON.stringify(value, null, 2), { encoding: 'utf-8', mode: 0o600 });
-  renameSync(tmp, path);
-}
 
 function touchFile(path) {
   ensureDir(dirname(path));
@@ -83,155 +70,6 @@ function touchFile(path) {
   const fd = openSync(path, 'w');
   futimesSync(fd, now, now);
   closeSync(fd);
-}
-
-function nowIso() { return new Date().toISOString(); }
-
-function logEvent(event) {
-  ensureDir(dirname(LOG_PATH));
-  const line = JSON.stringify({ ts: nowIso(), ...event }) + '\n';
-  try { appendFileSync(LOG_PATH, line, { encoding: 'utf-8' }); }
-  catch (err) { console.warn('[log] append failed', err.message); }
-}
-
-// ---------- state ----------
-
-function readState() {
-  return readJsonOr(STATE_PATH, { schedules: {}, lastUpdated: null });
-}
-
-function updateScheduleState(key, patch) {
-  const state = readState();
-  state.schedules[key] = { ...(state.schedules[key] ?? {}), ...patch };
-  state.lastUpdated = nowIso();
-  writeJsonAtomic(STATE_PATH, state);
-}
-
-// ---------- per-key locks ----------
-
-function lockPathFor(key) {
-  return join(LOCKS_DIR, `${key}.lock`);
-}
-
-function tryAcquireLock(key, origin) {
-  ensureDir(LOCKS_DIR);
-  const path = lockPathFor(key);
-  const body = JSON.stringify({ pid: process.pid, origin, startedAt: nowIso() });
-  try {
-    // O_CREAT | O_EXCL: atomic, fails if file exists.
-    const fd = openSync(path, 'wx', 0o600);
-    writeFileSync(fd, body, { encoding: 'utf-8' });
-    closeSync(fd);
-    return path;
-  } catch (err) {
-    if (err.code !== 'EEXIST') throw err;
-    // Existing lock — if it's older than the stale threshold, the prior
-    // process almost certainly died without releasing. Take it over.
-    try {
-      const st = statSync(path);
-      if (Date.now() - st.mtimeMs > LOCK_STALE_MS) {
-        writeFileSync(path, body, { encoding: 'utf-8', mode: 0o600 });
-        logEvent({ kind: 'lock_stale_taken', key, origin });
-        return path;
-      }
-    } catch { /* race: file vanished, just retry once */ }
-    return null;
-  }
-}
-
-function releaseLock(path) {
-  if (!path) return;
-  try { unlinkSync(path); } catch { /* already gone */ }
-}
-
-// ---------- calendar math ----------
-
-// Most recent scheduled fire time at or before `now`. Mirrors the launchd
-// StartCalendarInterval semantics from the existing pmsetWakeBlock, but in
-// reverse: walk backward up to 7 days (to cover weekday-filtered entries).
-function computeMostRecentScheduledTime(spec, now = new Date()) {
-  if (spec.schedule?.kind !== 'calendar') return null;
-  for (let dayOffset = 0; dayOffset >= -7; dayOffset--) {
-    const dayStart = new Date(now);
-    dayStart.setHours(0, 0, 0, 0);
-    dayStart.setDate(dayStart.getDate() + dayOffset);
-    const candidates = [];
-    for (const entry of spec.schedule.entries) {
-      if (typeof entry.weekday === 'number') {
-        // launchd weekdays: 0/7 = Sunday, 1..6 = Mon..Sat. JS getDay(): 0=Sun.
-        const wd = entry.weekday === 7 ? 0 : entry.weekday;
-        if (dayStart.getDay() !== wd) continue;
-      }
-      const fire = new Date(dayStart);
-      fire.setHours(entry.hour, entry.minute, 0, 0);
-      if (fire.getTime() <= now.getTime()) candidates.push(fire);
-    }
-    if (candidates.length) {
-      candidates.sort((a, b) => b.getTime() - a.getTime());
-      return candidates[0];
-    }
-  }
-  return null;
-}
-
-// ---------- telegram ----------
-
-function readSecrets() {
-  const s = readJsonOr(SECRETS_PATH, null);
-  if (!s?.telegram?.bot_token || !s?.telegram?.chat_id) {
-    throw new Error(`Telegram creds missing at ${SECRETS_PATH}`);
-  }
-  return s.telegram;
-}
-
-// "Typing…" bubble in the user's chat. Auto-expires after ~5s on Telegram's
-// side, so callers that want sustained typing must call this on an interval.
-// Best-effort: failures are logged but never propagate (purely cosmetic).
-async function sendTelegramTyping() {
-  let tg;
-  try { tg = readSecrets(); } catch { return; }
-  try {
-    await fetch(`https://api.telegram.org/bot${tg.bot_token}/sendChatAction`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: tg.chat_id, action: 'typing' }),
-    });
-  } catch (err) {
-    logEvent({ kind: 'telegram_typing_error', message: err.message });
-  }
-}
-
-// Start refreshing the typing bubble every 4s (Telegram's ~5s TTL minus
-// jitter). Returns a stop function that clears the interval. Fires one
-// immediately so the bubble appears without waiting for the first tick.
-function startTelegramTyping() {
-  sendTelegramTyping();
-  const handle = setInterval(sendTelegramTyping, 4000);
-  return () => clearInterval(handle);
-}
-
-async function sendTelegram(text, { parseMode = 'Markdown' } = {}) {
-  let tg;
-  try { tg = readSecrets(); }
-  catch (err) { logEvent({ kind: 'telegram_skip', reason: err.message }); return { sent: false, reason: err.message }; }
-
-  const url = `https://api.telegram.org/bot${tg.bot_token}/sendMessage`;
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: tg.chat_id, text, parse_mode: parseMode }),
-    });
-    if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      logEvent({ kind: 'telegram_fail', status: res.status, body: body.slice(0, 200) });
-      return { sent: false, reason: `http_${res.status}` };
-    }
-    return { sent: true };
-  } catch (err) {
-    logEvent({ kind: 'telegram_error', message: err.message });
-    return { sent: false, reason: err.message };
-  }
 }
 
 // ---------- schedule execution ----------
@@ -299,6 +137,13 @@ function timestampSlug(date) {
          `-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
 }
 
+// During and after a run: what cannot be written down must not stop it from
+// being watched to its end and told.
+function recordState(key, patch) {
+  try { updateScheduleState(key, patch); }
+  catch (err) { logEvent({ kind: 'state_error', key, message: err.message }); }
+}
+
 async function runSchedule(key, { origin = 'launchd' } = {}) {
   const spec = readSpec(key);
   if (!spec) {
@@ -310,7 +155,9 @@ async function runSchedule(key, { origin = 'launchd' } = {}) {
     return { ok: false, reason: 'disabled' };
   }
 
+  const cutOff = clearLeftBehindLock(key);
   const lockPath = tryAcquireLock(key, origin);
+  if (cutOff) await reportCutOff(key, cutOff);
   if (!lockPath) {
     logEvent({ kind: 'run_skip', key, reason: 'lock_held', origin });
     return { ok: false, reason: 'lock_held' };
@@ -323,26 +170,103 @@ async function runSchedule(key, { origin = 'launchd' } = {}) {
   }
 }
 
+// A run that ended without its runner seeing it: a crash, a power cut, a
+// restart. It is told, not repeated: how far it came is not known.
+async function reportCutOff(key, { startedAt }) {
+  const title = readSpec(key)?.title ?? key;
+  const since = startedAt ? ` It started ${localTime(new Date(startedAt))}.` : '';
+  const message = `The run was cut off before it was done, by a restart or a crash.${since} It was not run again.`;
+  try { updateScheduleState(key, { lastError: 'cut off', runningPid: null, runningSince: null }); }
+  catch (err) { logEvent({ kind: 'state_error', key, message: err.message }); }
+  await notifyBoth({ title, telegram: `❌ *${title}*\n${message}`, message, failed: true });
+}
+
+async function notifyBoth({ title, telegram, message, failed }) {
+  const options = { retry: !toldToStop };
+  await Promise.all([
+    sendTelegram(telegram, options),
+    sendNtfy({ title: `${failed ? '❌' : '✅'} ${title}`, message, failed }, options),
+  ]);
+}
+
+// In the time zone the Mac is in, and saying which.
+function localTime(date) {
+  return date.toLocaleString('en-US', {
+    year: 'numeric', month: 'short', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short',
+  });
+}
+
 async function runScheduleLocked(spec, origin) {
   const key = spec.key;
   const startedAt = new Date();
+  const isWindow = spec.schedule?.kind === 'window';
+  const isLaunchd = origin === 'launchd';
   // The scheduled slot this fire corresponds to. Recorded in state so the
   // catch-up watcher knows this slot has been claimed and won't re-fire it.
-  const scheduledSlot = computeMostRecentScheduledTime(spec, startedAt);
+  const scheduledSlot = computeMostRecentScheduledTime(
+    spec, isLaunchd ? new Date(startedAt.getTime() + LAUNCHD_EARLY_MS) : startedAt,
+  );
+  const claimedMs = Date.parse(readState().schedules[key]?.lastScheduledSlot) || 0;
+  // Looked at under the lock: launchd and catch-up can both come for one time.
+  // launchd also comes at the wrong hour after the Mac changes time zone (it
+  // keeps the old one until a restart); catch-up then does the right one.
+  if (scheduledSlot && (isLaunchd || origin === 'catchup') && claimedMs >= scheduledSlot.getTime()) {
+    logEvent({ kind: 'run_skip', key, reason: 'slot_done', origin, scheduledSlot: scheduledSlot.toISOString() });
+    return { ok: true, reason: 'slot_done' };
+  }
+
+  let windowEnd = null;
+  if (isWindow) {
+    windowEnd = openWindowEnd(spec, startedAt)
+      ?? (isLaunchd ? openWindowEnd(spec, new Date(startedAt.getTime() + LAUNCHD_EARLY_MS)) : null);
+    if (!windowEnd && isLaunchd) {
+      // The Mac slept through the window, and launchd starts it on waking.
+      logEvent({ kind: 'run_skip', key, reason: 'window_over', origin });
+      return { ok: true, reason: 'window_over' };
+    }
+    windowEnd ??= nextWindowStop(spec, startedAt);
+  }
+
+  // Written before the run, not after: a time counts as done from here, so a
+  // run that is cut off is not done twice. If it cannot be written, nothing is
+  // run: catch-up would do it again every five minutes.
+  try {
+    updateScheduleState(key, {
+      lastFiredAt: startedAt.toISOString(),
+      lastOrigin: origin,
+      ...(scheduledSlot ? { lastScheduledSlot: new Date(Math.max(claimedMs, scheduledSlot.getTime())).toISOString() } : {}),
+    });
+  } catch (err) {
+    logEvent({ kind: 'run_error', key, phase: 'claim', message: err.message, origin });
+    if (origin !== 'catchup') {
+      const message = `Not run: the scheduler could not write its own file (${err.message}). Is the disk full?`;
+      await notifyBoth({ title: spec.title, telegram: `❌ *${spec.title}*\n${message}`, message, failed: true });
+    }
+    return { ok: false, reason: 'state_unwritable' };
+  }
 
   let resolved;
   try { resolved = resolveSpawn(spec.execution); }
   catch (err) {
     logEvent({ kind: 'run_error', key, phase: 'resolve', message: err.message, origin });
-    await sendTelegram(`❌ *${spec.title}*\nresolve error: ${err.message}`);
+    await notifyBoth({
+      title: spec.title, telegram: `❌ *${spec.title}*\nresolve error: ${err.message}`, message: err.message, failed: true,
+    });
     return { ok: false, reason: err.message };
   }
 
   const transcriptDir = join(TRANSCRIPTS_DIR, key);
-  ensureDir(transcriptDir);
-  const transcriptFilename = `${timestampSlug(startedAt)}.log`;
-  const transcriptPath = join(transcriptDir, transcriptFilename);
+  const transcriptPath = join(transcriptDir, `${timestampSlug(startedAt)}.log`);
+  let transcriptFilename = `${timestampSlug(startedAt)}.log`;
+  try { ensureDir(transcriptDir); } catch { /* the stream says so */ }
   const transcript = createWriteStream(transcriptPath, { flags: 'w', encoding: 'utf-8' });
+  // The run matters more than its log: without this a full disk ends the
+  // runner and leaves the run going with nobody watching.
+  transcript.on('error', (err) => {
+    transcriptFilename = null;
+    logEvent({ kind: 'transcript_error', key, message: err.message });
+  });
 
   const header =
     `# schedule: ${spec.key}\n` +
@@ -414,54 +338,83 @@ async function runScheduleLocked(spec, origin) {
     }
   };
 
-  const isWindow = spec.schedule?.kind === 'window';
-
   const child = spawn(resolved.command, resolved.args, {
     cwd: resolved.cwd, env: resolved.env, stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stdout?.on('data', (c) => ingest('stdout', c));
   child.stderr?.on('data', (c) => ingest('stderr', c));
 
-  // Window jobs are intentionally long-running and get SIGTERM'd by a paired
-  // stop plist. Skip the timeout cap and record the PID so `runner.mjs stop`
-  // can find it.
+  // Why the runner ended the run itself, if it did.
+  let stopReason = null;
+  let graceHandle = null;
+  const stopChild = (reason, graceMs) => {
+    if (stopReason) return;
+    stopReason = reason;
+    transcript.write(`\n[stopped: ${reason}]\n`);
+    child.kill('SIGTERM');
+    graceHandle = setTimeout(() => child.kill('SIGKILL'), graceMs);
+  };
+  const onTold = () => {
+    toldToStop = true;
+    stopChild('told to stop', TOLD_TO_STOP_GRACE_MS);
+  };
+  process.on('SIGTERM', onTold);
+
+  // A window schedule runs until its window ends; any other has a time limit.
+  // `runner.mjs stop`, fired by the paired plist, finds the run by its PID.
   let timeoutHandle = null;
-  if (!isWindow) {
-    timeoutHandle = setTimeout(() => {
-      if (!child.killed) {
-        transcript.write(`\n[killed: timeout after ${DEFAULT_TIMEOUT_MS}ms]\n`);
-        child.kill('SIGTERM');
-      }
-    }, DEFAULT_TIMEOUT_MS);
+  let windowHandle = null;
+  if (isWindow) {
+    windowHandle = setInterval(() => {
+      if (Date.now() >= windowEnd.getTime()) stopChild('window end', STOP_GRACE_MS);
+    }, WINDOW_CHECK_MS);
+    recordState(key, { runningPid: child.pid, runningSince: nowIso() });
   } else {
-    updateScheduleState(key, { runningPid: child.pid, runningSince: nowIso() });
+    timeoutHandle = setTimeout(
+      () => stopChild(`time limit of ${Math.round(DEFAULT_TIMEOUT_MS / 60_000)} minutes`, STOP_GRACE_MS),
+      DEFAULT_TIMEOUT_MS,
+    );
   }
 
   let spawnError;
-  child.on('error', (err) => {
-    spawnError = err.message;
-    transcript.write(`\n[spawn error] ${err.message}\n`);
-  });
-
   const result = await new Promise((resolve) => {
-    child.on('close', (exitCode, signal) => {
-      if (timeoutHandle) clearTimeout(timeoutHandle);
+    let finished = false;
+    const finish = (exitCode, signal) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timeoutHandle);
+      clearTimeout(graceHandle);
+      clearInterval(windowHandle);
       if (buffers.stdout) { writeLine('stdout', buffers.stdout); buffers.stdout = ''; }
       if (buffers.stderr) { writeLine('stderr', buffers.stderr); buffers.stderr = ''; }
       const endedAt = new Date();
-      transcript.write(`---\n# ended: ${endedAt.toISOString()}\n# exit: ${exitCode}\n# signal: ${signal ?? 'null'}\n`);
-      transcript.end(() => resolve({ exitCode, signal, endedAt }));
+      transcript.end(
+        `---\n# ended: ${endedAt.toISOString()}\n# exit: ${exitCode}\n# signal: ${signal ?? 'null'}\n`,
+        () => resolve({ exitCode, signal, endedAt }),
+      );
+    };
+    child.on('error', (err) => {
+      spawnError = err.message;
+      transcript.write(`\n[spawn error] ${err.message}\n`);
     });
+    // "close" waits for everything that holds the output open, also what the
+    // run started and left behind. The run is over at "exit".
+    child.on('exit', (exitCode, signal) => {
+      setTimeout(() => {
+        child.stdout?.destroy();
+        child.stderr?.destroy();
+        finish(exitCode, signal);
+      }, toldToStop ? 0 : STOP_GRACE_MS).unref();
+    });
+    child.on('close', finish);
   });
 
-  if (isWindow) {
-    updateScheduleState(key, { runningPid: null, runningSince: null });
-  }
+  if (isWindow) recordState(key, { runningPid: null, runningSince: null });
 
   // For window jobs, a SIGTERM is the expected stop signal — count it as
   // success, not failure. Anything else (non-zero exit, spawn error, other
   // signal) is still a failure.
-  const stoppedByWindow = isWindow && result.signal === 'SIGTERM';
+  const stoppedByWindow = isWindow && (stopReason === 'window end' || (!stopReason && result.signal === 'SIGTERM'));
   const failed = !stoppedByWindow && (result.exitCode !== 0 || spawnError);
   const durationMs = result.endedAt.getTime() - startedAt.getTime();
 
@@ -472,25 +425,21 @@ async function runScheduleLocked(spec, origin) {
     lastSignal: result.signal,
     lastDurationMs: durationMs,
     lastTranscript: transcriptFilename,
-    lastError: spawnError ?? null,
+    lastError: spawnError ?? stopReason ?? null,
     lastOrigin: origin,
-    // Mark the scheduled slot as claimed so the catch-up watcher does not
-    // re-fire it. Stored even on failure: a failed run still consumed the
-    // slot, and the right response is to escalate (Telegram alert), not loop.
-    lastScheduledSlot: scheduledSlot ? scheduledSlot.toISOString() : null,
     consecutiveFailures: failed
       ? (readState().schedules[key]?.consecutiveFailures ?? 0) + 1
       : 0,
   };
   if (isClaudeCode) statePatch.lastClaudeSessionId = claudeSessionId ?? null;
-  updateScheduleState(key, statePatch);
+  recordState(key, statePatch);
 
   logEvent({
     kind: 'run', key, origin,
     scheduledSlot: scheduledSlot ? scheduledSlot.toISOString() : null,
     exitCode: result.exitCode, signal: result.signal,
     durationMs, transcript: transcriptFilename, failed: !!failed,
-    error: spawnError ?? null,
+    error: spawnError ?? null, stopReason,
   });
 
   // Touch runner heartbeat so the watcher knows the runner itself is alive.
@@ -522,42 +471,39 @@ async function runScheduleLocked(spec, origin) {
     : durationMs < 60_000
       ? `${(durationMs / 1000).toFixed(durationMs < 10_000 ? 2 : 1)} s`
       : `${Math.floor(durationMs / 60_000)}m ${Math.floor((durationMs % 60_000) / 1000)}s`;
-  const finishedLabel = new Date().toLocaleString('en-US', {
-    timeZone: 'America/Chicago',
-    year: 'numeric', month: 'short', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hour12: false,
-  });
   let statusLabel;
   if (!failed) {
     statusLabel = stoppedByWindow ? '✅ Stopped (window end)' : '✅ Success';
   } else if (claudeRateLimit) {
     // resetsAt is a unix seconds epoch in stream-json output.
     const resetsLabel = claudeRateLimit.resetsAt
-      ? new Date(claudeRateLimit.resetsAt * 1000).toLocaleString('en-US', {
-          timeZone: 'America/Chicago',
-          month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
-        }) + ' CT'
+      ? localTime(new Date(claudeRateLimit.resetsAt * 1000))
       : 'unknown';
     const kindLabel = claudeRateLimit.rateLimitType === 'five_hour' ? '5-hour session' : (claudeRateLimit.rateLimitType ?? 'rate limit');
     const overageLabel = claudeRateLimit.overageStatus === 'rejected' ? ' · overage disabled' : '';
     statusLabel = `⛔ Rate limited (${kindLabel}${overageLabel}) · resets ${resetsLabel}`;
   } else if (spawnError) {
     statusLabel = `❌ Failed (${spawnError})`;
+  } else if (stopReason) {
+    statusLabel = `❌ Stopped before it was done (${stopReason})`;
   } else {
     statusLabel = `❌ Failed (exit ${result.exitCode}${result.signal ? `, signal ${result.signal}` : ''})`;
   }
-  await sendTelegram(
-    [
+  await notifyBoth({
+    title: spec.title,
+    failed: !!failed,
+    message: `${statusLabel} · ${durationLabel}`,
+    telegram: [
       `*Thinking Space scheduler*`,
       `Job: ${spec.title}`,
       `Status: ${statusLabel}`,
       `Duration: ${durationLabel}`,
       `Origin: ${origin}`,
-      `Finished: ${finishedLabel} CT`,
-      `Transcript: \`${transcriptFilename}\``,
+      `Finished: ${localTime(new Date())}`,
+      `Transcript: ${transcriptFilename ? `\`${transcriptFilename}\`` : 'could not be written'}`,
     ].join('\n'),
-  );
-
+  });
+  process.off('SIGTERM', onTold);
   return { ok: !failed, exitCode: result.exitCode, transcriptPath };
 }
 
@@ -623,20 +569,18 @@ async function heartbeatCheck() {
     const alertedRecently = lastAlert[c.name] && (Date.now() - Date.parse(lastAlert[c.name])) < 24 * 60 * 60 * 1000;
     if (stale && !alertedRecently) {
       const hours = Number.isFinite(c.age) ? Math.round(c.age / 3600000) : 'never seen';
-      await sendTelegram(
+      const { sent } = await sendTelegram(
         `⚠️ *${c.name} heartbeat stale*\nlast update: ${hours === 'never seen' ? 'never' : `${hours}h ago`}\npath: \`${c.path}\``,
         { parseMode: 'Markdown' },
       );
-      lastAlert[c.name] = nowIso();
+      if (sent) lastAlert[c.name] = nowIso();
       alerted = true;
     } else if (!stale && lastAlert[c.name]) {
       // recovered — clear so we alert again next time it goes stale
       delete lastAlert[c.name];
     }
   }
-  const next = readState();
-  next.lastHeartbeatAlert = lastAlert;
-  writeJsonAtomic(STATE_PATH, next);
+  updateState((next) => { next.lastHeartbeatAlert = lastAlert; });
   logEvent({ kind: 'heartbeat_check', electronAge, runnerAge, alerted });
   return { electronAge, runnerAge, alerted };
 }
@@ -652,6 +596,12 @@ async function heartbeatCheck() {
 // runs and without touching state. Useful for safe inspection.
 async function catchupCheck({ dryRun = false } = {}) {
   touchFile(HEARTBEAT_RUNNER_PATH);
+  if (!dryRun) {
+    for (const key of lockedKeys()) {
+      const cutOff = clearLeftBehindLock(key);
+      if (cutOff) await reportCutOff(key, cutOff);
+    }
+  }
   if (!existsSync(SCHEDULES_DIR)) {
     logEvent({ kind: 'catchup_check', considered: 0, fired: 0, dryRun });
     return { considered: 0, fired: 0, fires: [], dryRun };
@@ -679,6 +629,9 @@ async function catchupCheck({ dryRun = false } = {}) {
     const lastSlot = lastSlotIso ? Date.parse(lastSlotIso) : 0;
     if (lastSlot >= mostRecent.getTime()) continue; // already claimed
 
+    // A time before the schedule was made, changed or turned on was not missed.
+    if (mostRecent.getTime() < Date.parse(spec.updatedAt)) continue;
+
     fires.push({ key, scheduledSlot: mostRecent.toISOString(), ageMs: slotAgeMs });
   }
 
@@ -689,9 +642,10 @@ async function catchupCheck({ dryRun = false } = {}) {
 
   // Fire serially so we don't hammer the system if many slots were missed.
   for (const f of fires) {
+    if (toldToStop) break;
     logEvent({ kind: 'catchup_fire', key: f.key, scheduledSlot: f.scheduledSlot, ageMs: f.ageMs });
     const r = await runSchedule(f.key, { origin: 'catchup' });
-    if (r.reason !== 'lock_held') fired++;
+    if (r.reason !== 'lock_held' && r.reason !== 'slot_done') fired++;
   }
 
   logEvent({ kind: 'catchup_check', considered, fired });
@@ -953,13 +907,15 @@ async function telegramPoll() {
     if (typeof update.update_id === 'number' && update.update_id > highest) {
       highest = update.update_id;
     }
+    // Written before the message is answered: cut off, it is answered once or
+    // not at all, never again and again.
+    writeJsonAtomic(TELEGRAM_POLL_STATE, { lastUpdateId: highest, lastPolledAt: nowIso() });
     if (update.message) {
       try { await handleTelegramMessage(update.message); }
       catch (err) { logEvent({ kind: 'telegram_handle_error', message: err.message, updateId: update.update_id }); }
     }
   }
 
-  writeJsonAtomic(TELEGRAM_POLL_STATE, { lastUpdateId: highest, lastPolledAt: nowIso() });
   return { processed: updates.length, lastUpdateId: highest };
 }
 

@@ -77,6 +77,11 @@ export async function bootstrapByLabelBlock(label: string): Promise<void> {
   throw lastErr;
 }
 
+/** Load a plist launchd does not have. Fails, and changes nothing, when it does. */
+export async function loadPlistBlock(label: string): Promise<void> {
+  await execFileAsync('/bin/launchctl', ['bootstrap', getGuiTargetBlock(), getPlistPathBlock(label)], { cwd: resolveChildCwdBlock() });
+}
+
 export async function bootoutPlistBlock(label: string): Promise<void> {
   await execFileAsync('/bin/launchctl', ['bootout', `${getGuiTargetBlock()}/${label}`], { cwd: resolveChildCwdBlock() }).catch(() => undefined);
 }
