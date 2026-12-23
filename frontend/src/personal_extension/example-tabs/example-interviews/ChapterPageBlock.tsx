@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { APP_ICONS, BannerBlock, ChipBadgeBlock, EmptyStateBlock, SelectFieldBlock, TabPageBlock, WorkspacePanelBlock, WorkspaceSegmentedBlock, copyTabTextOrch, showTabNoticeBlock, useOpenVaultFileBlock } from '@/components/kit'
+import { APP_ICONS, BannerBlock, ChipBadgeBlock, EmptyStateBlock, SelectFieldBlock, TabPageBlock, WorkspacePanelBlock, WorkspaceSegmentedBlock, copyTabTextOrch, showTabNoticeBlock, useOpenVaultFileBlock, TextLinkBlock } from '@/components/kit'
 import { claimFor, overclaimOf, quotedIn, sentencesOf, standingOf } from './evidenceBlock'
 import type { Chapter } from './interviewsBlock'
 import { ThemeNameBlock, VoicesBlock } from './quoteRowsBlock'
@@ -60,7 +60,7 @@ export default function ChapterPageBlock({ study, chapter, onOpenTheme }: { stud
                     </>
                   )}
                   {over && standing && (
-                    <p className="text-warning">“{over.word}” is too strong. {over.truer === 'Nobody yet' ? 'Nobody said it yet.' : <>“{over.truer}” is true. <button type="button" /* kit-exception: two words inside a sentence that act */ className="font-medium underline underline-offset-2" onClick={() => void copy(text, over.word, over.truer)}>Copy it that way</button></>}</p>
+                    <p className="text-warning">“{over.word}” is too strong. {over.truer === 'Nobody yet' ? 'Nobody said it yet.' : <>“{over.truer}” is true. <TextLinkBlock marked className="font-medium" onClick={() => void copy(text, over.word, over.truer)}>Copy it that way</TextLinkBlock></>}</p>
                   )}
                   <div className="flex items-center gap-2">
                     <SelectFieldBlock
@@ -69,7 +69,7 @@ export default function ChapterPageBlock({ study, chapter, onOpenTheme }: { stud
                       onChange={next => void link(text, claim?.id, next)}
                       options={[{ value: NOTHING, label: 'No theme behind it' }, ...themes.map(entry => ({ value: entry.id, label: entry.title }))]}
                     />
-                    {theme && <button type="button" /* kit-exception: the theme's name as a way to its page */ className="shrink-0 hover:text-info" onClick={() => onOpenTheme(theme.id)} aria-label={`Open ${theme.title}`}><ThemeNameBlock theme={{ ...theme, title: 'Open' }} /></button>}
+                    {theme && <TextLinkBlock className="shrink-0" onClick={() => onOpenTheme(theme.id)} aria-label={`Open ${theme.title}`}><ThemeNameBlock theme={{ ...theme, title: 'Open' }} /></TextLinkBlock>}
                   </div>
                 </div>
               </div>
