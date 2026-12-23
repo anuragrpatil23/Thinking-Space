@@ -16,6 +16,7 @@ export function WorkspaceShellBlock({
   shell,
   sidebar,
   sidebarFooter,
+  isSidebarWide = false,
   inspector,
   shellRef,
   paneClassName = WORKSPACE_GROUND_CLASS_BLOCK,
@@ -27,6 +28,8 @@ export function WorkspaceShellBlock({
   sidebar: ReactNode
   /** Pinned under the sidebar on desktop: how fresh the data is, a sync button. */
   sidebarFooter?: ReactNode
+  /** For a sidebar that is read (titles, questions), not a list of names. */
+  isSidebarWide?: boolean
   /** A column at the right, beside the page, for what is selected on it (an InspectorPanelBlock). Null when nothing is. */
   inspector?: ReactNode
   shellRef?: Ref<HTMLDivElement>
@@ -36,6 +39,7 @@ export function WorkspaceShellBlock({
   children: ReactNode
 }) {
   const { phoneListMode, phoneDetailMode, collapsed } = shell
+  const width = isSidebarWide ? 'w-[300px]' : 'w-[220px]'
   return (
     <div ref={shellRef} className="ltm-workspace-shell flex h-full min-h-0 w-full">
       {/* On iPhone, the desktop collapse state is ignored — list/detail mode
@@ -48,12 +52,12 @@ export function WorkspaceShellBlock({
               ? 'flex-1'
               : cn(
                   'shrink-0 transition-[width,opacity] duration-200 ease-out',
-                  collapsed ? 'w-0 opacity-0' : 'w-[220px] opacity-100',
+                  collapsed ? 'w-0 opacity-0' : cn(width, 'opacity-100'),
                 ),
           )}
           aria-hidden={!phoneListMode && collapsed}
         >
-          <div className={cn('flex h-full flex-col', phoneListMode ? 'w-full' : 'ltm-window-part w-[220px] border-r border-border/60')}>
+          <div className={cn('flex h-full flex-col', phoneListMode ? 'w-full' : cn(width, 'ltm-window-part border-r border-border/60'))}>
             <div className={cn(
               'min-h-0 flex-1 overflow-y-auto px-3 py-4',
               // `overscroll-none`: WebKit rubber-bands a pane on a wheel gesture even when

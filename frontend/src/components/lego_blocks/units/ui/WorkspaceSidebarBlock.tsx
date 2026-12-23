@@ -36,6 +36,8 @@ export interface WorkspaceNavItemBlock {
   phoneTrailing?: ReactNode
   /** A second, quiet line under the label: when a schedule runs, whose a thing is. */
   detail?: string
+  /** A name that is read, not recognised (a question, an idea), goes on over a second line. */
+  isLong?: boolean
   /** Hover text. */
   title?: string
   active: boolean
@@ -160,7 +162,7 @@ function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; p
         'ltm-motion-fast flex w-full items-center rounded-control text-left text-body transition-colors',
         // In a group, a thing (a mark before its name) sits tighter than a view (an icon before its name).
         place === 'view' ? 'h-8 gap-2.5 px-2.5' : Icon ? 'h-8 gap-2.5 pl-4 pr-2' : 'h-7 gap-2 pl-6 pr-2',
-        item.detail && 'h-auto py-1.5',
+        (item.detail || item.isLong) && 'h-auto py-1.5',
         FOCUS_RING_CLASS_BLOCK,
         item.active ? SELECTED_ROW_CLASS_BLOCK : ROW_IDLE,
         dragging.id === item.id && 'opacity-40',
@@ -168,8 +170,8 @@ function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; p
       )}
     >
       {Icon ? <Icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-foreground' : 'text-muted-foreground')} /> : item.leading}
-      <span className="min-w-0 flex-1 truncate">
-        {item.label}
+      <span className={cn('min-w-0 flex-1', !item.isLong && 'truncate')}>
+        {item.isLong ? <span className="line-clamp-2 leading-snug">{item.label}</span> : item.label}
         {item.detail && <span className={cn('block truncate text-caption', item.active ? 'font-normal text-foreground/75' : 'text-muted-foreground')}>{item.detail}</span>}
       </span>
       {item.trailing !== undefined && (

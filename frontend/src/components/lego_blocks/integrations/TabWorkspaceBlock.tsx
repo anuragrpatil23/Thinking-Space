@@ -31,6 +31,7 @@ export function TabWorkspaceBlock({
   title: ownTitle,
   sections = [],
   sidebarFooter,
+  isSidebarWide,
   inspector,
   children,
 }: {
@@ -41,6 +42,8 @@ export function TabWorkspaceBlock({
   sections?: WorkspaceNavSectionBlock[]
   /** Pinned under the sidebar: how fresh the data is, a refresh. */
   sidebarFooter?: ReactNode
+  /** Wider, for a sidebar whose rows are read: questions, ideas. */
+  isSidebarWide?: boolean
   /** A column at the right for what is selected on the page (an InspectorPanelBlock), as on a canvas board. Null when nothing is. */
   inspector?: ReactNode
   children: ReactNode
@@ -78,6 +81,7 @@ export function TabWorkspaceBlock({
           />
         )}
         sidebarFooter={sidebarFooter}
+        isSidebarWide={isSidebarWide}
         inspector={inspector}
       >
         {children}
