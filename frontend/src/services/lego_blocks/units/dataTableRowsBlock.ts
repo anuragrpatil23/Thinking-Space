@@ -17,12 +17,59 @@ export function compareTableValuesBlock(a: unknown, b: unknown, direction: Table
   return direction === 'asc' ? order : -order
 }
 
-/** Rows that tie keep the order they came in, whichever way the column is sorted. */
+const words = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+/** Letters, digits and spaces only: these sort the same by their characters, many times faster than by the language's rules. */
+const PLAIN = /^[A-Za-z0-9 ]*$/
+
+/**
+ * A number for each value that stands for its place in the order, equal for
+ * values that tie, `NaN` for an empty one. The slow part of a sort, done once
+ * per change: each different word is compared, not each row.
+ */
+export function tableSortKeysBlock(values: readonly unknown[]): Float64Array {
+  const keys = new Float64Array(values.length)
+  const isEmpty = (value: unknown) => value === null || value === undefined || value === '' || Number.isNaN(value)
+  if (values.every(value => typeof value === 'number' || isEmpty(value))) {
+    values.forEach((value, at) => { keys[at] = isEmpty(value) ? NaN : value as number })
+    return keys
+  }
+  const different = new Set<string>()
+  for (const value of values) if (!isEmpty(value)) different.add(String(value))
+  const list = [...different]
+  const place = new Map<string, number>()
+  if (list.every(word => PLAIN.test(word))) {
+    const plain = list.map(word => ({ word, by: word.toLowerCase().replace(/\d+/g, digits => digits.replace(/^0+(?=\d)/, '').padStart(20, '0')) }))
+    plain.sort((a, b) => (a.by < b.by ? -1 : a.by > b.by ? 1 : 0))
+    let at = 0
+    plain.forEach((entry, index) => { if (index > 0 && plain[index - 1].by !== entry.by) at += 1; place.set(entry.word, at) })
+  } else {
+    list.sort(words.compare)
+    let at = 0
+    list.forEach((word, index) => { if (index > 0 && words.compare(list[index - 1], word) !== 0) at += 1; place.set(word, at) })
+  }
+  values.forEach((value, at) => { keys[at] = isEmpty(value) ? NaN : place.get(String(value))! })
+  return keys
+}
+
+/** Rows that tie keep the order they came in, whichever way the column is sorted; empty ones are last. */
+export function orderTableRowsBlock<T>(rows: readonly T[], keys: Float64Array, direction: TableSortDirectionBlock): T[] {
+  const order = new Uint32Array(rows.length)
+  for (let at = 0; at < order.length; at += 1) order[at] = at
+  const way = direction === 'asc' ? 1 : -1
+  order.sort((a, b) => {
+    const left = keys[a]
+    const right = keys[b]
+    if (left === right) return a - b
+    const isLeftEmpty = left !== left
+    const isRightEmpty = right !== right
+    if (isLeftEmpty || isRightEmpty) return isLeftEmpty && isRightEmpty ? a - b : isLeftEmpty ? 1 : -1
+    return left < right ? -way : way
+  })
+  return Array.from(order, at => rows[at])
+}
+
 export function sortTableRowsBlock<T>(rows: T[], valueOf: (row: T) => unknown, direction: TableSortDirectionBlock): T[] {
-  return rows
-    .map((row, index) => ({ row, index, value: valueOf(row) }))
-    .sort((a, b) => compareTableValuesBlock(a.value, b.value, direction) || a.index - b.index)
-    .map(entry => entry.row)
+  return orderTableRowsBlock(rows, tableSortKeysBlock(rows.map(valueOf)), direction)
 }
 
 /**

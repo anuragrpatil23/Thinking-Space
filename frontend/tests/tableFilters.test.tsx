@@ -6,7 +6,7 @@ import { filterTableRowsBlock, setTableFilterBlock, tableFilterChoicesBlock, typ
 
 vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: false, isDesktopApp: true }) }))
 
-afterEach(cleanup)
+afterEach(() => { cleanup(); localStorage.clear() })
 
 // Made-up rows, nothing of anyone's.
 interface Note { id: string; broker: string; day: string; state: string | null }
@@ -49,7 +49,7 @@ const COLUMNS: Array<DataTableColumnBlock<Note>> = [
   { key: 'state', header: 'State', filterValue: row => row.state },
 ]
 const ids = () => [...document.querySelectorAll('tbody tr')].map(row => row.querySelector('td')?.textContent).filter(Boolean)
-const openMenu = (name: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Filter by ${name}`) }))
+const openMenu = (name: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}: sort, filter`) }))
 const menu = () => screen.getByRole('dialog')
 const tick = (name: string) => fireEvent.click(within(menu()).getByRole('checkbox', { name }))
 
@@ -59,25 +59,24 @@ describe('DataTableBlock: filters in the headings', () => {
     openMenu('Broker')
     tick('Beta')
     tick('Gamma')
-    expect(ids()).toEqual(['n1', 'n3'])
+    expect(ids()).toEqual(['n2', 'n4'])
     expect(screen.getByText(/2 of 4 rows/)).toBeTruthy()
-    expect(screen.getByText('Broker', { selector: 'span.text-foreground' })).toBeTruthy()
+    expect(screen.getByText(/Broker: Beta, Gamma/)).toBeTruthy()
   })
 
   it('a second column lists only what the first leaves, in the person\'s format, matching the stored value', () => {
     render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} filterable initialFilters={{ broker: ['Alpha'] }} />)
     openMenu('Trade date')
     const labels = within(menu()).getAllByRole('checkbox').map(box => box.getAttribute('aria-label'))
-    expect(labels).toEqual(['Select all', '30/12/2025', '02/04/2026'])
+    expect(labels).toEqual(['30/12/2025', '02/04/2026'])
     tick('30/12/2025')
-    expect(ids()).toEqual(['n1'])
+    expect(ids()).toEqual(['n3'])
   })
 
   it('(Blanks) finds the empty ones; Clear all brings every row back; onFiltersChange gets the rows shown', () => {
     const told = vi.fn()
     render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} filterable onFiltersChange={told} />)
     openMenu('State')
-    tick('Select all')
     tick('(Blanks)')
     expect(ids()).toEqual(['n2'])
     expect(told).toHaveBeenLastCalledWith({ state: [''] }, [ROWS[1]])
@@ -87,20 +86,24 @@ describe('DataTableBlock: filters in the headings', () => {
     expect(told).toHaveBeenLastCalledWith({}, ROWS)
   })
 
-  it('searches the values, and sorts from the menu', () => {
-    render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} filterable />)
+  it('searches a long list of values, and sorts from the menu', () => {
+    const many = Array.from({ length: 12 }, (_, at): Note => ({ id: `m${at}`, broker: `Broker ${at}`, day: '2026-04-02', state: null }))
+    render(<DataTableBlock rows={many} columns={COLUMNS} rowKey={row => row.id} />)
     openMenu('Broker')
-    fireEvent.change(within(menu()).getByPlaceholderText('Search'), { target: { value: 'al' } })
-    expect(within(menu()).getAllByRole('checkbox').map(box => box.getAttribute('aria-label'))).toEqual(['Select all search results', 'Alpha'])
-    fireEvent.click(within(menu()).getByRole('button', { name: /Sort Z to A/ }))
-    expect(ids()).toEqual(['n4', 'n2', 'n1', 'n3'])
+    fireEvent.change(within(menu()).getByPlaceholderText('Search'), { target: { value: '11' } })
+    expect(within(menu()).getAllByRole('checkbox').map(box => box.getAttribute('aria-label'))).toEqual(['Broker 11'])
+    fireEvent.click(within(menu()).getByRole('button', { name: 'Z to A' }))
+    expect(ids()[0]).toBe('m11')
   })
 
-  it('has no filter mark on a column with no filterValue, or on a table that is not filterable', () => {
-    render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} filterable />)
-    expect(screen.queryByRole('button', { name: /^Filter by Note/ })).toBeNull()
-    cleanup()
+  it('offers no values for the name, and no filter at all on a table that says so', () => {
     render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} />)
-    expect(screen.queryByRole('button', { name: /^Filter by/ })).toBeNull()
+    openMenu('Note')
+    expect(within(menu()).queryByText('Filter')).toBeNull()
+    cleanup()
+    render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} filterable={false} />)
+    openMenu('Broker')
+    expect(within(menu()).queryByText('Filter')).toBeNull()
+    expect(within(menu()).getByText('Hide column')).toBeTruthy()
   })
 })

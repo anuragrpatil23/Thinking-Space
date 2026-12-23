@@ -152,7 +152,7 @@
  "components/lego_blocks/units/ui/ControlsBlock.tsx": {
   "handMadeButton": 2
  },
- "components/lego_blocks/units/ui/DataTableBlock.tsx": {
+ "components/lego_blocks/units/ui/DataTableHeadBlock.tsx": {
   "handMadeButton": 1
  },
  "components/lego_blocks/units/ui/LinkedBoardBlock.tsx": {

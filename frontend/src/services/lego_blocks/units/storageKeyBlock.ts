@@ -36,6 +36,8 @@ export const STORAGE_KEYS = {
   markdownSideSheetWidth: 'ltm-markdown-side-sheet-width',
   /** Prefix: each slide-over keeps its own width under `${prefix}${sheetId}`. */
   sheetWidthPrefix: 'ltm-sheet-width:',
+  /** How the person has set out each table: columns, widths, order, sort (tableLayoutBlock). */
+  tableLayouts: 'ltm-table-layouts',
   /** Which model reads feed articles (provider + model), this device only. */
   feedAiReader: 'ltm-feed-ai-reader',
   feedAiReadLast: 'ltm-feed-ai-read-last',
