@@ -93,6 +93,10 @@ import {
 } from '@/services/lego_blocks/units/inlineTextDiffBlock'
 import { buildWordDiffOpsBlock, type WordDiffOpBlock } from '@/services/lego_blocks/units/lineDiffBlock'
 import { cn } from '@/lib/utils'
+import { openSlashQueryBlock, pastedPictureBlock, slashCommandQueryBlock, wikilinkQueryBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
+import { keepPlaceOnNewValueBlock } from '@/components/lego_blocks/units/keepPlaceOnNewValueBlock'
+import { smallestChangeBlock } from '@/components/lego_blocks/units/smallestChangeBlock'
+import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
 import { cachedEditorThemeBlock } from '@/components/lego_blocks/units/editorThemeCacheBlock'
 
 interface MarkdownRichEditorBlockProps {
@@ -197,17 +201,6 @@ export interface MarkdownRichEditorBlockHandle {
   focus: () => void
 }
 
-/** Detects an open `/` command query at the cursor.
- *
- *  The trigger is a `/` that is preceded by the start of the line or by
- *  whitespace. That single rule is what keeps the menu out of the way of
- *  `https://`, `docs/contracts/EDITOR.md` and `and/or` — all of which have a
- *  non-space character immediately before the slash, and all of which would
- *  otherwise pop a menu mid-word.
- *
- *  The query stops at the first space: a slash command is one word, and letting
- *  the query grow through spaces meant the menu hung around for entire
- *  sentences after a `/` that was never meant as a command. */
 /** The slash menu's keyboard surface, reached from the CM6 keymap through a
  *  ref. Deliberately tiny: the keymap should know how to *ask* for navigation,
  *  never how the menu is filtered or rendered. */
@@ -216,45 +209,6 @@ interface SlashMenuNavBlock {
   move: (delta: number) => void
   accept: () => boolean
   close: () => void
-}
-
-function getSlashCommandQueryFromState(
-  state: EditorState,
-): { from: number; to: number; query: string } | null {
-  const selection = state.selection.main
-  if (!selection.empty) return null
-
-  const cursor = selection.from
-  const line = state.doc.lineAt(cursor)
-  const beforeCursor = state.sliceDoc(line.from, cursor)
-  const match = beforeCursor.match(/(?:^|\s)\/([^\s/]*)$/)
-  if (!match) return null
-
-  const query = match[1]
-  return { from: cursor - query.length - 1, to: cursor, query }
-}
-
-function getWikilinkCompletionQueryFromState(
-  state: EditorState,
-): { from: number; to: number; query: string } | null {
-  const selection = state.selection.main
-  if (!selection.empty) return null
-
-  const cursor = selection.from
-  const line = state.doc.lineAt(cursor)
-  const beforeCursor = state.sliceDoc(line.from, cursor)
-  const match = beforeCursor.match(/\[\[[^[\]\n]*$/)
-  if (!match) return null
-
-  const raw = match[0].slice(2)
-  if (raw.includes('|')) return null
-
-  const leadingWhitespace = raw.length - raw.trimStart().length
-  return {
-    from: cursor - raw.length + leadingWhitespace,
-    to: cursor,
-    query: raw.trim(),
-  }
 }
 
 const TOOLBAR_BTN = 'ltm-touch-reach rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -423,8 +377,8 @@ class InlineDiffWidgetBlock extends WidgetType {
 }
 
 const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, MarkdownRichEditorBlockProps>(function MarkdownRichEditorBlock({
-  value,
-  onChange,
+  value: fileText,
+  onChange: onFileTextChange,
   findQuery,
   onFindMatches,
   onFindRequest,
@@ -463,6 +417,14 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   typographyProfile = 'default',
   focusKeyboardInsetPx = 0,
 }, ref) {
+  // The editor has `\n` line ends only; the file keeps its own (lineEndingsBlock.ts)
+  const value = useMemo(() => editorLineEndingsBlock(fileText), [fileText])
+  const fileTextRef = useRef(fileText)
+  fileTextRef.current = fileText
+  const onChange = useCallback((next: string) => {
+    fileTextRef.current = restoreLineEndingsBlock(fileTextRef.current, next)
+    onFileTextChange(fileTextRef.current)
+  }, [onFileTextChange])
   const { layout } = useUILayoutBlock()
   const { resolvedColorMode } = useUIThemeBlock()
   const editorCanvasClassName = resolvedColorMode === 'dark' ? 'bg-background' : 'bg-white'
@@ -541,6 +503,8 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   const measureSlashPositionRef = useRef<(from: number) => EditorSlashMenuPositionBlock | null>(
     () => null,
   )
+  /** Where the open menu's `/` is; null when it is closed, also by Escape. */
+  const slashOpenAtRef = useRef<number | null>(null)
   const slashNavRef = useRef<SlashMenuNavBlock>({
     isOpen: () => false,
     move: () => {},
@@ -758,7 +722,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     const view = editorViewRef.current
     if (!view) return
 
-    const query = getWikilinkCompletionQueryFromState(view.state)
+    const query = wikilinkQueryBlock(view.state)
     if (!query) return
 
     const target = toObsidianWikilinkTargetBlock(suggestion.target) || suggestion.target
@@ -767,7 +731,8 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
 
     view.dispatch({
       changes: { from: query.from, to: query.to, insert: insertValue },
-      selection: { anchor: query.from + target.length },
+      // After the brackets: what is written next is not part of the link
+      selection: { anchor: query.from + target.length + 2 },
     })
     view.focus()
     setWikilinkPickerOpen(false)
@@ -777,7 +742,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     const view = editorViewRef.current
     if (!view) return
 
-    const query = getWikilinkCompletionQueryFromState(view.state)
+    const query = wikilinkQueryBlock(view.state)
     if (!query) return
 
     view.dispatch({
@@ -1076,6 +1041,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     const nextExtensions: Extension[] = [
       editorLanguage.extension,
       EditorView.lineWrapping,
+      keepPlaceOnNewValueBlock,
       cmPlaceholder(placeholder),
       uiTheme,
       // Same highlight as `highlightSelectionMatches`, painted underneath the
@@ -1089,7 +1055,8 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
         setCurrentCursorLine((prev) => (prev === nextLine ? prev : nextLine))
         // Slash menu first: `[[` and `/` cannot both be open, and the wikilink
         // picker is the heavier surface, so the cheap check goes first.
-        const slash = getSlashCommandQueryFromState(update.state)
+        const slash = editorLanguage.kind === 'markdown' ? openSlashQueryBlock(update, slashOpenAtRef.current) : null
+        slashOpenAtRef.current = slash?.from ?? null
         if (slash) {
           setSlashQuery(slash.query)
           if (update.docChanged || update.selectionSet || update.geometryChanged) {
@@ -1100,7 +1067,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
           setSlashPosition((prev) => (prev == null ? prev : null))
         }
 
-        const query = getWikilinkCompletionQueryFromState(update.state)
+        const query = editorLanguage.kind === 'markdown' ? wikilinkQueryBlock(update.state) : null
         if (!query) {
           setWikilinkPickerOpen(false)
           setWikilinkQuery('')
@@ -1131,19 +1098,11 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
           return true
         },
         paste(event, view) {
-          const items = event.clipboardData?.items
-          if (!items) return false
-          for (let i = 0; i < items.length; i++) {
-            const item = items[i]
-            if (item.kind === 'file' && item.type.startsWith('image/')) {
-              const file = item.getAsFile()
-              if (!file) continue
-              event.preventDefault()
-              void handleImagePasteRef.current?.(file, view)
-              return true
-            }
-          }
-          return false
+          const picture = pastedPictureBlock(event.clipboardData)
+          if (!picture) return false
+          event.preventDefault()
+          void handleImagePasteRef.current?.(picture, view)
+          return true
         },
         contextmenu(event, view) {
           event.preventDefault()
@@ -1283,11 +1242,8 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     const source = state.doc.toString()
     const patch = patchFactory(source, from, to)
     view.dispatch({
-      changes: {
-        from: 0,
-        to: source.length,
-        insert: patch.value,
-      },
+      // Only what differs: replacing the whole text would scroll the note and close its folds
+      changes: smallestChangeBlock(source, patch.value),
       selection: {
         anchor: patch.start,
         head: patch.end,
@@ -1307,6 +1263,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   )
 
   const closeSlashMenu = useCallback(() => {
+    slashOpenAtRef.current = null
     setSlashQuery(null)
     setSlashActiveId(null)
     setSlashPosition(null)
@@ -1355,7 +1312,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   const applySlashCommand = useCallback((command: EditorCommandBlock) => {
     const view = editorViewRef.current
     if (!view) return
-    const query = getSlashCommandQueryFromState(view.state)
+    const query = slashCommandQueryBlock(view.state)
     closeSlashMenu()
     if (!query) return
 

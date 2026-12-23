@@ -41,7 +41,8 @@ export function buildMarkdownTableFromRowsBlock(rows: string[][]): string {
       ['', '', ''],
     ], { alignDelimiters: true })
   }
-  return markdownTable(normalized, { alignDelimiters: true })
+  // A bar in a cell would start another cell
+  return markdownTable(normalized.map(row => row.map(cell => cell.replace(/(?<!\\)\|/g, '\\|'))), { alignDelimiters: true })
 }
 
 export function buildMarkdownTableTemplateBlock(columnCount = 3, bodyRowCount = 2): string {
@@ -76,7 +77,8 @@ function parseDelimitedRowsBlock(input: string, delimiter: DelimitedTableDelimit
       continue
     }
 
-    if (ch === '"') {
+    // A quote opens a quoted cell only at the cell's start: in `5" pipe` it is an inch mark
+    if (ch === '"' && value === '') {
       inQuotes = true
       continue
     }
@@ -152,7 +154,7 @@ function readDelimitedLineStatsBlock(
           index += 1
           continue
         }
-        inQuotes = !inQuotes
+        if (inQuotes || index === 0 || line[index - 1] === delimiter) inQuotes = !inQuotes
         continue
       }
       if (!inQuotes && ch === delimiter) {
@@ -250,7 +252,7 @@ function isMarkdownTableSeparatorLineBlock(line: string): boolean {
 function splitMarkdownTableRowCellsBlock(line: string): string[] {
   let trimmed = line.trim()
   if (trimmed.startsWith('|')) trimmed = trimmed.slice(1)
-  if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1)
+  if (trimmed.endsWith('|') && !trimmed.endsWith('\\|')) trimmed = trimmed.slice(0, -1)
 
   const cells: string[] = []
   let cell = ''
@@ -310,6 +312,8 @@ function formatTableRowsBlock(rows: string[][], align?: string[]): string {
 export function formatMarkdownTableAtSelectionBlock(source: string, start: number, end: number): TextPatchBlock {
   const lines = source.split('\n')
   if (lines.length < 2) return { value: source, start, end }
+  // A table in a list or a quote: what stands before it on each line is not part of it
+  const before = (line: string) => /^(?:\s|>)*/.exec(line)?.[0] ?? ''
 
   const lineStarts = computeLineStartsBlock(lines)
   const startLineIndex = findLineIndexAtOffsetBlock(lineStarts, lines, start)
@@ -317,18 +321,19 @@ export function formatMarkdownTableAtSelectionBlock(source: string, start: numbe
 
   let top = startLineIndex
   let bottom = endLineIndex
-  const isPipeLine = (line: string) => line.trim().length > 0 && line.includes('|')
+  const isPipeLine = (line: string) => line.includes('|')
   while (top > 0 && isPipeLine(lines[top - 1])) top -= 1
   while (bottom < lines.length - 1 && isPipeLine(lines[bottom + 1])) bottom += 1
 
   const windowLines = lines.slice(top, bottom + 1)
   if (windowLines.length < 2) return { value: source, start, end }
 
-  const separatorIndex = windowLines.findIndex((line, idx) => idx > 0 && isMarkdownTableSeparatorLineBlock(line))
+  const separatorIndex = windowLines.findIndex((line, idx) => idx > 0 && isMarkdownTableSeparatorLineBlock(line.slice(before(line).length)))
   if (separatorIndex <= 0) return { value: source, start, end }
 
   const headerAbsoluteIndex = top + separatorIndex - 1
-  const tableLines = lines.slice(headerAbsoluteIndex, bottom + 1)
+  const lead = before(lines[headerAbsoluteIndex])
+  const tableLines = lines.slice(headerAbsoluteIndex, bottom + 1).map(line => line.slice(before(line).length))
   if (tableLines.length < 2 || !isMarkdownTableSeparatorLineBlock(tableLines[1])) {
     return { value: source, start, end }
   }
@@ -343,7 +348,7 @@ export function formatMarkdownTableAtSelectionBlock(source: string, start: numbe
   }
 
   const alignment = parseMarkdownTableAlignmentBlock(tableLines[1])
-  const formattedTable = formatTableRowsBlock(parsedRows, alignment)
+  const formattedTable = formatTableRowsBlock(parsedRows, alignment).split('\n').map(line => lead + line).join('\n')
   const tableStartOffset = lineStarts[headerAbsoluteIndex]
   const tableEndOffset = lineStarts[bottom] + lines[bottom].length
 

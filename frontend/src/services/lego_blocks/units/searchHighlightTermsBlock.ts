@@ -80,12 +80,19 @@ export function sameNoteFindQueryBlock(a: NoteFindQuery | null, b: NoteFindQuery
   return a.words.length === bw.length && a.words.every((w, i) => w === bw[i])
 }
 
+/** Lower case, each letter keeping its length: `İ` becomes two characters otherwise, and every
+ *  match after one would be marked a place too far. */
+function foldCaseBlock(text: string): string {
+  const lower = text.toLowerCase()
+  return lower.length === text.length ? lower : text.replace(/\P{ASCII}/gu, char => (char.toLowerCase().length === char.length ? char.toLowerCase() : char)).replace(/[A-Z]/g, char => char.toLowerCase())
+}
+
 /** Every match of `query` in `text`. */
 export function findNoteMatchesBlock(text: string, query: NoteFindQuery | null): { from: number; to: number }[] {
   if (!query || !text) return []
   if (query.mode === 'words') return findSearchWordMatchesBlock(text, query.words)
-  const needle = query.text.toLowerCase()
-  const haystack = text.toLowerCase()
+  const needle = foldCaseBlock(query.text)
+  const haystack = foldCaseBlock(text)
   const out: { from: number; to: number }[] = []
   for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + needle.length)) {
     out.push({ from: at, to: at + needle.length })

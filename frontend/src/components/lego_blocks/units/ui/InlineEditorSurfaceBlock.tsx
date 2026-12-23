@@ -21,6 +21,7 @@ import {
 } from '@/components/lego_blocks/units/editorCaretThemeBlock'
 import { createMarkdownSyntaxHidingExtensionBlock } from '@/components/lego_blocks/units/markdownSyntaxHidingExtensionBlock'
 import type { InlineEditorBlockHandle, InlineEditorBlockProps } from './InlineEditorBlock'
+import { smallestChangeBlock } from '@/components/lego_blocks/units/smallestChangeBlock'
 import { cachedEditorThemeBlock } from '@/components/lego_blocks/units/editorThemeCacheBlock'
 
 type SurfaceProps = Omit<InlineEditorBlockProps, 'surface'>
@@ -192,12 +193,7 @@ const InlineEditorSurfaceBlock = forwardRef<InlineEditorBlockHandle, SurfaceProp
     if (!view) return
     const current = view.state.doc.toString()
     if (current === value) return
-    let start = 0
-    while (start < current.length && start < value.length && current[start] === value[start]) start++
-    let endOld = current.length
-    let endNew = value.length
-    while (endOld > start && endNew > start && current[endOld - 1] === value[endNew - 1]) { endOld--; endNew-- }
-    view.dispatch({ changes: { from: start, to: endOld, insert: value.slice(start, endNew) } })
+    view.dispatch({ changes: smallestChangeBlock(current, value) })
   }, [value])
 
   useEffect(() => {
