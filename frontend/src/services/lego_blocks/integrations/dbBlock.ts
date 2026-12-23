@@ -535,12 +535,6 @@ export async function upsertVaultFileIndexEntry(record: VaultFileRecord): Promis
  */
 export const UNPROCESSED_FILE_SIZE = -1
 
-/** Mark indexed files as not processed; see `UNPROCESSED_FILE_SIZE`. */
-export async function forgetVaultFileFingerprints(paths: string[]): Promise<void> {
-  if (paths.length === 0) return
-  await getDb().files.where('path').anyOf(paths).modify({ size: UNPROCESSED_FILE_SIZE })
-}
-
 export interface FileIndexChange {
   put: VaultFileRecord[]
   remove: string[]

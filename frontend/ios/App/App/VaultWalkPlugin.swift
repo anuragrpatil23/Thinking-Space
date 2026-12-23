@@ -14,7 +14,43 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "VaultWalk"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "walk", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise),
     ]
+
+    /// Reads for a vault sync. Reading a file iCloud has not downloaded blocks its
+    /// thread until the file has come. Capacitor calls every plugin on one serial
+    /// queue, so such a read must not run there; a queue of its own, with a cap,
+    /// also keeps it from using up the threads `walk` runs on.
+    private let readQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 16
+        queue.qualityOfService = .userInitiated
+        return queue
+    }()
+
+    private func rootURL(_ root: String) -> URL {
+        root.hasPrefix("/")
+            ? URL(fileURLWithPath: root, isDirectory: true)
+            : FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent(root, isDirectory: true)
+    }
+
+    @objc func read(_ call: CAPPluginCall) {
+        guard let root = call.getString("root"), !root.isEmpty,
+              let path = call.getString("path"), !path.isEmpty,
+              !path.split(separator: "/").contains("..") else {
+            call.reject("root and a path inside it are required")
+            return
+        }
+        let url = rootURL(root).appendingPathComponent(path)
+        readQueue.addOperation {
+            do {
+                call.resolve(["data": try String(contentsOf: url, encoding: .utf8)])
+            } catch {
+                call.reject("Cannot read \(path): \(error.localizedDescription)")
+            }
+        }
+    }
 
     @objc func walk(_ call: CAPPluginCall) {
         guard let root = call.getString("root"), !root.isEmpty else {
@@ -27,10 +63,7 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
 
         DispatchQueue.global(qos: .userInitiated).async {
             let fm = FileManager.default
-            let rootURL: URL = root.hasPrefix("/")
-                ? URL(fileURLWithPath: root, isDirectory: true)
-                : fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                    .appendingPathComponent(root, isDirectory: true)
+            let rootURL = self.rootURL(root)
 
             let keys: Set<URLResourceKey> = [
                 .isDirectoryKey, .fileSizeKey, .contentModificationDateKey, .creationDateKey,

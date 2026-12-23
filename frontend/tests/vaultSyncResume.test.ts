@@ -1,0 +1,270 @@
+import { resetVaultCacheBlock, createDiskVaultBlock, noteText } from './helpers/syncVaultBlock'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  deleteDb,
+  getAllLinks,
+  getNodeByPath,
+  getNodeCount,
+  upsertVaultFileIndexEntry,
+} from '@/services/lego_blocks/integrations/dbBlock'
+import { fullSync, getLastSyncTimestamp, smartSync, syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
+
+// How many files a sync reads when the app comes back to the front. On a phone every
+// read is a trip over the bridge, and a rebuild of a big vault takes minutes.
+
+const NOTES = 600
+type Vault = ReturnType<typeof createDiskVaultBlock>
+
+const bigVault = (): Vault => createDiskVaultBlock(Object.fromEntries([
+  ...Array.from({ length: NOTES }, (_, i) =>
+    [`notes/n${i}.md`, noteText({ uuid: `u${i}`, title: `Note ${i}`, body: `See [[n${(i + 1) % NOTES}]]` })]),
+  ['plain.md', 'No frontmatter'],
+]))
+const FILES = NOTES + 1
+
+/** The app coming back: what the sync read, and what it said. */
+async function comeBack(vault: Vault) {
+  vault.resetCalls()
+  const result = await smartSync(vault.fs)
+  return { read: [...vault.calls.read], result }
+}
+
+/** Reads never answer after the first `count`: a sync the system stopped halfway. */
+function stopReadsAfter(vault: Vault, count: number): { stopped: Promise<void>; resume: () => void } {
+  const read = vault.fs.read
+  let left = count
+  let sayStopped: () => void
+  const stopped = new Promise<void>(resolve => { sayStopped = resolve })
+  const waiting: (() => void)[] = []
+  let open = false
+  vault.fs.read = async (path) => {
+    if (!open && left-- <= 0) {
+      sayStopped()
+      await new Promise<void>(resolve => { waiting.push(resolve) })
+    }
+    return read(path)
+  }
+  return { stopped, resume: () => { open = true; waiting.forEach(go => go()) } }
+}
+
+beforeEach(resetVaultCacheBlock)
+afterEach(async () => {
+  vi.unstubAllGlobals()
+  await deleteDb()
+})
+
+describe('coming back after a sync that finished', () => {
+  it('reads nothing when nothing changed', async () => {
+    const vault = bigVault()
+    await smartSync(vault.fs)
+    expect((await comeBack(vault)).read).toEqual([])
+  })
+
+  it('reads nothing when a file\'s time comes back a fraction of a millisecond off', async () => {
+    const vault = bigVault()
+    await smartSync(vault.fs)
+    const walk = vault.fs.walkVault
+    vault.fs.walkVault = async (extensions) =>
+      (await walk(extensions)).map(entry => ({ ...entry, mtime: entry.mtime + 0.0007 }))
+    expect((await comeBack(vault)).read).toEqual([])
+  })
+
+  it('reads only the file that could not be read, and says so until it can', async () => {
+    const vault = bigVault()
+    vault.failReads.add('notes/n7.md')
+    expect((await smartSync(vault.fs)).errors).toHaveLength(1)
+
+    for (let i = 0; i < 2; i++) {
+      const back = await comeBack(vault)
+      expect(back.read).toEqual(['notes/n7.md'])
+      expect(back.result.errors.map(e => e.path)).toEqual(['notes/n7.md'])
+    }
+
+    vault.failReads.clear()
+    const back = await comeBack(vault)
+    expect(back.read).toEqual(['notes/n7.md'])
+    expect(back.result.errors).toEqual([])
+    expect(await getNodeByPath('notes/n7.md')).toBeTruthy()
+    expect((await comeBack(vault)).read).toEqual([])
+    expect(await getNodeCount()).toBe(NOTES)
+  })
+
+  it('reads only the note whose key belongs to another one', async () => {
+    vi.stubGlobal('window', new EventTarget()) // the conflict is also said in the debug panel
+    const vault = bigVault()
+    vault.put('zz.md', noteText({ uuid: 'other', key: 'u7' }))
+    expect((await smartSync(vault.fs)).errors).toMatchObject([{ path: 'zz.md', keyConflict: true }])
+    const back = await comeBack(vault)
+    expect(back.read).toEqual(['zz.md'])
+    expect(back.result.errors).toMatchObject([{ path: 'zz.md', keyConflict: true }])
+  })
+
+  it('still finds an edit, a new file and a deleted file beside one that fails', async () => {
+    const vault = bigVault()
+    vault.failReads.add('notes/n7.md')
+    await smartSync(vault.fs)
+    vault.put('notes/n1.md', noteText({ uuid: 'u1', title: 'Edited', updated: 2 }))
+    vault.put('new.md', noteText({ uuid: 'new' }))
+    vault.remove('notes/n2.md')
+
+    expect((await comeBack(vault)).read.sort()).toEqual(['new.md', 'notes/n1.md', 'notes/n7.md'])
+    expect((await getNodeByPath('notes/n1.md'))?.title).toBe('Edited')
+    expect(await getNodeByPath('new.md')).toBeTruthy()
+    expect(await getNodeByPath('notes/n2.md')).toBeUndefined()
+  })
+
+  it('finds a change that iCloud brought in late, with a time before the last sync', async () => {
+    const vault = bigVault()
+    await smartSync(vault.fs)
+    const before = getLastSyncTimestamp() - 500
+    vault.put('notes/n1.md', noteText({ uuid: 'u1', title: 'From the Mac', updated: 2 }), before)
+    vault.put('late.md', noteText({ uuid: 'late' }), before)
+
+    expect((await comeBack(vault)).read.sort()).toEqual(['late.md', 'notes/n1.md'])
+    expect((await getNodeByPath('notes/n1.md'))?.title).toBe('From the Mac')
+    expect(await getNodeByPath('late.md')).toBeTruthy()
+  })
+})
+
+describe('coming back while the first full sync is running', () => {
+  it('waits for it, and reads no file twice', async () => {
+    const vault = bigVault()
+    const stop = stopReadsAfter(vault, NOTES / 2)
+    const launch = smartSync(vault.fs)
+    await stop.stopped
+    const back = smartSync(vault.fs)
+    const again = smartSync(vault.fs)
+    stop.resume()
+    await Promise.all([launch, back, again])
+
+    expect(vault.calls.read).toHaveLength(FILES)
+    // One walk for the launch and one for both returns: a file may have changed since the first.
+    expect(vault.calls.walk).toBe(2)
+    expect(await getNodeCount()).toBe(NOTES)
+  })
+})
+
+describe('a file that never answers', () => {
+  /** Waiting for a file ends at once instead of after 15 seconds. */
+  const limitsPassAtOnce = () => {
+    const real = globalThis.setTimeout
+    vi.stubGlobal('setTimeout', (run: () => void, ms?: number) => real(run, ms === 15_000 ? 50 : ms))
+  }
+
+  it('does not hold up the sync or the next one, and is the only file tried again', async () => {
+    limitsPassAtOnce()
+    const vault = bigVault()
+    const read = vault.fs.read
+    vault.fs.read = path => path === 'notes/n7.md' ? (vault.calls.read.push(path), new Promise(() => {})) : read(path)
+
+    expect((await smartSync(vault.fs)).errors.map(e => e.path)).toEqual(['notes/n7.md'])
+    expect(await getNodeCount()).toBe(NOTES - 1)
+    for (let i = 0; i < 2; i++) {
+      const back = await comeBack(vault)
+      expect(back.read).toEqual(['notes/n7.md'])
+      expect(back.result.errors.map(e => e.path)).toEqual(['notes/n7.md'])
+    }
+
+    vault.fs.read = read
+    expect((await comeBack(vault)).result.errors).toEqual([])
+    expect(await getNodeCount()).toBe(NOTES)
+  })
+
+  it('leaves the rest for the next sync when many do not answer', async () => {
+    limitsPassAtOnce()
+    const vault = bigVault()
+    const read = vault.fs.read
+    vault.fs.read = path => { vault.calls.read.push(path); return new Promise(() => {}) }
+    expect((await smartSync(vault.fs)).errors).toHaveLength(FILES)
+    expect(vault.calls.read.length).toBeLessThan(20)
+
+    vault.fs.read = read
+    expect((await comeBack(vault)).result.errors).toEqual([])
+    expect(await getNodeCount()).toBe(NOTES)
+    expect(await getAllLinks()).toHaveLength(NOTES)
+  })
+
+  it('cannot bring back an old version, by answering late or by keeping others waiting', async () => {
+    limitsPassAtOnce()
+    const vault = bigVault()
+    const read = vault.fs.read
+    let answerLate = () => {}
+    let sayStuck = () => {}
+    const stuck = new Promise<void>(resolve => { sayStuck = resolve })
+    vault.fs.read = async (path) => {
+      const text = await read(path)
+      if (path !== 'notes/n7.md') return text
+      return new Promise(resolve => { answerLate = () => resolve(text); sayStuck() })
+    }
+    const sync = smartSync(vault.fs)
+    await stuck
+    vault.fs.read = read
+    // Both files are saved while the sync waits: one it has read already, one it waits for.
+    for (const i of [6, 7]) {
+      vault.put(`notes/n${i}.md`, noteText({ uuid: `u${i}`, title: 'Newer', updated: 2 }))
+      await syncSingleFile(`notes/n${i}.md`, vault.fs)
+    }
+    await sync
+    answerLate()
+    await new Promise(resolve => setTimeout(resolve, 20))
+
+    for (const i of [6, 7]) expect((await getNodeByPath(`notes/n${i}.md`))?.title).toBe('Newer')
+    await comeBack(vault)
+    for (const i of [6, 7]) expect((await getNodeByPath(`notes/n${i}.md`))?.title).toBe('Newer')
+    expect(await getNodeCount()).toBe(NOTES)
+  })
+})
+
+describe('the app was closed in the middle of a full sync', () => {
+  /** A start of the app: the same disk and cache, with nothing in memory from the start before. */
+  async function startApp() {
+    vi.resetModules()
+    return {
+      db: await import('@/services/lego_blocks/integrations/dbBlock'),
+      sync: await import('@/services/orchestrators/vaultSyncOrch'),
+    }
+  }
+
+  it('goes on from what it has, and ends with every note and link', async () => {
+    const vault = bigVault()
+    const read = vault.fs.read
+    const stop = stopReadsAfter(vault, NOTES / 2)
+    void (await startApp()).sync.smartSync(vault.fs)
+    await stop.stopped
+    vault.fs.read = read
+
+    const { db, sync } = await startApp()
+    try {
+      vault.resetCalls()
+      expect((await sync.smartSync(vault.fs)).errors).toEqual([])
+      // Half was read before; at most one batch of that is read again.
+      expect(vault.calls.read.length).toBeLessThanOrEqual(FILES - NOTES / 2 + 220)
+
+      expect(await db.getNodeCount()).toBe(NOTES)
+      const sources = (await db.getAllLinks()).map(link => link.sourceFilePath)
+      expect(sources).toHaveLength(NOTES)
+      expect(new Set(sources).size).toBe(NOTES)
+
+      vault.resetCalls()
+      await sync.smartSync(vault.fs)
+      expect(vault.calls.read).toEqual([])
+    } finally {
+      await db.deleteDb()
+    }
+  })
+})
+
+describe('an index left by an older version of the app', () => {
+  it('is rebuilt once when its last full sync had failed', async () => {
+    const vault = bigVault()
+    // That version listed the failed file as seen and set the last-sync time to 0.
+    await fullSync(vault.fs)
+    localStorage.setItem('thinkingspace:vaultIndexTrusted', '1')
+    localStorage.removeItem('thinkingspace:lastSyncTimestamp')
+    await upsertVaultFileIndexEntry({ path: 'notes/n7.md', mtime: 1, size: 1 })
+
+    expect((await comeBack(vault)).read).toHaveLength(FILES)
+    expect((await comeBack(vault)).read).toEqual([])
+    expect(await getAllLinks()).toHaveLength(NOTES)
+  })
+})

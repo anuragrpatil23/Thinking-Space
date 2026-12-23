@@ -3,6 +3,7 @@ import { clearTabCacheBlock } from '@/services/lego_blocks/integrations/tabCache
 import { STORAGE_KEYS, getStoredVaultRoot } from './storageOrch'
 
 const LAST_SYNC_STORAGE_KEY_ORCH = 'thinkingspace:lastSyncTimestamp'
+const VAULT_INDEX_TRUST_KEY_ORCH = 'thinkingspace:vaultIndexTrusted'
 const FS_HANDLE_DB_NAME_ORCH = 'ltm-fs-handles'
 
 export interface ClearAppCacheOptionsOrch {
@@ -43,6 +44,7 @@ async function deleteIndexedDbOrch(name: string): Promise<void> {
  */
 export async function clearSearchIndexOrch(): Promise<void> {
   removeStorageKeyOrch(LAST_SYNC_STORAGE_KEY_ORCH)
+  removeStorageKeyOrch(VAULT_INDEX_TRUST_KEY_ORCH)
   await Promise.all([
     deleteDb(),
     clearTabCacheBlock().catch(() => {}),
@@ -58,6 +60,7 @@ export async function clearAppCacheOrch(options: ClearAppCacheOptionsOrch = {}):
     removeStorageKeyOrch(key)
   }
   removeStorageKeyOrch(LAST_SYNC_STORAGE_KEY_ORCH)
+  removeStorageKeyOrch(VAULT_INDEX_TRUST_KEY_ORCH)
 
   if (preserveVaultRoot && vaultRoot) {
     setStorageKeyOrch(STORAGE_KEYS.vaultRoot, vaultRoot)

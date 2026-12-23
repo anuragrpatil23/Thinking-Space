@@ -113,9 +113,35 @@ export function toVaultFileRecords(entries: VaultEntry[]): VaultFileRecord[] {
   }))
 }
 
-// ── Indexing ──
+// ── Reads that may never answer ──
 
-const LINK_BATCH_SIZE = 500
+/** How long a sync waits for one file. The native read has no limit of its own: a file
+ *  iCloud has not downloaded answers when it has come, which can be never. One that is on
+ *  the device takes milliseconds, so this leaves time for a small download. */
+const READ_LIMIT_MS = 15_000
+/** After this many in one sync the rest is left for the next: at 15 s each, waiting for
+ *  every file that is not there would hold up all later syncs. */
+const MAX_UNANSWERED_READS = 8
+
+class NoAnswerError extends Error {}
+
+/** `work`, or a failure after the limit. What `work` still brings later goes nowhere. */
+export async function withinReadLimit<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new NoAnswerError(`No answer in ${READ_LIMIT_MS / 1000} seconds; it may not be downloaded yet`)), READ_LIMIT_MS)
+  })
+  try {
+    return await Promise.race([work, limit])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+const readForSync = (fs: VaultFS, path: string): Promise<string> =>
+  withinReadLimit(fs.readAside ? fs.readAside(path) : fs.read(path))
+
+// ── Indexing ──
 
 interface SyncEntriesParams {
   fs: VaultFS
@@ -129,12 +155,16 @@ interface SyncEntriesParams {
   parentKeyToPath?: Map<string, string>
   onProgress?: (completed: number) => void
   skipIfUpdatedAtMatches?: Map<string, string>
+  /** Called with files that are done, after their notes and links are written; never with one that failed. */
+  onProcessed?: (entries: VaultEntry[]) => Promise<void>
+  /** Which of these files something else (a save) brought up to date since they were read here. */
+  findNewer?: (paths: string[]) => Promise<Set<string>>
 }
 
 export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult> {
   const {
     fs, entries, candidatePaths, linksStartEmpty, autoHealEnabled,
-    parentKeyToPath, onProgress, skipIfUpdatedAtMatches,
+    parentKeyToPath, onProgress, skipIfUpdatedAtMatches, onProcessed, findNewer,
   } = params
   const maxFileSizeBytes = resolveMaxSyncFileSizeBytes(params.options)
   const result: SyncResult = {
@@ -150,7 +180,10 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
   const pendingLinkSources: string[] = []
   const pendingNodes: Omit<NodeRecord, 'id'>[] = []
 
-  const NODE_BATCH_SIZE = 200
+  // Files read and handled, but not yet written as notes and links.
+  const pendingEntries: VaultEntry[] = []
+
+  const FILE_BATCH_SIZE = 200
 
   async function flushNodes() {
     if (pendingNodes.length === 0) return
@@ -177,6 +210,32 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
     await bulkUpsertLinks(links)
   }
 
+  async function flushAll() {
+    let batch = pendingEntries.splice(0)
+    try {
+      // What was read here can be older than a save made while another file kept this waiting.
+      const newer = await findNewer?.(batch.map(entry => entry.path))
+      if (newer && newer.size > 0) {
+        batch = batch.filter(entry => !newer.has(entry.path))
+        pendingNodes.splice(0, Infinity, ...pendingNodes.filter(node => !newer.has(node.filePath)))
+        pendingLinks.splice(0, Infinity, ...pendingLinks.filter(link => !newer.has(link.sourceFilePath)))
+        pendingLinkSources.splice(0, Infinity, ...pendingLinkSources.filter(path => !newer.has(path)))
+      }
+      await flushNodes()
+      await flushLinks()
+    } catch (err) {
+      // None of these files is known to be in the cache: all of them are tried again.
+      pendingNodes.length = pendingLinks.length = pendingLinkSources.length = 0
+      const error = err instanceof Error ? err.message : String(err)
+      const told = new Set(result.errors.map(entry => entry.path))
+      result.errors.push(...batch.filter(entry => !told.has(entry.path)).map(entry => ({ path: entry.path, error })))
+      return
+    }
+    const failed = new Set(result.errors.map(error => error.path))
+    const done = batch.filter(entry => !failed.has(entry.path))
+    if (done.length > 0) await onProcessed?.(done)
+  }
+
   // Process entries in small batches: parallelize the per-file fs.read
   // (each one is a bridge call on iOS / IPC on Electron and benefits from
   // overlap), then yield the event loop between batches so the renderer
@@ -186,6 +245,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
 
   let progressCount = 0
   let nextProgressReport = 0
+  let unanswered = 0
   for (let batchStart = 0; batchStart < entries.length; batchStart += READ_BATCH_SIZE) {
     const batch = entries.slice(batchStart, batchStart + READ_BATCH_SIZE)
 
@@ -195,7 +255,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
     const reads: ReadSlot[] = await Promise.all(batch.map(async (entry) => {
       if (entry.size > maxFileSizeBytes) return null
       try {
-        return { content: await fs.read(entry.path) }
+        return { content: await readForSync(fs, entry.path) }
       } catch (err) {
         return { error: err }
       }
@@ -215,6 +275,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
         continue
       }
       if ('error' in slot) {
+        if (slot.error instanceof NoAnswerError) unanswered++
         result.errors.push({
           path: entry.path,
           error: slot.error instanceof Error ? slot.error.message : String(slot.error),
@@ -271,18 +332,21 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
         })
       }
 
-      if (pendingNodes.length >= NODE_BATCH_SIZE) {
-        await flushNodes()
-      }
-      if (pendingLinks.length >= LINK_BATCH_SIZE) {
-        await flushLinks()
-      }
       } catch (err) {
         result.errors.push({
           path: entry.path,
           error: err instanceof Error ? err.message : String(err),
         })
       }
+    }
+
+    pendingEntries.push(...batch)
+    if (pendingEntries.length >= FILE_BATCH_SIZE) await flushAll()
+
+    if (unanswered >= MAX_UNANSWERED_READS) {
+      result.errors.push(...entries.slice(batchStart + READ_BATCH_SIZE)
+        .map(entry => ({ path: entry.path, error: 'Not read yet: too many files gave no answer' })))
+      break
     }
 
     // Yield to the event loop between batches so the UI can paint and
@@ -293,9 +357,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
     }
   }
 
-  // Flush remaining batches
-  await flushNodes()
-  await flushLinks()
+  await flushAll()
 
   return result
 }
@@ -357,7 +419,7 @@ export async function reconcileMovesByUuid(params: {
   const newPathByUuid = new Map<string, string>()
   await Promise.all(newToCache.map(async (entry) => {
     try {
-      const content = await fs.read(entry.path)
+      const content = await readForSync(fs, entry.path)
       const uuid = peekFrontmatterUuid(content)
       if (uuid) newPathByUuid.set(uuid, entry.path)
     } catch {
@@ -416,7 +478,7 @@ export async function buildParentKeyToPathIndex(
   for (const entry of entries) {
     if (entry.size > maxFileSizeBytes) continue
     try {
-      const content = await fs.read(entry.path)
+      const content = await readForSync(fs, entry.path)
       if (!hasFrontmatter(content)) continue
       const match = FRONTMATTER_KEY_RE.exec(content)
       const key = match?.[1]?.trim()
