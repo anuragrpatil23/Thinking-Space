@@ -264,6 +264,15 @@ describe('thinkspc threads', () => {
     expect(at(7).labels).toEqual([])
   })
 
+  it('takes any number of rounds, and what the person asked in a window for their word', async () => {
+    const { tools, at } = setUp()
+    for (let round = 0; round < 8; round += 1) await tools['threads.result']({ as: 'w-a', where: '7', text: `Result ${round}` })
+    for (let count = 0; count < 5; count += 1) await tools['threads.post']({ as: 'w-a', where: '7', text: `talk ${count}` })
+    await tools['threads.fix']({ as: 'w-a', where: '7', text: 'Thinner.', by: 'Ada' })
+    for (let count = 0; count < 5; count += 1) await tools['threads.post']({ as: 'w-a', where: '7', text: `more ${count}` })
+    expect(at(7).labels).toEqual([])
+  })
+
   it('makes a topic wait for the person when they are named, and says how another session hears of it', async () => {
     const { tools, at } = setUp({ listening: ['w-b'] })
     expect((await tools['threads.post']({ as: 'w-a', where: '7', text: 'Which?', to: 'ada' })).report).toContain('waits for Ada')

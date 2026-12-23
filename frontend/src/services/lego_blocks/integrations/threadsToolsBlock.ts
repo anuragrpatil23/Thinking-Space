@@ -13,7 +13,7 @@
 
 import { threadStatePageProblemBlock } from '@/services/lego_blocks/units/threadStatePageBlock'
 import {
-  THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_POST_LIMIT_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isQuietThreadPostBlock, isThreadNameBlock, isThreadResultLinkBlock, isThreadDayBlock, isThreadShareBlock, isThreadVaultFileBlock, threadGivenBlock, threadStateBlock, isThreadSessionIdBlock, isThreadSittingIdBlock,
+  THREAD_CHANNEL_LABEL_BLOCK, THREAD_MARK_WORDS_BLOCK, THREAD_POST_LIMIT_BLOCK, THREAD_PROJECT_LABEL_BLOCK, isThreadNameBlock, isThreadResultLinkBlock, isThreadDayBlock, isThreadShareBlock, isThreadVaultFileBlock, threadGivenBlock, threadStateBlock, isThreadSessionIdBlock, isThreadSittingIdBlock,
   readThreadPostBlock, threadWaitingLabelBlock, threadWorkSpellsBlock, threadWorkersSinceBlock, weekShareInBlock, writeThreadPostBlock,
   type ThreadPostBlock, type ThreadWorkMarkBlock, type ThreadWorkSpellBlock,
 } from '../units/threadPostBlock'
@@ -285,20 +285,23 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
   }
 
   /** Take the label off when the person has answered since they were asked. */
+  /** The person spoke: in the topic, or in a session's window, which that session wrote down. */
+  const isTheirs = ({ session, work }: Pick<ThreadPostBlock, 'session' | 'work'>): boolean => session === null || (work?.step === 'fix' && isPerson(work.by))
+
   async function clearAnswered(here: Issue, said: Said[]): Promise<void> {
     const posts = [readThreadPostBlock(here.body), ...said].reverse()
-    const answered = posts.findIndex(post => post.session === null)
+    const answered = posts.findIndex(isTheirs)
     const asked = posts.findIndex(post => post.session !== null && isPerson(post.to))
     if (answered < 0 || (asked >= 0 && asked < answered)) return
     await setWaiting(here, false)
     here.labels = here.labels.filter(entry => entry !== waiting)
   }
 
-  /** Before a session's post in a topic: whether the person has answered, and how many sessions have spoken since. */
+  /** Before a session's post in a topic: whether the person has answered, and how much sessions have only talked since. Marks of the work, results too, are the record and no talk. */
   async function checkTurn(here: Issue, said: Said[]): Promise<void> {
     const posts = [readThreadPostBlock(here.body), ...said].reverse()
-    const since = posts.findIndex(post => post.session === null)
-    const row = (since < 0 ? posts : posts.slice(0, since)).filter(post => !isQuietThreadPostBlock(post)).length
+    const since = posts.findIndex(isTheirs)
+    const row = (since < 0 ? posts : posts.slice(0, since)).filter(post => post.work === null).length
     if (row >= LIMIT) {
       await setWaiting(here, true)
       throw new Error(`Not posted: ${row} session posts in a row here. It now waits for ${person}; stop, and tell them so.`)
