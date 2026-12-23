@@ -325,9 +325,9 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
   /** A brief as it will stand in the topic, or why it cannot. */
   async function briefWords(path: string, post: Parameters<typeof writeThreadPostBlock>[0]): Promise<string> {
     const words = await deps.readFile?.(path).catch(() => null)
-    if (!words?.trim()) throw new Error(`Not started: ${path} cannot be read, or is empty. --brief takes the file you work from; its words go into the topic.`)
+    if (!words?.trim()) throw new Error(`Nothing was posted: ${path} cannot be read, or is empty. --brief takes a file; its words go into the topic.`)
     const length = writeThreadPostBlock({ ...post, brief: words.trim() }).length
-    if (length > THREAD_POST_LIMIT_BLOCK) throw new Error(`Not started: GitHub takes ${THREAD_POST_LIMIT_BLOCK.toLocaleString('en-US')} characters in a post, and with this brief it has ${length.toLocaleString('en-US')}. Make it shorter.`)
+    if (length > THREAD_POST_LIMIT_BLOCK) throw new Error(`Nothing was posted: GitHub takes ${THREAD_POST_LIMIT_BLOCK.toLocaleString('en-US')} characters in a post, and with this brief it has ${length.toLocaleString('en-US')}. Make it shorter.`)
     return words.trim()
   }
 
@@ -377,7 +377,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
     'threads.brief': async ({ where }) => {
       const { here } = await look(where)
       mustBeTopic(here, 'Only a topic has a brief.')
-      return says([...await saidIn(here)].reverse().find(post => post.brief)?.brief ?? `There is no brief in ${label(here)}.`)
+      return says([readThreadPostBlock(here.body), ...await saidIn(here)].reverse().find(post => post.brief)?.brief ?? `There is no brief in ${label(here)}.`)
     },
 
     'threads.post': async ({ as, where, text, to }) => {
@@ -393,14 +393,16 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       return says(`Posted in ${label(here)}.`, told(to, here.number))
     },
 
-    'threads.topic': async ({ as, where, title, text, to, line }) => {
+    'threads.topic': async ({ as, where, title, text, to, line, brief }) => {
       mayWrite(as, to)
       const { known, here } = await look(where, STARTERS)
       if (isProject(here)) throw new Error('Open a topic in one of the project\'s channels, not in the project itself.')
       mustBeOpen(here)
       await checkLine(line)
+      const post = { session: as, to: addressed(to), text }
+      const words = brief ? await briefWords(brief, post) : undefined
       // The label goes with it: put on afterwards it could fail, and the topic be opened a second time.
-      const opening = { title: title.replace(/\s+/g, ' ').trim(), labels: isPerson(to) ? [waiting] : [], body: writeThreadPostBlock({ session: as, to: addressed(to), text }) }
+      const opening = { title: title.replace(/\s+/g, ' ').trim(), labels: isPerson(to) ? [waiting] : [], body: writeThreadPostBlock({ ...post, brief: words }) }
       // There already when only GitHub's answer was lost, here or not yet put in its place.
       const same = [...known.values()].find(issue => issue.open && isTopic(issue) && issue.title === opening.title && issue.body.trim() === opening.body.trim() && (issue.parent === null || issue.parent === here.number))
       if (same && same.parent === null) await put(same, here)
@@ -469,7 +471,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       const start = { session: as, text: 'Started on this.', work: { step: 'start' as const, id, brief: brief ?? null, ...(before ? { after: before.id } : {}), ...(general ? { wasIdea: true as const } : {}) } }
       const words = brief ? await briefWords(brief, start) : undefined
       // In the topic once, whoever goes on from it; one given late is added.
-      const isNewBrief = words !== undefined && !said.some(post => post.brief === readThreadPostBlock(writeThreadPostBlock({ ...start, brief: words })).brief)
+      const isNewBrief = words !== undefined && ![readThreadPostBlock(here.body), ...said].some(post => post.brief === readThreadPostBlock(writeThreadPostBlock({ ...start, brief: words })).brief)
       await checkLine(line)
       if (before || isNewBrief || !on.some(spell => spell.id === id)) {
         await say(here, isNewBrief ? { ...start, brief: words } : start, { said })

@@ -27,8 +27,8 @@ Coordinating a project? Read `thinkspc skill file --name threads --path coordina
 
 ## Working on a topic
 
-1. Join. Read the topic and what is above it.
-2. `threads work <number> --as <name>`, with `--brief <file>` if you work from one (its words go into the topic, so nothing secret may be in it) and `--line <key>` if its line is known (below). The record now says you are on it, and it leaves `ideas`. It is refused while another session is on it: leave it to them, unless they handed it to you or are gone; then add `--instead-of <their name>`.
+1. Join. Read the topic and what is above it, and its brief if it has one.
+2. `threads work <number> --as <name>`, with `--brief <file>` if you work from one that is not in the topic yet (its words go into the topic, so nothing secret may be in it) and `--line <key>` if its line is known (below). The record now says you are on it, and it leaves `ideas`. It is refused while another session is on it: leave it to them, unless they handed it to you or are gone; then add `--instead-of <their name>`.
 3. If only the person can decide something, ask before building: in your window if they are there, else `threads post <number> "<the choices, and which you would take>" --as <name> --to <the person>`.
 4. Do the work, and check it the way the project asks. Files in a git repository are changed in your own copy (below).
 5. `threads result <number> "<what they can do now, and where to look>" --as <name> --checks '<what was checked, and how it went>' --review '<what a review found>' --link <pull request or commit> --line <key>`. Leave out what there is none of; `--line` is explained below. It then waits for the person. **If a coordinator gave you the work,** post the same to them instead: `threads post <number> "<what came of it, the checks, the branch>" --as <name> --to <the coordinator>`. They look at it and post the result.
