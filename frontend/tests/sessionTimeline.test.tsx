@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { SessionTimelineBlock, type TimelineSessionBlock } from '@/components/kit'
 
 vi.mock('@/services/orchestrators/namedSessionsOrch', () => ({ sessionSummaryOrch: async (id: string) => (id === 'stored' ? { title: 'A pump for the north bed', summary: 'Chose the small one.', startedIso: '', activeMs: 5_040_000, claudeId: 'c-1' } : null) }))
+// The hook loads this when it is first needed. Loaded here, a busy computer does not spend the wait on it.
+beforeAll(() => import('@/services/orchestrators/namedSessionsOrch'))
 afterEach(cleanup)
 
 const session = (id: string, day: string, more: Partial<TimelineSessionBlock> = {}): TimelineSessionBlock => ({ id, day, from: `${day}T10:00:00Z`, until: `${day}T11:00:00Z`, facts: { title: id, summary: '', activeMs: 60_000, claudeId: null, canRead: true }, ...more })
