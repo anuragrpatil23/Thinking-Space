@@ -2428,11 +2428,6 @@ body.ltm-ruled-notebook-active .excalidraw .layer-ui__wrapper {
 }
 
 @media (pointer: coarse) {
-  .ltm-touch-target {
-    min-width: 2.75rem !important;
-    min-height: 2.75rem !important;
-  }
-
   .ltm-touch-row {
     min-height: 2.75rem;
     padding-top: 0.625rem !important;
