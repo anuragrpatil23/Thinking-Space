@@ -81,6 +81,7 @@ export {
 // ── Asking and floating ──
 export { DialogBlock, ConfirmDialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 export { PickDialogBlock, type PickOptionBlock } from '@/components/lego_blocks/units/ui/PickDialogBlock'
+export { LoadedPictureBlock, OpeningPictureBlock } from '@/components/lego_blocks/units/ui/LoadedPictureBlock'
 export { useConfirmDialogBlock, type ConfirmQuestionBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 export { PopoverBlock, type PopoverBlockProps } from '@/components/lego_blocks/units/ui/PopoverBlock'
 export { HoverCardBlock } from '@/components/lego_blocks/units/ui/HoverCardBlock'
@@ -379,4 +380,7 @@ export {
 } from '@/services/lego_blocks/units/threadPostBlock'
 export { readThreadStatePageBlock, THREAD_STATE_FOR_PERSON_BLOCK, type ThreadStatePageBlock } from '@/services/lego_blocks/units/threadStatePageBlock'
 export { readSoFarSectionsOrch, type SoFarSectionsBlock } from '@/services/orchestrators/soFarSectionsOrch'
+export { useLatestThreadRoundsBlock, useThreadRoundsBlock } from '@/components/lego_blocks/hooks/useThreadRoundsBlock'
+export { openThreadRoundPageOrch, readThreadRoundPictureOrch } from '@/services/orchestrators/threadRoundsOrch'
+export type { ThreadRoundBlock } from '@/services/lego_blocks/units/threadRoundTypesBlock'
 export type { GithubThreadIssueBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'

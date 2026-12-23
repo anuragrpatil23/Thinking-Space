@@ -12,6 +12,7 @@ export interface ThreadsCapabilityInputs {
   'threads.open': Partial<Where>
   'threads.read': Where & { all?: boolean | string }
   'threads.brief': Where
+  'threads.round': { text: string }
   'threads.post': As & Where & { text: string; to?: string }
   'threads.topic': As & Where & { title: string; text: string; to?: string; line?: string; brief?: string }
   'threads.move': As & Where & { into: string }
@@ -39,6 +40,7 @@ export const THREADS_CAPABILITIES_BLOCK: { name: ThreadsCapabilityName; descript
   { name: 'threads.open', description: 'The open topics in Threads, as a tree: everywhere, or inside one place.', readOnly: true },
   { name: 'threads.read', description: 'A topic or channel in Threads: the path down to it, then its conversation.', readOnly: true },
   { name: 'threads.brief', description: 'The brief a topic was opened with, or the latest a session started from; reading the topic leaves it out.', readOnly: true },
+  { name: 'threads.round', description: 'Run by a hook at the end of a turn, not by hand: keeps what the session showed the person, on this computer only.', readOnly: false },
   { name: 'threads.post', description: 'Post in a channel or topic.', readOnly: false },
   { name: 'threads.topic', description: 'Open a topic inside a channel or topic.', readOnly: false },
   { name: 'threads.move', description: 'Put a topic, with all it holds, somewhere else.', readOnly: false },
@@ -63,6 +65,7 @@ export const THREADS_POSITIONS_BLOCK: Record<ThreadsCapabilityName, string[]> = 
   'threads.open': ['where'],
   'threads.read': ['where'],
   'threads.brief': ['where'],
+  'threads.round': ['text'],
   'threads.post': ['where', 'text'],
   'threads.topic': ['where', 'title', 'text'],
   'threads.move': ['where', 'into'],
@@ -93,7 +96,7 @@ export async function runThreadsCapabilityBlock(name: ThreadsCapabilityName, inp
   if (!tools) throw new Error('Sessions post in Threads from the command line: thinkspc threads.')
   const given = Object.fromEntries(Object.entries((input ?? {}) as Record<string, unknown>).map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value]))
   const isRead = THREADS_CAPABILITIES_BLOCK.some(capability => capability.name === name && capability.readOnly)
-  const needed = name === 'threads.open' ? [] : [...THREADS_POSITIONS_BLOCK[name], ...(isRead || name === 'threads.channel' ? [] : ['as'])]
+  const needed = name === 'threads.open' ? [] : [...THREADS_POSITIONS_BLOCK[name], ...(isRead || name === 'threads.channel' || name === 'threads.round' ? [] : ['as'])]
   for (const field of needed) {
     if (!given[field]) throw new Error(field === 'as' ? 'Say who is posting: --as <your session name>.' : `Missing required field: ${field}`)
   }

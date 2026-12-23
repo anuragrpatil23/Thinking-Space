@@ -104,6 +104,8 @@ export function threadsListenersBlock(folder: string, sessionId: string | undefi
       const names = [...texts(own?.names), ...texts([own?.name])]
       saveJson(mine, { name, since: new Date(now()).toISOString().replace(/\.\d+Z$/, 'Z'), seen: [], before: before.slice(-MOST_BEFORE), names: names.slice(-MOST_BEFORE) })
     },
+    /** The name this session answers to; null when it never posted or joined. */
+    nameOf: (id: string): string | null => { const name = /^[\w-]+$/.test(id) ? readJson(path.join(home, `${id}.json`))?.name : null; return typeof name === 'string' ? name : null },
     /** The sessions that answer to a name or did before, by id. */
     idsOf: (name: string): string[] => all().flatMap((file) => {
       const note = readJson(file)

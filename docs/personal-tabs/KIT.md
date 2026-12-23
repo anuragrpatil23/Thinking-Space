@@ -49,6 +49,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | offer actions on a row | `rowActions` on the table, or `OverflowMenuButtonBlock` |
 | ask a short question before going on | `DialogBlock` |
 | choose one of many by typing part of its name | `PickDialogBlock` |
+| show a picture that has to be read first, large when it is clicked | `OpeningPictureBlock` |
 | confirm something that cannot be undone | `ConfirmDialogBlock` |
 | show a small panel under a button | `PopoverBlock` |
 | show more about something while the pointer is on it | `HoverCardBlock` |
@@ -160,6 +161,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show what an AI session is doing, or read its transcript | `useNamedSessionsBlock`, `SessionTranscriptBlock` |
 | list AI sessions that are over: what each did, its transcript, a way to resume it | `SessionTimelineBlock` |
 | see the pictures and mockups an AI session showed | `SessionShownFilesBlock` |
+| show what sessions showed about a topic of Threads | `useThreadRoundsBlock` |
 
 ## Adding a piece to the kit
 

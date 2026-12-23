@@ -14,6 +14,7 @@ import { createClaudeSessionWarmBlock } from './claudeSessionWarmBlock';
 import { createClaudeShownFilesBlock } from './claudeShownFilesBlock';
 import { resolveClaudeCodeBinaryBlock } from './claudeUsageCommandBlock';
 import { readNativeAiRootsBlock } from './nativeAiSessionsBlock';
+import { registerThreadRoundsIpcBlock } from './threadRoundsIpcBlock';
 
 /** The vault the command line uses as well, which is written at every launch (cliProvisionBlock.ts). */
 function readVaultRoot(): string {
@@ -136,6 +137,9 @@ export function registerClaudeSessionsIpcBlock(): void {
       return { ok: false, message: error instanceof Error ? error.message : 'That could not be done.' };
     }
   });
+
+  // What sessions showed, kept under the topic it was about.
+  registerThreadRoundsIpcBlock();
 
   // The pictures a session showed the person, by session id and key alone.
   const shown = createClaudeShownFilesBlock({ transcriptsDir, tempDir: path.join('/tmp', `claude-${process.getuid?.() ?? 'none'}`) });
