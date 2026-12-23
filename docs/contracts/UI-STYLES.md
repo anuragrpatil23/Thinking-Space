@@ -217,6 +217,21 @@ keep the system's Title Case, since the system writes half of their rows.
 
 A page with nothing else to show gets Home's Clawd, small and still, standing on the page itself with no scene or box around him (`ClawdMomentBlock`), and gets him from `StateBlock.tsx`, never by hand: nothing yet (he thinks of the page's icon), all done (`done`, his flag), still loading after 0.9 s (asleep, over the placeholder rows). All three take the same room. His bubble has the page's colours, so it is never a white block in the dark. Never in a `compact` state, a working list or panel, or an error: an error is plain words and a way to try again. Placeholder rows do not pulse.
 
+## Waiting, and how it ends
+
+| The wait | What shows | Piece |
+|---|---|---|
+| a page or a panel, for the first time | the shape of what will come; after 0.9 s Clawd asleep, with what is being done | `LoadingStateBlock` (`rows`, `text`, `pane`) |
+| a small part: a folder in a tree, a menu, more of a list | the turning mark and its words, in one line | `StateLineBlock` |
+| a button's own work | the mark in the button | `SpinnerBlock` |
+| long, and the share is known | a bar with "3 of 12" | `ProgressBarBlock` |
+| long, and the share is not known yet | the same bar, empty, the mark beside its words | `ProgressBarBlock value={null}` |
+| long, and it never will be | no bar: what is being done now | `StateLineBlock` |
+| the same thing read again, or work in the background | what was there stays; at most the refresh icon turns, or the line that reports on it says so | `SpinnerBlock icon turning` |
+| nothing there, failed, all done | what would be here; what failed and a way to try again; it is done | `EmptyStateBlock`, `ErrorStateBlock`, or `StateLineBlock` |
+
+A wait under 0.2 s shows nothing but keeps its room (`ltm-waiting-soon`, no timer). The words say what is being done or what to do next, never only "Loading". The mark turns only while something small is really being done, and stands still with reduced motion. The bar is the accent the person chose (`ltm-bar-fill`, its lightness held so that it shows on every ground); green when all is done and red when it stopped, each with its mark and a word in `detail`, since an accent can be green or red too. A bar is for a wait: a share that is a figure is a chart and stays one.
+
 ## Motion
 
 Things open once, in 140 to 190ms, with opacity, `scale` and `translate` only
