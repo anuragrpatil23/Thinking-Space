@@ -24,6 +24,8 @@ import { FOCUS_RING_CLASS_BLOCK, SELECTED_ROW_CLASS_BLOCK } from '@/components/l
 export interface WorkspaceNavItemBlock {
   id: string
   label: string
+  /** The label as it is drawn, when plain words are not enough: a project's name in its colour. The row that is picked keeps its plain words, which are read on its ground. */
+  drawnLabel?: ReactNode
   /** A view's icon (lucide). A thing usually has `leading` instead. */
   icon?: ComponentType<{ className?: string }>
   /** A small mark before the label: a logo, an avatar, an initial. Sized by the caller for the sidebar (16px). */
@@ -175,7 +177,7 @@ function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; p
     >
       {Icon ? <Icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-foreground' : 'text-muted-foreground')} /> : item.leading}
       <span className={cn('min-w-0 flex-1', !item.isLong && 'truncate')}>
-        {item.isLong ? <span className="line-clamp-2 leading-snug">{item.label}</span> : item.label}
+        {item.isLong ? <span className="line-clamp-2 leading-snug">{item.label}</span> : (!item.active && item.drawnLabel) || item.label}
         {item.detail && <span className={cn('block truncate text-caption', item.active ? 'font-normal text-foreground/75' : 'text-muted-foreground')}>{item.detail}</span>}
       </span>
       {item.trailing !== undefined && (
@@ -241,8 +243,8 @@ function PhoneNavRowBlock({ item }: { item: WorkspaceNavItemBlock }) {
     <PhoneListRowBlock
       icon={item.phoneLeading ?? (Icon ? <Icon className={PHONE_LIST_ICON_CLASS_BLOCK} /> : item.leading)}
       label={item.detail
-        ? <>{item.label}<span className="block truncate text-body text-muted-foreground">{item.detail}</span></>
-        : item.label}
+        ? <>{item.drawnLabel ?? item.label}<span className="block truncate text-body text-muted-foreground">{item.detail}</span></>
+        : item.drawnLabel ?? item.label}
       trailing={item.phoneTrailing ?? item.trailing}
       onClick={item.onSelect}
     />
