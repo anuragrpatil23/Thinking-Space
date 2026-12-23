@@ -98,15 +98,16 @@ function placeBar(bar: HTMLElement, frame: HTMLElement) {
 }
 
 /** What is selected, at the foot of its table: how many cells, their total and average, and copying them. */
-export function DataTableSumBlock({ store, frame, sumOf, said, onCopy }: {
+export function DataTableSumBlock({ store, frame, sumOf, said, onCopy, onChart }: {
   store: TableSelectionStoreBlock
   /** What the table is drawn in. */
   frame: RefObject<HTMLElement | null>
-  sumOf: (box: TableSelectionBoxBlock) => { cells: number; columns: number; sum: TableSumBlock | null }
+  sumOf: (box: TableSelectionBoxBlock) => { cells: number; columns: number; sum: TableSumBlock | null; say?: (value: number) => string }
   said: string
   onCopy: (withHeadings: boolean) => void
+  onChart?: () => void
 }) {
-  const [now, setNow] = useState<{ cells: number; columns: number; sum: TableSumBlock | null } | null>(null)
+  const [now, setNow] = useState<{ cells: number; columns: number; sum: TableSumBlock | null; say?: (value: number) => string } | null>(null)
   const latest = useRef(sumOf)
   latest.current = sumOf
   useEffect(() => {
@@ -149,11 +150,14 @@ export function DataTableSumBlock({ store, frame, sumOf, said, onCopy }: {
           {said ? <span className="font-medium">{said}</span> : <span><b className="font-semibold">{now.cells.toLocaleString()}</b> <span className="text-muted-foreground">cells{now.columns > 1 && ` in ${now.columns} columns`}</span></span>}
           {now.sum && now.sum.count > 1 && (
             <>
-              <span><span className="text-muted-foreground">Total</span> <b className="font-semibold">{formatTabNumberBlock(now.sum.total)}</b></span>
-              <span><span className="text-muted-foreground">Average</span> <b className="font-semibold">{formatTabNumberBlock(now.sum.average)}</b></span>
+              <span><span className="text-muted-foreground">Total</span> <b className="font-semibold">{(now.say ?? formatTabNumberBlock)(now.sum.total)}</b></span>
+              <span><span className="text-muted-foreground">Average</span> <b className="font-semibold">{(now.say ?? formatTabNumberBlock)(now.sum.average)}</b></span>
             </>
           )}
-          <Button variant="outline" size="sm" className="rounded-full" onClick={() => onCopy(false)}>Copy</Button>
+          <span className="flex gap-1.5">
+            <Button variant="outline" size="sm" className="rounded-full" onClick={() => onCopy(false)}>Copy</Button>
+            {onChart && <Button variant="outline" size="sm" className="rounded-full" onClick={onChart}>Chart</Button>}
+          </span>
         </div>
       )}
     </>,

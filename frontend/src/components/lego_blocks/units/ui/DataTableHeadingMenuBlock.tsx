@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, Columns3, EyeOff, ListRestart, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChartColumn, Columns3, EyeOff, ListRestart, type LucideIcon } from 'lucide-react'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { CheckboxBlock, SearchFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
@@ -60,7 +60,7 @@ function RangeFields({ range, onRange }: { range: TableRangeBlock; onRange: (nex
  * DataTableBlock opens it; nothing else should.
  */
 export default function DataTableHeadingMenuBlock({
-  title, kind, anchor, choices, ticked, label, onTick, range, onRange, direction, onSort, onHide, onColumns, onClose, asSheet,
+  title, kind, anchor, choices, ticked, label, onTick, range, onRange, direction, onSort, onChart, onHide, onColumns, onClose, asSheet,
 }: {
   title: string
   kind: TableColumnKindBlock
@@ -79,6 +79,7 @@ export default function DataTableHeadingMenuBlock({
   direction: 'asc' | 'desc' | null
   /** `null` goes back to the order the rows came in. */
   onSort?: (direction: 'asc' | 'desc' | null) => void
+  onChart?: () => void
   onHide?: () => void
   /** Opens the list of columns in place of this menu. */
   onColumns?: () => void
@@ -139,8 +140,9 @@ export default function DataTableHeadingMenuBlock({
           <button type="button" disabled={!isFiltered} onClick={() => { onTick(null); onRange?.(null); onClose() }} className={ROW}>Clear filter</button>
         </div>
       )}
-      {(onHide || onColumns) && (
+      {(onHide || onColumns || onChart) && (
         <Part>
+          {onChart && <Item icon={ChartColumn} onClick={then(onChart)}>Chart this column</Item>}
           {onHide && <Item icon={EyeOff} onClick={then(onHide)}>Hide column</Item>}
           {onColumns && <Item icon={Columns3} onClick={onColumns}>Columns…</Item>}
         </Part>
