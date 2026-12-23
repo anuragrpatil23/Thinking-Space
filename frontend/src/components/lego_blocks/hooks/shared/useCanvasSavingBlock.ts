@@ -27,6 +27,7 @@ export function useCanvasSavingBlock({ storage, tiles, setAllTiles, onWritten }:
   written.current = onWritten
   const starters = useRef(new Set(tiles.map(tile => tile.id)))
   const waiting = useRef(false)
+  const running = useRef<Promise<void>>(Promise.resolve())
   const failures = useRef(0)
   const left = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -55,21 +56,26 @@ export function useCanvasSavingBlock({ storage, tiles, setAllTiles, onWritten }:
     }
   }, [storage, setAllTiles])
 
-  const flush = useCallback(async (): Promise<void> => {
+  /** Done when the board as it is now is in its file, also when that write was already on its way. */
+  const flush = useCallback((): Promise<void> => {
     clearTimeout(timer.current)
-    if (!waiting.current) return
+    if (!waiting.current) return running.current
     waiting.current = false
     const mine = latest.current
-    try {
-      await storage.write(mine)
-      failures.current = 0
-      written.current?.(mine)
-    } catch (error) {
-      waiting.current = true
-      failures.current += 1
-      if (failures.current === 1) tellFailureBlock('Your board is not saved yet. It is tried again.', error, 'Home')
-      if (!left.current) timer.current = setTimeout(() => void flush(), saveRetryDelayBlock(failures.current))
+    const write = async () => {
+      try {
+        await storage.write(mine)
+        failures.current = 0
+        written.current?.(mine)
+      } catch (error) {
+        waiting.current = true
+        failures.current += 1
+        if (failures.current === 1) tellFailureBlock('Your board is not saved yet. It is tried again.', error, 'Home')
+        if (!left.current) timer.current = setTimeout(() => void flush(), saveRetryDelayBlock(failures.current))
+      }
     }
+    running.current = write()
+    return running.current
   }, [storage])
 
   useEffect(() => {

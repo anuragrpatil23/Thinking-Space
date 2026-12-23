@@ -220,6 +220,10 @@ sweep, always. A stray empty file beats a deleted paragraph.
 The app-update quit path needs its own handling: the auto-updater quits the app
 and renderer `beforeunload` is not reliable across every quit path. Main
 broadcasts a flush on `before-quit` and waits, bounded, for acknowledgement.
+Main takes one answer per window, so the preload sends it when **every** handler of
+`onFlushBeforeQuit` is done (2026-12-23: the first one answered for all, and a drawing's
+quick answer let the app quit during the board's write; `preloadQuitFlush.test.ts`). A handler
+is done when its write has landed, also one that was already running.
 
 ## Emptiness, and not littering the vault
 

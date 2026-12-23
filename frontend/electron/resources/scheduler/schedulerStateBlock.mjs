@@ -62,6 +62,17 @@ export function readState() {
   return { lastUpdated: null, ...state, schedules: state?.schedules ?? {} };
 }
 
+/**
+ * The same for whoever acts on it. A file that is there and cannot be read
+ * throws: taken for empty, every schedule would count as not done, be run
+ * again, and the memory of the others be written over.
+ */
+export function readStateToChange() {
+  try { readFileSync(STATE_PATH); }
+  catch (err) { if (err.code !== 'ENOENT') throw err; }
+  return readState();
+}
+
 function pause(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
@@ -82,7 +93,7 @@ export function updateState(change) {
     }
   }
   try {
-    const state = readState();
+    const state = readStateToChange();
     change(state);
     state.lastUpdated = nowIso();
     writeJsonAtomic(STATE_PATH, state);
@@ -144,6 +155,11 @@ export function clearLeftBehindLock(key) {
   rmSync(mine, { force: true });
   logEvent({ kind: 'lock_left_behind', key, startedAt: owner.startedAt ?? null, origin: owner.origin ?? null });
   return { startedAt: owner.startedAt ?? null };
+}
+
+/** Whether the runner of a run that is going on is alive, so that what it wrote down of it holds. */
+export function isRunGoingOn(key) {
+  return lockedKeys().includes(key) && !isLeftBehind(lockPathFor(key));
 }
 
 export function lockedKeys() {

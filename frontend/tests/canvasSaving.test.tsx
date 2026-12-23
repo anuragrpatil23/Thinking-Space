@@ -72,6 +72,26 @@ describe('the home board', () => {
     expect(texts()).toEqual(['mine, and more'])
   })
 
+  it('holds the quit until a write that is already running has landed', async () => {
+    start(tile('a', 'mine'))
+    let quit = (_done: () => void) => {}
+    vi.stubGlobal('electronAPI', { onFlushBeforeQuit: (handler: typeof quit) => { quit = handler; return () => {} } })
+    const { result } = openBoard()
+    await pass(1000)
+    const write = vault.fs.write
+    vault.fs.write = async (path, data) => { await new Promise(resolve => setTimeout(resolve, 1000)); await write.call(vault.fs, path, data) }
+    act(() => result.current.updateTileText('a', 'last words'))
+    await pass(600)
+    const done = vi.fn()
+    quit(done)
+    await pass(100)
+    expect(done).not.toHaveBeenCalled()
+    await pass(1000)
+    expect(done).toHaveBeenCalled()
+    expect(texts()).toEqual(['last words'])
+    vi.unstubAllGlobals()
+  })
+
   it('keeps a post-it made before the board had loaded', async () => {
     start(tile('a', 'mine'))
     const read = vault.fs.read

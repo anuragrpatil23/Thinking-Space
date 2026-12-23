@@ -174,6 +174,17 @@ function readAppVersionSyncBlock(): string {
   }
 }
 
+// Everything in this window that saves before a quit. Main takes the first answer
+// from a window for all of it, so one answer goes out, when the last has saved.
+const quitHandlers = new Set<{ handler: (done: () => void) => void }>();
+ipcRenderer.on('app:flush-before-quit', (_: unknown, data: unknown) => {
+  const ackChannel = (data as { ackChannel?: unknown })?.ackChannel;
+  if (typeof ackChannel !== 'string') return;
+  void Promise.all([...quitHandlers].map(({ handler }) => new Promise<void>((resolve) => {
+    try { handler(resolve); } catch { resolve(); }
+  }))).then(() => { ipcRenderer.send(ackChannel); });
+});
+
 contextBridge.exposeInMainWorld('electronAPI', {
   isElectron: true,
   setNativeColorMode: (mode: 'light' | 'dark' | 'system') =>
@@ -234,19 +245,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
    *  call it only costs the bounded timeout in main, never the quit itself.
    *  See docs/contracts/DURABILITY.md. */
   onFlushBeforeQuit: (handler: (done: () => void) => void) => {
-    const channel = 'app:flush-before-quit';
-    const listener = (_: unknown, data: unknown) => {
-      const ackChannel = (data as { ackChannel?: unknown })?.ackChannel;
-      if (typeof ackChannel !== 'string') return;
-      let acked = false;
-      handler(() => {
-        if (acked) return;
-        acked = true;
-        ipcRenderer.send(ackChannel);
-      });
-    };
-    ipcRenderer.on(channel, listener);
-    return () => { ipcRenderer.removeListener(channel, listener); };
+    const entry = { handler };
+    quitHandlers.add(entry);
+    return () => { quitHandlers.delete(entry); };
   },
 
   // Live source config
