@@ -169,3 +169,10 @@ input.ltm-color {
 input.ltm-color::-webkit-color-swatch-wrapper { padding: 0; }
 input.ltm-color::-webkit-color-swatch { border: 0; border-radius: 5px; }
 input.ltm-color::-moz-color-swatch { border: 0; border-radius: 5px; }
+
+/* ---- A strip that scrolls sideways (ViewTabsBlock): the side with more in it fades out. ---- */
+.ltm-cut-edges[data-cut~='left'] { --cut-left: 28px; }
+.ltm-cut-edges[data-cut~='right'] { --cut-right: 28px; }
+.ltm-cut-edges:not([data-cut='']) {
+  mask-image: linear-gradient(to right, transparent, #000 var(--cut-left, 0px), #000 calc(100% - var(--cut-right, 0px)), transparent);
+}

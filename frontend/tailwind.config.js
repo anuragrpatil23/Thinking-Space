@@ -161,6 +161,8 @@ export default {
         dialog: "calc(var(--radius) + 6px)",
         /* A label, which only says something. */
         label: "6px",
+        /* A tab in a strip (ViewTabsBlock): it shows where you are. */
+        tab: "6px",
       },
     },
   },

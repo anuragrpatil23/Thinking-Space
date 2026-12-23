@@ -79,6 +79,7 @@ export {
 } from '@/components/lego_blocks/units/ui/ChartBlock'
 export { default as ChipBadgeBlock, type ChipColorBlock, type LabelToneBlock } from '@/components/lego_blocks/units/ChipBadgeBlock'
 export { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+export { ViewTabsBlock, type ViewTabBlock } from '@/components/lego_blocks/units/ui/ViewTabsBlock'
 export { default as LightMarkdownTextBlock } from '@/components/lego_blocks/units/LightMarkdownTextBlock'
 
 // ── Marking words, writing by hand ──
