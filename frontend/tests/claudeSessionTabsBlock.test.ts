@@ -86,8 +86,8 @@ describe('open sessions', () => {
     record(10, { status: 'waiting', waitingFor: 'permission prompt' })
     record(11, { sessionId: B, kind: 'bg', status: 'newer word', nameSource: 'derived', jobId: 'bbbbbbbb' })
     expect(await setUp().tabs.list()).toEqual({ ok: true, value: [
-      { id: A, name: 'tutor', isNamed: true, folder: join(root, 'work'), worktreeOf: null, state: 'waiting', waitingFor: 'permission prompt', since: '2026-12-11T14:40:00.000Z', limitResetsAt: null, isBackground: false },
-      { id: B, name: 'tutor', isNamed: false, folder: join(root, 'work'), worktreeOf: null, state: null, waitingFor: null, since: '2026-12-11T14:40:00.000Z', limitResetsAt: null, isBackground: true },
+      { id: A, name: 'tutor', isNamed: true, folder: join(root, 'work'), worktreeOf: null, state: 'waiting', waitingFor: 'permission prompt', since: '2026-12-11T14:40:00.000Z', limitResetsAt: null, isBackground: false, was: [] },
+      { id: B, name: 'tutor', isNamed: false, folder: join(root, 'work'), worktreeOf: null, state: null, waitingFor: null, since: '2026-12-11T14:40:00.000Z', limitResetsAt: null, isBackground: true, was: [] },
     ] })
   })
 

@@ -4,7 +4,7 @@ import { getProjectSessionDigestBlock } from '@/services/lego_blocks/integration
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { sessionIdOf } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
 import type { ClaudeSessionStartInputBlock } from '@/services/lego_blocks/units/claudeSessionStartTypesBlock'
-import type { ClaudeSessionLeftoversBlock, ClaudeSessionShownBlock, ClaudeSessionStartedBlock, ClaudeSessionTabsAnswerBlock, OpenClaudeSessionBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
+import type { ClaudeSessionLeftoversBlock, ClaudeSessionShownBlock, ClaudeSessionStartedBlock, ClaudeSessionStoredBlock, ClaudeSessionTabsAnswerBlock, OpenClaudeSessionBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 import { explainCanonicalProjectBlock } from '@/services/lego_blocks/units/aiActivityMappingBlock'
 import { projectLabelBlock, repositoryOfWorktreeBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 
@@ -115,3 +115,6 @@ export const loadSessionLeftoversOrch = (): Promise<Record<string, ClaudeSession
 
 /** Bring a session on screen in iTerm: its tab when it is open, a new tab that resumes it when it is not. */
 export const showSessionOrch = (id: string): Promise<ClaudeSessionShownBlock> => ask(api => api.claudeSessionsShow?.(id))
+
+/** End an idle session and close its tab, once the person says yes to the app's own question; `showSessionOrch` opens it again. */
+export const storeSessionOrch = (id: string): Promise<ClaudeSessionStoredBlock> => ask(api => api.claudeSessionsStore?.(id))

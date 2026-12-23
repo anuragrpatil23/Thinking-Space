@@ -22,6 +22,8 @@ export interface OpenClaudeSessionBlock {
   limitResetsAt?: string | null
   /** It runs without a tab of its own. */
   isBackground: boolean
+  /** The ids it had before it was moved to the background, where a tab still says so. */
+  was?: string[]
 }
 
 /** What an idle session would leave behind if it were closed; from claudeSessionLeftoversBlock.ts, change both together. */
@@ -40,6 +42,8 @@ export interface ClaudeSessionLeftoversBlock {
 export type ClaudeSessionShownBlock = 'went-to-tab' | 'opened-tab'
 /** What starting one did; it is gone to when one of that name is open already. */
 export type ClaudeSessionStartedBlock = ClaudeSessionShownBlock | 'cancelled'
+/** What storing one did: it ended, and `tab-stays` when its iTerm tab could not be closed too. */
+export type ClaudeSessionStoredBlock = 'stored' | 'tab-stays' | 'cancelled'
 export type ClaudeSessionTabsAnswerBlock<T> = { ok: true; value: T } | { ok: false; message: string }
 
 /** A file a session showed the person; from claudeShownFilesBlock.ts, change both together. */
@@ -58,6 +62,7 @@ export interface ClaudeSessionsApiBlock {
   claudeSessionsList?(): Promise<ClaudeSessionTabsAnswerBlock<OpenClaudeSessionBlock[]>>
   claudeSessionsLeftovers?(): Promise<ClaudeSessionTabsAnswerBlock<Record<string, ClaudeSessionLeftoversBlock>>>
   claudeSessionsShow?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionShownBlock>>
+  claudeSessionsStore?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionStoredBlock>>
   claudeSessionsStart?(input: ClaudeSessionStartInputBlock): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionStartedBlock>>
   claudeSessionsShownFiles?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeShownFileBlock[]>>
   claudeSessionsShownPicture?(id: string, key: string): Promise<ClaudeSessionTabsAnswerBlock<string>>

@@ -1,15 +1,17 @@
 // ⚠ SECURITY-CRITICAL: the one place the app drives the person's terminal.
 //
-// Three things and no other: say which Claude Code sessions are open on this Mac
+// Four things and no other: say which Claude Code sessions are open on this Mac
 // (and what the idle ones would leave behind, claudeSessionLeftoversBlock.ts),
-// bring one on screen in iTerm, and open a new one that the person has just said
-// yes to. See docs/contracts/SECURITY.md.
+// bring one on screen in iTerm, open a new one that the person has just said yes
+// to, and end one idle session that they have just said yes to storing
+// (claudeSessionEndBlock.ts). See docs/contracts/SECURITY.md.
 //
 // To go to one, the caller passes a session id and nothing else. Folder, terminal, name and
 // command are looked up here, in Claude Code's own files, and each is checked
 // before use. A tab is selected, or a new one is opened that resumes the
 // session. What a new one starts with is made in claudeSessionStartBlock.ts, not
-// by a page. Nothing is ever typed into a tab, read from one, or closed.
+// by a page. Nothing is ever typed into a tab or read from one, and no tab is
+// closed but the empty one of a session that was stored.
 //
 // The AppleScripts are fixed texts that take their values as arguments, so no
 // value becomes script. The one shell line runs from a file made here, in which
@@ -18,6 +20,7 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { displayNameBlock } from './appIdentityBlock';
+import { endClaudeSessionBlock, type EndClaudeSessionDepsBlock } from './claudeSessionEndBlock';
 import { claudeSessionFilesLeftBlock, memoryOfTreeBlock, type ClaudeSessionLeftoversBlock, type RunGitBlock } from './claudeSessionLeftoversBlock';
 
 export interface OpenClaudeSessionBlock {
@@ -38,10 +41,16 @@ export interface OpenClaudeSessionBlock {
   limitResetsAt: string | null;
   /** It runs without a tab of its own. */
   isBackground: boolean;
+  /** The ids it had before it was moved to the background, where a tab still says so. */
+  was: string[];
 }
 
 /** What `show` did: its tab was brought forward, or a new one was opened for it. */
 export type ClaudeSessionShownBlock = 'went-to-tab' | 'opened-tab';
+/** It ended; `tab-stays` when something else runs in its tab, or iTerm did not close it. */
+export type ClaudeSessionStoredBlock = 'stored' | 'tab-stays';
+/** What the person is asked about before one is stored. */
+export interface ClaudeSessionStoringBlock { id: string; name: string; unsavedFiles: number | null }
 export type ClaudeSessionTabsAnswerBlock<T> = { ok: true; value: T } | { ok: false; message: string };
 
 export interface ClaudeSessionTabsDepsBlock {
@@ -58,6 +67,8 @@ export interface ClaudeSessionTabsDepsBlock {
   run: (program: string, args: string[], stdin?: string) => Promise<string>;
   /** Runs git in a folder, changing nothing there. */
   git?: RunGitBlock;
+  /** Asks a process to end, and runs Claude Code's own command to stop one in the background. Without them none can be stored. */
+  ending?: Pick<EndClaudeSessionDepsBlock, 'askToEnd' | 'stopInBackground'>;
   now?: () => number;
 }
 
@@ -83,13 +94,17 @@ const LOOKED_AT_ONCE = 3;
 const isLine = (value: unknown, limit: number): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= limit && !CONTROL.test(value);
 
-interface OpenRecord extends Omit<OpenClaudeSessionBlock, 'worktreeOf' | 'limitResetsAt'> {
+interface OpenRecord extends Omit<OpenClaudeSessionBlock, 'worktreeOf' | 'limitResetsAt' | 'was'> {
   pid: number;
+  /** When its process began, as `ps` says it in UTC: a number alone can be another program's by now. */
+  began: string | null;
   jobId: string | null;
   /** Idle, with a command it started still running. */
   isRunning: boolean;
   /** This terminal was turned over to background sessions: it shows one of those, not its own. */
   isHost: boolean;
+  /** The background session it became, when it is a host. */
+  becameJob: string | null;
 }
 
 /** One of Claude Code's own files, which it documents nowhere: whatever is not as expected is left out. */
@@ -97,7 +112,7 @@ function readRecord(text: string, pid: number): OpenRecord | null {
   let data: Record<string, unknown>;
   try { data = JSON.parse(text) as Record<string, unknown>; } catch { return null; }
   if (!data || typeof data !== 'object' || data.pid !== pid) return null;
-  const { sessionId, cwd, name, kind, status, waitingFor, statusUpdatedAt, jobId, parkedJobId, nameSource } = data;
+  const { sessionId, cwd, name, kind, status, waitingFor, statusUpdatedAt, jobId, parkedJobId, nameSource, procStart } = data;
   if (typeof sessionId !== 'string' || !UUID.test(sessionId)) return null;
   if (!isLine(cwd, 4096) || !path.isAbsolute(cwd)) return null;
   if (kind !== 'interactive' && kind !== 'bg') return null;
@@ -113,9 +128,11 @@ function readRecord(text: string, pid: number): OpenRecord | null {
     since: typeof statusUpdatedAt === 'number' && statusUpdatedAt > 0 && statusUpdatedAt < 8.64e15 ? new Date(statusUpdatedAt).toISOString() : null,
     isBackground: kind === 'bg',
     pid,
+    began: isLine(procStart, 60) ? procStart : null,
     jobId: typeof jobId === 'string' && JOB.test(jobId) ? jobId : null,
     isRunning: status === 'shell',
     isHost: kind === 'interactive' && typeof parkedJobId === 'string',
+    becameJob: typeof parkedJobId === 'string' && JOB.test(parkedJobId) ? parkedJobId : null,
   };
 }
 
@@ -212,6 +229,27 @@ const OPEN = `on run argv
   end tell
 end run`;
 
+/** Close the tab (or the pane) on one terminal. Used only once nothing runs there any more, so iTerm has nothing to ask about. */
+const CLOSE = `on run argv
+  set asked to item 1 of argv
+  if application "iTerm" is not running then return "none"
+  tell application "iTerm"
+    set ids to id of windows
+    repeat with i from 1 to count of ids
+      set w to item i of ids
+      repeat with t from 1 to count of tabs of window id w
+        repeat with s from 1 to count of sessions of tab t of window id w
+          if tty of session s of tab t of window id w is asked then
+            close session s of tab t of window id w
+            return "closed"
+          end if
+        end repeat
+      end repeat
+    end repeat
+  end tell
+  return "none"
+end run`;
+
 const refused = () => `macOS does not let ${displayNameBlock()} control iTerm. Switch it on in System Settings, under Privacy & Security, Automation.`;
 
 /** iTerm's answer in plain words; null when asking again can help (a tab closed while it was looking). */
@@ -234,6 +272,8 @@ interface ClosedSession { folder: string; name: string | null; model: string | n
 export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
   const now = deps.now ?? Date.now;
   const opening = new Map<string, number>();
+  /** Being stored: not to be opened again until it has ended. */
+  const ending = new Set<string>();
   /** By folder. What a folder is a worktree of does not change while a session runs in it. */
   const worktrees = new Map<string, Promise<string | null>>();
 
@@ -322,8 +362,8 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
         return (await deps.run('/usr/bin/osascript', ['-', ...args], script)).trim();
       } catch (error) {
         const plain = plainFailure(error);
-        // Opening is not tried twice: the first try may have opened the tab.
-        if (plain || attempt === 3 || script === OPEN) throw new Problem(plain ?? 'iTerm could not do that. Try again in a moment.');
+        // Opening and closing are not tried twice: the first try may have done it.
+        if (plain || attempt === 3 || script === OPEN || script === CLOSE) throw new Problem(plain ?? 'iTerm could not do that. Try again in a moment.');
         await new Promise(resolve => setTimeout(resolve, 300));
       }
     }
@@ -408,6 +448,54 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     throw new Problem('That session is not on this Mac any more.');
   }
 
+  /**
+   * Where a conversation went on. Moved to the background it gets a new id, and
+   * a line at the end of the old one says which; resuming the old one would
+   * bring back a copy that stopped there. Something said in the old one after
+   * that line means the person went on there, and then it is itself.
+   */
+  async function latestOf(id: string): Promise<string> {
+    const passed = new Set([id]);
+    for (let at = id; ;) {
+      const file = await transcriptOf(at);
+      if (!file) return at;
+      const { size } = await fs.stat(file);
+      const handle = await fs.open(file, 'r');
+      let next: string | null = null;
+      try {
+        const buffer = Buffer.alloc(Math.min(READ_TAIL, size));
+        const { bytesRead } = await handle.read(buffer, 0, buffer.length, size - buffer.length);
+        for (const line of buffer.toString('utf8', 0, bytesRead).split('\n')) {
+          let entry: Record<string, unknown> | null;
+          try { entry = JSON.parse(line) as Record<string, unknown> | null; } catch { continue; }
+          if (entry?.type === 'user' || entry?.type === 'assistant') next = null;
+          else if (entry?.type === 'continued-in') next = typeof entry.continuedInSessionId === 'string' && UUID.test(entry.continuedInSessionId) ? entry.continuedInSessionId : null;
+        }
+      } finally {
+        await handle.close();
+      }
+      if (!next || passed.has(next) || !(await transcriptOf(next))) return at;
+      passed.add(next);
+      at = next;
+    }
+  }
+
+  /** The open session of this id, if it can be stored; else a plain sentence that says why not. */
+  async function storable(id: unknown, all: OpenRecord[]): Promise<OpenRecord> {
+    if (typeof id !== 'string' || !UUID.test(id)) throw new Problem('That session is not valid.');
+    const record = all.find(entry => entry.id === id && !entry.isHost);
+    if (!record) throw new Problem('That session is not open any more.');
+    if (ending.has(id)) throw new Problem('That session is being stored.');
+    if (record.state === 'busy') throw new Problem('It is at work. Store it when it is done.');
+    if (record.state === 'waiting') throw new Problem('It waits for an answer from you. Answer it first, then store it.');
+    if (record.state !== 'quiet') throw new Problem('Whether it is at work is not known, so it was left open.');
+    if (record.isRunning) throw new Problem('Something it started is still running, and would end with it. Stop that first, then store it.');
+    if (!(await transcriptOf(id))) throw new Problem('Nothing was said in it yet, so there is nothing to store.');
+    // Read as it will be to open it again: one that could not be is not ended.
+    await closedSession(id);
+    return record;
+  }
+
   async function showOpen(record: OpenRecord, all: OpenRecord[]): Promise<ClaudeSessionShownBlock> {
     const running = await processes();
     const tty = record.isBackground ? await tabShowing(record, all, running) : running.find(({ pid }) => pid === record.pid)?.tty ?? null;
@@ -453,13 +541,15 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
 
   return {
     /** The sessions open on this Mac, without their terminals or processes. */
-    list: () => answer(async (): Promise<OpenClaudeSessionBlock[]> => Promise.all((await openRecords())
-      .filter(record => !record.isHost)
-      .map(async (record) => {
+    list: () => answer(async (): Promise<OpenClaudeSessionBlock[]> => {
+      const all = await openRecords();
+      return Promise.all(all.filter(record => !record.isHost).map(async (record) => {
         const { id, name, isNamed, folder, state, waitingFor, since, isBackground } = record;
         const [repository, resets] = await Promise.all([worktreeOf(folder), limitResetsAt(record)]);
-        return { id, name, isNamed, folder, worktreeOf: repository, state, waitingFor, since, limitResetsAt: resets, isBackground };
-      }))),
+        const was = isBackground && record.jobId ? all.filter(entry => entry.becameJob === record.jobId).map(entry => entry.id) : [];
+        return { id, name, isNamed, folder, worktreeOf: repository, state, waitingFor, since, limitResetsAt: resets, isBackground, was };
+      }));
+    }),
 
     /** Of each idle one, by its id: what it would leave behind if it were closed, and the memory it holds. A few at a time, for the disk's sake. */
     leftovers: () => answer(async (): Promise<Record<string, ClaudeSessionLeftoversBlock>> => {
@@ -475,10 +565,14 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     }),
 
     /** Bring a session on screen in iTerm: its tab when it is open, a new tab that resumes it when it is not. */
-    show: (id: unknown) => answer(async (): Promise<ClaudeSessionShownBlock> => {
-      if (typeof id !== 'string' || !UUID.test(id)) throw new Problem('That session is not valid.');
+    show: (asked: unknown) => answer(async (): Promise<ClaudeSessionShownBlock> => {
+      if (typeof asked !== 'string' || !UUID.test(asked)) throw new Problem('That session is not valid.');
       const all = await openRecords();
+      const became = all.find(record => record.id === asked && record.isHost)?.becameJob;
+      const id = all.some(record => record.id === asked && !record.isHost) ? asked
+        : all.find(record => became && record.jobId === became)?.id ?? await latestOf(asked);
       if (all.some(record => record.id === id && record.isHost)) throw new Problem('That session was moved to the background. Look for it under its name among the open ones.');
+      if (ending.has(id)) throw new Problem('That session is still closing. Try again in a moment.');
       const open = all.find(record => record.id === id);
       if (!open && now() - (opening.get(id) ?? 0) < OPENING_MS) throw new Problem('That session is opening. Give it a moment.');
       opening.set(id, now());
@@ -489,6 +583,33 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
       } catch (error) {
         opening.delete(id);
         throw error;
+      }
+    }),
+
+    /** Whether an open session can be stored, and what the person should know before they say yes. Changes nothing. */
+    storing: (id: unknown) => answer(async (): Promise<ClaudeSessionStoringBlock> => {
+      const record = await storable(id, await openRecords());
+      const left = deps.git ? await claudeSessionFilesLeftBlock(record.folder, null, deps.git) : null;
+      return { id: record.id, name: record.name, unsavedFiles: left?.unsavedFiles ?? null };
+    }),
+
+    /** Not a door for a page: the person has said yes to this one. It is looked at once more, ended, and its empty tab closed. */
+    store: (id: string) => answer(async (): Promise<ClaudeSessionStoredBlock> => {
+      if (!deps.ending) throw new Problem('A session cannot be stored here.');
+      const all = await openRecords();
+      const record = await storable(id, all);
+      ending.add(id);
+      try {
+        const running = await processes();
+        const tty = record.isBackground ? await tabShowing(record, all, running) : running.find(({ pid }) => pid === record.pid)?.tty ?? null;
+        const host = record.isBackground && tty ? all.find(entry => entry.isHost && entry.becameJob === record.jobId && running.some(line => line.pid === entry.pid && line.tty === tty)) ?? null : null;
+        const said = await endClaudeSessionBlock({ record, host, tty }, { ...deps.ending, isAlive: deps.isAlive, run: deps.run, closeTab: at => iterm(CLOSE, [at]) });
+        if (said === 'still-open') throw new Problem('It was asked to close and has not yet. Nothing more was done to it; look at its tab.');
+        if (said === 'not-it') throw new Problem('It changed while it was looked at, so it was left open. Try again.');
+        opening.delete(id);
+        return said;
+      } finally {
+        ending.delete(id);
       }
     }),
 

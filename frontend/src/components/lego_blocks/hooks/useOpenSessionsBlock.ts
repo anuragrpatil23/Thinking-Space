@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 import type { ClosedSessionBlock, OpenSessionBlock } from '@/services/orchestrators/openSessionsOrch'
 import type { ClaudeSessionStartInputBlock } from '@/services/lego_blocks/units/claudeSessionStartTypesBlock'
-import type { ClaudeSessionLeftoversBlock, ClaudeSessionShownBlock, ClaudeSessionStartedBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
+import type { ClaudeSessionLeftoversBlock, ClaudeSessionShownBlock, ClaudeSessionStartedBlock, ClaudeSessionStoredBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 
 const LOOK_AGAIN_MS = 10_000
 // Fetched when asked for: the AI-activity layer is not part of the app's start.
@@ -27,6 +27,8 @@ export interface UseOpenSessionsBlock {
   searchClosed: (query: string) => Promise<ClosedSessionBlock[]>
   /** Bring one on screen in iTerm: its tab, or a new one that resumes it. Throws a plain sentence. */
   show: (id: string) => Promise<ClaudeSessionShownBlock>
+  /** Close an idle one with its tab, to be opened again by `show`. The app asks the person first; `cancelled` when they say no. Throws a plain sentence when it cannot be. */
+  store: (id: string) => Promise<ClaudeSessionStoredBlock>
   /** Start one for a project, to coordinate it or for one of its topics in Threads. The app asks the person first; `cancelled` when they say no. Goes to it when it is open already. */
   start: (input: ClaudeSessionStartInputBlock) => Promise<ClaudeSessionStartedBlock>
 }
@@ -69,11 +71,17 @@ export function useOpenSessionsBlock(): UseOpenSessionsBlock {
     return shown
   }, [reload])
 
+  const store = useCallback(async (id: string) => {
+    const stored = await (await orch()).storeSessionOrch(id)
+    await reload()
+    return stored
+  }, [reload])
+
   const start = useCallback(async (input: ClaudeSessionStartInputBlock) => {
     const started = await (await orch()).startSessionOrch(input)
     void reload()
     return started
   }, [reload])
 
-  return { available, sessions, error, reload, leftovers, searchClosed, show, start }
+  return { available, sessions, error, reload, leftovers, searchClosed, show, store, start }
 }
