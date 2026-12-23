@@ -35,6 +35,7 @@ A folder in `example-tabs/` whose id begins with `example-`, with this in `tab.t
 ```ts
 example: {
   who: 'For a founder with customers. It remembers who asked for what…', // the card's one line
+  uses: [{ what: 'Your mail', how: 'It reads the mail you choose…' }],       // what it uses, each explained in a sentence, on its card
   folder: 'Example-tabs/Asked for',                                          // always inside Example-tabs/
   files: () => import('./exampleFilesBlock'),                            // default export: (today) => ExampleFileBlock[]
 },

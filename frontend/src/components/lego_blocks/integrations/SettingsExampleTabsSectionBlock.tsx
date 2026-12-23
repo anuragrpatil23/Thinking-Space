@@ -78,6 +78,15 @@ export function SettingsExampleTabsSectionBlock() {
               <div className="min-w-0 flex-1">
                 <h2 className="flex items-center gap-2 text-lead font-semibold" data-settings-label={tab.label}>{tab.icon && <tab.icon className="h-4 w-4 text-muted-foreground" />}{tab.label}</h2>
                 <p className="mt-1 text-body leading-relaxed text-muted-foreground">{tab.example.who}</p>
+                <h3 className="mt-3 text-label font-medium text-foreground">What it uses</h3>
+                <dl className="mt-1.5 space-y-1.5">
+                  {tab.example.uses.map(use => (
+                    <div key={use.what} className="text-body leading-relaxed">
+                      <dt className="inline font-medium text-foreground">{use.what}. </dt>
+                      <dd className="inline text-muted-foreground">{use.how}</dd>
+                    </div>
+                  ))}
+                </dl>
                 {isShown && <p className="mt-1.5 text-label text-muted-foreground">On your side rail. Its files are in {tab.example.folder}.</p>}
               </div>
               <div className="flex shrink-0 gap-2">

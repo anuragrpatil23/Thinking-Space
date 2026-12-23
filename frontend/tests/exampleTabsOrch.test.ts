@@ -21,7 +21,7 @@ const FILES: ExampleFileBlock[] = [
   { path: 'log.csv', columns: ['day', 'note'], rows: [['2026-01-01', 'one, two'], ['2026-01-02', null]] },
   { path: 'papers/a.pdf', bytes: new Uint8Array([37, 80, 68, 70, 0, 255]) },
 ]
-const example = (files = FILES): ExampleTabBlock => ({ who: 'x', folder: 'Example-tabs/Plants', files: async () => ({ default: () => files }) })
+const example = (files = FILES): ExampleTabBlock => ({ who: 'x', uses: [{ what: 'Nothing', how: 'A test.' }], folder: 'Example-tabs/Plants', files: async () => ({ default: () => files }) })
 const paths = () => [...vault.current!.files.keys()].sort()
 
 beforeEach(() => { vault.current = createMemoryVaultFsBlock({ 'notes/mine.md': 'mine' }) })
