@@ -52,7 +52,7 @@ import TypeViewBlock from './TypeViewBlock'
 // ─────────────────────────────────────────────────────────────────────────────
 // REFERENCE TAB: the gallery. Sample data only; nothing is saved but the one note of the Files view.
 //
-// Seven views, by what the pieces are for:
+// Eight views, by what the pieces are for:
 //   Show     lists, the facts about one thing, cards, a calendar, a timeline
 //   Open     words, tiles and a path that open something; who speaks; undo; a board's colours
 //   Compare  figures: a strip of them, charts, shares, a table that folds, a grid
