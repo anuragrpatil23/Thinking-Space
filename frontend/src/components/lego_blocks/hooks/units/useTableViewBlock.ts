@@ -4,6 +4,13 @@ import { filterTableRowsBlock, rangeTableRowsBlock, type TableFilterColumnBlock,
 import { tableSightBlock, tableTreeBlock } from '@/services/lego_blocks/units/tableTreeBlock'
 import { tableColumnReadBlock, type TableColumnReadBlock, type TableValueColumnBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 
+/** What a column sorts by: its `sortValue`, else the value it stores. `null` for one that is not sorted. */
+function sortReadOf<T>(columns: ReadonlyArray<TableValueColumnBlock<T>>, key: string): ((row: T) => unknown) | null {
+  const column = columns.find(entry => entry.key === key)
+  if (!column || column.sortValue === false) return null
+  return column.sortValue || column.value || (row => (row as Record<string, unknown>)[key])
+}
+
 /** The same rows in the same order: the list from before is kept, so what hangs on it is not done again. */
 function useSameRows<T>(rows: T[]): T[] {
   const kept = useRef(rows)
@@ -129,9 +136,8 @@ export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, 
   // The order from before is kept while the rows and what they sort by are the same.
   const ordered = useRef<{ rows: T[]; key: string; direction: string; values: unknown[]; keys: Float64Array; sorted: T[] } | null>(null)
   const sorted = useMemo(() => {
-    const column = sort ? columns.find(entry => entry.key === sort.key) : null
-    if (!sort || !column || column.sortValue === false) return shown
-    const read = column.sortValue || ((row: T) => (row as Record<string, unknown>)[column.key])
+    const read = sort && sortReadOf(columns, sort.key)
+    if (!sort || !read) return shown
     const values = shown.map(read)
     const last = ordered.current
     const isSame = last !== null && last.rows === shown && last.key === sort.key && last.values.every((value, at) => Object.is(value, values[at]))
@@ -145,9 +151,8 @@ export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, 
   const clear = useCallback(() => { setFilters({}); setRanges({}); setWords(''); setPicked(null) }, [])
   /** What is under one row, in the order the table is sorted by. */
   const inOrder = useCallback((some: T[]): T[] => {
-    const column = sort ? columns.find(entry => entry.key === sort.key) : null
-    if (!sort || !column || column.sortValue === false) return some
-    return sortTableRowsBlock(some, column.sortValue || (row => (row as Record<string, unknown>)[column.key]), sort.direction)
+    const read = sort && sortReadOf(columns, sort.key)
+    return sort && read ? sortTableRowsBlock(some, read, sort.direction) : some
   }, [columns, sort])
 
   // How the table starts is not a search: its folded groups stay as the page wants them.
