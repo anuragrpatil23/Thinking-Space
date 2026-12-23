@@ -210,7 +210,7 @@ const SELECT = `on run argv
   return "missed"
 end run`;
 
-/** Run a command in a new tab: beside the first of the given terminals that is found, else in the front window. */
+/** Run a command in a new tab: beside the first of the given terminals that is found, else in a window of its own. Never in whichever window is in front: that one is about something else. */
 const OPEN = `on run argv
   set cmd to item 1 of argv
   set target to missing value
@@ -226,7 +226,6 @@ const OPEN = `on run argv
         end repeat
       end if
     end repeat
-    if target is missing value and (count of windows) > 0 then set target to id of current window
     if target is missing value then
       create window with default profile command cmd
     else
@@ -519,7 +518,7 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     // Never a second copy of a session that is open somewhere else.
     if (!record.isBackground) throw new Problem('That session is open, but not in an iTerm tab.');
     if (!record.jobId) throw new Problem('That session runs in the background, and how to open it is not known.');
-    await runInNewTab(`cd ${quoted(record.folder)} && claude attach ${record.jobId}`, []);
+    await runInNewTab(`cd ${quoted(record.folder)} && claude attach ${record.jobId}`, await terminalsNear(record.folder, record.name, all));
     return 'opened-tab';
   }
 
@@ -533,7 +532,7 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     return 'opened-tab';
   }
 
-  /** Beside the sessions of its own kind in that repository, in whichever worktree: workers have a window of their own. */
+  /** Beside the sessions of its own kind in that repository, in whichever worktree (workers have a window of their own), else beside the tabs that ended ones left there. None: it gets a new window. */
   async function terminalsNear(folder: string, name: string | null, all: OpenRecord[]): Promise<string[]> {
     const isWorker = (value: string | null) => value?.startsWith('w-') ?? false;
     const homeOf = async (of: string) => await worktreeOf(of) ?? of;
@@ -542,7 +541,12 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     const homes = await Promise.all(alike.map(entry => homeOf(entry.folder)));
     const near = alike.filter((_, index) => homes[index] === home);
     const running = near.length > 0 ? await processes() : [];
-    return near.flatMap(entry => running.find(({ pid }) => pid === entry.pid)?.tty ?? []);
+    const open = near.flatMap(entry => running.find(({ pid }) => pid === entry.pid)?.tty ?? []);
+    if (open.length > 0) return open;
+    // Where to open is a nicety: not finding out must not keep it from opening.
+    const ended = (await left.find().catch(() => [])).filter(tab => isWorker(tab.title) === isWorker(name));
+    const endedHomes = await Promise.all(ended.map(tab => homeOf(tab.folder)));
+    return ended.filter((_, index) => endedHomes[index] === home).map(tab => tab.tty);
   }
 
   const left = createLeftTerminalTabsBlock({ run: deps.run, iterm, transcriptsDir: deps.transcriptsDir, homeFolder: deps.homeFolder ?? os.homedir() });
