@@ -33,7 +33,7 @@ export default function FilesPageBlock({ read }: { read: UseTabLogBlock<typeof f
     const { missing } = await markTabMailOrch(TAB, unmarked.map(mail => mail.mail), { label: FILED })
     for (const mail of unmarked) await updateTabLogRowOrch(mails, mail.id, { filed: true })
     const done = unmarked.length - missing.length
-    showTabNoticeBlock({ text: `${formatTabCountBlock(done, 'mail')} marked ${FILED}${missing.length ? `, ${missing.length} no longer there` : ''}`, tone: 'good' })
+    showTabNoticeBlock({ text: `${formatTabCountBlock(done, 'mail')} marked as ${FILED}${missing.length ? `, ${missing.length} no longer there` : ''}`, tone: 'good' })
   })
   const again = async (file: FileRead) => { showTabNoticeBlock(saidOf(await readFilesOrch([pathOf(file)]))) }
 
@@ -43,7 +43,7 @@ export default function FilesPageBlock({ read }: { read: UseTabLogBlock<typeof f
       description="What you bring in is kept as it is. A line that is here already is not taken twice."
       actions={login.saved && choices.label ? [
         { key: 'mail', label: `Bring in from ${choices.label}`, icon: Mail, busy: busy === 'mail', disabled: busy !== null, onClick: () => void bringInMail() },
-        ...(unmarked.length > 0 ? [{ key: 'mark', label: `Mark ${formatTabCountBlock(unmarked.length, 'mail')} ${FILED}`, icon: MailCheck, busy: busy === 'mark', disabled: busy !== null, onClick: () => void markFiled() }] : []),
+        ...(unmarked.length > 0 ? [{ key: 'mark', label: `Mark ${formatTabCountBlock(unmarked.length, 'mail')} as ${FILED}`, icon: MailCheck, busy: busy === 'mark', disabled: busy !== null, onClick: () => void markFiled() }] : []),
       ] : []}
     >
       <FileDropBlock
