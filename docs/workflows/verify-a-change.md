@@ -82,7 +82,13 @@ A page can also be reached by clicks: `settings@About`, `thinking-space@Files@A 
 button by its name (`thinking-space@Every shape.md@Edit file`). Open folders are remembered from page
 to page, so click a folder once.
 
-`--phone` shoots at iPhone size (393x852, touch, an iPhone user agent) and has the dev server lay the
+`--pad` does the same for an upright iPad (820x1180). `--audit` lists, for each page, what a thumb runs into:
+controls under 44 points (measured by where a touch lands), text under 13, faint text, things past the edge,
+one scroller inside another (`frontend/scripts/look/touchAudit.mjs`). `--keyboard` stands in for the on-screen keyboard
+while a field has the focus, and with `--audit` says when that field is under it. `--empty` opens a folder with
+nothing in it. Look at a new screen with these before calling it done.
+
+`--phone` shoots at iPhone size (390x844, touch, an iPhone user agent) and has the dev server lay the
 app out as the iPhone app does: list/detail pages, large titles, no web top bar. It fakes the safe
 areas (59 top, 34 bottom). The native dock, the top veil and the keyboard are not drawn, so judge those
 on a phone. `--samples` turns on the example tabs (`tab/example-interviews` and the rest), which every

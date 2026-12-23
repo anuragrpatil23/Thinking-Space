@@ -86,7 +86,8 @@ export function PhoneListRowBlock({
       )}
     >
       {icon}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {/* A name goes on over a second line: a phone has no hover to show the rest of it. */}
+      <span className={cn('min-w-0 flex-1', typeof label === 'string' ? 'line-clamp-2 leading-snug' : 'truncate')}>{label}</span>
       {trailing !== undefined && trailing !== null && (
         <span className="shrink-0 text-title tabular-nums text-muted-foreground">{trailing}</span>
       )}

@@ -5,6 +5,7 @@
 @import "./themes/motion.css";
 @import "./themes/controls.css";
 @import "./themes/focus.css";
+@import "./themes/touch.css";
 @import "./themes/scrollbars.css";
 @import "./themes/window.css";
 /* The themes: every surface, line, text and status colour, one complete file each. */
@@ -1818,28 +1819,6 @@ body.ltm-ruled-notebook-active .excalidraw .layer-ui__wrapper {
   animation: slide-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* On iPhone a slide-over is the next screen, not a panel: every sheet tagged
-   `data-ltm-sheet` fills the screen edge to edge, pushes in from the right,
-   and clears the status bar and home indicator itself. SheetResizeHandleBlock
-   takes the native-chrome immersion lease while it is open, so the dock and
-   top veil hide instead of floating over it (IOS-NATIVE-CHROME). */
-html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
-  width: 100vw !important;
-  max-width: none !important;
-  border-left-width: 0 !important;
-  box-shadow: none !important;
-  padding-top: var(--safe-area-inset-top) !important;
-  padding-bottom: var(--safe-area-inset-bottom) !important;
-  animation: ltm-sheet-push 340ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-@keyframes ltm-sheet-push {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-ltm-ios-phone='true'] [data-ltm-sheet] { animation: none; }
-}
-
 /* The index row's inline peek unfolding — a short, quiet reveal. */
 @keyframes ltm-peek-in {
   from { opacity: 0; transform: translateY(-3px); }
@@ -2445,29 +2424,7 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
   animation: ltm-bubble-in 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* On the iPhone nothing a person reads is under 13pt (APPLE-HIG.md, "Type"): the Mac's small sizes
-   (tailwind.config.js) take their value from here. Marks inside a chart (micro, nano, mini) stay. */
-html[data-ltm-ios-phone='true'] {
-  --type-caption: 13px;
-  --type-label: 13px;
-  --type-xs: 13px;
-}
-
-/* A finger gets 44 points in height on a control that keeps its own, smaller look (a segment, a
-   switch, a chip). Upwards and downwards only: sideways it would take its neighbour's touches. */
 @media (pointer: coarse) {
-  .ltm-touch-reach:not(:disabled) {
-    position: relative;
-  }
-  .ltm-touch-reach:not(:disabled)::after {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    top: 50%;
-    height: max(100%, 2.75rem);
-    transform: translateY(-50%);
-  }
-
   .ltm-touch-target {
     min-width: 2.75rem !important;
     min-height: 2.75rem !important;

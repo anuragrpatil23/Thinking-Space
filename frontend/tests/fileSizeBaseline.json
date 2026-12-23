@@ -11,7 +11,7 @@
  "src/components/lego_blocks/units/VaultGraphCanvasBlock.tsx": 1088,
  "src/components/orchestrators/ThinkingSpaceOrch.tsx": 1383,
  "src/components/orchestrators/useNoteComposerOrch.ts": 1547,
- "src/index.css": 2652,
+ "src/index.css": 2637,
  "src/services/lego_blocks/integrations/fsBlock.ts": 1392,
  "src/services/lego_blocks/integrations/mindmapBuilderBlock.ts": 1239,
  "src/services/lego_blocks/units/modelDiagramLayoutBlock.ts": 1561,
