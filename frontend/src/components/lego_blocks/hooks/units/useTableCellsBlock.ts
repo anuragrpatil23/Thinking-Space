@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import { copiedTableBlock, copiedTableTextInTurnsBlock, TABLE_COPY_AT_ONCE_BLOCK } from '@/services/lego_blocks/units/tableCopyBlock'
-import { createTableSelectionStoreBlock, isInTableSelectionBlock, moveTableSelectionBlock, tableSelectionBoxBlock, type TableSelectionStoreBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
+import { createTableSelectionStoreBlock, isInTableSelectionBlock, moveTableSelectionBlock, tableSelectionBoxBlock, type TableSelectionBlock, type TableSelectionStoreBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
 import type { TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 
 /** What lies in a cell and answers a press itself. */
@@ -13,6 +13,10 @@ export interface TableCellsBlock {
   store: TableSelectionStoreBlock
   /** What a copy is doing, for the bar: "Copied 12 cells". */
   said: string
+  /** Says what came of something, in the bar; gone with the next selection, or after a while. */
+  say: (words: string) => void
+  /** Moves the selection along with its rows, keeping what was said. */
+  follow: (next: TableSelectionBlock | null) => void
   copy: (withHeadings: boolean) => void
   /** Selects one cell unless it is in the block already (a right-click). */
   pick: (line: number, column: number) => void
@@ -25,15 +29,29 @@ export interface TableCellsBlock {
     onDoubleClick: (event: React.MouseEvent) => void
     onKeyDown: (event: KeyboardEvent) => void
     onCopy: (event: ClipboardEvent) => void
+    onPaste: (event: ClipboardEvent) => void
   }
 }
+
+/** What can be done to cells in a table that lets them be changed. */
+export interface TableCellEditsBlock {
+  /** Opens a cell for typing, with what was typed already; false where it cannot be changed. */
+  start: (line: number, column: number, typed?: string) => boolean
+  paste: (text: string) => void
+  empty: () => void
+  undo: () => void
+  redo: () => void
+}
+
+/** How long a line in the bar stands by itself. */
+const SAID_MS = 8_000
 
 /**
  * Selecting cells: a press and a drag, Shift, the arrow keys, Cmd+A; and what a
  * selection is for: copying, Enter to open the row, Space for a quick look.
  * It changes no state of the table's: the store tells the rectangle and the bar.
  */
-export function useTableCellsBlock({ enabled, box, lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal }: {
+export function useTableCellsBlock({ enabled, box, lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal, edits }: {
   enabled: boolean
   /** The box the table scrolls in; it holds the keyboard's focus. */
   box: RefObject<HTMLElement | null>
@@ -49,14 +67,22 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
   onLook: (line: number) => void
   /** Brings a cell into view, drawn or not. */
   reveal: (line: number, column: number) => void
+  /** Given when cells can be changed. */
+  edits?: TableCellEditsBlock
 }): TableCellsBlock {
   const [store] = useState(createTableSelectionStoreBlock)
   const [said, setSaid] = useState('')
-  const latest = useRef({ lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal })
-  latest.current = { lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal }
+  const latest = useRef({ lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal, edits })
+  latest.current = { lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal, edits }
+  const isFollowing = useRef(false)
+  useEffect(() => {
+    if (!said) return
+    const timer = window.setTimeout(() => setSaid(''), SAID_MS)
+    return () => window.clearTimeout(timer)
+  }, [said])
 
   useEffect(() => store.subscribe(() => {
-    setSaid(before => (before ? '' : before))
+    if (!isFollowing.current) setSaid(before => (before ? '' : before))
     box.current?.toggleAttribute('data-selecting', store.get() !== null)
     if (!store.get()) return
     if (selecting && selecting !== store) selecting.set(null)
@@ -82,6 +108,8 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
       const row = cell?.closest<HTMLElement>('tr[data-line]')
       return cell && row && box.current?.contains(cell) ? { line: Number(row.dataset.line), column: Number(cell.dataset.col), cell } : null
     }
+    // A copy and a paste come from where the page's caret last was, which may be something inside the box that has the keyboard.
+    const hasKeyboard = (target: EventTarget) => target === box.current || document.activeElement === box.current
     const block = () => {
       const at = store.get()
       return at && tableSelectionBoxBlock(at)
@@ -173,6 +201,8 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
 
     return {
       store,
+      say: setSaid,
+      follow: (next) => { isFollowing.current = true; store.set(next); isFollowing.current = false },
       copy,
       cellAt,
       pick: (line, column) => {
@@ -203,13 +233,19 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
         onDoubleClick: (event) => {
           if (!enabled || !(event.target instanceof Element) || event.target.closest(OWN_PRESS)) return
           const at = cellAt(event.target)
-          if (at && at.cell.dataset.opens === undefined) latest.current.onOpen(at.line)
+          if (at && at.cell.dataset.opens === undefined && !latest.current.edits?.start(at.line, at.column)) latest.current.onOpen(at.line)
         },
         onKeyDown: (event) => {
           if (!enabled || event.target !== box.current || event.altKey) return
           const now = store.get()
           const isMeta = event.metaKey || event.ctrlKey
-          const { lines: count, columns: width, isRow: holds } = latest.current
+          const { lines: count, columns: width, isRow: holds, edits: change } = latest.current
+          if (change && isMeta && event.key.toLowerCase() === 'z') {
+            event.preventDefault()
+            if (event.shiftKey) change.redo()
+            else change.undo()
+            return
+          }
           if (isMeta && event.key.toLowerCase() === 'a') {
             if (!count || !width) return
             event.preventDefault()
@@ -228,11 +264,20 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
           }
           if (!now || isMeta) return
           if (event.key === 'Enter') { event.preventDefault(); latest.current.onOpen(now.toLine) }
+          else if (change && event.key === 'F2') { event.preventDefault(); change.start(now.toLine, now.toColumn) }
+          else if (change && (event.key === 'Delete' || event.key === 'Backspace')) { event.preventDefault(); change.empty() }
           else if (event.key === ' ') { event.preventDefault(); latest.current.onLook(now.toLine) }
           else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); store.set(null) }
+          // A letter or a figure begins the cell anew, as in a sheet.
+          else if (change && event.key.length === 1 && !event.nativeEvent.isComposing && change.start(now.toLine, now.toColumn, event.key)) event.preventDefault()
+        },
+        onPaste: (event) => {
+          if (!enabled || !latest.current.edits || !hasKeyboard(event.target) || !block()) return
+          event.preventDefault()
+          latest.current.edits.paste(event.clipboardData.getData('text/plain'))
         },
         onCopy: (event) => {
-          if (!enabled || event.target !== box.current || !block()) return
+          if (!enabled || !hasKeyboard(event.target) || !block()) return
           event.preventDefault()
           if (sizeOf() > TABLE_COPY_AT_ONCE_BLOCK) { copyInTurns(false); return }
           const rows = read(false)

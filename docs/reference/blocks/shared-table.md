@@ -16,13 +16,29 @@ A plain list of rows is never turned into a list of lines (`tableLinesBlock.ts`)
 
 `tableValuesBlock.ts` decides what a column holds by looking at its first filled rows. The trap is `sortValue`: often it is a rank (a status, 0 to 3), so it is taken for the figure only at the right, where figures stand. A copy may fall back on the words of the drawn cell; a sum, a filter and Find never do, so that no cell is drawn off screen for them.
 
+## Changing cells
+
+`tableEditBlock.ts` reads words as a column stores them and refuses what does not fit; it never guesses ("1,2" is neither 1.2 nor 12). `useTableEditsBlock.ts` hands changes to the page and keeps what can be taken back.
+
+- **The table holds no value of its own.** It shows only the `rows` it is given, so it can never show something that is not in the file.
+- **Taking back goes by the row's key and looks first.** The cell must still hold what was put there. If a file changed since, it stays: files are the truth. It waits for the save before it, so a quick Cmd+Z does not overtake it.
+- **The field lies over the table, not in the cell** (`DataTableEditorBlock.tsx`): no row is drawn for typing, and no column has to know about it.
+- **The selection goes with its rows** (`followTableSelectionBlock`): after a save the rows come anew, and the keyboard must not lose its place. Another sort or other columns end it.
+- **Chrome sends copy and paste from where the page's caret last was**, which after typing in a cell is the `<table>` and not the box with the focus. The handlers ask who has the focus, not who the event names.
+
+A cell of other text (markdown in a note) needs only `edit.text` for the field and `edit.read` for the way back; `onEdit` then holds that one cell.
+
+## On a phone
+
+`DataTableCardsBlock.tsx`. A card is still one `<tr>` with one cell, so the drawing of only what is on screen, the groups and a screen reader's count work as they do for rows.
+
 ## The chart
 
 `tableChartBlock.ts` sums in one pass over the rows, into one array per bar (100,000 rows by a few values: about 10 ms; by 100,000 names: about 45 ms). It says which bars stay when there are too many, their order, and why a way of drawing makes no sense. `DataTableChartBlock.tsx` is loaded when a chart is first opened and draws with `ChartBlock`.
 
 A bar's rows are kept by their keys, not as rows, so that they stay when the page reads its files again. The table is hidden, not taken down, behind the chart: it keeps where it was scrolled to.
 
-The charting library (recharts 3) leaves empty parts out of a series' labels and numbers the rest anew, so a label function cannot know which row it is on. A total is therefore a mark at its bar's own place.
+The charting library (recharts 3) leaves empty parts out of a series' labels and numbers the rest anew, so a label function cannot know which row it is on. A total is therefore a mark at its bar's own place, with an edge in the card's colour drawn under it, so that a line of the grid stops at it.
 
 ## Layout
 

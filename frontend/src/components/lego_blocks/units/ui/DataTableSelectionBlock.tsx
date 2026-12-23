@@ -126,7 +126,7 @@ export function DataTableSumBlock({ store, frame, sumOf, said, onCopy, onChart }
     })
     return () => { unsubscribe(); window.clearTimeout(timer); cancelAnimationFrame(frame) }
   }, [store])
-  const isShown = now !== null && (now.cells > 1 || said !== '')
+  const isShown = said !== '' || (now !== null && now.cells > 1)
   const bar = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (!isShown) return
@@ -147,17 +147,19 @@ export function DataTableSumBlock({ store, frame, sumOf, said, onCopy, onChart }
       <span role="status" className="sr-only">{said}</span>
       {isShown && (
         <div ref={bar} data-table-bar="" className="ltm-popover fixed z-40 flex -translate-x-1/2 items-center gap-4 whitespace-nowrap rounded-full py-1.5 pl-4 pr-1.5 text-body tabular-nums">
-          {said ? <span className="font-medium">{said}</span> : <span><b className="font-semibold">{now.cells.toLocaleString()}</b> <span className="text-muted-foreground">cells{now.columns > 1 && ` in ${now.columns} columns`}</span></span>}
-          {now.sum && now.sum.count > 1 && (
+          {said ? <span className="font-medium">{said}</span> : <span><b className="font-semibold">{now!.cells.toLocaleString()}</b> <span className="text-muted-foreground">cells{now!.columns > 1 && ` in ${now!.columns} columns`}</span></span>}
+          {now?.sum && now.sum.count > 1 && (
             <>
               <span><span className="text-muted-foreground">Total</span> <b className="font-semibold">{(now.say ?? formatTabNumberBlock)(now.sum.total)}</b></span>
               <span><span className="text-muted-foreground">Average</span> <b className="font-semibold">{(now.say ?? formatTabNumberBlock)(now.sum.average)}</b></span>
             </>
           )}
-          <span className="flex gap-1.5">
-            <Button variant="outline" size="sm" className="rounded-full" onClick={() => onCopy(false)}>Copy</Button>
-            {onChart && <Button variant="outline" size="sm" className="rounded-full" onClick={onChart}>Chart</Button>}
-          </span>
+          {now ? (
+            <span className="flex gap-1.5">
+              <Button variant="outline" size="sm" className="rounded-full" onClick={() => onCopy(false)}>Copy</Button>
+              {onChart && <Button variant="outline" size="sm" className="rounded-full" onClick={onChart}>Chart</Button>}
+            </span>
+          ) : <span className="py-1 pr-2.5" />}
         </div>
       )}
     </>,

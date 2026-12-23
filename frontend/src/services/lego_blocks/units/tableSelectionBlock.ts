@@ -62,6 +62,20 @@ export function moveTableSelectionBlock(at: TableSelectionBlock | null, key: str
   return extend ? { ...at, toLine, toColumn } : { line: toLine, column: toColumn, toLine, toColumn }
 }
 
+/**
+ * The selection after its rows came anew (a save, a file read again): the same
+ * when its first and last line hold the same rows, one row's cells wherever
+ * that row now is, and none when the block fell apart.
+ */
+export function followTableSelectionBlock(at: TableSelectionBlock, wasAt: (line: number) => string | undefined, nowAt: (line: number) => string | undefined, lines: number): TableSelectionBlock | null {
+  const [from, to] = [wasAt(at.line), wasAt(at.toLine)]
+  if (from === undefined || to === undefined) return null
+  if (nowAt(at.line) === from && nowAt(at.toLine) === to) return at
+  if (at.line !== at.toLine) return null
+  for (let line = 0; line < lines; line += 1) if (nowAt(line) === from) return { ...at, line, toLine: line }
+  return null
+}
+
 export interface TableSelectionStoreBlock {
   get: () => TableSelectionBlock | null
   set: (next: TableSelectionBlock | null) => void

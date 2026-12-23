@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
+import { cloneElement, type ReactElement } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DataTableBlock, type DataTableColumnBlock } from '@/components/kit'
 import { firstTableChartBlock, isInTableChartBarBlock, settledTableChartBlock, TABLE_CHART_COUNT_BLOCK, tableChartDataBlock, whyNotTableChartBlock, type TableChartChoiceBlock, type TableChartFieldBlock, type TableChartMeasureBlock } from '@/services/lego_blocks/units/tableChartBlock'
 
 vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: false, isDesktopApp: true }) }))
+// jsdom measures every box as zero, and a chart in a box of no size draws nothing.
+vi.mock('recharts', async original => ({
+  ...(await original<typeof import('recharts')>()),
+  ResponsiveContainer: ({ children }: { children: ReactElement }) => cloneElement(children as ReactElement<{ width: number; height: number }>, { width: 600, height: 400 }),
+}))
 afterEach(() => { cleanup(); localStorage.clear() })
 
 // Made-up plants, nothing of anyone's.
@@ -91,6 +97,25 @@ describe('DataTableBlock: the chart on its other side', () => {
     await waitFor(() => expect(names()).toEqual(['Tomato', 'Leek']))
     fireEvent.click(screen.getByRole('button', { name: 'Clear the filter on From the chart' }))
     expect(names()).toHaveLength(4)
+  })
+
+  it('writes each bar\'s own total over it, also where a colour has nothing in that bar, and off the lines of the grid', async () => {
+    const { container } = render(<DataTableBlock rows={PLANTS} columns={COLUMNS} rowKey={plant => plant.id} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Bed: sort/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Chart this column' }))
+    const labels = await waitFor(() => {
+      const found = [...container.querySelectorAll<SVGTextElement>('text.recharts-label')]
+      expect(found).toHaveLength(2)
+      return found
+    }, { timeout: 8000 })
+    expect(labels.map(label => label.textContent)).toEqual(['7 kg', '1 kg'])
+    // Each in the middle of its own bar: the names under the bars stand there too.
+    const at = (text: Element) => Math.round(Number(text.getAttribute('x')))
+    const ticks = [...container.querySelectorAll('.recharts-xAxis-tick-labels text')]
+    expect(ticks.map(tick => tick.textContent)).toEqual(['North', 'South'])
+    expect(labels.map(at)).toEqual(ticks.map(at))
+    // On the card's ground, drawn before the figure.
+    for (const label of labels) expect([label.getAttribute('paint-order'), label.getAttribute('stroke'), label.getAttribute('stroke-width')]).toEqual(['stroke', 'hsl(var(--card))', '5'])
   })
 
   it('has no chart inside something of the page\'s own, or where the page says so', () => {

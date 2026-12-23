@@ -14,18 +14,22 @@ const GROUP_DOT_CLASS: Record<NonNullable<DataTableGroupBlock['dot']>, string> =
 }
 
 /** A group's own line in the shared table: its name, its count, its totals under their columns. */
-export function DataTableGroupRowBlock<T>({ group, open, count, columns, hasActions, isBand, onToggle }: {
+export function DataTableGroupRowBlock<T>({ group, open, count, columns, hasActions, isBand, padX, isCard = false, onToggle }: {
   group: DataTableGroupBlock
   open: boolean
   count: number
   columns: Array<DataTableColumnBlock<T>>
   hasActions: boolean
   isBand: boolean
+  /** The rows' own room at the sides, so that a total ends where the figures under it end. */
+  padX: string
+  /** Over a phone's cards, which have no columns: the totals stand in a line under the name. */
+  isCard?: boolean
   /** Given when the group folds. */
   onToggle?: () => void
 }) {
   const totalAt = group.totals ? columns.findIndex(column => group.totals![column.key] !== undefined && group.totals![column.key] !== null) : -1
-  const labelSpan = totalAt > 0 ? totalAt : columns.length + (hasActions ? 1 : 0)
+  const labelSpan = isCard ? 1 : totalAt > 0 ? totalAt : columns.length + (hasActions ? 1 : 0)
   const Chevron = open ? ChevronDown : ChevronRight
   const words = isBand ? group.label : (
     <>
@@ -53,17 +57,22 @@ export function DataTableGroupRowBlock<T>({ group, open, count, columns, hasActi
       >
         {/* The label stays at the left edge while the table scrolls sideways. */}
         <span className={cn('sticky left-0 px-3.5', isBand ? 'inline-block' : 'inline-flex items-center gap-2')}>{words}</span>
+        {isCard && totalAt >= 0 && (
+          <span className="flex flex-wrap gap-x-3 px-3.5 text-caption font-normal text-muted-foreground">
+            {columns.slice(totalAt).flatMap(column => (group.totals![column.key] ? [<span key={column.key}>{column.header} <span className="tabular-nums text-foreground">{group.totals![column.key]}</span></span>] : []))}
+          </span>
+        )}
       </td>
-      {totalAt > 0 && columns.slice(totalAt).map((column) => {
+      {!isCard && totalAt > 0 && columns.slice(totalAt).map((column) => {
         const cell = (
-          <td key={column.key} className={cn('whitespace-nowrap px-3.5 py-1.5 text-caption text-muted-foreground', column.align === 'right' && 'text-right tabular-nums', isBand && 'border-t border-border/70 bg-muted/70')}>
+          <td key={column.key} className={cn('whitespace-nowrap py-1.5 text-caption text-muted-foreground', padX, column.align === 'right' && 'text-right tabular-nums', isBand && 'border-t border-border/70 bg-muted/70')}>
             {group.totals![column.key]}
           </td>
         )
         const tip = group.totalTips?.[column.key]
         return tip ? <CursorTooltipBlock key={column.key} className={TABLE_TIP_CLASS_BLOCK} content={tip}>{cell}</CursorTooltipBlock> : cell
       })}
-      {totalAt > 0 && hasActions && <td />}
+      {!isCard && totalAt > 0 && hasActions && <td />}
     </tr>
   )
 }

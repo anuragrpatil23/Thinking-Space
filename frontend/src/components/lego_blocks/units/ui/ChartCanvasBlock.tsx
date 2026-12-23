@@ -115,7 +115,8 @@ export default function ChartCanvasBlock({
     const strokeDasharray = mark.dash ? DASH[mark.dash] : undefined
     const label = mark.label ? { value: mark.label, position: overPlot(mark) ? 'top' as const : LABEL_AT[mark.labelAt ?? 'top-left'], fontSize: tick.fontSize, fill: color } : undefined
     if (mark.kind === 'line') return <ReferenceLine key={key} x={mark.x} y={mark.y} stroke={color} strokeOpacity={mark.opacity} strokeDasharray={strokeDasharray} label={label} />
-    if (mark.kind === 'dot') return <ReferenceDot key={key} x={mark.x} y={mark.y} r={mark.size ?? 5} fill={color} stroke={CARD} strokeWidth={mark.size === 0 ? 0 : 1.5} label={mark.label ? { value: mark.label, position: 'top' as const, fontSize: tick.fontSize, fontWeight: 600, fill: 'hsl(var(--foreground))' } : undefined} />
+    // On the card's own ground: a line of the grid stops at the number and does not cross it.
+    if (mark.kind === 'dot') return <ReferenceDot key={key} x={mark.x} y={mark.y} r={mark.size ?? 5} fill={color} stroke={CARD} strokeWidth={mark.size === 0 ? 0 : 1.5} label={mark.label ? { value: mark.label, position: 'top' as const, fontSize: tick.fontSize, fontWeight: 600, fill: 'hsl(var(--foreground))', stroke: CARD, strokeWidth: 5, strokeLinejoin: 'round' as const, paintOrder: 'stroke' } : undefined} />
     return (
       <ReferenceArea
         key={key}
