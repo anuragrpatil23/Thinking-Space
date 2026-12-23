@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SessionShownFilesBlock } from '@/components/lego_blocks/integrations/SessionShownFilesBlock'
 import type { ClaudeShownFileBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
+import { untilDrawnBlock } from './helpers/untilDrawnBlock'
 
 const file = (n: number, more: Partial<ClaudeShownFileBlock> = {}): ClaudeShownFileBlock => ({ key: `k${n}`, name: `sketch-${n}.png`, caption: `Sketch ${n}`, at: '2026-12-22T10:00:00.000Z', canShow: true, ...more })
 const show = (files: ClaudeShownFileBlock[]) => {
@@ -15,16 +16,16 @@ afterEach(() => { cleanup(); delete (window as unknown as { electronAPI?: unknow
 describe('what a session showed', () => {
   it('puts the newest in sight and numbers them in the order they came', async () => {
     const { picture } = show([file(1), file(2), file(3)])
-    expect((await screen.findByAltText('Sketch 3')).getAttribute('src')).toContain('k3')
+    expect((await untilDrawnBlock(() => screen.getByAltText('Sketch 3'))).getAttribute('src')).toContain('k3')
     expect(screen.getAllByRole('listitem').map(row => row.textContent?.slice(0, 13))).toEqual(['2sketch-2.png', '1sketch-1.png'])
     expect(picture).toHaveBeenCalledTimes(1)
   })
 
   it('makes one large, and goes to the one before and after', async () => {
     show([file(1), file(2), file(3)])
-    fireEvent.click(await screen.findByText('sketch-2.png'))
+    fireEvent.click(await untilDrawnBlock(() => screen.getByText('sketch-2.png')))
     const dialog = screen.getByRole('dialog', { name: '2. sketch-2.png' })
-    expect(await within(dialog).findByAltText('Sketch 2')).toBeTruthy()
+    expect(await untilDrawnBlock(() => within(dialog).getByAltText('Sketch 2'))).toBeTruthy()
     fireEvent.click(within(dialog).getByText('Earlier'))
     expect(screen.getByRole('dialog', { name: '1. sketch-1.png' })).toBeTruthy()
     expect((within(screen.getByRole('dialog')).getByText('Earlier') as HTMLButtonElement).disabled).toBe(true)
@@ -32,7 +33,7 @@ describe('what a session showed', () => {
 
   it('keeps the line of one that was cleared, and cannot open it', async () => {
     show([file(1), file(2, { canShow: false })])
-    expect(await screen.findByAltText('Sketch 1')).toBeTruthy()
+    expect(await untilDrawnBlock(() => screen.getByAltText('Sketch 1'))).toBeTruthy()
     expect((screen.getByText('sketch-2.png').closest('button') as HTMLButtonElement).disabled).toBe(true)
   })
 
