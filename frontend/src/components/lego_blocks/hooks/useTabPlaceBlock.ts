@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useRouteStateBlock } from '@/components/lego_blocks/hooks/shared/useRouteStateBlock'
-import { personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
+import { personalTabPlaceRouteBlock, personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 
 /**
  * Where a personal tab is: its open view, the thing selected. Used like useState, but kept in the
@@ -33,7 +33,6 @@ export function useTabPlaceBlock<T>(tabId: string, initial: T): [T, (next: T | (
 export function useOpenTabBlock(): (tabId: string, place?: unknown) => void {
   const navigate = useNavigate()
   return useCallback((tabId, place) => {
-    const route = personalTabRouteBlock(tabId)
-    navigate(place === undefined ? route : `${route}?${new URLSearchParams({ place: JSON.stringify(place) })}`)
+    navigate(place === undefined ? personalTabRouteBlock(tabId) : personalTabPlaceRouteBlock(tabId, place))
   }, [navigate])
 }
