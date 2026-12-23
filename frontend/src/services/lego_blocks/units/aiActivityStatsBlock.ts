@@ -13,8 +13,8 @@ import { isoDayLocalBlock, mondayOfBlock, MONTH_SHORT_BLOCK } from '@/services/l
  *
  * The sittings, not the chain's own span: a chain reaches over breaks of up to
  * an hour, and over the time an agent worked between two of the person's turns.
- * Counting the span called both the person's time (2026-12-23: one day read
- * 20h 47m for 12h 29m).
+ * Counting the span called both the person's time (2026-12-23: over 29
+ * days, 254 hours for 209).
  */
 export function mergedDurationMsBlock(chains: ReadonlyArray<ActivityChain>): number {
   const intervals: Array<[number, number]> = []

@@ -86,7 +86,9 @@ The AI-activity / Thinking-Organizer stack is strata: raw sessions → **session
 
   A subagent's file carries the session's id, so it is not a session: what it spent goes on the sitting that started it (`foldSubagentRowsBlock`), and whose time it is follows that sitting. Its hours are not added; what a subagent does after its session's last event is not counted as time.
 
-- **Hours come from sittings, never from a chain's span.** (Same day.) A chain reaches over breaks of up to an hour and over the time an agent worked between two of the person's turns, so its start-to-end called both the person's time: 20h 47m for 12h 29m. `mergedDurationMsBlock` merges the sittings.
+- **Hours come from sittings, never from a chain's span.** (Same day.) A chain reaches over breaks of up to an hour and over the time an agent worked between two of the person's turns, so its start-to-end called both the person's time: over 29 days, 254 hours for 209. `mergedDurationMsBlock` merges the sittings.
+
+- **A session's project is the folder it started in.** Every sitting of a session keeps it, also when the session later works in another folder (`cd`, a worktree).
 
 - **What a "day" is.** Days are cut in the time zone the device is in now, also for work done elsewhere: a transcript does not say its zone. Trend cuts a sitting at midnight. Everything counted by chain (heatmap, totals, project chips, tokens and cost) gives the whole chain to the day it started, so a late night is on the day before and one day can read more than it held. The opened day also takes chains that start before 06:00 the next morning, so those show under both days. The three can differ for one day; over a range they agree but for its two ends.
 
