@@ -3,6 +3,7 @@
 
 import type { NoteDraftEntryBlock } from './noteDraftJournalBlock'
 import { splitNoteContentExactBlock } from './noteComposerBlock'
+import { restoreLineEndingsBlock } from './lineEndingsBlock'
 import { appendCanvasFence, parseNoteCanvasBlock } from './noteCanvasBlock'
 
 interface NotePartsBlock { frontmatter: string; text: string; canvas: string | null }
@@ -45,7 +46,8 @@ export function joinDraftOntoNoteBlock(draft: string, onDisk: string): string | 
   const canvas = note.canvas ?? mine.canvas
   const build = (text: string) => {
     const body = `${lead}${text}\n`
-    return (note.frontmatter || mine.frontmatter) + (canvas ? appendCanvasFence(body, canvas) : body)
+    const joined = (note.frontmatter || mine.frontmatter) + (canvas ? appendCanvasFence(body, canvas) : body)
+    return restoreLineEndingsBlock(onDisk, joined)
   }
 
   if (noteText.includes(mineText)) return canvas === note.canvas ? onDisk : build(noteText)

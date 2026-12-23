@@ -10,6 +10,8 @@ import { useCallback, useEffect, useRef } from 'react'
 
 import { useNoteDraftJournalBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftJournalBlock'
 import { keepTextAsDraftBlock } from '@/services/lego_blocks/integrations/keepTextAsDraftBlock'
+import { resolveDraftBlock } from '@/services/lego_blocks/integrations/noteDraftJournalStoreBlock'
+import { isDraftCoveredByDiskBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
 import { saveMarkdownDocument } from '@/services/orchestrators/markdownDocumentsOrch'
 
 export type DocumentTextSavedBlock = Awaited<ReturnType<typeof saveMarkdownDocument>>
@@ -37,6 +39,8 @@ export function useDocumentTextSaveBlock(state: DocumentTextStateBlock, on: {
   const running = useRef<Promise<boolean> | null>(null)
   const journal = useNoteDraftJournalBlock()
   const journalled = useRef(false)
+  /** Drafts of an earlier session, and the text of this document they were restored into. */
+  const restored = useRef<{ id: string; text: string }[]>([])
 
   const forgetDraft = useCallback(() => {
     if (!journalled.current) return
@@ -75,6 +79,12 @@ export function useDocumentTextSaveBlock(state: DocumentTextStateBlock, on: {
         if (latest.current.path !== now.path) return true
         latest.current = { ...latest.current, content: now.draft, baseMtime: result.mtime, baseHash: result.hash }
         handlers.current.saved(now.draft, result)
+        // Only once their words are in the file: a restore that was undone leaves its draft.
+        restored.current = restored.current.filter(({ id, text }) => {
+          if (!isDraftCoveredByDiskBlock(text, now.draft)) return true
+          void resolveDraftBlock(id)
+          return false
+        })
         if (latest.current.draft === now.draft) forgetDraft()
         return true
       } catch (error) {
@@ -94,11 +104,15 @@ export function useDocumentTextSaveBlock(state: DocumentTextStateBlock, on: {
     return true
   }, [saveOnce])
 
-  /** The person takes the file's version over their own. Theirs stays as a draft, offered on New Note. */
+  /** The person takes the file's version over their own. Theirs stays as a draft, offered on New Note
+   *  and when this note is opened again. */
   const setTextAside = useCallback(() => {
     if (!isUnsaved()) return
     keepTextAsDraftBlock(latest.current.draft, latest.current.path)
   }, [])
+
+  /** The text on screen now holds a draft of an earlier session, which goes when the file has it too. */
+  const adoptDraft = useCallback((id: string, text: string) => { restored.current.push({ id, text }) }, [])
 
   // The draft first, then the file: whichever of the two fails, the other has the text.
   useEffect(() => {
@@ -110,5 +124,5 @@ export function useDocumentTextSaveBlock(state: DocumentTextStateBlock, on: {
     }
   }, [journal, saveAll])
 
-  return { saveOnce, saveAll, setTextAside }
+  return { saveOnce, saveAll, setTextAside, adoptDraft, ownDraftId: journal.draftId }
 }

@@ -182,10 +182,20 @@ const checks = {
     const { page } = await open()
     if (inNote) return
     // The page for a new note offers the draft back, from the vault or from the page's own store.
+    const offer = () => page.getByRole('button', { name: 'Restore' }).first()
     await go(page, '/new-thought')
-    await page.getByRole('button', { name: 'Restore' }).first().waitFor().catch(() => fail(`the words are gone${inDraft ? ' from the screen; a draft in the vault has them' : ': in no file, and not offered back'}`))
+    await offer().waitFor().catch(() => fail(`the words are gone${inDraft ? ' from the screen; a draft in the vault has them' : ': in no file, and not offered back'}`))
     await words(page, typed)
-    await picture('quit')
+    await picture('quit-new-note')
+    // So does the note itself. Nothing is written before the person says Restore.
+    await go(page, fileRoute('Every shape.md'))
+    await offer().waitFor().catch(() => fail('the note itself does not offer its words back'))
+    await picture('quit-note')
+    if (holds(join(room.vault, 'Every shape.md'))) fail('the words went into the note before anyone chose')
+    await offer().click()
+    await until('the restored words in the note', () => holds(join(room.vault, 'Every shape.md')))
+    await go(page, '/new-thought')
+    await offer().waitFor({ state: 'hidden' }).catch(() => fail('the restored words are still offered on the page for a new note'))
     // Both places are promised (docs/contracts/DURABILITY.md): the quit waits for the file.
     if (!inDraft) fail('the words are offered back, but the quit did not wait for the draft in the vault')
   },

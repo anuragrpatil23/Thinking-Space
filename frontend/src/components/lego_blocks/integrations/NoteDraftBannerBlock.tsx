@@ -16,8 +16,10 @@ import { cn } from '@/lib/utils'
 /** As much of the text as a hover can show without filling the screen. */
 const HOVER_CHARS = 600
 
-function DraftRowBlock({ draft, discarded, phone, more, onRestore, onDiscard, onUndo }: {
+function DraftRowBlock({ draft, changed, discarded, phone, more, onRestore, onDiscard, onUndo }: {
   draft: NoteDraftEntryBlock
+  /** Its file has been written since, with text the draft does not have */
+  changed: boolean
   discarded: boolean
   phone: boolean
   /** On the first line, when there are others */
@@ -49,6 +51,11 @@ function DraftRowBlock({ draft, discarded, phone, more, onRestore, onDiscard, on
           {typed && <span className="shrink-0">{typed}</span>}
         </p>
       )}
+      {!discarded && changed && (
+        <p title="The note has other text now. Restore keeps it, and puts these words below it." className={cn('text-label text-warning-strong', phone ? 'w-full pl-[22px]' : 'shrink-0')}>
+          the note has changed since
+        </p>
+      )}
       <div className={cn('ml-auto flex shrink-0 items-center gap-1', phone && !discarded && 'mt-1')}>
         {more && (
           <button type="button" aria-expanded={more.open} onClick={more.toggle} className={cn(button, quiet)}>
@@ -65,9 +72,10 @@ function DraftRowBlock({ draft, discarded, phone, more, onRestore, onDiscard, on
   )
 }
 
-export default function NoteDraftBannerBlock({ drafts, phone, onRestore, onDiscard }: {
+export default function NoteDraftBannerBlock({ drafts, changedSince, phone, onRestore, onDiscard }: {
   /** Newest first */
   drafts: NoteDraftEntryBlock[]
+  changedSince?: ReadonlySet<string>
   phone: boolean
   onRestore: (draft: NoteDraftEntryBlock) => void
   /** Deletes the draft. Called once the time to undo has passed, or the person has left the page. */
@@ -84,6 +92,7 @@ export default function NoteDraftBannerBlock({ drafts, phone, onRestore, onDisca
           <DraftRowBlock
             key={draft.id}
             draft={draft}
+            changed={changedSince?.has(draft.id) ?? false}
             discarded={discarded.has(draft.id)}
             phone={phone}
             more={index === 0 && drafts.length > 1 ? { count: drafts.length - 1, open, toggle: () => setOpen(was => !was) } : undefined}

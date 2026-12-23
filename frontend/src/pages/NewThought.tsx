@@ -901,7 +901,7 @@ function CreateTab() {
           )}
           <div className="relative flex min-h-0 flex-1 flex-col">
             <NoteDraftBannerBlock
-              drafts={composer.recoverableDrafts} phone={isPhoneSurface}
+              drafts={composer.recoverableDrafts} changedSince={composer.draftsChangedSince} phone={isPhoneSurface}
               onRestore={composer.recoverDraft} onDiscard={(id) => { void composer.discardDraft(id) }}
             />
             <div className="min-h-0 flex-1">
