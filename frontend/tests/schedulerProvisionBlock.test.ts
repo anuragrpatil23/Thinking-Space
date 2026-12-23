@@ -24,7 +24,7 @@ vi.mock('../electron/node_modules/electron', () => fake.electron())
 vi.mock('child_process', () => {
   const execFile = (_command: string, args: string[], _options: unknown, done: (err: Error | null, out?: { stdout: string }) => void) => {
     fake.calls.push(args)
-    const label = args.at(-1)!.split('/').at(-1)!.replace(/\.plist$/, '')
+    const label = args[args.length - 1].replace(/^.*\//, '').replace(/\.plist$/, '')
     if (args[0] === 'bootout') fake.loaded.delete(label)
     if (args[0] === 'bootstrap') fake.loaded.add(label)
     done(null, { stdout: [...fake.loaded].map((l) => `-\t0\t${l}`).join('\n') })
@@ -45,7 +45,7 @@ vi.mock('fs', async (original) => {
 const LABEL = 'test.job'
 const installDir = () => join(fake.home, '.thinking-space/scheduler')
 const plist = (label: string) => join(fake.home, 'Library/LaunchAgents', `${label}.plist`)
-const callsFor = (verb: string, label: string) => fake.calls.filter((a) => a[0] === verb && a.at(-1)!.includes(label)).length
+const callsFor = (verb: string, label: string) => fake.calls.filter((a) => a[0] === verb && a[a.length - 1].includes(label)).length
 
 function save(schedule: unknown) {
   mkdirSync(join(fake.home, 'data/state/schedules'), { recursive: true })

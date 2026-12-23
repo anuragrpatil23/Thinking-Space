@@ -61,6 +61,11 @@ const WINDOW_CHECK_MS = 30 * 1000;
 // launchd stops us when the schedule is changed or removed, at logout and at
 // shutdown. The run in hand is stopped and written down; no other is started.
 let toldToStop = false;
+let stopRunInHand = null;
+function onTold() {
+  toldToStop = true;
+  stopRunInHand?.();
+}
 
 // ---------- low-level helpers ----------
 
@@ -155,6 +160,15 @@ async function runSchedule(key, { origin = 'launchd' } = {}) {
     return { ok: false, reason: 'disabled' };
   }
 
+  // Listening before there is a lock or a child: a signal in between would end
+  // the runner and leave both behind.
+  process.on('SIGTERM', onTold);
+  try { return await runScheduleListening(spec, origin); }
+  finally { process.off('SIGTERM', onTold); }
+}
+
+async function runScheduleListening(spec, origin) {
+  const key = spec.key;
   const cutOff = clearLeftBehindLock(key);
   const lockPath = tryAcquireLock(key, origin);
   if (cutOff) await reportCutOff(key, cutOff);
@@ -164,6 +178,7 @@ async function runSchedule(key, { origin = 'launchd' } = {}) {
   }
 
   try {
+    if (toldToStop) return { ok: false, reason: 'told_to_stop' };
     return await runScheduleLocked(spec, origin);
   } finally {
     releaseLock(lockPath);
@@ -354,11 +369,7 @@ async function runScheduleLocked(spec, origin) {
     child.kill('SIGTERM');
     graceHandle = setTimeout(() => child.kill('SIGKILL'), graceMs);
   };
-  const onTold = () => {
-    toldToStop = true;
-    stopChild('told to stop', TOLD_TO_STOP_GRACE_MS);
-  };
-  process.on('SIGTERM', onTold);
+  stopRunInHand = () => stopChild('told to stop', TOLD_TO_STOP_GRACE_MS);
 
   // A window schedule runs until its window ends; any other has a time limit.
   // `runner.mjs stop`, fired by the paired plist, finds the run by its PID.
@@ -382,6 +393,7 @@ async function runScheduleLocked(spec, origin) {
     const finish = (exitCode, signal) => {
       if (finished) return;
       finished = true;
+      stopRunInHand = null;
       clearTimeout(timeoutHandle);
       clearTimeout(graceHandle);
       clearInterval(windowHandle);
@@ -503,7 +515,6 @@ async function runScheduleLocked(spec, origin) {
       `Transcript: ${transcriptFilename ? `\`${transcriptFilename}\`` : 'could not be written'}`,
     ].join('\n'),
   });
-  process.off('SIGTERM', onTold);
   return { ok: !failed, exitCode: result.exitCode, transcriptPath };
 }
 
