@@ -8,7 +8,6 @@ import { createSettingsQueueBlock, settingsQueueRootBlock } from '../electron/sr
 import { readThreadsSettingsBlock } from '../electron/src/lego_blocks/threadsSettingsCoreBlock'
 import { SETTINGS_SEARCH_ENTRIES_BLOCK } from '@/components/lego_blocks/units/settingsPagesBlock'
 import { createSettingsFilesBlock } from '@/services/lego_blocks/integrations/settingsFilesBlock'
-import { readSessionDefaultsBlock } from '@/services/lego_blocks/integrations/sessionDefaultsBlock'
 import { createSettingsToolsBlock } from '@/services/lego_blocks/integrations/settingsToolsBlock'
 import { settingsArgsBlock } from '@/services/lego_blocks/units/settingsCapabilityBlock'
 import { HELD_SETTINGS_BLOCK, soundsLikeSecretBlock } from '@/services/lego_blocks/units/settingsNotForAgentsBlock'
@@ -199,18 +198,6 @@ describe('a setting in a file', () => {
     await set('threads.repo', 'robin/threads')
     expect(readThreadsSettingsBlock(home).repo).toBe('robin/threads')
     await expect(set('threads.repo', 'nonsense')).rejects.toThrow()
-  })
-  it('gives new sessions the model and the compacting that were set, and stops at a file it cannot read', async () => {
-    expect(readSessionDefaultsBlock(home)).toEqual({ model: '', compactAt: '' })
-    await set('sessions.model', 'claude-opus-5-6')
-    await tools['settings.set']({ name: 'sessions.compactAt', value: '50' })
-    expect(readSessionDefaultsBlock(home)).toEqual({ model: 'claude-opus-5-6', compactAt: '50' })
-    await expect(set('sessions.model', '--resume')).rejects.toThrow('It takes the name of a model')
-    await expect(set('sessions.compactAt', '100')).rejects.toThrow('1 to 99')
-    await set('sessions.model', '')
-    expect(readSessionDefaultsBlock(home).model).toBe('')
-    put(path.join(home, '.thinking-space', 'sessions.json'), { model: 5 })
-    expect(() => readSessionDefaultsBlock(home)).toThrow('cannot be read')
   })
   it('says no to a value the app would drop or change', async () => {
     for (const [name, value] of [['appearance.selectionColour', 'reddish'], ['advanced.readTimes', ['25:00']], ['activity.resetDays', [7]], ['files.folderColours', [{ folderPath: 'a', color: 'red' }]], ['feed.sources', [{ url: 'ftp://x', title: 'x' }]]] as const) {

@@ -8,20 +8,19 @@
 // (docs/contracts/SECURITY.md, "Sessions from the command line";
 // tests/sessionsCommand.test.ts).
 //
-// What is known of sessions, transcripts and iTerm, and how one is ended, is
-// the app's own code.
+// It took the place of a shell script that sessions call all day and read the
+// answers of: what it does, its words and its exit codes are that script's.
+// What is known of sessions, transcripts and iTerm is the app's own code.
 
 import { createHash } from 'node:crypto'
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
-import { endClaudeSessionBlock, isStillClaudeSessionBlock, type EndClaudeSessionDepsBlock } from '../../electron/src/lego_blocks/claudeSessionEndBlock'
-import { CLOSE_TAB_SCRIPT_BLOCK, createItermBlock, quotedBlock, resumeLineBlock } from '../../electron/src/lego_blocks/claudeSessionItermBlock'
+import { closeEmptyTabBlock, type EndClaudeSessionDepsBlock } from '../../electron/src/lego_blocks/claudeSessionEndBlock'
+import { CLOSE_TAB_SCRIPT_BLOCK, createItermBlock, quotedBlock } from '../../electron/src/lego_blocks/claudeSessionItermBlock'
 import { claudeSessionFilesLeftBlock, claudeSessionUnsavedFilesBlock, memoryOfTreeBlock, type RunGitBlock } from '../../electron/src/lego_blocks/claudeSessionLeftoversBlock'
-import { SESSION_ID_BLOCK, isLineBlock, openClaudeRecordsBlock, terminalProcessesBlock, worktreeOfBlock, type OpenClaudeRecordBlock, type RunProgramBlock } from '../../electron/src/lego_blocks/claudeSessionRecordsBlock'
+import { SESSION_ID_BLOCK, openClaudeRecordsBlock, terminalProcessesBlock, type OpenClaudeRecordBlock, type RunProgramBlock } from '../../electron/src/lego_blocks/claudeSessionRecordsBlock'
 import { createClaudeSessionTranscriptsBlock } from '../../electron/src/lego_blocks/claudeSessionTranscriptsBlock'
-import { checkSettingValueBlock } from '../../electron/src/lego_blocks/settingValueBlock'
-import { SESSION_DEFAULT_KINDS_BLOCK, type SessionDefaultsBlock } from '../../src/services/lego_blocks/integrations/sessionDefaultsBlock'
-import type { SessionsToolsBlock } from '../../src/services/lego_blocks/units/sessionsCapabilityBlock'
+import type { SessionsToolResult, SessionsToolsBlock } from '../../src/services/lego_blocks/units/sessionsCapabilityBlock'
 
 export interface SessionsToolsDeps {
   /** Claude Code's own folder, with `sessions` and `projects` in it. */
@@ -29,46 +28,52 @@ export interface SessionsToolsDeps {
   launchDir: string
   /** Where iTerm reads profiles that a program made. */
   profilesDir: string
+  /**
+   * `closed.jsonl` is written here at every close. `ended.jsonl` is only read:
+   * a hook of the person's own can note there how each session ended.
+   */
+  recordsDir: string
   /** The folder the command was given in. */
   callerDir: string
-  /** iTerm's id of the tab it was given in; null outside iTerm. */
-  callerTab: string | null
-  /** Every name each project goes by, the one to show first, and its folders. */
-  /** What the person set for sessions that say nothing themselves; empty is Claude Code's own. */
-  defaults: () => SessionDefaultsBlock
-  projects: () => { names: string[]; folders: string[] }[]
+  /** SPAWNED_BY, WORKER_MODEL, WORKER_WINDOW, ITERM_SESSION_ID, CLOSE_WAIT and CLOSE_TAB_WAIT are read. */
+  env: Record<string, string | undefined>
+  /** The person's projects: key, everyday name, folders. */
+  projects: () => { key: string; name: string; folders: string[] }[]
   run: RunProgramBlock
+  /** The same, given up after so many milliseconds: a tab that stays does no harm, so iTerm is not waited for. */
+  runWithin: (ms: number) => RunProgramBlock
   git: RunGitBlock
   isAlive: (pid: number) => boolean
   askToEnd: EndClaudeSessionDepsBlock['askToEnd']
   ownPid?: number
-  now?: () => number
-  /** Less in a test. */
-  opensWithinMs?: number
-  helpersEndWithinMs?: number
+  /** Between two steps; none in a test. */
+  pause?: (ms: number) => Promise<void>
 }
 
+const DEFAULT_MODEL = 'claude-opus-5-6'
+/** Workers compact at half their context. */
+const COMPACT_AT = 'CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=50 '
 /** A worker is quiet for a moment between two steps too. */
 const IDLE_MS = 10 * 60_000
-const DAY_MS = 24 * 60 * 60_000
+const DAY_MINUTES = 24 * 60
 /** Closing a window ends its sessions one after another. */
-const TOGETHER_MS = 45_000
-const MOST_LISTED = 30
-const READ_TAIL = 64 * 1024
-const NAME = /^[\p{L}\p{N}]/u
-const TAB_IN_A_WINDOW_OF_ITS_OWN_KIND = 'Claude Code session'
+const TOGETHER_S = 45
+/** Ends that were meant. */
+const MEANT = new Set(['prompt_input_exit', 'clear', 'logout', 'resume'])
+const PLAIN_PROFILE = 'Claude Code session'
 
 /**
  * Open a tab without getting in the person's way: the window in front stays in
  * front, a window shows the tab it showed, and one in the Dock goes back there.
- * The window is the one with a tab of this profile, or with the session `here`.
- * As in the app, a window is named by its id (claudeSessionTabsBlock.ts says why).
+ * Found by its title, by the session `here`, or by its id. As in the app, a
+ * window is named by its id (claudeSessionTabsBlock.ts says why).
  */
 const OPEN_ASIDE = `on run argv
   set cmd to item 1 of argv
   set prof to item 2 of argv
-  set here to item 3 of argv
-  set toDock to (item 4 of argv is "dock")
+  set how to item 3 of argv
+  set wanted to item 4 of argv
+  set toDock to (item 5 of argv is "dock")
   set target to missing value
   set frontId to missing value
   tell application "iTerm"
@@ -82,37 +87,44 @@ const OPEN_ASIDE = `on run argv
     repeat with i from 1 to count of ids
       set w to item i of ids
       if target is missing value then
-        if here is "" then
-          set found to profile name of sessions of tabs of window id w
-          set wanted to prof
-        else
-          set found to id of sessions of tabs of window id w
-          set wanted to here
-        end if
-        repeat with t from 1 to count of found
-          if (item t of found) contains wanted then set target to w
-        end repeat
+        try
+          if how is "window" then
+            if (w as string) is wanted then set target to w
+          else if how is "title" then
+            if (name of window id w) is wanted then set target to w
+            set found to profile name of sessions of tabs of window id w
+            repeat with t from 1 to count of found
+              if (item t of found) contains prof then set target to w
+            end repeat
+          else
+            set found to id of sessions of tabs of window id w
+            repeat with t from 1 to count of found
+              if (item t of found) contains wanted then set target to w
+            end repeat
+          end if
+        end try
       end if
     end repeat
+    -- asked from outside iTerm: the window in front
+    if target is missing value and how is "here" then set target to frontId
+    set made to missing value
     if target is missing value then
-      if here is not "" then return "none"
-      set made to missing value
       repeat 6 times
         if made is missing value then
           try
             set made to (create window with profile prof command cmd)
-          on error
+          on error -- iTerm has not read the profile yet
             delay 0.5
           end try
         end if
       end repeat
       if made is missing value then set made to (create window with default profile command cmd)
-      if toDock then set miniaturized of made to true
+      set target to id of made
+      if toDock then set miniaturized of window id target to true
     else
       set wasInDock to miniaturized of window id target
       tell window id target
         set shown to current tab
-        set made to missing value
         repeat 6 times
           if made is missing value then
             try
@@ -129,106 +141,129 @@ const OPEN_ASIDE = `on run argv
     end if
     if wasFront and frontId is not missing value then select window id frontId
   end tell
-  return "opened"
+  return target as string
 end run`
 
-/** Type a line, and Enter, into the session on one terminal. */
+/** Type a line, and Enter, into the first tab whose title holds this name. */
 const TYPE = `on run argv
-  set asked to item 1 of argv
-  if application "iTerm" is not running then return "none"
+  set want to item 1 of argv
+  set txt to item 2 of argv
+  if application "iTerm" is not running then return "no tab named " & want
   tell application "iTerm"
     set ids to id of windows
     repeat with i from 1 to count of ids
       set w to item i of ids
-      set found to tty of sessions of tabs of window id w
+      set found to name of sessions of tabs of window id w
       repeat with t from 1 to count of found
         repeat with s from 1 to count of item t of found
-          if item s of item t of found is asked then
-            tell session s of tab t of window id w to write text (item 2 of argv)
-            return "typed"
+          set title to item s of item t of found
+          if title starts with (want & " ") or title is want or title contains (" " & want & " ") then
+            tell session s of tab t of window id w to write text txt
+            return "typed into " & title
           end if
         end repeat
       end repeat
     end repeat
   end tell
-  return "none"
+  return "no tab named " & want
 end run`
 
 const count = (number: number, one: string): string => `${number} ${one}${number === 1 ? '' : 's'}`
-const isWorker = (name: string): boolean => name.startsWith('w-')
-const plain = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+const isWorker = (name: string | null): boolean => name?.startsWith('w-') ?? false
+const plain = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, '')
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
+const secondsOf = (value: string | undefined, otherwise: number): number => (value && Number.isFinite(Number(value)) ? Number(value) : otherwise)
 
-function atWork({ state, isRunning }: OpenClaudeRecordBlock): string | null {
-  if (state === 'busy') return 'it is at work'
-  if (state === 'waiting') return 'it waits for an answer'
-  if (state === null) return 'whether it is at work is not known'
-  return isRunning ? 'a command still runs' : null
-}
+const STATES: Record<string, string | null> = { idle: null, busy: 'it is at work', waiting: 'it waits for an answer', shell: 'a command still runs' }
+const atWork = ({ status }: OpenClaudeRecordBlock): string | null =>
+  (status !== null && Object.prototype.hasOwnProperty.call(STATES, status) ? STATES[status] : `its state is not known (${status ?? 'None'})`)
 
 const filesLeft = (unsaved: number | null): string | null =>
   (unsaved === null ? 'its files could not be checked' : unsaved > 0 ? `${count(unsaved, 'file')} not saved` : null)
 
-const clock = (at: number, now: number): string =>
-  new Date(at).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', ...(new Date(at).toDateString() === new Date(now).toDateString() ? {} : { weekday: 'short' }) })
+/** What is said while a command works, and whether it ends well. */
+class Answer {
+  readonly lines: SessionsToolResult['lines'] = []
+  isBad = false
+  say(text: string) { this.lines.push({ text, isError: false }) }
+  complain(text: string) { this.lines.push({ text, isError: true }); this.isBad = true }
+}
+
+interface Ended { at: number; session: string; cwd: string | null; why: string | null; in_iterm: boolean; name: string | null; model: string | null; mode: string | null }
 
 export function createSessionsTools(deps: SessionsToolsDeps): SessionsToolsBlock {
-  const { run, git, isAlive } = deps
-  const now = deps.now ?? Date.now
+  const { run, git, isAlive, env } = deps
+  const pause = deps.pause ?? ((ms: number) => new Promise<void>(resolve => { setTimeout(resolve, ms) }))
   const sessionsDir = path.join(deps.claudeDir, 'sessions')
-  const transcriptsDir = path.join(deps.claudeDir, 'projects')
-  const iterm = createItermBlock({ run, launchDir: deps.launchDir, asker: () => 'the app this was asked from' })
-  const transcripts = createClaudeSessionTranscriptsBlock(() => transcriptsDir)
+  const itermWith = (runs: RunProgramBlock) => createItermBlock({ run: runs, launchDir: deps.launchDir, asker: () => 'the app this was asked from' })
+  const iterm = itermWith(run)
+  const transcripts = createClaudeSessionTranscriptsBlock(() => path.join(deps.claudeDir, 'projects'))
+  const closeWait = secondsOf(env.CLOSE_WAIT, 30)
+  const tabWait = secondsOf(env.CLOSE_TAB_WAIT, 25)
 
-  async function openRecords(): Promise<OpenClaudeRecordBlock[]> {
-    if (!await fs.stat(sessionsDir).catch(() => null)) throw new Error('Claude Code has not run on this Mac yet.')
-    return (await openClaudeRecordsBlock({ sessionsDir, isAlive })).filter(record => !record.isHost)
+  const answering = <Input>(work: (input: Input, answer: Answer) => Promise<void>) => async (input: Input): Promise<SessionsToolResult> => {
+    const answer = new Answer()
+    try {
+      if (!await fs.stat(deps.claudeDir).catch(() => null)) throw new Error('Claude Code has not run on this Mac yet.')
+      await work(input, answer)
+    } catch (error) { answer.complain(messageOf(error)) }
+    return { report: answer.lines.map(({ text }) => text).join('\n'), lines: answer.lines, exitCode: answer.isBad ? 1 : 0 }
   }
 
-  /** The session of this name that is open in a tab; a sentence when there is not exactly one. */
-  function named(name: string, all: OpenClaudeRecordBlock[]): OpenClaudeRecordBlock {
-    const found = all.filter(record => record.name === name)
-    if (found.length === 0) throw new Error('no open session of that name')
-    if (found.length > 1) throw new Error(`${found.length} sessions of that name; go to them by hand`)
-    if (found[0].isBackground) throw new Error('it runs in the background, not in a tab')
-    return found[0]
+  // ── Who is open ──
+
+  /** Those still run by the process that wrote the record: after a restart the number can be anyone's. */
+  async function alive(records: OpenClaudeRecordBlock[]): Promise<OpenClaudeRecordBlock[]> {
+    const there = records.filter(({ pid }) => isAlive(pid))
+    if (there.length === 0) return []
+    const asked = (args: string[]) => run('/usr/bin/env', ['TZ=UTC', 'LC_ALL=C', '/bin/ps', ...args])
+    // It fails when one of them ended meanwhile; the whole list does not.
+    const listed = await asked(['-o', 'pid=,lstart=', '-p', there.map(({ pid }) => pid).join(',')]).catch(() => asked(['-axo', 'pid=,lstart=']))
+      .catch(() => { throw new Error('the Mac is too busy to say which sessions are open; nothing was done') })
+    const began = new Map(listed.split('\n').map((line) => { const [pid, ...rest] = line.trim().split(/\s+/); return [Number(pid), rest.join(' ')] }))
+    return there.filter(record => record.began !== null && began.get(record.pid) === record.began.trim().split(/\s+/).join(' '))
   }
 
-  const terminalOf = async ({ pid }: OpenClaudeRecordBlock) => (await terminalProcessesBlock(run, [pid])).find(process => process.pid === pid)?.tty ?? null
+  const openRecords = async () => alive((await openClaudeRecordsBlock({ sessionsDir, isAlive })).filter(({ hasName }) => hasName))
 
-  /** The session this was asked from: the one whose process this one descends from. */
-  async function asking(all: OpenClaudeRecordBlock[]): Promise<OpenClaudeRecordBlock | null> {
-    const parents = new Map((await run('/bin/ps', ['-axo', 'pid=,ppid='])).split('\n').map(line => line.trim().split(/\s+/).map(Number) as [number, number]))
-    const seen = new Set<number>()
-    for (let at = deps.ownPid ?? process.pid; at > 1 && !seen.has(at); at = parents.get(at) ?? 0) {
-      seen.add(at)
-      const found = all.find(record => record.pid === at)
-      if (found) return found
-    }
-    return null
+  /** This process and those it was started from: a session does not close itself. */
+  async function ownLine(): Promise<Set<number>> {
+    const listed = await run('/bin/ps', ['-axo', 'pid=,ppid=']).catch(() => { throw new Error('the Mac is too busy to look at its processes; nothing was done') })
+    const parents = new Map(listed.split('\n').map(line => line.trim().split(/\s+/).map(Number) as [number, number]))
+    const line = new Set<number>()
+    for (let at = deps.ownPid ?? process.pid; at > 1 && !line.has(at); at = parents.get(at) ?? 0) line.add(at)
+    return line
   }
+
+  // ── Where one opens ──
 
   /** The project a session belongs to: the one its name says (`w-<project>-...`), else the one that holds its folder, else that folder. */
-  async function projectOf(name: string, folder: string): Promise<string> {
-    const projects = deps.projects().filter(({ names }) => names.length > 0)
-    const words = name.replace(/^w-/, '').split(/[^\p{L}\p{N}]+/u)
-    const starts = new Set(words.map((_, index) => plain(words.slice(0, index + 1).join(''))))
-    const said = projects.flatMap(({ names }) => names.filter(each => plain(each) && starts.has(plain(each))).map(each => ({ shown: names[0], length: plain(each).length })))
-    const at = await fs.realpath(folder)
-    const holds = await Promise.all(projects.flatMap(({ names, folders }) => folders.map(async (each) => {
-      const real = await fs.realpath(each).catch(() => each)
-      return { shown: names[0], length: `${at}/`.startsWith(`${real.replace(/\/+$/, '')}/`) ? real.length : 0 }
-    })))
-    const best = (found: { shown: string; length: number }[]) => found.filter(({ length }) => length > 0).sort((a, b) => b.length - a.length)[0]?.shown
-    return best(said) ?? best(holds) ?? path.basename(await worktreeOfBlock(at) ?? at)
+  async function projectOf(givenFolder: string, name: string): Promise<string> {
+    const folder = await fs.realpath(givenFolder)
+    let said = { length: 0, shown: '' }
+    let best = { length: 0, shown: '' }
+    for (const { key, name: everyday, folders } of deps.projects()) {
+      const shown = everyday || key
+      for (const word of [key, everyday]) if (plain(word) && plain(name.replace(/^w-/, '')).startsWith(plain(word)) && word.length > said.length) said = { length: word.length, shown }
+      for (const each of folders) {
+        const real = (await fs.realpath(each).catch(() => each)).replace(/\/+$/, '')
+        if (`${folder}/`.startsWith(`${real}/`) && real.length > best.length) best = { length: real.length, shown }
+      }
+    }
+    const found = said.shown || best.shown || path.basename(folder)
+    // Written the way the person wants it.
+    if (found !== found.toLowerCase()) return found
+    const words = found.replace(/-/g, ' ').split(/\s+/).filter(Boolean).map(word => (word === 'ai' ? 'AI' : word))
+    return words.map((word, index) => (index === 0 ? word.slice(0, 1).toUpperCase() + word.slice(1) : word)).join(' ')
   }
 
   /**
    * iTerm can keep a tab after what ran in it ended. These get a profile that
-   * closes it, and that gives a window of their own its title; the rest is the
+   * closes it, and that gives a window made with it its title; the rest is the
    * person's default profile. iTerm reads the file as soon as it is there.
    */
   async function profileFor(title: string | null): Promise<string> {
-    const name = title ?? TAB_IN_A_WINDOW_OF_ITS_OWN_KIND
+    const name = title ?? PLAIN_PROFILE
     const id = createHash('sha256').update(`thinking-space ${name}`).digest('hex').toUpperCase()
     const profile = {
       Name: name,
@@ -241,195 +276,158 @@ export function createSessionsTools(deps: SessionsToolsDeps): SessionsToolsBlock
     const text = `${JSON.stringify({ Profiles: [profile] }, null, 2)}\n`
     if (await fs.readFile(file, 'utf-8').catch(() => '') !== text) {
       await fs.mkdir(deps.profilesDir, { recursive: true })
-      // Elsewhere first: iTerm must not read half a file.
-      const draft = path.join(deps.launchDir, `profile-${process.pid}`)
-      await fs.mkdir(deps.launchDir, { recursive: true, mode: 0o700 })
+      // Whole or not at all, and hidden until then: iTerm must not read half a file.
+      const draft = path.join(deps.profilesDir, `.thinking-space-${process.pid}`)
       await fs.writeFile(draft, text)
-      await fs.copyFile(draft, `${file}.new`)
-      await fs.rename(`${file}.new`, file)
-      await fs.rm(draft, { force: true })
+      await fs.rename(draft, file)
     }
     return name
   }
 
-  async function openAside(line: string, title: string | 'here', isShown = false): Promise<void> {
-    const isHere = title === 'here'
-    if (isHere && !deps.callerTab) throw new Error('--window here needs an iTerm tab, and this was not asked from one.')
-    if (!isHere && !isLineBlock(title, 100)) throw new Error('That is no name for a window.')
-    const said = await iterm.openTab(OPEN_ASIDE, line, [await profileFor(isHere ? null : title), isHere ? deps.callerTab! : '', isShown ? 'shown' : 'dock'])
-    if (said === 'none') throw new Error('The window this was asked from was not found in iTerm, so nothing was opened.')
+  /** In the window of this title, beside the tab this was asked from, or in the window of this id (null: a new one, on screen). Gives the window's id. */
+  async function openAside(line: string, where: { title: string } | 'here' | { window: string | null }): Promise<string> {
+    if (where === 'here') return iterm.openTab(OPEN_ASIDE, line, [await profileFor(null), 'here', (env.ITERM_SESSION_ID ?? '').replace(/^[^:]*:/, ''), 'dock'])
+    if ('title' in where) return iterm.openTab(OPEN_ASIDE, line, [await profileFor(where.title), 'title', where.title, 'dock'])
+    return iterm.openTab(OPEN_ASIDE, line, [await profileFor(null), 'window', where.window ?? '', 'shown'])
   }
 
-  /** The option, else what the person set; empty is Claude Code's own. */
-  function chosen(name: keyof SessionDefaultsBlock, option: string | undefined): string {
-    return checkSettingValueBlock(SESSION_DEFAULT_KINDS_BLOCK[name], option ?? deps.defaults()[name]) as string
-  }
-  function compactingAt(option: string | undefined): string {
-    const percent = chosen('compactAt', option)
-    return percent && `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=${percent} `
-  }
+  // ── What was written down of closing ──
 
-  async function isOpenWithin(name: string, ms: number): Promise<boolean> {
-    for (const end = Date.now() + ms; ;) {
-      if ((await openRecords()).some(record => record.name === name)) return true
-      if (Date.now() >= end) return false
-      await new Promise(resolve => setTimeout(resolve, 500))
-    }
+  async function readLines<Row>(file: string): Promise<Row[]> {
+    const text = await fs.readFile(path.join(deps.recordsDir, file), 'utf-8').catch(() => '')
+    return text.split('\n').flatMap((line) => { try { return line.trim() ? [JSON.parse(line) as Row] : [] } catch { return [] } })
   }
+  const lastOf = (rows: { at: number; session: string }[], session: string): number => Math.max(0, ...rows.filter(row => row.session === session).map(({ at }) => at))
 
-  /** Ended in the last day and not open: the latest first. */
-  async function ended(open: OpenClaudeRecordBlock[]) {
-    const found: { id: string; file: string; at: number; size: number }[] = []
-    for (const home of await fs.readdir(transcriptsDir).catch(() => [])) {
-      for (const entry of await fs.readdir(path.join(transcriptsDir, home)).catch(() => [])) {
-        const id = entry.replace(/\.jsonl$/, '')
-        if (id === entry || !SESSION_ID_BLOCK.test(id) || open.some(record => record.id === id)) continue
-        const file = path.join(transcriptsDir, home, entry)
-        const stat = await fs.lstat(file).catch(() => null)
-        if (stat?.isFile() && now() - stat.mtimeMs < DAY_MS) found.push({ id, file, at: stat.mtimeMs, size: stat.size })
-      }
-    }
-    const listed: { id: string; at: number; name: string; folder: string }[] = []
-    for (const { id, file, at, size } of found.sort((a, b) => b.at - a.at)) {
-      if (listed.length === MOST_LISTED) break
-      const handle = await fs.open(file, 'r')
-      let tail: string
-      try {
-        const { buffer, bytesRead } = await handle.read(Buffer.alloc(Math.min(READ_TAIL, size)), 0, Math.min(READ_TAIL, size), Math.max(0, size - READ_TAIL))
-        tail = buffer.toString('utf8', 0, bytesRead)
-      } finally { await handle.close() }
-      // One that a program asked a single question ran in no tab.
-      if ([...tail.matchAll(/"entrypoint":"([^"]*)"/g)].pop()?.[1] !== 'cli') continue
-      if (await transcripts.latestOf(id, open) !== id) continue
-      const closed = await transcripts.closedSession(id).catch(() => null)
-      if (closed) listed.push({ id, at, name: closed.name ?? id.slice(0, 8), folder: closed.folder })
-    }
-    return listed
-  }
-
-  function endedText(listed: Awaited<ReturnType<typeof ended>>): string {
-    const lines = listed.flatMap(({ id, at, name, folder }, index) => [
-      ...(index > 0 && listed[index - 1].at - at > TOGETHER_MS ? [''] : []),
-      `  ${clock(at, now())}  ${name}  ${id.slice(0, 8)}  ${folder}`,
-    ])
-    return ['Ended in the last day; those without a line between them ended together. One closed on purpose looks the same here as one that was cut off.', ...lines, '', 'Bring some back: thinkspc sessions restore <name or id> ...'].join('\n')
-  }
-
-  /** Ends one; the reason when it stays. */
-  async function close(name: string, isAnyway: boolean, own: number | undefined): Promise<string> {
-    const look = async () => named(name, await openRecords())
-    let record = await look()
-    if (record.pid === own) throw new Error('this is the session you are asking from')
-    if (!isAnyway) {
-      const why = [atWork(record), filesLeft(await claudeSessionUnsavedFilesBlock(record.folder, git))].filter(Boolean)
-      if (why.length > 0) throw new Error(`${why.join(', ')}; --anyway closes it all the same`)
-      // The check took a moment, and it may have been given work.
-      const before = record
-      record = await look()
-      if (record.pid !== before.pid || atWork(record)) throw new Error('it changed while it was looked at')
-    }
-    const said = await endClaudeSessionBlock({ record, host: null, tty: await terminalOf(record) }, {
-      run, isAlive, askToEnd: deps.askToEnd, helpersEndWithinMs: deps.helpersEndWithinMs,
-      stopInBackground: () => Promise.reject(new Error('not in a tab')),
-      closeTab: tty => iterm.ask(CLOSE_TAB_SCRIPT_BLOCK, [tty], true),
-    })
-    if (said === 'not-it') throw new Error('its process is not the one it was, so nothing was done')
-    if (said === 'still-open') throw new Error('it was asked to end and has not yet; nothing more was done to it')
-    return said === 'stored' ? `closed ${name}` : `closed ${name}; its tab stays, because something else runs there or iTerm did not close it`
-  }
-
-  /** Does it for each, whatever becomes of the others; throws all that was said when one did not go. */
-  async function each(names: string[], act: (name: string) => Promise<string>, failed: string): Promise<{ report: string }> {
-    const said: string[] = []
-    let isBad = false
-    for (const name of names) {
-      try { said.push(await act(name)) } catch (error) {
-        isBad = true
-        said.push(`${failed} ${name}: ${error instanceof Error ? error.message : String(error)}`)
-      }
-    }
-    if (isBad) throw new Error(said.join('\n'))
-    return { report: said.join('\n') }
-  }
-
-  const namesIn = (names: string): string[] => [...new Set(names.split('\n').map(name => name.trim()).filter(Boolean))]
+  const typeInto = (name: string, text: string, answer: Answer) => iterm.ask(TYPE, [name, text]).then(said => answer.say(said))
 
   return {
-    'sessions.new': async ({ name, folder: givenFolder, brief: givenBrief, model: givenModel, window, compactAt }) => {
-      if (!isLineBlock(name, 100) || !NAME.test(name)) throw new Error('A name is one line that starts with a letter or a number.')
-      const model = chosen('model', givenModel)
-      const folder = path.resolve(deps.callerDir, givenFolder)
-      if (!isLineBlock(folder, 4096) || !(await fs.stat(folder).catch(() => null))?.isDirectory()) throw new Error(`There is no folder ${folder}`)
-      const brief = givenBrief === undefined ? null : path.resolve(deps.callerDir, givenBrief)
-      if (brief !== null && (!isLineBlock(brief, 4096) || !(await fs.stat(brief).catch(() => null))?.isFile())) throw new Error(`There is no brief ${brief}`)
-      const compacting = compactingAt(compactAt)
-      const all = await openRecords()
-      if (all.some(record => record.name === name)) throw new Error(`A session called ${name} is open already.`)
+    'sessions.new': answering(async ({ name, folder: givenFolder, brief: givenBrief, model: givenModel }, answer) => {
+      const model = givenModel || env.WORKER_MODEL || DEFAULT_MODEL
+      const folder = path.resolve(deps.callerDir, givenFolder ?? '')
+      if (!(await fs.stat(folder).catch(() => null))?.isDirectory() || !givenFolder) throw new Error(`no folder ${givenFolder ?? ''}`)
+      const brief = givenBrief ? path.resolve(deps.callerDir, givenBrief) : null
+      if (brief && !(await fs.stat(brief).catch(() => null))?.isFile()) throw new Error(`no brief ${givenBrief}`)
+      // auto, whatever mode the session that asks is in: between sessions in different modes, messages wait for the person.
+      const words = ['claude', '-n', quotedBlock(name), '--model', quotedBlock(model), '--permission-mode', 'auto']
+      // The first line says that a session was started by another. Its words are read by the app (sessionAuthorshipBlock.ts) and by records of the person's.
+      if (brief) words.push(quotedBlock(`[spawned-by: ${env.SPAWNED_BY || 'unknown'} via sessions.sh]\nRead the brief at ${brief} and carry it out.`))
+      const window = env.WORKER_WINDOW || `${await projectOf(folder, name)} workers`
+      await openAside(`cd ${quotedBlock(folder)} && ${COMPACT_AT}${words.join(' ')}`, window === 'here' ? 'here' : { title: window })
+      answer.say(`started ${name} in ${folder} on ${model}`)
+    }),
 
-      const from = await asking(all)
-      // Between sessions in different modes, messages wait for the person. The mode that asks nothing is never passed on.
-      const mode = from ? (await transcripts.closedSession(from.id).catch(() => null))?.mode ?? null : null
-      const words = ['claude', '-n', quotedBlock(name)]
-      if (model) words.push('--model', quotedBlock(model))
-      if (mode && mode !== 'plan') words.push('--permission-mode', mode)
-      // The first line says that a session was started by another (sessionAuthorshipBlock.ts reads it).
-      if (brief) words.push(quotedBlock(`[spawned-by: ${from?.name.replace(/[\]\\"]/g, '') || 'unknown'} via thinkspc sessions]\nRead the brief at ${brief} and carry it out.`))
-      const title = window ?? `${await projectOf(name, folder)} workers`
-      await openAside(`cd ${quotedBlock(folder)} && ${compacting}${words.join(' ')}`, title)
-      const where = title === 'here' ? 'this window' : `the window "${title}"`
-      if (await isOpenWithin(name, deps.opensWithinMs ?? 20_000)) return { report: `started ${name} in ${folder}, in ${where}${model ? `, on ${model}` : ''}` }
-      return { report: `a tab for ${name} is open in ${where}, but Claude Code does not say yet that it runs. Look at the tab: it may ask something, or claude is not installed.` }
-    },
+    'sessions.compact': answering(({ name }, answer) => typeInto(name, '/compact', answer)),
+    'sessions.type': answering(({ name, text }, answer) => typeInto(name, text ?? '', answer)),
 
-    'sessions.type': async ({ name, text }) => {
-      if (!isLineBlock(text, 4000)) throw new Error('Type one line. Longer words go in a file, or in a message to the session.')
-      const record = named(name, await openRecords())
-      if (record.state === 'waiting') throw new Error(`${name} waits for an answer from the person, and what is typed would give it. Nothing was typed.`)
-      const tty = await terminalOf(record)
-      if (!tty || !await isStillClaudeSessionBlock(record, { run }) || await iterm.ask(TYPE, [tty, text], true) !== 'typed') throw new Error(`${name} is open, but not in an iTerm tab. Nothing was typed.`)
-      return { report: `typed into ${name}` }
-    },
+    'sessions.close': answering(async ({ names: given, anyway }, answer) => {
+      const isAnyway = anyway === 'true'
+      const names = [...new Set(given.split('\n').filter(Boolean))]
+      const open = await openRecords()
+      const own = await ownLine()
+      const ending: { name: string; pid: number; tty: string | null }[] = []
+      for (const name of names) {
+        const found = open.filter(record => record.name === name)
+        const [record] = found
+        let why: string | null = null
+        if (found.length !== 1) why = found.length === 0 ? 'no open session of that name' : `${found.length} sessions of that name; close them by hand`
+        else if (own.has(record.pid)) why = 'this is the session you are asking from'
+        else if (record.isBackground) why = 'it runs in the background, not in a tab'
+        else if (!isAnyway) {
+          why = [atWork(record), filesLeft(await claudeSessionUnsavedFilesBlock(record.folder, git))].filter(Boolean).join(', ')
+          if (why) why += '; --anyway closes it all the same'
+        }
+        if (why) { answer.complain(`left open ${name}: ${why}`); continue }
+        const tty = (await terminalProcessesBlock(run, [record.pid]).catch(() => [])).find(({ pid }) => pid === record.pid)?.tty ?? null
+        // Looked at once more, right before: the checks took a moment, and it may have been given work.
+        const now = (await openRecords()).find(({ pid }) => pid === record.pid)
+        if (now?.name !== name || (!isAnyway && now.status !== record.status)) { answer.complain(`left open ${name}: it changed while it was looked at`); continue }
+        // A session ended by a signal looks cut off, and `restore` would bring it back. This says it was meant.
+        await fs.mkdir(deps.recordsDir, { recursive: true })
+        await fs.appendFile(path.join(deps.recordsDir, 'closed.jsonl'), `${JSON.stringify({ at: Date.now() / 1000, session: record.id, name })}\n`)
+        deps.askToEnd(record.pid, 'SIGTERM')
+        ending.push({ name, pid: record.pid, tty })
+      }
+      const closed: typeof ending = []
+      for (const until = Date.now() + closeWait * 1000; ending.length > 0 && Date.now() < until;) {
+        for (const each of ending.filter(({ pid }) => !isAlive(pid))) {
+          ending.splice(ending.indexOf(each), 1)
+          closed.push(each)
+          answer.say(`closed ${each.name}`)
+        }
+        if (ending.length > 0) await pause(300)
+      }
+      for (const { name, pid } of ending) answer.complain(`${name} was asked to end and has not yet after ${closeWait} seconds (process ${pid}); nothing more was done to it`)
+      const until = Date.now() + tabWait * 1000
+      // iTerm is asked for one after another: it counts its tabs anew when one closes.
+      let asked: Promise<unknown> = Promise.resolve()
+      const inTurn = (tty: string): Promise<string> => {
+        const answered = asked.then(() => itermWith(deps.runWithin(Math.max(1, until - Date.now()))).ask(CLOSE_TAB_SCRIPT_BLOCK, [tty], true))
+        asked = answered.catch(() => undefined)
+        return answered
+      }
+      const isGone = await Promise.all(closed.map(({ tty }) => tty !== null && closeEmptyTabBlock(tty, { run, askToEnd: deps.askToEnd, closeTab: inTurn, helpersEndWithinMs: Math.min(10_000, tabWait * 1000) }).catch(() => false)))
+      const stayed = closed.filter((_, index) => !isGone[index]).map(({ name }) => name)
+      if (stayed.length > 0) answer.say(`the empty tab stays, iTerm did not close it: ${stayed.join(', ')}`)
+    }),
 
-    'sessions.close': async ({ names, anyway }) => {
-      const own = (await asking(await openRecords()))?.pid
-      // One after another: iTerm counts its tabs anew when one closes.
-      return each(namesIn(names), name => close(name, anyway === 'true', own), 'left open')
-    },
-
-    'sessions.done': async () => {
-      const idleFor = ({ since }: OpenClaudeRecordBlock) => (since ? now() - Date.parse(since) : 0)
+    'sessions.done': answering(async (_input, answer) => {
+      const idleFor = ({ since }: OpenClaudeRecordBlock) => Date.now() - (since ? Date.parse(since) : 0)
       const quiet = (await openRecords()).filter(record => isWorker(record.name) && record.state === 'quiet' && idleFor(record) >= IDLE_MS).sort((a, b) => idleFor(b) - idleFor(a))
+      // Without it only the memory is not known.
       const listed = await run('/bin/ps', ['-axo', 'pid=,ppid=,rss=']).catch(() => '')
       const finished: string[] = []
       const others: string[] = []
       let total = 0
       for (const record of quiet) {
-        const left = await claudeSessionFilesLeftBlock(record.folder, await transcripts.startedBy(record.id).catch(() => null), git)
-        const commits = left.unmergedCommits === null ? (left.unsavedFiles === null ? null : 'no main branch to compare with') : left.unmergedCommits > 0 ? `${count(left.unmergedCommits, 'commit')} not on main` : null
+        let isCommitsProblem = false
+        const left = await claudeSessionFilesLeftBlock(record.folder, await transcripts.startedBy(record.id).catch(() => null), git, () => { isCommitsProblem = true })
+        const commits = left.unmergedCommits === null
+          ? (isCommitsProblem ? 'its commits could not be checked' : left.unsavedFiles === null ? null : 'no main branch to compare with')
+          : left.unmergedCommits > 0 ? `${count(left.unmergedCommits, 'commit')} not on main` : null
         const reasons = [atWork(record), filesLeft(left.unsavedFiles), commits].filter(Boolean)
         if (reasons.length > 0) { others.push(`  ${record.name}: ${reasons.join(', ')}`); continue }
-        const memory = memoryOfTreeBlock(listed, record.pid)
-        total += memory ?? 0
-        const minutes = Math.round(idleFor(record) / 60_000)
-        finished.push(`  ${record.name}  idle ${minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60)} h`}${memory ? `, ${memory} MB` : ''}`)
+        const memory = memoryOfTreeBlock(listed, record.pid) ?? 0
+        total += memory
+        const idle = idleFor(record)
+        finished.push(`  ${record.name}  idle ${idle >= 3_600_000 ? `${Math.round(idle / 3_600_000)} h` : `${Math.round(idle / 60_000)} min`}${memory ? `, ${memory} MB` : ''}`)
       }
-      return { report: [`finished: ${finished.length}${total ? `, ${total} MB` : ''}`, ...finished, ...(others.length > 0 ? ['idle, not finished:', ...others] : [])].join('\n') }
-    },
+      answer.say([`finished: ${finished.length}${total ? `, ${total} MB` : ''}`, ...finished, ...(others.length > 0 ? ['idle, not finished:', ...others] : [])].join('\n'))
+    }),
 
-    'sessions.restore': async ({ names, compactAt }) => {
-      const listed = await ended(await openRecords())
-      if (!names) return { report: listed.length > 0 ? endedText(listed) : 'No session ended in the last day.' }
-      const compacting = compactingAt(compactAt)
-      return each(namesIn(names), async (name) => {
-        const found = listed.filter(entry => entry.name === name || entry.id === name || entry.id.slice(0, 8) === name)
-        if (found.length === 0) throw new Error('it did not end in the last day, or is open')
-        if (found.length > 1) throw new Error(`${found.length} of that name ended; say which by its id: ${found.map(({ id }) => id.slice(0, 8)).join(', ')}`)
-        const closed = await transcripts.closedSession(found[0].id)
-        const line = resumeLineBlock(found[0].id, closed, compacting)
-        if (isWorker(found[0].name)) await openAside(line, `${await projectOf(found[0].name, closed.folder)} workers`)
-        else await openAside(line, 'Restored sessions', true)
-        return `back: ${name}`
-      }, 'not back')
-    },
+    'sessions.restore': answering(async ({ minutes: given }, answer) => {
+      const minutes = given ? Number(given) : DAY_MINUTES
+      if (!Number.isFinite(minutes)) throw new Error(`${given} is no number of minutes`)
+      const log = path.join(deps.recordsDir, 'ended.jsonl')
+      const stat = await fs.stat(log).catch(() => null)
+      // Claude Code writes the same when a session is closed on purpose and when it is cut off.
+      if (!stat) throw new Error(`which sessions were cut off cannot be known: no hook of yours writes down how they end, in ${log}`)
+      // The sessions of a window just closed are still writing themselves down.
+      if (Date.now() - stat.mtimeMs < 5000) await pause(6000)
+      const [rows, closings] = await Promise.all([readLines<Ended>('ended.jsonl'), readLines<{ at: number; session: string }>('closed.jsonl')])
+      const cutOff = rows.filter(row => row.in_iterm && !MEANT.has(row.why ?? '') && row.at > Date.now() / 1000 - minutes * 60).sort((a, b) => b.at - a.at)
+      const apart = cutOff.findIndex((row, index) => index > 0 && cutOff[index - 1].at - row.at > TOGETHER_S)
+      const group = cutOff.slice(0, apart < 0 ? undefined : apart).reverse()
+      const seen = new Set((await openClaudeRecordsBlock({ sessionsDir, isAlive })).map(({ id }) => id))
+      const listed: (Ended & { cwd: string })[] = []
+      for (const row of group) {
+        if (seen.has(row.session) || !SESSION_ID_BLOCK.test(row.session) || !row.cwd || !await transcripts.transcriptOf(row.session) || !(await fs.stat(row.cwd).catch(() => null))?.isDirectory()) continue
+        seen.add(row.session)
+        listed.push({ ...row, cwd: row.cwd })
+      }
+      if (listed.length === 0) throw new Error(`nothing was cut off ${given ? `in the last ${given} minutes` : ''}`)
+      let together: string | null = null
+      for (const { session, name, model, mode, cwd } of listed) {
+        const asked = lastOf(closings, session)
+        // Closed on purpose.
+        if (asked && lastOf(rows, session) - asked < closeWait + 60) continue
+        const words = ['claude', '--resume', session, ...[['-n', name], ['--model', model], ['--permission-mode', mode]].flatMap(([flag, value]) => (value ? [flag!, quotedBlock(value)] : []))]
+        const line = `cd ${quotedBlock(cwd)} && ${isWorker(name) ? COMPACT_AT : ''}${words.join(' ')}`
+        if (isWorker(name)) await openAside(line, { title: `${await projectOf(cwd, name!)} workers` })
+        else together = await openAside(line, { window: together })
+        answer.say(`back: ${name || session.slice(0, 8)}`)
+        await pause(1000)
+      }
+    }),
   }
 }

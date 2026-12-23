@@ -33,7 +33,7 @@ import { DRAWING_COMMAND_EXAMPLES, DRAWING_COMMAND_FIELDS } from './drawingComma
 import { answersInWords, plainAnswer } from './plainAnswer'
 import { isThreadsCapabilityBlock, registerThreadsToolsBlock, threadsArgsBlock } from '../../src/services/lego_blocks/units/threadsCapabilityBlock'
 import { THREADS_COMMAND_EXAMPLES, THREADS_COMMAND_FIELDS, createThreadsTools } from './threadsCommand'
-import { WORD_COMMAND_EXAMPLES, WORD_COMMAND_FIELDS, commandGroupHelp, isWordCommand, registerWordCommandTools, wordCommandArgs } from './wordCommands'
+import { WORD_COMMAND_EXAMPLES, WORD_COMMAND_FIELDS, isWordCommand, printGroupHelp, printLines, registerWordCommandTools, wordCommandArgs } from './wordCommands'
 
 interface InvokePayload {
   vaultRoot: string
@@ -1696,14 +1696,13 @@ async function main(): Promise<void> {
 
     writeCLIWarnings(warnings)
     const answer = await runCapabilityRunnerCommand('invoke', payload)
-    writeOutput(answer, outputFormat, 'invoke', outputVerbosity)
+    if (!printLines(answer, outputFormat)) writeOutput(answer, outputFormat, 'invoke', outputVerbosity)
     // a post, a setting or a session that was refused must not look done to the command after it
     if ((isThreadsCapabilityBlock(resolvedCommand) || isWordCommand(resolvedCommand)) && asRecord(answer)?.ok !== true) process.exitCode = 1
     return
   }
 
-  const group = commandGroupHelp(resolvedCommand, listCapabilitiesOrch())
-  if (group) return writeText(group)
+  if (printGroupHelp(resolvedCommand, listCapabilitiesOrch())) return
 
   throw new Error(`Unknown command: ${command ?? '<missing>'}. Use "list", "invoke", organizer shortcuts (e.g. search, claim, done), or a capability name (e.g. organizer.nodes.list_roots).`)
 }

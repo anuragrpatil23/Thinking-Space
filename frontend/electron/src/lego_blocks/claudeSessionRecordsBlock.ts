@@ -51,6 +51,9 @@ export interface OpenClaudeRecordBlock extends Omit<OpenClaudeSessionBlock, 'wor
   /** When its process began, as `ps` says it in UTC: a number alone can be another program's by now. */
   began: string | null;
   jobId: string | null;
+  /** Claude Code's own word for its state, and whether it says a name. */
+  status: string | null;
+  hasName: boolean;
   /** Idle, with a command it started still running. */
   isRunning: boolean;
   /** This terminal was turned over to background sessions: it shows one of those, not its own. */
@@ -82,6 +85,8 @@ function readRecord(text: string, pid: number): OpenClaudeRecordBlock | null {
     pid,
     began: isLineBlock(procStart, 60) ? procStart : null,
     jobId: typeof jobId === 'string' && JOB.test(jobId) ? jobId : null,
+    status: isLineBlock(status, 60) ? status : null,
+    hasName,
     isRunning: status === 'shell',
     isHost: kind === 'interactive' && typeof parkedJobId === 'string',
     becameJob: typeof parkedJobId === 'string' && JOB.test(parkedJobId) ? parkedJobId : null,

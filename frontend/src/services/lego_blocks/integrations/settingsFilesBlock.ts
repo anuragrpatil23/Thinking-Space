@@ -11,7 +11,6 @@ import { readVaultWritePrefsFileBlock, vaultPrefKeyBlock, writeVaultWritePrefFil
 import { cleanPersonalTabNameBlock } from '../units/personalTabNamesBlock'
 import { explainProjectKeyIssueBlock, normalizeProjectRootBlock, normalizeProjectsFileBlock, relativizeProjectRootBlock, type ProjectBlock } from '../units/projectBlock'
 import { PROJECT_KINDS_BLOCK } from '../units/projectKindBlock'
-import { SESSION_DEFAULT_KINDS_BLOCK, sessionDefaultsPathBlock, type SessionDefaultsBlock } from './sessionDefaultsBlock'
 import { renderProjectsMarkdownBlock } from '../units/projectRegistryBlock'
 import { generateFeedIdBlock, generateGroupIdBlock, normalizeRssFeedPreferencesBlock } from '../units/rssFeedBlock'
 import { TAB_FOLDER_GRANTS_ROOT_BLOCK, checkTabDataFoldersBlock, cleanTabVaultPathBlock, type TabDataFolderBlock } from '../units/tabDataFoldersBlock'
@@ -459,14 +458,6 @@ export function createSettingsFilesBlock({ home, userData, vaultRoot }: Settings
     write: async (value) => { await writeLocalModelControlBlock({ ...readLocalModelControlBlock(home), ...set(value as boolean) }, home) },
   })
 
-  const sessionsFile = sessionDefaultsPathBlock(home)
-  const ofNewSession = (name: keyof SessionDefaultsBlock, label: string): FileSettingBlock => ({
-    name: `sessions.${name}`, page: 'ai', label, file: sessionsFile, needs: 'the next `thinkspc sessions new`',
-    kind: SESSION_DEFAULT_KINDS_BLOCK[name],
-    read: () => readObject(sessionsFile)[name] ?? '',
-    write: async (value) => { await writeJson(sessionsFile, { ...readObject(sessionsFile), [name]: value }) },
-  })
-
   const macSettings: FileSettingBlock[] = [
     ofLocalModel('run', 'Run the local model', now => now.mode === 'auto', on => ({ mode: on ? 'auto' : 'off' })),
     ofLocalModel('giveWay', 'Give way when the Mac is busy', now => now.giveWayWhenBusy, giveWayWhenBusy => ({ giveWayWhenBusy })),
@@ -527,8 +518,6 @@ export function createSettingsFilesBlock({ home, userData, vaultRoot }: Settings
       read: () => readObject(sourceFile).sourcePath ?? 'none',
       write: async (value) => { await writeJson(sourceFile, { ...readObject(sourceFile), sourcePath: value === 'none' ? null : value }) },
     },
-    ofNewSession('model', 'Model of a session that is started'),
-    ofNewSession('compactAt', 'When a session that is started compacts itself'),
   ]
 
   // ── On this Mac: profiles ──

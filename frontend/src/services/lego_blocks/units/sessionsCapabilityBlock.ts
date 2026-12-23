@@ -7,36 +7,34 @@ import { flagWordsBlock } from './commandLineWordsBlock'
 // is empty and refuses: a page never types into a terminal
 // (docs/contracts/SECURITY.md).
 
-type Names = { names: string }
 export interface SessionsCapabilityInputs {
-  'sessions.new': { name: string; folder: string; brief?: string; model?: string; window?: string; compactAt?: string }
-  'sessions.type': { name: string; text: string }
+  'sessions.new': { name: string; folder?: string; brief?: string; model?: string }
+  'sessions.compact': { name: string }
+  'sessions.type': { name: string; text?: string }
   /** One name on each line. */
-  'sessions.close': Names & { anyway?: string }
+  'sessions.close': { names: string; anyway?: string }
   'sessions.done': Record<string, never>
-  'sessions.restore': Partial<Names> & { compactAt?: string }
+  'sessions.restore': { minutes?: string }
 }
 export type SessionsCapabilityName = keyof SessionsCapabilityInputs
-/** `report` is what a person or a model reads; the command prints it as it is. */
-export interface SessionsToolResult { report: string }
+/** `lines` are printed as they are, the errors to stderr, and `exitCode` is the command's: sessions read both. */
+export interface SessionsToolResult { report: string; lines: { text: string; isError: boolean }[]; exitCode: number }
 export type SessionsCapabilityOutputs = Record<SessionsCapabilityName, SessionsToolResult>
 
 export const SESSIONS_CAPABILITIES_BLOCK: { name: SessionsCapabilityName; description: string; readOnly: boolean }[] = [
-  { name: 'sessions.new', description: 'Start a Claude Code session of this name in a new iTerm tab, at work on a brief.', readOnly: false },
-  { name: 'sessions.type', description: 'Type a line into an open session, as if at the keyboard: a slash command such as /compact runs that way, and does not when it is sent as a message.', readOnly: false },
-  { name: 'sessions.close', description: 'End sessions and close their tabs. One that works, waits for an answer or has files not committed stays, with the reason.', readOnly: false },
-  { name: 'sessions.done', description: 'The finished workers, how long they are idle and the memory they hold; then the idle ones that are not finished, and why.', readOnly: true },
-  { name: 'sessions.restore', description: 'The sessions that ended in the last day, those that ended together side by side; with names, bring those back.', readOnly: false },
+  { name: 'sessions.new', description: 'Start a Claude Code session of this name in a new iTerm tab; with a brief file, it reads that and starts on it.', readOnly: false },
+  { name: 'sessions.compact', description: 'Type /compact into that session.', readOnly: false },
+  { name: 'sessions.type', description: 'Type any text into that session, as if at the keyboard: a slash command runs that way, and does not when it is sent as a message.', readOnly: false },
+  { name: 'sessions.close', description: 'End these sessions and close their tabs. One that works, waits for an answer or has files not committed is refused with the reason.', readOnly: false },
+  { name: 'sessions.done', description: 'The finished workers, how long idle and the memory they hold; then the idle ones that are not, and why.', readOnly: true },
+  { name: 'sessions.restore', description: 'Bring back the sessions that were cut off together last, as when a window was closed by mistake.', readOnly: false },
 ]
 
-const POSITIONS: Record<SessionsCapabilityName, string[]> = {
-  'sessions.new': ['name', 'folder', 'brief'],
-  'sessions.type': ['name', 'text'],
-  'sessions.close': ['names'],
-  'sessions.done': [],
-  'sessions.restore': ['names'],
+const NEEDED: Record<SessionsCapabilityName, string[]> = {
+  'sessions.new': ['name'], 'sessions.compact': ['name'], 'sessions.type': ['name'], 'sessions.close': ['names'], 'sessions.done': [], 'sessions.restore': [],
 }
-const NEEDED: Record<SessionsCapabilityName, string[]> = { ...POSITIONS, 'sessions.new': ['name', 'folder'], 'sessions.restore': [] }
+
+const SAY_WHICH = 'say which session, by its name; thinkspc sessions lists what can be done'
 
 export type SessionsToolsBlock = { [Name in SessionsCapabilityName]: (input: SessionsCapabilityInputs[Name]) => Promise<SessionsToolResult> }
 
@@ -48,16 +46,23 @@ export const isSessionsCapabilityBlock = (name: string): name is SessionsCapabil
 export async function runSessionsCapabilityBlock(name: SessionsCapabilityName, input: unknown): Promise<SessionsToolResult> {
   if (!tools) throw new Error('Sessions are started and closed this way from the command line only: thinkspc sessions.')
   const given = (input ?? {}) as Record<string, unknown>
-  for (const field of NEEDED[name]) if (!given[field]) throw new Error(`Missing required field: ${field}`)
+  for (const field of NEEDED[name]) if (!given[field]) return { report: SAY_WHICH, lines: [{ text: SAY_WHICH, isError: true }], exitCode: 1 }
   for (const [field, value] of Object.entries(given)) if (value !== undefined && typeof value !== 'string') throw new Error(`${field} should be words.`)
   return (tools[name] as (input: unknown) => Promise<SessionsToolResult>)(given)
 }
 
-/** Words without a flag, put under theirs. `close` and `restore` take as many names as are given. */
+/** Words without a flag, put under theirs. */
 export function sessionsArgsBlock(name: SessionsCapabilityName, args: string[]): string[] {
-  const takesMany = POSITIONS[name][0] === 'names'
-  const words = flagWordsBlock(name, takesMany ? args.map(() => 'names') : POSITIONS[name], args, undefined, name === 'sessions.close' ? ['--anyway'] : [])
-  if (!takesMany) return words
-  const names = words.filter(word => word.startsWith('--names=')).map(word => word.slice('--names='.length))
-  return [...words.filter(word => !word.startsWith('--names=')), ...(names.length > 0 ? [`--names=${names.join('\n')}`] : [])]
+  if (args.some(arg => arg === '--help' || arg === '-h')) return args
+  // What is typed is anything, also words that look like a flag.
+  if (name === 'sessions.type') return args.slice(0, 2).map((arg, index) => `--${index === 0 ? 'name' : 'text'}=${arg}`)
+  const flags = name === 'sessions.new' ? ['--model'] : name === 'sessions.close' ? ['--anyway'] : []
+  const unknown = args.find(arg => arg.startsWith('-') && !flags.includes(arg.split('=')[0]))
+  if (unknown) throw new Error(`not known: ${unknown}`)
+  if (name === 'sessions.close') {
+    const names = args.filter(arg => arg !== '--anyway')
+    return [...(names.length < args.length ? ['--anyway=true'] : []), ...(names.length > 0 ? [`--names=${names.join('\n')}`] : [])]
+  }
+  if (args[args.length - 1] === '--model') throw new Error('--model needs a model id')
+  return flagWordsBlock(name, { 'sessions.new': ['name', 'folder', 'brief'], 'sessions.compact': ['name'], 'sessions.done': [], 'sessions.restore': ['minutes'] }[name], args)
 }

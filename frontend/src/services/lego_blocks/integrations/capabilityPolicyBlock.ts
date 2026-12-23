@@ -49,6 +49,7 @@ export const WRITE_CAPABILITIES = new Set<CapabilityName>([
   'threads.join',
   'settings.set',
   'sessions.new',
+  'sessions.compact',
   'sessions.type',
   'sessions.close',
   'sessions.restore',
