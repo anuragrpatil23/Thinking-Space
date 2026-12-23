@@ -704,8 +704,8 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
         aria-label="Debug console"
         aria-hidden={!isOpen}
         data-ltm-sheet={isOpen ? '' : undefined} style={{ width: `min(96vw, ${sheet.width}px)` }}
-        className={`fixed right-0 top-0 z-[89] flex h-full flex-col outline-none border-l border-border/60 bg-background/95 backdrop-blur-xl transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isOpen ? 'translate-x-0 shadow-2xl' : 'translate-x-full'
+        className={`fixed right-0 top-0 z-[89] flex h-full flex-col outline-none border-l border-border/60 bg-background/95 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isOpen ? 'translate-x-0 shadow-2xl backdrop-blur-xl' : 'translate-x-full'
         }`}
       >
         {/* Header */}

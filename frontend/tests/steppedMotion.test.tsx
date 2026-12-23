@@ -49,6 +49,18 @@ it('does nothing while its place is hidden', () => {
   expect(animation.moves).toBe(0)
 })
 
+it('rests when nobody has touched the app for a minute, and goes on at the next move', () => {
+  const animation = held()
+  render(<Scene animation={animation} />)
+  act(() => { vi.advanceTimersByTime(61_000) })
+  animation.moves = 0
+  act(() => { vi.advanceTimersByTime(30_000) })
+  expect(animation.moves).toBe(0)
+  act(() => { window.dispatchEvent(new Event('pointermove')) })
+  act(() => { vi.advanceTimersByTime(1000) })
+  expect(animation.moves).toBeGreaterThan(5)
+})
+
 it('asks less of a weak machine, and of one that does not keep up', () => {
   expect(isWeakMachineBlock({ cores: 4, memoryGb: 8 })).toBe(true)
   expect(isWeakMachineBlock({ cores: 8, memoryGb: 8 })).toBe(false)
@@ -58,6 +70,7 @@ it('asks less of a weak machine, and of one that does not keep up', () => {
   expect(pace.rate).toBe(30) // now and then late is any machine
   for (let i = 0; i < 8; i++) pace.tick(90)
   expect(pace.rate).toBe(10)
+  expect(pace.restAfterMs).toBeLessThan(pictureRateBlock({ cores: 8 }).restAfterMs)
 })
 
 it('the save mark turns only while it says it is saving', () => {
@@ -78,4 +91,12 @@ it('a place kept behind another is marked so that the stylesheet holds its anima
   expect(layer().hasAttribute('data-ltm-place-hidden')).toBe(true)
   const css = readFileSync(resolve(__dirname, '../src/themes/motion.css'), 'utf8')
   expect(css).toMatch(/\[data-ltm-place-hidden\] \*[^{]*\{ animation-play-state: paused !important; \}/)
+})
+
+it('the canvas’s edge glows run only while one shows', () => {
+  const read = (file: string) => readFileSync(resolve(__dirname, '../src', file), 'utf8')
+  expect(read('themes/motion.css')).toMatch(/\[data-canvas-edge\]\[data-active='false'\] \{ animation-play-state: paused !important; \}/)
+  const edges = read('components/orchestrators/CanvasSurfaceOrch.tsx').match(/<div [^>]*data-canvas-edge="[^>]*>/g) ?? []
+  expect(edges).toHaveLength(4)
+  for (const edge of edges) expect(edge).toContain('data-active="false"')
 })

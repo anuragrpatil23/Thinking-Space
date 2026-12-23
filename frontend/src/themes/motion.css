@@ -39,6 +39,10 @@
 /* A place kept behind the one in front (KeptLayerBlock) stands still, and goes on where it was. */
 [data-ltm-place-hidden] *, [data-ltm-place-hidden] *::before, [data-ltm-place-hidden] *::after { animation-play-state: paused !important; }
 
+/* The canvas's edge glows run only while one shows. See-through they still had the page work out
+   its styles at every screen refresh, a tenth of a processor all day (CanvasSurfaceOrch draws them). */
+[data-canvas-edge][data-active='false'] { animation-play-state: paused !important; }
+
 @media (prefers-reduced-motion: reduce) {
   .ltm-opens, .ltm-opens-side, .ltm-scrim, .ltm-popover:not(.pointer-events-none) { animation: none; }
 }
