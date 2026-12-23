@@ -7,9 +7,12 @@ import {
   projectRegistryFromProjectsBlock,
   renderProjectsMarkdownBlock,
   PROJECTS_MARKDOWN_BANNER_BLOCK,
+  projectKeyByNameBlock,
   resolveProjectByAliasBlock,
   resolveProjectByCwdBlock,
+  setCachedProjectAliasesBlock,
   setCachedProjectNamesBlock,
+  setCachedProjectRegistryBlock,
 } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { relativizeProjectRootBlock } from '@/services/lego_blocks/units/projectBlock'
 
@@ -307,5 +310,15 @@ describe('project missions', () => {
     expect(
       projectMissionsFromProjectsBlock([{ key: 'sfw', mission: '   ' }, { key: 'nope' }]),
     ).toEqual({})
+  })
+})
+
+describe('projectKeyByNameBlock', () => {
+  afterEach(() => { setCachedProjectRegistryBlock([]); setCachedProjectNamesBlock({}); setCachedProjectAliasesBlock(new Map()) })
+  it('finds a key by the key, a name or an alias, however written, and else keeps the name', () => {
+    setCachedProjectRegistryBlock([{ project: 'Learn-AI', paths: ['/x'] }])
+    setCachedProjectNamesBlock({ garden: 'The Garden' })
+    setCachedProjectAliasesBlock(new Map([['old bench', 'bench']]))
+    expect(['Learn AI', 'learn-ai', 'the garden', 'Old-Bench', 'Nowhere'].map(projectKeyByNameBlock)).toEqual(['Learn-AI', 'Learn-AI', 'garden', 'bench', 'Nowhere'])
   })
 })

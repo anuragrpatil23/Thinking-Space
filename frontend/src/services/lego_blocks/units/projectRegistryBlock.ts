@@ -322,6 +322,19 @@ export function projectMissionsFromProjectsBlock(
   return out
 }
 
+const asWritten = (name: string): string => name.toLowerCase().replace(/[\s_-]+/g, '')
+
+/** The canonical key of a project known only by a name, however that is written
+ *  ("Learn AI", "learn-ai", an alias of it). The name itself when no project has it. */
+export function projectKeyByNameBlock(name: string): string {
+  const wanted = asWritten(name)
+  const keys = [..._cache.map(entry => entry.project), ...Object.keys(_nameCache)]
+  return keys.find(key => key === name)
+    ?? keys.find(key => asWritten(key) === wanted || asWritten(_nameCache[key] ?? key) === wanted)
+    ?? [..._aliasCache].find(([alias]) => asWritten(alias) === wanted)?.[1]
+    ?? name
+}
+
 /** Rendered label for a canonical project key. Falls back to the key, which is
  *  what every view showed before names existed. */
 export function projectLabelBlock(key: string): string {

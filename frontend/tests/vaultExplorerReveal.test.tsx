@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 // A note opened from somewhere else is shown where it lives in the explorer (useRevealOpenedFileBlock).
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, cleanup, configure, fireEvent, render, waitFor } from '@testing-library/react'
 import VaultExplorerBlock from '@/components/lego_blocks/integrations/VaultExplorerBlock'
+
+// The explorer's first drawing alone can take over a second while the Mac is busy.
+configure({ asyncUtilTimeout: 10_000 })
+vi.setConfig({ testTimeout: 30_000 })
 
 const LISTINGS: Record<string, { folders: string[]; files: string[] }> = {
   '': { folders: ['a', 'b'], files: [] },

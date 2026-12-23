@@ -1,13 +1,29 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { cn } from '@/lib/utils'
+import { projectKeyByNameBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
+
+/** Both shades of a project's colour, for a class to choose from. */
+function shadesOf(project: string): CSSProperties {
+  const key = projectKeyByNameBlock(project)
+  return { '--project-light': getProjectColor(key).stroke, '--project-dark': getProjectColor(key, true).stroke } as CSSProperties
+}
 
 /**
- * A small mark in a project's own colour: the one the person picked, else its
+ * A small square in a project's own colour: the one the person picked, else its
  * own from the palette, as its folder in the explorer and the charts of AI
- * Activity have it. A dot, unless `className` and `width` make it a bar.
+ * Activity have it. `className` and `width` make it a bar. `project` is its key
+ * or its name.
  */
 export function ProjectColorMarkBlock({ project, width, className }: { project: string; width?: string; className?: string }) {
-  const colors = { '--mark-light': getProjectColor(project).stroke, '--mark-dark': getProjectColor(project, true).stroke, width } as CSSProperties
-  return <span aria-hidden className={cn('block h-2 w-2 shrink-0 rounded-full bg-[var(--mark-light)] dark:bg-[var(--mark-dark)]', className)} style={colors} />
+  return <span aria-hidden className={cn('block h-2 w-2 shrink-0 rounded-[2.5px] bg-[var(--project-light)] dark:bg-[var(--project-dark)]', className)} style={{ ...shadesOf(project), width }} />
+}
+
+/** A part of a page that belongs to one project, on a wash of its colour. */
+export function ProjectColorAreaBlock({ project, className, children }: { project: string; className?: string; children: ReactNode }) {
+  return (
+    <section style={shadesOf(project)} className={cn('rounded-xl bg-[color-mix(in_srgb,var(--project-light)_7%,transparent)] dark:bg-[color-mix(in_srgb,var(--project-dark)_9%,transparent)]', className)}>
+      {children}
+    </section>
+  )
 }

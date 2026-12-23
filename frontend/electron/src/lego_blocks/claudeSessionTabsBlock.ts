@@ -72,7 +72,7 @@ export interface ClaudeSessionTabsDepsBlock {
   /** Runs git in a folder, changing nothing there. */
   git?: RunGitBlock;
   /** Asks a process to end, and runs Claude Code's own command to stop one in the background. Without them none can be stored. */
-  ending?: Pick<EndClaudeSessionDepsBlock, 'askToEnd' | 'stopInBackground'>;
+  ending?: Pick<EndClaudeSessionDepsBlock, 'askToEnd' | 'stopInBackground' | 'helpersEndWithinMs'>;
   now?: () => number;
 }
 

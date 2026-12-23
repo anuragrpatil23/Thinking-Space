@@ -5,8 +5,8 @@
 // the background), never forced. Its conversation stays on disk, and resumes.
 //
 // Then its tab, only if nothing is left in it but the shell it was typed into:
-// that shell is ended and the empty tab closed. With anything else running there
-// the tab stays. See docs/contracts/SECURITY.md.
+// that shell is ended and the empty tab closed. With anything else still running
+// there after some seconds the tab stays. See docs/contracts/SECURITY.md.
 
 /** What ends: found by claudeSessionTabsBlock.ts, never named by a page. */
 export interface EndedClaudeSessionBlock {
@@ -24,9 +24,13 @@ export interface EndClaudeSessionDepsBlock {
   stopInBackground: (jobId: string) => Promise<void>;
   run: (program: string, args: string[]) => Promise<string>;
   closeTab: (tty: string) => Promise<string>;
+  /** How long what a session had started may take to end; a test says less. */
+  helpersEndWithinMs?: number;
 }
 
 const END_WITHIN_MS = 15_000;
+/** What a session started for itself (its MCP servers, `caffeinate`) ends a moment after it. */
+const HELPERS_END_WITHIN_MS = 10_000;
 const SHELL_ENDS_WITHIN_MS = 3_000;
 const LOOK_EVERY_MS = 100;
 /** What an idle shell in iTerm is made of; gitstatusd draws a prompt, and `sleep` is its timer. */
@@ -59,8 +63,9 @@ async function onTerminal(tty: string, { run }: EndClaudeSessionDepsBlock): Prom
 
 async function closeEmptyTab(tty: string, deps: EndClaudeSessionDepsBlock): Promise<boolean> {
   // A tab opened with a command ends by itself, a moment after its session.
-  const left = await onTerminal(tty, deps);
-  if (!left.every(({ name }) => IDLE.test(name))) return false;
+  let left: Awaited<ReturnType<typeof onTerminal>> = [];
+  const isIdle = async () => { left = await onTerminal(tty, deps); return left.every(({ name }) => IDLE.test(name)); };
+  if (!(await until(isIdle, deps.helpersEndWithinMs ?? HELPERS_END_WITHIN_MS))) return false;
   // `login` belongs to root and ends with its shell.
   for (const { pid, name } of left) if (name !== 'login') { try { deps.askToEnd(pid, 'SIGHUP'); } catch { /* gone already */ } }
   if (!(await until(async () => (await onTerminal(tty, deps)).length === 0, SHELL_ENDS_WITHIN_MS))) return false;

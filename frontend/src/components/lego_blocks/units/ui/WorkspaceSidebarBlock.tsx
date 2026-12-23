@@ -51,6 +51,8 @@ export interface WorkspaceNavItemBlock {
 export interface WorkspaceNavGroupBlock {
   id: string
   label: string
+  /** Before the group's name: a small mark it is known by, such as a project's colour. */
+  mark?: ReactNode
   /** Hover text saying what puts a thing in this group. */
   hint?: string
   /** At the group's end: "16/30". */
@@ -203,6 +205,7 @@ function FoldingHeadingBlock({ group, open, isDragging, onToggle }: {
   const arrow = <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform duration-150', open && 'rotate-90')} />
   const name = (
     <>
+      {group.mark}
       <span className="truncate">{group.label}</span>
       {!open && group.foldedTrailing && <span className="ml-auto flex shrink-0 items-center gap-1 pr-0.5">{group.foldedTrailing}</span>}
       {group.count && (
@@ -380,6 +383,7 @@ export function WorkspaceSidebarBlock({
                           group.heading?.current && 'text-tone-orange',
                         )}
                       >
+                        {group.mark}
                         <span className="truncate">{group.label}</span>
                         {group.count && (
                           <span className="ml-auto text-caption font-normal tabular-nums text-muted-foreground" title={group.countTitle}>{group.count}</span>

@@ -37,6 +37,7 @@ function setUp(processes: Record<number, Process>, { title = '' } = {}) {
     sessionsDir: join(root, 'sessions'), transcriptsDir: () => join(root, 'projects'), launchDir: join(root, 'launch'), limitStopIn: async () => null,
     isAlive: pid => running.has(pid),
     ending: {
+      helpersEndWithinMs: 600,
       askToEnd: (pid, signal) => { did.push(`${signal} ${pid}`); if (!running.get(pid)?.ignores) end(pid) },
       stopInBackground: async (job) => { did.push(`stop ${job}`); for (const [pid, { args }] of running) if (args?.includes(job)) end(pid) },
     },
@@ -65,6 +66,15 @@ describe('storing a session', () => {
     expect(await tabs.store(A)).toEqual({ ok: true, value: 'stored' })
     expect(did).toEqual(['SIGTERM 10', 'SIGHUP 9', 'close /dev/ttys009'])
     expect([...running.keys()]).toEqual([20])
+  })
+
+  it('waits for what the session had started to end, then closes the tab', async () => {
+    record(10)
+    transcript(A)
+    const { tabs, did, running } = setUp({ ...inShell(), 11: { tty: 'ttys009', name: 'npm' }, 12: { tty: 'ttys009', name: '/usr/bin/caffeinate' } })
+    setTimeout(() => { running.delete(11); running.delete(12) }, 250)
+    expect(await tabs.store(A)).toEqual({ ok: true, value: 'stored' })
+    expect(did).toEqual(['SIGTERM 10', 'SIGHUP 9', 'close /dev/ttys009'])
   })
 
   it('leaves the tab where something else runs in it', async () => {

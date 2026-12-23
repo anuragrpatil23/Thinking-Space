@@ -83,7 +83,7 @@ export { default as LightMarkdownTextBlock } from '@/components/lego_blocks/unit
 export { MarkableTextBlock, type TextMarkBlock, type TextMarkChoiceBlock } from '@/components/lego_blocks/units/ui/MarkableTextBlock'
 export { findTextPassageBlock, type TextRangeBlock } from '@/services/lego_blocks/units/textMarksBlock'
 export { nearestTextBlock, type NearestTextChoiceBlock } from '@/services/lego_blocks/units/nearestTextBlock'
-export { ProjectColorMarkBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
+export { ProjectColorAreaBlock, ProjectColorMarkBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 export { TONE_CLASS_BLOCK, type ToneBlock } from '@/components/lego_blocks/units/ui/toneClassBlock'
 export { InkSheetBlock } from '@/components/lego_blocks/integrations/InkSheetBlock'
 export type { InkSheetStrokeBlock } from '@/services/lego_blocks/units/inkSheetBlock'
