@@ -105,14 +105,14 @@ function LetterBlock({ asking, request, voice, onNext }: { asking: Asking; reque
             ? (
               <div className="flex items-center gap-2 text-body text-success">
                 <Check className="h-4 w-4" aria-hidden />Told {formatTabDayFromNowBlock(voice.told).toLowerCase()}
-                <Button type="button" size="sm" variant="ghost" className="ml-auto" onClick={() => void asking.save.voices.update(voice.id, { told: null })}>Not told after all</Button>
+                <Button type="button" variant="outline" className="ml-auto" onClick={() => void asking.save.voices.update(voice.id, { told: null })}>Not told after all</Button>
               </div>
             )
             : (
               <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" variant={voice.copied ? 'outline' : 'default'} onClick={() => void copy()}><APP_ICONS.copy className="mr-1.5 h-4 w-4" />{voice.copied ? 'Copy again' : 'Copy reply'}</Button>
-                <Button type="button" size="sm" variant={voice.copied ? 'default' : 'outline'} onClick={() => void tell()}><Check className="mr-1.5 h-4 w-4" />I told them</Button>
-                <Button type="button" size="sm" variant="ghost" disabled={write.busy} onClick={() => void write.run().then((reply) => { if (reply) setText(reply) })}><APP_ICONS.ai className="mr-1.5 h-4 w-4" />{write.busy ? 'Writing…' : 'Write it with AI'}</Button>
+                <Button type="button" variant={voice.copied ? 'outline' : 'default'} onClick={() => void copy()}><APP_ICONS.copy />{voice.copied ? 'Copy again' : 'Copy reply'}</Button>
+                <Button type="button" variant={voice.copied ? 'default' : 'outline'} onClick={() => void tell()}><Check />I told them</Button>
+                <Button type="button" variant="outline" busy={write.busy} onClick={() => void write.run().then((reply) => { if (reply) setText(reply) })}><APP_ICONS.ai />Write it with AI</Button>
               </div>
             )}
         </WorkspacePanelBlock>

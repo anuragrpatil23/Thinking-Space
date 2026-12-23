@@ -93,8 +93,8 @@ export default function SettingsMoonSceneSectionBlock() {
           onSubmit={close}
           footer={(
             <>
-              <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => { moon.onRemoveMoonSceneMessage(open.id); setOpenId(null) }}>Remove</Button>
-              <Button type="submit" size="sm">Done</Button>
+              <Button type="button" variant="outline" destructive className="mr-auto" onClick={() => { moon.onRemoveMoonSceneMessage(open.id); setOpenId(null) }}>Remove</Button>
+              <Button type="submit">Done</Button>
             </>
           )}
         >

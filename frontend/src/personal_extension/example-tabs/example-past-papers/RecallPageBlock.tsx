@@ -31,7 +31,7 @@ export default function RecallPageBlock({ studying, question, onDone, onTry }: {
                 <Button type="button" variant="outline" onClick={() => void say(false)}>Not any more</Button>
                 <Button type="button" onClick={() => void say(true)}>I still know it</Button>
               </div>
-              <Button type="button" variant="ghost" onClick={onTry}>Write it out again instead</Button>
+              <Button type="button" variant="link" onClick={onTry}>Write it out again instead</Button>
             </>
           )}
       </div>

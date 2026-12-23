@@ -65,7 +65,7 @@ export function PickDialogBlock({
       width={520}
       onClose={onClose}
       onSubmit={() => { if (found[marked]) onPick(found[marked].value) }}
-      footer={<Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>}
+      footer={<Button type="button" variant="outline" onClick={onClose}>Cancel</Button>}
     >
       <div className="flex min-h-0 flex-col gap-2" onKeyDown={onKeyDown}>
         <SearchFieldBlock value={typed} onChange={(next) => { setTyped(next); setAt(0) }} placeholder={placeholder} className="max-w-none" autoFocus />

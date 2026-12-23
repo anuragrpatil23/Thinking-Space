@@ -483,7 +483,7 @@ export default function VaultGraphOrch() {
         {error && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
             <p className="text-sm text-muted-foreground">{error}</p>
-            <Button variant="outline" size="sm" onClick={handleRefresh}>
+            <Button variant="outline" onClick={handleRefresh}>
               Try again
             </Button>
           </div>

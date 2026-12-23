@@ -54,7 +54,7 @@ export default function MapPageBlock({
 
   return (
     // A board that is the page: one slim bar that never moves, the canvas under it.
-    <BoardPageBlock canvas onBack={null} backLabel="" title="Map: what led to what" actions={<Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={onAdd}><Plus className="h-4 w-4" />Add book</Button>}>
+    <BoardPageBlock canvas onBack={null} backLabel="" title="Map: what led to what" actions={<Button type="button" variant="outline" onClick={onAdd}><Plus />Add book</Button>}>
       <BoardSheetBlock canvas fill dots={dots} onDotsChange={setDots}>
         <LinkedBoardBlock
           title="Reading list"

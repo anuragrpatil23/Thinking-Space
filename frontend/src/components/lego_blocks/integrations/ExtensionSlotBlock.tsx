@@ -86,11 +86,9 @@ export default function ExtensionSlotBlock({ slotId, context, className }: Exten
             {actions.map(action => (
               <Button
                 key={action.actionKey}
-                variant="secondary"
-                size="sm"
-                className="h-7 text-xs"
+                variant="outline" size="sm"
                 title={action.description ?? action.label}
-                disabled={runningActionKey === action.actionKey}
+                busy={runningActionKey === action.actionKey}
                 onClick={() => {
                   void (async () => {
                     setError(null)
@@ -118,9 +116,7 @@ export default function ExtensionSlotBlock({ slotId, context, className }: Exten
                   })()
                 }}
               >
-                {runningActionKey === action.actionKey ? (
-                  <APP_ICONS.loading className="h-3 w-3 animate-spin" />
-                ) : action.label}
+                {action.label}
               </Button>
             ))}
           </div>

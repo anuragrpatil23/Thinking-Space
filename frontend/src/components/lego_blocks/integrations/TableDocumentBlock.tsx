@@ -786,9 +786,10 @@ function TableDocumentBlock({
             {renameError && <div className="mt-1 truncate text-xs text-destructive">{renameError}</div>}
             {openInSystemError && <div className="mt-1 truncate text-xs text-destructive">{openInSystemError}</div>}
           </div>
+          {/* On a phone the name comes first: while editing, Cancel and Save are all that stays. */}
           <div className="flex shrink-0 items-center gap-2">
             {isGoogleSheetDocument && (
-              <Button size="sm" variant="outline"
+              <Button size="sm" variant="outline" className={isEditing ? 'max-sm:hidden' : undefined}
                 type="button"
                 onClick={handleOpenGoogleSheet}
                 disabled={!canOpenGoogleSheet}
@@ -802,7 +803,7 @@ function TableDocumentBlock({
                 <span className="hidden sm:inline">Google Sheets</span>
               </Button>
             )}
-            <Button size="sm" variant="outline"
+            <Button size="sm" variant="outline" className={isEditing ? 'max-sm:hidden' : undefined}
               type="button"
               onClick={handleOpenInSystem}
               disabled={!canOpenInSystem}
@@ -833,7 +834,7 @@ function TableDocumentBlock({
               </>
             )}
             {showCloseButton && onClose && (
-              <IconButtonBlock size="sm" icon={X} label="Close" onClick={() => { void saveFirstRef.current().then((saved) => { if (saved) onClose() }) }} />
+              <IconButtonBlock size="sm" icon={X} label="Close" className={isEditing ? 'max-sm:hidden' : undefined} onClick={() => { void saveFirstRef.current().then((saved) => { if (saved) onClose() }) }} />
             )}
           </div>
         </div>

@@ -39,9 +39,11 @@ const buttonVariants = cva(BUTTON_FEEL_CLASS_BLOCK, {
     { square: true, size: "sm", className: "w-7" },
     { square: true, size: "md", className: "w-8" },
     { square: true, size: "lg", className: "w-9" },
-    { look: "link", className: "h-auto gap-1 p-0 text-[length:inherit] [@media(pointer:coarse)]:min-h-0 [&:has(>svg:first-child,>span>span:first-child>svg:first-child)]:pl-0 [&:has(>svg:last-child,>span>span:first-child>svg:last-child)]:pr-0" },
+    { look: "link", className: "h-auto gap-1 p-0 [@media(pointer:coarse)]:min-h-0 [&:has(>svg:first-child,>span>span:first-child>svg:first-child)]:pl-0 [&:has(>svg:last-child,>span>span:first-child>svg:last-child)]:pr-0" },
     { destructive: true, look: "default", className: "bg-remove text-white hover:bg-remove-over active:bg-remove-press" },
-    { destructive: true, look: ["outline", "link"], className: "text-destructive-strong" },
+    // Pressed it goes no darker than under the pointer: red words would not read (Ink).
+    { destructive: true, look: "outline", className: "text-destructive-strong active:bg-control-over" },
+    { destructive: true, look: "link", className: "text-destructive-strong" },
     { destructive: true, look: "icon", className: "hover:text-destructive-strong" },
     { on: true, look: ["outline", "icon"], className: "ltm-on shadow-none active:shadow-none" },
   ],

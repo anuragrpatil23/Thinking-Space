@@ -108,7 +108,6 @@ export default function AppRebuildBlock() {
 
       <div className="flex items-center gap-2">
         <Button
-          size="sm"
           onClick={handleStartRebuild}
           disabled={isRunning || applying}
         >
@@ -116,7 +115,7 @@ export default function AppRebuildBlock() {
         </Button>
 
         {(isDone || isError) && (
-          <Button size="sm" variant="outline" onClick={handleReset}>
+          <Button variant="outline" onClick={handleReset}>
             Clear
           </Button>
         )}
@@ -150,7 +149,6 @@ export default function AppRebuildBlock() {
           <p className="text-xs text-muted-foreground font-mono truncate">{builtAppPath}</p>
           <div className="flex items-center gap-2">
             <Button
-              size="sm"
               onClick={handleApply}
               disabled={applying}
             >

@@ -49,8 +49,8 @@ export default function GallerySqlBlock({ spending }: { spending: Array<{ day: s
         problem={sql.problem}
       />
       <div className="flex items-center gap-2">
-        <Button size="sm" onClick={() => void sql.run(text)} disabled={sql.busy}>{sql.busy ? 'Running…' : 'Run'}</Button>
-        {sql.busy && <Button size="sm" variant="ghost" onClick={sql.stop}>Stop</Button>}
+        <Button onClick={() => void sql.run(text)} disabled={sql.busy}>{sql.busy ? 'Running…' : 'Run'}</Button>
+        {sql.busy && <Button variant="outline" onClick={sql.stop}>Stop</Button>}
         {sql.result && <span className="text-label text-muted-foreground">{sql.result.rows.length.toLocaleString()} rows in {sql.result.took} ms{sql.result.truncated ? ' (more not shown)' : ''}</span>}
       </div>
       {sql.result && (

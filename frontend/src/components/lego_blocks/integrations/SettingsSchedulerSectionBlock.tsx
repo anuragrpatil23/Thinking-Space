@@ -45,7 +45,7 @@ export default function SettingsSchedulerSectionBlock({ schedulerSettings, onSch
                       </span>
                     ))}
                     <InputBlock type="time" step={60} value={typed} onChange={(e) => { const next = e.target.value; schedule.setSchedulerNewTimeByTaskId(prev => ({ ...prev, [task.id]: next })) }} onKeyDown={(e) => { if (e.key === 'Enter') addTyped() }} aria-label="Another time" />
-                    <Button type="button" variant="outline" size="sm" onClick={addTyped} disabled={!typed.trim()}>Add</Button>
+                    <Button type="button" variant="outline" onClick={addTyped} disabled={!typed.trim()}>Add</Button>
                   </span>
                 )}
               />

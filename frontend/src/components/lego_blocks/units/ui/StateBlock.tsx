@@ -55,8 +55,8 @@ export function EmptyStateBlock({
         {description && <p className="mx-auto mt-1 max-w-[42ch] text-body leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {action && (
-        <Button type="button" size="sm" onClick={action.onClick} className="mt-1 gap-1.5">
-          {ActionIcon && <ActionIcon className="h-4 w-4" />}
+        <Button type="button" className="mt-1" onClick={action.onClick}>
+          {ActionIcon && <ActionIcon />}
           {action.label}
         </Button>
       )}
@@ -182,8 +182,8 @@ export function ErrorStateBlock({
         {description && <p className="mx-auto mt-1 max-w-[52ch] text-body leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {onRetry && (
-        <Button type="button" size="sm" variant="outline" onClick={onRetry} className="gap-1.5">
-          <APP_ICONS.refresh className="h-4 w-4" />
+        <Button type="button" variant="outline" onClick={onRetry}>
+          <APP_ICONS.refresh />
           Try again
         </Button>
       )}
@@ -221,7 +221,7 @@ export function BannerBlock({
         {children && <div className={cn(title && 'mt-0.5', 'text-muted-foreground')}>{children}</div>}
       </div>
       {action && (
-        <Button type="button" size="sm" variant="outline" onClick={action.onClick} className="shrink-0">
+        <Button type="button" variant="outline" className="shrink-0" onClick={action.onClick}>
           {action.label}
         </Button>
       )}

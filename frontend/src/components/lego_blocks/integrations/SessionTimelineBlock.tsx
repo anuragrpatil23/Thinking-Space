@@ -68,7 +68,7 @@ export function SessionTimelineBlock({ sessions, tone, first = AT_FIRST, onResum
           )
         })}
       </ul>
-      {more > 0 && <Button size="sm" variant="ghost" className="-ml-2 mt-1 h-7 px-2 text-label font-normal text-muted-foreground" onClick={() => setCount(count + more)}>{more} more</Button>}
+      {more > 0 && <Button variant="link" className="mt-1 text-label font-normal text-muted-foreground" onClick={() => setCount(count + more)}>{more} more</Button>}
       <SessionTranscriptBlock sittingId={reading?.id ?? null} topic={reading?.title} onClose={() => setReading(null)} />
     </>
   )
@@ -107,9 +107,9 @@ function RowBlock({ session, facts, tone, onRead, onResume, actionsFor }: RowPro
           {facts?.summary ? <div className="text-body leading-relaxed text-muted-foreground"><LightMarkdownTextBlock text={facts.summary} /></div> : facts !== undefined && <p className="text-body text-muted-foreground">No summary.</p>}
           {claudeId && <SessionShownFilesBlock sessionId={claudeId} label="Shown to you" since={session.from} until={session.until} />}
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {facts?.canRead !== false && <Button size="sm" variant="outline" className="h-7" onClick={() => onRead(title)}>Open transcript</Button>}
-            {onResume && claudeId && <Button size="sm" variant="ghost" className="h-7" onClick={() => onResume(claudeId)}>Resume session</Button>}
-            {actionsFor?.(session).map(action => <Button key={action.key} size="sm" variant="ghost" className="h-7" onClick={action.onClick}>{action.label}</Button>)}
+            {facts?.canRead !== false && <Button variant="outline" size="sm" onClick={() => onRead(title)}>Open transcript</Button>}
+            {onResume && claudeId && <Button variant="outline" size="sm" onClick={() => onResume(claudeId)}>Resume session</Button>}
+            {actionsFor?.(session).map(action => <Button key={action.key} variant="outline" size="sm" onClick={action.onClick}>{action.label}</Button>)}
           </div>
         </div>
       )}

@@ -226,7 +226,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
       check('main, over', words, over(toward, share(vars, '--main-soft') + 0.08, main))
       check('main, pressed', words, over(black, share(vars, '--main-sink'), main))
       for (const sink of [0, 0.09, 0.2]) check(`delete, ${sink}`, white, over(black, sink, remove))
-      for (const wash of [0, 0.06]) check(`remove, ${wash}`, rgb(vars, '--destructive-strong'), over(text, wash, control))
+      for (const wash of [0, 0.06]) check(`remove, at rest, over and pressed, ${wash}`, rgb(vars, '--destructive-strong'), over(text, wash, control))
       for (const wash of [0, 0.06, 0.12]) check(`ordinary, ${wash}`, text, over(text, wash, control))
       check('disabled', rgb(vars, '--muted-foreground'), rgb(vars, '--muted'))
     }

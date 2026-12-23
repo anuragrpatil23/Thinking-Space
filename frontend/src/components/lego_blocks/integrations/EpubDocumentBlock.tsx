@@ -728,13 +728,11 @@ export default function EpubDocumentBlock({
     <>
       <Button
         type="button"
-        variant="ghost"
-        size="sm"
-        className="w-8 border border-transparent px-0"
+        square
         onClick={() => turnPageRef.current(-1)}
         title="Previous page (←)"
       >
-        <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+        <ChevronLeft strokeWidth={1.75} />
       </Button>
       {/* Where you are: the chapter, which is how people talk about a book,
           and how far through it. Opens the table of contents. */}
@@ -755,13 +753,11 @@ export default function EpubDocumentBlock({
       />
       <Button
         type="button"
-        variant="ghost"
-        size="sm"
-        className="w-8 border border-transparent px-0"
+        square
         onClick={() => turnPageRef.current(1)}
         title="Next page (→)"
       >
-        <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+        <ChevronRight strokeWidth={1.75} />
       </Button>
 
       <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
@@ -774,15 +770,13 @@ export default function EpubDocumentBlock({
       />
       <Button
         type="button"
-        variant="ghost"
-        size="sm"
-        className="w-8 border border-transparent px-0"
+        square
         disabled={loading || error !== null}
         onClick={find.open}
         title="Find (⌘F)"
         aria-label="Find in document"
       >
-        <APP_ICONS.search className="h-4 w-4" strokeWidth={1.75} />
+        <APP_ICONS.search strokeWidth={1.75} />
       </Button>
       <ReaderPaperMenuBlock value={paperTheme} shown={look} onChange={applyPaperThemeBlock} />
       {/* What the Apple Pencil does on the page: draw, highlight or erase.
@@ -792,14 +786,12 @@ export default function EpubDocumentBlock({
       {!loadFile && (
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           onClick={marks.undoLastMark}
           disabled={!marks.canUndo}
           title="Undo the last mark (⌘Z)"
         >
-          <Undo2 className="h-4 w-4" strokeWidth={1.75} />
+          <Undo2 strokeWidth={1.75} />
         </Button>
       )}
 

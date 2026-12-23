@@ -32,7 +32,7 @@ export function SettingsAboutSectionBlock() {
           <SettingsFoldRowBlock label="What it is built on" description="Electron, Chromium, Node.js, V8">
             {parts.map(([name, value]) => <SettingsRowBlock key={name} label={name} control={<span className="text-body tabular-nums text-muted-foreground">{value}</span>} />)}
           </SettingsFoldRowBlock>
-          <SettingsRowBlock inline label="Copy version details" description="For a bug report." control={<Button type="button" size="sm" variant="outline" onClick={() => { void copy() }}>Copy</Button>} />
+          <SettingsRowBlock inline label="Copy version details" description="For a bug report." control={<Button type="button" variant="outline" onClick={() => { void copy() }}>Copy</Button>} />
         </SettingsGroupBlock>
       )}
       <SettingsGroupBlock>

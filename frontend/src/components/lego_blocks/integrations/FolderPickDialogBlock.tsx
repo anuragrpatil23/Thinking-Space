@@ -27,8 +27,8 @@ export default function FolderPickDialogBlock({ title, description, startAt, sto
       onClose={onClose}
       footer={(
         <>
-          <Button type="button" size="sm" variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="button" size="sm" disabled={!path} onClick={() => onPick(path)}>{confirmLabel}</Button>
+          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="button" disabled={!path} onClick={() => onPick(path)}>{confirmLabel}</Button>
         </>
       )}
     >

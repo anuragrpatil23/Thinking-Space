@@ -222,7 +222,7 @@ export default function AiOnItsOwnSettingsBlock({ snapshot, localModel }: {
             : 'The main points of each new article, and a card for each story. Turned off, the ones already written stay.'}
           width={480}
           onClose={() => setOpen(null)}
-          footer={<Button type="button" size="sm" onClick={() => setOpen(null)}>Done</Button>}
+          footer={<Button type="button" onClick={() => setOpen(null)}>Done</Button>}
         >
           <div className="divide-y divide-border/60 overflow-hidden rounded-panel border border-border/60">
             <SettingsRowBlock

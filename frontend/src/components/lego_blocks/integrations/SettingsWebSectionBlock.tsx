@@ -85,7 +85,7 @@ export function SettingsWebSectionBlock() {
           onSubmit={saveSite}
           footer={(
             <>
-              {site.id && <Button type="button" variant="outline" destructive className="mr-auto" onClick={() => removeSite(site.id as string)}>Remove site</Button>}
+              {site.id && <Button type="button" variant="outline" className="mr-auto" destructive onClick={() => removeSite(site.id as string)}>Remove site</Button>}
               <Button type="button" variant="outline" onClick={() => setSite(null)}>Cancel</Button>
               <Button type="submit" disabled={!site.url.trim()}>{site.id ? 'Save' : 'Add site'}</Button>
             </>
@@ -105,7 +105,7 @@ export function SettingsWebSectionBlock() {
           onSubmit={saveGroup}
           footer={(
             <>
-              {group.id && <Button type="button" variant="outline" destructive className="mr-auto" onClick={() => { void run(() => removeWebSiteGroupOrch(group.id as string)) }}>Remove group</Button>}
+              {group.id && <Button type="button" variant="outline" className="mr-auto" destructive onClick={() => { void run(() => removeWebSiteGroupOrch(group.id as string)) }}>Remove group</Button>}
               <Button type="button" variant="outline" onClick={() => setGroup(null)}>Cancel</Button>
               <Button type="submit" disabled={!group.name.trim()}>{group.id ? 'Save' : 'Add group'}</Button>
             </>

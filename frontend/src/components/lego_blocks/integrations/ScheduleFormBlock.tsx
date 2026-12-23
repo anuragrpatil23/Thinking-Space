@@ -507,28 +507,26 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
                 />
                 {state.calendarEntries.length > 1 && (
                   <Button
-                    variant="ghost"
-                    size="sm"
+                    square
                     onClick={() => setState((s) => ({
                       ...s,
                       calendarEntries: s.calendarEntries.filter((_, i) => i !== idx),
                     }))}
                     title="Remove"
                   >
-                    <APP_ICONS.delete className="h-3.5 w-3.5 text-muted-foreground" />
+                    <APP_ICONS.delete className="text-muted-foreground" />
                   </Button>
                 )}
               </div>
             ))}
             <Button
-              variant="ghost"
-              size="sm"
+              variant="outline"
               onClick={() => setState((s) => ({
                 ...s,
                 calendarEntries: [...s.calendarEntries, { hour: 0, minute: 0 }],
               }))}
             >
-              <Plus className="mr-1 h-3.5 w-3.5" />
+              <Plus />
               Add time
             </Button>
             <div className="pt-2">
@@ -738,8 +736,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
 
       {/* ── Actions ── */}
       <div className="flex items-center justify-end">
-        <Button onClick={handleSave} disabled={busy}>
-          {busy && <APP_ICONS.loading className="mr-1 h-4 w-4 animate-spin" />}
+        <Button onClick={handleSave} busy={busy}>
           {mode === 'create' ? 'Create schedule' : 'Save changes'}
         </Button>
       </div>

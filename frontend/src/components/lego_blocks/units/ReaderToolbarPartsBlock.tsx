@@ -44,13 +44,11 @@ export function ReaderFocusButtonBlock({ focusMode, onToggle }: { focusMode: boo
   return (
     <Button
       type="button"
-      variant="ghost"
-      size="sm"
-      className="w-8 border border-transparent px-0"
+      square
       onClick={onToggle}
       title={focusMode ? 'Leave full screen (Esc)' : 'Full screen reading'}
     >
-      <Icon className="h-4 w-4" strokeWidth={1.75} />
+      <Icon strokeWidth={1.75} />
     </Button>
   )
 }

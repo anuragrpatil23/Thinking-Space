@@ -47,7 +47,7 @@ export function AddThemeDialogBlock({ onClose, onAdd }: { onClose: () => void; o
     <DialogBlock
       title="Add a theme"
       onClose={onClose}
-      footer={<><Button type="button" size="sm" variant="ghost" onClick={onClose}>Cancel</Button><Button type="button" size="sm" disabled={!title.trim() || busy} onClick={() => void submit()}>Add theme</Button></>}
+      footer={<><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="button" variant="outline" disabled={!title.trim() || busy} onClick={() => void submit()}>Add theme</Button></>}
     >
       <TextFieldBlock label="Name" value={title} onChange={setTitle} autoFocus placeholder="The handover" />
       <TextFieldBlock label="What belongs in it" value={about} onChange={setAbout} onEnter={() => void submit()} placeholder="What gets lost between shifts" />

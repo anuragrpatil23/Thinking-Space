@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { InlineEditorBlock, preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import FolderTreePickerBlock from '@/components/lego_blocks/integrations/FolderTreePickerBlock'
@@ -50,9 +49,8 @@ export default function CanvasSaveToVaultDialogBlock({ text, onSave, onClose }: 
       onClose={onClose}
       footer={(
         <>
-          <Button type="button" size="sm" variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="button" size="sm" onClick={() => void handleSave()} disabled={!canSave} className="gap-1.5">
-            {saving && <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />}
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button type="button" onClick={() => void handleSave()} disabled={!canSave && !saving} busy={saving}>
             Save
           </Button>
         </>

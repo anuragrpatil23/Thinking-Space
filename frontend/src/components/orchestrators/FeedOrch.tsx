@@ -124,8 +124,8 @@ export default function FeedOrch() {
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-card">
       {!phone && <header className="flex min-h-[52px] shrink-0 items-center justify-between gap-x-4 border-b border-border py-2 pl-7 pr-5">
         <h1 className="min-w-0 text-heading font-bold leading-tight tracking-tight">Feed</h1>
-        <Button variant="ghost" size="sm" onClick={() => navigate('/settings?tab=rss')}>
-          <SlidersHorizontal className="mr-1.5 h-4 w-4" />
+        <Button variant="outline" onClick={() => navigate('/settings?tab=rss')}>
+          <SlidersHorizontal />
           Sources
         </Button>
       </header>}

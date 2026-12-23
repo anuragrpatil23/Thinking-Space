@@ -275,21 +275,17 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
               <Switch checked={enabled} onCheckedChange={handleToggle} disabled={feedback.state === 'running'} />
               Enabled
             </label>
-            <Button size="sm" onClick={handleFire} disabled={!enabled || feedback.state === 'running'}>
-              {feedback.state === 'running'
-                ? <APP_ICONS.loading className="mr-1 h-4 w-4 animate-spin" />
-                : <Play className="mr-1 h-4 w-4" />}
+            <Button onClick={handleFire} busy={feedback.state === 'running'} disabled={!enabled}>
+              <Play />
               Fire now
             </Button>
             <Button
-              variant="ghost"
-              size="sm"
+              square destructive
               onClick={handleDelete}
               disabled={feedback.state === 'running'}
-              className="text-destructive"
               title="Delete"
             >
-              <APP_ICONS.delete className="h-4 w-4" />
+              <APP_ICONS.delete />
             </Button>
           </div>
         </div>

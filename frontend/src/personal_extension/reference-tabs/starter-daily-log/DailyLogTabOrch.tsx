@@ -76,9 +76,9 @@ function GoalDialog({ current, onClose, onSave }: { current: number | null; onCl
       onClose={onClose}
       footer={(
         <>
-          {current !== null && <Button type="button" size="sm" variant="ghost" onClick={() => onSave(null)}>Remove goal</Button>}
-          <Button type="button" size="sm" variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="button" size="sm" disabled={value === null} onClick={() => onSave(value)}>Save</Button>
+          {current !== null && <Button type="button" variant="outline" destructive onClick={() => onSave(null)}>Remove goal</Button>}
+          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="button" disabled={value === null} onClick={() => onSave(value)}>Save</Button>
         </>
       )}
     >

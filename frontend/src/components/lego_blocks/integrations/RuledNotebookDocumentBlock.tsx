@@ -732,36 +732,33 @@ export default function RuledNotebookDocumentBlock({
               {pageIndex + 1} / {Math.max(pages.length, 1)}
             </span>
             <Button
-              variant={tool === 'pen' ? 'default' : 'ghost'}
-              size="icon"
+              square
               onClick={() => setTool((t) => (t === 'pen' ? 'off' : 'pen'))}
               title={tool === 'pen' ? 'Disable pencil' : 'Annotate with pencil'}
-              aria-pressed={tool === 'pen'}
+              on={tool === 'pen'}
             >
-              <APP_ICONS.edit className="h-4 w-4" />
+              <APP_ICONS.edit />
             </Button>
             <Button
-              variant={tool === 'eraser' ? 'default' : 'ghost'}
-              size="icon"
+              square
               onClick={() => setTool((t) => (t === 'eraser' ? 'off' : 'eraser'))}
               title={tool === 'eraser' ? 'Disable eraser' : 'Erase ink'}
-              aria-pressed={tool === 'eraser'}
+              on={tool === 'eraser'}
             >
-              <Eraser className="h-4 w-4" />
+              <Eraser />
             </Button>
             <Button
-              variant="ghost"
-              size="icon"
+              square
               onClick={() => setTocOpen((open) => !open)}
               title="Contents"
               disabled={tocItems.length === 0}
               aria-expanded={tocOpen}
             >
-              <List className="h-4 w-4" />
+              <List />
             </Button>
             {onClose ? (
-              <Button variant="ghost" size="icon" onClick={onClose} title="Close notebook view">
-                <X className="h-4 w-4" />
+              <Button square onClick={onClose} title="Close notebook view">
+                <X />
               </Button>
             ) : null}
           </div>
@@ -793,8 +790,8 @@ export default function RuledNotebookDocumentBlock({
           <aside className="ltm-ruled-notebook-toc-panel" role="dialog" aria-label="Contents">
             <div className="ltm-ruled-notebook-toc-header">
               <span className="text-xs font-semibold text-muted-foreground">Contents</span>
-              <Button variant="ghost" size="icon" onClick={() => setTocOpen(false)} title="Close contents">
-                <X className="h-4 w-4" />
+              <Button square onClick={() => setTocOpen(false)} title="Close contents">
+                <X />
               </Button>
             </div>
             <ul className="ltm-ruled-notebook-toc-list">
@@ -827,16 +824,16 @@ export default function RuledNotebookDocumentBlock({
       <div className="min-h-0 flex-1 overflow-auto px-3 py-4 sm:px-6">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
-            <Button variant="outline" size="sm" onClick={() => handleMovePage('backward')} disabled={!hasPrev}>
-              <ChevronLeft className="mr-1 h-4 w-4" />
+            <Button variant="outline" onClick={() => handleMovePage('backward')} disabled={!hasPrev}>
+              <ChevronLeft />
               Previous
             </Button>
             <div className="text-center text-xs text-muted-foreground">
               {currentSide === 'right' ? 'Right page' : 'Left page'}
             </div>
-            <Button variant="outline" size="sm" onClick={() => handleMovePage('forward')} disabled={!hasNext}>
+            <Button variant="outline" onClick={() => handleMovePage('forward')} disabled={!hasNext}>
               Next
-              <ChevronRight className="ml-1 h-4 w-4" />
+              <ChevronRight />
             </Button>
           </div>
 

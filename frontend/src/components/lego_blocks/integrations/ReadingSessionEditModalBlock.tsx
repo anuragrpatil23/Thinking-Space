@@ -152,8 +152,8 @@ export default function ReadingSessionEditModalBlock({
       onSubmit={() => { if (isValid && !saving) void handleSave() }}
       footer={(
         <>
-          <Button type="button" size="sm" variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="submit" size="sm" disabled={!isValid || saving}>{saving ? 'Saving…' : 'Save'}</Button>
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button type="submit" disabled={!isValid || saving}>{saving ? 'Saving…' : 'Save'}</Button>
         </>
       )}
     >

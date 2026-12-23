@@ -28,10 +28,10 @@ export default function WaitingPageBlock({ study, onOpen }: { study: Study; onOp
           {theme && <ThemeNameBlock theme={theme} />}
         </div>
         <div className="flex gap-2">
-          <Button type="button" variant="outline" className="h-11 flex-1" onClick={() => void save.passages.update(passage.id, { state: 'declined' })}>Not this</Button>
-          <Button type="button" className="h-11 flex-1" onClick={() => void save.passages.update(passage.id, { state: 'agreed' })}>Add to theme</Button>
+          <Button type="button" variant="outline" className="flex-1" onClick={() => void save.passages.update(passage.id, { state: 'declined' })}>Not this</Button>
+          <Button type="button" className="flex-1" onClick={() => void save.passages.update(passage.id, { state: 'agreed' })}>Add to theme</Button>
         </div>
-        <Button type="button" variant="ghost" size="sm" onClick={() => onOpen(passage)}>See where it was said</Button>
+        <Button type="button" variant="link" onClick={() => onOpen(passage)}>See where it was said</Button>
       </WorkspacePanelBlock>
       {already.length > 0 && (
         <WorkspacePanelBlock className="mx-auto flex w-full max-w-[620px] flex-col gap-3 p-5">

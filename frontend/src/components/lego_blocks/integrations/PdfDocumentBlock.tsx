@@ -1433,14 +1433,12 @@ export default function PdfDocumentBlock({
     <>
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           disabled={!canGoPrev}
           onClick={() => { const p = Math.max(1, pageNumber - 1); scrollToPage(p) }}
           title="Previous page"
         >
-          <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+          <ChevronLeft strokeWidth={1.75} />
         </Button>
         <PdfPageJumpBlock
           pageNumber={pageNumber}
@@ -1461,14 +1459,12 @@ export default function PdfDocumentBlock({
         )}
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           disabled={!canGoNext}
           onClick={() => { const p = numPages > 0 ? Math.min(numPages, pageNumber + 1) : pageNumber; scrollToPage(p) }}
           title="Next page"
         >
-          <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+          <ChevronRight strokeWidth={1.75} />
         </Button>
 
         <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
@@ -1478,13 +1474,11 @@ export default function PdfDocumentBlock({
             what people actually reach for. */}
         {!(isIosSurface && layout.mode === 'phone') && <Button /* the phone pinches to zoom; the steps would push the row past the screen */
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           onClick={() => stepZoomBlock(-1)}
           title="Zoom out (⌘−)"
         >
-          <Minus className="h-4 w-4" strokeWidth={1.75} />
+          <Minus strokeWidth={1.75} />
         </Button>}
         <PdfToolbarMenuBlock
           title="Zoom"
@@ -1513,41 +1507,35 @@ export default function PdfDocumentBlock({
         />
         {!(isIosSurface && layout.mode === 'phone') && <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           onClick={() => stepZoomBlock(1)}
           title="Zoom in (⌘+)"
         >
-          <Plus className="h-4 w-4" strokeWidth={1.75} />
+          <Plus strokeWidth={1.75} />
         </Button>}
 
         <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
 
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           disabled={!docProxy || error !== null}
           onClick={find.open}
           title="Find (⌘F)"
           aria-label="Find in document"
         >
-          <APP_ICONS.search className="h-4 w-4" strokeWidth={1.75} />
+          <APP_ICONS.search strokeWidth={1.75} />
         </Button>
         <ReaderPaperMenuBlock value={paperTheme} onChange={applyPaperThemeBlock} />
         <PdfMarkSettingsBlock style={markStyle} onChange={applyMarkStyleBlock} />
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           onClick={undoLastMark}
           disabled={!canUndoMark}
           title="Undo the last mark (⌘Z)"
         >
-          <Undo2 className="h-4 w-4" strokeWidth={1.75} />
+          <Undo2 strokeWidth={1.75} />
         </Button>
 
         {/* A mark is journalled on this device the moment it is made, so

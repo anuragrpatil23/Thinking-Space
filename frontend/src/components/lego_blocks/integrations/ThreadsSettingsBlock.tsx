@@ -70,8 +70,8 @@ export default function ThreadsSettingsBlock() {
           onSubmit={() => { void save() }}
           footer={(
             <>
-              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setDraft(null)}>Cancel</Button>
-              <Button type="submit" size="sm" disabled={busy || !isReady}>{busy ? 'Saving…' : 'Save'}</Button>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => setDraft(null)}>Cancel</Button>
+              <Button type="submit" disabled={busy || !isReady}>{busy ? 'Saving…' : 'Save'}</Button>
             </>
           )}
         >

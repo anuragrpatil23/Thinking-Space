@@ -297,21 +297,17 @@ export default function NotebookViewOrch({
         </span>
         <div className="ml-auto flex items-center gap-1">
           <Button
-            variant={tocOpen ? 'default' : 'outline'}
-            size="sm"
-            className="h-7 text-xs"
+            variant="outline" size="sm" on={tocOpen}
             onClick={() => setTocOpen((prev) => !prev)}
           >
             Pages
           </Button>
           <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
+            square size="sm"
             onClick={onClose}
             title="Close notebook view"
           >
-            <X className="h-4 w-4" />
+            <X />
           </Button>
         </div>
       </div>

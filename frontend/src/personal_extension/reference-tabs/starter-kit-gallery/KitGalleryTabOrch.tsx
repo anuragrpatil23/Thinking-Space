@@ -243,10 +243,10 @@ function TellView() {
       </Part>
       <Part title="Messages that pass" note="showTabNoticeBlock. A message that passes. The data hooks already show them for a failed save and for Remove, with Undo.">
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Copied' })}>Plain</Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Saved', tone: 'good' })}>Good</Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Could not save: the vault is not connected', tone: 'bad' })}>Bad</Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Removed “Basil”', action: { label: 'Undo', run: () => { showTabNoticeBlock({ text: 'Put back', tone: 'good' }) } } })}>With Undo</Button>
+          <Button type="button" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Copied' })}>Plain</Button>
+          <Button type="button" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Saved', tone: 'good' })}>Good</Button>
+          <Button type="button" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Could not save: the vault is not connected', tone: 'bad' })}>Bad</Button>
+          <Button type="button" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Removed “Basil”', action: { label: 'Undo', run: () => { showTabNoticeBlock({ text: 'Put back', tone: 'good' }) } } })}>With Undo</Button>
         </div>
       </Part>
       <Part title="A question, icon buttons, a switch" note="ConfirmDialogBlock, IconButtonBlock, SwitchFieldBlock. A question only for what cannot be put back. Removing one item uses Undo instead.">
@@ -287,7 +287,7 @@ function AskView() {
       <Part title="Ask the AI" note="askTabAiOrch, useTabTaskBlock. Ask the AI the person set up in Settings. The button shows it working; a failure is said in a banner.">
         <WorkspacePanelBlock className="flex flex-col gap-3 p-4">
           <TextAreaFieldBlock label="Question" value={question} onChange={setQuestion} rows={2} />
-          <div><Button type="button" size="sm" className="gap-1.5" disabled={answer.busy || !question.trim()} onClick={() => void answer.run(question)}><Sparkles className="h-4 w-4" />{answer.busy ? 'Thinking…' : 'Ask'}</Button></div>
+          <div><Button type="button" disabled={answer.busy || !question.trim()} onClick={() => void answer.run(question)}><Sparkles />{answer.busy ? 'Thinking…' : 'Ask'}</Button></div>
           {answer.error && <BannerBlock tone="bad" title="The AI could not answer">{answer.error}</BannerBlock>}
           {answer.result && <LightMarkdownTextBlock text={answer.result} className="text-body leading-relaxed text-foreground" />}
         </WorkspacePanelBlock>
@@ -296,7 +296,7 @@ function AskView() {
       <Part title="Read the web" note="fetchTabWebJsonOrch. Read a public web address. In the desktop app the main process makes the request, so sites that refuse browser pages still answer.">
         {/* Wraps rather than squeezing the button: on a phone its label is wider than half the row. */}
         <WorkspacePanelBlock className="flex flex-wrap items-center gap-3 p-4">
-          <Button type="button" size="sm" variant="outline" className="shrink-0 gap-1.5" disabled={weather.busy} onClick={() => void weather.run()}><Cloud className="h-4 w-4" />{weather.busy ? 'Asking…' : 'Temperature in Austin'}</Button>
+          <Button type="button" variant="outline" className="shrink-0" disabled={weather.busy} onClick={() => void weather.run()}><Cloud />{weather.busy ? 'Asking…' : 'Temperature in Austin'}</Button>
           <span className="text-body text-muted-foreground">
             {weather.error ?? (weather.result ? `${weather.result.current?.temperature_2m ?? '—'} °C right now` : 'From open-meteo.com, which needs no key.')}
           </span>
@@ -332,7 +332,7 @@ function ConnectView() {
       <WorkspacePanelBlock className="flex flex-col gap-4 p-4">
         <SecretFieldBlock secret={key} label="Demo key (any text; it is only ever sent to httpbin.org)" />
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" size="sm" variant="outline" className="shrink-0 gap-1.5" disabled={!key.saved || call.busy} onClick={() => void call.run()}><CalendarDays className="h-4 w-4" />{call.busy ? 'Calling…' : 'Make a request with it'}</Button>
+          <Button type="button" variant="outline" className="shrink-0" disabled={!key.saved || call.busy} onClick={() => void call.run()}><CalendarDays />{call.busy ? 'Calling…' : 'Make a request with it'}</Button>
           <span className="text-body text-muted-foreground">
             {call.error ?? (call.result ? (call.result.ok ? 'The site accepted the key.' : `The site answered ${call.result.status}.`) : 'Write {{secret}} where the key goes; the app fills it in.')}
           </span>
