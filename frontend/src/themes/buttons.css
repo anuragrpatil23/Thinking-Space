@@ -12,6 +12,12 @@
   --shadow-press-down: inset 0 1px 2.5px rgb(0 0 0 / 0.3);
   --shadow-press-edge-down: 0 0 0 0.5px rgb(20 20 30 / 0.26), inset 0 1px 2px rgb(20 20 30 / 0.12);
 }
+/* Moon's main button is a blue by day, not a near-black: kept as it is, and darker under the pointer. */
+[data-ltm-theme='moon']:not(.dark) {
+  --main-soft: 0%;
+  --main-toward: black;
+  --main-sink: 20%;
+}
 .dark {
   --main-soft: 3%;
   --main-sink: 18%;

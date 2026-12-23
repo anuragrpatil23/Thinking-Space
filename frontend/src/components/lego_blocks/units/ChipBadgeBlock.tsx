@@ -64,7 +64,7 @@ export default function ChipBadgeBlock({ tone, size = 'md', icon: Icon, dot = fa
   const look = toneLook(tone)
   return (
     <span
-      className={cn('inline-flex max-w-full shrink-0 items-center whitespace-nowrap rounded font-medium tabular-nums', SIZE[size], look.fill, className)}
+      className={cn('inline-flex max-w-full shrink-0 items-center whitespace-nowrap rounded-label font-medium tabular-nums', SIZE[size], look.fill, className)}
       style={style}
       title={title}
     >

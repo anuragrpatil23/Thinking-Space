@@ -738,7 +738,6 @@ export default function EpubDocumentBlock({
           and how far through it. Opens the table of contents. */}
       <PdfToolbarMenuBlock
         title="Contents"
-        className="px-2.5 text-body font-medium"
         label={(
           <span className="flex min-w-0 items-center gap-2">
             {/* Never cut short: "Chapter 3", or a section's own short name;
@@ -764,8 +763,7 @@ export default function EpubDocumentBlock({
 
       <PdfToolbarMenuBlock
         title="Text"
-        className="px-2.5 text-body font-medium"
-        label={<ALargeSmall className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+        label={<ALargeSmall strokeWidth={1.75} />}
         entries={typeEntries}
       />
       <Button

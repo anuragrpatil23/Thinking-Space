@@ -159,8 +159,17 @@ pressed, so a button and a chip are capsules and nothing else with words is. The
 `rounded-press` (round) for a button and a chip. `rounded-control` (10px) for what is typed in or picked: a field, a row, a
 selected tile. `rounded-panel` (14px) for what holds them: a card, a list, an opened
 menu's frame. `rounded-dialog` (18px) for a dialog. What lies inside has the smaller
-corner; Tailwind's `rounded-lg` and `rounded-xl` are the same 12px here. `rounded-full` for dots and avatars, `rounded` for a
-checkbox or a badge.
+corner; Tailwind's `rounded-lg` and `rounded-xl` are the same 12px here. `rounded-label` (6px) for a label,
+`rounded-full` for dots and avatars, `rounded` for a checkbox.
+
+## Labels and chips
+
+Round ends mean it can be pressed; a square corner only says something.
+
+- **It only says something** (a state, a kind, a tag, a count): `ChipBadgeBlock`, a small square corner (`rounded-label`), 22px (`md`) or 18px (`sm`), in a `tone` by meaning: `neutral`, `info`, `good`, `warning`, `bad`; a category colour is for a kind, never for a state. The words, or an icon with them, say it without the colour.
+- **It is pressed** (a filter, a chip with a menu, a thing to take away): `ChipBlock`, a capsule (`rounded-press`) of 28px or 24px. At rest it has a pale fill and a bordered button's edge (`shadow-press-edge`), so it shows without a hover that it can be pressed. On is `ltm-on` (`themes/selection.css`), a pale fill of the accent the person chose, with a check as well as the colour; the width does not change. A disabled chip keeps readable words.
+- **At night** a tint has more colour and light than by day (`ltm-tint`, the `--night-…` values in `themes/tones.css`), or amber turns brown and green black. A component writes no `dark:` for it.
+- `tests/themeContrast.test.ts` measures all of it in every theme.
 
 ## Cards: one, with its states
 

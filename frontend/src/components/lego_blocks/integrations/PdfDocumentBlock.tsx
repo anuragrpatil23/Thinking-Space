@@ -1452,7 +1452,7 @@ export default function PdfDocumentBlock({
         {chapterProgress && (
           <PdfToolbarMenuBlock
             title={chapterProgress.title ? `Chapters · in: ${chapterProgress.title}` : 'Chapters'}
-            className="px-2 text-xs font-normal tabular-nums text-muted-foreground"
+            className="tabular-nums"
             label={formatPdfChapterProgressBlock(chapterProgress)}
             entries={chapterEntries}
           />
@@ -1482,7 +1482,7 @@ export default function PdfDocumentBlock({
         </Button>}
         <PdfToolbarMenuBlock
           title="Zoom"
-          className="min-w-[4.5rem] px-2 text-body font-medium tabular-nums"
+          className="min-w-[4.5rem] tabular-nums"
           label={`${(displayedScale * 100).toFixed(0)}%`}
           entries={[
             {
