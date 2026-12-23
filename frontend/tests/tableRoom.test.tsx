@@ -81,7 +81,7 @@ describe('a compact table', () => {
 
   it('stays rows on a phone, high enough for a finger', () => {
     layoutOf.isPhone = true
-    render(table({ compact: true }))
+    render(table({ compact: true, onRowClick: () => undefined }))
     expect(document.querySelector('[data-table-card]')).toBeNull()
     expect(document.querySelector('tbody td')!.className).toContain('h-11')
   })

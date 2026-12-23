@@ -384,7 +384,7 @@ export function DataTableBlock<T>({
   const widthOf = (column: DataTableColumnBlock<T>) => layout.widths?.[column.key] ?? (/^\d+px$/.test(column.width ?? '') ? parseInt(column.width!, 10) : null)
   const hasOwnWidths = canArrange && layout.widths !== undefined
   const pixelWidths = shown.map(column => widthOf(column) ?? (hasOwnWidths ? TABLE_COLUMN_WIDTH_BLOCK : null))
-  const isFixed = !isCards && (hasOwnWidths || Boolean(tableWidth))
+  const isFixed = !isCards && (compact || hasOwnWidths || Boolean(tableWidth))
   const columnWindow = useWindowedColumnsBlock({
     box: scrollRef,
     cells: headCells,
@@ -396,7 +396,7 @@ export function DataTableBlock<T>({
   // A phone's table is squeezed, not wide: its first column, the name, takes what the others leave.
   const isSqueezed = isPhone && !compact && !tableWidth && !naturalWidth
   const padX = compact ? 'px-1.5 first:pl-2 last:pr-2' : isSqueezed ? 'px-2 first:pl-3.5 last:pr-3.5' : 'px-3.5'
-  const pad = cn(padX, compact ? (isPhone ? 'h-11' : 'h-7') : dense ? 'py-1.5' : 'py-3')
+  const pad = cn(padX, compact ? (!isPhone ? 'h-7' : onRowClick ? 'h-11' : 'h-8') : dense ? 'py-1.5' : 'py-3')
   const opensAt = hasCells ? Math.max(0, shown.findIndex(column => column.key === opensFrom)) : -1
   const pinCount = lefts.length
   const spec = useMemo((): DataTableRowSpecBlock<T> => ({
@@ -644,11 +644,10 @@ export function DataTableBlock<T>({
   const table = {
     'data-shared-table': '',
     'aria-colcount': columnWindow ? shown.length : undefined,
-    className: cn('border-collapse', compact ? 'text-label' : 'text-body', isCards ? 'w-full table-fixed' : isFixed ? 'table-fixed' : naturalWidth ? 'w-max min-w-full' : 'w-full', bare && !compact && '[&_.ltm-table-note]:px-0 [&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0 [&_th:last-child_[data-table-more]]:mr-0'),
+    className: cn('border-collapse', compact ? 'text-label' : 'text-body', isCards ? 'w-full table-fixed' : isFixed ? 'table-fixed' : naturalWidth ? 'w-max min-w-full' : 'w-full', bare && !compact && '[&_.ltm-table-group]:px-0 [&_.ltm-table-note]:px-0 [&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0 [&_th:last-child_[data-table-more]]:mr-0'),
     style: ownWidth && !isCards ? { width: ownWidth } : undefined,
   }
-  // Headings that are not drawn give no widths.
-  const cols = (isFixed || compact) && (
+  const cols = isFixed && (
     <colgroup>
       {shown.map((column, at) => {
         const own = hasOwnWidths ? `${pixelWidths[at]}px` : column.width
