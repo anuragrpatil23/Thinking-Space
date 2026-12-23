@@ -31,7 +31,7 @@ const PRIVATE = join(SRC, 'personal_extension/thinkingspace-personal')
 /** At work in the app owner's own tabs and shown nowhere else. A checkout without them cannot see that, so it is written down. */
 const USED_IN_A_PRIVATE_TAB = new Set(`
   ConversationPostBlock ConversationTimeBlock ConversationWordsBlock
-  GithubThreadsErrorBlock MarkdownTableBlock MoonStillBlock OpeningPageBlock OpeningPictureBlock PagePanelBlock
+  GithubThreadsErrorBlock MarkdownTableBlock MoonStillBlock OpeningPageBlock PagePanelBlock
   PickDialogBlock ProjectColorAreaBlock ProjectColorMarkBlock ProjectColorNameBlock RecordPanelLeadBlock
   RecordPanelTextBlock SessionTimelineBlock THREAD_STATE_FOR_PERSON_BLOCK TableBarBlock TextInPlaceBlock
   centreOnBoardBlock defineTabReadCacheBlock findTabVaultFileOrch
