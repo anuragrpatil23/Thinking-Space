@@ -550,7 +550,7 @@ export default function RssFeedPanelBlock({
     return (
       <div className={cn('flex h-full flex-col items-center justify-center gap-2 text-muted-foreground', className)}>
         <APP_ICONS.loading className="h-5 w-5 animate-spin" />
-        <span className="text-xs">Loading feeds...</span>
+        <span className="text-xs">Loading feeds…</span>
       </div>
     )
   }

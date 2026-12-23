@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { articleSummaryPointsBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
 import { BookOpen, Bookmark, Check, ChevronLeft, ChevronRight, FolderInput, Globe, Star, Tag, X } from 'lucide-react'
@@ -688,7 +689,7 @@ function CachedArticleTextBlock({ item, native = false, titled = true, sourceLab
     return () => { scrollerRef.current = null }
   }, [scrollerRef])
   const paragraphs = rssTextParagraphsBlock(item.description)
-  const when = item.pubDate ? new Date(item.pubDate).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : null
+  const when = item.pubDate ? new Date(item.pubDate).toLocaleDateString(appLocaleBlock(), { year: 'numeric', month: 'short', day: 'numeric' }) : null
   // Native: read like a publication — source and date in small caps above a
   // serif title, serif body, the original linked quietly at the end
   if (native) {

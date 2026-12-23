@@ -188,8 +188,8 @@ export default function VaultSetup({ onComplete: finish }: Props) {
 
         <div className="mt-6 space-y-3 text-left">
           <div className="space-y-1.5">
-            <label id="ltm-vault-setup-profile-name-label" onClick={() => profileNameEditorRef.current?.focus()} className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
-              Your Name
+            <label id="ltm-vault-setup-profile-name-label" onClick={() => profileNameEditorRef.current?.focus()} className="text-xs font-medium text-muted-foreground">
+              Your name
             </label>
             <div
               onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); profileNameEditorRef.current?.focus() } }}
@@ -208,8 +208,8 @@ export default function VaultSetup({ onComplete: finish }: Props) {
           </div>
 
           <div className="space-y-1.5">
-            <label id="ltm-vault-setup-profile-symbol-label" onClick={() => profileSymbolEditorRef.current?.focus()} className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
-              Profile Symbol
+            <label id="ltm-vault-setup-profile-symbol-label" onClick={() => profileSymbolEditorRef.current?.focus()} className="text-xs font-medium text-muted-foreground">
+              Profile symbol
             </label>
             <div className="flex items-center gap-2">
               <div
@@ -239,7 +239,7 @@ export default function VaultSetup({ onComplete: finish }: Props) {
         <div className="mt-6 flex flex-col gap-3">
           {isNativeApp && (
             <Button size="lg" onClick={handleNativeSelect} disabled={selecting}>
-              {selecting ? 'Selecting...' : (
+              {selecting ? 'Selecting…' : (
                 <>
                   <FolderOpen className="mr-2 h-4 w-4" />
                   Choose folder
@@ -250,7 +250,7 @@ export default function VaultSetup({ onComplete: finish }: Props) {
 
           {hasBrowserFS && reopenFolderName && (
             <Button size="lg" onClick={() => { void handleBrowserFolderReopen() }} disabled={selecting}>
-              {selecting ? 'Opening...' : (
+              {selecting ? 'Opening…' : (
                 <>
                   <FolderOpen className="mr-2 h-4 w-4" />
                   Reopen “{reopenFolderName}”
@@ -266,7 +266,7 @@ export default function VaultSetup({ onComplete: finish }: Props) {
               onClick={handleBrowserFolderPick}
               disabled={selecting}
             >
-              {selecting ? 'Opening...' : (
+              {selecting ? 'Opening…' : (
                 <>
                   <FolderOpen className="mr-2 h-4 w-4" />
                   Choose folder

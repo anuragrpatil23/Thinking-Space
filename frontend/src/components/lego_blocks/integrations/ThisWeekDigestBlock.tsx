@@ -1,3 +1,4 @@
+import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import HomeTileBlock, { HomeTileFigureBlock } from '@/components/lego_blocks/units/HomeTileBlock'
 import { useMemo, useRef, useState, useEffect, useCallback } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
@@ -194,7 +195,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
       },
       {
         key: 'prev-set',
-        heading: 'Prev set',
+        heading: 'Previous set',
         label: `${fmtMonthDay(prevStart)} – ${fmtMonthDay(prevEnd)}`,
         startMs: prevStart.getTime(),
         endMs: prevEnd.getTime(),
@@ -305,7 +306,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
               activity.loading
                 ? 'Loading…'
                 : totalSummary.chains > 0
-                  ? `${totalSummary.chains} chains · ${totalSummary.msgs.toLocaleString()} msgs`
+                  ? `${formatTabCountBlock(totalSummary.chains, 'chain')} · ${formatTabCountBlock(totalSummary.msgs, 'message')}`
                   : setMode
                     ? 'Nothing these two sets'
                     : 'Nothing yet this week'
@@ -402,7 +403,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
                   }
                 >
                   <div className="flex items-baseline gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-[0.08em] text-foreground/80">
+                    <span className="text-xs font-semibold text-foreground/80">
                       {section.heading}
                     </span>
                     <span className="text-micro text-muted-foreground/70">{section.label}</span>
@@ -413,7 +414,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
                     <span className="flex items-baseline gap-3">
                       <span
                         className="w-14 text-right text-label tabular-nums text-foreground/70"
-                        title={`${section.summary.chains} chains · ${section.summary.msgs.toLocaleString()} msgs`}
+                        title={`${formatTabCountBlock(section.summary.chains, 'chain')} · ${formatTabCountBlock(section.summary.msgs, 'message')}`}
                       >
                         {section.summary.durLabel}
                       </span>

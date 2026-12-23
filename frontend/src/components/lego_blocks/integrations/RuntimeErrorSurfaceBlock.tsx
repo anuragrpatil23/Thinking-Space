@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useMemo, useState } from 'react'
 import { Check, ChevronDown, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -16,7 +17,7 @@ interface RuntimeErrorSurfaceBlockProps {
 }
 
 function formatCapturedAt(value: number): string {
-  return new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  return new Date(value).toLocaleTimeString(appLocaleBlock(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
 function humanizeReportMessageBlock(message: string): string {
@@ -53,7 +54,7 @@ function RuntimeErrorDetailsBlock({
       <div className="flex items-start gap-3 px-3.5 py-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-micro font-semibold uppercase tracking-[0.08em] text-warning">
+            <span className="text-caption font-semibold text-warning">
               {report.title}
             </span>
             <span className="font-mono text-micro tabular-nums text-muted-foreground/70">
@@ -136,7 +137,7 @@ export default function RuntimeErrorSurfaceBlock({
           <div className="flex items-start gap-3 border-b border-border/50 px-5 py-4">
             <APP_ICONS.warning className="mt-0.5 h-5 w-5 shrink-0 text-warning-vivid" />
             <div className="min-w-0 flex-1">
-              <p className="text-micro font-semibold uppercase tracking-[0.08em] text-warning">
+              <p className="text-caption font-semibold text-warning">
                 Runtime failure
               </p>
               <h2 className="mt-0.5 text-base font-semibold text-foreground">
@@ -190,7 +191,7 @@ export default function RuntimeErrorSurfaceBlock({
         <APP_ICONS.warning className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="text-micro font-semibold uppercase tracking-[0.08em] text-warning">
+            <span className="text-caption font-semibold text-warning">
               Runtime error
             </span>
             <span className="rounded-md bg-muted/60 px-1.5 py-px font-mono text-micro text-muted-foreground">

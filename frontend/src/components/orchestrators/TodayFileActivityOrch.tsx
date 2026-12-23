@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Lightbulb, Brain } from 'lucide-react'
 import ClickablePath from '@/components/lego_blocks/units/ClickablePathBlock'
@@ -26,7 +27,7 @@ function fileName(path: string): string {
 
 function formatLongDate(dateStr: string) {
   const d = new Date(dateStr + 'T12:00:00')
-  return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+  return d.toLocaleDateString(appLocaleBlock(), { weekday: 'long', month: 'long', day: 'numeric' })
 }
 
 function todayDateStr() {
@@ -44,7 +45,7 @@ function formatRelativeDay(dateStr: string, today: string): string {
   const diff = Math.round((t.getTime() - d.getTime()) / (1000 * 60 * 60 * 24))
   if (diff === 1) return 'Yesterday'
   if (diff > 1 && diff < 7) return `${diff} days ago`
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return d.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
 }
 
 export default function TodayFileActivityOrch({
@@ -321,7 +322,7 @@ function HighlightRow({ icon, label, primary, secondary, href, loading, emptyTex
       <div className="mt-0.5 shrink-0">{icon}</div>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <div className="text-xs font-medium text-muted-foreground">
             {label}
           </div>
           {secondary && (

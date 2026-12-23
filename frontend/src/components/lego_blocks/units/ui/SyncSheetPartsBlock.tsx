@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 export function syncWhenBlock(iso: string): string {
   const d = new Date(iso)
   const now = new Date()
-  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })
   if (now.getTime() - d.getTime() < 6 * 86_400_000) return d.toLocaleString(appLocaleBlock(), { weekday: 'short', hour: 'numeric', minute: '2-digit' })
   return d.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
 }

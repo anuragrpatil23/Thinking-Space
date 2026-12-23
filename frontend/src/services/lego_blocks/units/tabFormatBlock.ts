@@ -1,5 +1,8 @@
 import { appLocaleBlock } from './regionFormatBlock'
 
+/** Milliseconds as "45m", "2h", "2h 15m". The one way the app writes how long something took. */
+export { humanDurationBlock as formatTabDurationBlock } from './localDateBlock'
+
 // How a personal tab writes numbers, money and days for a person to read.
 // One place, so every tab says "Dec 10" and "1,240" the same way. All of it
 // follows the region chosen in Settings → Appearance (the device's own unless one was chosen).
@@ -52,7 +55,7 @@ export function formatTabTimeAgoBlock(iso: string | null | undefined, now: Date 
   const minutes = Math.round((now.getTime() - time) / 60_000)
   if (minutes < 1) return 'just now'
   if (minutes < 60) return `${minutes} min ago`
-  if (minutes < 60 * 24) return `${Math.round(minutes / 60)} h ago`
+  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)} h ago`
   return formatTabDayBlock(toTabDayBlock(new Date(time)), now)
 }
 

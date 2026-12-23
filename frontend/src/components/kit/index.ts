@@ -310,6 +310,7 @@ export {
   formatTabDayBlock,
   formatTabDayFromNowBlock,
   formatTabTimeAgoBlock,
+  formatTabDurationBlock,
   formatTabNumberBlock,
   formatTabMoneyBlock,
   formatTabPercentBlock,

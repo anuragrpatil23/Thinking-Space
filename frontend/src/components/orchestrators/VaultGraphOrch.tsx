@@ -1,4 +1,5 @@
 // 1) Imports
+import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -354,10 +355,10 @@ export default function VaultGraphOrch() {
         <div className="flex items-baseline gap-3">
           <h1 className="text-sm font-semibold">Thinking Space Graph</h1>
           {data && (
-            <span className="font-mono text-xs tabular-nums text-muted-foreground">
+            <span className="text-label tabular-nums text-muted-foreground">
               {emphasisCount !== null
                 ? `${emphasisCount.toLocaleString()} lit`
-                : `${bornCount.toLocaleString()} / ${visibleBirths.length.toLocaleString()} files · ${data.links.length.toLocaleString()} links`}
+                : `${bornCount === visibleBirths.length ? '' : `${bornCount.toLocaleString()} of `}${formatTabCountBlock(visibleBirths.length, 'file')}, ${formatTabCountBlock(data.links.length, 'link')}`}
             </span>
           )}
         </div>
@@ -380,7 +381,7 @@ export default function VaultGraphOrch() {
           >
             <Flame className="h-3 w-3" aria-hidden="true" />
             Unabsorbed
-            <span className="font-mono tabular-nums opacity-70">{unabsorbedCount.toLocaleString()}</span>
+            <span className="tabular-nums opacity-70">{unabsorbedCount.toLocaleString()}</span>
           </button>
           {cardSelection && (
             <button
@@ -432,7 +433,7 @@ export default function VaultGraphOrch() {
                   style={{ backgroundColor: projectColors.get(project) ?? VAULT_GRAPH_FALLBACK_COLOR }}
                 />
                 <span className="text-muted-foreground">{label}</span>
-                <span className="font-mono tabular-nums text-muted-foreground/70">
+                <span className="tabular-nums text-muted-foreground/70">
                   {projectCounts.get(project)?.toLocaleString()}
                 </span>
               </button>

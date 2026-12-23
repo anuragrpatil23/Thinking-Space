@@ -135,7 +135,7 @@ export default function SourceEnvCheckBlock({ onStatusChange }: SourceEnvCheckBl
   return (
     <div className="space-y-1 rounded-md border border-border/50 bg-muted/20 px-3 py-2">
       <div className="flex items-center justify-between pb-1">
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Environment</p>
+        <p className="text-xs font-medium text-muted-foreground">Environment</p>
         <button
           type="button"
           onClick={() => void check()}

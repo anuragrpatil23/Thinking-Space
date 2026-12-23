@@ -149,7 +149,7 @@ export default function DeveloperSetupBlock() {
         </StepRow>
 
         {/* Step 2: Edit Mode */}
-        <StepRow number={2} done={editModeOn} label="Turn on Edit Mode">
+        <StepRow number={2} done={editModeOn} label="Turn on edit mode">
           <div className="space-y-3">
             <label className="flex items-center justify-between gap-4 rounded-md border border-border/60 bg-background px-3 py-2.5">
               <div className="space-y-0.5">
@@ -163,7 +163,7 @@ export default function DeveloperSetupBlock() {
                 checked={editModeOn}
                 onCheckedChange={(checked) => void toggleEditMode(checked)}
                 disabled={saving}
-                aria-label="Edit Mode"
+                aria-label="Edit mode"
               />
             </label>
 

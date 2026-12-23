@@ -256,7 +256,7 @@ export function useNativeChromeBridgeBlock({
     return {
       kind: 'none',
       enabled: false,
-      label: 'Toggle Header',
+      label: 'Show or hide header',
     }
   }, [
     showThinkingSpaceHeaderToggle,

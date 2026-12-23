@@ -1,3 +1,4 @@
+import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -415,8 +416,8 @@ export default function AiActivityDayTimelineBlock({
                     ? `inset 0 0 0 1.5px ${ringStyle}`
                     : undefined,
                 }}
-                title={`${pill.agent ? 'Agents · ' : ''}${clockTimeBlock(pill.startedIso)}–${clockTimeBlock(pill.endedIso)} · ${projectLabelBlock(pill.project)} · ${pill.msgCount} msgs — ${pill.topic}`}
-                aria-label={`${projectLabelBlock(pill.project)} · ${pill.msgCount} msgs at ${clockTimeBlock(pill.startedIso)}`}
+                title={`${pill.agent ? 'Agents · ' : ''}${clockTimeBlock(pill.startedIso)}–${clockTimeBlock(pill.endedIso)} · ${projectLabelBlock(pill.project)} · ${formatTabCountBlock(pill.msgCount, 'message')} — ${pill.topic}`}
+                aria-label={`${projectLabelBlock(pill.project)} · ${formatTabCountBlock(pill.msgCount, 'message')} at ${clockTimeBlock(pill.startedIso)}`}
               />
             )
           })}

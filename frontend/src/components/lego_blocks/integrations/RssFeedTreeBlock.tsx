@@ -259,7 +259,7 @@ export function RssFeedSectionBlock({
       ))}
       {!collapsed && feed.items.length === 0 && !feed.error && (
         <div className="border-b border-border/40 px-3 py-3 text-center text-caption text-muted-foreground">
-          {loading ? 'Loading feed...' : 'No items.'}
+          {loading ? 'Loading feed…' : 'No items.'}
         </div>
       )}
     </div>

@@ -5,6 +5,7 @@
 //     fire's feedback line)
 //   - Transcript history list (newest first, click to expand inline)
 
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronDown, ChevronRight, Play } from 'lucide-react'
@@ -49,7 +50,7 @@ function formatBytes(n: number): string {
 function formatTimestamp(iso: string): string {
   try {
     const d = new Date(iso)
-    return d.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'medium' })
+    return d.toLocaleString(appLocaleBlock(), { dateStyle: 'short', timeStyle: 'medium' })
   } catch {
     return iso
   }
@@ -258,7 +259,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
           <div className="flex items-center gap-2">
             <span
               className={cn(
-                'rounded-full px-2 py-0.5 text-micro font-medium uppercase tracking-wider',
+                'rounded-full px-2 py-0.5 text-caption font-medium r',
                 pill.tone === 'good' && 'bg-success-vivid/15 text-success-strong',
                 pill.tone === 'warn' && 'bg-warning-vivid/15 text-warning-strong',
                 pill.tone === 'info' && 'bg-info-vivid/15 text-link',
@@ -314,7 +315,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
       {showLiveLog && (
         <section className="rounded-lg border border-border bg-card overflow-hidden">
           <div className="flex items-center justify-between border-b border-border/60 bg-muted/40 px-3 py-1.5">
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs font-semibold r text-muted-foreground">
               {feedback.state === 'running' ? 'Live output' : 'Last run output'}
             </div>
             {feedback.state === 'running' && (
@@ -348,7 +349,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
       {/* Transcript history */}
       <section className="rounded-lg border border-border bg-card overflow-hidden">
         <div className="flex items-center justify-between border-b border-border/60 bg-muted/40 px-3 py-1.5">
-          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="text-xs font-semibold r text-muted-foreground">
             Run history
           </div>
           <span className="text-micro text-muted-foreground">

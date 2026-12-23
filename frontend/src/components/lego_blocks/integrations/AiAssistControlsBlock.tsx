@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Sparkles } from 'lucide-react'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
@@ -34,7 +35,7 @@ interface AiAssistControlsBlockProps {
 function formatPromptHistoryLastUsedBlock(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return 'recently'
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(appLocaleBlock(), {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -124,7 +125,7 @@ export default function AiAssistControlsBlock({
             className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            {runningAction === 'custom' ? 'Applying...' : 'Apply'}
+            {runningAction === 'custom' ? 'Applying…' : 'Apply'}
           </button>
         </div>
       </div>
@@ -146,7 +147,7 @@ export default function AiAssistControlsBlock({
             className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            {runningAction === selectedPreset ? 'Running...' : `Run ${AI_ASSIST_ACTIONS.find((item) => item.action === selectedPreset)?.label ?? 'Preset'}`}
+            {runningAction === selectedPreset ? 'Running…' : `Run ${AI_ASSIST_ACTIONS.find((item) => item.action === selectedPreset)?.label ?? 'Preset'}`}
           </button>
         </div>
       </div>

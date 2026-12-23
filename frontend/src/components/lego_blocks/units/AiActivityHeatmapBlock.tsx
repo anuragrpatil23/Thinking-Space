@@ -1,7 +1,7 @@
+import { formatTabCountBlock, formatTabDayBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import {
-  fmtDayMonthBlock,
   isStripRangeBlock,
 } from '@/services/lego_blocks/units/aiActivityStripBlock'
 import type { ActivityDay } from '@/components/lego_blocks/hooks/shared/useAiActivityBlock'
@@ -30,7 +30,7 @@ import {
   WORK_MIX_MAX_LAPS_BLOCK,
   type WorkMixCellBlock,
 } from '@/services/lego_blocks/units/aiActivityWorkMixBlock'
-import { isoDayLocalBlock, mondayOfBlock, MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
+import { humanDurationBlock, isoDayLocalBlock, mondayOfBlock, MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
 import {
   projectKindLabelBlock,
   type ProjectKindBlock, projectKindChannelsBlock } from '@/services/lego_blocks/units/projectKindBlock'
@@ -213,9 +213,7 @@ function narrowDurationsBlock(
 }
 
 function fmtHoursBlock(hours: number): string {
-  if (hours <= 0) return '0h'
-  if (hours < 1) return `${Math.round(hours * 60)}m`
-  return `${hours.toFixed(hours < 10 ? 1 : 0)}h`
+  return humanDurationBlock(hours * 3_600_000)
 }
 
 interface CellModel {
@@ -1211,7 +1209,7 @@ export default function AiActivityHeatmapBlock({
                           aria-label={
                             cell.workMix
                               ? `${cell.date}: ${workMixSummary(cell.workMix)}${isRest ? ' (rest day)' : ''}`
-                              : `${cell.date}: ${cell.msgs} messages${isRest ? ' (Claude Code reset day)' : ''}`
+                              : `${cell.date}: ${formatTabCountBlock(cell.msgs, 'message')}${isRest ? ' (Claude Code reset day)' : ''}`
                           }
                         >
                           {stripMode && (isSelected || inActiveRange) && (
@@ -1292,12 +1290,11 @@ export default function AiActivityHeatmapBlock({
               // At rest this line describes the selected day, which the heading
               // above the strip already names in display type — so it says
               // nothing here. It appears only while hovering some *other* day,
-              // where without it the 13th's numbers would print under a heading
-              // that still reads 18th.
+              // where without it another day's numbers would print under a heading
+              // that still reads Dec 18.
               hoverDate && hoverDate !== selectedDate ? (
                 <span className="font-medium text-foreground/80">
-                  {fmtDayMonthBlock(hovered.date).day}
-                  {fmtDayMonthBlock(hovered.date).ordinal} {fmtDayMonthBlock(hovered.date).month}
+                  {formatTabDayBlock(hovered.date)}
                 </span>
               ) : null
             ) : (
@@ -1306,8 +1303,7 @@ export default function AiActivityHeatmapBlock({
               // grid the readout is a caption for whichever cell is under the
               // cursor, and a 30px numeral there fights the grid above it.
               <span className={cn('font-medium', readoutIsToday ? 'text-foreground' : 'text-foreground/80')}>
-                {fmtDayMonthBlock(hovered.date).day}
-                {fmtDayMonthBlock(hovered.date).ordinal} {fmtDayMonthBlock(hovered.date).month}
+                {formatTabDayBlock(hovered.date)}
               </span>
             )}
             {/* Msgs and chains are reported again, with sessions and total

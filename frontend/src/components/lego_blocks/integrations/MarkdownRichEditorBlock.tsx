@@ -388,7 +388,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   className,
   editorClassName,
   toolbarClassName,
-  placeholder = 'Write markdown...',
+  placeholder = 'Write markdown…',
   compactMobile = false,
   toolbarAlwaysVisible = false,
   headerControlsContainer = null,
@@ -1913,10 +1913,10 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
                 if (!open) editorViewRef.current?.focus()
               }}
               onEscapeKeyDown={() => editorViewRef.current?.focus()}
-              placeholder="Link a note..."
+              placeholder="Link a note…"
               emptyMessage={
                 wikilinkLoading
-                  ? 'Searching notes...'
+                  ? 'Searching notes…'
                   : (UNIVERSAL_SEARCH_DROPDOWN_PRESET_BLOCK.emptyMessage ?? 'No matches found.')
               }
             />

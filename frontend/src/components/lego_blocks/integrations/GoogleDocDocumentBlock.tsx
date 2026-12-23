@@ -387,7 +387,7 @@ function GoogleDocDocumentBlock({
                   )}
                 >
                   <Save className="h-3.5 w-3.5" />
-                  {saving ? 'Saving...' : 'Save'}
+                  {saving ? 'Saving…' : 'Save'}
                 </button>
               </>
             )}
@@ -480,7 +480,7 @@ function GoogleDocDocumentBlock({
                 />
                 <div className="max-h-44 overflow-auto rounded-md border border-border/60 bg-background/70">
                   {pickerLoading && (
-                    <div className="px-2.5 py-2 text-xs text-muted-foreground">Loading Google Docs...</div>
+                    <div className="px-2.5 py-2 text-xs text-muted-foreground">Loading Google Docs…</div>
                   )}
                   {!pickerLoading && pickerItems.length === 0 && (
                     <div className="px-2.5 py-2 text-xs text-muted-foreground">No matching Google Docs found.</div>

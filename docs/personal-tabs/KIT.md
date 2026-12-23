@@ -548,6 +548,7 @@ they choose. Do not pass a locale of your own; a format the region does not give
 | `formatTabDayBlock` | "Dec 10", or "Dec 10, 2025" in another year |
 | `formatTabDayFromNowBlock` | "Today", "Yesterday", "in 3 days", then the day |
 | `formatTabTimeAgoBlock` | "just now", "12 min ago", "3 h ago" (for `created` / `updated`) |
+| `formatTabDurationBlock` | how long something took, from milliseconds: "45m", "2h 15m" |
 | `formatTabNumberBlock` | "1,240.5"; `(value, 1, 1)` keeps one decimal so a column lines up |
 | `formatTabMoneyBlock` | "$1,240.50" |
 | `formatTabPercentBlock` | 0.42 → "42%" |

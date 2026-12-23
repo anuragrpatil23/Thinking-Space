@@ -1342,7 +1342,7 @@ export default function ExcalidrawDocumentBlock({
       {editable && !showPropertiesPanel && (
         <style>{'.excalidraw .App-menu__left{display:none!important}'}</style>
       )}
-      <Suspense fallback={<div className="px-4 py-3 text-sm text-muted-foreground">Loading Excalidraw canvas...</div>}>
+      <Suspense fallback={<div className="px-4 py-3 text-sm text-muted-foreground">Loading Excalidraw canvas…</div>}>
         <ExcalidrawCanvas
           key={documentKey}
           theme={excalidrawTheme}

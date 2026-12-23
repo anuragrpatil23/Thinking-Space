@@ -93,7 +93,7 @@ export default function RelatedThoughtsPanelBlock({
         </div>
       )}
       {loading && (
-        <div className="text-xs text-muted-foreground">Finding related notes...</div>
+        <div className="text-xs text-muted-foreground">Finding related notes…</div>
       )}
       {error && (
         <div className="text-xs text-destructive">{error}</div>

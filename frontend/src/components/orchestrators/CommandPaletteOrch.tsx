@@ -253,7 +253,7 @@ export default memo(function CommandPaletteOrch({
                         </div>
                       )}
                     </div>
-                    <div className={`ml-3 inline-flex items-center gap-1.5 text-micro uppercase tracking-[0.14em] text-muted-foreground`}>
+                    <div className={`ml-3 inline-flex items-center gap-1.5 text-caption text-muted-foreground`}>
                       {item.group === 'Files' ? <APP_ICONS.note className="h-3 w-3" /> : null}
                       <span>{item.from ?? item.group}</span>
                     </div>

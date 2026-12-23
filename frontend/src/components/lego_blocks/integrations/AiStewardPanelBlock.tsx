@@ -193,7 +193,7 @@ export default function AiStewardPanelBlock({
   if (fileCheckLoading) {
     return (
       <div className={cn('rounded-lg border border-border/50 bg-muted/20 px-3 py-2 text-xs text-muted-foreground', className)}>
-        Checking file context for AI Steward...
+        Checking file context for AI Steward…
       </div>
     )
   }
@@ -212,7 +212,7 @@ export default function AiStewardPanelBlock({
           title="Generate steward purpose metadata for this file"
         >
           <Sparkles className="h-3.5 w-3.5" />
-          {loading ? 'Generating...' : 'Purpose for This File'}
+          {loading ? 'Generating…' : 'Purpose for This File'}
         </button>
       </div>
       <div className="text-xs text-muted-foreground">
@@ -234,8 +234,8 @@ export default function AiStewardPanelBlock({
       {proposal && (
         <div className="space-y-2 rounded-lg border border-border/70 bg-background px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Purpose Proposal
+            <div className="text-xs font-semibold text-muted-foreground">
+              Purpose proposal
             </div>
             <div className="flex items-center gap-2">
               <div className="text-caption text-muted-foreground">

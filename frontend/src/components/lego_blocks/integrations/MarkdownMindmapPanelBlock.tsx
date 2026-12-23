@@ -64,7 +64,7 @@ export default function MarkdownMindmapPanelBlock({
           fallback={
             <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
               <APP_ICONS.loading className="mr-2 h-4 w-4 animate-spin" />
-              Building mindmap preview...
+              Building mindmap preview…
             </div>
           }
         >
@@ -77,7 +77,7 @@ export default function MarkdownMindmapPanelBlock({
       {mindmapLoading && (
         <div className={`absolute inset-0 flex items-center justify-center text-xs text-muted-foreground ${mindmapPreview ? 'bg-background/50 backdrop-blur-[1px]' : ''}`}>
           <APP_ICONS.loading className="mr-2 h-4 w-4 animate-spin" />
-          Building mindmap preview...
+          Building mindmap preview…
         </div>
       )}
       {!mindmapLoading && !mindmapPreview && (
@@ -232,7 +232,7 @@ export default function MarkdownMindmapPanelBlock({
             {mindmapSaving ? (
               <>
                 <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />
-                Saving...
+                Saving…
               </>
             ) : (
               <>

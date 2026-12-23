@@ -22,16 +22,3 @@ export function forgetConnectionTestedBlock(id: string): void {
   delete map[id]
   setJsonStorageItem(STORAGE_KEYS.connectionsLastTested, map)
 }
-
-/** "just now", "5 minutes ago", "3 hours ago", "yesterday", "4 days ago", or the date. */
-export function testedAgoBlock(at: number, now: number = Date.now()): string {
-  const minutes = Math.floor(Math.max(0, now - at) / 60_000)
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`
-  const days = Math.floor(hours / 24)
-  if (days === 1) return 'yesterday'
-  if (days < 7) return `${days} days ago`
-  return new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
-}

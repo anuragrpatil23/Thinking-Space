@@ -74,7 +74,7 @@ export default function FileSelectionViewerBlock({
   searchEmptyMessage = 'No files found',
   searchHelperText,
   allowCustomValue = true,
-  openButtonLabel = 'Open File',
+  openButtonLabel = 'Open file',
   clearButtonLabel = 'Clear',
   hideDetailsWithSelectionControls = false,
 }: FileSelectionViewerBlockProps) {
@@ -91,7 +91,7 @@ export default function FileSelectionViewerBlock({
     <div className={cn('rounded-xl border bg-background p-3', className)}>
       <div className="mb-2 flex flex-wrap items-start gap-2">
         <div className="min-w-[220px] flex-1">
-          <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">{heading}</p>
+          <p className="text-xs font-medium text-muted-foreground">{heading}</p>
           {showDetails && summary && (
             <p className="mt-1 text-xs text-muted-foreground">{summary}</p>
           )}

@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useEffect, useId, useState } from 'react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
@@ -144,7 +145,7 @@ export function SaveStatusBlock({
       ? (location.synced ? <CloudCheckIcon /> : <HardDriveCheckIcon />)
       : <APP_ICONS.refresh className={cn(iconClass, kind === shown && 'animate-spin [animation-duration:2s]')} />
   const title = status === 'saved' && savedAt
-    ? `${label} at ${new Date(savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+    ? `${label} at ${new Date(savedAt).toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })}`
     : status === 'failed'
       ? `${failureReason ? `${failureReason}\n\n` : ''}Your text is kept safe on this device and will be written as soon as saving works again.`
       : label

@@ -134,7 +134,7 @@ function DesktopSchedulesOrch({ active = true }: SchedulesOrchProps) {
           </div>
 
           {(mode === 'create' || mode === 'edit') && (
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+            <h2 className="mb-3 text-sm font-semibold r text-muted-foreground">
               {mode === 'create' ? 'New schedule' : (activeSpec?.title ?? 'Edit schedule')}
             </h2>
           )}

@@ -837,7 +837,7 @@ function TableDocumentBlock({
                   className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  {saving ? 'Saving...' : 'Save'}
+                  {saving ? 'Saving…' : 'Save'}
                 </button>
               </>
             )}
@@ -1012,7 +1012,7 @@ function TableDocumentBlock({
                 />
                 <div className="max-h-44 overflow-auto rounded-md border border-border/60 bg-background/70">
                   {googlePickerLoading && (
-                    <div className="px-2.5 py-2 text-xs text-muted-foreground">Loading Google Sheets...</div>
+                    <div className="px-2.5 py-2 text-xs text-muted-foreground">Loading Google Sheets…</div>
                   )}
                   {!googlePickerLoading && googlePickerItems.length === 0 && (
                     <div className="px-2.5 py-2 text-xs text-muted-foreground">No matching Google Sheets found.</div>
@@ -1066,8 +1066,8 @@ function TableDocumentBlock({
               />
               <InlineEditorBlock
                 className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-xs focus-within:border-ring"
-                placeholder="Sheet Name"
-                ariaLabel="Sheet Name"
+                placeholder="Sheet name"
+                ariaLabel="Sheet name"
                 markdown={false}
                 value={draft.google?.sheetName || ''}
                 onChange={(next) => updateGoogleMetadata('sheetName', next)}
@@ -1093,7 +1093,7 @@ function TableDocumentBlock({
 
       <div className={cn('min-h-0 flex-1', isGoogleSheetDocument ? 'overflow-hidden' : 'overflow-auto')}>
         {!isGoogleSheetDocument && formattedCellCssText && <style>{formattedCellCssText}</style>}
-        {loading && <div className="text-sm text-muted-foreground">Loading table...</div>}
+        {loading && <div className="text-sm text-muted-foreground">Loading table…</div>}
         {error && <div className="text-sm text-destructive">{error}</div>}
         {!loading && !error && isGoogleSheetDocument && !googleSheetOpenUrl && (
           <div className="mx-5 mt-5 rounded-lg border border-border/60 bg-muted/25 px-4 py-3 text-sm text-muted-foreground">

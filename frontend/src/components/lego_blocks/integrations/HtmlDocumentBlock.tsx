@@ -229,7 +229,7 @@ export default function HtmlDocumentBlock({
           waiting={(
             <div className="flex h-full min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground">
               <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-              Loading HTML preview...
+              Loading HTML preview…
             </div>
           )}
         />

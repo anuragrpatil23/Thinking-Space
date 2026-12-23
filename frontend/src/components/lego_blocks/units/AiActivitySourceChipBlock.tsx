@@ -11,11 +11,11 @@ function descriptor(
 ): { label: string; className: string } | null {
   switch (generator) {
     case 'claude':
-      return { label: 'claude', className: 'text-tone-orange' }
+      return { label: 'Claude', className: 'text-tone-orange' }
     case 'local':
-      return { label: 'local', className: 'text-success' }
+      return { label: 'Local', className: 'text-success' }
     case 'rule-based':
-      return { label: 'rules based', className: 'text-muted-foreground' }
+      return { label: 'Rules based', className: 'text-muted-foreground' }
     default:
       return null
   }
@@ -26,7 +26,7 @@ interface Props {
   className?: string
 }
 
-/** Small uppercase source label (e.g. the generator behind a chain digest).
+/** Small source label (e.g. the generator behind a chain digest).
  *  Returns null when the source is unknown so callers can render it inline
  *  without guarding. */
 export default function AiActivitySourceChipBlock({ generator, className }: Props) {
@@ -34,7 +34,7 @@ export default function AiActivitySourceChipBlock({ generator, className }: Prop
   if (!d) return null
   return (
     <span
-      className={cn('text-nano uppercase tracking-[0.08em]', d.className, className)}
+      className={cn('text-micro', d.className, className)}
       title={`Generated via ${d.label}`}
     >
       {d.label}

@@ -1,3 +1,4 @@
+import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -71,7 +72,7 @@ function FieldBlock({ name, value, depth, foldAt }: { name: string; value: JsonV
     )
   }
   const Chevron = open ? ChevronDown : ChevronRight
-  const size = Array.isArray(value) ? `${value.length} items` : `${Object.keys(value as object).length} fields`
+  const size = Array.isArray(value) ? formatTabCountBlock(value.length, 'item') : formatTabCountBlock(Object.keys(value as object).length, 'field')
   return (
     <div className="py-1.5">
       <button type="button" aria-expanded={open} onClick={() => setOpen(current => !current)} className="flex items-center gap-1 text-left text-muted-foreground hover:text-foreground" title={name}>

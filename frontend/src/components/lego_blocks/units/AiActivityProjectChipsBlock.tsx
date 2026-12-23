@@ -1,3 +1,4 @@
+import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { useMemo } from 'react'
 import { cn } from '@/lib/utils'
 import type { ActivityProject } from '@/components/lego_blocks/hooks/shared/useAiActivityBlock'
@@ -59,7 +60,7 @@ export default function AiActivityProjectChipsBlock({
               active && 'border-border/60 bg-card/60',
             )}
             style={{ background: active ? color.chipBg : undefined }}
-            title={`${projectLabelBlock(p.name)} · ${fmtDurationMsBlock(p.totalMs)} · ${p.totalSessions} sessions · ${p.totalMsgs.toLocaleString()} msgs`}
+            title={`${projectLabelBlock(p.name)} · ${fmtDurationMsBlock(p.totalMs)} · ${formatTabCountBlock(p.totalSessions, 'session')} · ${formatTabCountBlock(p.totalMsgs, 'message')}`}
           >
             <span
               className="h-1.5 w-1.5 shrink-0 rounded-full"

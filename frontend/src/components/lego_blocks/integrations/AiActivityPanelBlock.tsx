@@ -1,3 +1,5 @@
+import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHoldForMenuBlock'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
@@ -76,7 +78,7 @@ const DEFAULT_SECTIONS_OPEN: Record<SectionKey, boolean> = {
 }
 
 function fmtDateShort(iso: string): string {
-  return new Date(iso + 'T00:00:00').toLocaleDateString(undefined, {
+  return new Date(iso + 'T00:00:00').toLocaleDateString(appLocaleBlock(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -282,23 +284,16 @@ export default function AiActivityPanelBlock({
   const headingDate = selectedDate ?? activity.endIso
   const heatmapSectionTitle = useMemo(() => {
     if (!stripRange) return 'Heatmap'
-    const { day, ordinal, month } = fmtDayMonthBlock(headingDate)
+    const { day, month, year } = fmtDayMonthBlock(headingDate)
     return (
       // One size, two weights: the day in full-strength semibold, the month
       // beside it lighter and quieter. Earlier cuts set the numeral at display
       // scale with a smaller month in spaced capitals — three sizes on three
       // different lines, which read as loose parts rather than as a date.
       <span className="flex items-baseline gap-3 text-hero leading-none tracking-[-0.03em]">
-        {/* The suffix rides at the cap height of the numeral, not on its
-            baseline — set as a superior, the way a date is written by hand. It
-            stays: a cut without it read as a number next to a word. */}
-        <span className="flex items-start text-foreground">
-          <span className="font-semibold tabular-nums">{day}</span>
-          <span className="ml-0.5 text-section font-medium leading-none tracking-tight text-foreground/60">
-            {ordinal}
-          </span>
-        </span>
         <span className="font-normal text-foreground/60">{month}</span>
+        <span className="font-semibold tabular-nums text-foreground">{day}</span>
+        {year && <span className="font-normal text-foreground/60">{year}</span>}
       </span>
     )
   }, [stripRange, headingDate])
@@ -335,7 +330,7 @@ export default function AiActivityPanelBlock({
         ? `you ${fmtDurationMsBlock(mergedDurationMsBlock(drillChains.filter(c => c.actor !== 'agent')))} · agents ${fmtDurationMsBlock(mergedDurationMsBlock(drillChains.filter(c => c.actor === 'agent')))}`
         : fmtDurationMsBlock(mergedDurationMsBlock(drillChains))
     const touches = activity.touchIsos.filter(t => drillChains.length > 0 && inDrillWindow(t)).length
-    const base = `${drillChains.length} chains · ${sessions} sessions · ${msgs} msgs · ${durLabel}${touches > 0 ? ` · ${touches} touch${touches === 1 ? '' : 'es'}` : ''}`
+    const base = `${formatTabCountBlock(drillChains.length, 'chain')} · ${formatTabCountBlock(sessions, 'session')} · ${formatTabCountBlock(msgs, 'message')} · ${durLabel}${touches > 0 ? ` · ${touches} touch${touches === 1 ? '' : 'es'}` : ''}`
     // With a project filter active, append how much of the selection's
     // wall-clock time belongs to that project.
     if (activeProject) {
@@ -535,7 +530,7 @@ export default function AiActivityPanelBlock({
             // full title; nothing above spells a range out.
             heading={
               withTimeline && stripRange && selectedDate
-                ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(undefined, {
+                ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(appLocaleBlock(), {
                     weekday: 'long',
                   })
                 : undefined
@@ -567,7 +562,7 @@ export default function AiActivityPanelBlock({
         {!onPage && (
         <div>
           <h3 className="text-base font-semibold text-foreground">AI activity</h3>
-          <p className="text-xs text-muted-foreground">AI sessions, msgs, projects over time</p>
+          <p className="text-xs text-muted-foreground">AI sessions, messages and projects over time</p>
         </div>
         )}
         {/* Two words in the corner say what is in effect — source, then range
@@ -998,7 +993,7 @@ function ActorMenu({
                     setOpen(false)
                   }}
                   className={cn(FILTER_ITEM_CLASS, active ? FILTER_ITEM_ACTIVE_CLASS : FILTER_ITEM_IDLE_CLASS)}
-                  title={`${countOf(o.id)} sessions in range`}
+                  title={`${formatTabCountBlock(countOf(o.id), 'session')} in range`}
                 >
                   {o.label}
                 </button>
@@ -1094,7 +1089,7 @@ function SourceMenu({
                         ? FILTER_ITEM_ACTIVE_CLASS
                         : FILTER_ITEM_IDLE_CLASS,
                   )}
-                  title={`${o.count} sessions in range`}
+                  title={`${formatTabCountBlock(o.count, 'session')} in range`}
                 >
                   {SOURCE_LABELS[o.id]}
                 </button>
@@ -1125,7 +1120,7 @@ function SourceMenu({
                             ? FILTER_ITEM_ACTIVE_CLASS
                             : FILTER_ITEM_IDLE_CLASS,
                       )}
-                      title={`${o.count} sessions in range`}
+                      title={`${formatTabCountBlock(o.count, 'session')} in range`}
                     >
                       {o.label}
                     </button>

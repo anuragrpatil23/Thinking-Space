@@ -220,10 +220,10 @@ function PeerBadge({ from, notice }: { from: string; notice: boolean }) {
   return (
     <span className="inline-flex min-w-0 items-baseline gap-1.5">
       <span
-        className="shrink-0 rounded px-1 text-micro uppercase tracking-wide"
+        className="shrink-0 rounded px-1 text-caption"
         style={{ color: `hsl(${hue} 50% 45%)`, background: `hsl(${hue} 60% 50% / 0.12)` }}
       >
-        {notice ? 'notice' : 'agent'}
+        {notice ? 'Notice' : 'Agent'}
       </span>
       <span className="truncate font-medium" style={{ color: `hsl(${hue} 50% 45%)` }}>{from}</span>
     </span>

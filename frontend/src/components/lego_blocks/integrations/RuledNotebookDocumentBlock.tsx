@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { BookOpenText, ChevronLeft, ChevronRight, Eraser, List, X } from 'lucide-react'
@@ -297,7 +298,7 @@ export default function RuledNotebookDocumentBlock({
     if (content === null) return null
     const { created } = resolveFrontmatterDatesBlock(content, { ctimeSeconds: createdSeconds })
     if (!created) return null
-    return created.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })
+    return created.toLocaleDateString(appLocaleBlock(), { day: '2-digit', month: 'short', year: 'numeric' })
   }, [content, createdSeconds])
 
   /* Strip the trailing ```ink``` annotation block before any other parsing —
@@ -720,7 +721,7 @@ export default function RuledNotebookDocumentBlock({
       {!topBarHidden && (
         <header className="relative flex shrink-0 items-center justify-between gap-3 border-b border-border/50 px-4 py-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
               <BookOpenText className="h-4 w-4" />
               <span>Notebook view</span>
             </div>
@@ -791,7 +792,7 @@ export default function RuledNotebookDocumentBlock({
           />
           <aside className="ltm-ruled-notebook-toc-panel" role="dialog" aria-label="Contents">
             <div className="ltm-ruled-notebook-toc-header">
-              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Contents</span>
+              <span className="text-xs font-semibold text-muted-foreground">Contents</span>
               <Button variant="ghost" size="icon" onClick={() => setTocOpen(false)} title="Close contents">
                 <X className="h-4 w-4" />
               </Button>
@@ -830,8 +831,8 @@ export default function RuledNotebookDocumentBlock({
               <ChevronLeft className="mr-1 h-4 w-4" />
               Previous
             </Button>
-            <div className="text-center text-xs uppercase tracking-[0.22em] text-muted-foreground">
-              {currentSide === 'right' ? 'Right Page' : 'Left Page'}
+            <div className="text-center text-xs text-muted-foreground">
+              {currentSide === 'right' ? 'Right page' : 'Left page'}
             </div>
             <Button variant="outline" size="sm" onClick={() => handleMovePage('forward')} disabled={!hasNext}>
               Next

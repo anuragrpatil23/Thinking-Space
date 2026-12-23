@@ -358,7 +358,7 @@ export default function NotebookViewOrch({
           {loading && (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               <APP_ICONS.loading className="mr-2 h-4 w-4 animate-spin" />
-              Loading notebook...
+              Loading notebook…
             </div>
           )}
 
