@@ -146,7 +146,7 @@ Never a corner, an edge and a fill by hand.
 | rest | `bg-card`, `rounded-panel`, `shadow-hairline` |
 | over (only when a press does something) | `shadow-card-over`: a firmer edge, by day with a soft shadow |
 | pressed | `bg-muted` and a hair smaller |
-| picked (`picked`) | `shadow-card-picked`: a pale wash and a thin edge in the accent, and `aria-current` |
+| picked (`picked`) | `shadow-card-picked`: a pale wash and a thin edge in the accent the person chose, and `aria-current` |
 | keyboard focus | the ring, 2px off the card, so it shows on a picked one too |
 | dragged (`dragged`) | the place it left, at 40% |
 
@@ -159,7 +159,7 @@ tooltip (`ltm-popover`), a field, a coloured notice (`BannerBlock`).
 How each behaves follows Apple's guidelines ([APPLE-HIG.md](APPLE-HIG.md)); here is how it looks.
 
 - **A field** is `InputBlock`, `TextAreaBlock`, `NativeSelectBlock` or `PasswordInputBlock` (`units/ui/ControlsBlock.tsx`), or a `FieldsBlock` field built on them. Never a plain `<input>`, `<textarea>` or `<select>`: `tests/plainControls.test.ts` fails on one. At rest a hairline (`border-input`) on the card colour; hovered a firmer edge; focused the accent's border with a 3px halo (`ring-ring/20`), after a click too; wrong (`aria-invalid`) a red edge and halo, the message under it. Heights 28, 32, 36px (`controlSize` `sm`, `md`, `lg`); 16px text on a touch screen. A field with no frame (a title, a cell, a find bar) is `bare`.
-- **Focus** for anything that is not a field shows only while moving with the keyboard: `focus-visible:` classes and the outline in `themes/focus.css` wait for `data-keyboard-nav`, which only Tab and F6 set. It is the accent (`--ring`), never the text colour: a near-black ring after a click was the black flash (2026-12-22). Never write `focus:ring-…` on a button or row; use `FOCUS_RING_CLASS_BLOCK`.
+- **Focus** for anything that is not a field shows only while moving with the keyboard: `focus-visible:` classes and the outline in `themes/focus.css` wait for `data-keyboard-nav`, which only Tab and F6 set. It is the accent the person chose (`ring`, which is `--accent-line`: held to 3:1 on every ground in every theme), never the text colour: a near-black ring after a click was the black flash (2026-12-22). Never write `focus:ring-…` on a button or row; use `FOCUS_RING_CLASS_BLOCK`.
 - **On** (a ticked box, a picked radio, a switch, a slider's fill, a picked day) is `--control-on` (`bg-control-on`), the accent. Checkbox, radio, slider and colour well are drawn by `themes/controls.css` (`ltm-check`, `ltm-radio`, `ltm-range`, `ltm-color`), which `InputBlock` adds by `type`.
 - **Pressed** is a step darker or smaller (`active:`), on every control that has a hover; a hover alone is not a press.
 - **The pointer** is the arrow over every control (`tests/pointerCursor.test.ts`).

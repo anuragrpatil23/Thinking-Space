@@ -7,27 +7,44 @@
 
 :root {
   --shadow-picked: 0 0 0 0.5px rgba(20, 24, 44, 0.1), 0 1px 3px rgba(20, 24, 44, 0.16);
-  /* A card under the pointer, and the open one of several (panelClassBlock). */
-  --shadow-card-over: 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.08);
-  --shadow-card-picked: 0 0 0 1px hsl(var(--ring) / 0.55), inset 0 0 0 999px hsl(var(--ring) / 0.06);
   /* The open file's number and icon: the colour picked in Settings, else the
      Mac's accent (useSelectionColorBlock). Where the browser cannot work the
      colour out (below), a pale disc with the digit in the text colour. */
   --selected-accent-icon: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 75%, black);
   --selected-accent-solid: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 20%, white);
   --selected-accent-digit: hsl(0 0% 9%);
+  --bar-darkest: 0;
+  --bar-lightest: 0.56;
+}
+
+/* How far along something is (ProgressBarBlock): the same accent, or a tone. Its hue
+   stays; its lightness is held where it shows on its track (3:1), by day and on a dark
+   ground. Only the two limits change with the ground. Every theme and accent is checked
+   in tests/themeContrast.test.ts. */
+.ltm-bar-fill {
+  --bar: var(--ltm-explorer-selected-color, #0063e1);
+  background: var(--bar);
+}
+.ltm-bar-fill[data-tone='good'] { --bar: hsl(var(--success-vivid)); }
+.ltm-bar-fill[data-tone='warn'] { --bar: hsl(var(--warning-vivid)); }
+.ltm-bar-fill[data-tone='bad'] { --bar: hsl(var(--destructive-vivid)); }
+@supports (color: oklch(from red l c h)) {
+  .ltm-bar-fill { background: oklch(from var(--bar) clamp(var(--bar-darkest), l, var(--bar-lightest)) c h); }
 }
 
 /* On a dark ground the tile needs no edge: a shadow there only looks dirty. */
 .dark {
   --shadow-picked: 0 0 0 0 transparent;
-  --shadow-card-over: 0 0 0 1px rgba(255, 255, 255, 0.24);
+  --bar-darkest: 0.72;
+  --bar-lightest: 1;
 }
 
 /* Inside a tile it is day, also at night: the names below mean what they mean in
    light mode, so a count, a dot or an icon in a selected row reads without
    knowing that it lies on one. The tones are in index.css, with `:root`. */
 .dark .ltm-tile {
+  --bar-darkest: 0;
+  --bar-lightest: 0.56;
   --foreground: var(--tile-foreground);
   --card-foreground: var(--tile-foreground);
   --muted-foreground: var(--tile-muted-foreground);
@@ -65,4 +82,34 @@
     --selected-accent-white: clamp(0, (0.183 - 0.2126 * r - 0.7152 * g - 0.0722 * b) * 9999, 1);
     --selected-accent-digit: color(from var(--selected-accent-solid) srgb-linear var(--selected-accent-white) var(--selected-accent-white) var(--selected-accent-white));
   }
+}
+
+/* The accent as a line (`ring` in tailwind.config.js): the keyboard's ring, a field's edge, a picked
+   card. Held as a bar's fill is, a little tighter, since it lies on more grounds (3:1 on each). Worked
+   out again wherever the ground turns light or dark. A theme's own `--ring` stands in where the
+   browser cannot work it out. */
+:root,
+.dark .ltm-tile > *,
+[data-ltm-window='dark'] .ltm-window-part,
+[data-ltm-window='dark'] .ltm-window-part .ltm-popover,
+[data-ltm-window='dark'] .ltm-window-part .ltm-tile > * {
+  --accent-line: hsl(var(--ring));
+}
+@supports (color: oklch(from red calc(l + 0.04) c h)) {
+  :root,
+  .dark .ltm-tile > *,
+  [data-ltm-window='dark'] .ltm-window-part,
+  [data-ltm-window='dark'] .ltm-window-part .ltm-popover,
+  [data-ltm-window='dark'] .ltm-window-part .ltm-tile > * {
+    --accent-line: oklch(from var(--ltm-explorer-selected-color, #0063e1) clamp(var(--bar-darkest) + 0.04, l, var(--bar-lightest) - 0.04) c h);
+  }
+}
+
+/* A card under the pointer, and the open one of several (panelClassBlock): a thin edge and a pale wash. */
+:root {
+  --shadow-card-over: 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-card-picked: 0 0 0 1px color-mix(in srgb, var(--accent-line) 55%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--accent-line) 6%, transparent);
+}
+.dark {
+  --shadow-card-over: 0 0 0 1px rgba(255, 255, 255, 0.24);
 }

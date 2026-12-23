@@ -292,6 +292,36 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
+  it('the ring and a picked card show in any accent, and the words on that card read', () => {
+    const low: string[] = []
+    const accents = [...Object.values(MAC_ACCENTS.light), ...Object.values(MAC_ACCENTS.dark), ...Object.values(OWN_PICKS)]
+    const alphas = [...page.get('--shadow-card-picked')!.matchAll(/var\(--accent-line\) (\d+)%/g)].map(found => Number(found[1]) / 100)
+    expect(alphas).toHaveLength(2)
+    const margin = Number(/--bar-darkest\) \+ ([\d.]+)/.exec(css.slice(css.indexOf('--accent-line: oklch')))![1])
+    const lines = (vars: Vars) => {
+      const [darkest, lightest] = [Number(vars.get('--bar-darkest')) + margin, Number(vars.get('--bar-lightest')) - margin]
+      return accents.map((hue): [string, Rgb] => {
+        const [l, c, h] = toOklch([1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb)
+        return [hue, fromOklch([Math.min(lightest, Math.max(darkest, l)), c, h])]
+      })
+    }
+    const check = (name: string, ratio: number, least: number) => { if (!(ratio >= least)) low.push(`${name}: ${ratio.toFixed(2)}`) }
+    const window = windowVars(page, theme, dark)
+    for (const surface of ['--sidebar', '--frame']) for (const [hue, line] of lines(window)) check(`ring ${hue} on ${surface}`, contrast(line, rgb(window, surface)), 3)
+    for (const vars of grounds) {
+      for (const [hue, line] of lines(vars)) {
+        for (const surface of ['--background', '--card', '--ground', '--raised', '--selected-quiet']) check(`ring ${hue} on ${surface}`, contrast(line, rgb(vars, surface)), 3)
+        const card = rgb(vars, '--card')
+        const washed = over(line, alphas[1], card)
+        check(`words on a picked card, ${hue}`, contrast(rgb(vars, '--muted-foreground'), washed), 4.5)
+        // Told from the cards beside it by its edge, on the page and against its own fill.
+        const edge = over(line, alphas[0], card)
+        check(`picked edge ${hue}`, contrast(edge, washed), 1.5)
+      }
+    }
+    expect(low).toEqual([])
+  })
+
   it("the open file's number and icon read in any accent, and keep its colour", () => {
     const low: string[] = []
     const tile = rgb(page, '--tile')

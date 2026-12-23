@@ -38,7 +38,7 @@ export default {
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
+        ring: "color-mix(in srgb, var(--accent-line) calc(<alpha-value> * 100%), transparent)",
         "control-on": colour("control-on"),
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",

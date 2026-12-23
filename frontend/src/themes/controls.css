@@ -18,7 +18,7 @@ select:not([multiple]):not([size]) {
   transition: border-color 150ms, box-shadow 150ms;
 }
 select:hover:not(:disabled):not(:focus) { border-color: hsl(var(--muted-foreground) / 0.55); }
-select:focus-visible { box-shadow: 0 0 0 2px hsl(var(--ring) / 0.35); }
+select:focus-visible { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-line) 35%, transparent); }
 select:disabled { cursor: not-allowed; opacity: 0.5; }
 
 /* ---- Fields (units/ui/ControlsBlock.tsx gives the frame; this is what the
@@ -30,7 +30,7 @@ input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus {
   -webkit-text-fill-color: hsl(var(--foreground));
-  caret-color: hsl(var(--ring));
+  caret-color: var(--accent-line);
   box-shadow: 0 0 0 1000px hsl(var(--card)) inset;
   transition: background-color 99999s;
 }
@@ -58,7 +58,7 @@ input:is([type='date'], [type='time'], [type='datetime-local'], [type='month']):
 input:is([type='date'], [type='time'], [type='datetime-local'], [type='month'])::-webkit-datetime-edit-hour-field:focus,
 input:is([type='date'], [type='time'], [type='datetime-local'], [type='month'])::-webkit-datetime-edit-minute-field:focus,
 input:is([type='date'], [type='time'], [type='datetime-local'], [type='month'])::-webkit-datetime-edit-ampm-field:focus {
-  background: hsl(var(--ring) / 0.18);
+  background: color-mix(in srgb, var(--accent-line) 18%, transparent);
   color: hsl(var(--foreground));
   border-radius: 3px;
 }
