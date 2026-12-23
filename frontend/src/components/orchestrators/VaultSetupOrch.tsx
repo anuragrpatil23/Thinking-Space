@@ -176,14 +176,14 @@ export default function VaultSetup({ onComplete: finish }: Props) {
         <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10">
           <FolderOpen className="h-8 w-8 text-primary" />
         </div>
-        <h1 className="text-3xl font-semibold tracking-tight">Select Thinking Space</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Choose your folder</h1>
         <p className="mt-3 text-base text-muted-foreground">
           {isNativeApp
-            ? 'Choose your existing notes folder, or create a new folder where you want to store your notes.'
-            : 'Choose how to connect to your Thinking Space folder.'}
+            ? 'Everything you write is kept in it as ordinary files. Pick the folder your notes are in, or make a new, empty one.'
+            : 'Everything you write is kept in it as ordinary files. Pick the folder your notes are in, or a new, empty one.'}
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
-          Recommended: select a cloud-synced folder so your notes stay available across your devices.
+          To have your notes on your other devices too, pick one that iCloud, Dropbox or a similar service keeps in sync.
         </p>
 
         <div className="mt-6 space-y-3 text-left">
@@ -231,7 +231,7 @@ export default function VaultSetup({ onComplete: finish }: Props) {
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              This will be used for comments and profile displays. Saved in your Thinking Space folder under `.thinking-space/profile.json`; a folder that already has one keeps it.
+              A letter or an emoji that stands for you, beside your comments. You can change both later in Settings. A folder you have used before keeps the ones it has.
             </p>
           </div>
         </div>
@@ -242,7 +242,7 @@ export default function VaultSetup({ onComplete: finish }: Props) {
               {selecting ? 'Selecting...' : (
                 <>
                   <FolderOpen className="mr-2 h-4 w-4" />
-                  Select Thinking Space
+                  Choose folder
                 </>
               )}
             </Button>
@@ -269,7 +269,7 @@ export default function VaultSetup({ onComplete: finish }: Props) {
               {selecting ? 'Opening...' : (
                 <>
                   <FolderOpen className="mr-2 h-4 w-4" />
-                  Select Thinking Space Folder
+                  Choose folder
                 </>
               )}
             </Button>
@@ -340,7 +340,7 @@ export default function VaultSetup({ onComplete: finish }: Props) {
               {hasBrowserFS && (
                 <div className="flex items-start gap-2">
                   <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
-                  <span>Select Thinking Space Folder works without any server — your browser reads files directly</span>
+                  <span>It works without any server — your browser reads files directly</span>
                 </div>
               )}
 

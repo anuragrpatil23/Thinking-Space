@@ -109,3 +109,12 @@ export function excalidrawDeltaHasWorkBlock(
   }
   return false
 }
+
+/** Names the scene as it is at this moment. Taken as text because Excalidraw
+ *  changes its elements in place: a kept array would change along with it. */
+export function excalidrawSceneMarkBlock(elements: readonly unknown[]): string {
+  return (elements as readonly ExcalidrawElementLikeBlock[])
+    .filter(element => element && !(element as { isDeleted?: boolean }).isDeleted)
+    .map(element => `${element.id}:${element.version ?? 0}`)
+    .join(' ')
+}

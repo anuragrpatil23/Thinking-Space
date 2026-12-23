@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+// The home board: what is typed on it is never replaced by starter tiles, by
+// another window's copy, or lost on the way out. docs/contracts/DURABILITY.md.
+
+import { act, cleanup, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { useCanvasSavingBlock } from '@/components/lego_blocks/hooks/shared/useCanvasSavingBlock'
+import { useCanvasTilesBlock, type CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
+import { createCanvasStorageAdapter } from '@/services/lego_blocks/integrations/canvasStorageBlock'
+import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
+import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
+
+const PATH = 'boards/home.json'
+const tile = (id: string, text: string): CanvasTile => ({ id, type: 'post-it', x: 0, y: 0, w: 200, h: 200, text, color: 'yellow', locked: true })
+const file = (...tiles: CanvasTile[]) => JSON.stringify({ version: 1, tiles })
+const STARTERS = [tile('starter', 'double-click to begin')]
+
+let vault: ReturnType<typeof createMemoryVaultFsBlock>
+const adapter = () => createCanvasStorageAdapter({ path: PATH, dir: 'boards', version: 1 })
+const texts = () => (JSON.parse(vault.files.get(PATH)!).tiles as Array<{ text: string }>).map(entry => entry.text)
+const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+
+function openBoard(storage = adapter()) {
+  return renderHook(() => {
+    const board = useCanvasTilesBlock(STARTERS)
+    useCanvasSavingBlock({ storage, tiles: board.tiles, setAllTiles: board.setAllTiles })
+    return board
+  })
+}
+function start(...tiles: CanvasTile[]) {
+  resetVaultFSInstance()
+  vault = createMemoryVaultFsBlock(tiles.length ? { [PATH]: file(...tiles) } : {})
+  setVaultFSInstance(vault.fs)
+}
+
+beforeEach(() => { vi.useFakeTimers() })
+afterEach(() => { cleanup(); resetVaultFSInstance(); vi.useRealTimers() })
+
+describe('the home board', () => {
+  it('is not replaced by the starter tiles when it cannot be read, and comes back by itself', async () => {
+    start(tile('a', 'mine'))
+    const read = vault.fs.read
+    vault.fs.read = async () => { throw new Error('not downloaded yet') }
+    const { result } = openBoard()
+    await pass(1500)
+    expect(texts()).toEqual(['mine'])
+    vault.fs.read = read
+    await pass(5000)
+    expect(result.current.tiles.map(entry => entry.id)).toEqual(['a'])
+  })
+
+  it('is not replaced when its file is damaged or from a newer version', async () => {
+    for (const raw of ['{"version":1,"tiles":[{"id":"a"', '{"version":2,"tiles":[]}']) {
+      start()
+      vault.files.set(PATH, raw)
+      const view = openBoard()
+      await pass(3000)
+      view.unmount()
+      await pass(100)
+      expect(vault.files.get(PATH)).toBe(raw)
+    }
+  })
+
+  it('writes what was typed last when it is left at once', async () => {
+    start(tile('a', 'mine'))
+    const { result, unmount } = openBoard()
+    await pass(1000)
+    act(() => result.current.updateTileText('a', 'mine, and more'))
+    unmount()
+    await pass(0)
+    expect(texts()).toEqual(['mine, and more'])
+  })
+
+  it('keeps a post-it made before the board had loaded', async () => {
+    start(tile('a', 'mine'))
+    const read = vault.fs.read
+    vault.fs.read = async (path) => { await new Promise(resolve => setTimeout(resolve, 1000)); return read(path) }
+    const { result } = openBoard()
+    let id = ''
+    act(() => { id = result.current.spawnPostIt(0, 0) })
+    act(() => result.current.updateTileText(id, 'early'))
+    await pass(1500)
+    await pass(2500)
+    expect(texts()).toEqual(['mine', 'early'])
+  })
+
+  it('tries a failed write again', async () => {
+    start(tile('a', 'mine'))
+    const { result } = openBoard()
+    await pass(1000)
+    const write = vault.fs.write
+    vault.fs.write = async () => { throw new Error('disk full') }
+    act(() => result.current.updateTileText('a', 'changed'))
+    await pass(1000)
+    vault.fs.write = write
+    await pass(5000)
+    expect(texts()).toEqual(['changed'])
+  })
+
+  it('keeps what two windows each add, change and remove', async () => {
+    start(tile('a', 'a'), tile('b', 'b'), tile('c', 'c'))
+    const one = openBoard(adapter())
+    const two = openBoard(adapter())
+    await pass(1000)
+    act(() => one.result.current.updateTileText('a', 'a from one'))
+    act(() => one.result.current.removeTile('c'))
+    await pass(1000)
+    act(() => two.result.current.updateTileText('b', 'b from two'))
+    await pass(1000)
+    act(() => one.result.current.updateTileText('a', 'a again'))
+    await pass(1000)
+    expect(texts()).toEqual(['a again', 'b from two'])
+  })
+})

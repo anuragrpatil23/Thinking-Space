@@ -158,6 +158,8 @@ the notebook and in review like any highlight.
 2. Journal locally in the same tick (the `readingJournalBlock` pattern).
 3. Vault write, coalesced; flush when the app is hidden. No timers (Energy).
 4. Drain the journal at next launch; forget an entry only once the vault holds it.
+5. A device's own file that is there and cannot be read is never written over: the
+   marks wait in the journal. A damaged one is copied to `<file>.damaged-<time>` first.
 
 ## Read path
 

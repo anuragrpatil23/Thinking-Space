@@ -183,7 +183,10 @@ export async function saveMarkdownDocument(params: {
   const hashChanged = hashProvided ? current.hash !== params.baseHash : false
   const contentChanged = contentProvided ? currentContent !== params.baseContent : false
 
-  if (mtimeChanged || hashChanged || (!hashProvided && contentProvided && contentChanged)) {
+  // The same text under a newer date is not another version: iCloud touches
+  // files it only moved. The date decides only when nothing else can.
+  const changed = hashProvided ? hashChanged : contentProvided ? contentChanged : mtimeChanged
+  if (changed) {
     throw new MarkdownDocumentConflictError(
       'This file changed since you opened it. Reload latest content before saving.',
       {

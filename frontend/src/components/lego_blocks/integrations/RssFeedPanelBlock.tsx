@@ -559,7 +559,7 @@ export default function RssFeedPanelBlock({
     return (
       <div className={cn('flex h-full flex-col', phone && 'bg-background', className)}>
         {phone && phoneTitle && <PhoneLargeTitleBlock title={phoneTitle.title} />}
-        <EmptyStateBlock fill icon={Rss} title="No feeds yet" description="Follow a site and its new articles come in here." action={{ label: 'Add a feed', icon: Plus, onClick: () => navigate('/settings?tab=rss') }} />
+        <EmptyStateBlock fill icon={Rss} title="No feeds yet" description="Follow a site or a blog and its new articles show up here." action={{ label: 'Add a feed', icon: Plus, onClick: () => navigate('/settings?tab=rss') }} />
       </div>
     )
   }

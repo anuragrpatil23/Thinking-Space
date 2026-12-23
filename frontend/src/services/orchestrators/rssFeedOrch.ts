@@ -1,3 +1,4 @@
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { getRssRetentionDaysBlock } from '@/services/lego_blocks/units/rssRetentionBlock'
 import { markPurgedBlock, purgeDueBlock } from '@/services/lego_blocks/units/rssPurgeDueBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
@@ -491,26 +492,25 @@ async function ensureRssDirOrch(): Promise<void> {
 // ---------------------------------------------------------------------------
 
 export async function readRssFeedPreferencesOrch(): Promise<RssFeedPreferencesBlock> {
+  return prefsToChangeOrch().catch(() => normalizeRssFeedPreferencesBlock(null))
+}
+
+/** Throws when the file is there and cannot be read: a change to nothing would replace every feed in it. */
+async function prefsToChangeOrch(): Promise<RssFeedPreferencesBlock> {
   const fs = getVaultFS()
-  try {
-    const raw = await fs.read(RSS_FILE)
-    return normalizeRssFeedPreferencesBlock(JSON.parse(raw))
-  } catch {
-    // File missing or unreadable — check localStorage for a one-time migration.
-    const legacy = getJsonStorageItem<RssFeedConfigBlock[]>(STORAGE_KEYS.rssFeedConfigs, [])
-    if (legacy.length > 0) {
-      const prefs = normalizeRssFeedPreferencesBlock(legacy)
-      try {
-        await ensureRssDirOrch()
-        await fs.write(RSS_FILE, JSON.stringify(prefs, null, 2))
-        setJsonStorageItem(STORAGE_KEYS.rssFeedConfigs, [])
-      } catch {
-        // Migration write failed — just return localStorage data.
-      }
-      return prefs
-    }
-    return normalizeRssFeedPreferencesBlock(null)
+  const raw = await readIfThereBlock(fs, RSS_FILE)
+  if (raw !== null) return normalizeRssFeedPreferencesBlock(JSON.parse(raw))
+  const legacy = getJsonStorageItem<RssFeedConfigBlock[]>(STORAGE_KEYS.rssFeedConfigs, [])
+  if (legacy.length > 0) {
+    const prefs = normalizeRssFeedPreferencesBlock(legacy)
+    try {
+      await ensureRssDirOrch()
+      await fs.write(RSS_FILE, JSON.stringify(prefs, null, 2))
+      setJsonStorageItem(STORAGE_KEYS.rssFeedConfigs, [])
+    } catch { /* the next read tries the move again */ }
+    return prefs
   }
+  return normalizeRssFeedPreferencesBlock(null)
 }
 
 async function writeRssFeedPreferencesOrch(prefs: RssFeedPreferencesBlock): Promise<void> {
@@ -529,7 +529,7 @@ export async function addRssFeedOrch(
   title?: string,
   groupId?: string | null,
 ): Promise<RssFeedConfigBlock> {
-  const prefs = await readRssFeedPreferencesOrch()
+  const prefs = await prefsToChangeOrch()
   const entry: RssFeedConfigBlock = {
     id: generateFeedIdBlock(),
     url: url.trim(),
@@ -548,7 +548,7 @@ export async function addRssFeedOrch(
  * its cache and never fetches the URL.
  */
 export async function ensureExternalRssFeedOrch(id: string, url: string, title: string): Promise<void> {
-  const prefs = await readRssFeedPreferencesOrch()
+  const prefs = await prefsToChangeOrch()
   if (!prefs.feeds.some(f => f.id === id)) {
     prefs.feeds.push({ id, url, title, groupId: null, fetchedExternally: true, inMergedViews: 'show' })
     await writeRssFeedPreferencesOrch(prefs)
@@ -574,7 +574,7 @@ export async function writeExternalRssItemsOrch(feedId: string, feedTitle: strin
 }
 
 export async function removeRssFeedOrch(feedId: string): Promise<void> {
-  const prefs = await readRssFeedPreferencesOrch()
+  const prefs = await prefsToChangeOrch()
   prefs.feeds = prefs.feeds.filter(c => c.id !== feedId)
   await writeRssFeedPreferencesOrch(prefs)
 }
@@ -583,7 +583,7 @@ export async function updateRssFeedOrch(
   feedId: string,
   patch: Partial<Pick<RssFeedConfigBlock, 'url' | 'title' | 'groupId' | 'inMergedViews' | 'trust'>>,
 ): Promise<void> {
-  const prefs = await readRssFeedPreferencesOrch()
+  const prefs = await prefsToChangeOrch()
   prefs.feeds = prefs.feeds.map(c =>
     c.id === feedId ? { ...c, ...patch } : c,
   )
@@ -598,7 +598,7 @@ export async function addRssFeedGroupOrch(
   name: string,
   parentGroupId?: string | null,
 ): Promise<RssFeedGroupBlock> {
-  const prefs = await readRssFeedPreferencesOrch()
+  const prefs = await prefsToChangeOrch()
   const group: RssFeedGroupBlock = {
     id: generateGroupIdBlock(),
     name: name.trim(),
@@ -610,7 +610,7 @@ export async function addRssFeedGroupOrch(
 }
 
 export async function removeRssFeedGroupOrch(groupId: string): Promise<void> {
-  const prefs = await readRssFeedPreferencesOrch()
+  const prefs = await prefsToChangeOrch()
   // Collect group + all descendant groups
   const idsToRemove = new Set<string>()
   function collect(id: string) {
@@ -632,7 +632,7 @@ export async function updateRssFeedGroupOrch(
   groupId: string,
   patch: Partial<Pick<RssFeedGroupBlock, 'name' | 'parentGroupId'>>,
 ): Promise<void> {
-  const prefs = await readRssFeedPreferencesOrch()
+  const prefs = await prefsToChangeOrch()
   prefs.groups = prefs.groups.map(g =>
     g.id === groupId ? { ...g, ...patch } : g,
   )
@@ -654,7 +654,7 @@ export async function updateRssPresetTagsOrch(
   presetTags: string[],
   tagColors: Record<string, string>,
 ): Promise<void> {
-  const prefs = await readRssFeedPreferencesOrch()
+  const prefs = await prefsToChangeOrch()
   prefs.presetTags = presetTags
   prefs.tagColors = tagColors
   await writeRssFeedPreferencesOrch(prefs)

@@ -1,10 +1,10 @@
 {
  "src/components/lego_blocks/integrations/AiActivityPanelBlock.tsx": 1335,
  "src/components/lego_blocks/integrations/ExcalidrawDocumentBlock.tsx": 1458,
- "src/components/lego_blocks/integrations/MarkdownDocumentBlock.tsx": 2122,
+ "src/components/lego_blocks/integrations/MarkdownDocumentBlock.tsx": 2036,
  "src/components/lego_blocks/integrations/MarkdownRichEditorBlock.tsx": 1978,
  "src/components/lego_blocks/integrations/PdfDocumentBlock.tsx": 2012,
- "src/components/lego_blocks/integrations/TableDocumentBlock.tsx": 1325,
+ "src/components/lego_blocks/integrations/TableDocumentBlock.tsx": 1301,
  "src/components/lego_blocks/integrations/VaultExplorerBlock.tsx": 2192,
  "src/components/lego_blocks/units/AiActivityDayTableBlock.tsx": 1182,
  "src/components/lego_blocks/units/AiActivityHeatmapBlock.tsx": 1402,
@@ -12,13 +12,13 @@
  "src/components/orchestrators/ThinkingSpaceOrch.tsx": 1383,
  "src/components/orchestrators/useNoteComposerOrch.ts": 1547,
  "src/index.css": 2637,
- "src/services/lego_blocks/integrations/fsBlock.ts": 1392,
+ "src/services/lego_blocks/integrations/fsBlock.ts": 1372,
  "src/services/lego_blocks/integrations/mindmapBuilderBlock.ts": 1239,
  "src/services/lego_blocks/units/modelDiagramLayoutBlock.ts": 1561,
  "src/services/lego_blocks/units/rssFeedBlock.ts": 1198,
  "src/services/orchestrators/capabilityRouterOrch.ts": 1508,
  "src/services/orchestrators/fileSystemOrch.ts": 1162,
  "src/services/orchestrators/rssFeedOrch.ts": 1031,
- "electron/src/index.ts": 2064,
+ "electron/src/index.ts": 2041,
  "electron/src/setup.ts": 1182
 }

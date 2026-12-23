@@ -192,7 +192,8 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
     let known: Known = new Map()
     for (const pause of [...WAITS_MS, 0]) {
       known = await issues()
-      const here = await find(known, where, making)
+      // Made only after the waits: one that was made a moment ago may not be listed yet, and would be there twice.
+      const here = await find(known, where, pause ? [] : making)
       if (here) return { known, here }
       if (pause) await wait(pause)
     }
@@ -221,13 +222,15 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
   /** A session's post, once. `before` is asked only when it is not there yet. */
   async function say(here: Issue, post: Parameters<typeof writeThreadPostBlock>[0], { said, before }: { said?: Said[]; before?: () => Promise<void> } = {}): Promise<void> {
     const body = writeThreadPostBlock(post)
-    if (isSaid(said ?? await saidIn(here, lastPage(here)), post.session, body)) return
+    const wasSaid = isSaid(said ?? await saidIn(here, lastPage(here)), post.session, body)
+    // A start or a stop is asked for only when the topic's marks have none that holds, so the same words before were an earlier one.
+    if (wasSaid && (!post.work || post.work.step === 'result')) return
     await before?.()
     try {
       await github('POST', `${issuesAt}/${here.number}/comments`, { body })
     } catch (error) {
       // GitHub can have taken it and only its answer been lost.
-      if (!isSaid(await saidIn(here, lastPage(here)).catch(() => []), post.session, body)) throw error
+      if (wasSaid || !isSaid(await saidIn(here, lastPage(here)).catch(() => []), post.session, body)) throw error
     }
   }
   const put = (topic: Issue, into: Issue): Promise<unknown> => github('POST', `${issuesAt}/${into.number}/sub_issues`, { sub_issue_id: topic.id, replace_parent: true })
@@ -357,13 +360,17 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
 
     'threads.topic': async ({ as, where, title, text, to }) => {
       mayWrite(as, to)
-      const { here } = await look(where, STARTERS)
+      const { known, here } = await look(where, STARTERS)
       if (isProject(here)) throw new Error('Open a topic in one of the project\'s channels, not in the project itself.')
       mustBeOpen(here)
       // The label goes with it: put on afterwards it could fail, and the topic be opened a second time.
-      const made = await openIssue({ title: title.replace(/\s+/g, ' '), labels: isPerson(to) ? [waiting] : [], body: writeThreadPostBlock({ session: as, to: addressed(to), text }) }, here.number)
+      const opening = { title: title.replace(/\s+/g, ' ').trim(), labels: isPerson(to) ? [waiting] : [], body: writeThreadPostBlock({ session: as, to: addressed(to), text }) }
+      // There already when only GitHub's answer was lost, here or not yet put in its place.
+      const same = [...known.values()].find(issue => issue.open && isTopic(issue) && issue.title === opening.title && issue.body.trim() === opening.body.trim() && (issue.parent === null || issue.parent === here.number))
+      if (same && same.parent === null) await put(same, here)
+      const { number } = same ?? await openIssue(opening, here.number)
       listeners.register(as)
-      return says(`Topic ${made.number} opened in ${label(here)}: ${made.html_url}`, told(to, made.number))
+      return says(`Topic ${number} opened in ${label(here)}: https://github.com/${repo.owner}/${repo.name}/issues/${number}`, told(to, number))
     },
 
     'threads.move': async ({ as, where, into }) => {
