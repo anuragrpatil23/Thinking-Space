@@ -344,19 +344,15 @@ function GoogleDocDocumentBlock({
 
             {isEditing && (
               <>
-                <button
+                <Button
                   type="button"
                   onClick={() => setShowSettings(v => !v)}
-                  className={cn(
-                    'inline-flex items-center gap-1 border border-border font-medium transition-colors',
-                    isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
-                    showSettings ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                  )}
+                  variant="outline" size="sm" on={showSettings}
                 >
-                  <APP_ICONS.options className="h-3.5 w-3.5" />
+                  <APP_ICONS.options />
                   Settings
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => {
                     setMode('view')
@@ -365,25 +361,20 @@ function GoogleDocDocumentBlock({
                     setSaveError(null)
                     setConflict(null)
                   }}
-                  className={cn(
-                    'border border-border font-medium hover:bg-muted',
-                    isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
-                  )}
+                  variant="outline" size="sm"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => { void handleSave() }}
-                  disabled={saving || !hasChanges}
-                  className={cn(
-                    'inline-flex items-center gap-1 border border-border/70 font-medium transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50',
-                    isIosPhone ? 'h-7 rounded-md px-2 text-caption' : 'rounded-lg px-2.5 py-1 text-xs',
-                  )}
+                disabled={!hasChanges && !saving}
+                busy={saving}
+                  size="sm"
                 >
-                  <Save className="h-3.5 w-3.5" />
-                  {saving ? 'Saving…' : 'Save'}
-                </button>
+                  <Save />
+                  Save
+                </Button>
               </>
             )}
 
@@ -428,22 +419,22 @@ function GoogleDocDocumentBlock({
             isIosPhone ? 'col-span-1' : 'col-span-2',
           )}>
             <div className="flex flex-wrap items-center gap-2">
-              <button
+              <Button
                 type="button"
                 onClick={() => setPickerOpen((value) => !value)}
                 disabled={!hasGoogleConnection}
-                className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-55"
+                variant="outline" size="sm"
               >
                 {pickerOpen ? 'Hide Drive Docs' : 'Pick from Drive'}
-              </button>
+              </Button>
               {isGoogleDriveVault && (
-                <button
+                <Button
                   type="button"
                   onClick={() => setShowAdvancedFields((value) => !value)}
-                  className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:bg-muted"
+                  variant="outline" size="sm"
                 >
                   {showAdvancedFields ? 'Hide Advanced' : 'Show Advanced'}
-                </button>
+                </Button>
               )}
             </div>
 
@@ -589,13 +580,13 @@ function GoogleDocDocumentBlock({
 
       {conflict && (
         <div className="mx-6 mt-3">
-          <button
+          <Button
             type="button"
             onClick={useLatestConflictVersion}
-            className="rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:bg-muted"
+            variant="outline"
           >
             Load latest file version
-          </button>
+          </Button>
         </div>
       )}
 
@@ -620,16 +611,16 @@ function GoogleDocDocumentBlock({
         {!loading && !error && activeDocument?.isBinaryDocx && (
           <div className="flex h-full min-h-[220px] items-center justify-center">
             <div className="w-full max-w-xl rounded-2xl border border-border/60 bg-muted/20 p-8 text-center">
-              <button
+              <Button
                 type="button"
                 onClick={handleOpenDocxInWord}
                 disabled={!canOpenInSystem}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-border/70 bg-background/95 px-5 py-2.5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-background"
                 title={canOpenInSystem ? 'Open DOCX in Word' : 'Opening DOCX files directly is unavailable on web'}
+                variant="outline" size="lg"
               >
-                <APP_ICONS.openOutside className="h-4 w-4" />
+                <APP_ICONS.openOutside />
                 Open in Word
-              </button>
+              </Button>
               <p className="mt-4 text-sm text-muted-foreground">
                 This file type is not supported in-app right now. Please open it in your default app.
               </p>

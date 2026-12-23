@@ -6,10 +6,11 @@ import {
 } from 'react-datasheet-grid'
 import 'react-datasheet-grid/dist/style.css'
 import '@/themes/tableGrid.css'
+import { useTableGridMenuBlock } from '@/components/lego_blocks/hooks/shared/useTableGridMenuBlock'
 import { useSaveOnLeaveBlock } from '@/components/lego_blocks/hooks/shared/useSaveOnLeaveBlock'
 import { AlignCenter, AlignLeft, AlignRight, Bold, ExternalLink, FileSpreadsheet, FolderOpen, Italic, Pencil, Save, Underline, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { ViewTabsBlock } from '@/components/lego_blocks/units/ui/ViewTabsBlock'
 import GoogleWorkspaceViewerBlock from '@/components/lego_blocks/integrations/GoogleWorkspaceViewerBlock'
@@ -45,6 +46,7 @@ import {
   getOpenInSystemLabelOrch,
   openExternalUrlOrch,
   openVaultPathInSystemOrch,
+  openVaultPathWithDefaultAppOrch,
   renameVaultPathOrch,
 } from '@/services/orchestrators/fileSystemOrch'
 import { resolveGoogleSheetOpenUrlBlock } from '@/services/lego_blocks/units/googleSheetTableCodecBlock'
@@ -131,7 +133,6 @@ function TableDocumentBlock({
   const [googlePickerLoading, setGooglePickerLoading] = useState(false)
   const [googlePickerError, setGooglePickerError] = useState<string | null>(null)
   const [showGoogleAdvancedFields, setShowGoogleAdvancedFields] = useState(false)
-  const [columnContextMenu, setColumnContextMenu] = useState<{ x: number; y: number; col: number } | null>(null)
   // Enter commits and the editor then unmounts; its blur must not commit again.
   const headerRenameDoneRef = useRef(false)
   const gridRootRef = useRef<HTMLDivElement | null>(null)
@@ -222,12 +223,6 @@ function TableDocumentBlock({
       setShowGoogleAdvancedFields(false)
     }
   }, [isEditing])
-
-  useEffect(() => {
-    if (columnContextMenu && (!isEditing || !activeSheet)) {
-      setColumnContextMenu(null)
-    }
-  }, [activeSheet, columnContextMenu, isEditing])
 
   useEffect(() => {
     if (!isEditing || draft?.kind !== 'gsheet') return
@@ -502,7 +497,6 @@ function TableDocumentBlock({
       min: { row: focusRow, col: nextFocusCol },
       max: { row: focusRow, col: nextFocusCol },
     })
-    setColumnContextMenu(null)
   }, [activeCell?.row, applyDraftChange, columnCount, rowCount, selectedBounds.start.row])
 
   const updateGoogleMetadata = useCallback((key: 'spreadsheetId' | 'title' | 'openUrl' | 'sheetName' | 'range', value: string) => {
@@ -656,47 +650,13 @@ function TableDocumentBlock({
     }
   }, [gridInstanceKey])
 
-  useEffect(() => {
-    const root = gridRootRef.current
-    if (!root || !isEditing) return
-
-    const onContextMenu = (event: MouseEvent) => {
-      const target = event.target
-      if (!(target instanceof HTMLElement)) return
-      const headerCell = target.closest('.ts-table-column-header')
-      if (!(headerCell instanceof HTMLElement)) return
-      const className = Array.from(headerCell.classList).find((name) => name.startsWith('ts-table-column-header-'))
-      if (!className) return
-      const value = Number.parseInt(className.slice('ts-table-column-header-'.length), 10)
-      if (!Number.isFinite(value)) return
-      event.preventDefault()
-      setColumnContextMenu({
-        x: event.clientX,
-        y: event.clientY,
-        col: value,
-      })
-    }
-
-    root.addEventListener('contextmenu', onContextMenu)
-    return () => {
-      root.removeEventListener('contextmenu', onContextMenu)
-    }
-  }, [isEditing])
-
-  const columnContextMenuEntries = useMemo<ContextMenuEntryBlock[]>(() => {
-    if (!columnContextMenu) return []
-    const label = tableColumnNameBlock(columnContextMenu.col)
-    return [
-      {
-        key: 'delete-column',
-        label: `Delete column ${label}`,
-        onClick: () => deleteColumn(columnContextMenu.col),
-        disabled: !isEditing || columnCount <= 1 || Boolean(activeSheet?.fixed),
-        destructive: true,
-      },
-      ...(activeSheet?.fixed ? [{ key: 'fixed', kind: 'note' as const, text: activeSheet.fixed }] : []),
-    ]
-  }, [activeSheet?.fixed, columnContextMenu, columnCount, deleteColumn, isEditing])
+  // What was typed goes along: it is saved before the other app reads the file.
+  const openOutside = useCallback(() => {
+    void saveFirstRef.current()
+      .then(saved => (saved ? openVaultPathWithDefaultAppOrch(path) : undefined))
+      .catch((err) => { setOpenInSystemError(err instanceof Error ? err.message : 'The file could not be opened in another app.') })
+  }, [path])
+  const menu = useTableGridMenuBlock({ root: gridRootRef, isEditing, columnCount, fixed: activeSheet?.fixed, onDeleteColumn: deleteColumn, onOpenOutside: canOpenInSystem ? openOutside : undefined })
 
   return (
     <div className={cn(
@@ -885,22 +845,22 @@ function TableDocumentBlock({
         <div className="border-b border-border/40 bg-muted/10 px-5 py-2.5">
           <div className="mb-2.5 space-y-2 rounded-md border border-border/60 bg-background/65 p-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <button
+              <Button
                 type="button"
                 onClick={() => setGooglePickerOpen((value) => !value)}
                 disabled={!hasGoogleConnection}
-                className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-55"
+                variant="outline" size="sm"
               >
                 {googlePickerOpen ? 'Hide Drive Sheets' : 'Pick from Drive'}
-              </button>
+              </Button>
               {isGoogleDriveVault && (
-                <button
+                <Button
                   type="button"
                   onClick={() => setShowGoogleAdvancedFields((value) => !value)}
-                  className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:bg-muted"
+                  variant="outline" size="sm"
                 >
                   {showGoogleAdvancedFields ? 'Hide Advanced' : 'Show Advanced'}
-                </button>
+                </Button>
               )}
             </div>
 
@@ -1042,26 +1002,14 @@ function TableDocumentBlock({
         )}
       </div>
 
-      {columnContextMenu && columnContextMenuEntries.length > 0 && (
-        <ContextMenuBlock
-          entries={columnContextMenuEntries}
-          position={{ x: columnContextMenu.x, y: columnContextMenu.y }}
-          onClose={() => setColumnContextMenu(null)}
-        />
-      )}
+      {menu.place && menu.entries.length > 0 && <ContextMenuBlock entries={menu.entries} position={menu.place} onClose={menu.close} />}
 
       {(saveError || successMessage || conflict) && (
         <div className="border-t border-border/50 px-5 py-2.5 text-sm">
           {saveError && <div className="text-destructive">{saveError}</div>}
           {successMessage && <div className="text-success">{successMessage}</div>}
           {conflict && (
-            <button
-              type="button"
-              onClick={loadLatestConflictVersion}
-              className="mt-2 rounded border border-border px-2.5 py-1 text-xs hover:bg-muted"
-            >
-              Load latest file version
-            </button>
+            <Button type="button" variant="outline" size="sm" className="mt-2" onClick={loadLatestConflictVersion}>Load latest file version</Button>
           )}
         </div>
       )}

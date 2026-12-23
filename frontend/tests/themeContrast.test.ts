@@ -244,7 +244,6 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
       for (const wash of [0, 0.06, 0.12]) check(`ordinary, ${wash}`, text, over(text, wash, control))
       for (const surface of ['--background', '--card', '--paper']) {
         const ground = rgb(vars, surface)
-        for (const wash of [0.08, 0.12, 0.17]) check(`soft, ${wash} on ${surface}`, text, over(text, wash, ground))
         // Off is faint on purpose, and still there to be read.
         const off = contrast(over(rgb(vars, '--muted-foreground'), 0.7, ground), ground)
         if (!(off >= 2.4)) low.push(`disabled on ${surface}: ${off.toFixed(2)}`)
@@ -492,6 +491,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
       return fromOklch([Math.min(l, base + yellow * bump('yellow', h, c) + orange * o - green * bump('green', h, c)), c, h - turn * o])
     }
     const equal = Number(/clamp\(0, \(([\d.]+) -/.exec(page.get('--selected-accent-white')!)![1])
+    const doneShares = ['over', 'press'].map((state): [string, number] => [state, Number(/away\) (\d+)%/.exec(page.get(`--done-${state}`)!)![1]) / 100])
     for (const [name, hue] of Object.entries({ ...MAC_ACCENTS[dark ? 'dark' : 'light'], ...OWN_PICKS })) {
       const picked = toOklch([1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb)
       const disc = made('--selected-accent-solid', picked)
@@ -499,6 +499,11 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
       const onDisc = contrast(white ? [1, 1, 1] : [0, 0, 0], disc)
       const icon = contrast(made('--selected-accent-icon', picked), tile)
       if (onDisc < 4.5) low.push(`number on ${name}: ${onDisc.toFixed(2)}`)
+      // Done (button.tsx): the same words on it, also under the pointer and pressed (buttons.css).
+      for (const [state, share] of doneShares) {
+        const onDone = contrast(white ? [1, 1, 1] : [0, 0, 0], over(white ? [0, 0, 0] : [1, 1, 1], share, disc))
+        if (onDone < 4.5) low.push(`Done in ${name}, ${state}: ${onDone.toFixed(2)}`)
+      }
       if (icon < 3) low.push(`icon in ${name}: ${icon.toFixed(2)}`)
       if (white === name.includes('yellow')) low.push(`${name} has the wrong digit`)
       // Clear, not muddy: as strong as the accent itself, and no darker than the digit asks for.

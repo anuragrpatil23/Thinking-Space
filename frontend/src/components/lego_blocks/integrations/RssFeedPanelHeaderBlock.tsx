@@ -1,6 +1,9 @@
 // The feed panel's bar: its name, what the list shows, and what can be done to it.
 
 import type { ReactNode } from 'react'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { Check, ChevronsDownUp, ChevronsUpDown, Layers, List, Rss, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
@@ -73,14 +76,7 @@ export default function RssFeedPanelHeaderBlock({
       native && 'flex-wrap gap-y-1',
     )}>
       {focusedFeedId && onClearFocus && !deleteMode && (
-        <button
-          type="button"
-          onClick={onClearFocus}
-          className="ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
-          title="Show all feeds"
-        >
-          <APP_ICONS.back className="h-4 w-4" />
-        </button>
+        <IconButtonBlock icon={APP_ICONS.back} label="Show all feeds" onClick={onClearFocus} />
       )}
       {!native && <Rss className="h-3.5 w-3.5 shrink-0 text-tone-orange-vivid" />}
       {/* Native: the page already says Feed, so the bar leads with the Readable / Other tabs;
@@ -115,102 +111,51 @@ export default function RssFeedPanelHeaderBlock({
       )}
       {!deleteMode && sourceFilter}
       {!deleteMode && onToggleExpandAll && (
-        <button
-          type="button"
-          onClick={onToggleExpandAll}
-          title={anythingExpanded ? 'Collapse all' : 'Expand all'}
-          className="ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2"
-        >
-          {anythingExpanded ? <ChevronsDownUp className="h-4 w-4" /> : <ChevronsUpDown className="h-4 w-4" />}
-        </button>
+        <IconButtonBlock icon={anythingExpanded ? ChevronsDownUp : ChevronsUpDown} label={anythingExpanded ? 'Collapse all' : 'Expand all'} onClick={onToggleExpandAll} />
       )}
 
       {!deleteMode && (
-        <button
-          type="button"
-          onClick={onToggleViewMode}
-          className={cn(
-            'ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2 hover:bg-muted/80 hover:text-foreground',
-            viewMode === 'reels' ? 'text-primary' : 'text-muted-foreground',
-          )}
-          title={
-            viewMode === 'compact' ? 'Use timeline view'
-              : viewMode === 'timeline' ? 'Use reels view'
-                : 'Use compact feed view'
-          }
-        >
-          {viewMode === 'reels' ? <Layers className="h-4 w-4" /> : <List className="h-4 w-4" />}
-        </button>
+        <IconButtonBlock icon={viewMode === 'reels' ? Layers : List} label={viewMode === 'compact' ? 'Use timeline view' : viewMode === 'timeline' ? 'Use reels view' : 'Use compact feed view'} onClick={onToggleViewMode} />
       )}
 
       {!deleteMode && !native && typeof totalUnread === 'number' && totalUnread > 0 && (
         <span className="shrink-0 text-micro text-muted-foreground">{totalUnread} unread</span>
       )}
       {!deleteMode && onMarkAllRead && (
-        <button
-          type="button"
-          onClick={onMarkAllRead}
-          className="ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
-          title="Mark all read"
-        >
-          <Check className="h-4 w-4" />
-        </button>
+        <IconButtonBlock icon={Check} label="Mark all read" onClick={onMarkAllRead} />
       )}
 
       {/* Delete mode: cancel + confirm */}
       {deleteMode ? (
         <>
-          <button
-            type="button"
-            onClick={onCancelDeleteMode}
-            className="ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
-            title="Cancel"
-          >
-            <X className="h-4 w-4" />
-          </button>
-          <button
+          <IconButtonBlock icon={X} label="Cancel" onClick={onCancelDeleteMode} />
+          <Button
             type="button"
             onClick={onConfirmDelete}
             disabled={pendingDeleteCount === 0}
-            className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-caption font-medium text-destructive-strong hover:bg-destructive-vivid/10 disabled:opacity-40"
             title="Confirm deletion"
+            variant="outline" size="sm" destructive
           >
-            <APP_ICONS.delete className="h-3.5 w-3.5" />
+            <APP_ICONS.delete />
             {pendingDeleteCount > 0 && pendingDeleteCount}
-          </button>
+          </Button>
         </>
       ) : onEnterDeleteMode ? (
-        <button
-          type="button"
-          onClick={onEnterDeleteMode}
-          className="ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-destructive-vivid/10 hover:text-destructive-strong"
-          title="Remove read articles"
-        >
-          <APP_ICONS.delete className="h-4 w-4" />
-        </button>
+        <IconButtonBlock icon={APP_ICONS.delete} label="Remove read articles" destructive onClick={onEnterDeleteMode} />
       ) : null}
 
       {!deleteMode && (
         <>
-          <button
+          <Button
             type="button"
             onClick={onRefresh}
             disabled={refreshing}
-            className="ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground disabled:opacity-40"
             title="Refresh feeds"
-          >
-            <APP_ICONS.refresh className={cn('h-4 w-4', refreshing && 'animate-spin')} />
-          </button>
+            square aria-label="Refresh feeds"
+          ><SpinnerBlock icon={APP_ICONS.refresh} turning={refreshing} className="h-4 w-4" /></Button>
           {/* In F9 the feed is a page, not a panel: nothing to close */}
           {!native && (
-            <button
-              type="button"
-              onClick={onClose}
-              className="ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
-              title="Close the feed"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <IconButtonBlock icon={X} label="Close the feed" onClick={onClose} />
           )}
         </>
       )}

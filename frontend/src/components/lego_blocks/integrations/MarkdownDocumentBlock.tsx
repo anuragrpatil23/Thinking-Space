@@ -13,6 +13,7 @@ import {
   ensureMarkdownFenceRenderersBlock,
 } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import {
   MarkdownDocumentConflictError, documentErrorWordsBlock,
@@ -232,7 +233,7 @@ function MarkdownTextDocumentRuntimeBlock({
   )
   const [showAiPanel, setShowAiPanel] = useState(false)
   const [viewMindmapPanelOpen, setViewMindmapPanelOpen] = useState(false)
-  const [phoneContentsOpen, setPhoneContentsOpen] = useState(false) // iPhone: the Contents strip waits behind a header button
+  const [readingToolsHost, setReadingToolsHost] = useState<HTMLElement | null>(null) // the header's place for Contents and Mindmap
   const [editorSettings] = useState<MarkdownEditorSettingsBlock>(
     () => readMarkdownEditorSettingsBlock(),
   )
@@ -1659,7 +1660,7 @@ function MarkdownTextDocumentRuntimeBlock({
             meta={meta}
             onClose={onClose}
             onOpenAsNotebook={onOpenAsNotebook}
-            phoneContentsOpen={phoneContentsOpen} onTogglePhoneContents={() => setPhoneContentsOpen(open => !open)}
+            setReadingToolsHost={setReadingToolsHost} mindmapOpen={viewMindmapPanelOpen} setMindmapOpen={setViewMindmapPanelOpen}
             path={path}
             renameError={renameError}
             renaming={renaming}
@@ -1734,7 +1735,7 @@ function MarkdownTextDocumentRuntimeBlock({
               headerHeight={headerHeight}
               hideTopBarInView={hideTopBarInView}
               isHeaderHidden={isHeaderHidden}
-              isIosPhone={isIosPhone} phoneStripFolded={isIosPhone && !phoneContentsOpen}
+              isIosPhone={isIosPhone} readingToolsHost={readingToolsHost}
               isLinkedDocument={isLinkedDocument}
               markdownComponents={markdownComponents}
               markdownRehypePlugins={markdownRehypePlugins}
@@ -1777,12 +1778,9 @@ function MarkdownTextDocumentRuntimeBlock({
             )}
 
             {conflict && (
-              <button
-                onClick={useLatestConflictVersion}
-                className="rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:bg-muted"
-              >
+              <Button type="button" variant="outline" onClick={useLatestConflictVersion}>
                 Load latest file version
-              </button>
+              </Button>
             )}
           </div>
         )}

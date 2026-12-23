@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 export const BUTTON_FEEL_CLASS_BLOCK =
   "relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-press font-medium transition-[color,background-color,box-shadow,opacity,transform] duration-100 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 disabled:active:scale-100 aria-[busy=true]:active:scale-100 [&_svg]:shrink-0"
 
-/** Off: no fill, faint words, a faint edge. A grey fill is a button that works (`soft`). */
+/** Off: no fill, faint words, a faint edge. */
 const DISABLED = "disabled:bg-transparent disabled:text-muted-foreground/70 disabled:shadow-press-off"
 
 const buttonVariants = cva(BUTTON_FEEL_CLASS_BLOCK, {
@@ -18,7 +18,7 @@ const buttonVariants = cva(BUTTON_FEEL_CLASS_BLOCK, {
     look: {
       default: `bg-main text-primary-foreground shadow-press-filled hover:bg-main-over active:bg-main-press active:shadow-press-down ${DISABLED}`,
       outline: `bg-control text-foreground shadow-press-edge hover:bg-control-over active:bg-control-press active:shadow-press-edge-down ${DISABLED}`,
-      soft: `bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.12] active:bg-foreground/[0.17] ${DISABLED}`,
+      accent: `bg-selected-accent-solid text-selected-accent-digit shadow-press-filled hover:bg-selected-accent-over active:bg-selected-accent-press active:shadow-press-down ${DISABLED}`,
       link: "ltm-touch-reach rounded text-link underline-offset-2 hover:underline active:scale-100 active:opacity-70 disabled:text-muted-foreground/70 disabled:no-underline",
       icon: "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground active:bg-foreground/[0.12] disabled:bg-transparent disabled:text-muted-foreground/60",
     },
@@ -55,10 +55,10 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   asChild?: boolean
   /**
    * default: filled, the one main thing of a view. outline: every other button with words, Cancel too.
-   * soft: the one that ends a mode in a bar (Done); never Cancel, never in a dialog.
+   * accent: filled with the person's own colour, only for the one that ends a mode in a bar (Done). Never in a dialog.
    * link: words that only lead somewhere. A button with words always has an edge or a fill; only an icon may be bare.
    */
-  variant?: "default" | "outline" | "soft" | "link"
+  variant?: "default" | "outline" | "accent" | "link"
   /** 28, 32 (the usual one) or 36px, the height of a form's fields. */
   size?: "sm" | "md" | "lg"
   /** Only an icon, bare until it is touched unless a `variant` is given. It needs an `aria-label`: use IconButtonBlock, which has a tooltip too. */

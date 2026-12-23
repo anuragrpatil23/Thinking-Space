@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_TAB_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
@@ -214,16 +215,9 @@ export default function AppTabsBlock({
               })}
             </div>
           </div>
-          <button
-            ref={createTabButtonRef}
-            type="button"
-            onClick={onCreateTab}
-            className="ltm-top-chrome-capsule ltm-motion-fast inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-background/90 text-muted-foreground transition-colors hover:text-foreground"
-            aria-label="Create new app tab"
-            title="New tab"
-          >
-            <APP_ICONS.add className="h-3.5 w-3.5" />
-          </button>
+          <Button ref={createTabButtonRef} type="button" square onClick={onCreateTab} aria-label="Create new app tab" title="New tab">
+            <APP_ICONS.add />
+          </Button>
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { useElectronWebviewLoadErrorBlock } from '@/components/lego_blocks/hooks/shared/useElectronWebviewLoadErrorBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useWindowActivityBlock } from '@/components/lego_blocks/hooks/shared/useWindowActivityBlock'
@@ -85,13 +86,14 @@ function GoogleWorkspaceViewerBlock({
           <div className="w-full max-w-lg rounded-2xl border border-destructive-vivid/20 bg-destructive-vivid/5 p-6 text-center">
             <div className="text-sm font-medium text-foreground">Google Workspace page could not be shown here</div>
             <p className="mt-2 text-sm text-muted-foreground">{loadError}</p>
-            <button
+            <Button
               type="button"
               onClick={handleOpenExternal}
-              className="mt-4 inline-flex rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+              variant="outline"
+              className="mt-4"
             >
               Open in browser
-            </button>
+            </Button>
           </div>
         </div>
       )
@@ -116,13 +118,14 @@ function GoogleWorkspaceViewerBlock({
               <p className="mt-2 text-sm text-muted-foreground">
                 This workspace view was suspended after inactivity. Reload to restore it.
               </p>
-              <button
+              <Button
                 type="button"
                 onClick={handleReloadWebview}
-                className="mt-4 inline-flex rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                variant="outline"
+                className="mt-4"
               >
                 Reload webview
-              </button>
+              </Button>
             </div>
           </div>
         )}

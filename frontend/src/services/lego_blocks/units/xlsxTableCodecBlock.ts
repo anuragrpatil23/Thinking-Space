@@ -227,7 +227,7 @@ export function decodeXlsxTableBlock(bytes: Uint8Array): TableDocumentBlock {
     name: sheet.name,
     rows: gridOf(cells),
     ...(locked && { locked }),
-    ...((placed || hasFormulas || named) && { fixed: 'Rows and columns can only be put in or taken out in Excel: formulas, widths or merged cells here would no longer fit. Cells can be emptied, and rows added at the end.' }),
+    ...((placed || hasFormulas || named) && { fixed: 'Formulas, widths or merged cells would no longer fit.' }),
   }))
   if (sheets.length === 0) return createEmptyTableDocumentBlock('xlsx')
   const notices = book.zip.names().some(name => name.startsWith('_xmlsignatures/')) ? ['This workbook is signed. The signature will no longer hold once a change is saved.'] : []

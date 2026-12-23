@@ -30,25 +30,25 @@ export default function AiAssistReviewBlock({ suggestion, onApply, onDiscard, on
       </div>
 
       <div className="flex items-center gap-2">
-        <button
+        <Button
           type="button"
           onClick={() => setEditMode((prev) => !prev)}
           onPointerEnter={preloadInlineEditorBlock}
-          className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs text-foreground hover:bg-muted"
+          variant="outline"
         >
           {editMode ? 'Done editing' : 'Edit'}
-        </button>
+        </Button>
         {editMode && (
           <span className="text-xs text-muted-foreground">Editing suggestion block (diff updates live)</span>
         )}
         {!editMode && onStartInlineApply && (
-          <button
+          <Button
             type="button"
             onClick={() => onStartInlineApply(editedContent)}
-            className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs text-foreground hover:bg-muted"
+            variant="outline"
           >
             Inline apply in editor
-          </button>
+          </Button>
         )}
       </div>
 

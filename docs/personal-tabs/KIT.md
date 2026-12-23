@@ -354,7 +354,7 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 | `FieldRowBlock` | Two fields on one line where there is room. |
 | `FormActionsBlock` | The Save and Cancel pair. `busy` while saving (`busyLabel` says what is happening); `extra` sits on the left. |
 | `FieldBlock` | The label-and-hint wrapper, for a control the kit does not have. |
-| `Button` | A button with words. `variant`: `default` (filled, the one main action), `outline` (every other one, Cancel too), `soft` (the one Done that ends a mode in a bar), `link` (words that only lead somewhere). `destructive` for what takes something away. `size`: `sm` 28px, `md` 32px (leave it out), `lg` 36px. `busy` while it works, `done="Copied"` for a moment after, `on` for a toggle. |
+| `Button` | A button with words. `variant`: `default` (filled, the one main action), `outline` (every other one, Cancel too), `accent` (filled with the person's own colour, only for the one Done that ends a mode in a bar), `link` (words that only lead somewhere). `destructive` for what takes something away. `size`: `sm` 28px, `md` 32px (leave it out), `lg` 36px. `busy` while it works, `done="Copied"` for a moment after, `on` for a toggle. |
 
 ## Keeping data
 

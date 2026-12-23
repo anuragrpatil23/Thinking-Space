@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
@@ -132,16 +133,13 @@ export default function MonthCalendar({
     )
   }
 
-  const navBtn = `inline-flex items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30 ${compact ? 'h-6 w-6' : 'h-8 w-8'}`
   const selectCls = `rounded-control bg-transparent font-semibold text-foreground transition-colors hover:bg-muted/70 active:bg-muted ${compact ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-1 text-sm'}`
 
   return (
     <div className="space-y-1.5">
       {/* Header: month/year nav */}
       <div className="flex items-center justify-between gap-1">
-        <button onClick={goPrev} className={navBtn} aria-label="Previous month">
-          <ChevronLeft className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
-        </button>
+        <Button type="button" size={compact ? 'sm' : 'md'} square onClick={goPrev} aria-label="Previous month"><ChevronLeft /></Button>
 
         <div className="flex items-center gap-0.5">
           <NativeSelectBlock bare
@@ -166,14 +164,7 @@ export default function MonthCalendar({
           </NativeSelectBlock>
         </div>
 
-        <button
-          onClick={goNext}
-          disabled={!canGoForward}
-          className={navBtn}
-          aria-label="Next month"
-        >
-          <ChevronRight className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
-        </button>
+        <Button type="button" size={compact ? 'sm' : 'md'} square onClick={goNext} disabled={!canGoForward} aria-label="Next month"><ChevronRight /></Button>
       </div>
 
       {/* Weekday labels */}

@@ -1,4 +1,5 @@
 import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import HomeTileBlock, { HomeTileFigureBlock } from '@/components/lego_blocks/units/HomeTileBlock'
 import { useMemo, useRef, useState, useEffect, useCallback } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
@@ -469,24 +470,10 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
       </div>
 
       {canUp && (
-        <button
-          type="button"
-          onClick={() => scrollByPage(-1)}
-          aria-label="Scroll up"
-          className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full border border-border/40 bg-background/85 text-muted-foreground shadow-sm backdrop-blur transition hover:text-foreground"
-        >
-          <ChevronUp className="h-3.5 w-3.5" />
-        </button>
+        <Button type="button" variant="outline" size="sm" square onClick={() => scrollByPage(-1)} aria-label="Scroll up" className="absolute right-2 top-2 z-10"><ChevronUp /></Button>
       )}
       {canDown && (
-        <button
-          type="button"
-          onClick={() => scrollByPage(1)}
-          aria-label="Scroll down"
-          className="absolute bottom-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-full border border-border/40 bg-background/85 text-muted-foreground shadow-sm backdrop-blur transition hover:text-foreground"
-        >
-          <ChevronDown className="h-3.5 w-3.5" />
-        </button>
+        <Button type="button" variant="outline" size="sm" square onClick={() => scrollByPage(1)} aria-label="Scroll down" className="absolute bottom-2 right-2 z-10"><ChevronDown /></Button>
       )}
       </div>
     </div>

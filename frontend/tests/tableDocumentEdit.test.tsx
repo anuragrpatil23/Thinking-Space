@@ -24,7 +24,13 @@ vi.mock('react-datasheet-grid', async (original) => ({
   DataSheetGrid: (props: GridProps) => {
     const [columns] = useState(props.columns)
     grid = { ...props, columns }
-    return <p>the grid</p>
+    return (
+      <div className="dsg-container">
+        <p>the grid</p>
+        <div className="dsg-row dsg-row-header"><div className="dsg-cell ts-table-column-header ts-table-column-header-1">B</div></div>
+        <div className="dsg-row"><div className="dsg-cell dsg-cell-gutter">4</div><div className="dsg-cell">a cell of row 4</div></div>
+      </div>
+    )
   },
 }))
 const { default: TableDocumentBlock } = await import('@/components/lego_blocks/integrations/TableDocumentBlock')
@@ -89,4 +95,18 @@ it('a formula becomes a plain value only when asked, and one that others copy ne
   fireEvent.click(screen.getByRole('button', { name: 'Replace with its result' }))
   expect(locked(2, 3)).toBe(false)
   expect(grid.value[2].c3).toBe('30')
+})
+
+it('says why a row or column cannot be deleted, where a person tries it', async () => {
+  await open()
+  fireEvent.contextMenu(screen.getByText('a cell of row 4'))
+  expect(screen.queryByText(/Not possible here/)).toBeNull() // only while editing
+  fireEvent.click(screen.getByRole('button', { name: 'Edit table' }))
+  for (const [place, item] of [['a cell of row 4', 'Delete row 4'], ['B', 'Delete column B']]) {
+    fireEvent.contextMenu(screen.getByText(place))
+    expect(screen.getByText(item).closest('button')!.disabled).toBe(true)
+    expect(screen.getByText(/Not possible here. Formulas/)).toBeTruthy()
+    expect(screen.getByText(/Excel can do it/)).toBeTruthy()
+    fireEvent.keyDown(document, { key: 'Escape' })
+  }
 })

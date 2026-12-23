@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { createPortal } from 'react-dom'
 import { Minus, Pause, Play, Plus, Ruler, Timer, X } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { useReadingPacerBlock, type ReadingPacerOptionsBlock } from '@/components/lego_blocks/hooks/useReadingPacerBlock'
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
@@ -48,9 +48,7 @@ export function ReadingPacerBlock({ look = 'toolbar', disabled, ...options }: Re
       <Ruler strokeWidth={1.75} />
     </Button>
   ) : (
-    <button type="button" onClick={toggle} disabled={disabled} title={title} aria-label="Reading pacer" aria-pressed={on} className={cn('ltm-touch-reach rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', on && 'bg-muted text-foreground')}>
-      <Ruler className="h-4 w-4" />
-    </button>
+    <IconButtonBlock icon={Ruler} label={title} size="sm" on={on} disabled={disabled} onClick={toggle} />
   )
 
   const line = pacer.line
@@ -68,7 +66,7 @@ export function ReadingPacerBlock({ look = 'toolbar', disabled, ...options }: Re
       <>
         <span className="px-1 text-caption text-muted-foreground">Read as you always do, from the marked line.</span>
         <span className="tabular-nums px-1 text-body font-medium">{clock(pacer.leftMs)}</span>
-        <Button type="button" variant="soft" size="sm" onClick={pacer.endBaseline}>Done</Button>
+        <Button type="button" variant="accent" size="sm" onClick={pacer.endBaseline}>Done</Button>
       </>
     )
   } else if (pacer.phase === 'baseline-end') {

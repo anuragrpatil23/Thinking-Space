@@ -42,7 +42,7 @@ When a formula is replaced, Excel's own list of formulas (`calcChain.xml`) is ta
 | a cell of an array formula, a what-if table or a pivot table | Excel does not let one of them change alone |
 | the heading of an Excel table | the table's own part names it too, and the two must agree |
 | a covered part of a merged cell | what is typed there would never be seen |
-| putting in or taking out rows and columns, when anything in the file depends on where a cell stands | formulas, widths and merged cells would no longer fit. Rows can be added at the end. |
+| putting in or taking out rows and columns, when anything in the file depends on where a cell stands | formulas, widths and merged cells would no longer fit. Rows can be added at the end. A right-click on a row or a column's heading says so, and opens the file in Excel after saving (`useTableGridMenuBlock`). |
 
 A signed workbook says that its signature will not hold. If a locked cell is changed all the same, the save stops and writes nothing.
 

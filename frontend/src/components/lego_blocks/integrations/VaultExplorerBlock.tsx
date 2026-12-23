@@ -1,4 +1,6 @@
 import { type ComponentType, type CSSProperties, type DragEvent as ReactDragEvent, forwardRef, type ReactNode, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import ExplorerFolderIconBlock from '@/components/lego_blocks/units/ExplorerFolderIconBlock'
 import ExplorerNumberBlock from '@/components/lego_blocks/units/ExplorerNumberBlock'
 import { guideDepthsBlock, guidedFoldersBlock, numberedFolderBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
@@ -60,7 +62,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/lego_blocks/units/ui/select'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
+import { TooltipProvider } from '@/components/lego_blocks/units/ui/tooltip'
 import type { SessionTelemetry } from '@/services/orchestrators/sessionTelemetryOrch'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
 import ExplorerGreetingBlock from '@/components/lego_blocks/units/ExplorerGreetingBlock'
@@ -1798,11 +1800,12 @@ function VaultExplorerBlockInner({
                      always a way to see and close it. Pressing it must not
                      blur the field first — the blur would fold search away
                      and this click would reopen it. */
-                  <button
+                  <Button
                     type="button"
                     title={calmSearchFolded ? 'Search files' : 'Close search'}
                     aria-label={calmSearchFolded ? 'Search files' : 'Close search'}
-                    aria-pressed={!calmSearchFolded}
+                    square
+                    on={!calmSearchFolded}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => {
                       if (!calmSearchFolded) {
@@ -1813,13 +1816,9 @@ function VaultExplorerBlockInner({
                       setCompactSearchOpen(true)
                       window.requestAnimationFrame(() => calmSearchInputRef.current?.focus())
                     }}
-                    className={cn(
-                      'ltm-touch-target inline-flex items-center justify-center rounded-lg p-1.5 transition-colors hover:bg-muted hover:text-foreground',
-                      calmSearchFolded ? 'text-muted-foreground' : 'bg-muted text-foreground',
-                    )}
-                  >
-                    <APP_ICONS.search className="h-4 w-4" />
-                  </button>
+                                      >
+                    <APP_ICONS.search />
+                  </Button>
                 )}
                 {toolbarActionsSlot}
                 <OverflowMenuButtonBlock icon={Plus} title="New…" entries={createEntries} />
@@ -1907,25 +1906,7 @@ function VaultExplorerBlockInner({
               disabled?: boolean
               active?: boolean
             }) => (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label={label}
-                    disabled={disabled}
-                    onClick={onClick}
-                    className={cn(
-                      'ltm-touch-target flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors',
-                      !disabled && !active && 'hover:bg-muted hover:text-foreground',
-                      !disabled && active && 'bg-muted text-foreground',
-                      disabled && 'cursor-not-allowed opacity-40',
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">{label}</TooltipContent>
-              </Tooltip>
+              <IconButtonBlock icon={Icon} label={label} side="bottom" disabled={disabled} active={active} onClick={onClick} />
             )
             return (
               <TooltipProvider delayDuration={200}>

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { ChevronRight, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { rssDayLabelBlock } from '@/services/lego_blocks/units/rssStoryBlock'
@@ -71,14 +72,7 @@ export function FeedNotesByDayBlock({ days, openDays = 2, onOpenArticle, article
                     <span className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
                       {articleActions?.(article)}
                       {article.tags.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => { void removeFeedNotesOrch(article.tags.map(t => t.id)) }}
-                          title="Remove from here (the article's questions and comments stay)"
-                          className="rounded-md p-1 hover:bg-muted"
-                        >
-                          <X className="h-3.5 w-3.5 text-muted-foreground/70 hover:text-foreground/80" />
-                        </button>
+                        <IconButtonBlock icon={X} label="Remove from here (the article’s questions and comments stay)" size="sm" onClick={() => { void removeFeedNotesOrch(article.tags.map(t => t.id)) }} />
                       )}
                     </span>
                   </div>

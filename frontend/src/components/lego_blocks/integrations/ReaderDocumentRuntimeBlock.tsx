@@ -1,4 +1,5 @@
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { X, FileText, BookOpenText } from 'lucide-react'
 import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadableLazyBlock'
@@ -184,13 +185,7 @@ export function ReaderDocumentRuntimeBlock({
                   is used often enough to earn a permanent button. */}
               <OverflowMenuButtonBlock entries={pdfHeaderMenuEntries} title="File actions" className={phoneTap} />
               {showCloseButton && onClose && (
-                <button
-                  onClick={onClose}
-                  className={cn('rounded-lg p-1.5 transition-colors hover:bg-muted', phoneTap)}
-                  title="Close"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                <IconButtonBlock icon={X} label="Close" size="sm" className={phoneTap} onClick={onClose} />
               )}
             </div>
           </div>

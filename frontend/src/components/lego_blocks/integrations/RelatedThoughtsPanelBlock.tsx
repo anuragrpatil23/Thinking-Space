@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { findRelated, type SimilarityMatch } from '@/services/lego_blocks/integrations/aiBlock'
 import { cn } from '@/lib/utils'
 
@@ -137,9 +138,8 @@ export default function RelatedThoughtsPanelBlock({
                     </div>
                     </td>
                     <td className="px-2.5 py-2 align-top">
-                      <button
+                      <Button
                         type="button"
-                        className="rounded-md border border-border/70 px-2 py-1 text-caption font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
                         onClick={(event) => {
                           if (openDisabled || !onOpenPath) return
                           if ((event.metaKey || event.ctrlKey) && onOpenPathInNewTab) {
@@ -150,9 +150,10 @@ export default function RelatedThoughtsPanelBlock({
                         }}
                         disabled={openDisabled}
                         title={isCurrentFile ? 'Already open' : undefined}
+                        variant="outline" size="sm"
                       >
                         {isCurrentFile ? 'Current file' : 'Open'}
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 )

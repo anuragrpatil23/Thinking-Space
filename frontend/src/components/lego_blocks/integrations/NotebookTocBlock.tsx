@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { Folder, FileText, File, GripVertical, LayoutGrid, List, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { isExcalidrawPathBlock } from '@/services/lego_blocks/units/excalidrawPathBlock'
@@ -669,32 +670,8 @@ function NotebookTocBlock({
             Pages
             <span className="ml-1.5 font-normal normal-case tracking-normal opacity-60">{totalPages}</span>
           </h3>
-          <button
-            type="button"
-            className={cn(
-              'rounded p-1 transition-colors',
-              viewMode === 'grid'
-                ? 'bg-muted text-foreground'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-            onClick={() => onViewModeChange('grid')}
-            title="Grid view"
-          >
-            <LayoutGrid className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            className={cn(
-              'rounded p-1 transition-colors',
-              viewMode === 'list'
-                ? 'bg-muted text-foreground'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-            onClick={() => onViewModeChange('list')}
-            title="List view"
-          >
-            <List className="h-3.5 w-3.5" />
-          </button>
+          <IconButtonBlock icon={LayoutGrid} label="Grid view" size="sm" on={viewMode === 'grid'} onClick={() => onViewModeChange('grid')} />
+          <IconButtonBlock icon={List} label="List view" size="sm" on={viewMode === 'list'} onClick={() => onViewModeChange('list')} />
         </div>
       ) : null}
 
