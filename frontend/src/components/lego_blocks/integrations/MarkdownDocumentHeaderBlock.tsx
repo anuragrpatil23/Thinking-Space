@@ -356,7 +356,7 @@ export default function MarkdownDocumentHeaderBlock({
 
           {isEditing && !isExcalidrawDoc && (
             <>
-              <Button size="sm" variant="soft" className="ml-1"
+              <Button size="sm" variant="accent" className="ml-1"
                 type="button"
                 onClick={() => { void finishEditing() }}
                 disabled={saving}
@@ -369,7 +369,7 @@ export default function MarkdownDocumentHeaderBlock({
 
           {isEditing && isExcalidrawDoc && (
             <>
-              <Button size="sm" variant="soft" className="ml-1"
+              <Button size="sm" variant="accent" className="ml-1"
                 type="button"
                 onClick={() => { void finishEditing() }}
                 disabled={saving}
