@@ -472,23 +472,6 @@ describe('undertaking comments', () => {
     const { addUndertakingCommentOrch } = await import('@/services/orchestrators/aiActivityUndertakingOrch')
     await expect(addUndertakingCommentOrch('F9', 'f9-und-micron', '   ')).rejects.toThrow(/empty/i)
   })
-
-  it('removes a comment by its position in the newest-first list', async () => {
-    seedRecord(makeRecord({ comments: [
-      { date: '2026-07-31', author: '', text: 'newest' },
-      { date: '2026-06-02', author: '', text: 'oldest' },
-    ] }))
-    const { removeUndertakingCommentOrch } = await import('@/services/orchestrators/aiActivityUndertakingOrch')
-
-    const { record } = await removeUndertakingCommentOrch('F9', 'f9-und-micron', 0)
-    expect(record.comments.map(n => n.text)).toEqual(['oldest'])
-  })
-
-  it('throws on an out-of-range comment index rather than silently no-op', async () => {
-    seedRecord(makeRecord())
-    const { removeUndertakingCommentOrch } = await import('@/services/orchestrators/aiActivityUndertakingOrch')
-    await expect(removeUndertakingCommentOrch('F9', 'f9-und-micron', 3)).rejects.toThrow(/no comment/i)
-  })
 })
 
 describe('updateUndertakingFieldsOrch', () => {

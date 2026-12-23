@@ -78,11 +78,11 @@ class FakeVaultFS {
 const fakeFs = new FakeVaultFS()
 vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({ getVaultFS: () => fakeFs }))
 
-const { fileClaimsOrch, fileSessionOrch, fileTopicOrch, mergeLinesOrch, takeLineAwayOrch, unfileSessionsOrch } = await import('@/services/orchestrators/sessionFilingOrch')
+const { fileClaimsOrch, fileSessionOrch, fileTopicOrch, mergeLinesOrch, takeLineAwayOrch } = await import('@/services/orchestrators/sessionFilingOrch')
 const { getUndertakingBlock, listUndertakingsBlock, writeSectionBlock } = await import('@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock')
 const { appendProposalsBlock } = await import('@/services/lego_blocks/integrations/assignmentLogStoreBlock')
 const { createUndertakingOrch } = await import('@/services/orchestrators/assignmentQueueOrch')
-const { updateUndertakingFieldsOrch } = await import('@/services/orchestrators/aiActivityUndertakingOrch')
+const { addUndertakingCommentOrch, updateUndertakingFieldsOrch } = await import('@/services/orchestrators/aiActivityUndertakingOrch')
 
 function makeChain(overrides: Partial<ProjectSessionDigest> = {}): ProjectSessionDigest {
   const sessionId = overrides.sessionId ?? 'c-1'
@@ -229,7 +229,7 @@ describe('filing by itself', () => {
     expect(await fileClaimsOrch('F9')).toEqual([])
     await claim('a', '2026-12-10T11:10:00Z')
     await fileClaimsOrch('F9')
-    const undo = await unfileSessionsOrch('F9', 'a', [S])
+    const undo = await fileSessionOrch({ projectId: 'F9', sessionId: S, from: 'a' })
     await fileClaimsOrch('F9')
     expect(on(S)).toEqual([])
     await undo()
@@ -302,6 +302,65 @@ describe('fixing it', () => {
     await undo()
     expect([on(S), on('both'), line('a')!.mergedInto, line('b')!.comments]).toEqual([['a'], ['a', 'b'], undefined, []])
     await expect(mergeLinesOrch('F9', 'a', 'a')).rejects.toThrow('same line')
+  })
+
+  it('takes out and moves a session that is under a line by the key of one merged into it', async () => {
+    seedRecord('F9', makeRecord({ key: 'a', mergedInto: 'b' })); seedRecord('F9', makeRecord({ key: 'b', uuid: 'b' }))
+    sitting(S, 10, { undertaking: ['a'] }); sitting('two', 11, { undertaking: ['a'] })
+    await fileSessionOrch({ projectId: 'F9', sessionId: S, from: 'b' })
+    await fileSessionOrch({ projectId: 'F9', sessionId: 'two', from: 'b', to: 'c' })
+    expect([on(S), on('two')]).toEqual([[], ['c']])
+  })
+
+  it('undoes a merge without what was written after it', async () => {
+    seedRecord('F9', makeRecord({ key: 'a', title: 'Small', head: 'Small came out.\n\nIn two parts.', tags: ['x'], comments: [{ date: '2026-12-01', author: '', text: 'Of a' }] }))
+    seedRecord('F9', makeRecord({ key: 'b', uuid: 'b', comments: [{ date: '2026-12-01', author: '', text: 'Of b' }] }))
+    sitting(S, 10, { undertaking: ['a'] }); sitting('moved', 11, { undertaking: ['a'] })
+    const undo = await mergeLinesOrch('F9', 'a', 'b')
+    await addUndertakingCommentOrch('F9', 'b', 'Written since')
+    await updateUndertakingFieldsOrch('F9', 'b', { title: 'Named since' })
+    await fileSessionOrch({ projectId: 'F9', sessionId: 'moved', from: 'b', to: 'c' })
+    await undo()
+    expect(line('b')).toMatchObject({ title: 'Named since', tags: [], head: 'HBM is the thesis.' })
+    expect(line('b')!.comments.map(({ text }) => text)).toEqual(['Written since', 'Of b'])
+    expect(line('a')!.mergedInto).toBeUndefined()
+    expect([on(S), on('moved')]).toEqual([['a'], ['c']])
+  })
+
+  it('does not undo over what was changed since, and says so', async () => {
+    sitting(S, 10)
+    const undo = await fileSessionOrch({ projectId: 'F9', sessionId: S, to: 'a' })
+    await fileSessionOrch({ projectId: 'F9', sessionId: S, from: 'a', to: 'b' })
+    await expect(undo()).rejects.toThrow('changed again')
+    expect(on(S)).toEqual(['b'])
+  })
+
+  it('takes a line away from the sessions of every project, and never the line it was merged into', async () => {
+    seedRecord('F9', makeRecord({ key: 'a', isNew: true })); seedRecord('F9', makeRecord({ key: 'old', uuid: 'o', mergedInto: 'b' })); seedRecord('F9', makeRecord({ key: 'b', uuid: 'b' }))
+    seedChain(makeChain({ projectId: 'Vault', sessionId: 'far', undertaking: ['a'] }))
+    const undo = await takeLineAwayOrch('F9', 'a')
+    expect(readChain('Vault', 'far')?.undertaking).toEqual([])
+    await undo()
+    expect(readChain('Vault', 'far')?.undertaking).toEqual(['a'])
+    await expect(takeLineAwayOrch('F9', 'old')).rejects.toThrow('not there any more')
+    expect(line('b')).not.toBeNull()
+  })
+
+  it('lets the person decide while it files by itself, and never writes over their words', async () => {
+    seedRecord('F9', makeRecord({ key: 'a', head: '' })); seedRecord('F9', makeRecord({ key: 'b', uuid: 'b' }))
+    sitting(S, 10)
+    await claim('a', '2026-12-10T11:00:00Z', { head: 'From the session.' })
+    const write = fakeFs.write.bind(fakeFs)
+    const writes = vi.spyOn(fakeFs, 'write').mockImplementation(async (path, text) => {
+      await write(path, text)
+      // The person writes a result between the filing and its last step.
+      if (path.includes('/sessions/')) { writes.mockRestore(); seedRecord('F9', makeRecord({ key: 'a', head: 'Mine.' })) }
+    })
+    const [, undo] = await Promise.all([fileClaimsOrch('F9'), fileSessionOrch({ projectId: 'F9', sessionId: S, to: 'b' })])
+    expect(on(S)).toEqual(['a', 'b'])
+    expect(line('a')!.head).toBe('Mine.')
+    await undo()
+    expect(on(S)).toEqual(['a'])
   })
 
   it('does not give a merged line\'s key to a new one', async () => {
