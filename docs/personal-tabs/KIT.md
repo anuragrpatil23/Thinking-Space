@@ -40,12 +40,15 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | look at one row's full detail without leaving the page | `WorkspaceWidePanelBlock` |
 | open one thing to read at length, over the page | `RecordPanelBlock` |
 | open a thing's own page over the page you are on | `PagePanelBlock` |
+| show the way back up to what holds this ("Project › Topic › this") | `PathBlock` |
 | show something beside the page, as wide as the person drags it | `ResizablePaneBlock` in the frame's `inspector` |
 | switch between the tab's views | sidebar items (`sections`) |
 | switch between two to four choices on a page | `WorkspaceSegmentedBlock` |
 | switch between several things that share one place on a page (a table's sheets, a record's pages) | `ViewTabsBlock` |
 | offer several actions | an `actions` list (`TabActionBlock[]`), drawn by `ActionBarBlock` |
 | offer a single action | `Button`, or `IconButtonBlock` when it is only an icon |
+| let a name or a few words in a sentence, a list or a grid open something | `TextLinkBlock` |
+| show several things side by side as small tiles, each opening one | `TileBlock` |
 | offer actions on a row | `rowActions` on the table, or `OverflowMenuButtonBlock` |
 | ask a short question before going on | `DialogBlock` |
 | choose one of many by typing part of its name | `PickDialogBlock` |
@@ -58,9 +61,11 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show a state or a label on a thing | `ChipBadgeBlock` |
 | filter a list by something that is on or off, or show a thing that can be taken away | `ChipBlock` |
 | give a thing of the person's its own colour | `TONE_CLASS_BLOCK` |
+| join class names | `cn` |
 | draw the icon for a place, a kind of thing or a common action (delete, copy, refresh, back, a note, a folder, Settings) | `APP_ICONS` |
 | handle loading, empty and failed | `DataStateBlock` (wraps all three); in one line, `StateLineBlock` |
 | say something that passes | `showTabNoticeBlock` / `showTabErrorNoticeBlock` |
+| let the person undo for a few seconds before something is sent | `openTabUndoBlock` |
 | say something that stays | `BannerBlock` |
 | show progress toward something | `ProgressBarBlock` |
 | do something slow from a button, and show that it is being done | `useTabTaskBlock`, its `busy` on the `Button` |
@@ -85,6 +90,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show things browsed by sight | `CardGridBlock` + `InfoCardBlock` |
 | go through a list and read each thing without leaving the page, as in a mail app | `ListAndReadingBlock` |
 | give a thing with no picture a mark | `InitialMarkBlock` |
+| show who said something: a person, an AI session | `InitialMarkBlock` with `kind="speaker"` |
 | show things by date | `CalendarMonthBlock` |
 | show what happened, in order | `TimelineBlock` |
 | show when things happened, month by month | `MonthStripBlock` |
@@ -105,6 +111,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show things moving through stages | `BoardBlock` |
 | show things joined by what led to what, on a canvas you can move and zoom | `LinkedBoardBlock` on a `BoardSheetBlock`, inside a `BoardPageBlock` |
 | show what is selected on a board, beside it | `InspectorPanelBlock` in the frame's `inspector` |
+| draw a board's boxes yourself, in its colours and lettering | `BOARD_FILL_BLOCK`, `BOARD_SERIF_STYLE_BLOCK` |
 
 ### DataKit: what the tab keeps, finds and works out: [open its page](kit/datakit.md)
 

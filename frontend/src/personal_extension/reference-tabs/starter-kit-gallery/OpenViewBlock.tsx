@@ -25,7 +25,7 @@ const say = (text: string) => () => { showTabNoticeBlock({ text }) }
 const BEDS = ['South bed', 'North bed', 'Pots by the door']
 const FILLS = ['sky', 'mint', 'amber', 'pink', 'lavender'] as const
 
-export default function GoViewBlock() {
+export default function OpenViewBlock() {
   const [asked, setAsked] = useState('Not sent')
   const [open, setOpen] = useState('South bed')
   const send = async () => {

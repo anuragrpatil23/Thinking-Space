@@ -19,8 +19,9 @@ const GROUNDS = {
  * is not pressed by pressing the tile. What else is given (draggable, a right
  * click, data-…) belongs to the whole tile.
  *
- * Not for things browsed by sight (CardGridBlock), rows (ListRowBlock), or a
- * short label (ChipBlock).
+ * A chip (ChipBlock) turns a filter on or off; a tile opens a thing. A card
+ * (InfoCardBlock) stands in an even grid and has room for a few lines or a
+ * picture; a tile is one or two lines, as wide as its words.
  */
 export function TileBlock({ title, detail, leading, trailing, after, hint, ariaLabel, pressed, busy, onClick, ground = 'plain', size = 'md', className, ...rest }: {
   title: ReactNode
@@ -57,7 +58,8 @@ export function TileBlock({ title, detail, leading, trailing, after, hint, ariaL
         onClick={onClick}
         className={cn(
           'flex min-w-0 flex-1 items-center text-left outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:min-h-11',
-          small ? 'min-h-8 gap-2 rounded-lg px-2.5 py-1 text-body' : 'min-h-[42px] gap-3 rounded-xl px-3.5 py-1.5 text-reading leading-snug',
+          small ? 'min-h-8 gap-2 rounded-lg px-2.5 py-1 text-body' : 'gap-3 rounded-xl px-3.5 py-1.5 text-reading leading-snug',
+          !small && (detail ? 'min-h-[42px]' : 'min-h-[34px]'),
         )}
       >
         {leading}

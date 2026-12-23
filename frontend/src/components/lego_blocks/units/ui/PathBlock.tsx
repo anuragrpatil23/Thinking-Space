@@ -33,7 +33,7 @@ export function PathBlock({ steps, size = 'label', className }: { steps: PathSte
             {onOpen
               ? <TextLinkBlock title={label} onClick={onOpen} className={cn('text-muted-foreground hover:text-foreground', room)}><span className="block truncate">{label}</span></TextLinkBlock>
               : <span title={label} aria-current="page" className={cn('truncate', room, large && 'font-bold')}>{label}</span>}
-            {detail && <span className="shrink-0 text-label tabular-nums text-muted-foreground">{detail}</span>}
+            {detail && <span className="ml-1 shrink-0 text-label tabular-nums text-muted-foreground">{detail}</span>}
           </Fragment>
         )
       })}
