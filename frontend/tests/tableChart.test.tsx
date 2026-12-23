@@ -4,6 +4,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DataTableBlock, type DataTableColumnBlock } from '@/components/kit'
 import { firstTableChartBlock, isInTableChartBarBlock, settledTableChartBlock, TABLE_CHART_COUNT_BLOCK, tableChartDataBlock, whyNotTableChartBlock, type TableChartChoiceBlock, type TableChartFieldBlock, type TableChartMeasureBlock } from '@/services/lego_blocks/units/tableChartBlock'
+import { untilDrawnBlock } from './helpers/untilDrawnBlock'
+// The chart's code is loaded when a chart is first opened. Here it is loaded with the test, whose waits are then for the chart alone.
+import '@/components/lego_blocks/units/ui/DataTableChartBlock'
+import '@/components/lego_blocks/units/ui/ChartCanvasBlock'
 
 vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: false, isDesktopApp: true }) }))
 // jsdom measures every box as zero, and a chart in a box of no size draws nothing.
@@ -89,7 +93,7 @@ describe('DataTableBlock: the chart on its other side', () => {
     render(<DataTableBlock rows={PLANTS} columns={COLUMNS} rowKey={plant => plant.id} />)
     fireEvent.click(screen.getByRole('button', { name: /^Bed: sort/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Chart this column' }))
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Harvest by bed' })).toBeTruthy(), { timeout: 8000 })
+    await untilDrawnBlock(() => expect(screen.getByRole('heading', { name: 'Harvest by bed' })).toBeTruthy())
     const why = within(screen.getByRole('group', { name: 'Drawn as' })).getByRole('button', { name: /^Line/ })
     expect(why.getAttribute('aria-disabled')).toBe('true')
     expect(why.title).toBe('Choose only a date for the X axis')
@@ -103,11 +107,11 @@ describe('DataTableBlock: the chart on its other side', () => {
     const { container } = render(<DataTableBlock rows={PLANTS} columns={COLUMNS} rowKey={plant => plant.id} />)
     fireEvent.click(screen.getByRole('button', { name: /^Bed: sort/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Chart this column' }))
-    const labels = await waitFor(() => {
+    const labels = await untilDrawnBlock(() => {
       const found = [...container.querySelectorAll<SVGTextElement>('text.recharts-label')]
       expect(found).toHaveLength(2)
       return found
-    }, { timeout: 8000 })
+    })
     expect(labels.map(label => label.textContent)).toEqual(['7 kg', '1 kg'])
     // Each in the middle of its own bar: the names under the bars stand there too.
     const at = (text: Element) => Math.round(Number(text.getAttribute('x')))
