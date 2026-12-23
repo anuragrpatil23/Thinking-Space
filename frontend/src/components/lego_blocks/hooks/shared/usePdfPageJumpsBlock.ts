@@ -3,28 +3,32 @@ import { READING_JUMP_EVENT_ORCH, takeReadingJumpOrch } from '@/services/orchest
 
 /* Scrolls the reader's own pane and nothing around it. `scrollIntoView` also moves every pane
    outside it: inside a tab's page, that took the page's title off the screen. */
-function scrollReaderTo(el: HTMLElement, behavior: ScrollBehavior): void {
+function scrollReaderTo(el: HTMLElement, behavior: ScrollBehavior, travel?: (top: number) => void): void {
   let pane = el.parentElement
   while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY)) pane = pane.parentElement
   if (!pane) { el.scrollIntoView({ behavior, block: 'start' }); return }
   const above = (parseFloat(getComputedStyle(el).scrollMarginTop) || 0) + (parseFloat(getComputedStyle(pane).scrollPaddingTop) || 0)
-  pane.scrollTo({ top: pane.scrollTop + el.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientTop - above, behavior })
+  const top = pane.scrollTop + el.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientTop - above
+  if (travel) travel(top)
+  else pane.scrollTo({ top, behavior })
 }
 
 /* Going to a page of the open PDF: by the reader's own controls (the returned
    function), because the owner asked for one (`askedPage`), or because the
    Reading tab was asked for a mark. */
-export function usePdfPageJumpsBlock({ path, numPages, pageRefs, setPageNumber, askedPage }: {
+export function usePdfPageJumpsBlock({ path, numPages, pageRefs, setPageNumber, askedPage, travelTo }: {
   path: string
   numPages: number
   pageRefs: MutableRefObject<Map<number, HTMLDivElement>>
   setPageNumber: (page: number) => void
   askedPage?: number
+  /** How the reader moves (usePdfPlaceBlock), so the page number holds until it arrives. */
+  travelTo?: (top: number, page?: number, immediate?: boolean) => void
 }): (page: number, immediate?: boolean) => void {
   const scrollToPage = useCallback((page: number, immediate = false) => {
     const el = pageRefs.current.get(page)
-    if (el) scrollReaderTo(el, immediate ? 'auto' : 'smooth')
-  }, [pageRefs])
+    if (el) scrollReaderTo(el, immediate ? 'auto' : 'smooth', travelTo && ((top) => travelTo(top, page, immediate)))
+  }, [pageRefs, travelTo])
 
   const openAt = useCallback((page: number) => {
     setPageNumber(page)

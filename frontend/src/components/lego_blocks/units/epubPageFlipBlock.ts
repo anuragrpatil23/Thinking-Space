@@ -59,11 +59,16 @@ export function epubSinglePageSideBlock(page: number): 'left' | 'right' {
 }
 
 let activeFlipCleanupBlock: (() => void) | null = null
+/* Runs the newest turn asked for if it has not begun; nothing once it has. */
+let owedTurnBlock: (() => void) | null = null
+/* foliate drops a turn asked for during another, so they go one at a time. */
+let turnsBlock: Promise<void> = Promise.resolve()
 
 /** Ends any running flip at once; the live view is already on its page. */
 export function finishActiveEpubFlipBlock(): void {
   activeFlipCleanupBlock?.()
   activeFlipCleanupBlock = null
+  owedTurnBlock = null
 }
 
 function serializeDocumentBlock(doc: Document): { markup: string; type: string } {
@@ -96,8 +101,25 @@ export async function flipEpubPageBlock(params: {
   /** Turns the live view without animation. */
   turn: () => Promise<void>
 }): Promise<void> {
-  const { renderer, stage, direction, spread, paper, night, turn } = params
+  const { renderer, stage, direction, spread, paper, night } = params
+  /* A key pressed again before the last turn had begun: that turn still
+     happens, at once and without its leaf, and this one starts from the page
+     it lands on. Cutting it short lost the turn, so five quick presses
+     moved one page (2026-12-23). */
+  owedTurnBlock?.()
   finishActiveEpubFlipBlock()
+  let begun = false
+  const turn = () => {
+    if (!begun) {
+      begun = true
+      turnsBlock = turnsBlock.then(params.turn).catch(() => undefined)
+    }
+    return turnsBlock
+  }
+  const owed = () => { void turn() }
+  owedTurnBlock = owed
+  await turnsBlock
+  if (owedTurnBlock !== owed) return
 
   const doc = renderer.getContents()[0]?.doc
   const frame = doc?.defaultView?.frameElement as HTMLElement | null | undefined

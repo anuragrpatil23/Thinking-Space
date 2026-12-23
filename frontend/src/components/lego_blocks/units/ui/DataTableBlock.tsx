@@ -426,7 +426,10 @@ export function DataTableBlock<T>({
   if (rows.length === 0 && empty) return <>{empty}</>
 
   const width = shown.length + (rowActions ? 1 : 0)
-  const pad = dense ? 'px-3.5 py-1.5' : 'px-3.5 py-3'
+  // A phone's table is squeezed, not wide: its first column, the name, takes what the others leave.
+  const isSqueezed = isPhone && !tableWidth && !naturalWidth
+  const padX = isSqueezed ? 'px-2 first:pl-3.5 last:pr-3.5' : 'px-3.5'
+  const pad = cn(padX, dense ? 'py-1.5' : 'py-3')
   const pinned = pins > 0
   const pinClass = (index: number, isHead = false) => cn(
     isHead && (maxHeight || headerSticksToPage) && 'bg-card',
@@ -596,11 +599,12 @@ export function DataTableBlock<T>({
               key={column.key}
               ref={(cell) => { headCells.current[index] = cell }}
               scope="col"
-              style={{ ...(column.width ? { width: column.width } : {}), ...pinStyle(index) }}
+              style={{ ...(isSqueezed && index === 0 ? { width: '100%' } : column.width ? { width: column.width } : {}), ...pinStyle(index) }}
               title={column.headerTitle}
               aria-sort={active ? (sort!.direction === 'asc' ? 'ascending' : 'descending') : undefined}
               className={cn(
-                'whitespace-nowrap px-3.5 py-2.5 text-label font-medium text-muted-foreground',
+                padX,
+                'whitespace-nowrap py-2.5 text-label font-medium text-muted-foreground',
                 column.align === 'right' ? 'text-right' : 'text-left',
                 column.headerClassName,
                 pinClass(index, true),

@@ -1,4 +1,5 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import { decodeDelimitedTableBlock } from '@/services/lego_blocks/units/csvTableCodecBlock'
 import {
@@ -397,6 +398,15 @@ function parseLog(text: string): RawLog {
   const cells = decodeDelimitedTableBlock(text, ',').sheets[0].rows.map(row => row.map(cell => String(cell.value ?? '')))
   const header = (cells[0] ?? []).map(name => name.trim())
   if (!header.includes('id')) throw new Error('The file has no "id" column.')
+  // Cells under no heading, or under a heading used twice, get one of their own: the next write keeps them.
+  const width = cells.reduce((most, row) => row.reduce((last, value, index) => (value !== '' ? Math.max(last, index + 1) : last), most), header.length)
+  for (let index = 0; index < width; index += 1) {
+    if (!header[index] || header.indexOf(header[index]) < index) {
+      let name = `column_${index + 1}`
+      while (header.includes(name)) name += '_'
+      header[index] = name
+    }
+  }
   const rows = cells.slice(1)
     .filter(row => row.some(value => value !== ''))
     .map(row => Object.fromEntries(header.map((name, index) => [name, row[index] ?? ''])))
@@ -426,9 +436,9 @@ function rowOf<F extends TabFieldsBlock>(log: TabLogBlock<F>, raw: Record<string
 }
 
 async function readLog<F extends TabFieldsBlock>(log: TabLogBlock<F>): Promise<RawLog> {
-  const fs = getVaultFS()
-  if (!(await fs.exists(log.path).catch(() => false))) return { header: ['id', ...Object.keys(log.columns)], rows: [] }
-  const raw = parseLog(await fs.read(log.path))
+  const text = await readIfThereBlock(getVaultFS(), log.path)
+  if (text === null) return { header: ['id', ...Object.keys(log.columns)], rows: [] }
+  const raw = parseLog(text)
   // A column added to the tab later joins the file on its next write.
   for (const name of Object.keys(log.columns)) if (!raw.header.includes(name)) raw.header.push(name)
   return raw
@@ -671,7 +681,7 @@ export async function appendTabJournalEntryOrch(journal: TabJournalBlock, entry:
   await inTurn(journal.path, async () => {
     const fs = getVaultFS()
     await ensureFolder(journal.path.split('/').slice(0, -1).join('/'))
-    const before = (await fs.exists(journal.path).catch(() => false)) ? await fs.read(journal.path) : ''
+    const before = (await readIfThereBlock(fs, journal.path)) ?? ''
     const joiner = before === '' ? '' : before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n'
     await writeVerified(journal.path, `${before}${joiner}### ${day}\n${text}\n`)
   })
@@ -683,10 +693,9 @@ export async function appendTabJournalEntryOrch(journal: TabJournalBlock, entry:
 const settingsPath = (tab: string): string => `${TAB_DATA_ROOT_ORCH}/${tab}/settings.json`
 
 async function readSettings(tab: string): Promise<Record<string, unknown>> {
-  const fs = getVaultFS()
-  const path = settingsPath(tab)
-  if (!(await fs.exists(path).catch(() => false))) return {}
-  const parsed: unknown = JSON.parse(await fs.read(path))
+  const text = await readIfThereBlock(getVaultFS(), settingsPath(tab))
+  if (text === null) return {}
+  const parsed: unknown = JSON.parse(text)
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('The settings file is not a list of names and values.')
   return parsed as Record<string, unknown>
 }

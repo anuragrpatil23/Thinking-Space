@@ -217,6 +217,13 @@ export function useEpubReadingMarksBlock(params: {
   /* cfi -> the boxes it was last drawn over, in its section's coordinates. */
   const drawnRectsRef = useRef<Map<string, { doc: Document; rects: DOMRect[] }>>(new Map())
   const selectionDocRef = useRef<Document | null>(null)
+  /* Marks made in this sitting, oldest first: what Undo takes back. */
+  const madeHereRef = useRef<string[]>([])
+  const mintMark = useCallback((now: number) => {
+    const id = mintReadingMarkIdOrch(now)
+    madeHereRef.current.push(id)
+    return id
+  }, [])
   const holdUntilRef = useRef(0)
   const ownTapAtRef = useRef(0)
   const penRef = useRef<EpubPenStrokeBlock | null>(null)
@@ -239,6 +246,7 @@ export function useEpubReadingMarksBlock(params: {
   /** Called once the book is open: its identifier names the mark folder. */
   const openBook = useCallback((identifier: string | null | undefined): (() => void) => {
     if (!enabled) return () => {}
+    madeHereRef.current = []
     const opened = openReadingMarksOrch(epubReadingSourceOrch(path, identifier ?? null))
     setSession(opened)
     return () => {
@@ -373,7 +381,7 @@ export function useEpubReadingMarksBlock(params: {
       const blockText = (block.textContent ?? '').replace(/\s+/g, ' ').trim()
       const place = getPlaceRef.current()
       const widthPx = resolvePdfStrokeThicknessBlock(style.nib) * INK_PX_PER_NIB_BLOCK
-      const id = mintReadingMarkIdOrch(now)
+      const id = mintMark(now)
       current.put(id, {
         kind: 'ink',
         at: now,
@@ -407,7 +415,7 @@ export function useEpubReadingMarksBlock(params: {
       }
       const now = Date.now()
       const place = getPlaceRef.current()
-      current.put(mintReadingMarkIdOrch(now), {
+      current.put(mintMark(now), {
         kind: 'text',
         style: 'highlight',
         at: now,
@@ -660,7 +668,7 @@ export function useEpubReadingMarksBlock(params: {
       setSelection(null)
       setActiveMark(null)
     }
-  }, [enabled])
+  }, [enabled, mintMark])
 
   /* Keep what foliate draws in step with the store. */
   useEffect(() => {
@@ -716,7 +724,7 @@ export function useEpubReadingMarksBlock(params: {
     if (!session || !selection) return
     const now = Date.now()
     const place = getPlaceRef.current()
-    session.put(mintReadingMarkIdOrch(now), {
+    session.put(mintMark(now), {
       kind: 'text',
       style: 'highlight',
       at: now,
@@ -731,7 +739,7 @@ export function useEpubReadingMarksBlock(params: {
     })
     rememberColor(key)
     clearSelection()
-  }, [clearSelection, rememberColor, selection, session])
+  }, [clearSelection, mintMark, rememberColor, selection, session])
 
   const updateMark = useCallback((id: string, patch: Partial<ReadingMarkBlock>) => {
     const current = session?.get(id)
@@ -742,6 +750,18 @@ export function useEpubReadingMarksBlock(params: {
     session?.remove(id)
     setActiveMark(null)
   }, [session])
+
+  /* Takes back the newest mark made in this sitting that is still there. */
+  const undoLastMark = useCallback((): boolean => {
+    const made = madeHereRef.current
+    while (made.length > 0) {
+      const id = made.pop()!
+      if (session?.get(id)?.del !== 0) continue
+      removeMark(id)
+      return true
+    }
+    return false
+  }, [removeMark, session])
 
   /** The page turned: bars pinned to the screen now point at nothing. */
   const dismiss = useCallback(() => {
@@ -767,6 +787,8 @@ export function useEpubReadingMarksBlock(params: {
     highlight,
     updateMark,
     removeMark,
+    undoLastMark,
+    canUndo: marks.some((entry) => madeHereRef.current.includes(entry.id)),
     clearSelection,
     holdSelection,
     closeActiveMark,

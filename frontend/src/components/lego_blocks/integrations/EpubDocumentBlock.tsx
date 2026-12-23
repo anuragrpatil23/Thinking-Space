@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ALargeSmall, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ALargeSmall, ChevronLeft, ChevronRight, Undo2 } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { FoliateRelocateDetail, FoliateTocItem, View } from '@/vendor/foliate-js/view.js'
 import { Button } from '@/components/lego_blocks/units/ui/button'
@@ -28,6 +28,9 @@ import {
   epubSinglePageSideBlock,
   epubSpineGradientBlock,
 } from '@/components/lego_blocks/units/epubPageFlipBlock'
+import ReaderBackChipBlock from '@/components/lego_blocks/units/ReaderBackChipBlock'
+import { readerProblemTextBlock } from '@/services/lego_blocks/units/readerProblemTextBlock'
+import { epubKeyTurnBlock } from '@/services/lego_blocks/units/epubReaderBlock'
 import { readEpubDocumentOrch } from '@/services/orchestrators/epubDocumentsOrch'
 import {
   useEpubReadingMarksBlock,
@@ -134,6 +137,9 @@ const SCROLLED_MAX_WIDTH_PX_BLOCK = 720
 const SPREAD_MIN_ASPECT_BLOCK = 1.15
 const SPREAD_MAX_ASPECT_BLOCK = 1.5
 const SINGLE_MAX_ASPECT_BLOCK = 0.8
+/* A phone on its side: held to a page's shape, the book was a stamp of
+   48 by 60 px cut into thousands of blank pages. The text takes the width. */
+const SHORT_WINDOW_PX_BLOCK = 420
 
 /* Stacked page edges: alternating paper and edge strokes off the book's
    outer sides. A spread (or a scrolled book) has two; a single page of a
@@ -238,6 +244,13 @@ export default function EpubDocumentBlock({
   onExternalLinkRef.current = onExternalLink
   const deskRef = useRef<HTMLDivElement | null>(null)
   const bookRef = useRef<HTMLDivElement | null>(null)
+  /* The ways back from links and contents jumps, newest last. */
+  const [backPlaces, setBackPlaces] = useState<readonly { cfi: string; percent: number }[]>([])
+  const rememberPlaceBlock = useCallback(() => {
+    const cfi = (viewRef.current as unknown as { lastLocation?: { cfi?: string } } | null)?.lastLocation?.cfi
+    if (cfi) setBackPlaces((places) => [...places, { cfi, percent: Math.round(placeRef.current.fraction * 100) }])
+  }, [])
+  const handleKeyRef = useRef<(event: KeyboardEvent) => void>(() => undefined)
   /* Every page turn goes through here; assigned once the look is known. */
   const turnPageRef = useRef<(direction: 1 | -1) => void>(() => undefined)
   const viewRef = useRef<View | null>(null)
@@ -394,7 +407,7 @@ export default function EpubDocumentBlock({
     && available / availableHeight >= SPREAD_MIN_ASPECT_BLOCK
   const bookWidth = spread
     ? Math.min(available, SPREAD_MAX_WIDTH_PX_BLOCK, availableHeight * SPREAD_MAX_ASPECT_BLOCK)
-    : Math.min(available, paged ? availableHeight * SINGLE_MAX_ASPECT_BLOCK : SCROLLED_MAX_WIDTH_PX_BLOCK)
+    : Math.min(available, paged && availableHeight >= SHORT_WINDOW_PX_BLOCK ? availableHeight * SINGLE_MAX_ASPECT_BLOCK : SCROLLED_MAX_WIDTH_PX_BLOCK)
   /* The side a single paged page is on, where it is drawn as one side of a
      spread (spine on the inner edge, page stack on the outer); null for a
      spread, a scrolled book, and a phone, whose margins are too narrow. */
@@ -497,6 +510,7 @@ export default function EpubDocumentBlock({
     let closeMarks: (() => void) | null = null
     setLoading(true)
     setError(null)
+    setBackPlaces([])
 
     void (async () => {
       try {
@@ -547,6 +561,7 @@ export default function EpubDocumentBlock({
           setPageSide(typeof page === 'number' ? epubSinglePageSideBlock(page) : null)
           window.requestAnimationFrame(() => measureSlotsRef.current())
         })
+        view.addEventListener('link', () => rememberPlaceBlock())
         /* Links out of the book leave through the same gate as every other
            external URL (http/https only), never window.open. */
         view.addEventListener('external-link', (event) => {
@@ -566,8 +581,7 @@ export default function EpubDocumentBlock({
             doc.addEventListener(type, (touchEvent) => swipeHandlerRef.current(touchEvent), { capture: true, passive: false })
           }
           doc.addEventListener('keydown', (keyEvent) => {
-            if (keyEvent.key === 'ArrowLeft') turnPageRef.current(-1)
-            if (keyEvent.key === 'ArrowRight') turnPageRef.current(1)
+            handleKeyRef.current(keyEvent)
             if (keyEvent.key === 'Escape') leaveFocusMode()
           })
         })
@@ -594,7 +608,7 @@ export default function EpubDocumentBlock({
         if (!cancelled) setLoading(false)
       } catch (err) {
         if (cancelled) return
-        setError(err instanceof Error ? err.message : 'Failed to open this book.')
+        setError(readerProblemTextBlock(err, 'epub'))
         setLoading(false)
       }
     })()
@@ -608,7 +622,7 @@ export default function EpubDocumentBlock({
       view?.close()
       view?.remove()
     }
-  }, [path, leaveFocusMode])
+  }, [path, leaveFocusMode, rememberPlaceBlock])
 
   /* Look changes restyle the open book in place; no re-open, and the CFI
      keeps the reader on the same sentence through the reflow. */
@@ -630,20 +644,27 @@ export default function EpubDocumentBlock({
     writePdfPaperThemeBlock(next)
   }, [])
 
-  useEffect(() => {
-    if (!active) return
-    const onKeyDownBlock = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null
-      if (target && (target.isContentEditable || /^(?:INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return
-      if (event.metaKey || event.ctrlKey || event.altKey) return
-      if (event.key === 'ArrowLeft') turnPageRef.current(-1)
-      else if (event.key === 'ArrowRight') turnPageRef.current(1)
-      else return
-      event.preventDefault()
+  /* The same keys whether the page or the window around it has the focus. */
+  handleKeyRef.current = (event) => {
+    const target = event.target as HTMLElement | null
+    if (target && (target.isContentEditable || /^(?:INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return
+    if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 'z') {
+      if (marks.undoLastMark()) event.preventDefault()
+      return
     }
+    const direction = epubKeyTurnBlock(event, prefs.flow === 'paginated', !!target?.closest?.('button, a, [role="button"], [role="menuitem"]'))
+    if (!direction) return
+    event.preventDefault()
+    turnPageRef.current(direction)
+  }
+  /* Not while another place in the app is showing: the book stays open behind it. */
+  const hearsKeys = active && surfaceVisible
+  useEffect(() => {
+    if (!hearsKeys) return
+    const onKeyDownBlock = (event: KeyboardEvent) => handleKeyRef.current(event)
     window.addEventListener('keydown', onKeyDownBlock)
     return () => window.removeEventListener('keydown', onKeyDownBlock)
-  }, [active])
+  }, [hearsKeys])
 
   const tocEntries = useMemo<ContextMenuEntryBlock[]>(() => toc.map((entry, index) => {
     /* Numbers get their column at the top level; below it the indent does. */
@@ -653,9 +674,9 @@ export default function EpubDocumentBlock({
       lead: number ?? undefined,
       label: `${' '.repeat(Math.min(entry.depth, 3))}${title}`,
       checked: location.href !== null && entry.href === location.href,
-      onClick: () => { void viewRef.current?.goTo(entry.href) },
+      onClick: () => { rememberPlaceBlock(); void viewRef.current?.goTo(entry.href) },
     }
-  }), [location.href, toc])
+  }), [location.href, rememberPlaceBlock, toc])
 
   const typeEntries = useMemo<ContextMenuEntryBlock[]>(() => [
     { key: 'larger', label: 'Larger text', onClick: () => applyPrefsBlock({ ...prefs, fontScale: stepEpubFontScaleBlock(prefs.fontScale, 1) }) },
@@ -741,6 +762,19 @@ export default function EpubDocumentBlock({
           A finger still scrolls and selects. Not for a book assembled in
           memory, which keeps no marks. */}
       {!loadFile && <PdfMarkSettingsBlock style={markStyle} onChange={applyMarkStyleBlock} />}
+      {!loadFile && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="w-8 border border-transparent px-0"
+          onClick={marks.undoLastMark}
+          disabled={!marks.canUndo}
+          title="Undo the last mark (⌘Z)"
+        >
+          <Undo2 className="h-4 w-4" strokeWidth={1.75} />
+        </Button>
+      )}
 
       <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
 
@@ -796,6 +830,7 @@ export default function EpubDocumentBlock({
           className="relative h-full overflow-hidden rounded-[3px]"
           style={{
             width: bookWidth || '100%',
+            visibility: error ? 'hidden' : undefined,
             background: PDF_PAPER_THEME_BACKGROUNDS_BLOCK[look],
             boxShadow: pageEdgesShadowBlock(
               PDF_PAPER_THEME_BACKGROUNDS_BLOCK[look],
@@ -861,11 +896,23 @@ export default function EpubDocumentBlock({
           </div>
         )}
         {error && (
-          <div className="absolute inset-x-6 top-6 rounded-lg border border-destructive-vivid/40 bg-destructive-vivid/10 p-3 text-sm text-destructive-strong">
+          <div style={{ top: `calc(${safeTop} + ${(docked ? topInset : 52) + DESK_PADDING_PX_BLOCK}px)` }}
+            className="absolute inset-x-6 rounded-lg border border-destructive-vivid/40 bg-destructive-vivid/10 p-3 text-sm text-destructive-strong">
             {error}
           </div>
         )}
       </div>
+
+      {backPlaces.length > 0 && (
+        <ReaderBackChipBlock
+          label={`Back to ${backPlaces[backPlaces.length - 1].percent}%`}
+          onBack={() => {
+            void viewRef.current?.goTo(backPlaces[backPlaces.length - 1].cfi)
+            setBackPlaces(backPlaces.slice(0, -1))
+          }}
+          onDismiss={() => setBackPlaces([])}
+        />
+      )}
 
       {marks.selection && (
         <ReadingMarkSelectionBarBlock

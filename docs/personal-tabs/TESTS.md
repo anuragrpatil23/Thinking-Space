@@ -15,7 +15,7 @@ my-tabs/my-money/
     contractNoteBlock.test.ts
 ```
 
-`npm test` (and `npm run check`) runs every `tests/**/*.test.ts(x)` under `my-tabs/<id>/`, `thinkingspace-personal/tabs/<id>/` and `starter-tabs/<id>/` (`frontend/vitest.config.ts`). A checkout without those folders simply has no such tests.
+`npm test` (and `npm run check`) runs every `tests/**/*.test.ts(x)` under `my-tabs/<id>/`, `thinkingspace-personal/tabs/<id>/` `reference-tabs/<id>/` and `example-tabs/<id>/` (`frontend/vitest.config.ts`). A checkout without those folders simply has no such tests.
 
 Tests run in Node, never in the app. So `npm run tabs:check` lets a file under `tests/` import, besides the tab's own files and the kit, `vitest`, `@/components/kit/testing` (below) and Node's `fs` and `path` (`node:fs`, `node:path`), and does not hold its file names to the `…Block` / `…Orch` rule. The tab's own code stays kit-only.
 

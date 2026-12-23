@@ -30,7 +30,7 @@ change to one file.
 | status | `success`, `warning`, `destructive`, `info` (running, selected, focus), each in four steps, below | `text-red-600`, `bg-emerald-50`, `border-amber-300` |
 | a chart's axis, grid and series, the heatmap, the graph | `chartPaletteBlock.ts` ([themes.md](../reference/blocks/themes.md), "Charts and the graph") | `rgba(148,163,184,0.7)` |
 | a category (a tag, a kind of thing) | `tone-blue`, `indigo`, `violet`, `fuchsia`, `rose`, `orange`, `brown`, `lime`, `teal`, `cyan`, `slate`, in the same four steps: `text-tone-violet` | `text-violet-700 dark:text-violet-300` |
-| font size | `text-nano` 9px, `micro` 10, `caption` 11, `label` 12, `body` 13, `reading` 14, `title` 15, `lead` 16, `section` 17, `heading` 20, `page` 24, `display` 26, `hero` 40 (and `mini` 7, for a number drawn inside an icon); Tailwind's `text-3xl` / `4xl` between them | `text-[11.5px]` |
+| font size | `text-nano` 9px, `micro` 10, `caption` 11, `label` 12 (both 13 on the iPhone), `body` 13, `reading` 14, `title` 15, `lead` 16, `section` 17, `heading` 20, `page` 24, `display` 26, `hero` 40 (and `mini` 7, for a number drawn inside an icon); Tailwind's `text-3xl` / `4xl` between them | `text-[11.5px]` |
 | shadow | `shadow-hairline` (a 0.5px edge), `edge` (a sidebar's or pinned column's side), `lift` (the picked part of a switch), `float` (a popover or toolbar), `menu` (a menu with its own edge), `modal` (a dialog), or `shadow-sm` / `md` / `lg` | `shadow-[0_6px_24px…]` |
 
 Single-purpose shadows: `page` (a PDF page), `knob` and `swatch` (a marker,

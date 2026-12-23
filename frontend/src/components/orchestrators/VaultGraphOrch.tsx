@@ -57,7 +57,8 @@ export default function VaultGraphOrch() {
   // these projects' nodes are shown (chips act as an include filter, not hide).
   const [focusedProjects, setFocusedProjects] = useState<ReadonlySet<string>>(new Set())
   const [unabsorbedLens, setUnabsorbedLens] = useState(false)
-  const [cardOpen, setCardOpen] = useState(true)
+  // On a phone the card would lie over the whole graph, so there it opens from its pill.
+  const [cardOpen, setCardOpen] = useState(() => window.innerWidth >= 768)
   // Active day/session lens from the AI-activity card, plus a zoom request the
   // canvas consumes (session clicks re-frame the camera on the touched notes).
   const [cardSelection, setCardSelection] = useState<GraphCardSelection | null>(null)
@@ -370,7 +371,7 @@ export default function VaultGraphOrch() {
               setUnabsorbedLens(prev => !prev)
             }}
             aria-pressed={unabsorbedLens}
-            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs [html[data-ltm-ios-phone=true]_&]:min-h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body transition-colors ${
+            className={`ltm-touch-reach flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs [html[data-ltm-ios-phone=true]_&]:min-h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body transition-colors ${
               unabsorbedLens
                 ? 'border-tone-orange-vivid/60 bg-tone-orange-vivid/10 text-tone-orange-vivid'
                 : 'border-border text-muted-foreground hover:text-foreground'
@@ -421,7 +422,7 @@ export default function VaultGraphOrch() {
                       ? `Add ${label} to the view`
                       : `Show only ${label}`
                 }
-                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs [html[data-ltm-ios-phone=true]_&]:min-h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body transition-opacity ${
+                className={`ltm-touch-reach flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs [html[data-ltm-ios-phone=true]_&]:min-h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body transition-opacity ${
                   focused ? 'border-foreground/50' : 'border-border'
                 } ${shown ? 'opacity-100' : 'opacity-35'} hover:opacity-80`}
               >
@@ -447,7 +448,7 @@ export default function VaultGraphOrch() {
               })
             }
             aria-pressed={cardOpen}
-            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs [html[data-ltm-ios-phone=true]_&]:min-h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body transition-colors ${
+            className={`ltm-touch-reach flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs [html[data-ltm-ios-phone=true]_&]:min-h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body transition-colors ${
               cardOpen
                 ? 'border-foreground/60 bg-foreground/10 text-foreground'
                 : 'border-border text-muted-foreground hover:text-foreground'

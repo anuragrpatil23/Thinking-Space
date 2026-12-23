@@ -16,7 +16,7 @@ function RowTextBlock({ label, description }: { label: ReactNode; description?: 
   return (
     <span className="min-w-0 flex-1 space-y-0.5">
       <span className="block truncate text-body font-medium leading-tight text-foreground">{label}</span>
-      {description && <span className="block truncate text-label leading-snug text-muted-foreground">{description}</span>}
+      {description && <span className="block text-label leading-snug max-sm:line-clamp-2 sm:truncate text-muted-foreground">{description}</span>}
     </span>
   )
 }
@@ -121,7 +121,7 @@ export function SettingsPageLinkBlock({ to, children }: { to: string; children: 
   const navigate = useNavigate()
   return (
     <p className={SETTINGS_PANE_WIDTH_BLOCK}>
-      <button type="button" onClick={() => navigate(`/settings?tab=${to}`)} className="rounded-sm text-label text-link hover:underline">{children}</button>
+      <button type="button" onClick={() => navigate(`/settings?tab=${to}`)} className="ltm-touch-reach rounded-sm text-label text-link hover:underline">{children}</button>
     </p>
   )
 }

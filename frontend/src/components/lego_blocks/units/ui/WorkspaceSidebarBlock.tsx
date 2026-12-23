@@ -92,7 +92,7 @@ export interface WorkspaceNavSectionBlock {
   trailingHint?: string
   /** Rows shown straight under the heading: the tab's views. */
   items?: WorkspaceNavItemBlock[]
-  /** One quiet line shown when `items` is there but empty: "No projects yet". */
+  /** One quiet line shown when the section holds nothing: "No projects yet". Without it an empty section is left out, heading and all. */
   empty?: string
   /** Folding groups of things. A folded group still shows the selected thing. */
   groups?: WorkspaceNavGroupBlock[]
@@ -148,6 +148,8 @@ function dragProps(item: WorkspaceNavItemBlock, { id, over, set }: Dragging) {
   }
 }
 
+const isEmptySection = (section: WorkspaceNavSectionBlock) => !section.items?.length && !section.groups?.some(group => group.items.length > 0)
+
 /** One row, as a section shows it (`view`) or inside a group, where it is indented. */
 function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; place: 'view' | 'group'; dragging: Dragging }) {
   const Icon = item.icon
@@ -159,7 +161,7 @@ function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; p
       aria-current={item.active ? 'page' : undefined}
       {...dragProps(item, dragging)}
       className={cn(
-        'ltm-motion-fast flex w-full items-center rounded-control text-left text-body transition-colors',
+        'ltm-motion-fast flex w-full items-center rounded-control text-left text-body transition-colors [@media(pointer:coarse)]:min-h-11',
         // In a group, a thing (a mark before its name) sits tighter than a view (an icon before its name).
         place === 'view' ? 'h-8 gap-2.5 px-2.5' : Icon ? 'h-8 gap-2.5 pl-4 pr-2' : 'h-7 gap-2 pl-6 pr-2',
         (item.detail || item.isLong) && 'h-auto py-1.5',
@@ -208,7 +210,7 @@ function FoldingHeadingBlock({ group, open, isDragging, onToggle }: {
       )}
     </>
   )
-  const row = 'ltm-motion-fast flex h-7 w-full items-center rounded-control text-left text-body font-medium text-foreground/80 transition-colors hover:bg-border/70'
+  const row = 'ltm-motion-fast flex h-7 [@media(pointer:coarse)]:min-h-11 w-full items-center rounded-control text-left text-body font-medium text-foreground/80 transition-colors hover:bg-border/70'
   // A dragged row resting on a folded group unfolds it, so it can go inside.
   const unfolds = {
     onDragOver: isDragging && !open ? () => { unfolding.current ??= window.setTimeout(() => { unfolding.current = null; onToggle() }, UNFOLD_AFTER_MS) } : undefined,
@@ -244,6 +246,9 @@ function PhoneNavRowBlock({ item }: { item: WorkspaceNavItemBlock }) {
     />
   )
 }
+
+/** Nothing to list and no words for it: a heading alone would only puzzle. The first section's names the tab. */
+const hasNothing = (section: WorkspaceNavSectionBlock) => !section.items?.length && !section.empty && !section.groups?.some(group => group.items.length > 0)
 
 export function WorkspaceSidebarBlock({
   title,
@@ -297,16 +302,19 @@ export function WorkspaceSidebarBlock({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `remember` only reads the storage key
   }, [foldGroupsEvent, openGroupsStorageKey])
 
+  // A heading over nothing reads as broken: an empty section says so in words, or is not there.
+  const shownSections = sections.filter(section => !isEmptySection(section) || section.empty)
+
   if (phoneListMode) {
     return (
       <>
         <PhoneLargeTitleBlock title={title} />
         {header}
-        {sections.map((section, sectionIndex) => {
+        {shownSections.map((section, sectionIndex) => {
           const heading = section.phoneLabel ?? (section.label === title ? '' : section.label)
           return (
           <div key={section.id}>
-            {section.items && heading && (
+            {section.items && heading && (section.items.length > 0 || section.empty) && (
               <PhoneListSectionHeaderBlock className={sectionIndex === 0 ? 'pt-1' : undefined}>{heading}</PhoneListSectionHeaderBlock>
             )}
             {section.items && section.items.length > 0 && (
@@ -314,7 +322,7 @@ export function WorkspaceSidebarBlock({
                 {section.items.map(item => <PhoneNavRowBlock key={item.id} item={item} />)}
               </PhoneListGroupBlock>
             )}
-            {section.items?.length === 0 && section.empty && (
+            {isEmptySection(section) && (
               <p className="px-4 py-3 text-title text-muted-foreground">{section.empty}</p>
             )}
             {(section.groups ?? []).filter(group => group.items.length > 0).map(group => (
@@ -335,9 +343,9 @@ export function WorkspaceSidebarBlock({
   return (
     <>
       {header}
-      {sections.map((section, sectionIndex) => (
+      {shownSections.map((section, sectionIndex) => (
         <div key={section.id} className={cn(sectionIndex > 0 && 'mt-5')}>
-          {(section.label || section.trailing) && (
+          {(section.label || section.trailing) && !hasNothing(section) && (
             <div className={cn('flex items-baseline justify-between px-2.5', sectionIndex === 0 ? 'mb-1.5' : 'mb-1')}>
               <p className="text-caption font-semibold text-muted-foreground">{section.label}</p>
               {section.trailing && <p className="text-caption tabular-nums text-muted-foreground/70" title={section.trailingHint}>{section.trailing}</p>}
@@ -348,7 +356,7 @@ export function WorkspaceSidebarBlock({
               {section.items.map(item => <NavRowBlock key={item.id} item={item} place="view" dragging={dragging} />)}
             </nav>
           )}
-          {section.items?.length === 0 && section.empty && (
+          {isEmptySection(section) && (
             <p className="px-2.5 py-1 text-label text-muted-foreground/70">{section.empty}</p>
           )}
           {section.groups && (
@@ -368,7 +376,7 @@ export function WorkspaceSidebarBlock({
                         aria-current={group.heading?.current ? 'true' : undefined}
                         title={group.hint}
                         className={cn(
-                          'ltm-motion-fast flex h-7 w-full items-center gap-1.5 rounded-control px-2.5 text-left text-body font-medium text-foreground/80 transition-colors enabled:hover:bg-border/70',
+                          'ltm-motion-fast flex h-7 [@media(pointer:coarse)]:min-h-11 w-full items-center gap-1.5 rounded-control px-2.5 text-left text-body font-medium text-foreground/80 transition-colors enabled:hover:bg-border/70',
                           group.heading?.current && 'text-tone-orange',
                         )}
                       >

@@ -115,6 +115,15 @@ export class MarkdownDocumentConflictError extends Error {
   }
 }
 
+/** What to say when a note cannot be opened. The system's own words for a missing file name neither the file nor the reason. */
+export function documentErrorWordsBlock(error: unknown): string {
+  const message = error instanceof Error ? error.message : ''
+  if ((error instanceof Error && error.name === 'NotFoundError') || /ENOENT|no such file|does(n't| not) exist|could not be found/i.test(message)) {
+    return 'This file is not in your folder. It may have been moved, renamed or deleted.'
+  }
+  return message || 'This file could not be opened.'
+}
+
 export async function readMarkdownDocument(path: string): Promise<{
   path: string
   content: string
@@ -174,7 +183,10 @@ export async function saveMarkdownDocument(params: {
   const hashChanged = hashProvided ? current.hash !== params.baseHash : false
   const contentChanged = contentProvided ? currentContent !== params.baseContent : false
 
-  if (mtimeChanged || hashChanged || (!hashProvided && contentProvided && contentChanged)) {
+  // The same text under a newer date is not another version: iCloud touches
+  // files it only moved. The date decides only when nothing else can.
+  const changed = hashProvided ? hashChanged : contentProvided ? contentChanged : mtimeChanged
+  if (changed) {
     throw new MarkdownDocumentConflictError(
       'This file changed since you opened it. Reload latest content before saving.',
       {

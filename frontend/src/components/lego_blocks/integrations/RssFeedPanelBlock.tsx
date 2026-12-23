@@ -1,6 +1,8 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ChevronDown, ChevronRight, Layers, ListFilter, Rss, Sparkles, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Layers, ListFilter, Plus, Rss, Sparkles, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { useNavigate } from 'react-router-dom'
+import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
 import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
@@ -116,6 +118,7 @@ export default function RssFeedPanelBlock({
   const native = appearance !== 'default'
   const reading = appearance === 'reading'
   const { layout } = useUILayoutBlock()
+  const navigate = useNavigate()
   // This is intentionally device-local: iPhone gets the spacious timeline by
   // default without changing a desktop user's compact explorer preference.
   // The iPhone keeps its own: its list is the dense one (List), the iPad's the timeline
@@ -554,21 +557,9 @@ export default function RssFeedPanelBlock({
 
   if (!hasFeedsConfigured && feeds.length === 0) {
     return (
-      <div className={cn('flex h-full flex-col', className)}>
-        <RssFeedPanelHeaderBlock
-          title="RSS Feeds"
-          onClose={onClose}
-          onRefresh={refresh}
-          refreshing={refreshing}
-          deleteMode={false}
-          pendingDeleteCount={0}
-          onEnterDeleteMode={() => {}}
-          onConfirmDelete={() => {}}
-          onCancelDeleteMode={() => {}}
-          viewMode={viewMode}
-          onToggleViewMode={cycleViewMode}
-        />
-        <EmptyStateBlock fill icon={Rss} title="No feeds yet" description="Add RSS feeds in Settings → RSS Feeds." />
+      <div className={cn('flex h-full flex-col', phone && 'bg-background', className)}>
+        {phone && phoneTitle && <PhoneLargeTitleBlock title={phoneTitle.title} />}
+        <EmptyStateBlock fill icon={Rss} title="No feeds yet" description="Follow a site or a blog and its new articles show up here." action={{ label: 'Add a feed', icon: Plus, onClick: () => navigate('/settings?tab=rss') }} />
       </div>
     )
   }
@@ -596,7 +587,7 @@ export default function RssFeedPanelBlock({
         type="button"
         onClick={onClose}
         className="ltm-touch-target shrink-0 rounded-full p-2 text-white/85 hover:bg-white/10 hover:text-white"
-        title="Close RSS panel"
+        title="Close the feed"
       >
         <X className="h-4 w-4" />
       </button>

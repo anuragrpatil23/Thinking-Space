@@ -57,20 +57,20 @@ async function readFromCache(
   return parseProjectSessionDigestJsonBlock(rec.valueJson)
 }
 
-async function readFromVault(
+/** Null when there is no such file. One that is there and cannot be read throws: whoever writes next must not take it for missing. */
+async function readBeforeWriting(
   projectId: string,
   sessionId: string,
 ): Promise<ProjectSessionDigest | null> {
   const fs = getVaultFS()
   if (!fs) return null
   const relPath = sessionDigestVaultRelPathBlock(projectId, sessionId)
-  try {
-    if (!(await fs.exists(relPath))) return null
-    return parseProjectSessionDigestMarkdownBlock(await fs.read(relPath))
-  } catch {
-    return null
-  }
+  if (!(await fs.exists(relPath))) return null
+  return parseProjectSessionDigestMarkdownBlock(await fs.read(relPath))
 }
+
+const readFromVault = (projectId: string, sessionId: string): Promise<ProjectSessionDigest | null> =>
+  readBeforeWriting(projectId, sessionId).catch(() => null)
 
 async function writeToVault(digest: ProjectSessionDigest): Promise<void> {
   if (!(await getVaultWriteAiActivityEnabled())) return
@@ -115,7 +115,14 @@ export async function getProjectSessionDigestBlock(
 
 /** Store a derived record. The lines on the file stay: the person can have changed them on another device since this one last looked. */
 export async function putProjectSessionDigestBlock(digest: ProjectSessionDigest): Promise<void> {
-  const filed = await readFromVault(digest.projectId, digest.sessionId)
+  let filed: ProjectSessionDigest | null
+  try {
+    filed = await readBeforeWriting(digest.projectId, digest.sessionId)
+  } catch {
+    // Its lines are not known now, so the file is left as it is.
+    await writeToCache(digest)
+    return
+  }
   const next = filed ? { ...digest, undertaking: filed.undertaking } : digest
   await writeToCache(next)
   await writeToVault(next)
@@ -153,7 +160,7 @@ export async function patchSessionUndertakingBlock(
   undertaking: string[],
 ): Promise<ProjectSessionDigest | null> {
   // The file first: this device's own copy can be older than what another one wrote.
-  const existing = await readFromVault(projectId, sessionId) ?? await readFromCache(projectId, sessionId)
+  const existing = await readBeforeWriting(projectId, sessionId) ?? await readFromCache(projectId, sessionId)
   if (!existing) return null
   const next: ProjectSessionDigest = { ...existing, undertaking }
 

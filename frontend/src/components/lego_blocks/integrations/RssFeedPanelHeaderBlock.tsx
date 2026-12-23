@@ -76,7 +76,7 @@ export default function RssFeedPanelHeaderBlock({
         <button
           type="button"
           onClick={onClearFocus}
-          className="shrink-0 rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+          className="ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
           title="Show all feeds"
         >
           <APP_ICONS.back className="h-4 w-4" />
@@ -119,7 +119,7 @@ export default function RssFeedPanelHeaderBlock({
           type="button"
           onClick={onToggleExpandAll}
           title={anythingExpanded ? 'Collapse all' : 'Expand all'}
-          className="shrink-0 rounded-md p-2"
+          className="ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2"
         >
           {anythingExpanded ? <ChevronsDownUp className="h-4 w-4" /> : <ChevronsUpDown className="h-4 w-4" />}
         </button>
@@ -130,7 +130,7 @@ export default function RssFeedPanelHeaderBlock({
           type="button"
           onClick={onToggleViewMode}
           className={cn(
-            'shrink-0 rounded-md p-2 hover:bg-muted/80 hover:text-foreground',
+            'ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2 hover:bg-muted/80 hover:text-foreground',
             viewMode === 'reels' ? 'text-primary' : 'text-muted-foreground',
           )}
           title={
@@ -150,7 +150,7 @@ export default function RssFeedPanelHeaderBlock({
         <button
           type="button"
           onClick={onMarkAllRead}
-          className="shrink-0 rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+          className="ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
           title="Mark all read"
         >
           <Check className="h-4 w-4" />
@@ -163,7 +163,7 @@ export default function RssFeedPanelHeaderBlock({
           <button
             type="button"
             onClick={onCancelDeleteMode}
-            className="shrink-0 rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+            className="ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
             title="Cancel"
           >
             <X className="h-4 w-4" />
@@ -183,7 +183,7 @@ export default function RssFeedPanelHeaderBlock({
         <button
           type="button"
           onClick={onEnterDeleteMode}
-          className="shrink-0 rounded-md p-2 text-muted-foreground hover:bg-destructive-vivid/10 hover:text-destructive-strong"
+          className="ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-destructive-vivid/10 hover:text-destructive-strong"
           title="Remove read articles"
         >
           <APP_ICONS.delete className="h-4 w-4" />
@@ -196,7 +196,7 @@ export default function RssFeedPanelHeaderBlock({
             type="button"
             onClick={onRefresh}
             disabled={refreshing}
-            className="shrink-0 rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground disabled:opacity-40"
+            className="ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground disabled:opacity-40"
             title="Refresh feeds"
           >
             <APP_ICONS.refresh className={cn('h-4 w-4', refreshing && 'animate-spin')} />
@@ -206,8 +206,8 @@ export default function RssFeedPanelHeaderBlock({
             <button
               type="button"
               onClick={onClose}
-              className="shrink-0 rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
-              title="Close RSS panel"
+              className="ltm-touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+              title="Close the feed"
             >
               <X className="h-4 w-4" />
             </button>

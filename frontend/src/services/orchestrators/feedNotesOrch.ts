@@ -16,6 +16,7 @@ import {
   type FeedNoteBlock,
   type FeedNoteKindBlock,
 } from '@/services/lego_blocks/units/feedNoteBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { feedFolderOrch } from './feedFolderOrch'
 import { runContract } from '@/services/orchestrators/intelligenceOrch'
 import { feedAiReadAvailableOrch, feedAiReaderProviderOrch } from '@/services/orchestrators/rssAiReadOrch'
@@ -73,7 +74,7 @@ function editBlock(change: (content: string | null) => string | null): Promise<v
   const next = queue.then(async () => {
     const path = await notesPathBlock()
     if (!path) throw new Error('The Feed has no folder to keep notes in. Choose one in Settings first.')
-    const current = await readFileBlock(path)
+    const current = await readIfThereBlock(getVaultFS(), path)
     const updated = change(current)
     if (updated === null || updated === current) return
     await getVaultFS().write(path, updated)

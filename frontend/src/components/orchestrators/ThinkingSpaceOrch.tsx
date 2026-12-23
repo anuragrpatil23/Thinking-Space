@@ -60,7 +60,7 @@ import type {
   RssFeedItemBlock,
 } from '@/services/lego_blocks/units/rssFeedBlock'
 import type { UILayoutState } from '@/services/lego_blocks/units/uiLayoutBlock'
-import { vaultNameFromRootBlock } from '@/services/lego_blocks/units/vaultNameBlock'
+import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
 import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import NotebookViewOrch from '@/components/orchestrators/NotebookViewOrch'
 import type { PathGraphTarget } from '@/components/lego_blocks/integrations/PathGraphSlideOverBlock'
@@ -155,7 +155,7 @@ function VaultFooterBar({ vaultRoot, onCollapse }: { vaultRoot: string | null; o
       </div>
     )
   }
-  const name = vaultNameFromRootBlock(vaultRoot) ?? vaultRoot
+  const name = configuredVaultNameBlock() ?? 'Your folder' // a browser tells only the folder's name, once it is open
   return (
     <TooltipProvider delayDuration={200}>
       <Tooltip>
@@ -172,7 +172,7 @@ function VaultFooterBar({ vaultRoot, onCollapse }: { vaultRoot: string | null; o
         <TooltipContent side="top" className="max-w-xs">
           <div className="space-y-0.5">
             <div>Your Thinking Space folder: {name}</div>
-            <div className="break-all text-caption text-muted-foreground">{vaultRoot}</div>
+            {/[\\/]/.test(vaultRoot) && <div className="break-all text-caption text-muted-foreground">{vaultRoot}</div>}
             <div className="pt-0.5 text-caption text-muted-foreground">Click to collapse all folders</div>
           </div>
         </TooltipContent>
@@ -1218,7 +1218,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
           ) : ruledNotebookFilePath ? (
             <div className="h-full min-h-0">
               <RuledNotebookDocumentBlock
-                path={ruledNotebookFilePath}
+                key={ruledNotebookFilePath} path={ruledNotebookFilePath}
                 onClose={() => openRuledNotebookView(null)}
                 className="h-full min-h-0"
                 topBarHidden={inlineDocHeaderHidden}
@@ -1239,7 +1239,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
               {inlineDocumentContent}
             </div>
           ) : (
-            <EmptyStateBlock fill icon={FileText} title="Open a file to start" description="Pick a file from the explorer." />
+            <EmptyStateBlock fill icon={FileText} title="Open a file to start" description="Pick one from the list, or press + above the list to write a new note." />
           )}
         </section>
       </div>

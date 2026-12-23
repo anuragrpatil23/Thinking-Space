@@ -114,6 +114,12 @@ describe('thinkspc threads', () => {
     expect((await tools['threads.read']({ where: '7' })).report).toContain('An idea')
   })
 
+  it('makes no second channel while GitHub does not list the first', async () => {
+    const { tools, issues } = setUp({ hide: 2 })
+    await tools['threads.post']({ as: 'w-a', where: 'my-app/ideas', text: 'x' })
+    expect(issues).toHaveLength(6)
+  })
+
   it('never lets kept-off work onto GitHub, by any of its names, nor anything before the person has said what is kept off', async () => {
     const { tools, writes, issues } = setUp()
     for (const where of ['hospital-work', 'clinic/ideas', 'Hospital Work', 'secret']) await expect(tools['threads.topic']({ as: 'w-a', where, title: 't', text: 'x' }), where).rejects.toThrow('does not go on GitHub')

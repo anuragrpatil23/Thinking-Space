@@ -1,8 +1,12 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { mergeCanvasTilesBlock } from '@/services/lego_blocks/units/canvasTilesMergeBlock'
 import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
 
 export interface CanvasStorageAdapter {
+  /** Null when there is no board yet. Throws when there is one that cannot be read. */
   read(): Promise<CanvasTile[] | null>
+  /** Throws when it did not land. */
   write(tiles: CanvasTile[]): Promise<void>
 }
 
@@ -16,30 +20,48 @@ export interface CanvasStorageConfig {
   path: string
   /** Vault-relative directory ensured before write (e.g. `.thinking-space`). */
   dir: string
-  /** Schema version; reads reject mismatched files (returns null → seeds kick in). */
+  /** Schema version; a file of another version is refused, never written over. */
   version: number
 }
 
 export function createCanvasStorageAdapter(config: CanvasStorageConfig): CanvasStorageAdapter {
+  /** The tiles this window last read or wrote: what its next write is a change to. */
+  let known: CanvasTile[] = []
+  let chain: Promise<unknown> = Promise.resolve()
+
+  /** Reads and writes one after another, so a read never misses a write asked for before it. */
+  function inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const next = chain.then(work, work)
+    chain = next.catch(() => undefined)
+    return next
+  }
+
+  async function onDisk(): Promise<CanvasTile[] | null> {
+    const raw = await readIfThereBlock(getVaultFS(), config.path)
+    if (raw === null || raw.trim() === '') return null
+    const parsed = JSON.parse(raw) as CanvasFile
+    if (parsed?.version !== config.version || !Array.isArray(parsed.tiles)) {
+      throw new Error(`"${config.path}" is not a board this version of the app can read.`)
+    }
+    return parsed.tiles
+  }
+
   return {
-    async read(): Promise<CanvasTile[] | null> {
-      try {
-        const fs = getVaultFS()
-        if (!(await fs.exists(config.path))) return null
-        const raw = await fs.read(config.path)
-        const parsed = JSON.parse(raw) as CanvasFile
-        if (!parsed || parsed.version !== config.version) return null
-        if (!Array.isArray(parsed.tiles)) return null
-        return parsed.tiles
-      } catch {
-        return null
-      }
-    },
-    async write(tiles: CanvasTile[]): Promise<void> {
+    read: () => inTurn(async () => {
+      const tiles = await onDisk()
+      known = tiles ?? []
+      return tiles
+    }),
+    write: (tiles) => inTurn(async () => {
+      const disk = await onDisk()
       const fs = getVaultFS()
       await fs.mkdir(config.dir)
-      const payload: CanvasFile = { version: config.version, tiles }
+      const payload: CanvasFile = {
+        version: config.version,
+        tiles: disk ? mergeCanvasTilesBlock({ known, mine: tiles, disk }) : tiles,
+      }
       await fs.write(config.path, JSON.stringify(payload, null, 2))
-    },
+      known = tiles
+    }),
   }
 }

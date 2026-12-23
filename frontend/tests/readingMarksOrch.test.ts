@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const files = new Map<string, string>()
 let failWrites = false
+let failReads = false
 
 vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
   getVaultFS: () => ({
@@ -15,6 +16,7 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
       folders: [],
     }),
     read: async (path: string) => {
+      if (failReads) throw new Error('not downloaded')
       const data = files.get(path)
       if (data === undefined) throw new Error('missing')
       return data
@@ -68,6 +70,7 @@ describe('readingMarksOrch', () => {
     files.clear()
     store.clear()
     failWrites = false
+    failReads = false
   })
 
   it('journals a mark the moment it is made and clears it once the vault has it', async () => {
@@ -169,5 +172,34 @@ describe('readingMarksOrch', () => {
     await session.flush()
     expect(Object.keys(onDisk(source.id, 'aaaaaa.json')?.marks ?? {}).sort()).toEqual(['mine', 'otherWindow'])
     session.close()
+  })
+
+  it('never writes over this device\'s file while it cannot be read', async () => {
+    const source = freshSource()
+    const path = `reading/highlights/${source.id}/aaaaaa.json`
+    files.set(path, serializeReadingMarkFileBlock({ v: 1, source, marks: { old: mark() } }))
+    failReads = true
+    const session = openReadingMarksOrch(source)
+    await session.ready
+    session.put('new', mark())
+    await session.flush()
+    await drainReadingMarkJournalOrch()
+    expect(Object.keys(onDisk(source.id, 'aaaaaa.json')!.marks)).toEqual(['old'])
+    expect(readReadingMarkJournalBlock().map((entry) => entry.id)).toEqual(['new'])
+    failReads = false
+    await session.flush()
+    expect(Object.keys(onDisk(source.id, 'aaaaaa.json')!.marks).sort()).toEqual(['new', 'old'])
+  })
+
+  it('keeps a copy of a damaged file before it writes a new one', async () => {
+    const source = freshSource()
+    const path = `reading/highlights/${source.id}/aaaaaa.json`
+    files.set(path, '{"v":1,"marks":{"old"')
+    const session = openReadingMarksOrch(source)
+    await session.ready
+    session.put('new', mark())
+    await session.flush()
+    expect([...files].some(([name, text]) => name.startsWith(`${path}.damaged-`) && text.includes('"old"'))).toBe(true)
+    expect(Object.keys(onDisk(source.id, 'aaaaaa.json')!.marks)).toEqual(['new'])
   })
 })

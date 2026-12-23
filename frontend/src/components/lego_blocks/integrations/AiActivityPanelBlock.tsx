@@ -842,7 +842,7 @@ const SOURCE_LABELS: Record<AiSourceFilter, string> = {
 // summary line opening a captioned grid card (a panel over the project list,
 // for two choices).
 const FILTER_FOCUS_CLASS = 'outline-none focus-visible:ring-1 focus-visible:ring-foreground/40'
-const FILTER_TRIGGER_CLASS = `inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-caption font-medium leading-none transition-colors ${FILTER_FOCUS_CLASS}`
+const FILTER_TRIGGER_CLASS = `ltm-touch-reach inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-caption font-medium leading-none transition-colors ${FILTER_FOCUS_CLASS}`
 const FILTER_MENU_CLASS = 'rounded-lg p-1 text-xs'
 /** Under its button, lined up with the right edge; with the left one on a phone. */
 const filterMenuAlign = () => (window.innerWidth < 640 ? 'start' : 'end')

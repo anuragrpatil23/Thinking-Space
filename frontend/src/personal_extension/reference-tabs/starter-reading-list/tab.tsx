@@ -9,5 +9,6 @@ export default definePersonalTabBlock({
   icon: BookOpen,
   description: 'Starter: a set of things, each its own note. Table, board, and a panel to edit one.',
   load: () => import('./ReadingListTabOrch'),
+  find: () => import('./findBooksOrch'),
   order: 900,
 })

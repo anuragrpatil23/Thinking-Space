@@ -66,6 +66,7 @@ import ExplorerGreetingBlock from '@/components/lego_blocks/units/ExplorerGreeti
 import { createTopNudgeCounterBlock } from '@/services/lego_blocks/units/topNudgeCounterBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import { useUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useUserProfileBlock'
+import { useShownUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useShownUserProfileBlock'
 import { useTimeOfDayBlock } from '@/components/lego_blocks/hooks/shared/useTimeOfDayBlock'
 import { sessionProjectsBlock, sessionProjectsLabelBlock } from '@/services/lego_blocks/units/sessionProjectsBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
@@ -570,7 +571,7 @@ function VaultExplorerBlockInner({
      once per session), the session line, a soft search pill — and one ＋ and
      one ⋯ instead of a row of five look-alike icons. The iPhone keeps its own
      large-title header. */
-  const { profile } = useUserProfileBlock()
+  const profile = useShownUserProfileBlock(useUserProfileBlock().profile)
   /* Re-renders the greeting as the day moves on (visibility-aware, 60s). */
   useTimeOfDayBlock()
   /* Easter egg: already at the top of the tree, keep scrolling up — three
@@ -1651,8 +1652,7 @@ function VaultExplorerBlockInner({
     const rows = renderPath('', 0)
     if (rows.length === 0) {
       return (
-        <div className="px-3 py-4 text-sm text-muted-foreground">
-          {filterActive ? 'No matching files or folders.' : 'Vault appears to be empty.'}
+        <div className="px-3 py-4 text-sm text-muted-foreground">{filterActive ? 'No matching files or folders.' : 'Nothing here yet. Press + above to write your first note.'}
         </div>
       )
     }
@@ -1816,7 +1816,7 @@ function VaultExplorerBlockInner({
                       window.requestAnimationFrame(() => calmSearchInputRef.current?.focus())
                     }}
                     className={cn(
-                      'rounded-lg p-1.5 transition-colors hover:bg-muted hover:text-foreground',
+                      'ltm-touch-target inline-flex items-center justify-center rounded-lg p-1.5 transition-colors hover:bg-muted hover:text-foreground',
                       calmSearchFolded ? 'text-muted-foreground' : 'bg-muted text-foreground',
                     )}
                   >

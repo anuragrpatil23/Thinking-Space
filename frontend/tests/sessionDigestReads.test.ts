@@ -84,3 +84,15 @@ it('says so when a change could not be written', async () => {
   vi.spyOn(fs, 'write').mockRejectedValueOnce(new Error('The disk is full'))
   await expect(patchSessionUndertakingBlock('P', 's1', ['a'])).rejects.toThrow('The disk is full')
 })
+
+it('writes over no record that is there and cannot be read', async () => {
+  const filed = RECORD('One').replace('title: One', 'title: One\nundertaking:\n  - theirs')
+  files.set(PATH, { text: filed, mtimeMs: 1 })
+  const older = { ...(await getProjectSessionDigestBlock('P', 's1'))!, undertaking: [] }
+  read.mockRejectedValueOnce(new Error('not downloaded'))
+  await putProjectSessionDigestBlock({ ...older, title: 'Two' })
+  expect(files.get(PATH)!.text).toBe(filed)
+  read.mockRejectedValueOnce(new Error('not downloaded'))
+  await expect(patchSessionUndertakingBlock('P', 's1', ['mine'])).rejects.toThrow('not downloaded')
+  expect(files.get(PATH)!.text).toBe(filed)
+})

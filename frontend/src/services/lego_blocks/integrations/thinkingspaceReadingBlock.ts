@@ -25,6 +25,7 @@
 // measured spans would silently mix two methods in one total. The file is left
 // on disk untouched.
 
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { getReadingInstallIdBlock } from '@/services/lego_blocks/units/storageKeyBlock'
@@ -99,13 +100,8 @@ async function readDayFile(
   fs: VaultFS,
   path: string,
 ): Promise<{ text: string; records: ThinkingspaceReadingRecord[] }> {
-  try {
-    if (!(await fs.exists(path))) return { text: '', records: [] }
-    const text = await fs.read(path)
-    return { text, records: parseLogText(text) }
-  } catch {
-    return { text: '', records: [] }
-  }
+  const text = (await readIfThereBlock(fs, path)) ?? ''
+  return { text, records: parseLogText(text) }
 }
 
 /**

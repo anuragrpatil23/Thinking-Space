@@ -45,7 +45,7 @@ export default function OverflowMenuButtonBlock({
         aria-expanded={open}
         onClick={() => setOpen((was) => !was)}
         className={cn(
-          label === undefined && 'rounded-control p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-border/70',
+          label === undefined && 'ltm-touch-target inline-flex items-center justify-center rounded-control p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-border/70',
           label === undefined && open && 'bg-muted text-foreground',
           on && '!bg-control-on !text-white',
           className,

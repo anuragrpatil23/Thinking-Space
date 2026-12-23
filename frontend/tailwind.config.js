@@ -109,8 +109,10 @@ export default {
         mini: "7px",
         nano: "9px",
         micro: "10px",
-        caption: "11px",
-        label: "12px",
+        /* The iPhone raises these three to 13px (index.css). */
+        caption: "var(--type-caption, 11px)",
+        label: "var(--type-label, 12px)",
+        xs: ["var(--type-xs, 0.75rem)", { lineHeight: "1rem" }],
         body: "13px",
         reading: "14px",
         title: "15px",

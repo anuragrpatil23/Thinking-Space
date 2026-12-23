@@ -16,6 +16,7 @@ import type { SystemApiBlock } from '@/services/lego_blocks/units/systemApiBlock
 import type { WebPageApiBlock } from '@/services/lego_blocks/units/webPageApiBlock'
 import type { GithubThreadsApiBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 import type { ClaudeSessionsApiBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
+import { replacePhoneFileBlock } from '@/services/lego_blocks/integrations/phoneFileReplaceBlock'
 import { atomicTempPathBlock } from '@/services/lego_blocks/units/atomicWriteNamingBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedDocumentPathBlock, parseLinkedDocumentPathBlock, plainLinkedErrorBlock, type LinkedDocumentKindBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
@@ -669,7 +670,7 @@ class ElectronVaultFS implements VaultFS {
 // The absolute mode is used when the user picks a folder via UIDocumentPickerViewController
 // (including iCloud Drive folders).
 
-class CapacitorVaultFS implements VaultFS {
+export class CapacitorVaultFS implements VaultFS {
   private vaultRoot: string
   private isAbsolute: boolean
 
@@ -726,9 +727,10 @@ class CapacitorVaultFS implements VaultFS {
    *  Weaker than the Electron path in two ways, both unavoidable here and both
    *  still far better than truncating:
    *   - no `fsync`, so a power loss can still lose the bytes behind the rename;
-   *   - `rename` may refuse an existing destination, so the target is removed
-   *     first. In that window the temp is the only copy — which is why
-   *     `sweepAtomicTempsBlock` never removes a temp whose target is missing. */
+   *   - `rename` may refuse an existing destination, so the target is moved
+   *     aside for a moment (`replacePhoneFileBlock`). In that window it has no
+   *     file, which is why `sweepAtomicTempsBlock` never removes a temp whose
+   *     target is missing. */
   async write(path: string, data: string): Promise<void> {
     const safePath = assertValidVaultPathBlock('write', path)
     const { Filesystem, Encoding } = await import('@capacitor/filesystem')
@@ -737,35 +739,12 @@ class CapacitorVaultFS implements VaultFS {
     const finalOpts = await this.fsOpts(safePath)
     try {
       await Filesystem.writeFile({ ...tempOpts, data, encoding: Encoding.UTF8, recursive: true })
-      await this.renameOverwrite(tempOpts, finalOpts)
+      await replacePhoneFileBlock(tempOpts, finalOpts)
     } catch (err) {
       await Filesystem.deleteFile(tempOpts).catch(() => {})
       throw err
     }
     notifyFileChanged(safePath)
-  }
-
-  /** Rename `from` onto `to`, removing `to` first if the platform will not
-   *  overwrite. Tries the atomic form first so the destructive path is only
-   *  taken when the platform forces it. */
-  private async renameOverwrite(
-    from: { path: string; directory?: unknown },
-    to: { path: string; directory?: unknown },
-  ): Promise<void> {
-    const { Filesystem } = await import('@capacitor/filesystem')
-    const opts = {
-      from: from.path,
-      to: to.path,
-      ...(from.directory ? { directory: from.directory } : {}),
-    } as Parameters<typeof Filesystem.rename>[0]
-    try {
-      await Filesystem.rename(opts)
-      return
-    } catch {
-      // Destination exists and this platform will not replace it.
-    }
-    await Filesystem.deleteFile(to as Parameters<typeof Filesystem.deleteFile>[0]).catch(() => {})
-    await Filesystem.rename(opts)
   }
 
   async readBytes(path: string): Promise<Uint8Array> {
@@ -794,7 +773,7 @@ class CapacitorVaultFS implements VaultFS {
         data: bytesToBase64Block(data),
         recursive: true,
       })
-      await this.renameOverwrite(tempOpts, finalOpts)
+      await replacePhoneFileBlock(tempOpts, finalOpts)
     } catch (err) {
       await Filesystem.deleteFile(tempOpts).catch(() => {})
       throw err
@@ -803,7 +782,8 @@ class CapacitorVaultFS implements VaultFS {
   }
 
   async create(path: string, data: string): Promise<void> {
-    if (await this.exists(path)) throw new Error(`File already exists: ${path}`)
+    // `exists` says no when the folder could not be listed; a file that reads is there all the same.
+    if (await this.exists(path) || await this.read(path).then(() => true, () => false)) throw new Error(`File already exists: ${path}`)
     await this.write(path, data)
   }
 

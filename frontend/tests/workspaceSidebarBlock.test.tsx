@@ -42,6 +42,19 @@ describe('the workspace sidebar', () => {
   })
 })
 
+describe('a section with nothing in it yet', () => {
+  const nothing = { id: 'things', label: 'Dates', trailing: '0', groups: [{ id: 'g', label: 'Coming up', items: [] }] }
+
+  it.each([false, true])('leaves no heading over nothing, or says what is missing (phone: %s)', (phoneListMode) => {
+    const views = { id: 'views', label: 'Views', items: [item('Songs')] }
+    const { rerender } = render(<WorkspaceSidebarBlock title="Band" phoneListMode={phoneListMode} sections={[views, nothing]} />)
+    expect(screen.getByText('Songs')).toBeTruthy()
+    expect(screen.queryByText('Dates')).toBeNull()
+    rerender(<WorkspaceSidebarBlock title="Band" phoneListMode={phoneListMode} sections={[views, { ...nothing, empty: 'No dates yet.' }]} />)
+    expect(screen.getByText('No dates yet.')).toBeTruthy()
+  })
+})
+
 describe('folding groups and dragged rows', () => {
   const row = (id: string, more: object = {}) => ({ ...item(id), ...more })
   const show = (group: object, more: object = {}) => render(

@@ -47,3 +47,15 @@ Part of the [key blocks reference](README.md). **Open when:** touching EPUB page
   from the renderer's centred layout; the section iframe's own rect does not
   move as foliate scrolls. Chapter boundaries, RTL books, continuous scroll
   and coarse-pointer devices keep foliate's slide.
+- Quick page turns (2026-12-23): a turn asked for while the last leaf is still
+  being set up is never dropped. `flipEpubPageBlock` runs the owed turn at once
+  without its leaf, and turns go one at a time because foliate ignores one asked
+  for during another. Phones keep foliate's slide, which still ignores a press
+  during its 300 ms.
+- Keys go through `epubKeyTurnBlock`, the same for the window and the page's
+  own iframe: arrows, Page Up and Down, Space and Shift+Space, ⌘Z for the last
+  mark. In a scrolled book the scrolling keys are left alone.
+- A link or a contents jump leaves the shared "Back to" chip; the place is a CFI.
+- A window shorter than 420px (a phone on its side) does not hold a page to a
+  page's shape: that made a 48 by 60 px book. The shell also keeps the title
+  away there (`SHORT_PANE_PX_BLOCK`).
