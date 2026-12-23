@@ -5,7 +5,14 @@ import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks
 import FilesViewBlock from '@/personal_extension/reference-tabs/starter-kit-gallery/FilesViewBlock'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
-vi.mock('@/components/kit', async original => ({ ...await original<object>(), useOpenVaultFileBlock: () => () => {} }))
+// The kit's text box is the live editor, which needs a real page to type in: a plain one stands in.
+vi.mock('@/components/kit', async original => ({
+  ...await original<object>(),
+  useOpenVaultFileBlock: () => () => {},
+  TextAreaFieldBlock: ({ label, value, onChange }: { label: string; value: string; onChange: (next: string) => void }) => (
+    <textarea aria-label={label} value={value} onChange={event => onChange(event.target.value)} />
+  ),
+}))
 
 const NOTE = 'personal-tabs/starter-kit-gallery/packing-list.md'
 let vault: ReturnType<typeof createMemoryVaultFsBlock>
@@ -20,8 +27,9 @@ afterEach(() => {
 
 it('makes the note, and asks when it changed while something was typed', async () => {
   render(<FilesViewBlock />)
-  await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Make the note' })) })
-  const field = await screen.findByLabelText('The whole file')
+  const make = await screen.findByRole('button', { name: 'Make the note' })
+  await act(async () => { fireEvent.click(make) })
+  const field = await screen.findByRole('textbox', { name: 'The whole file' })
   expect(await screen.findByText('Trip: The coast')).toBeTruthy()
   expect(await screen.findByText('packing-list.md')).toBeTruthy()
 

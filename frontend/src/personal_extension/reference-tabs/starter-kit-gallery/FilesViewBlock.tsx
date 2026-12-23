@@ -102,7 +102,7 @@ export default function FilesViewBlock() {
       </Part>
 
       <Part title="The files in a folder" note="listTabVaultFilesOrch, useTabChoiceBlock. Any folder of the vault, with when each file changed. The order chosen is remembered on this device.">
-        <WorkspaceSegmentedBlock ariaLabel="Order" value={order} onChange={setOrder} options={[{ value: 'newest', label: 'Newest first' }, { value: 'name', label: 'By name' }]} />
+        <div><WorkspaceSegmentedBlock ariaLabel="Order" value={order} onChange={setOrder} options={[{ value: 'newest', label: 'Newest first' }, { value: 'name', label: 'By name' }]} /></div>
         <DataStateBlock status={files.status} error={files.error} onRetry={() => void files.reload()} isEmpty={listed.length === 0} empty={<EmptyStateBlock compact icon={FileText} title="No notes in this folder yet" />}>
           <ListGroupBlock>
             {listed.map(file => <ListRowBlock key={file.path} title={file.name} subtitle={formatTabDayFromNowBlock(toTabDayBlock(new Date(file.modified)))} onClick={() => openFile(file.path)} />)}
