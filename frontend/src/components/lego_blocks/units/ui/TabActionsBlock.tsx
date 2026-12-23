@@ -92,11 +92,11 @@ export const IconButtonBlock = forwardRef<HTMLButtonElement, IconButtonBlockProp
     <TooltipProvider delayDuration={400}>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button ref={ref} type="button" variant="ghost" square aria-label={label} on={on} {...props}>
+          <Button ref={ref} type="button" square aria-label={label} on={on} {...props}>
             <Icon />
           </Button>
         </TooltipTrigger>
-        <TooltipContent side={side}>{props.done ?? label}</TooltipContent>
+        <TooltipContent side={side}>{props.done || label}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   )

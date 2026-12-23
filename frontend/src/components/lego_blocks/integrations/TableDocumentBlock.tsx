@@ -8,7 +8,7 @@ import {
 } from 'react-datasheet-grid'
 import 'react-datasheet-grid/dist/style.css'
 import { useSaveOnLeaveBlock } from '@/components/lego_blocks/hooks/shared/useSaveOnLeaveBlock'
-import { ExternalLink, FileSpreadsheet, FolderOpen, Pencil, Plus, Save, X } from 'lucide-react'
+import { AlignCenter, AlignLeft, AlignRight, Bold, ExternalLink, FileSpreadsheet, FolderOpen, Italic, Pencil, Plus, Save, Underline, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
@@ -816,7 +816,7 @@ function TableDocumentBlock({
             )}
             {isEditing && (
               <>
-                <Button size="sm" variant="ghost"
+                <Button size="sm" variant="outline"
                   type="button"
                   onClick={cancelEditing}
                 >
@@ -846,23 +846,23 @@ function TableDocumentBlock({
         >
           <div className="flex flex-wrap items-center gap-2">
             <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => toggleBooleanFormat('bold')}>
-              <Button type="button" size="sm" variant="ghost" square on={!!currentFormat.bold}>B</Button>
+              <Button type="button" size="sm" square aria-label="Bold" title="Bold" on={!!currentFormat.bold}><Bold /></Button>
             </Toolbar.Button>
             <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => toggleBooleanFormat('italic')}>
-              <Button type="button" size="sm" variant="ghost" square on={!!currentFormat.italic}><i>I</i></Button>
+              <Button type="button" size="sm" square aria-label="Italic" title="Italic" on={!!currentFormat.italic}><Italic /></Button>
             </Toolbar.Button>
             <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => toggleBooleanFormat('underline')}>
-              <Button type="button" size="sm" variant="ghost" square on={!!currentFormat.underline}><u>U</u></Button>
+              <Button type="button" size="sm" square aria-label="Underline" title="Underline" on={!!currentFormat.underline}><Underline /></Button>
             </Toolbar.Button>
             <Toolbar.Separator className="h-6 w-px bg-border/70" />
             <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => setAlignFormat('left')}>
-              <Button type="button" size="sm" variant="ghost" on={currentFormat.align === 'left'}>Left</Button>
+              <Button type="button" size="sm" square aria-label="Left" title="Left" on={currentFormat.align === 'left'}><AlignLeft /></Button>
             </Toolbar.Button>
             <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => setAlignFormat('center')}>
-              <Button type="button" size="sm" variant="ghost" on={currentFormat.align === 'center'}>Center</Button>
+              <Button type="button" size="sm" square aria-label="Center" title="Center" on={currentFormat.align === 'center'}><AlignCenter /></Button>
             </Toolbar.Button>
             <Toolbar.Button asChild disabled={!canPersistCellFormatting} onClick={() => setAlignFormat('right')}>
-              <Button type="button" size="sm" variant="ghost" on={currentFormat.align === 'right'}>Right</Button>
+              <Button type="button" size="sm" square aria-label="Right" title="Right" on={currentFormat.align === 'right'}><AlignRight /></Button>
             </Toolbar.Button>
             <Toolbar.Separator className="h-6 w-px bg-border/70" />
             <label className="inline-flex items-center gap-1 h-7 rounded-control border border-input bg-card px-2 text-label">

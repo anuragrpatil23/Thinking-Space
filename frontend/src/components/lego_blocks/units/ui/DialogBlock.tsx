@@ -95,7 +95,7 @@ export function ConfirmDialogBlock({
       onClose={onCancel}
       footer={(
         <>
-          <Button type="button" variant="ghost" onClick={onCancel}>{cancelLabel}</Button>
+          <Button type="button" variant="outline" onClick={onCancel}>{cancelLabel}</Button>
           <Button
             type="button"
             autoFocus

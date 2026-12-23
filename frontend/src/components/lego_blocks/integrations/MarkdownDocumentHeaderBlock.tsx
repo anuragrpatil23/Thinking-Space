@@ -297,7 +297,7 @@ export default function MarkdownDocumentHeaderBlock({
           {canOpenAsNotebook && !isIosPhone && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button size="sm" variant="ghost" square
+                <Button size="sm" square
                   onClick={() => onOpenAsNotebook?.(path)}
                   disabled={loading || !!error}
                   className={phoneTap}
@@ -315,7 +315,7 @@ export default function MarkdownDocumentHeaderBlock({
               <TooltipProvider delayDuration={200}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button size="sm" variant="ghost" square
+                    <Button size="sm" square
                       onClick={() => startEditing()}
                       disabled={loading || !!error}
                       className={phoneTap}
@@ -332,7 +332,7 @@ export default function MarkdownDocumentHeaderBlock({
             ) : (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button size="sm" variant="ghost" square
+                  <Button size="sm" square
                     onClick={() => startEditing()}
                     disabled={loading || !!error}
                     className={phoneTap}
@@ -348,7 +348,7 @@ export default function MarkdownDocumentHeaderBlock({
 
           {isEditing && !isExcalidrawDoc && (
             <>
-              <Button size="sm" variant="ghost"
+              <Button size="sm" variant="outline"
                 type="button"
                 onClick={() => { void finishEditing() }}
                 disabled={saving}
@@ -375,7 +375,7 @@ export default function MarkdownDocumentHeaderBlock({
               </button>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button size="sm" variant="ghost" square
+                  <Button size="sm" square
                     type="button"
                     onClick={() => setExcalidrawImmersive(true)}
                     className={phoneTap}
@@ -406,7 +406,7 @@ export default function MarkdownDocumentHeaderBlock({
           {showCloseButton && onClose && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button size="sm" variant="ghost" square
+                <Button size="sm" square
                   onClick={() => { void closeDocument() }}
                   className={phoneTap}
                   aria-label="Close"

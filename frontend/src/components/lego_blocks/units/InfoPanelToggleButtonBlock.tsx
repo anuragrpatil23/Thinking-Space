@@ -22,7 +22,6 @@ export default function InfoPanelToggleButtonBlock({
       onClick={onToggle}
       disabled={disabled}
       size="sm"
-      variant="ghost"
       square
       on={active}
       className={className}
