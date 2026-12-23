@@ -1,29 +1,7 @@
-// A wide panel that slides in from the right over a workspace page, for
-// something to look at beside where you are (one row's full detail), without
-// leaving it. For editing one thing in a form, the narrower SidePanelBlock fits better.
-// Escape, the close button or a click on the dimmed page closes it.
-import { type ReactNode } from 'react'
-import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
-import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import type { ReactNode } from 'react'
+import { SidePanelBlock } from '@/components/lego_blocks/units/ui/SidePanelBlock'
 
+/** SidePanelBlock with `wide`, under its older name. New code uses SidePanelBlock. */
 export function WorkspaceWidePanelBlock({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode }) {
-  return (
-    <OverlaySurfaceBlock layer={80} onClose={onClose}>
-    <div className="fixed inset-0 flex justify-end pb-[var(--ltm-keyboard-inset,0px)] outline-none [-webkit-app-region:no-drag]" role="dialog" tabIndex={-1} aria-label={title}>
-      <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 ltm-scrim cursor-default" />
-      <div className="relative flex h-full w-[min(1180px,94vw)] flex-col bg-ground shadow-modal ltm-opens-side">
-        <div className="flex items-start justify-between gap-3 border-b border-black/5 px-5 py-3.5 dark:border-white/10">
-          <div className="min-w-0">
-            <p className="text-title font-semibold text-foreground">{title}</p>
-            {subtitle && <p className="mt-0.5 text-label text-muted-foreground">{subtitle}</p>}
-          </div>
-          <IconButtonBlock size="sm" icon={APP_ICONS.close} label="Close" onClick={onClose} />
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
-      </div>
-    </div>
-    </OverlaySurfaceBlock>
-  )
+  return <SidePanelBlock wide panelKey="workspace" title={title} description={subtitle} onClose={onClose}>{children}</SidePanelBlock>
 }
-
