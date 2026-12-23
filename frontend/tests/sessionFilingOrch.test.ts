@@ -316,6 +316,21 @@ describe('filing by itself', () => {
   })
 })
 
+describe('the sections of a project', () => {
+  it('are found by any capitals, in their order, with the topics of each line, and a merged line where it went', async () => {
+    await writeSectionBlock('F9', { uuid: 's2', key: 's-two', title: 'Two', projectId: 'F9', sortOrder: 2, origin: '', body: '' })
+    await writeSectionBlock('F9', { uuid: 's1', key: 's-one', title: 'One', projectId: 'F9', sortOrder: 1, origin: '', body: '' })
+    seedRecord('F9', makeRecord({ key: 'a', section: 's-one', topics: ['#7 T'] }))
+    seedRecord('F9', makeRecord({ key: 'b', uuid: 'b', section: 's-two', mergedInto: 'a' }))
+    sitting(S, 10)
+    const { readSoFarSectionsOrch } = await import('@/services/orchestrators/soFarSectionsOrch')
+    const found = await readSoFarSectionsOrch('f9')
+    expect(found?.sections).toEqual([{ key: 's-one', title: 'One' }, { key: 's-two', title: 'Two' }])
+    expect(found?.lines).toEqual([{ key: 'a', section: 's-one', topics: ['#7 T'] }, { key: 'b', section: 's-one', topics: [] }])
+    expect(await readSoFarSectionsOrch('nobody')).toBeNull()
+  })
+})
+
 describe('fixing it', () => {
   it('takes back a new line and what was filed under it, and undoes that; one that was seen stays', async () => {
     seedRecord('F9', makeRecord({ key: 'a', isNew: true }))

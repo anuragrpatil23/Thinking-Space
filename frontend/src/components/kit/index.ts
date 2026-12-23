@@ -219,6 +219,7 @@ export type { ClosedSessionBlock, OpenSessionBlock } from '@/services/orchestrat
 export type { ClaudeSessionLeftoversBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 export { coordinateWordsBlock, coordinatorNameBlock } from '@/services/lego_blocks/units/claudeSessionStartTypesBlock'
 export { usePlanWeekBlock, type PlanWeekBlock } from '@/components/lego_blocks/hooks/usePlanWeekBlock'
+export { readSoFarSectionsOrch, type SoFarSectionsBlock } from '@/services/orchestrators/soFarSectionsOrch'
 export { useWeekShareUsedBlock } from '@/components/lego_blocks/hooks/useWeekShareUsedBlock'
 export type { WeekShareUsedBlock } from '@/services/lego_blocks/units/weekShareUsedBlock'
 export { SessionShownFilesBlock } from '@/components/lego_blocks/integrations/SessionShownFilesBlock'
