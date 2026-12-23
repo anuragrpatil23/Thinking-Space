@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { getProjectColor, registerProjectColors } from '@/components/lego_blocks/units/aiActivityColorsBlock'
-import { CHART_KINDS_BLOCK, GRAPH_NODE_BLOCK, chartPartsBlock, graphColoursBlock, rgbBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+import { CHART_KINDS_BLOCK, GRAPH_NODE_BLOCK, chartPartsBlock, colourChannelsBlock, darkInkReadsBetterBlock, graphColoursBlock, rgbBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 import { LOOKS, contrast, shown, themeSurfaces } from './themeColours'
 
 // The charts' colours are not a theme's, so every theme's page has to carry them.
@@ -47,4 +47,16 @@ it('the charts and the graph write no colour of their own', () => {
     .filter(match => !/^rgba?\(255,255,255/.test(match[0])) // the light on a region, not a colour
     .map(match => `${file}: ${match[0].slice(0, 60)}`))
   expect(found).toEqual([])
+})
+
+describe('a number on a day of the heatmap', () => {
+  it('takes the ink that reads on the day as it is drawn, whatever its project and however busy', () => {
+    for (const dark of [false, true]) for (const name of PROJECTS) for (const alpha of [0.2, 0.4, 0.6, 0.8, 1]) {
+      const page = dark ? 24 : 250
+      const colour = colourChannelsBlock(getProjectColor(name, dark).stroke)
+      const drawn = colour.map(channel => channel * alpha + page * (1 - alpha)) as [number, number, number]
+      const ink: [number, number, number] = darkInkReadsBetterBlock(colour, alpha, dark) ? [0, 0, 0] : [255, 255, 255]
+      expect(contrast(ink, drawn), `${name} at ${alpha}, dark: ${dark}`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
 })

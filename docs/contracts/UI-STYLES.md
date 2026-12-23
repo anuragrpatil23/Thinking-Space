@@ -149,7 +149,12 @@ How each behaves follows Apple's guidelines ([APPLE-HIG.md](APPLE-HIG.md)); here
 
 - A select is `NativeSelectBlock`: `src/themes/controls.css` draws its arrow, hover, focus and disabled look, and it still opens the system's menu. Never set a background image or `appearance` on one.
 - A title, its note and its footnote start exactly at the left edge of the panel under them: no `px-1` or `mx-1` on them.
-- Controls that share a row share a height.
+- Controls that share a row share a height, and words and marks in a row share a middle or a baseline. An icon
+  before small words beside a heading: the words are `self-baseline`, or the icon's foot becomes the line.
+- Names of one list start at one edge, whatever kind of thing each row is, and stay there while renamed.
+- A mark before a right-aligned number does not slide with its digits: give the number the width of the longest
+  (`min-w-[2ch] text-right tabular-nums`).
+- A number on a tint takes the ink that reads on it (`darkInkReadsBetterBlock`), not one chosen by how busy the day was.
 - A second line never repeats the first: `TableCellBlock` leaves out a `secondary` equal to its `primary`.
 - Words on a chart never lie behind a bar. An upright mark with no `labelAt` has its words above the plot.
 - A strip that is wider than its place opens where something is, not at its empty start.

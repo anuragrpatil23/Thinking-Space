@@ -11,6 +11,10 @@ html[data-ltm-ios-phone='true'] {
 /* A finger gets 44 points in height on a control that keeps its own, smaller look (a segment, a
    switch, a chip). Upwards and downwards only: sideways it would take its neighbour's touches. */
 @media (pointer: coarse) {
+  .ltm-touch-target {
+    min-width: 2.75rem !important;
+    min-height: 2.75rem !important;
+  }
   .ltm-touch-reach:not(:disabled) {
     position: relative;
   }
