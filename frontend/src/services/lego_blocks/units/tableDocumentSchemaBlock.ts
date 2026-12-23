@@ -20,15 +20,48 @@ export interface TableCellFormatBlock {
   numberFormat?: TableCellNumberFormat
 }
 
+/** What a cell is in its Excel file. `value` is what a person edits; while it still equals `text`, a save leaves the cell as it is. */
+export interface TableCellExcelBlock {
+  /** The file's own kind of cell (its `t`) and stored value (its `v`). */
+  type: string
+  raw: string
+  style: number
+  /** The number format, in Excel's words. */
+  code: string
+  text: string
+  /** As Excel shows it, when that is not the text: 25.60% for 0.256. */
+  shown?: string
+  formula?: string
+  /** The cell this formula was copied down from: the file writes it only there. */
+  copiedFrom?: string
+  /** Why it cannot be changed here. */
+  locked?: string
+}
+
 export interface TableCellBlock {
   value: string
   format?: TableCellFormatBlock
+  excel?: TableCellExcelBlock
 }
 
 export interface TableSheetBlock {
   id: string
   name: string
   rows: TableCellBlock[][]
+  /** Why nothing in it can be changed here. */
+  locked?: string
+  /** Why its rows and columns cannot be put in or taken out here; its cells can be edited. */
+  fixed?: string
+}
+
+export interface TableExcelBlock {
+  /** Days are counted from 1904, as old Mac files do. */
+  date1904: boolean
+  hasFormulas: boolean
+  /** A number was changed since Excel last worked the formulas out. */
+  oldResults: boolean
+  /** What a save cannot keep, said before anything is saved. */
+  notices: string[]
 }
 
 export interface GoogleSheetDescriptorBlock {
@@ -47,6 +80,7 @@ export interface TableDocumentBlock {
   sheets: TableSheetBlock[]
   activeSheetId: string
   delimiter?: ',' | '\t'
+  excel?: TableExcelBlock
   google?: GoogleSheetDescriptorBlock
 }
 
@@ -79,6 +113,8 @@ export function normalizeTableDocumentBlock(input: Partial<TableDocumentBlock>, 
       id: sheet.id || `sheet-${idx + 1}`,
       name: sheet.name || `Sheet${idx + 1}`,
       rows: normalizeRowsBlock(sheet.rows),
+      ...(sheet.locked && { locked: sheet.locked }),
+      ...(sheet.fixed && { fixed: sheet.fixed }),
     }))
     : fallback.sheets
 
@@ -93,6 +129,7 @@ export function normalizeTableDocumentBlock(input: Partial<TableDocumentBlock>, 
     sheets,
     activeSheetId,
     delimiter,
+    ...(input.excel && { excel: input.excel }),
     google: input.google && input.google.kind === 'google_sheet'
       ? input.google
       : undefined,
@@ -106,6 +143,7 @@ function normalizeRowsBlock(rows: TableCellBlock[][] | undefined): TableCellBloc
     return row.map((cell) => ({
       value: typeof cell?.value === 'string' ? cell.value : '',
       format: normalizeFormatBlock(cell?.format),
+      ...(cell?.excel && { excel: cell.excel }),
     }))
   })
   return normalized.length > 0 ? normalized : [[createEmptyCellBlock('')]]

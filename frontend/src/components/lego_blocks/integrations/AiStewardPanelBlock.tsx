@@ -9,6 +9,9 @@ import { getVaultFS } from '@/services/orchestrators/runtimeOrch'
 import { cn } from '@/lib/utils'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { TextAreaFieldBlock, TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 interface AiStewardPanelBlockProps {
   filePath?: string
@@ -184,7 +187,7 @@ export default function AiStewardPanelBlock({
   if (!resolvedFilePath || (!fileCheckLoading && !fileAvailable)) {
     if (!showMissingFileMessage) return null
     return (
-      <div className={cn('rounded-lg border border-border/50 bg-muted/20 px-3 py-2 text-xs text-muted-foreground', className)}>
+      <div className={cn('text-label text-muted-foreground', className)}>
         AI Steward is hidden for raw content. Save or open an existing file path to enable steward proposals.
       </div>
     )
@@ -192,9 +195,7 @@ export default function AiStewardPanelBlock({
 
   if (fileCheckLoading) {
     return (
-      <div className={cn('rounded-lg border border-border/50 bg-muted/20 px-3 py-2 text-xs text-muted-foreground', className)}>
-        Checking file context for AI Steward…
-      </div>
+      <StateLineBlock kind="waiting" inline className={className}>Checking the file for AI Steward</StateLineBlock>
     )
   }
 
@@ -204,35 +205,33 @@ export default function AiStewardPanelBlock({
         <div className="text-sm font-medium text-foreground">
           AI Steward
         </div>
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           onClick={() => { void generateProposal() }}
-          disabled={disabled || loading}
-          className="inline-flex h-8 items-center gap-1 rounded-md border border-border/70 bg-background px-2.5 text-xs font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={disabled}
+          busy={loading}
           title="Generate steward purpose metadata for this file"
         >
-          <Sparkles className="h-3.5 w-3.5" />
-          {loading ? 'Generating…' : 'Purpose for This File'}
-        </button>
+          <Sparkles />
+          Purpose for This File
+        </Button>
       </div>
       <div className="text-xs text-muted-foreground">
         Steward generates metadata proposal for the file based on its understanding.
       </div>
 
       {message && (
-        <div className="inline-flex h-8 items-center rounded-md border border-success-vivid/30 bg-success-vivid/10 px-2.5 text-xs text-success-strong">
-          {message}
-        </div>
+        <StateLineBlock kind="done" inline>{message}</StateLineBlock>
       )}
 
       {error && (
-        <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-xs text-destructive-strong">
-          {error}
-        </div>
+        <StateLineBlock kind="failed" inline>{error}</StateLineBlock>
       )}
 
       {proposal && (
-        <div className="space-y-2 rounded-lg border border-border/70 bg-background px-3 py-2.5">
+        <div className="space-y-2 rounded-control bg-muted/60 px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-semibold text-muted-foreground">
               Purpose proposal
@@ -241,15 +240,16 @@ export default function AiStewardPanelBlock({
               <div className="text-caption text-muted-foreground">
                 {new Date(proposal.generatedAt).toLocaleString()}
               </div>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setProposalEditMode(prev => !prev)}
                 onPointerEnter={preloadInlineEditorBlock}
-                className="rounded-md border border-border/70 px-2 py-1 text-caption text-foreground hover:bg-muted disabled:opacity-60"
                 disabled={disabled}
               >
                 {proposalEditMode ? 'Done' : 'Edit'}
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -304,9 +304,7 @@ export default function AiStewardPanelBlock({
               {(proposal.suggestion.tags?.length ?? 0) > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {proposal.suggestion.tags.map((tag) => (
-                    <span key={tag} className="rounded-full border border-border/60 px-1.5 py-0.5 text-caption text-muted-foreground">
-                      {tag}
-                    </span>
+                    <ChipBadgeBlock key={tag} tone="neutral" size="sm">{tag}</ChipBadgeBlock>
                   ))}
                 </div>
               )}
@@ -326,7 +324,7 @@ export default function AiStewardPanelBlock({
               <div className="text-caption text-muted-foreground">
                 Edit before applying.
               </div>
-              <button
+              <Button variant="outline" size="sm"
                 type="button"
                 onClick={() => {
                   setProposal((current) => {
@@ -342,31 +340,20 @@ export default function AiStewardPanelBlock({
                     }
                   })
                 }}
-                className="rounded-md border border-border/70 px-2 py-1 text-caption text-foreground hover:bg-muted"
                 disabled={disabled}
               >
                 Normalize Fields
-              </button>
+              </Button>
             </div>
           )}
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => { void acceptProposal() }}
-              className="rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-95 disabled:opacity-60"
-              disabled={disabled}
-            >
+            <Button type="button" size="sm" onClick={() => { void acceptProposal() }} disabled={disabled}>
               Accept
-            </button>
-            <button
-              type="button"
-              onClick={dismissProposal}
-              className="rounded-md border border-border/70 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-60"
-              disabled={disabled}
-            >
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={dismissProposal} disabled={disabled}>
               Reject
-            </button>
+            </Button>
           </div>
         </div>
       )}

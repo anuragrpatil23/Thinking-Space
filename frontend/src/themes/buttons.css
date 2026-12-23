@@ -28,3 +28,16 @@
   --shadow-press-off: inset 0 0 0 0.5px rgb(255 255 255 / 0.16);
   --shadow-press-edge-down: inset 0 0 0 0.5px rgb(255 255 255 / 0.14), inset 0 1px 2px rgb(0 0 0 / 0.3);
 }
+
+/* Done, filled with the accent (`--selected-accent-solid`, selection.css). Under the pointer and the finger
+   it goes away from its words, so they only get clearer: darker under white ones, lighter under black ones. */
+:root {
+  --done-away: white; /* the plain fill has dark words */
+  --done-over: color-mix(in srgb, var(--done-away) 10%, var(--selected-accent-solid));
+  --done-press: color-mix(in srgb, var(--done-away) 22%, var(--selected-accent-solid));
+}
+@supports (color: oklch(from red l calc(c * pow(cos(1deg), 2)) h)) {
+  :root {
+    --done-away: color(from var(--selected-accent-solid) srgb-linear calc(1 - var(--selected-accent-white)) calc(1 - var(--selected-accent-white)) calc(1 - var(--selected-accent-white)));
+  }
+}

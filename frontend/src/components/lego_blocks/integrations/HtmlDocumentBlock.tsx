@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { Minus, Plus } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
@@ -40,9 +41,6 @@ interface HtmlDocumentBlockProps {
 
 type HtmlPageWebviewElementBlock = FindableWebviewElementBlock & LiveHtmlWebviewBlock
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
-
-const toolButtonClassName =
-  'rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40'
 
 export default function HtmlDocumentBlock({
   html,
@@ -182,21 +180,13 @@ export default function HtmlDocumentBlock({
             onSelectHeading={scrollToHeading}
           />
           <div className="ml-auto flex items-center gap-0.5">
-            <button type="button" className={toolButtonClassName} onClick={() => setFindOpen(true)} aria-label="Find in page" title="Find in page">
-              <APP_ICONS.search className="h-3.5 w-3.5" />
-            </button>
-            <button type="button" className={toolButtonClassName} onClick={() => stepZoom(-1)} disabled={zoom <= ZOOM_STEPS[0]} aria-label="Zoom out" title="Zoom out">
-              <Minus className="h-3.5 w-3.5" />
-            </button>
+            <IconButtonBlock icon={APP_ICONS.search} label="Find in page" size="sm" onClick={() => setFindOpen(true)} />
+            <IconButtonBlock icon={Minus} label="Zoom out" size="sm" disabled={zoom <= ZOOM_STEPS[0]} onClick={() => stepZoom(-1)} />
             <span className="min-w-[2.75rem] text-center text-xs font-semibold tabular-nums text-muted-foreground">
               {Math.round(zoom * 100)}%
             </span>
-            <button type="button" className={toolButtonClassName} onClick={() => stepZoom(1)} disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]} aria-label="Zoom in" title="Zoom in">
-              <Plus className="h-3.5 w-3.5" />
-            </button>
-            <button type="button" className={toolButtonClassName} onClick={reload} aria-label="Reload page" title="Reload page">
-              <APP_ICONS.refresh className="h-3.5 w-3.5" />
-            </button>
+            <IconButtonBlock icon={Plus} label="Zoom in" size="sm" disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]} onClick={() => stepZoom(1)} />
+            <IconButtonBlock icon={APP_ICONS.refresh} label="Reload page" size="sm" onClick={reload} />
           </div>
         </div>
       )}

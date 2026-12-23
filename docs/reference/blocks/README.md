@@ -21,6 +21,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [page-frame-and-sidebar.md](page-frame-and-sidebar.md) | touching the frame or the side menu of Settings, Schedules, Tools or a personal tab |
 | [capabilities-and-extensions.md](capabilities-and-extensions.md) | touching the capability registry or router, or the EPIC-3 extension platform blocks |
 | [document-viewer-and-saving.md](document-viewer-and-saving.md) | touching how a file opens, which viewer a kind of file gets, autosave, conflicts, revision history, or what loads when a file opens |
+| [excel-files.md](excel-files.md) | touching how an Excel file is shown, edited or saved: what a save keeps, formulas, what is refused |
 | [drawings.md](drawings.md) | touching the drawing kit, `thinkspc drawing new / check / build`, or how a page tells the app what is in it |
 | [drawing-check.md](drawing-check.md) | touching `thinkspc drawing check`, its headless Chrome, or the kit's labels on a page not written for the kit |
 | [drawing-kit-components.md](drawing-kit-components.md) | touching `kit.component` or `thinkspc drawing components / add / update / share`: the drawing kit's shared components |

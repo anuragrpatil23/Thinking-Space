@@ -3,6 +3,7 @@
 // holds the state and the keys, and draws the article or the page under them.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { BookOpen, Bookmark, Check, ChevronLeft, ChevronRight, FolderInput, Globe, Star, Tag, X } from 'lucide-react'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
 import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
@@ -12,8 +13,9 @@ import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlo
 import { articleSummaryPointsBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
 import { rssTimeTextBlock } from '@/services/lego_blocks/units/rssDateTextBlock'
 import type { RssArticleNavStateBlock, RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
-import { hasTagBlock, tagColorClassBlock, tagColorStyleBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
+import { hasTagBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
 import { cn } from '@/lib/utils'
+import TagLabelBlock from '@/components/lego_blocks/units/TagLabelBlock'
 
 const ICON_CLASS = 'h-7 min-h-0 w-7 min-w-0 shrink-0'
 
@@ -43,16 +45,17 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
       <IconButtonBlock className={cn(ICON_CLASS, important && 'text-tone-rose-vivid hover:text-tone-rose-vivid [&_svg]:fill-tone-rose-vivid')} icon={Star} active={important} label={important ? 'Important, click to unmark' : 'Mark as important'} onClick={onToggleImportant} />
       {presetTags.length > 0 && (
         <div className="relative shrink-0">
-          <button
+          <Button
             ref={tagButtonRef}
             type="button"
             onClick={() => setMenuOpen(open => !open)}
             aria-expanded={menuOpen}
             aria-haspopup="true"
-            className={cn('inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-body text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', menuOpen && 'bg-muted text-foreground', FOCUS_RING_CLASS_BLOCK)}
+            variant="outline" size="sm"
+            className={cn(menuOpen && 'bg-control-press')}
           >
-            <Tag className="h-4 w-4" /> Tag
-          </button>
+            <Tag /> Tag
+          </Button>
           {menuOpen && (
             <PopoverBlock anchor={tagButtonRef} onClose={() => setMenuOpen(false)} label="Tags" width="13rem" maxHeight={288} className="rounded-lg p-1">
                 {presetTags.map(tag => {
@@ -115,32 +118,23 @@ export function RssReadingArticleHeadBlock({ item, sourceLabel, tags, tagColors,
   const title = item.title || '(Untitled)'
   const badge = <span className="shrink-0 rounded bg-tone-violet-vivid/15 px-1.5 py-0.5 text-micro font-bold text-tone-violet-strong" title={`Summary by ${item.aiSummary?.model || 'AI'}`}>AI read</span>
   const toggle = points.length > 1 && (
-    <button
+    <Button
       type="button"
       // A click leaves the focus with the article
       onMouseDown={event => event.preventDefault()}
       onClick={onTogglePoints}
       aria-expanded={pointsOpen}
       title={pointsOpen ? 'Hide the points (A)' : `Show all ${points.length} points (A)`}
-      className={cn('-mr-2 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-body font-medium text-tone-violet hover:bg-muted', FOCUS_RING_CLASS_BLOCK)}
+      variant="outline" size="sm"
     >
       {pointsOpen ? 'Hide' : `+${points.length - 1} more`}
       <kbd className="font-sans font-normal text-muted-foreground">A</kbd>
-    </button>
+    </Button>
   )
   const marks = (
     <>
       {tags.map(tag => (
-        <span
-          key={tag}
-          className={cn('inline-flex shrink-0 items-center gap-1 rounded-full border py-px pl-2 pr-1 text-caption font-medium', tagColorClassBlock(tag, 'solid'))}
-          style={tagColorStyleBlock(tag, 'solid', tagColors[tagLookupKeyBlock(tag)])}
-        >
-          {tag}
-          <button type="button" onClick={() => onToggleTag(tag)} aria-label={`Remove ${tag}`} title={`Remove ${tag}`} className={cn('rounded-full p-0.5 hover:bg-foreground/10', FOCUS_RING_CLASS_BLOCK)}>
-            <X className="h-2.5 w-2.5" />
-          </button>
-        </span>
+        <TagLabelBlock key={tag} tag={tag} color={tagColors[tagLookupKeyBlock(tag)]} onRemove={() => onToggleTag(tag)} />
       ))}
       <RssItemAnnotationMarksBlock itemId={item.id} />
     </>

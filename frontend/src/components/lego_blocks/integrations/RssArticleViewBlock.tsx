@@ -1,8 +1,9 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { articleSummaryPointsBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
 import { BookOpen, Bookmark, Check, ChevronLeft, ChevronRight, FolderInput, Globe, Star, Tag, X } from 'lucide-react'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { loadReaderViewOrch, readerViewAvailableOrch } from '@/services/orchestrators/rssReaderViewOrch'
 import { rssLinkPaywalledBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { rssItemHasFeedTextBlock, rssTextParagraphsBlock } from '@/services/lego_blocks/units/rssFeedTextBlock'
@@ -17,8 +18,6 @@ import {
 } from '@/services/orchestrators/rssFeedOrch'
 import {
   hasTagBlock,
-  tagColorClassBlock,
-  tagColorStyleBlock,
   tagLookupKeyBlock,
 } from '@/services/lego_blocks/units/tagBlock'
 import type {
@@ -33,6 +32,9 @@ import { RssReadingArticleBarBlock, RssReadingArticleHeadBlock } from './RssRead
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { cn } from '@/lib/utils'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import TagLabelBlock from '@/components/lego_blocks/units/TagLabelBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 const MOVE_RECENTS_KEY = 'ltm-rss-move-to-vault-recents'
 
@@ -369,30 +371,20 @@ export default function RssArticleViewBlock({
         )}
       >
         {/* Keep */}
-        <button
+        <Button
           type="button"
           onClick={toggleKeep}
           title={keep ? 'Kept — click to unkeep' : 'Keep forever'}
-          className={cn(
-            'shrink-0 rounded p-0.5 transition-colors',
-            keep ? 'text-warning-vivid hover:text-warning-strong' : 'text-muted-foreground/50 hover:text-muted-foreground',
-          )}
-        >
-          <Bookmark className={cn('h-3.5 w-3.5', keep && 'fill-warning-vivid')} />
-        </button>
+          size="sm" square on={Boolean(keep)} aria-label="Keep forever"
+        ><Bookmark className={cn(keep && 'fill-current')} /></Button>
 
         {/* Important */}
-        <button
+        <Button
           type="button"
           onClick={toggleImportant}
           title={important ? 'Important — click to unmark' : 'Mark as important'}
-          className={cn(
-            'shrink-0 rounded p-0.5 transition-colors',
-            important ? 'text-destructive hover:text-tone-rose-vivid' : 'text-muted-foreground/50 hover:text-muted-foreground',
-          )}
-        >
-          <Star className={cn('h-3.5 w-3.5', important && 'fill-tone-rose-vivid')} />
-        </button>
+          size="sm" square on={Boolean(important)} aria-label="Important"
+        ><Star className={cn(important && 'fill-current')} /></Button>
 
         {(tags.length > 0 || keep || important || presetTags.length > 0) && (
           <div className="h-4 w-px shrink-0 bg-border/50" />
@@ -401,15 +393,15 @@ export default function RssArticleViewBlock({
         {/* Native: one Tag menu instead of a row of chips; applied tags sit beside it */}
         {native && presetTags.length > 0 && (
           <div className="relative shrink-0">
-            <button
+            <Button
               ref={tagButtonRef}
               type="button"
               onClick={() => setTagMenuOpen(v => !v)}
               aria-expanded={tagMenuOpen}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
+              variant="outline" size="sm"
             >
-              <Tag className="h-3.5 w-3.5" /> Tag
-            </button>
+              <Tag /> Tag
+            </Button>
             {tagMenuOpen && (
               <PopoverBlock anchor={tagButtonRef} onClose={() => setTagMenuOpen(false)} label="Tags" width="13rem" className="rounded-lg p-1">
                   {presetTags.map(tag => {
@@ -431,48 +423,22 @@ export default function RssArticleViewBlock({
           </div>
         )}
         {native && tags.filter(t => presetTags.some(p => p.toLowerCase() === t.toLowerCase())).map(tag => (
-          <span key={`applied-${tag}`} className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-caption text-muted-foreground">{tag}</span>
+          <TagLabelBlock key={`applied-${tag}`} tag={tag} color={tagColors[tagLookupKeyBlock(tag)]} />
         ))}
 
         {/* Preset tag chips — toggle on/off */}
         {!native && presetTags.map(tag => {
           const selected = hasTagBlock(tags, tag)
           return (
-            <button
-              key={`preset-${tag}`}
-              type="button"
-              onClick={() => toggleTag(tag)}
-              title={selected ? `Remove ${tag}` : `Add ${tag}`}
-              className={cn(
-                'inline-flex items-center rounded-full border px-2 py-0.5 text-micro font-medium transition-colors',
-                tagColorClassBlock(tag, selected ? 'selected' : 'unselected'),
-              )}
-              style={tagColorStyleBlock(tag, selected ? 'selected' : 'unselected', tagColors[tagLookupKeyBlock(tag)])}
-            >
+            <ChipBlock key={`preset-${tag}`} size="sm" on={selected} onClick={() => toggleTag(tag)} title={selected ? `Remove ${tag}` : `Add ${tag}`}>
               {tag}
-            </button>
+            </ChipBlock>
           )
         })}
 
         {/* Show any tags not in presets (legacy free-form) as removable chips */}
         {tags.filter(t => !presetTags.some(p => p.toLowerCase() === t.toLowerCase())).map(tag => (
-          <span
-            key={`extra-${tag}`}
-            className={cn(
-              'inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-micro font-medium',
-              tagColorClassBlock(tag, 'solid'),
-            )}
-            style={tagColorStyleBlock(tag, 'solid', tagColors[tagLookupKeyBlock(tag)])}
-          >
-            {tag}
-            <button
-              type="button"
-              onClick={() => toggleTag(tag)}
-              className="ml-0.5 rounded-full opacity-60 hover:opacity-100"
-            >
-              <X className="h-2.5 w-2.5" />
-            </button>
-          </span>
+          <TagLabelBlock key={`extra-${tag}`} tag={tag} color={tagColors[tagLookupKeyBlock(tag)]} onRemove={() => toggleTag(tag)} />
         ))}
 
         <RssItemAnnotationMarksBlock itemId={item.id} />
@@ -483,52 +449,51 @@ export default function RssArticleViewBlock({
         {/* Next/prev through the feed panel's current queue */}
         {nav && (
           <div className="flex shrink-0 items-center gap-0.5">
-            <button
+            <Button
               type="button"
               onClick={nav.goPrev}
               disabled={!nav.hasPrev}
               title="Previous article (← / k / p)"
-              className="rounded p-0.5 text-muted-foreground/70 hover:text-foreground disabled:opacity-25 disabled:hover:text-muted-foreground/70"
+              size="sm" square 
             >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
+              <ChevronLeft />
+            </Button>
             <span className="select-none px-0.5 text-micro tabular-nums text-muted-foreground/70">
               {nav.position}/{nav.total}
             </span>
-            <button
+            <Button
               type="button"
               onClick={nav.goNext}
               disabled={!nav.hasNext}
               title="Next article (→ / j / n)"
-              className="rounded p-0.5 text-muted-foreground/70 hover:text-foreground disabled:opacity-25 disabled:hover:text-muted-foreground/70"
+              size="sm" square 
             >
-              <ChevronRight className="h-4 w-4" />
-            </button>
+              <ChevronRight />
+            </Button>
             <div className="mx-1 h-4 w-px bg-border/50" />
           </div>
         )}
 
         {/* Reader view ↔ the site itself */}
         {native && (readerPossible || checkText) && (
-          <button
+          <Button
             type="button"
             onClick={toggleReader}
             title={readerActive ? 'Show the page itself (R)' : 'Reader view: the article as clean text (R)'}
-            className={cn('mr-1 shrink-0 rounded p-0.5 hover:text-muted-foreground', readerActive ? 'text-foreground' : 'text-muted-foreground/60')}
-          >
-            {readerActive ? <Globe className="h-3.5 w-3.5" /> : <BookOpen className="h-3.5 w-3.5" />}
-          </button>
+            size="sm" square on={readerActive}
+            className="mr-1"
+          >{readerActive ? <Globe /> : <BookOpen />}</Button>
         )}
 
         {/* Move to vault */}
-        <button
+        <Button
           type="button"
           onClick={() => { setShowMoveDialog(true); setMoveError(null) }}
           title="Move to vault folder"
-          className="shrink-0 rounded p-0.5 text-muted-foreground/50 hover:text-muted-foreground"
+          size="sm" square 
         >
-          <FolderInput className="h-3.5 w-3.5" />
-        </button>
+          <FolderInput />
+        </Button>
       </div>}
 
       {/* The AI's summary, when it has read the article: the same record either reader leaves.
@@ -543,17 +508,17 @@ export default function RssArticleViewBlock({
               {!(aiOpen && more) && <span className={cn('min-w-0 flex-1', !aiOpen && 'truncate')}>{points[0]}</span>}
               {aiOpen && more && <span className="min-w-0 flex-1 text-muted-foreground">{points.length} points</span>}
               {more && (
-                <button
+                <Button
                   type="button"
                   // A click leaves the focus with the article (no outline on the toggle)
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={toggleAiOpen}
                   title={aiOpen ? 'Hide the points (A)' : `Show all ${points.length} points (A)`}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded px-1.5 py-0.5 text-caption leading-none text-tone-violet outline-none hover:bg-tone-violet-vivid/15 focus-visible:ring-1 focus-visible:ring-tone-violet-vivid"
+                  variant="outline" size="sm"
                 >
                   <span>{aiOpen ? 'Hide' : `+${points.length - 1} more`}</span>
                   <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-tone-violet-vivid/30 px-1 font-sans text-micro leading-none">A</kbd>
-                </button>
+                </Button>
               )}
             </div>
             {aiOpen && more && (
@@ -576,17 +541,13 @@ export default function RssArticleViewBlock({
            flex-allocated space, not the full container (fixes iOS WKWebView overlap) */}
       <div className="relative min-h-0 flex-1">
         {readerNote && (
-          <div className="absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full bg-ink/85 px-3 py-1 text-caption text-white shadow">{readerNote}</div>
+          <div className="absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-control bg-ink/85 px-3 py-1 text-caption text-white shadow">{readerNote}</div>
         )}
         {textShown && !preparing ? (
           // Made anew for each story, so it opens at its top and not where the last one was left
           <CachedArticleTextBlock key={item.id} item={item} native={native} titled={!reading} sourceLabel={sourceLabel} scrollerRef={articleScrollerRef} />
         ) : preparing ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-body text-muted-foreground">
-            <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-            Preparing the reader view…
-            <button type="button" onClick={showPage} className="text-label text-link hover:text-info-strong">Show the page instead</button>
-          </div>
+          <StateLineBlock kind="waiting" className="absolute inset-0 justify-center" action={{ label: 'Show the page instead', onClick: showPage }}>Preparing the reader view…</StateLineBlock>
         ) : (
         <UrlDocumentBlock
           url={item.link}
@@ -613,13 +574,7 @@ export default function RssArticleViewBlock({
             <span className="min-w-0 flex-1 truncate text-sm font-medium">
               Move to Vault Folder
             </span>
-            <button
-              type="button"
-              onClick={() => setShowMoveDialog(false)}
-              className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted/80 hover:text-foreground"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <IconButtonBlock icon={X} label="Close" onClick={() => setShowMoveDialog(false)} />
           </div>
 
           {/* Article preview */}
@@ -648,22 +603,13 @@ export default function RssArticleViewBlock({
 
           {/* Actions */}
           <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border/50 px-4 py-3">
-            <button
-              type="button"
-              onClick={() => setShowMoveDialog(false)}
-              className="rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted/80 hover:text-foreground"
-            >
-              Cancel
-            </button>
-            <button
+            <Button type="button" variant="outline" onClick={() => setShowMoveDialog(false)}>Cancel</Button>
+            <Button
               type="button"
               onClick={() => void handleMoveConfirm()}
-              disabled={!moveDestPath || moving}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
-            >
-              {moving && <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />}
-              {moving ? 'Moving…' : 'Move Here'}
-            </button>
+                disabled={!moveDestPath && !moving}
+              busy={moving}
+            >Move here</Button>
           </div>
         </div>
       )}

@@ -55,6 +55,10 @@ export const KINDS = {
     pattern: /(?<![\w:-])uppercase(?=[\s'"`])/g,
     instead: 'a label in sentence case: text-label font-medium text-muted-foreground, or WorkspaceSectionLabelBlock for a section',
   },
+  handMadeButton: {
+    count: handMadeButtons,
+    instead: 'Button, or IconButtonBlock when it is only an icon (docs/contracts/UI-STYLES.md, "Buttons")',
+  },
   handMadeLabel: {
     count: handMadeLabels,
     instead: 'ChipBadgeBlock with a tone, or plain text: a count or a small grey word is not a label (docs/contracts/UI-STYLES.md, "Labels and chips")',
@@ -75,6 +79,22 @@ function openingTags(text, name) {
     }
     return text.slice(index)
   })
+}
+
+/**
+ * How many `<button>`s are drawn as a button by hand: rounded, with a fill, an edge or padding of
+ * their own. A row, a tile, a tab, a menu item, a switch and a chip that takes the chip's class are
+ * something else that is pressed, and do not count.
+ */
+export function handMadeButtons(source) {
+  const text = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<!:)\/\/.*$/gm, '')
+  // Classes kept in a constant of the same file count as if they stood in the tag.
+  const kept = new Map([...text.matchAll(/\bconst (\w+)\s*=\s*(?:cn\()?\s*(['"`])([^'"`]*)\2/g)].map(([, name, , classes]) => [name, classes]))
+  return openingTags(text, 'button').map(tag => tag + [...tag.matchAll(/\b[A-Za-z_]\w+\b/g)].map(([word]) => ` ${kept.get(word) ?? ''}`).join('')).filter((tag) => {
+    if (/\brole=/.test(tag)) return false
+    if (/\b(?:w-full|text-left|flex-1|justify-between|absolute inset-0)\b/.test(tag)) return false
+    return /\brounded(?:-|\b)/.test(tag) && /(?<![\w-])(?:bg-|border\b|p-|px-|py-|h-\d|size-\d)/.test(tag)
+  }).length
 }
 
 /**

@@ -1,4 +1,6 @@
 import { X } from 'lucide-react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { ResizablePaneBlock } from '@/components/lego_blocks/units/ui/ResizablePaneBlock'
 import { InspectorSectionBlock } from '@/components/lego_blocks/units/ui/InspectorPanelBlock'
 import MarkdownTextBlock from '@/components/lego_blocks/units/ui/MarkdownTextBlock'
@@ -40,14 +42,14 @@ export function DrawingDetailsPaneBlock({ details, moments, now, thing, onStep, 
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <div className="flex items-start justify-between gap-2">
           <p className="text-xs text-muted-foreground">{meta}</p>
-          <button type="button" onClick={onClose} aria-label="Close the details" className="rounded p-0.5 text-muted-foreground hover:bg-border/70"><X className="h-4 w-4" /></button>
+          <IconButtonBlock icon={X} label="Close the details" size="sm" onClick={onClose} />
         </div>
         {title && <h2 className="mt-1 text-lead font-semibold leading-snug first-letter:uppercase">{title}</h2>}
         {(shown ? shown.text : stepText) && (
           <div className="mt-2 text-body leading-relaxed"><MarkdownTextBlock text={shown ? shown.text : stepText} linkFor={linkFor} /></div>
         )}
         {shown && now > 0 && (
-          <button type="button" onClick={() => onThing('')} className="mt-3 rounded-control bg-border/70 px-2.5 py-1 text-xs font-medium hover:bg-muted-foreground/20">Back to step {now}</button>
+          <Button type="button" onClick={() => onThing('')} variant="outline" size="sm" className="mt-3">Back to step {now}</Button>
         )}
         {details.sections.map((s, i) => (
           <InspectorSectionBlock key={`${i}-${s.title}`} label={s.title}>

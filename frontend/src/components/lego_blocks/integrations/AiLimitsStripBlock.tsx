@@ -1,4 +1,5 @@
 import { timeAgoBlock } from '@/services/lego_blocks/units/timeAgoBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { useState } from 'react'
 import AiLimitsMeterBlock from '@/components/lego_blocks/units/AiLimitsMeterBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
@@ -194,24 +195,13 @@ function ConnectInviteBlock({
       .finally(() => setBusy(false))
   }
 
-  const quietButton =
-    'rounded underline decoration-dotted underline-offset-2 transition-opacity hover:opacity-70 ' +
-    'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-current disabled:opacity-50'
-
   // Connected, and Claude Code has not rendered a status line since — it only
   // publishes its limits with the first reply of a session.
   if (statusLineMode === 'ours' && !failed) {
     return (
       <p className="text-caption leading-snug" style={{ color: muted }}>
         Connected. Send a message in Claude Code and your limits appear here.{' '}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => run(onDisconnect)}
-          className={quietButton}
-        >
-          Undo
-        </button>
+        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => run(onDisconnect)}>Undo</Button>
       </p>
     )
   }
@@ -261,18 +251,7 @@ function ConnectInviteBlock({
           ? 'See your Claude session and weekly limits here. Connecting adds usage sharing to the status line you already have in Claude Code; what it shows stays exactly as it is.'
           : "See your Claude session and weekly limits here. Connecting adds a status line to Claude Code's settings."}
       </p>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => run(onConnect)}
-        className="shrink-0 rounded-md px-3 py-1.5 text-caption font-medium leading-none transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current disabled:opacity-50"
-        style={{
-          color: heading,
-          background: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(28,25,23,0.07)',
-        }}
-      >
-        {busy ? 'Connecting…' : 'Connect Claude'}
-      </button>
+      <Button type="button" variant="outline" size="sm" busy={busy} onClick={() => run(onConnect)}>Connect Claude</Button>
     </div>
   )
 }

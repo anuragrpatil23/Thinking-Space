@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { X, FileText } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { getOpenInSystemLabelOrch, openVaultPathWithDefaultAppOrch } from '@/services/orchestrators/fileSystemOrch'
@@ -41,23 +43,10 @@ export function UnsupportedFileDocumentRuntimeBlock({
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {onOpenPath && (
-              <button
-                type="button"
-                onClick={() => onOpenPath(path)}
-                className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                title="Open in Thinking Space explorer"
-              >
-                <APP_ICONS.openOutside className="h-4 w-4" />
-              </button>
+              <IconButtonBlock icon={APP_ICONS.openOutside} label="Open in Thinking Space explorer" size="sm" onClick={() => onOpenPath(path)} />
             )}
             {showCloseButton && onClose && (
-              <button
-                onClick={onClose}
-                className="rounded-lg p-1.5 transition-colors hover:bg-muted"
-                title="Close"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <IconButtonBlock icon={X} label="Close" size="sm" onClick={onClose} />
             )}
           </div>
         </div>
@@ -72,16 +61,16 @@ export function UnsupportedFileDocumentRuntimeBlock({
       <div className="min-h-0 flex-1 px-6 py-5">
         <div className="flex h-full min-h-[220px] items-center justify-center">
           <div className="w-full max-w-xl rounded-2xl border border-border/60 bg-muted/20 p-8 text-center">
-            <button
+            <Button
               type="button"
               onClick={handleOpenInDefaultApp}
               disabled={!canOpenInSystem}
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-border/70 bg-background/95 px-5 py-2.5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-background"
               title={canOpenInSystem ? 'Open file in default app' : 'Opening files directly is unavailable on web'}
+              variant="outline" size="lg"
             >
-              <APP_ICONS.openOutside className="h-4 w-4" />
+              <APP_ICONS.openOutside />
               Open in Default App
-            </button>
+            </Button>
             <p className="mt-4 text-sm text-muted-foreground">
               This file type is not supported in-app right now. Please open it in your default app.
             </p>

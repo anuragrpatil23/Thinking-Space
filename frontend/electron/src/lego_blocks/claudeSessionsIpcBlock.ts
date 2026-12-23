@@ -86,27 +86,31 @@ export function registerClaudeSessionsIpcBlock(): void {
   ipcMain.handle('claudeSessions:leftovers', async () => tabs.leftovers());
   ipcMain.handle('claudeSessions:show', async (_event, id: unknown) => tabs.show(id));
 
-  // Store one: it ends, and is opened again by `show`. A page passes its id, and the person says yes to it by name.
-  ipcMain.handle('claudeSessions:store', async (event, id: unknown) => {
-    const found = await tabs.storing(id);
+  // Store or close one: it ends, and is opened again by `show`. The two differ only in the question, and in what the page keeps.
+  // A page passes its id, and the person says yes to it by name.
+  ipcMain.handle('claudeSessions:store', async (event, id: unknown, how: unknown) => {
+    const isClosing = how === 'close';
+    const found = await tabs.storing(id, isClosing);
     if (!found.ok) return found;
     const { name, unsavedFiles } = found.value;
     const options = {
       type: 'question' as const,
-      buttons: ['Store', 'Cancel'],
+      buttons: [isClosing ? 'Close session' : 'Store', 'Cancel'],
       // A key pressed as it appears ends nothing.
       defaultId: 1,
       cancelId: 1,
-      message: `Store “${name}”?`,
+      message: `${isClosing ? 'Close' : 'Store'} “${name}”?`,
       detail: [
-        'It closes, with its iTerm tab. Its transcript is kept, and a click on it under Stored resumes it where you left off.',
+        isClosing
+          ? 'It ends, and its iTerm tab closes. Its transcript is kept, so it can still be found by searching.'
+          : 'It closes, with its iTerm tab. Its transcript is kept, and a click on it under Stored resumes it where you left off.',
         'Words typed there and not sent, and timers it has set, are not kept.',
         unsavedFiles ? `${unsavedFiles === 1 ? 'One file in its folder is' : `${unsavedFiles} files in its folder are`} not committed. They stay as they are.` : '',
       ].filter(Boolean).join('\n\n'),
     };
     const owner = BrowserWindow.fromWebContents(event.sender);
     const { response } = owner ? await dialog.showMessageBox(owner, options) : await dialog.showMessageBox(options);
-    return response === 0 ? tabs.store(found.value.id) : { ok: true, value: 'cancelled' };
+    return response === 0 ? tabs.store(found.value.id, isClosing) : { ok: true, value: 'cancelled' };
   });
 
   // Start one. A page asks; main makes what it starts with, and the person says yes to it, folder and first message in full.

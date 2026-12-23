@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { BookOpenCheck, Highlighter, LibraryBig } from 'lucide-react'
@@ -198,35 +199,36 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                   </button>
                 </div>
                 <div className="mt-5 flex flex-wrap items-center gap-2">
-                  <button
+                  <Button
                     type="button"
                     onClick={() => gradeOrch('keep')}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background transition-colors hover:bg-foreground/80"
+                    size="lg"
                   >
                     Keep
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => gradeOrch('less')}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-border px-5 text-sm transition-colors hover:bg-border/60"
+                    variant="outline" size="lg"
                   >
                     Show less often
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => gradeOrch('never')}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-sm text-muted-foreground transition-colors hover:bg-border/60 hover:text-foreground"
+                    variant="outline" size="lg"
                   >
                     Don’t show again
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     disabled={thought.busy}
                     onClick={() => void thought.makeThought(current.source, current.id, current.mark)}
-                    className="ml-auto inline-flex min-h-[44px] items-center justify-center rounded-full border border-border px-5 text-sm transition-colors hover:bg-border/60 disabled:opacity-50"
+                    variant="outline" size="lg"
+                    className="ml-auto"
                   >
                     Make a thought
-                  </button>
+                  </Button>
                 </div>
                 {thought.error && (
                   <p className="mt-3 text-sm text-destructive">Could not make the note: {thought.error}</p>

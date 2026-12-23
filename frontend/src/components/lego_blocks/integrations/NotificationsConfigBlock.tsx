@@ -4,7 +4,6 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { InlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import { Bell } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { cn } from '@/lib/utils'
@@ -14,7 +13,10 @@ import {
   testNotificationBlock,
   type NotificationsConfigBlock,
 } from '@/services/lego_blocks/integrations/schedulesBlock'
-import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { InputBlock, FIELD_FRAME_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 const FIELD_LABEL = 'text-xs font-medium text-muted-foreground mb-1'
 const INPUT_BASE = 'w-full px-2.5'
@@ -65,18 +67,13 @@ export default function NotificationsConfigBlock() {
 
   if (!cfg) {
     return (
-      <div className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
-        Loading notifications config…
-      </div>
+      <WorkspacePanelBlock><StateLineBlock kind="waiting">Reading how you are told…</StateLineBlock></WorkspacePanelBlock>
     )
   }
 
   return (
-    <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-      <div className="flex items-center gap-2">
-        <Bell className="h-4 w-4 text-muted-foreground" />
-        <h3 className="text-sm font-semibold">Failure notifications (ntfy.sh)</h3>
-      </div>
+    <WorkspacePanelBlock className="space-y-3 p-4">
+      <HeadingBlock level="group">Failure notifications (ntfy.sh)</HeadingBlock>
       <p className="text-xs text-muted-foreground">
         Get a push notification on your phone when a scheduled run fails. Install{' '}
         <a href="https://ntfy.sh" target="_blank" rel="noreferrer" className="underline">
@@ -97,7 +94,7 @@ export default function NotificationsConfigBlock() {
         </div>
         <div>
           <div className={FIELD_LABEL}>Server</div>
-          <div className="flex w-full items-center rounded-md border border-input bg-background px-2.5 py-1.5 text-sm focus-within:outline-none focus-within:ring-2 focus-within:ring-ring">
+          <div className={cn(FIELD_FRAME_CLASS_BLOCK, 'flex min-h-8 items-center px-2.5 py-1 text-body')}>
             <InlineEditorBlock
               className="min-w-0 flex-1 overflow-hidden"
               value={cfg.ntfy.server}
@@ -131,11 +128,7 @@ export default function NotificationsConfigBlock() {
           Send test
         </Button>
       </div>
-      {feedback && (
-        <div className={cn('text-xs', feedbackTone === 'err' ? 'text-destructive' : 'text-muted-foreground')}>
-          {feedback}
-        </div>
-      )}
-    </section>
+      {feedback && <StateLineBlock inline kind={feedbackTone === 'err' ? 'failed' : 'done'}>{feedback}</StateLineBlock>}
+    </WorkspacePanelBlock>
   )
 }

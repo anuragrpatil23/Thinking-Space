@@ -4,6 +4,11 @@ import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
 import SourceEnvCheckBlock from './SourceEnvCheckBlock'
 import AppRebuildBlock from './AppRebuildBlock'
+import { WorkspacePanelBlock, panelClassBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { BannerBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
+import { cn } from '@/lib/utils'
+import { Check } from 'lucide-react'
 
 interface SourceConfig {
   mode: 'live-source' | 'locked'
@@ -43,7 +48,7 @@ function StepRow({
               : 'bg-muted text-muted-foreground',
           ].join(' ')}
         >
-          {done ? '✓' : number}
+          {done ? <Check className="h-3.5 w-3.5" aria-hidden /> : number}
         </div>
         {children && <div className="mt-1 w-px flex-1 bg-border/50" />}
       </div>
@@ -118,7 +123,7 @@ export default function DeveloperSetupBlock() {
   }
 
   if (!config) {
-    return <p className="text-sm text-muted-foreground">Loading…</p>
+    return <LoadingStateBlock rows={4} label="Checking this copy of the app" />
   }
 
   const toolsReady = !!(envStatus?.nodeMeetsMinimum && envStatus?.npmVersion && envStatus?.depsInstalled)
@@ -129,7 +134,7 @@ export default function DeveloperSetupBlock() {
   return (
     <div className="space-y-6">
       {/* Hero */}
-      <div className="space-y-2 rounded-xl border border-border/60 bg-card px-3.5 py-3 text-label leading-relaxed text-muted-foreground">
+      <WorkspacePanelBlock className="space-y-2 px-3.5 py-3 text-label leading-relaxed text-muted-foreground">
         <p>
           This app ships with its own source code. You can use Claude Code in the terminal to
           change anything — the layout, features, shortcuts — and see the result live after Edit Mode is fully set up.
@@ -139,7 +144,7 @@ export default function DeveloperSetupBlock() {
           That compiles everything into a production app (same as a fresh install) and replaces
           the one running right now. Edit Mode is then no longer needed — your changes are baked in.
         </p>
-      </div>
+      </WorkspacePanelBlock>
 
       {/* Setup steps */}
       <div className="space-y-0">
@@ -151,7 +156,7 @@ export default function DeveloperSetupBlock() {
         {/* Step 2: Edit Mode */}
         <StepRow number={2} done={editModeOn} label="Turn on edit mode">
           <div className="space-y-3">
-            <label className="flex items-center justify-between gap-4 rounded-md border border-border/60 bg-background px-3 py-2.5">
+            <label className={cn(panelClassBlock(), 'flex items-center justify-between gap-4 px-3 py-2.5')}>
               <div className="space-y-0.5">
                 <div className="text-sm font-medium">Edit Mode</div>
                 <div className="text-xs text-muted-foreground">
@@ -167,30 +172,13 @@ export default function DeveloperSetupBlock() {
               />
             </label>
 
-            {editModeOn ? (
-              liveChangesWorking ? (
-                <div className="rounded-md border border-success-vivid/30 bg-success-vivid/5 px-3 py-2 text-xs text-success-strong space-y-1">
-                  <p className="font-medium">No restart needed</p>
-                  <p>Edit Mode is active right now. Screen changes should show up live.</p>
-                </div>
-              ) : (
-                <div className="rounded-md border border-warning-vivid/30 bg-warning-vivid/5 px-3 py-2 text-xs text-warning-strong space-y-1">
-                  <p className="font-medium">Restart needed</p>
-                  <p>Edit Mode is turned on, but this window is still using the old app.</p>
-                  <p>Close and open the app again before testing your change.</p>
-                </div>
-              )
+            {editModeOn && liveChangesWorking ? (
+              <BannerBlock tone="good" title="No restart needed">Edit Mode is on. Screen changes should show up live.</BannerBlock>
+            ) : editModeOn ? (
+              <BannerBlock tone="warn" title="Restart needed">Edit Mode is on, but this window is still using the old app. Close and open the app again before testing your change.</BannerBlock>
             ) : restartNeeded ? (
-              <div className="rounded-md border border-warning-vivid/30 bg-warning-vivid/5 px-3 py-2 text-xs text-warning-strong space-y-1">
-                <p className="font-medium">Restart needed</p>
-                <p>Close and open the app again to finish applying this change.</p>
-              </div>
-            ) : (
-              <div className="rounded-md border border-border/60 bg-muted/20 px-3 py-2 text-xs text-muted-foreground space-y-1">
-                <p className="font-medium text-foreground">Restart not needed</p>
-                <p>Edit Mode is off.</p>
-              </div>
-            )}
+              <BannerBlock tone="warn" title="Restart needed">Close and open the app again to finish applying this change.</BannerBlock>
+            ) : null}
           </div>
         </StepRow>
 
@@ -204,38 +192,36 @@ export default function DeveloperSetupBlock() {
               Open your terminal and ask Claude to make changes
             </p>
             {fullyReady && (
-              <div className="mt-2 rounded-md border border-success-vivid/30 bg-success-vivid/5 px-3 py-3 space-y-2.5">
-                <p className="text-sm font-medium text-success">
-                  Ready — Edit Mode is on
-                </p>
+              <WorkspacePanelBlock className="mt-2 space-y-2.5 px-3 py-3">
+                <StateLineBlock inline kind="done">Ready, Edit Mode is on.</StateLineBlock>
                 <p className="text-xs text-muted-foreground">
                       In your own terminal, from the source folder shown below, run:
                     </p>
-                    <code className="block rounded bg-black/20 px-2 py-1.5 text-xs font-mono text-success">
+                    <code className="block rounded-control bg-muted/60 px-2 py-1.5 font-mono text-label text-foreground">
                       claude
                     </code>
                     <p className="text-xs text-muted-foreground">
                       Tell Claude what you want to change. If the change is on an app screen, you should
                       usually see it live in this window.
                     </p>
-                <div className="rounded-md border border-success-vivid/20 bg-background/60 px-3 py-2 text-xs text-muted-foreground space-y-1.5">
+                <WorkspacePanelBlock quiet className="space-y-1.5 px-3 py-2 text-label text-muted-foreground">
                   <p className="font-medium text-foreground">If you do not see your change</p>
                   <p>1. Make sure you restarted the app after turning on Edit Mode.</p>
                   <p>2. Make sure Claude edited the same folder shown in <strong>Source files location</strong> below.</p>
                   <p>3. Changes to the app screens usually show up live. Some deeper desktop changes still need a restart.</p>
-                </div>
+                </WorkspacePanelBlock>
                 <p className="text-xs text-muted-foreground">
                   Once you&apos;re happy, use <strong className="text-foreground">Build a permanent version</strong> below
                   to bake your changes into a production app.
                 </p>
-              </div>
+              </WorkspacePanelBlock>
             )}
           </div>
         </div>
       </div>
 
       {/* Source path (advanced) */}
-      <details className="overflow-hidden rounded-xl border border-border/60 bg-card">
+      <details className={cn(panelClassBlock(), 'overflow-hidden')}>
         <summary className="select-none px-3.5 py-3 text-body font-medium text-foreground hover:bg-muted/40">
           Source files location
         </summary>
@@ -248,7 +234,7 @@ export default function DeveloperSetupBlock() {
             Claude must edit this exact folder for live changes to appear.
           </p>
           <div className="flex gap-2">
-            <div className="flex-1 rounded-md border border-input bg-muted/30 px-3 py-2 text-xs font-mono truncate text-foreground">
+            <div className="flex h-8 min-w-0 flex-1 items-center truncate rounded-control bg-muted/60 px-3 font-mono text-label text-foreground">
               {config.sourcePath ?? (
                 <span className="text-muted-foreground">Not set</span>
               )}
@@ -263,9 +249,7 @@ export default function DeveloperSetupBlock() {
                 <>
                   <span className="text-success">git repo</span>
                   {envStatus.gitBranch && (
-                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-muted-foreground">
-                      {envStatus.gitBranch}
-                    </span>
+                    <ChipBadgeBlock tone="neutral">{envStatus.gitBranch}</ChipBadgeBlock>
                   )}
                 </>
               ) : (
@@ -279,7 +263,7 @@ export default function DeveloperSetupBlock() {
 
       {/* Rebuild */}
       <details
-        className="overflow-hidden rounded-xl border border-border/60 bg-card"
+        className={cn(panelClassBlock(), 'overflow-hidden')}
         open={rebuildOpen}
         onToggle={(e) => setRebuildOpen((e.currentTarget as HTMLDetailsElement).open)}
       >

@@ -74,7 +74,7 @@ export async function saveTableDocument(params: {
   document: TableDocumentBlock
   baseMtime: number
   baseHash?: string | null
-}): Promise<{ output_path: string; revision_path: string | null; mtime: number; ctime: number; size: number; hash: string }> {
+}): Promise<{ output_path: string; revision_path: string | null; mtime: number; ctime: number; size: number; hash: string; document: TableDocumentBlock }> {
   const fs = getVaultFS()
   const currentStat = await fs.stat(params.path)
   const currentBytes = await readRawBytesBlock(params.path)
@@ -98,7 +98,7 @@ export async function saveTableDocument(params: {
     )
   }
 
-  const encoded = encodeTableDocumentBlock(params.path, params.document)
+  const encoded = encodeTableDocumentBlock(params.path, params.document, currentBytes)
   const nextBytes = encoded.bytes ?? utf8ToBytesBlock(encoded.text ?? '')
   const nextHash = contentHashBlock(nextBytes)
   let revisionPath: string | null = null
@@ -124,5 +124,7 @@ export async function saveTableDocument(params: {
     ctime: savedStat.ctime ?? savedStat.mtime,
     size: savedStat.size,
     hash: nextHash,
+    // Read back from what was written: the next save compares with this file.
+    document: decodeTableDocumentBlock(params.path, { text: encoded.text, bytes: nextBytes }),
   }
 }

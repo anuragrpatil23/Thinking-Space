@@ -1,10 +1,11 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { useMemo } from 'react'
 import { Layers, X } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import type { RssThemeDigestEntryBlock } from '@/components/lego_blocks/integrations/RssDayListBlock'
 import { rssOutletNameBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { rssItemReadableBlock, type RssFeedItemBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
 
 /** One distilled point, its outlets split off the "[A, B]" it ends with. */
 function pointPartsBlock(line: string): { text: string; outlets: string | null } {
@@ -45,9 +46,7 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
             {digest.itemIds.length} {digest.itemIds.length === 1 ? 'article' : 'articles'} from {digest.sources.length} {digest.sources.length === 1 ? 'outlet' : 'outlets'} the AI read beyond your reading list
           </p>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted-foreground/70 hover:bg-muted hover:text-foreground/80">
-          <X className="h-4 w-4" />
-        </button>
+        <IconButtonBlock icon={X} label="Close" size="sm" onClick={onClose} />
       </header>
 
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5 text-reading leading-relaxed">
@@ -97,7 +96,7 @@ export function FeedThemeDigestViewBlock({ entry, feeds, onOpenItem, onClose }: 
                       <span className="mt-1 flex items-center gap-1.5 text-caption text-muted-foreground">
                         <span className="truncate">{rssOutletNameBlock(source)}</span>
                         {item.pubDate && <span>· {new Date(item.pubDate).toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })}</span>}
-                        {headline && <span className={cn('rounded px-1 py-px text-micro font-medium', 'bg-muted text-muted-foreground')}>Headline only</span>}
+                        {headline && <ChipBadgeBlock tone="neutral" size="sm">Headline only</ChipBadgeBlock>}
                       </span>
                     </button>
                   </li>
