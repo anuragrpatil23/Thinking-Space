@@ -192,7 +192,7 @@ unhandled();
 initializeCodexProfileBlock();
 
 // Define our menu templates (these are optional)
-const trayMenuTemplate: (MenuItemConstructorOptions | MenuItem)[] = [new MenuItem({ label: 'Quit App', role: 'quit' })];
+const trayMenuTemplate: (MenuItemConstructorOptions | MenuItem)[] = [new MenuItem({ label: `Quit ${displayNameBlock()}`, role: 'quit' })];
 const appMenuBarMenuTemplate = appMenuBarTemplateBlock(() => { void myCapacitorApp.createWindow(); });
 
 // One-shot userData migration: when the app was renamed from `long-term-memory`
