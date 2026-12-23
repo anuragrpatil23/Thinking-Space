@@ -8,6 +8,7 @@ import {
   useNotebookEntriesBlock,
   flattenNotebookEntries,
   countNotebookPages,
+  notebookPageNumbersBlock,
   type NotebookEntry,
 } from '@/components/lego_blocks/hooks/shared/useNotebookEntriesBlock'
 import NotebookPageBlock from '@/components/lego_blocks/integrations/NotebookPageBlock'
@@ -222,7 +223,9 @@ export default function NotebookViewOrch({
     else pageRefsMap.current.delete(path)
   }, [])
 
-  function renderEntries(items: NotebookEntry[], pageCounter: { value: number }) {
+  const pageNumbers = useMemo(() => notebookPageNumbersBlock(entries), [entries])
+
+  function renderEntries(items: NotebookEntry[]) {
     return items.map((entry) => {
       if (entry.kind === 'folder') {
         const isCollapsed = collapsedFolders.has(entry.path)
@@ -250,14 +253,13 @@ export default function NotebookViewOrch({
             </button>
             {!isCollapsed && entry.children && entry.children.length > 0 && (
               <div className="space-y-6 pl-0">
-                {renderEntries(entry.children, pageCounter)}
+                {renderEntries(entry.children)}
               </div>
             )}
           </div>
         )
       }
 
-      pageCounter.value += 1
       return (
         <div
           key={entry.path}
@@ -267,7 +269,7 @@ export default function NotebookViewOrch({
         >
           <NotebookPageBlock
             entry={entry}
-            pageNumber={pageCounter.value}
+            pageNumber={pageNumbers.get(entry.path) ?? 0}
             onOpenFile={onOpenFile}
             topBarHidden={topBarHidden}
             forceMount={forceMountPaths.has(entry.path)}
@@ -378,7 +380,7 @@ export default function NotebookViewOrch({
           {/* Scroll-all mode */}
           {!loading && !error && !showSinglePage && entries.length > 0 && (
             <div className="mx-auto max-w-3xl space-y-6 p-6">
-              {renderEntries(entries, { value: 0 })}
+              {renderEntries(entries)}
             </div>
           )}
         </div>
