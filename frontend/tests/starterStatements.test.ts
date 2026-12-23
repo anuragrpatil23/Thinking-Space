@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import type { PdfJsLikeBlock } from '@/services/lego_blocks/units/pdfTextPositionsBlock'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
+// @ts-expect-error a plain Node script, without types
 import { PASSWORD, madeUpStatements } from '../scripts/made-up-statements.mjs'
 
 // The starter's way in, over the real readers, a vault in memory and made-up files. What everybody
@@ -41,7 +42,7 @@ import { saveTabFilesOrch } from '@/services/orchestrators/tabFilesOrch'
 import { bringInMailOrch, readFilesOrch, readSavedOrch, saidOf } from '@/personal_extension/reference-tabs/starter-statements/bringInOrch'
 import { FILES, TAB, filesRead, lines, pathOf } from '@/personal_extension/reference-tabs/starter-statements/statementsBlock'
 
-const made = Object.fromEntries((await madeUpStatements()).map(([name, bytes]) => [name as string, new Uint8Array(bytes as Uint8Array)]))
+const made = Object.fromEntries((await madeUpStatements() as Array<[string, Uint8Array]>).map(([name, bytes]) => [name, new Uint8Array(bytes)]))
 const drop = async (...names: string[]) => readSavedOrch(await saveTabFilesOrch(TAB, FILES, names.map(name => ({ name, bytes: made[name] }))))
 const kept = async () => (await loadTabLogRowsOrch(lines)).map(line => [line.day, line.account, line.what, line.amount])
 
