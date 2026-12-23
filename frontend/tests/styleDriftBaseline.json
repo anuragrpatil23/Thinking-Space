@@ -5,11 +5,8 @@
  "components/lego_blocks/integrations/AppDesktopRailBlock.tsx": {
   "handMadeButton": 2
  },
- "components/lego_blocks/integrations/ExcalidrawDocumentBlock.tsx": {
-  "handMadeButton": 1
- },
  "components/lego_blocks/integrations/ExcalidrawPenPaletteBlock.tsx": {
-  "handMadeButton": 5
+  "handMadeButton": 4
  },
  "components/lego_blocks/integrations/FolderTreePickerBlock.tsx": {
   "handMadeButton": 2
@@ -23,16 +20,6 @@
  "components/lego_blocks/integrations/LocalModelSettingsBlock.tsx": {
   "handMadeLabel": 1
  },
- "components/lego_blocks/integrations/MarkdownDocumentHeaderBlock.tsx": {
-  "handMadeLabel": 2
- },
- "components/lego_blocks/integrations/MarkdownRichEditorBlock.tsx": {
-  "handMadeButton": 6,
-  "handMadeLabel": 1
- },
- "components/lego_blocks/integrations/MarkdownTableOfContentsBlock.tsx": {
-  "handMadeButton": 1
- },
  "components/lego_blocks/integrations/MonthCalendarBlock.tsx": {
   "handMadeButton": 1
  },
@@ -41,10 +28,6 @@
  },
  "components/lego_blocks/integrations/NavRailSettingsBlock.tsx": {
   "handMadeButton": 1
- },
- "components/lego_blocks/integrations/NoteTagsPopoverBlock.tsx": {
-  "handMadeButton": 1,
-  "handMadeLabel": 1
  },
  "components/lego_blocks/integrations/NotebookTocBlock.tsx": {
   "pixelFontSize": 1
@@ -74,9 +57,6 @@
  "components/lego_blocks/integrations/RssReelsBlock.tsx": {
   "handMadeButton": 1
  },
- "components/lego_blocks/integrations/VaultExplorerBlock.tsx": {
-  "handMadeButton": 1
- },
  "components/lego_blocks/integrations/WorkspaceProfilesSettingsBlock.tsx": {
   "handMadeButton": 2
  },
@@ -104,23 +84,8 @@
  "components/lego_blocks/units/MoonSceneBlock.tsx": {
   "capitals": 1
  },
- "components/lego_blocks/units/NoteFindBarBlock.tsx": {
-  "handMadeButton": 3
- },
- "components/lego_blocks/units/PdfLinkPeekBlock.tsx": {
-  "handMadeButton": 1
- },
  "components/lego_blocks/units/PdfMarkSettingsBlock.tsx": {
   "handMadeButton": 3
- },
- "components/lego_blocks/units/ReadingMarkActionBarBlock.tsx": {
-  "handMadeButton": 4
- },
- "components/lego_blocks/units/ReadingMarkSelectionBarBlock.tsx": {
-  "handMadeButton": 2
- },
- "components/lego_blocks/units/ReadingSidebarBlock.tsx": {
-  "handMadeButton": 1
  },
  "components/lego_blocks/units/RssItemAnnotationMarksBlock.tsx": {
   "handMadeButton": 1

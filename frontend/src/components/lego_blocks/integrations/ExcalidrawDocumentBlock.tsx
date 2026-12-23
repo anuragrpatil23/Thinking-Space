@@ -91,6 +91,7 @@ import ExcalidrawMiniMapBlock, {
 import { DocumentFailedBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 
 declare global {
   interface Window {
@@ -1420,21 +1421,18 @@ export default function ExcalidrawDocumentBlock({
       )}
 
       {editable && (
-        <button
-          type="button"
+        <Button
+          type="button" square variant="outline" on={showPropertiesPanel} size={isCompactLayout ? 'md' : 'lg'}
           onClick={() => setShowPropertiesPanel(v => !v)}
-          className={cn(
-            'absolute z-20 flex items-center justify-center rounded-lg border border-border/50 bg-background/95 shadow-sm backdrop-blur transition-colors hover:bg-muted/70', isCompactLayout ? 'h-8 w-8' : 'h-9 w-9',
-            showPropertiesPanel ? 'text-foreground' : 'text-muted-foreground/50',
-          )}
+          className={cn('absolute z-20', isCompactLayout ? '[@media(pointer:coarse)]:min-h-8 [@media(pointer:coarse)]:min-w-8' : '[@media(pointer:coarse)]:min-h-9 [@media(pointer:coarse)]:min-w-9')}
           style={isCompactLayout /* a phone: Excalidraw's menu is in the bottom bar, so this sits beside it, not over the second tool */
             ? { bottom: 'calc(var(--sab, 0px) + var(--editor-container-padding, 1rem) + 0.375rem)', left: 'calc(var(--sal, 0px) + 1.375rem + 2rem + 0.5rem)' }
             : { top: 'calc(var(--sat, 0px) + var(--editor-container-padding, 1rem))', left: 'calc(var(--sal, 0px) + var(--editor-container-padding, 1rem) + var(--lg-button-size, 2.25rem) + 0.375rem)' }}
           title={showPropertiesPanel ? 'Hide properties panel' : 'Show properties panel'}
           aria-label={showPropertiesPanel ? 'Hide properties panel' : 'Show properties panel'}
         >
-          <Palette className="h-4 w-4" />
-        </button>
+          <Palette />
+        </Button>
       )}
 
       {editable && isLargeScene && !isIosSurface && (

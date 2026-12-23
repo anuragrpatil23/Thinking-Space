@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Highlighter } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 /* What a text selection offers: highlight it, in one tap.
 
@@ -148,10 +149,10 @@ export default function ReadingMarkSelectionBarBlock({
       ))}
 
       {shown.length < colors.length && (
-        <button
-          type="button"
-          title="More colours"
-          aria-label="More colours"
+        <IconButtonBlock
+          icon={APP_ICONS.more}
+          label="More colours"
+          side="left"
           aria-expanded={false}
           onClick={() => {
             setExpanded(true)
@@ -159,25 +160,12 @@ export default function ReadingMarkSelectionBarBlock({
                already collapsed the live selection. */
             onInteract?.(MORE_COLOURS_HOLD_MS)
           }}
-          className="flex shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          style={{ width: target, height: target }}
-        >
-          <APP_ICONS.more className="h-4 w-4" strokeWidth={1.75} />
-        </button>
+        />
       )}
 
       <div className="my-1 h-px w-5 shrink-0 bg-border/70" />
 
-      <button
-        type="button"
-        title="Copy"
-        aria-label="Copy"
-        onClick={onCopy}
-        className="flex shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        style={{ width: target, height: target }}
-      >
-        <APP_ICONS.copy className="h-4 w-4" strokeWidth={1.75} />
-      </button>
+      <IconButtonBlock icon={APP_ICONS.copy} label="Copy" side="left" onClick={onCopy} />
     </div>,
     document.body,
   )

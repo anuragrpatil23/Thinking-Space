@@ -18,6 +18,7 @@ import { type MarkdownMeta, type MarkdownFrontmatterMetaState } from '@/componen
 import { type MemorizedSession } from '@/services/lego_blocks/units/memorizedSessionsBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
 
 function formatMemorizedTimeRange(startedIso: string, endedIso: string): string {
   const fmt = (iso: string) =>
@@ -259,17 +260,10 @@ export default function MarkdownDocumentHeaderBlock({
               <span className="truncate font-medium">{shownName}</span>
             )}
             {isLinkedDocument && (
-              <span className="shrink-0 rounded-full border border-border px-1.5 py-0.5 text-micro font-medium text-muted-foreground" title="From a linked folder. It can be read here and is never changed.">
-                Read only
-              </span>
+              <ChipBadgeBlock tone="neutral" size="sm" title="From a linked folder. It can be read here and is never changed.">Read only</ChipBadgeBlock>
             )}
             {isExternalDocument && (
-              <span
-                className="shrink-0 rounded-full border border-warning-vivid/40 bg-warning-vivid/10 px-1.5 py-0.5 text-micro font-medium text-warning-strong"
-                title="Opened from outside your vault. Edits save to this file; it is not part of your hierarchy or search."
-              >
-                Outside vault
-              </span>
+              <ChipBadgeBlock tone="warning" size="sm" title="Opened from outside your vault. Edits save to this file; it is not part of your hierarchy or search.">Outside vault</ChipBadgeBlock>
             )}
           </div>
           {breadcrumb && (

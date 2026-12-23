@@ -93,13 +93,14 @@ import {
   type InlineTextDiffSessionBlock,
 } from '@/services/lego_blocks/units/inlineTextDiffBlock'
 import { buildWordDiffOpsBlock, type WordDiffOpBlock } from '@/services/lego_blocks/units/lineDiffBlock'
-import { BannerBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { BannerBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { openSlashQueryBlock, pastedPictureBlock, slashCommandQueryBlock, wikilinkQueryBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
 import { keepPlaceOnNewValueBlock } from '@/components/lego_blocks/units/keepPlaceOnNewValueBlock'
 import { smallestChangeBlock } from '@/components/lego_blocks/units/smallestChangeBlock'
 import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
 import { cachedEditorThemeBlock } from '@/components/lego_blocks/units/editorThemeCacheBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 
 interface MarkdownRichEditorBlockProps {
   value: string
@@ -1541,14 +1542,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
               </label>
             )}
             {assistResultPill && (
-              <span className={cn(
-                'inline-flex h-8 items-center rounded-md border px-2 text-xs',
-                assistResultPill.tone === 'success' && 'border-success-vivid/40 bg-success-vivid/10 text-success-strong',
-                assistResultPill.tone === 'error' && 'border-destructive-vivid/40 bg-destructive-vivid/10 text-destructive-strong',
-                assistResultPill.tone === 'neutral' && 'border-border/60 bg-background text-muted-foreground',
-              )}>
-                {assistResultPill.text}
-              </span>
+              <StateLineBlock inline kind={assistResultPill.tone === 'success' ? 'done' : assistResultPill.tone === 'error' ? 'failed' : 'empty'}>{assistResultPill.text}</StateLineBlock>
             )}
           </div>
 
@@ -1571,16 +1565,12 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
                 <div className="text-sm font-medium text-foreground">
                   AI suggested related thoughts
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setRelatedThoughtsOpen((prev) => !prev)}
-                  className="inline-flex h-8 items-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted"
-                >
+                <Button type="button" variant="outline" onClick={() => setRelatedThoughtsOpen((prev) => !prev)}>
                   {relatedThoughtsOpen ? 'Hide related thoughts' : 'Show related thoughts'}
-                </button>
+                </Button>
               </div>
               <div className="text-xs text-muted-foreground">
-                Related thoughts are surfaced via lexical similarity from your thought cache.
+                Notes that share words with what you are writing.
               </div>
               {relatedThoughtsOpen && (
                 <RelatedThoughtsPanelBlock
@@ -1630,41 +1620,11 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
                   <span className="text-foreground">rejected {inlineDiffRender.summary.rejected}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={acceptAllInlineDiffHunks}
-                    className="inline-flex h-8 items-center rounded-md border border-success-vivid/50 bg-success-vivid/10 px-3 text-xs text-success-strong"
-                  >
-                    Accept all
-                  </button>
-                  <button
-                    type="button"
-                    onClick={rejectAllInlineDiffHunks}
-                    className="inline-flex h-8 items-center rounded-md border border-destructive-vivid/50 bg-destructive-vivid/10 px-3 text-xs text-destructive-strong"
-                  >
-                    Reject all
-                  </button>
-                  <button
-                    type="button"
-                    onClick={discardRejectedAndAcceptRemainingInlineDiffHunks}
-                    className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs text-foreground hover:bg-muted"
-                  >
-                    Discard rejected + accept remaining
-                  </button>
-                  <button
-                    type="button"
-                    onClick={finishInlineDiffReview}
-                    className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs text-foreground hover:bg-muted"
-                  >
-                    Finish review
-                  </button>
-                  <button
-                    type="button"
-                    onClick={cancelInlineDiffReview}
-                    className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs text-foreground hover:bg-muted"
-                  >
-                    Cancel and restore original
-                  </button>
+                  <Button type="button" variant="outline" onClick={acceptAllInlineDiffHunks}>Accept all</Button>
+                  <Button type="button" variant="outline" destructive onClick={rejectAllInlineDiffHunks}>Reject all</Button>
+                  <Button type="button" variant="outline" title="Takes the rejected ones away and accepts all that are left" onClick={discardRejectedAndAcceptRemainingInlineDiffHunks}>Accept the rest</Button>
+                  <Button type="button" onClick={finishInlineDiffReview}>Finish review</Button>
+                  <Button type="button" variant="outline" onClick={cancelInlineDiffReview}>Cancel and restore original</Button>
                 </div>
               </div>
             ) : null}

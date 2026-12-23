@@ -8,6 +8,7 @@ import {
   type PdfPaperThemeBlock,
 } from '@/services/lego_blocks/units/pdfPaperThemeBlock'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 
 /* A card showing what a link points at, drawn from the PDF itself.
 
@@ -153,13 +154,7 @@ export default function PdfLinkPeekBlock({
           {' · '}page {target.pageNumber}
         </span>
         {touch ? (
-          <button
-            type="button"
-            onClick={onGo}
-            className="rounded-full bg-muted px-2.5 py-0.5 font-medium text-foreground transition-colors hover:bg-muted/70"
-          >
-            Go to page
-          </button>
+          <Button type="button" variant="outline" size="sm" onClick={onGo}>Go to page</Button>
         ) : (
           <span>Click to jump</span>
         )}
