@@ -11,6 +11,9 @@ import { cn } from '@/lib/utils'
 
 export interface TableFilterSaidBlock { key: string; name: string; words: string }
 
+/** The round behind an icon stays clear of the card's line; what can be pressed is as large as ever. */
+const ROUND = 'rounded-full border-2 border-transparent bg-clip-padding'
+
 /**
  * What stands over the shared table's card: at the left what it is filtered by,
  * at the right its tab, which is part of the card. In the tab: how many rows
@@ -56,7 +59,7 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
       label={label}
       aria-pressed={isChart === (value === 'chart')}
       onClick={() => onSide?.(value)}
-      className="rounded-full aria-pressed:bg-foreground/[0.06] aria-pressed:text-foreground"
+      className={cn(ROUND, 'aria-pressed:bg-foreground/[0.06] aria-pressed:text-foreground')}
     />
   )
   return (
@@ -91,7 +94,7 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
               // The field keeps the focus, so that leaving it does not close what this press closes.
               onMouseDown={event => event.preventDefault()}
               onClick={() => (isFinding ? close() : onFinding(true))}
-              className="rounded-full"
+              className={ROUND}
             />
           )}
           {onFind && isFinding && (
