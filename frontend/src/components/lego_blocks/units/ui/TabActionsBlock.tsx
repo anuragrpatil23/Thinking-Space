@@ -16,6 +16,8 @@ export interface TabActionBlock {
   /** Removes or cannot be undone: drawn in red inside the menu, and never as a bare button. */
   destructive?: boolean
   disabled?: boolean
+  /** It is being done: its button is held with a spinner; behind the menu, the menu's own button is. */
+  busy?: boolean
 }
 
 /**
@@ -50,6 +52,7 @@ export function ActionBarBlock({
             type="button"
             variant={action.primary ? 'default' : 'outline'}
             disabled={action.disabled}
+            busy={action.busy}
             onClick={action.onClick}
           >
             {Icon && <Icon />}
@@ -65,6 +68,7 @@ export function ActionBarBlock({
             onClick: action.onClick,
             disabled: action.disabled,
             destructive: action.destructive,
+            busy: action.busy,
           }))}
         />
       )}

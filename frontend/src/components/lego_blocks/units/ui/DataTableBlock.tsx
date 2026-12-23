@@ -519,11 +519,10 @@ export function DataTableBlock<T>({
     const frame = frameRef.current
     if (!box || !frame) return
     if (pageHeadRef.current) pageHeadRef.current.scrollLeft = box.scrollLeft
-    frame.style.setProperty('--table-head-height', `${headerSticksToPage ? 0 : headCells.current[0]?.offsetHeight ?? 0}px`)
     frame.toggleAttribute('data-slid', box.scrollLeft > 0)
     frame.toggleAttribute('data-more-right', box.scrollLeft + box.clientWidth < box.scrollWidth - 3)
     frame.toggleAttribute('data-more-down', Boolean(maxHeight) && box.scrollTop + box.clientHeight < box.scrollHeight - 3)
-  }, [maxHeight, headerSticksToPage])
+  }, [maxHeight])
   useLayoutEffect(markEdges)
   useEffect(() => {
     const box = scrollRef.current
@@ -715,7 +714,7 @@ export function DataTableBlock<T>({
   const isNarrowed = narrowed.length > 0 || view.words.trim() !== ''
 
   return (
-    <div ref={cardRef} className={cn(clips && 'overflow-hidden', !bare && WORKSPACE_PANEL_CLASS_BLOCK, className)} style={pinPlaces as CSSProperties}>
+    <div className={className}>
       {(hasTools || isChart || narrowed.length > 0) && (
         <DataTableToolsBlock
           find={view.words}
@@ -731,6 +730,7 @@ export function DataTableBlock<T>({
           total={rows.length}
         />
       )}
+      <div ref={cardRef} className={cn('ltm-table-card', clips && 'overflow-hidden', !bare && WORKSPACE_PANEL_CLASS_BLOCK)} style={pinPlaces as CSSProperties}>
       {menu && menuColumn && (
         <DataTableHeadingMenuBlock
           title={tableColumnNameBlock(menuColumn)}
@@ -790,7 +790,7 @@ export function DataTableBlock<T>({
         />
       )}
       {headerSticksToPage && !isChart && !isCards && (
-        <div ref={pageHeadRef} className={cn('sticky top-0 z-[6] overflow-hidden border-b border-border/70 bg-card', !hasTools && narrowed.length === 0 && 'rounded-t-panel')}>
+        <div ref={pageHeadRef} className={cn('sticky top-0 z-[6] overflow-hidden rounded-t-panel bg-card')}>
           <table {...table}>{cols}{head}</table>
         </div>
       )}
@@ -870,6 +870,7 @@ export function DataTableBlock<T>({
       {footer && !isChart && (
         <div className={cn('border-t border-border/60 px-3.5 py-2 text-label text-muted-foreground', !bare && 'bg-muted/30')}>{footer}</div>
       )}
+      </div>
       {hasCells && <DataTableSumBlock store={store} frame={frameRef} sumOf={sumOf} said={cellsNow.said} onCopy={cellsNow.copy} onChart={chartSide.canChart ? chartCells : undefined} />}
     </div>
   )

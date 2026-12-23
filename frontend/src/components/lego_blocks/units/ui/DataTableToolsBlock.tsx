@@ -1,4 +1,3 @@
-import { Columns3 } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import { SearchFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
@@ -10,7 +9,7 @@ import type { ReactNode } from 'react'
 export interface TableFilterSaidBlock { key: string; name: string; words: string }
 
 /**
- * The line over the shared table: Find and Columns for a table long enough to
+ * The line above the shared table's card: Find and Columns for a table long enough to
  * need them, and, on any table, what it is filtered by.
  */
 export function DataTableToolsBlock({ find, onFind, onColumns, filters, onClear, onClearAll, shown, total, isChart, isPhone = false, onSide }: {
@@ -30,7 +29,7 @@ export function DataTableToolsBlock({ find, onFind, onColumns, filters, onClear,
 }) {
   const isNarrowed = filters.length > 0 || find.trim() !== ''
   return (
-    <div data-table-tools="" className="flex flex-wrap items-center gap-2 border-b border-border/70 px-3 py-2 text-label">
+    <div data-table-tools="" className="mb-3 flex flex-wrap items-center gap-2 text-label">
       {onFind && <SearchFieldBlock value={find} onChange={onFind} placeholder="Find in the table" className={isPhone ? 'max-w-none' : 'w-[220px]'} />}
       {filters.map(filter => (
         <ChipBlock key={filter.key} on size="sm" onRemove={() => onClear(filter.key)} removeLabel={`Clear the filter on ${filter.name}`}>
@@ -40,7 +39,7 @@ export function DataTableToolsBlock({ find, onFind, onColumns, filters, onClear,
       <span className="flex-1" />
       {isNarrowed && <span className="tabular-nums text-muted-foreground">{shown.toLocaleString()} of {total.toLocaleString()} rows</span>}
       {isNarrowed && <Button variant="link" size="sm" onClick={onClearAll}>Clear all</Button>}
-      {onColumns && <Button variant="link" size="sm" onClick={event => onColumns(event.currentTarget)}><Columns3 aria-hidden className="h-4 w-4" />Columns</Button>}
+      {onColumns && <Button variant="outline" size="sm" onClick={event => onColumns(event.currentTarget)}>Columns</Button>}
       {onSide && <WorkspaceSegmentedBlock ariaLabel="Show as" value={isChart ? 'chart' : 'table'} onChange={onSide} options={[{ value: 'table', label: 'Table' }, { value: 'chart', label: 'Chart' }]} />}
     </div>
   )

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { SearchFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
+import { findByNameBlock } from '@/services/lego_blocks/units/findByNameBlock'
 import { cn } from '@/lib/utils'
 
 export interface PickOptionBlock {
@@ -38,11 +39,7 @@ export function PickDialogBlock({
   const [at, setAt] = useState(0)
   const list = useRef<HTMLDivElement | null>(null)
   const listId = useId()
-  const wanted = typed.toLowerCase().split(/\s+/).filter(Boolean)
-  const found = options.filter((option) => {
-    const words = `${option.label} ${option.detail ?? ''}`.toLowerCase()
-    return wanted.every(word => words.includes(word))
-  })
+  const found = findByNameBlock(options, typed, option => `${option.label} ${option.detail ?? ''}`)
   // The list can get shorter under the marked row, by typing or by its data changing.
   const marked = Math.min(at, found.length - 1)
 

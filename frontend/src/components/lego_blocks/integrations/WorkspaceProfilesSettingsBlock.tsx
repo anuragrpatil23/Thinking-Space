@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
@@ -117,20 +118,20 @@ export function WorkspaceProfilesSettingsBlock() {
   }, [])
   useEffect(() => { void refresh() }, [refresh])
 
+  const opening = useTabTaskBlock(async (profile: WorkspaceProfileBlock) => {
+    try {
+      await openWorkspaceProfileWindowBlock(profile.id)
+    } catch (error) {
+      showTabErrorNoticeBlock(`Could not open ${profile.name}`, error)
+    }
+  }, { on: profile => ({ key: profile.id, says: 'Opening…' }) })
+
   if (!isWorkspaceProfilesSupportedBlock()) {
     return (
       <SettingsGroupBlock>
         <SettingsRowBlock label="Profiles open in the desktop app" description="Each one is a window of its own, which this version cannot open." />
       </SettingsGroupBlock>
     )
-  }
-
-  const openWindow = async (profile: WorkspaceProfileBlock) => {
-    try {
-      await openWorkspaceProfileWindowBlock(profile.id)
-    } catch (error) {
-      showTabErrorNoticeBlock(`Could not open ${profile.name}`, error)
-    }
   }
 
   const pickFolder = async () => {
@@ -192,7 +193,7 @@ export function WorkspaceProfilesSettingsBlock() {
             onOpen={() => setDraft({ id: profile.id, name: profile.name, vaultRoot: profile.vaultRoot, accentColor: profile.accentColor, icon: profile.icon })}
             control={profile.id === currentProfile.id
               ? <span className="shrink-0 text-label text-muted-foreground">This window</span>
-              : <Button type="button" variant="outline" onClick={() => { void openWindow(profile) }}>Open in new window</Button>}
+              : <Button type="button" variant="outline" busy={profile.id in opening.doing} onClick={() => { void opening.run(profile) }}>Open in new window</Button>}
           />
         ))}
         <SettingsAddRowBlock label="Add profile" onAdd={() => setDraft({ id: null, name: '', vaultRoot: null, accentColor: ACCENT_CHOICES_BLOCK[1], icon: null })} />

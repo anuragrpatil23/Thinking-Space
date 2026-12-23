@@ -7,6 +7,7 @@
 // folded under "Add an AI", so the list shows what is in use.
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
@@ -119,8 +120,9 @@ export default function AiConnectionsBlock(props: AiConnectionsPropsBlock) {
     }
   }, [])
   useEffect(() => { void reread() }, [reread])
+  const again = useTabTaskBlock(reread)
   if (failed) {
-    return <SettingsRowBlock label="The saved AI keys could not be read" description={failed} inline control={<Button type="button" variant="outline" onClick={() => { void reread() }}>Try again</Button>} />
+    return <SettingsRowBlock label="The saved AI keys could not be read" description={failed} inline control={<Button type="button" variant="outline" busy={again.busy} onClick={() => { void again.run() }}>Try again</Button>} />
   }
   return state && <AiConnectionRowsBlock {...props} state={state} reread={reread} />
 }
@@ -142,6 +144,7 @@ function AiConnectionRowsBlock({ state, reread: rereadKeys, snapshot, refreshing
     await rereadKeys()
     await Promise.all([onChanged(), askLocal()])
   }
+  const again = useTabTaskBlock((first?: () => Promise<unknown>) => Promise.resolve(first?.()).then(reread))
   const openSheet = (id: ConnectionIdBlock) => {
     setLocalDraft({ baseUrl: keys.local.baseUrl, model: keys.local.model })
     setAzureDraft({ endpoint: keys.azure.endpoint, deployment: keys.azure.deployment, apiVersion: keys.azure.apiVersion })
@@ -239,13 +242,13 @@ function AiConnectionRowsBlock({ state, reread: rereadKeys, snapshot, refreshing
 
   return (
     <>
-      {keys.problem && <SettingsRowBlock label="The saved AI keys could not be read" description={keys.problem} inline control={<Button type="button" variant="outline" onClick={() => { void reread() }}>Try again</Button>} />}
+      {keys.problem && <SettingsRowBlock label="The saved AI keys could not be read" description={keys.problem} inline control={<Button type="button" variant="outline" busy={again.busy} onClick={() => { void again.run() }}>Try again</Button>} />}
       {unmoved.ids.length > 0 && (
         <SettingsRowBlock
           label="Some AI keys are not protected yet"
           description={`${unmoved.ids.map(id => UNMOVED_NAMES[id]).join(', ')}: still in the app’s own storage on ${device}, because the move to its Keychain did not work. ${unmoved.why ?? ''}`}
           inline
-          control={<Button type="button" variant="outline" onClick={() => { void retryMovingAiKeysOrch().then(reread) }}>Try again</Button>}
+          control={<Button type="button" variant="outline" busy={again.busy} onClick={() => { void again.run(retryMovingAiKeysOrch) }}>Try again</Button>}
         />
       )}
       {rows.filter(row => row.set).map(rowOf)}
@@ -336,7 +339,7 @@ function AiConnectionRowsBlock({ state, reread: rereadKeys, snapshot, refreshing
           onClose={() => setOpen(null)}
           footer={(
             <>
-              <Button type="button" variant="outline" disabled={refreshing} onClick={onRefresh}>{refreshing ? 'Checking…' : 'Check again'}</Button>
+              <Button type="button" variant="outline" onClick={onRefresh} busy={refreshing} busyLabel="Checking…">Check again</Button>
               <Button type="button" onClick={() => setOpen(null)}>Done</Button>
             </>
           )}

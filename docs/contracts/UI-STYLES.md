@@ -19,6 +19,13 @@ The look itself is not what this contract fixes. It keeps today's look and
 makes it one look: once every screen reads the names, changing the look is a
 change to one file.
 
+## Simple first
+
+A screen is as simple as it can be without losing anything a person can do. Before
+adding a button, a line, a heading or a word, look whether a colour, a place or what
+is already there says it. When two things say the same, one goes. What only a screen
+reader needs stays in the label.
+
 ## The names
 
 | Need | Use | Not |
@@ -152,7 +159,7 @@ pressed, so a button and a chip are capsules and nothing else with words is. The
 - **Heights** are the fields': `sm` 28px, `md` 32px (the usual one), `lg` 36px. Buttons that stand together have one height.
   Never a height, a corner or a text size by class. Not `ltm-touch-target` either: it is 36px on the Mac too.
 - **States** come with it: over, pressed, disabled (no fill, faint words and a faint edge, so it is never taken for one that works; its `title` still shows), `on` for a toggle,
-  `busy` (a spinner at the same width; it keeps the focus and cannot be pressed again) and `done` ("Copied", with a tick).
+  `busy` (held at once, cannot be pressed again and keeps the focus; after 0.3 s a spinner in place of its icon, at the same width, with `busyLabel` where words help) and `done` ("Copied", with a tick).
 - `tests/button.test.tsx` holds the behaviour, `tests/themeContrast.test.ts` the colours in every theme.
 
 ## Corners: by what a thing is
@@ -216,7 +223,7 @@ How each behaves follows Apple's guidelines ([APPLE-HIG.md](APPLE-HIG.md)); here
 
 ## States and edges
 
-- A select is `NativeSelectBlock`: `src/themes/controls.css` draws its arrow, hover, focus and disabled look, and it still opens the system's menu. Never set a background image or `appearance` on one.
+- A select is `NativeSelectBlock`: `src/themes/controls.css` draws its arrow, hover, focus and disabled look. Its list is the app's own menu (`SelectMenuBlock`: a 24px row, a tick on the chosen one, a line to find in from 12 choices), never the system's see-through one, except on the iPhone and iPad, which keep the system's wheel. There is one `<select>` in the code, in `ControlsBlock.tsx`: `tests/plainControls.test.ts` fails on a second. Never set a background image or `appearance` on one.
 - A title, its note and its footnote start exactly at the left edge of the panel under them: no `px-1` or `mx-1` on them.
 - Controls that share a row share a height, and words and marks in a row share a middle or a baseline. An icon
   before small words beside a heading: the words are `self-baseline`, or the icon's foot becomes the line.
@@ -224,8 +231,8 @@ How each behaves follows Apple's guidelines ([APPLE-HIG.md](APPLE-HIG.md)); here
 - A mark before a right-aligned number does not slide with its digits: give the number the width of the longest
   (`min-w-[2ch] text-right tabular-nums`).
 - A number on a tint takes the ink that reads on it (`darkInkReadsBetterBlock`), not one chosen by how busy the day was.
-- A table's headings lie on a pale tint of the accent (`ltm-table-head`, `themes/table.css`), solid, so rows pass under them. Never a grey strip. An arrow in each says that it has a menu; a solid filter sign takes its place while a filter is on.
-- The cell that opens a row says so: underlined under the pointer, with a quiet "Open" at its end while the pointer is on the row. Selected cells are one rectangle in the accent's line, never a colour per cell.
+- A table's headings lie on a pale tint of the accent (`ltm-table-head`, `themes/table.css`), solid, so rows pass under them. The tint shows while the table is used (pointer or keyboard in it, cells selected, a heading's menu open); at rest they are the card's own colour. Never a grey strip. An arrow in each says that it has a menu; a solid filter sign takes its place while a filter is on.
+- The cell that opens a row is known by the weight of its name and the hand over it: no underline and no "Open" button on the row. The tools (Find, Columns, Table and Chart) stand above the card. What marks a column that stays is a gradient: a box-shadow is never drawn on cells whose borders are collapsed. Selected cells are one rectangle in the accent's line, never a colour per cell.
 - A table and its chart are two sides of one card: the whole card turns (`useTurnBlock`, 460 ms in all), at once with Reduce Motion. Nothing else in the app turns.
 - A cell being changed has one border, its field's (`ltm-table-editor`); the selection's is away meanwhile.
 - On the iPhone a table's rows are cards, and a line of choices scrolls sideways (`ltm-table-line`) instead of wrapping.
@@ -268,6 +275,7 @@ A page with nothing else to show gets Home's Clawd, small and still, standing on
 | a page or a panel, for the first time | the shape of what will come; after 0.9 s Clawd asleep, with what is being done | `LoadingStateBlock` (`rows`, `text`, `pane`) |
 | a small part: a folder in a tree, a menu, more of a list | the turning mark and its words, in one line | `StateLineBlock` |
 | a button's own work | the mark in the button | `SpinnerBlock` |
+| work on one of many (a tile, a row, what a menu's entry does) | a line on that thing, in place of its time or detail | `StateLineBlock` `waiting` `inline`, its words from `useTabTaskBlock`'s `doing` |
 | long, and the share is known | a bar with "3 of 12" | `ProgressBarBlock` |
 | long, and the share is not known yet | the same bar, empty, the mark beside its words | `ProgressBarBlock value={null}` |
 | long, and it never will be | no bar: what is being done now | `StateLineBlock` |
