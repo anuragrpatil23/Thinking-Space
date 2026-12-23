@@ -5,12 +5,13 @@ import { InitialMarkBlock } from '@/components/lego_blocks/units/ui/CardGridBloc
 import MarkdownTextBlock from '@/components/lego_blocks/units/ui/MarkdownTextBlock'
 import { TextLinkBlock } from '@/components/lego_blocks/units/ui/TextLinkBlock'
 import { cn } from '@/lib/utils'
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { conversationFlowBlock } from '@/services/lego_blocks/units/conversationFlowBlock'
-import { formatTabDayFromNowBlock, formatTabDayTimeBlock, formatTabFullTimeBlock, formatTabTimeBlock, toTabDayBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { formatTabDayFromNowBlock, formatTabDayTimeBlock, formatTabFullTimeBlock, formatTabTimeBlock, parseTabDayBlock, toTabDayBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 
 // A conversation: who said what, and when, with a place to answer. The page owns what is in it and what
-// sending does; this owns how it reads and where it is scrolled to. A row is a mark at the left and a column
-// of words no wider than reads well, and everything in a conversation stands on those two edges.
+// sending does; this owns how it reads and where it is scrolled to. A row is a mark at the left and the words
+// beside it, as wide as the pane, and everything in a conversation stands on the same edges.
 
 /** Who said something. */
 export interface ConversationWhoBlock {
@@ -68,14 +69,14 @@ export function ConversationTimeBlock({ at, isInSentence = false, isUnderDay = f
   return <time dateTime={at} title={formatTabFullTimeBlock(at)} className={className}>{isInSentence ? words.replace(/^(Yesterday|Tomorrow)/, day => day.toLowerCase()) : words}</time>
 }
 
-/** A row on the conversation's two edges: `mark` at the left, what it holds in the column of words. `onClick` makes all of it a button. */
+/** A row on the conversation's two edges: `mark` at the left, what it holds where the words are. `onClick` makes all of it a button. */
 export function ConversationRowBlock({ mark, onClick, className, children }: { mark?: ReactNode; onClick?: () => void; className?: string; children: ReactNode }) {
   const look = cn('flex w-full gap-3 px-5', onClick && 'text-left transition-colors hover:bg-muted/50', className)
   const Part = onClick ? 'span' : 'div'
   const inside = (
     <>
       <Part className="flex w-9 shrink-0 items-start justify-center">{mark}</Part>
-      <Part className="block min-w-0 max-w-[680px] flex-1">{children}</Part>
+      <Part className="block min-w-0 flex-1">{children}</Part>
     </>
   )
   return onClick
@@ -119,7 +120,7 @@ export function ConversationPostBlock({ id, at, who, text, words, under, label, 
             ? <time title={formatTabFullTimeBlock(at)} className="pt-1 text-micro tabular-nums text-muted-foreground opacity-0 group-hover:opacity-100">{formatTabTimeBlock(at).replace(/\s?[AP]M$/i, '')}</time>
             : who.mark ?? <InitialMarkBlock kind={who.isSelf ? 'self' : 'speaker'} name={who.name} place={who.place} lamp={who.lamp} size={36} />}
         </div>
-        <div className="min-w-0 max-w-[680px] flex-1">
+        <div className="min-w-0 flex-1">
           {!isFollowUp && (
             <div className={cn('flex items-baseline gap-x-2 leading-tight', place && 'flex-wrap')}>
               {who.onOpen ? <TextLinkBlock title={who.openTitle} onClick={who.onOpen} className={nameLook}>{who.name}</TextLinkBlock> : <span className={nameLook}>{who.name}</span>}
@@ -140,16 +141,19 @@ const AT_END_PX = 60
 /** What is left over the message a conversation opens at, so it does not look cut off. */
 const ABOVE_START_PX = 8
 
+/** Everything in it has one right edge: the pane's, and on a very wide window this. */
+const AS_WIDE = 'w-full max-w-[1400px]'
+
 const postIn = (scroller: HTMLElement, id: string) => [...scroller.querySelectorAll<HTMLElement>('[data-post]')].find(post => post.dataset.post === id)
 
 /**
- * Give it the page's height. It opens at the newest message, a short one sitting by the box it is answered in,
- * and stays at the newest as more arrive, unless the person has scrolled up to read.
+ * Give it the page's height. It opens at the newest message and stays at the newest as more arrive, unless the
+ * person has scrolled up to read. A short one begins at the top, under what names it.
  */
 export function ConversationBlock({ items, days = false, opensAt = 'end', head, foot, earlier, answer, openLink, newestOwn, className }: {
   /** The oldest first. */
   items: readonly ConversationItemBlock[]
-  /** A heading over each day, and only the time on a message: for one that runs for weeks. */
+  /** A heading over each day, which stays in sight, and only the time on a message: for one that runs for more than a day. */
   days?: boolean
   /** Something to read through instead: from its start, or from one message or thing of the page's own, by its id. Nothing that arrives moves it then. */
   opensAt?: 'end' | 'start' | { post: string }
@@ -173,6 +177,12 @@ export function ConversationBlock({ items, days = false, opensAt = 'end', head, 
   const flow = conversationFlowBlock(items.map(item => (item.kind === 'post'
     ? { at: item.at, by: item.who.id ?? item.who.name, place: item.place, startsAnew: item.startsAnew }
     : { at: item.at, by: null })), days)
+  // Each day's messages with its heading, which stays in sight until the next one pushes it away; one part without a heading where days are not marked.
+  const parts: Array<{ day: string | null; from: number; until: number }> = []
+  flow.forEach(({ newDay }, index) => {
+    if (newDay || index === 0) parts.push({ day: newDay, from: index, until: index + 1 })
+    else parts[parts.length - 1].until = index + 1
+  })
 
   const staysAtEnd = opensAt === 'end'
   const scroller = useRef<HTMLDivElement | null>(null)
@@ -189,7 +199,9 @@ export function ConversationBlock({ items, days = false, opensAt = 'end', head, 
     const topOf = (post: HTMLElement) => post.getBoundingClientRect().top
     const opening = start.current === null ? undefined : postIn(element, start.current)
     start.current = null
-    if (opening) element.scrollTop += topOf(opening) - topOf(element) - ABOVE_START_PX
+    // The day's heading lies over the top of what is scrolled.
+    const heading = opening?.closest('section')?.querySelector<HTMLElement>('[data-day]')?.offsetHeight ?? 0
+    if (opening) element.scrollTop += topOf(opening) - topOf(element) - ABOVE_START_PX - heading
     if (held.current && firstPost !== held.current.id) {
       const post = postIn(element, held.current.id)
       if (post) element.scrollTop += topOf(post) - held.current.top
@@ -227,45 +239,61 @@ export function ConversationBlock({ items, days = false, opensAt = 'end', head, 
           onLoadCapture={({ currentTarget: at }) => { if (isAtEnd.current) at.scrollTop = at.scrollHeight }}
           className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
         >
-          {/* Takes the empty room, so a short conversation sits by the box it is answered in. */}
-          {staysAtEnd && <div className="flex-1" />}
-          {head}
-          {earlier && (earlier.onShow
-            ? <ConversationRowBlock className="py-2"><Button variant="outline" size="sm" busy={earlier.busy} onClick={showEarlier}>{earlier.label}</Button></ConversationRowBlock>
-            : <p className="px-5 pb-2 text-label text-muted-foreground">{earlier.label}</p>)}
-          {items.map((item, index) => {
-            const { newDay, hasLine, isFollowUp } = flow[index]
-            return (
-              <div key={item.id} data-post={item.kind === 'own' ? item.id : undefined}>
-                {newDay && <DayLineBlock day={newDay} />}
-                {/* Between two messages, from where their words start. */}
-                {hasLine && <div aria-hidden data-line className="py-3 pl-[68px] pr-5"><div className="h-px max-w-[680px] bg-border/70" /></div>}
-                {item.kind === 'post' ? <ConversationPostBlock {...item} isFollowUp={isFollowUp} isUnderDay={days} openLink={openLink} />
-                  : item.kind === 'own' ? item.content
-                    : (
-                      <ConversationRowBlock className="py-1.5 text-label text-muted-foreground">
-                        <p>{item.text}, <ConversationTimeBlock at={item.at} isInSentence isUnderDay={days} /></p>
-                        {item.under}
-                      </ConversationRowBlock>
-                    )}
+          <div className={AS_WIDE}>
+            {head}
+            {earlier && (earlier.onShow
+              ? <ConversationRowBlock className="py-2"><Button variant="outline" size="sm" busy={earlier.busy} onClick={showEarlier}>{earlier.label}</Button></ConversationRowBlock>
+              : <p className="px-5 pb-2 text-label text-muted-foreground">{earlier.label}</p>)}
+          </div>
+          {parts.map(({ day, from, until }) => (
+            <section key={day ?? ''}>
+              {day && <DayLineBlock day={day} />}
+              <div className={AS_WIDE}>
+                {items.slice(from, until).map((item, index) => {
+                  const { hasLine, isFollowUp } = flow[from + index]
+                  return (
+                    <div key={item.id} data-post={item.kind === 'own' ? item.id : undefined}>
+                      {/* Between two messages, from where their words start. */}
+                      {hasLine && <div aria-hidden data-line className="py-3 pl-[68px] pr-5"><div className="h-px bg-border/70" /></div>}
+                      {item.kind === 'post' ? <ConversationPostBlock {...item} isFollowUp={isFollowUp} isUnderDay={days} openLink={openLink} />
+                        : item.kind === 'own' ? item.content
+                          : (
+                            <ConversationRowBlock className="py-1.5 text-label text-muted-foreground">
+                              <p>{item.text}, <ConversationTimeBlock at={item.at} isInSentence isUnderDay={days} /></p>
+                              {item.under}
+                            </ConversationRowBlock>
+                          )}
+                    </div>
+                  )
+                })}
               </div>
-            )
-          })}
-          {foot}
+            </section>
+          ))}
+          <div className={AS_WIDE}>{foot}</div>
           <div className="h-3 shrink-0" />
         </div>
-        {answer && <div className="shrink-0 px-5 pb-5 pt-2">{answer}</div>}
+        {answer && <div className={cn(AS_WIDE, 'shrink-0 px-5 pb-5 pt-2')}>{answer}</div>}
       </div>
     </TodayContext.Provider>
   )
 }
 
+/** "Today", "Yesterday", then "Thursday, December 17", with its year when that is another. */
+function dayInFull(day: string): string {
+  const words = formatTabDayFromNowBlock(day)
+  const date = parseTabDayBlock(day)
+  if (!date || words === 'Today' || words === 'Yesterday') return words
+  return date.toLocaleDateString(appLocaleBlock(), { weekday: 'long', month: 'long', day: 'numeric', ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) })
+}
+
+/** On a band of its own, so that it never lies over words while it stays at the top. */
 function DayLineBlock({ day }: { day: string }) {
   return (
-    <div className="flex items-center gap-3 px-5 py-3">
-      <span className="h-px flex-1 bg-border/70" />
-      <span className="text-label font-semibold text-foreground">{formatTabDayFromNowBlock(day)}</span>
-      <span className="h-px flex-1 bg-border/70" />
+    <div data-day={day} className="sticky top-0 z-10 bg-sheet py-2.5">
+      <div aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-border/70" />
+      <div className={cn(AS_WIDE, 'relative flex justify-center')}>
+        <h3 className="rounded-full border border-border bg-sheet px-3 py-1 text-label font-semibold text-foreground">{dayInFull(day)}</h3>
+      </div>
     </div>
   )
 }

@@ -171,19 +171,15 @@ Organizer links like `http://localhost:5173/.../thinking-organizer?tab=backlog&p
 
 ## Multi-Agent Discipline
 
-Active work is recorded in Threads, one topic for each piece of work. The organizer commands above are for a person's own notes and hierarchy, not for tracking an agent's work.
+The organizer commands above are for a person's own notes and hierarchy, not for tracking an agent's work. Where active work is recorded is the person's choice; their own instructions say so, and where they say nothing, the commit message and the answer to them are the record.
 
-**Before coding:** read `CLAUDE.md` (architecture, contracts, locked decisions) → find the work's topic (`thinkspc threads open <project>`), read it and what is above it, or open one (`thinkspc threads topic`) → read further docs only as the task requires. Quick fixes and questions need no topic.
-
-**During work:** `thinkspc threads work <number>` when you start, so that no one else takes it. Post a decision that others will need, and a question the person has to answer (`--to`), when it comes up.
-
-**After work:** `thinkspc threads result <number>`: what the person can do now, where to look, what was checked. Unfinished: a post that says how far it got, then `thinkspc threads stop <number>`.
+**Before coding:** read `CLAUDE.md` (architecture, contracts, locked decisions), then further docs only as the task requires.
 
 **Every task completion should answer:** what it makes easier to think about or act on, which guardrails were preserved, what tests/validations were run, and what docs were updated for the next agent.
 
 Rules:
 
-- One topic, one session at a time.
+- One piece of work, one session at a time.
 - All agent capability calls must use `actor.kind: "agent"`; never switch to `human` to bypass flag/policy checks.
 - If `agent_capabilities_enabled` is off and a call fails with that error, pause and ask the user before continuing.
 - For external vault writes (such as iCloud paths outside repo sandbox), request escalated filesystem permission first; never bypass by changing actor kind.

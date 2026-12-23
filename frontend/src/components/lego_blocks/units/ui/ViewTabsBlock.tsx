@@ -1,6 +1,7 @@
 // A strip of tabs over the one view they share: a table's sheets, a record's pages. Its things can be many and
 // can be the person's own; two to five fixed choices are WorkspaceSegmentedBlock, filters are ChipBlock
-// (docs/contracts/UI-STYLES.md, "Tabs, a segmented control or chips"). The strip has no ground or line of its own.
+// (docs/contracts/UI-STYLES.md, "Tabs, a segmented control or chips"). The strip has no ground or line of its own:
+// the underlined look stands on the line of the header it is in (PageHeaderBlock).
 
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import { Plus, type LucideIcon } from 'lucide-react'
@@ -29,6 +30,15 @@ const QUIET = 'border-border text-foreground enabled:hover:bg-foreground/[0.05] 
 // edge as well: a fill without one is a working button's.
 const PICKED = `${SELECTED_CLASS_BLOCK} border-transparent disabled:border-border/60 disabled:bg-foreground/[0.05] disabled:text-muted-foreground/70 disabled:shadow-none`
 
+const UNDERLINED = cn(
+  'ltm-touch-reach inline-flex h-9 max-w-56 shrink-0 items-center gap-1.5 border-b-2 px-0.5 text-body [@media(pointer:coarse)]:h-11',
+  'transition-colors duration-100 ease-out motion-reduce:transition-none',
+  FOCUS_RING_CLASS_BLOCK, 'focus-visible:ring-inset',
+)
+const underlinedLook = (isPicked: boolean) => (isPicked
+  ? 'border-foreground font-medium text-foreground'
+  : 'border-transparent text-muted-foreground enabled:hover:text-foreground disabled:opacity-60')
+
 /** Fades the side where more tabs are hidden (themes/controls.css). */
 function markCutEdges(box: HTMLElement): void {
   const isCutLeft = box.scrollLeft > 4
@@ -36,12 +46,14 @@ function markCutEdges(box: HTMLElement): void {
   box.dataset.cut = [isCutLeft && 'left', isCutRight && 'right'].filter(Boolean).join(' ')
 }
 
-export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, add, panelId, className }: {
+export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, look = 'raised', add, panelId, className }: {
   tabs: ViewTabBlock[]
   value: string
   onChange: (id: string) => void
   /** What the tabs are of, for a screen reader: "Sheets". */
   ariaLabel: string
+  /** `underlined` for the views of a whole page or panel, in its header; `raised` for things that share a part of a page. */
+  look?: 'raised' | 'underlined'
   /** A last one that makes a new tab: "Sheet" shows as "+ Sheet". It stays in view while the tabs scroll. */
   add?: { label: string; onAdd: () => void; disabled?: boolean }
   /** The id of the element the tabs change, when it has one. */
@@ -86,7 +98,7 @@ export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, add, panelId, 
   }
 
   return (
-    <div className={cn('-m-1 flex min-w-0 max-w-full items-center', className)}>
+    <div className={cn('flex min-w-0 max-w-full items-center', look === 'raised' && '-m-1', className)}>
       {/* 4px of its own on every side, or the ring and the shadow are cut off where it scrolls. */}
       <div
         ref={strip}
@@ -94,7 +106,7 @@ export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, add, panelId, 
         aria-label={ariaLabel}
         onKeyDown={onKeyDown}
         onScroll={event => markCutEdges(event.currentTarget)}
-        className="ltm-cut-edges relative flex min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={cn('ltm-cut-edges relative flex min-w-0 items-center overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', look === 'raised' ? 'gap-1 p-1' : 'gap-5')}
       >
         {tabs.map(({ id, label, icon: Icon, count, disabled, title }) => {
           const isPicked = id === value
@@ -110,7 +122,7 @@ export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, add, panelId, 
               disabled={disabled}
               title={title ?? label}
               onClick={() => { if (!isPicked) onChange(id) }}
-              className={cn(TAB, isPicked ? PICKED : QUIET)}
+              className={look === 'raised' ? cn(TAB, isPicked ? PICKED : QUIET) : cn(UNDERLINED, underlinedLook(isPicked))}
             >
               {Icon && <Icon aria-hidden className="h-3.5 w-3.5 shrink-0" />}
               <KeepWidthBlock truncate>{label}</KeepWidthBlock>

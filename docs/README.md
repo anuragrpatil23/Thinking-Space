@@ -23,7 +23,7 @@ Each kind of knowledge has one home, and each folder has an index that says when
 | `personal-tabs/` | everything about tabs built for one person | below |
 | [history/](history/) | what was planned or decided at the time; not kept current | [history/README.md](history/README.md) |
 
-Status (what is in progress or next) is in none of them. It lives in Threads (`thinkspc threads open`).
+Status (what is in progress or next) is in none of them. The person's own instructions may say where they keep it.
 
 ## Start here
 

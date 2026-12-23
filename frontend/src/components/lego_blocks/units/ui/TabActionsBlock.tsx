@@ -29,11 +29,14 @@ export interface TabActionBlock {
 export function ActionBarBlock({
   actions,
   maxButtons,
+  look = 'words',
   className,
 }: {
   actions: TabActionBlock[]
   /** How many show as buttons before the menu takes the rest. Default 3 (1 on a phone). */
   maxButtons?: number
+  /** `icons`, in a page's header: all but the primary one are their icon, with the words as the tooltip. */
+  look?: 'words' | 'icons'
   className?: string
 }) {
   const { isPhone } = useTabLayoutBlock()
@@ -43,9 +46,10 @@ export function ActionBarBlock({
   const menu = ordered.filter(action => !buttons.includes(action))
   if (actions.length === 0) return null
   return (
-    <div className={cn('flex shrink-0 items-center gap-2', className)}>
+    <div className={cn('flex shrink-0 items-center', look === 'icons' ? 'gap-1' : 'gap-2', className)}>
       {buttons.map((action) => {
         const Icon = action.icon
+        if (look === 'icons' && Icon && !action.primary) return <IconButtonBlock key={action.key} icon={Icon} label={action.label} disabled={action.disabled} busy={action.busy} onClick={action.onClick} />
         return (
           <Button
             key={action.key}
