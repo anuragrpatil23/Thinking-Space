@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DateFieldBlock, FieldRowBlock, FormActionsBlock, SelectFieldBlock, SidePanelBlock, TextAreaFieldBlock, TextFieldBlock, toTabDayBlock } from '@/components/kit'
+import { DateFieldBlock, FieldRowBlock, FormActionsBlock, SelectFieldBlock, SidePanelBlock, TextAreaFieldBlock, TextFieldBlock, toTabDayBlock } from '@/components/kit/UIKit'
 import type { Asking } from './askingBlock'
 import { SOURCES, SOURCE_NAMES, type Voice } from './askedBlock'
 import { nearest } from './tellingBlock'

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
-import { useTabChoiceBlock } from '@/components/kit'
+import { useTabChoiceBlock } from '@/components/kit/DataKit'
 
 beforeEach(() => window.localStorage.clear())
 afterEach(() => vi.restoreAllMocks())

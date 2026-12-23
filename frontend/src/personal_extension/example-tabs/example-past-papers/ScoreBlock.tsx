@@ -1,4 +1,4 @@
-import { WorkspacePanelBlock, formatTabCountBlock } from '@/components/kit'
+import { WorkspacePanelBlock, formatTabCountBlock } from '@/components/kit/UIKit'
 import type { Studying } from './studyingBlock'
 import { standingOf } from './planBlock'
 

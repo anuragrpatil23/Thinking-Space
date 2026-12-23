@@ -1,4 +1,5 @@
-import { appendTabLogRowsOrch, canReadTabDocumentsOrch, nearestTextBlock, readTabPdfTextOrch } from '@/components/kit'
+import { appendTabLogRowsOrch } from '@/components/kit/DataKit'
+import { canReadTabDocumentsOrch, nearestTextBlock, readTabPdfTextOrch } from '@/components/kit/DocumentKit'
 import { FILES, TAB, codeOf, questions, type Paper, type Question, type Topic } from './papersBlock'
 import { splitPaper } from './splitPaperBlock'
 

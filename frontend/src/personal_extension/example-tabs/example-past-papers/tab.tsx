@@ -1,5 +1,5 @@
 import { GraduationCap } from 'lucide-react'
-import { definePersonalTabBlock } from '@/components/kit'
+import { definePersonalTabBlock } from '@/components/kit/UIKit'
 
 // EXAMPLE: for anyone with an exam coming. See docs/personal-tabs/EXAMPLES.md.
 export default definePersonalTabBlock({

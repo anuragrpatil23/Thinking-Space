@@ -22,11 +22,13 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readEngineMeta } from './engines.mjs'
+import { KIT_IMPORT, KITS } from './kit-names.mjs'
 
 const FRONTEND = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const TAB_ROOTS = ['src/personal_extension/my-tabs', 'src/personal_extension/thinkingspace-personal/tabs', 'src/personal_extension/example-tabs', 'src/personal_extension/reference-tabs']
-const KIT_IMPORT = '@/components/kit'
-const ALLOWED_PACKAGES = new Set(['react', 'lucide-react', KIT_IMPORT])
+// The five kits, and the address all of them had first, which keeps working for good.
+const KIT_ADDRESSES = new Set([KIT_IMPORT, ...KITS.map(kit => `${KIT_IMPORT}/${kit}`)])
+const ALLOWED_PACKAGES = new Set(['react', 'lucide-react', ...KIT_ADDRESSES])
 // A tab's tests/ folder runs in Node under vitest, never in the app, and must
 // read local documents that cannot be in any repository (TAB_FIXTURES_DIR,
 // docs/personal-tabs/TESTS.md). Its files may also import these, and the kit's
@@ -114,6 +116,7 @@ function codeOnly(text) {
 export function checkTabBlock(folderName, files, { starter = false } = {}) {
   const problems = []
   const notes = []
+  const fromFirstAddress = new Set()
   const add = (file, line, what, instead) => problems.push({ file, line, what, instead })
 
   if (!TAB_ID.test(folderName)) add('', 0, `the folder name "${folderName}" is not a valid tab id`, 'lowercase letters, digits and dashes, such as "reading-list"')
@@ -136,7 +139,7 @@ export function checkTabBlock(folderName, files, { starter = false } = {}) {
       else if (!/TabOrch\.tsx$/.test(pageFile)) add(pageFile, 1, 'the page file is not named …TabOrch.tsx', 'rename it (for example ReadingListTabOrch.tsx); orchestrators end in Orch')
     }
     for (const match of text.matchAll(/^import\s[^'"]*['"]([^'"]+)['"]/gm)) {
-      if (match[1] !== KIT_IMPORT && match[1] !== 'lucide-react') add(manifestPath, 1, `tab.tsx imports "${match[1]}"`, 'tab.tsx is loaded at app start: it may import only the kit and an icon. Everything else belongs in the page file')
+      if (!KIT_ADDRESSES.has(match[1]) && match[1] !== 'lucide-react') add(manifestPath, 1, `tab.tsx imports "${match[1]}"`, 'tab.tsx is loaded at app start: it may import only the kit and an icon. Everything else belongs in the page file')
     }
   }
 
@@ -183,6 +186,7 @@ export function checkTabBlock(folderName, files, { starter = false } = {}) {
       const from = /(?:^|\s)from\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/.exec(rawLines[index])
       const source = line.trim() && from ? (from[1] ?? from[2] ?? from[3]) : null
       if (source) {
+        if (source === KIT_IMPORT) fromFirstAddress.add(file)
         if (source.startsWith('.')) {
           const target = relative('.', join(dirname(file), source)).split('\\').join('/')
           if (target.startsWith('..')) add(file, index + 1, `an import that leaves the tab's folder ("${source}")`, 'a tab uses only its own files and the kit, so the app can change without breaking it')
@@ -190,7 +194,7 @@ export function checkTabBlock(folderName, files, { starter = false } = {}) {
         } else if (engine && (source.startsWith('node:') || ENGINE_PACKAGES.has(source))) {
           // Node and Electron are what an engine is for
         } else if (!ALLOWED_PACKAGES.has(source) && !(isTestFile(file) && TEST_PACKAGES.has(source))) {
-          add(file, index + 1, `an import from "${source}"`, `import from '${KIT_IMPORT}'. If the kit has no such piece, build it in this folder and mark it "// kit-candidate: …"`)
+          add(file, index + 1, `an import from "${source}"`, `import from the kit that has it ('${KIT_IMPORT}/UIKit', … : docs/personal-tabs/KIT.md). If the kit has no such piece, build it in this folder and mark it "// kit-candidate: …"`)
         }
       }
       if (engine) {
@@ -204,6 +208,7 @@ export function checkTabBlock(folderName, files, { starter = false } = {}) {
       for (const [pattern, what, instead] of OFF_LIMITS) if (pattern.test(rawLines[index].replace(/\/\/.*$/, ''))) add(file, index + 1, what, `use ${instead}`)
     })
   }
+  if (fromFirstAddress.size > 0) notes.push({ kind: 'address', file: '', line: 0, text: `${fromFirstAddress.size} file${fromFirstAddress.size === 1 ? '' : 's'}` })
   return { problems, notes }
 }
 
@@ -249,6 +254,11 @@ function run() {
   if (renamed.length > 0) {
     console.log('\nOlder names (they keep working; write the new one when you are there anyway):')
     for (const note of renamed) console.log(`  ${note.tab}/${note.file}:${note.line}  ${note.text}`)
+  }
+  const addresses = allNotes.filter(note => note.kind === 'address')
+  if (addresses.length > 0) {
+    console.log(`\nTabs that import from '${KIT_IMPORT}' (it keeps working; the kits have names of their own now, and \`npm run kit:imports -- <folder>\` writes them):`)
+    for (const note of addresses) console.log(`  ${note.tab}  ${note.text}`)
   }
   console.log(`\n${tabCount} tab${tabCount === 1 ? '' : 's'} checked, ${problemCount} problem${problemCount === 1 ? '' : 's'}.`)
   if (problemCount > 0) {

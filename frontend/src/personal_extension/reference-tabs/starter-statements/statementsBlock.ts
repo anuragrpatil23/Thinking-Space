@@ -1,4 +1,4 @@
-import { defineTabLogOrch, tabField, type TabLogRowBlock } from '@/components/kit'
+import { defineTabLogOrch, tabField, type TabLogRowBlock } from '@/components/kit/DataKit'
 
 // What is kept. The files themselves are never changed: what was read from them is beside them.
 //

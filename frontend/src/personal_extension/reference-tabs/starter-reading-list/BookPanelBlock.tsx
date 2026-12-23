@@ -1,17 +1,8 @@
 import { useState } from 'react'
 import {
-  DateFieldBlock,
-  FieldRowBlock,
-  FormActionsBlock,
-  NumberFieldBlock,
-  SelectFieldBlock,
-  SidePanelBlock,
-  TagsFieldBlock,
-  TextAreaFieldBlock,
-  TextFieldBlock,
-  toTabDayBlock,
-  type TabActionBlock,
-} from '@/components/kit'
+  DateFieldBlock, FieldRowBlock, FormActionsBlock, NumberFieldBlock, SelectFieldBlock, SidePanelBlock,
+  TagsFieldBlock, TextAreaFieldBlock, TextFieldBlock, toTabDayBlock, type TabActionBlock,
+} from '@/components/kit/UIKit'
 import { BOOK_STATUSES, BOOK_STATUS_LABEL, type Book, type BookStatus } from './booksBlock'
 
 // The form for one book, in a side panel. Its own file because a panel with a

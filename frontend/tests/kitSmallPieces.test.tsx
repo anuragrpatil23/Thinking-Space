@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { InitialMarkBlock, PathBlock, TextLinkBlock, TileBlock, openTabUndoBlock } from '@/components/kit'
+import { InitialMarkBlock, PathBlock, TextLinkBlock, TileBlock, openTabUndoBlock } from '@/components/kit/UIKit'
 import { dismissTabNoticeBlock, getTabNoticesBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { TAB_UNDO_MS_BLOCK } from '@/services/lego_blocks/units/tabUndoBlock'
 

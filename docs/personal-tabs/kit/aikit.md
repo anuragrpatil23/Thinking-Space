@@ -2,7 +2,7 @@
 
 **To ask an AI something, read only the first part.** The rest is about Claude Code sessions, the plan's week, and Threads (work kept as conversations on GitHub).
 
-Everything here comes from the one import, whatever kit it is in: `import { … } from '@/components/kit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
+Everything on this page comes from AIKit: `import { askTabAiOrch } from '@/components/kit/AIKit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
 
 On this page: [Asking](#asking), [AI sessions](#ai-sessions), [The plan's week](#the-plans-week), [Threads and So Far](#threads-and-so-far).
 

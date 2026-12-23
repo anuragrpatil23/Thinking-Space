@@ -66,12 +66,12 @@ export default defineConfig({
       },
     },
     modelDiagramEnginePlugin(),
-    // The kit's index only hands pieces on. Said so, the build takes from it what a file uses and no more. Without
+    // The kit's files only hand pieces on. Said so, the build takes from it what a file uses and no more. Without
     // this a tab's `tab.tsx`, which is read at startup for its name and icon, brings every piece of the kit along.
     {
       name: 'thinking-space-kit-hands-on',
       apply: 'build' as const,
-      transform: (_code: string, id: string) => (id.endsWith('/src/components/kit/index.ts') ? { moduleSideEffects: false } : null),
+      transform: (_code: string, id: string) => (/\/src\/components\/kit\/(?:index|\w+Kit)\.ts$/.test(id) ? { moduleSideEffects: false } : null),
     },
     appIdentityPlugin({ off: isPagesBuild }),
     // The reference tabs are code to read and copy, not tabs anyone is offered. A dev server started with

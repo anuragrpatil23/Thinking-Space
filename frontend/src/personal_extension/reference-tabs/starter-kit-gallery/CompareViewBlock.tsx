@@ -1,18 +1,9 @@
 import type { ReactNode } from 'react'
 import GallerySqlBlock from './GallerySqlBlock'
 import {
-  ChartBlock,
-  DataTableBlock,
-  formatTabDayBlock,
-  DonutChartBlock,
-  NumberGridBlock,
-  StatCellBlock,
-  StatStripBlock,
-  TabSectionBlock,
-  TableNameCellBlock,
-  WorkspacePanelBlock,
-  formatTabMoneyBlock,
-} from '@/components/kit'
+  ChartBlock, DataTableBlock, formatTabDayBlock, DonutChartBlock, NumberGridBlock, StatCellBlock, StatStripBlock,
+  TabSectionBlock, TableNameCellBlock, WorkspacePanelBlock, formatTabMoneyBlock,
+} from '@/components/kit/UIKit'
 
 // The gallery's numbers: charts that mix and mark, a table whose years fold and
 // whose rows sit under one another, a grid of figures, shares of a whole.

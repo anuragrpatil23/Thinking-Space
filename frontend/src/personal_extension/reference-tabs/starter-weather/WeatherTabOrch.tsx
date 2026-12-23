@@ -1,15 +1,8 @@
 import { useEffect, useState } from 'react'
 import { CalendarDays } from 'lucide-react'
-import {
-  InitialMarkBlock,
-  TabSyncLineBlock,
-  TabWorkspaceBlock,
-  loadTabLogRowsOrch,
-  useTabPlaceBlock,
-  useTabSyncBlock,
-  useTabThingsBlock,
-  type WorkspaceNavSectionBlock,
-} from '@/components/kit'
+import { InitialMarkBlock, TabWorkspaceBlock, useTabPlaceBlock, type WorkspaceNavSectionBlock } from '@/components/kit/UIKit'
+import { loadTabLogRowsOrch, useTabThingsBlock } from '@/components/kit/DataKit'
+import { TabSyncLineBlock, useTabSyncBlock } from '@/components/kit/ServiceKit'
 import AddCityDialogBlock from './AddCityDialogBlock'
 import CityPageBlock from './CityPageBlock'
 import TodayPageBlock from './TodayPageBlock'

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { DateFieldBlock, FieldRowBlock, FileDropBlock, FormActionsBlock, NumberFieldBlock, SelectFieldBlock, SidePanelBlock, TextAreaFieldBlock, TextFieldBlock } from '@/components/kit'
+import { DateFieldBlock, FieldRowBlock, FormActionsBlock, NumberFieldBlock, SelectFieldBlock, SidePanelBlock, TextAreaFieldBlock, TextFieldBlock } from '@/components/kit/UIKit'
+import { FileDropBlock } from '@/components/kit/DataKit'
 import { topicFor } from './addPaperOrch'
 import { FILES, TAB, codeOf, type Course, type Question } from './papersBlock'
 import type { Studying } from './studyingBlock'

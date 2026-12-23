@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, DialogBlock, ListGroupBlock, ListRowBlock, TextFieldBlock, useTabTaskBlock, StateLineBlock } from '@/components/kit'
+import { Button, DialogBlock, ListGroupBlock, ListRowBlock, TextFieldBlock, useTabTaskBlock, StateLineBlock } from '@/components/kit/UIKit'
 import { findCities, type FoundCity } from './weatherBlock'
 
 // Many places share a name, so the person picks from what the site found.

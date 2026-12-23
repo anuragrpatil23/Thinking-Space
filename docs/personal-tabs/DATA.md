@@ -88,7 +88,7 @@ Declare the collection once, in its own file, outside any component:
 
 ```ts
 // booksBlock.ts
-import { defineTabCollectionOrch, tabField, type TabRecordBlock } from '@/components/kit'
+import { defineTabCollectionOrch, tabField, type TabRecordBlock } from '@/components/kit/DataKit'
 
 export const BOOK_STATUSES = ['to-read', 'reading', 'done'] as const
 

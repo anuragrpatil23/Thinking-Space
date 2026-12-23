@@ -2,7 +2,7 @@
 import { cloneElement, type ReactElement } from 'react'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ChartLegendBlock } from '@/components/kit'
+import { ChartLegendBlock } from '@/components/kit/UIKit'
 import ChartCanvasBlock, { CHART_SERIES_COLORS_BLOCK, chartBarLabelYBlock, chartShownSeriesBlock } from '@/components/lego_blocks/units/ui/ChartCanvasBlock'
 import DonutCanvasBlock, { donutLabelPlaceBlock } from '@/components/lego_blocks/units/ui/DonutCanvasBlock'
 

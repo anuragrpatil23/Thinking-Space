@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { untilDrawnBlock } from './helpers/untilDrawnBlock'
-import { TabAiProblemBlock } from '@/components/kit'
+import { TabAiProblemBlock } from '@/components/kit/AIKit'
 import InterviewPageBlock from '@/personal_extension/example-tabs/example-interviews/InterviewPageBlock'
 import type { Interview, Theme } from '@/personal_extension/example-tabs/example-interviews/interviewsBlock'
 import type { Study } from '@/personal_extension/example-tabs/example-interviews/studyBlock'
@@ -12,7 +12,7 @@ import { readTranscript } from '@/personal_extension/example-tabs/example-interv
 
 /** What the AI does with each question, by a word that is in it. */
 const { answers, asked } = vi.hoisted(() => ({ answers: new Map<string, () => unknown>(), asked: [] as string[] }))
-vi.mock('@/components/kit', async original => ({
+vi.mock('@/components/kit/AIKit', async original => ({
   ...await original<object>(),
   askTabAiShapeOrch: async (_ask: unknown, question: string) => {
     const word = ['apple', 'birch', 'cedar'].find(name => question.includes(name))!

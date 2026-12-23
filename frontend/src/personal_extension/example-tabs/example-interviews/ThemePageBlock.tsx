@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { APP_ICONS, EmptyStateBlock, SummaryPanelBlock, TabPageBlock, TextFieldBlock, WorkspacePanelBlock, copyTabTextOrch, formatTabCountBlock, showTabNoticeBlock } from '@/components/kit'
+import { APP_ICONS, EmptyStateBlock, SummaryPanelBlock, TabPageBlock, TextFieldBlock, WorkspacePanelBlock, copyTabTextOrch, formatTabCountBlock, showTabNoticeBlock } from '@/components/kit/UIKit'
 import { claimFor, sentencesOf, standingOf } from './evidenceBlock'
 import type { Passage, Theme } from './interviewsBlock'
 import { QuoteListBlock, VoicesBlock } from './quoteRowsBlock'

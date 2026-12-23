@@ -1,4 +1,4 @@
-import type { PdfTextItemBlock, PdfTextPagesBlock, SheetCellBlock, SheetRowsBlock } from '@/components/kit'
+import type { PdfTextItemBlock, PdfTextPagesBlock, SheetCellBlock, SheetRowsBlock } from '@/components/kit/DocumentKit'
 
 // A statement's cells or printed words, turned into lines. Every bank prints its own: this reads
 // the made-up one, and is the file to change for a real one. The rule to keep: what cannot be read

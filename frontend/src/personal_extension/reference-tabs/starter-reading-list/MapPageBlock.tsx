@@ -1,17 +1,10 @@
 import { useMemo } from 'react'
 import { BookOpen, Plus } from 'lucide-react'
 import {
-  BoardPageBlock,
-  BoardSheetBlock,
-  Button,
-  EmptyStateBlock,
-  LinkedBoardBlock,
-  LoadingStateBlock,
-  TabPageBlock,
-  layoutLinkedBoardBlock,
-  useBoardDotsBlock,
-  type UseTabRecordsBlock,
-} from '@/components/kit'
+  BoardPageBlock, BoardSheetBlock, Button, EmptyStateBlock, LinkedBoardBlock, LoadingStateBlock, TabPageBlock,
+  layoutLinkedBoardBlock, useBoardDotsBlock,
+} from '@/components/kit/UIKit'
+import type { UseTabRecordsBlock } from '@/components/kit/DataKit'
 import { BOOK_STATUS_FILL, BOOK_STATUS_LABEL, bookDay, type books } from './booksBlock'
 
 // The Map view: the same books as a board on a canvas, joined by what led to

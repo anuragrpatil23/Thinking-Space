@@ -1,14 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Droplets } from 'lucide-react'
-import {
-  InitialMarkBlock,
-  TabWorkspaceBlock,
-  loadTabLogRowsOrch,
-  toTabDayBlock,
-  useTabPlaceBlock,
-  useTabThingsBlock,
-  type WorkspaceNavSectionBlock,
-} from '@/components/kit'
+import { InitialMarkBlock, TabWorkspaceBlock, toTabDayBlock, useTabPlaceBlock, type WorkspaceNavSectionBlock } from '@/components/kit/UIKit'
+import { loadTabLogRowsOrch, useTabThingsBlock } from '@/components/kit/DataKit'
 import AddPlantDialogBlock from './AddPlantDialogBlock'
 import PlantPageBlock from './PlantPageBlock'
 import TodayPageBlock from './TodayPageBlock'

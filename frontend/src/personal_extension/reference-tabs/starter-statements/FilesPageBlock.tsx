@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Mail, MailCheck } from 'lucide-react'
 import {
-  Button, DataStateBlock, FileDropBlock, ListGroupBlock, ListRowBlock, TabPageBlock, formatTabCountBlock, markTabMailOrch, showTabErrorNoticeBlock,
-  showTabNoticeBlock, updateTabLogRowOrch, useTabLogBlock, useTabMailLoginBlock, useTabSettingsBlock, type UseTabLogBlock,
-} from '@/components/kit'
+  Button, DataStateBlock, ListGroupBlock, ListRowBlock, TabPageBlock, formatTabCountBlock,
+  showTabErrorNoticeBlock, showTabNoticeBlock,
+} from '@/components/kit/UIKit'
+import { FileDropBlock, updateTabLogRowOrch, useTabLogBlock, useTabSettingsBlock, type UseTabLogBlock } from '@/components/kit/DataKit'
+import { markTabMailOrch, useTabMailLoginBlock } from '@/components/kit/ServiceKit'
 import PasswordDialogBlock from './PasswordDialogBlock'
 import { bringInMailOrch, readFilesOrch, readSavedOrch, saidOf } from './bringInOrch'
 import { CHOICES, FILED, FILES, TAB, mails, pathOf, type FileRead, type filesRead } from './statementsBlock'

@@ -1,5 +1,5 @@
 import { Activity } from 'lucide-react'
-import { definePersonalTabBlock } from '@/components/kit'
+import { definePersonalTabBlock } from '@/components/kit/UIKit'
 
 // STARTER: copy this folder to start a tab that records a number over time
 // (weight, spending, hours, mood). See docs/personal-tabs/STARTERS.md.

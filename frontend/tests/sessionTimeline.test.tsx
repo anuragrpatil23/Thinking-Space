@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { SessionTimelineBlock, type TimelineSessionBlock } from '@/components/kit'
+import { SessionTimelineBlock, type TimelineSessionBlock } from '@/components/kit/AIKit'
 
 // Read already, still being read (undefined), or not there (null). Given at once: nothing here waits for a clock.
 vi.mock('@/components/lego_blocks/hooks/useSessionSummaryBlock', () => ({

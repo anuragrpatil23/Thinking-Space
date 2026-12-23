@@ -1,4 +1,5 @@
-import { formatTabDayBlock, nearestTextBlock } from '@/components/kit'
+import { formatTabDayBlock } from '@/components/kit/UIKit'
+import { nearestTextBlock } from '@/components/kit/DocumentKit'
 import type { Person, Request, Voice } from './askedBlock'
 
 // What the pages work out from the lines: who asked, who still has to be told, and what to say.

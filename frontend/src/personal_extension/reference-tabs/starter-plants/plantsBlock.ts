@@ -1,12 +1,5 @@
-import {
-  defineTabThingsOrch,
-  tabField,
-  tabThingJournalOrch,
-  tabThingLogOrch,
-  toTabDayBlock,
-  parseTabDayBlock,
-  type TabRecordBlock,
-} from '@/components/kit'
+import { toTabDayBlock, parseTabDayBlock } from '@/components/kit/UIKit'
+import { defineTabThingsOrch, tabField, tabThingJournalOrch, tabThingLogOrch, type TabRecordBlock } from '@/components/kit/DataKit'
 
 // How a plant is stored. A plant is a THING: it owns a folder, because more
 // than one kind of fact gathers around it, each written at its own rhythm.

@@ -1,27 +1,12 @@
 import { useMemo, useState } from 'react'
 import { ArchiveRestore, Droplets, FileText } from 'lucide-react'
 import {
-  BannerBlock,
-  Button,
-  EmptyStateBlock,
-  LoadingStateBlock,
-  MonthStripBlock,
-  SummaryPanelBlock,
-  TabPageBlock,
-  TabSectionBlock,
-  TextAreaFieldBlock,
-  TimelineBlock,
-  WorkspacePanelBlock,
-  formatTabCountBlock,
-  formatTabDayBlock,
-  formatTabDayFromNowBlock,
-  toTabDayBlock,
-  useOpenVaultFileBlock,
-  useTabJournalBlock,
-  useTabLogBlock,
-  APP_ICONS,
-  StateLineBlock,
-} from '@/components/kit'
+  BannerBlock, Button, EmptyStateBlock, LoadingStateBlock, MonthStripBlock, SummaryPanelBlock, TabPageBlock,
+  TabSectionBlock, TextAreaFieldBlock, TimelineBlock, WorkspacePanelBlock, formatTabCountBlock, formatTabDayBlock,
+  formatTabDayFromNowBlock, toTabDayBlock, APP_ICONS, StateLineBlock,
+} from '@/components/kit/UIKit'
+import { useTabJournalBlock, useTabLogBlock } from '@/components/kit/DataKit'
+import { useOpenVaultFileBlock } from '@/components/kit/DocumentKit'
 import { careOf, nextWaterDay, wateringOf, type Plant } from './plantsBlock'
 
 // One plant's own page. Everything in its folder has a home here: its facts

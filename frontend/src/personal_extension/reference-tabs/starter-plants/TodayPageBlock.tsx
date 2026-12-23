@@ -1,21 +1,10 @@
 import { Droplets, Plus, Sprout } from 'lucide-react'
 import {
-  DataStateBlock,
-  DataTableBlock,
-  EmptyStateBlock,
-  InitialMarkBlock,
-  SummaryPanelBlock,
-  TabPageBlock,
-  TableCellBlock,
-  appendTabLogRowOrch,
-  formatTabCountBlock,
-  formatTabDayBlock,
-  formatTabDayFromNowBlock,
-  showTabErrorNoticeBlock,
-  showTabNoticeBlock,
-  toTabDayBlock,
-  type UseTabThingsBlock,
-} from '@/components/kit'
+  DataStateBlock, DataTableBlock, EmptyStateBlock, InitialMarkBlock, SummaryPanelBlock, TabPageBlock,
+  TableCellBlock, formatTabCountBlock, formatTabDayBlock, formatTabDayFromNowBlock, showTabErrorNoticeBlock,
+  showTabNoticeBlock, toTabDayBlock,
+} from '@/components/kit/UIKit'
+import { appendTabLogRowOrch, type UseTabThingsBlock } from '@/components/kit/DataKit'
 import { nextWaterDay, wateringOf, type Plant, type plants } from './plantsBlock'
 
 // The Today view: one question answered across every plant. Which need water,

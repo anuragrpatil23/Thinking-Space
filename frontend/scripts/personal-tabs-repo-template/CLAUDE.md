@@ -16,7 +16,7 @@ tabs for Thinking Space. It sits inside the app's source at
 
 ## Rules
 
-1. Everything on screen comes from the kit: `import { … } from '@/components/kit'`.
+1. Everything on screen comes from the kit: `import { … } from '@/components/kit/UIKit'`, and `DataKit`, `DocumentKit`, `ServiceKit` or `AIKit` for the rest.
 2. Copy a starter tab, then change it. Never start from an empty file.
 3. Only touch files in this folder. A tab never edits the app.
 4. Data goes in the person's vault through the data hooks. Never browser storage.

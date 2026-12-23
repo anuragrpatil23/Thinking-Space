@@ -1,20 +1,10 @@
 import { FileText } from 'lucide-react'
 import {
-  ChipBadgeBlock,
-  EmptyStateBlock,
-  MarkdownTextBlock,
-  LoadingStateBlock,
-  SummaryPanelBlock,
-  TabPageBlock,
-  TabSectionBlock,
-  WorkspacePanelBlock,
-  WorkspaceSegmentedBlock,
-  formatTabDayBlock,
-  formatTabNumberBlock,
-  formatTabTimeAgoBlock,
-  APP_ICONS,
-  StateLineBlock,
-} from '@/components/kit'
+  ChipBadgeBlock, EmptyStateBlock, LoadingStateBlock, SummaryPanelBlock, TabPageBlock, TabSectionBlock,
+  WorkspacePanelBlock, WorkspaceSegmentedBlock, formatTabDayBlock, formatTabNumberBlock, formatTabTimeAgoBlock,
+  APP_ICONS, StateLineBlock,
+} from '@/components/kit/UIKit'
+import { MarkdownTextBlock } from '@/components/kit/DocumentKit'
 import { BOOK_GROUPS, BOOK_STATUS_TONE, BOOK_STATUS_LABEL, type Book, type BookStatus } from './booksBlock'
 
 // One book's own page. What it is and what you wrote about it are readable

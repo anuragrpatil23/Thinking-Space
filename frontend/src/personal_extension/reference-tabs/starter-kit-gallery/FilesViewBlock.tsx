@@ -1,27 +1,15 @@
 import { useState, type ReactNode } from 'react'
 import { FileText } from 'lucide-react'
 import {
-  BannerBlock,
-  Button,
-  DataStateBlock,
-  EmptyStateBlock,
-  ListGroupBlock,
-  ListRowBlock,
-  TabSectionBlock,
-  TabVaultFileChangedBlock,
-  TextAreaFieldBlock,
-  WorkspacePanelBlock,
-  WorkspaceSegmentedBlock,
-  formatTabDayFromNowBlock,
-  listTabVaultFilesOrch,
-  readTabVaultNoteOrch,
-  toTabDayBlock,
-  useOpenVaultFileBlock,
-  useTabChoiceBlock,
-  useTabLoadBlock,
+  BannerBlock, Button, DataStateBlock, EmptyStateBlock, ListGroupBlock, ListRowBlock, TabSectionBlock,
+  TextAreaFieldBlock, WorkspacePanelBlock, WorkspaceSegmentedBlock, formatTabDayFromNowBlock, toTabDayBlock,
   useTabTaskBlock,
+} from '@/components/kit/UIKit'
+import {
+  TabVaultFileChangedBlock, listTabVaultFilesOrch, readTabVaultNoteOrch, useTabChoiceBlock, useTabLoadBlock,
   writeTabVaultTextOrch,
-} from '@/components/kit'
+} from '@/components/kit/DataKit'
+import { useOpenVaultFileBlock } from '@/components/kit/DocumentKit'
 
 // REFERENCE: a note that is not the tab's own record, but any file in the vault. Something else may
 // change it at any time (another device, an agent, Obsidian), so each save says what was read, and

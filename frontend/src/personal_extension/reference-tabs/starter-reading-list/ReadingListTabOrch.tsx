@@ -1,21 +1,12 @@
 import { useState } from 'react'
 import { Columns3, LibraryBig, Waypoints } from 'lucide-react'
 import {
-  InitialMarkBlock,
-  InspectorLinksBlock,
-  InspectorPanelBlock,
-  InspectorSectionBlock,
-  MarkdownTextBlock,
-  RecordPanelBlock,
-  RecordPanelSectionBlock,
-  TabWorkspaceBlock,
-  formatTabDayBlock,
-  useOpenVaultFileBlock,
-  useTabPlaceBlock,
-  useTabRecordsBlock,
-  type WorkspaceNavSectionBlock,
+  InitialMarkBlock, InspectorLinksBlock, InspectorPanelBlock, InspectorSectionBlock, RecordPanelBlock,
+  RecordPanelSectionBlock, TabWorkspaceBlock, formatTabDayBlock, useTabPlaceBlock, type WorkspaceNavSectionBlock,
   StateLineBlock,
-} from '@/components/kit'
+} from '@/components/kit/UIKit'
+import { useTabRecordsBlock } from '@/components/kit/DataKit'
+import { MarkdownTextBlock, useOpenVaultFileBlock } from '@/components/kit/DocumentKit'
 import BookPageBlock from './BookPageBlock'
 import BookPanelBlock from './BookPanelBlock'
 import LibraryPageBlock from './LibraryPageBlock'
