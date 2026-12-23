@@ -7,7 +7,7 @@ import type { AiAssistAction } from '@/services/orchestrators/aiAssistOrch'
 import type { AiAssistPromptHistoryEntryBlock } from '@/services/orchestrators/aiAssistPromptHistoryOrch'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
-import { cn } from '@/lib/utils'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
 
 const AI_ASSIST_ACTIONS: Array<{ action: AiAssistAction; label: string }> = [
   { action: 'grammar', label: 'Grammar' },
@@ -75,16 +75,7 @@ export default function AiAssistControlsBlock({
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center text-sm font-medium text-foreground">AI assist</span>
         {statusPill && (
-          <span
-            className={cn(
-              'inline-flex h-8 items-center rounded-md border px-2 text-xs',
-              statusPill.tone === 'success' && 'border-success-vivid/40 bg-success-vivid/10 text-success-strong',
-              statusPill.tone === 'error' && 'border-destructive-vivid/40 bg-destructive-vivid/10 text-destructive-strong',
-              statusPill.tone === 'neutral' && 'border-border/60 bg-background text-muted-foreground',
-            )}
-          >
-            {statusPill.text}
-          </span>
+          <ChipBadgeBlock tone={statusPill.tone === 'success' ? 'good' : statusPill.tone === 'error' ? 'bad' : 'neutral'}>{statusPill.text}</ChipBadgeBlock>
         )}
       </div>
 
@@ -115,7 +106,7 @@ export default function AiAssistControlsBlock({
             disabled={actionDisabled}
             className="w-full"
             inputClassName="h-8 pl-8 pr-2.5 text-label"
-            dropdownClassName="z-50 mt-1 rounded-md border border-border/70 bg-background shadow-lg"
+            dropdownClassName="ltm-popover z-50 mt-1 rounded-panel"
             listClassName="max-h-52 overflow-auto p-1"
             itemClassName="rounded-sm"
           />
@@ -154,7 +145,7 @@ export default function AiAssistControlsBlock({
       </div>
 
       {showThinkToggle && (
-        <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-3 py-2">
+        <label className="flex items-center justify-between rounded-control bg-muted/60 px-3 py-2">
           <div className="text-xs text-muted-foreground">Think before answering</div>
           <Switch
             checked={!!thinkEnabled}

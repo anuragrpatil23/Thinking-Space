@@ -8,12 +8,6 @@
  "components/lego_blocks/integrations/AiActivityPanelBlock.tsx": {
   "handMadeButton": 4
  },
- "components/lego_blocks/integrations/AiAssistControlsBlock.tsx": {
-  "handMadeLabel": 1
- },
- "components/lego_blocks/integrations/AiRunsPanelBlock.tsx": {
-  "handMadeButton": 1
- },
  "components/lego_blocks/integrations/AiStewardPanelBlock.tsx": {
   "handMadeButton": 5,
   "handMadeLabel": 1
@@ -49,9 +43,6 @@
  },
  "components/lego_blocks/integrations/HomeWelcomeBlock.tsx": {
   "capitals": 1
- },
- "components/lego_blocks/integrations/LinkedCodeFolderSheetBlock.tsx": {
-  "handMadeButton": 1
  },
  "components/lego_blocks/integrations/LocalModelSettingsBlock.tsx": {
   "handMadeLabel": 1
@@ -120,17 +111,8 @@
   "handMadeButton": 5,
   "handMadeLabel": 1
  },
- "components/lego_blocks/integrations/ScheduleFormBlock.tsx": {
-  "handMadeButton": 1
- },
- "components/lego_blocks/integrations/ScheduleRunControlsBlock.tsx": {
-  "handMadeLabel": 1
- },
  "components/lego_blocks/integrations/SessionGraphSlideOverBlock.tsx": {
   "handMadeButton": 1
- },
- "components/lego_blocks/integrations/SettingsRssSectionBlock.tsx": {
-  "handMadeLabel": 1
  },
  "components/lego_blocks/integrations/VaultExplorerBlock.tsx": {
   "handMadeButton": 1

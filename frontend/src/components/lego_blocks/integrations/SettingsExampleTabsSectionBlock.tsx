@@ -76,7 +76,7 @@ export function SettingsExampleTabsSectionBlock() {
             {picture && <img src={picture} alt={`The ${tab.label} tab, on its made-up files`} loading="lazy" width={1060} height={639} className="block h-auto w-full border-b border-border" />}
             <div className="flex items-start gap-4 p-4 max-sm:flex-col max-sm:gap-3">
               <div className="min-w-0 flex-1">
-                <h2 className="flex items-center gap-2 text-lead font-semibold" data-settings-label={tab.label}>{tab.icon && <tab.icon className="h-4 w-4 text-muted-foreground" />}{tab.label}</h2>
+                <h2 className="flex items-center gap-2 text-title font-semibold" data-settings-label={tab.label}>{tab.icon && <tab.icon className="h-4 w-4 text-muted-foreground" />}{tab.label}</h2>
                 <p className="mt-1 text-body leading-relaxed text-muted-foreground">{tab.example.who}</p>
                 <h3 className="mt-3 text-label font-medium text-foreground">What it uses</h3>
                 <dl className="mt-1.5 space-y-1.5">
@@ -105,7 +105,7 @@ export function SettingsExampleTabsSectionBlock() {
       })}
       <WorkspacePanelBlock className="flex items-start gap-4 p-4 max-sm:flex-col max-sm:gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-lead font-semibold" data-settings-label="Build your own">Build your own</h2>
+          <h2 className="text-title font-semibold" data-settings-label="Build your own">Build your own</h2>
           <p className="mt-1 text-body leading-relaxed text-muted-foreground">Tell an AI agent what you need, such as Claude Code or Codex. It builds the tab in your own copy of the app, and your data stays as files in your folder.</p>
         </div>
         <div className="flex shrink-0 items-center gap-4">

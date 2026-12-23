@@ -1,6 +1,6 @@
 import { timeAgoBlock } from '@/services/lego_blocks/units/timeAgoBlock'
 import { useState, type ReactNode } from 'react'
-import { AlertTriangle, Check, Loader2 } from 'lucide-react'
+import { AlertTriangle, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
@@ -9,6 +9,7 @@ import { ConnectionMarkBlock, type ConnectionMarkIdBlock } from '@/components/le
 import { ConnectionStatusBlock, type ConnectionStatusBlock as Status } from '@/components/lego_blocks/units/ConnectionRowBlock'
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { forgetConnectionTestedBlock, noteConnectionTestedBlock, readConnectionTestedAtBlock } from '@/services/lego_blocks/units/connectionTestedAtBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 // A connection's sheet in Settings ▸ Accounts: everything you can do to one key.
 // Six states: empty, typing (Paste and Show in the field, a check of its shape),
@@ -175,10 +176,10 @@ export function ConnectionKeySheetBlock({
           />
           <div aria-live="polite" className="min-h-[1.25rem] text-label leading-snug">
             {working === 'testing' && (
-              <span className="flex items-center gap-1.5 text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" />Testing with {name}…</span>
+              <StateLineBlock inline kind="waiting" className="text-label">Testing with {name}…</StateLineBlock>
             )}
             {!working && wrong && (
-              <span className="flex items-start gap-1.5 text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{wrong}</span>
+              <StateLineBlock inline kind="failed" className="text-label">{wrong}</StateLineBlock>
             )}
             {!working && !wrong && shape && (
               <span className={cn('flex items-center gap-1.5', shape.ok ? 'text-success-strong' : 'text-muted-foreground')}>

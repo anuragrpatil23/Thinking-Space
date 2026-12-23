@@ -1,6 +1,4 @@
 import { useEffect, useState } from 'react'
-import { X } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { SelectFieldBlock, TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
@@ -13,7 +11,8 @@ import { groupPathLabelBlock, orderGroupsBlock } from '@/services/lego_blocks/un
 import { addRssFeedOrch, addRssFeedGroupOrch, readRssFeedPreferencesOrch, removeRssFeedOrch, removeRssFeedGroupOrch, updateRssFeedOrch, updateRssFeedGroupOrch, updateRssPresetTagsOrch } from '@/services/orchestrators/rssFeedOrch'
 import { getRssRetentionDaysBlock, setRssRetentionDaysBlock } from '@/services/lego_blocks/units/rssRetentionBlock'
 import { type RssFeedPreferencesBlock } from '@/services/lego_blocks/units/rssFeedBlock'
-import { splitTagInputBlock, tagColorClassBlock, tagColorStyleBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
+import { splitTagInputBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
+import TagLabelBlock from '@/components/lego_blocks/units/TagLabelBlock'
 
 const RETENTION_OPTIONS = [7, 14, 30, 60, 90, 180] as const
 const NO_GROUP = '__none__'
@@ -181,10 +180,7 @@ export function SettingsRssSectionBlock() {
           {presetTags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {presetTags.map(tag => (
-                <span key={tag} className={cn('inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-label', tagColorClassBlock(tag, 'solid'))} style={tagColorStyleBlock(tag, 'solid', tagColors[tagLookupKeyBlock(tag)])}>
-                  {tag}
-                  <button type="button" onClick={() => removeTag(tag)} aria-label={`Remove ${tag}`}><X className="h-3 w-3" aria-hidden /></button>
-                </span>
+                <TagLabelBlock key={tag} tag={tag} color={tagColors[tagLookupKeyBlock(tag)]} onRemove={() => removeTag(tag)} />
               ))}
             </div>
           )}

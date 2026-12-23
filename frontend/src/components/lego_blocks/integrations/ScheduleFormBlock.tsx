@@ -13,7 +13,11 @@ import type {
   ScheduleTriggerSpecBlock,
   ScheduleSessionModeBlock,
 } from '@/services/lego_blocks/integrations/schedulesBlock'
-import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { InputBlock, NativeSelectBlock, FIELD_FRAME_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import { BannerBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { panelClassBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 
 const KEY_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}$/
 const LABEL_PREFIX = 'com.thinkingspace.'
@@ -250,7 +254,7 @@ function ScheduleTextAreaBlock({ value, onChange, placeholder, ariaLabel, rows, 
   return (
     <div
       onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
-      className={cn('w-full cursor-text rounded-md border border-input bg-background px-2.5 py-1.5 text-sm focus-within:outline-none focus-within:ring-2 focus-within:ring-ring', className)}
+      className={cn(FIELD_FRAME_CLASS_BLOCK, 'cursor-text px-2.5 py-1.5 text-body', className)}
     >
       <InlineEditorBlock
         ref={editorRef}
@@ -279,7 +283,7 @@ function ScheduleTextFieldBlock({ value, onChange, placeholder, ariaLabel, disab
   return (
     <div
       onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
-      className="flex w-full cursor-text items-center rounded-md border border-input bg-background px-2.5 py-1.5 text-sm focus-within:outline-none focus-within:ring-2 focus-within:ring-ring"
+      className={cn(FIELD_FRAME_CLASS_BLOCK, 'flex min-h-8 cursor-text items-center px-2.5 py-1 text-body')}
     >
       <InlineEditorBlock
         ref={editorRef}
@@ -302,23 +306,17 @@ function WeekdayPicker({ selected, onChange }: { selected: number[]; onChange: (
       {WEEKDAY_OPTIONS.map(({ value, label }) => {
         const active = set.has(value)
         return (
-          <button
+          <ChipBlock
             key={value}
-            type="button"
+            on={active}
             onClick={() => {
               const next = new Set(set)
               if (active) next.delete(value); else next.add(value)
               onChange(Array.from(next).sort((a, b) => a - b))
             }}
-            className={cn(
-              'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors',
-              active
-                ? 'border-primary bg-primary/10 text-primary'
-                : 'border-input bg-background text-muted-foreground hover:bg-accent',
-            )}
           >
             {label}
-          </button>
+          </ChipBlock>
         )
       })}
     </div>
@@ -380,10 +378,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-        Loading…
-      </div>
+      <LoadingStateBlock rows={6} label="Opening the schedule" />
     )
   }
 
@@ -394,15 +389,12 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
       </p>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-lg border border-destructive-vivid/40 bg-destructive-vivid/10 p-3 text-sm text-destructive-strong">
-          <APP_ICONS.error className="mt-0.5 h-4 w-4 shrink-0" />
-          {error}
-        </div>
+        <BannerBlock tone="bad">{error}</BannerBlock>
       )}
 
       {/* ── Basics ── */}
-      <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-        <h3 className="text-sm font-semibold">Basics</h3>
+      <section className={cn(panelClassBlock(), 'space-y-3 p-4')}>
+        <HeadingBlock level="group">Basics</HeadingBlock>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <div className={FIELD_LABEL}>Key (slug)</div>
@@ -443,8 +435,8 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
       </section>
 
       {/* ── Schedule trigger ── */}
-      <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-        <h3 className="text-sm font-semibold">Schedule</h3>
+      <section className={cn(panelClassBlock(), 'space-y-3 p-4')}>
+        <HeadingBlock level="group">Schedule</HeadingBlock>
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-1.5">
             <InputBlock
@@ -604,8 +596,8 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
       </section>
 
       {/* ── Execution ── */}
-      <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-        <h3 className="text-sm font-semibold">Execution</h3>
+      <section className={cn(panelClassBlock(), 'space-y-3 p-4')}>
+        <HeadingBlock level="group">Execution</HeadingBlock>
         <div className="flex gap-4 text-sm">
           <label className="flex items-center gap-1.5">
             <InputBlock

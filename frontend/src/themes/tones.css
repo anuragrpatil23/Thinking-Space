@@ -75,7 +75,7 @@
 .ltm-tint-brown { --tint: var(--tone-brown-vivid); --tint-strong: var(--tone-brown-strong); }
 .ltm-tint-slate { --tint: var(--tone-slate-vivid); --tint-strong: var(--tone-slate-strong); }
 
-/* A chip at rest: its fill. The edge is the bordered button's (`shadow-press-edge`). */
-.ltm-rest { background-color: hsl(var(--muted)); }
+/* A chip at rest: its fill. The edge is the bordered button's (`shadow-press-edge`). A chip that is a tag keeps the tag's tint. */
+.ltm-rest:not(.ltm-tint) { background-color: hsl(var(--muted)); }
 button.ltm-rest:not(:disabled):hover { background-color: color-mix(in srgb, hsl(var(--foreground)) var(--night-over, 4%), hsl(var(--muted))); }
 button.ltm-rest:not(:disabled):active { background-color: color-mix(in srgb, hsl(var(--foreground)) var(--night-press, 7%), hsl(var(--muted))); }

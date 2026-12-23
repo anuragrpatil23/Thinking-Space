@@ -3,7 +3,7 @@ import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirm
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { TextAreaFieldBlock, TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
-import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsGroupBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SettingsAddRowBlock, SettingsDotBlock, SettingsOpenRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
@@ -28,6 +28,7 @@ import {
   suggestProjectKeyBlock,
   type ProjectBlock,
 } from '@/services/lego_blocks/units/projectBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 const CLOBBER_GUARD_MESSAGE =
   'Could not read projects.json — it may have been written by a newer version on another device. ' +
@@ -432,7 +433,7 @@ export default function ProjectsSettingsBlock() {
         <div className="space-y-1">
           <label className={LABEL_CLASS}>Id</label>
           {project.key ? (
-            <p className="flex h-9 items-center rounded-md border border-dashed border-border/60 px-2 font-mono text-xs text-muted-foreground">
+            <p className="flex h-9 items-center rounded-control bg-muted/60 px-2 font-mono text-label text-muted-foreground">
               {project.key}
             </p>
           ) : (
@@ -470,7 +471,7 @@ export default function ProjectsSettingsBlock() {
       {confirmDialog}
       {(grouped.length === 0 ? [[UNGROUPED_LABEL, []] as [string, ProjectBlock[]]] : grouped).map(([label, members], at, all) => (
         <SettingsGroupBlock key={label} heading={all.length === 1 && label === UNGROUPED_LABEL ? 'Your projects' : label}>
-          {loading && members.length === 0 && <SettingsRowBlock label="Loading projects…" />}
+          {loading && members.length === 0 && <StateLineBlock kind="waiting">Reading your projects…</StateLineBlock>}
           {members.map(project => (
             <SettingsOpenRowBlock
               key={project.uuid}

@@ -1,11 +1,9 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useState } from 'react'
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { SwitchFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
-import { filterChipClassBlock } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SettingsOpenRowBlock, SettingsStepperBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
@@ -31,6 +29,7 @@ import {
   setAiActivityUsableHours,
   setAiActivityWorkMixMode,
 } from '@/services/lego_blocks/units/storageKeyBlock'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 
 /** The calendar's three shapes. The store keeps two switches, and the sets win over the dates. */
 type CalendarBlock = 'weeks' | 'dates' | 'sets'
@@ -142,16 +141,14 @@ function ResetDayRowBlock() {
               {WEEKDAYS.map((day) => {
                 const on = days.includes(day)
                 return (
-                  <button
+                  <ChipBlock
                     key={day}
-                    type="button"
-                    aria-pressed={on}
+                    on={on}
                     aria-label={weekdayName(day, 'long')}
-                    className={cn(filterChipClassBlock(on))}
                     onClick={() => { setAiActivityRestDays(on ? days.filter(value => value !== day) : [...days, day]); setDays(getAiActivityRestDays()) }}
                   >
                     {weekdayName(day, 'short')}
-                  </button>
+                  </ChipBlock>
                 )
               })}
             </div>

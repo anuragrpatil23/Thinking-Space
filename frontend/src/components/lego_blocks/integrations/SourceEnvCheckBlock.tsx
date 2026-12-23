@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
+import { WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 interface EnvStatus {
   nodeVersion: string | null
@@ -40,8 +44,8 @@ function StatusRow({
 }) {
   return (
     <div className="flex items-start gap-3 py-2">
-      <span className="mt-0.5 shrink-0 text-base leading-none">
-        {ok === null ? '⏳' : ok ? '✅' : '❌'}
+      <span className="mt-0.5 shrink-0" role="img" aria-label={ok === null ? 'Not checked yet' : ok ? 'Ready' : 'Missing'}>
+        {ok === null ? <SpinnerBlock className="h-4 w-4 text-muted-foreground" /> : ok ? <APP_ICONS.done className="h-4 w-4 text-success-strong" /> : <APP_ICONS.error className="h-4 w-4 text-destructive" />}
       </span>
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -133,21 +137,14 @@ export default function SourceEnvCheckBlock({ onStatusChange }: SourceEnvCheckBl
   const nodeSupportsAppBuild = status?.nodeVersion ? parseNodeMajor(status.nodeVersion) >= MIN_APP_BUILD_NODE_MAJOR : false
 
   return (
-    <div className="space-y-1 rounded-md border border-border/50 bg-muted/20 px-3 py-2">
+    <WorkspacePanelBlock className="space-y-1 px-3 py-2">
       <div className="flex items-center justify-between pb-1">
         <p className="text-xs font-medium text-muted-foreground">Environment</p>
-        <button
-          type="button"
-          onClick={() => void check()}
-          disabled={checking}
-          className="text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors"
-        >
-          {checking ? 'Checking…' : 'Refresh'}
-        </button>
+        <Button variant="outline" size="sm" onClick={() => void check()} busy={checking}>Check again</Button>
       </div>
 
       {isLoading && (
-        <p className="py-2 text-sm text-muted-foreground">Checking environment…</p>
+        <StateLineBlock inline kind="waiting" className="py-2">Looking for the tools…</StateLineBlock>
       )}
 
       {status && (
@@ -219,12 +216,12 @@ export default function SourceEnvCheckBlock({ onStatusChange }: SourceEnvCheckBl
                   <Button
                     size="sm"
                     onClick={() => void handleInstall()}
-                    disabled={installState === 'running'}
+                    busy={installState === 'running'}
                   >
-                    {installState === 'running' ? 'Installing…' : 'Install Dependencies'}
+                    Install Dependencies
                   </Button>
                   {logs.length > 0 && (
-                    <div className="max-h-40 overflow-y-auto rounded border border-border/40 bg-black/70 p-2 font-mono text-caption">
+                    <div className="max-h-40 overflow-y-auto rounded-control bg-ink p-2 font-mono text-caption">
                       {logs.map((entry, i) => (
                         <div
                           key={i}
@@ -262,6 +259,6 @@ export default function SourceEnvCheckBlock({ onStatusChange }: SourceEnvCheckBl
           )}
         </div>
       )}
-    </div>
+    </WorkspacePanelBlock>
   )
 }

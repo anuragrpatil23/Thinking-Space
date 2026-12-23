@@ -8,6 +8,7 @@ import { Sparkles, X } from 'lucide-react'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import KeptSheetFocusBlock from '@/components/lego_blocks/units/KeptSheetFocusBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 // Not in the startup bundle: read from disk the first time the sheet opens (STARTUP-PERFORMANCE.md).
 const IntelligenceRunsTabBlock = lazy(() => import('@/components/lego_blocks/units/IntelligenceRunsTabBlock'))
@@ -48,14 +49,7 @@ export default function AiRunsPanelBlock({ isOpen, onClose }: AiRunsPanelBlockPr
         <div className="flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-3">
           <Sparkles className="h-4 w-4 text-muted-foreground" />
           <span className="flex-1 text-sm font-semibold text-foreground">AI engine and runs</span>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close AI engine and runs"
-            className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+          <IconButtonBlock icon={X} label="Close AI engine and runs" onClick={onClose} />
         </div>
         {/* Mounted only while open: the list subscribes to the queue and ticks
             a clock while work is in flight, none of which a closed sheet needs. */}
