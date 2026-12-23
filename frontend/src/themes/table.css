@@ -12,15 +12,16 @@
 .ltm-table-head {
   --head: var(--ltm-explorer-selected-color, #0063e1);
   --head-fill: color-mix(in srgb, var(--head) var(--table-head-tint, 13%), hsl(var(--card)));
-  background-color: var(--head-fill);
-  /* Columns end between two pixels: no seam shows there. */
-  box-shadow: 1px 0 0 var(--head-fill);
+  /* The line under the headings is drawn in the fill: a border would scroll away from a heading that stays. */
+  background: linear-gradient(hsl(var(--foreground) / 0.16), hsl(var(--foreground) / 0.16)) bottom / 100% 1px no-repeat var(--head-fill);
   color: hsl(var(--foreground));
 }
 .dark { --table-head-tint: 22%; }
 @supports (color: oklch(from red l c h)) {
   .ltm-table-head { --head: oklch(from var(--ltm-explorer-selected-color, #0063e1) clamp(var(--bar-darkest), l, var(--bar-lightest)) c h); }
 }
+/* The headings' own line stands there already. */
+table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0; }
 /* The arrow of a filtered column: a solid sign. */
 .ltm-table-filtered { background-color: var(--accent-line); color: hsl(var(--card)); }
 
@@ -44,28 +45,9 @@
 .ltm-table-widen:hover::after,
 .ltm-table-widen[data-pulled]::after { background: var(--accent-line); }
 
-/* The cell that opens its row. The words are said in CSS, so that a copy and a search of the
-   page do not find an "Open" in every row. */
-.ltm-table-opens { cursor: pointer; }
-.ltm-table-says-open::after {
-  content: 'Open';
-  content: 'Open' / '';
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  transform: translateY(-50%);
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: hsl(var(--card));
-  color: hsl(var(--muted-foreground));
-  box-shadow: 0 0 0 1px hsl(var(--border));
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 16px;
-  opacity: 0;
-  pointer-events: none;
-}
-@media (hover: hover) { tr:hover > .ltm-table-says-open::after { opacity: 1; } }
+/* The cell that opens its row: the hand over it and the weight of its name say so, and nothing else. */
+.ltm-table-opens { cursor: pointer; font-weight: 600; }
+.ltm-table-opens .text-muted-foreground { font-weight: 400; }
 
 /* No scroll bars: a soft fade at an edge that has more. Said twice over, because a workspace tab gives
    everything in it a thin bar (scrollbars.css), which came later and won. */
@@ -84,13 +66,25 @@
   opacity: 0;
   transition: opacity 150ms;
 }
-/* Below the headings: their tint is not the card's colour. */
-.ltm-table-fades::before { inset: var(--table-head-height, 0px) 0 0 auto; width: 32px; background: linear-gradient(to right, transparent, hsl(var(--card))); }
+.ltm-table-fades::before { inset: 0 0 0 auto; width: 32px; background: linear-gradient(to right, transparent, hsl(var(--card))); }
 .ltm-table-fades::after { inset: auto 0 0 0; height: 32px; background: linear-gradient(to bottom, transparent, hsl(var(--card))); }
 .ltm-table-fades[data-more-right]::before,
 .ltm-table-fades[data-more-down]::after { opacity: 1; }
-.ltm-table-fades[data-slid] .ltm-table-pin-edge { box-shadow: 6px 0 10px -8px rgb(0 0 0 / 0.35); }
-@media (prefers-reduced-motion: reduce) { .ltm-table-fades::before, .ltm-table-fades::after { transition: none; } }
+/* What slid under the pinned column. A gradient, not a box-shadow: a browser draws none on the cells of a
+   table whose borders are collapsed. */
+.ltm-table-pin-edge::before {
+  content: '';
+  position: absolute;
+  inset: 0 -9px 0 auto;
+  width: 9px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms;
+  background: linear-gradient(to right, rgb(0 0 0 / 0.13), rgb(0 0 0 / 0.04) 45%, transparent);
+}
+.dark .ltm-table-pin-edge::before { background: linear-gradient(to right, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.18) 45%, transparent); }
+.ltm-table-fades[data-slid] .ltm-table-pin-edge::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .ltm-table-fades::before, .ltm-table-fades::after, .ltm-table-pin-edge::before { transition: none; } }
 
 /* The field over a cell being changed: one border, its own; the selection's is away meanwhile. */
 .ltm-table-editor, .ltm-table-editor:focus { border: 0; border-radius: 0; outline: 2px solid var(--accent-line); outline-offset: -2px; box-shadow: none; }

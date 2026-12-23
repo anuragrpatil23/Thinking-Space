@@ -99,7 +99,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
           column.align === 'right' && 'text-right tabular-nums',
           blank && 'text-muted-foreground/60',
           onCell && 'transition-colors hover:bg-muted/50',
-          opens && cn('ltm-table-opens', !folds && 'ltm-table-says-open', index >= pins && 'relative'),
+          opens && 'ltm-table-opens',
           typeof column.className === 'function' ? column.className(row) : column.className,
           index < pins && ['sticky z-[1] bg-inherit', index === pins - 1 && 'ltm-table-pin-edge'],
         )}
