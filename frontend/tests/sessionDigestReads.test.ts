@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { listProjectSessionDigestsBlock, patchSessionUndertakingBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
+import { getProjectSessionDigestBlock, listProjectSessionDigestsBlock, patchSessionUndertakingBlock, putProjectSessionDigestBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
 
 const RECORD = (title: string) => `---
 schemaVersion: 1
@@ -37,7 +37,15 @@ const fs = {
 }
 vi.mock('@/services/lego_blocks/integrations/fsBlock', async original => ({ ...await original<object>(), getVaultFS: () => fs }))
 
-beforeEach(() => { files.clear(); read.mockClear() })
+const cache = new Map<string, string>()
+vi.mock('@/services/lego_blocks/integrations/intelligence/intelligenceCacheBlock', () => ({
+  intelligenceCacheAvailableBlock: () => true,
+  readIntelligenceCacheBlock: async (_task: string, key: string) => (cache.has(key) ? { valueJson: cache.get(key) } : null),
+  writeIntelligenceCacheBlock: async ({ cacheKey, valueJson }: { cacheKey: string; valueJson: string }) => { cache.set(cacheKey, valueJson) },
+}))
+vi.mock('@/services/lego_blocks/units/vaultWritePrefsBlock', async original => ({ ...await original<object>(), getVaultWriteAiActivityEnabled: async () => true }))
+
+beforeEach(() => { files.clear(); cache.clear(); read.mockClear() })
 
 it('reads a record once, and again when its file or this app changed it', async () => {
   const titles = async () => (await listProjectSessionDigestsBlock('P')).map(({ title, undertaking }) => [title, undertaking.join()])
@@ -50,4 +58,29 @@ it('reads a record once, and again when its file or this app changed it', async 
   // Its own writing keeps the same time here, as two writes within one tick would.
   await patchSessionUndertakingBlock('P', 's1', ['a'])
   expect(await titles()).toEqual([['Two', 'a']])
+})
+
+it('goes by the file, which another device can have changed, and not by this one\'s older copy', async () => {
+  files.set(PATH, { text: RECORD('One'), mtimeMs: 1 })
+  const older = (await getProjectSessionDigestBlock('P', 's1'))!
+  // Another device wrote it anew and put it under a line.
+  files.set(PATH, { text: RECORD('Two').replace('title: Two', 'title: Two\nundertaking:\n  - theirs'), mtimeMs: 2 })
+  await putProjectSessionDigestBlock({ ...older, title: 'Three' })
+  expect((await listProjectSessionDigestsBlock('P'))[0]).toMatchObject({ title: 'Three', undertaking: ['theirs'] })
+  files.set(PATH, { text: RECORD('Four'), mtimeMs: 3 })
+  await patchSessionUndertakingBlock('P', 's1', ['mine'])
+  expect((await listProjectSessionDigestsBlock('P'))[0]).toMatchObject({ title: 'Four', undertaking: ['mine'] })
+})
+
+it('does not keep what it read from before a change that came while it was reading', async () => {
+  files.set(PATH, { text: RECORD('One'), mtimeMs: 1 })
+  read.mockImplementationOnce(async (path) => { const { text } = files.get(path)!; await patchSessionUndertakingBlock('P', 's1', ['a']); return text })
+  await listProjectSessionDigestsBlock('P')
+  expect((await listProjectSessionDigestsBlock('P'))[0].undertaking).toEqual(['a'])
+})
+
+it('says so when a change could not be written', async () => {
+  files.set(PATH, { text: RECORD('One'), mtimeMs: 1 })
+  vi.spyOn(fs, 'write').mockRejectedValueOnce(new Error('The disk is full'))
+  await expect(patchSessionUndertakingBlock('P', 's1', ['a'])).rejects.toThrow('The disk is full')
 })
