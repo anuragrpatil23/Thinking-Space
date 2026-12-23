@@ -68,8 +68,10 @@
 }
 @media (hover: hover) { tr:hover > .ltm-table-says-open::after { opacity: 1; } }
 
-/* No scroll bars: a soft fade at an edge that has more. */
-.ltm-app-shell .ltm-table-scroll, .ltm-table-scroll { scrollbar-width: none; }
+/* No scroll bars: a soft fade at an edge that has more. Said twice over, because a workspace tab gives
+   everything in it a thin bar (scrollbars.css), which came later and won. */
+.ltm-table-scroll.ltm-table-scroll.ltm-table-scroll,
+.ltm-table-line.ltm-table-line.ltm-table-line { scrollbar-width: none; }
 .ltm-table-scroll::-webkit-scrollbar { display: none; }
 .ltm-table-scroll:focus { outline: none; }
 /* Its focus shows as the selected cell; the ring is for a keyboard that has come in and selected nothing. */
@@ -96,5 +98,5 @@
 .ltm-table-scroll[data-editing] [data-table-block] { visibility: hidden; }
 
 /* On a phone: a line of choices that scrolls sideways. */
-.ltm-table-line { display: flex; align-items: center; gap: 6px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.ltm-table-line { display: flex; align-items: center; gap: 6px; overflow: auto hidden; overscroll-behavior-x: contain; }
 .ltm-table-line::-webkit-scrollbar { display: none; }
