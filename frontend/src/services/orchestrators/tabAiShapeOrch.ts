@@ -49,7 +49,7 @@ const PROBLEMS: Partial<Record<IntelligenceErrorKind, [TabAiProblemBlock['proble
  * answer that does not fit is an error, never half an answer. What it says can still be wrong; check
  * its quotations with `findQuotationBlock`.
  */
-export async function askTabAiShapeOrch<S extends TabAiShapeBlock>(ask: AskTabAiShapeBlock<S>, question: string): Promise<{ value: Infer<S>; model: string }> {
+export async function askTabAiShapeOrch<S extends TabAiShapeBlock>(ask: AskTabAiShapeBlock<S>, question: string): Promise<{ value: Infer<S>; model: string; provider: string }> {
   if (!question.trim()) throw new Error('There is nothing to ask.')
   const [{ runContract }, { defineContractBlock }, model] = await Promise.all([
     import('@/services/orchestrators/intelligenceOrch'),
@@ -72,7 +72,7 @@ export async function askTabAiShapeOrch<S extends TabAiShapeBlock>(ask: AskTabAi
     timeoutMs: ask.timeoutMs,
     priority: ask.background ? 'background' : 'interactive',
   })
-  if (answer.ok) return { value: answer.value as Infer<S>, model: answer.model }
+  if (answer.ok) return { value: answer.value as Infer<S>, model: answer.model, provider: answer.providerId }
   const [problem, message] = PROBLEMS[answer.error.kind] ?? ['failed', answer.error.message]
   throw new TabAiProblemBlock(message, problem)
 }
