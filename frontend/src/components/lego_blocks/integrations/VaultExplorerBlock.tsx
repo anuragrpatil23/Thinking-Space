@@ -1239,7 +1239,7 @@ function VaultExplorerBlockInner({
             <div
               key={`folder-${folderPath}`}
               className={cn(
-                'ltm-explorer-row ltm-explorer-folder-row relative flex w-full items-center gap-1 rounded-md border border-border/60 bg-muted/85 px-2 py-1.5 text-body text-foreground',
+                'ltm-explorer-row ltm-explorer-folder-row ltm-touch-row relative flex w-full items-center gap-1 rounded-md bg-muted/85 px-2 ring-1 ring-inset ring-border/60 py-1.5 text-body text-foreground',
                 canDropOnRows && dropOverPath === folderPath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/5',
               )}
               style={{ paddingLeft: `${8 + depth * 14}px` }}
@@ -1264,7 +1264,7 @@ function VaultExplorerBlockInner({
                 onCommit={() => { if (!renameJustOpenedRef.current) void commitInlineRename() }}
                 onCancel={cancelInlineRename}
                 onBlur={() => { void commitInlineRename() }}
-                className="flex h-6 min-w-0 flex-1 items-center overflow-hidden rounded px-1.5 text-xs"
+                className="-ml-1 flex h-5 min-w-0 flex-1 items-center overflow-hidden rounded px-1.5 text-body"
                 ariaLabel="Rename folder"
               />
             </div>,
@@ -1335,7 +1335,7 @@ function VaultExplorerBlockInner({
               {renderRouteHook(folderPath, expanded && (searchBranch || folderNode.loaded))}
               <span
                 className={cn(
-                  'flex min-w-0 flex-1 items-center gap-1',
+                  'flex min-w-0 flex-1 items-center gap-1.5',
                   inSelectionTrail && 'ltm-explorer-route-pill bg-border/60 group-focus-visible:ring-2 group-focus-visible:ring-ring',
                 )}
               >
@@ -1472,7 +1472,7 @@ function VaultExplorerBlockInner({
             <div
               key={`file-${filePath}`}
               className={cn(
-                'ltm-explorer-row ltm-explorer-file-row relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-body',
+                'ltm-explorer-row ltm-explorer-file-row ltm-touch-row relative flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-body',
                 SELECTED_FILE_CLASS_BLOCK,
                 canDropOnRows && dropOverPath === filePath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/10',
               )}
@@ -1490,7 +1490,7 @@ function VaultExplorerBlockInner({
                 onCommit={() => { if (!renameJustOpenedRef.current) void commitInlineRename() }}
                 onCancel={cancelInlineRename}
                 onBlur={() => { void commitInlineRename() }}
-                className="flex h-6 min-w-0 flex-1 items-center overflow-hidden rounded px-1.5 text-xs"
+                className="-ml-1.5 flex h-5 min-w-0 flex-1 items-center overflow-hidden rounded px-1.5 text-body"
                 ariaLabel="Rename file"
               />
             </div>,
@@ -1544,7 +1544,7 @@ function VaultExplorerBlockInner({
               }}
               ref={bindRowRef('file', filePath)}
               className={cn(
-                'ltm-explorer-row ltm-explorer-file-row ltm-touch-row group relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body text-foreground/80 transition-colors hover:bg-muted/70',
+                'ltm-explorer-row ltm-explorer-file-row ltm-touch-row group relative flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-body text-foreground/80 transition-colors hover:bg-muted/70',
                 isSelected && SELECTED_FILE_CLASS_BLOCK,
                 canDropOnRows && dropOverPath === filePath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/5',
                 row.unmapped && !isSelected && 'opacity-60',

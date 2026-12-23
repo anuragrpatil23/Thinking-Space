@@ -1699,7 +1699,10 @@
     animation: ltm-slide-up 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  /* The theme makes a plain button inline-flex, which puts its words at the top of the room this gives it. */
   .ltm-touch-target {
+    align-items: center;
+    justify-content: center;
     min-width: 2.25rem;
     min-height: 2.25rem;
   }

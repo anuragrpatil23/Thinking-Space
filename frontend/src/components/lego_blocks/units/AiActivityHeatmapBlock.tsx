@@ -34,7 +34,7 @@ import { humanDurationBlock, isoDayLocalBlock, mondayOfBlock, MONTH_SHORT_BLOCK 
 import {
   projectKindLabelBlock,
   type ProjectKindBlock, projectKindChannelsBlock } from '@/services/lego_blocks/units/projectKindBlock'
-import { HEATMAP_SCALE_BLOCK, chartPartsBlock, towardsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+import { HEATMAP_SCALE_BLOCK, chartPartsBlock, colourChannelsBlock, darkInkReadsBetterBlock, rgbaBlock, towardsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 interface AiActivityHeatmapBlockProps {
   days: ActivityDay[]
@@ -823,18 +823,17 @@ export default function AiActivityHeatmapBlock({
     return parts.join(', ')
   }
 
+  /** The day's colour and how strong it lies on the page. The dark ramp starts higher: low-alpha colour
+   *  over the night bg blends toward black, and quiet days would vanish into the empty-cell grey. */
+  const cellTint = (cell: CellModel) => ({
+    colour: colourChannelsBlock(getProjectColor(filterProject ?? cell.topProject ?? 'LTM', isDark).stroke),
+    alpha: scale.day.from + cell.intensity * scale.day.span,
+  })
   function cellBackground(cell: CellModel): string {
     if (cell.workMix) return workMixFill(cell.workMix)
     if (cell.intensity <= 0) return chart.empty
-    const colorName = filterProject ?? cell.topProject ?? 'LTM'
-    const { stroke } = getProjectColor(colorName, isDark)
-    // Reuse the rgb(r,g,b) channels with a computed alpha. The dark ramp
-    // starts higher — low-alpha color over the night bg blends toward black
-    // and quiet days would otherwise vanish into the empty-cell grey.
-    const m = stroke.match(/rgb\((\d+),(\d+),(\d+)\)/)
-    if (!m) return stroke
-    const alpha = scale.day.from + cell.intensity * scale.day.span
-    return `rgba(${m[1]},${m[2]},${m[3]},${alpha.toFixed(3)})`
+    const { colour, alpha } = cellTint(cell)
+    return rgbaBlock(colour, alpha)
   }
 
   function isInActiveRange(date: string): boolean {
@@ -1117,11 +1116,10 @@ export default function AiActivityHeatmapBlock({
                       const inActiveRange = isInActiveRange(cell.date)
                       const cellDate = new Date(cell.date + 'T00:00:00')
                       const dayNum = cellDate.getDate()
-                      // What sits behind the day number: the intensity tint
-                      // normally, but in work-mix mode the thinking disc, which
-                      // now fills the cell and carries its own alpha ramp.
-                      // The disc's ramp is capped so it never needs the flip.
-                      const strongTint = !workMixMode && cell.intensity > 0.55
+                      // The number takes whichever ink reads on the day's own colour. Work-mix
+                      // draws a disc whose ramp is capped so that it never needs the flip.
+                      const tint = workMixMode || cell.workMix || cell.intensity <= 0 ? null : cellTint(cell)
+                      const isPageInk = !tint || darkInkReadsBetterBlock(tint.colour, tint.alpha, isDark) !== isDark
                       // 3-day set markers are a *forward-looking* pacing aid.
                       // In past months they read as noise, so gate the divider
                       // + day-number tint to the current calendar month only.
@@ -1164,7 +1162,7 @@ export default function AiActivityHeatmapBlock({
                             showDayNumbers && 'font-medium tabular-nums',
                             showDayNumbers && (stripMode ? 'text-body' : 'text-micro'),
                             showDayNumbers &&
-                              (strongTint ? 'text-background/95' : 'text-foreground/75'),
+                              (isPageInk ? (tint ? 'text-foreground' : 'text-foreground/75') : 'text-background/95'),
                             // Strip mode holds the ring off the cell instead of
                             // wrapping it tight: the row has the room, and a
                             // hairline with air around it reads as a selection

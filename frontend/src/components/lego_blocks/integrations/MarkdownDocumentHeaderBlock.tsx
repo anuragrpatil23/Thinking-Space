@@ -197,7 +197,7 @@ export default function MarkdownDocumentHeaderBlock({
         )}
       >
         <div className="min-w-0 flex-1">
-          <div className="flex w-full min-w-0 items-center gap-2">
+          <div className={cn('flex w-full min-w-0 items-center gap-2', !isIosPhone && 'min-h-9')}>
             {!isIosPhone && <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />}
             {isEditing && canRenameInHeader && isHeaderRenameActive ? (
               <InputBlock bare
