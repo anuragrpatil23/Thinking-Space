@@ -1,7 +1,9 @@
+import { appendTabLogRowsOrch, loadTabLogRowsOrch, saveTabFilesOrch, type TabSavedFileBlock } from '@/components/kit/DataKit'
 import {
-  DocumentError, appendTabLogRowsOrch, canReadTabDocumentsOrch, fetchTabMailOrch, loadTabLogRowsOrch, readTabPdfTextOrch, readTabSheetOrch,
-  readTabZipOrch, saveTabFilesOrch, type TabDocumentSourceBlock, type TabSavedFileBlock,
-} from '@/components/kit'
+  DocumentError, canReadTabDocumentsOrch, readTabPdfTextOrch, readTabSheetOrch, readTabZipOrch,
+  type TabDocumentSourceBlock,
+} from '@/components/kit/DocumentKit'
+import { fetchTabMailOrch } from '@/components/kit/ServiceKit'
 import { linesInPdf, linesInSheet, named } from './readStatementBlock'
 import { FILES, TAB, filesRead, lines, mails } from './statementsBlock'
 

@@ -60,8 +60,8 @@ build), `example-tabs/` (whole tabs anyone can try from Settings â†’ Your tabs â
 and `my-tabs/` (a person's own repository, ignored by this one). Its
 `frontend/src/personal_extension/README.md` says which folder is what.
 
-**The kit** (`frontend/src/components/kit/index.ts`) is the one import a personal tab uses.
-It re-exports the general workspace pieces (frame, sidebar, panels, table, fields, data hooks)
+**The kit** (`frontend/src/components/kit/`: `UIKit`, `DataKit`, `DocumentKit`, `ServiceKit`, `AIKit`)
+is all of the app a personal tab imports. It re-exports the general workspace pieces (frame, sidebar, panels, table, fields, data hooks)
 from where the rules above put them. Before writing a UI piece, look in
 [personal-tabs/KIT.md](personal-tabs/KIT.md): the owner's tabs and every personal tab share those pieces, and a
 piece that exists under a feature's own name should be made general, not written twice.

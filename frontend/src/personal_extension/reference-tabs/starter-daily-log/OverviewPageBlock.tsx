@@ -1,27 +1,12 @@
 import { useState } from 'react'
 import { Plus, Target } from 'lucide-react'
 import {
-  ChartBlock,
-  DataStateBlock,
-  DateFieldBlock,
-  EmptyStateBlock,
-  FieldRowBlock,
-  FormActionsBlock,
-  FormBlock,
-  NumberFieldBlock,
-  ProgressBarBlock,
-  SummaryPanelBlock,
-  TabPageBlock,
-  TabSectionBlock,
-  TextFieldBlock,
-  WorkspacePanelBlock,
-  WorkspaceSegmentedBlock,
-  formatTabDayBlock,
-  formatTabDayFromNowBlock,
-  formatTabNumberBlock,
+  ChartBlock, DataStateBlock, DateFieldBlock, EmptyStateBlock, FieldRowBlock, FormActionsBlock, FormBlock,
+  NumberFieldBlock, ProgressBarBlock, SummaryPanelBlock, TabPageBlock, TabSectionBlock, TextFieldBlock,
+  WorkspacePanelBlock, WorkspaceSegmentedBlock, formatTabDayBlock, formatTabDayFromNowBlock, formatTabNumberBlock,
   toTabDayBlock,
-  type UseTabLogBlock,
-} from '@/components/kit'
+} from '@/components/kit/UIKit'
+import type { UseTabLogBlock } from '@/components/kit/DataKit'
 import type { WeightEntry, weightLog } from './weightLogBlock'
 
 // The Overview: how it is going. The answer is beside the picture (latest,

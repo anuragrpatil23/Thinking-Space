@@ -1,4 +1,4 @@
-import { DataTableBlock, TableCellBlock, formatTabDayBlock, type DataTableColumnBlock } from '@/components/kit'
+import { DataTableBlock, TableCellBlock, formatTabDayBlock, type DataTableColumnBlock } from '@/components/kit/UIKit'
 import { nameOf, placeOf, type Question } from './papersBlock'
 import { triesOf } from './planBlock'
 import type { Studying } from './studyingBlock'

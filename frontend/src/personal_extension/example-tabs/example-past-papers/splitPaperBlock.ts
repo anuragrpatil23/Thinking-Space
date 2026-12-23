@@ -1,4 +1,4 @@
-import type { PdfTextItemBlock, PdfTextPagesBlock } from '@/components/kit'
+import type { PdfTextItemBlock, PdfTextPagesBlock } from '@/components/kit/DocumentKit'
 
 // A paper's PDF, cut into its questions. It goes by what is printed: a number at the left edge
 // that is the next one, and marks in brackets. What it cannot tell it leaves for the person, who

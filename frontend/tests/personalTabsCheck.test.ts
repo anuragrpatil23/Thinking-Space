@@ -8,10 +8,10 @@ interface Problem { file: string; line: number; what: string; instead: string }
 const check = checkTabBlock as (folder: string, files: Record<string, string>) => { problems: Problem[]; notes: Array<{ kind: string; text: string }> }
 
 const GOOD_TAB = `import { BookOpen } from 'lucide-react'
-import { definePersonalTabBlock } from '@/components/kit'
+import { definePersonalTabBlock } from '@/components/kit/UIKit'
 export default definePersonalTabBlock({ id: 'plants', label: 'Plants', icon: BookOpen, load: () => import('./PlantsTabOrch') })
 `
-const GOOD_PAGE = `import { TabPageBlock, TabWorkspaceBlock } from '@/components/kit'
+const GOOD_PAGE = `import { TabPageBlock, TabWorkspaceBlock } from '@/components/kit/UIKit'
 export default function PlantsTabOrch() {
   return <TabWorkspaceBlock tab="plants" title="Plants"><TabPageBlock title="Plants">hello</TabPageBlock></TabWorkspaceBlock>
 }
@@ -31,6 +31,12 @@ function readFolder(dir: string): Record<string, string> {
 }
 
 describe('personal tab checker', () => {
+  it('lets a tab import from the first address, and says so once', () => {
+    const old = (text: string) => text.replace('@/components/kit/UIKit', '@/components/kit')
+    expect(check('plants', { 'tab.tsx': old(GOOD_TAB), 'PlantsTabOrch.tsx': old(GOOD_PAGE) })).toEqual({ problems: [], notes: [{ kind: 'address', file: '', line: 0, text: '2 files' }] })
+    expect(check('plants', { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE.replace('UIKit', 'NoSuchKit') }).problems).toHaveLength(1)
+  })
+
   it('passes a minimal correct tab', () => {
     expect(check('plants', { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE }).problems).toEqual([])
   })
@@ -115,7 +121,7 @@ const tint = '#ff0000'
   })
 
   it('says that a piece has a newer name, and lets the old one pass', () => {
-    const files = { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE, 'readBlock.ts': "import { SyncAwayBlock } from '@/components/kit'\n// DocumentProblemBlock in a comment is no use of it\nexport const away = () => new SyncAwayBlock('Not now')\n" }
+    const files = { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE, 'readBlock.ts': "import { SyncAwayBlock } from '@/components/kit/UIKit'\n// DocumentProblemBlock in a comment is no use of it\nexport const away = () => new SyncAwayBlock('Not now')\n" }
     const result = checkTabBlock('plants', files)
     expect(result.problems).toEqual([])
     expect(result.notes).toEqual([{ kind: 'renamed', file: 'readBlock.ts', line: 1, text: 'SyncAwayBlock is now SyncAwayError' }])

@@ -1,8 +1,10 @@
 import { MessageSquarePlus, Rocket } from 'lucide-react'
 import {
-  APP_ICONS, Button, DateFieldBlock, EmptyStateBlock, MarkableTextBlock, SelectFieldBlock, SummaryPanelBlock, TabPageBlock, TextAreaFieldBlock, TextFieldBlock, WorkspacePanelBlock,
-  findTextPassageBlock, formatTabDayBlock, toTabDayBlock, updateTabRecordOrch, useOpenVaultFileBlock, useTabDraftBlock, useTabLayoutBlock,
-} from '@/components/kit'
+  APP_ICONS, Button, DateFieldBlock, EmptyStateBlock, SelectFieldBlock, SummaryPanelBlock, TabPageBlock,
+  TextAreaFieldBlock, TextFieldBlock, WorkspacePanelBlock, formatTabDayBlock, toTabDayBlock, useTabLayoutBlock,
+} from '@/components/kit/UIKit'
+import { updateTabRecordOrch, useTabDraftBlock } from '@/components/kit/DataKit'
+import { MarkableTextBlock, findTextPassageBlock, useOpenVaultFileBlock } from '@/components/kit/DocumentKit'
 import type { Asking } from './askingBlock'
 import { STATES, STATE_NAMES, requests, type Request, type Voice } from './askedBlock'
 import { askersOf, asksFor, describing } from './tellingBlock'

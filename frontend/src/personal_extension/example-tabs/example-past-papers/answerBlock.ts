@@ -1,4 +1,4 @@
-import { joinInkFencedBlock, splitInkFencedBlock, type InkSheetStrokeBlock } from '@/components/kit'
+import { joinInkFencedBlock, splitInkFencedBlock, type InkSheetStrokeBlock } from '@/components/kit/DocumentKit'
 import type { Attempt } from './papersBlock'
 
 // One try, as it is being written: the words, the ink and the mark, saved together. They share

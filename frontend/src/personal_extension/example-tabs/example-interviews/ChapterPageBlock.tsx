@@ -1,5 +1,9 @@
 import { useState } from 'react'
-import { APP_ICONS, BannerBlock, ChipBadgeBlock, EmptyStateBlock, SelectFieldBlock, TabPageBlock, WorkspacePanelBlock, WorkspaceSegmentedBlock, copyTabTextOrch, showTabNoticeBlock, useOpenVaultFileBlock, TextLinkBlock } from '@/components/kit'
+import {
+  APP_ICONS, BannerBlock, ChipBadgeBlock, EmptyStateBlock, SelectFieldBlock, TabPageBlock, WorkspacePanelBlock,
+  WorkspaceSegmentedBlock, copyTabTextOrch, showTabNoticeBlock, TextLinkBlock,
+} from '@/components/kit/UIKit'
+import { useOpenVaultFileBlock } from '@/components/kit/DocumentKit'
 import { claimFor, overclaimOf, quotedIn, sentencesOf, standingOf } from './evidenceBlock'
 import type { Chapter } from './interviewsBlock'
 import { ThemeNameBlock, VoicesBlock } from './quoteRowsBlock'

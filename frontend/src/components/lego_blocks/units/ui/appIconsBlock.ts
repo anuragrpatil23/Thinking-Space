@@ -3,7 +3,7 @@
 // and everywhere follows.
 //
 //   import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'   (the app)
-//   import { APP_ICONS } from '@/components/kit'                                     (a personal tab)
+//   import { APP_ICONS } from '@/components/kit/UIKit'                               (a personal tab)
 //   <IconButtonBlock icon={APP_ICONS.delete} label="Delete" … />
 //
 // It is not a fence. Anyone may import any lucide icon, or draw their own, for a meaning that is not

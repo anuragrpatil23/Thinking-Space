@@ -1,49 +1,17 @@
 import { useState, type ReactNode } from 'react'
 import { Bell, CalendarDays, ChartColumn, Cloud, Eye, FileSearch, FileText, Keyboard, KeyRound, Leaf, MapPin, MessageSquare, Signpost, Sparkles, Sprout } from 'lucide-react'
 import {
-  BannerBlock,
-  Button,
-  CalendarMonthBlock,
-  CardGridBlock,
-  HeadingBlock,
-  CheckboxBlock,
-  ChipBadgeBlock,
-  ConfirmDialogBlock,
-  EmptyStateBlock,
-  ErrorStateBlock,
-  IconButtonBlock,
-  InfoCardBlock,
-  InitialMarkBlock,
-  LightMarkdownTextBlock,
-  ListGroupBlock,
-  ListRowBlock,
-  LoadingStateBlock,
-  SearchFieldBlock,
-  SecretFieldBlock,
-  SwitchFieldBlock,
-  TabPageBlock,
-  TabSectionBlock,
-  SummaryPanelBlock,
-  TabWorkspaceBlock,
-  WorkspacePanelBlock,
-  TextAreaFieldBlock,
-  TimelineBlock,
-  askTabAiOrch,
-  fetchTabWebJsonOrch,
-  formatTabDayFromNowBlock,
-  monthOfTabDayBlock,
-  requestWithTabSecretOrch,
-  searchTabVaultOrch,
-  showTabNoticeBlock,
-  toTabDayBlock,
-  useOpenVaultFileBlock,
-  useTabSecretBlock,
-  useTabPlaceBlock,
-  useTabTaskBlock,
-  type WorkspaceNavSectionBlock,
-  APP_ICONS,
-  StateLineBlock,
-} from '@/components/kit'
+  BannerBlock, Button, CalendarMonthBlock, CardGridBlock, HeadingBlock, CheckboxBlock, ChipBadgeBlock,
+  ConfirmDialogBlock, EmptyStateBlock, ErrorStateBlock, IconButtonBlock, InfoCardBlock, InitialMarkBlock,
+  ListGroupBlock, ListRowBlock, LoadingStateBlock, SearchFieldBlock, SwitchFieldBlock, TabPageBlock,
+  TabSectionBlock, SummaryPanelBlock, TabWorkspaceBlock, WorkspacePanelBlock, TextAreaFieldBlock, TimelineBlock,
+  formatTabDayFromNowBlock, monthOfTabDayBlock, showTabNoticeBlock, toTabDayBlock, useTabPlaceBlock,
+  useTabTaskBlock, type WorkspaceNavSectionBlock, APP_ICONS, StateLineBlock,
+} from '@/components/kit/UIKit'
+import { searchTabVaultOrch } from '@/components/kit/DataKit'
+import { LightMarkdownTextBlock, useOpenVaultFileBlock } from '@/components/kit/DocumentKit'
+import { SecretFieldBlock, fetchTabWebJsonOrch, requestWithTabSecretOrch, useTabSecretBlock } from '@/components/kit/ServiceKit'
+import { askTabAiOrch } from '@/components/kit/AIKit'
 import CompareViewBlock from './CompareViewBlock'
 import FilesViewBlock from './FilesViewBlock'
 import OpenViewBlock from './OpenViewBlock'

@@ -52,10 +52,12 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
   shared folders. If it exists under a feature's name (`F9…`, `Webull…`), move it and rename
   it; do not write a second one, and do not leave the old name behind as a re-export: change
   every importer, the private folder's included (it has a branch beside each public one).
-- `frontend/src/components/kit/index.ts` is the one barrel file in the app (the exception to
-  "no barrels"). It is the only app import a personal tab may use. Everything it exports has
-  an entry on its kit's page (`docs/personal-tabs/kit/`), and `docs/personal-tabs/KIT.md` is the
-  map to them; `frontend/tests/kitCatalog.test.ts` keeps the two the same list. A name it once
+- `frontend/src/components/kit/` holds the only barrel files in the app (the exception to
+  "no barrels"): `UIKit.ts`, `DataKit.ts`, `DocumentKit.ts`, `ServiceKit.ts` and `AIKit.ts`, and
+  `index.ts`, which hands all five on under the first address for tabs that use it. They are the only
+  app import a personal tab may use. A piece is in one kit, and has an entry on that kit's page (`docs/personal-tabs/kit/`), and `docs/personal-tabs/KIT.md` is the
+  map to them; `frontend/tests/kitCatalog.test.ts` keeps the two the same list. No app code imports
+  a kit, so that one kit does not load another: a piece takes its parts by their own path. A name once
   exported keeps working: other people's tabs cannot be seen from here.
 - A personal tab (`frontend/src/personal_extension/my-tabs/<id>/`, `reference-tabs/<id>/`, `example-tabs/<id>/`, and the owner's `thinkingspace-personal/tabs/<id>/`) is one
   folder, found on disk (`personalTabsBlock.ts`). Adding one edits no file outside its folder.
@@ -93,7 +95,7 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 
 - A personal tab imports only the kit; `npm run tabs:check` holds it to that. A large private workspace older than the kit cannot change over in one go, so what it takes past the kit is counted and may only go down. One is one file taking from one of the app's modules by its own path. `tabs/` and tests are left out.
 - The private repository keeps its number in `tests/kitPastBaseline.json`; `npm run check` compares it when that folder is there (`frontend/scripts/kit-past.mjs`).
-- **It says the number went up:** take a piece the kit has from `@/components/kit`. `node scripts/kit-past.mjs --root <folder>` lists, file by file, the ones the kit already has. If the kit lacks the piece and a second tab could use it, add it to the kit. Do not raise the number.
+- **It says the number went up:** take a piece the kit has from its kit (`@/components/kit/UIKit`, …). `node scripts/kit-past.mjs --root <folder>` lists, file by file, the ones the kit already has. If the kit lacks the piece and a second tab could use it, add it to the kit. Do not raise the number.
 - **It says the number went down:** save it with `--baseline <file> --write` and commit it. It refuses to save a higher number.
 
 ## Orchestrator Template Rule

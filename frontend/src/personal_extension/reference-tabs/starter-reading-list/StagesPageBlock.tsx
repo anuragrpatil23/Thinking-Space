@@ -1,11 +1,6 @@
 import { BookOpen, Plus } from 'lucide-react'
-import {
-  BoardBlock,
-  DataStateBlock,
-  EmptyStateBlock,
-  TabPageBlock,
-  type UseTabRecordsBlock,
-} from '@/components/kit'
+import { BoardBlock, DataStateBlock, EmptyStateBlock, TabPageBlock } from '@/components/kit/UIKit'
+import type { UseTabRecordsBlock } from '@/components/kit/DataKit'
 import { BOOK_GROUPS, type BookStatus, type books } from './booksBlock'
 
 // The Stages view: the same books as a board, for the one thing a board is

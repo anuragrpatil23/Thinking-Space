@@ -13,10 +13,12 @@ const world = vi.hoisted(() => ({
   marked: [] as unknown[],
   inbox: [] as Array<{ id: string; subject: string; attachments: Array<{ name: string; type: string; bytes: Uint8Array }> }>,
 }))
-vi.mock('@/components/kit', async () => {
-  const data = await import('@/services/orchestrators/tabDataOrch')
-  const { tabField } = await import('@/services/lego_blocks/units/tabRecordCodecBlock')
-  const { saveTabFilesOrch } = await import('@/services/orchestrators/tabFilesOrch')
+vi.mock('@/components/kit/DataKit', async () => ({
+  ...await import('@/services/orchestrators/tabDataOrch'),
+  tabField: (await import('@/services/lego_blocks/units/tabRecordCodecBlock')).tabField,
+  saveTabFilesOrch: (await import('@/services/orchestrators/tabFilesOrch')).saveTabFilesOrch,
+}))
+vi.mock('@/components/kit/DocumentKit', async () => {
   const { DocumentError } = await import('@/services/lego_blocks/units/documentProblemBlock')
   const { readSheetRowsBlock } = await import('@/services/lego_blocks/units/sheetRowsBlock')
   const { readZipMembersBlock } = await import('@/services/lego_blocks/units/zipMembersBlock')
@@ -27,15 +29,17 @@ vi.mock('@/components/kit', async () => {
   type Source = { path: string } | { bytes: Uint8Array }
   const bytesOf = async (source: Source) => new Uint8Array('path' in source ? await getVaultFS().readBytes(source.path) : source.bytes)
   return {
-    ...data, tabField, saveTabFilesOrch, DocumentError,
+    DocumentError,
     canReadTabDocumentsOrch: () => true,
     readTabSheetOrch: async (_tab: string, source: Source) => readSheetRowsBlock(await bytesOf(source), world.passwords),
     readTabPdfTextOrch: async (_tab: string, source: Source) => readPdfTextPositionsBlock(pdfjs, await bytesOf(source), world.passwords),
     readTabZipOrch: async (_tab: string, path: string) => (await readZipMembersBlock(await bytesOf({ path }), world.passwords)).members,
-    fetchTabMailOrch: async (_tab: string, query: { skipIds?: string[] }) => ({ messages: world.inbox.filter(mail => !query.skipIds?.includes(mail.id)), more: false, tooLarge: [] }),
-    markTabMailOrch: async (...change: unknown[]) => { world.marked.push(change); return { marked: [], missing: [] } },
   }
 })
+vi.mock('@/components/kit/ServiceKit', () => ({
+  fetchTabMailOrch: async (_tab: string, query: { skipIds?: string[] }) => ({ messages: world.inbox.filter(mail => !query.skipIds?.includes(mail.id)), more: false, tooLarge: [] }),
+  markTabMailOrch: async (...change: unknown[]) => { world.marked.push(change); return { marked: [], missing: [] } },
+}))
 
 import { loadTabLogRowsOrch } from '@/services/orchestrators/tabDataOrch'
 import { saveTabFilesOrch } from '@/services/orchestrators/tabFilesOrch'

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { APP_ICONS, Button, EmptyStateBlock, SelectFieldBlock, TabPageBlock, WorkspacePanelBlock, showTabNoticeBlock } from '@/components/kit'
+import { APP_ICONS, Button, EmptyStateBlock, SelectFieldBlock, TabPageBlock, WorkspacePanelBlock, showTabNoticeBlock } from '@/components/kit/UIKit'
 import type { Asking } from './askingBlock'
 import type { Voice } from './askedBlock'
 import { senderOf } from './arrivingBlock'

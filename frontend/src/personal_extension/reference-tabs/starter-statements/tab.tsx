@@ -1,5 +1,5 @@
 import { ReceiptText } from 'lucide-react'
-import { definePersonalTabBlock } from '@/components/kit'
+import { definePersonalTabBlock } from '@/components/kit/UIKit'
 
 // STARTER: copy this folder to start a tab that takes files the person already has (statements,
 // receipts, exports) and keeps what is in them. See docs/personal-tabs/STARTERS.md.

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, DialogBlock, FieldRowBlock, NumberFieldBlock, TextFieldBlock } from '@/components/kit'
+import { Button, DialogBlock, FieldRowBlock, NumberFieldBlock, TextFieldBlock } from '@/components/kit/UIKit'
 
 // Three short fields that must be answered before a plant exists: a dialog.
 export default function AddPlantDialogBlock({

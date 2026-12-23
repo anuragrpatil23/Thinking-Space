@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { TextInPlaceBlock } from '@/components/kit'
+import { TextInPlaceBlock } from '@/components/kit/UIKit'
 
 vi.mock('@/components/lego_blocks/units/ui/InlineEditorBlock', () => ({
   preloadInlineEditorBlock: () => undefined,

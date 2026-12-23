@@ -19,7 +19,7 @@ const put = (path: string, text: string) => {
 beforeEach(() => {
   src = mkdtempSync(join(tmpdir(), 'kit-past-'))
   root = join(src, 'personal/mine')
-  put('components/kit/index.ts', "export { ButtonBlock, type ToneBlock } from '@/components/ButtonBlock'\n")
+  put('components/kit/UIKit.ts', "export { ButtonBlock, type ToneBlock } from '@/components/ButtonBlock'\n")
 })
 afterEach(() => rmSync(src, { recursive: true, force: true }))
 
@@ -44,7 +44,7 @@ describe('imports past the kit', () => {
 
   it('leaves out the kit, the workspace’s own files, its tabs and its tests', () => {
     const past = "import { x } from '@/services/xBlock'\n"
-    put('personal/mine/fine.ts', "import { a } from '@/components/kit'\nimport type { b } from '@/components/kit/engine'\nimport { c } from './own'\nimport { d } from '@/personal/mine/own'\n")
+    put('personal/mine/fine.ts', "import { a } from '@/components/kit'\nimport { e } from '@/components/kit/UIKit'\nimport type { b } from '@/components/kit/engine'\nimport { c } from './own'\nimport { d } from '@/personal/mine/own'\n")
     put('personal/mine/tabs/log/tab.tsx', past)
     put('personal/mine/tests/one.ts', past)
     put('personal/mine/two.test.ts', past)

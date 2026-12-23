@@ -4,7 +4,7 @@ import { addFeedNoteOrch } from '@/services/orchestrators/feedNotesOrch'
 import { FeedNoteKindBadgeBlock, FeedNoteLineBlock } from '@/components/lego_blocks/units/FeedNoteLineBlock'
 import type { FeedNoteKindBlock } from '@/services/lego_blocks/units/feedNoteBlock'
 import { useFeedNotesBlock } from '@/components/lego_blocks/hooks/shared/useFeedNotesBlock'
-import { InlineEditorBlock, preloadInlineEditorBlock } from '@/components/kit'
+import { InlineEditorBlock, preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 
 type TypedKindBlock = Exclude<FeedNoteKindBlock, 'tagged'>
 

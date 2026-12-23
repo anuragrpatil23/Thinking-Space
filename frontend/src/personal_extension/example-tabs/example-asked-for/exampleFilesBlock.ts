@@ -1,4 +1,4 @@
-import type { ExampleFileBlock, ExampleFilesBlock } from '@/components/kit'
+import type { ExampleFileBlock, ExampleFilesBlock } from '@/components/kit/UIKit'
 
 // A made-up company: booking software for climbing gyms, run by one person. Its customers do not
 // exist. Yesterday the export nine of them had asked for went live. Two know. One left over it.

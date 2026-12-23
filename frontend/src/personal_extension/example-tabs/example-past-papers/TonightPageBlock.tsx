@@ -1,5 +1,8 @@
 import { Check } from 'lucide-react'
-import { EmptyStateBlock, ListGroupBlock, ListRowBlock, SummaryPanelBlock, TabPageBlock, TabSectionBlock, WorkspacePanelBlock, formatTabCountBlock, formatTabDayBlock, formatTabPercentBlock, type TabActionBlock } from '@/components/kit'
+import {
+  EmptyStateBlock, ListGroupBlock, ListRowBlock, SummaryPanelBlock, TabPageBlock, TabSectionBlock,
+  WorkspacePanelBlock, formatTabCountBlock, formatTabDayBlock, formatTabPercentBlock, type TabActionBlock,
+} from '@/components/kit/UIKit'
 import { nameOf, placeOf } from './papersBlock'
 import { daysBetween, leaveAlone, triesOf, weekOf, type Job, type TopicStanding } from './planBlock'
 import ScoreBlock from './ScoreBlock'

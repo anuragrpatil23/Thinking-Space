@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Button, ConnectionRowBlock, DialogBlock, ListGroupBlock, ListRowBlock, TabMailAccountRowBlock, formatTabCountBlock, useTabDocumentPasswordsBlock } from '@/components/kit'
+import { Button, DialogBlock, ListGroupBlock, ListRowBlock, formatTabCountBlock } from '@/components/kit/UIKit'
+import { useTabDocumentPasswordsBlock } from '@/components/kit/DocumentKit'
+import { ConnectionRowBlock, TabMailAccountRowBlock } from '@/components/kit/ServiceKit'
 import { TAB } from './statementsBlock'
 
 /** The mail sign-in, and the passwords of protected files: typed at the file, taken away here. */

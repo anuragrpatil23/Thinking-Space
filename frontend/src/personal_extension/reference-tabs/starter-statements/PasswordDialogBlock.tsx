@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Button, DialogBlock, FieldBlock, PasswordInputBlock, TextFieldBlock, useTabDocumentPasswordsBlock } from '@/components/kit'
+import { Button, DialogBlock, FieldBlock, PasswordInputBlock, TextFieldBlock } from '@/components/kit/UIKit'
+import { useTabDocumentPasswordsBlock } from '@/components/kit/DocumentKit'
 import { TAB, pathOf, type FileRead } from './statementsBlock'
 
 /** A protected file's password: tried on the file, then kept by the desktop app for the next one like it. */

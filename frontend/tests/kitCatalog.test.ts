@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
+// @ts-expect-error plain ES module script, no type declarations
+import { KITS, kitOfNames } from '../scripts/kit-names.mjs'
 
 // The kit is only useful if an agent can find what is in it. This keeps the
 // catalogue (a page for each kit in docs/personal-tabs/kit/, and KIT.md, the map
@@ -8,7 +10,10 @@ import { describe, expect, it } from 'vitest'
 // a piece cannot be exported without being described, or described without
 // existing.
 
-const kitSource = readFileSync(join(__dirname, '../src/components/kit/index.ts'), 'utf-8')
+const SRC = join(__dirname, '../src')
+const kitText = (kit: string) => readFileSync(join(SRC, `components/kit/${kit}.ts`), 'utf-8')
+/** Each piece and the one kit that has it; reading it fails when two do. */
+const kitOf = kitOfNames() as Map<string, string>
 const DOCS = join(__dirname, '../../docs/personal-tabs')
 const map = readFileSync(join(DOCS, 'KIT.md'), 'utf-8')
 const pages = readdirSync(join(DOCS, 'kit')).filter(name => name.endsWith('.md')).map(name => ({ name: `kit/${name}`, text: readFileSync(join(DOCS, 'kit', name), 'utf-8') }))
@@ -19,25 +24,8 @@ const wordsIn = (text: string) => new Set(
   [...text.matchAll(/`([^`\n]+)`/g)].flatMap(span => [...span[1].replace(/…\w+/g, '').matchAll(/[A-Za-z]\w+/g)].map(word => word[0])),
 )
 
-function exportedNames(source: string): string[] {
-  const names: string[] = []
-  for (const block of source.matchAll(/export\s*\{([^}]*)\}/g)) {
-    for (const part of block[1].split(',')) {
-      const item = part.trim().replace(/^type\s+/, '')
-      if (!item) continue
-      const renamed = /\sas\s+(\w+)$/.exec(item)
-      names.push(renamed ? renamed[1] : item)
-    }
-  }
-  for (const star of source.matchAll(/export\s+\*\s+as\s+(\w+)/g)) names.push(star[1])
-  for (const single of source.matchAll(/export\s+type\s*\{([^}]*)\}/g)) {
-    for (const part of single[1].split(',')) if (part.trim()) names.push(part.trim())
-  }
-  return [...new Set(names)]
-}
-
 describe('kit catalogue', () => {
-  const names = exportedNames(kitSource)
+  const names = [...kitOf.keys()]
   // The pages alone: the map names a piece without saying what it is.
   const described = wordsIn(pages.map(page => page.text).join('\n'))
 
@@ -47,8 +35,19 @@ describe('kit catalogue', () => {
     expect(names).toContain('MonthStripBlock')
   })
 
-  it('describes every piece the kit exports', () => {
-    expect(names.filter(name => !described.has(name))).toEqual([])
+  it('describes every piece on a page of the kit that has it', () => {
+    // uikit-pages.md, uikit-tables.md and uikit-boards.md are UIKit's; datakit.md is DataKit's.
+    const words = new Map((KITS as string[]).map(kit => [kit, wordsIn(pages.filter(page => page.name.startsWith(`kit/${kit.toLowerCase()}`)).map(page => page.text).join('\n'))]))
+    expect(names.filter(name => !words.get(kitOf.get(name)!)!.has(name)).map(name => `${name} (${kitOf.get(name)})`)).toEqual([])
+  })
+
+  it('says in the map which kit to import from: a piece stands under its kit, or its row names the kit', () => {
+    let kit = ''
+    const astray = map.slice(0, map.indexOf('## Adding a piece')).split('\n').flatMap((line) => {
+      kit = /^### (\w+Kit)/.exec(line)?.[1] ?? kit
+      return line.startsWith('|') && kit ? [...wordsIn(line)].filter(name => kitOf.has(name) && kitOf.get(name) !== kit && !line.includes(kitOf.get(name)!)) : []
+    })
+    expect(astray).toEqual([])
   })
 
   it('keeps every table whole: each row has as many cells as its heading', () => {
@@ -88,9 +87,20 @@ describe('kit catalogue', () => {
     expect([...homes].filter(([, where]) => new Set(where).size > 1)).toEqual([])
   })
 
-  it('has an index that only hands pieces on: the build leaves out what it hands on and nobody uses (vite.config.ts)', () => {
-    const index = readFileSync(join(__dirname, '../src/components/kit/index.ts'), 'utf-8')
-    const rest = index.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').replace(/export (?:type )?(?:\{[^}]*\}|\* as \w+) from '[^']+';?/g, '')
-    expect(rest.trim()).toBe('')
+  it('has files that only hand pieces on: the build leaves out what nobody uses of them (vite.config.ts)', () => {
+    const code = (kit: string) => kitText(kit).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+    const rest = (KITS as string[]).map(kit => code(kit).replace(/export (?:type )?(?:\{[^}]*\}|\* as \w+) from '[^']+';?/g, '').trim())
+    expect(rest).toEqual(KITS.map(() => ''))
+    // The first address: all five, and no piece of its own.
+    expect(code('index').trim().split('\n')).toEqual((KITS as string[]).map(kit => `export * from './${kit}'`))
+  })
+
+  it('has pieces that import no kit, so that taking one kit does not load another', () => {
+    const files = readdirSync(SRC, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile() && /\.tsx?$/.test(entry.name)).map(entry => join(entry.parentPath, entry.name))
+    const app = files.filter(file => !/^(?:personal_extension|components\/kit)\//.test(relative(SRC, file)))
+    expect(app.length).toBeGreaterThan(500)
+    const importing = app.filter(file => /^(?!\s*(?:\/\/|\*)).*(?:from|import\()\s*['"][^'"]*components\/kit(?:['"/])/m.test(readFileSync(file, 'utf-8')))
+    expect(importing.map(file => relative(SRC, file))).toEqual([])
+    expect((KITS as string[]).filter(kit => /^export .*from '(?:\.|@\/components\/kit)/m.test(kitText(kit)))).toEqual([])
   })
 })

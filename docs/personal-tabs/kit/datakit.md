@@ -2,7 +2,7 @@
 
 The tab's own data, as plain files in the vault: records, logs, journals, settings, files of any kind, SQL over them, and finding notes. Reading what is in a PDF, a spreadsheet or a note is [DocumentKit](documentkit.md); fetching from elsewhere is [ServiceKit](servicekit.md).
 
-Everything here comes from the one import, whatever kit it is in: `import { … } from '@/components/kit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
+Everything on this page comes from DataKit: `import { useTabRecordsBlock } from '@/components/kit/DataKit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
 
 On this page: [Records, logs, journals and settings](#records-logs-journals-and-settings), [Anything else a page loads](#anything-else-a-page-loads), [Files of any kind](#files-of-any-kind), [Any text file in the vault](#any-text-file-in-the-vault), [Kept for a while](#kept-for-a-while), [Questions over tables (SQL)](#questions-over-tables-sql), [Finding notes and files](#finding-notes-and-files).
 
@@ -14,7 +14,7 @@ Which one to pick, and the full rules: [DATA.md](../DATA.md). In short: **a list
 |---|---|
 | `tabField` | The field kinds: `tabField.text()`, `.number()`, `.boolean()`, `.date()`, `.list()`, `.choice([...] as const)`. |
 | `defineTabCollectionOrch` | Declares a set of things kept as one note each. Call once, at the top of a `…Block.ts` file. Returns a `TabCollectionBlock`. |
-| `useTabRecordsBlock` | The collection on screen: `{ status, records, unreadable, error, add, update, remove, reload }` (a `UseTabRecordsBlock`). Each record is a `TabRecordBlock` with your fields plus `id`, `title`, `body`, `path`, `created`, `updated`, `setAside`, and `extra` (every field in the note the tab did not declare). `update` takes a `TabRecordPatchBlock`; one that cannot be saved stays on screen, with Try again in a notice, and goes along with the next change to that item. It is kept only while the tab is open: for longer writing use `useTabDraftBlock`. |
+| `useTabRecordsBlock` | The collection on screen: `{ status, records, unreadable, error, add, update, remove, reload }` (a `UseTabRecordsBlock`; `unreadable` are `TabUnreadableFileBlock`s, for `DataStateBlock`). Each record is a `TabRecordBlock` with your fields plus `id`, `title`, `body`, `path`, `created`, `updated`, `setAside`, and `extra` (every field in the note the tab did not declare). `update` takes a `TabRecordPatchBlock`; one that cannot be saved stays on screen, with Try again in a notice, and goes along with the next change to that item. It is kept only while the tab is open: for longer writing use `useTabDraftBlock`. |
 | `defineTabThingsOrch` | Declares things that each own a folder (`<id>/<id>.md` plus whatever else gathers around the thing). Same arguments as a collection. |
 | `useTabThingsBlock` | Things on screen: `{ status, things, aside, unreadable, error, add, update, setAside, reload }` (a `UseTabThingsBlock`). A thing is never removed; `setAside(id, true)` puts it out of the way and offers Undo. |
 | `tabThingCollectionOrch` | One thing's own set of notes: `tabThingCollectionOrch(things, thingId, { name, fields })` → `<thing>/<name>/<id>.md`. *Not yet proven: no tab here uses it.* |

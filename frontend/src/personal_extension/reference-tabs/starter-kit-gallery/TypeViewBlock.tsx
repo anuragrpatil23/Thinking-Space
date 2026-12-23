@@ -1,30 +1,11 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { AtSign, Leaf, Mic, Sparkles } from 'lucide-react'
 import {
-  APP_ICONS,
-  Button,
-  CheckboxBlock,
-  ComposerActionBlock,
-  ComposerBlock,
-  ComposerPillBlock,
-  DateFieldBlock,
-  FormActionsBlock,
-  FormBlock,
-  FieldRowBlock,
-  InputBlock,
-  NativeSelectBlock,
-  NumberFieldBlock,
-  PasswordInputBlock,
-  SearchFieldBlock,
-  SelectFieldBlock,
-  SwitchFieldBlock,
-  TabSectionBlock,
-  TagsFieldBlock,
-  TextAreaFieldBlock,
-  TextFieldBlock,
-  WorkspaceSegmentedBlock,
-  showTabNoticeBlock,
-} from '@/components/kit'
+  APP_ICONS, Button, CheckboxBlock, ComposerActionBlock, ComposerBlock, ComposerPillBlock, DateFieldBlock,
+  FormActionsBlock, FormBlock, FieldRowBlock, InputBlock, NativeSelectBlock, NumberFieldBlock, PasswordInputBlock,
+  SearchFieldBlock, SelectFieldBlock, SwitchFieldBlock, TabSectionBlock, TagsFieldBlock, TextAreaFieldBlock,
+  TextFieldBlock, WorkspaceSegmentedBlock, showTabNoticeBlock,
+} from '@/components/kit/UIKit'
 
 // The gallery's Type view: every field and control, at rest, and to be clicked,
 // tabbed and typed in. What a field looks like focused, pressed, invalid and

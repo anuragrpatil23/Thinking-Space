@@ -2,9 +2,9 @@
 
 Showing many things, and numbers. The page they stand on, buttons and fields: [uikit-pages.md](uikit-pages.md). Things that move through stages, or are joined by lines: [uikit-boards.md](uikit-boards.md).
 
-Everything here comes from the one import, whatever kit it is in: `import { … } from '@/components/kit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
+Everything on this page comes from UIKit: `import { DataTableBlock } from '@/components/kit/UIKit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
 
-**UIKit here is Thinking Space's own, imported from `@/components/kit`. It is not Apple's UIKit, which only the Swift files in `frontend/ios` use (`import UIKit`).**
+**UIKit here is Thinking Space's own, imported from `@/components/kit/UIKit`. It is not Apple's UIKit, which only the Swift files in `frontend/ios` use (`import UIKit`).**
 
 On this page: [Tables](#tables), [Lists](#lists), [Days](#days), [Numbers and charts](#numbers-and-charts).
 

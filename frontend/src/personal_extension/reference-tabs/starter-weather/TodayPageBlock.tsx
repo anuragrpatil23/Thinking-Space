@@ -1,14 +1,6 @@
 import { CloudSun, Plus } from 'lucide-react'
-import {
-  DataStateBlock,
-  DataTableBlock,
-  EmptyStateBlock,
-  InitialMarkBlock,
-  TabPageBlock,
-  TableCellBlock,
-  formatTabCountBlock,
-  type UseTabThingsBlock,
-} from '@/components/kit'
+import { DataStateBlock, DataTableBlock, EmptyStateBlock, InitialMarkBlock, TabPageBlock, TableCellBlock, formatTabCountBlock } from '@/components/kit/UIKit'
+import type { UseTabThingsBlock } from '@/components/kit/DataKit'
 import type { WeatherDay, cities } from './weatherBlock'
 
 // Every city's weather today, in one table. A city still waiting for its first

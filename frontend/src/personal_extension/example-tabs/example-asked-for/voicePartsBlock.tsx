@@ -1,4 +1,4 @@
-import { ChipBadgeBlock, InitialMarkBlock, formatTabDayBlock } from '@/components/kit'
+import { ChipBadgeBlock, InitialMarkBlock, formatTabDayBlock } from '@/components/kit/UIKit'
 import { SOURCE_NAMES, STATE_NAMES, type Request, type Voice } from './askedBlock'
 import { monthsOf } from './tellingBlock'
 

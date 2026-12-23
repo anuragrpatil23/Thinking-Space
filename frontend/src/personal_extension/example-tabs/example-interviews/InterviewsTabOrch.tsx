@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Grid3x3, Highlighter, Inbox, Mic, Plus, ScrollText, UserMinus } from 'lucide-react'
 import {
-  DataStateBlock, EmptyStateBlock, TabPageBlock, TabWorkspaceBlock, readTabLocalAiOrch, useTabPlaceBlock,
-  type TabActionBlock, type TabLocalAiBlock, type WorkspaceNavSectionBlock,
-} from '@/components/kit'
+  DataStateBlock, EmptyStateBlock, TabPageBlock, TabWorkspaceBlock, useTabPlaceBlock, type TabActionBlock,
+  type WorkspaceNavSectionBlock,
+} from '@/components/kit/UIKit'
+import { readTabLocalAiOrch, type TabLocalAiBlock } from '@/components/kit/AIKit'
 import { AddInterviewPanelBlock, AddThemeDialogBlock } from './AddPanelsBlock'
 import ChapterPageBlock from './ChapterPageBlock'
 import { standingOf } from './evidenceBlock'

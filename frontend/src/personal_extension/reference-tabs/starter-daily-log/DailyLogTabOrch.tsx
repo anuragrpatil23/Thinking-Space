@@ -1,15 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Activity, List } from 'lucide-react'
-import {
-  Button,
-  DialogBlock,
-  NumberFieldBlock,
-  TabWorkspaceBlock,
-  useTabPlaceBlock,
-  useTabLogBlock,
-  useTabSettingsBlock,
-  type WorkspaceNavSectionBlock,
-} from '@/components/kit'
+import { Button, DialogBlock, NumberFieldBlock, TabWorkspaceBlock, useTabPlaceBlock, type WorkspaceNavSectionBlock } from '@/components/kit/UIKit'
+import { useTabLogBlock, useTabSettingsBlock } from '@/components/kit/DataKit'
 import EntriesPageBlock from './EntriesPageBlock'
 import OverviewPageBlock from './OverviewPageBlock'
 import { WEIGHT_SETTINGS_DEFAULTS, usableEntries, weightLog } from './weightLogBlock'

@@ -4,7 +4,7 @@
 // that is older than the kit cannot do that in one go. So it is counted: a change leaves the count the
 // same or lowers it. That way the kit is proven by the large workspaces too, not only by small tabs.
 //
-// One is one file taking from one of the app's modules by its own path, not from '@/components/kit'.
+// One is one file taking from one of the app's modules by its own path, not from one of the kits.
 // `tabs/` (tabs:check has it) and tests are left out.
 // Contract: docs/contracts/CODE-ARCHITECTURE.md, "Past the Kit".
 //
@@ -15,6 +15,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { kitOfNames } from './kit-names.mjs'
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '../src')
 const KIT = 'components/kit'
@@ -51,8 +52,7 @@ function sourceFiles(dir, base = dir) {
 
 /** `[{ file, module, inKit }]`, one for each file and app module; `inKit` are the names the kit has. */
 export function takenPastKit(root, src = SRC) {
-  const kitFile = join(src, KIT, 'index.ts')
-  const kitNames = new Set(existsSync(kitFile) ? importsOf(readFileSync(kitFile, 'utf-8')).flatMap((one) => one.names) : [])
+  const kitNames = kitOfNames(join(src, KIT))
   const within = (folder, path) => { const way = relative(folder, path); return way !== '' && !way.startsWith('..') }
   return sourceFiles(root).sort().flatMap((full) => {
     const modules = new Map()
@@ -83,7 +83,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else if (process.argv.includes('--check')) {
     if (before === null) { console.error(`There is no saved count at ${baseline}.`); process.exit(1) }
     if (taken.length > before) {
-      console.error(`${more} Take ${taken.length - before} or more from '@/components/kit': the same command without --check lists the ${known.length} that the kit already has. If the kit lacks the piece and a second tab could use it, add it there (docs/personal-tabs/KIT.md). Do not raise the number.`)
+      console.error(`${more} Take ${taken.length - before} or more from the kits ('@/components/kit/UIKit' and its four siblings): the same command without --check lists the ${known.length} that the kit already has. If the kit lacks the piece and a second tab could use it, add it there (docs/personal-tabs/KIT.md). Do not raise the number.`)
     } else if (taken.length < before) {
       console.error(`${taken.length} imports go past the kit, down from ${before}. Good: save it with --write and commit ${baseline}.`)
     }
