@@ -51,21 +51,19 @@ export default function FilesPageBlock({ read }: { read: UseTabLogBlock<typeof f
         hint="Statements as a spreadsheet, a zip or a PDF"
         onSaved={saved => void readSavedOrch(saved).then(outcomes => { if (outcomes.length) showTabNoticeBlock(saidOf(outcomes)) }).catch(error => showTabErrorNoticeBlock('Could not read the files', error))}
       />
-      <DataStateBlock status={read.status} error={read.error} onRetry={read.reload} unreadable={read.unreadable}>
-        {read.rows.length > 0 && (
-          <ListGroupBlock>
-            {[...read.rows].reverse().map(file => (
-              <ListRowBlock
-                key={file.id}
-                title={file.file.replace('#', ', ')}
-                subtitle={file.why || (file.fresh === file.found ? formatTabCountBlock(file.found ?? 0, 'line') : `${formatTabCountBlock(file.found ?? 0, 'line')}, ${file.fresh || 'none'} of them new`)}
-                trailing={file.locked
-                  ? <Button type="button" variant="outline" onClick={() => setLocked(file)}>Enter password</Button>
-                  : file.why ? <Button type="button" variant="outline" onClick={() => void again(file)}>Read again</Button> : undefined}
-              />
-            ))}
-          </ListGroupBlock>
-        )}
+      <DataStateBlock status={read.status} error={read.error} onRetry={read.reload} unreadable={read.unreadable} isEmpty={read.rows.length === 0} empty={null}>
+        <ListGroupBlock>
+          {[...read.rows].reverse().map(file => (
+            <ListRowBlock
+              key={file.id}
+              title={file.file.replace('#', ', ')}
+              subtitle={file.why || (file.fresh === file.found ? formatTabCountBlock(file.found ?? 0, 'line') : `${formatTabCountBlock(file.found ?? 0, 'line')}, ${file.fresh || 'none'} of them new`)}
+              trailing={file.locked
+                ? <Button type="button" variant="outline" onClick={() => setLocked(file)}>Enter password</Button>
+                : file.why ? <Button type="button" variant="outline" onClick={() => void again(file)}>Read again</Button> : undefined}
+            />
+          ))}
+        </ListGroupBlock>
       </DataStateBlock>
       {locked && <PasswordDialogBlock file={locked} onClose={() => setLocked(null)} onSaved={() => { setLocked(null); void again(locked) }} />}
     </TabPageBlock>

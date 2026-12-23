@@ -1,6 +1,6 @@
 import { FileSpreadsheet, ReceiptText } from 'lucide-react'
 import {
-  Button, DataStateBlock, DataTableBlock, EmptyStateBlock, TabPageBlock, formatTabCountBlock, formatTabDayBlock, formatTabNumberBlock,
+  DataStateBlock, DataTableBlock, EmptyStateBlock, TabPageBlock, formatTabCountBlock, formatTabDayBlock, formatTabNumberBlock,
   saveTabWorkbookOrch, showTabErrorNoticeBlock, showTabNoticeBlock, useOpenVaultFileBlock, useTabSettingsBlock, type UseTabLogBlock,
 } from '@/components/kit'
 import { CHOICES, MADE, TAB, type lines } from './statementsBlock'
@@ -43,7 +43,7 @@ export default function LinesPageBlock({ kept, onAddFiles }: { kept: UseTabLogBl
         onRetry={kept.reload}
         unreadable={kept.unreadable}
         isEmpty={newest.length === 0}
-        empty={<EmptyStateBlock icon={ReceiptText} title="No lines yet" description="Bring in a statement: a spreadsheet, a zip or a PDF." action={<Button type="button" onClick={onAddFiles}>Add files</Button>} />}
+        empty={<EmptyStateBlock icon={ReceiptText} title="No lines yet" description="Bring in a statement: a spreadsheet, a zip or a PDF." action={{ label: 'Add files', onClick: onAddFiles }} />}
       >
         <DataTableBlock
           rows={newest}
