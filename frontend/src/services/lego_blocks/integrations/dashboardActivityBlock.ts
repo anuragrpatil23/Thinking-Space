@@ -1,3 +1,4 @@
+import { recentNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
 import type { VaultEntry, VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   getNodesByMetadataKey,
@@ -77,7 +78,7 @@ export async function getDashboardActivity(
   fs: VaultFS,
   startIso: string,
   endIso: string,
-  /** Every note, for a caller that has just walked the vault; without it, this walks. */
+  /** Every note, for a caller that has just walked the vault; without it, the list Home's cards share. */
   walked?: VaultEntry[],
 ): Promise<DashboardSeries> {
   const now = Date.now()
@@ -99,7 +100,7 @@ export async function getDashboardActivity(
 
   // 1) Files modified per day (walk vault by mtime). Same approach as fileActivityBlock,
   //    but counts a file under its mtime day regardless of ctime.
-  const entries = walked ?? await fs.walkVault(['.md'])
+  const entries = walked ?? await recentNotesBlock(fs)
   for (const entry of entries) {
     if (IGNORE_PATH_PREFIXES.some((p) => entry.path.startsWith(p))) continue
     const day = isoDay(entry.mtime)
