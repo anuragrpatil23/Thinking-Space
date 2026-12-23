@@ -13,6 +13,8 @@ import {
 } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { cn } from '@/lib/utils'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 // One page of a workspace tab, in the shape F9's pages have: a large title
 // with one line under it, the page's actions on the right, then the content,
@@ -144,25 +146,20 @@ function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
       />
       <span className="line-clamp-4 min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">{notice.text}</span>
       {notice.action && (
-        <button
+        <Button
           type="button"
-          className="shrink-0 rounded-control px-2 py-1 text-body font-semibold text-foreground underline-offset-2 hover:underline"
+          variant="outline"
+          size="sm"
+          className="-my-1 shrink-0"
           onClick={() => {
             void notice.action?.run()
             dismissTabNoticeBlock(notice.id)
           }}
         >
           {notice.action.label}
-        </button>
+        </Button>
       )}
-      <button
-        type="button"
-        aria-label="Dismiss"
-        className="shrink-0 rounded-control p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-        onClick={() => dismissTabNoticeBlock(notice.id)}
-      >
-        <APP_ICONS.close className="h-3.5 w-3.5" />
-      </button>
+      <IconButtonBlock size="sm" icon={APP_ICONS.close} label="Dismiss" className="-my-1 -mr-1 shrink-0" onClick={() => dismissTabNoticeBlock(notice.id)} />
     </div>
   )
 }

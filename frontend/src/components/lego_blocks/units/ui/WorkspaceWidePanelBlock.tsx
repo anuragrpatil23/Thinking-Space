@@ -5,6 +5,7 @@
 import { type ReactNode } from 'react'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 export function WorkspaceWidePanelBlock({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode }) {
   return (
@@ -17,9 +18,7 @@ export function WorkspaceWidePanelBlock({ title, subtitle, onClose, children }: 
             <p className="text-title font-semibold text-foreground">{title}</p>
             {subtitle && <p className="mt-0.5 text-label text-muted-foreground">{subtitle}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-control p-1 text-muted-foreground/70 hover:bg-muted-foreground/10 hover:text-foreground/80 focus:outline-none focus-visible:ring-1 focus-visible:ring-info-vivid/50">
-            <APP_ICONS.close className="h-4 w-4" />
-          </button>
+          <IconButtonBlock size="sm" icon={APP_ICONS.close} label="Close" onClick={onClose} />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
       </div>

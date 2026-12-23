@@ -35,6 +35,9 @@ import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/u
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { loadVaultGraph } from '@/services/orchestrators/vaultGraphOrch'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 const SessionGraphSlideOverBlock = lazy(
   () => import('@/components/lego_blocks/integrations/SessionGraphSlideOverBlock'),
@@ -314,16 +317,15 @@ export default function AiActivityDayTableBlock({
               the ones that are not. The confirmation stays: a clipboard write
               that says nothing is indistinguishable from one that failed. */}
           {copied && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-foreground/70 bg-foreground/10 px-2 py-0.5 text-micro text-foreground">
-              <Check className="h-2.5 w-2.5" />
-              Copied
-            </span>
+            <ChipBadgeBlock tone="good" size="sm" icon={Check}>Copied</ChipBadgeBlock>
           )}
         </div>
       </div>
       {sorted.length === 0 ? (
         <div className="overflow-hidden rounded-lg border border-border/40 bg-card/40 text-xs text-muted-foreground">
-          <div className="px-3 py-4">{loading ? 'Loading sessions…' : 'No sessions on this day.'}</div>
+          <div className="py-1.5">
+            <StateLineBlock kind={loading ? 'waiting' : 'empty'}>{loading ? 'Reading the sessions' : 'No sessions on this day.'}</StateLineBlock>
+          </div>
           {logSessionButton && <div className="border-t border-border/30">{logSessionButton}</div>}
         </div>
       ) : (
@@ -596,9 +598,7 @@ export default function AiActivityDayTableBlock({
                               </span>
                             )}
                             {modelLabel && (
-                              <span className="rounded bg-muted/40 px-1.5 py-0.5 text-foreground/70">
-                                {modelLabel}
-                              </span>
+                              <ChipBadgeBlock tone="neutral" size="sm">{modelLabel}</ChipBadgeBlock>
                             )}
                             <span className="text-muted-foreground/60">
                               · {c.sessions.length} session{c.sessions.length === 1 ? '' : 's'}
@@ -660,63 +660,67 @@ export default function AiActivityDayTableBlock({
                         {(enableGraphPeek || (!isReconstructed && !isReading)) && (
                         <div className="flex flex-wrap items-center gap-2 pt-1">
                           {!isReconstructed && !isReading && !isManual && (
-                          <button
+                          <Button
                             type="button"
+                            variant="outline"
+                            size="sm"
                             onClick={e => {
                               e.stopPropagation()
                               setTranscriptChain(c)
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
                           >
-                            <Maximize2 className="h-3 w-3" />
+                            <Maximize2 />
                             Show entire chain
-                          </button>
+                          </Button>
                           )}
                           {isManual && manualSessionsEnabled && (
-                          <button
+                          <Button
                             type="button"
+                            variant="outline"
+                            size="sm"
                             onClick={e => {
                               e.stopPropagation()
                               void openManualEdit(c)
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
                             title="Edit or delete this logged session"
                           >
-                            <Pencil className="h-3 w-3" />
+                            <Pencil />
                             Edit session
-                          </button>
+                          </Button>
                           )}
                           {enableGraphPeek && !isManual && (
-                          <button
+                          <Button
                             type="button"
+                            variant="outline"
+                            size="sm"
                             onClick={e => {
                               e.stopPropagation()
                               setPeekChain(c)
                             }}
                             onMouseEnter={warmVaultGraph}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
                             title="Open the vault graph zoomed to this session's files"
                           >
-                            <Share2 className="h-3 w-3" />
+                            <Share2 />
                             Show in graph
-                          </button>
+                          </Button>
                           )}
                         </div>
                         )}
                         {isReading && isReadingSessionEditableBlock(c.source) && (
                         <div className="pt-1">
-                          <button
+                          <Button
                             type="button"
+                            variant="outline"
+                            size="sm"
                             onClick={e => {
                               e.stopPropagation()
                               setEditingChain(c)
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
                             title="Adjust this session's start, end, or pages. Other nearby records of the same document will be absorbed."
                           >
-                            <Pencil className="h-3 w-3" />
+                            <Pencil />
                             Edit session
-                          </button>
+                          </Button>
                         </div>
                         )}
                       </td>
@@ -893,12 +897,13 @@ function ChainTopicCellBlock({
           />
         )}
         {isReconstructed && (
-          <span
-            className="shrink-0 rounded bg-warning-vivid/15 px-1 py-px text-micro text-warning-vivid/90"
+          <ChipBadgeBlock
+            tone="warning"
+            size="sm"
             title="Rebuilt from the prompt history log — the original transcript was deleted by Claude Code's cleanup. Times and prompt counts are real; tokens and assistant turns are gone."
           >
             Rebuilt
-          </span>
+          </ChipBadgeBlock>
         )}
         <span className={cn(stacked ? 'line-clamp-2' : 'truncate', isAi && 'text-foreground/85')}>{title}</span>
         {loading && (
@@ -966,30 +971,33 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
             on screen and genuinely is stale, but saying so next to a spinner
             reads as a problem rather than as the thing being fixed. */}
         {stale && !loading && (
-          <span
-            className="shrink-0 rounded bg-warning-vivid/15 px-1 py-px text-micro text-warning-vivid/90"
+          <ChipBadgeBlock
+            tone="warning"
+            size="sm"
             title="This summary was written for an earlier shape of the sitting — its message count or time bounds have since changed. It is kept rather than rebuilt automatically, because regenerating costs a model call. Click regenerate to bring it up to date."
           >
             Out of date
-          </span>
+          </ChipBadgeBlock>
         )}
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
+          className="ml-auto"
           onClick={e => {
             e.stopPropagation()
             refresh()
           }}
-          disabled={loading}
-          className="ml-auto inline-flex items-center gap-1 rounded-full border border-border/40 bg-card/40 px-1.5 py-0.5 text-micro text-muted-foreground transition-colors hover:border-border/70 hover:text-foreground disabled:opacity-40"
+          busy={loading}
           title={
             blocked
               ? 'Generate this title now — overrides the battery / Low Power Mode pause'
               : 'Regenerate this title with the currently-selected provider (bypasses reuse — forces a re-run even if a higher-tier version is cached)'
           }
         >
-          <RefreshCw className={cn('h-2.5 w-2.5', loading && 'animate-spin')} />
+          <RefreshCw />
           Regenerate
-        </button>
+        </Button>
       </div>
       {/* The chain's own title, set apart from the body it heads. At the same
           weight and size as the summary it read as the summary's first

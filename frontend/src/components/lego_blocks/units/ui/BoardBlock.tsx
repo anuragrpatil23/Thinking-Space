@@ -4,6 +4,7 @@ import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowM
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { panelClassBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 export interface BoardColumnBlock {
   id: string
@@ -82,9 +83,7 @@ export function BoardBlock<T>({
                 <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{cards.length}</span>
               </h3>
               {onAdd && (
-                <button type="button" aria-label={`Add to ${column.title}`} onClick={() => onAdd(column.id)} className="rounded-control p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
-                  <Plus className="h-4 w-4" />
-                </button>
+                <IconButtonBlock size="sm" icon={Plus} label={`Add to ${column.title}`} className="-my-1" onClick={() => onAdd(column.id)} />
               )}
             </header>
             {cards.length === 0 && <p className="px-1.5 pb-2 pt-1 text-label text-muted-foreground/80">{emptyText}</p>}

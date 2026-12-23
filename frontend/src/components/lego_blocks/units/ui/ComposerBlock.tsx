@@ -1,9 +1,11 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, type CSSProperties, type ReactNode } from 'react'
-import { ArrowUp, ChevronDown, type LucideIcon } from 'lucide-react'
+import { ArrowUp, type LucideIcon } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { cn } from '@/lib/utils'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 // The box a person writes more than a line in, with what acts on it beside it:
 // a reply, a question for the AI, a quick note, a note on a highlight. One
@@ -199,42 +201,20 @@ export function ComposerPillBlock({ icon: Icon, label, onClick, menu = false, pr
   disabled?: boolean
   title?: string
 }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-pressed={pressed}
-      aria-label={label ? undefined : title}
-      title={title}
-      className={cn(
-        'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control border text-label font-medium transition-colors disabled:opacity-50',
-        TARGET,
-        label ? 'px-2.5' : 'w-7 justify-center',
-        pressed ? 'border-transparent bg-info-vivid/15 text-info-strong' : 'border-border bg-control text-foreground hover:bg-control-over active:bg-control-press',
-      )}
-    >
-      {Icon && <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />}
-      {label && <span className="truncate">{label}</span>}
-      {menu && <ChevronDown className="-mr-0.5 h-3 w-3 shrink-0 text-muted-foreground" strokeWidth={2.25} />}
-    </button>
-  )
+  // An icon alone is a button like the ones beside it; with words it is a chip.
+  if (!label) {
+    return (
+      <Button type="button" variant="outline" size="sm" square onClick={onClick} disabled={disabled} on={pressed} aria-label={title} title={title}>
+        {Icon && <Icon strokeWidth={1.9} />}
+      </Button>
+    )
+  }
+  return <ChipBlock icon={Icon} menu={menu} on={pressed} onClick={onClick} disabled={disabled} title={title}>{label}</ChipBlock>
 }
 
 /** A quiet icon in a composer's row: attach, dictate, clear. `label` is what a screen reader says. */
 export function ComposerActionBlock({ icon: Icon, label, onClick, disabled }: { icon: LucideIcon; label: string; onClick: () => void; disabled?: boolean }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      disabled={disabled}
-      className={cn('flex h-7 w-7 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-border/70 disabled:opacity-50', TARGET)}
-    >
-      <Icon className="h-4 w-4" strokeWidth={1.75} />
-    </button>
-  )
+  return <IconButtonBlock size="sm" icon={Icon} label={label} onClick={onClick} disabled={disabled} />
 }
 
 /**

@@ -8,7 +8,10 @@ import { ChevronRight, Square } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { WorkspaceSegmentedBlock, type WorkspaceSegmentedOptionBlock } from './WorkspacePartsBlock'
-import { SYNC_ACTION, SYNC_INK, SYNC_TONE_DOT, SyncSheetFrameBlock, syncWhenBlock, type SyncToneBlock } from './SyncSheetPartsBlock'
+import { SYNC_INK, SYNC_TONE_DOT, SyncSheetFrameBlock, syncWhenBlock, type SyncToneBlock } from './SyncSheetPartsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 
 export type SyncMarkStateBlock = 'fresh' | 'due' | 'never' | 'failed' | 'waiting' | 'working'
 /** One thing a kind of data covers (a company, a feed), and where it stands. */
@@ -86,16 +89,18 @@ function SyncRowViewBlock({ row }: { row: SyncRowBlock }) {
         )}
         <span className={cn('shrink-0 text-caption tabular-nums', row.busy ? SYNC_INK : 'text-muted-foreground')}>{row.status}</span>
         {row.run && (
-          <button
+          <Button
             type="button"
+            square
+            size="sm"
             onClick={row.run.onClick}
             disabled={row.run.disabled}
             aria-label={row.run.label}
             title={row.run.title}
-            className={cn(SYNC_ACTION, 'shrink-0 self-center p-1 opacity-50 focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-30')}
+            className="-my-1.5 self-center opacity-60 focus-visible:opacity-100 group-hover:opacity-100"
           >
-            <APP_ICONS.refresh className={cn('h-3 w-3', row.spinning && 'animate-spin motion-reduce:animate-none')} />
-          </button>
+            <SpinnerBlock icon={APP_ICONS.refresh} turning={Boolean(row.spinning)} />
+          </Button>
         )}
       </div>
       {row.marks && row.marks.length > 0 ? <SyncMarksBlock marks={row.marks} /> : row.share && row.share.total > 1 && <SyncShareBarBlock share={row.share} />}
@@ -146,20 +151,20 @@ export function SyncPanelBlock({ anchor, onClose, label = 'Sync', tone, headline
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
             {stop && progress !== null && (
-              <button type="button" onClick={stop.onClick} title={stop.title} className={cn(SYNC_ACTION, 'inline-flex items-center gap-1 px-2 py-1 text-label font-medium')}>
-                <Square className="h-2.5 w-2.5 fill-current" />Stop
-              </button>
+              <Button type="button" variant="outline" size="sm" onClick={stop.onClick} title={stop.title}>
+                <Square className="fill-current" />Stop
+              </Button>
             )}
-            <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted-foreground/70 hover:bg-muted-foreground/10 hover:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-info-vivid/50"><APP_ICONS.close className="h-4 w-4" /></button>
+            <IconButtonBlock size="sm" icon={APP_ICONS.close} label="Close" onClick={onClose} />
           </div>
         </div>
         {(tabs || action) && (
           <div className="mt-3 flex items-center gap-2">
             {tabs && <WorkspaceSegmentedBlock ariaLabel={tabs.label} options={tabs.options} value={tabs.value} onChange={tabs.onChange} />}
             {action && (
-              <button type="button" disabled={action.disabled} onClick={action.onClick} title={action.title} className={cn(SYNC_ACTION, 'ml-auto px-2 py-1 text-label font-medium')}>
+              <Button type="button" variant="outline" size="sm" className="ml-auto" disabled={action.disabled} onClick={action.onClick} title={action.title}>
                 {action.label}
-              </button>
+              </Button>
             )}
           </div>
         )}

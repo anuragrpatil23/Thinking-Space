@@ -2,6 +2,7 @@ import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock
 import { useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
 
 // Any JSON value as a readable list: each key in words beside its value,
 // nested objects and lists indented and foldable, short lists of plain values
@@ -26,7 +27,7 @@ function isColourWordBlock(text: string): boolean {
 function PlainValueBlock({ value }: { value: JsonValue }) {
   if (value === null || value === undefined || value === '') return <span className="text-muted-foreground">none</span>
   if (typeof value === 'boolean') {
-    return <span className={cn('rounded px-1.5 py-px text-caption font-medium', value ? 'bg-success-vivid/15 text-success-strong' : 'bg-muted-foreground/10 text-muted-foreground')}>{value ? 'yes' : 'no'}</span>
+    return <ChipBadgeBlock tone={value ? 'good' : 'neutral'} size="sm">{value ? 'yes' : 'no'}</ChipBadgeBlock>
   }
   if (typeof value === 'number') return <span className="font-medium tabular-nums text-link">{Math.abs(value) >= 10000 ? value.toLocaleString() : String(value)}</span>
   const text = String(value)

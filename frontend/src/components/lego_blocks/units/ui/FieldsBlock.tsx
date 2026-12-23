@@ -8,6 +8,8 @@ import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { FIELD_FRAME_CLASS_BLOCK, InputBlock, PasswordInputBlock, fieldClassBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import type { UseTabSecretBlock } from '@/components/lego_blocks/hooks/useTabSecretBlock'
 import { cn } from '@/lib/utils'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 // Everything a person types or picks. Each field is a label, the control, and
 // one line under it (a hint, or the error in its place). `onChange` always
@@ -397,14 +399,7 @@ export function SearchFieldBlock({
         className="w-full pl-8 pr-8"
       />
       {value && (
-        <button
-          type="button"
-          aria-label="Clear search"
-          onClick={() => onChange('')}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-border"
-        >
-          <APP_ICONS.close className="h-3.5 w-3.5" />
-        </button>
+        <IconButtonBlock size="sm" icon={APP_ICONS.close} label="Clear search" className="absolute right-0.5 top-1/2 -translate-y-1/2" onClick={() => onChange('')} />
       )}
     </div>
   )
@@ -442,12 +437,7 @@ export function TagsFieldBlock({
         onClick={() => inputRef.current?.focus()}
       >
         {value.map(tag => (
-          <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-label text-foreground">
-            {tag}
-            <button type="button" aria-label={`Remove ${tag}`} onClick={() => onChange(value.filter(existing => existing !== tag))} className="ltm-touch-reach rounded-full text-muted-foreground hover:text-foreground [@media(pointer:coarse)]:px-2">
-              <APP_ICONS.close className="h-3 w-3" />
-            </button>
-          </span>
+          <ChipBlock key={tag} size="sm" onRemove={() => onChange(value.filter(existing => existing !== tag))}>{tag}</ChipBlock>
         ))}
         <InputBlock
           bare
@@ -475,9 +465,7 @@ export function TagsFieldBlock({
       {offered.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {offered.map(tag => (
-            <button key={tag} type="button" onMouseDown={event => event.preventDefault()} onClick={() => add(tag)} className="rounded-full border border-border/70 px-2 py-0.5 text-label text-muted-foreground hover:bg-muted hover:text-foreground">
-              {tag}
-            </button>
+            <ChipBlock key={tag} size="sm" onMouseDown={event => event.preventDefault()} onClick={() => add(tag)}>{tag}</ChipBlock>
           ))}
         </div>
       )}

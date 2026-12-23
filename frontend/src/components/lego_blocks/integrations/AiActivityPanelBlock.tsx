@@ -60,6 +60,8 @@ import {
   calendarRangeBlock,
   dayAfterRolloverBlock,
 } from '@/services/lego_blocks/units/aiActivityRangeBlock'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import { BannerBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 /** Which view produced the current drill selection. The detail (table + summary,
  *  plus the day timeline for the heatmap) docks under the section that owns the
@@ -635,26 +637,22 @@ export default function AiActivityPanelBlock({
           lives with the chips rather than inside any one section. */}
       {activeProject && (
         <div className="mt-2">
-          <button
-            type="button"
+          <ChipBlock
+            on
+            size="sm"
             onClick={() => setActiveProject(null)}
-            className="rounded-full border border-border/40 bg-card/40 px-2 py-0.5 text-micro text-muted-foreground hover:border-border/70 hover:text-foreground"
+            onRemove={() => setActiveProject(null)}
+            removeLabel="Clear filter"
             title={`Total active time for ${activeProject} across the visible range`}
           >
-            clear filter · {activeProject}
-            {activeProjectRangeDuration && activeProjectRangeDuration !== '—' && (
-              <span className="ml-1 tabular-nums text-foreground/70">
-                · {activeProjectRangeDuration}
-              </span>
-            )}
-          </button>
+            {activeProject}
+            {activeProjectRangeDuration && activeProjectRangeDuration !== '—' && ` · ${activeProjectRangeDuration}`}
+          </ChipBlock>
         </div>
       )}
 
       {activity.error && (
-        <div className="mt-3 rounded-2xl border border-destructive-vivid/30 bg-destructive-vivid/5 p-3 text-xs text-destructive-strong">
-          {activity.error}
-        </div>
+        <div className="mt-3"><BannerBlock tone="bad">{activity.error}</BannerBlock></div>
       )}
 
       {/* All three views stacked as collapsible sections (no more toggle). Each
@@ -816,16 +814,9 @@ const SOURCE_LABELS: Record<AiSourceFilter, string> = {
   reading: 'Reading',
 }
 
-// The header's two filters are two words — "All" and "7d" — each its own
-// trigger for a plain list menu, the same surface the range menu always had.
-// They are set once and left, so they get a word each and nothing more. What
-// was tried first, in order: two bordered capsules of black pills (the two
-// heaviest marks on the card, with selections of different sizes); the same
-// rows as bare text (still two lines of options open in the corner); one
-// summary line opening a captioned grid card (a panel over the project list,
-// for two choices).
-const FILTER_FOCUS_CLASS = 'outline-none focus-visible:ring-1 focus-visible:ring-foreground/40'
-const FILTER_TRIGGER_CLASS = `ltm-touch-reach inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-caption font-medium leading-none transition-colors ${FILTER_FOCUS_CLASS}`
+// The header's filters are small chips that open a plain list menu, the same surface the range menu
+// has. They are set once and left, so they get a word each and nothing more: lines of options open in
+// the corner, and a captioned card for two choices, were tried and were too much.
 const FILTER_MENU_CLASS = 'rounded-lg p-1 text-xs'
 /** Under its button, lined up with the right edge; with the left one on a phone. */
 const filterMenuAlign = () => (window.innerWidth < 640 ? 'start' : 'end')
@@ -963,21 +954,17 @@ function ActorMenu({
     id === 'me' ? counts.me : id === 'agents' ? counts.agents : counts.me + counts.agents
   return (
     <span className="relative">
-      <button
+      <ChipBlock
         ref={buttonRef}
-        type="button"
+        size="sm"
+        menu
         onClick={() => setOpen(o => !o)}
-        className={cn(
-          FILTER_TRIGGER_CLASS,
-          open ? 'bg-foreground/10 text-foreground' : 'text-muted-foreground hover:text-foreground',
-        )}
         title="Whose time to show: sessions you worked in, or work other sessions handed to agents"
         aria-haspopup="menu"
         aria-expanded={open}
       >
         {label}
-        <ChevronDown className="h-3 w-3 opacity-60" />
-      </button>
+      </ChipBlock>
       {open && (
         <PopoverBlock anchor={buttonRef} onClose={() => setOpen(false)} role="menu" align={filterMenuAlign()} className={cn(FILTER_MENU_CLASS, 'min-w-[136px]')}>
             {AI_ACTOR_VIEWS.map(o => {
@@ -1047,21 +1034,17 @@ function SourceMenu({
       : null
   return (
     <span className="relative">
-      <button
+      <ChipBlock
         ref={buttonRef}
-        type="button"
+        size="sm"
+        menu
         onClick={() => setOpen(o => !o)}
-        className={cn(
-          FILTER_TRIGGER_CLASS,
-          open ? 'bg-foreground/10 text-foreground' : 'text-muted-foreground hover:text-foreground',
-        )}
         title="Which sessions to show"
         aria-haspopup="menu"
         aria-expanded={open}
       >
         {readingLabel ?? SOURCE_LABELS[value]}
-        <ChevronDown className="h-3 w-3 opacity-60" />
-      </button>
+      </ChipBlock>
       {open && (
         <PopoverBlock anchor={buttonRef} onClose={() => setOpen(false)} role="menu" align={filterMenuAlign()} className={cn(FILTER_MENU_CLASS, 'min-w-[136px]')}>
             {opts.map(o => {
@@ -1195,22 +1178,18 @@ function QuickRangeMenu({
   ]
   return (
     <span className="relative">
-      <button
+      <ChipBlock
         ref={buttonRef}
-        type="button"
+        size="sm"
+        menu
         onClick={() => setOpen(o => !o)}
-        className={cn(
-          FILTER_TRIGGER_CLASS,
-          'tabular-nums',
-          open ? 'bg-foreground/10 text-foreground' : 'text-muted-foreground hover:text-foreground',
-        )}
         title="Range — rolling, this week, last week, this month, custom"
         aria-haspopup="menu"
         aria-expanded={open}
+        className="tabular-nums"
       >
         {label}
-        <ChevronDown className="h-3 w-3 opacity-60" />
-      </button>
+      </ChipBlock>
       {open && (
         <PopoverBlock
           anchor={buttonRef}
