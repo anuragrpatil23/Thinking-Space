@@ -153,4 +153,49 @@ esac`)
     expect(builds()).toEqual([PHONE, PAD])
     expect(existsSync(at('profiles/old.mobileprovision'))).toBe(true)
   })
+
+  /** An app folder with this build number, signed for these devices. */
+  function app(path: string, build: string, daysLeft: number, udids: string[]) {
+    mkdirSync(path, { recursive: true })
+    writeFileSync(join(path, 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleVersion</key><string>${build}</string></dict></plist>`)
+    profile(join(path, 'embedded.mobileprovision'), daysLeft, udids)
+  }
+  /** Keeps the build number of every app that reaches a device. */
+  function rememberBuilds() {
+    const stub = readFileSync(join(bin, 'xcrun'), 'utf8')
+    exe(join(bin, 'xcrun'), stub.replace('#!/bin/bash\n', '').replace(`echo "$*" >>`, `/usr/bin/plutil -extract CFBundleVersion raw -o - "\${@: -1}/Info.plist" >> "${at('landed')}"; echo "$*" >>`))
+  }
+  const landed = () => (existsSync(at('landed')) ? readFileSync(at('landed'), 'utf8').trim().split('\n') : [])
+  const holds = (build: string, daysLeft: number) => writeFileSync(at('.thinking-space/ios-auto-renew-state.json'), JSON.stringify({ [BUNDLE]: Object.fromEntries(
+    [PHONE, PAD].flatMap(udid => [[`device:${udid}`, String(Math.floor(Date.now() / 1000 + daysLeft * DAY))], [`build:${udid}`, build]])) }))
+
+  it('renews with the app that was shipped, not with what an old checkout builds', () => {
+    rememberBuilds()
+    app(at('App.app'), '20261201.0900', 2.5, [PHONE, PAD])
+    app(at('.thinking-space/ios-shipped', BUNDLE, 'App.app'), '20261223.0900', 2.5, [PHONE])
+    expect(run().match(/✓ installed/g)).toHaveLength(2)
+    expect(landed()).toEqual(['20261223.0900', '20261223.0900'])
+  })
+
+  it('installs a ship that found the device away, on a locked Mac, once', () => {
+    rememberBuilds()
+    mac({ locked: true })
+    holds('20261220.0900', 6)
+    app(at('.thinking-space/ios-ready', BUNDLE, PAD, 'App.app'), '20261223.0900', 6, [PAD])
+    devices([PHONE]); rememberBuilds()
+    expect(run()).toContain('not on this network')
+    devices([PHONE, PAD]); rememberBuilds()
+    expect(run()).toContain(`${PAD}: ✓ installed`)
+    expect(run()).not.toContain('✓ installed')
+    expect(landed()).toEqual(['20261223.0900'])
+    expect(builds()).toEqual([])
+  })
+
+  it('never puts an older waiting copy over a newer one', () => {
+    rememberBuilds()
+    holds('20261223.0900', 6)
+    app(at('.thinking-space/ios-ready', BUNDLE, PAD, 'App.app'), '20261220.0900', 6, [PAD])
+    expect(run()).not.toContain('✓ installed')
+    expect(landed()).toEqual([])
+  })
 })

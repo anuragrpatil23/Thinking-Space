@@ -11,6 +11,17 @@
 JQ="${JQ:-/usr/bin/jq}"
 PROFILE_DIR="${TS_IOS_PROFILE_DIR:-$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles}"
 DEVICE_PROFILE_DIR="${TS_IOS_DEVICE_PROFILE_DIR:-$HOME/.thinking-space/ios-device-profiles}"
+# The app as it was last shipped. A renewal puts this back with a new profile; what it
+# builds only makes Xcode mint one, and may come from a checkout that is behind.
+SHIPPED_DIR="${TS_IOS_SHIPPED_DIR:-$HOME/.thinking-space/ios-shipped}"
+# Signed copies that wait for their device: <bundle>/<udid>/<name>.app
+READY_DIR="${TS_IOS_READY_DIR:-$HOME/.thinking-space/ios-ready}"
+
+app_build() { /usr/bin/plutil -extract CFBundleVersion raw -o - "$1/Info.plist" 2>/dev/null || true; }
+keep_shipped() {  # <bundle> <signed app>
+  local to="$SHIPPED_DIR/$1/$(basename "$2")"
+  rm -rf "$to.new"; mkdir -p "${to%/*}" && ditto "$2" "$to.new" && rm -rf "$to" && mv "$to.new" "$to"
+}
 
 profile_exp() {  # <file> → expiry epoch, or 0
   local iso
@@ -78,6 +89,8 @@ sign_unsigned() {  # <built app> <profile>
   # Extensions carry entitlements and profiles of their own, which this does not know.
   [ ! -d "$1/PlugIns" ] || return 1
   tmp="$(mktemp -d)"; ent="$tmp/entitlements.plist"
+  # The profile may be the one still in this very app, from the build before.
+  cp "$2" "$tmp/profile" || { rm -rf "$tmp"; return 1; }
   security cms -D -i "$2" >"$tmp/profile.plist" 2>/dev/null || true
   for ((i = 0; i < 10; i++)); do
     /usr/bin/plutil -extract "DeveloperCertificates.$i" raw -o "$tmp/cert" "$tmp/profile.plist" >/dev/null 2>&1 || break
@@ -93,7 +106,7 @@ sign_unsigned() {  # <built app> <profile>
       codesign --force --sign "$who" "$f" 2>/dev/null || rc=1
     done
     [ $rc = 0 ] \
-      && cp "$2" "$1/embedded.mobileprovision" \
+      && cp "$tmp/profile" "$1/embedded.mobileprovision" \
       && codesign --force --sign "$who" --entitlements "$ent" --generate-entitlement-der "$1" 2>/dev/null \
       && codesign --verify --deep --strict "$1" 2>/dev/null || rc=1
   fi

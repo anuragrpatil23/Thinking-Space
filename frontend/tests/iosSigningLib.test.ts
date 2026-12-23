@@ -94,6 +94,8 @@ while [ $# -gt 0 ]; do [ "$1" = --entitlements ] && cp "$2" "${at('entitlements'
     const rights = readFileSync(at('entitlements'), 'utf8')
     expect(rights).toContain(`TEAM.${BUNDLE}`)
     expect(rights).not.toContain('keychain-access-groups')
+    // The next build still has it inside, and that can be the best one there is
+    expect(sh(`sign_unsigned "${at('App.app')}" "${at('App.app/embedded.mobileprovision')}" && echo signed`)).toBe('signed')
   })
 
   it('refuses without that certificate on this Mac, and for an app with extensions', () => {
