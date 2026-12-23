@@ -30,6 +30,8 @@ table[data-pins] > tbody > tr.border-t:not(:first-child) > td { background-image
 @supports (color: oklch(from red l c h)) {
   .ltm-table-head { --head: oklch(from var(--ltm-explorer-selected-color, #0063e1) clamp(var(--bar-darkest), l, var(--bar-lightest)) c h); }
 }
+/* A table with no card: the same line, and no tint. */
+.ltm-table-head-plain { background: linear-gradient(hsl(var(--foreground) / 0.16), hsl(var(--foreground) / 0.16)) bottom / 100% 1px no-repeat hsl(var(--card)); }
 /* The headings' own line stands there already. */
 table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0; }
 /* The arrow of a filtered column: a solid sign. */
@@ -57,7 +59,7 @@ table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0;
 
 /* The cell that opens its row: the hand over it and the weight of its name say so, and nothing else. */
 .ltm-table-opens { cursor: pointer; font-weight: 600; }
-.ltm-table-opens .text-muted-foreground { font-weight: 400; }
+.ltm-table-opens .text-muted-foreground, tr[data-table-card] .font-semibold .text-muted-foreground { font-weight: 400; }
 
 /* No scroll bars: a soft fade at an edge that has more. Said twice over, because a workspace tab gives
    everything in it a thin bar (scrollbars.css), which came later and won. */

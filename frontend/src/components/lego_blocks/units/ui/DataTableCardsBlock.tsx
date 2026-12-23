@@ -132,7 +132,15 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
             {places.left > 0 && <span>{places.left} more</span>}
           </div>
         )}
-        {note && <div className="mt-1 text-caption text-muted-foreground empty:hidden">{note}</div>}
+        {note && (
+          <div
+            className="mt-1 text-caption text-muted-foreground empty:hidden"
+            // What is pressed in the note is not the card.
+            onClick={(event) => { if ((event.target as Element).closest('button, a, input, textarea, [contenteditable]')) event.stopPropagation() }}
+          >
+            {note}
+          </div>
+        )}
         {panel && <div className="mt-2 select-text" onClick={event => event.stopPropagation()}>{panel}</div>}
       </td>
     </tr>

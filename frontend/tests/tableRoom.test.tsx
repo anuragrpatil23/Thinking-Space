@@ -81,7 +81,7 @@ describe('a compact table', () => {
 
   it('stays rows on a phone, high enough for a finger', () => {
     layoutOf.isPhone = true
-    render(table({ compact: true }))
+    render(table({ compact: true, onRowClick: () => undefined }))
     expect(document.querySelector('[data-table-card]')).toBeNull()
     expect(document.querySelector('tbody td')!.className).toContain('h-11')
   })
@@ -96,6 +96,23 @@ describe('a line under a row', () => {
     // What is empty is taken away by its row's own class: jsdom reads no stylesheet.
     expect(notes[0].closest('tr')!.className).toContain(':empty)]:hidden')
     expect(notes[1].textContent).toBe('Water it')
+  })
+})
+
+describe('a table without headings', () => {
+  it('keeps its card and lines, with nothing to press where the headings would be', () => {
+    render(table({ headings: false, cells: false }))
+    expect(document.querySelector('thead')!.className).toBe('sr-only')
+    expect(document.querySelectorAll('thead button')).toHaveLength(0)
+    expect(lineOf('bed 1').className).toContain('border-t')
+  })
+
+  it('can be cards on a phone though its rows are pressed whole', () => {
+    layoutOf.isPhone = true
+    const open = vi.fn()
+    render(table({ cells: false, phone: 'cards', onRowClick: open }))
+    fireEvent.click(document.querySelector('[data-table-card]')!)
+    expect(open).toHaveBeenCalledWith(BEDS[0])
   })
 })
 

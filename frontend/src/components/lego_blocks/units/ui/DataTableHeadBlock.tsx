@@ -140,7 +140,7 @@ export function DataTableHeadBlock<T>({
                 isTinted ? 'ltm-table-head font-semibold' : 'font-medium text-muted-foreground',
                 isRight ? 'text-right' : 'text-left',
                 column.headerClassName,
-                !isTinted && 'bg-card',
+                !isTinted && 'ltm-table-head-plain',
                 isSticky ? 'sticky top-0 z-[3]' : 'relative',
                 index < pins && ['sticky z-[4]', index === pins - 1 && 'ltm-table-pin-edge'],
                 moving?.key === column.key && 'opacity-50',
