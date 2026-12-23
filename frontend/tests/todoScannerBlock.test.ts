@@ -16,7 +16,7 @@ class MutableVaultFS implements VaultFS {
   async read(path: string): Promise<string> {
     const normalized = this.normalize(path)
     const content = this.files.get(normalized)
-    if (content == null) throw new Error(`Missing file: ${normalized}`)
+    if (content == null) throw new Error(`No such file: ${normalized}`)
     return content
   }
 

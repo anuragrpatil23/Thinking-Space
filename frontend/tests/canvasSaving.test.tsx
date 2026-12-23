@@ -34,7 +34,7 @@ function start(...tiles: CanvasTile[]) {
   setVaultFSInstance(vault.fs)
 }
 
-beforeEach(() => { vi.useFakeTimers() })
+beforeEach(() => { localStorage.clear(); vi.useFakeTimers() })
 afterEach(() => { cleanup(); resetVaultFSInstance(); vi.useRealTimers() })
 
 describe('the home board', () => {
@@ -144,5 +144,24 @@ describe('the home board', () => {
     act(() => one.result.current.updateTileText('a', 'a again'))
     await pass(1000)
     expect(texts()).toEqual(['a again', 'b from two'])
+  })
+
+  it('brings back what could not be saved on leaving, also after a restart', async () => {
+    start(tile('a', 'mine'), tile('b', 'b'))
+    const { result, unmount } = openBoard()
+    await pass(1000)
+    const write = vault.fs.write
+    vault.fs.write = async () => { throw new Error('disk full') }
+    act(() => result.current.updateTileText('a', 'mine, and more'))
+    unmount()
+    await pass(100)
+    vault.fs.write = write
+    vault.files.set(PATH, file(tile('a', 'mine'), tile('b', 'b from elsewhere')))
+    const again = openBoard(adapter())
+    await pass(100)
+    expect(again.result.current.tiles.map(entry => (entry as { text: string }).text)).toEqual(['mine, and more', 'b from elsewhere'])
+    await pass(1000)
+    expect(texts()).toEqual(['mine, and more', 'b from elsewhere'])
+    expect(Object.keys({ ...localStorage })).toEqual([])
   })
 })

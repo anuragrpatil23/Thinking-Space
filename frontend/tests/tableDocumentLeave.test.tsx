@@ -48,6 +48,7 @@ async function open(onClose = () => {}) {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver
   resetVaultFSInstance()
   vault = createMemoryVaultFsBlock({ [PATH]: 'old,b\n' })
@@ -84,4 +85,22 @@ it('is taken along by a rename', async () => {
   act(() => { fireEvent.click(screen.getByTitle('Rename file')) })
   act(() => { fireEvent.click(screen.getByText('name it b.csv')) })
   await waitFor(() => expect(vault.files.get('tables/b.csv')).toContain('typed'))
+})
+
+it('is kept as a draft when it cannot be saved on the way out', async () => {
+  const view = await open()
+  vault.fs.write = async () => { throw new Error('disk full') }
+  view.unmount()
+  await settle()
+  expect(Object.values({ ...localStorage }).join('')).toContain('typed')
+})
+
+it('is saved before the app quits', async () => {
+  let quit: (done: () => void) => void = () => {}
+  const bridge = window as unknown as { electronAPI?: unknown }
+  bridge.electronAPI = { onFlushBeforeQuit: (handler: typeof quit) => { quit = handler; return () => {} } }
+  await open()
+  delete bridge.electronAPI
+  await act(async () => { await new Promise<void>(resolve => { quit(resolve); setTimeout(resolve, 500) }) })
+  expect(vault.files.get(PATH)).toContain('typed')
 })

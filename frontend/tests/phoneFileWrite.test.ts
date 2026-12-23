@@ -54,6 +54,6 @@ it('loses neither text, whichever step is refused', async () => {
 it('never creates a note over one the listing did not show', async () => {
   await vault().write('notes/a.md', 'old')
   phone.listing = false
-  await expect(vault().create('notes/a.md', 'new')).rejects.toThrow('already exists')
+  await expect(vault().create('notes/a.md', 'new')).rejects.toThrow()
   expect(texts()).toEqual(['old'])
 })

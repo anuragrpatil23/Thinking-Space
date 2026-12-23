@@ -3,16 +3,13 @@
 //
 // The newest text is read from a ref, not from the render that asked for the
 // save: a save takes a moment, typing goes on during it, and a document can be
-// closed before the save is back.
+// closed before the save is back. Give each document its own instance
+// (`key={path}`): that is what saves the last words of the one that is left.
 
 import { useCallback, useEffect, useRef } from 'react'
 
 import { useNoteDraftJournalBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftJournalBlock'
-import {
-  writeDurableDraftBlock,
-  writeHotDraftBlock,
-} from '@/services/lego_blocks/integrations/noteDraftJournalStoreBlock'
-import { createDraftIdBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
+import { keepTextAsDraftBlock } from '@/services/lego_blocks/integrations/keepTextAsDraftBlock'
 import { saveMarkdownDocument } from '@/services/orchestrators/markdownDocumentsOrch'
 
 export type DocumentTextSavedBlock = Awaited<ReturnType<typeof saveMarkdownDocument>>
@@ -74,12 +71,14 @@ export function useDocumentTextSaveBlock(state: DocumentTextStateBlock, on: {
           baseHash: now.baseHash,
           baseContent: now.content,
         })
+        // Given another document meanwhile: this answer is not about that one.
+        if (latest.current.path !== now.path) return true
         latest.current = { ...latest.current, content: now.draft, baseMtime: result.mtime, baseHash: result.hash }
         handlers.current.saved(now.draft, result)
         if (latest.current.draft === now.draft) forgetDraft()
         return true
       } catch (error) {
-        handlers.current.failed(error)
+        if (latest.current.path === now.path) handlers.current.failed(error)
         return false
       } finally {
         running.current = null
@@ -98,15 +97,7 @@ export function useDocumentTextSaveBlock(state: DocumentTextStateBlock, on: {
   /** The person takes the file's version over their own. Theirs stays as a draft, offered on New Note. */
   const setTextAside = useCallback(() => {
     if (!isUnsaved()) return
-    const entry = {
-      id: createDraftIdBlock(),
-      targetPath: latest.current.path,
-      content: latest.current.draft,
-      updatedAt: new Date().toISOString(),
-      createdTarget: false,
-    }
-    writeHotDraftBlock(entry)
-    void writeDurableDraftBlock(entry)
+    keepTextAsDraftBlock(latest.current.draft, latest.current.path)
   }, [])
 
   // The draft first, then the file: whichever of the two fails, the other has the text.

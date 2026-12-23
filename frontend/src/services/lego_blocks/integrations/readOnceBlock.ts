@@ -1,4 +1,5 @@
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { NoAnswerError, withinReadLimit } from '@/services/lego_blocks/units/readLimitBlock'
 
 // Records are asked for far more often than they change: So Far alone looks at
@@ -81,7 +82,11 @@ export function readOnceBlock<T>(parse: (text: string) => T | null): ReadOnceBlo
   return {
     folder: async (fs, dir, extension) => {
       let listed: Awaited<ReturnType<typeof stampedFilesIn>>
-      try { listed = await stampedFilesIn(fs, dir) } catch (error) { return { values: [], unread: [{ path: dir, error }] } }
+      try {
+        listed = await stampedFilesIn(fs, dir)
+        // The phone lists a folder it could not reach as empty; asked outright, it throws then.
+        if (listed.length === 0) await fs.isMissing?.(dir)
+      } catch (error) { return { values: [], unread: [{ path: dir, error }] } }
       const files = listed.filter(({ name }) => name.endsWith(extension)).sort((a, b) => (a.name < b.name ? -1 : 1))
       const unread: ReadFolderBlock<T>['unread'] = []
       const values = await Promise.all(files.map(({ name, stamp }) => readStamped(fs, `${dir}/${name}`, stamp).catch((error: unknown) => {
@@ -91,7 +96,11 @@ export function readOnceBlock<T>(parse: (text: string) => T | null): ReadOnceBlo
       return { values: values.filter(value => value !== null), unread }
     },
     file: async (fs, path) => {
-      if (!(await fs.exists(path))) return null
+      if (!(await fs.exists(path))) {
+        // Also said when nobody could tell: null only when it is certain, else this throws.
+        const text = await readIfThereBlock(fs, path)
+        return text === null ? null : parsed(text)
+      }
       let stamp: string | null = null
       try {
         const { mtime, size } = await fs.stat(path)
