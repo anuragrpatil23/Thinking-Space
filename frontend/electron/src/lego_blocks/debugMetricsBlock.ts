@@ -2,6 +2,7 @@ import { execFile } from 'child_process';
 import { app } from 'electron';
 import * as os from 'os';
 import { resolveChildCwdBlock } from './childProcessCwdBlock';
+import { readProblemsBlock } from './problemsBlock';
 
 export interface DebugProcessMetricBlock {
   pid: number;
@@ -32,6 +33,8 @@ export interface DebugPerformanceSnapshotBlock {
   gpuModel: string | null;
   gpuFeatureStatus: Record<string, string>;
   topProcesses: DebugProcessMetricBlock[];
+  /** The latest of the error log and crash reports, for Settings, About. Null while there is no log. */
+  problems: ReturnType<typeof readProblemsBlock>;
 }
 
 type ThreadCountMapBlock = Record<number, number>;
@@ -203,5 +206,6 @@ export async function readDebugPerformanceSnapshotBlock(): Promise<DebugPerforma
         return right.workingSetBytes - left.workingSetBytes;
       })
       .slice(0, 5),
+    problems: readProblemsBlock(),
   };
 }

@@ -3,6 +3,7 @@
 import { app, dialog, Menu, type MenuItem, type MenuItemConstructorOptions } from 'electron';
 import { displayNameBlock, PLATFORM_NAME_BLOCK } from './appIdentityBlock';
 import { provisionCliBlock } from './cliProvisionBlock';
+import { showProblemsInFinderBlock } from './problemsBlock';
 
 export function appMenuBarTemplateBlock(openWindow: () => void): (MenuItemConstructorOptions | MenuItem)[] {
   // macOS's own app menu, with this copy's name: the ready-made one would say the package's name.
@@ -42,6 +43,7 @@ export function appMenuBarTemplateBlock(openWindow: () => void): (MenuItemConstr
     {
       label: 'Tools',
       submenu: [
+        { label: process.platform === 'darwin' ? 'Show Error Log in Finder' : 'Show Error Log', click: () => showProblemsInFinderBlock() },
         {
           label: 'Install CLI Tool',
           click: async () => {

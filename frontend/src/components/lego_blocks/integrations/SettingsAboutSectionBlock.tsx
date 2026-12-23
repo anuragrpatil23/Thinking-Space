@@ -1,6 +1,7 @@
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { SettingsGroupBlock, SettingsRowBlock, SETTINGS_PANE_WIDTH_BLOCK } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SettingsFoldRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
+import { ProblemsSettingsBlock } from '@/components/lego_blocks/integrations/ProblemsSettingsBlock'
 import { AppBrandGlyph } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 import { cn } from '@/lib/utils'
 import { APP_NAME_BLOCK, BUILT_ON_BLOCK, PLATFORM_NAME_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
@@ -35,6 +36,7 @@ export function SettingsAboutSectionBlock() {
           <SettingsRowBlock inline label="Copy version details" description="For a bug report." control={<Button type="button" variant="outline" onClick={() => { void copy() }}>Copy</Button>} />
         </SettingsGroupBlock>
       )}
+      <ProblemsSettingsBlock />
       <SettingsGroupBlock>
         <SettingsRowBlock label="Name and icon" description="An app you build from source can have its own. Ask your AI agent to change them; the new ones show the next time the app is built and installed." />
       </SettingsGroupBlock>
