@@ -15,7 +15,7 @@ import {
   bulkDeleteNodesByPaths,
   bulkDeleteLinksForFiles,
   getAllFilePaths,
-  getNodeByPath,
+  getNodesByPaths,
   clearAll,
   clearAllLinks,
   getNodeCount,
@@ -24,8 +24,9 @@ import {
   replaceVaultAssetIndex,
   upsertVaultFileIndexEntry,
   UNPROCESSED_FILE_SIZE,
-  getVaultFileRecordsByPaths,
-  forgetVaultFileFingerprints,
+  getVaultFileIndexRecords,
+  applyFileIndexChanges,
+  type VaultFileRecord,
   type LinkRecord,
 } from '@/services/lego_blocks/integrations/dbBlock'
 import {
@@ -52,37 +53,30 @@ import { loadTabFolderGrantsOrch } from '@/services/orchestrators/tabFolderGrant
 import { notifyVaultIndexChangedBlock } from '@/services/lego_blocks/units/vaultIndexChangedBlock'
 
 // ── Vault-index trust marker ──
-// The vault file index is REPLACED at the start of each sync (before files are
-// processed), so its (mtime, size) fingerprints are only safe to use for
-// skip-decisions if the previous sync actually ran to completion. The marker
-// is cleared when a sync starts and set only on a clean finish — a mid-sync
-// crash therefore disables fingerprint skipping for exactly one run.
+// Set while the file index can be relied on: every (mtime, size) in it is of a file
+// that was processed, and every other file has UNPROCESSED_FILE_SIZE. A sync writes
+// the files it is about to process that way first and gives each batch its real size
+// once its notes and links are in, so this holds in the middle of a sync too: one
+// that was cut off is gone on with, not started again.
+// The value is '2' because versions up to 2026-12-22 set '1' and could list a file
+// they had failed to read as processed.
 const VAULT_INDEX_TRUST_KEY = 'thinkingspace:vaultIndexTrusted'
 
-function consumeVaultIndexTrustMarker(): boolean {
-  try {
-    const trusted = localStorage.getItem(VAULT_INDEX_TRUST_KEY) === '1'
-    localStorage.removeItem(VAULT_INDEX_TRUST_KEY)
-    return trusted
-  } catch {
-    return false
-  }
-}
-
-/** Whether the last whole-vault sync finished, so the index can be relied on. */
+/** Whether a whole-vault sync has listed the vault in the index, so the index can be relied on. */
 export function isVaultIndexTrusted(): boolean {
   try {
-    return localStorage.getItem(VAULT_INDEX_TRUST_KEY) === '1'
+    return localStorage.getItem(VAULT_INDEX_TRUST_KEY) === '2'
   } catch {
     return false
   }
 }
 
-function setVaultIndexTrustMarker(): void {
+function setVaultIndexTrustMarker(trusted: boolean): void {
   try {
-    localStorage.setItem(VAULT_INDEX_TRUST_KEY, '1')
+    if (trusted) localStorage.setItem(VAULT_INDEX_TRUST_KEY, '2')
+    else localStorage.removeItem(VAULT_INDEX_TRUST_KEY)
   } catch {
-    // Storage unavailable — fingerprint skipping just stays off.
+    // Storage unavailable: the index is just not relied on.
   }
 }
 
@@ -121,23 +115,43 @@ async function walkVaultForSyncBlock(vaultFs: VaultFS, excludedPrefixes: string[
   return markdown
 }
 
-// ── Whole-vault syncs in progress ──
-// Several callers start one (launch, focus, the sync button, a backfill). Its
-// walk is a list of the vault at one moment, and it writes that list to the
-// index later. An update for a file that changed after the walk has to come
-// after the write, or the old list wins.
-const runningVaultSyncs = new Set<Promise<unknown>>()
+// ── Whole-vault syncs, one at a time ──
+// Several callers start one (launch, coming back to the app, the sync button, a
+// backfill). Two at once undo each other: a full sync empties the cache the other
+// is filling. An update for a file that changed after a sync's walk has to come
+// after that sync too, or the old list wins.
+let lastVaultSync: Promise<unknown> = Promise.resolve()
 
-function trackVaultSync<T>(sync: Promise<T>): Promise<T> {
-  const settled = sync.then(() => undefined, () => undefined)
-  runningVaultSyncs.add(settled)
-  void settled.then(() => runningVaultSyncs.delete(settled))
+function queueVaultSync<T>(run: () => Promise<T>): Promise<T> {
+  const sync = lastVaultSync.then(run)
+  lastVaultSync = sync.catch(() => undefined)
   return sync
 }
 
-/** Resolves when no whole-vault sync is running in this window. */
+/** Resolves when no whole-vault sync is running or waiting in this window. */
 export async function waitForVaultSyncs(): Promise<void> {
-  while (runningVaultSyncs.size > 0) await Promise.all(runningVaultSyncs)
+  let seen: Promise<unknown>
+  do {
+    seen = lastVaultSync
+    await seen
+  } while (seen !== lastVaultSync)
+}
+
+/** Two readings of one unchanged file's time, a walk's and a stat's, can differ by a
+ *  fraction of a millisecond on iOS. Without this every file could look changed there. */
+const SAME_TIME_SECONDS = 0.002
+
+/** What a sync is about to process, as the index has it until that is done. */
+function asUnprocessed(records: VaultFileRecord[], paths: Set<string>): VaultFileRecord[] {
+  return records.map(record => paths.has(record.path) ? { ...record, size: UNPROCESSED_FILE_SIZE } : record)
+}
+
+/** Give processed files their real (mtime, size) in the index. */
+async function markProcessed(entries: VaultEntry[]): Promise<void> {
+  await applyFileIndexChanges({
+    files: { put: toVaultFileRecords(entries), remove: [] },
+    assets: { put: [], remove: [] },
+  })
 }
 
 // ── Public API ──
@@ -147,7 +161,7 @@ export async function waitForVaultSyncs(): Promise<void> {
  * Use on first load or when cache is suspected corrupt.
  */
 export function fullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<SyncResult> {
-  return trackVaultSync(runFullSync(fs, options))
+  return queueVaultSync(() => runFullSync(fs, options))
 }
 
 async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<SyncResult> {
@@ -162,9 +176,8 @@ async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<Sy
     detail: 'Full scan',
   })
   try {
-    // Full sync also replaces the vault file index mid-run, so any trust
-    // marker left by a previous sync must not survive a crash here.
-    consumeVaultIndexTrustMarker()
+    // Until the index below is written: the notes it says were processed go now.
+    setVaultIndexTrustMarker(false)
     const rootPath = normalizeRootPath(options?.rootPath)
     if (!rootPath) {
       await clearAll()
@@ -193,7 +206,10 @@ async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<Sy
     // Refresh the complete file index from the full walk (allEntries, not the
     // rootPath-scoped subset) — unlike `nodes`, this covers files without
     // frontmatter, so path-completeness consumers (command palette) stay whole.
-    await replaceVaultFileIndex(toVaultFileRecords(allEntries))
+    await replaceVaultFileIndex(asUnprocessed(toVaultFileRecords(allEntries), new Set(candidatePaths)))
+    // A scoped sync leaves the files outside its scope as they were, unlooked at,
+    // so only an unscoped one leaves an index to rely on.
+    if (!rootPath) setVaultIndexTrustMarker(true)
     const parentKeyToPath = autoHealEnabled
       ? await buildParentKeyToPathIndex(vaultFs, entries, resolveMaxSyncFileSizeBytes(options))
       : undefined
@@ -206,14 +222,10 @@ async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<Sy
       parentKeyToPath,
       autoHealEnabled,
       onProgress: (completed) => activity.update({ completed }),
+      onProcessed: markProcessed,
     })
 
     result.durationMs = Date.now() - start
-    // Scoped full sync writes the FULL walk's fingerprints but only parses
-    // the scope subset — trusting that index would let the next incremental
-    // fingerprint-skip out-of-scope files that actually changed. Only an
-    // unscoped full sync leaves a trustworthy index behind.
-    if (!rootPath) setVaultIndexTrustMarker()
     return result
   } finally {
     activity.end()
@@ -221,7 +233,8 @@ async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<Sy
 }
 
 /**
- * Incremental sync — only process files modified after the given timestamp.
+ * Incremental sync — only process files that are not in the index as they are on
+ * disk. `sinceTimestamp` counts only when the index cannot be relied on.
  * Also detects and removes deleted files from cache.
  */
 export function incrementalSync(
@@ -229,7 +242,7 @@ export function incrementalSync(
   fs?: VaultFS,
   options?: VaultSyncOptions,
 ): Promise<SyncResult> {
-  return trackVaultSync(runIncrementalSync(sinceTimestamp, fs, options))
+  return queueVaultSync(() => runIncrementalSync(sinceTimestamp, fs, options))
 }
 
 async function runIncrementalSync(
@@ -248,33 +261,24 @@ async function runIncrementalSync(
     detail: 'Checking for changes',
   })
   try {
-  const indexTrusted = consumeVaultIndexTrustMarker()
   await loadTabFolderGrantsOrch(vaultFs).catch(() => undefined)
   const excludedPrefixes = getSyncExcludedPathPrefixes()
   const allEntries = await walkVaultForSyncBlock(vaultFs, excludedPrefixes)
 
-  // Find files modified since last sync
+  // What to process: every file the index does not have at this very (mtime, size).
+  // Not "modified since the last sync": iCloud keeps a file's time, so an edit made
+  // on another device before that sync and downloaded after it looks old here.
+  // The time counts only beside an index that cannot be relied on.
+  const allRecords = toVaultFileRecords(allEntries)
+  const indexed = new Map((await getVaultFileIndexRecords()).map(record => [record.path, record]))
+  const indexTrusted = isVaultIndexTrusted()
   const sinceSeconds = normalizeEpochSeconds(sinceTimestamp)
-  const mtimeSelectedEntries = allEntries.filter(e => normalizeEpochSeconds(e.mtime) > sinceSeconds)
-
-  // Fingerprint skip (iCloud churn absorber): if a selected file's exact
-  // (mtime, size) pair is what the PREVIOUS completed sync's walk recorded,
-  // that state was already processed — the mtime being past lastSync just
-  // means iCloud re-materialized it between syncs. Skipping here avoids the
-  // per-file re-read (a bridge round trip on iOS) entirely. Must be read
-  // BEFORE replaceVaultFileIndex overwrites the previous walk's records, and
-  // only applies when the trust marker says the previous sync finished clean.
-  let updatedEntries = mtimeSelectedEntries
-  if (indexTrusted && mtimeSelectedEntries.length > 0) {
-    const prevIndex = await getVaultFileRecordsByPaths(mtimeSelectedEntries.map(e => e.path))
-    updatedEntries = mtimeSelectedEntries.filter((entry) => {
-      const prev = prevIndex.get(entry.path)
-      const unchanged = prev !== undefined
-        && prev.mtime === normalizeEpochSeconds(entry.mtime)
-        && prev.size === entry.size
-      return !unchanged
-    })
-  }
+  const updatedEntries = allEntries.filter((_, i) => {
+    const record = allRecords[i]
+    const before = indexed.get(record.path)
+    return !before || before.size !== record.size || Math.abs(before.mtime - record.mtime) > SAME_TIME_SECONDS
+      || (!indexTrusted && record.mtime > sinceSeconds)
+  })
 
   // Detect deleted files — batch delete instead of N individual queries.
   // A cached entry under an excluded prefix is not a delete: it was indexed
@@ -340,21 +344,21 @@ async function runIncrementalSync(
 
   const candidatePaths = allEntries.map(e => e.path)
   setCachedFilePaths(new Set(candidatePaths))
-  await replaceVaultFileIndex(toVaultFileRecords(allEntries))
+  await replaceVaultFileIndex(asUnprocessed(allRecords, new Set(updatedEntriesIncludingMoves.map(e => e.path))))
+  setVaultIndexTrustMarker(true)
 
   // Build a path -> cached updated_at map so syncEntries can skip files whose
   // content is unchanged even though the OS bumped their mtime (typical on
-  // iCloud-backed vaults). Per-path lookups parallelize cheaply via Dexie.
+  // iCloud-backed vaults). Not for a moved file, whose links must be rebuilt at the
+  // new path, nor for one a sync began and did not finish: its note can be in the
+  // cache without its links.
+  const cachedNodes = await getNodesByPaths(updatedEntriesIncludingMoves
+    .map(entry => entry.path)
+    .filter(path => !movedPathsToReparse.has(path) && indexed.get(path)?.size !== UNPROCESSED_FILE_SIZE))
   const cachedUpdatedAtByPath = new Map<string, string>()
-  await Promise.all(
-    updatedEntriesIncludingMoves.map(async (entry) => {
-      // Don't suppress reparse for moved files even if cached updatedAt matches —
-      // the link index keys off filePath and must be rebuilt at the new path.
-      if (movedPathsToReparse.has(entry.path)) return
-      const node = await getNodeByPath(entry.path)
-      if (node?.updatedAt) cachedUpdatedAtByPath.set(entry.path, node.updatedAt)
-    }),
-  )
+  for (const [path, node] of cachedNodes) {
+    if (node.updatedAt) cachedUpdatedAtByPath.set(path, node.updatedAt)
+  }
 
   const movedCount = movedPathsToReparse.size
   activity.update({
@@ -380,17 +384,11 @@ async function runIncrementalSync(
     autoHealEnabled,
     onProgress: (completed) => activity.update({ completed }),
     skipIfUpdatedAtMatches: cachedUpdatedAtByPath,
+    onProcessed: markProcessed,
   })
-  // The index above was written before these files failed. Left as it is, the
-  // next sync would take them for files it has already been through.
-  await forgetVaultFileFingerprints(result.errors.map(e => e.path))
   result.deletedNodes = deletedCount
   result.totalFiles = allEntries.length
   result.durationMs = Date.now() - start
-
-  // Finished: the index now matches the processed state, failures aside,
-  // so the NEXT incremental sync may use its fingerprints for skip-decisions.
-  setVaultIndexTrustMarker()
   return result
   } finally {
     activity.end()
@@ -494,39 +492,54 @@ export function setLastSyncTimestamp(ts?: number): void {
   }
 }
 
+let waitingSmartSync: { fs?: VaultFS; options?: VaultSyncOptions; sync: Promise<SyncResult> } | null = null
+
 /**
- * Smart sync — does incremental if we have a previous timestamp,
- * full sync otherwise.
+ * Smart sync — a full sync when there is nothing to go on from, else an
+ * incremental one, which also finishes a full sync that was cut off.
+ * Called while another sync runs, it starts after that one (whose walk may be
+ * older than this call); calls that wait together get one sync.
  */
 export function smartSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<SyncResult> {
-  return trackVaultSync(runSmartSync(fs, options))
+  if (waitingSmartSync && waitingSmartSync.fs === fs && waitingSmartSync.options === options) return waitingSmartSync.sync
+  const waiting = {
+    fs,
+    options,
+    sync: queueVaultSync(() => {
+      if (waitingSmartSync === waiting) waitingSmartSync = null
+      return runSmartSync(fs, options)
+    }),
+  }
+  waitingSmartSync = waiting
+  return waiting.sync
 }
 
 async function runSmartSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<SyncResult> {
   const lastSync = getLastSyncTimestamp()
-  const nodeCount = await getNodeCount()
-  const usedFullSync = lastSync === 0 || nodeCount === 0
+  // Healing looks parents up in a list only a full sync makes, so with it on a sync
+  // that was cut off does start again.
+  const canGoOn = isVaultIndexTrusted() && !getCapabilityFeatureFlags().yaml_fields_auto_heal_enabled
+  const usedFullSync = !canGoOn && (lastSync === 0 || await getNodeCount() === 0)
   // The time recorded is when the walk began, not when the sync ended: a file
   // that changes in between is newer than this, so the next sync looks at it.
   const startedAt = Date.now()
 
   let result: SyncResult
   if (usedFullSync) {
-    result = await fullSync(fs, options)
+    result = await runFullSync(fs, options)
   } else {
-    result = await incrementalSync(lastSync, fs, options)
+    result = await runIncrementalSync(lastSync, fs, options)
   }
   // After every sync, even a partial run or one that wrote nothing: listeners
   // also use it to look for what a walk cannot see (a search index that came
   // through iCloud). Search keeps its corpus when the cache was not written to.
   notifyVaultIndexChangedBlock()
 
-  // Keep retry surface intact on partial failures.
-  // For failed full-sync runs, force next run to full sync again.
+  // The files that failed are in the index as not processed: every later sync tries
+  // them again, and reports them, without a second full sync for their sake. A full
+  // sync did look at the whole vault, so it counts as one.
   if (result.errors.length > 0) {
-    if (usedFullSync) {
-      setLastSyncTimestamp(0)
-    }
+    if (usedFullSync || lastSync === 0) setLastSyncTimestamp(Math.floor(startedAt / 1000))
     return result
   }
 

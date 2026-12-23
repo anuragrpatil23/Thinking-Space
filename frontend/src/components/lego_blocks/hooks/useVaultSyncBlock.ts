@@ -52,13 +52,8 @@ export function useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority }: {
         ? await smartSync()
         : await fullSync()
 
-      if (mode === 'rebuild') {
-        if (result.errors.length === 0) {
-          setLastSyncTimestamp(Math.floor(startedAt / 1000))
-        } else {
-          setLastSyncTimestamp(0)
-        }
-      }
+      // Also when some files failed: every later sync tries those again by itself.
+      if (mode === 'rebuild') setLastSyncTimestamp(Math.floor(startedAt / 1000))
 
       setLastSyncedAt(getLastSyncTimestamp())
       setLastSyncAttemptAt(Date.now())

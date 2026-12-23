@@ -115,8 +115,6 @@ export function toVaultFileRecords(entries: VaultEntry[]): VaultFileRecord[] {
 
 // ── Indexing ──
 
-const LINK_BATCH_SIZE = 500
-
 interface SyncEntriesParams {
   fs: VaultFS
   entries: VaultEntry[]
@@ -129,12 +127,14 @@ interface SyncEntriesParams {
   parentKeyToPath?: Map<string, string>
   onProgress?: (completed: number) => void
   skipIfUpdatedAtMatches?: Map<string, string>
+  /** Called with files that are done, after their notes and links are written; never with one that failed. */
+  onProcessed?: (entries: VaultEntry[]) => Promise<void>
 }
 
 export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult> {
   const {
     fs, entries, candidatePaths, linksStartEmpty, autoHealEnabled,
-    parentKeyToPath, onProgress, skipIfUpdatedAtMatches,
+    parentKeyToPath, onProgress, skipIfUpdatedAtMatches, onProcessed,
   } = params
   const maxFileSizeBytes = resolveMaxSyncFileSizeBytes(params.options)
   const result: SyncResult = {
@@ -150,7 +150,10 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
   const pendingLinkSources: string[] = []
   const pendingNodes: Omit<NodeRecord, 'id'>[] = []
 
-  const NODE_BATCH_SIZE = 200
+  // Files read and handled, but not yet written as notes and links.
+  const pendingEntries: VaultEntry[] = []
+
+  const FILE_BATCH_SIZE = 200
 
   async function flushNodes() {
     if (pendingNodes.length === 0) return
@@ -175,6 +178,24 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
     // included; otherwise its old links stay beside the new ones.
     if (!linksStartEmpty) await bulkDeleteLinksForFiles(sources)
     await bulkUpsertLinks(links)
+  }
+
+  async function flushAll() {
+    const batch = pendingEntries.splice(0)
+    try {
+      await flushNodes()
+      await flushLinks()
+    } catch (err) {
+      // None of these files is known to be in the cache: all of them are tried again.
+      pendingNodes.length = pendingLinks.length = pendingLinkSources.length = 0
+      const error = err instanceof Error ? err.message : String(err)
+      const told = new Set(result.errors.map(entry => entry.path))
+      result.errors.push(...batch.filter(entry => !told.has(entry.path)).map(entry => ({ path: entry.path, error })))
+      return
+    }
+    const failed = new Set(result.errors.map(error => error.path))
+    const done = batch.filter(entry => !failed.has(entry.path))
+    if (done.length > 0) await onProcessed?.(done)
   }
 
   // Process entries in small batches: parallelize the per-file fs.read
@@ -271,12 +292,6 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
         })
       }
 
-      if (pendingNodes.length >= NODE_BATCH_SIZE) {
-        await flushNodes()
-      }
-      if (pendingLinks.length >= LINK_BATCH_SIZE) {
-        await flushLinks()
-      }
       } catch (err) {
         result.errors.push({
           path: entry.path,
@@ -284,6 +299,9 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
         })
       }
     }
+
+    pendingEntries.push(...batch)
+    if (pendingEntries.length >= FILE_BATCH_SIZE) await flushAll()
 
     // Yield to the event loop between batches so the UI can paint and
     // input events get serviced. On iOS this is the difference between
@@ -293,9 +311,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
     }
   }
 
-  // Flush remaining batches
-  await flushNodes()
-  await flushLinks()
+  await flushAll()
 
   return result
 }
