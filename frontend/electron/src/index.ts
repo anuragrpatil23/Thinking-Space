@@ -161,6 +161,7 @@ import {
 } from './lego_blocks/nativeAiSessionsBlock';
 import { harvestAppleScreenTimeBlock } from './lego_blocks/appleScreenTimeDumperBlock';
 import { startHeartbeatBlock, stopHeartbeatBlock } from './lego_blocks/heartbeatBlock';
+import { startProblemsBlock } from './lego_blocks/problemsBlock';
 import { notifyIfOfficialReleaseAheadBlock } from './lego_blocks/localBuildUpdateNoticeBlock';
 import {
   notifyNtfyBlock,
@@ -303,6 +304,7 @@ const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
   app.quit();
 } else {
+  startProblemsBlock(myCapacitorApp.getAppPage);
   app.on('second-instance', () => {
     const existingWindow = BrowserWindow.getAllWindows().find(win => !win.isDestroyed());
     if (!existingWindow) return;
@@ -334,7 +336,6 @@ app.on('open-file', (event, filePath) => {
   openExternalFile(filePath);
 });
 
-
 // If deeplinking is enabled then we will set it up here.
 if (capacitorFileConfig.electron?.deepLinkingEnabled) {
   setupElectronDeepLinking(myCapacitorApp, {
@@ -347,7 +348,6 @@ if (electronIsDev) {
   setupReloadWatcher(myCapacitorApp);
 }
 
-// Run Application
 // The reader's in-app browser only: ads blocked, human checks noticed (readerPagesBlock.ts)
 installReaderPagesBlock();
 

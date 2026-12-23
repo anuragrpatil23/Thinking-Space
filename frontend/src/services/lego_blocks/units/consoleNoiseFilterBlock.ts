@@ -26,6 +26,9 @@ export function isLibraryConsoleNoiseBlock(text: string): boolean {
   return !!text && LIBRARY_NOISE_PATTERNS.some(re => re.test(text))
 }
 
+/** The console's own debug line, whatever the filter below mutes: what the main process listens for (tellMainOfErrorBlock). */
+export const rawConsoleDebugBlock = console.debug.bind(console)
+
 let installed = false
 
 function readFlag(): boolean {

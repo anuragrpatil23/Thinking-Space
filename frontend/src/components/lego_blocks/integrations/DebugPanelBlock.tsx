@@ -1,3 +1,4 @@
+import type { DebugHostSnapshotBlock } from '@/services/lego_blocks/units/debugHostSnapshotTypesBlock'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { X, ChevronDown, ChevronRight, Info, Bug, Cpu } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -34,37 +35,6 @@ interface DebugPanelBlockProps {
 }
 
 type TabFilter = 'all' | 'error' | 'warn' | 'info' | 'debug' | 'performance' | 'reading'
-
-interface DebugHostProcessMetricBlock {
-  pid: number
-  type: string
-  name: string | null
-  serviceName: string | null
-  cpuPercent: number
-  idleWakeupsPerSecond: number
-  workingSetBytes: number
-  peakWorkingSetBytes: number
-  threads: number | null
-}
-
-interface DebugHostPerformanceSnapshotBlock {
-  appCpuPercent: number
-  appMemoryWorkingSetBytes: number
-  appMemoryPeakWorkingSetBytes: number
-  processCount: number
-  threadCount: number | null
-  browserProcessCount: number
-  rendererProcessCount: number
-  utilityProcessCount: number
-  gpuProcessCount: number
-  logicalCpuCount: number
-  gpuProcessCpuPercent: number | null
-  gpuProcessMemoryWorkingSetBytes: number | null
-  gpuRenderer: string | null
-  gpuModel: string | null
-  gpuFeatureStatus: Record<string, string>
-  topProcesses: DebugHostProcessMetricBlock[]
-}
 
 const LEVEL_CONFIG: Record<DebugLogLevel, {
   icon: typeof APP_ICONS.error
@@ -452,7 +422,7 @@ function FrameRecorderSection() {
 
 function PerformanceTab() {
   const [tick, setTick] = useState(0)
-  const [hostMetrics, setHostMetrics] = useState<DebugHostPerformanceSnapshotBlock | null>(null)
+  const [hostMetrics, setHostMetrics] = useState<DebugHostSnapshotBlock | null>(null)
   const [hostMetricsError, setHostMetricsError] = useState<string | null>(null)
 
   useVisibleIntervalBlock(() => setTick(t => t + 1), 1000)

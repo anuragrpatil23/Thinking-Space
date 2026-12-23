@@ -28,6 +28,7 @@ import BackgroundActivityBannerBlock from './components/lego_blocks/integrations
 import { useWorkspaceTabHistoryBlock } from './components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
 import { useAmbientSyncActivityBlock } from './components/lego_blocks/hooks/useAmbientSyncActivityBlock'
 import { startStallDetector } from './services/lego_blocks/units/mainThreadStallBlock'
+import ClosedUnexpectedlyBlock from './components/lego_blocks/units/ClosedUnexpectedlyBlock'
 import DebugToastBlock from './components/lego_blocks/units/DebugToastBlock'
 import CommandPaletteOrch, { type CommandItem } from './components/orchestrators/CommandPaletteOrch'
 import { useUILayoutBlock } from './components/lego_blocks/hooks/shared/useUILayoutBlock'
@@ -903,6 +904,7 @@ function App() {
       <>
         {appContent}
         <BackgroundActivityBannerBlock />
+        <ClosedUnexpectedlyBlock />
         <RuntimeErrorSurfaceBlock
           reports={runtimeErrorReports}
           copiedToken={runtimeErrorCopiedToken}

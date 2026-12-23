@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { NOTICE_PLACE_CLASS_BLOCK, NoticeLineBlock } from '@/components/lego_blocks/units/ui/NoticeLineBlock'
 import { createPortal } from 'react-dom'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 import { ActionBarBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
@@ -13,8 +13,6 @@ import {
 } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { cn } from '@/lib/utils'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
-import { Button } from '@/components/lego_blocks/units/ui/button'
-import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 // One page of a workspace tab, in the shape F9's pages have: a large title
 // with one line under it, the page's actions on the right, then the content,
@@ -119,49 +117,12 @@ export function TabSectionBlock({
   )
 }
 
-const NOTICE_TONE_CLASS: Record<TabNoticeBlock['tone'], string> = {
-  plain: 'border-border/70 bg-card text-foreground',
-  good: 'border-success-vivid/30 bg-card text-foreground',
-  bad: 'border-destructive-vivid/40 bg-card text-foreground',
-}
-
 function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
   useEffect(() => {
     const timer = window.setTimeout(() => dismissTabNoticeBlock(notice.id), notice.durationMs)
     return () => window.clearTimeout(timer)
   }, [notice.id, notice.durationMs])
-  return (
-    <div
-      role={notice.tone === 'bad' ? 'alert' : 'status'}
-      className={cn(
-        'pointer-events-auto flex max-w-[min(92vw,520px)] items-center gap-3 rounded-panel border px-3.5 py-2.5 text-body shadow-float ltm-animate-fade-in',
-        NOTICE_TONE_CLASS[notice.tone],
-      )}
-    >
-      <span
-        className={cn(
-          'h-1.5 w-1.5 shrink-0 rounded-full',
-          notice.tone === 'good' ? 'bg-success-vivid' : notice.tone === 'bad' ? 'bg-destructive-vivid' : 'bg-muted-foreground/50',
-        )}
-      />
-      <span className="line-clamp-4 min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">{notice.text}</span>
-      {notice.action && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="-my-1 shrink-0"
-          onClick={() => {
-            void notice.action?.run()
-            dismissTabNoticeBlock(notice.id)
-          }}
-        >
-          {notice.action.label}
-        </Button>
-      )}
-      <IconButtonBlock size="sm" icon={APP_ICONS.close} label="Dismiss" className="-my-1 -mr-1 shrink-0" onClick={() => dismissTabNoticeBlock(notice.id)} />
-    </div>
-  )
+  return <NoticeLineBlock text={notice.text} tone={notice.tone} action={notice.action} onDismiss={() => dismissTabNoticeBlock(notice.id)} />
 }
 
 /** Draws the notices from `showTabNoticeBlock`. TabWorkspaceBlock includes it; a tab never adds one. */
@@ -171,7 +132,7 @@ export function TabNoticeHostBlock() {
   const shown = useRouteActivityBlock()
   if (!shown || notices.length === 0 || typeof document === 'undefined') return null
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--ltm-safe-bottom,0px)+1.25rem)] z-[140] flex flex-col items-center gap-2 px-4 max-sm:bottom-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]">
+    <div className={NOTICE_PLACE_CLASS_BLOCK}>
       {notices.map(notice => <TabNoticeItem key={notice.id} notice={notice} />)}
     </div>,
     document.body,
