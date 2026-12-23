@@ -61,6 +61,9 @@ export function buildEpubReaderCssBlock(prefs: EpubReaderPrefsBlock, theme: PdfP
     `p, li, blockquote, dd, dt, td { line-height: ${prefs.lineHeight} !important; }`,
     'p { hyphens: auto; -webkit-hyphens: auto; }',
     'img, svg, video { max-width: 100%; }',
+    /* Find: the app's own tints (index.css), which a book's page cannot see. */
+    '::highlight(ltm-find) { background-color: rgb(245 158 11 / 0.22); }',
+    '::highlight(ltm-find-current) { background-color: rgb(245 158 11 / 0.5); }',
   ]
   /* The publisher's colours were chosen for white paper. On a toned page
      text inherits the tone's ink; images and their backgrounds are left. */

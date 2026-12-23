@@ -19,7 +19,8 @@ import {
 type SharedHighlights = { all: Highlight; current: Highlight } | null
 let _shared: SharedHighlights | undefined
 
-function shared(): SharedHighlights {
+/** The lights of every find in this window: notes and PDF pages. */
+export function sharedFindHighlightsBlock(): SharedHighlights {
   if (_shared !== undefined) return _shared
   _shared = typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highlight !== 'undefined'
     ? { all: new Highlight(), current: new Highlight() }
@@ -93,7 +94,7 @@ export function useNoteFindInViewBlock(enabled: boolean, queryInput: NoteFindQue
   const currentRef = useRef(-1)
 
   const paintCurrent = useCallback((index: number, scroll: ScrollBehavior | null) => {
-    const paint = shared()
+    const paint = sharedFindHighlightsBlock()
     const prev = rangesRef.current[currentRef.current]
     if (paint && prev) paint.current.delete(prev)
     currentRef.current = index
@@ -113,7 +114,7 @@ export function useNoteFindInViewBlock(enabled: boolean, queryInput: NoteFindQue
   useEffect(() => {
     setMatches(null)
     if (!enabled || !root || !query) return undefined
-    const paint = shared()
+    const paint = sharedFindHighlightsBlock()
     let frame = 0
     let revealed = false
 

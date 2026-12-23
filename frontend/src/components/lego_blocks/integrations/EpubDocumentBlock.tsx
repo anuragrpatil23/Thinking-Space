@@ -28,6 +28,9 @@ import {
   epubSinglePageSideBlock,
   epubSpineGradientBlock,
 } from '@/components/lego_blocks/units/epubPageFlipBlock'
+import DocumentFindBlock from '@/components/lego_blocks/units/DocumentFindBlock'
+import { useDocumentFindBlock } from '@/components/lego_blocks/hooks/shared/useDocumentFindBlock'
+import { useEpubFindBlock } from '@/components/lego_blocks/hooks/shared/useEpubFindBlock'
 import ReaderBackChipBlock from '@/components/lego_blocks/units/ReaderBackChipBlock'
 import { readerProblemTextBlock } from '@/services/lego_blocks/units/readerProblemTextBlock'
 import { epubKeyTurnBlock } from '@/services/lego_blocks/units/epubReaderBlock'
@@ -250,6 +253,7 @@ export default function EpubDocumentBlock({
     const cfi = (viewRef.current as unknown as { lastLocation?: { cfi?: string } } | null)?.lastLocation?.cfi
     if (cfi) setBackPlaces((places) => [...places, { cfi, percent: Math.round(placeRef.current.fraction * 100) }])
   }, [])
+  const findRef = useRef<{ onKey: (event: KeyboardEvent) => boolean }>({ onKey: () => false })
   const handleKeyRef = useRef<(event: KeyboardEvent) => void>(() => undefined)
   /* Every page turn goes through here; assigned once the look is known. */
   const turnPageRef = useRef<(direction: 1 | -1) => void>(() => undefined)
@@ -581,6 +585,7 @@ export default function EpubDocumentBlock({
             doc.addEventListener(type, (touchEvent) => swipeHandlerRef.current(touchEvent), { capture: true, passive: false })
           }
           doc.addEventListener('keydown', (keyEvent) => {
+            if (findRef.current.onKey(keyEvent)) return
             handleKeyRef.current(keyEvent)
             if (keyEvent.key === 'Escape') leaveFocusMode()
           })
@@ -659,6 +664,9 @@ export default function EpubDocumentBlock({
   }
   /* Not while another place in the app is showing: the book stays open behind it. */
   const hearsKeys = active && surfaceVisible
+  const find = useDocumentFindBlock(hearsKeys && !loading && !error, path)
+  findRef.current = find
+  const findSource = useEpubFindBlock({ viewRef, open: find.asked > 0, paged: () => flowRef.current === 'paginated', rememberPlace: rememberPlaceBlock })
   useEffect(() => {
     if (!hearsKeys) return
     const onKeyDownBlock = (event: KeyboardEvent) => handleKeyRef.current(event)
@@ -757,6 +765,18 @@ export default function EpubDocumentBlock({
         label={<ALargeSmall className="h-[18px] w-[18px]" strokeWidth={1.75} />}
         entries={typeEntries}
       />
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="w-8 border border-transparent px-0"
+        disabled={loading || error !== null}
+        onClick={find.open}
+        title="Find (⌘F)"
+        aria-label="Find in document"
+      >
+        <APP_ICONS.search className="h-4 w-4" strokeWidth={1.75} />
+      </Button>
       <ReaderPaperMenuBlock value={paperTheme} shown={look} onChange={applyPaperThemeBlock} />
       {/* What the Apple Pencil does on the page: draw, highlight or erase.
           A finger still scrolls and selects. Not for a book assembled in
@@ -902,6 +922,10 @@ export default function EpubDocumentBlock({
           </div>
         )}
       </div>
+
+      {find.asked > 0 && !loading && (
+        <DocumentFindBlock control={find} source={findSource} top={`calc(${safeTop} + ${docked ? topInset + 8 : 60}px)`} />
+      )}
 
       {backPlaces.length > 0 && (
         <ReaderBackChipBlock
