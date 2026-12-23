@@ -10,7 +10,7 @@ export { default as MarkdownTextBlock } from '@/components/lego_blocks/units/ui/
 export { default as LightMarkdownTextBlock } from '@/components/lego_blocks/units/LightMarkdownTextBlock'
 export { markdownTableComponentsBlock, MarkdownTableBlock } from '@/components/lego_blocks/units/ui/markdownTableBlock'
 export { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle, type InlineEditorBlockProps } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-export { useReadVaultFileBlock } from '@/components/lego_blocks/hooks/useReadVaultFileBlock'
+export { useReadVaultFileBlock, type ReadVaultFileOptionsBlock } from '@/components/lego_blocks/hooks/useReadVaultFileBlock'
 export { useOpenVaultFileBlock } from '@/components/lego_blocks/hooks/useOpenVaultFileBlock'
 
 // ── Marking words, writing by hand ──

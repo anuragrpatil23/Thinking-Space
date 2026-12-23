@@ -11,7 +11,11 @@ export interface TableLayoutBlock {
   /** In pixels, by column key. */
   widths?: Record<string, number>
   sort?: TableSortBlock | null
+  /** How large it is drawn, in percent. */
+  size?: number
 }
+
+export const TABLE_SIZE_BLOCK = { usual: 100, least: 70, most: 200, step: 10 }
 
 export const TABLE_COLUMN_MIN_WIDTH_BLOCK = 56
 /** For a column with no width of its own in a table the person has set widths in. */
@@ -50,7 +54,7 @@ export function tableLayoutIdBlock(place: string, keys: readonly string[]): stri
 /** What came out of storage, with anything that is not a layout left out. */
 export function readTableLayoutBlock(value: unknown): TableLayoutBlock {
   if (!value || typeof value !== 'object') return {}
-  const { order, hidden, widths, sort } = value as Record<string, unknown>
+  const { order, hidden, widths, sort, size } = value as Record<string, unknown>
   const words = (list: unknown) => (Array.isArray(list) && list.every(entry => typeof entry === 'string') ? list as string[] : undefined)
   const by = sort as TableSortBlock | null | undefined
   return {
@@ -58,5 +62,6 @@ export function readTableLayoutBlock(value: unknown): TableLayoutBlock {
     hidden: words(hidden),
     widths: widths && typeof widths === 'object' && Object.values(widths).every(width => typeof width === 'number' && width > 0) ? widths as Record<string, number> : undefined,
     sort: by === null || (typeof by?.key === 'string' && (by.direction === 'asc' || by.direction === 'desc')) ? by : undefined,
+    size: typeof size === 'number' && size >= TABLE_SIZE_BLOCK.least && size <= TABLE_SIZE_BLOCK.most ? size : undefined,
   }
 }
