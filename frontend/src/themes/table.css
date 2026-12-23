@@ -47,7 +47,6 @@
 /* The cell that opens its row. The words are said in CSS, so that a copy and a search of the
    page do not find an "Open" in every row. */
 .ltm-table-opens { cursor: pointer; }
-.ltm-table-opens:hover { text-decoration: underline; text-underline-offset: 3px; }
 .ltm-table-says-open::after {
   content: 'Open';
   content: 'Open' / '';
