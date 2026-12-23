@@ -51,7 +51,7 @@ export const ChipBlock = forwardRef<HTMLButtonElement, ChipBlockProps>(function 
     <>
       {Mark && <Mark aria-hidden className="h-3.5 w-3.5 shrink-0" strokeWidth={on ? 2.4 : 2} />}
       <span className="min-w-0 truncate">{children}</span>
-      {count !== undefined && <span className="shrink-0 font-normal tabular-nums">{count}</span>}
+      {count !== undefined && <span className="shrink-0 font-normal tabular-nums">{count.toLocaleString()}</span>}
       {menu && <ChevronDown aria-hidden className="-mr-0.5 h-3.5 w-3.5 shrink-0 opacity-70" />}
     </>
   )
