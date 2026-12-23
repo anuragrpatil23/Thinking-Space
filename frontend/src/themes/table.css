@@ -7,6 +7,9 @@
 /* At night the border's colour is close to the card's: a line of the text's colour shows. */
 .dark table[data-shared-table] tbody tr { border-color: hsl(var(--foreground) / 0.13); }
 
+/* A pinned cell is solid and lies on top: between two pixels it would cover the line over it. */
+table[data-shared-table] tbody td.sticky { background-clip: padding-box; }
+
 /* Headings: a pale tint of the accent, solid, since rows pass under it. The accent is held as
    a progress bar's fill is (selection.css), so that navy shows at night and white by day. */
 .ltm-table-head {

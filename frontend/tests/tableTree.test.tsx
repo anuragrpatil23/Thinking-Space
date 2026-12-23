@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DataTableBlock, type DataTableColumnBlock } from '@/components/kit'
+import { DataTableBlock, TableNameCellBlock, type DataTableColumnBlock } from '@/components/kit'
 
-vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: false, isDesktopApp: true }) }))
-afterEach(() => { cleanup(); localStorage.clear() })
+const layoutOf = vi.hoisted(() => ({ isPhone: false }))
+vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: layoutOf.isPhone, isDesktopApp: true }) }))
+afterEach(() => { cleanup(); localStorage.clear(); layoutOf.isPhone = false })
 
 // Made-up beds, plants in them and pickings of those: two levels deep, nothing of anyone's.
 // Only what is under a row has figures of its own; a bed's is their total.
@@ -106,5 +107,47 @@ describe('a total is never added to what it totals', () => {
     // Stored: the second picking and the beans, both folded away.
     fireEvent.click(screen.getByRole('button', { name: 'Stored: 12 kg' }))
     await waitFor(() => expect(names()).toEqual(['north', 'tomato', 'second picking', 'trellis', 'bean']))
+  })
+})
+
+const NAMED: Array<DataTableColumnBlock<Row>> = [
+  { key: 'name', header: 'Name', cell: (one, place) => <TableNameCellBlock place={place} name={one.name} over={one.under ? 'Bed' : undefined} /> },
+  ...COLUMNS.slice(1),
+]
+
+describe('a table with rows under rows does what a flat one does', () => {
+  it('sorts what is under a row too, within its row', () => {
+    render(table({ rowStartsOpen: () => true, initialSort: { key: 'kg', direction: 'desc' } }))
+    expect(names()).toEqual(['trellis', 'bean', 'north', 'tomato', 'second picking', 'first picking', 'basil', 'south', 'leek', 'pots'])
+  })
+
+  it('folds by its arrow alone where a row that folds also opens', () => {
+    const open = vi.fn()
+    render(table({ columns: NAMED, onRowClick: open, foldsBy: () => 'arrow' }))
+    fireEvent.click(within(lineOf('north')).getByRole('button', { name: 'Unfold' }))
+    expect(screen.getByText('tomato')).toBeTruthy()
+    expect(open).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('north'))
+    expect(open).toHaveBeenCalledWith(ROWS[0])
+    expect(screen.getByText('tomato')).toBeTruthy()
+  })
+
+  it('copies how deep a row lies, as spaces before its name', () => {
+    render(table({ rowStartsOpen: () => true }))
+    drag(lineOf('north').children[0], lineOf('first picking').children[0])
+    const data: Record<string, string> = {}
+    fireEvent.copy(document.querySelector('table')!, { clipboardData: { setData: (kind: string, value: string) => { data[kind] = value } } })
+    expect(data['text/plain'].split('\n')).toEqual(['north', '    tomato', '        first picking'])
+  })
+
+  it('is cards on a phone, which fold and are set in', () => {
+    layoutOf.isPhone = true
+    render(table({ columns: NAMED }))
+    const cards = () => [...document.querySelectorAll('tr[data-table-card]')]
+    expect(cards()).toHaveLength(4)
+    expect(cards()[0].getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(cards()[0])
+    expect(cards()).toHaveLength(6)
+    expect(cards()[1].querySelector('td')!.style.paddingLeft).toBe('30px')
   })
 })

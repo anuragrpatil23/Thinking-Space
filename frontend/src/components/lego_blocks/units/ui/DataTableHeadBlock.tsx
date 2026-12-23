@@ -82,9 +82,11 @@ export function DataTableHeadBlock<T>({
     const edge = event.currentTarget
     const from = event.clientX
     const width = cell.offsetWidth
+    // On a zoomed surface the pointer goes further than the table's own pixels.
+    const scale = cell.getBoundingClientRect().width / width || 1
     const widening = onWiden(index)
     edge.dataset.pulled = ''
-    const onPointerMove = (move: PointerEvent) => widening.to(Math.max(TABLE_COLUMN_MIN_WIDTH_BLOCK, Math.round(width + move.clientX - from)))
+    const onPointerMove = (move: PointerEvent) => widening.to(Math.max(TABLE_COLUMN_MIN_WIDTH_BLOCK, Math.round(width + (move.clientX - from) / scale)))
     const onUp = () => {
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onUp)

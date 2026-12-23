@@ -29,6 +29,7 @@ export interface DataTableRowSpecBlock<T> {
   rowTitle?: (row: T) => string | undefined
   rowTone?: (row: T) => DataTableRowToneBlock | null | undefined
   rowNote?: (row: T) => ReactNode
+  rowPanel?: (row: T) => ReactNode
   rowClassName?: (row: T) => string | false | null | undefined
   rowAlign: 'middle' | 'top'
   rowActions?: (row: T) => ContextMenuEntryBlock[]
@@ -36,6 +37,7 @@ export interface DataTableRowSpecBlock<T> {
   onRowContextMenu?: (row: T, x: number, y: number) => void
   /** Folds a row, by its key. */
   onFold: (key: string) => void
+  foldsBy?: (row: T) => 'row' | 'arrow'
   /** Cells are selected: only the cell in this column opens the row. -1: the whole row does. */
   opensAt: number
   pad: string
@@ -64,12 +66,14 @@ interface DataTableRowProps<T> {
 
 function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position, isPicked, isLeading, from, to }: DataTableRowProps<T>) {
   const { columns, pad, pins, opensAt, rowActions, onRowClick, onRowContextMenu } = spec
-  const place: DataTableRowPlaceBlock = { depth, folds, open, position, grouped: spec.grouped }
+  const byArrow = folds && spec.foldsBy?.(row) === 'arrow'
+  const place: DataTableRowPlaceBlock = { depth, folds, open, position, grouped: spec.grouped, onFold: byArrow ? () => spec.onFold(rowId) : undefined }
   const actions = rowActions?.(row) ?? []
-  const onOpen = folds ? () => spec.onFold(rowId) : onRowClick ? () => onRowClick(row) : undefined
+  const onOpen = folds && !byArrow ? () => spec.onFold(rowId) : onRowClick ? () => onRowClick(row) : undefined
   const isWhole = opensAt < 0
   const tone = spec.rowTone?.(row)
   const note = spec.rowNote?.(row)
+  const panel = spec.rowPanel?.(row)
   const isWindowed = from > pins || to < columns.length
   let covered = 0
   const cells = columns.map((column, index) => {
@@ -101,7 +105,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
           column.align === 'right' && 'text-right tabular-nums',
           blank && 'text-muted-foreground/60',
           onCell && 'transition-colors hover:bg-muted/50',
-          opens && cn('ltm-table-opens', !folds && 'ltm-table-says-open', index >= pins && 'relative'),
+          opens && cn('ltm-table-opens', (!folds || byArrow) && 'ltm-table-says-open', index >= pins && 'relative'),
           typeof column.className === 'function' ? column.className(row) : column.className,
           index < pins && ['sticky z-[1] bg-inherit', index === pins - 1 && 'ltm-table-pin-edge'],
         )}
@@ -155,6 +159,13 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
         <tr data-continues="true" className={cn(tone && TABLE_ROW_TONE_CLASS_BLOCK[tone])}>
           <td colSpan={columns.length + (rowActions ? 1 : 0)} className="px-3.5 pb-2.5 pt-0">
             <div className="sticky left-3.5 inline-block max-w-[640px] text-caption text-muted-foreground">{note}</div>
+          </td>
+        </tr>
+      )}
+      {panel && (
+        <tr data-continues="true">
+          <td colSpan={columns.length + (rowActions ? 1 : 0)} className="select-text border-t border-border/60 p-0">
+            <div className="sticky left-0 w-full max-w-[760px]">{panel}</div>
           </td>
         </tr>
       )}

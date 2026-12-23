@@ -238,16 +238,12 @@ describe('on a phone', () => {
     expect(document.querySelector('tbody tr')!.textContent).toBe('North2Harvest 7.5 kg')
   })
 
-  it('sorts from the line over a long list, and keeps rows under rows a table', () => {
+  it('sorts from the line over a long list', () => {
     layoutOf.isPhone = true
     const rows = Array.from({ length: 14 }, (_, at) => ({ ...PLANTS[0], id: `p${at}`, name: `Plant ${at}`, kg: at }))
     render(<Garden rows={rows} />)
     fireEvent.click(screen.getByRole('button', { name: /^Harvest: sort/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Largest first' }))
     expect(cards()[0].textContent).toContain('Plant 13')
-    cleanup()
-    render(<Garden childrenOf={() => []} />)
-    expect(cards()).toHaveLength(0)
-    expect(document.querySelector('thead')).toBeTruthy()
   })
 })

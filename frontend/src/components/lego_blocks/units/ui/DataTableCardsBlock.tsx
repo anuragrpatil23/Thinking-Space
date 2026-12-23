@@ -45,17 +45,35 @@ export interface DataTableCardSpecBlock<T> {
   grouped: boolean
   rowTone?: (row: T) => DataTableRowToneBlock | null | undefined
   rowNote?: (row: T) => ReactNode
+  rowPanel?: (row: T) => ReactNode
   rowClassName?: (row: T) => string | false | null | undefined
   rowActions?: (row: T) => ContextMenuEntryBlock[]
   onRowClick?: (row: T) => void
   onRowContextMenu?: (row: T, x: number, y: number) => void
   /** Shows every column of a line, the hidden ones too. */
   onLook: (line: number, card: Element) => void
+  onFold: (key: string) => void
+  foldsBy?: (row: T) => 'row' | 'arrow'
 }
 
-function DataTableCard<T>({ spec, row, line, position, isPicked }: { spec: DataTableCardSpecBlock<T>; row: T; line: number; position: number; isPicked: boolean }) {
+function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position, isPicked, isLeading }: {
+  spec: DataTableCardSpecBlock<T>
+  row: T
+  rowId: string
+  /** A card under another is set in, with a line down its side. */
+  depth: number
+  folds: boolean
+  open: boolean
+  line: number
+  position: number
+  isPicked: boolean
+  isLeading: boolean
+}) {
   const { places, rowActions, onRowClick, onRowContextMenu, onLook } = spec
-  const place: DataTableRowPlaceBlock = { depth: 0, folds: false, open: true, position, grouped: spec.grouped }
+  const byArrow = folds && spec.foldsBy?.(row) === 'arrow'
+  // The card itself is set in: the name's cell is told only whether it folds.
+  const place: DataTableRowPlaceBlock = { depth: 0, folds, open, position, grouped: spec.grouped, onFold: byArrow ? () => spec.onFold(rowId) : undefined }
+  const onOpen = folds && !byArrow ? () => spec.onFold(rowId) : onRowClick ? () => onRowClick(row) : null
   const drawn = (column: DataTableColumnBlock<T>): ReactNode => {
     const value = column.cell ? column.cell(row, place) : (row as Record<string, ReactNode>)[column.key]
     return value === undefined || value === '' ? null : value
@@ -71,6 +89,7 @@ function DataTableCard<T>({ spec, row, line, position, isPicked }: { spec: DataT
     return words === null ? [] : [pressed(column, 'min-w-0 max-w-full truncate', <>{label && `${label} `}<span className={cn(label && 'tabular-nums text-foreground')}>{words}</span></>)]
   })
   const note = spec.rowNote?.(row)
+  const panel = spec.rowPanel?.(row)
   const actions = rowActions?.(row) ?? []
   const tone = spec.rowTone?.(row)
   return (
@@ -79,11 +98,12 @@ function DataTableCard<T>({ spec, row, line, position, isPicked }: { spec: DataT
       data-table-card=""
       aria-selected={isPicked || undefined}
       tabIndex={0}
-      onClick={event => (onRowClick ? onRowClick(row) : onLook(line, event.currentTarget))}
+      aria-expanded={folds ? open : undefined}
+      onClick={event => (onOpen ? onOpen() : onLook(line, event.currentTarget))}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
         event.preventDefault()
-        if (onRowClick && event.key === 'Enter') onRowClick(row)
+        if (onOpen && event.key === 'Enter') onOpen()
         else onLook(line, event.currentTarget)
       }}
       onContextMenu={(event) => {
@@ -95,10 +115,11 @@ function DataTableCard<T>({ spec, row, line, position, isPicked }: { spec: DataT
         'border-t border-border/70 transition-colors first:border-t-0 active:bg-muted focus-visible:bg-muted focus-visible:outline-none',
         tone && TABLE_ROW_TONE_CLASS_BLOCK[tone],
         isPicked && 'bg-selected-quiet',
+        isLeading && 'opacity-70',
         spec.rowClassName?.(row),
       )}
     >
-      <td className="px-4 py-3 align-top">
+      <td className="px-4 py-3 align-top" style={depth > 0 ? { paddingLeft: 16 + depth * 14, boxShadow: `inset ${2 + (depth - 1) * 14}px 0 0 hsl(var(--border) / 0.5)` } : undefined}>
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1 break-words text-body font-semibold">{pressed(places.name, '', drawn(places.name) ?? '—')}</div>
           {corner !== null && places.corner && pressed(places.corner, 'shrink-0 text-right text-body tabular-nums', corner)}
@@ -111,6 +132,7 @@ function DataTableCard<T>({ spec, row, line, position, isPicked }: { spec: DataT
           </div>
         )}
         {note && <div className="mt-1 text-caption text-muted-foreground">{note}</div>}
+        {panel && <div className="mt-2 select-text" onClick={event => event.stopPropagation()}>{panel}</div>}
       </td>
     </tr>
   )
