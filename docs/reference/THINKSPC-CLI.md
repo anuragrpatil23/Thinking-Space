@@ -21,7 +21,7 @@ Long values can be loaded from files with `--<flag>-file` (for example `--text-f
 ## Required fields for node creation (easy to forget, causes bugs)
 
 - `--projectRoot lifeblood_systems/thinkingspace.ai` — without it, nodes land at vault root and won't appear under their project
-- `--description "..."` — mandatory for every created node per multi-agent discipline
+- `--description "..."` — mandatory for every created node
 - `--parentKey "..."` — required to place nodes in the correct hierarchy (e.g., `handoffs-agent-operations`, `task-backlog`)
 - `--extra-record_kind <kind>` — for typed records: `task`, `run`, `handoff`, `decision`, `principle`, `note`
 - `--extra-*` is only for custom metadata (`extraFields`). For first-class fields use first-class flags (`--comments`, `--description`, etc). For append-only notes, use `comment.add`.
@@ -147,28 +147,19 @@ Organizer links like `http://localhost:5173/.../thinking-organizer?tab=backlog&p
 
 ## Multi-Agent Discipline
 
-Active multi-agent operations run in the vault-native organizer workspace at `lifeblood_systems/thinkingspace.ai/thinking-organizer/*`.
+Active work is recorded in Threads, one topic for each piece of work. The organizer commands above are for a person's own notes and hierarchy, not for tracking an agent's work.
 
-**Before coding:** read `CLAUDE.md` (architecture, contracts, locked decisions) → if the work has an organizer record, find it by its words (`./thinkspc search --query "<topic>" --limit 10`; searching for `status active` matches nearly every node and tells you nothing) → read further docs only as the task requires.
+**Before coding:** read `CLAUDE.md` (architecture, contracts, locked decisions) → find the work's topic (`thinkspc threads open <project>`), read it and what is above it, or open one (`thinkspc threads topic`) → read further docs only as the task requires. Quick fixes and questions need no topic.
 
-**During work:** claim one task (`task.claim`); keep scope tied to the acceptance criteria recorded on the task node; record a plan before executing anything non-trivial (>5 min); record durable principles/decisions in the organizer workspace when new reusable context appears.
+**During work:** `thinkspc threads work <number>` when you start, so that no one else takes it. Post a decision that others will need, and a question the person has to answer (`--to`), when it comes up.
 
-**After work:** mark task state in the organizer; handoffs (`handoff.create`) are recommended when work is incomplete at session end.
+**After work:** `thinkspc threads result <number>`: what the person can do now, where to look, what was checked. Unfinished: a post that says how far it got, then `thinkspc threads stop <number>`.
 
 **Every task completion should answer:** what it makes easier to think about or act on, which guardrails were preserved, what tests/validations were run, and what docs were updated for the next agent.
 
-Node pattern:
-- Program `development (agent operations)` — active implementation tasks/plans/runs.
-- Program `handoffs (agent operations)` — transfer records.
-- Program `principles and decisions (agent operations)` — durable guidance.
-- Plans link to execution tasks via `related_nodes` and/or `depends_on`.
-
 Rules:
 
-- Use organizer tool as source of truth for active operations (tasks, plans, handoffs).
-- Every created operation node must include a substantive YAML `description`.
-- Record implementation plans in the organizer tool for non-trivial tasks (estimated >5 minutes of work). Quick fixes and small changes don't need a plan node.
-- Run logging (`run.log`) is optional — use it for significant multi-step sessions, not every interaction.
+- One topic, one session at a time.
 - All agent capability calls must use `actor.kind: "agent"`; never switch to `human` to bypass flag/policy checks.
 - If `agent_capabilities_enabled` is off and a call fails with that error, pause and ask the user before continuing.
 - For external vault writes (such as iCloud paths outside repo sandbox), request escalated filesystem permission first; never bypass by changing actor kind.
@@ -176,5 +167,4 @@ Rules:
 - Use detailed commit messages that capture scope + intent + key changes; never `fix`, `update`, or `wip`.
 - Commit body must be the final task output copied verbatim from the agent response (headings, bullets, wording, and order intact — no paraphrase, truncation, reordering, or restyling).
 - Follow `agents/TEMPLATES/COMMIT_MESSAGE_TEMPLATE.md`.
-- One task, one owner at a time. Task states: `ready` (unclaimed), `in_progress` (owned by one agent), `blocked` (say what unblocks it), `done`.
-- A handoff follows `agents/TEMPLATES/HANDOFF_TEMPLATE.md` and records the commands and tests that were run.
+- Unfinished work is handed on in its topic, in the shape of `agents/TEMPLATES/HANDOFF_TEMPLATE.md`, with the commands and tests that were run.

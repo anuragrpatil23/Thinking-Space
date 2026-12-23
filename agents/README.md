@@ -8,13 +8,12 @@ nowhere else:
   fields a new organizer node needs, and the multi-agent discipline (claiming, plans, handoffs,
   commit messages).
 
-Active work is recorded in the organizer (`lifeblood_systems/thinkingspace.ai/thinking-organizer/*`
-in the vault), not in markdown here.
+Active work is recorded in its topic in Threads (`thinkspc threads`), not in markdown here.
 
 ## Templates
 
 | File | Use it for |
 |---|---|
-| `TEMPLATES/HANDOFF_TEMPLATE.md` | a handoff record when work is unfinished at session end |
+| `TEMPLATES/HANDOFF_TEMPLATE.md` | the post on a topic when work is unfinished at session end |
 | `TEMPLATES/ORCHESTRATOR_TEMPLATE.md` | the structure of a new major orchestrator file |
 | `TEMPLATES/COMMIT_MESSAGE_TEMPLATE.md` | every commit message |
