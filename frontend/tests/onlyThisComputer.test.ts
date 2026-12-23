@@ -1,3 +1,7 @@
+// Loaded with the file, so that the first question of a test does not wait for them.
+import '@/services/orchestrators/intelligenceOrch'
+import '@/services/orchestrators/tabAiShapeOrch'
+import '@/services/orchestrators/tabServicesOrch'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAiKeysBlock, type AiKeysDocBlock } from '../electron/src/lego_blocks/aiKeysCoreBlock'
 import { mustStayOnThisComputerBlock } from '../electron/src/lego_blocks/thisComputerBlock'
