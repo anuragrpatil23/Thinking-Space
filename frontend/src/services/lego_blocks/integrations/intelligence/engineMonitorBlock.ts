@@ -36,7 +36,8 @@ let installed = false
 let pollTimer: ReturnType<typeof setTimeout> | null = null
 let inflight: Promise<EngineStateBlock> | null = null
 const listeners = new Set<() => void>()
-const readyWaiters = new Set<() => void>()
+/** Jobs waiting for it to be ready, and whether it was stopped on purpose meanwhile. */
+const readyWaiters = new Set<{ done: () => void; sawPlannedStop: boolean }>()
 
 function baseUrlBlock(): string | null {
   return knownAiKeysBlock().local.baseUrl || null
@@ -54,8 +55,9 @@ function setState(next: EngineStateBlock): void {
     const baseUrl = baseUrlBlock()
     if (baseUrl) invalidateServerProfileBlock(baseUrl)
   }
+  if (next.pausedBy) for (const waiter of readyWaiters) waiter.sawPlannedStop = true
   if (isOpen && !wasOpen) {
-    for (const resolve of [...readyWaiters]) resolve()
+    for (const { done } of [...readyWaiters]) done()
     readyWaiters.clear()
     pumpIntelligenceQueueBlock()
   }
@@ -136,8 +138,9 @@ export function ensureEngineMonitorBlock(): void {
  * Resolve once the engine is dispatchable again. Rejects with the signal's
  * reason if it aborts first, so a cancel during the wait unwinds like any other
  * cancel. The caller holds a running job, so the work-driven poll keeps going.
+ * `wasPlannedStop`: it was away because the Mac was busy or the person turned it off, not because it died.
  */
-export function waitForEngineReadyBlock(signal: AbortSignal): Promise<EngineStateBlock> {
+export function waitForEngineReadyBlock(signal: AbortSignal): Promise<EngineStateBlock & { wasPlannedStop?: boolean }> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) {
       reject(signal.reason)
@@ -145,19 +148,21 @@ export function waitForEngineReadyBlock(signal: AbortSignal): Promise<EngineStat
     }
     const done = () => {
       signal.removeEventListener('abort', onAbort)
-      resolve(state)
+      resolve({ ...state, wasPlannedStop: waiter.sawPlannedStop })
     }
+    const waiter = { done, sawPlannedStop: state.pausedBy !== undefined }
     const onAbort = () => {
-      readyWaiters.delete(done)
+      readyWaiters.delete(waiter)
       reject(signal.reason)
     }
     signal.addEventListener('abort', onAbort, { once: true })
-    readyWaiters.add(done)
+    readyWaiters.add(waiter)
     // The death that sent us here has not been observed yet: the last probe
     // may still say ready, and a supervisor needs a moment to notice the exit.
     // Close the gate and look again after one poll interval, not at once — an
     // immediate probe can catch the dying engine still answering.
-    state = { ...state, kind: 'restarting', reason: 'Connection to the engine dropped', retryAfterS: null, checkedAt: Date.now() }
+    // A pause already seen is the reason, and stays what is shown.
+    if (!state.pausedBy) state = { ...state, kind: 'restarting', reason: 'Connection to the engine dropped', retryAfterS: null, checkedAt: Date.now() }
     for (const fn of listeners) fn()
     schedulePoll(POLL_MS)
   })

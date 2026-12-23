@@ -5,6 +5,7 @@ import { atomicWriteFileBlock } from '../../../../electron/src/lego_blocks/atomi
 import { addLinkedFolderBlock, type LinkedFolderBlock } from '../../../../electron/src/lego_blocks/linkedFoldersBlock'
 import { createProfileRegistryBlock, DEFAULT_PROFILE_ID_BLOCK, type ProfileRecordBlock } from '../../../../electron/src/lego_blocks/profileRegistryCoreBlock'
 import { checkHexColourBlock, checkSettingValueBlock, sameSettingValueBlock, textKindBlock, wordListKindBlock, type SettingKindBlock } from '../../../../electron/src/lego_blocks/settingValueBlock'
+import { localModelControlPathBlock, readLocalModelControlBlock, writeLocalModelControlBlock, type LocalModelControlBlock } from '../../../../electron/src/lego_blocks/localModelControlCoreBlock'
 import { checkThreadsSettingsBlock, readThreadsSettingsBlock, threadsSettingsPathBlock, writeThreadsSettingsBlock, type ThreadsSettingsBlock } from '../../../../electron/src/lego_blocks/threadsSettingsCoreBlock'
 import { readVaultWritePrefsFileBlock, vaultPrefKeyBlock, writeVaultWritePrefFileBlock } from '../../../../electron/src/lego_blocks/vaultWritePrefsCoreBlock'
 import { cleanPersonalTabNameBlock } from '../units/personalTabNamesBlock'
@@ -450,7 +451,16 @@ export function createSettingsFilesBlock({ home, userData, vaultRoot }: Settings
   const linked = (): LinkedFolderBlock[] => { const found = readJson(linkedFile) ?? []; if (!Array.isArray(found)) throw new Error(`${linkedFile} is not a list, so nothing was changed.`); return found as LinkedFolderBlock[] }
   const linkedSays = 'a JSON list of {"path":"/full/path","kind":"papers|code"}'
 
+  /** Read by whatever runs the model; one that reads no such file goes on as it was. */
+  const ofLocalModel = (name: string, label: string, get: (now: LocalModelControlBlock) => boolean, set: (on: boolean) => Partial<LocalModelControlBlock>): FileSettingBlock => ({
+    name: `localModel.${name}`, page: 'ai', label, kind: onOff, file: localModelControlPathBlock(home),
+    read: () => get(readLocalModelControlBlock(home)),
+    write: async (value) => { await writeLocalModelControlBlock({ ...readLocalModelControlBlock(home), ...set(value as boolean) }, home) },
+  })
+
   const macSettings: FileSettingBlock[] = [
+    ofLocalModel('run', 'Run the local model', now => now.mode === 'auto', on => ({ mode: on ? 'auto' : 'off' })),
+    ofLocalModel('giveWay', 'Give way when the Mac is busy', now => now.giveWayWhenBusy, giveWayWhenBusy => ({ giveWayWhenBusy })),
     inThreads('repo', 'repo', 'Threads repo', asThreads('repo', 'owner/name of a private GitHub repository, or empty')),
     inThreads('person', 'person', 'What sessions call you', asThreads('person', 'one word')),
     inThreads('keepOff', 'keepOff', 'Projects that never go on GitHub', wordListKindBlock('projects, empty for none', item => item, 200)),

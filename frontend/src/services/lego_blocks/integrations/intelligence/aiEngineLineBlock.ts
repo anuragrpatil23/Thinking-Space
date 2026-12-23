@@ -25,12 +25,15 @@ export function aiEngineJobsBlock(running: number, queued: number): string {
 export function aiEngineLineBlock({ engine, running, queued }: { engine: EngineStateBlock; running: number; queued: number }): { text: string; bad?: boolean } {
   if (!hasAiEngineBlock(engine)) return { text: 'No AI engine set up' }
   const { label, tone } = describeEngineStateBlock(engine)
+  // Why it is not working through what waits, so that it does not look broken.
+  const why = engine.kind === 'paused' && engine.reason ? engine.reason : null
   const model = tone === 'ok' ? aiEngineModelBlock(engine) : null
   return {
     text: [
       engine.kind === 'unknown' ? 'Checking the AI engine…' : `AI engine ${label.toLowerCase()}`,
+      why,
       model && spokenAiModelNameBlock(model),
-      aiEngineJobsBlock(running, queued),
+      why ? aiEngineJobsBlock(0, running + queued) : aiEngineJobsBlock(running, queued),
     ].filter(Boolean).join(' · '),
     ...(tone === 'down' ? { bad: true } : {}),
   }

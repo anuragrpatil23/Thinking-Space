@@ -417,6 +417,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     }>
   }> => ipcRenderer.invoke('debug:performance:get'),
   clearGpuCache: (): Promise<void> => ipcRenderer.invoke('app:clear-gpu-cache'),
+  // Whether the local model runs and gives way: two values, checked in main (localModelControlCoreBlock.ts)
+  localModelControlRead: () => ipcRenderer.invoke('localModelControl:read'),
+  localModelControlSave: (next: unknown) => ipcRenderer.invoke('localModelControl:save', next),
   powerStateGet: (): Promise<{
     onBattery: boolean
     lowPowerMode: boolean
