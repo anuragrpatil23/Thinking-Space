@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { cn } from '@/lib/utils'
@@ -65,47 +65,13 @@ export function entriesForThisDeviceBlock(entries: ContextMenuEntryBlock[], phon
   return kept
 }
 
-/** Up, Down, Home, End, Enter and the first letters of a row, as in a system menu. */
-function useMenuKeysBlock(rows: () => HTMLButtonElement[], open: boolean) {
-  const typed = useRef({ words: '', at: 0 })
-  useEffect(() => {
-    if (!open) return
-    // Before the page: a menu opened with a click leaves the focus where it was (a note, a list),
-    // and an arrow meant for the menu must not move that.
-    const onKey = (event: KeyboardEvent) => {
-      const list = rows()
-      if (list.length === 0 || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return
-      const at = list.indexOf(document.activeElement as HTMLButtonElement)
-      let to: HTMLButtonElement | undefined
-      if (event.key === 'ArrowDown') to = list[(at + 1) % list.length]
-      else if (event.key === 'ArrowUp') to = list[at <= 0 ? list.length - 1 : at - 1]
-      else if (event.key === 'Home') to = list[0]
-      else if (event.key === 'End') to = list[list.length - 1]
-      else if (at >= 0 && event.key.length === 1 && event.key !== ' ') {
-        const now = performance.now()
-        const words = (now - typed.current.at < 800 ? typed.current.words : '') + event.key.toLowerCase()
-        typed.current = { words, at: now }
-        to = list.find((row) => row.dataset.label?.toLowerCase().startsWith(words)) ?? list[at]
-      }
-      if (!to) return
-      event.preventDefault()
-      event.stopPropagation()
-      to.focus()
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [rows, open])
-}
-
 export default function ContextMenuBlock({ entries: givenEntries, position, align, onClose, maxShare = 0.7 }: ContextMenuBlockProps) {
   const phone = typeof document !== 'undefined' && document.documentElement.getAttribute('data-ltm-ios-phone') === 'true'
   const entries = entriesForThisDeviceBlock(givenEntries, phone)
   const listRef = useRef<HTMLDivElement | null>(null)
-  const rows = useCallback(() => [...(listRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])], [])
   // Its place hidden behind another (a key switched places): closed, as a click elsewhere would.
   const shown = useRouteActivityBlock()
   useEffect(() => { if (!shown) onClose() }, [shown, onClose])
-  useMenuKeysBlock(rows, shown)
 
   const atPoint = !('current' in position)
   useEffect(() => {

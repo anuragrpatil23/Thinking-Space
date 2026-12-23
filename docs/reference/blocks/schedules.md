@@ -13,10 +13,11 @@ Part of the [key blocks reference](README.md). **Open when:** touching scheduled
 
 - **A time is done once.** It is written down as done (`lastScheduledSlot`) before the run starts, and looked at again under the schedule's lock. launchd and catch-up both come for a time missed in a sleep.
 - **launchd cannot be trusted with the hour.** After the Mac changes time zone launchd keeps the old one until a restart. It then comes hours late, for a time catch-up has done, and is turned away. Catch-up reads the time zone afresh, so runs are at most about seven minutes late. This holds for schedules at times of the day only: a window schedule is not caught up, so after such a move it may not start until the Mac is restarted.
-- **What cannot be written down is not run**, or a full disk would repeat it every five minutes.
+- **What cannot be written down is not run**, or a full disk would repeat it every five minutes. The same when what was done is there and cannot be read (`readStateToChange`): taken for empty, every schedule would be run again.
 - **A lock belongs to a living runner**, however long it runs. The lock of a dead one is cleared at once.
-- **A run that was cut off is told, not repeated.** How far it came is not known.
-- **Every run ends.** After ten minutes, or at the end of its window (the runner reads the clock itself), it is asked to stop, and ended ten seconds later. What it left running in the background does not hold it open.
+- **A run that was cut off is told, not repeated.** How far it came is not known. The end of its window stops nothing either: the number of the process may belong to another program by then.
+- **A run that cannot be started is told**, and holds up none of the others that catch-up has to do.
+- **Every run ends.** After ten minutes, or at the end of its window (the runner reads the clock itself), it is asked to stop, and ended ten seconds later. A window run that answers with exit 143 ended as asked and is no failure. What it left running in the background does not hold it open.
 - **Catch-up does the last missed time only**, and none from before the schedule was last saved.
 - **A notice is sent again only when it certainly did not arrive**: never reached, or refused. After a silence it is not, since it may have come. Text Telegram refuses as Markdown goes again as plain text.
 - **A Telegram message is marked read before it is answered**, so a crash cannot answer it twice.

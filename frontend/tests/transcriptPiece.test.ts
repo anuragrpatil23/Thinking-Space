@@ -30,7 +30,8 @@ async function readAll(file: string, pieceBytes: number) {
 describe('reading a transcript a piece at a time', () => {
   it('cuts only at line ends, keeps characters whole, and joins back to the file', async () => {
     // Long lines and characters of two to four bytes, so pieces of a few bytes land inside both.
-    const lines = Array.from({ length: 40 }, (_, at) => line(at, at % 2 ? 'assistant' : 'user', `naïve 東京 🙂 ${'x'.repeat(at * 7)}`))
+    // Few of them: at one byte a piece, every byte is a read of its own.
+    const lines = Array.from({ length: 8 }, (_, at) => line(at, at % 2 ? 'assistant' : 'user', `naïve 東京 🙂 ${'x'.repeat(at * 35)}`))
     const text = `${lines.join('\n')}\n{"type":"user","partial":tr`
     const file = path.join(dir, 's.jsonl')
     await fsPromises.writeFile(file, text, 'utf-8')

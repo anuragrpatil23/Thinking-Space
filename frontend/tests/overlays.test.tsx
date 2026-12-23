@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { PopoverBlock, type PopoverBlockProps } from '@/components/lego_blocks/units/ui/PopoverBlock'
+import KeptSheetFocusBlock from '@/components/lego_blocks/units/KeptSheetFocusBlock'
 import { KeptLayerBlock } from '@/components/lego_blocks/units/KeptLayerBlock'
 import { SheetFrameBlock } from '@/components/lego_blocks/units/SheetFrameBlock'
 
@@ -242,5 +243,63 @@ describe('overlays over one another', () => {
     expect(press('ArrowDown')).toBe('Apple')
     expect(press('p')).toBe('Pear')
     expect(press('l')).toBe('Plum')
+  })
+})
+
+describe('with the keyboard only', () => {
+  it('a menu drawn by hand in a popover answers the arrows and a row\'s first letters, but not over a field in it', async () => {
+    render(
+      <Hung at="100,100,80,20" role="menu">
+        <button>Everyone</button><button disabled>Nobody</button><button>Me</button><input aria-label="find" />
+      </Hung>,
+    )
+    await settle()
+    fireEvent.keyDown(document.body, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(screen.getByText('Everyone'))
+    fireEvent.keyDown(document.activeElement!, { key: 'm' })
+    expect(document.activeElement).toBe(screen.getByText('Me'))
+    screen.getByLabelText('find').focus()
+    fireEvent.keyDown(document.activeElement!, { key: 'Home' })
+    expect(document.activeElement).toBe(screen.getByLabelText('find'))
+  })
+
+  it('a panel that is not a menu keeps its arrows', async () => {
+    render(<Hung at="100,100,80,20"><button>One</button></Hung>)
+    await settle()
+    fireEvent.keyDown(document.body, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('a kept sheet opened from a menu row takes the focus, gives it back to the menu\'s button, and is passed by while closed', async () => {
+    function App() {
+      const button = useRef<HTMLButtonElement | null>(null)
+      const sheet = useRef<HTMLDivElement | null>(null)
+      const [menu, setMenu] = useState(false)
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button ref={button} onClick={() => setMenu(true)}>more</button>
+          {menu && <ContextMenuBlock position={button} onClose={() => setMenu(false)} entries={[{ key: 'a', label: 'Runs', onClick: () => setOpen(true) }]} />}
+          <div ref={sheet} role="dialog" aria-label="runs" tabIndex={-1}><button>inside</button></div>
+          <KeptSheetFocusBlock isOpen={open} sheet={sheet} layer={89} onClose={() => setOpen(false)} />
+        </>
+      )
+    }
+    document.documentElement.setAttribute('data-keyboard-nav', '')
+    render(<App />)
+    const sheet = screen.getByLabelText('runs')
+    expect(sheet.inert).toBe(true)
+    screen.getByText('more').focus()
+    fireEvent.click(screen.getByText('more'))
+    await settle()
+    expect(document.activeElement).toBe(screen.getByRole('menuitem'))
+    fireEvent.click(screen.getByRole('menuitem'))
+    await settle()
+    expect(sheet.inert).toBe(false)
+    expect(document.activeElement).toBe(sheet)
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    await settle()
+    expect(sheet.inert).toBe(true)
+    expect(document.activeElement).toBe(screen.getByText('more'))
   })
 })

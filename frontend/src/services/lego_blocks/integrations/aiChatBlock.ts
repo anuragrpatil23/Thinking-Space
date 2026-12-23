@@ -17,7 +17,8 @@ import {
   requestAiBlock,
   startAiKeysBlock,
 } from '@/services/lego_blocks/integrations/aiKeysClientBlock'
-import { refreshEngineStateBlock } from '@/services/lego_blocks/integrations/intelligence/engineMonitorBlock'
+import { getEngineStateBlock, refreshEngineStateBlock } from '@/services/lego_blocks/integrations/intelligence/engineMonitorBlock'
+import { pausedWhyBlock } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
 import { localThinkingFieldsBlock, sendToLocalModelBlock } from '@/services/lego_blocks/integrations/intelligence/localModelBlock'
 import { aiDebugBlock, aiDebugErrorMessageBlock, aiDebugWarnBlock } from '@/services/lego_blocks/units/aiDebugBlock'
 
@@ -175,7 +176,8 @@ async function sendOpenSourceAiDirectBlock(
     })
   } catch (error) {
     // So the menu and Settings say what is wrong with it now.
-    if (!draft) void refreshEngineStateBlock().catch(() => undefined)
+    const why = draft ? null : pausedWhyBlock(await refreshEngineStateBlock().catch(() => getEngineStateBlock()))
+    if (why) throw new Error(why)
     const { baseUrl } = server
     const msg = error instanceof Error ? error.message : String(error)
     const hostHint = (

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { HIDDEN_OVERLAY_STYLE, useOverlayBlock } from '@/components/lego_blocks/hooks/shared/useOverlayBlock'
 import { keepOverlayPlacedBlock, type OverlayAnchorBlock, type OverlayPlaceBlock } from '@/services/lego_blocks/units/placeOverlayBlock'
@@ -28,6 +28,40 @@ export interface PopoverBlockProps extends OverlayPlaceBlock {
   focusIn?: 'keyboard' | 'never'
 }
 
+/** Up, Down, Home, End, Enter and the first letters of a row, as in a system menu. */
+function useMenuKeysBlock(surface: RefObject<HTMLElement | null>, open: boolean) {
+  const typed = useRef({ words: '', at: 0 })
+  useEffect(() => {
+    if (!open) return
+    // Before the page: a menu opened with a click leaves the focus where it was (a note, a list),
+    // and an arrow meant for the menu must not move that.
+    const onKey = (event: KeyboardEvent) => {
+      const list = [...(surface.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])]
+      if (list.length === 0 || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return
+      // A field in the menu (a search over a long one) keeps the keys that move in its words
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && document.activeElement?.matches('input, textarea, [contenteditable="true"]') && surface.current?.contains(document.activeElement)) return
+      const at = list.indexOf(document.activeElement as HTMLButtonElement)
+      let to: HTMLButtonElement | undefined
+      if (event.key === 'ArrowDown') to = list[(at + 1) % list.length]
+      else if (event.key === 'ArrowUp') to = list[at <= 0 ? list.length - 1 : at - 1]
+      else if (event.key === 'Home') to = list[0]
+      else if (event.key === 'End') to = list[list.length - 1]
+      else if (at >= 0 && event.key.length === 1 && event.key !== ' ') {
+        const now = performance.now()
+        const words = (now - typed.current.at < 800 ? typed.current.words : '') + event.key.toLowerCase()
+        typed.current = { words, at: now }
+        to = list.find((row) => (row.dataset.label ?? row.textContent ?? '').trim().toLowerCase().startsWith(words)) ?? list[at]
+      }
+      if (!to) return
+      event.preventDefault()
+      event.stopPropagation()
+      to.focus()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [surface, open])
+}
+
 /**
  * A small panel or menu tied to the thing it came from. It handles every awkward place itself: it
  * turns to the other side or moves along when there is no room, is never taller than the room there
@@ -45,6 +79,7 @@ export function PopoverBlock({
     onClose,
     anchor: () => { const now = opener ? opener.current : anchorNow(); return now instanceof Element ? now : null },
   })
+  useMenuKeysBlock(surface, role === 'menu' && overlay.shown)
   const latest = useRef({ onClose, place: {} as OverlayPlaceBlock })
   latest.current = { onClose, place: { side, align, gap, maxHeight, maxWidth } }
 

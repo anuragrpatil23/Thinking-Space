@@ -17,6 +17,7 @@ import {
   type FrameRecordingBlock,
 } from '@/services/lego_blocks/units/frameTimingBlock'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
+import KeptSheetFocusBlock from '@/components/lego_blocks/units/KeptSheetFocusBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
@@ -673,6 +674,7 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
     }
   }
 
+  const panelRef = useRef<HTMLDivElement | null>(null)
   const sheet = useResizableSheetBlock('debug-console', 520)
 
   const handleScroll = () => {
@@ -696,11 +698,13 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
 
       {/* Panel */}
       <div
+        ref={panelRef}
         role="dialog"
+        tabIndex={-1}
         aria-label="Debug console"
         aria-hidden={!isOpen}
         data-ltm-sheet={isOpen ? '' : undefined} style={{ width: `min(96vw, ${sheet.width}px)` }}
-        className={`fixed right-0 top-0 z-[89] flex h-full flex-col border-l border-border/60 bg-background/95 backdrop-blur-xl transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`fixed right-0 top-0 z-[89] flex h-full flex-col outline-none border-l border-border/60 bg-background/95 backdrop-blur-xl transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isOpen ? 'translate-x-0 shadow-2xl' : 'translate-x-full'
         }`}
       >
@@ -821,6 +825,7 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
           </>
         )}
       </div>
+      <KeptSheetFocusBlock isOpen={isOpen} sheet={panelRef} layer={89} onClose={onClose} />
     </>
   )
 }

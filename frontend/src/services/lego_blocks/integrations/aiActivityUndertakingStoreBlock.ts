@@ -1,6 +1,6 @@
 import yaml from 'js-yaml'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { readOnceBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
+import { readOnceBlock, type ReadFolderBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
 import {
   parseUndertakingBlock,
   serializeUndertakingBlock,
@@ -72,13 +72,17 @@ async function readIfPresent(path: string): Promise<string | null> {
 }
 
 /** Every record there is a file of, merged ones as well: for whoever needs the keys in use, or where one leads. */
-export async function listUndertakingFilesBlock(projectId: string): Promise<UndertakingRecord[]> {
+export async function readUndertakingFilesBlock(projectId: string): Promise<ReadFolderBlock<UndertakingRecord>> {
   // A file that doesn't parse is skipped, not fatal. These are hand-editable
   // by design, so a half-finished edit must not take down the whole index.
-  const { values: records } = await lineFiles.folder(getVaultFS(), undertakingDirBlock(projectId), '.md')
+  const { values: records, unread } = await lineFiles.folder(getVaultFS(), undertakingDirBlock(projectId), '.md')
   records.sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt))
-  return records
+  return { values: records, unread }
 }
+
+/** Those that can be read; for who can do without the rest. */
+export const listUndertakingFilesBlock = async (projectId: string): Promise<UndertakingRecord[]> =>
+  (await readUndertakingFilesBlock(projectId)).values
 
 /** Where a key leads now: itself, the line it was merged into, or null when there is none. */
 export function lineResolverBlock(files: UndertakingRecord[]): (key: string) => string | null {
@@ -109,11 +113,14 @@ export interface SectionEntry {
 
 /** The project's full section records, ordered as they should render. Empty
  *  when the project has no sections dir. */
-export async function listSectionRecordsBlock(projectId: string): Promise<SectionRecord[]> {
-  const { values: out } = await sectionFiles.folder(getVaultFS(), sectionDirBlock(projectId), '.md')
+export async function readSectionRecordsBlock(projectId: string): Promise<ReadFolderBlock<SectionRecord>> {
+  const { values: out, unread } = await sectionFiles.folder(getVaultFS(), sectionDirBlock(projectId), '.md')
   out.sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title))
-  return out
+  return { values: out, unread }
 }
+
+export const listSectionRecordsBlock = async (projectId: string): Promise<SectionRecord[]> =>
+  (await readSectionRecordsBlock(projectId)).values
 
 /** The project's section headings — the lean {key,title,sortOrder} the index and
  *  the re-file dropdown read. Falls back to one group when there is no sections

@@ -18,6 +18,7 @@
 // engineMonitorBlock.
 
 import { isThisComputerUrlBlock } from '@/services/lego_blocks/units/thisComputerBlock'
+import type { LocalModelControlBlock } from '@/services/lego_blocks/units/localModelControlTypesBlock'
 import {
   parseAvailableModelsBlock,
   parseLocalModelFactsBlock,
@@ -39,7 +40,7 @@ export type EngineStateKind =
   | 'ready'       // Alive and accepting work
   | 'starting'    // Supervisor is bringing the engine up
   | 'restarting'  // Engine died or was recycled; supervisor is restarting it
-  | 'paused'      // Supervisor is holding the engine down on purpose (battery, memory pressure)
+  | 'paused'      // Supervisor is holding the engine down on purpose (battery, memory pressure, a busy computer, the person)
   | 'failed'      // Supervisor's circuit breaker is open; it retries later on its own
   | 'unhealthy'   // Unsupervised engine reports itself not alive
   | 'down'        // Nothing answered
@@ -82,6 +83,12 @@ export interface EngineStateBlock {
   source: 'supervisor' | 'health' | 'models' | 'none'
   /** One line a person can read: why it is not ready. */
   reason?: string
+  /** A pause that was meant: other work needs the computer, or the person turned it off, and then it does not come back by itself. */
+  pausedBy?: 'busy' | 'person'
+  /** The choice the supervisor has really taken (localModelControlCoreBlock); absent when it takes none. */
+  control?: LocalModelControlBlock | null
+  /** Why it will not do what was chosen, in its own words. */
+  controlRefused?: string
   /** Supervisor's own estimate of when to look again. */
   retryAfterS?: number | null
   /** When the current state began (ISO), when the supervisor says. */
@@ -164,12 +171,23 @@ const SUPERVISOR_KINDS: Record<string, EngineStateKind> = {
   failed: 'failed',
   paused_on_battery: 'paused',
   paused_memory_pressure: 'paused',
+  paused_busy: 'paused',
+  paused_by_person: 'paused',
 }
 
 const PAUSE_REASONS: Record<string, string> = {
   paused_on_battery: 'On battery',
   paused_memory_pressure: 'Memory pressure critical',
   paused_maintenance: 'Maintenance',
+  paused_busy: 'The Mac is busy',
+  paused_by_person: 'Turned off in Settings',
+}
+
+const PAUSED_BY: Record<string, EngineStateBlock['pausedBy']> = { paused_busy: 'busy', paused_by_person: 'person' }
+
+function parseControlBlock(raw: unknown): LocalModelControlBlock | null {
+  const { mode, giveWayWhenBusy } = (raw ?? {}) as Record<string, unknown>
+  return (mode === 'auto' || mode === 'off') && typeof giveWayWhenBusy === 'boolean' ? { mode, giveWayWhenBusy } : null
 }
 
 /** "paused_some_new_thing" → "Paused some new thing". */
@@ -208,6 +226,9 @@ export function parseSupervisorStatusBlock(body: unknown, engineUrl: URL, now = 
     kind: resolvedKind,
     source: 'supervisor',
     reason: PAUSE_REASONS[state] ?? asString(b.reason) ?? (SUPERVISOR_KINDS[state] ? undefined : humanizeStateBlock(state)),
+    pausedBy: PAUSED_BY[state],
+    control: parseControlBlock(b.control),
+    controlRefused: asString((b.control as { refused?: unknown } | null | undefined)?.refused)?.slice(0, 300),
     retryAfterS: asNumber(b.retry_after_s) ?? null,
     since: asString(b.since),
     model: asString(engine.model) ?? null,
@@ -317,6 +338,7 @@ export function describeEngineStateBlock(
     case 'restarting':
       return { tone: 'waiting', label: 'Restarting', detail: [state.reason, retryText].filter(Boolean).join(' · ') || undefined }
     case 'paused':
+      if (state.pausedBy === 'person') return { tone: 'paused', label: 'Off', detail: state.reason }
       return { tone: 'paused', label: 'Paused', detail: state.reason ? `${state.reason} · resumes on its own` : undefined }
     case 'failed':
       return {
@@ -332,6 +354,14 @@ export function describeEngineStateBlock(
     case 'down':
       return { tone: 'down', label: 'Off', detail: state.reason }
   }
+}
+
+/** For a person who asked it something while it is paused: why there is no answer. Null when it is not paused. */
+export function pausedWhyBlock(state: EngineStateBlock): string | null {
+  if (state.kind !== 'paused') return null
+  if (state.pausedBy === 'person') return 'The local model is turned off. Turn it on in Settings, under AI.'
+  if (state.pausedBy === 'busy') return 'The local model is paused because the Mac is busy. Try again when it is quieter.'
+  return `The local model is paused${state.reason ? `: ${state.reason}` : ''}. Try again in a while.`
 }
 
 /** 45s, 4m 12s, 1h 15m — durations people read, not 3124.9s. */

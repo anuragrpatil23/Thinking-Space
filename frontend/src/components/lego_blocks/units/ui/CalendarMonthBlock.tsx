@@ -1,5 +1,5 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
-import type { ReactNode } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { toTabDayBlock } from '@/services/lego_blocks/units/tabFormatBlock'
@@ -17,6 +17,17 @@ function shiftMonth(month: string, by: number): string {
   const [year, index] = month.split('-').map(Number)
   const next = new Date(year, index - 1 + by, 1)
   return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`
+}
+
+const ARROW_DAYS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
+
+/** From one day to the next, as far as the month goes. */
+function moveByArrow(event: KeyboardEvent<HTMLElement>) {
+  const step = ARROW_DAYS[event.key]
+  if (!step) return
+  event.preventDefault()
+  const days = [...(event.currentTarget.closest('[data-month-days]')?.querySelectorAll<HTMLElement>('[data-day]') ?? [])]
+  days[days.indexOf(event.currentTarget) + step]?.focus()
 }
 
 /**
@@ -55,6 +66,7 @@ export function CalendarMonthBlock<T>({
   const [year, monthIndex] = month.split('-').map(Number)
   const first = new Date(year, monthIndex - 1, 1)
   const today = toTabDayBlock()
+  const tabDay = today.startsWith(month) ? today : `${month}-01`
   // 0 = Sunday. Regions that start the week on Monday report firstDay 1.
   const locale = new Intl.Locale(navigator.language) as Intl.Locale & { weekInfo?: { firstDay?: number }; getWeekInfo?: () => { firstDay?: number } }
   const weekStart = ((locale.getWeekInfo?.().firstDay ?? locale.weekInfo?.firstDay ?? 7) % 7)
@@ -89,12 +101,13 @@ export function CalendarMonthBlock<T>({
           <div key={name} className="px-2 py-1.5 text-label font-medium text-muted-foreground">{name}</div>
         ))}
       </div>
-      <div className="grid grid-cols-7">
+      <div className="grid grid-cols-7" role="group" aria-label="Days" data-month-days="">
         {Array.from({ length: cells }, (_, index) => {
           const date = new Date(year, monthIndex - 1, index - lead + 1)
           const day = toTabDayBlock(date)
           const inMonth = date.getMonth() === monthIndex - 1
           const dayItems = byDay.get(day) ?? []
+          const DayNumber = onDayClick && inMonth ? 'button' : 'span'
           return (
             <div
               key={day}
@@ -105,14 +118,22 @@ export function CalendarMonthBlock<T>({
                 onDayClick && inMonth && 'hover:bg-muted/40',
               )}
             >
-              <span
+              <DayNumber
+                // The day itself for the keyboard; its press reaches the cell. One Tab stop, then the arrows.
+                {...(onDayClick && inMonth && {
+                  type: 'button' as const,
+                  'data-day': day,
+                  'aria-label': date.toLocaleDateString(appLocaleBlock(), { day: 'numeric', month: 'long', year: 'numeric' }),
+                  tabIndex: day === tabDay ? 0 : -1,
+                  onKeyDown: moveByArrow,
+                })}
                 className={cn(
                   'flex h-5 w-5 items-center justify-center rounded-full text-caption tabular-nums',
-                  day === today ? 'bg-control-on font-semibold text-white' : inMonth ? 'text-foreground' : 'text-muted-foreground/50',
+                  day === today ? 'bg-control-on font-semibold text-white' : inMonth ? 'text-foreground' : 'text-muted-foreground',
                 )}
               >
                 {date.getDate()}
-              </span>
+              </DayNumber>
               {inMonth && dayItems.slice(0, MAX_PER_DAY).map(item => (
                 <button
                   key={itemKey(item)}

@@ -55,7 +55,7 @@ export default function SettingsAppearanceSectionBlock({
   const followsDevice = explorerSelectedColor === DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK
   const pickedDot = SELECTION_COLOR_CHOICES_BLOCK.find(choice => !followsDevice && choice.hex.toLowerCase() === explorerSelectedColor.toLowerCase())
   const customPicked = !followsDevice && !pickedDot
-  const dot = 'ltm-touch-reach h-6 w-6 shrink-0 rounded-full ring-offset-2 ring-offset-card transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  const dot = 'ltm-touch-reach after:!-inset-x-1 h-6 w-6 shrink-0 rounded-full ring-offset-2 ring-offset-card transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
   return (
     <>
       <SettingsGroupBlock heading="Look" scope="device">
@@ -130,7 +130,7 @@ export default function SettingsAppearanceSectionBlock({
               ))}
               <label
                 title="Another colour"
-                className={cn(dot, 'relative flex items-center justify-center text-muted-foreground ring-1 ring-inset ring-border', customPicked && 'ring-2 ring-foreground')}
+                className={cn(dot, 'relative flex items-center justify-center text-muted-foreground has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring ring-1 ring-inset ring-border', customPicked && 'ring-2 ring-foreground')}
                 style={customPicked ? { background: selectionColor } : undefined}
               >
                 {!customPicked && <Plus className="h-3.5 w-3.5" aria-hidden />}

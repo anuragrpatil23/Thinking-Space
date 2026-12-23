@@ -206,7 +206,7 @@ function FoldingHeadingBlock({ group, open, isDragging, onToggle }: {
       <span className="truncate">{group.label}</span>
       {!open && group.foldedTrailing && <span className="ml-auto flex shrink-0 items-center gap-1 pr-0.5">{group.foldedTrailing}</span>}
       {group.count && (
-        <span className={cn('text-caption font-normal tabular-nums text-muted-foreground/70', (open || !group.foldedTrailing) && 'ml-auto')} title={group.countTitle}>{group.count}</span>
+        <span className={cn('text-caption font-normal tabular-nums text-muted-foreground', (open || !group.foldedTrailing) && 'ml-auto')} title={group.countTitle}>{group.count}</span>
       )}
     </>
   )
@@ -348,7 +348,7 @@ export function WorkspaceSidebarBlock({
           {(section.label || section.trailing) && !hasNothing(section) && (
             <div className={cn('flex items-baseline justify-between px-2.5', sectionIndex === 0 ? 'mb-1.5' : 'mb-1')}>
               <p className="text-caption font-semibold text-muted-foreground">{section.label}</p>
-              {section.trailing && <p className="text-caption tabular-nums text-muted-foreground/70" title={section.trailingHint}>{section.trailing}</p>}
+              {section.trailing && <p className="text-caption tabular-nums text-muted-foreground" title={section.trailingHint}>{section.trailing}</p>}
             </div>
           )}
           {section.items && section.items.length > 0 && (
@@ -357,7 +357,7 @@ export function WorkspaceSidebarBlock({
             </nav>
           )}
           {isEmptySection(section) && (
-            <p className="px-2.5 py-1 text-label text-muted-foreground/70">{section.empty}</p>
+            <p className="px-2.5 py-1 text-label text-muted-foreground">{section.empty}</p>
           )}
           {section.groups && (
             <div className="space-y-0.5">
@@ -382,7 +382,7 @@ export function WorkspaceSidebarBlock({
                       >
                         <span className="truncate">{group.label}</span>
                         {group.count && (
-                          <span className="ml-auto text-caption font-normal tabular-nums text-muted-foreground/70" title={group.countTitle}>{group.count}</span>
+                          <span className="ml-auto text-caption font-normal tabular-nums text-muted-foreground" title={group.countTitle}>{group.count}</span>
                         )}
                       </button>
                     ) : <FoldingHeadingBlock group={group} open={open} isDragging={drag.id !== null} onToggle={() => toggleGroup(group.id)} />}

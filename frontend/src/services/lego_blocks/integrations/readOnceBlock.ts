@@ -1,4 +1,6 @@
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { NoAnswerError, withinReadLimit } from '@/services/lego_blocks/units/readLimitBlock'
 
 // Records are asked for far more often than they change: So Far alone looks at
 // thousands each time it is opened. What was read is kept while its file has the
@@ -8,17 +10,30 @@ import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 /** In all, not per folder: So Far opens every project's folders together, and thousands of reads would be waiting at once. */
 const READS_AT_ONCE = 24
 let reading = 0
-const waiting: Array<() => void> = []
+const waiting: Array<{ go: () => void; giveUp: (error: unknown) => void }> = []
+/** Reads in a row that gave no answer, and after how many the rest is left for the next look (as in a vault sync). */
+let silent = 0
+const MAX_SILENT = 8
 
 async function inTurn<T>(read: () => Promise<T>): Promise<T> {
   // A place that comes free is handed on, so nobody else can take it in between.
-  if (reading >= READS_AT_ONCE) await new Promise<void>((resolve) => { waiting.push(resolve) })
+  if (reading >= READS_AT_ONCE) await new Promise<void>((go, giveUp) => { waiting.push({ go, giveUp }) })
   else reading += 1
   try {
-    return await read()
+    const answer = await withinReadLimit(read())
+    silent = 0
+    return answer
+  } catch (error) {
+    // The rest would each wait as long, for nothing.
+    if (!(error instanceof NoAnswerError)) silent = 0
+    else if (++silent >= MAX_SILENT) {
+      silent = 0
+      for (const { giveUp } of waiting.splice(0)) giveUp(error)
+    }
+    throw error
   } finally {
     const next = waiting.shift()
-    if (next) next()
+    if (next) next.go()
     else reading -= 1
   }
 }
@@ -67,7 +82,11 @@ export function readOnceBlock<T>(parse: (text: string) => T | null): ReadOnceBlo
   return {
     folder: async (fs, dir, extension) => {
       let listed: Awaited<ReturnType<typeof stampedFilesIn>>
-      try { listed = await stampedFilesIn(fs, dir) } catch (error) { return { values: [], unread: [{ path: dir, error }] } }
+      try {
+        listed = await stampedFilesIn(fs, dir)
+        // The phone lists a folder it could not reach as empty; asked outright, it throws then.
+        if (listed.length === 0) await fs.isMissing?.(dir)
+      } catch (error) { return { values: [], unread: [{ path: dir, error }] } }
       const files = listed.filter(({ name }) => name.endsWith(extension)).sort((a, b) => (a.name < b.name ? -1 : 1))
       const unread: ReadFolderBlock<T>['unread'] = []
       const values = await Promise.all(files.map(({ name, stamp }) => readStamped(fs, `${dir}/${name}`, stamp).catch((error: unknown) => {
@@ -77,7 +96,11 @@ export function readOnceBlock<T>(parse: (text: string) => T | null): ReadOnceBlo
       return { values: values.filter(value => value !== null), unread }
     },
     file: async (fs, path) => {
-      if (!(await fs.exists(path))) return null
+      if (!(await fs.exists(path))) {
+        // Also said when nobody could tell: null only when it is certain, else this throws.
+        const text = await readIfThereBlock(fs, path)
+        return text === null ? null : parsed(text)
+      }
       let stamp: string | null = null
       try {
         const { mtime, size } = await fs.stat(path)

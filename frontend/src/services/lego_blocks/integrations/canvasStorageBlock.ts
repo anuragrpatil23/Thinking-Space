@@ -29,6 +29,14 @@ export function createCanvasStorageAdapter(config: CanvasStorageConfig): CanvasS
   let known: CanvasTile[] = []
   let chain: Promise<unknown> = Promise.resolve()
 
+  // A write that has not landed is also kept on this device, with what it is a
+  // change to, so that the next read can bring it back: on leaving, or after a crash.
+  const keptKey = `thinkspc:canvas-unsaved:${config.path}`
+  const keep = (text: string) => { try { localStorage.setItem(keptKey, text) } catch { /* full: the write itself still counts */ } }
+  const kept = (): { known: CanvasTile[]; mine: CanvasTile[] } | null => {
+    try { return JSON.parse(localStorage.getItem(keptKey) ?? 'null') } catch { return null }
+  }
+
   /** Reads and writes one after another, so a read never misses a write asked for before it. */
   function inTurn<T>(work: () => Promise<T>): Promise<T> {
     const next = chain.then(work, work)
@@ -50,9 +58,12 @@ export function createCanvasStorageAdapter(config: CanvasStorageConfig): CanvasS
     read: () => inTurn(async () => {
       const tiles = await onDisk()
       known = tiles ?? []
-      return tiles
+      const unsaved = kept()
+      return unsaved ? mergeCanvasTilesBlock({ ...unsaved, disk: known }) : tiles
     }),
     write: (tiles) => inTurn(async () => {
+      const unsaved = JSON.stringify({ known, mine: tiles })
+      keep(unsaved)
       const disk = await onDisk()
       const fs = getVaultFS()
       await fs.mkdir(config.dir)
@@ -62,6 +73,7 @@ export function createCanvasStorageAdapter(config: CanvasStorageConfig): CanvasS
       }
       await fs.write(config.path, JSON.stringify(payload, null, 2))
       known = tiles
+      try { if (localStorage.getItem(keptKey) === unsaved) localStorage.removeItem(keptKey) } catch { /* no store */ }
     }),
   }
 }

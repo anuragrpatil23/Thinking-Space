@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'fs/promises'
 import os from 'os'
 import path from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { untilBlock } from './helpers/untilBlock'
 import {
   addLinkedFolderBlock,
   describeLinkedCodeBlock,
@@ -151,12 +152,14 @@ describe('watching a code folder', () => {
   it('says something changed under the folder, and refuses paths outside it', async () => {
     let calls = 0
     const stop = await watchLinkedCodeFolderBlock(root, 'guo-2026', () => { calls += 1 }, 20)
-    await new Promise(resolve => setTimeout(resolve, 100))
     await mkdir(path.join(root, 'guo-2026', 'log'))
-    await writeFile(path.join(root, 'guo-2026', 'log', '2026-11-24-0040-a.md'), 'x')
-    for (let i = 0; i < 40 && calls === 0; i++) await new Promise(resolve => setTimeout(resolve, 50))
+    // Written again until it is seen: macOS does not say when it has begun to watch.
+    await untilBlock(async () => {
+      await writeFile(path.join(root, 'guo-2026', 'log', '2026-11-24-0040-a.md'), 'x')
+      await new Promise(resolve => setTimeout(resolve, 50))
+      expect(calls).toBeGreaterThan(0)
+    })
     stop()
-    expect(calls).toBeGreaterThan(0)
     await expect(watchLinkedCodeFolderBlock(root, '../', () => {})).rejects.toThrow()
     await expect(watchLinkedCodeFolderBlock(root, 'guo-2026/guo-2026.md', () => {})).rejects.toThrow('Only a folder')
   })

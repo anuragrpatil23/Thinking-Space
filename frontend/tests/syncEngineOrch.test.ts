@@ -4,6 +4,7 @@ import { createSyncEngineOrch, SyncAwayBlock, SyncLaneStopBlock, SyncNeedsYouBlo
 import { createSyncSiteGateBlock } from '@/services/lego_blocks/units/syncSiteGateBlock'
 import { SyncRecordUnreadableBlock } from '@/services/lego_blocks/integrations/syncStoreBlock'
 import type { SyncLedgerBlock, SyncResultBlock, SyncThingBlock } from '@/services/lego_blocks/units/syncPlanBlock'
+import { untilBlock } from './helpers/untilBlock'
 
 interface FactsBlock { type?: string }
 type CompanyBlock = SyncThingBlock<FactsBlock>
@@ -178,9 +179,8 @@ describe('the sync engine', () => {
     const again = dataset('prices', 'yahoo')
     second.engine.registerDataset(again.d)
     await second.engine.syncDue()
-    await new Promise(r => setTimeout(r, 5))
+    await untilBlock(() => expect(second.engine.read().datasets[0].yours).toMatchObject({ total: 3, fresh: 3, due: 0 }))
     expect(again.calls).toEqual([])
-    expect(second.engine.read().datasets[0].yours).toMatchObject({ total: 3, fresh: 3, due: 0 })
   })
 
   it('Stop ends the run after the item in hand; what was waiting stays due', async () => {
@@ -281,11 +281,12 @@ describe('what must never be mistaken for something else', () => {
   it('does not write down a fetch you stopped as one that failed', async () => {
     const { engine, vault } = rig(['AAPL'])
     const { d } = dataset('slow', 'a')
-    d.sync = (_c, { signal }) => new Promise((_r, reject) => { signal.addEventListener('abort', () => reject(new Error('aborted'))) })
+    let begun = false
+    d.sync = (_c, { signal }) => new Promise((_r, reject) => { begun = true; signal.addEventListener('abort', () => reject(new Error('aborted'))) })
     engine.registerDataset(d)
     const closed = new Promise<void>(r => engine.onDrained(() => r()))
     const asked = engine.syncNow('yours')
-    await new Promise(r => setTimeout(r, 5))
+    await untilBlock(() => expect(begun).toBe(true))
     engine.stop()
     expect(await asked).toEqual({ 'slow|AAPL': 'postponed' })
     await closed
@@ -367,8 +368,9 @@ describe('more than one tab', () => {
     await new Promise(r => setTimeout(r, 0))
     await engine.changed()
     await run
-    await new Promise(r => setTimeout(r, 30))
-    expect(calls).toEqual(['x', 'y'])
-    expect(engine.read()).toMatchObject({ things: { yours: 2, everyone: 2 }, names: { x: 'X', y: 'Y' } })
+    await untilBlock(() => {
+      expect(calls).toEqual(['x', 'y'])
+      expect(engine.read()).toMatchObject({ things: { yours: 2, everyone: 2 }, names: { x: 'X', y: 'Y' } })
+    })
   })
 })

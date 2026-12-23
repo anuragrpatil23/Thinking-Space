@@ -1,6 +1,7 @@
 // Vault sync orchestrator — scans vault .md files, parses YAML frontmatter,
 // and populates IndexedDB cache. Handles full and incremental syncs.
 
+import { withinReadLimit } from '@/services/lego_blocks/units/readLimitBlock'
 import {
   getVaultFS,
   type VaultFS,
@@ -41,7 +42,6 @@ import {
   reconcileMovesByUuid,
   buildParentKeyToPathIndex,
   healWikiLinksForNote,
-  withinReadLimit,
   type SyncResult,
   type VaultSyncOptions,
 } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'

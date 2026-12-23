@@ -12,12 +12,15 @@ import { fullSync, getLastSyncTimestamp, smartSync, syncSingleFile } from '@/ser
 // How many files a sync reads when the app comes back to the front. On a phone every
 // read is a trip over the bridge, and a rebuild of a big vault takes minutes.
 
-const NOTES = 600
+// More than one batch of reads (about 200). The stand-in database gets slower with
+// every note it holds, so only what must stop halfway, after a whole batch, has more.
+const NOTES = 250
+const MANY_NOTES = 600
 type Vault = ReturnType<typeof createDiskVaultBlock>
 
-const bigVault = (): Vault => createDiskVaultBlock(Object.fromEntries([
-  ...Array.from({ length: NOTES }, (_, i) =>
-    [`notes/n${i}.md`, noteText({ uuid: `u${i}`, title: `Note ${i}`, body: `See [[n${(i + 1) % NOTES}]]` })]),
+const bigVault = (notes = NOTES): Vault => createDiskVaultBlock(Object.fromEntries([
+  ...Array.from({ length: notes }, (_, i) =>
+    [`notes/n${i}.md`, noteText({ uuid: `u${i}`, title: `Note ${i}`, body: `See [[n${(i + 1) % notes}]]` })]),
   ['plain.md', 'No frontmatter'],
 ]))
 const FILES = NOTES + 1
@@ -193,7 +196,7 @@ describe('a file that never answers', () => {
     vault.fs.read = path => stuck.has(path) ? new Promise(() => {}) : read(path)
     for (let i = 0; i < 3; i++) await smartSync(vault.fs)
     expect(await getNodeCount()).toBe(NOTES - stuck.size)
-    expect(await getNodeByPath('notes/n599.md')).toBeTruthy()
+    expect(await getNodeByPath(`notes/n${NOTES - 1}.md`)).toBeTruthy()
   })
 
   it('cannot bring back an old version, by answering late or by keeping others waiting', async () => {
@@ -238,9 +241,9 @@ describe('the app was closed in the middle of a full sync', () => {
   }
 
   it('goes on from what it has, and ends with every note and link', async () => {
-    const vault = bigVault()
+    const vault = bigVault(MANY_NOTES)
     const read = vault.fs.read
-    const stop = stopReadsAfter(vault, NOTES / 2)
+    const stop = stopReadsAfter(vault, MANY_NOTES / 2)
     void (await startApp()).sync.smartSync(vault.fs)
     await stop.stopped
     vault.fs.read = read
@@ -250,12 +253,12 @@ describe('the app was closed in the middle of a full sync', () => {
       vault.resetCalls()
       expect((await sync.smartSync(vault.fs)).errors).toEqual([])
       // Half was read before; at most one batch of that is read again.
-      expect(vault.calls.read.length).toBeLessThanOrEqual(FILES - NOTES / 2 + 220)
+      expect(vault.calls.read.length).toBeLessThanOrEqual((MANY_NOTES + 1) - MANY_NOTES / 2 + 220)
 
-      expect(await db.getNodeCount()).toBe(NOTES)
+      expect(await db.getNodeCount()).toBe(MANY_NOTES)
       const sources = (await db.getAllLinks()).map(link => link.sourceFilePath)
-      expect(sources).toHaveLength(NOTES)
-      expect(new Set(sources).size).toBe(NOTES)
+      expect(sources).toHaveLength(MANY_NOTES)
+      expect(new Set(sources).size).toBe(MANY_NOTES)
 
       vault.resetCalls()
       await sync.smartSync(vault.fs)

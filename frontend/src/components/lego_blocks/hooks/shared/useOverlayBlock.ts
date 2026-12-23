@@ -5,6 +5,25 @@ import { nextOverlayLayerBlock, openOverlayBlock, overlayStopsBlock } from '@/se
 /** Drawn while its place is hidden. Opacity too: something inside may set itself visible again, but cannot undo this. */
 export const HIDDEN_OVERLAY_STYLE = { visibility: 'hidden', opacity: 0, pointerEvents: 'none' } as const
 
+/** What each overlay was opened from. A sheet opened from a menu's row outlives the row: the focus goes back past the menu, to the menu's button. */
+const openedFrom = new WeakMap<Element, Element | null>()
+
+function stillThere(from: Element | null): Element | null {
+  let to = from
+  while (to && !to.isConnected) {
+    let overlay: Element | null = to
+    while (overlay && !openedFrom.has(overlay)) overlay = overlay.parentElement
+    to = overlay ? openedFrom.get(overlay) ?? null : null
+  }
+  return to
+}
+
+/** For an overlay that stays on the page when it closes: React puts the focus back in it as it leaves the hook, so its owner sends it on. */
+export function giveFocusBackBlock(overlay: Element): void {
+  const back = overlay.contains(document.activeElement) ? stillThere(openedFrom.get(overlay) ?? null) : null
+  if (back instanceof HTMLElement) back.focus({ preventScroll: true })
+}
+
 export interface OverlayBlock {
   /** Its z-index: its usual one, or just above what it was opened from. */
   layer: number
@@ -54,6 +73,7 @@ export function useOverlayBlock(scope: RefObject<Element | null>, { layer: usual
   useLayoutEffect(() => {
     const element = scope.current
     if (!element) return
+    openedFrom.set(element, from)
     const byKeyboard = () => document.documentElement.hasAttribute('data-keyboard-nav')
     // One that opens behind another place (its work finished late) takes nothing from the place in front
     if (shownNow.current && focusIn !== 'never' && !element.contains(document.activeElement) && (last.current || focusIn === 'always' || byKeyboard())) {
@@ -67,8 +87,9 @@ export function useOverlayBlock(scope: RefObject<Element | null>, { layer: usual
       if (at && at !== document.body && !element.contains(at)) return
       last.current = element.contains(at) ? at : null
       // On a touch screen a field given the focus back would bring its keyboard up again
-      const field = from?.matches('input, textarea, [contenteditable="true"]') && !byKeyboard() && window.matchMedia?.('(pointer: coarse)').matches
-      if (from instanceof HTMLElement && from !== document.body && from.isConnected && !field) from.focus({ preventScroll: true })
+      const back = stillThere(from)
+      const field = back?.matches('input, textarea, [contenteditable="true"]') && !byKeyboard() && window.matchMedia?.('(pointer: coarse)').matches
+      if (back instanceof HTMLElement && back !== document.body && !field) back.focus({ preventScroll: true })
     }
   }, [scope, from, modal, focusIn])
 
