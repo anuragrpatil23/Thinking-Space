@@ -6,7 +6,7 @@ They are in `frontend/src/personal_extension/example-tabs/`. To build a tab, cop
 
 | Example | For | Read it for |
 |---|---|---|
-| `example-interviews/` | anyone who learns by asking people | marking passages in a text (`InterviewPageBlock.tsx`); keeping a mark by its words; a grid that answers "who said what"; asking only an AI on this Mac, and refusing otherwise (`suggestPassagesOrch.ts`), with every quotation it gives checked against the text |
+| `example-interviews/` | anyone who learns by asking people | marking passages in a text (`InterviewPageBlock.tsx`); keeping a mark by its words; a grid that answers "who said what"; asking only an AI on this Mac, and refusing otherwise (`suggestPassagesOrch.ts`), with every quotation it gives checked against the text; one wrong answer among many: the good ones are kept, and only the others tried again |
 | `example-asked-for/` | a founder with customers | a list with what is read beside it (`ShippedPageBlock.tsx`); a sync that reads mail and GitHub and changes records (`askedSyncOrch.ts`), with the reading of an answer apart from the asking (`arrivingBlock.ts`); a tab's own Settings page and its sign-ins; a reply that is kept as it is typed |
 | `example-past-papers/` | a student with exams coming | handwriting kept in a note, one note per try (`answerBlock.ts`, `QuestionPageBlock.tsx`); a plan worked out from the data and never stored (`planBlock.ts`); a PDF cut into rows for the person to look over (`splitPaperBlock.ts`); a PDF opened at a page |
 
