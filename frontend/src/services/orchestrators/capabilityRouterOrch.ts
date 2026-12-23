@@ -1,6 +1,6 @@
 import { getSkillFileOrch, getSkillOrch, listSkillsOrch, requireValidSkillOrch } from '@/services/orchestrators/skillOrch'
 import {
-  CAPABILITY_REGISTRY,
+  allCapabilitiesBlock,
   type CapabilityDefinition,
   getCapabilityDefinition,
   type CapabilityActor,
@@ -25,7 +25,7 @@ import {
 import {
   getCapabilityPolicy,
   validateCapabilityPolicy,
-  WRITE_CAPABILITIES,
+  isWriteCapabilityBlock,
 } from '@/services/lego_blocks/integrations/capabilityPolicyBlock'
 import {
   createYamlNode,
@@ -134,7 +134,7 @@ const DEFAULT_ACTOR: CapabilityActor = {
 
 
 export function listCapabilitiesOrch() {
-  return CAPABILITY_REGISTRY
+  return allCapabilitiesBlock()
 }
 
 export interface CapabilityListAdapterResponse {
@@ -255,7 +255,7 @@ export async function invokeCapabilityOrch<Name extends CapabilityName>(
       actor,
     })
 
-    if (dryRun && WRITE_CAPABILITIES.has(request.capability)) {
+    if (dryRun && isWriteCapabilityBlock(request.capability)) {
       const preview = await executeDryRunCapability(request.capability, request.input)
       if (preview) {
         warnings.push('Dry-run preview only. No files were modified.')

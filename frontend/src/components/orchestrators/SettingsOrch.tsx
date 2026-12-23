@@ -25,7 +25,6 @@ import {
 } from '@/services/orchestrators/schedulerSettingsOrch'
 import { type ExplorerFolderColorPreferenceBlock, type ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import ProjectsSettingsBlock from '@/components/lego_blocks/integrations/ProjectsSettingsBlock'
-import ThreadsSettingsBlock from '@/components/lego_blocks/integrations/ThreadsSettingsBlock'
 import { SettingsRssSectionBlock } from '@/components/lego_blocks/integrations/SettingsRssSectionBlock'
 import { SettingsAboutSectionBlock } from '@/components/lego_blocks/integrations/SettingsAboutSectionBlock'
 import type { ComponentType } from 'react'
@@ -300,7 +299,6 @@ export default function SettingsOrch({
         <>
           <AiActivityProjectMappingSettingsBlock />
           <ProjectsSettingsBlock />
-          <ThreadsSettingsBlock />
         </>
       )}
       {activeTab === 'example_tabs' && <SettingsExampleTabsSectionBlock />}

@@ -5,7 +5,6 @@ import * as path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { PAGE_SECRETS_BLOCK, PAGE_SETTINGS_BLOCK } from '../electron/src/lego_blocks/pageSettingsCatalogBlock'
 import { createSettingsQueueBlock, settingsQueueRootBlock } from '../electron/src/lego_blocks/settingsQueueCoreBlock'
-import { readThreadsSettingsBlock } from '../electron/src/lego_blocks/threadsSettingsCoreBlock'
 import { SETTINGS_SEARCH_ENTRIES_BLOCK } from '@/components/lego_blocks/units/settingsPagesBlock'
 import { createSettingsFilesBlock } from '@/services/lego_blocks/integrations/settingsFilesBlock'
 import { createSettingsToolsBlock } from '@/services/lego_blocks/integrations/settingsToolsBlock'
@@ -188,16 +187,10 @@ describe('a setting in a file', () => {
     ['appearance.selectionColour', '#112233'], ['home.dailyTiles', true], ['home.animations', false], ['activity.calendar', 'dates'], ['activity.resetDays', [1, 4]],
     ['activity.agentOpenings', ['You are']], ['activity.leftOut', ['a/b']], ['advanced.readTimes', ['03:00', '14:30']], ['accounts.githubRepos', [{ owner: 'a', repo: 'b', branch: 'main' }]],
     ['files.folderColours', [{ folderPath: 'areas/health', color: '#112233', includeDescendants: true }]],
-    ['you.name', 'Robin'], ['you.symbol', 'R'], ['you.memories', ['Likes tea']], ['feed.tags', ['work']], ['activity.screenTime', true], ['activity.dailySummaries', false], ['threads.person', 'robin'],
-    ['threads.repo', 'robin/threads'], ['threads.keepOff', ['secret-work']],
+    ['you.name', 'Robin'], ['you.symbol', 'R'], ['you.memories', ['Likes tea']], ['feed.tags', ['work']], ['activity.screenTime', true], ['activity.dailySummaries', false],
   ])('%s is read back as it was set', async (name, value) => {
     await set(name, value)
     expect(await get(name)).toMatchObject(value as object)
-  })
-  it('gives the threads commands and the app what was set', async () => {
-    await set('threads.repo', 'robin/threads')
-    expect(readThreadsSettingsBlock(home).repo).toBe('robin/threads')
-    await expect(set('threads.repo', 'nonsense')).rejects.toThrow()
   })
   it('says no to a value the app would drop or change', async () => {
     for (const [name, value] of [['appearance.selectionColour', 'reddish'], ['advanced.readTimes', ['25:00']], ['activity.resetDays', [7]], ['files.folderColours', [{ folderPath: 'a', color: 'red' }]], ['feed.sources', [{ url: 'ftp://x', title: 'x' }]]] as const) {

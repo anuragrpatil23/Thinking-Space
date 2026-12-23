@@ -184,7 +184,6 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'explorer', label: 'Folder colours', words: 'folder color rules explorer' },
   { page: 'projects', label: 'New project', words: 'project folders aliases kind' },
   { page: 'projects', label: 'Found in your sessions', words: 'detected projects sessions mapping working directory' },
-  { page: 'projects', label: 'Threads repo', words: 'conversations on github issues sessions bot never post private repository' },
   { page: 'ai_activity', label: 'Calendar', words: '3-day sets weeks heatmap day numbers dates rhythm' },
   { page: 'ai_activity', label: 'Colour days by', words: 'work mix kind of work rings color' },
   { page: 'ai_activity', label: 'A full day of focus', words: 'hours focused work pool' },

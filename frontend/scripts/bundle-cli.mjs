@@ -4,17 +4,21 @@
 // Output: frontend/electron/resources/cli/thinkspc-runner.mjs
 //
 // Invoked as part of the electron build (see frontend/electron/package.json).
-// Also runnable standalone for dev: `node frontend/scripts/bundle-cli.mjs`.
+// Also runnable standalone for dev: `node frontend/scripts/bundle-cli.mjs`, and
+// with `--out <file>` to look at one without replacing the app's.
 
 import { build } from 'esbuild';
-import { mkdir, readdir, readFile, stat } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FRONTEND = resolve(__dirname, '..');
 const ENTRY = resolve(FRONTEND, 'scripts/agent/capabilityRunner.ts');
-const OUT = resolve(FRONTEND, 'electron/resources/cli/thinkspc-runner.mjs');
+const asked = process.argv.indexOf('--out');
+const OUT = asked > 0 ? resolve(process.argv[asked + 1]) : resolve(FRONTEND, 'electron/resources/cli/thinkspc-runner.mjs');
 
 await mkdir(dirname(OUT), { recursive: true });
 
@@ -61,6 +65,27 @@ async function collectSkills() {
 
 const SKILLS = await collectSkills();
 console.log(`[bundle-cli] skills: ${SKILLS.map((g) => g.contract.name).join(', ') || 'none'}`);
+
+// Commands a tab brings: the `command.ts` in its folder (docs/personal-tabs/COMMANDS.md). Only from
+// the private folder: a person's own tabs (my-tabs) are not looked at, for the reason given there.
+const TAB_ROOT = resolve(FRONTEND, 'src/personal_extension/thinkingspace-personal/tabs');
+const TAB_COMMANDS = [];
+for (const entry of await readdir(TAB_ROOT, { withFileTypes: true }).catch(() => [])) {
+  const file = join(TAB_ROOT, entry.name, 'command.ts');
+  if (entry.isDirectory() && await stat(file).catch(() => null)) TAB_COMMANDS.push({ tab: entry.name, file });
+}
+console.log(`[bundle-cli] tab commands: ${TAB_COMMANDS.map(({ tab }) => tab).join(', ') || 'none'}`);
+/** Writes the list that scripts/agent/tabCommandsFound.ts leaves empty. */
+const tabCommands = {
+  name: 'tab-commands',
+  setup(bundle) {
+    bundle.onLoad({ filter: /[\\/]scripts[\\/]agent[\\/]tabCommandsFound\.ts$/ }, () => ({
+      contents: `${TAB_COMMANDS.map(({ file }, at) => `import command${at} from ${JSON.stringify(file)};`).join('\n')}\nexport const TAB_COMMANDS = [${TAB_COMMANDS.map((_, at) => `command${at}`).join(', ')}];`,
+      loader: 'ts',
+      resolveDir: FRONTEND,
+    }));
+  },
+};
 
 // The drawing kit (`thinkspc drawing *`): one plain script a page can carry. Not
 // minified, because the copy beside a page is there to be read and changed.
@@ -133,9 +158,22 @@ const result = await build({
     // CLI is not a Vite build, so every flag there is simply unset.
     'import.meta.env': '{}',
   },
+  plugins: [tabCommands],
   logLevel: 'info',
   metafile: true,
 });
 
 const totalBytes = Object.values(result.metafile.outputs).reduce((n, o) => n + o.bytes, 0);
 console.log(`[bundle-cli] wrote ${OUT} (${(totalBytes / 1024).toFixed(1)} KB)`);
+
+// Run once as it will be: a tab's command that takes a name the app has, or cannot be
+// loaded, would otherwise stop every `thinkspc` command, and only after it was shipped.
+if (TAB_COMMANDS.length > 0) {
+  try {
+    await promisify(execFile)(process.execPath, [OUT, '--json', 'list'], { maxBuffer: 16 * 1024 * 1024 });
+  } catch (error) {
+    await rm(OUT, { force: true });
+    console.error(`[bundle-cli] ${String(error.stderr || error.message).trim()}`);
+    process.exit(1);
+  }
+}

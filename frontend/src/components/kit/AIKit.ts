@@ -30,28 +30,5 @@ export { usePlanWeekBlock, type PlanWeekBlock } from '@/components/lego_blocks/h
 export { useWeekShareUsedBlock } from '@/components/lego_blocks/hooks/useWeekShareUsedBlock'
 export type { WeekShareUsedBlock } from '@/services/lego_blocks/units/weekShareUsedBlock'
 
-// ── Threads and So Far ──
-export { githubThreadsOrch, GithubThreadsErrorBlock } from '@/services/orchestrators/tabServicesOrch'
-export {
-  readThreadPostBlock,
-  isQuietThreadPostBlock,
-  threadWorkSpellsBlock,
-  threadWorkersSinceBlock,
-  threadGivenBlock,
-  threadHearerBlock,
-  threadAnsweredBlock,
-  threadStateBlock,
-  threadRemindOnBlock,
-  threadPausedBlock,
-  weekShareInBlock,
-  writeWeekShareBlock,
-  type ThreadPostBlock,
-  type ThreadWorkMarkBlock,
-  type ThreadWorkSpellBlock,
-} from '@/services/lego_blocks/units/threadPostBlock'
-export { readThreadStatePageBlock, THREAD_STATE_FOR_PERSON_BLOCK, type ThreadStatePageBlock } from '@/services/lego_blocks/units/threadStatePageBlock'
+// ── So Far ──
 export { readSoFarSectionsOrch, type SoFarSectionsBlock } from '@/services/orchestrators/soFarSectionsOrch'
-export { useLatestThreadRoundsBlock, useThreadRoundsBlock } from '@/components/lego_blocks/hooks/useThreadRoundsBlock'
-export { readThreadRoundPageOrch, readThreadRoundPictureOrch, threadRoundPathOrch } from '@/services/orchestrators/threadRoundsOrch'
-export type { ThreadRoundBlock, ThreadRoundFileBlock } from '@/services/lego_blocks/units/threadRoundBlock'
-export type { GithubThreadIssueBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'

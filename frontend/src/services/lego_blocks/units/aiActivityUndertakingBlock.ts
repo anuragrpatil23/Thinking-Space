@@ -80,7 +80,7 @@ export interface UndertakingRecord {
   isNew?: boolean
   /** The line this one was merged into. The file stays, so that its key still leads somewhere; it is in no list. */
   mergedInto?: string
-  /** Topics in Threads whose work is under this line, as `#12 Its title`. */
+  /** Topics a tab keeps whose work is under this line, as `#12 Its title`. */
   topics?: string[]
   /** The head. One line: what came out. The first paragraph of the body. */
   head: string

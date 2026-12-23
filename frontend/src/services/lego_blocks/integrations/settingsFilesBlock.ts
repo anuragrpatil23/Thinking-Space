@@ -6,13 +6,13 @@ import { addLinkedFolderBlock, type LinkedFolderBlock } from '../../../../electr
 import { createProfileRegistryBlock, DEFAULT_PROFILE_ID_BLOCK, type ProfileRecordBlock } from '../../../../electron/src/lego_blocks/profileRegistryCoreBlock'
 import { checkHexColourBlock, checkSettingValueBlock, sameSettingValueBlock, textKindBlock, wordListKindBlock, type SettingKindBlock } from '../../../../electron/src/lego_blocks/settingValueBlock'
 import { localModelControlPathBlock, readLocalModelControlBlock, writeLocalModelControlBlock, type LocalModelControlBlock } from '../../../../electron/src/lego_blocks/localModelControlCoreBlock'
-import { checkThreadsSettingsBlock, readThreadsSettingsBlock, threadsSettingsPathBlock, writeThreadsSettingsBlock, type ThreadsSettingsBlock } from '../../../../electron/src/lego_blocks/threadsSettingsCoreBlock'
 import { readVaultWritePrefsFileBlock, vaultPrefKeyBlock, writeVaultWritePrefFileBlock } from '../../../../electron/src/lego_blocks/vaultWritePrefsCoreBlock'
 import { cleanPersonalTabNameBlock } from '../units/personalTabNamesBlock'
 import { explainProjectKeyIssueBlock, normalizeProjectRootBlock, normalizeProjectsFileBlock, relativizeProjectRootBlock, type ProjectBlock } from '../units/projectBlock'
 import { PROJECT_KINDS_BLOCK } from '../units/projectKindBlock'
 import { renderProjectsMarkdownBlock } from '../units/projectRegistryBlock'
 import { generateFeedIdBlock, generateGroupIdBlock, normalizeRssFeedPreferencesBlock } from '../units/rssFeedBlock'
+import { tabCommandsBlock } from '../units/tabCommandBlock'
 import { TAB_FOLDER_GRANTS_ROOT_BLOCK, checkTabDataFoldersBlock, cleanTabVaultPathBlock, type TabDataFolderBlock } from '../units/tabDataFoldersBlock'
 import { USER_PROFILE_FILE_PATH_BLOCK, applyUserProfilePatchBlock, getDefaultUserProfileBlock, hasUserNameBlock, sanitizeUserProfileBlock, type UserProfilePatchBlock } from '../units/userProfileBlock'
 import {
@@ -422,15 +422,6 @@ export function createSettingsFilesBlock({ home, userData, vaultRoot }: Settings
 
   // ── On this Mac ──
 
-  const threadsFile = threadsSettingsPathBlock(home)
-  const inThreads = (name: string, key: keyof ThreadsSettingsBlock, label: string, kind: SettingKindBlock): FileSettingBlock => ({
-    name: `threads.${name}`, page: 'projects', label, kind, file: threadsFile,
-    read: () => readThreadsSettingsBlock(home)[key],
-    write: async (value) => { writeThreadsSettingsBlock(checkThreadsSettingsBlock({ ...readThreadsSettingsBlock(home), [key]: value }, home), home) },
-  })
-  /** Checked by the rules the app itself keeps these with. */
-  const asThreads = (key: keyof ThreadsSettingsBlock, says: string): SettingKindBlock => ({ type: 'text', says, check: value => checkThreadsSettingsBlock({ [key]: value }, home)[key] as string })
-
   const writePrefsFile = stateFile('vault-write-prefs.json')
   const mayWrite = (name: string, key: 'writeAiRaw' | 'writeAiActivity', label: string): FileSettingBlock => ({
     name, page: 'ai_activity', label, kind: onOff, file: writePrefsFile, needs: restart,
@@ -461,10 +452,8 @@ export function createSettingsFilesBlock({ home, userData, vaultRoot }: Settings
   const macSettings: FileSettingBlock[] = [
     ofLocalModel('run', 'Run the local model', now => now.mode === 'auto', on => ({ mode: on ? 'auto' : 'off' })),
     ofLocalModel('giveWay', 'Give way when the Mac is busy', now => now.giveWayWhenBusy, giveWayWhenBusy => ({ giveWayWhenBusy })),
-    inThreads('repo', 'repo', 'Threads repo', asThreads('repo', 'owner/name of a private GitHub repository, or empty')),
-    inThreads('person', 'person', 'What sessions call you', asThreads('person', 'one word')),
-    inThreads('keepOff', 'keepOff', 'Projects that never go on GitHub', wordListKindBlock('projects, empty for none', item => item, 200)),
-    inThreads('botFolder', 'botFolder', 'The bot’s folder', asThreads('botFolder', 'the full path of the folder with the bot\'s app.json and key.pem')),
+    // What a tab keeps in a file of its own.
+    ...tabCommandsBlock().flatMap(command => command.settings?.(home) ?? []),
     mayWrite('activity.screenTime', 'writeAiRaw', 'Screen Time history'),
     mayWrite('activity.dailySummaries', 'writeAiActivity', 'Daily summaries'),
     sessionRoot('claude', 'Sessions'),

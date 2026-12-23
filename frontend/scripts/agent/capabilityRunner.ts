@@ -29,12 +29,10 @@ import {
 import { homedir } from 'node:os'
 import { createDrawingToolsBlock } from '../../src/services/lego_blocks/integrations/drawingToolsBlock'
 import { isDrawingCapabilityBlock, registerDrawingToolsBlock } from '../../src/services/lego_blocks/units/drawingCapabilityBlock'
+import { tabCommandExamplesBlock, tabCommandFieldsBlock } from '../../src/services/lego_blocks/units/tabCommandBlock'
 import { DRAWING_COMMAND_EXAMPLES, DRAWING_COMMAND_FIELDS } from './drawingCommandHelp'
-import { isThreadsCapabilityBlock, registerThreadsToolsBlock, threadsArgsBlock } from '../../src/services/lego_blocks/units/threadsCapabilityBlock'
-import { isSettingsCapabilityBlock, registerSettingsToolsBlock, settingsArgsBlock } from '../../src/services/lego_blocks/units/settingsCapabilityBlock'
-import { SETTINGS_COMMAND_EXAMPLES, SETTINGS_COMMAND_FIELDS, createSettingsTools } from './settingsCommand'
-import { answersInWords, plainAnswer } from './plainAnswer'
-import { THREADS_COMMAND_EXAMPLES, THREADS_COMMAND_FIELDS, createThreadsTools } from './threadsCommand'
+import { answersInWords, groupsInWords, plainAnswer } from './plainAnswer'
+import { WORD_COMMAND_EXAMPLES, WORD_COMMAND_FIELDS, commandGroupHelp, isWordCommand, registerWordCommandTools, wordCommandArgs } from './wordCommands'
 
 interface InvokePayload {
   vaultRoot: string
@@ -280,8 +278,8 @@ export function resolveCommandShortcut(
   const sub = known(normalized) ? (args[0] && known(`${normalized}.${args[0]}`) ? 0 : -1) : args.findIndex(arg => !arg.startsWith('-') && known(`${normalized}.${arg}`))
   if (sub >= 0) return resolveCommandShortcut(`${normalized}.${args[sub]}`, [...args.slice(sub + 1), ...args.slice(0, sub)])
   if (isDrawingCapabilityBlock(normalized) && args[0] && !args[0].startsWith('-')) return { command: normalized, args: ['--name', ...args], warnings: [] }
-  if (isThreadsCapabilityBlock(normalized)) return { command: normalized, args: threadsArgsBlock(normalized, args), warnings: [] }
-  if (isSettingsCapabilityBlock(normalized)) return { command: normalized, args: settingsArgsBlock(normalized, args), warnings: [] }
+  const words = wordCommandArgs(normalized, args)
+  if (words) return { command: normalized, args: words, warnings: [] }
 
   const taskStatusShortcut: Record<string, string> = {
     done: 'done',
@@ -550,7 +548,7 @@ function getAliasedKey(capability: string, key: string): { key: string; warning?
 }
 
 function resolveCapabilityFieldAlias(capability: string, key: string): string | null {
-  const fields = CAPABILITY_INPUT_FIELDS[capability]
+  const fields = CAPABILITY_INPUT_FIELDS[capability] ?? tabCommandFieldsBlock()[capability]
   if (!fields || fields.length === 0) return null
 
   for (const field of fields) {
@@ -746,8 +744,7 @@ export function buildCLIInvokePayload(
 
 const CAPABILITY_EXAMPLES: Record<string, string[]> = {
   ...DRAWING_COMMAND_EXAMPLES,
-  ...THREADS_COMMAND_EXAMPLES,
-  ...SETTINGS_COMMAND_EXAMPLES,
+  ...WORD_COMMAND_EXAMPLES,
   'read_note': [
     'thinkspc read_note --path "areas/Health/thoughts/2025-12-19.md"',
   ],
@@ -940,7 +937,7 @@ const CAPABILITY_EXAMPLES: Record<string, string[]> = {
 }
 
 function formatExamples(capability: string): string {
-  const examples = CAPABILITY_EXAMPLES[capability]
+  const examples = CAPABILITY_EXAMPLES[capability] ?? tabCommandExamplesBlock()[capability]
   if (!examples || examples.length === 0) return ''
   return [
     '',
@@ -964,7 +961,7 @@ export function renderRunnerHelp(): string {
     '',
     'Notes:',
     '  - Output defaults to text in terminals and json in non-interactive mode.',
-    '    threads, skill get, skill file and ai_activity.undertakings.list answer in words in both.',
+    `    ${[...groupsInWords(), 'skill get', 'skill file'].join(', ')} and ai_activity.undertakings.list answer in words in both.`,
     '  - Global output flags (--json, --text) must appear before the command.',
     '  - Output verbosity flags (--brief, --full) must appear before the command.',
     '  - --extra-* is for custom metadata only (extraFields).',
@@ -987,8 +984,7 @@ export function renderRunnerHelp(): string {
 
 const CAPABILITY_INPUT_FIELDS: Record<string, Array<{ flag: string; required: boolean; note?: string }>> = {
   ...DRAWING_COMMAND_FIELDS,
-  ...THREADS_COMMAND_FIELDS,
-  ...SETTINGS_COMMAND_FIELDS,
+  ...WORD_COMMAND_FIELDS,
   'read_note': [{ flag: 'path', required: true }],
   'write_note': [
     { flag: 'path', required: true },
@@ -1231,7 +1227,7 @@ const CAPABILITY_INPUT_FIELDS: Record<string, Array<{ flag: string; required: bo
 }
 
 function formatInputFields(capability: string): string {
-  const fields = CAPABILITY_INPUT_FIELDS[capability]
+  const fields = CAPABILITY_INPUT_FIELDS[capability] ?? tabCommandFieldsBlock()[capability]
   if (!fields || fields.length === 0) return '\nFlags: (none)\n'
   const lines = ['', 'Flags:']
   for (const field of fields) {
@@ -1697,8 +1693,8 @@ async function main(): Promise<void> {
     writeCLIWarnings(warnings)
     const answer = await runCapabilityRunnerCommand('invoke', payload)
     writeOutput(answer, outputFormat, 'invoke', outputVerbosity)
-    // a post or a setting that was refused must not look done to the command after it
-    if ((isThreadsCapabilityBlock(resolvedCommand) || isSettingsCapabilityBlock(resolvedCommand)) && asRecord(answer)?.ok !== true) process.exitCode = 1
+    // a setting or a tab's own that was refused must not look done to the command after it
+    if (isWordCommand(resolvedCommand) && asRecord(answer)?.ok !== true) process.exitCode = 1
     return
   }
 
@@ -1727,17 +1723,10 @@ export async function runCapabilityRunnerCommand(
   }
 
   const fs = new NodeVaultFS(payload.vaultRoot)
-  // a drawing and a skill ask nothing of the organizer, so the vault is not read for them
-  if (/^(drawing|skill)\./.test(payload.request.capability)) {
+  // a drawing, a skill, a setting and a tab's own ask nothing of the organizer, so the vault is not read for them
+  if (/^(drawing|skill)\./.test(payload.request.capability) || isWordCommand(payload.request.capability)) {
+    registerWordCommandTools(payload.request.capability, path.resolve(payload.vaultRoot))
     registerDrawingToolsBlock(createDrawingToolsBlock(path.resolve(payload.vaultRoot)))
-    return invokeCapabilityOrch(payload.request, { fs })
-  }
-  if (isThreadsCapabilityBlock(payload.request.capability)) {
-    registerThreadsToolsBlock(createThreadsTools(path.resolve(payload.vaultRoot)))
-    return invokeCapabilityOrch(payload.request, { fs })
-  }
-  if (isSettingsCapabilityBlock(payload.request.capability)) {
-    registerSettingsToolsBlock(createSettingsTools(path.resolve(payload.vaultRoot)))
     return invokeCapabilityOrch(payload.request, { fs })
   }
   // So Far is kept in files of its own and none of its commands asks the notes index, which took minutes

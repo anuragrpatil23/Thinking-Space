@@ -80,6 +80,10 @@ const OFF_LIMITS = [
 // A tab's engine (engine.ts and the engine/ folder) runs in the app's main process, not in the
 // page: docs/personal-tabs/ENGINES.md. It may use Node, and these; the kit gives it types only.
 const isEngineFile = file => file === 'engine.ts' || file.startsWith('engine/')
+// What a tab brings to `thinkspc` (command.ts and the command/ folder) runs in the person's terminal:
+// docs/personal-tabs/COMMANDS.md. It may use Node, and the kit's pieces that need no page.
+const isCommandFile = file => file === 'command.ts' || file.startsWith('command/')
+const COMMAND_KIT = `${KIT_IMPORT}/command`
 const ENGINE_PACKAGES = new Set(['electron', `${KIT_IMPORT}/engine`])
 // What an engine would otherwise build a second time. The general form is the kit's or the app's.
 const ENGINE_REBUILDS = [
@@ -158,8 +162,9 @@ export function checkTabBlock(folderName, files, { starter = false } = {}) {
 
   for (const [file, text] of Object.entries(files)) {
     const engine = isEngineFile(file)
+    const command = isCommandFile(file)
     const base = file.split('/').pop()
-    if (file !== manifestPath && file !== 'engine.ts' && !isTestFile(file) && !/^(use[A-Z]\w*|\w+Block|\w+Orch)\.tsx?$/.test(base)) {
+    if (file !== manifestPath && file !== 'engine.ts' && file !== 'command.ts' && !isTestFile(file) && !/^(use[A-Z]\w*|\w+Block|\w+Orch)\.tsx?$/.test(base)) {
       add(file, 1, `"${base}" does not follow the naming rule`, 'name files …Block.ts(x), use….ts or …Orch.tsx (docs/contracts/CODE-ARCHITECTURE.md)')
     }
     const rawLines = text.split('\n')
@@ -192,6 +197,11 @@ export function checkTabBlock(folderName, files, { starter = false } = {}) {
           const target = relative('.', join(dirname(file), source)).split('\\').join('/')
           if (target.startsWith('..')) add(file, index + 1, `an import that leaves the tab's folder ("${source}")`, 'a tab uses only its own files and the kit, so the app can change without breaking it')
           else if (!engine && !isTestFile(file) && /^engine(?:\/|$)/.test(target) && !/^\s*(?:import|export)\s+type\b/.test(rawLines[index])) add(file, index + 1, `the engine's code imported into the page ("${source}")`, 'import type { … }: the page calls the engine through useTabEngineBlock and never loads it')
+          else if (!command && !isTestFile(file) && /^command(?:\/|$)/.test(target)) add(file, index + 1, `the command line's code imported into the app ("${source}")`, 'nothing from command.ts or command/: what both need goes in a file beside them that imports nothing')
+        } else if (command && (source.startsWith('node:') || source === COMMAND_KIT)) {
+          // Node, and what the kit has for a command
+        } else if (command && KIT_ADDRESSES.has(source)) {
+          add(file, index + 1, `the kit's page pieces in a command ("${source}")`, `import from '${COMMAND_KIT}': the rest would put the app's pages into the command line`)
         } else if (engine && (source.startsWith('node:') || ENGINE_PACKAGES.has(source))) {
           // Node and Electron are what an engine is for
         } else if (!ALLOWED_PACKAGES.has(source) && !(isTestFile(file) && TEST_PACKAGES.has(source))) {
@@ -202,6 +212,8 @@ export function checkTabBlock(folderName, files, { starter = false } = {}) {
         for (const [pattern, what, instead] of ENGINE_REBUILDS) if (line.trim() && pattern.test(rawLines[index].replace(/\/\/.*$/, ''))) add(file, index + 1, what, `use ${instead}`)
         return
       }
+      // A script of the person's own in their terminal: what follows is about pages.
+      if (command) return
       for (const [pattern, what, instead] of HAND_BUILT) if (pattern.test(line)) add(file, index + 1, what, `use ${instead} from the kit`)
       // Rules about values look at the raw line: the stripped one has no string contents left... except
       // that comments are gone from `line`, so test raw only where the line still has code.

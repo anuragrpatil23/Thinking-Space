@@ -31,15 +31,12 @@ const PRIVATE = join(SRC, 'personal_extension/thinkingspace-personal')
 /** At work in the app owner's own tabs and shown nowhere else. A checkout without them cannot see that, so it is written down. */
 const USED_IN_A_PRIVATE_TAB = new Set(`
   ConversationPostBlock ConversationTimeBlock ConversationWordsBlock
-  GithubThreadsErrorBlock MarkdownTableBlock MoonStillBlock OpeningPageBlock PagePanelBlock
+  MarkdownTableBlock MoonStillBlock OpeningPageBlock PagePanelBlock
   PickDialogBlock ProjectColorAreaBlock ProjectColorMarkBlock RecordPanelLeadBlock
-  RecordPanelTextBlock SessionTimelineBlock THREAD_STATE_FOR_PERSON_BLOCK TableBarBlock TextInPlaceBlock
+  RecordPanelTextBlock SessionTimelineBlock TableBarBlock TextInPlaceBlock
   centreOnBoardBlock defineTabReadCacheBlock findTabVaultFileOrch
-  githubThreadsOrch isQuietThreadPostBlock readSoFarSectionsOrch readThreadRoundPageOrch readThreadRoundPictureOrch
-  readThreadStatePageBlock sittingAtBlock threadHearerBlock threadPausedBlock threadRemindOnBlock threadRoundPathOrch
-  useLatestThreadRoundsBlock useLeftSessionTabsBlock useNamedSessionsBlock useOpenSessionsBlock useOpenTabBlock
-  usePlanWeekBlock useReadVaultFileBlock useSessionStateBlock useThreadRoundsBlock useWeekShareUsedBlock
-  writeWeekShareBlock
+  readSoFarSectionsOrch sittingAtBlock useLeftSessionTabsBlock useNamedSessionsBlock useOpenSessionsBlock useOpenTabBlock
+  usePlanWeekBlock useReadVaultFileBlock useSessionStateBlock useWeekShareUsedBlock
 `.trim().split(/\s+/))
 
 const valuesOf = (kit: string) => [...kit.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').matchAll(/export\s*\{([^}]*)\}/g)]

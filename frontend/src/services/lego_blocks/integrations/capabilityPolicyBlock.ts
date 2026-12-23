@@ -1,4 +1,5 @@
 import type { NodeType } from '@/services/lego_blocks/units/yamlNoteBlock'
+import { isTabWriteBlock } from '@/services/lego_blocks/units/tabCommandBlock'
 import type { CapabilityActor, CapabilityName } from '@/services/lego_blocks/integrations/capabilityRegistryBlock'
 
 const MAX_INPUT_BYTES = 64_000
@@ -31,22 +32,6 @@ export const WRITE_CAPABILITIES = new Set<CapabilityName>([
   'drawing.add',
   'drawing.update',
   'drawing.share',
-  'threads.post',
-  'threads.topic',
-  'threads.move',
-  'threads.settle',
-  'threads.channel',
-  'threads.work',
-  'threads.stop',
-  'threads.state',
-  'threads.fix',
-  'threads.pause',
-  'threads.remind',
-  'threads.give',
-  'threads.past',
-  'threads.line',
-  'threads.result',
-  'threads.join',
   'settings.set',
   'daily.log_insight',
   'write_note',
@@ -78,6 +63,9 @@ export const WRITE_CAPABILITIES = new Set<CapabilityName>([
   'ai_activity.session.set_project',
 ])
 
+/** Whether it writes: one of the app's, or one a tab brings, which says so itself. */
+export const isWriteCapabilityBlock = (name: CapabilityName): boolean => WRITE_CAPABILITIES.has(name) || isTabWriteBlock(name)
+
 const STORAGE_KEY = 'ltm-capability-policy'
 
 export interface CapabilityPolicy {
@@ -102,7 +90,7 @@ export function validateCapabilityPolicy(params: {
   }
 
   if (params.actor.kind === 'agent') {
-    if (!policy.allowAgentWrites && WRITE_CAPABILITIES.has(params.capability)) {
+    if (!policy.allowAgentWrites && isWriteCapabilityBlock(params.capability)) {
       throw new Error(`Agent writes are blocked by policy for capability: ${params.capability}`)
     }
 
@@ -136,7 +124,7 @@ export function validateCapabilityPolicy(params: {
   if (
     projectRoot &&
     typeof projectRoot === 'string' &&
-    WRITE_CAPABILITIES.has(params.capability) &&
+    isWriteCapabilityBlock(params.capability) &&
     policy.allowedWritableProjectRoots &&
     policy.allowedWritableProjectRoots.length > 0
   ) {

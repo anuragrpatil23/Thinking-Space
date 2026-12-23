@@ -32,7 +32,7 @@ export interface UseOpenSessionsBlock {
   show: (id: string) => Promise<ClaudeSessionShownBlock>
   /** Close an idle one with its tab, to be opened again by `show`. The app asks the person first; `cancelled` when they say no. Throws a plain sentence when it cannot be. */
   store: (id: string, how?: 'store' | 'close') => Promise<ClaudeSessionStoredBlock>
-  /** Start one for a project, to coordinate it or for one of its topics in Threads. The app asks the person first; `cancelled` when they say no. Goes to it when it is open already. */
+  /** Start one for a project, to coordinate it or for a topic a tab keeps for it. The app asks the person first; `cancelled` when they say no. Goes to it when it is open already. */
   start: (input: ClaudeSessionStartInputBlock) => Promise<ClaudeSessionStartedBlock>
   /** After `show` or `start` said `opened-tab`: until the session in that tab is among the open ones, or half a minute at most. Its tab is there before it is. */
   untilOpen: () => Promise<void>
