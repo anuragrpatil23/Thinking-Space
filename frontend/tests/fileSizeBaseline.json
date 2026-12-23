@@ -8,7 +8,7 @@
  "src/components/lego_blocks/integrations/VaultExplorerBlock.tsx": 2192,
  "src/components/lego_blocks/units/AiActivityDayTableBlock.tsx": 1180,
  "src/components/lego_blocks/units/AiActivityHeatmapBlock.tsx": 1402,
- "src/components/lego_blocks/units/VaultGraphCanvasBlock.tsx": 1088,
+ "src/components/lego_blocks/units/VaultGraphCanvasBlock.tsx": 1066,
  "src/components/orchestrators/ThinkingSpaceOrch.tsx": 1383,
  "src/components/orchestrators/useNoteComposerOrch.ts": 1547,
  "src/index.css": 2637,
@@ -19,6 +19,6 @@
  "src/services/orchestrators/capabilityRouterOrch.ts": 1508,
  "src/services/orchestrators/fileSystemOrch.ts": 1162,
  "src/services/orchestrators/rssFeedOrch.ts": 1031,
- "electron/src/index.ts": 2041,
+ "electron/src/index.ts": 1998,
  "electron/src/setup.ts": 1182
 }

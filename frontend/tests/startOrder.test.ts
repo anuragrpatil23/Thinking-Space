@@ -14,10 +14,15 @@ const at = (words: string) => {
 
 it('main opens the window before it installs anything', () => {
   const window = at('await myCapacitorApp.init()')
-  expect(at('await provisionSchedulerBlock();\n        console.log')).toBeGreaterThan(window)
-  expect(at('await provisionCliBlock()')).toBeGreaterThan(window)
-  // …and wakes the Mac for schedules only once they are installed.
-  expect(at('await armAllPmsetWakesBlock(')).toBeGreaterThan(at('await provisionCliBlock()'))
+  expect(at('await installAtStartBlock()')).toBeGreaterThan(window)
+  expect(main).not.toMatch(/await (provisionCliBlock|armAllPmsetWakesBlock)\(/)
+})
+
+it('the Mac is woken for schedules only once they are installed', () => {
+  const steps = readFileSync(resolve(__dirname, '../electron/src/lego_blocks/startInstallsBlock.ts'), 'utf8')
+  const order = ['await provisionSchedulerBlock()', 'await provisionCliBlock()', 'await provisionSettledBlock()', 'await armAllPmsetWakesBlock('].map((step) => steps.indexOf(step))
+  expect(order[0]).toBeGreaterThan(0)
+  expect(order).toEqual([...order].sort((a, b) => a - b))
 })
 
 it('a schedule is deleted only once no provisioning runs', () => {
