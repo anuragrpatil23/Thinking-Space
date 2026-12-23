@@ -156,10 +156,10 @@ const TYPE = `on run argv
       set found to name of sessions of tabs of window id w
       repeat with t from 1 to count of found
         repeat with s from 1 to count of item t of found
-          set title to item s of item t of found
-          if title starts with (want & " ") or title is want or title contains (" " & want & " ") then
+          set shownAs to item s of item t of found
+          if shownAs starts with (want & " ") or shownAs is want or shownAs contains (" " & want & " ") then
             tell session s of tab t of window id w to write text txt
-            return "typed into " & title
+            return "typed into " & shownAs
           end if
         end repeat
       end repeat
