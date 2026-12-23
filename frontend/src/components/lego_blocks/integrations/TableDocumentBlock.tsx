@@ -25,6 +25,7 @@ import {
   ensureTableRectBlock,
   mutateActiveSheetBlock,
   sanitizeFormatBlock,
+  unsavedTableTextBlock,
 } from '@/services/lego_blocks/units/tableDocumentEditBlock'
 import {
   TableDocumentConflictError,
@@ -600,9 +601,8 @@ function TableDocumentBlock({
       setSaving(false)
     }
   }, [baseHash, baseMtime, draft, onSaved, path])
-  const unsaved = isEditing && hasChanges
-  saveFirstRef.current = async () => !unsaved || handleSave()
-  useSaveOnLeaveBlock(unsaved, handleSave)
+  const unsaved = isEditing && hasChanges; saveFirstRef.current = async () => !unsaved || handleSave()
+  useSaveOnLeaveBlock(unsaved, handleSave, () => (draft ? unsavedTableTextBlock(filename, draft) : ''))
 
   const startEditing = useCallback(() => {
     if (!document) return

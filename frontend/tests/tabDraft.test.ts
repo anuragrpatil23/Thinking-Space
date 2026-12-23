@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getTabNoticesBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { useTabDraftBlock } from '@/components/lego_blocks/hooks/useTabDraftBlock'
 
 beforeEach(() => { vi.useFakeTimers() })
@@ -53,5 +54,37 @@ describe('a draft that saves itself', () => {
     act(() => result.current[1]('mine'))
     rerender({ kept: 'c' })
     expect(result.current[0]).toBe('mine')
+  })
+})
+
+describe('leaving while the save fails', () => {
+  const kept = () => Object.values({ ...localStorage }).join('')
+  beforeEach(() => { localStorage.clear() })
+
+  it('keeps the text as a draft, and says where', async () => {
+    const save = vi.fn(async () => { throw new Error('disk full') })
+    const { result, unmount } = renderHook(() => useTabDraftBlock<string>('', save))
+    act(() => result.current[1]('a whole page'))
+    unmount()
+    await settle(100)
+    expect(kept()).toContain('a whole page')
+    expect(getTabNoticesBlock().at(-1)?.text).toContain('New Note')
+  })
+  it('leaves no draft when the save works after all', async () => {
+    const { result, unmount } = renderHook(() => useTabDraftBlock<string>('', async () => undefined))
+    act(() => result.current[1]('a whole page'))
+    unmount()
+    await settle(100)
+    expect(kept()).not.toContain('a whole page')
+  })
+  it('offers to try again for something that is not text', async () => {
+    const save = vi.fn(async () => undefined).mockRejectedValueOnce(new Error('disk full'))
+    const { result, unmount } = renderHook(() => useTabDraftBlock<number[]>([], save))
+    act(() => result.current[1]([1, 2]))
+    unmount()
+    await settle(100)
+    await act(async () => { await getTabNoticesBlock().at(-1)?.action?.run() })
+    expect(save).toHaveBeenLastCalledWith([1, 2])
+    expect(save).toHaveBeenCalledTimes(2)
   })
 })
