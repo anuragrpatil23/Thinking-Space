@@ -33,6 +33,7 @@ function setUp(tabs: Tab[]) {
       if (program === '/bin/ps') return tabs.flatMap(({ runs = [] }, i) => gone.has(i + 1) ? [] : ['/usr/bin/login', '-zsh', '-zsh', '/x/gitstatusd-darwin-arm64', ...runs].map((name, k) => `${i + 1}${[9, 0, 1, 2, 3][k]} ttys00${i + 1} ${name}`)).join('\n')
       if (program === '/usr/sbin/lsof') return args[4].split(',').map(pid => `p${pid}\nfcwd\nn${pid.endsWith('0') ? tabs[Number(pid[0]) - 1].folder : '/'}`).join('\n')
       if (script.includes('unique id')) return tabs.map(({ title }, i) => [`/dev/ttys00${i + 1}`, tabId(i + 1), i + 1, title].join('\t')).filter(line => args.includes(line.split('\t')[0])).join('\n')
+      if (script.includes('create tab')) { did.push(`beside ${args.slice(2).join(' ')}`); return '' }
       if (script.includes('close session')) { did.push(`close ${args[1]}`); return 'closed' }
       selected.push(args[1])
       return 'shown'
@@ -88,5 +89,19 @@ describe('tabs an ended session left', () => {
     expect(did.filter(line => line.startsWith('SIGHUP')).every(line => line.startsWith('SIGHUP 1'))).toBe(true)
     expect(did[did.length - 1]).toBe('close /dev/ttys001')
     expect((await block.closeLeftTab(tabId(1))).ok).toBe(false)
+  })
+
+  it('are what a session of their folder opens beside, and one of another folder does not', async () => {
+    const [garden, bench] = ['garden', 'bench'].map(name => join(root, name))
+    for (const folder of [garden, bench]) mkdirSync(folder)
+    transcript(A, garden, [{ type: 'user', cwd: garden }])
+    transcript(B, bench, [{ type: 'user', cwd: bench }])
+    const tabs: Tab[] = [{ title: 'w-garden-one', folder: garden }, { title: 'Seed order', folder: garden }]
+    const near = setUp(tabs)
+    expect(await near.block.show(A)).toEqual({ ok: true, value: 'opened-tab' })
+    expect(near.did).toEqual(['beside /dev/ttys002'])
+    const far = setUp(tabs)
+    await far.block.show(B)
+    expect(far.did).toEqual(['beside '])
   })
 })

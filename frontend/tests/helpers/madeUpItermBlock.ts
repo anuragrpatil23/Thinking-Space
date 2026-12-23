@@ -20,6 +20,8 @@ export function madeUpItermBlock(given: MadeUpWindow[], { ignoredSelections = 0 
   })
   let ignored = 0
   const newTabsIn: number[] = []
+  /** The commands that got a window of their own. */
+  const newWindows: string[] = []
   const toFront = (window: Window) => { windows = [window, ...windows.filter(other => other !== window)] }
 
   function select(thing: unknown) {
@@ -106,6 +108,7 @@ export function madeUpItermBlock(given: MadeUpWindow[], { ignoredSelections = 0 
         names.set(found[1], () => held)
       } else if ((found = /^select (.*)$/.exec(line))) select(value(found[1]))
       else if ((found = /^tell (window id \w+) to create tab/.exec(line))) newTabsIn.push((value(found[1]) as Window).id)
+      else if ((found = /^create window with default profile command (\w+)$/.exec(line))) newWindows.push(String(value(found[1])))
       else if (line !== 'activate' && !/^delay [\d.]+$/.test(line)) throw new Error(`The made-up iTerm does not know: ${line}`)
     }
 
@@ -160,5 +163,5 @@ export function madeUpItermBlock(given: MadeUpWindow[], { ignoredSelections = 0 
     return ''
   }
 
-  return { run, newTabsIn, front: () => windows[0].current.current.tty }
+  return { run, newTabsIn, newWindows, front: () => windows[0].current.current.tty }
 }

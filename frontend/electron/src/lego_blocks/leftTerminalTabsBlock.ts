@@ -166,6 +166,8 @@ export function createLeftTerminalTabsBlock({ run, iterm, transcriptsDir, homeFo
   const one = async (id: unknown) => (typeof id === 'string' && TAB_ID.test(id) ? (await find()).find(tab => tab.id === id) ?? null : null);
 
   return {
+    /** With their terminals: for main alone. */
+    find,
     list: async (): Promise<LeftTerminalTabBlock[]> => (await find()).map(({ tty: _tty, ...tab }) => tab),
     one,
     /** What ran in its folder, the latest first: which of them was in the tab is for the person to say. */

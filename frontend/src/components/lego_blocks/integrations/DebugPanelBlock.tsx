@@ -327,7 +327,7 @@ function MetricRow({ label, value, sub }: { label: string; value: string; sub?: 
 function MetricSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2">
-      <p className="mb-1 text-caption font-semibold st text-muted-foreground/50">{title}</p>
+      <p className="mb-1 text-caption font-semibold text-muted-foreground/50">{title}</p>
       <div className="divide-y divide-border/30">{children}</div>
     </div>
   )

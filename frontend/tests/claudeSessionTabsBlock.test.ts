@@ -265,5 +265,17 @@ describe('in an iTerm whose windows change places', () => {
     const { tabs } = setUp({ ps: '  20 ttys008  claude\n', iterm: (_kind, args, script) => iterm.run(script, args) })
     expect(await tabs.show(A)).toEqual({ ok: true, value: 'opened-tab' })
     expect(iterm.newTabsIn).toEqual([33])
+    expect(iterm.newWindows).toEqual([])
+  })
+
+  it('opens in a window of its own when only others are open: a worker, or another project, whatever is in front', async () => {
+    transcript(A, join(root, 'work'))
+    record(20, { sessionId: B, name: 'w-garden-one' })
+    record(21, { sessionId: B.replace(/2/g, '3'), cwd: join(root, 'projects') })
+    const iterm = madeUpItermBlock(windows())
+    const { tabs } = setUp({ ps: '  20 ttys001  claude\n  21 ttys008  claude\n', iterm: (_kind, args, script) => iterm.run(script, args) })
+    expect(await tabs.show(A)).toEqual({ ok: true, value: 'opened-tab' })
+    expect(iterm.newTabsIn).toEqual([])
+    expect(iterm.newWindows).toHaveLength(1)
   })
 })
