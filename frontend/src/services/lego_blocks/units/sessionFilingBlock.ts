@@ -50,11 +50,15 @@ export function claimsOfMadeLinesBlock(claims: AssignmentProposalBlock[], lines:
   })
 }
 
-/** What a session said of itself, by when: all it said at one moment is one answer. */
+/** What a session said of itself, by when: all it said within a minute is one answer, which may take it more than one command. */
 function answersOf(claims: AssignmentProposalBlock[]): AssignmentProposalBlock[][] {
-  const byMoment = new Map<string, AssignmentProposalBlock[]>()
-  for (const claim of claims) byMoment.set(claim.proposedAt, [...byMoment.get(claim.proposedAt) ?? [], claim])
-  return [...byMoment].sort(([a], [b]) => timeOf(a) - timeOf(b)).map(([, answer]) => answer)
+  const answers: AssignmentProposalBlock[][] = []
+  for (const claim of [...claims].sort((a, b) => timeOf(a.proposedAt) - timeOf(b.proposedAt))) {
+    const last = answers[answers.length - 1]
+    if (last && timeOf(claim.proposedAt) - timeOf(last[last.length - 1].proposedAt) <= 60_000) last.push(claim)
+    else answers.push([claim])
+  }
+  return answers
 }
 
 /**

@@ -209,7 +209,7 @@ describe('filing by itself', () => {
     seedRecord('F9', makeRecord({ key: 'a' }))
     sitting(S, 10)
     await claim('a', '2026-12-10T11:00:00Z')
-    await claim('', '2026-12-10T11:00:00Z', { target: { kind: 'new', title: 'AT&T: a pass', head: 'Paid for being the narrowest point.' } })
+    await claim('', '2026-12-10T11:00:08Z', { target: { kind: 'new', title: 'AT&T: a pass', head: 'Paid for being the narrowest point.' } })
     await fileClaimsOrch('F9')
     expect(on(S)).toEqual(['a'])
     seedRecord('F9', makeRecord({ key: 'att', uuid: 'att', title: 'AT&T: a pass', head: '' }))
