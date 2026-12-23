@@ -3,6 +3,7 @@
 // so cached outputs survive app upgrades but stay out of the vault and out
 // of the Claude/Codex data dirs.
 
+import { randomUUID } from 'crypto';
 import * as fsPromises from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
@@ -19,7 +20,8 @@ export interface IntelligenceCacheRecord {
 }
 
 function safeSegment(segment: string): string {
-  return segment.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 200);
+  // A name of dots alone is a folder above: `clear('..')` would empty ~/.thinking-space
+  return segment.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/^\.+$/, '_').slice(0, 200);
 }
 
 function fileFor(taskId: string, cacheKey: string): string {
@@ -65,7 +67,7 @@ export async function readIntelligenceCacheBlock(
 export async function writeIntelligenceCacheBlock(record: IntelligenceCacheRecord): Promise<void> {
   await ensureTaskDir(record.taskId);
   const file = fileFor(record.taskId, record.cacheKey);
-  const tmp = `${file}.tmp`;
+  const tmp = `${file}.${randomUUID()}.tmp`; // two writes at once keep to their own file
   await fsPromises.writeFile(tmp, JSON.stringify(record, null, 2), { mode: 0o600 });
   await fsPromises.rename(tmp, file);
 }

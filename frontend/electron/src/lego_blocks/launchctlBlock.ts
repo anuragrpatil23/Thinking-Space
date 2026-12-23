@@ -95,10 +95,6 @@ export async function removePlistBlock(label: string): Promise<void> {
   }
 }
 
-export async function kickstartPlistBlock(label: string): Promise<void> {
-  await execFileAsync('/bin/launchctl', ['kickstart', '-k', `${getGuiTargetBlock()}/${label}`], { cwd: resolveChildCwdBlock() });
-}
-
 export async function getLaunchctlStatusBlock(label: string): Promise<LaunchctlStatusBlock> {
   try {
     const { stdout } = await execFileAsync('/bin/launchctl', ['list'], { cwd: resolveChildCwdBlock() });
