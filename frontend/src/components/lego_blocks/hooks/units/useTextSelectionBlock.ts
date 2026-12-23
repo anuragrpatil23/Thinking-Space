@@ -42,8 +42,9 @@ export interface TextSelectionStateBlock {
    is part of the range's geometry. On a real page that put the selection's
    bottom at the bottom of the page — the action bar appeared a third of a
    screen below the words. Walking the text nodes inside the range and
-   measuring only those gives the words and nothing else. */
-function captureSelectionBlock(range: Range): { rects: DOMRect[]; text: string } {
+   measuring only those gives the words and nothing else. `within` keeps to the
+   part of the selection inside one element, such as one page. */
+export function captureSelectionBlock(range: Range, within?: Element): { rects: DOMRect[]; text: string } {
   const root = range.commonAncestorContainer
   const doc = root.ownerDocument ?? document
   const nodes: Text[] = []
@@ -60,6 +61,7 @@ function captureSelectionBlock(range: Range): { rects: DOMRect[]; text: string }
   const parts: string[] = []
   for (const node of nodes) {
     if (node.parentElement?.closest('.endOfContent')) continue
+    if (within && !within.contains(node)) continue
     const start = node === range.startContainer ? range.startOffset : 0
     const end = node === range.endContainer ? range.endOffset : node.length
     if (end <= start) continue

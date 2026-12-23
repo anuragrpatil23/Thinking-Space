@@ -189,3 +189,20 @@ export function formatEpubChapterLabelBlock(label: string): string {
   const numbered = /^(?:chapter\s+)?(\d{1,3}|[IVXLC]{1,7})[.:)]\s+\S/i.exec(value)
   return numbered ? `Chapter ${numbered[1].toUpperCase()}` : value
 }
+
+/** Which way a key turns the page, or 0. In a scrolled book the keys that scroll keep scrolling. */
+export function epubKeyTurnBlock(
+  event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'metaKey' | 'ctrlKey' | 'altKey'>,
+  paged: boolean,
+  onButton: boolean,
+): 1 | -1 | 0 {
+  if (event.metaKey || event.ctrlKey || event.altKey) return 0
+  if (event.key === 'ArrowRight') return 1
+  if (event.key === 'ArrowLeft') return -1
+  if (!paged) return 0
+  if (event.key === 'PageDown') return 1
+  if (event.key === 'PageUp') return -1
+  /* Space presses the button it is on; anywhere else it reads on. */
+  if (event.key === ' ' && !onButton) return event.shiftKey ? -1 : 1
+  return 0
+}
