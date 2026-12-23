@@ -27,7 +27,7 @@ const READING_MIN_PX = 400
 /** Whether the row being picked was reached with an arrow key, perhaps on the way to another. */
 const PassingContext = createContext<{ current: boolean }>({ current: false })
 
-export function ListAndReadingBlock({ title, action, list, isReading, onBack, bar, children }: {
+export function ListAndReadingBlock({ title, action, list, isReading, onBack, onBackInside, bar, children }: {
   title: string
   /** The one main thing to do here, at the right of the title. */
   action?: ReactNode
@@ -37,6 +37,8 @@ export function ListAndReadingBlock({ title, action, list, isReading, onBack, ba
   isReading: boolean
   /** Back to the list, on a narrow window. */
   onBack: () => void
+  /** Something was opened from inside what is read, in its place: the way back to that. It stands where the way back to the list does. */
+  onBackInside?: () => void
   /** The line over what is read: where it is kept, what can be done with it. */
   bar?: ReactNode
   /** What is picked, scrolling by itself; an EmptyStateBlock with `fill` when nothing is. */
@@ -67,9 +69,9 @@ export function ListAndReadingBlock({ title, action, list, isReading, onBack, ba
         )}
         {frame && (!isNarrow || isReading) && (
           <section aria-label="Reading" className="flex min-w-0 flex-1 flex-col">
-            {(bar || isNarrow) && (
-              <div className={cn('flex h-[52px] shrink-0 items-center gap-3 pr-3 text-body text-muted-foreground', isNarrow ? 'pl-2' : 'pl-11')}>
-                {isNarrow && <IconButtonBlock icon={APP_ICONS.back} label={`Back to ${title}`} onClick={onBack} />}
+            {(bar || isNarrow || onBackInside) && (
+              <div className={cn('flex h-[52px] shrink-0 items-center gap-3 pr-3 text-body text-muted-foreground', isNarrow || onBackInside ? 'pl-2' : 'pl-11')}>
+                {(isNarrow || onBackInside) && <IconButtonBlock icon={APP_ICONS.back} label={onBackInside ? 'Back' : `Back to ${title}`} onClick={onBackInside ?? onBack} />}
                 {bar}
               </div>
             )}
