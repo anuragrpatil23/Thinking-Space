@@ -1,7 +1,7 @@
 import ExcelJS from 'exceljs'
 import { describe, expect, it } from 'vitest'
 import { readZipMembersBlock } from '@/services/lego_blocks/units/zipMembersBlock'
-import { TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK, buildTabWorkbookBlock, checkTabWorkbookBlock } from '@/services/lego_blocks/units/tabWorkbookBlock'
+import { TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK, buildTabWorkbookBlock, checkTabWorkbookBlock, type TabWorkbookColumnBlock } from '@/services/lego_blocks/units/tabWorkbookBlock'
 
 const read = async (bytes: Uint8Array) => {
   const book = new ExcelJS.Workbook()
@@ -38,6 +38,16 @@ describe('a workbook a tab makes', () => {
     const styles = (await readZipMembersBlock(bytes)).members.find(member => member.name === 'xl/styles.xml')!
     expect(new TextDecoder().decode(styles.bytes)).toContain(TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK.replace(/>/g, '&gt;'))
     expect(sheet.getCell('B3').value).toBeNull()
+  })
+
+  it('groups in lakhs and crores when the column says so, as the format of that name does', async () => {
+    const styles = async (column: TabWorkbookColumnBlock) => {
+      const bytes = await buildTabWorkbookBlock([{ name: 'A', columns: [column], rows: [[1234567.5]] }])
+      return new TextDecoder().decode((await readZipMembersBlock(bytes)).members.find(member => member.name === 'xl/styles.xml')!.bytes)
+    }
+    const said = await styles({ header: 'Amount', kind: 'number', grouping: 'indian' })
+    expect(said).toBe(await styles({ header: 'Amount', kind: 'number', numberFormat: TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK }))
+    expect(said).not.toBe(await styles({ header: 'Amount', kind: 'number' }))
   })
 
   it('says what is wrong with the sheets', () => {
