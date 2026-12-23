@@ -46,7 +46,7 @@ Then, in `my-tabs/recipes/`:
 | `tab.tsx` | the whole of what the app needs to know about a tab |
 | `booksBlock.ts` | declaring a collection; stored words versus shown words; the groups used by both the sidebar and the table |
 | `ReadingListTabOrch.tsx` | the frame: the data hook, what is selected, the sidebar's sections, which page shows, the one add/edit panel, the inspector for what is selected on the Map, and the record panel |
-| `LibraryPageBlock.tsx` | a view that reads as an answer: month strip, grouped table, summary column, one `DataStateBlock` |
+| `LibraryPageBlock.tsx` | a view that reads as an answer: month strip, a table with a choice of which books (`views`), summary column, one `DataStateBlock` |
 | `StagesPageBlock.tsx` | the same things as a board of columns, as a second view |
 | `MapPageBlock.tsx` | a linked board on a canvas as the whole page; places worked out from the links, never stored |
 | `BookPageBlock.tsx` | a thing's own page: facts beside it, a one-click status, a gap said in words |

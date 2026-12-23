@@ -1,0 +1,148 @@
+// @vitest-environment jsdom
+import { useState } from 'react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { DataTableBlock } from '@/components/kit/UIKit'
+import { readTableLayoutBlock } from '@/services/lego_blocks/units/tableLayoutBlock'
+import { untilDrawnBlock } from './helpers/untilDrawnBlock'
+
+const layoutOf = vi.hoisted(() => ({ isPhone: false }))
+vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: layoutOf.isPhone, isDesktopApp: true }) }))
+afterEach(() => { cleanup(); localStorage.clear(); layoutOf.isPhone = false })
+
+// Made-up plants, nothing of anyone's.
+const GROWING = ['Tomato', 'Basil', 'Leek'].map((name, at) => ({ id: name, name, kg: at + 1 }))
+const PICKED = ['Carrot', 'Pea'].map((name, at) => ({ id: name, name, kg: at + 10 }))
+const COLUMNS = [{ key: 'name', header: 'Plant' }, { key: 'kg', header: 'Harvest', align: 'right' as const }]
+const ROWS: Record<string, typeof GROWING> = { growing: GROWING, picked: PICKED, lost: [] }
+
+function Garden(extra: Partial<Parameters<typeof DataTableBlock<typeof GROWING[number]>>[0]>) {
+  const [view, setView] = useState('growing')
+  return (
+    <DataTableBlock
+      rows={ROWS[view]}
+      columns={COLUMNS}
+      rowKey={plant => plant.id}
+      layoutId="garden"
+      tools
+      rowWord="plants"
+      views={{ label: 'Which plants', value: view, onChange: setView, options: [{ value: 'growing', label: 'Growing', count: 3 }, { value: 'picked', label: 'Picked', count: 2 }, { value: 'lost', label: 'Lost', count: 0 }] }}
+      empty={<p>None lost</p>}
+      {...extra}
+    />
+  )
+}
+const names = () => [...document.querySelectorAll('tbody tr[data-line]')].map(row => row.querySelector('td')?.textContent)
+const cell = (line: number, column: number) => document.querySelector(`tr[data-line="${line}"] > td[data-col="${column}"]`)!
+const tools = () => document.querySelector<HTMLElement>('[data-table-tools]')!
+const views = () => screen.getByRole('group', { name: 'Which plants' })
+const size = () => document.querySelector<HTMLElement>('.ltm-table-fades')!.style.getPropertyValue('zoom')
+
+describe('the two tabs over a table', () => {
+  it('shows which rows there are at the left, and the page gives those of the one chosen', () => {
+    render(<Garden />)
+    expect(names()).toEqual(['Tomato', 'Basil', 'Leek'])
+    const picked = within(views()).getByRole('button', { name: /Picked/ })
+    picked.focus()
+    fireEvent.click(picked)
+    expect(names()).toEqual(['Carrot', 'Pea'])
+    expect(picked.getAttribute('aria-pressed')).toBe('true')
+    expect(document.activeElement).toBe(picked)
+  })
+
+  it('leaves a way back from a choice with nothing in it', () => {
+    render(<Garden />)
+    fireEvent.click(within(views()).getByRole('button', { name: /Lost/ }))
+    expect(screen.getByText('None lost')).toBeTruthy()
+    fireEvent.click(within(views()).getByRole('button', { name: /Growing/ }))
+    expect(screen.queryByText('None lost')).toBeNull()
+    expect(names()).toHaveLength(3)
+  })
+
+  it('does not say the number of rows twice, but says how many of them match', () => {
+    render(<Garden />)
+    expect(tools().textContent).not.toContain('3 plants')
+    fireEvent.click(screen.getByRole('button', { name: 'Find in the table' }))
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Find' }), { target: { value: 'leek' } })
+    expect(tools().textContent).toContain('1 of 3 plants')
+    cleanup()
+    render(<Garden views={{ label: 'Which plants', value: 'growing', onChange: () => {}, options: [{ value: 'growing', label: 'Growing' }] }} />)
+    expect(tools().textContent).toContain('3 plants')
+  })
+
+  it('adds up selected cells in the right tab, with the views still in place', async () => {
+    render(<Garden />)
+    fireEvent.pointerDown(cell(0, 1), { button: 0 })
+    fireEvent.pointerMove(cell(2, 1))
+    fireEvent.pointerUp(cell(2, 1))
+    await untilDrawnBlock(() => expect(document.querySelector('[data-table-sum]')?.textContent).toContain('Total 6'))
+    expect(within(views()).getAllByRole('button')).toHaveLength(3)
+  })
+
+  it('has the one action beside the views, and comes in the order left, right, table', () => {
+    const add = vi.fn()
+    render(<Garden action={{ label: 'Add plant…', onClick: add }} menu={[]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add plant…' }))
+    expect(add).toHaveBeenCalledOnce()
+    const order = [screen.getByRole('button', { name: /Growing/ }), screen.getByRole('button', { name: 'Add plant…' }), screen.getByRole('button', { name: 'Find in the table' }), screen.getByRole('button', { name: 'More' }), screen.getByRole('group', { name: /^Table\./ })]
+    for (let at = 1; at < order.length; at += 1) expect(order[at - 1].compareDocumentPosition(order[at]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('the menu at the end of the right tab', () => {
+  const openMenu = () => fireEvent.click(screen.getByRole('button', { name: 'More' }))
+
+  it('has the page\'s entries and the size, which is remembered', () => {
+    const tick = vi.fn()
+    const table = <Garden menu={[{ key: 'old', label: 'Show old ones', checked: false, onClick: tick }]} />
+    render(table)
+    expect(size()).toBe('')
+    openMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Size: more' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Size: more' }))
+    expect(size()).toBe('1.2')
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Show old ones' }))
+    expect(tick).toHaveBeenCalledOnce()
+    cleanup()
+    render(table)
+    expect(size()).toBe('1.2')
+    openMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Size: 120%/ }))
+    expect(size()).toBe('')
+  })
+
+  it('goes no further than it can be read, and takes nothing else out of what is kept', () => {
+    localStorage.clear()
+    render(<Garden menu={[]} />)
+    openMenu()
+    for (let at = 0; at < 6; at += 1) { const less = screen.getByRole<HTMLButtonElement>('menuitem', { name: 'Size: less' }); if (!less.disabled) fireEvent.click(less) }
+    expect(size()).toBe('0.7')
+    expect(screen.getByRole<HTMLButtonElement>('menuitem', { name: 'Size: less' }).disabled).toBe(true)
+    expect(readTableLayoutBlock({ hidden: ['kg'], size: 5000 })).toMatchObject({ hidden: ['kg'], size: undefined })
+  })
+
+  it('has no size on a phone, and is not there with nothing in it', () => {
+    layoutOf.isPhone = true
+    render(<Garden menu={[]} />)
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
+    expect(views()).toBeTruthy()
+    cleanup()
+    render(<Garden menu={[{ key: 'old', label: 'Show old ones', onClick: () => {} }]} />)
+    openMenu()
+    expect(screen.getByText('Show old ones')).toBeTruthy()
+    expect(screen.queryByText('Size')).toBeNull()
+  })
+})
+
+describe('a table that asks for none of it', () => {
+  it('has no left tab, no menu and its own count', () => {
+    render(<Garden views={undefined} />)
+    expect(document.querySelector('.ltm-table-left')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
+    expect(tools().textContent).toContain('3 plants')
+    expect(document.querySelector('.ltm-table-card')!.className).not.toContain('rounded-tl-none')
+    cleanup()
+    render(<DataTableBlock rows={[]} columns={COLUMNS} rowKey={() => ''} empty={<p>None yet</p>} />)
+    expect(document.querySelector('.ltm-table-card')).toBeNull()
+  })
+})

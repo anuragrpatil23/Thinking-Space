@@ -33,6 +33,7 @@ export default function LibraryPageBlock({
 }) {
   const { status, records, unreadable, error, reload } = library
   const [query, setQuery] = useState('')
+  const [view, setView] = useState('all')
   const shown = useMemo(() => {
     const words = query.trim().toLowerCase()
     if (!words) return records
@@ -44,6 +45,7 @@ export default function LibraryPageBlock({
   const thisYear = finished.filter(book => book.finished.startsWith(String(new Date().getFullYear())))
   const pagesRead = finished.reduce((sum, book) => sum + (book.pages ?? 0), 0)
   const count = (state: Book['status']) => records.filter(book => book.status === state).length
+  const inView = view === 'all' ? shown : shown.filter(book => book.status === view)
 
   return (
     <TabPageBlock
@@ -105,13 +107,20 @@ export default function LibraryPageBlock({
           }))}
         />
         <DataTableBlock
-          rows={shown}
+          rows={inView}
           rowKey={book => book.id}
           // The page has its own search over the books.
           tools={false}
+          // Which books: a choice over the table's corner. The table draws it, the page gives the rows.
+          views={{
+            label: 'Which books',
+            value: view,
+            onChange: setView,
+            options: [{ value: 'all', label: 'All', count: records.length }, ...BOOK_GROUPS.map(group => ({ value: group.id, label: group.label, count: count(group.id) }))],
+          }}
           // Clicking a row opens the book's page. Everything else a row can do is in its menu.
           onRowClick={book => onOpenBook(book.id)}
-          groups={BOOK_GROUPS}
+          groups={view === 'all' ? BOOK_GROUPS : undefined}
           groupOf={book => book.status}
           initialSort={{ key: 'title', direction: 'asc' }}
           columns={[
@@ -140,7 +149,7 @@ export default function LibraryPageBlock({
             { key: 'open', label: 'Open as a note', onClick: () => onOpenFile(book.path) },
             { key: 'remove', label: 'Remove', destructive: true, onClick: () => onRemove(book.id) },
           ]}
-          empty={<EmptyStateBlock compact title={`Nothing matches “${query}”`} />}
+          empty={<EmptyStateBlock compact title={query.trim() ? `Nothing matches “${query}”` : 'No books here yet'} />}
         />
       </DataStateBlock>
     </TabPageBlock>
