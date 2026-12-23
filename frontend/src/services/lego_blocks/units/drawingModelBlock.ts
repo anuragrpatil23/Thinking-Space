@@ -10,6 +10,7 @@ import {
   layoutModelDiagramBlock, modelDiagramAnchorsBlock, MODEL_DIAGRAM_START_STATE_BLOCK,
   type ModelDiagramPassStateBlock, type ModelDiagramSceneBlock, type ModelDiagramStateBlock,
 } from './modelDiagramLayoutBlock'
+import { lightModelDiagramSceneBlock, modelDiagramLightBlock, modelDiagramPieceAtBlock, modelDiagramPiecesBlock, type ModelDiagramPieceBlock } from './modelDiagramLightBlock'
 import { createModelDiagramObjectsBlock, MODEL_DIAGRAM_TOKENS_BLOCK, type ModelDiagramThreeBlock } from './modelDiagramObjectsBlock'
 import { MODEL_DIAGRAM_TOKEN_RUNS_BLOCK } from './modelDiagramStyleBlock'
 
@@ -65,10 +66,14 @@ export interface DrawingModel {
   scene: ModelDiagramSceneBlock
   /** The steps, in order, by id. */
   steps: string[]
-  /** Where a step, an op or a tensor is, in the page's world. Null when the model has no such part. */
+  /** Where a step, an op, a tensor or a half of a step is, in the page's world. Null when the model has no such part. */
   at(id: string): ThreeNS.Vector3 | null
-  /** Bring one step (or the step of an op) forward, with its moving lines; null for none. */
-  highlight(id: string | null): void
+  /**
+   * Bring one step (or the first step of an op) forward, opened up; null for none. An id that names a half of a step
+   * ('position.rows', 'mlp.pre', 'mlp.bend') lights that half, and the input's id lights the token numbers.
+   * A list lights everything in it where it stands, nothing opened up; an op's id in a list is all of its steps.
+   */
+  highlight(id: string | readonly string[] | null): void
   /** Change the engine's state (another row, head or pass) and redraw. */
   set(state: Partial<ModelDiagramStateBlock & ModelDiagramPassStateBlock>): void
   /** Colours for a dark or a light page. */
@@ -100,10 +105,14 @@ export function createDrawingModelBlock(data: DrawingModelDataBlock, o: DrawingM
   let state: ModelDiagramStateBlock & ModelDiagramPassStateBlock = { ...MODEL_DIAGRAM_START_STATE_BLOCK, ...o.state }
   let dark = o.dark ?? matchMedia('(prefers-color-scheme: dark)').matches
   let scene = layoutModelDiagramBlock(numbers.spec, numbers.values, state)
+  // what is lit when it is not one whole step: several, or a half of one
+  let lit: ModelDiagramPieceBlock[] | null = null
+  const layout = (pieces: ModelDiagramPieceBlock[] | null) => layoutModelDiagramBlock(numbers.spec, numbers.values, pieces ? { ...state, light: modelDiagramLightBlock(pieces) } : state)
   const draw = () => {
-    scene = layoutModelDiagramBlock(numbers.spec, numbers.values, state)
+    scene = layout(lit)
+    const lines = lit && lightModelDiagramSceneBlock(scene, numbers.spec, lit, state.t)
     objects.build(scene)
-    objects.buildDetail(scene, state.focus)
+    objects.buildDetail(scene, lines ?? state.focus)
     model.scene = scene
   }
   const theme = () => { tokens.setAttribute('style', tokenStyle(dark)); objects.readTokens(tokens); objects.dropCircles() }
@@ -114,18 +123,38 @@ export function createDrawingModelBlock(data: DrawingModelDataBlock, o: DrawingM
     at(id) {
       const stop = scene.stops.find((s) => s.id === id)
       const sprite = stop ? scene.sprites.find((s) => s.stop === stop.id) : null
-      const anchor = sprite ? { p: sprite.p } : modelDiagramAnchorsBlock(scene).find((a) => a.id === id)
-      if (!anchor) return null
+      const piece = () => { const one = modelDiagramPiecesBlock(numbers.spec, id)[0]; return one ? modelDiagramPieceAtBlock(layout(lit ?? []), numbers.spec, one) : null }
+      const at = sprite?.p ?? modelDiagramAnchorsBlock(scene).find((a) => a.id === id)?.p ?? piece()
+      if (!at) return null
       object.updateWorldMatrix(true, false)
-      return p.set(anchor.p[0], anchor.p[1], anchor.p[2]).applyMatrix4(object.matrixWorld).clone()
+      return p.set(at[0], at[1], at[2]).applyMatrix4(object.matrixWorld).clone()
     },
     highlight(id) {
-      const stop = id === null ? null : scene.stops.find((s) => s.id === id)?.id ?? modelDiagramAnchorsBlock(scene).find((a) => a.id === id)?.stop ?? null
-      if (id !== null && !stop) throw new Error(`${data.name} has no step or part called "${id}". Its steps: ${model.steps.join(', ')}.`)
-      state = { ...state, focus: stop }
+      // a step, or an op or a tensor with a step of its own: that step, opened up
+      const step = (one: string) => scene.stops.find((s) => s.id === one)?.id ?? modelDiagramAnchorsBlock(scene).find((a) => a.id === one)?.stop
+      const pieces = (one: string) => {
+        const found = modelDiagramPiecesBlock(numbers.spec, one)
+        if (!found.length) throw new Error(`${data.name} has no step or part called "${one}". Its steps: ${model.steps.join(', ')}.`)
+        return found
+      }
+      let focus: string | null = null, next: ModelDiagramPieceBlock[] | null = null
+      if (typeof id === 'string') {
+        focus = step(id) || null
+        if (!focus) {
+          next = pieces(id)
+          // a half of a step: the step opens up, and that half of it is lit
+          const [one] = next
+          if (next.length === 1 && 'stop' in one && one.kind !== 'tokens') focus = one.stop
+        }
+      } else if (id?.length) {
+        next = id.flatMap(pieces)
+        if (next.length === 1 && next[0].kind === 'step') { focus = next[0].stop; next = null }
+      }
+      lit = next
+      state = { ...state, focus }
       draw()
     },
-    set(next) { state = { ...state, ...next }; draw() },
+    set(next) { if ('focus' in next) lit = null; state = { ...state, ...next }; draw() },
     setTheme(next) { dark = next; theme(); draw() },
     dispose() { objects.dispose(); object.parent?.remove(object); tokens.remove() },
   }

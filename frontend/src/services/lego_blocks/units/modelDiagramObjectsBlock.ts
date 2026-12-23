@@ -7,6 +7,7 @@
 // sRGB numbers and given to the GPU linear, the same way in every three.js
 // version this runs on.
 import type * as ThreeNS from 'three'
+import type { ModelDiagramLitLinesBlock } from './modelDiagramLightBlock'
 import {
   MODEL_DIAGRAM_SURFACE_SHADE_BLOCK, modelDiagramSurfaceMeshBlock, modelDiagramSurfaceStopBlock,
   type ModelDiagramColBlock, type ModelDiagramSceneBlock, type ModelDiagramSurfaceBlock, type ModelDiagramVec3Block,
@@ -47,8 +48,8 @@ export interface ModelDiagramObjectsBlock {
   readTokens(tokenRoot: HTMLElement): void
   /** Make the scene's objects in `root`, in place of the last ones; nothing for no scene. */
   build(scene: ModelDiagramSceneBlock | null): void
-  /** Draw the focused step's detail; false when no step is in focus. */
-  buildDetail(scene: ModelDiagramSceneBlock | null, focus: string | null): boolean
+  /** Draw the focused step's detail, or the lines of everything lit; false when no step is in focus. */
+  buildDetail(scene: ModelDiagramSceneBlock | null, focus: string | ModelDiagramLitLinesBlock[] | null): boolean
   /** A colour as the GPU takes it: linear. */
   colour(c: Col, into?: ThreeNS.Color): ThreeNS.Color
   /** Forget the circles drawn for one theme. */
@@ -271,24 +272,27 @@ export function createModelDiagramObjectsBlock(THREE: ModelDiagramThreeBlock): M
     }
   }
 
-  // Thick dashed lines and moving dots for the step in focus only.
-  const buildDetail = (scene: ModelDiagramSceneBlock | null, focus: string | null): boolean => {
+  // Thick dashed lines and moving dots for the step in focus, or for everything lit.
+  const buildDetail = (scene: ModelDiagramSceneBlock | null, focus: string | ModelDiagramLitLinesBlock[] | null): boolean => {
     wipe(detail); state.pulses = []; state.plines = []
     const { pulses, plines } = state
-    const st = scene && focus ? scene.stops.find((x) => x.id === focus) : null
-    if (!st) return false
-    const dashes: { a: V3; b: V3; r: number; color: Col; opacity: number }[] = []
-    for (const l of st.detail) {
-      const a = v(l.a), b = v(l.b), n = Math.max(8, Math.round(a.distanceTo(b) / 0.9))
-      for (let k = 0; k < n; k++) {
-        const p = a.clone().lerp(b, k / n), q = a.clone().lerp(b, (k + 0.56) / n)
-        dashes.push({ a: [p.x, p.y, p.z], b: [q.x, q.y, q.z], r: l.r, color: l.color, opacity: l.opacity })
-      }
-      plines.push([a, b, false])
-      const m = new THREE.Mesh(ballGeo, new THREE.MeshBasicMaterial({ color: colour(l.color).clone(), toneMapped: false })); m.userData.ownMaterial = true; m.scale.setScalar(0.1); m.visible = false; detail.add(m); pulses.push(m)
+    const shown: ModelDiagramLitLinesBlock[] = !scene || !focus ? [] : typeof focus === 'string' ? scene.stops.filter((x) => x.id === focus) : focus
+    if (!shown.length) return false
+    const dot = (color: ThreeNS.Color, size: number) => {
+      const m = new THREE.Mesh(ballGeo, new THREE.MeshBasicMaterial({ color, toneMapped: false })); m.userData.ownMaterial = true; m.scale.setScalar(size); m.visible = false; detail.add(m); pulses.push(m)
     }
-    plines.push([v(st.out[0]), v(st.out[1]), true])
-    const m = new THREE.Mesh(ballGeo, new THREE.MeshBasicMaterial({ color: K.neuron.clone().convertSRGBToLinear(), toneMapped: false })); m.userData.ownMaterial = true; m.scale.setScalar(0.13); m.visible = false; detail.add(m); pulses.push(m)
+    const dashes: ModelDiagramSceneBlock['rods'] = []
+    for (const st of shown) {
+      for (const l of st.detail) {
+        const a = v(l.a), b = v(l.b), n = Math.max(8, Math.round(a.distanceTo(b) / 0.9))
+        for (let k = 0; k < n; k++) {
+          const p = a.clone().lerp(b, k / n), q = a.clone().lerp(b, (k + 0.56) / n)
+          dashes.push({ a: [p.x, p.y, p.z], b: [q.x, q.y, q.z], r: l.r, color: l.color, opacity: l.opacity })
+        }
+        plines.push([a, b, false]); dot(colour(l.color).clone(), 0.1)
+      }
+      if (st.out) { plines.push([v(st.out[0]), v(st.out[1]), true]); dot(K.neuron.clone().convertSRGBToLinear(), 0.13) }
+    }
     rodsInto(detail, dashes)
     return true
   }

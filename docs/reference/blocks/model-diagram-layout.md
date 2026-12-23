@@ -56,6 +56,18 @@ A label that can move also keeps off the bars and circles (`walls`) and off the 
 
 A larger drawing puts its own numbers on a model's parts by the model file's ids. `modelDiagramAnchorsBlock(scene)` lists where each op and tensor stands; it reads the scene's own places, so it works on a scene that was moved or shrunk. `paintModelDiagramOverlayBlock` draws one column per number and **returns the addresses it could not find**: say them, do not drop them. The training picture uses both for slope and change sizes.
 
+## Lighting parts
+
+`focus` opens up one step. A drawing (`kit.model`) can also light several steps, the token numbers, or half of a step. `modelDiagramLightBlock` holds all of it:
+
+- **Ids become pieces** (`modelDiagramPiecesBlock`): a step, all of an op's steps, one table of the embedding, a layer without its bend, the bend, the token numbers. The names are the model file's. Only the bend has none, so it is `<op>.bend`.
+- **The layout takes `light: { steps, reads, makes }`** in its state and colours by it in place of `focus`: whose input tiles, whose own row and tile. No light, no difference: `scenes.before.json` still holds. With several lit nothing opens up, so nothing moves; a half keeps its step in focus, so it does.
+- **`lightModelDiagramSceneBlock` finishes the scene**: it takes the colour off the other half, draws the token numbers and returns the lines to draw thick. The numbers' blocks are drawn only then, since the app writes the words there.
+- **The chosen head holds while a lit step has heads**, as with `focus`.
+- An old single-step call goes the old way through `kit.model.highlight`, before any of this is asked.
+
+Tests: `modelDiagramLight.test.ts`, `drawingModel.test.ts`.
+
 ## Surfaces
 
 `scene.surfaces` (optional) holds smooth sheets: a height over every point of a rectangle of ground.
