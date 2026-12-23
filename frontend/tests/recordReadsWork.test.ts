@@ -13,7 +13,7 @@ const files = new Map<string, { text: string; mtimeMs: number }>()
 const within = (dir: string) => [...files.keys()].filter(path => path.startsWith(`${dir}/`)).map(path => path.slice(dir.length + 1)).filter(name => !name.includes('/'))
 const reads: string[] = []
 const fs = {
-  read: async (path: string) => { reads.push(path); const file = files.get(path); if (!file) throw new Error(`Missing ${path}`); return file.text },
+  read: async (path: string) => { reads.push(path); const file = files.get(path); if (!file) throw new Error(`No such file: ${path}`); return file.text },
   // The same time after its own writing, as for two writes within one tick.
   write: async (path: string, text: string) => { files.set(path, { text, mtimeMs: files.get(path)?.mtimeMs ?? 1 }) },
   delete: async (path: string) => { files.delete(path) },
