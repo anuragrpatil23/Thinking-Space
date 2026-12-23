@@ -230,6 +230,9 @@ export { useTabJournalBlock, type UseTabJournalBlock } from '@/components/lego_b
 export { useTabSettingsBlock } from '@/components/lego_blocks/hooks/useTabSettingsBlock'
 export { useTabDraftBlock } from '@/components/lego_blocks/hooks/useTabDraftBlock'
 
+// ── Anything else a page loads ──
+export { useTabLoadBlock, type TabLoadBlock, type TabLoadOptionsBlock } from '@/components/lego_blocks/hooks/useTabLoadBlock'
+
 // ── Files of any kind ──
 export type { TabDataFolderBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 export { FileDropBlock } from '@/components/lego_blocks/units/ui/FileDropBlock'

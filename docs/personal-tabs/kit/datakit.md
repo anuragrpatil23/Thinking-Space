@@ -4,7 +4,7 @@ The tab's own data, as plain files in the vault: records, logs, journals, settin
 
 Everything here comes from the one import, whatever kit it is in: `import { … } from '@/components/kit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
 
-On this page: [Records, logs, journals and settings](#records-logs-journals-and-settings), [Files of any kind](#files-of-any-kind), [Kept for a while](#kept-for-a-while), [Questions over tables (SQL)](#questions-over-tables-sql), [Finding notes and files](#finding-notes-and-files).
+On this page: [Records, logs, journals and settings](#records-logs-journals-and-settings), [Anything else a page loads](#anything-else-a-page-loads), [Files of any kind](#files-of-any-kind), [Kept for a while](#kept-for-a-while), [Questions over tables (SQL)](#questions-over-tables-sql), [Finding notes and files](#finding-notes-and-files).
 
 ## Records, logs, journals and settings
 
@@ -39,6 +39,12 @@ The same outside a screen, for a sync or a row action:
 | `loadTabSettingsOrch` | Those choices outside a screen: `const { settings } = await loadTabSettingsOrch(tabId, DEFAULTS)`. For a sync that reads which account or folder the person chose. |
 
 Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
+
+## Anything else a page loads
+
+| Piece | What it does |
+|---|---|
+| `useTabLoadBlock` | Loads anything, with the three moments every view has: `const gaps = useTabLoadBlock({ tab: TAB, name: 'gaps', load: readGaps, watch: 'Garden/gaps' })` (`TabLoadOptionsBlock`) → `{ status, value, error, reload, setValue }` (a `TabLoadBlock`). The last answer shows at once when the page is opened again; a later look that fails keeps it and says why in `error`, so show both. `watch` is the vault folder or file it is read from (or a function of the answer): a change there is heard on the desktop and read once it settles. Where nothing can be heard (the phone, the web, no `watch`) coming back reads it again. No timer, and nothing is read behind another place. `keep: 'device'` also keeps the answer for the next start, for plain data. Your own records, logs and settings have hooks of their own, above. |
 
 ## Files of any kind
 
