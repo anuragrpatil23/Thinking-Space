@@ -1,5 +1,6 @@
 import yaml from 'js-yaml'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { readOnceBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
 import {
   parseUndertakingBlock,
   serializeUndertakingBlock,
@@ -32,6 +33,9 @@ import {
  */
 
 const ROOT = 'ai-activity/thinking-organizer'
+
+const lineFiles = readOnceBlock(parseUndertakingBlock)
+const sectionFiles = readOnceBlock(parseSectionBlock)
 
 export function undertakingDirBlock(projectId: string): string {
   return `${ROOT}/${projectId}/undertakings`
@@ -69,26 +73,9 @@ async function readIfPresent(path: string): Promise<string | null> {
 
 /** Every record there is a file of, merged ones as well: for whoever needs the keys in use, or where one leads. */
 export async function listUndertakingFilesBlock(projectId: string): Promise<UndertakingRecord[]> {
-  const fs = getVaultFS()
-  const dir = undertakingDirBlock(projectId)
-  let names: string[] = []
-  try {
-    const listed = await fs.list(dir)
-    names = listed.files.filter(name => name.endsWith('.md'))
-  } catch {
-    return []
-  }
-
-  const records: UndertakingRecord[] = []
-  for (const name of names) {
-    const content = await readIfPresent(`${dir}/${name}`)
-    if (!content) continue
-    const record = parseUndertakingBlock(content)
-    // A file that doesn't parse is skipped, not fatal. These are hand-editable
-    // by design, so a half-finished edit must not take down the whole index.
-    if (record) records.push(record)
-  }
-
+  // A file that doesn't parse is skipped, not fatal. These are hand-editable
+  // by design, so a half-finished edit must not take down the whole index.
+  const records = await lineFiles.folder(getVaultFS(), undertakingDirBlock(projectId), '.md')
   records.sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt))
   return records
 }
@@ -123,21 +110,7 @@ export interface SectionEntry {
 /** The project's full section records, ordered as they should render. Empty
  *  when the project has no sections dir. */
 export async function listSectionRecordsBlock(projectId: string): Promise<SectionRecord[]> {
-  const fs = getVaultFS()
-  const dir = sectionDirBlock(projectId)
-  let names: string[] = []
-  try {
-    names = (await fs.list(dir)).files.filter(name => name.endsWith('.md'))
-  } catch {
-    return []
-  }
-  const out: SectionRecord[] = []
-  for (const name of names) {
-    const content = await readIfPresent(`${dir}/${name}`)
-    if (!content) continue
-    const record = parseSectionBlock(content)
-    if (record) out.push(record)
-  }
+  const out = await sectionFiles.folder(getVaultFS(), sectionDirBlock(projectId), '.md')
   out.sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title))
   return out
 }
@@ -162,12 +135,15 @@ export async function writeSectionBlock(projectId: string, record: SectionRecord
   await fs.mkdir(sectionDirBlock(projectId))
   const path = sectionPathBlock(projectId, record.key)
   await fs.write(path, serializeSectionBlock(record))
+  sectionFiles.forget(fs, path)
   return path
 }
 
 export async function deleteSectionBlock(projectId: string, key: string): Promise<void> {
   const fs = getVaultFS()
-  await fs.delete(sectionPathBlock(projectId, key))
+  const path = sectionPathBlock(projectId, key)
+  await fs.delete(path)
+  sectionFiles.forget(fs, path)
 }
 
 export async function getUndertakingBlock(
@@ -188,7 +164,9 @@ export async function getUndertakingBlock(
 /** Take a line's file away. Only for one that was added by itself and is not wanted: a merged one keeps its file. */
 export async function deleteUndertakingBlock(projectId: string, key: string): Promise<void> {
   const path = await existingPathForKeyBlock(projectId, key)
-  if (path) await getVaultFS().delete(path)
+  if (!path) return
+  await getVaultFS().delete(path)
+  lineFiles.forget(getVaultFS(), path)
 }
 
 /**
@@ -239,6 +217,7 @@ export async function writeUndertakingBlock(
     (await existingPathForKeyBlock(projectId, record.key)) ??
     undertakingPathBlock(projectId, record.key)
   await fs.write(path, serializeUndertakingBlock(record))
+  lineFiles.forget(fs, path)
   return path
 }
 

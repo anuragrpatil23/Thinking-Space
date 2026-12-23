@@ -16,7 +16,10 @@ import {
   readIntelligenceCacheBlock,
   writeIntelligenceCacheBlock,
 } from '@/services/lego_blocks/integrations/intelligence/intelligenceCacheBlock'
+import { readOnceBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
 import { getVaultWriteAiActivityEnabled } from '@/services/lego_blocks/units/vaultWritePrefsBlock'
+
+const digestFiles = readOnceBlock(parseProjectSessionDigestMarkdownBlock)
 
 // Two-tier store for per-session digests:
 //   fast path: intelligence-cache sidecar JSON
@@ -80,7 +83,7 @@ async function writeToVault(digest: ProjectSessionDigest): Promise<void> {
   try {
     await ensureVaultDir(fs, relPath.slice(0, relPath.lastIndexOf('/')))
     await fs.write(relPath, stringifyProjectSessionDigestMarkdownBlock(digest))
-    forgetRead(fs, relPath)
+    digestFiles.forget(fs, relPath)
   } catch {
     // Vault write is best-effort — cache remains the source of truth.
   }
@@ -170,7 +173,7 @@ export async function patchSessionUndertakingBlock(
   const relPath = sessionDigestVaultRelPathBlock(projectId, sessionId)
   await ensureVaultDir(fs, relPath.slice(0, relPath.lastIndexOf('/')))
   await fs.write(relPath, stringifyProjectSessionDigestMarkdownBlock(next))
-  forgetRead(fs, relPath)
+  digestFiles.forget(fs, relPath)
   await writeToCache(next)
   return next
 }
@@ -189,71 +192,6 @@ export async function listProjectSessionDigestsBlock(
   const fs = getVaultFS()
   if (!fs) return []
   const dir = sessionDigestProjectDirBlock(projectId)
-  const files = await stampedFilesIn(fs, dir)
-  const digests = new Array<ProjectSessionDigest | null>(files.length).fill(null)
-  let next = 0
-  const worker = async () => {
-    while (next < files.length) {
-      const at = next++
-      digests[at] = await readStamped(fs, `${dir}/${files[at].name}`, files[at].stamp)
-    }
-  }
-  await Promise.all(Array.from({ length: READS_AT_ONCE }, worker))
-  return digests
-    .filter(digest => digest !== null)
+  return (await digestFiles.folder(fs, dir, '.md'))
     .sort((a, b) => Date.parse(a.startedIso) - Date.parse(b.startedIso))
-}
-
-// ── Reading a record once ──
-//
-// A project has a thousand records and one look at the index asks for all of
-// them several times over. What was read is kept while the file has the same
-// time and size, so a second look reads only what changed, here or on another
-// device. The records are shared between callers: nobody changes one in place.
-
-const READS_AT_ONCE = 24
-
-interface StampedFile {
-  name: string
-  /** Null where the platform cannot tell when a file changed: it is then read every time. */
-  stamp: string | null
-}
-
-interface Kept { stamp: string | null; digest: ProjectSessionDigest | null }
-const alreadyRead = new WeakMap<VaultFS, Map<string, Kept>>()
-
-/** The records in a folder. A missing folder is "none yet", as for a project without an AI session. */
-async function stampedFilesIn(fs: VaultFS, dir: string): Promise<StampedFile[]> {
-  const isRecord = ({ name }: { name: string }) => name.endsWith('.md')
-  try {
-    if (fs.listFileStats) return (await fs.listFileStats(dir)).map(({ name, mtimeMs, size }) => ({ name, stamp: `${mtimeMs} ${size}` })).filter(isRecord)
-  } catch {
-    // Listed without times below.
-  }
-  try {
-    return (await fs.list(dir)).files.map(name => ({ name, stamp: null })).filter(isRecord)
-  } catch {
-    return []
-  }
-}
-
-/** Null for one that cannot be read: it must not blank the whole project's history. */
-async function readStamped(fs: VaultFS, path: string, stamp: string | null): Promise<ProjectSessionDigest | null> {
-  const kept = alreadyRead.get(fs) ?? new Map<string, Kept>()
-  alreadyRead.set(fs, kept)
-  const before = kept.get(path)
-  if (stamp && before?.stamp === stamp) return before.digest
-  try {
-    const digest = parseProjectSessionDigestMarkdownBlock(await fs.read(path))
-    // Not when it was written here meanwhile: what was read is then from before that.
-    if (stamp && kept.get(path) === before) kept.set(path, { stamp, digest })
-    return digest
-  } catch {
-    return null
-  }
-}
-
-/** Written here: read again even if the clock and the size say it is the same. */
-function forgetRead(fs: VaultFS, path: string): void {
-  alreadyRead.get(fs)?.set(path, { stamp: null, digest: null })
 }
