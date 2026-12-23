@@ -32,6 +32,21 @@ type ScrollTargetMode = 'container' | 'page'
 const MAX_TICKS = 120
 const MAX_PANEL_ROWS = 80
 const IDLE_FADE_DELAY_MS = 1200
+/** How long the text must stand still before the rail is worked out again. Finding every heading and
+ *  measuring where it stands is work for the whole note: at each key it was a quarter of what typing
+ *  in a long note cost. */
+const TEXT_REST_MS = 300
+
+/** `text`, once it has stopped changing; the first one at once. */
+function useRestedText(text: string): string {
+  const [rested, setRested] = useState(text)
+  useEffect(() => {
+    if (text === rested) return
+    const timer = window.setTimeout(() => setRested(text), TEXT_REST_MS)
+    return () => window.clearTimeout(timer)
+  }, [text, rested])
+  return rested
+}
 
 function extractHeadingMarks(markdown: string): HeadingMark[] {
   const lines = markdown.split('\n')
@@ -65,13 +80,14 @@ function tickWidthForLevel(level: number): number {
  * content) with click-to-jump; the tick track itself is click/drag scrubbable.
  */
 export default function MarkdownMiniNavBlock({
-  content,
+  content: liveContent,
   container,
   className,
   useRenderedHeadings = true,
   renderRootSelector,
   aiTouch = null,
 }: MarkdownMiniNavBlockProps) {
+  const content = useRestedText(liveContent)
   const [scrollTop, setScrollTop] = useState(0)
   const [scrollHeight, setScrollHeight] = useState(1)
   const [clientHeight, setClientHeight] = useState(1)
@@ -228,9 +244,11 @@ export default function MarkdownMiniNavBlock({
     // across the subtree would remeasure on every in-content class flip (link
     // hovers, checkbox toggles); the container ResizeObserver already covers
     // layout-size changes.
+    // Typing is such a change at every key, so this waits for a pause.
+    let restTimer: number | null = null
     const mo = new MutationObserver(() => {
-      updateMetrics()
-      scheduleHeadingUpdate()
+      if (restTimer !== null) window.clearTimeout(restTimer)
+      restTimer = window.setTimeout(() => { updateMetrics(); scheduleHeadingUpdate() }, TEXT_REST_MS)
     })
     if (container) {
       mo.observe(container, { subtree: true, childList: true, characterData: true })
@@ -250,6 +268,7 @@ export default function MarkdownMiniNavBlock({
       container?.removeEventListener('scroll', handleContainerScroll)
       window.removeEventListener('scroll', handleWindowScroll)
       window.removeEventListener('resize', handleWindowResize)
+      if (restTimer !== null) window.clearTimeout(restTimer)
       ro.disconnect()
       mo.disconnect()
     }
