@@ -1,4 +1,4 @@
-import { ListGroupBlock, ListRowBlock, NumberGridBlock, StatCellBlock, StatStripBlock, TabPageBlock, TabSectionBlock, WorkspacePanelBlock, formatTabCountBlock, TONE_CLASS_BLOCK, type TabActionBlock } from '@/components/kit'
+import { ListGroupBlock, ListRowBlock, NumberGridBlock, StatCellBlock, StatStripBlock, TabPageBlock, TabSectionBlock, WorkspacePanelBlock, formatTabCountBlock, TONE_CLASS_BLOCK, type TabActionBlock, TextLinkBlock } from '@/components/kit'
 import { noticesOf, standingOf, type Notice } from './evidenceBlock'
 import type { Study } from './studyBlock'
 import { ThemeNameBlock } from './quoteRowsBlock'
@@ -51,7 +51,7 @@ export default function GridPageBlock({ study, localAi, actions, onOpenTheme, on
             const standing = standingOf(theme.id, passages, people)
             return {
               key: theme.id,
-              label: <button type="button" /* kit-exception: a row label that opens its theme, inside the kit's grid */ className="whitespace-nowrap text-left hover:text-info" onClick={() => onOpenTheme(theme.id)}><ThemeNameBlock theme={theme} /></button>,
+              label: <TextLinkBlock className="whitespace-nowrap" onClick={() => onOpenTheme(theme.id)}><ThemeNameBlock theme={theme} /></TextLinkBlock>,
               cells: people.map((person) => {
                 const mine = standing.passages.filter(passage => passage.interview === person.id)
                 const reverse = standing.opposite.includes(person.id)

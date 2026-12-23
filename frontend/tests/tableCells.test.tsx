@@ -229,6 +229,12 @@ describe('the parts, by themselves', () => {
   it('adds up without the machine\'s stray digits, and leaves the empty ones out of the average', () => {
     expect(sumTableValuesBlock([0.1, 0.2, null])).toEqual({ count: 2, total: 0.3, average: 0.15 })
     expect(sumTableValuesBlock([null, 'x'])).toBeNull()
+    // Never longer than the column: one decimal more for an average, in money two.
+    expect(sumTableValuesBlock([35, 8, 21, 34, 7, 20], true)).toEqual({ count: 6, total: 125, average: 20.83 })
+    expect(sumTableValuesBlock([35, 8, 21, 34, 7, 20])!.average).toBe(20.8)
+    expect(sumTableValuesBlock([1.25, 1.5, 2])!.average).toBe(1.583)
+    expect(sumTableValuesBlock([1 / 3, 1 / 3])!.total).toBe(0.67)
+    expect(sumTableValuesBlock([0.0035, 0.004], true)).toEqual({ count: 2, total: 0.0075, average: 0.0037 })
   })
 
   it('writes a cell with a tab, a line break or a tag so that a sheet reads it back', () => {

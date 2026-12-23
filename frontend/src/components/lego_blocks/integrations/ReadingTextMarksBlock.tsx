@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTextSelectionBlock } from '@/components/lego_blocks/hooks/units/useTextSelectionBlock'
+import { noteTextNodesBlock, touchesNoteTextBlock } from '@/components/lego_blocks/units/noteTextBlock'
 import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
 import { takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
@@ -46,14 +47,12 @@ function buildTextIndexBlock(container: HTMLElement): TextIndexBlock {
   const chunks: TextIndexBlock['chunks'] = []
   let text = ''
   let previousBlock: Element | null = null
-  const walker = container.ownerDocument.createTreeWalker(container, NodeFilter.SHOW_TEXT)
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const value = (node as Text).data
-    if (!value) continue
-    const block = (node as Text).parentElement?.closest(BLOCK_SELECTOR_BLOCK) ?? null
+  for (const node of noteTextNodesBlock(container)) {
+    const value = node.data
+    const block = node.parentElement?.closest(BLOCK_SELECTOR_BLOCK) ?? null
     if (chunks.length > 0 && block !== previousBlock) text += '\n'
     previousBlock = block
-    chunks.push({ node: node as Text, start: text.length })
+    chunks.push({ node, start: text.length })
     text += value
   }
   return { text, chunks }
@@ -174,7 +173,7 @@ export default function ReadingTextMarksBlock({ containerRef, source, contentKey
     }
 
     paintBlock()
-    const observer = new MutationObserver(scheduleBlock)
+    const observer = new MutationObserver((changes) => { if (touchesNoteTextBlock(changes)) scheduleBlock() })
     observer.observe(container, { childList: true, subtree: true, characterData: true })
     return () => {
       observer.disconnect()

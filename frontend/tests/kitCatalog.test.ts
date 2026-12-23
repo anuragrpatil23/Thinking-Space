@@ -87,4 +87,10 @@ describe('kit catalogue', () => {
     }
     expect([...homes].filter(([, where]) => new Set(where).size > 1)).toEqual([])
   })
+
+  it('has an index that only hands pieces on: the build leaves out what it hands on and nobody uses (vite.config.ts)', () => {
+    const index = readFileSync(join(__dirname, '../src/components/kit/index.ts'), 'utf-8')
+    const rest = index.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').replace(/export (?:type )?(?:\{[^}]*\}|\* as \w+) from '[^']+';?/g, '')
+    expect(rest.trim()).toBe('')
+  })
 })

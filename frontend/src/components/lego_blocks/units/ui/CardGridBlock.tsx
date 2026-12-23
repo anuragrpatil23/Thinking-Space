@@ -79,23 +79,70 @@ const MARK_TINTS = [
   'bg-tone-teal-vivid/15 text-tone-teal',
 ]
 
+/** Full colours with white letters, for who is speaking: `place` picks one, so that the first ten all differ. */
+const SPEAKER_TONES = [
+  'bg-tone-violet-solid', 'bg-tone-teal-solid', 'bg-tone-orange-solid', 'bg-tone-blue-solid', 'bg-tone-rose-solid',
+  'bg-tone-cyan-solid', 'bg-tone-brown-solid', 'bg-tone-indigo-solid', 'bg-tone-fuchsia-solid', 'bg-tone-lime-solid',
+]
+
+const placeOf = (name: string): number => [...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7)
+
+/** "Rose garden" → "RG", "Dune" → "DU". */
+function initialsOf(name: string): string {
+  const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  const letters = words.length > 1 ? words[0].charAt(0) + words[1].charAt(0) : (words[0] ?? '?').slice(0, 2)
+  return letters.toUpperCase()
+}
+
 /**
- * A small round mark for a thing that has no picture: its first letter on a
- * soft tint. The tint is worked out from the name, so a thing keeps its colour
- * everywhere it appears (the sidebar, the month strip, its page). `size` is in
- * pixels: 16 in a sidebar row, 22 in a month strip or a phone list.
+ * A small mark for a thing that has no picture. A thing (`kind` left out) is a
+ * round one, its first letter on a soft tint. Who speaks (`kind="speaker"`) is
+ * a rounded square with two letters on a full colour; the person themself
+ * (`kind="self"`) is the dark one. The colour is worked out from the name, so
+ * it is the same everywhere it appears (the sidebar, the month strip, its
+ * page). `size` is in pixels: 16 in a sidebar row, 22 in a month strip or a
+ * phone list, 20 and 36 for a speaker.
  */
-export function InitialMarkBlock({ name, size = 16, className }: { name: string; size?: number; className?: string }) {
+export function InitialMarkBlock({ name, size = 16, kind = 'thing', place, lamp, className }: {
+  name: string
+  size?: number
+  kind?: 'thing' | 'speaker' | 'self'
+  /** A speaker's place among those who spoke, from 0: no two of the first ten share a colour. Without it, from the name. */
+  place?: number
+  /** A dot at its corner, and the words for it. */
+  lamp?: { tone: 'good' | 'warn'; label: string } | null
+  className?: string
+}) {
   const trimmed = name.trim()
-  let sum = 0
-  for (const char of trimmed) sum = (sum + char.charCodeAt(0)) % 9973
-  return (
+  const isThing = kind === 'thing'
+  let look: string
+  if (isThing) {
+    let sum = 0
+    for (const char of trimmed) sum = (sum + char.charCodeAt(0)) % 9973
+    look = `rounded-full font-semibold leading-none ${MARK_TINTS[sum % MARK_TINTS.length]}`
+  } else {
+    look = cn('select-none font-bold leading-none tracking-tight', size < 28 ? 'rounded' : size < 44 ? 'rounded-lg' : 'rounded-xl',
+      kind === 'self' ? 'bg-foreground text-background' : ['text-white', SPEAKER_TONES[(place ?? placeOf(trimmed)) % SPEAKER_TONES.length]])
+  }
+  const mark = (
     <span
       aria-hidden="true"
-      style={{ width: size, height: size, fontSize: Math.max(8, Math.round(size * 0.52)) }}
-      className={cn('flex shrink-0 items-center justify-center rounded-full font-semibold leading-none', MARK_TINTS[sum % MARK_TINTS.length], className)}
+      style={{ width: size, height: size, fontSize: isThing ? Math.max(8, Math.round(size * 0.52)) : Math.max(9, Math.round(size * 0.34)) }}
+      className={cn('flex shrink-0 items-center justify-center', look, className)}
     >
-      {(trimmed.charAt(0) || '?').toUpperCase()}
+      {kind === 'speaker' ? initialsOf(trimmed) : (trimmed.charAt(0) || '?').toUpperCase()}
+    </span>
+  )
+  if (!lamp) return mark
+  return (
+    <span className="relative inline-flex shrink-0">
+      {mark}
+      <span
+        role="img"
+        aria-label={lamp.label}
+        title={lamp.label}
+        className={cn('absolute -bottom-0.5 -right-0.5 rounded-full ring-2 ring-sheet', size < 28 ? 'h-2 w-2' : 'h-3 w-3', lamp.tone === 'good' ? 'bg-success-vivid' : 'bg-warning-vivid')}
+      />
     </span>
   )
 }

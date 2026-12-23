@@ -31,7 +31,7 @@ import { tableLinesBlock, type TableLineBlock } from '@/services/lego_blocks/uni
 import { revealTableCellBlock, tableBlockPlaceBlock } from '@/services/lego_blocks/units/tablePlaceBlock'
 import { setTableFilterBlock, tableFilterChoicesBlock, type TableFiltersBlock, type TableRangeBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import { formatTabMonthBlock } from '@/services/lego_blocks/units/tabFormatBlock'
-import { sumTableValuesBlock, tableColumnNameBlock, wordsOfNodeBlock, type TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
+import { isTableMoneyBlock, sumTableValuesBlock, tableColumnNameBlock, wordsOfNodeBlock, type TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 import { followTableSelectionBlock, isInTableSelectionBlock, tableSelectionBoxBlock, type TableSelectionBoxBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
 import { cn } from '@/lib/utils'
 
@@ -120,6 +120,7 @@ export function DataTableBlock<T>({
   pinFirstColumn = false,
   pinColumns = pinFirstColumn ? 1 : 0,
   scrollsInParent = false,
+  inText = false,
   maxHeight,
   rowWord,
   captureWheel,
@@ -256,6 +257,12 @@ export function DataTableBlock<T>({
   tableWidth?: string
   /** Every column takes the room its words need, and the panel scrolls. */
   naturalWidth?: boolean
+  /**
+   * The table is part of a text that is read (a note): a drag within a cell
+   * selects its words and only one into another cell selects cells, Cmd+F stays
+   * the text's own, and every row stands on the page.
+   */
+  inText?: boolean
   /** `heading`: a label with a dot and a count. `band`: a quiet full-width strip, for runs of rows by day. */
   groupStyle?: 'heading' | 'band'
   /** `false` for no filters in the headings' menus. `true` on a table that cannot be sorted. A phone has them only with `true`, on columns with a `filterValue`. */
@@ -321,6 +328,7 @@ export function DataTableBlock<T>({
     reads,
     shownKeys: columnKeys,
     rows: view.counted,
+    rowWord: rowWord ?? 'rows',
     formatOf: key => columns.find(column => column.key === key)?.formatValue,
   })
   const { isChart } = chartSide
@@ -375,12 +383,12 @@ export function DataTableBlock<T>({
     body: bodyRef,
     clip: maxHeight ? scrollRef : undefined,
     count,
-    enabled: count > WINDOWED_FROM_LINES && !scrollsInParent && !isChart,
+    enabled: !inText && count > WINDOWED_FROM_LINES && !scrollsInParent && !isChart,
     estimate: isCards ? 66 : compact ? 28 : dense ? 33 : 40,
   })
 
   // A table with a height of its own has its headings sticky in it. An empty one has none.
-  const headStays = headings && !maxHeight && !isCards && !isChart
+  const headStays = headings && !maxHeight && !isCards && !isChart && !(inText && bare)
   useStayingHeadBlock({ frame: frameRef, enabled: headStays && rows.length > 0 })
 
   // Widths the person set: every column has one then, and the table is as wide as they are.
@@ -393,7 +401,7 @@ export function DataTableBlock<T>({
     cells: headCells,
     count: shown.length,
     pins: lefts.length,
-    enabled: hasCells && isFixed && !scrollsInParent && shown.length > WINDOWED_FROM_COLUMNS && canArrange && !isChart && pixelWidths.every(width => width !== null),
+    enabled: !inText && hasCells && isFixed && !scrollsInParent && shown.length > WINDOWED_FROM_COLUMNS && canArrange && !isChart && pixelWidths.every(width => width !== null),
   })
 
   // A phone's table is squeezed, not wide: its first column, the name, takes what the others leave.
@@ -403,8 +411,8 @@ export function DataTableBlock<T>({
   const opensAt = hasCells ? Math.max(0, shown.findIndex(column => column.key === opensFrom)) : -1
   const pinCount = lefts.length
   const spec = useMemo((): DataTableRowSpecBlock<T> => ({
-    columns: shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, onRowContextMenu, onFold: foldRow, foldsBy, opensAt, pad, pins: pinCount, grouped, isCompact: compact,
-  }), [shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, onRowContextMenu, foldRow, foldsBy, opensAt, pad, pinCount, grouped, compact])
+    columns: shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, onRowContextMenu, onFold: foldRow, foldsBy, opensAt, pad, pins: pinCount, grouped, isCompact: compact, inText,
+  }), [shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, onRowContextMenu, foldRow, foldsBy, opensAt, pad, pinCount, grouped, compact, inText])
 
   const showLook = useCallback((line: number, anchor: Element) => setLook(now => (now?.line === line ? null : { line, anchor })), [])
   const cardSpec = useMemo((): DataTableCardSpecBlock<T> => ({
@@ -435,6 +443,7 @@ export function DataTableBlock<T>({
   }
   const reveal = (line: number, column: number) => revealTableCellBlock({ box: scrollRef.current, body: bodyRef.current, head: headCells.current[column] ?? null, scrollsDown: Boolean(maxHeight), line, column, pins: pinCount, lineHeight: windowed.lineHeight() })
   const cellsNow = useTableCellsBlock({
+    inText,
     enabled: hasCells && count > 0,
     box: scrollRef,
     lines: count,
@@ -525,7 +534,7 @@ export function DataTableBlock<T>({
         const one = lines.at(line)!
         if (one.kind === 'row' && !isTotalRow?.(one.item.row)) yield valueAt(one, only, false)
       }
-    })()) : null
+    })(), isTableMoneyBlock(only.formatValue)) : null
     return { cells: drawn * (right - left + 1), columns: right - left + 1, sum, say: only?.formatValue }
   }
 
@@ -632,7 +641,7 @@ export function DataTableBlock<T>({
       hasMenu={hasMenu}
       onSort={column => setSort(nextTableSortBlock(sort, column.key, column.sortFirst))}
       onMenu={(column, anchor) => setMenu(now => (now?.kind === 'heading' && now.key === column.key ? null : { kind: 'heading', key: column.key, anchor }))}
-      movesFrom={canArrange ? fixedColumns : Infinity}
+      movesFrom={canArrange && !inText ? fixedColumns : Infinity}
       onMove={(key, before) => change({ order: moveTableColumnBlock(allColumns.map(column => column.key), key, before) })}
       onWiden={canArrange ? widen : undefined}
       pins={pinCount}
@@ -641,12 +650,14 @@ export function DataTableBlock<T>({
       isSticky={Boolean(maxHeight)}
       isSqueezed={isSqueezed}
       isHidden={!headings}
+      inText={inText}
       hasActions={Boolean(rowActions)}
     />
   )
   const ownWidth = hasOwnWidths ? `max(100%, ${pixelWidths.reduce<number>((sum, one) => sum + (one ?? 0), 0) + (rowActions ? ACTIONS_WIDTH : 0)}px)` : tableWidth
   const table = {
     'data-shared-table': '',
+    'data-in-text': inText ? '' : undefined,
     'data-pins': pins > 0 ? '' : undefined,
     'aria-colcount': columnWindow ? shown.length : undefined,
     className: cn('border-collapse', compact ? 'text-label' : 'text-body', isCards || isFixed ? 'w-full table-fixed' : naturalWidth ? 'w-max min-w-full' : 'w-full', bare && !compact && '[&_.ltm-table-group]:px-0 [&_.ltm-table-note]:px-0 [&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0 [&_th:last-child_[data-table-more]]:mr-0'),
@@ -738,7 +749,7 @@ export function DataTableBlock<T>({
   return (
     <div
       className={cn(fills && 'flex h-full min-h-0 flex-1 flex-col', className)}
-      onKeyDown={hasTools ? (event) => {
+      onKeyDown={hasTools && !inText ? (event) => {
         if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'f') return
         // The page's own search leaves it alone then.
         event.preventDefault()
@@ -764,7 +775,7 @@ export function DataTableBlock<T>({
           isBare={bare}
         />
       )}
-      <div ref={cardRef} className={cn('ltm-table-card', fills && 'flex min-h-0 flex-1 flex-col', clips && 'overflow-clip', !bare && WORKSPACE_PANEL_CLASS_BLOCK, hasTab && !bare && 'relative rounded-tr-none')} style={pinPlaces as CSSProperties}>
+      <div ref={cardRef} data-in-text={inText ? (bare ? 'plain' : 'card') : undefined} className={cn('ltm-table-card', fills && 'flex min-h-0 flex-1 flex-col', clips && 'overflow-clip', !bare && WORKSPACE_PANEL_CLASS_BLOCK, hasTab && !bare && 'relative rounded-tr-none')} style={pinPlaces as CSSProperties}>
       {menu && menuColumn && (
         <DataTableHeadingMenuBlock
           title={tableColumnNameBlock(menuColumn)}
@@ -847,7 +858,8 @@ export function DataTableBlock<T>({
             },
             onContextMenu: (event: MouseEvent) => {
               const at = cellsNow.cellAt(event.target)
-              if (!at) return
+              // The words selected in a cell have the system's own menu.
+              if (!at || (inText && window.getSelection()?.isCollapsed === false)) return
               cellsNow.pick(at.line, at.column)
               // A tab with a menu of its own keeps it.
               if (onRowContextMenu || event.defaultPrevented) return
@@ -862,7 +874,7 @@ export function DataTableBlock<T>({
           <table {...table}>
             {cols}
             {!isCards && head}
-            <tbody ref={bodyRef} className={cn(hasCells && 'select-none')} {...(onRowContextMenu || hasCells || isCards ? hold : undefined)}>
+            <tbody ref={bodyRef} className={cn(hasCells && !inText && 'select-none')} {...(onRowContextMenu || hasCells || isCards ? hold : undefined)}>
               {windowed.above > 0 && <tr aria-hidden data-stand-in="above" style={{ height: windowed.above }}><td colSpan={width} className="p-0" /></tr>}
               {Array.from({ length: windowed.end - windowed.start }, (_, at) => {
                 const line = windowed.start + at
@@ -893,7 +905,7 @@ export function DataTableBlock<T>({
               })}
               {windowed.below > 0 && <tr aria-hidden data-stand-in="below" style={{ height: windowed.below }}><td colSpan={width} className="p-0" /></tr>}
               {count === 0 && isNarrowed && (
-                <tr className="border-t border-border/70"><td colSpan={width} className="px-3.5 py-6 text-body text-muted-foreground">No rows match{filtersSaid.length > 0 ? ' these filters' : ` “${view.words.trim()}”`}.</td></tr>
+                <tr data-not-text="" className="border-t border-border/70"><td colSpan={width} className="px-3.5 py-6 text-body text-muted-foreground">No rows match{filtersSaid.length > 0 ? ' these filters' : ` “${view.words.trim()}”`}.</td></tr>
               )}
               {over && (
                 <tr className="border-t border-border/70">

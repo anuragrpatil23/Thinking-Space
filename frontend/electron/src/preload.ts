@@ -545,11 +545,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   claudeSessionsStart: (input: unknown) => ipcRenderer.invoke('claudeSessions:start', input),
   claudeSessionsShownFiles: (id: string) => ipcRenderer.invoke('claudeSessions:shownFiles', id),
   claudeSessionsShownPicture: (id: string, key: string) => ipcRenderer.invoke('claudeSessions:shownPicture', id, key),
-  // What sessions showed the person about a topic, kept on this Mac: read only, by topic, round and place (threadRoundsStoreBlock.ts)
-  threadRoundsList: (topic: number) => ipcRenderer.invoke('threadRounds:list', topic),
-  threadRoundsLatest: () => ipcRenderer.invoke('threadRounds:latest'),
-  threadRoundsPicture: (topic: number, id: string, index: number) => ipcRenderer.invoke('threadRounds:picture', topic, id, index),
-  threadRoundsOpenPage: (topic: number, id: string, index: number) => ipcRenderer.invoke('threadRounds:openPage', topic, id, index),
   tabSecretStatus: (tab: string, name: string) => ipcRenderer.invoke('tabSecrets:status', tab, name),
   tabSecretSave: (tab: string, name: string, value: string, host: string) => ipcRenderer.invoke('tabSecrets:save', tab, name, value, host),
   tabSecretClear: (tab: string, name: string) => ipcRenderer.invoke('tabSecrets:clear', tab, name),

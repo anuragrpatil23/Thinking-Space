@@ -12,6 +12,7 @@ import { classifyMarkdownLinkTargetBlock, linkOpenPlaceBlock } from '@/services/
 import { useLinkPreviewBlock } from '@/components/lego_blocks/hooks/useLinkPreviewBlock'
 import { type MarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
 import { extractTextFromNode, isBlankLineMarkerText, preserveExtraBlankLinesInMarkdown, rehypeTrimBlockWhitespaceBlock } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
+import { NoteTableBlock } from '@/components/lego_blocks/units/ui/NoteTableBlock'
 import { MarkdownWikilinkImageBlock } from '@/components/lego_blocks/integrations/MarkdownWikilinkImageBlock'
 
 /**
@@ -210,6 +211,7 @@ export function useMarkdownViewRenderingBlock({
         }
         return <p {...props}>{children}</p>
       },
+      table: NoteTableBlock,
       img: ({ src, alt }: MarkdownImageProps) => (
         <MarkdownWikilinkImageBlock
           src={src}

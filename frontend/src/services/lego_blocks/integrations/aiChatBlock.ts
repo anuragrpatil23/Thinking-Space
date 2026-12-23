@@ -19,6 +19,7 @@ import {
 } from '@/services/lego_blocks/integrations/aiKeysClientBlock'
 import { getEngineStateBlock, refreshEngineStateBlock } from '@/services/lego_blocks/integrations/intelligence/engineMonitorBlock'
 import { pausedWhyBlock } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
+import { NotThisComputerProblemBlock } from '@/services/lego_blocks/units/thisComputerBlock'
 import { localThinkingFieldsBlock, sendToLocalModelBlock } from '@/services/lego_blocks/integrations/intelligence/localModelBlock'
 import { aiDebugBlock, aiDebugErrorMessageBlock, aiDebugWarnBlock } from '@/services/lego_blocks/units/aiDebugBlock'
 
@@ -55,6 +56,8 @@ export interface ChatSendOptions {
   model?: string
   opensourceAi?: {
     think?: boolean
+    /** The question must not leave this computer: checked again as it is sent, and nobody else is asked. */
+    onlyThisComputer?: boolean
   }
   /** Settings is trying a key: use that one, not the saved one (tryAiKeyBlock). */
   draft?: boolean
@@ -157,7 +160,7 @@ async function sendOpenSourceAiDirectBlock(
   let requestedModel = sentinel
   const client = new OpenAI({
     apiKey: HELD_AI_KEY_BLOCK,
-    fetch: aiFetchBlock('local-chat', draft),
+    fetch: aiFetchBlock('local-chat', draft, options?.opensourceAi?.onlyThisComputer),
     dangerouslyAllowBrowser: true,
     timeout: LOCAL_TIMEOUT_MS,
     maxRetries: 0,
@@ -167,6 +170,8 @@ async function sendOpenSourceAiDirectBlock(
   let response: Awaited<ReturnType<typeof client.chat.completions.create>>
   try {
     response = await sendToLocalModelBlock({ requested: model, draft }, (local) => {
+      // "Whatever is loaded" could be a model that only passes the question on.
+      if (options?.opensourceAi?.onlyThisComputer && !local.model) throw new NotThisComputerProblemBlock('The AI on this Mac has no model loaded. Load one and try again. Nothing was sent.')
       requestedModel = local.model ?? sentinel
       return client.chat.completions.create({
         model: requestedModel,
@@ -175,6 +180,9 @@ async function sendOpenSourceAiDirectBlock(
       } as never)
     })
   } catch (error) {
+    // The library wraps what its fetch throws.
+    const stayed = [error, (error as { cause?: unknown } | null)?.cause].find(entry => entry instanceof NotThisComputerProblemBlock)
+    if (stayed) throw stayed
     // So the menu and Settings say what is wrong with it now.
     const why = draft ? null : pausedWhyBlock(await refreshEngineStateBlock().catch(() => getEngineStateBlock()))
     if (why) throw new Error(why)

@@ -51,8 +51,10 @@ const SAID_MS = 8_000
  * selection is for: copying, Enter to open the row, Space for a quick look.
  * It changes no state of the table's: the store tells the rectangle and the bar.
  */
-export function useTableCellsBlock({ enabled, box, lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal, edits }: {
+export function useTableCellsBlock({ enabled, box, lines, columns, isRow, valuesAt, headings, onOpen, onLook, reveal, edits, inText = false }: {
   enabled: boolean
+  /** The cells are part of a text: a press leaves its words to be selected, and only a drag into another cell selects cells. */
+  inText?: boolean
   /** The box the table scrolls in; it holds the keyboard's focus. */
   box: RefObject<HTMLElement | null>
   lines: number
@@ -166,6 +168,10 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
       const to = (target: Element | null) => {
         const at = cellAt(target)
         if (!at || (!dragged && at.line === start.line && at.column === start.column)) return
+        if (inText) {
+          if (!dragged) box.current?.focus({ preventScroll: true })
+          window.getSelection()?.removeAllRanges()
+        }
         dragged = true
         store.set({ ...start, toLine: at.line, toColumn: at.column })
       }
@@ -218,8 +224,9 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
           const now = store.get()
           if (event.shiftKey && now) { event.preventDefault(); store.set({ ...now, toLine: at.line, toColumn: at.column }); dragged = true }
           // A press on the name opens the row when it is let go there; only a drag from it selects.
+          else if (inText) store.set(null)
           else if (at.cell.dataset.opens === undefined) store.set({ line: at.line, column: at.column, toLine: at.line, toColumn: at.column })
-          box.current?.focus({ preventScroll: true })
+          if (!inText || dragged) box.current?.focus({ preventScroll: true })
           // A finger scrolls; it does not drag a block.
           if (event.pointerType !== 'touch') drag({ line: at.line, column: at.column })
         },
@@ -288,6 +295,6 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
         },
       },
     }
-  }, [enabled, store, box])
+  }, [enabled, store, box, inText])
   return { ...cells, said }
 }

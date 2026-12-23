@@ -48,8 +48,8 @@ export interface ThreadsToolsDepsBlock {
   usageLog: () => Promise<string>
   /** What was shown to the person about a topic, kept on this computer only. */
   rounds?: (topic: number) => Promise<Array<{ at: string; by: string; says: string; files: Array<{ name: string }>; answer: { at: string; text: string } | null; folder: string }>>
-  /** Keep what a session showed at the end of its turn, from what its hook was given. `topicOf` says which topic it belongs to. */
-  keepRounds?: (given: string, topicOf: RoundTopicBlock) => Promise<void>
+  /** Keep what a session showed at the end of its turn, from what its hook was given. `topicOf` says which topic it belongs to, `settledAt` when each settled topic was settled. Gives why nothing could be kept, or null. */
+  keepRounds?: (given: string, topicOf: RoundTopicBlock, settledAt: () => Promise<Map<number, string>>) => Promise<string | null>
   /** The words of a file on this computer. */
   readFile?: (path: string) => Promise<string>
   /** Whether the vault has a file at this place. */
@@ -496,8 +496,8 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
     },
 
     'threads.round': async ({ text }) => {
-      await deps.keepRounds?.(text, topicOfRound)
-      return says()
+      const settledAt = async () => new Map([...(await issues()).values()].flatMap(({ number, open, closedAt }) => (!open && closedAt ? [[number, closedAt] as const] : [])))
+      return says(await deps.keepRounds?.(text, topicOfRound, settledAt) ?? null)
     },
 
     'threads.brief': async ({ where }) => {

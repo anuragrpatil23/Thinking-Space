@@ -1,10 +1,27 @@
-import { useState, type MutableRefObject, type PointerEvent as ReactPointerEvent } from 'react'
+import { useState, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Filter } from 'lucide-react'
 import { tablePinStyleBlock } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
 import type { DataTableColumnBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import type { TableSortBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import { TABLE_COLUMN_MIN_WIDTH_BLOCK } from '@/services/lego_blocks/units/tableLayoutBlock'
 import { cn } from '@/lib/utils'
+
+/** The words that sort. A real button's words cannot be selected with the mouse, so in a text they are a span that acts as one. */
+function SortWords({ inText, onSort, className, children }: { inText: boolean; onSort: () => void; className: string; children: ReactNode }) {
+  if (!inText) return <button type="button" onClick={onSort} className={className}>{children}</button>
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      // The click that ends a selection of words is not a click on the heading.
+      onClick={() => { if (window.getSelection()?.isCollapsed !== false) onSort() }}
+      onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSort() } }}
+      className={cn('select-text', className)}
+    >
+      {children}
+    </span>
+  )
+}
 
 /**
  * The shared table's headings. The words sort; the arrow beside them, always
@@ -13,7 +30,7 @@ import { cn } from '@/lib/utils'
  */
 export function DataTableHeadBlock<T>({
   columns, nameOf, cells, sort, sortable, filteredKeys, menuKey, hasMenu, onSort, onMenu, movesFrom, onMove, onWiden,
-  pins, padX, isTinted, isSticky, isSqueezed, isHidden, hasActions,
+  pins, padX, isTinted, isSticky, isSqueezed, isHidden, inText, hasActions,
 }: {
   columns: Array<DataTableColumnBlock<T>>
   nameOf: (column: DataTableColumnBlock<T>) => string
@@ -39,6 +56,8 @@ export function DataTableHeadBlock<T>({
   isSqueezed: boolean
   /** There for a screen reader only. */
   isHidden: boolean
+  /** The headings are words of a text that is read, and can be selected as such. */
+  inText: boolean
   hasActions: boolean
 }) {
   const [moving, setMoving] = useState<{ key: string; before: string | null } | null>(null)
@@ -146,11 +165,11 @@ export function DataTableHeadBlock<T>({
                 moving?.key === column.key && 'opacity-50',
               )}
             >
-              <span className={cn('inline-flex max-w-full select-none items-center gap-1 align-middle', isRight && 'justify-end')}>
+              <span className={cn('inline-flex max-w-full items-center gap-1 align-middle', isRight && 'justify-end', !inText && 'select-none')}>
                 {canSort ? (
-                  <button
-                    type="button"
-                    onClick={() => onSort(column)}
+                  <SortWords
+                    inText={inText}
+                    onSort={() => onSort(column)}
                     className={cn(
                       'inline-flex min-w-0 items-center gap-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       !isTinted && 'hover:text-foreground',
@@ -161,7 +180,7 @@ export function DataTableHeadBlock<T>({
                     {active
                       ? (sort!.direction === 'asc' ? <ArrowUp className="h-3 w-3 shrink-0" /> : <ArrowDown className="h-3 w-3 shrink-0" />)
                       : !more && <ArrowUpDown className="h-3 w-3 shrink-0 opacity-40" />}
-                  </button>
+                  </SortWords>
                 ) : <span className="min-w-0 truncate">{column.header}</span>}
                 {more}
               </span>
