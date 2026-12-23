@@ -195,10 +195,39 @@ if [ $DRY = 1 ]; then
   exit 0
 fi
 
-# ─── Preflight: never sign on a locked Mac ───────────────────────────────────
-# It makes Xcode delete the Apple ID; ios-signing-guard.sh says why.
+# ─── Preflight: on a locked Mac, Xcode must not reach for the account ────────
+# It would delete the Apple ID; ios-signing-guard.sh says why. Only renewing a
+# profile needs the account. While every device's own profile still lasts a day,
+# the app is built with signing off and signed here with those (WITHOUT_ACCOUNT).
 GUARD_SCRIPT="$ROOT_DIR/scripts/ios-signing-guard.sh"
-GUARD_WHY="$("$GUARD_SCRIPT" 2>&1)" || fail "$GUARD_WHY — signing now would sign Xcode out. Unlock it and run this again"
+APP_PATH="$DERIVED_DIR/Build/Products/Release-iphoneos/App.app"
+. "$ROOT_DIR/scripts/ios-signing-lib.sh"
+WITHOUT_ACCOUNT=0
+build_without_account() {  # <why the account is out of reach>
+  local u prof i
+  # The renewal job builds to get new profiles, which nothing but the account can give.
+  [ $NO_INSTALL = 0 ] || fail "$1 — signing now would sign Xcode out. Unlock it and run this again"
+  # Entitlements of the app's own would be lost: sign_unsigned takes the profile's.
+  [ -z "$(find "$FRONTEND_DIR/ios/App/App" -name '*.entitlements' -print -quit)" ] \
+    || fail "$1, and the app has entitlements only Xcode can sign with. Unlock it and run this again"
+  for i in "${!DEVICE_UDIDS[@]}"; do
+    u="${DEVICE_UDIDS[$i]}"
+    prof="$(best_profile "$BUNDLE_ID" "$u" "$APP_PATH")"
+    [ "$(good_until "$prof" "$u")" -gt $(( $(date +%s) + 86400 )) ] \
+      || fail "$1, and the profile for ${DEVICE_NAMES[$i]} must be renewed, which needs it unlocked. Unlock it and run this again"
+    keep_profile "$BUNDLE_ID" "$u" "$APP_PATH" || true
+  done
+  say "$1 — building without Xcode's account, with the profile each device has"
+  WITHOUT_ACCOUNT=1
+  # A folder of its own, so that Xcode never takes this app for one that it signed.
+  local packages="$DERIVED_DIR/SourcePackages"
+  DERIVED_DIR="$TMP_DIR/ios-derived-unsigned"
+  APP_PATH="$DERIVED_DIR/Build/Products/Release-iphoneos/App.app"
+  if [ ! -d "$DERIVED_DIR/SourcePackages" ] && [ -d "$packages" ]; then
+    mkdir -p "$DERIVED_DIR" && cp -Rc "$packages" "$DERIVED_DIR/" 2>/dev/null || true
+  fi
+}
+GUARD_WHY="$("$GUARD_SCRIPT" 2>&1)" || build_without_account "$GUARD_WHY"
 
 # ─── Build: web bundle + cap sync ────────────────────────────────────────────
 say "building web bundle + cap sync (log: $LOG)"
@@ -253,10 +282,8 @@ WATCH_SCRIPT="$ROOT_DIR/scripts/ios-profile-watch.sh"
 PROFILE_BACKUP=""
 PROFILE_ORIGIN=""
 FORCED_MINT=0
-APP_PATH="$DERIVED_DIR/Build/Products/Release-iphoneos/App.app"
-. "$ROOT_DIR/scripts/ios-signing-lib.sh"
 
-if [ -x "$WATCH_SCRIPT" ]; then
+if [ $WITHOUT_ACCOUNT = 0 ] && [ -x "$WATCH_SCRIPT" ]; then
   # Tab-delimited: the cached profile path contains spaces, so plain word
   # splitting would truncate it and the restore-on-failure would miss.
   # Pass the devices that have no lasting profile of their own. Asking for one
@@ -287,9 +314,10 @@ if [ -x "$WATCH_SCRIPT" ]; then
 fi
 
 # Checked again: the web build above is long enough for the Mac to lock.
-GUARD_WHY="$("$GUARD_SCRIPT" 2>&1)" || {
+[ $WITHOUT_ACCOUNT = 1 ] || GUARD_WHY="$("$GUARD_SCRIPT" 2>&1)" || {
   [ -n "$PROFILE_BACKUP" ] && cp "$PROFILE_BACKUP" "$PROFILE_ORIGIN" 2>/dev/null || true
-  fail "$GUARD_WHY — signing now would sign Xcode out. Unlock it and run this again"
+  FORCED_MINT=0 UDID_CSV=""
+  build_without_account "$GUARD_WHY"
 }
 say "building native app (xcodebuild Release)"
 APP_VERSION="$($JQ -r '.version // empty' "$FRONTEND_DIR/package.json")"
@@ -312,13 +340,15 @@ if [ -n "${UDID_CSV:-}" ]; then
   DESTINATION="id=${UDID_CSV%%,*}"
   case "$UDID_CSV" in *,*) say "several devices need a profile — this build renews ${UDID_CSV%%,*}; the renewal job does the others" ;; esac
 fi
+SIGNING=(-allowProvisioningUpdates)
+[ $WITHOUT_ACCOUNT = 0 ] || SIGNING=(CODE_SIGNING_ALLOWED=NO)
 caffeinate -dis xcodebuild \
   -project "$IOS_PROJ" \
   -scheme App \
   -configuration Release \
   -destination "$DESTINATION" \
   -derivedDataPath "$DERIVED_DIR" \
-  -allowProvisioningUpdates \
+  "${SIGNING[@]}" \
   MARKETING_VERSION="$APP_VERSION" \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
   build >>"$LOG" 2>&1 || {
@@ -333,6 +363,11 @@ caffeinate -dis xcodebuild \
   }
 
 [ -d "$APP_PATH" ] || fail "expected artifact missing: $APP_PATH"
+if [ $WITHOUT_ACCOUNT = 1 ]; then
+  # For the first device; the others get their own copy below, as after any build.
+  sign_unsigned "$APP_PATH" "$(best_profile "$BUNDLE_ID" "${DEVICE_UDIDS[0]}" "$APP_PATH")" \
+    || fail "could not sign the app without Xcode's account. Unlock the Mac and run this again"
+fi
 # The app's data on the phone lives under its bundle id: another one would install a second, empty app.
 BUILT_ID="$(plutil -extract CFBundleIdentifier raw -o - "$APP_PATH/Info.plist")"
 [ "$BUILT_ID" = "$BUNDLE_ID" ] || fail "app identity: the built app is $BUILT_ID, not $BUNDLE_ID"

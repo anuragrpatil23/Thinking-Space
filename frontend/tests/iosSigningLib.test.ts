@@ -1,10 +1,11 @@
 // ios-signing-lib.sh: which profile works on which device. `security` is a stub
 // that prints the fixture, so nothing here touches a keychain or Apple.
 import { execFileSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 const LIB = resolve(__dirname, '../../scripts/ios-signing-lib.sh')
 const BUNDLE = 'com.example.app'
@@ -61,4 +62,51 @@ it('replaces a kept profile with a longer-lived one', () => {
   profile(at('cache/a.mobileprovision'), 7, 'PAD')
   sh(`keep_profile ${BUNDLE} PAD "${at('App.app')}"`)
   expect(Number(sh(`good_until "${at(`kept/PAD-${BUNDLE}.mobileprovision`)}" PAD`))).toBeGreaterThan(before)
+})
+
+describe('signing on a locked Mac, without Xcode’s account', () => {
+  const CERT = Buffer.from('a certificate')
+  const ID = createHash('sha1').update(CERT).digest('hex').toUpperCase()
+  const signed = () => (existsSync(at('signed')) ? readFileSync(at('signed'), 'utf8').trim().split('\n') : [])
+  const sign = () => sh(`sign_unsigned "${at('App.app')}" "${at('pass')}" && echo signed || echo refused`)
+
+  beforeEach(() => {
+    writeFileSync(at('pass'), `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>DeveloperCertificates</key><array><data>${CERT.toString('base64')}</data></array>
+<key>Entitlements</key><dict>
+<key>application-identifier</key><string>TEAM.${BUNDLE}</string>
+<key>keychain-access-groups</key><array><string>TEAM.*</string></array></dict>
+</dict></plist>`)
+    mkdirSync(at('App.app/Frameworks/Part.framework'), { recursive: true })
+    writeFileSync(at('bin/security'), `#!/bin/bash\ncase "$1" in find-identity) echo '1) ${ID} "Apple Development: test"' ;; *) cat "\${@: -1}" ;; esac\n`)
+    writeFileSync(at('bin/codesign'), `#!/bin/bash
+echo "$*" >> "${at('signed')}"
+while [ $# -gt 0 ]; do [ "$1" = --entitlements ] && cp "$2" "${at('entitlements')}"; shift; done; exit 0\n`)
+    for (const stub of ['security', 'codesign']) chmodSync(at('bin', stub), 0o755)
+  })
+
+  it('signs the parts, then the app, with the profile’s own certificate and rights', () => {
+    expect(sign()).toBe('signed')
+    expect(signed().map(line => line.split('/').pop())).toEqual(['Part.framework', 'App.app', 'App.app'])
+    expect(signed()[1]).toContain(`--sign ${ID}`)
+    expect(readFileSync(at('App.app/embedded.mobileprovision'))).toEqual(readFileSync(at('pass')))
+    const rights = readFileSync(at('entitlements'), 'utf8')
+    expect(rights).toContain(`TEAM.${BUNDLE}`)
+    expect(rights).not.toContain('keychain-access-groups')
+  })
+
+  it('refuses without that certificate on this Mac, and for an app with extensions', () => {
+    writeFileSync(at('bin/security'), '#!/bin/bash\ncase "$1" in find-identity) echo "0 valid identities found" ;; *) cat "${@: -1}" ;; esac\n')
+    expect(sign()).toBe('refused')
+    mkdirSync(at('App.app/PlugIns'))
+    expect(sign()).toBe('refused')
+    expect(signed()).toEqual([])
+  })
+
+  it('the ship asks for the account in one place, which a locked Mac replaces', () => {
+    const ship = readFileSync(resolve(__dirname, '../../scripts/checkpoint-ship-ios.sh'), 'utf8').split('\n').filter(line => !line.trim().startsWith('#')).join('\n')
+    expect(ship.match(/-allowProvisioningUpdates/g)).toHaveLength(1)
+    expect(ship).toContain('SIGNING=(-allowProvisioningUpdates)\n[ $WITHOUT_ACCOUNT = 0 ] || SIGNING=(CODE_SIGNING_ALLOWED=NO)')
+  })
 })

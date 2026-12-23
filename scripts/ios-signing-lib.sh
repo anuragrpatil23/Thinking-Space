@@ -71,3 +71,32 @@ sign_for_device() {  # <built app> <profile> <destination .app>
   rm -rf "$ent" "$tmp"
   return $rc
 }
+# Sign an app that was built with signing off, in place, from the profile alone: its
+# certificate, its entitlements. Needs no Xcode account, so it works on a locked Mac.
+sign_unsigned() {  # <built app> <profile>
+  local tmp ent who="" cert i f rc=1
+  # Extensions carry entitlements and profiles of their own, which this does not know.
+  [ ! -d "$1/PlugIns" ] || return 1
+  tmp="$(mktemp -d)"; ent="$tmp/entitlements.plist"
+  security cms -D -i "$2" >"$tmp/profile.plist" 2>/dev/null || true
+  for ((i = 0; i < 10; i++)); do
+    /usr/bin/plutil -extract "DeveloperCertificates.$i" raw -o "$tmp/cert" "$tmp/profile.plist" >/dev/null 2>&1 || break
+    cert="$(base64 -D -i "$tmp/cert" | shasum | cut -d' ' -f1 | tr a-f A-F)"
+    case "$(security find-identity -v -p codesigning 2>/dev/null)" in *"$cert"*) who="$cert"; break ;; esac
+  done
+  if [ -n "$who" ] && /usr/bin/plutil -extract Entitlements xml1 -o "$ent" "$tmp/profile.plist" >/dev/null 2>&1; then
+    # The profile allows any keychain group of the team; Xcode leaves that out for an app that asks for none.
+    /usr/bin/plutil -remove keychain-access-groups "$ent" >/dev/null 2>&1 || true
+    rc=0
+    for f in "$1"/Frameworks/*; do
+      [ -e "$f" ] || continue
+      codesign --force --sign "$who" "$f" 2>/dev/null || rc=1
+    done
+    [ $rc = 0 ] \
+      && cp "$2" "$1/embedded.mobileprovision" \
+      && codesign --force --sign "$who" --entitlements "$ent" --generate-entitlement-der "$1" 2>/dev/null \
+      && codesign --verify --deep --strict "$1" 2>/dev/null || rc=1
+  fi
+  rm -rf "$tmp"
+  return $rc
+}
