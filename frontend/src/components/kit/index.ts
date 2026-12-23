@@ -228,6 +228,7 @@ export type { WeekShareUsedBlock } from '@/services/lego_blocks/units/weekShareU
 export { SessionShownFilesBlock } from '@/components/lego_blocks/integrations/SessionShownFilesBlock'
 export { sittingAtBlock } from '@/services/lego_blocks/units/namedSessionBlock'
 export { useSessionSummaryBlock } from '@/components/lego_blocks/hooks/useSessionSummaryBlock'
+export { SessionTimelineBlock, type TimelineSessionBlock } from '@/components/lego_blocks/integrations/SessionTimelineBlock'
 export { default as SessionTranscriptBlock } from '@/components/lego_blocks/integrations/SessionTranscriptBlock'
 export { useTabTaskBlock, type UseTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 export { useOpenVaultFileBlock } from '@/components/lego_blocks/hooks/useOpenVaultFileBlock'

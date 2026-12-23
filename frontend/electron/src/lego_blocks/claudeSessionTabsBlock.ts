@@ -465,29 +465,34 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
    * Where a conversation went on. Moved to the background it gets a new id, and
    * a line at the end of the old one says which; resuming the old one would
    * bring back a copy that stopped there. Something said in the old one after
-   * that line means the person went on there, and then it is itself.
+   * that line means the person went on there, and then it is itself. The new one
+   * can be left with nothing said in it: then there is only the old one to resume.
    */
-  async function latestOf(id: string): Promise<string> {
+  async function latestOf(id: string, all: OpenRecord[]): Promise<string> {
     const passed = new Set([id]);
+    let spoken = id;
     for (let at = id; ;) {
       const file = await transcriptOf(at);
-      if (!file) return at;
+      if (!file) return spoken;
       const { size } = await fs.stat(file);
       const handle = await fs.open(file, 'r');
       let next: string | null = null;
+      // One that is open, or longer than what is read of it here, is no empty one.
+      let isSpoken = size > READ_TAIL || all.some(record => record.id === at);
       try {
         const buffer = Buffer.alloc(Math.min(READ_TAIL, size));
         const { bytesRead } = await handle.read(buffer, 0, buffer.length, size - buffer.length);
         for (const line of buffer.toString('utf8', 0, bytesRead).split('\n')) {
           let entry: Record<string, unknown> | null;
           try { entry = JSON.parse(line) as Record<string, unknown> | null; } catch { continue; }
-          if (entry?.type === 'user' || entry?.type === 'assistant') next = null;
+          if (entry?.type === 'user' || entry?.type === 'assistant') { next = null; isSpoken = true; }
           else if (entry?.type === 'continued-in') next = typeof entry.continuedInSessionId === 'string' && UUID.test(entry.continuedInSessionId) ? entry.continuedInSessionId : null;
         }
       } finally {
         await handle.close();
       }
-      if (!next || passed.has(next) || !(await transcriptOf(next))) return at;
+      if (isSpoken) spoken = at;
+      if (!next || passed.has(next) || !(await transcriptOf(next))) return spoken;
       passed.add(next);
       at = next;
     }
@@ -619,7 +624,7 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
       const all = await openRecords();
       const became = all.find(record => record.id === asked && record.isHost)?.becameJob;
       const id = all.some(record => record.id === asked && !record.isHost) ? asked
-        : all.find(record => became && record.jobId === became)?.id ?? await latestOf(asked);
+        : all.find(record => became && record.jobId === became)?.id ?? await latestOf(asked, all);
       if (all.some(record => record.id === id && record.isHost)) throw new Problem('That session was moved to the background. Look for it under its name among the open ones.');
       if (ending.has(id)) throw new Problem('That session is still closing. Try again in a moment.');
       const open = all.find(record => record.id === id);

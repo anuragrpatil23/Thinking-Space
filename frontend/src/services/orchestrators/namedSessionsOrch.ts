@@ -4,6 +4,7 @@ import { getProjectSessionDigestBlock } from '@/services/lego_blocks/integration
 import { listNativeAiSessions } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
 import type { ActivityChain, ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { sessionIdOf } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
+import { sessionRootBlock } from '@/services/lego_blocks/units/assignmentSweepBlock'
 import { namedSessionsBlock, type NamedSessionBlock } from '@/services/lego_blocks/units/namedSessionBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
@@ -69,7 +70,14 @@ export async function refreshNamedSessionsOrch(current: Record<string, NamedSess
   ]))
 }
 
-export interface SessionSummaryBlock { title: string; summary: string; startedIso: string; activeMs: number }
+export interface SessionSummaryBlock {
+  title: string
+  summary: string
+  startedIso: string
+  activeMs: number
+  /** Its Claude Code id, to resume it; null for one from elsewhere. */
+  claudeId: string | null
+}
 
 /** The stored title and summary of one sitting, by the path it was read from or its id in the stored records; null when none was made. */
 export async function sessionSummaryOrch(id: string): Promise<SessionSummaryBlock | null> {
@@ -77,7 +85,7 @@ export async function sessionSummaryOrch(id: string): Promise<SessionSummaryBloc
   const session = sessions.find(entry => entry.path === id || sessionIdOf(entry) === id)
   const digest = session ? await getProjectSessionDigestBlock(session.project, sessionIdOf(session)) : null
   if (!session || !digest?.title || EMPTY_TITLE.test(digest.title)) return null
-  return { title: digest.title, summary: digest.summary.trim(), startedIso: digest.startedIso, activeMs: session.activeDurationMs ?? 0 }
+  return { title: digest.title, summary: digest.summary.trim(), startedIso: digest.startedIso, activeMs: session.activeDurationMs ?? 0, claudeId: session.source === 'claude-code' ? sessionRootBlock(sessionIdOf(session)) : null }
 }
 
 /**
