@@ -27,10 +27,3 @@ export function registerWordCommandTools(name: string, vaultRoot: string): void 
   if (isSettingsCapabilityBlock(name)) registerSettingsToolsBlock(createSettingsTools(vaultRoot))
   else if (isTabCapabilityBlock(name)) registerTabCommandHostBlock(createTabCommandHost(vaultRoot))
 }
-
-/** What a group's name alone prints: its commands. Null when it is no group. */
-export function commandGroupHelp(group: string, capabilities: { name: string; description: string }[]): string | null {
-  const own = capabilities.filter(({ name }) => name.startsWith(`${group}.`))
-  if (own.length === 0) return null
-  return [...own.map(({ name, description }) => `thinkspc ${name.replace('.', ' ')}\n  ${description}`), '', 'More on one: add --help.'].join('\n')
-}

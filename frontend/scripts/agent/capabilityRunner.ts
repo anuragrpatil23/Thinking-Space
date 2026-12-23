@@ -32,7 +32,7 @@ import { isDrawingCapabilityBlock, registerDrawingToolsBlock } from '../../src/s
 import { tabCommandExamplesBlock, tabCommandFieldsBlock } from '../../src/services/lego_blocks/units/tabCommandBlock'
 import { DRAWING_COMMAND_EXAMPLES, DRAWING_COMMAND_FIELDS } from './drawingCommandHelp'
 import { answersInWords, groupsInWords, plainAnswer } from './plainAnswer'
-import { WORD_COMMAND_EXAMPLES, WORD_COMMAND_FIELDS, commandGroupHelp, isWordCommand, registerWordCommandTools, wordCommandArgs } from './wordCommands'
+import { WORD_COMMAND_EXAMPLES, WORD_COMMAND_FIELDS, isWordCommand, registerWordCommandTools, wordCommandArgs } from './wordCommands'
 
 interface InvokePayload {
   vaultRoot: string
