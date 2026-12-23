@@ -786,7 +786,7 @@ function TableDocumentBlock({
             {renameError && <div className="mt-1 truncate text-xs text-destructive">{renameError}</div>}
             {openInSystemError && <div className="mt-1 truncate text-xs text-destructive">{openInSystemError}</div>}
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-2">
             {isGoogleSheetDocument && (
               <Button size="sm" variant="outline"
                 type="button"
