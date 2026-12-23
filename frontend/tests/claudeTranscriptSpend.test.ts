@@ -95,4 +95,20 @@ describe('a desktop sitting with no status line', () => {
     // Only the status line's own figures: 2 points, measured, not a blend.
     expect(deriveLimitLedgersBlock(sessions, log).shares.get(ID)?.sessionPct).toBe(2)
   })
+
+  it('counts a subagent once that was started in one sitting and still ran in the next', () => {
+    const t = Math.floor(T0 / 1000)
+    const other = '55555555-5555-4555-8555-555555555555'
+    const row = (id: string, start: number, spendSeries: Array<[number, number]>) =>
+      ({ ...sessions[0], sessionId: id, startedIso: at(start * 1000), spendSeries: spendSeries.map(([dt, usd]) => [t + dt, usd] as [number, number]) })
+    const rows = [
+      // The first sitting's spend goes on (its subagent's) after the second has begun
+      row(ID, 0, [[0, 0], [900, 5]]), row(`${ID}::next`, 400, [[400, 0], [700, 1]]),
+      row(other, 0, [[0, 0], [900, 6]]),
+    ]
+    const reading = (dt: number, fh: number) => JSON.stringify({ t: t + dt, p: 'claude', src: 'usage-command', fh, fhr: FH, sd: 40, sdr: WK })
+    const { shares } = deriveLimitLedgersBlock(rows, [reading(-60, 10), reading(1200, 20)].join('\n'))
+    // Six dollars each: half of the ten points each
+    expect(shares.get(other)?.sessionPct).toBeCloseTo(5)
+  })
 })
