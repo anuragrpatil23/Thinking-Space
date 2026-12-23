@@ -44,7 +44,7 @@ function readNames(text, declaration, source) {
   return names
 }
 
-function writeImport(address, names, { quote, end }) {
+function writeImport(address, names, { quote, end, wraps }) {
   const allTypes = names.every((one) => one.isType)
   const word = (one) => (one.isType && !allTypes ? `type ${one.written}` : one.written)
   const head = allTypes ? 'import type' : 'import'
@@ -54,7 +54,8 @@ function writeImport(address, names, { quote, end }) {
     return `${head} {\n${lines.join('\n')}\n} ${tail}`
   }
   const line = `${head} { ${names.map(word).join(', ')} } ${tail}`
-  if (line.length <= ONE_LINE) return line
+  // A file that keeps its imports on one line goes on doing so: no file gets longer than a line for each kit.
+  if (!wraps || line.length <= ONE_LINE) return line
   const lines = ['']
   for (const one of names) {
     const at = lines.length - 1
@@ -107,7 +108,7 @@ export function rewriteKitImports(text, kitOf, file = 'file.tsx') {
   if (byAddress.has(KIT_IMPORT)) byHand.push(lineOf(declarations[0]))
 
   const first = declarations[0].getText(source)
-  const style = { quote: first.includes('"') ? '"' : "'", end: first.endsWith(';') ? ';' : '' }
+  const style = { quote: first.includes('"') ? '"' : "'", end: first.endsWith(';') ? ';' : '', wraps: declarations.some((one) => one.getText(source).includes('\n')) }
   const written = [...byAddress].sort(([a], [b]) => [...ADDRESSES].indexOf(a) - [...ADDRESSES].indexOf(b)).map(([address, names]) => writeImport(address, names, style)).join('\n')
   let out = text
   for (const declaration of [...declarations].reverse()) {

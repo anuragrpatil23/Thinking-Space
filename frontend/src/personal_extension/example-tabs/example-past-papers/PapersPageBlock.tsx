@@ -1,9 +1,5 @@
 import { useState } from 'react'
-import {
-  APP_ICONS, BannerBlock, DataTableBlock, EmptyStateBlock, SwitchFieldBlock, TabPageBlock, TableCellBlock,
-  WorkspacePanelBlock, formatTabCountBlock, showTabErrorNoticeBlock, showTabNoticeBlock,
-  type DataTableColumnBlock,
-} from '@/components/kit/UIKit'
+import { APP_ICONS, BannerBlock, DataTableBlock, EmptyStateBlock, SwitchFieldBlock, TabPageBlock, TableCellBlock, WorkspacePanelBlock, formatTabCountBlock, showTabErrorNoticeBlock, showTabNoticeBlock, type DataTableColumnBlock } from '@/components/kit/UIKit'
 import { FileDropBlock, type TabSavedFileBlock } from '@/components/kit/DataKit'
 import { useOpenVaultFileBlock } from '@/components/kit/DocumentKit'
 import { readPaperOrch } from './addPaperOrch'

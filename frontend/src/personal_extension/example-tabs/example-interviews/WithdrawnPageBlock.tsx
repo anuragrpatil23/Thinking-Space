@@ -1,7 +1,4 @@
-import {
-  APP_ICONS, Button, EmptyStateBlock, ListGroupBlock, ListRowBlock, TabPageBlock, formatTabCountBlock,
-  showTabNoticeBlock, HeadingBlock,
-} from '@/components/kit/UIKit'
+import { APP_ICONS, Button, EmptyStateBlock, ListGroupBlock, ListRowBlock, TabPageBlock, formatTabCountBlock, showTabNoticeBlock, HeadingBlock } from '@/components/kit/UIKit'
 import { useOpenVaultFileBlock } from '@/components/kit/DocumentKit'
 import { quotedIn, sentencesOf } from './evidenceBlock'
 import type { Interview } from './interviewsBlock'

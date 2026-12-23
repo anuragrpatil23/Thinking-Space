@@ -1,9 +1,6 @@
 import { useState } from 'react'
 import { Inbox, List, Megaphone, MessageSquarePlus } from 'lucide-react'
-import {
-  DataStateBlock, EmptyStateBlock, InitialMarkBlock, TabPageBlock, TabWorkspaceBlock, useTabPlaceBlock,
-  type WorkspaceNavSectionBlock,
-} from '@/components/kit/UIKit'
+import { DataStateBlock, EmptyStateBlock, InitialMarkBlock, TabPageBlock, TabWorkspaceBlock, useTabPlaceBlock, type WorkspaceNavSectionBlock } from '@/components/kit/UIKit'
 import { useTabSettingsBlock } from '@/components/kit/DataKit'
 import { TabSyncLineBlock } from '@/components/kit/ServiceKit'
 import AddHeardPanelBlock from './AddPanelsBlock'

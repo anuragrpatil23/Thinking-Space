@@ -1,9 +1,6 @@
 import { useState } from 'react'
 import { CalendarClock, GraduationCap, Grid3x3, Moon, Plus, ScrollText } from 'lucide-react'
-import {
-  DataStateBlock, EmptyStateBlock, InitialMarkBlock, TabPageBlock, TabWorkspaceBlock, formatTabDayBlock,
-  formatTabPercentBlock, useTabPlaceBlock, type TabActionBlock, type WorkspaceNavSectionBlock,
-} from '@/components/kit/UIKit'
+import { DataStateBlock, EmptyStateBlock, InitialMarkBlock, TabPageBlock, TabWorkspaceBlock, formatTabDayBlock, formatTabPercentBlock, useTabPlaceBlock, type TabActionBlock, type WorkspaceNavSectionBlock } from '@/components/kit/UIKit'
 import { useTabSettingsBlock } from '@/components/kit/DataKit'
 import { CoursePanelBlock, QuestionPanelBlock } from './EditPanelsBlock'
 import { PaperPageBlock, PapersPageBlock } from './PapersPageBlock'

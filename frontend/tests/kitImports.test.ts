@@ -84,9 +84,10 @@ describe('imports from the kit', () => {
     ])
   })
 
-  it('wrap when they are long, and lose no name', () => {
+  it('wrap when they are long in a file that wraps them, and lose no name', () => {
     const names = [...kitOf].filter(([, kit]) => kit === 'UIKit').map(([name]) => name).slice(0, 40)
-    const { text } = rewrite(`import { ${names.join(', ')} } from '@/components/kit'`)
+    expect(rewrite(`import { ${names.join(', ')} } from '@/components/kit'`).text).toBe(`import { ${names.join(', ')} } from '@/components/kit/UIKit'`)
+    const { text } = rewrite(`import {\n${names.join(',\n')}\n} from '@/components/kit'`)
     expect(text.split('\n').every(line => line.length <= 160)).toBe(true)
     expect(text.match(/\w+(?=[, ]|,$)/gm)?.filter(word => names.includes(word))).toEqual(names)
     expect(rewriteKitImports(text, kitOf).text).toBe(text)

@@ -1,7 +1,4 @@
-import {
-  ListGroupBlock, ListRowBlock, NumberGridBlock, StatCellBlock, StatStripBlock, TabPageBlock, TabSectionBlock,
-  WorkspacePanelBlock, formatTabCountBlock, TONE_CLASS_BLOCK, type TabActionBlock, TextLinkBlock,
-} from '@/components/kit/UIKit'
+import { ListGroupBlock, ListRowBlock, NumberGridBlock, StatCellBlock, StatStripBlock, TabPageBlock, TabSectionBlock, WorkspacePanelBlock, formatTabCountBlock, TONE_CLASS_BLOCK, type TabActionBlock, TextLinkBlock } from '@/components/kit/UIKit'
 import { noticesOf, standingOf, type Notice } from './evidenceBlock'
 import type { Study } from './studyBlock'
 import { ThemeNameBlock } from './quoteRowsBlock'

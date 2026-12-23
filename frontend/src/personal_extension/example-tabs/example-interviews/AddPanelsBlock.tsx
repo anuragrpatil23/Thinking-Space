@@ -1,8 +1,5 @@
 import { useState } from 'react'
-import {
-  Button, DateFieldBlock, DialogBlock, FieldRowBlock, FormActionsBlock, SidePanelBlock, TextAreaFieldBlock,
-  TextFieldBlock, formatTabCountBlock, toTabDayBlock,
-} from '@/components/kit/UIKit'
+import { Button, DateFieldBlock, DialogBlock, FieldRowBlock, FormActionsBlock, SidePanelBlock, TextAreaFieldBlock, TextFieldBlock, formatTabCountBlock, toTabDayBlock } from '@/components/kit/UIKit'
 import { readTranscript } from './transcriptBlock'
 
 export interface NewInterview { title: string; who: string; group: string; recorded: string | null; minutes: number | null; body: string }

@@ -1,7 +1,4 @@
-import {
-  ListGroupBlock, ListRowBlock, NumberGridBlock, TabPageBlock, TabSectionBlock, WorkspacePanelBlock,
-  formatTabCountBlock, formatTabPercentBlock, TextLinkBlock,
-} from '@/components/kit/UIKit'
+import { ListGroupBlock, ListRowBlock, NumberGridBlock, TabPageBlock, TabSectionBlock, WorkspacePanelBlock, formatTabCountBlock, formatTabPercentBlock, TextLinkBlock } from '@/components/kit/UIKit'
 import { changesOf } from './planBlock'
 import type { Studying } from './studyingBlock'
 
