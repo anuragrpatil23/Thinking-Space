@@ -28,7 +28,7 @@ It used to write a new workbook from the table's small model. On 2026-12-23 that
 
 ## Formulas
 
-The table does not work formulas out. A formula cell shows the last result Excel stored, is locked, and says its formula above the grid. **Replace with its result** makes it a plain value.
+The table does not work formulas out. A formula cell shows the last result Excel stored, is locked, and says its formula above the grid. **Replace with its result** makes it a plain value. A file Excel never opened (made by a script) has formulas without results: the cell is empty, the line above the grid says why, and there is nothing to replace it with.
 
 When a value changes in a workbook with formulas, the save sets `fullCalcOnLoad`, so Excel works them all out when it opens the file. Until then the results are old, and the table says so. LibreOffice does not follow that setting by itself and shows the old results (tried 2026-12-23).
 

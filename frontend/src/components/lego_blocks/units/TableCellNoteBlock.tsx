@@ -28,7 +28,8 @@ export default function TableCellNoteBlock({ table, cell, name, isEditing, hasCh
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span>Formula in {name}{excel?.copiedFrom ? `, copied from ${excel.copiedFrom}` : ''}</span>
           <code className="min-w-0 break-all rounded-control bg-muted px-1.5 py-0.5 text-foreground">={formula}</code>
-          {isEditing && !locked && <Button type="button" size="sm" variant="outline" onClick={onReplaceFormula}>Replace with its result</Button>}
+          {excel?.raw === '' && <span>No result in the file yet: Excel works it out when it opens it and saves.</span>}
+          {isEditing && !locked && excel?.raw !== '' && <Button type="button" size="sm" variant="outline" onClick={onReplaceFormula}>Replace with its result</Button>}
         </div>
       )}
       {locked && <p>{name}: {locked}</p>}

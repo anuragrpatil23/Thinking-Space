@@ -98,10 +98,10 @@ export function tableRowsFromGridBlock(before: TableSheetBlock['rows'], grid: Ta
   })
 }
 
-/** A cell with the result its formula had, as a plain value. */
+/** A cell with the result its formula had, as a plain value. Without a stored result it stays a formula: it would become empty. */
 export function withoutFormulaBlock(rows: TableSheetBlock['rows'], row: number, col: number): TableSheetBlock['rows'] {
   const cell = rows[row]?.[col]
-  if (!cell?.excel || cell.excel.locked) return rows
+  if (!cell?.excel || cell.excel.locked || cell.excel.raw === '') return rows
   const { formula: _formula, copiedFrom: _copiedFrom, ...excel } = cell.excel
   return rows.map((cells, y) => (y === row ? cells.map((one, x) => (x === col ? { ...cell, excel } : one)) : cells))
 }

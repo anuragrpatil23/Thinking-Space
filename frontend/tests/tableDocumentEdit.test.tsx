@@ -70,6 +70,15 @@ it('shows the formula, says results are old, and saves only the changed cell', a
   expect(screen.getByText(/before the last change/)).toBeTruthy()
 })
 
+it('a formula without a stored result says so, and cannot be turned into nothing', async () => {
+  file = madeUpWorkbook({ 'xl/worksheets/sheet1.xml': GARDEN_SHEET.replace('<f>B3*C3</f><v>30</v>', '<f>B3*C3</f>') })
+  await open()
+  fireEvent.click(screen.getByRole('button', { name: 'Edit table' }))
+  choose(2, 3)
+  expect(screen.getByText(/No result in the file yet/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Replace with its result' })).toBeNull()
+})
+
 it('a formula becomes a plain value only when asked, and one that others copy never', async () => {
   await open()
   fireEvent.click(screen.getByRole('button', { name: 'Edit table' }))
