@@ -7,6 +7,9 @@
 
 :root {
   --shadow-picked: 0 0 0 0.5px rgba(20, 24, 44, 0.1), 0 1px 3px rgba(20, 24, 44, 0.16);
+  /* A card under the pointer, and the open one of several (panelClassBlock). */
+  --shadow-card-over: 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-card-picked: 0 0 0 1px hsl(var(--ring) / 0.55), inset 0 0 0 999px hsl(var(--ring) / 0.06);
   /* The open file's number and icon: the colour picked in Settings, else the
      Mac's accent (useSelectionColorBlock). Where the browser cannot work the
      colour out (below), a pale disc with the digit in the text colour. */
@@ -18,6 +21,7 @@
 /* On a dark ground the tile needs no edge: a shadow there only looks dirty. */
 .dark {
   --shadow-picked: 0 0 0 0 transparent;
+  --shadow-card-over: 0 0 0 1px rgba(255, 255, 255, 0.24);
 }
 
 /* Inside a tile it is day, also at night: the names below mean what they mean in

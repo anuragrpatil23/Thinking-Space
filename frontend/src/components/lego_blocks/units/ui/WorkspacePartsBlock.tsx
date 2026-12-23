@@ -25,8 +25,8 @@ export const WORKSPACE_PANEL_CLASS_BLOCK = 'rounded-panel bg-card shadow-hairlin
 
 /** The card's look with its states, for a piece that must draw its own element (a dragged `article`, a card with
  *  buttons in it). Everything else is a WorkspacePanelBlock.
- *  Over: a firmer edge. Pressed: a step darker and a hair smaller. Picked: an edge in the accent, so it is told
- *  from the keyboard's ring, which stands off the card. Dragged: the place it left, faded. */
+ *  Over: a firmer edge. Pressed: a step darker and a hair smaller. Picked: a pale wash and a thin edge in the
+ *  accent, told from the keyboard's solid ring, which stands off the card. Dragged: the place it left, faded. */
 export function panelClassBlock({ press = false, picked = false, dragged = false }: { press?: boolean; picked?: boolean; dragged?: boolean } = {}): string {
   return cn(
     WORKSPACE_PANEL_CLASS_BLOCK,

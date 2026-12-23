@@ -146,7 +146,7 @@ Never a corner, an edge and a fill by hand.
 | rest | `bg-card`, `rounded-panel`, `shadow-hairline` |
 | over (only when a press does something) | `shadow-card-over`: a firmer edge, by day with a soft shadow |
 | pressed | `bg-muted` and a hair smaller |
-| picked (`picked`) | `shadow-card-picked`: a 1.5px edge in the accent, and `aria-current` |
+| picked (`picked`) | `shadow-card-picked`: a pale wash and a thin edge in the accent, and `aria-current` |
 | keyboard focus | the ring, 2px off the card, so it shows on a picked one too |
 | dragged (`dragged`) | the place it left, at 40% |
 
