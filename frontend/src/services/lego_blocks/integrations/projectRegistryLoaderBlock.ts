@@ -7,10 +7,8 @@ import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock
 import {
   parseProjectRegistryMarkdownBlock,
   projectAliasesFromProjectsBlock,
-  projectTaskSourcesFromProjectsBlock,
   projectMissionsFromProjectsBlock,
   setCachedProjectMissionsBlock,
-  setCachedProjectTaskSourcesBlock,
   projectRegistryFromProjectsBlock,
   setCachedProjectAliasesBlock,
   setCachedProjectColorsBlock,
@@ -63,7 +61,6 @@ export async function loadProjectRegistryBlock(): Promise<void> {
           .map(p => [p.key, p.name.trim()]),
       ),
     )
-    setCachedProjectTaskSourcesBlock(projectTaskSourcesFromProjectsBlock(projects))
     setCachedProjectMissionsBlock(projectMissionsFromProjectsBlock(projects))
     // Only fall back when the defined projects contribute *no* roots at all.
     // Merging the two would let a stale markdown line quietly outrank an edit

@@ -30,18 +30,6 @@ import {
   type ProjectChainRollup,
 } from '@/services/orchestrators/aiActivityChainsOrch'
 import {
-  DEFAULT_TASK_DIR_BLOCK,
-  listTasksBlock,
-} from '@/services/lego_blocks/integrations/aiActivityTaskStoreBlock'
-import { type Task } from '@/services/lego_blocks/units/aiActivityTaskBlock'
-import { loadProjectRegistryBlock } from '@/services/lego_blocks/integrations/projectRegistryLoaderBlock'
-import {
-  readCachedProjectRegistryBlock,
-  readCachedProjectTaskSourcesBlock,
-  relativizeRegistryEntriesBlock,
-} from '@/services/lego_blocks/units/projectRegistryBlock'
-import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
-import {
   bucketDensityBlock,
   type DensityBucket,
   type DensityDay,
@@ -256,105 +244,6 @@ export async function getUndertakingOrch(
   if (!record) return null
   const chains = collapseChainWindowsBlock(await chainsFor(projectId, record))
   return { record, tail: buildTail(chains), chains }
-}
-
-// ── The wake list (open tasks from the old organizer) ──────────────────────
-
-export interface OpenTasksResult {
-  /** Tasks no undertaking has fed on — the wake list, oldest first. */
-  open: Task[]
-  /** Tasks the seam edges account for (fed), for a "N of M answered" read. */
-  answeredCount: number
-  totalTasks: number
-}
-
-export interface TaskProject {
-  /** Registry display name. */
-  name: string
-  /** ai-activity project id (undertakings dir) — the project-root basename. */
-  projectId: string
-  /** Vault-relative root holding the old organizer (`<root>/thinking-organizer`). */
-  projectRoot: string
-  /** Total tasks in the old organizer — cheap signal for chip ordering. */
-  taskCount: number
-}
-
-/**
- * Projects that have an old organizer with tasks — the chips for the wake list.
- * Discovered off the project registry: for each registered project, the first
- * vault-relative path whose `thinking-organizer/epics` holds tasks. Code-repo
- * roots (absolute, outside the vault) can't hold an organizer, so they're
- * skipped. Empty when no project has been given a registry path yet.
- */
-export async function listTaskProjectsOrch(): Promise<TaskProject[]> {
-  await loadProjectRegistryBlock()
-  const entries = readCachedProjectRegistryBlock()
-  const vaultRoot = (getStoredVaultRoot() ?? '').replace(/\/+$/, '')
-  const out: TaskProject[] = []
-  const seen = new Set<string>()
-  for (const entry of entries) {
-    for (const abs of entry.paths) {
-      let rel: string | null = null
-      if (vaultRoot && abs === vaultRoot) rel = ''
-      else if (vaultRoot && abs.startsWith(`${vaultRoot}/`)) rel = abs.slice(vaultRoot.length + 1)
-      else if (!abs.startsWith('/')) rel = abs
-      if (rel === null) continue
-      const tasks = await listTasksBlock(rel, await taskDirForRootBlock(rel))
-      if (tasks.length === 0) continue
-      const projectId = rel.split('/').pop() || entry.project
-      if (seen.has(projectId)) continue
-      seen.add(projectId)
-      out.push({ name: entry.project, projectId, projectRoot: rel, taskCount: tasks.length })
-      break
-    }
-  }
-  out.sort((a, b) => b.taskCount - a.taskCount || a.name.localeCompare(b.name))
-  return out
-}
-
-/**
- * The wake list: old-organizer tasks that no undertaking has fed on. Open is
- * derived, never stored — add a `fed_by` edge and the task drops off the
- * list on the next read. Keys are compared case-insensitively because the old
- * store lowercases them (`f9-qt-e-318`) while the seam edges carry the display
- * form (`F9-QT-E-318`).
- */
-export async function getOpenTasksOrch(params: {
-  projectId: string
-  projectRoot: string
-}): Promise<OpenTasksResult> {
-  const [tasks, undertakings] = await Promise.all([
-    taskDirForRootBlock(params.projectRoot).then(dir => listTasksBlock(params.projectRoot, dir)),
-    listUndertakingsBlock(params.projectId),
-  ])
-  const fed = new Set<string>()
-  for (const u of undertakings) {
-    for (const key of u.fedBy) {
-      if (!key.includes('::')) fed.add(key.toUpperCase()) // task tickets only, not chains
-    }
-  }
-  const open = tasks.filter(a => !fed.has(a.ticket))
-  open.sort((a, b) => (a.openedDate || '').localeCompare(b.openedDate || ''))
-  return { open, answeredCount: tasks.length - open.length, totalTasks: tasks.length }
-}
-
-/**
- * Every registered project, with its root vault-relative. Roots outside the
- * vault (a code repo, absolute) can't hold an organizer and are dropped.
- */
-async function projectRootsBlock(): Promise<Array<{ project: string; root: string }>> {
-  await loadProjectRegistryBlock()
-  return relativizeRegistryEntriesBlock(readCachedProjectRegistryBlock(), getStoredVaultRoot() ?? '')
-}
-
-/** The records directory for a project identified by root rather than key —
- *  what the two root-keyed callers below have in hand. */
-async function taskDirForRootBlock(root: string): Promise<string> {
-  const sources = readCachedProjectTaskSourcesBlock()
-  for (const entry of await projectRootsBlock()) {
-    if (entry.root === root) return sources[entry.project]?.dir || DEFAULT_TASK_DIR_BLOCK
-  }
-  return DEFAULT_TASK_DIR_BLOCK
 }
 
 /**

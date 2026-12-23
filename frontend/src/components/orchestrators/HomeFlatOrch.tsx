@@ -18,7 +18,6 @@ import {
   setNativeNavigationStackBlock,
 } from '@/services/lego_blocks/units/topChromeNativeBridgeBlock'
 import ThisWeekDigestBlock from '@/components/lego_blocks/integrations/ThisWeekDigestBlock'
-import WakeListBlock from '@/components/lego_blocks/integrations/WakeListBlock'
 import HomeBoardFeedBlock from '@/components/lego_blocks/integrations/HomeBoardFeedBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
@@ -374,13 +373,6 @@ export default function HomeFlatOrch() {
               </div>
             </div>
           </div>
-
-          {/* Anything else Home has to say is a third stop below the stage.
-              Both of these can render nothing; `empty:hidden` keeps an empty
-              wrapper from adding a blank screen to snap to. */}
-          <div className="ltm-home-snap-screen space-y-4 pb-[calc(var(--ltm-safe-bottom,0px)+6rem)] pt-6 empty:hidden">
-            <WakeListBlock theme={theme} />
-          </div>
         </div>
       ) : (
       <div className="relative z-10 ltm-page-shell ltm-shell-medium pt-10 pb-6 sm:pt-16 sm:pb-10 md:pt-24 md:pb-16">
@@ -400,8 +392,6 @@ export default function HomeFlatOrch() {
           <FlatPanel theme={theme}>
             <ThisWeekDigestBlock />
           </FlatPanel>
-
-          <WakeListBlock theme={theme} />
 
           <HomeBoardFeedBlock />
         </div>

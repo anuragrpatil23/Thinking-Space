@@ -393,7 +393,7 @@ export function createSettingsFilesBlock({ home, userData, vaultRoot }: Settings
         check: (value) => {
           const given = record(value, 'project')
           const { key, ...fields } = given
-          const project: Record<string, unknown> = { uuid: '', key: '', name: '', mission: '', description: '', roots: [], group: '', aliases: [], color: '', taskDir: '', taskLabel: '', kind: '' }
+          const project: Record<string, unknown> = { uuid: '', key: '', name: '', mission: '', description: '', roots: [], group: '', aliases: [], color: '', kind: '' }
           for (const [field, asked] of Object.entries(fields)) {
             const known = Object.prototype.hasOwnProperty.call(PROJECT_FIELDS, field) ? PROJECT_FIELDS[field] : undefined
             if (!known) throw new Error(`A project has no ${field}. It takes ${newProjectSays}.`)

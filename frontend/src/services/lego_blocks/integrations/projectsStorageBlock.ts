@@ -201,8 +201,6 @@ export async function addProjectBlock(input: CreateProjectInputBlock): Promise<P
     aliases: normalizeAliasListBlock(input.aliases),
     // Organizer config: chosen later, in the project's own settings, never at
     // creation. Empty means the defaults (`epics`, "Tasks").
-    taskDir: '',
-    taskLabel: '',
     color: (input.color ?? '').trim(),
     kind: normalizeProjectKindBlock(input.kind),
   }

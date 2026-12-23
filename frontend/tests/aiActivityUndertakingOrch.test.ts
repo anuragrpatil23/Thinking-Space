@@ -86,7 +86,6 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
 // The registry is how a project's authored records get found at all. Empty by
 // default so most tests exercise only the derived half.
 let registry: Array<{ project: string; paths: string[] }> = []
-const taskSources: Record<string, { dir: string; label: string }> = {}
 
 vi.mock('@/services/lego_blocks/integrations/projectRegistryLoaderBlock', () => ({
   loadProjectRegistryBlock: async () => {},
@@ -96,7 +95,6 @@ vi.mock('@/services/lego_blocks/integrations/projectRegistryLoaderBlock', () => 
 vi.mock('@/services/lego_blocks/units/projectRegistryBlock', async importActual => ({
   ...(await importActual<typeof import('@/services/lego_blocks/units/projectRegistryBlock')>()),
   readCachedProjectRegistryBlock: () => registry,
-  readCachedProjectTaskSourcesBlock: () => taskSources,
 }))
 
 function makeRecord(overrides: Partial<UndertakingRecord> = {}): UndertakingRecord {
@@ -229,13 +227,6 @@ function seedSectionRecord(record: SectionRecord): void {
   fakeFs.seed(
     `ai-activity/thinking-organizer/F9/sections/${record.key.replace(/[^A-Za-z0-9._-]+/g, '-')}.md`,
     serializeSectionBlock(record),
-  )
-}
-
-function seedAsk(projectRoot: string, key: string, title: string, createdAt: string): void {
-  fakeFs.seed(
-    `${projectRoot}/thinking-organizer/epics/${key}.md`,
-    `---\nkey: ${key}\ntitle: "${title}"\ntype: epic\nrecord_kind: epic\ncreated_at: "${createdAt}"\n---\n\nAsk.\n`,
   )
 }
 
@@ -673,33 +664,5 @@ describe('listChainsOrch', () => {
 
     // Newest sitting first — the order every surface renders in.
     expect(chains.map(c => c.chainKey)).toEqual(['F9::c-3', 'F9::c-2'])
-  })
-
-})
-
-describe('getOpenTasksOrch', () => {
-  it('returns tasks no undertaking fed on, oldest first, case-insensitive on keys', () => {
-    seedAsk('acceleration_core/F9', 'f9-qt-e-318', 'history of silicon chips?', '2026-03-17')
-    seedAsk('acceleration_core/F9', 'f9-ic-e-499', 'learn more about LAM Research', '2026-03-01')
-    seedAsk('acceleration_core/F9', 'f9-ide-e-800', 'wafer supply short', '2026-03-18')
-    // An undertaking fed on the silicon-chips task (display-case key).
-    seedRecord(makeRecord({ key: 'u-phys', fedBy: ['F9-QT-E-318'] }))
-
-    return import('@/services/orchestrators/aiActivityUndertakingOrch').then(async m => {
-      const result = await m.getOpenTasksOrch({ projectId: 'F9', projectRoot: 'acceleration_core/F9' })
-      // f9-qt-e-318 was fed on → not open. The other two remain, oldest first.
-      expect(result.open.map(a => a.key)).toEqual(['f9-ic-e-499', 'f9-ide-e-800'])
-      expect(result.answeredCount).toBe(1)
-      expect(result.totalTasks).toBe(3)
-    })
-  })
-
-  it('returns everything open when nothing fed on', async () => {
-    seedAsk('acceleration_core/F9', 'f9-mi-e-503', 'rare earths bottleneck', '2026-02-26')
-    seedRecord(makeRecord({ key: 'u-x', fedBy: [] }))
-    const { getOpenTasksOrch } = await import('@/services/orchestrators/aiActivityUndertakingOrch')
-    const result = await getOpenTasksOrch({ projectId: 'F9', projectRoot: 'acceleration_core/F9' })
-    expect(result.open).toHaveLength(1)
-    expect(result.answeredCount).toBe(0)
   })
 })
