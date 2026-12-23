@@ -85,6 +85,12 @@ export interface RunContractOptions {
   /** `interactive` when a person is on screen waiting for this result; it then
    *  takes the next free slot ahead of background work. Defaults to background. */
   priority?: JobPriorityBlock
+  /**
+   * What is asked must not leave this computer. Only the local provider is used, the address and
+   * the model are checked where the request goes out (thisComputerBlock.ts), and nothing of the
+   * question or the answer is kept: not on disk, not on the AI runs page.
+   */
+  onlyThisComputer?: boolean
 }
 
 export interface RunContractSuccess<T> {
@@ -314,7 +320,9 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
 ): Promise<RunContractResult<ReturnType<NonNullable<typeof contract.finalize>> extends { value: infer V } | null ? V : Infer<TOutputSchema>>> {
   type Value = ReturnType<NonNullable<typeof contract.finalize>> extends { value: infer V } | null ? V : Infer<TOutputSchema>
 
-  const providerId = options.provider
+  const isPrivate = options.onlyThisComputer === true
+  // Never the default one, and never the next that is set up: that can be a service online.
+  const providerId = isPrivate ? 'openai-compat' : options.provider
   let provider: IntelligenceProvider
   try {
     provider = resolveProviderBlock(providerId)
@@ -339,7 +347,8 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
   const disableReasoning = resolveDisableReasoningBlock(profile, provider.id, options.scope)
   // Same subject the queue and in-flight rows show, carried onto every
   // telemetry record below so a job keeps its identity after it finishes.
-  const subject = describeSubjectBlock(input)
+  const subject = isPrivate ? {} : describeSubjectBlock(input)
+  const record = (entry: Parameters<typeof recordTelemetryBlock>[0]) => recordTelemetryBlock(isPrivate ? withoutWordsBlock(entry) : entry)
 
   // Cache lookup — key spans task + input + prompt version + model + reasoning
   // state so any of those changing invalidates automatically. Reasoning is in
@@ -348,12 +357,12 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
     ? contract.cacheKey(input)
     : await hashInputBlock(input)
   const cacheKey = `${inputHash}|v${contract.promptVersion}|${model}|r${disableReasoning === false ? 'on' : 'off'}`
-  if (!options.refresh) {
+  if (!options.refresh && !isPrivate) {
     const cached = await readIntelligenceCacheBlock(contract.id, cacheKey)
     if (cached) {
       try {
         const parsed = JSON.parse(cached.valueJson) as { value: Value; meta: Record<string, unknown> }
-        recordTelemetryBlock({
+        record({
           taskId: contract.id,
           ...subject,
           providerId: cached.providerId,
@@ -380,7 +389,8 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
   }
 
   ensureEngineMonitorBlock()
-  return enqueueIntelligenceJobBlock(`${contract.id}:${cacheKey}`, async () => {
+  // The same question asked the ordinary way is another job: it may go elsewhere.
+  return enqueueIntelligenceJobBlock(`${contract.id}:${cacheKey}${isPrivate ? ':here' : ''}`, async () => {
     // (queue metadata is passed at the end of this call — see the third arg)
     const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS
     // A user-cancellable controller chained ahead of the timeout, so Settings
@@ -401,6 +411,8 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
       cancel: () => userCancel.abort(new DOMException('cancelled by user', 'AbortError')),
     })
     try {
+      // Stopped while it waited its turn.
+      userCancel.signal.throwIfAborted()
       const built = contract.buildRequest(input, { model })
       // Attach the contract's output schema to the request so providers can
       // steer via native json_schema when they support it. Even when native
@@ -440,7 +452,7 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
       }
       // Attach it to the in-flight row too, so a run you are watching can be
       // inspected while it runs rather than only after it lands.
-      job.setRequest(requestPayload)
+      if (!isPrivate) job.setRequest(requestPayload)
       sentPayload = requestPayload
       const overflow = checkContextFitBlock(profile, promptText, request.maxTokens ?? 0)
       if (overflow) {
@@ -452,7 +464,7 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
         // Recorded, unlike before: a run that dies on its own prompt never
         // reached the provider, so without this it left no trace anywhere and
         // looked like the task simply never ran.
-        recordTelemetryBlock({
+        record({
           taskId: contract.id,
           ...subject,
           providerId: provider.id,
@@ -470,6 +482,7 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
       // can pin consecutive deaths on the same input.
       request.requestId = crypto.randomUUID()
       request.jobId = contract.id
+      request.onlyThisComputer = isPrivate
       const implicatedFailures = new Set<string>()
       let consecutiveDeaths = 0
       let response!: Awaited<ReturnType<typeof provider.chat>>
@@ -525,7 +538,7 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
       // fragment, not a short answer. Fail instead of validating and caching
       // it into the vault, where it would look like a real digest forever.
       if (response.finishReason === 'length') {
-        recordTelemetryBlock({
+        record({
           taskId: contract.id,
           ...subject,
           providerId: provider.id,
@@ -570,7 +583,7 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
           // Also newly recorded. This is the failure most worth seeing in full:
           // the answer to "why did it not validate" is in the output text, and
           // the 400-char detail on the error is not enough of it.
-          recordTelemetryBlock({
+          record({
             taskId: contract.id,
             ...subject,
             providerId: provider.id,
@@ -590,7 +603,7 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
 
       const finalized = contract.finalize(parsedValue, input)
       if (!finalized) {
-        recordTelemetryBlock({
+        record({
           taskId: contract.id,
           ...subject,
           providerId: provider.id,
@@ -615,7 +628,7 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
       }
 
       const value = finalized.value as Value
-      await writeIntelligenceCacheBlock({
+      if (!isPrivate) await writeIntelligenceCacheBlock({
         taskId: contract.id,
         cacheKey,
         providerId: provider.id,
@@ -624,7 +637,7 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
         valueJson: JSON.stringify({ value, meta: finalized.meta }),
       })
 
-      recordTelemetryBlock({
+      record({
         taskId: contract.id,
         ...subject,
         providerId: provider.id,
@@ -653,7 +666,7 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
       // that kept crashing — is exactly the run you open the panel to find.
       // Cancels are deliberate and stay out of the record.
       if (error.kind !== 'aborted') {
-        recordTelemetryBlock({
+        record({
           taskId: contract.id,
           ...subject,
           providerId: provider.id,
@@ -674,7 +687,7 @@ export async function runContract<TInput, TOutputSchema extends SchemaNode>(
     model,
     providerId: provider.id,
     // The input, not the prompt — the prompt does not exist until the job runs.
-    inputPreview: previewInputBlock(input),
+    inputPreview: isPrivate ? undefined : previewInputBlock(input),
     ...subject,
     priority: options.priority,
     promptTokens: estimateInputTokensBlock(input),
@@ -712,6 +725,11 @@ export async function diagnose(): Promise<DiagnosticsSnapshot> {
 }
 
 // ---------- helpers ----------
+
+/** That it ran, for how long and how it ended; none of what was asked or answered, which an error can repeat. */
+function withoutWordsBlock({ payload: _payload, responsePreview: _response, requestPreview: _request, error, ...entry }: Parameters<typeof recordTelemetryBlock>[0]): Parameters<typeof recordTelemetryBlock>[0] {
+  return { ...entry, ...(error ? { error: { kind: error.kind, message: 'Its words are not kept: it was asked only on this computer.' } } : {}) }
+}
 
 function failure(error: IntelligenceError): RunContractFailure {
   return { ok: false, error }

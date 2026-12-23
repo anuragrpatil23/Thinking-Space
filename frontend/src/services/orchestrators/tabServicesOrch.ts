@@ -28,7 +28,7 @@ export interface TabLocalAiBlock {
 interface LocalAiBlock { baseUrl: string; model: string }
 
 /** The AI on this computer, or an error that says why there is none. Never looks at any other AI. */
-async function findLocalAiOrch(): Promise<LocalAiBlock> {
+export async function findLocalAiOrch(): Promise<LocalAiBlock> {
   if (!isElectron()) throw new Error('This is only done by an AI on your Mac. Open the tab in the Mac app.')
   const [{ startAiKeysBlock, localAiServerBlock }, { askLocalModelBlock }, { isThisComputerUrlBlock, isForwardedModelBlock }, { pausedWhyBlock }] = await Promise.all([
     import('@/services/lego_blocks/integrations/aiKeysClientBlock'),

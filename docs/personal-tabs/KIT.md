@@ -156,6 +156,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | I need to… | Use |
 |---|---|
 | ask the AI | `askTabAiOrch` |
+| get an AI's answer in a shape, or check its quotations | `askTabAiShapeOrch`, `findQuotationBlock` |
 | ask an AI about something that must not leave the computer | `askTabAiOrch` with `onlyOnThisMac`, and `readTabLocalAiOrch` to say whether there is one |
 | show which AI sessions are open, or go to one in iTerm | `useOpenSessionsBlock` |
 | show what an AI session is doing, or read its transcript | `useNamedSessionsBlock`, `SessionTranscriptBlock` |

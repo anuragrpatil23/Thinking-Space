@@ -1,4 +1,4 @@
-import { askTabAiOrch, findTextPassageBlock } from '@/components/kit'
+import { aiShapeBlock, askTabAiShapeOrch, findQuotationBlock, findTextPassageBlock } from '@/components/kit'
 import { TAB, type Passage, type Theme } from './interviewsBlock'
 import type { Turn } from './transcriptBlock'
 
@@ -12,6 +12,21 @@ import type { Turn } from './transcriptBlock'
 export interface Proposal { theme: string; quote: string; near: number; stance: Passage['stance']; why: string }
 
 const PIECE_CHARS = 6000
+
+const INSTRUCTIONS = [
+  'You are helping a researcher who has marked passages of interviews by theme. Find passages in the ANSWERS that belong to one of the themes.',
+  'Copy the words exactly, one or two sentences each. "opposite" is for when the person says the reverse of the theme. At most five passages. If nothing fits, give none.',
+].join('\n\n')
+
+const SHAPE = aiShapeBlock.object({
+  passages: aiShapeBlock.array(aiShapeBlock.object({
+    theme: aiShapeBlock.number({ integer: true, description: 'the number of the theme' }),
+    stance: aiShapeBlock.enum(['says', 'opposite']),
+    quote: aiShapeBlock.string({ description: 'the exact words, copied from an answer' }),
+    why: aiShapeBlock.string({ description: 'in under ten words' }),
+  })),
+})
+export interface FoundPassage { theme: number; stance: Passage['stance']; quote: string; why: string }
 
 /** The transcript in pieces a small model can hold, cut between turns. */
 export function piecesOf(turns: Turn[], limit = PIECE_CHARS): Turn[][] {
@@ -31,35 +46,20 @@ export function questionFor(piece: Turn[], themes: Theme[], examples: Passage[])
     return [`${at + 1}. ${theme.title}. ${theme.about}`, ...quotes].join('\n')
   }).join('\n')
   const said = piece.map(turn => `${turn.asks ? 'Question' : 'Answer'}: ${turn.text}`).join('\n')
-  return [
-    'You are helping a researcher who has marked passages of interviews by theme. Find passages in the ANSWERS below that belong to one of the themes.',
-    `THEMES\n${list}`,
-    `INTERVIEW\n${said}`,
-    'Reply with one line per passage and nothing else, in this form:\ntheme number | says or opposite | the exact words, copied from an answer | why, in under ten words',
-    'Copy the words exactly. One or two sentences each. Use "opposite" when the person says the reverse of the theme. At most five lines. If nothing fits, reply NONE.',
-  ].join('\n\n')
+  return [`THEMES\n${list}`, `INTERVIEW\n${said}`].join('\n\n')
 }
 
-const loose = (text: string) => text.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s/g, ' ').toLowerCase()
-
-/** The lines of an answer that name a real theme and words really in an answer of the piece. */
-export function readProposals(answer: string, piece: Turn[], themes: Theme[]): Proposal[] {
-  const out: Proposal[] = []
-  for (const line of answer.split('\n')) {
-    const parts = line.split('|').map(part => part.trim())
-    if (parts.length < 3) continue
-    const theme = themes[Number(/\d+/.exec(parts[0])?.[0]) - 1]
-    const words = parts[2].replace(/^["“”']+|["“”']+$/g, '').trim()
-    if (!theme || words.length < 12) continue
+/** Those that name a real theme and whose words really are in an answer of the piece. */
+export function readProposals(passages: FoundPassage[], piece: Turn[], themes: Theme[]): Proposal[] {
+  return passages.flatMap(({ theme: number, stance, quote, why }) => {
+    const theme = themes[number - 1]
+    if (!theme) return []
     for (const turn of piece) {
-      if (turn.asks) continue
-      const at = loose(turn.text).indexOf(loose(words))
-      if (at < 0) continue
-      out.push({ theme: theme.id, quote: turn.text.slice(at, at + words.length), near: turn.start + at, stance: /opposite/i.test(parts[1]) ? 'opposite' : 'says', why: (parts[3] ?? '').slice(0, 120) })
-      break
+      const found = turn.asks ? null : findQuotationBlock(turn.text, quote)
+      if (found) return [{ theme: theme.id, quote: found.text, near: turn.start + found.start, stance, why: why.slice(0, 120) }]
     }
-  }
-  return out
+    return []
+  })
 }
 
 /** What the person has already marked, turned down or been shown is not proposed again. */
@@ -82,8 +82,8 @@ export async function suggestPassagesOrch({ body, turns, themes, passages, inter
   const found: Proposal[] = []
   for (const piece of piecesOf(turns)) {
     if (!piece.some(turn => !turn.asks)) continue
-    const answer = await askTabAiOrch(questionFor(piece, themes, passages.filter(passage => passage.interview !== interview)), { tab: TAB, onlyOnThisMac: true })
-    found.push(...readProposals(answer, piece, themes))
+    const { value } = await askTabAiShapeOrch({ tab: TAB, task: 'find-passages', version: 1, instructions: INSTRUCTIONS, shape: SHAPE, onlyOnThisMac: true }, questionFor(piece, themes, passages.filter(passage => passage.interview !== interview)))
+    found.push(...readProposals(value.passages, piece, themes))
   }
   return newProposals(found, passages.filter(passage => passage.interview === interview), body)
 }
