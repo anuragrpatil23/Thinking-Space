@@ -28,7 +28,7 @@ export interface DataTableRowSpecBlock<T> {
   columns: Array<DataTableColumnBlock<T>>
   rowTitle?: (row: T) => string | undefined
   rowTone?: (row: T) => DataTableRowToneBlock | null | undefined
-  rowNote?: (row: T) => ReactNode
+  rowNote?: (row: T, isOpen: boolean) => ReactNode
   rowPanel?: (row: T, isOpen: boolean) => ReactNode
   rowClassName?: (row: T) => string | false | null | undefined
   rowAlign: 'middle' | 'top'
@@ -74,7 +74,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
   const onOpen = folds && !byArrow ? () => spec.onFold(rowId) : onRowClick && spec.rowOpens?.(row) !== false ? () => onRowClick(row) : undefined
   const isWhole = opensAt < 0
   const tone = spec.rowTone?.(row)
-  const note = spec.rowNote?.(row)
+  const note = spec.rowNote?.(row, open)
   const panel = spec.rowPanel?.(row, open)
   const isWindowed = from > pins || to < columns.length
   let covered = 0
