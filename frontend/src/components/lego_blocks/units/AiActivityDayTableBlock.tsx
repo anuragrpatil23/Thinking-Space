@@ -19,9 +19,9 @@ import {
   sumTokens,
 } from '@/services/lego_blocks/units/aiPriceTableBlock'
 import ChainTranscriptSlideOverBlock from '@/components/lego_blocks/integrations/ChainTranscriptSlideOverBlock'
-import ReadingSessionEditModalBlock, {
-  isReadingSessionEditableBlock,
-} from '@/components/lego_blocks/integrations/ReadingSessionEditModalBlock'
+import ReadingSessionEditModalBlock, { isReadingSessionEditableBlock } from '@/components/lego_blocks/integrations/ReadingSessionEditModalBlock'
+import { useTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
+import { showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { useChainDigestBlock } from '@/components/lego_blocks/hooks/units/useChainDigestBlock'
 import { useSessionLimitSharesBlock } from '@/components/lego_blocks/hooks/units/useSessionLimitSharesBlock'
 import { formatLimitShareBlock, sumLimitSharesBlock } from '@/services/lego_blocks/units/aiLimitShareBlock'
@@ -188,12 +188,12 @@ export default function AiActivityDayTableBlock({
 
   // A manual chain carries the record key on its (single) session; the note
   // isn't on the chain, so load the full record before opening the editor.
-  const openManualEdit = async (chain: ActivityChain) => {
+  const manualEdit = useTabTaskBlock(async (chain: ActivityChain) => {
     const key = chain.sessions[0]?.sessionId
     if (!key) return
-    const record = await getManualSession(getVaultFS(), key)
+    const record = await getManualSession(getVaultFS(), key).catch((cause: unknown) => { showTabErrorNoticeBlock('This session could not be opened', cause) })
     if (record) setManualModal({ mode: 'edit', record })
-  }
+  }, { on: chain => ({ key: chain.sessions[0]?.sessionId ?? '', says: 'Opening…' }) })
   const [copied, setCopied] = useState(false)
 
   // How much of the plan's limits each sitting used. Keyed on `chains` so a
@@ -670,8 +670,8 @@ export default function AiActivityDayTableBlock({
                           )}
                           {isManual && manualSessionsEnabled && (
                           <Button
-                            type="button" variant="outline" size="sm"
-                            onClick={e => { e.stopPropagation(); void openManualEdit(c) }}
+                            type="button" variant="outline" size="sm" busy={Boolean(manualEdit.doing[c.sessions[0]?.sessionId ?? ''])}
+                            onClick={e => { e.stopPropagation(); void manualEdit.run(c) }}
                             title="Edit or delete this logged session"
                           >
                             <Pencil />
