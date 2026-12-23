@@ -48,7 +48,7 @@ export function TileBlock({ title, detail, leading, trailing, after, hint, ariaL
     <span className="ml-auto shrink-0 whitespace-nowrap text-label font-normal tabular-nums text-muted-foreground">{trailing}</span>
   )
   return (
-    <div {...rest} className={cn('flex min-w-0 max-w-full items-center transition-colors', small ? 'rounded-lg' : 'rounded-xl', GROUNDS[ground], className)}>
+    <div {...rest} className={cn('flex min-w-0 max-w-full items-stretch transition-colors', small ? 'rounded-lg' : 'rounded-xl', GROUNDS[ground], className)}>
       <button
         type="button"
         title={hint}
@@ -59,7 +59,8 @@ export function TileBlock({ title, detail, leading, trailing, after, hint, ariaL
         className={cn(
           'flex min-w-0 flex-1 items-center text-left outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:min-h-11',
           small ? 'min-h-8 gap-2 rounded-lg px-2.5 py-1 text-body' : 'gap-3 rounded-xl px-3.5 py-1.5 text-reading leading-snug',
-          !small && (detail ? 'min-h-[42px]' : 'min-h-[34px]'),
+          // The line around it counts in its height.
+          !small && (ground === 'line' || ground === 'dashed' ? (detail ? 'min-h-10' : 'min-h-8') : detail ? 'min-h-[42px]' : 'min-h-[34px]'),
         )}
       >
         {leading}
