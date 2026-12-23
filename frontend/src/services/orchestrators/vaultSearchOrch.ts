@@ -18,8 +18,12 @@ import {
 } from '@/services/lego_blocks/integrations/dbBlock'
 import { onVaultIndexChangedBlock } from '@/services/lego_blocks/units/vaultIndexChangedBlock'
 import { isAppGeneratedVaultPathBlock } from '@/services/lego_blocks/units/vaultGitignoreBlock'
+import { foldSearchTextBlock, nearestSearchWordBlock, writtenDateBlock } from '@/services/lego_blocks/units/vaultSearchWordsBlock'
 import {
+  isSearchWordKnownBlock,
+  neededSearchWordsBlock,
   rankVaultSearchBlock,
+  typedWordsBlock,
   vaultSearchTokensBlock,
   type VaultSearchDoc,
   type VaultSearchRanking,
@@ -72,17 +76,17 @@ async function buildCorpus(): Promise<VaultSearchDoc[]> {
     if (isHidden(file.path)) continue
     const cut = file.path.lastIndexOf('/')
     const folder = cut > 0 ? file.path.slice(0, cut) : ''
-    const name = stemOf(file.path.slice(cut + 1)).toLowerCase()
+    const name = foldSearchTextBlock(stemOf(file.path.slice(cut + 1)))
     const note = noteByPath.get(file.path)
-    const title = note?.title.toLowerCase() ?? ''
+    const title = foldSearchTextBlock(note?.title ?? '')
     docs.push({
       path: file.path,
       kind: 'file',
       name,
       title: title === name ? '' : title,
-      tags: note ? note.tags.join(' ').toLowerCase() : '',
-      folder: folder.toLowerCase(),
-      content: note?.searchText ?? '',
+      tags: note ? foldSearchTextBlock(note.tags.join(' ')) : '',
+      folder: foldSearchTextBlock(folder),
+      content: foldSearchTextBlock(note?.searchText ?? ''),
       mtime: file.mtime,
       generated: isAppGeneratedVaultPathBlock(file.path),
     })
@@ -102,10 +106,10 @@ async function buildCorpus(): Promise<VaultSearchDoc[]> {
     docs.push({
       path,
       kind: 'folder',
-      name: path.slice(cut + 1).toLowerCase(),
+      name: foldSearchTextBlock(path.slice(cut + 1)),
       title: '',
       tags: '',
-      folder: cut > 0 ? path.slice(0, cut).toLowerCase() : '',
+      folder: cut > 0 ? foldSearchTextBlock(path.slice(0, cut)) : '',
       content: '',
       mtime,
       generated: isAppGeneratedVaultPathBlock(path),
@@ -155,13 +159,65 @@ export async function searchVaultOrch(query: string, options: VaultSearchOptions
   scheduleRelease()
   // Full text comes from the shared on-disk index; when there is none yet,
   // content falls back to each note's cached excerpt.
-  const [docs, contentHits] = await Promise.all([
-    corpus(),
-    options.kind === 'folder'
-      ? Promise.resolve(undefined)
-      : fullText().then(m => m.lookupFullTextOrch(vaultSearchTokensBlock(query))).catch(() => undefined),
-  ])
-  return rankVaultSearchBlock(docs, query, { ...options, contentHits })
+  const [docs, contentHits] = await Promise.all([corpus(), notesHolding(query, options)])
+  const asTyped = rankVaultSearchBlock(docs, query, { ...options, contentHits })
+  // A day written out also stands for the note named after it.
+  const dated = writtenDateBlock(vaultSearchTokensBlock(query))
+  if (dated) return bestOfBoth(asTyped, rankVaultSearchBlock(docs, dated.join(' '), options), options.limit)
+  if (asTyped.total > 0) return asTyped
+  return searchLoosely(docs, query, options, contentHits)
+}
+
+/** Which notes hold each word in their text, by the word without accents. The index has words as they are written, so both are asked. */
+async function notesHolding(query: string, options: VaultSearchOptions): Promise<Map<string, Set<string>> | undefined> {
+  if (options.kind === 'folder') return undefined
+  const typed = typedWordsBlock(query)
+  const found = await fullText().then(m => m.lookupFullTextOrch([...new Set([...typed, ...typed.map(foldSearchTextBlock)])])).catch(() => undefined)
+  if (!found) return undefined
+  const byWord = new Map<string, Set<string>>()
+  for (const [word, paths] of found) {
+    const folded = foldSearchTextBlock(word)
+    const known = byWord.get(folded)
+    byWord.set(folded, known ? new Set([...known, ...paths]) : paths)
+  }
+  return byWord
+}
+
+function bestOfBoth(one: VaultSearchRanking, two: VaultSearchRanking, limit = Infinity): VaultSearchRanking {
+  const best = new Map(one.hits.map(hit => [hit.path, hit]))
+  for (const hit of two.hits) if (hit.score > (best.get(hit.path)?.score ?? -Infinity)) best.set(hit.path, hit)
+  const hits = [...best.values()].sort((a, b) => b.score - a.score).slice(0, limit)
+  return { hits, total: Math.max(one.total, two.total, best.size) }
+}
+
+/** Nothing has every word. First each word that is nowhere is taken as misspelled; then a note may lack up to half of them. */
+async function searchLoosely(docs: VaultSearchDoc[], query: string, options: VaultSearchOptions, contentHits: Map<string, Set<string>> | undefined): Promise<VaultSearchRanking> {
+  const tokens = vaultSearchTokensBlock(query)
+  const needed = neededSearchWordsBlock(tokens)
+  const isNowhere = (token: string) => needed.has(token) && !contentHits?.get(token)?.size && !isSearchWordKnownBlock(docs, token)
+  const words = tokens.map(token => (isNowhere(token) && nearestSearchWordBlock(token, nameWordsOf(docs))) || token)
+  const corrected = words.join(' ')
+  const isCorrected = corrected !== tokens.join(' ')
+  const hits = isCorrected ? await notesHolding(corrected, options) : contentHits
+  const ranking = isCorrected ? rankVaultSearchBlock(docs, corrected, { ...options, contentHits: hits }) : { hits: [], total: 0 }
+  const count = neededSearchWordsBlock(words).size
+  if (ranking.total > 0 || count < 3) return ranking
+  return rankVaultSearchBlock(docs, corrected, { ...options, contentHits: hits, mayMiss: Math.floor(count / 2) })
+}
+
+const _nameWords = new WeakMap<VaultSearchDoc[], Map<string, number>>()
+
+/** Every word of a name, title or tag, with how often it is there: what a misspelling can be of. Goes when the corpus goes. */
+function nameWordsOf(docs: VaultSearchDoc[]): Map<string, number> {
+  const known = _nameWords.get(docs)
+  if (known) return known
+  const words = new Map<string, number>()
+  for (const { name, title, tags, generated } of docs) {
+    if (generated) continue
+    for (const word of `${name} ${title} ${tags}`.split(/[^\p{L}\p{N}]+/u)) if (word.length > 2) words.set(word, (words.get(word) ?? 0) + 1)
+  }
+  _nameWords.set(docs, words)
+  return words
 }
 
 /** The user's most recently modified files (app-generated data left out) —
