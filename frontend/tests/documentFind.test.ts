@@ -66,7 +66,7 @@ describe('a search through a long document', () => {
     expect(search.order[0]).toBe(500)
     expect(search.order[899]).toBe(499)
     expect(search.shown).toEqual([{ part: 700, index: 0 }])
-    expect(search.states.at(-1)).toEqual({ total: 4, position: 2, done: true, hasText: true })
+    expect(search.states[search.states.length - 1]).toEqual({ total: 4, position: 2, done: true, hasText: true })
   })
 
   it('stops reading when it is closed or something else is typed', async () => {
@@ -83,7 +83,7 @@ describe('a search through a long document', () => {
     const reads = search.read.mock.calls.length
     for (const direction of [1, 1, 1, -1] as const) search.run.step(direction)
     expect(search.shown).toEqual([[0, 0], [0, 1], [2, 0], [0, 0], [2, 0]].map(([part, index]) => ({ part, index })))
-    expect(search.states.at(-1)?.position).toBe(2)
+    expect(search.states[search.states.length - 1]?.position).toBe(2)
     expect(search.read).toHaveBeenCalledTimes(reads)
   })
 
