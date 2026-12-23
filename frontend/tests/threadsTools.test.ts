@@ -374,7 +374,7 @@ describe('thinkspc threads', () => {
 
   it('brings a topic back on a day, or not any more', async () => {
     const { tools, at } = setUp()
-    const mark = () => readThreadPostBlock(at(7).comments.at(-1)!).work
+    const mark = () => readThreadPostBlock(at(7).comments.slice(-1)[0]).work
     await tools['threads.remind']({ as: 'w-a', where: '7', on: '2027-01-04' })
     expect(mark()).toEqual({ step: 'remind', id: ID, on: '2027-01-04' })
     await tools['threads.remind']({ as: 'w-a', where: '7', on: 'none' })
