@@ -325,14 +325,28 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
   }
 
   /** What is left of what a topic was given: the facts, and nothing on what to do with them. */
-  async function leftOf(here: Issue): Promise<string> {
+  /** Who worked, since then, on a topic or on anything inside the place. */
+  async function workersUnder(known: Map<number, Issue>, place: Issue, since: string): Promise<Set<string>> {
+    const ids = new Set<string>()
+    for (const issue of known.values()) {
+      let up: Issue | undefined = issue
+      for (let depth = 0; up && up !== place && depth < 10; depth += 1) up = up.parent === null ? undefined : known.get(up.parent)
+      if (up !== place || !isTopic(issue) || issue.posts === 0) continue
+      // Settled before it was given: nobody was on it since.
+      if (issue.closedAt && issue.closedAt < since) continue
+      for (const id of threadWorkersSinceBlock(await saidIn(issue), since)) ids.add(id)
+    }
+    return ids
+  }
+
+  async function leftOf(known: Map<number, Issue>, here: Issue): Promise<string> {
     const said = await saidIn(here)
     const given = threadGivenBlock(said)
     if (!given) return `Nothing is given for ${label(here)}: no share of the week, and no time.`
     const now = nowMs()
     const lines: string[] = []
     if (given.share !== null) {
-      const used = weekShareUsedBlock(await deps.usageLog(), { since: given.at, sessionIds: threadWorkersSinceBlock(said, given.at), now })
+      const used = weekShareUsedBlock(await deps.usageLog(), { since: given.at, sessionIds: [...await workersUnder(known, here, given.at)], now })
       lines.push(used.isOver ? `The ${given.share}% was for a week that has ended.`
         : !used.isMeasured ? `${given.share}% of the week is given; nothing is measured since.`
           : `${used.percent.toFixed(1)}% of the week used, of ${given.share}%${used.percent >= given.share ? ': used up' : ''}.`)
@@ -566,6 +580,22 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       return says(`${label(here)}: whoever goes on starts from this.`)
     },
 
+    'threads.fix': async ({ as, where, text, by }) => {
+      mayWrite(as)
+      const asked = addressed(by) ?? as
+      if (!isThreadNameBlock(asked)) throw new Error('--by takes one name: the person, or a session.')
+      const work = workMark({ step: 'fix', id: deps.sessionId ?? '', by: asked })
+      const { here } = await look(where)
+      mustBeTopic(here, 'Only work on a topic is sent back.')
+      mustBeOpen(here)
+      const said = await saidIn(here)
+      const last = said[said.length - 1]
+      if (!(last?.work?.step === 'fix' && last.work.by === asked && last.text === text.trim())) await say(here, { session: as, text, work }, { said })
+      await setWaiting(here, false)
+      listeners.register(as)
+      return says(`${label(here)}: written down as asked by ${asked}. Whoever takes it on: thinkspc threads work ${here.number}, and a result when it is done.`)
+    },
+
     'threads.remind': async ({ as, where, on }) => {
       mayWrite(as)
       const day = on === 'none' ? null : on
@@ -641,7 +671,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
 
     'threads.share': async ({ where }) => {
       const { known, here } = await look(where)
-      if (isTopic(here)) return says(await leftOf(here))
+      if (isTopic(here)) return says(await leftOf(known, here))
       const project = isProject(here) ? here : known.get(here.parent ?? 0)
       const general = project && isProject(project) ? namedIssue(known, isChannel, ['general'], project.number) : undefined
       if (!project || !general) throw new Error('Name a project: thinkspc threads share <project>.')
@@ -649,15 +679,7 @@ export function createThreadsToolsBlock(deps: ThreadsToolsDepsBlock): ThreadsToo
       if (!given) return says(`No share of the week is given for ${project.title}. Do not work through its ideas; ${person} gives one in the Build tab, or by posting in its general: @<coordinator> Work through #ideas with 10% of this week.`)
       const now = nowMs()
       // Everyone who worked on the project's topics since, and whoever coordinates it.
-      const ids = new Set(listeners.idsOf(given.to))
-      for (const issue of known.values()) {
-        let up: Issue | undefined = issue
-        for (let depth = 0; up && up !== project && depth < 10; depth += 1) up = up.parent === null ? undefined : known.get(up.parent)
-        if (up !== project || !isTopic(issue) || issue.posts === 0) continue
-        // Settled before it was given: nobody was on it since.
-        if (issue.closedAt && issue.closedAt < given.at) continue
-        for (const id of threadWorkersSinceBlock(await saidIn(issue), given.at)) ids.add(id)
-      }
+      const ids = new Set([...listeners.idsOf(given.to), ...await workersUnder(known, project, given.at)])
       const used = weekShareUsedBlock(await deps.usageLog(), { since: given.at, sessionIds: [...ids], now })
       if (used.isOver) return says(`The ${given.share}% for ${project.title} was for a week that has ended. Start nothing new; ask ${person} for a share of this one.`)
       const said = `${used.percent.toFixed(1)}% of the week used, of the ${given.share}% ${person} gave ${project.title} on ${given.at.slice(0, 16).replace('T', ' ')} UTC.`

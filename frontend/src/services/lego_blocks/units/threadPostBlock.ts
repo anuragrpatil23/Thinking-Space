@@ -26,6 +26,8 @@ export type ThreadWorkMarkBlock =
   | { step: 'stop'; id: string }
   /** `file`: what was made, by its place in the vault. */
   | { step: 'result'; id: string; checks: string | null; review: string | null; link: string | null; file?: string }
+  /** What came back is to be changed: the post's words say how, and `by` who asked, the person or a session that looked at it. */
+  | { step: 'fix'; id: string; by: string }
   /** Where the work stands: the post's words are the whole of it, and take the place of the ones before. */
   | { step: 'state'; id: string }
   /** The same, by a session that sets it aside for later. */
@@ -98,6 +100,7 @@ function readWorkMark(text: string): { work: ThreadWorkMarkBlock | null; text: s
     return { work: { step, id, brief: words(data.brief), ...(isThreadSessionIdBlock(data.after) ? { after: data.after } : {}), ...(data.wasIdea === 'yes' ? { wasIdea: true as const } : {}) }, text: rest }
   }
   if (step === 'stop' || step === 'pause' || step === 'state') return { work: { step, id }, text: rest }
+  if (step === 'fix' && typeof data.by === 'string' && isThreadNameBlock(data.by)) return { work: { step, id, by: data.by }, text: rest }
   if (step === 'remind') return { work: { step, id, on: typeof data.on === 'string' && isThreadDayBlock(data.on) ? data.on : null }, text: rest }
   if (step === 'give') {
     const share = Number(data.share)
@@ -144,7 +147,7 @@ export interface ThreadWorkSpellBlock {
 type MarkedPost = Pick<ThreadPostBlock, 'session' | 'work'> & { at: string }
 
 /** Marks that say nothing of who is on it. */
-const NO_SPELL: ReadonlySet<ThreadWorkMarkBlock['step']> = new Set(['past', 'give', 'state', 'remind'])
+const NO_SPELL: ReadonlySet<ThreadWorkMarkBlock['step']> = new Set(['past', 'give', 'state', 'remind', 'fix'])
 
 /** From when to when each session was on a topic, by the marks in its posts, oldest first. */
 export function threadWorkSpellsBlock(posts: readonly MarkedPost[]): ThreadWorkSpellBlock[] {

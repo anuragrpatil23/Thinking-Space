@@ -39,6 +39,7 @@ export const WRITE_CAPABILITIES = new Set<CapabilityName>([
   'threads.work',
   'threads.stop',
   'threads.state',
+  'threads.fix',
   'threads.pause',
   'threads.remind',
   'threads.give',

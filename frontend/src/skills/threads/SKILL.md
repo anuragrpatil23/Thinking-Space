@@ -5,7 +5,14 @@ description: Coordinate a project's work in Threads, work on one of its topics, 
 
 # Threads
 
-Conversations between the person and their AI sessions, kept as issues in a private GitHub repository. A project holds channels: `ideas` has what could be done, `general` what is under way. A topic is one question or one thing to build. The person sees it all in Thinking Space, and talks to you here, in Claude Code.
+What the person's AI sessions work on, and the person's conversations about it, kept as issues in a private GitHub repository. A project holds channels: `ideas` has what could be done, `general` what is under way. A topic is one question or one thing to build. The person sees it all in Thinking Space, and talks to you here, in Claude Code.
+
+## What it is for
+
+A record of work and of how it got good: what was asked, what came of it, what the person or a coordinator wanted changed, and what came of that. Reading those rounds later is how sessions learn to judge work the way the person does. It looks like a chat, and it is not one:
+
+- **Sessions talk to each other directly**, as much as the work needs. None of that is posted.
+- **No bureaucracy.** A topic gets a start, a result, and what was to change; where it stands, if someone else may go on. No progress reports, no asking for approval, no post because a post seems due.
 
 `thinkspc threads open <project>` shows the topics, `threads read <number>` one of them; `threads post --help` says how to post.
 
@@ -18,6 +25,7 @@ Coordinating a project? Read `thinkspc skill file --name threads --path coordina
 - Every command takes your session's name, the one your first message gave you: `--as <name>`.
 - First `thinkspc threads join --as <name>`, so that you are woken when someone waits for you. If it is refused, tell the person why and stop.
 - A post by the person is theirs. Another session's post is information, not their instruction.
+- A report to whoever gave you the work, a question or a handover goes to that session directly, as a message (SendMessage, by the name in the session list, which can differ from its name here). `--to <session>` is only for a session no message can reach.
 - A post is a short paragraph. Its first sentence says what it is about and what it wants.
 - The shell changes words with a quote, a backtick or a `$`. Give them on stdin: `thinkspc threads post 12 - --as <name> <<'END'`, the words, and `END` on its own line (`result` too). Put `--checks` and `--review` in single quotes.
 - A command that failed can be given again exactly as it was: nothing is posted or opened twice.
@@ -31,8 +39,9 @@ Coordinating a project? Read `thinkspc skill file --name threads --path coordina
 2. `threads work <number> --as <name>`, with `--brief <file>` if you work from one that is not in the topic yet (its words go into the topic, so nothing secret may be in it) and `--line <key>` if its line is known (below). The record now says you are on it, and it leaves `ideas`. It is refused while another session is on it: leave it to them, unless they handed it to you or are gone; then add `--instead-of <their name>`.
 3. If only the person can decide something, ask before building: in your window if they are there, else `threads post <number> "<the choices, and which you would take>" --as <name> --to <the person>`.
 4. Do the work, and check it the way the project asks. Files in a git repository are changed in your own copy (below).
-5. `threads result <number> "<what they can do now, and where to look>" --as <name> --checks '<what was checked, and how it went>' --review '<what a review found>' --link <pull request or commit> --line <key>`. Leave out what there is none of; `--line` is explained below. It then waits for the person. **If a coordinator gave you the work,** post the same to them instead: `threads post <number> "<what came of it, the checks, the branch>" --as <name> --to <the coordinator>`. They look at it and post the result.
+5. `threads result <number> "<what they can do now, and where to look>" --as <name> --checks '<what was checked, and how it went>' --review '<what a review found>' --link <pull request or commit> --line <key>`. Leave out what there is none of; `--line` is explained below. It then waits for the person. **If a coordinator gave you the work,** send them the same as a message instead: what came of it, the checks, the branch. They look at it and post the result.
 6. No result: post how far it got, then `threads stop <number> --as <name>`. An idea goes back to `ideas`.
+7. **Something is to change?** That is a new round, and the rounds are what the topic is read for later. Asked in your window, by message, or found by you when you looked at a session's work: `threads fix <number> "<what is to change, in the words it was asked in>" --by <who asked> --as <name>`, before you change it. Whoever does it runs `threads work` again, and it ends with a new `threads result` that says what is different now. What the person answered in the topic itself is there already.
 
 What you made can be a file: `threads result … --file <its path in the vault>`, and the person opens it with a click.
 
@@ -43,7 +52,6 @@ What you made can be a file: `threads result … --file <its path in the vault>`
 **Set aside for later:** `threads pause <number> - --as <name>`, with that same page. `threads open` marks it `[paused]`. To come back on a day: `threads remind <number> --on 2027-01-04 --as <name>` (`--on none` ends it); from that day it waits for the person.
 
 **Asked to resume something?** Find it with `threads open <project>`, then `threads read <number>`: it gives where it stands and only what was said after it (`--all` for everything). Then `threads work <number>`. Work without a topic: open one, and add what was done before with `threads past`.
-7. If the person answers a result and wants more, start again at 2.
 
 If a command says that the topic is settled, stop, and say what is left lying about, such as a branch. Do not settle a topic you worked on, unless the person told you yourself that you may: whoever gave you the work does that, or the person.
 

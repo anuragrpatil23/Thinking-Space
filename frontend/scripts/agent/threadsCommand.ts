@@ -64,6 +64,7 @@ export const THREADS_COMMAND_EXAMPLES: Record<string, string[]> = {
   'threads.line': ['thinkspc threads line 12 my-project-und-sidebar --as my-session'],
   'threads.join': ['thinkspc threads join --as my-project-coordinator'],
   'threads.state': ['thinkspc threads state 12 - --as my-session < state.md'],
+  'threads.fix': ['thinkspc threads fix 12 "The line is too thick on a phone." --by Ada --as my-session'],
   'threads.pause': ['thinkspc threads pause 12 - --as my-session < state.md'],
   'threads.remind': ['thinkspc threads remind 12 2027-01-04 --as my-session'],
   'threads.give': ['thinkspc threads give 12 --share 3 --for 1h --as my-session'],
@@ -75,7 +76,7 @@ type Field = { flag: string; required: boolean; note?: string }
 const AS: Field = { flag: 'as', required: true, note: "this session's own name; it stands at the top of the post, because every session posts through one bot" }
 const TOPIC: Field = { flag: 'where', required: true, note: 'the number of a topic; the flag itself can be left out' }
 const PLACE: Field = { flag: 'where', required: true, note: 'the number of a topic, or a channel: my-project/ideas, my-project (its general), or ideas for what is in no project; the flag itself can be left out' }
-const TO: Field = { flag: 'to', required: false, note: 'who should look: a session, or the person, who then sees that it waits for them. In topics only' }
+const TO: Field = { flag: 'to', required: false, note: 'the person, who then sees that it waits for them; or a session that a message cannot reach. In topics only' }
 const LINE: Field = { flag: 'line', required: false, note: 'the key of the line in So Far this belongs under; `thinkspc ai_activity.undertakings.list` shows them' }
 const BRIEF: Field = { flag: 'brief', required: false, note: 'the file the work is done from; its words go into the topic, folded, so nothing secret may be in it' }
 const text = (note: string): Field => ({ flag: 'text', required: true, note: `${note}; the flag itself can be left out, and - reads it from stdin` })
@@ -92,6 +93,7 @@ export const THREADS_COMMAND_FIELDS: Record<string, Field[]> = {
   'threads.work': [TOPIC, AS, BRIEF, { flag: 'insteadOf', required: false, note: 'the session this one takes the topic over from: it handed it over, or is gone' }, LINE],
   'threads.stop': [TOPIC, AS, { flag: 'insteadOf', required: false, note: 'say it for another session, which is gone' }],
   'threads.state': [TOPIC, text('what is done, what is next, what is undecided, and which files matter: a page at most'), AS],
+  'threads.fix': [TOPIC, text('what is to change, in the words it was asked in'), AS, { flag: 'by', required: false, note: 'who asked: the person, or a session; without it, this session' }],
   'threads.pause': [TOPIC, text('where it stands, as in threads state'), AS],
   'threads.remind': [TOPIC, { flag: 'on', required: true, note: 'the day, 2027-01-04; or none, to take it back' }, AS],
   'threads.give': [TOPIC, { flag: 'share', required: false, note: 'percent of the week, as the person said it: 3' }, { flag: 'for', required: false, note: 'how long, from now: 1h, 45m or 1h30m' }, AS],

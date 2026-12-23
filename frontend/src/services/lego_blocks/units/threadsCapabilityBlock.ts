@@ -20,6 +20,7 @@ export interface ThreadsCapabilityInputs {
   'threads.work': As & Where & { brief?: string; insteadOf?: string; line?: string }
   'threads.stop': As & Where & { insteadOf?: string }
   'threads.state': As & Where & { text: string }
+  'threads.fix': As & Where & { text: string; by?: string }
   'threads.pause': As & Where & { text: string }
   'threads.remind': As & Where & { on: string }
   'threads.give': As & Where & { share?: string; for?: string }
@@ -49,6 +50,7 @@ export const THREADS_CAPABILITIES_BLOCK: { name: ThreadsCapabilityName; descript
   { name: 'threads.line', description: 'Put a topic, also a settled one, under a line of So Far, with the sessions that worked on it.', readOnly: false },
   { name: 'threads.join', description: 'Be woken under this name when someone in Threads waits for this session; posting does the same.', readOnly: false },
   { name: 'threads.state', description: 'Write where the work on a topic stands, in place of what stood there: whoever goes on starts from it.', readOnly: false },
+  { name: 'threads.fix', description: 'Write down what the person, or whoever looked at the work, wants changed in it. The topic then shows each round: what came of it, what was to change, what came of that.', readOnly: false },
   { name: 'threads.pause', description: 'Set a topic aside for later, with where it stands.', readOnly: false },
   { name: 'threads.remind', description: 'Have a topic wait for the person from a day on.', readOnly: false },
   { name: 'threads.give', description: 'Write down the part of the week and the time the person gave this session for a topic.', readOnly: false },
@@ -69,6 +71,7 @@ export const THREADS_POSITIONS_BLOCK: Record<ThreadsCapabilityName, string[]> = 
   'threads.work': ['where'],
   'threads.stop': ['where'],
   'threads.state': ['where', 'text'],
+  'threads.fix': ['where', 'text'],
   'threads.pause': ['where', 'text'],
   'threads.remind': ['where', 'on'],
   'threads.give': ['where'],

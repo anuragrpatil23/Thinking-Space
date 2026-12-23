@@ -342,6 +342,18 @@ describe('thinkspc threads', () => {
     await expect(tools['threads.give']({ as: 'w-a', where: 'my-app', share: '3' })).rejects.toThrow('Only a topic')
   })
 
+  it('counts the work on topics inside the one the share was given to', async () => {
+    const OTHER = 'bbbbbbbb-2222-4222-8222-222222222222'
+    const at = Date.UTC(2026, 11, 22, 10) / 1000
+    const row = (minute: number, weekly: number, cost: number) => JSON.stringify({ t: at + minute * 60, sid: OTHER, sd: weekly, sdr: at + 86_400, cost, model: 'm' })
+    const { tools, at: issue } = setUp({ usage: [row(1, 10, 1), row(10, 12, 3)].join('\n') })
+    await tools['threads.give']({ as: 'w-a', where: '7', share: '3' })
+    await tools['threads.topic']({ as: 'w-a', where: '7', title: 'A part of it', text: 'The first step' })
+    const part = Number((await tools['threads.open']({ where: '7' })).report.match(/(\d+)\. A part of it/)![1])
+    issue(part).comments.push(writeThreadPostBlock({ session: 'w-b', text: 'Started on this.', work: { step: 'start', id: OTHER } }))
+    expect((await tools['threads.share']({ where: '7' })).report).toBe('2.0% of the week used, of 3%.')
+  })
+
   it('sets a topic aside where a list shows it, until someone takes it up', async () => {
     const { tools, at } = setUp()
     await tools['threads.work']({ as: 'w-a', where: '7' })
@@ -370,6 +382,19 @@ describe('thinkspc threads', () => {
     expect(await read()).not.toContain('Then three')
     await expect(tools['threads.state']({ as: 'w-a', where: '7', text: 'x'.repeat(6_001) })).rejects.toThrow('a page')
     await expect(tools['threads.state']({ as: 'w-a', where: 'my-app', text: 'x' })).rejects.toThrow('Only the work on a topic')
+  })
+
+  it('writes down what is to change after a result, and waits for nobody then', async () => {
+    const { tools, at } = setUp()
+    await tools['threads.work']({ as: 'w-a', where: '7' })
+    await tools['threads.result']({ as: 'w-a', where: '7', text: 'It draws.' })
+    expect(at(7).labels).toEqual([WAITING])
+    for (let twice = 0; twice < 2; twice += 1) await tools['threads.fix']({ as: 'w-a', where: '7', text: 'The line is too thick.', by: 'ada' })
+    expect(at(7).labels).toEqual([])
+    expect(at(7).comments).toHaveLength(3)
+    expect(readThreadPostBlock(at(7).comments[2])).toMatchObject({ text: 'The line is too thick.', work: { step: 'fix', id: ID, by: 'Ada' } })
+    await tools['threads.fix']({ as: 'w-b', where: '7', text: 'No test.' })
+    expect(readThreadPostBlock(at(7).comments[3]).work).toMatchObject({ by: 'w-b' })
   })
 
   it('brings a topic back on a day, or not any more', async () => {
