@@ -51,14 +51,8 @@ import {
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { createUrlShortcutOrch } from '@/services/orchestrators/urlShortcutOrch'
 import { getNodeByPath } from '@/services/lego_blocks/integrations/dbBlock'
-import RssFeedPanelBlock from '@/components/lego_blocks/integrations/RssFeedPanelBlock'
-import RssArticleViewBlock from '@/components/lego_blocks/integrations/RssArticleViewBlock'
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
 import RuledNotebookDocumentBlock from '@/components/lego_blocks/integrations/RuledNotebookDocumentBlock'
-import type {
-  RssArticleNavStateBlock,
-  RssFeedItemBlock,
-} from '@/services/lego_blocks/units/rssFeedBlock'
 import type { UILayoutState } from '@/services/lego_blocks/units/uiLayoutBlock'
 import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
 import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
@@ -81,10 +75,8 @@ function dispatchFileOpRefresh(): void {
 const FILE_QUERY_PARAM = 'file'
 const NOTEBOOK_QUERY_PARAM = 'notebook'
 const RULED_NOTEBOOK_QUERY_PARAM = 'ruledNotebook'
-// `?rss=<itemId>` opens that cached article in the reader. Other pages link
-// to an article this way; the param is cleared once the article is open.
+// Old addresses of the Feed, `?rss=<itemId>` for an article and `?feeds=1` for the list: both go to its own page.
 const RSS_ITEM_QUERY_PARAM = 'rss'
-/** `?feeds=1` opens the RSS panel itself (the phone Home's Feeds tile). */
 const RSS_PANEL_QUERY_PARAM = 'feeds'
 const MAX_MOUNTED_INLINE_DOCS = 3
 const EXPLORER_DEFAULT_WIDTH_PX = 320
@@ -199,18 +191,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
   )
   const [mobileExplorerOpen, setMobileExplorerOpen] = useState(false)
   const [graphPeekTarget, setGraphPeekTarget] = useState<PathGraphTarget | null>(null)
-  const [rssPanelOpen, setRssPanelOpen] = useState(false)
   const [browserUrl, setBrowserUrl] = useState<string | null>(null)
-  const [rssActiveArticle, setRssActiveArticle] = useState<{
-    item: RssFeedItemBlock
-    onItemUpdate: (updated: RssFeedItemBlock) => void
-    onItemRemove: () => void
-    presetTags: string[]
-    tagColors: Record<string, string>
-  } | null>(null)
-  // Published by RssFeedPanelBlock so the open article can step through the
-  // same row queue the list is showing.
-  const [rssArticleNav, setRssArticleNav] = useState<RssArticleNavStateBlock | null>(null)
   const notebookPathFromRoute = routeOverride !== undefined
     ? readThinkingSpaceRouteParamBlock(routeOverride, NOTEBOOK_QUERY_PARAM)
     : (searchParams.get(NOTEBOOK_QUERY_PARAM)?.trim() || null)
@@ -255,7 +236,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
   // mode) or showing a single document/page (detail mode) — never split. The
   // push transition slides between these full-screen states. This collapses
   // the desktop split layout into two mutually-exclusive iPhone screens.
-  const hasInlineContentForPhone = !!(inlinePath || ruledNotebookFilePath || notebookFolderPath || rssActiveArticle || browserUrl)
+  const hasInlineContentForPhone = !!(inlinePath || ruledNotebookFilePath || notebookFolderPath || browserUrl)
   const phoneListMode = isIPhoneIosSurface && !hasInlineContentForPhone
   const phoneDetailMode = isIPhoneIosSurface && hasInlineContentForPhone
 
@@ -268,10 +249,6 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
   useNativeBackHandlerBlock({
     active: phoneDetailMode,
     onBack: () => {
-      if (rssActiveArticle) {
-        setRssActiveArticle(null)
-        return
-      }
       if (browserUrl) {
         setBrowserUrl(null)
         return
@@ -294,7 +271,6 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
 
   const isGoogleWorkspaceInlinePath = isGoogleWorkspacePathBlock(inlinePath)
   const useInstantExplorerToggle = showInlineSidebar && isGoogleWorkspaceInlinePath
-  const [rssUrlBarVisible, setRssUrlBarVisible] = useState(!isIosSurface)
   const inlineExplorerTitle = isIPhoneIosSurface ? 'Explorer' : 'Thinking Space Explorer'
 
   const rememberMountedInlinePath = useCallback((path: string, initialMode: MarkdownViewerMode) => {
@@ -382,7 +358,6 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
     if (path) {
       rememberMountedInlinePath(path, mode)
       setBrowserUrl(null) // clear browser URL when opening a file
-      setRssActiveArticle(null)
     }
     setInlinePath(path)
     setNotebookFolderPath(null)
@@ -490,7 +465,6 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
     setInlineInitialModeByPath({})
     setNotebookFolderPath(folderPath)
     setBrowserUrl(null)
-    setRssActiveArticle(null)
     setRuledNotebookFilePath(null)
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
@@ -522,7 +496,6 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
     setInlineInitialModeByPath({})
     setNotebookFolderPath(null)
     setBrowserUrl(null)
-    setRssActiveArticle(null)
     setRuledNotebookFilePath(filePath)
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
@@ -606,22 +579,6 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
     dispatchFileOpRefresh()
     return outputPath
   }, [setInlinePathAndSyncUrl])
-
-  const handleRssOpenArticle = useCallback((
-    item: RssFeedItemBlock,
-    onItemUpdate: (updated: RssFeedItemBlock) => void,
-    onItemRemove: () => void,
-    presetTags: string[],
-    tagColors: Record<string, string>,
-  ) => {
-    const article = { item, onItemUpdate, onItemRemove, presetTags, tagColors }
-    phonePushDetail(() => {
-      setRssActiveArticle(article)
-      setRssUrlBarVisible(!isIosSurface)
-      setBrowserUrl(null)
-      setMobileExplorerOpen(false)
-    })
-  }, [isIosSurface, phonePushDetail])
 
   // The Feed has its own page: old links to it, or to an article (`?rss=<itemId>`), go there.
   useEffect(() => {
@@ -828,15 +785,6 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
   useEffect(() => {
     const explorerCollapsedForChrome = explorerCollapsed
 
-    if (rssActiveArticle) {
-      dispatchThinkingSpaceGoogleWorkspaceChromeStateBlock({
-        enabled: true,
-        explorerCollapsed: explorerCollapsedForChrome,
-        headerVisible: rssUrlBarVisible,
-        showHeaderToggle: true,
-      })
-      return
-    }
     if (isIosSurface) {
       // Always show explorer toggle in top chrome on iOS
       dispatchThinkingSpaceGoogleWorkspaceChromeStateBlock({
@@ -853,7 +801,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
       headerVisible: !inlineDocHeaderHidden,
       showHeaderToggle: Boolean(inlinePath || notebookFolderPath || ruledNotebookFilePath),
     })
-  }, [explorerCollapsed, inlineDocHeaderHidden, inlinePath, notebookFolderPath, ruledNotebookFilePath, rssActiveArticle, rssUrlBarVisible, isIosSurface])
+  }, [explorerCollapsed, inlineDocHeaderHidden, inlinePath, notebookFolderPath, ruledNotebookFilePath, isIosSurface])
 
   useEffect(() => {
     return () => {
@@ -875,10 +823,6 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
       setMobileExplorerOpen(prev => !prev)
     }
     const onToggleHeader = () => {
-      if (rssActiveArticle) {
-        setRssUrlBarVisible(prev => !prev)
-        return
-      }
       setInlineDocHeaderHidden(prev => !prev)
     }
 
@@ -888,7 +832,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
       window.removeEventListener(THINKING_SPACE_GOOGLE_WORKSPACE_TOGGLE_EXPLORER_EVENT_BLOCK, onToggleExplorer as EventListener)
       window.removeEventListener(THINKING_SPACE_GOOGLE_WORKSPACE_TOGGLE_HEADER_EVENT_BLOCK, onToggleHeader as EventListener)
     }
-  }, [iosInlineMode, showInlineSidebar, rssActiveArticle])
+  }, [iosInlineMode, showInlineSidebar])
 
   useEffect(() => {
     const handleResize = () => {
@@ -990,72 +934,51 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
     drawerSwipeStartRef.current = null
   }
 
-  // Icon-only RSS toggle in the explorer top toolbar (all surfaces — the
-  // iPhone full-width "RSS Feeds" row was folded into this on 2026-07-19 to
-  // give the tree back its vertical room).
-  // Left out of the static web build, which cannot fetch feeds (staticWebBuildBlock).
-  // The feed moved to F9's Feed subtab (2026-10-23); the Explorer no longer
-  // offers a toggle for it. The slot stays so the toolbar keeps its shape.
-  const rssExplorerToolbarButton = null
-  const useTopRssExplorerToggle = isIPhoneIosSurface
-
   const inlineExplorerContent = useMemo(() => (
     <>
       {/* On iPhone the title moves inside the explorer as an iOS large title
           (see `phoneLargeTitle`). Everywhere else the explorer draws its own
           calm header (moon sliver, greeting, ＋/⋯) in place of the old
           "THINKING SPACE EXPLORER" micro-label strip that lived here. */}
-      {rssPanelOpen ? (
-        <div className="min-h-0 flex-1">
-          <RssFeedPanelBlock
-            onOpenArticle={handleRssOpenArticle}
-            onNavStateChange={setRssArticleNav}
-            articleOpen={rssActiveArticle !== null}
-            onClose={() => { setRssPanelOpen(false); setRssActiveArticle(null) }}
-          />
-        </div>
-      ) : (
-        <div className="min-h-0 flex-1">
-          <VaultExplorerBlock
-            ref={explorerHandleRef}
-            loadEntries={listFolderEntries}
-            selectedPath={ruledNotebookFilePath ?? inlinePath}
-            sessionTelemetry={sessionTelemetry}
-            listenToGlobalSyncRefresh
-            onOpenFile={handleExplorerOpenFile}
-            onOpenFileAsRuledNotebook={openRuledNotebookView}
-            onCreateFolder={handleExplorerCreateFolder}
-            onCreateFile={handleExplorerCreateFile}
-            onCreateCsvFile={handleExplorerCreateCsvFile}
-            onCreateDrawing={handleExplorerCreateDrawing}
-            onCreateLink={handleExplorerCreateLink}
-            onCopyAbsolutePath={handleExplorerCopyAbsolutePath}
-            onOpenInNewTab={handleExplorerOpenInNewTab}
-            onOpenInNewWindow={isCapacitorNative() ? undefined : handleExplorerOpenInNewWindow}
-            onDuplicateFile={handleExplorerDuplicateFile}
-            onRenamePath={handleExplorerRenamePath}
-            onDeleteFile={handleExplorerDeleteFile}
-            onDeleteFolder={handleExplorerDeleteFolder}
-            onOpenInFinder={handleExplorerOpenInFinder}
-            loadFileTags={handleExplorerLoadFileTags}
-            onMovePath={handleExplorerMovePath}
-            onOpenFolderAsNotebook={openNotebookView}
-            onShowInGraph={handleExplorerShowInGraph}
-            toolbarActionsSlot={rssExplorerToolbarButton}
-            collapseSearchToButton={useTopRssExplorerToggle}
-            phoneLargeTitle={isIPhoneIosSurface ? inlineExplorerTitle : ''}
-            calmHeader={!isIPhoneIosSurface}
-            draggableFiles
-            draggableFolders
-            title=""
-          />
-        </div>
-      )}
-      {!useTopRssExplorerToggle ? (
+      <div className="min-h-0 flex-1">
+        <VaultExplorerBlock
+          ref={explorerHandleRef}
+          loadEntries={listFolderEntries}
+          selectedPath={ruledNotebookFilePath ?? inlinePath}
+          sessionTelemetry={sessionTelemetry}
+          listenToGlobalSyncRefresh
+          onOpenFile={handleExplorerOpenFile}
+          onOpenFileAsRuledNotebook={openRuledNotebookView}
+          onCreateFolder={handleExplorerCreateFolder}
+          onCreateFile={handleExplorerCreateFile}
+          onCreateCsvFile={handleExplorerCreateCsvFile}
+          onCreateDrawing={handleExplorerCreateDrawing}
+          onCreateLink={handleExplorerCreateLink}
+          onCopyAbsolutePath={handleExplorerCopyAbsolutePath}
+          onOpenInNewTab={handleExplorerOpenInNewTab}
+          onOpenInNewWindow={isCapacitorNative() ? undefined : handleExplorerOpenInNewWindow}
+          onDuplicateFile={handleExplorerDuplicateFile}
+          onRenamePath={handleExplorerRenamePath}
+          onDeleteFile={handleExplorerDeleteFile}
+          onDeleteFolder={handleExplorerDeleteFolder}
+          onOpenInFinder={handleExplorerOpenInFinder}
+          loadFileTags={handleExplorerLoadFileTags}
+          onMovePath={handleExplorerMovePath}
+          onOpenFolderAsNotebook={openNotebookView}
+          onShowInGraph={handleExplorerShowInGraph}
+          collapseSearchToButton={isIPhoneIosSurface}
+          phoneLargeTitle={isIPhoneIosSurface ? inlineExplorerTitle : ''}
+          calmHeader={!isIPhoneIosSurface}
+          draggableFiles
+          draggableFolders
+          title=""
+        />
+      </div>
+      {!isIPhoneIosSurface ? (
         <VaultFooterBar vaultRoot={vaultRootPath} onCollapse={handleExplorerCollapseAll} />
       ) : null}
     </>
-  ), [handleExplorerCollapseAll, handleExplorerCreateCsvFile, handleExplorerShowInGraph, inlineExplorerTitle, inlinePath, isIPhoneIosSurface, openRuledNotebookView, rssExplorerToolbarButton, rssPanelOpen, ruledNotebookFilePath, setInlinePathAndSyncUrl, useTopRssExplorerToggle, vaultRootPath])
+  ), [handleExplorerCollapseAll, handleExplorerCreateCsvFile, handleExplorerShowInGraph, inlineExplorerTitle, inlinePath, isIPhoneIosSurface, openRuledNotebookView, ruledNotebookFilePath, setInlinePathAndSyncUrl, vaultRootPath])
 
   const inlineDocumentContent = useMemo(() => {
     if (mountedInlinePaths.length === 0) return null
@@ -1096,7 +1019,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
   ])
 
   /* The stage shows "Open a File to Start"; mirrors its branches below. */
-  const documentStageEmpty = !rssActiveArticle && !browserUrl && !ruledNotebookFilePath && !notebookFolderPath
+  const documentStageEmpty = !browserUrl && !ruledNotebookFilePath && !notebookFolderPath
     && !(inlinePath && inlineDocumentContent)
 
   return (
@@ -1111,9 +1034,8 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
               'ltm-thinking-space-explorer-surface flex min-h-0 flex-col overflow-hidden',
               // iPhone detail mode slides the list off-screen at its full width
               // instead of collapsing it to 0px. A scroller squeezed to zero
-              // width has its scrollTop clamped to 0 by the engine, so the RSS
-              // timeline (and the explorer) lost their position on every
-              // article open. Off-screen keeps the layout — and the offset.
+              // width has its scrollTop clamped to 0 by the engine, so the
+              // explorer lost its position on every open. Off-screen keeps the layout — and the offset.
               phoneListMode ? 'flex-1' : (phoneDetailMode ? 'absolute inset-y-0 left-0 w-full -translate-x-full' : 'ltm-window-part shrink-0'),
               (isExplorerResizing || useInstantExplorerToggle || isIPhoneIosSurface)
                 ? 'transition-none'
@@ -1185,29 +1107,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
           {/* Tap-outside-to-close overlay was for the old iPhone explorer-as-overlay UX.
               In the new push-nav UX iPhone is always single-screen, never overlapped,
               so this overlay isn't needed and would intercept clicks on the file viewer. */}
-          {rssActiveArticle ? (
-            <div className="h-full min-h-0">
-              <RssArticleViewBlock
-                key={rssActiveArticle.item.id}
-                item={rssActiveArticle.item}
-                onClose={() => setRssActiveArticle(null)}
-                onItemUpdate={(updated) => {
-                  setRssActiveArticle(prev => prev ? { ...prev, item: updated } : null)
-                  rssActiveArticle.onItemUpdate(updated)
-                }}
-                onMoved={(newPath) => {
-                  rssActiveArticle.onItemRemove()
-                  setRssActiveArticle(null)
-                  setInlinePathAndSyncUrl(newPath)
-                }}
-                presetTags={rssActiveArticle.presetTags}
-                tagColors={rssActiveArticle.tagColors}
-                suspended={mobileExplorerOpen}
-                hideUrlBar={!rssUrlBarVisible}
-                nav={rssArticleNav}
-              />
-            </div>
-          ) : browserUrl ? (
+          {browserUrl ? (
             <div className="h-full min-h-0">
               <UrlDocumentBlock
                 url={browserUrl}
@@ -1269,51 +1169,36 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
                 <PanelLeftClose />
               </Button>
             </div>
-            {rssPanelOpen ? (
-              <div className="min-h-0 flex-1">
-                {/* No onNavStateChange here on purpose. Feed data is now shared
-                    (useRssFeedsBlock), but nav is per-panel: this drawer can be
-                    mounted at the same time as the inline panel on iOS, and two
-                    publishers would clobber each other's queue. The inline panel
-                    owns nav. */}
-                <RssFeedPanelBlock
-                  onOpenArticle={handleRssOpenArticle}
-                  onClose={() => { setRssPanelOpen(false); setRssActiveArticle(null) }}
-                />
-              </div>
-            ) : (
-              <div className="min-h-0 flex-1">
-                <VaultExplorerBlock
-                  ref={explorerHandleRef}
-                  loadEntries={listFolderEntries}
-                  selectedPath={inlinePath}
-                  sessionTelemetry={sessionTelemetry}
-                  listenToGlobalSyncRefresh
-                  onOpenFile={handleDrawerFileOpen}
-                  onCreateFolder={handleExplorerCreateFolder}
-                  onCreateFile={handleExplorerCreateFile}
-                  onCreateCsvFile={handleExplorerCreateCsvFile}
-                  onCreateDrawing={handleExplorerCreateDrawing}
-                  onCreateLink={handleExplorerCreateLink}
-                  onCopyAbsolutePath={handleExplorerCopyAbsolutePath}
-                  onOpenInNewTab={handleExplorerOpenInNewTab}
-                  onOpenInNewWindow={isCapacitorNative() ? undefined : handleExplorerOpenInNewWindow}
-                  onDuplicateFile={handleExplorerDuplicateFile}
-                  onRenamePath={handleExplorerRenamePath}
-                  onDeleteFile={handleExplorerDeleteFile}
-                  onDeleteFolder={handleExplorerDeleteFolder}
-                  onOpenInFinder={handleExplorerOpenInFinder}
-                  onMovePath={handleExplorerMovePath}
-                  onShowInGraph={handleExplorerShowInGraph}
-                  toolbarActionsSlot={rssExplorerToolbarButton}
-                  collapseSearchToButton={useTopRssExplorerToggle}
-                  draggableFiles
-                  draggableFolders
-                  title=""
-                />
-              </div>
-            )}
-            {!useTopRssExplorerToggle ? (
+            <div className="min-h-0 flex-1">
+              <VaultExplorerBlock
+                ref={explorerHandleRef}
+                loadEntries={listFolderEntries}
+                selectedPath={inlinePath}
+                sessionTelemetry={sessionTelemetry}
+                listenToGlobalSyncRefresh
+                onOpenFile={handleDrawerFileOpen}
+                onCreateFolder={handleExplorerCreateFolder}
+                onCreateFile={handleExplorerCreateFile}
+                onCreateCsvFile={handleExplorerCreateCsvFile}
+                onCreateDrawing={handleExplorerCreateDrawing}
+                onCreateLink={handleExplorerCreateLink}
+                onCopyAbsolutePath={handleExplorerCopyAbsolutePath}
+                onOpenInNewTab={handleExplorerOpenInNewTab}
+                onOpenInNewWindow={isCapacitorNative() ? undefined : handleExplorerOpenInNewWindow}
+                onDuplicateFile={handleExplorerDuplicateFile}
+                onRenamePath={handleExplorerRenamePath}
+                onDeleteFile={handleExplorerDeleteFile}
+                onDeleteFolder={handleExplorerDeleteFolder}
+                onOpenInFinder={handleExplorerOpenInFinder}
+                onMovePath={handleExplorerMovePath}
+                onShowInGraph={handleExplorerShowInGraph}
+                collapseSearchToButton={isIPhoneIosSurface}
+                draggableFiles
+                draggableFolders
+                title=""
+              />
+            </div>
+            {!isIPhoneIosSurface ? (
               <VaultFooterBar vaultRoot={vaultRootPath} onCollapse={handleExplorerCollapseAll} />
             ) : null}
           </aside>

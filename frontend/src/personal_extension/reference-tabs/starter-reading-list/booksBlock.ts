@@ -1,4 +1,4 @@
-import { defineTabCollectionOrch, tabField, type ChipColorBlock, type TabRecordBlock } from '@/components/kit'
+import { defineTabCollectionOrch, tabField, type LabelToneBlock, type TabRecordBlock } from '@/components/kit'
 
 // How a book is stored, and the words and colours for its stored values.
 // Declared once, here, and imported by the page and the panel.
@@ -39,7 +39,7 @@ export type Book = TabRecordBlock<typeof books.fields>
 // Stored values are plain words that read well in the file ("to-read");
 // what the person sees is said here.
 export const BOOK_STATUS_LABEL: Record<BookStatus, string> = { 'to-read': 'To read', reading: 'Reading', done: 'Done' }
-export const BOOK_STATUS_COLOR: Record<BookStatus, ChipColorBlock> = { 'to-read': 'zinc', reading: 'blue', done: 'emerald' }
+export const BOOK_STATUS_TONE: Record<BookStatus, LabelToneBlock> = { 'to-read': 'neutral', reading: 'info', done: 'good' }
 
 /** Table and sidebar group headings, in the order a book moves through them. */
 export const BOOK_GROUPS: Array<{ id: BookStatus; label: string; dot: 'sky' | 'zinc' | 'emerald'; hint: string }> = [

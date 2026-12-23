@@ -8,6 +8,8 @@ import type { DashboardHighlights } from '@/services/lego_blocks/integrations/da
 import { getVaultFS, getPlatformName } from '@/services/lego_blocks/integrations/fsBlock'
 import { loadHomeSnapshot } from '@/services/lego_blocks/integrations/homeSnapshotBlock'
 import { readVaultUiPreferencesOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
+import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
+import { LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 interface TodayFileActivityOrchProps {
   highlights?: DashboardHighlights | null
@@ -146,7 +148,7 @@ export default function TodayFileActivityOrch({
           beige outer surface, no wrapping Card. Sections below are flat too. */}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-base font-semibold text-foreground">What you did today</h3>
+          <HeadingBlock level="section" className="mb-0">What you did today</HeadingBlock>
           <p className="text-xs text-muted-foreground">
             {formatLongDate(today)} · file activity in your vault.
           </p>
@@ -177,7 +179,7 @@ export default function TodayFileActivityOrch({
       </div>
 
       {error && (
-        <div className="mt-3 text-sm text-destructive">{error}</div>
+        <StateLineBlock inline kind="failed" className="mt-3">{error}</StateLineBlock>
       )}
 
       {showDailyHighlights &&
@@ -214,22 +216,14 @@ export default function TodayFileActivityOrch({
 
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto pr-1">
         {loading && (
-          <div className="grid min-w-0 gap-3 md:grid-cols-2">
-            {Array.from({ length: 2 }).map((_, i) => (
-              <div key={i} className="space-y-2 rounded-lg border border-border/30 bg-card/30 p-3">
-                <div className="h-5 w-28 animate-pulse rounded bg-muted/40" />
-                <div className="h-4 w-full animate-pulse rounded bg-muted/30" />
-                <div className="h-4 w-3/4 animate-pulse rounded bg-muted/30" />
-              </div>
-            ))}
-          </div>
+          <LoadingStateBlock bare rows={6} label="Reading today's files" />
         )}
 
         {!loading && data && sections.length > 0 && (
           <div className="grid min-w-0 gap-4 md:grid-cols-2">
             {sections.map(section => (
               <div key={section.name} className="min-w-0 space-y-2">
-                <h4 className="text-sm font-semibold text-foreground/85">{section.name}</h4>
+                <HeadingBlock level="group" className="mb-0">{section.name}</HeadingBlock>
                 <div className="space-y-3">
                   {section.created.length > 0 && (
                     <div>
@@ -278,9 +272,7 @@ export default function TodayFileActivityOrch({
         )}
 
         {!loading && data && sections.length === 0 && (
-          <div className="py-8 text-center text-sm text-muted-foreground">
-            No file activity yet today.
-          </div>
+          <StateLineBlock kind="empty" className="justify-center py-8">No files changed yet today.</StateLineBlock>
         )}
       </div>
     </div>
@@ -318,7 +310,7 @@ interface HighlightRowProps {
 
 function HighlightRow({ icon, label, primary, secondary, href, loading, emptyText }: HighlightRowProps) {
   return (
-    <div className="flex min-w-0 items-start gap-3 rounded-md border border-border/40 bg-background/40 p-3">
+    <div className="flex min-w-0 items-start gap-3 rounded-control bg-muted/60 p-3">
       <div className="mt-0.5 shrink-0">{icon}</div>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
@@ -330,7 +322,7 @@ function HighlightRow({ icon, label, primary, secondary, href, loading, emptyTex
           )}
         </div>
         {loading ? (
-          <div className="mt-1.5 h-4 w-3/4 animate-pulse rounded bg-muted/40" />
+          <div className="ltm-waiting-soon mt-1.5 h-4 w-3/4 rounded-full bg-foreground/[0.07]" />
         ) : primary ? (
           href ? (
             <ClickablePath

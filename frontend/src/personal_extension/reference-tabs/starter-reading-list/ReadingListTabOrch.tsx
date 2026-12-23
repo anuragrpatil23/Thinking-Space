@@ -14,6 +14,7 @@ import {
   useTabPlaceBlock,
   useTabRecordsBlock,
   type WorkspaceNavSectionBlock,
+  StateLineBlock,
 } from '@/components/kit'
 import BookPageBlock from './BookPageBlock'
 import BookPanelBlock from './BookPanelBlock'
@@ -214,7 +215,7 @@ export default function ReadingListTabOrch() {
             {reading.body.trim()
               ? <div className="text-title leading-[1.65]"><MarkdownTextBlock text={reading.body} /></div>
               // A gap in the data shows as a gap, in words.
-              : <p className="text-muted-foreground">No notes written yet.</p>}
+              : <StateLineBlock inline kind="empty">No notes written yet.</StateLineBlock>}
           </RecordPanelSectionBlock>
         </RecordPanelBlock>
       )}

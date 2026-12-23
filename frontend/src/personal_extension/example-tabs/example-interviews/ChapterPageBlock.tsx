@@ -52,7 +52,7 @@ export default function ChapterPageBlock({ study, chapter, onOpenTheme }: { stud
               <div key={at} className="grid gap-x-8 gap-y-2 lg:grid-cols-[minmax(0,1fr)_260px]">
                 <p className="max-w-[68ch] font-serif text-section leading-relaxed">{over ? markWord(text, over.word) : text}</p>
                 <div className="flex flex-col gap-1.5 text-label">
-                  {gone.length > 0 && <div><ChipBadgeBlock color="red" className="normal-case">{gone.map(person => person.title).join(', ')} withdrew</ChipBadgeBlock><p className="mt-1 text-muted-foreground">These are their words. The sentence has to go.</p></div>}
+                  {gone.length > 0 && <div><ChipBadgeBlock tone="bad">{gone.map(person => person.title).join(', ')} withdrew</ChipBadgeBlock><p className="mt-1 text-muted-foreground">These are their words. The sentence has to go.</p></div>}
                   {theme && standing && (
                     <>
                       <p className="font-medium">{standing.says.length} of {standing.of} say this{standing.opposite.length > 0 ? `, ${standing.opposite.length} the opposite` : ''}</p>

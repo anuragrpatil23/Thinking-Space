@@ -131,9 +131,6 @@
  "components/lego_blocks/units/SessionTelemetryStripBlock.tsx": {
   "handMadeButton": 1
  },
- "components/lego_blocks/units/TagChipListBlock.tsx": {
-  "handMadeLabel": 2
- },
  "components/lego_blocks/units/TranscriptRailBlock.tsx": {
   "handMadeButton": 1
  },
