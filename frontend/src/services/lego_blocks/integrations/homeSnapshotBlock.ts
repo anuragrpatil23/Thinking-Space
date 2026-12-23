@@ -96,10 +96,12 @@ export async function regenerateHomeSnapshot(): Promise<boolean> {
   // Force a fresh compute — bypass the in-memory dashboard cache so the
   // snapshot reflects whatever just landed during sync.
   clearDashboardActivityCache()
+  // One walk for both: each lists every note there is.
+  const notes = await fs.walkVault(['.md'])
 
   const [dashboard365, todayDetail] = await Promise.all([
-    getDashboardActivity(fs, start365, today),
-    scanDayActivity(fs, today, readFileActivityIgnoredPaths()),
+    getDashboardActivity(fs, start365, today, notes),
+    scanDayActivity(fs, today, readFileActivityIgnoredPaths(), notes),
   ])
 
   const snapshot: HomeSnapshot = {
