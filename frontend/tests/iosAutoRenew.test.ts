@@ -63,7 +63,7 @@ const buildPerDevice = () => exe(at('build.sh'), `echo "$TS_IOS_DEVICE" >> "${at
 rm -f "${at('profiles')}"/*; cp "${at('fresh')}-$TS_IOS_DEVICE" "${at('profiles/new.mobileprovision')}"
 cp "${at('fresh')}-$TS_IOS_DEVICE" "${at('App.app/embedded.mobileprovision')}"`)
 
-const run = () => execFileSync('/bin/bash', [SCRIPT], {
+const run = (...args: string[]) => execFileSync('/bin/bash', [SCRIPT, ...args], {
   encoding: 'utf8',
   env: {
     HOME: home,
@@ -197,5 +197,19 @@ esac`)
     app(at('.thinking-space/ios-ready', BUNDLE, PAD, 'App.app'), '20261220.0900', 6, [PAD])
     expect(run()).not.toContain('✓ installed')
     expect(landed()).toEqual([])
+  })
+
+  it('an app’s own build script says what it installed: that comes back, and an older waiting copy goes', () => {
+    app(at('mine/App.app'), '1', 2.5, [PHONE])
+    app(at('.thinking-space/ios-ready', BUNDLE, PHONE, 'App.app'), '1', 6, [PHONE])
+    expect(run('--installed', BUNDLE, PHONE, at('mine/App.app'))).toContain('kept for renewals')
+    expect(existsSync(at('.thinking-space/ios-ready', BUNDLE, PHONE))).toBe(false)
+    writeFileSync(at('mine/App.app/half-done'), '')
+    writeFileSync(at('App.app/half-done'), '')
+    devices([PAD])
+    run()
+    expect(existsSync(at('.thinking-space/ios-ready', BUNDLE, PHONE, 'App.app/Info.plist'))).toBe(true)
+    expect(existsSync(at('.thinking-space/ios-ready', BUNDLE, PHONE, 'App.app/half-done'))).toBe(false)
+    expect(() => run('--installed', 'com.example.other', PHONE, at('mine/App.app'))).toThrow()
   })
 })

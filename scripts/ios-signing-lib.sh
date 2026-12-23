@@ -42,6 +42,18 @@ profile_missing_devices() {  # <file> <udid,udid> → space-separated missing (o
 profile_bundle() {  # <file> → bundle id without the team prefix
   security cms -D -i "$1" 2>/dev/null | /usr/bin/plutil -extract Entitlements.application-identifier raw -o - - 2>/dev/null | sed 's/^[^.]*\.//' || true
 }
+# A device has this app now: when it runs out and which build it is, for the renewal
+# job. An older copy that still waited for the device goes, or it would replace this one.
+record_installed() {  # <bundle> <udid> <signed app>
+  local state="${TS_IOS_RENEW_STATE:-$HOME/.thinking-space/ios-auto-renew-state.json}" prev="{}" until
+  until="$(good_until "$3/embedded.mobileprovision" "$2")"
+  [ "$until" -gt 0 ] || return 1
+  [ ! -s "$state" ] || prev="$(cat "$state")"
+  mkdir -p "${state%/*}"
+  echo "$prev" | $JQ -c --arg b "$1" --arg u "$2" --arg v "$until" --arg n "$(app_build "$3")" \
+    '.[$b] = ((.[$b] // {}) + {("device:" + $u): $v, ("build:" + $u): $n, ("said:" + $u): "0"})' > "$state.tmp" \
+    && mv "$state.tmp" "$state" && rm -rf "$READY_DIR/$1/$2"
+}
 # When this file stops working on this device; 0 if it never would.
 good_until() {  # <profile> <udid>
   [ -f "$1" ] && [ -z "$(profile_missing_devices "$1" "$2")" ] && profile_exp "$1" || echo 0

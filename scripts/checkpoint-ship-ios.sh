@@ -462,11 +462,7 @@ for i in "${!DEVICE_IDS[@]}"; do
     # Tell ios-auto-renew.sh what this device holds now, and drop any older copy
     # it was waiting to install, which would otherwise replace this build.
     EXP_EPOCH="$(good_until "$DEVICE_APP/embedded.mobileprovision" "$UDID")"
-    RENEW_STATE="$HOME/.thinking-space/ios-auto-renew-state.json"
-    RENEW_PREV="$(cat "$RENEW_STATE" 2>/dev/null || echo '{}')"
-    echo "$RENEW_PREV" | $JQ -c --arg b "$BUNDLE_ID" --arg u "$UDID" --arg v "$EXP_EPOCH" --arg n "$(app_build "$DEVICE_APP")" \
-      '.[$b] = ((.[$b] // {}) + {("device:" + $u): $v, ("build:" + $u): $n})' > "$RENEW_STATE.tmp" && mv "$RENEW_STATE.tmp" "$RENEW_STATE"
-    rm -rf "$READY_DIR/$BUNDLE_ID/$UDID"
+    record_installed "$BUNDLE_ID" "$UDID" "$DEVICE_APP" || true
     # Best-effort relaunch so the new build is what's on screen. Fails
     # quietly if the device is locked — the install already succeeded.
     if xcrun devicectl device process launch --terminate-existing \

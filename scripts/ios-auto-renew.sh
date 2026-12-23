@@ -9,6 +9,9 @@ set -euo pipefail
 #   ./scripts/ios-auto-renew.sh                  # run once now (what launchd runs)
 #   ./scripts/ios-auto-renew.sh --status         # show what a run would do, change nothing
 #   ./scripts/ios-auto-renew.sh --install-agent  # install the launchd job
+#   ./scripts/ios-auto-renew.sh --installed <bundle> <udid> <signed .app>
+#       for an app's own build script, right after it installed the app: renewals
+#       put this very copy back, and not what its folder holds by then
 #
 # Apps come from ~/.thinking-space/ios-auto-renew.json — local, never committed,
 # because it names other projects' absolute paths and device UDIDs:
@@ -65,7 +68,12 @@ case "${1:-}" in
   "")              MODE=run ;;
   --status)        MODE=status ;;
   --install-agent) MODE=install-agent ;;
-  *) echo "unknown flag: $1 (use --status, --install-agent)" >&2; exit 2 ;;
+  --installed)
+    [ $# = 4 ] && [ -d "$4" ] || { echo "use: --installed <bundle> <udid> <signed .app>" >&2; exit 2; }
+    [ "$(profile_bundle "$4/embedded.mobileprovision")" = "$2" ] || { echo "$4 is not signed as $2" >&2; exit 1; }
+    keep_shipped "$2" "$4" && record_installed "$2" "$3" "$4" || { echo "$4 is not signed for $3" >&2; exit 1; }
+    echo "  ✓ kept for renewals: $(basename "$4")"; exit 0 ;;
+  *) echo "unknown flag: $1 (use --status, --install-agent, --installed)" >&2; exit 2 ;;
 esac
 
 if [ "$MODE" = install-agent ]; then
@@ -154,18 +162,14 @@ complain() {  # <bundle> <udid> <message>
 }
 
 deliver() {  # sets HAS on success
-  local out build
-  build="$(app_build "$READY")"
+  local out
   is_reachable "$U" || { say "$NAME: ready, waiting — not on this network"; return 0; }
   # Still works there? Then wait until nobody is holding it.
   [ "$HAS" -le "$NOW" ] || device_locked "$U" || { say "$NAME: ready, waiting — in use"; return 0; }
   [ "$MODE" = status ] && { say "$NAME: WOULD INSTALL"; return 0; }
   if out="$(xcrun devicectl -t 180 device install app --device "$U" "$READY" 2>&1)"; then
     HAS="$READY_EXP"
-    state_set "$BUNDLE" "device:$U" "$HAS"
-    state_set "$BUNDLE" "build:$U" "$build"
-    state_set "$BUNDLE" "said:$U" 0
-    rm -rf "${READY%/*}"  # spent: it must never land on top of a newer ship
+    record_installed "$BUNDLE" "$U" "$READY"  # and the copy goes: it must never land on top of a newer ship
     say "$NAME: ✓ installed — good until $(fmt_day "$HAS")"
     REPORT+=("✅ *$NAME* $([ $NEWER = 1 ] && echo "has the new version" || echo renewed) — good until $(fmt_day "$HAS")")
     return 0
