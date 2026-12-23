@@ -221,6 +221,12 @@ d.details([{ title: 'Overview', text: '...' }, { title: 'Words', text: '| plain 
 ```
 By hand: put `detail` on your moments and `details: { things: [{ id, title, text }], sections: [{ title, text }] }` on `window.drawing`, set `shown` to a thing's id and dispatch `drawing-detail` when one is tapped, then call `kit.panel()` (load `drawing-kit.js` before your own scripts) for the panel in the page; it sets `--drawing-panel` to its width, so `padding-right: var(--drawing-panel, 0px)` keeps your drawing beside it. The text is Markdown: paragraphs, bold, lists, tables. No HTML, no pictures; the only links that work are `#step=N` and `#thing=id` (a hovered thing link calls your `show(id)`). Limits: 300 things, 40 sections, 8000 characters a text, 200 000 in all; past one, no details are shown.
 
+**Opening a topic in the Textbooks tab.** A page runs shut off from the app, so a link to a vault page leads nowhere. It may ask for a topic by the name of its page:
+```js
+link.onclick = () => parent.postMessage({ open: 'how-attention-works' }, '*')
+```
+Send exactly that: one key, a page's name with no folder, `.md`, `#` or address. The tab opens the chapter that places that topic, at the topic; Back returns to the drawing. A name no chapter places does nothing. It works only on the reader's own click in the page, and at most twice a second. Nobody answers when the page is open as a file, in a browser or in the app's file view, so say the page's name in the link's words, and in a file use an ordinary link (`location.protocol === 'file:'`).
+
 ## What made the good pages good
 
 - They show one real thing, followed all the way, and the order of the steps is the explanation.
