@@ -188,6 +188,19 @@ export async function atomicWriteBytesBlock(
   await writeAtomicBlock(targetFullPath, data, null);
 }
 
+/** The temp's name carries the process that made it. While that one runs (the
+ *  app, the command line) the write may still be going on. */
+function writerIsRunningBlock(tempName: string): boolean {
+  const pid = Number(tempName.slice(tempName.lastIndexOf(ATOMIC_TMP_INFIX_BLOCK) + ATOMIC_TMP_INFIX_BLOCK.length).split('-')[0]);
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
 /** Remove temps left behind by a process that died mid-write.
  *
  *  Only deletes a temp **whose target exists**. On this backend the target
@@ -211,7 +224,7 @@ export async function sweepAtomicTempsBlock(dir: string): Promise<number> {
   for (const entry of entries) {
     if (!isAtomicTempPathBlock(entry)) continue;
     const target = atomicTargetFromTempBlock(entry);
-    if (!target) continue;
+    if (!target || writerIsRunningBlock(entry)) continue;
     try {
       // The target is what makes this temp disposable. No target, no sweep.
       await fsPromises.stat(path.join(dir, target));

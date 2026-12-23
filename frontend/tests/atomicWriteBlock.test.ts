@@ -215,7 +215,7 @@ describe('temp file recognition', () => {
 
 describe('sweepAtomicTempsBlock', () => {
   it('removes stale temps and leaves real files alone', async () => {
-    await fsPromises.writeFile(path.join(dir, '.note.md.thinkspc-tmp-1-2-abc123'), 'stale')
+    await fsPromises.writeFile(path.join(dir, '.note.md.thinkspc-tmp-9999999-2-abc123'), 'stale') // no process has that number
     await fsPromises.writeFile(path.join(dir, 'note.md'), 'real')
     await fsPromises.writeFile(path.join(dir, '.hidden.md'), 'also real')
 
@@ -223,6 +223,16 @@ describe('sweepAtomicTempsBlock', () => {
 
     expect(removed).toBe(1)
     expect((await fsPromises.readdir(dir)).sort()).toEqual(['.hidden.md', 'note.md'])
+  })
+
+  // The app and the command line write into the same vault: the first write of
+  // one must not take away what the other is in the middle of writing.
+  it('leaves the temp of a process that is still running', async () => {
+    const temp = `.note.md.thinkspc-tmp-${process.ppid}-2-abc123`
+    await fsPromises.writeFile(path.join(dir, 'note.md'), 'before')
+    await fsPromises.writeFile(path.join(dir, temp), 'being written')
+    expect(await sweepAtomicTempsBlock(dir)).toBe(0)
+    expect(await fsPromises.readdir(dir)).toContain(temp)
   })
 
   // The rule that makes the sweep safe on every backend. A backend whose rename
