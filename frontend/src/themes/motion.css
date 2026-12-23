@@ -36,6 +36,9 @@
    mentioning, so a quick load never flashes it. The delay is the stylesheet's, no timer. */
 .ltm-waiting { animation: ltm-scrim-in 200ms ease-out 900ms backwards; }
 
+/* A place kept behind the one in front (KeptLayerBlock) stands still, and goes on where it was. */
+[data-ltm-place-hidden] *, [data-ltm-place-hidden] *::before, [data-ltm-place-hidden] *::after { animation-play-state: paused !important; }
+
 @media (prefers-reduced-motion: reduce) {
   .ltm-opens, .ltm-opens-side, .ltm-scrim, .ltm-popover:not(.pointer-events-none) { animation: none; }
 }

@@ -15,6 +15,8 @@ import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActi
  * - `inert`: nothing in it can be clicked, focused or typed into, whatever its own styles say;
  * - clipped (`overflow: hidden`): a tall page behind adds nothing to the height the shared
  *   scroller can scroll, so it cannot leave the place in front scrolled into empty space;
+ * - still: its animations are held (`data-ltm-place-hidden`, themes/motion.css). Unseen ones would
+ *   have the whole window drawn at every screen refresh, for as long as the place is kept;
  * - told it is hidden (`useRouteActivityBlock()` is false) and frozen (FrozenRouteBlock), so it
  *   does no work for an address change it cannot see.
  */
@@ -37,6 +39,7 @@ export function KeptLayerBlock({ active, className, layerKey, children }: {
       style={active ? undefined : HIDDEN_LAYER_STYLE}
       aria-hidden={!active}
       data-ltm-kept-place={layerKey}
+      data-ltm-place-hidden={active ? undefined : ''}
     >
       <RouteActivityProviderBlock active={active}>
         <FrozenRouteBlock active={active}>{children}</FrozenRouteBlock>
