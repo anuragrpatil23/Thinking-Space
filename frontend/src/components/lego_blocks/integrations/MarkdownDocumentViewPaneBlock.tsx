@@ -111,7 +111,7 @@ export default function MarkdownDocumentViewPaneBlock({
               type="button"
               onClick={() => setViewMindmapPanelOpen(prev => !prev)}
               className={cn(
-                'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
+                'ltm-touch-reach inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
                 viewMindmapPanelOpen && 'bg-muted text-foreground',
               )}
               title={viewMindmapPanelOpen ? 'Hide mindmap preview' : 'Show mindmap preview'}

@@ -13,6 +13,9 @@ const FRONTEND = resolve(new URL('..', import.meta.url).pathname)
 const PRIVATE = 'src/personal_extension/thinkingspace-personal'
 const SHARDS = Math.max(2, Math.min(4, Math.floor(cpus().length / 3)))
 
+// npm, npx and vitest set a title of their own; quiet-process-title.mjs says why they may not here.
+const NODE_OPTIONS = [process.env.NODE_OPTIONS, `--import=${new URL('./quiet-process-title.mjs', import.meta.url).href}`].filter(Boolean).join(' ')
+
 const jobs = [
   ['types', 'npx', ['tsc', '--noEmit', '-p', 'tsconfig.tests.json']],
   ['electron types', 'npx', ['tsc', '--noEmit'], { cwd: resolve(FRONTEND, 'electron') }],
@@ -34,7 +37,7 @@ if (existsSync(resolve(FRONTEND, PRIVATE, 'tests/fileSizeBaseline.json'))) {
 const started = Date.now()
 const run = ([name, cmd, args, opts = {}]) => new Promise((done) => {
   const t0 = Date.now()
-  const child = spawn(cmd, args, { cwd: opts.cwd ?? FRONTEND, env: { ...process.env, FORCE_COLOR: '0' } })
+  const child = spawn(cmd, args, { cwd: opts.cwd ?? FRONTEND, env: { ...process.env, FORCE_COLOR: '0', NODE_OPTIONS } })
   let out = ''
   child.stdout.on('data', (d) => { out += d })
   child.stderr.on('data', (d) => { out += d })

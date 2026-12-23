@@ -43,6 +43,24 @@ describe('ink in the ruled notebook', () => {
     expect(strokes()).toEqual(['one', 'two'])
   })
 
+  it('is written before the app quits, also when a write is already running', async () => {
+    let quit = (_done: () => void) => {}
+    vi.stubGlobal('electronAPI', { onFlushBeforeQuit: (handler: typeof quit) => { quit = handler; return () => {} } })
+    const { result } = await open()
+    const write = vault.fs.write
+    vault.fs.write = async (path, data) => { await new Promise(resolve => setTimeout(resolve, 100)); await write.call(vault.fs, path, data) }
+    act(() => result.current.saveInk([stroke('one')]))
+    await act(async () => { await vi.advanceTimersByTimeAsync(620) })
+    const atDone: string[][] = []
+    quit(() => atDone.push(strokes()))
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+    act(() => result.current.saveInk([stroke('one'), stroke('two')]))
+    quit(() => atDone.push(strokes()))
+    await act(async () => { await vi.advanceTimersByTimeAsync(500) })
+    expect(atDone).toEqual([['one'], ['one', 'two']])
+    vi.unstubAllGlobals()
+  })
+
   it('is written when the notebook is closed at once, together with the sitting', async () => {
     const { result, unmount } = await open()
     act(() => result.current.saveInk([stroke('one')]))

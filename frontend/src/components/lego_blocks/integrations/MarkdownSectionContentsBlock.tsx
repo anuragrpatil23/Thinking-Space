@@ -183,7 +183,7 @@ export default function MarkdownSectionContentsBlock({
         onClick={toggleStack}
         aria-expanded={showStack}
         className={cn(
-          'inline-flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
+          'ltm-touch-reach inline-flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
           showStack && 'bg-muted text-foreground',
         )}
         title={`${hasSection ? `${pathText} — ` : ''}${showStack ? 'hide' : 'pin'} contents`}

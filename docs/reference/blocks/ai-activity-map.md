@@ -39,6 +39,7 @@ The type everything shares is `ParsedSession`, in `services/lego_blocks/units/ai
 | List and read transcripts | `electron/src/lego_blocks/nativeAiSessionsBlock.ts` | Read only, inside the two configured roots. The renderer gets paths relative to a root, never absolute ones |
 | The renderer's side of that | `services/lego_blocks/integrations/nativeAiSessionsBlock.ts` | Same file name, other side of the bridge. Returns an empty list on iPhone and web |
 | Transcript → sittings | `services/lego_blocks/units/nativeAiSessionParserBlock.ts` | Claude Code and Codex. Who asked for each turn is decided in `sessionAuthorshipBlock` |
+| Subagents' spend → their session's sitting | `services/lego_blocks/units/aiActivitySubagentRowsBlock.ts` | Run on load, after the parse cache, so the cache keeps every file's own rows |
 | Saved markdown → sittings | `services/lego_blocks/units/aiActivityParserBlock.ts` | Saved sessions and ChatGPT or Grok exports. Which folders: `aiActivitySourcesBlock` |
 | Put all sources together | `services/lego_blocks/integrations/aiActivityCacheBlock.ts` | `loadAiActivity` is the only way in. Also adds sessions rebuilt from Claude's prompt log, when the transcript is gone, and drops duplicates |
 | Project names | `units/aiActivityMappingBlock.ts`, the project registry | Applied when read, never stored. A rename or a merge needs no new parse |
@@ -47,6 +48,7 @@ The type everything shares is `ParsedSession`, in `services/lego_blocks/units/ai
 | A title and summary per sitting | `services/orchestrators/aiActivitySessionDigestOrch.ts` | The only layer that gives a transcript to a model |
 | A title per chain | `services/orchestrators/aiActivityChainDigestOrch.ts` | Made from the digests. One sitting passes straight through. Not filed as a chain |
 | A summary per project and range | `services/orchestrators/aiActivityRangeSummaryOrch.ts` | Made from the chains. Behind "What you worked on" |
+| Reading any of these records | `services/lego_blocks/integrations/readOnceBlock.ts` | Digests, lines, sections and the two filing logs. Each file is read again only when its time or size changed; a store that writes one says `forget`. A file that is there and cannot be read is said (`unread`, or an error for one file) and never taken for missing. The records are shared, so never change one in place. `tests/recordReadsWork.test.ts` counts the reads |
 | What files a claim, and what a person undoes, takes back or merges | `services/orchestrators/sessionFilingOrch.ts`; which claim speaks for which sitting is `units/sessionFilingBlock.ts`, and a session's answer comes in by `assignmentRecordOrch.ts` | A claim is filed when the sitting's digest is there, however late |
 | What still needs a home | `services/orchestrators/assignmentQueueOrch.ts` | Lists stored digests with no undertaking, with the proposals for them |
 | Undertakings and sections | `services/orchestrators/aiActivityUndertakingOrch.ts` | One undertaking with its sessions, and every change to one: the `thinkspc` command, and the owner's private tab |
