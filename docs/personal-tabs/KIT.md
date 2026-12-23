@@ -600,6 +600,8 @@ they choose. Do not pass a locale of your own; a format the region does not give
 |---|---|
 | `formatTabDayBlock` | "Dec 10", or "Dec 10, 2025" in another year |
 | `formatTabMonthBlock` | The month a day is in: "July 2026"; `formatTabMonthBlock(day, true)` → "Jul" |
+| `formatTabDayTimeBlock` | When something was said: "4:01 PM" today, "Yesterday, 4:01 PM", "Dec 17, 4:01 PM", another year with its year. Draw it again when the day changes |
+| `formatTabFullTimeBlock` | The same in full, for the tooltip: "Thursday, December 17, 2026 at 4:01 PM" |
 | `formatTabTimeBlock` | A clock time as the region writes it: "9:30 PM" or "21:30"; `formatTabTimeBlock(at, true)` → "9:30p", for a chart |
 | `formatTabHourBlock` | An hour under a chart: "9p", or "21" where the region counts to 24 |
 | `appLocaleBlock` | The region in Settings, for a date no formatter here writes: `date.toLocaleString(appLocaleBlock(), { weekday: 'long', hour: 'numeric' })` |

@@ -85,7 +85,7 @@ export const THREADS_COMMAND_FIELDS: Record<string, Field[]> = {
   'threads.open': [{ ...PLACE, required: false }],
   'threads.read': [PLACE, { flag: 'all', required: false, note: 'also what was said before where it stands was written' }],
   'threads.brief': [TOPIC],
-  'threads.post': [PLACE, text('the words'), AS, TO],
+  'threads.post': [PLACE, text('the words, the answer or the question first; several points go in a list, one per line'), AS, TO],
   'threads.topic': [PLACE, { flag: 'title', required: true }, text('the opening post'), AS, TO, LINE, BRIEF],
   'threads.move': [TOPIC, { flag: 'into', required: true, note: 'a topic or a channel' }, AS],
   'threads.settle': [TOPIC, text('the answer'), AS],
