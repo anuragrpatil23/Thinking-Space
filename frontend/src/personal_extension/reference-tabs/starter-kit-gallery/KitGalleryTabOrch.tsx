@@ -40,7 +40,9 @@ import {
   useTabSecretBlock,
   useTabPlaceBlock,
   useTabTaskBlock,
-  type WorkspaceNavSectionBlock, APP_ICONS,
+  type WorkspaceNavSectionBlock,
+  APP_ICONS,
+  StateLineBlock,
 } from '@/components/kit'
 import CompareViewBlock from './CompareViewBlock'
 import TypeViewBlock from './TypeViewBlock'
@@ -171,7 +173,7 @@ function ShowView() {
               key={entry.id}
               title={entry.name}
               description={entry.about}
-              badge={<ChipBadgeBlock color={entry.water <= dayFromToday(0) ? 'amber' : 'emerald'}>{entry.water <= dayFromToday(0) ? 'thirsty' : 'fine'}</ChipBadgeBlock>}
+              badge={<ChipBadgeBlock tone={entry.water <= dayFromToday(0) ? 'warning' : 'good'}>{entry.water <= dayFromToday(0) ? 'Thirsty' : 'Fine'}</ChipBadgeBlock>}
               footer={<span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{entry.room}</span>}
               onClick={() => showTabNoticeBlock({ text: `Opened ${entry.name}` })}
             />
@@ -230,7 +232,13 @@ function TellView() {
         <EmptyStateBlock done title="Everything is watered" description="The next one is the fern, on Friday." />
       </Part>
       <Part title="Loading" note="LoadingStateBlock. Stands in for what is loading, so the page does not jump. The picture appears only when it takes a while.">
-        <LoadingStateBlock rows={5} />
+        <LoadingStateBlock rows={5} label="Reading your plants" />
+      </Part>
+      <Part title="In one line" note="StateLineBlock. The same four moments where a whole state would shout: a folder, a menu, the end of a list.">
+        <StateLineBlock kind="waiting">Reading the folder…</StateLineBlock>
+        <StateLineBlock kind="empty">No tags yet.</StateLineBlock>
+        <StateLineBlock kind="failed" action={{ label: 'Try again', onClick: () => showTabNoticeBlock({ text: 'Would load again' }) }}>The folder could not be read.</StateLineBlock>
+        <StateLineBlock kind="done">All 12 files are here.</StateLineBlock>
       </Part>
       <Part title="Something broke" note="ErrorStateBlock. What failed, why in plain words, and a way to try again.">
         <ErrorStateBlock description="The folder could not be read. Check that your vault is still connected." onRetry={() => showTabNoticeBlock({ text: 'Would load again' })} />

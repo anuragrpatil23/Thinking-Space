@@ -55,5 +55,5 @@ export function QuoteListBlock({ heading, footnote, passages, people, onOpen }: 
 
 export function ConsentChipBlock({ person }: { person: Interview }) {
   if (person.consent === 'given') return null
-  return <ChipBadgeBlock color={person.consent === 'out' ? 'zinc' : 'red'} className="normal-case">{person.consent === 'out' ? 'Taken out' : 'Withdrew'}</ChipBadgeBlock>
+  return <ChipBadgeBlock tone={person.consent === 'out' ? 'neutral' : 'bad'}>{person.consent === 'out' ? 'Taken out' : 'Withdrew'}</ChipBadgeBlock>
 }

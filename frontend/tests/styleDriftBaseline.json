@@ -193,9 +193,6 @@
  "components/lego_blocks/units/SheetFrameBlock.tsx": {
   "handMadeButton": 2
  },
- "components/lego_blocks/units/TagChipListBlock.tsx": {
-  "handMadeLabel": 2
- },
  "components/lego_blocks/units/TranscriptRailBlock.tsx": {
   "handMadeButton": 1
  },
