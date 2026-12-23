@@ -255,6 +255,40 @@ describe('filing by itself', () => {
     expect(on(S)).toEqual(['f9-dell'])
   })
 
+  it('takes a line off every record of a sitting, and files none of them again', async () => {
+    seedRecord('F9', makeRecord({ key: 'a' })); seedRecord('F9', makeRecord({ key: 'b', uuid: 'b' }))
+    sitting(S, 10, { undertaking: ['b'] }); sitting('fork', 10); sitting('bare', 10)
+    await claim('a', '2026-12-10T11:00:00Z', { sessionId: 'fork' })
+    await fileClaimsOrch('F9')
+    expect(on('fork')).toEqual(['a'])
+    const copies = ['fork', 'bare', 'gone'].map(sessionId => ({ projectId: 'F9', sessionId }))
+    const undo = await fileSessionOrch({ projectId: 'F9', sessionId: S, copies, from: 'a' })
+    // The person decided about the sitting, so what a copy's session says later changes nothing.
+    await claim('a', '2026-12-10T11:30:00Z', { sessionId: 'bare' })
+    await fileClaimsOrch('F9')
+    expect([S, 'fork', 'bare'].map(on)).toEqual([['b'], [], []])
+    await undo()
+    expect([S, 'fork', 'bare'].map(on)).toEqual([['b'], ['a'], []])
+  })
+
+  it('does not make a change later that could not be written, nor one while a copy cannot be read', async () => {
+    seedRecord('F9', makeRecord({ key: 'a' }))
+    sitting(S, 10); sitting('fork', 10, { undertaking: ['b'] })
+    const copies = [{ projectId: 'F9', sessionId: 'fork' }]
+    const [read, write] = [fakeFs.read.bind(fakeFs), fakeFs.write.bind(fakeFs)]
+    const unwritable = vi.spyOn(fakeFs, 'write').mockImplementation(async (path, text) => { if (path.includes('/fork')) throw new Error('The disk is full'); await write(path, text) })
+    await expect(fileSessionOrch({ projectId: 'F9', sessionId: S, copies, from: 'b', to: 'a' })).rejects.toThrow('The disk is full')
+    unwritable.mockRestore()
+    await fileClaimsOrch('F9')
+    expect([on(S), on('fork')]).toEqual([[], ['b']])
+    sitting('fork', 10, { undertaking: ['b', 'c'] })
+    const before = new Map(fakeFs.files)
+    const unreadable = vi.spyOn(fakeFs, 'read').mockImplementation(async (path) => { if (path.includes('/fork')) throw new Error('not downloaded'); return read(path) })
+    await expect(fileSessionOrch({ projectId: 'F9', sessionId: S, copies, from: 'b', to: 'a' })).rejects.toThrow('cannot be read')
+    unreadable.mockRestore()
+    expect(new Map(fakeFs.files)).toEqual(before)
+  })
+
   it('puts a topic and the time each session was on it under a line', async () => {
     seedRecord('F9', makeRecord({ key: 'a' }))
     sitting(S, 10); sitting(`${S}::two`, 12)
