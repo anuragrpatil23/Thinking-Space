@@ -50,7 +50,7 @@ export default function CompareViewBlock() {
     <>
       <Part title="Where things stand" note="StatStripBlock, StatCellBlock, SparklineBlock. Two to four figures in one quiet strip, with the way one has gone beside it.">
         <StatStripBlock>
-          <StatCellBlock label="Picked" value="53 lb" beside="this year" sub="Last year: 18 lb by now" tone="up"><SparklineBlock values={[0, 2, 6, 11, 24, 38, 53]} /></StatCellBlock>
+          <StatCellBlock label="Picked" value="53 lb" beside={<SparklineBlock values={[0, 2, 6, 11, 24, 38, 53]} />} sub="Last year: 18 lb by now" tone="up" />
           <StatCellBlock label="Spent" value="$86" beside="on seed and soil" sub="South bed: $64" />
           <StatCellBlock label="Waiting" value="–" tone="none" sub="Nothing to water until Friday" />
         </StatStripBlock>
