@@ -46,6 +46,7 @@ import {
   type VaultSyncOptions,
 } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
 import { extractLinksFromContentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
+import { keepWalkedNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
 import { startActivity } from '@/services/lego_blocks/units/backgroundActivityBlock'
 import {
   getSyncExcludedPathPrefixes,
@@ -100,12 +101,18 @@ async function clearNodesAndLinksUnderPath(rootPath: string): Promise<void> {
   }
 }
 
+/** Every note as the last whole-vault sync listed them, until the Home snapshot has taken them. */
+let lastWalkedNotes: VaultEntry[] | null = null
+
 /**
  * One walk feeds both indexes: markdown is returned for sync to work on, every
  * other searchable file goes straight into the asset index (names only).
  */
 async function walkVaultForSyncBlock(vaultFs: VaultFS, excludedPrefixes: string[]): Promise<VaultEntry[]> {
   const walked = await vaultFs.walkVault(['.md', ...SEARCHABLE_ASSET_EXTENSIONS])
+  const notes = walked.filter(entry => entry.path.toLowerCase().endsWith('.md'))
+  keepWalkedNotesBlock(notes)
+  lastWalkedNotes = notes
   const markdown: VaultEntry[] = []
   const assets: VaultEntry[] = []
   for (const entry of walked) {
@@ -556,13 +563,14 @@ async function runSmartSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<S
   setLastSyncTimestamp(Math.floor(startedAt / 1000))
 
   refreshHomeSnapshotAfterSync('vault', result.parsedNodes > 0 || result.deletedNodes > 0)
+  lastWalkedNotes = null
 
   return result
 }
 
 // ── Cross-device Home snapshot ──
 // Phones and iPads read it; the Mac computes its own Home page live. Writing it
-// walks the vault and puts ~115 KB into iCloud, and it also holds things a sync
+// needs the list of every note and puts ~115 KB into iCloud, and it also holds things a sync
 // cannot see change (today's reading time, the date rolling over). So:
 // - a whole-vault sync writes it when a note changed since it was last written,
 //   and otherwise at most every HOME_SNAPSHOT_REFRESH_MS;
@@ -582,16 +590,19 @@ export function refreshHomeSnapshotAfterSync(scope: 'vault' | 'files', changedSo
   const due = now - lastHomeSnapshotAt >= HOME_SNAPSHOT_REFRESH_MS
   if (!due && !(scope === 'vault' && noteChangeCount > noteChangesInSnapshot)) return
   lastHomeSnapshotAt = now
-  void regenerateHomeSnapshotAfterSync()
+  // A sync that has just listed every note spares the snapshot its own walk. Not after healing,
+  // which writes notes after they were listed, nor for a few changed files, where the list is old.
+  const walked = scope === 'vault' && !getCapabilityFeatureFlags().yaml_fields_auto_heal_enabled ? lastWalkedNotes : null
+  void regenerateHomeSnapshotAfterSync(walked ?? undefined)
 }
 
-async function regenerateHomeSnapshotAfterSync(): Promise<void> {
+async function regenerateHomeSnapshotAfterSync(walked?: VaultEntry[]): Promise<void> {
   const included = noteChangeCount
   try {
     const { regenerateHomeSnapshot } = await import(
       '@/services/lego_blocks/integrations/homeSnapshotBlock'
     )
-    await regenerateHomeSnapshot()
+    await regenerateHomeSnapshot(walked)
     // Only now: after a failure the next whole-vault sync has to try again.
     noteChangesInSnapshot = Math.max(noteChangesInSnapshot, included)
   } catch (err) {

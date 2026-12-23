@@ -12,7 +12,6 @@ import {
 import {
   ensureMarkdownFenceRenderersBlock,
 } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import {
   MarkdownDocumentConflictError, documentErrorWordsBlock,
@@ -28,18 +27,15 @@ import {
   excalidrawTextCharsBlock,
   type ExcalidrawSaveTriggerBlock,
 } from '@/services/lego_blocks/units/excalidrawSaveGuardBlock'
+import { isUnsupportedFilePathBlock } from '@/services/lego_blocks/units/supportedTextFileBlock'
+import { useAnnotationRecoveryBlock } from '@/components/lego_blocks/hooks/shared/useAnnotationRecoveryBlock'
 import { useDocumentTextSaveBlock } from '@/components/lego_blocks/hooks/shared/useDocumentTextSaveBlock'
+import { useOpenNoteDraftsBlock } from '@/components/lego_blocks/hooks/shared/useOpenNoteDraftsBlock'
 import { useExcalidrawDraftJournalBlock } from '@/components/lego_blocks/hooks/shared/useExcalidrawDraftJournalBlock'
 import {
-  applyExcalidrawDeltaBlock,
   excalidrawSceneMarkBlock,
   type ExcalidrawElementLikeBlock,
-  type ExcalidrawSceneDeltaBlock,
 } from '@/services/lego_blocks/units/excalidrawSceneDeltaBlock'
-import {
-  readAllDraftsBlock,
-  resolveDraftBlock,
-} from '@/services/lego_blocks/integrations/noteDraftJournalStoreBlock'
 import type { ExcalidrawCanvasApiBlock } from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useMarkdownHeaderMenuEntriesBlock } from '@/components/lego_blocks/hooks/useMarkdownHeaderMenuEntriesBlock'
@@ -68,6 +64,8 @@ import { editorLanguageKindBlock } from '@/components/lego_blocks/units/editorLa
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 import { resolveFrontmatterDatesBlock } from '@/services/lego_blocks/units/frontmatterDatesBlock'
+import { DocumentFailedBlock, DocumentOpeningBlock, DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { useScrollMemoryBlock } from '@/components/lego_blocks/hooks/useScrollMemoryBlock'
 import { parseTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
@@ -153,17 +151,6 @@ import { useMarkdownViewRenderingBlock } from '@/components/lego_blocks/hooks/sh
 const CodeDocumentViewBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/CodeDocumentViewBlock'))
 const TableDocumentBlock = preloadableLazyBlock(() => import('@/components/lego_blocks/integrations/TableDocumentBlock'))
 
-/* The spinner the whole viewer shows while it loads (MarkdownDocumentLazyBlock),
-   for a kind whose own code is still on its way. */
-function DocumentKindLoadingBlock({ className }: { className?: string }) {
-  return (
-    <div className={cn('flex items-center justify-center bg-background', className)}>
-      <APP_ICONS.loading className="h-5 w-5 animate-spin text-muted-foreground" />
-    </div>
-  )
-}
-
-
 export type MarkdownViewerMode = 'view' | 'edit'
 
 export interface MarkdownDocumentBlockProps {
@@ -192,26 +179,6 @@ export interface MarkdownDocumentBlockProps {
   className?: string
   topBarHidden?: boolean
 }
-
-const SUPPORTED_TEXT_EXTENSIONS_BLOCK = new Set([
-  'md', 'markdown', 'txt', 'text', 'json', 'jsonl', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf', 'env',
-  'sh', 'bash', 'zsh', 'fish', 'ps1', 'bat', 'cmd',
-  'js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'java', 'kt', 'kts', 'go', 'rs',
-  'c', 'cc', 'cpp', 'cxx', 'h', 'hpp', 'cs', 'swift', 'rb', 'php', 'scala', 'lua', 'r',
-  'sql', 'graphql', 'gql', 'html', 'htm', 'css', 'scss', 'sass', 'less', 'xml', 'svg', 'tex',
-  'log', 'out', 'err', 'rst', 'slurm', 'lsf', 'ipynb', 'csv', 'tsv', 'lean',
-])
-
-function isUnsupportedFilePathBlock(path: string): boolean {
-  const filename = path.split('/').pop()?.toLowerCase() ?? ''
-  if (!filename) return false
-  if (!filename.includes('.')) return false
-  if (filename.startsWith('.')) return false
-  const extension = filename.slice(filename.lastIndexOf('.') + 1).trim()
-  if (!extension) return false
-  return !SUPPORTED_TEXT_EXTENSIONS_BLOCK.has(extension)
-}
-
 
 function MarkdownTextDocumentRuntimeBlock({
   path,
@@ -256,7 +223,7 @@ function MarkdownTextDocumentRuntimeBlock({
   )
   const [showAiPanel, setShowAiPanel] = useState(false)
   const [viewMindmapPanelOpen, setViewMindmapPanelOpen] = useState(false)
-  const [phoneContentsOpen, setPhoneContentsOpen] = useState(false) // iPhone: the Contents strip waits behind a header button
+  const [readingToolsHost, setReadingToolsHost] = useState<HTMLElement | null>(null) // the header's place for Contents and Mindmap
   const [editorSettings] = useState<MarkdownEditorSettingsBlock>(
     () => readMarkdownEditorSettingsBlock(),
   )
@@ -343,7 +310,7 @@ function MarkdownTextDocumentRuntimeBlock({
     return api.getSceneElementsBlock() as unknown as ExcalidrawElementLikeBlock[]
   }, []))
 
-  const { saveOnce, saveAll, setTextAside } = useDocumentTextSaveBlock({
+  const { saveOnce, saveAll, setTextAside, adoptDraft, ownDraftId } = useDocumentTextSaveBlock({
     path, editing: mode === 'edit' && !isExcalidrawDoc, draft, content, baseMtime, baseHash,
   }, {
     start: () => { setSaveError(null); setConflict(null) },
@@ -1166,87 +1133,11 @@ function MarkdownTextDocumentRuntimeBlock({
     excalidrawApiEverAttachedRef.current = false
   }, [path])
 
-  // Annotations from a session that ended badly. Looked for once per document,
-  // and only offered — never applied on its own. Silently mutating someone's
-  // drawing on open would be its own kind of loss.
-  const [recoverableAnnotations, setRecoverableAnnotations] = useState<
-    { id: string; delta: ExcalidrawSceneDeltaBlock; updatedAt: string } | null
-  >(null)
-
-  useEffect(() => {
-    if (!isExcalidrawDoc) { setRecoverableAnnotations(null); return }
-    let cancelled = false
-    void (async () => {
-      const drafts = await readAllDraftsBlock().catch(() => [])
-      if (cancelled) return
-      const mine = drafts
-        .filter(d => d.kind === 'excalidraw-delta' && d.targetPath === path)
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]
-      if (!mine) { setRecoverableAnnotations(null); return }
-      try {
-        setRecoverableAnnotations({
-          id: mine.id,
-          delta: JSON.parse(mine.content) as ExcalidrawSceneDeltaBlock,
-          updatedAt: mine.updatedAt,
-        })
-      } catch {
-        // Unparseable delta — nothing to offer, and nothing to be gained by
-        // putting a broken banner in front of the drawing.
-        setRecoverableAnnotations(null)
-      }
-    })()
-    return () => { cancelled = true }
-  }, [isExcalidrawDoc, path])
-
-  const restoreAnnotations = useCallback(() => {
-    const recovery = recoverableAnnotations
-    const api = excalidrawApiRef.current
-    if (!recovery || !api) return
-    const baseline = api.getSceneElementsBlock() as unknown as ExcalidrawElementLikeBlock[]
-    const restored = applyExcalidrawDeltaBlock(baseline, recovery.delta)
-    if (!api.replaceSceneElementsBlock(restored)) {
-      setSaveError('Could not restore the annotations into this canvas.')
-      return
-    }
-    setHasExcalidrawChanges(true)
-    setExcalidrawAutoSaveBlocked(false)
-    setRecoverableAnnotations(null)
-  }, [recoverableAnnotations])
-
-  const discardAnnotations = useCallback(() => {
-    const recovery = recoverableAnnotations
-    if (!recovery) return
-    setRecoverableAnnotations(null)
-    void resolveDraftBlock(recovery.id)
-  }, [recoverableAnnotations])
-
-
-  const annotationRecoveryBlock = recoverableAnnotations ? (
-    <div className="rounded-lg border border-warning-vivid/30 bg-warning-vivid/10 px-3 py-2 text-sm text-warning-strong">
-      <div className="font-medium">Unsaved annotations recovered</div>
-      <div className="mt-0.5 text-xs opacity-80">
-        {recoverableAnnotations.delta.changed.length} element
-        {recoverableAnnotations.delta.changed.length === 1 ? '' : 's'} from a session that ended
-        before saving.
-      </div>
-      <div className="mt-2 flex gap-2">
-        <button
-          type="button"
-          onClick={restoreAnnotations}
-          className="rounded-md bg-warning-solid px-2.5 py-1 text-xs font-medium text-white hover:bg-warning-solid/90"
-        >
-          Restore them
-        </button>
-        <button
-          type="button"
-          onClick={discardAnnotations}
-          className="rounded-md px-2.5 py-1 text-xs font-medium hover:bg-warning-vivid/20"
-        >
-          Discard
-        </button>
-      </div>
-    </div>
-  ) : null
+  const annotationRecoveryBlock = useAnnotationRecoveryBlock({
+    path, isExcalidrawDoc, apiRef: excalidrawApiRef,
+    onRestored: () => { setHasExcalidrawChanges(true); setExcalidrawAutoSaveBlocked(false) },
+    onFailed: setSaveError,
+  })
 
   // Point the journal at this drawing as it stands on disk. Everything the
   // journal stores is measured against these elements, so recovery is "the
@@ -1321,6 +1212,24 @@ function MarkdownTextDocumentRuntimeBlock({
     ignoreInitialExcalidrawChangeRef.current = true
   }
 
+  const unsavedWords = useOpenNoteDraftsBlock({
+    path, phone: isIosPhone, content, ownDraftId, saveAll,
+    offers: countsAsReading && findCapable && !isLinkedDocument,
+    text: isEditing ? draft : (content ?? ''),
+    busy: loading || saving || autoSaving,
+    canSave: conflict === null, saveFailed: saveError !== null,
+    onStopped: setNavigationError,
+    onRestored: (id, text, file) => {
+      if (!isEditing) startEditing()
+      setNavigationError(null)
+      setContent(file.content)
+      setBaseMtime(file.mtime)
+      setBaseHash(file.hash)
+      setDraft(text)
+      adoptDraft(id, text)
+    },
+  })
+
   const leaveEditing = () => {
     if (excalidrawCrashMarkerClearTimeoutRef.current !== null) {
       window.clearTimeout(excalidrawCrashMarkerClearTimeoutRef.current)
@@ -1384,9 +1293,9 @@ function MarkdownTextDocumentRuntimeBlock({
   // ✕ always closes the note, from either view. It used to mean "leave
   // editing" while editing and "close" otherwise — two clicks, two meanings,
   // and in manual mode a silent discard (2026-10-28).
+  const saveBeforeLeaving = async () => !isEditing || baseMtime === null || await flushEdits()
   const closeDocument = async () => {
-    if (isEditing && baseMtime !== null && !(await flushEdits())) return
-    onClose?.()
+    if (await saveBeforeLeaving()) onClose?.()
   }
 
   // Escape leaves editing (flushes the draft first, so no work is lost). We
@@ -1617,7 +1526,6 @@ function MarkdownTextDocumentRuntimeBlock({
     saving,
   ])
 
-
   const handleOpenInSystem = useCallback(() => {
     if (!canOpenInSystem) return
     setNavigationError(null)
@@ -1629,16 +1537,10 @@ function MarkdownTextDocumentRuntimeBlock({
   const headerMenuEntries = useMarkdownHeaderMenuEntriesBlock({ path, obsidianUrl, openInSystemButtonLabel, canOpenInSystem, handleOpenInSystem, isIosPhone, setNavigationError })
 
   if (!active) {
-    return <div className={cn('h-full min-h-0 bg-card', className)} aria-hidden="true" />
+    return <div className={cn('h-full min-h-0 bg-paper', className)} aria-hidden="true" />
   }
 
-  const loadingLines = (
-    <div className="space-y-3">
-      {Array.from({ length: 8 }).map((_, i) => (
-        <div key={i} className="h-4 animate-pulse rounded bg-muted/40" style={{ width: `${60 + Math.random() * 40}%` }} />
-      ))}
-    </div>
-  )
+  const loadingLines = <LoadingStateBlock shape="text" label="Opening the note" />
 
   return (
     <div
@@ -1646,7 +1548,7 @@ function MarkdownTextDocumentRuntimeBlock({
       className={cn(
         // ts-md-viewer-root: a stable hook for surface-level padding
         // overrides from index.css.
-        'ts-md-viewer-root flex h-full min-h-0 flex-col bg-card',
+        'ts-md-viewer-root flex h-full min-h-0 flex-col bg-paper',
         // An HTML page has its own background, so the gutter that is
         // invisible around a white note frames it in white. The page runs to
         // the pane's edges instead (the pane clips its rounded corners) and
@@ -1714,7 +1616,7 @@ function MarkdownTextDocumentRuntimeBlock({
             breadcrumb={breadcrumb}
             canRenameInHeader={canRenameInHeader}
             chromeContainerRef={chromeContainerRef}
-            closeDocument={closeDocument}
+            closeDocument={closeDocument} saveBeforeLeaving={saveBeforeLeaving}
             commitHeaderRename={commitHeaderRename}
             error={error}
             filename={filename}
@@ -1742,7 +1644,7 @@ function MarkdownTextDocumentRuntimeBlock({
             meta={meta}
             onClose={onClose}
             onOpenAsNotebook={onOpenAsNotebook}
-            phoneContentsOpen={phoneContentsOpen} onTogglePhoneContents={() => setPhoneContentsOpen(open => !open)}
+            setReadingToolsHost={setReadingToolsHost} mindmapOpen={viewMindmapPanelOpen} setMindmapOpen={setViewMindmapPanelOpen}
             path={path}
             renameError={renameError}
             renaming={renaming}
@@ -1767,18 +1669,14 @@ function MarkdownTextDocumentRuntimeBlock({
           )}
 
           {error && (
-            <div className={cn('text-sm text-destructive-strong', shouldPadViewerContent && 'px-6 py-5')}>{error}</div>
+            <div className={cn(shouldPadViewerContent && 'px-6 py-5')}><DocumentFailedBlock message={error} /></div>
           )}
 
           {linkPreview.card}
 
-          {!loading && !error && navigationError && (
-            <div className={cn(isIosPhone ? 'px-3 pt-2.5' : 'px-6 pt-4')}>
-              <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-                {navigationError}
-              </div>
-            </div>
-          )}
+          {!loading && !error && content !== null && unsavedWords}
+
+          {!loading && !error && <DocumentProblemBlock message={navigationError} className={isIosPhone ? 'px-3 pt-2.5' : 'px-6 pt-4'} />}
 
           {!loading && !error && content !== null && !isEditing && isExcalidrawDoc && (
             <ExcalidrawDocumentBlock content={content} filePath={path} onOpenPath={openLinkedPath} onViewportSamplerChange={handleCanvasViewportSampler} className="flex-1 min-h-0" />
@@ -1815,7 +1713,7 @@ function MarkdownTextDocumentRuntimeBlock({
               headerHeight={headerHeight}
               hideTopBarInView={hideTopBarInView}
               isHeaderHidden={isHeaderHidden}
-              isIosPhone={isIosPhone} phoneStripFolded={isIosPhone && !phoneContentsOpen}
+              isIosPhone={isIosPhone} readingToolsHost={readingToolsHost}
               isLinkedDocument={isLinkedDocument}
               markdownComponents={markdownComponents}
               markdownRehypePlugins={markdownRehypePlugins}
@@ -1837,9 +1735,6 @@ function MarkdownTextDocumentRuntimeBlock({
 
         {!loading && !error && content !== null && isEditing && isExcalidrawDoc && !excalidrawImmersive && (
           <div className="space-y-4">
-            <div className="rounded-lg border border-border/50 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-              Full Excalidraw tool surface is enabled in edit mode.
-            </div>
             <ExcalidrawDocumentBlock
               content={excalidrawEditorContent}
               editable
@@ -1851,20 +1746,7 @@ function MarkdownTextDocumentRuntimeBlock({
               className="h-[52vh] sm:h-[60vh] lg:h-[72vh]"
             />
             {annotationRecoveryBlock}
-            {saveError && (
-              <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-                {saveError}
-              </div>
-            )}
-
-            {conflict && (
-              <button
-                onClick={useLatestConflictVersion}
-                className="rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:bg-muted"
-              >
-                Load latest file version
-              </button>
-            )}
+            <DocumentProblemBlock message={saveError} onLoadLatest={conflict ? useLatestConflictVersion : undefined} />
           </div>
         )}
 
@@ -1938,9 +1820,6 @@ function MarkdownTextDocumentRuntimeBlock({
   )
 }
 
-
-
-
 function MarkdownDocumentBlock(props: MarkdownDocumentBlockProps) {
   if (isUrlShortcutPathBlock(props.path)) {
     return (
@@ -1955,7 +1834,7 @@ function MarkdownDocumentBlock(props: MarkdownDocumentBlockProps) {
   }
   if (isTableDocumentPathBlock(props.path)) {
     return (
-      <Suspense fallback={<DocumentKindLoadingBlock className={props.className} />}>
+      <Suspense fallback={<DocumentOpeningBlock label="Opening the table" className={props.className} />}>
         <TableDocumentBlock
           key={props.path}
           path={props.path}
@@ -1998,7 +1877,7 @@ function MarkdownDocumentBlock(props: MarkdownDocumentBlockProps) {
   }
   if (isPdfDocumentPathBlock(props.path) || isEpubDocumentPathBlock(props.path)) {
     return (
-      <Suspense fallback={<DocumentKindLoadingBlock className={props.className} />}>
+      <Suspense fallback={<DocumentOpeningBlock label={isEpubDocumentPathBlock(props.path) ? 'Opening the book' : 'Opening the PDF'} className={props.className} />}>
         <ReaderDocumentRuntimeBlock
           path={props.path}
           format={isEpubDocumentPathBlock(props.path) ? 'epub' : 'pdf'}

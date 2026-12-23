@@ -75,7 +75,7 @@
     --destructive-foreground: 0 0% 9%;
     --success-foreground: 0 0% 9%;
     --warning-foreground: 0 0% 9%;
-    --shadow-hairline: 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+    --shadow-hairline: 0 0 0 0.5px rgba(255, 255, 255, 0.14);
     --shadow-edge: 6px 0 10px -8px rgba(0, 0, 0, 0.6);
     --shadow-page: 0 1px 6px rgba(0, 0, 0, 0.6);
     --shadow-inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -317,13 +317,13 @@
   .prose em {
     @apply italic;
   }
-  .prose table {
+  .prose table:where(:not([data-shared-table])) {
     @apply w-full border-collapse my-3 text-sm;
   }
-  .prose th {
+  .prose th:where(:not([data-shared-table] th)) {
     @apply text-left font-semibold border-b border-border pb-1.5 pr-3;
   }
-  .prose td {
+  .prose td:where(:not([data-shared-table] td)) {
     @apply border-b border-border/50 py-1.5 pr-3;
   }
   .prose.ltm-markdown-preserve-newlines :is(p, li, blockquote, td, th, a, strong, em, span):not(.katex):not(.katex *) {
@@ -464,14 +464,12 @@
    * material — no fill, no outline, Finder-style; the hover tint below is
    * the only interactive affordance. Scoped to the Electron surface —
    * web/PWA keeps the solid capsules. */
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-top-chrome-capsule,
   .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-shell-field-surface {
     background: transparent;
     border-color: transparent;
     box-shadow: none;
   }
 
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-top-chrome-capsule:hover,
   .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-shell-field-surface:hover {
     background: hsl(var(--foreground) / 0.12);
   }
@@ -1417,7 +1415,7 @@
        document. Reported by the page through `pageTopInsetBlock`, for the same
        persistent-mount reason the flush rule is route-driven. */
     .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'][data-ltm-page-top-inset='paper'] .ltm-app-main {
-      background: hsl(var(--card));
+      background: hsl(var(--paper));
     }
 
     /* Same argument at the bottom edge. When the keyboard opens App.tsx pads
@@ -1699,7 +1697,10 @@
     animation: ltm-slide-up 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  /* The theme makes a plain button inline-flex, which puts its words at the top of the room this gives it. */
   .ltm-touch-target {
+    align-items: center;
+    justify-content: center;
     min-width: 2.25rem;
     min-height: 2.25rem;
   }
@@ -2425,11 +2426,6 @@ body.ltm-ruled-notebook-active .excalidraw .layer-ui__wrapper {
 }
 
 @media (pointer: coarse) {
-  .ltm-touch-target {
-    min-width: 2.75rem !important;
-    min-height: 2.75rem !important;
-  }
-
   .ltm-touch-row {
     min-height: 2.75rem;
     padding-top: 0.625rem !important;

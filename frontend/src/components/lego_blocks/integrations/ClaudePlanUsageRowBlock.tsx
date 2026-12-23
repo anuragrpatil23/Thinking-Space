@@ -43,7 +43,7 @@ export default function ClaudePlanUsageRowBlock() {
         label="Note your limits after every reply"
         description={description}
         control={(
-          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { void run(connected ? planUsage.disconnectClaude : planUsage.connectClaude) }}>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => { void run(connected ? planUsage.disconnectClaude : planUsage.connectClaude) }}>
             {connected ? 'Disconnect' : 'Connect'}
           </Button>
         )}

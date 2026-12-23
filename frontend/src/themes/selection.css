@@ -13,17 +13,38 @@
   --selected-accent-icon: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 75%, black);
   --selected-accent-solid: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 20%, white);
   --selected-accent-digit: hsl(0 0% 9%);
+  --bar-darkest: 0;
+  --bar-lightest: 0.56;
+}
+
+/* How far along something is (ProgressBarBlock): the same accent, or a tone. Its hue
+   stays; its lightness is held where it shows on its track (3:1), by day and on a dark
+   ground. Only the two limits change with the ground. Every theme and accent is checked
+   in tests/themeContrast.test.ts. */
+.ltm-bar-fill {
+  --bar: var(--ltm-explorer-selected-color, #0063e1);
+  background: var(--bar);
+}
+.ltm-bar-fill[data-tone='good'] { --bar: hsl(var(--success-vivid)); }
+.ltm-bar-fill[data-tone='warn'] { --bar: hsl(var(--warning-vivid)); }
+.ltm-bar-fill[data-tone='bad'] { --bar: hsl(var(--destructive-vivid)); }
+@supports (color: oklch(from red l c h)) {
+  .ltm-bar-fill { background: oklch(from var(--bar) clamp(var(--bar-darkest), l, var(--bar-lightest)) c h); }
 }
 
 /* On a dark ground the tile needs no edge: a shadow there only looks dirty. */
 .dark {
   --shadow-picked: 0 0 0 0 transparent;
+  --bar-darkest: 0.72;
+  --bar-lightest: 1;
 }
 
 /* Inside a tile it is day, also at night: the names below mean what they mean in
    light mode, so a count, a dot or an icon in a selected row reads without
    knowing that it lies on one. The tones are in index.css, with `:root`. */
 .dark .ltm-tile {
+  --bar-darkest: 0;
+  --bar-lightest: 0.56;
   --foreground: var(--tile-foreground);
   --card-foreground: var(--tile-foreground);
   --muted-foreground: var(--tile-muted-foreground);
@@ -44,6 +65,26 @@
   --ring: 214 100% 44%;
 }
 
+/* On, for what is pressed among others (a filter chip, a toggle button): a pale fill of the
+   accent, with words in the same accent. Both are held as a progress bar's fill is
+   (`--bar-darkest`, `--bar-lightest`): the fill so that a navy shows at night and a white by
+   day, the words a step further, since they need 4.5:1. Never the colour alone: a check, an
+   icon or `aria-pressed` goes with it. Not on what is disabled. */
+.ltm-on:not(:disabled) {
+  --on: var(--ltm-explorer-selected-color, #0063e1);
+  background-color: color-mix(in srgb, var(--on) calc(15% + var(--more, 0%)), transparent);
+  color: color-mix(in srgb, var(--on) 30%, hsl(var(--foreground)));
+}
+button.ltm-on:not(:disabled):hover { background-color: color-mix(in srgb, var(--on) calc(20% + var(--more, 0%)), transparent); }
+button.ltm-on:not(:disabled):active { background-color: color-mix(in srgb, var(--on) calc(24% + var(--more, 0%)), transparent); }
+@supports (color: oklch(from red l c h)) {
+  .ltm-on:not(:disabled) {
+    --more: var(--on-more, 0%);
+    --on: oklch(from var(--ltm-explorer-selected-color, #0063e1) clamp(var(--on-darkest, var(--bar-darkest)), l, var(--on-lightest, 0.8)) c h);
+    color: oklch(from var(--on) clamp(var(--bar-darkest) + 0.23, l, 1.32 * var(--bar-lightest) - 0.32) c h);
+  }
+}
+
 /* The accent, made to carry a white digit (4.5:1): its hue and strength stay, its
    lightness comes down as far as that needs. Three hues need a word of their
    own, each a soft bump around its angle: orange turns a little to red, or it
@@ -61,4 +102,39 @@
     --selected-accent-white: clamp(0, (0.183 - 0.2126 * r - 0.7152 * g - 0.0722 * b) * 9999, 1);
     --selected-accent-digit: color(from var(--selected-accent-solid) srgb-linear var(--selected-accent-white) var(--selected-accent-white) var(--selected-accent-white));
   }
+}
+
+/* The accent as a line (`ring` in tailwind.config.js): the keyboard's ring, a field's edge, a picked
+   card. Held as a bar's fill is, a little tighter, since it lies on more grounds (3:1 on each). Worked
+   out again wherever the ground turns light or dark. A theme's own `--ring` stands in where the
+   browser cannot work it out. */
+:root,
+.dark .ltm-tile > *,
+[data-ltm-window='dark'] .ltm-window-part,
+[data-ltm-window='dark'] .ltm-window-part .ltm-popover,
+[data-ltm-window='dark'] .ltm-window-part .ltm-tile > * {
+  --accent-line: hsl(var(--ring));
+}
+@supports (color: oklch(from red calc(l + 0.04) c h)) {
+  :root,
+  .dark .ltm-tile > *,
+  [data-ltm-window='dark'] .ltm-window-part,
+  [data-ltm-window='dark'] .ltm-window-part .ltm-popover,
+  [data-ltm-window='dark'] .ltm-window-part .ltm-tile > * {
+    --accent-line: oklch(from var(--ltm-explorer-selected-color, #0063e1) clamp(var(--bar-darkest) + 0.04, l, var(--bar-lightest) - 0.04) c h);
+  }
+}
+
+/* A card under the pointer, and the open one of several (panelClassBlock): a thin edge and a pale wash. */
+:root {
+  --shadow-card-over: 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-card-picked: 0 0 0 1px color-mix(in srgb, var(--accent-line) 55%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--accent-line) 6%, transparent);
+}
+/* At night the wash is stronger: a pale one is only another grey. */
+.dark {
+  --shadow-card-over: 0 0 0 1px rgba(255, 255, 255, 0.24);
+  --shadow-card-picked: 0 0 0 1px color-mix(in srgb, var(--accent-line) 80%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--accent-line) 16%, transparent);
+}
+.dark .ltm-tile {
+  --control: 0 0% 100%;
 }

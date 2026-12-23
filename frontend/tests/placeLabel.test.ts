@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getPlaceLabelBlock } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+import { getPlaceLabelBlock, getTabLabel, resolvePreferredSameRouteTabLabel } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 
 const labels = new Map([['/feed', 'Feed'], ['/reading', 'Reading']])
 
@@ -15,5 +15,10 @@ describe('getPlaceLabelBlock names what is on screen', () => {
   })
   it('names any other place as the tab strip does', () => {
     expect(getPlaceLabelBlock('/reading', labels)).toBe('Reading')
+  })
+  it('names the full-screen sections of Home in the tab strip too, and drops the old word a saved tab has', () => {
+    expect(getTabLabel('/ai-activity', labels)).toBe('AI activity')
+    expect(resolvePreferredSameRouteTabLabel('Workspace', 'Reading')).toBe('Reading')
+    expect(resolvePreferredSameRouteTabLabel('My tab', 'Reading')).toBe('My tab')
   })
 })

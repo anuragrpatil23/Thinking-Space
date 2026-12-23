@@ -1,5 +1,5 @@
-import type { ComponentType } from 'react'
-import { Button } from '@/components/lego_blocks/units/ui/button'
+import { forwardRef, type ComponentType } from 'react'
+import { Button, type ButtonProps } from '@/components/lego_blocks/units/ui/button'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
@@ -16,6 +16,8 @@ export interface TabActionBlock {
   /** Removes or cannot be undone: drawn in red inside the menu, and never as a bare button. */
   destructive?: boolean
   disabled?: boolean
+  /** It is being done: its button is held with a spinner; behind the menu, the menu's own button is. */
+  busy?: boolean
 }
 
 /**
@@ -48,13 +50,12 @@ export function ActionBarBlock({
           <Button
             key={action.key}
             type="button"
-            size="sm"
             variant={action.primary ? 'default' : 'outline'}
             disabled={action.disabled}
+            busy={action.busy}
             onClick={action.onClick}
-            className="gap-1.5"
           >
-            {Icon && <Icon className="h-4 w-4" />}
+            {Icon && <Icon />}
             {action.label}
           </Button>
         )
@@ -67,6 +68,7 @@ export function ActionBarBlock({
             onClick: action.onClick,
             disabled: action.disabled,
             destructive: action.destructive,
+            busy: action.busy,
           }))}
         />
       )}
@@ -74,44 +76,30 @@ export function ActionBarBlock({
   )
 }
 
-/** A button that is only an icon. `label` is required: it is the tooltip and what a screen reader says. */
-export function IconButtonBlock({
-  icon: Icon,
-  label,
-  onClick,
-  disabled,
-  active,
-  className,
-}: {
+export interface IconButtonBlockProps extends Omit<ButtonProps, 'asChild' | 'square' | 'variant' | 'children' | 'aria-label'> {
   icon: ComponentType<{ className?: string }>
   label: string
-  onClick: () => void
-  disabled?: boolean
   /** Drawn pressed, for a toggle that is on. */
   active?: boolean
-  className?: string
-}) {
+  /** Where the label shows. */
+  side?: 'top' | 'bottom' | 'left' | 'right'
+}
+
+/** A button that is only an icon. `label` is required: it is the tooltip and what a screen reader says. */
+export const IconButtonBlock = forwardRef<HTMLButtonElement, IconButtonBlockProps>(function IconButtonBlock(
+  { icon: Icon, label, active, on = active, side, ...props },
+  ref,
+) {
   return (
     <TooltipProvider delayDuration={400}>
       <Tooltip>
         <TooltipTrigger asChild>
-          <button
-            type="button"
-            aria-label={label}
-            aria-pressed={active}
-            disabled={disabled}
-            onClick={onClick}
-            className={cn(
-              'ltm-touch-target inline-flex h-8 w-8 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40',
-              active && 'bg-muted text-foreground',
-              className,
-            )}
-          >
-            <Icon className="h-4 w-4" />
-          </button>
+          <Button ref={ref} type="button" square aria-label={label} on={on} {...props}>
+            <Icon />
+          </Button>
         </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
+        <TooltipContent side={side}>{props.done || label}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   )
-}
+})

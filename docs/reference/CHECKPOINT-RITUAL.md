@@ -61,7 +61,7 @@ allows. (Apple's documented free-tier quota is 10 App IDs per 7 days and covers
   `MIN_MINT_INTERVAL_DAYS` floor makes a runaway loop unable to burn mints.
 - `TS_IOS_DRY_NOTIFY=1` prints the Telegram body instead of sending it.
 
-**Never sign while the Mac is locked — `./scripts/ios-signing-guard.sh`.** Xcode
+**Never let Xcode sign while the Mac is locked — `./scripts/ios-signing-guard.sh`.** Xcode
 27 keeps the Apple ID in a keychain that is unreadable on a locked Mac, and
 `xcodebuild -allowProvisioningUpdates` answers the failed read by deleting the
 account. Every later build says `No Accounts` until someone signs in by hand.
@@ -69,8 +69,24 @@ The renewal job used to run at 03:30, on a Mac that was asleep, and so kept
 signing Xcode out: from October to December 2026 the sign-outs mostly first show
 in the 03:30 run. (Cause as reported by others, idvorkin/bug-kit#50; our logs fit
 it, and Xcode's own log lines had rotated away before we looked.) Every script
-that signs calls the guard first and runs xcodebuild under `caffeinate -dis` so
+that signs through Xcode calls the guard first and runs xcodebuild under `caffeinate -dis` so
 the idle timer cannot lock the screen mid-build. A new one must do the same.
+
+**A ship on a locked Mac goes through without the account** (2026-12-23). Only
+renewing a profile needs the Apple ID. On a locked Mac `checkpoint-ship-ios.sh`
+builds with signing off (`CODE_SIGNING_ALLOWED=NO`, no `-allowProvisioningUpdates`)
+and signs the app itself from the profile (`sign_unsigned` in `ios-signing-lib.sh`).
+Tried on a locked Mac, also with the keychain refused to the build: the Apple ID
+stayed, and the app had the same files and entitlements as one Xcode signed. It
+stops and asks for an unlock when the app gets an `.entitlements` file or an
+extension, which it does not know how to sign, or when a profile has run out and no
+renewal job looks after that device. The renewal job never builds this way: it
+builds to get new profiles.
+
+**What a ship cannot install now, the renewal job does later.** A device that is
+away or refuses for the moment gets its signed copy left in `ios-ready`; one whose
+profile has run out gets the app after the next renewal. The ship says `WAITS` for
+it. Nobody has to run anything again.
 
 A locked *phone or iPad* on this Wi-Fi is the natural state, and installs work in
 it: 205 ships landed on a locked device. The one exception is a device
@@ -87,8 +103,11 @@ come from the local, uncommitted `~/.thinking-space/ios-auto-renew.json`; its
 profile covering only one of them, and an open Xcode window re-mints one
 whenever the cache is cleared:
 
-- **Sign**, from 3 days before expiry, only while the Mac is in use. The built
-  app is re-signed with that device's profile into `~/.thinking-space/ios-ready/`.
+- **Sign**, from 3 days before expiry, only while the Mac is in use. The app last
+  shipped (`~/.thinking-space/ios-shipped/`) is re-signed with that device's new
+  profile into `~/.thinking-space/ios-ready/`. The build only makes Xcode mint the
+  profile: until 2026-12-23 it was also what got installed, and from a checkout that
+  was behind it would have put an older app over a newer ship.
   A failed build waits 3 hours. The ship script passes xcodebuild
   `-destination id=<udid>` for the device that needs a profile: with a generic
   destination Xcode chose the device itself and kept leaving the iPad out.

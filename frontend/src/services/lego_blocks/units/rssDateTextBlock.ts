@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 // How a feed row says when an article came out.
 
 export function rssAgeTextBlock(dateStr: string | null): string {
@@ -14,7 +15,7 @@ export function rssAgeTextBlock(dateStr: string | null): string {
     if (diffHrs < 24) return `${diffHrs}h`
     const diffDays = Math.floor(diffHrs / 24)
     if (diffDays < 30) return `${diffDays}d`
-    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+    return date.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
   } catch {
     return ''
   }
@@ -29,7 +30,7 @@ export function rssTimeTextBlock(dateStr: string | null): string {
     const date = new Date(dateStr)
     if (isNaN(date.getTime())) return ''
     const includeYear = date.getFullYear() !== new Date().getFullYear()
-    return date.toLocaleString(undefined, {
+    return date.toLocaleString(appLocaleBlock(), {
       month: 'short',
       day: 'numeric',
       ...(includeYear ? { year: 'numeric' } : {}),

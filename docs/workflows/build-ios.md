@@ -102,6 +102,23 @@ Frontend integration path:
 3. Under Signing & Capabilities, select your development team
 4. Press **Cmd+R** to build and run
 
+## Another iPhone app beside this one
+
+With free signing every app runs out after 7 days. The renewal job of this repository
+(`scripts/ios-auto-renew.sh`) keeps any app alive; the app's own `build.sh` has to do five things:
+
+1. **Never let Xcode sign on a locked Mac.** It deletes the signed-in Apple ID. Check `ioreg` first
+   and run `xcodebuild` under `caffeinate -dis` (or call `scripts/ios-signing-guard.sh`).
+2. **Build for the device in `DEVICE_ID`**, always into the same folder: a profile covers one device.
+3. **`--no-install` builds and signs only.** The renewal job uses that to get a new profile.
+4. **After it installed, say so:** `ios-auto-renew.sh --installed <bundle id> <udid> <the signed .app>`.
+   Renewals then put this very copy back. Without it they install what the folder holds at that
+   moment, half-done work too.
+5. **Stop at the first failure** (`set -euo pipefail`), so that nothing old is installed as new.
+
+Then add the app to `~/.thinking-space/ios-auto-renew.json` (the shape is at the top of the
+script) and look with `ios-auto-renew.sh --status`.
+
 ## TestFlight Distribution
 
 1. In Xcode, select **Product > Archive**

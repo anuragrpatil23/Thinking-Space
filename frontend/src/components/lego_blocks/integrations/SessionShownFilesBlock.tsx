@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
+import { LoadedPictureBlock } from '@/components/lego_blocks/units/ui/LoadedPictureBlock'
 import { InspectorSectionBlock } from '@/components/lego_blocks/units/ui/InspectorPanelBlock'
 import { formatTabTimeAgoBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { canSeeShownFilesOrch, listSessionShownFilesOrch, readSessionShownPictureOrch, type SessionShownFileBlock } from '@/services/orchestrators/sessionShownFilesOrch'
@@ -66,7 +67,7 @@ export function SessionShownFilesBlock({ sessionId, label, since, until }: {
           </li>
         ))}
       </ul>
-      {!isWhole && others.length > OLDER_SHOWN && <Button variant="ghost" size="sm" onClick={() => setWhole(true)}>Show all {files.length}</Button>}
+      {!isWhole && others.length > OLDER_SHOWN && <Button variant="link" onClick={() => setWhole(true)}>Show all {files.length}</Button>}
       {open && (
         <DialogBlock
           title={`${open.number}. ${open.name}`}
@@ -75,8 +76,8 @@ export function SessionShownFilesBlock({ sessionId, label, since, until }: {
           onClose={() => setLarge(null)}
           footer={(
             <>
-              <Button variant="ghost" disabled={at === pictures.length - 1} onClick={() => setLarge(pictures[at + 1].key)}>Earlier</Button>
-              <Button variant="ghost" disabled={at === 0} onClick={() => setLarge(pictures[at - 1].key)}>Later</Button>
+              <Button variant="outline" disabled={at === pictures.length - 1} onClick={() => setLarge(pictures[at + 1].key)}>Earlier</Button>
+              <Button variant="outline" disabled={at === 0} onClick={() => setLarge(pictures[at - 1].key)}>Later</Button>
               <Button onClick={() => setLarge(null)}>Close</Button>
             </>
           )}
@@ -96,16 +97,6 @@ function CaptionBlock({ file }: { file: SessionShownFileBlock }) {
   )
 }
 
-function PictureBlock({ sessionId, file }: { sessionId: string; file: SessionShownFileBlock }) {
-  const [state, setState] = useState<{ key: string; address?: string; problem?: string } | null>(null)
-  useEffect(() => {
-    let isCurrent = true
-    readSessionShownPictureOrch(sessionId, file.key)
-      .then(address => ({ key: file.key, address }), (cause: unknown) => ({ key: file.key, problem: cause instanceof Error ? cause.message : String(cause) }))
-      .then((next) => { if (isCurrent) setState(next) })
-    return () => { isCurrent = false }
-  }, [sessionId, file.key])
-  // The last picture stays until the next has come, so the page does not jump.
-  if (state?.address) return <img src={state.address} alt={file.caption ?? file.name} className="block w-full" />
-  return <span className="block bg-muted px-3 py-8 text-center text-body text-muted-foreground">{state?.problem ?? 'Loading…'}</span>
-}
+const PictureBlock = ({ sessionId, file }: { sessionId: string; file: SessionShownFileBlock }) => (
+  <LoadedPictureBlock pictureKey={`${sessionId} ${file.key}`} read={() => readSessionShownPictureOrch(sessionId, file.key)} alt={file.caption ?? file.name} />
+)

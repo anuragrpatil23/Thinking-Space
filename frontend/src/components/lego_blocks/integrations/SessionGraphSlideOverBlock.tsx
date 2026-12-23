@@ -1,7 +1,8 @@
+import { formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import { X } from 'lucide-react'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import VaultGraphCanvasBlock, {
   type VaultGraphEmphasis,
@@ -15,6 +16,8 @@ import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/use
 import { openFileInNewTabOrch } from '@/services/orchestrators/fileSystemOrch'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 interface SessionGraphSlideOverBlockProps {
   /** The session (chain) to light in the graph. `null` closes the panel. */
@@ -22,20 +25,11 @@ interface SessionGraphSlideOverBlockProps {
   onClose: () => void
 }
 
-function fmtClock(iso: string): string {
-  const d = new Date(iso)
-  const h = d.getHours()
-  const m = d.getMinutes()
-  const suffix = h < 12 ? 'am' : 'pm'
-  const hour12 = h % 12 === 0 ? 12 : h % 12
-  return `${hour12}:${String(m).padStart(2, '0')}${suffix}`
-}
-
 function fmtWhen(startIso: string, endIso: string): string {
   const start = new Date(startIso)
-  const date = start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-  const a = fmtClock(startIso)
-  const b = endIso ? fmtClock(endIso) : a
+  const date = start.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
+  const a = formatTabTimeBlock(startIso)
+  const b = endIso ? formatTabTimeBlock(endIso) : a
   return a === b ? `${date} · ${a}` : `${date} · ${a}–${b}`
 }
 
@@ -143,27 +137,15 @@ export default function SessionGraphSlideOverBlock({ chain, onClose }: SessionGr
               {fmtWhen(chain.startedIso, chain.endedIso)} · {filesLabel}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
-            aria-label="Close"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <IconButtonBlock icon={X} label="Close" className="-mr-1.5" onClick={onClose} />
         </div>
 
         <div className="relative min-h-0 flex-1">
           {loading && (
-            <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-              <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-              Building the graph…
-            </div>
+            <div className="absolute inset-0 flex"><LoadingStateBlock shape="pane" label="Building the graph" /></div>
           )}
           {error && !loading && (
-            <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-muted-foreground">
-              {error}
-            </div>
+            <div className="absolute inset-0 flex"><ErrorStateBlock fill title="The graph could not be drawn" description={error} /></div>
           )}
           {data && !error && (
             <VaultGraphCanvasBlock

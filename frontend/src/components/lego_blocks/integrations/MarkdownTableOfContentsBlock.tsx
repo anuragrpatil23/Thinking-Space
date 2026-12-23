@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react'
-import { ListTree } from 'lucide-react'
+import { ListTree, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   parseMarkdownTableOfContentsBlock,
   type MarkdownTableOfContentsItemBlock,
 } from '@/services/lego_blocks/units/markdownTableOfContentsBlock'
 import { assignSectionOutlineLabelsBlock } from '@/services/lego_blocks/units/outlineCounterBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import DocumentOutlinePanelBlock, {
   type DocumentOutlineRowBlock,
@@ -56,43 +57,29 @@ export default function MarkdownTableOfContentsBlock({
 
   return (
     <div className="relative">
-      <button
+      <IconButtonBlock
         ref={buttonRef}
-        type="button"
+        icon={ListTree}
+        label={items.length > 0 ? 'Table of contents' : 'No headings yet'}
+        aria-expanded={open}
+        on={open}
+        className={cn(items.length === 0 && 'opacity-55')}
         onClick={() => setOpen(prev => !prev)}
-        className={cn(
-          'inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
-          open && 'bg-muted text-foreground',
-          items.length === 0 && 'opacity-55',
-        )}
-        title={items.length > 0 ? 'Open table of contents' : 'No headings found yet'}
-      >
-        <ListTree className="h-3.5 w-3.5" />
-        <span>Contents</span>
-        <span className="rounded bg-background/80 px-1 py-0.5 text-micro leading-none text-muted-foreground">
-          {items.length}
-        </span>
-      </button>
+      />
 
       {open && (
         <PopoverBlock anchor={buttonRef} onClose={() => setOpen(false)} label="Table of contents" gap={8} width="22rem" scroll={false} className="rounded-xl">
           <div className="shrink-0 border-b border-border/50 px-3 py-2.5">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-foreground">Table of Contents</div>
+                <div className="text-sm font-semibold text-foreground">Table of contents</div>
                 <div className="truncate text-caption text-muted-foreground">
                   {items.length > 0
                     ? `${headingCountLabel}${activeItem ? ` • current: ${activeItem.title}` : ''}`
                     : 'Add markdown headings to build an outline.'}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="rounded-md px-2 py-1 text-caption text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                Close
-              </button>
+              <IconButtonBlock icon={X} label="Close" size="sm" onClick={() => setOpen(false)} />
             </div>
           </div>
 

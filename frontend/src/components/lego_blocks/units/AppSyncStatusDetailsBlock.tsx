@@ -29,14 +29,12 @@ function FolderPathBlock({ root }: { root: string }) {
     <span className="inline-flex max-w-full items-center gap-1">
       <Button
         type="button"
-        size="icon"
-        variant="ghost"
-        className="-my-1 h-6 w-6 shrink-0 text-muted-foreground"
+        square size="sm" className="-my-1 shrink-0"
         aria-label="Copy the full path"
         title="Copy the full path"
         onClick={() => { void navigator.clipboard.writeText(root).then(() => showTabNoticeBlock({ text: 'Path copied' })) }}
       >
-        <APP_ICONS.copy className="h-3.5 w-3.5" />
+        <APP_ICONS.copy />
       </Button>
       <span className="min-w-0 truncate" title={root}>{shortFolderPathBlock(root)}</span>
     </span>
@@ -64,9 +62,8 @@ export default function AppSyncStatusDetailsBlock({
       <StatusPartBlock
         title="Folder"
         action={(
-          <Button type="button" size="sm" variant="outline" disabled={Boolean(syncActionRunning || gitActionRunning) || needsVaultSetup} onClick={onRebuild}>
-            {syncActionRunning && <APP_ICONS.loading className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-            {syncActionRunning === 'rebuild' ? 'Rebuilding…' : syncActionRunning === 'sync' ? 'Syncing…' : 'Rebuild index'}
+          <Button type="button" variant="outline" busy={Boolean(syncActionRunning)} disabled={Boolean(gitActionRunning) || needsVaultSetup} onClick={onRebuild}>
+            Rebuild index
           </Button>
         )}
       >

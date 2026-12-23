@@ -114,7 +114,15 @@ export interface SectionEntry {
 /** The project's full section records, ordered as they should render. Empty
  *  when the project has no sections dir. */
 export async function readSectionRecordsBlock(projectId: string): Promise<ReadFolderBlock<SectionRecord>> {
-  const { values: out, unread } = await sectionFiles.folder(getVaultFS(), sectionDirBlock(projectId), '.md')
+  const { values, unread } = await sectionFiles.folder(getVaultFS(), sectionDirBlock(projectId), '.md')
+  // One of each key. Until 2026-12-23 a change to a section whose file has another name than its
+  // key went to a second file, named by the key: that one has the change.
+  const byKey = new Map<string, SectionRecord>()
+  for (const record of values) {
+    const again = byKey.has(record.key)
+    byKey.set(record.key, (again && await sectionFiles.file(getVaultFS(), sectionPathBlock(projectId, record.key)).catch(() => null)) || record)
+  }
+  const out = [...byKey.values()]
   out.sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title))
   return { values: out, unread }
 }
@@ -140,7 +148,7 @@ export async function getSectionBlock(projectId: string, key: string): Promise<S
 export async function writeSectionBlock(projectId: string, record: SectionRecord): Promise<string> {
   const fs = getVaultFS()
   await fs.mkdir(sectionDirBlock(projectId))
-  const path = sectionPathBlock(projectId, record.key)
+  const path = (await sectionPathsForKeyBlock(projectId, record.key))[0] ?? sectionPathBlock(projectId, record.key)
   await fs.write(path, serializeSectionBlock(record))
   sectionFiles.forget(fs, path)
   return path
@@ -148,9 +156,10 @@ export async function writeSectionBlock(projectId: string, record: SectionRecord
 
 export async function deleteSectionBlock(projectId: string, key: string): Promise<void> {
   const fs = getVaultFS()
-  const path = sectionPathBlock(projectId, key)
-  await fs.delete(path)
-  sectionFiles.forget(fs, path)
+  for (const path of await sectionPathsForKeyBlock(projectId, key)) {
+    await fs.delete(path)
+    sectionFiles.forget(fs, path)
+  }
 }
 
 export async function getUndertakingBlock(
@@ -192,26 +201,35 @@ export async function deleteUndertakingBlock(projectId: string, key: string): Pr
  * Returns null when the key is new, which is the only case that may mint a path.
  */
 async function existingPathForKeyBlock(projectId: string, key: string): Promise<string | null> {
-  const fs = getVaultFS()
   const derived = undertakingPathBlock(projectId, key)
   try {
-    if (await fs.exists(derived)) return derived
+    if (await getVaultFS().exists(derived)) return derived
   } catch {
     // Fall through to the scan; an exists() that throws is not an answer.
   }
-  const dir = undertakingDirBlock(projectId)
+  return (await pathsWithKeyBlock(undertakingDirBlock(projectId), text => parseUndertakingBlock(text)?.key === key))[0] ?? null
+}
+
+/** Every file with this section in it, the one named by its key first. */
+async function sectionPathsForKeyBlock(projectId: string, key: string): Promise<string[]> {
+  const derived = sectionPathBlock(projectId, key)
+  const paths = await pathsWithKeyBlock(sectionDirBlock(projectId), text => parseSectionBlock(text)?.key === key)
+  return paths.sort((a, b) => Number(b === derived) - Number(a === derived))
+}
+
+async function pathsWithKeyBlock(dir: string, has: (text: string) => boolean): Promise<string[]> {
   let names: string[] = []
   try {
-    names = (await fs.list(dir)).files.filter(name => name.endsWith('.md'))
+    names = (await getVaultFS().list(dir)).files.filter(name => name.endsWith('.md'))
   } catch {
-    return null
+    return []
   }
+  const found: string[] = []
   for (const name of names) {
     const content = await readIfPresent(`${dir}/${name}`)
-    if (!content) continue
-    if (parseUndertakingBlock(content)?.key === key) return `${dir}/${name}`
+    if (content && has(content)) found.push(`${dir}/${name}`)
   }
-  return null
+  return found
 }
 
 export async function writeUndertakingBlock(

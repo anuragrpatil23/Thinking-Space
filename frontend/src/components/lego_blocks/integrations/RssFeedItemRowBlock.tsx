@@ -5,9 +5,10 @@ import { Bookmark, Check, Circle, Star } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
 import type { RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
-import { tagColorClassBlock, tagColorStyleBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
+import { tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
 import { rssAgeTextBlock, rssTimeTextBlock } from '@/services/lego_blocks/units/rssDateTextBlock'
 import { cn } from '@/lib/utils'
+import TagLabelBlock from '@/components/lego_blocks/units/TagLabelBlock'
 
 // Memoised: moving the selection re-renders only the two rows whose
 // `isSelected` changed, not every row of every day in the list.
@@ -71,7 +72,7 @@ function FeedItemRowImpl({
         {deleteMode ? (
           <APP_ICONS.delete className={cn(
             'h-3.5 w-3.5 transition-colors duration-200',
-            isPendingDelete ? 'text-destructive animate-pulse' : 'text-muted-foreground/30',
+            isPendingDelete ? 'text-destructive' : 'text-muted-foreground/30',
           )} />
         ) : (
           <>
@@ -155,16 +156,7 @@ function FeedItemRowImpl({
               )} />
             )}
             {item.tags?.map(tag => (
-              <span
-                key={tag}
-                className={cn(
-                  'inline-flex items-center rounded-full border px-1.5 py-px text-micro font-medium',
-                  isSelected ? 'border-white/20 bg-white/20 text-white' : tagColorClassBlock(tag, 'solid'),
-                )}
-                style={isSelected ? undefined : tagColorStyleBlock(tag, 'solid', tagColors[tagLookupKeyBlock(tag)])}
-              >
-                {tag}
-              </span>
+              <TagLabelBlock key={tag} tag={tag} color={tagColors[tagLookupKeyBlock(tag)]} inverted={isSelected} />
             ))}
           </div>
         )}

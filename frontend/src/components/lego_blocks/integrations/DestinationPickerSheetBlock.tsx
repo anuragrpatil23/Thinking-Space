@@ -7,6 +7,8 @@ import { useVaultFolderPathsBlock } from '../hooks/useVaultFolderPathsBlock'
 import type { ProjectDestinationBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 // Picking a destination, as its own sheet on phone.
 //
@@ -128,21 +130,14 @@ export default function DestinationPickerSheetBlock({
           {active && <Check className="h-4 w-4 shrink-0 text-foreground" />}
         </button>
         {options.onRemove && (
-          <button
-            type="button"
-            onClick={options.onRemove}
-            aria-label="Remove saved destination"
-            className="ltm-motion-fast mr-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+          <IconButtonBlock size="sm" icon={X} label="Remove saved destination" className="mr-2" onClick={options.onRemove} />
         )}
       </div>
     )
   }
 
   const sectionLabelBlock = (label: string) => (
-    <div className="px-4 pb-1 pt-4 text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+    <div className="px-4 pb-1 pt-4 text-caption font-semibold text-muted-foreground">
       {label}
     </div>
   )
@@ -161,18 +156,11 @@ export default function DestinationPickerSheetBlock({
         {/* Fixed, with the list scrolling under it. Cancel sits left because
             this sheet is pushed on top of Note settings: it goes back there,
             it does not dismiss the whole stack. */}
-        <div className="flex shrink-0 items-center gap-2 border-b border-border/70 px-2 py-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="ltm-motion-fast inline-flex h-11 items-center rounded-lg px-3 text-title text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
+        <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-border/70 px-3 py-2">
+          <Button type="button" variant="outline" className="justify-self-start" onClick={onClose}>
             Cancel
-          </button>
-          <div className="flex-1 text-center text-title font-semibold">Destination</div>
-          {/* Balances the Cancel button so the title stays centred. There used
-              to be a "save this folder as a chip" action here; chips are gone. */}
-          <span className="h-11 w-11 shrink-0" aria-hidden />
+          </Button>
+          <div className="text-center text-title font-semibold">Destination</div>
         </div>
 
         {/* --- list --- */}
@@ -241,7 +229,7 @@ export default function DestinationPickerSheetBlock({
                   search is built from folders that already contain notes, so a
                   freshly created empty folder is reachable only through here. */}
               <div className="px-4 pb-1 pt-4">
-                <div className="flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="flex items-center gap-1.5 text-caption font-semibold text-muted-foreground">
                   <FolderTree className="h-3 w-3" />
                   All folders
                 </div>
@@ -282,14 +270,7 @@ export default function DestinationPickerSheetBlock({
               className="h-11 w-full pl-9 pr-9 text-title"
             />
             {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label="Clear search"
-                className="ltm-motion-fast absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
+              <IconButtonBlock size="sm" icon={X} label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2" onClick={() => setQuery('')} />
             )}
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Save, X } from 'lucide-react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { Save, Workflow, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadableLazyBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
@@ -11,6 +12,7 @@ import {
   type MindmapPreviewData,
 } from '@/services/orchestrators/mindmapBuilderOrch'
 import { suggestMindmapOutputPathBlock } from '@/services/lego_blocks/integrations/mindmapBuilderBlock'
+import { BannerBlock, EmptyStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // The panel sits closed inside every note and every editor, so the canvas it
@@ -61,12 +63,7 @@ export default function MarkdownMindmapPanelBlock({
     <>
       {mindmapPreview && (
         <Suspense
-          fallback={
-            <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-              <APP_ICONS.loading className="mr-2 h-4 w-4 animate-spin" />
-              Building mindmap preview...
-            </div>
-          }
+          fallback={<LoadingStateBlock shape="pane" label="Drawing the mindmap" />}
         >
           <ExcalidrawDocumentBlock
             content={mindmapPreview.sceneMarkdown}
@@ -75,15 +72,14 @@ export default function MarkdownMindmapPanelBlock({
         </Suspense>
       )}
       {mindmapLoading && (
-        <div className={`absolute inset-0 flex items-center justify-center text-xs text-muted-foreground ${mindmapPreview ? 'bg-background/50 backdrop-blur-[1px]' : ''}`}>
-          <APP_ICONS.loading className="mr-2 h-4 w-4 animate-spin" />
-          Building mindmap preview...
+        <div className={`absolute inset-0 flex items-center justify-center ${mindmapPreview ? 'bg-background/50 backdrop-blur-[1px]' : ''}`}>
+          {mindmapPreview
+            ? <StateLineBlock kind="waiting" inline>Drawing the mindmap again</StateLineBlock>
+            : <LoadingStateBlock shape="pane" label="Drawing the mindmap" />}
         </div>
       )}
       {!mindmapLoading && !mindmapPreview && (
-        <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-          No preview available.
-        </div>
+        <EmptyStateBlock fill compact icon={Workflow} title="No mindmap yet" description="It is drawn from the note's headings and lists." />
       )}
     </>
   )
@@ -207,14 +203,14 @@ export default function MarkdownMindmapPanelBlock({
         </div>
 
         <div className="grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-          <button
+          <Button
             type="button"
             onClick={() => setMindmapSettingsOpen(prev => !prev)}
-            className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted"
+            variant="outline"
           >
-            <APP_ICONS.options className="h-3.5 w-3.5" />
+            <APP_ICONS.options />
             {mindmapSettingsOpen ? 'Hide settings' : 'Show settings'}
-          </button>
+          </Button>
           <InlineEditorBlock
             value={mindmapOutputPath}
             onChange={setMindmapOutputPath}
@@ -223,24 +219,12 @@ export default function MarkdownMindmapPanelBlock({
             ariaLabel="Mindmap output path"
             className="flex h-8 w-full min-w-0 items-center overflow-hidden rounded-md border border-border/60 bg-background px-3 text-xs text-foreground focus-within:border-ring"
           />
-          <button
+          <Button
             type="button"
             onClick={() => { void handleSaveMindmap() }}
-            disabled={mindmapLoading || mindmapSaving || !mindmapOutputPath.trim()}
-            className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {mindmapSaving ? (
-              <>
-                <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              <>
-                <Save className="h-3.5 w-3.5" />
-                Save mindmap
-              </>
-            )}
-          </button>
+                    disabled={!mindmapSaving && (mindmapLoading || !mindmapOutputPath.trim())}
+            variant="outline" busy={mindmapSaving}
+          ><Save />Save mindmap</Button>
         </div>
 
         {mindmapSettingsOpen && (
@@ -401,15 +385,15 @@ export default function MarkdownMindmapPanelBlock({
           <div className="text-xs text-muted-foreground">
             {mindmapStatsLine ?? 'Build a preview, then pop out for a larger view.'}
           </div>
-          <button
+          <Button
             type="button"
             onClick={() => setMindmapImmersiveOpen(true)}
             disabled={!mindmapPreview && !mindmapLoading}
-            className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+            variant="outline"
           >
-            <APP_ICONS.expand className="h-3.5 w-3.5" />
+            <APP_ICONS.expand />
             Pop out
-          </button>
+          </Button>
         </div>
 
         <div className="relative h-[42vh] min-h-[280px] overflow-hidden rounded-md border border-border/60 bg-background">
@@ -417,14 +401,10 @@ export default function MarkdownMindmapPanelBlock({
         </div>
 
         {mindmapError && (
-          <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-            {mindmapError}
-          </div>
+          <BannerBlock tone="bad" title={mindmapError} />
         )}
         {mindmapMessage && (
-          <div className="rounded-lg border border-success-vivid/30 bg-success-vivid/10 px-3 py-2 text-sm text-success-strong">
-            {mindmapMessage}
-          </div>
+          <BannerBlock tone="good" title={mindmapMessage} />
         )}
       </div>
 
@@ -440,14 +420,14 @@ export default function MarkdownMindmapPanelBlock({
                 <div className="truncate text-sm font-medium text-foreground">Mindmap Preview (Pop-out)</div>
                 <div className="truncate text-xs text-muted-foreground">{mindmapStatsLine ?? 'Previewing current markdown content'}</div>
               </div>
-              <button
+              <Button
                 type="button"
                 onClick={() => setMindmapImmersiveOpen(false)}
-                className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted"
+                variant="outline"
               >
-                <X className="h-3.5 w-3.5" />
+                <X />
                 Close
-              </button>
+              </Button>
             </div>
             <div className="min-h-0 flex-1 p-2">
               <div className="relative h-full overflow-hidden rounded-md border border-border/60 bg-background">

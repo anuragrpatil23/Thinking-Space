@@ -11,6 +11,7 @@
 // In-memory only, deliberately: a prompt carries vault text, and a debug view
 // is not a reason to write your notes to a second place on disk.
 
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useEffect, useState } from 'react'
 import { RotateCw, X } from 'lucide-react'
 import { useAiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
@@ -35,6 +36,10 @@ import {
   subscribeRunningJobsBlock,
   type RunningJob,
 } from '@/services/lego_blocks/units/intelligence/runningJobsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { HeadingBlock, type HeadingLevelBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 function fmtMs(ms: number): string {
   if (ms < 1000) return `${Math.round(ms)}ms`
@@ -64,7 +69,7 @@ function fmtSubjectDate(dateIso?: string): string | null {
   if (!dateIso) return null
   const d = new Date(dateIso)
   if (Number.isNaN(d.getTime())) return dateIso
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return d.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
 }
 
 /** Subject first: "Thinking-Space · Oct 30" or "Reuters · Fed holds rates" is
@@ -89,17 +94,7 @@ function fmtTps(tps: number): string {
 }
 
 function fmtClock(ts: number): string {
-  return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-}
-
-/** Section heading — the same quiet small caps as the rest of the app. */
-function SectionLabel({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
-  return (
-    <div className="mb-1 flex items-center gap-2 px-1">
-      <span className="text-micro font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</span>
-      {right}
-    </div>
-  )
+  return new Date(ts).toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })
 }
 
 /** Column templates, one per table. Each section is its own table with only
@@ -113,12 +108,15 @@ const FINISHED_GRID = 'grid grid-cols-[0.75rem_minmax(0,1fr)_6rem_2.5rem_2.5rem_
  *  the second column are numbers, so they right-align over their values. */
 function RunTableBlock({
   title,
+  level = 'group',
   grid,
   head,
   right,
   children,
 }: {
   title: string
+  /** `label` for a table that is a part of Finished. */
+  level?: HeadingLevelBlock
   grid: string
   head: string[]
   right?: React.ReactNode
@@ -126,7 +124,7 @@ function RunTableBlock({
 }) {
   return (
     <section>
-      <SectionLabel right={right}>{title}</SectionLabel>
+      <HeadingBlock level={level} className="px-1" trailing={right}>{title}</HeadingBlock>
       <div className={cn(grid, 'border-b border-border/50 px-1 pb-1 text-micro text-muted-foreground/80')}>
         {head.map((label, i) => (
           <span key={i} className={cn('truncate', i >= 3 && 'text-right')}>{label}</span>
@@ -175,15 +173,13 @@ function RunRowBlock({
       ))}
       {onCancel && (
         <span className="flex justify-center">
-          <button
-            type="button"
+          <IconButtonBlock
+            size="sm"
+            icon={X}
+            label={cancelTitle ?? 'Cancel'}
+            className="-my-1.5 opacity-60 focus-visible:opacity-100 group-hover:opacity-100"
             onClick={e => { e.stopPropagation(); onCancel() }}
-            title={cancelTitle}
-            aria-label={cancelTitle}
-            className="rounded p-0.5 text-muted-foreground opacity-40 transition hover:bg-muted/60 hover:text-foreground group-hover:opacity-100"
-          >
-            <X className="h-3 w-3" />
-          </button>
+          />
         </span>
       )}
     </div>
@@ -293,14 +289,14 @@ function PayloadSection({
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="flex w-full items-center gap-1.5 text-left text-micro uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:text-foreground"
+        className="flex w-full items-center gap-1.5 text-left text-caption text-muted-foreground transition-colors hover:text-foreground"
       >
         <span className="tabular-nums opacity-60">{open ? '▾' : '▸'}</span>
         {label}
         <span className="ml-auto tabular-nums opacity-60">{text.length.toLocaleString()} ch</span>
       </button>
       {open && (
-        <pre className="mt-1.5 max-h-72 overflow-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-micro leading-relaxed text-foreground/80">
+        <pre className="mt-1.5 max-h-72 overflow-auto whitespace-pre-wrap rounded-control bg-muted/60 p-2 text-micro leading-relaxed text-foreground/80">
           {text}
         </pre>
       )}
@@ -396,8 +392,8 @@ export default function IntelligenceRunsTabBlock() {
                   {open && (
                     <div className="space-y-2 px-1 pb-2.5 pl-7">
                       {entry.error && (
-                        <div className="rounded border border-destructive-vivid/30 bg-destructive-vivid/5 p-2 text-micro text-destructive-strong">
-                          <span className="font-mono uppercase">{entry.error.kind}</span>
+                        <div className="rounded-control border border-destructive-vivid/30 bg-destructive-vivid/5 p-2 text-micro text-destructive-strong">
+                          <span className="font-mono">{entry.error.kind}</span>
                           <div className="mt-0.5 opacity-90">{entry.error.message}</div>
                           {entry.error.details && (
                             <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-micro opacity-80">
@@ -429,7 +425,9 @@ export default function IntelligenceRunsTabBlock() {
                       <PayloadSection label="Reasoning" text={entry.payload?.reasoning} />
                       <PayloadSection label="Output" text={entry.payload?.response} defaultOpen />
                       {entry.payload && (
-                        <button
+                        <Button
+                          variant="outline"
+                          size="sm"
                           type="button"
                           onClick={() => {
                             const p = entry.payload!
@@ -449,10 +447,9 @@ export default function IntelligenceRunsTabBlock() {
                               ].filter(Boolean).join('\n'),
                             )
                           }}
-                          className="rounded border border-border/40 px-1.5 py-0.5 text-micro text-muted-foreground transition-colors hover:border-border/70 hover:text-foreground"
                         >
                           Copy run
-                        </button>
+                        </Button>
                       )}
                     </div>
                   )}
@@ -467,9 +464,7 @@ export default function IntelligenceRunsTabBlock() {
       <div className="px-1"><AiEngineStatusDetailsBlock status={engineStatus} now={now} /></div>
 
       {!busy && (
-        <div className="px-1 text-caption text-muted-foreground/70">
-          Nothing running. Up to four small jobs run at once, two when a big one is involved; the rest wait in line.
-        </div>
+        <StateLineBlock inline kind="empty" className="px-1">Nothing running. Up to four small jobs run at once, two when a big one is involved; the rest wait in line.</StateLineBlock>
       )}
 
       {running.length > 0 && (
@@ -571,26 +566,22 @@ export default function IntelligenceRunsTabBlock() {
 
       {entries.length === 0 ? (
         <section>
-          <SectionLabel>Finished</SectionLabel>
-          <div className="px-1 text-caption text-muted-foreground/70">
-            No runs yet. Session digests, titles and summaries land here as they run.
-          </div>
+          <HeadingBlock level="group" className="px-1">Finished</HeadingBlock>
+          <StateLineBlock kind="empty" className="px-1">No runs yet. Session digests, titles and summaries land here as they run.</StateLineBlock>
         </section>
       ) : (
         <section className="space-y-4">
-          <SectionLabel
-            right={
-              <button
-                type="button"
-                onClick={() => { clearTelemetryBlock(); setEntries([]) }}
-                className="ml-auto text-micro text-muted-foreground transition-colors hover:text-foreground"
-              >
+          <HeadingBlock
+            level="group"
+            className="px-1"
+            trailing={
+              <Button type="button" variant="outline" destructive size="sm" onClick={() => { clearTelemetryBlock(); setEntries([]) }}>
                 Clear
-              </button>
+              </Button>
             }
           >
             Finished
-          </SectionLabel>
+          </HeadingBlock>
           {finishedGroups.map(group => {
             const showAll = openGroups.has(group.origin.id)
             const rows = groupFinishedBlock(group.entries)
@@ -598,11 +589,12 @@ export default function IntelligenceRunsTabBlock() {
             return (
               <RunTableBlock
                 key={group.origin.id}
+                level="label"
                 title={`${group.origin.label} · ${group.entries.length} ${group.entries.length === 1 ? 'run' : 'runs'}${group.failed ? ` · ${group.failed} failed` : ''}`}
                 grid={FINISHED_GRID}
                 head={['', 'Subject', 'Job', 'Out', 'e2e/s', 'Took', 'At']}
                 right={group.summary && (
-                  <span className="ml-auto text-micro tabular-nums text-muted-foreground">{group.summary}</span>
+                  <span className="text-micro tabular-nums text-muted-foreground">{group.summary}</span>
                 )}
               >
                 {visible.map(renderFinishedRow)}

@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Bookmark, SkipForward, Undo2 } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -41,7 +42,7 @@ export default function RssReelCardBlock({
   const alsoInLabel = rssAlsoInLabelBlock(alsoIn)
   const date = item.pubDate ? new Date(item.pubDate) : null
   const dateLabel = date && !Number.isNaN(date.getTime())
-    ? date.toLocaleString(undefined, {
+    ? date.toLocaleString(appLocaleBlock(), {
       month: 'short', day: 'numeric',
       ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }),
       hour: 'numeric', minute: '2-digit',

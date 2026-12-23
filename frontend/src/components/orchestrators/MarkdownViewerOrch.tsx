@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import { cn } from '@/lib/utils'
 import { STORAGE_KEYS } from '@/services/orchestrators/storageOrch'
+import { PageTopicContext } from '@/components/lego_blocks/units/pageTopicContextBlock'
+import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentInSheetContextBlock'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
 import MarkdownDocumentBlock, {
@@ -16,6 +18,8 @@ interface OpenMarkdownOptions {
   /** Open the sheet for writing: New Note's editor surface (focus typography,
    *  phone keyboard inset) instead of the plain editor. */
   writing?: boolean
+  /** What opens a topic when this file is a live page that asks for one. For this file only: one opened from the sheet has none. */
+  onOpenTopic?: (name: string) => void
 }
 
 interface MarkdownViewerCtx {
@@ -103,12 +107,14 @@ export function MarkdownViewerProvider({ children }: { children: ReactNode }) {
   const [currentMode, setCurrentMode] = useState<MarkdownViewerMode>('view')
   const [onSaved, setOnSaved] = useState<MarkdownSavedCallback | undefined>(undefined)
   const [writing, setWriting] = useState(false)
+  const [onOpenTopic, setOnOpenTopic] = useState<((name: string) => void) | undefined>(undefined)
 
   const openFile = useCallback((path: string, options?: OpenMarkdownOptions) => {
     setCurrentPath(path)
     setCurrentMode(options?.mode ?? 'view')
     setOnSaved(() => options?.onSaved)
     setWriting(Boolean(options?.writing))
+    setOnOpenTopic(() => options?.onOpenTopic)
   }, [])
 
   const openFileForEdit = useCallback((path: string, options?: Omit<OpenMarkdownOptions, 'mode'>) => {
@@ -116,6 +122,7 @@ export function MarkdownViewerProvider({ children }: { children: ReactNode }) {
     setCurrentMode('edit')
     setOnSaved(() => options?.onSaved)
     setWriting(Boolean(options?.writing))
+    setOnOpenTopic(() => options?.onOpenTopic)
   }, [])
 
   const closeFile = useCallback(() => {
@@ -123,6 +130,7 @@ export function MarkdownViewerProvider({ children }: { children: ReactNode }) {
     setCurrentMode('view')
     setOnSaved(undefined)
     setWriting(false)
+    setOnOpenTopic(undefined)
   }, [])
 
   useEffect(() => {
@@ -138,17 +146,21 @@ export function MarkdownViewerProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={{ openFile, openFileForEdit, closeFile, currentPath, currentMode }}>
       {children}
       {currentPath && (
-        <MarkdownSideSheet
-          // Writing and reading sheets size themselves differently: remount on a switch.
-          key={writing ? 'writing' : 'reading'}
-          path={currentPath}
-          initialMode={currentMode}
-          writing={writing}
-          onSaved={onSaved}
-          onOpenPath={openFile}
-          onOpenPathForEdit={openFileForEdit}
-          onClose={closeFile}
-        />
+        <DocumentInSheetContext.Provider value>
+        <PageTopicContext.Provider value={onOpenTopic}>
+          <MarkdownSideSheet
+            // Writing and reading sheets size themselves differently: remount on a switch.
+            key={writing ? 'writing' : 'reading'}
+            path={currentPath}
+            initialMode={currentMode}
+            writing={writing}
+            onSaved={onSaved}
+            onOpenPath={openFile}
+            onOpenPathForEdit={openFileForEdit}
+            onClose={closeFile}
+          />
+        </PageTopicContext.Provider>
+        </DocumentInSheetContext.Provider>
       )}
     </Ctx.Provider>
   )

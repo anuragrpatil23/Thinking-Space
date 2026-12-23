@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { BookOpenText, ChevronLeft, ChevronRight, Eraser, List, X } from 'lucide-react'
@@ -10,6 +11,7 @@ import {
 } from '@/services/lego_blocks/integrations/markdownMathPluginsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import TikzDiagramBlock from '@/components/lego_blocks/units/TikzDiagramBlock'
+import { DocumentFailedBlock, DocumentOpeningBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { cn } from '@/lib/utils'
 import { splitFrontmatter } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import { useNotebookWritesBlock } from '@/components/lego_blocks/hooks/shared/useNotebookWritesBlock'
@@ -297,7 +299,7 @@ export default function RuledNotebookDocumentBlock({
     if (content === null) return null
     const { created } = resolveFrontmatterDatesBlock(content, { ctimeSeconds: createdSeconds })
     if (!created) return null
-    return created.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })
+    return created.toLocaleDateString(appLocaleBlock(), { day: '2-digit', month: 'short', year: 'numeric' })
   }, [content, createdSeconds])
 
   /* Strip the trailing ```ink``` annotation block before any other parsing —
@@ -692,22 +694,13 @@ export default function RuledNotebookDocumentBlock({
   }, [handleMovePage])
 
   if (loading) {
-    return (
-      <div className={cn('flex h-full items-center justify-center', className)}>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-          <span>Loading notebook…</span>
-        </div>
-      </div>
-    )
+    return <DocumentOpeningBlock label="Opening the notebook" className={cn('h-full', className)} />
   }
 
   if (error) {
     return (
       <div className={cn('flex h-full items-center justify-center p-6', className)}>
-        <div className="max-w-md rounded-2xl border border-destructive-vivid/30 bg-destructive-vivid/5 p-4 text-sm text-destructive-strong">
-          {error}
-        </div>
+        <DocumentFailedBlock what="This notebook" message={error} />
       </div>
     )
   }
@@ -720,47 +713,44 @@ export default function RuledNotebookDocumentBlock({
       {!topBarHidden && (
         <header className="relative flex shrink-0 items-center justify-between gap-3 border-b border-border/50 px-4 py-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            <div className="flex items-center gap-2 text-label font-medium text-muted-foreground">
               <BookOpenText className="h-4 w-4" />
               <span>Notebook view</span>
             </div>
-            <h2 className="truncate pt-1 text-base font-semibold text-foreground">{pageTitle}</h2>
+            <h2 className="truncate pt-1 text-title font-semibold text-foreground">{pageTitle}</h2>
           </div>
           <div className="flex items-center gap-2">
             <span className="hidden text-xs text-muted-foreground sm:inline">
               {pageIndex + 1} / {Math.max(pages.length, 1)}
             </span>
             <Button
-              variant={tool === 'pen' ? 'default' : 'ghost'}
-              size="icon"
+              square
               onClick={() => setTool((t) => (t === 'pen' ? 'off' : 'pen'))}
               title={tool === 'pen' ? 'Disable pencil' : 'Annotate with pencil'}
-              aria-pressed={tool === 'pen'}
+              on={tool === 'pen'}
             >
-              <APP_ICONS.edit className="h-4 w-4" />
+              <APP_ICONS.edit />
             </Button>
             <Button
-              variant={tool === 'eraser' ? 'default' : 'ghost'}
-              size="icon"
+              square
               onClick={() => setTool((t) => (t === 'eraser' ? 'off' : 'eraser'))}
               title={tool === 'eraser' ? 'Disable eraser' : 'Erase ink'}
-              aria-pressed={tool === 'eraser'}
+              on={tool === 'eraser'}
             >
-              <Eraser className="h-4 w-4" />
+              <Eraser />
             </Button>
             <Button
-              variant="ghost"
-              size="icon"
+              square
               onClick={() => setTocOpen((open) => !open)}
               title="Contents"
               disabled={tocItems.length === 0}
               aria-expanded={tocOpen}
             >
-              <List className="h-4 w-4" />
+              <List />
             </Button>
             {onClose ? (
-              <Button variant="ghost" size="icon" onClick={onClose} title="Close notebook view">
-                <X className="h-4 w-4" />
+              <Button square onClick={onClose} title="Close notebook view">
+                <X />
               </Button>
             ) : null}
           </div>
@@ -791,9 +781,9 @@ export default function RuledNotebookDocumentBlock({
           />
           <aside className="ltm-ruled-notebook-toc-panel" role="dialog" aria-label="Contents">
             <div className="ltm-ruled-notebook-toc-header">
-              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Contents</span>
-              <Button variant="ghost" size="icon" onClick={() => setTocOpen(false)} title="Close contents">
-                <X className="h-4 w-4" />
+              <span className="text-xs font-semibold text-muted-foreground">Contents</span>
+              <Button square onClick={() => setTocOpen(false)} title="Close contents">
+                <X />
               </Button>
             </div>
             <ul className="ltm-ruled-notebook-toc-list">
@@ -826,16 +816,16 @@ export default function RuledNotebookDocumentBlock({
       <div className="min-h-0 flex-1 overflow-auto px-3 py-4 sm:px-6">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
-            <Button variant="outline" size="sm" onClick={() => handleMovePage('backward')} disabled={!hasPrev}>
-              <ChevronLeft className="mr-1 h-4 w-4" />
+            <Button variant="outline" onClick={() => handleMovePage('backward')} disabled={!hasPrev}>
+              <ChevronLeft />
               Previous
             </Button>
-            <div className="text-center text-xs uppercase tracking-[0.22em] text-muted-foreground">
-              {currentSide === 'right' ? 'Right Page' : 'Left Page'}
+            <div className="text-center text-xs text-muted-foreground">
+              {currentSide === 'right' ? 'Right page' : 'Left page'}
             </div>
-            <Button variant="outline" size="sm" onClick={() => handleMovePage('forward')} disabled={!hasNext}>
+            <Button variant="outline" onClick={() => handleMovePage('forward')} disabled={!hasNext}>
               Next
-              <ChevronRight className="ml-1 h-4 w-4" />
+              <ChevronRight />
             </Button>
           </div>
 

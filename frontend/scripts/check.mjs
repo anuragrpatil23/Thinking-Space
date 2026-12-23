@@ -34,6 +34,11 @@ if (existsSync(resolve(FRONTEND, PRIVATE, 'tests/fileSizeBaseline.json'))) {
   jobs.push(['private sizes', 'node', ['scripts/file-size.mjs', '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/fileSizeBaseline.json`, '--check']])
 }
 
+// … and its count of imports past the kit.
+if (existsSync(resolve(FRONTEND, PRIVATE, 'tests/kitPastBaseline.json'))) {
+  jobs.push(['past the kit', 'node', ['scripts/kit-past.mjs', '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/kitPastBaseline.json`, '--check']])
+}
+
 const started = Date.now()
 const run = ([name, cmd, args, opts = {}]) => new Promise((done) => {
   const t0 = Date.now()

@@ -1,6 +1,6 @@
 # ADR-006: Agent Workspace Schema and Capability Operations
 
-Status: Accepted  
+Status: Superseded for active work on 2026-12-23: it is recorded in Threads ([THINKSPC-CLI.md](reference/THINKSPC-CLI.md)). The schema still describes organizer notes.  
 Date: 2026-02-17
 
 ## Context

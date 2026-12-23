@@ -1,0 +1,178 @@
+/* The shared table (units/ui/DataTableBlock.tsx): what a class name cannot say. Every theme
+   and accent is checked in tests/themeContrast.test.ts. */
+
+/* A line between rows is a row's border, and shows only where cells share theirs; the imported
+   obsidian-cupertino.css sets every table's apart. */
+:root table[data-shared-table] { border-collapse: collapse; }
+/* At night the border's colour is close to the card's: a line of the text's colour shows. */
+.dark table[data-shared-table] tbody tr { border-color: hsl(var(--foreground) / 0.13); }
+
+/* A pinned cell lies over its row's line, so in a table with one every cell draws the line itself. */
+table[data-pins] { --row-line: hsl(var(--border) / 0.7); }
+.dark table[data-pins] { --row-line: hsl(var(--foreground) / 0.13); }
+table[data-pins] > tbody > tr.border-t { border-top-width: 0; }
+table[data-pins] > tbody > tr.border-t:not(:first-child) > td { background-image: linear-gradient(var(--row-line), var(--row-line)); background-size: 100% 1px; background-repeat: no-repeat; }
+
+/* Headings: a pale tint of the accent, solid, since rows pass under it. The accent is held as
+   a progress bar's fill is (selection.css), so that navy shows at night and white by day. */
+.ltm-table-head {
+  --head: var(--ltm-explorer-selected-color, #0063e1);
+  --head-fill: color-mix(in srgb, var(--head) var(--table-head-tint, 13%), hsl(var(--card)));
+  /* The line under the headings is drawn in the fill: a border would scroll away from a heading that stays. */
+  background: linear-gradient(hsl(var(--foreground) / 0.16), hsl(var(--foreground) / 0.16)) bottom / 100% 1px no-repeat var(--head-fill);
+  color: hsl(var(--foreground));
+  transition: background-color 180ms ease;
+}
+/* The tint is there while the table is used: the pointer or the keyboard is in it, cells are selected, a
+   heading's menu is open. At rest the headings are the card's colour, so a page of tables is calm. */
+.ltm-table-card:not(:hover, :focus-within, :has(> .ltm-table-fades > [data-selecting]), :has([data-table-more][aria-expanded='true'])) .ltm-table-head { --head-fill: hsl(var(--card)); }
+.dark { --table-head-tint: 22%; }
+@supports (color: oklch(from red l c h)) {
+  .ltm-table-head { --head: oklch(from var(--ltm-explorer-selected-color, #0063e1) clamp(var(--bar-darkest), l, var(--bar-lightest)) c h); }
+}
+/* A table with no card: the same line, and no tint. */
+.ltm-table-head-plain { background: linear-gradient(hsl(var(--foreground) / 0.16), hsl(var(--foreground) / 0.16)) bottom / 100% 1px no-repeat hsl(var(--card)); }
+/* The headings' own line stands there already. */
+table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0; }
+/* The arrow of a filtered column: a solid sign. */
+.ltm-table-filtered { background-color: var(--accent-line); color: hsl(var(--card)); }
+
+/* A heading's right edge: drag it to widen the column. */
+.ltm-table-widen {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.ltm-table-widen::after {
+  content: '';
+  position: absolute;
+  inset-block: 6px;
+  right: 0;
+  width: 2px;
+  border-radius: 2px;
+}
+.ltm-table-widen:hover::after,
+.ltm-table-widen[data-pulled]::after { background: var(--accent-line); }
+
+/* The cell that opens its row: the hand over it and the weight of its name say so, and nothing else. */
+.ltm-table-opens { cursor: pointer; font-weight: 600; }
+.ltm-table-opens .text-muted-foreground, tr[data-table-card] .font-semibold .text-muted-foreground { font-weight: 400; }
+
+/* The tab over the card's right corner (DataTableToolsBlock). The card comes after it and draws its line
+   over the tab's foot. Without room its words go before its buttons: the row count first, then the word
+   beside the number of columns; of a selection the average first, then the word before the total, then how
+   many cells: a figure is never cut short. */
+.ltm-table-top { container-type: inline-size; }
+.ltm-table-find { width: 190px; animation: ltm-table-find 160ms ease; }
+@keyframes ltm-table-find { from { width: 90px; } }
+@container (max-width: 360px) { .ltm-table-tab:has(.ltm-table-columns-word) .ltm-table-rows { display: none; } }
+@container (max-width: 320px) { .ltm-table-columns-word { display: none; } }
+@container (max-width: 560px) { .ltm-table-tab[data-finding] .ltm-table-rows { display: none; } }
+@container (max-width: 440px) { .ltm-table-tab[data-finding] .ltm-table-columns-word { display: none; } }
+@container (max-width: 540px) { .ltm-table-tab .ltm-table-average { display: none; } }
+@container (max-width: 420px) { .ltm-table-tab .ltm-table-total-word { display: none; } }
+@container (max-width: 300px) { .ltm-table-tab .ltm-table-cells { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ltm-table-find { animation: none; } }
+
+/* No scroll bars: a soft fade at an edge that has more. Said twice over, because a workspace tab gives
+   everything in it a thin bar (scrollbars.css), which came later and won. */
+.ltm-table-scroll.ltm-table-scroll.ltm-table-scroll,
+.ltm-table-line.ltm-table-line.ltm-table-line { scrollbar-width: none; }
+.ltm-table-scroll::-webkit-scrollbar { display: none; }
+.ltm-table-scroll:focus { outline: none; }
+/* Its focus shows as the selected cell; the ring is for a keyboard that has come in and selected nothing. */
+:root[data-keyboard-nav] .ltm-table-scroll:focus:not([data-selecting]) { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
+/* The headings stay in sight while the page scrolls the table past them (useStayingHeadBlock): from where the
+   frame's top leaves the page's to where only the headings' own height is left of it. */
+.ltm-table-stays { view-timeline: --ltm-table block; }
+.ltm-table-stays thead {
+  position: relative;
+  z-index: 4;
+  animation: ltm-table-stay linear both;
+  animation-timeline: --ltm-table;
+  animation-range: exit-crossing 0% exit-crossing calc(100% - var(--table-head-height, 38px));
+}
+@supports not (animation-timeline: view()) { .ltm-table-stays thead { animation: none; } }
+@keyframes ltm-table-stay { to { transform: translateY(var(--table-head-room, 0)); } }
+.ltm-table-fades::before,
+.ltm-table-fades::after {
+  content: '';
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+.ltm-table-fades::before { inset: 0 0 0 auto; width: 32px; background: linear-gradient(to right, transparent, hsl(var(--card))); }
+.ltm-table-fades::after { inset: auto 0 0 0; height: 32px; background: linear-gradient(to bottom, transparent, hsl(var(--card))); }
+.ltm-table-fades[data-more-right]::before,
+.ltm-table-fades[data-more-down]::after { opacity: 1; }
+/* What slid under the pinned column. A gradient, not a box-shadow: a browser draws none on the cells of a
+   table whose borders are collapsed. */
+.ltm-table-pin-edge::before {
+  content: '';
+  position: absolute;
+  inset: 0 -9px 0 auto;
+  width: 9px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms;
+  background: linear-gradient(to right, rgb(0 0 0 / 0.13), rgb(0 0 0 / 0.04) 45%, transparent);
+}
+.dark .ltm-table-pin-edge::before { background: linear-gradient(to right, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.18) 45%, transparent); }
+.ltm-table-fades[data-slid] .ltm-table-pin-edge::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .ltm-table-fades::before, .ltm-table-fades::after, .ltm-table-pin-edge::before, .ltm-table-head { transition: none; } }
+
+/* The field over a cell being changed: one border, its own; the selection's is away meanwhile. */
+.ltm-table-editor, .ltm-table-editor:focus { border: 0; border-radius: 0; outline: 2px solid var(--accent-line); outline-offset: -2px; box-shadow: none; }
+.ltm-table-scroll[data-editing] [data-table-block] { visibility: hidden; }
+
+/* On a phone: a line of choices that scrolls sideways. */
+.ltm-table-line { display: flex; align-items: center; gap: 6px; overflow: auto hidden; overscroll-behavior-x: contain; }
+.ltm-table-line::-webkit-scrollbar { display: none; }
+
+/* On a card a cell of two lines is one, and a label with nothing after it is not there. */
+.ltm-table-fact > :last-child :is(div, p, .block) { display: inline; }
+.ltm-table-fact > :last-child :is(div, p, .block) + :is(div, p, .block)::before { content: ' · '; }
+.ltm-table-fact:has(> :last-child:empty) { display: none; }
+
+/* A table in a text (a note) reads as the text does: its words are in the note's size and grow with it
+   (14px in a note of 16), its rows are close, and its headings may be sentences and take the lines they need. */
+.ltm-table-card[data-in-text] > .ltm-table-fades table { font-size: 0.875em; line-height: 1.43; }
+.ltm-table-card[data-in-text] > .ltm-table-fades table > * > tr > * { height: auto; padding-block: 6px; font-size: inherit; }
+.ltm-table-card[data-in-text] thead th { white-space: normal; vertical-align: bottom; font-weight: 600; color: hsl(var(--foreground)); }
+.ltm-table-card[data-in-text] thead th [role='button'] { text-align: inherit; user-select: text; -webkit-user-select: text; }
+.ltm-table-card[data-in-text] thead th .truncate { overflow: visible; white-space: normal; }
+/* Without a card it lies on whatever the text lies on: nothing of it is filled, and what goes on
+   sideways fades by a mask, not into the card's colour. */
+.ltm-table-card[data-in-text='plain'] thead th { background: none; border-bottom: 1px solid hsl(var(--foreground) / 0.16); }
+.ltm-table-card[data-in-text='plain'] > .ltm-table-fades table > * > tr > * { padding-inline: 0 12px; }
+.ltm-table-card[data-in-text='plain'] > .ltm-table-fades table > * > tr > :last-child { padding-inline-end: 0; }
+.ltm-table-card[data-in-text='plain'] > .ltm-table-fades table > thead > tr > th { padding-top: 0; }
+.ltm-table-card[data-in-text='plain'] > .ltm-table-fades::before { content: none; }
+.ltm-table-card[data-in-text='plain'] > .ltm-table-fades[data-more-right] > .ltm-table-scroll { mask-image: linear-gradient(to left, transparent, #000 32px); }
+/* At rest it is only read: a heading's arrow takes no room beside the words, comes under the pointer or the
+   keyboard, and stays while the column sorts or filters. A finger has no pointer to bring it. */
+@media (hover: hover) {
+  .ltm-table-card[data-in-text='plain'] thead th > span { position: relative; }
+  .ltm-table-card[data-in-text='plain'] thead [data-table-more] { position: absolute; top: 50%; left: 100%; width: 16px; margin: -10px 0 0; }
+  .ltm-table-card[data-in-text='plain'] thead th.text-right [data-table-more] { left: auto; right: 100%; }
+  .ltm-table-card[data-in-text='plain'] thead th:not(:hover, :focus-within, [aria-sort]) [data-table-more]:not([aria-expanded='true'], .ltm-table-filtered) { opacity: 0; }
+}
+/* On paper a table is its rows: no tools, nothing cut off at a side. */
+@media print {
+  [data-table-tools], [data-table-bar], [data-table-more], [data-table-block] { display: none !important; }
+  .ltm-table-card { overflow: visible !important; border-radius: 0 !important; box-shadow: none !important; }
+  .ltm-table-card > .ltm-table-fades { display: block !important; }
+  .ltm-table-card > [data-not-text] { display: none !important; }
+  .ltm-table-fades::before, .ltm-table-fades::after { content: none !important; }
+  .ltm-table-head { --head-fill: transparent !important; }
+  .ltm-table-scroll { max-height: none !important; overflow: visible !important; mask-image: none !important; }
+  /* What slides on the screen takes more lines on paper. */
+  .ltm-table-card table { width: 100% !important; }
+  .ltm-table-card :is(th, td) { min-width: 0 !important; overflow-wrap: break-word; }
+  .ltm-table-stays thead { position: static !important; transform: none !important; animation: none !important; }
+}

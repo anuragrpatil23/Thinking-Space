@@ -1,10 +1,9 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useState } from 'react'
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { SwitchFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
-import { filterChipClassBlock } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SettingsOpenRowBlock, SettingsStepperBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
@@ -30,6 +29,7 @@ import {
   setAiActivityUsableHours,
   setAiActivityWorkMixMode,
 } from '@/services/lego_blocks/units/storageKeyBlock'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 
 /** The calendar's three shapes. The store keeps two switches, and the sets win over the dates. */
 type CalendarBlock = 'weeks' | 'dates' | 'sets'
@@ -37,7 +37,7 @@ const readCalendar = (): CalendarBlock => getAiActivitySetMode() ? 'sets' : getA
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0]
 /** 4 January 2026 was a Sunday. */
-const weekdayName = (day: number, style: 'short' | 'long') => new Date(2026, 0, 4 + day).toLocaleDateString(undefined, { weekday: style })
+const weekdayName = (day: number, style: 'short' | 'long') => new Date(2026, 0, 4 + day).toLocaleDateString(appLocaleBlock(), { weekday: style })
 
 /** Settings ▸ Activity, first: how the days are drawn, and what they are measured against. */
 export default function AiActivityDaysSettingsBlock() {
@@ -122,7 +122,7 @@ function ResetDayRowBlock() {
         onOpen={() => setOpen(true)}
       />
       {open && (
-        <DialogBlock title="The day Claude’s limit resets" onClose={() => setOpen(false)} footer={<Button type="button" size="sm" onClick={() => setOpen(false)}>Done</Button>}>
+        <DialogBlock title="The day Claude’s limit resets" onClose={() => setOpen(false)} footer={<Button type="button" onClick={() => setOpen(false)}>Done</Button>}>
           {(resetsAt !== null || auto) && (
             <SwitchFieldBlock
               label="Read it from Claude Code"
@@ -141,16 +141,14 @@ function ResetDayRowBlock() {
               {WEEKDAYS.map((day) => {
                 const on = days.includes(day)
                 return (
-                  <button
+                  <ChipBlock
                     key={day}
-                    type="button"
-                    aria-pressed={on}
+                    on={on}
                     aria-label={weekdayName(day, 'long')}
-                    className={cn(filterChipClassBlock(on))}
                     onClick={() => { setAiActivityRestDays(on ? days.filter(value => value !== day) : [...days, day]); setDays(getAiActivityRestDays()) }}
                   >
                     {weekdayName(day, 'short')}
-                  </button>
+                  </ChipBlock>
                 )
               })}
             </div>

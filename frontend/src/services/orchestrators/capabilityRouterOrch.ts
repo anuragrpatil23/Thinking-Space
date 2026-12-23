@@ -70,10 +70,7 @@ import {
   writeNoteBlock,
 } from '@/services/lego_blocks/integrations/aiSynthesisInfraBlock'
 import { readTelegramCredsBlock, sendTelegramMessageBlock } from '@/services/lego_blocks/integrations/telegramBotBlock'
-import {
-  closeConversationBlock,
-  openConversationBlock,
-} from '@/services/lego_blocks/integrations/telegramConversationBlock'
+import { closeConversationBlock, openConversationBlock } from '@/services/lego_blocks/integrations/telegramConversationBlock'
 import {
   getUndertakingOrch,
   getUndertakingDensityOrch,
@@ -83,6 +80,7 @@ import {
   tagUndertakingOrch,
   updateUndertakingHeadOrch,
 } from './aiActivityUndertakingOrch'
+import { listSectionsBlock } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
 import { previewAssignmentRecordOrch, recordAssignmentOrch } from './assignmentRecordOrch'
 import { getAssignmentQueueOrch, proposeAssignmentsOrch } from './assignmentQueueOrch'
 
@@ -880,8 +878,7 @@ async function executeCapability<Name extends CapabilityName>(
     case 'ai_activity.undertakings.list': {
       const payload = input as CapabilityInputMap['ai_activity.undertakings.list']
       assertNonEmptyString(payload.projectId, 'projectId')
-      const undertakings = await listUndertakingsOrch(payload.projectId, payload.section)
-      return { undertakings } as CapabilityOutputMap[Name]
+      return { undertakings: await listUndertakingsOrch(payload.projectId, payload.section), sections: await listSectionsBlock(payload.projectId) } as CapabilityOutputMap[Name]
     }
     case 'ai_activity.undertaking.get': {
       const payload = input as CapabilityInputMap['ai_activity.undertaking.get']

@@ -7,6 +7,7 @@ import { useProjectRangeSummaryBlock } from '@/components/lego_blocks/hooks/shar
 import { useProjectJobRunningBlock } from '@/components/lego_blocks/hooks/shared/useProjectJobRunningBlock'
 import LightMarkdownTextBlock from '@/components/lego_blocks/units/LightMarkdownTextBlock'
 import { cn } from '@/lib/utils'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 
 // One project in the This Week card, as a glanceable row:
 //
@@ -134,17 +135,12 @@ export default function ProjectWorkRowBlock({
         type="button"
         onClick={() => setOpen(v => !v)}
         aria-expanded={open}
-        className="group -mx-2 block w-[calc(100%+1rem)] rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-foreground/[0.03]"
+        className="group -mx-2 block w-[calc(100%+1rem)] rounded-control px-2 py-1.5 text-left transition-colors hover:bg-foreground/[0.03]"
       >
         <div className="flex items-center gap-3">
-          <span className="flex w-36 shrink-0 items-center gap-2 truncate text-label font-medium" style={{ color }}>
+          <span className="flex w-36 shrink-0 items-center gap-2 truncate text-label font-medium max-sm:w-auto max-sm:min-w-0 max-sm:flex-1" style={{ color }}>
             {working ? (
-              <span
-                aria-label="Summarizing"
-                title="Summarizing now"
-                className="h-2 w-2 shrink-0 rounded-full border-[1.5px] border-t-transparent motion-safe:animate-spin"
-                style={{ borderColor: color, borderTopColor: 'transparent' }}
-              />
+              <span role="img" aria-label="Summarizing" title="Summarizing now" className="flex"><SpinnerBlock className="h-2.5 w-2.5" /></span>
             ) : hasArcs ? (
               <span
                 title="Summary available"
@@ -163,14 +159,15 @@ export default function ProjectWorkRowBlock({
             <span className="truncate">{label}</span>
           </span>
           {/* Fixed short track: the bar shows share, and a share reads at a glance
-              in 10rem. Stretched across the row it was mostly empty grey. */}
-          <span className="relative h-1.5 w-40 shrink-0">
+              in 10rem. Stretched across the row it was mostly empty grey. A phone has no room
+              for it: the share is in the percent there. */}
+          <span className="relative h-1.5 w-40 shrink-0 max-sm:hidden">
             <span
               className="absolute inset-y-0 left-0 rounded-full"
               style={{ width: `${Math.max(share * 100, 1.5)}%`, background: color, opacity: 0.8 }}
             />
           </span>
-          <span className="flex-1" />
+          <span className="flex-1 max-sm:hidden" />
           {/* Fixed slot (room for a week), right-aligned against the time: the cell
               count changes per set, and a variable width pushed the time column
               around. Topic rows reserve the same slot. */}
@@ -208,7 +205,7 @@ export default function ProjectWorkRowBlock({
             {shownRows.map(row => (
               <div key={row.title}>
                 <div className="flex items-baseline gap-3">
-                  <span className="mt-[7px] h-1 w-1 shrink-0 self-start rounded-full bg-foreground/25" />
+                  <span className="mt-2.5 h-1 w-1 shrink-0 self-start rounded-full bg-foreground/25" />
                   <span
                     className={cn(
                       'min-w-0 flex-1 truncate text-body leading-6',
@@ -226,7 +223,7 @@ export default function ProjectWorkRowBlock({
                     </span>
                   ) : (
                     <>
-                      <span className="w-[60px] shrink-0" aria-hidden />
+                      <span className="w-[60px] shrink-0 max-sm:hidden" aria-hidden />
                       <span className="w-14 shrink-0 text-right text-caption tabular-nums text-muted-foreground/70">
                         {row.dur}
                       </span>

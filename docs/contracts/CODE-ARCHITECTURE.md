@@ -54,8 +54,9 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
   every importer, the private folder's included (it has a branch beside each public one).
 - `frontend/src/components/kit/index.ts` is the one barrel file in the app (the exception to
   "no barrels"). It is the only app import a personal tab may use. Everything it exports has
-  an entry in `docs/personal-tabs/KIT.md`; `frontend/tests/kitCatalog.test.ts` keeps the two
-  the same list.
+  an entry on its kit's page (`docs/personal-tabs/kit/`), and `docs/personal-tabs/KIT.md` is the
+  map to them; `frontend/tests/kitCatalog.test.ts` keeps the two the same list. A name it once
+  exported keeps working: other people's tabs cannot be seen from here.
 - A personal tab (`frontend/src/personal_extension/my-tabs/<id>/`, `reference-tabs/<id>/`, `example-tabs/<id>/`, and the owner's `thinkingspace-personal/tabs/<id>/`) is one
   folder, found on disk (`personalTabsBlock.ts`). Adding one edits no file outside its folder.
   It imports only the kit, `react`, `lucide-react` and its own files, and keeps data only
@@ -87,6 +88,13 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - **It says a file is too long:** move a part with one job into its own block, hook or orchestrator. Do not raise the number, and do not cut a file in two at an arbitrary line.
 - **It says a file got shorter:** run `npm run size:tighten` in `frontend/` and commit the baseline. It refuses to save a higher number.
 - `npm run size` lists the files over the limit. Private folders are not in that count; they are separate repositories. The owner's keeps the same limit with its own list, `tests/fileSizeBaseline.json` in that folder, which `npm run check` reads when it is there (tighten it with `node scripts/file-size.mjs --root <folder> --baseline <file> --write`).
+
+## Past the Kit
+
+- A personal tab imports only the kit; `npm run tabs:check` holds it to that. A large private workspace older than the kit cannot change over in one go, so what it takes past the kit is counted and may only go down. One is one file taking from one of the app's modules by its own path. `tabs/` and tests are left out.
+- The private repository keeps its number in `tests/kitPastBaseline.json`; `npm run check` compares it when that folder is there (`frontend/scripts/kit-past.mjs`).
+- **It says the number went up:** take a piece the kit has from `@/components/kit`. `node scripts/kit-past.mjs --root <folder>` lists, file by file, the ones the kit already has. If the kit lacks the piece and a second tab could use it, add it to the kit. Do not raise the number.
+- **It says the number went down:** save it with `--baseline <file> --write` and commit it. It refuses to save a higher number.
 
 ## Orchestrator Template Rule
 

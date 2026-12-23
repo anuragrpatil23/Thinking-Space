@@ -64,6 +64,13 @@ function inkShell(vars: Vars): Vars {
   return shell
 }
 
+/** On what is read, Ink keeps the steps in the note's own quiet slate. */
+function onPaper(vars: Vars): Vars {
+  const paper = new Map(vars)
+  declared(["[data-ltm-theme='ink'] .bg-paper"]).forEach(([name, value]) => paper.set(name, value))
+  return paper
+}
+
 function triple(vars: Vars, name: string): string {
   let value = vars.get(name) ?? ''
   for (let i = 0; i < 5; i += 1) {
@@ -117,6 +124,12 @@ function toOklch(colour: Rgb): [number, number, number] {
   return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, Math.hypot(a, bb), Math.atan2(bb, a) * 180 / Math.PI]
 }
 
+/** How far apart two colours look (OKLab). */
+function apart(a: Rgb, b: Rgb): number {
+  const [x, y] = [a, b].map(toOklch).map(([l, c, h]) => [l, c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)])
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2])
+}
+
 /** Cut to sRGB, as Chromium does with what the screen cannot show. */
 function fromOklch([L, c, h]: [number, number, number]): Rgb {
   const [a, b] = [c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)]
@@ -130,18 +143,33 @@ function fromOklch([L, c, h]: [number, number, number]): Rgb {
   ].map(v => Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))) as Rgb
 }
 
+/** What a class has at night only (themes/tones.css): `initial` by day, so its fallback counts. */
+function nightly(vars: Vars, name: string, byDay: number): number {
+  const value = vars.get(name)
+  if (!value || value === 'initial') return byDay
+  return value.endsWith('%') ? parseFloat(value) / 100 : Number(value)
+}
+
+/** `color-mix(in oklab, a share, b)`. */
+function mixOklab(a: Rgb, share: number, b: Rgb): Rgb {
+  const lab = (colour: Rgb) => { const [l, c, h] = toOklch(colour); return [l, c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)] }
+  const [l, x, y] = lab(a).map((value, i) => value * share + lab(b)[i] * (1 - share))
+  return fromOklch([l, Math.hypot(x, y), Math.atan2(y, x) * 180 / Math.PI])
+}
+
 // Ink is dark whatever the colour mode (DARK_THEMES in uiThemeOrch).
 const CASES = UI_THEME_OPTIONS_BLOCK.flatMap(({ id }) => (id === 'ink' ? [true] : [false, true]).map(dark => ({ theme: id, dark })))
 
 describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
   const page = varsFor(theme, dark)
   const grounds = theme === 'ink' ? [page, inkShell(page)] : [page]
+  const papers = theme === 'ink' ? grounds.map(onPaper) : grounds
 
   it('text is at least 4.5:1 on every surface it sits on', () => {
     const low: string[] = []
     for (const vars of grounds) {
       const rail = theme === 'classic' ? [] : ['--panel', '--panel-sunken']
-      for (const surface of ['--background', '--card', '--ground', '--sheet', '--raised', '--selected-quiet', ...rail]) {
+      for (const surface of ['--background', '--card', '--ground', '--sheet', '--paper', '--raised', '--selected-quiet', ...rail]) {
         for (const text of ['--foreground', '--muted-foreground', '--info', '--success', '--warning', '--destructive']) {
           if (['--raised', '--selected-quiet'].includes(surface) && text !== '--foreground') continue
           if (rail.includes(surface) && !text.endsWith('foreground')) continue
@@ -167,6 +195,108 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
         ['a hovered row', contrast(rgb(vars, '--muted-foreground'), hovered)] as [string, number],
         pale('info', card), pale('tone-violet', card), pale('tone-violet', rgb(vars, '--selected-quiet')),
       ]) if (ratio < 4.5) low.push(`${name}: ${ratio.toFixed(2)}`)
+    }
+    expect(low).toEqual([])
+  })
+
+  it('a label and a chip read in every tone and state (ChipBadgeBlock, ChipBlock)', () => {
+    const low: string[] = []
+    const tints = new Set<string>()
+    for (const vars of grounds) {
+      const check = (name: string, text: Rgb, fill: Rgb) => { const r = contrast(text, fill); if (r < 4.5) low.push(`${name}: ${r.toFixed(2)}`) }
+      for (const surface of ['--background', '--card', '--sheet', '--paper', '--popover']) {
+        const ground = rgb(vars, surface)
+        const tint = nightly(surface === '--popover' && dark ? new Map(declared(['.dark .ltm-popover'])) : vars, '--night-tint', NaN)
+        for (const [, tone, vivid, strong] of css.matchAll(/\.ltm-tint-([\w-]+) \{ --tint: var\((--[\w-]+)\); --tint-strong: var\((--[\w-]+)\); \}/g)) {
+          tints.add(tone)
+          const byDay = tone === 'neutral' ? 0.1 : ['info', 'good', 'warning', 'bad'].includes(tone) ? 0.15 : 0.2
+          const from = mixOklab(rgb(vars, strong), nightly(vars, '--night-lift', 0), rgb(vars, vivid))
+          const fill = over(from, tint || byDay, ground)
+          check(`${tone} on ${surface}`, tone === 'neutral' ? over(rgb(vars, '--foreground'), 0.8, fill) : rgb(vars, strong), fill)
+        }
+        for (const wash of [0, nightly(vars, '--night-over', 0.04), nightly(vars, '--night-press', 0.07)]) check(`chip off on ${surface}`, rgb(vars, '--foreground'), over(rgb(vars, '--foreground'), wash, rgb(vars, '--muted')))
+        // Switched off: faint on purpose, but still to be made out, as a disabled button (2.4:1). The last is a picked tab's fill.
+        for (const wash of [0, 0.05]) {
+          const under = over(rgb(vars, '--foreground'), wash, ground)
+          const off = contrast(over(rgb(vars, '--muted-foreground'), 0.7, under), under)
+          if (!(off >= 2.4)) low.push(`disabled, ${wash}, on ${surface}: ${off.toFixed(2)}`)
+        }
+      }
+    }
+    expect(tints.size).toBe(16)
+    expect(low).toEqual([])
+  })
+
+  it('a button reads at rest, under the pointer, pressed and disabled (button.tsx, buttons.css)', () => {
+    const low: string[] = []
+    const share = (vars: Vars, name: string) => parseFloat(vars.get(name)!) / 100
+    const black: Rgb = [0, 0, 0]
+    const white: Rgb = [1, 1, 1]
+    for (const vars of grounds) {
+      const check = (name: string, text: Rgb, fill: Rgb) => { const r = contrast(text, fill); if (!(r >= 4.5)) low.push(`${name}: ${r.toFixed(2)}`) }
+      const [main, words, remove, control, text] = ['--primary', '--primary-foreground', '--remove', '--control', '--foreground'].map(name => rgb(vars, name))
+      const toward = vars.get('--main-toward') === 'black' ? black : words
+      check('main', words, over(words, share(vars, '--main-soft'), main))
+      check('main, over', words, over(toward, share(vars, '--main-soft') + 0.08, main))
+      check('main, pressed', words, over(black, share(vars, '--main-sink'), main))
+      for (const sink of [0, 0.09, 0.2]) check(`delete, ${sink}`, white, over(black, sink, remove))
+      for (const wash of [0, 0.06]) check(`remove, at rest, over and pressed, ${wash}`, rgb(vars, '--destructive-strong'), over(text, wash, control))
+      for (const wash of [0, 0.06, 0.12]) check(`ordinary, ${wash}`, text, over(text, wash, control))
+      for (const surface of ['--background', '--card', '--paper']) {
+        const ground = rgb(vars, surface)
+        // Off is faint on purpose, and still there to be read.
+        const off = contrast(over(rgb(vars, '--muted-foreground'), 0.7, ground), ground)
+        if (!(off >= 2.4)) low.push(`disabled on ${surface}: ${off.toFixed(2)}`)
+      }
+    }
+    expect(low).toEqual([])
+  })
+
+  it('what is on reads in any accent, at rest, under the pointer and pressed (ltm-on)', () => {
+    const low: string[] = []
+    const share = Number(/color: color-mix\(in srgb, var\(--on\) (\d+)%, hsl\(var\(--foreground\)\)\)/.exec(css)![1]) / 100
+    const [up, times, down] = /clamp\(var\(--bar-darkest\) \+ ([\d.]+), l, ([\d.]+) \* var\(--bar-lightest\) - ([\d.]+)\)/.exec(css)!.slice(1).map(Number)
+    const fills = [...css.matchAll(/background-color: color-mix\(in srgb, var\(--on\) calc\((\d+)% \+ var\(--more, 0%\)\), transparent\)/g)].map(found => Number(found[1]) / 100)
+    expect(fills).toHaveLength(3)
+    const fillLightest = Number(/--on: oklch\([^;]*clamp\(var\(--on-darkest, var\(--bar-darkest\)\), l, var\(--on-lightest, ([\d.]+)\)\)/.exec(css)![1])
+    const windowPart = windowVars(page, theme, dark)
+    const places: Array<[Vars, string[]]> = [
+      ...grounds.map((vars): [Vars, string[]] => [vars, ['--background', '--card', '--sheet', '--paper', '--popover']]),
+      [tileVars(page, dark), ['--tile']],
+      ...(windowPart === page ? [] : [[windowPart, ['--sidebar', '--background']] as [Vars, string[]]]),
+    ]
+    const accents = { ...MAC_ACCENTS.light, ...Object.fromEntries(Object.entries(MAC_ACCENTS.dark).map(([name, hue]) => [`${name} at night`, hue])), ...OWN_PICKS }
+    for (const [vars, surfaces] of places) {
+      const [darkest, lightest] = [Number(vars.get('--bar-darkest')) + up, times * Number(vars.get('--bar-lightest')) - down]
+      for (const surface of surfaces) for (const [name, hue] of Object.entries(accents)) {
+        const picked = [1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb
+        const [l, c, h] = toOklch(picked)
+        const hold = (low: number, high: number) => Math.max(low, Math.min(high, l))
+        const held = fromOklch([hold(nightly(vars, '--on-darkest', Number(vars.get('--bar-darkest'))), nightly(vars, '--on-lightest', fillLightest)), c, h])
+        const words = fromOklch([hold(darkest, lightest), c, h])
+        // Where the browser cannot hold the lightness, the accent is mixed into the text's colour.
+        const plain = over(picked, share, rgb(vars, '--foreground'))
+        for (const byDay of fills) {
+          const fill = byDay + nightly(vars, '--on-more', 0)
+          const ratio = contrast(words, over(held, fill, rgb(vars, surface)))
+          if (!(ratio >= 4.5)) low.push(`${name}, ${fill}, on ${surface}: ${ratio.toFixed(2)}`)
+          const simple = contrast(plain, over(picked, byDay, rgb(vars, surface)))
+          if (!(name in OWN_PICKS) && !(simple >= 4.5)) low.push(`${name}, ${fill}, on ${surface}, plain: ${simple.toFixed(2)}`)
+        }
+      }
+    }
+    expect(low).toEqual([])
+  })
+
+  it('a table\'s headings read in any accent (ltm-table-head)', () => {
+    const low: string[] = []
+    const byDay = Number(/--table-head-tint, (\d+)%/.exec(css)![1]) / 100
+    const byNight = Number(/\.dark \{ --table-head-tint: (\d+)%/.exec(css)![1]) / 100
+    for (const [name, hue] of Object.entries({ ...MAC_ACCENTS.light, ...MAC_ACCENTS.dark, ...OWN_PICKS })) {
+      const [l, c, h] = toOklch([1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb)
+      const held = fromOklch([Math.max(Number(page.get('--bar-darkest')), Math.min(Number(page.get('--bar-lightest')), l)), c, h])
+      const ratio = contrast(rgb(page, '--foreground'), over(held, dark ? byNight : byDay, rgb(page, '--card')))
+      if (!(ratio >= 4.5)) low.push(`${name}: ${ratio.toFixed(2)}`)
     }
     expect(low).toEqual([])
   })
@@ -244,6 +374,42 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
+  // By day edges and shadows tell a card from the page; at night only the fill can (it was 1.08 in
+  // Classic, and Ink's cards were darker than its page, 2026-12-23).
+  it('at night each surface is a visible step above the one it lies on', () => {
+    if (!dark) return
+    const low: string[] = []
+    for (const vars of grounds) {
+      const steps: Array<[string, string, number]> = [
+        ['--card', '--background', 1.15], ['--card', '--ground', 1.15], ['--card', '--sheet', 1.15],
+        ['--control', '--card', 1.15], ['--popover', '--paper', 1.3], ['--popover', '--card', 1.3], ['--ink', '--card', 1.3], ['--raised', '--popover', 1.2],
+      ]
+      for (const [over, under, least] of steps) {
+        // Signed: a card darker than its page is not a step up.
+        const ratio = (luminance(rgb(vars, over)) + 0.05) / (luminance(rgb(vars, under)) + 0.05)
+        if (ratio < least) low.push(`${over} on ${under}: ${ratio.toFixed(2)}`)
+      }
+      for (const surface of ['--control', '--popover']) {
+        const ratio = contrast(rgb(vars, '--muted-foreground'), rgb(vars, surface))
+        if (ratio < 4.5) low.push(`quiet words on ${surface}: ${ratio.toFixed(2)}`)
+      }
+    }
+    for (const vars of papers) {
+      // What is read stays quieter than a card. A card on it (they are close) and a table's line show by their edge.
+      const paper = rgb(vars, '--paper')
+      if (luminance(paper) >= luminance(rgb(vars, '--card'))) low.push('paper is not quieter than a card')
+      for (const name of ['--control', '--muted']) {
+        if (contrast(rgb(vars, name), paper) < 1.15) low.push(`${name} on paper: ${contrast(rgb(vars, name), paper).toFixed(2)}`)
+        for (const words of ['--foreground', '--muted-foreground']) if (contrast(rgb(vars, words), rgb(vars, name)) < 4.5) low.push(`${words} on ${name} on paper`)
+      }
+      const hairline = Number(/0\.5px rgba\(255, 255, 255, ([\d.]+)\)/.exec(vars.get('--shadow-hairline')!)![1])
+      for (const [name, line] of [["a card's edge", over([1, 1, 1], hairline, paper)], ["a table's line", over(rgb(vars, '--border'), 0.6, paper)]] as Array<[string, Rgb]>) {
+        if (contrast(line, paper) < 1.2) low.push(`${name} on paper: ${contrast(line, paper).toFixed(2)}`)
+      }
+    }
+    expect(low).toEqual([])
+  })
+
   it('a menu stands out from the page in the dark, and its text reads', () => {
     if (!dark) return
     const low: string[] = []
@@ -292,6 +458,38 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
+  it('the ring and a picked card show in any accent, and the words on that card read', () => {
+    const low: string[] = []
+    const accents = [...Object.values(MAC_ACCENTS.light), ...Object.values(MAC_ACCENTS.dark), ...Object.values(OWN_PICKS)]
+    const alphas = [...page.get('--shadow-card-picked')!.matchAll(/var\(--accent-line\) (\d+)%/g)].map(found => Number(found[1]) / 100)
+    expect(alphas).toHaveLength(2)
+    const margin = Number(/--bar-darkest\) \+ ([\d.]+)/.exec(css.slice(css.indexOf('--accent-line: oklch')))![1])
+    const lines = (vars: Vars) => {
+      const [darkest, lightest] = [Number(vars.get('--bar-darkest')) + margin, Number(vars.get('--bar-lightest')) - margin]
+      return accents.map((hue): [string, Rgb] => {
+        const [l, c, h] = toOklch([1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb)
+        return [hue, fromOklch([Math.min(lightest, Math.max(darkest, l)), c, h])]
+      })
+    }
+    const check = (name: string, ratio: number, least: number) => { if (!(ratio >= least)) low.push(`${name}: ${ratio.toFixed(2)}`) }
+    const window = windowVars(page, theme, dark)
+    for (const surface of ['--sidebar', '--frame']) for (const [hue, line] of lines(window)) check(`ring ${hue} on ${surface}`, contrast(line, rgb(window, surface)), 3)
+    for (const vars of grounds) {
+      for (const [hue, line] of lines(vars)) {
+        for (const surface of ['--background', '--card', '--ground', '--paper', '--raised', '--selected-quiet']) check(`ring ${hue} on ${surface}`, contrast(line, rgb(vars, surface)), 3)
+        const card = rgb(vars, '--card')
+        const washed = over(line, alphas[1], card)
+        check(`words on a picked card, ${hue}`, contrast(rgb(vars, '--muted-foreground'), washed), 4.5)
+        // At night the wash is seen, not guessed (6% was, at 0.04).
+        if (dark) check(`wash of a picked card, ${hue}`, apart(washed, card), 0.06)
+        // Told from the cards beside it by its edge, on the page and against its own fill.
+        const edge = over(line, alphas[0], card)
+        check(`picked edge ${hue}`, contrast(edge, washed), 1.5)
+      }
+    }
+    expect(low).toEqual([])
+  })
+
   it("the open file's number and icon read in any accent, and keep its colour", () => {
     const low: string[] = []
     const tile = rgb(page, '--tile')
@@ -306,6 +504,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
       return fromOklch([Math.min(l, base + yellow * bump('yellow', h, c) + orange * o - green * bump('green', h, c)), c, h - turn * o])
     }
     const equal = Number(/clamp\(0, \(([\d.]+) -/.exec(page.get('--selected-accent-white')!)![1])
+    const doneShares = ['over', 'press'].map((state): [string, number] => [state, Number(/away\) (\d+)%/.exec(page.get(`--done-${state}`)!)![1]) / 100])
     for (const [name, hue] of Object.entries({ ...MAC_ACCENTS[dark ? 'dark' : 'light'], ...OWN_PICKS })) {
       const picked = toOklch([1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb)
       const disc = made('--selected-accent-solid', picked)
@@ -313,12 +512,39 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
       const onDisc = contrast(white ? [1, 1, 1] : [0, 0, 0], disc)
       const icon = contrast(made('--selected-accent-icon', picked), tile)
       if (onDisc < 4.5) low.push(`number on ${name}: ${onDisc.toFixed(2)}`)
+      // Done (button.tsx): the same words on it, also under the pointer and pressed (buttons.css).
+      for (const [state, share] of doneShares) {
+        const onDone = contrast(white ? [1, 1, 1] : [0, 0, 0], over(white ? [0, 0, 0] : [1, 1, 1], share, disc))
+        if (onDone < 4.5) low.push(`Done in ${name}, ${state}: ${onDone.toFixed(2)}`)
+      }
       if (icon < 3) low.push(`icon in ${name}: ${icon.toFixed(2)}`)
       if (white === name.includes('yellow')) low.push(`${name} has the wrong digit`)
       // Clear, not muddy: as strong as the accent itself, and no darker than the digit asks for.
       const [l, c] = toOklch(disc)
       if (c < picked[1] * 0.9) low.push(`${name} is dull: ${c.toFixed(3)} of ${picked[1].toFixed(3)}`)
       if (l < Math.min(picked[0], 0.535) - 0.01) low.push(`${name} is too dark: ${l.toFixed(2)}`)
+    }
+    expect(low).toEqual([])
+  })
+
+  it('a progress bar shows on its track in any accent, done and stopped too', () => {
+    const low: string[] = []
+    const accents = [...Object.values(MAC_ACCENTS.light), ...Object.values(MAC_ACCENTS.dark), ...Object.values(OWN_PICKS)]
+    for (const vars of [...grounds, windowVars(page, theme, dark), tileVars(page, dark)]) {
+      const fills: Array<[string, Rgb]> = [
+        ...accents.map((hue): [string, Rgb] => [hue, [1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb]),
+        ...['--success-vivid', '--warning-vivid', '--destructive-vivid'].map((name): [string, Rgb] => [name, rgb(vars, name)]),
+      ]
+      const [darkest, lightest] = [Number(vars.get('--bar-darkest')), Number(vars.get('--bar-lightest'))]
+      // On a selected tile the ground is the tile.
+      for (const surface of vars.get('--foreground') === 'var(--tile-foreground)' ? ['--tile'] : ['--background', '--card']) {
+        const track = over(rgb(vars, '--foreground'), 0.1, rgb(vars, surface))
+        for (const [name, colour] of fills) {
+          const [l, c, h] = toOklch(colour)
+          const ratio = contrast(fromOklch([Math.min(lightest, Math.max(darkest, l)), c, h]), track)
+          if (!(ratio >= 3)) low.push(`${name} on ${surface}: ${ratio.toFixed(2)}`)
+        }
+      }
     }
     expect(low).toEqual([])
   })

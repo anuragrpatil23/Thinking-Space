@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useMemo, useEffect, useState } from 'react'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import {
@@ -53,12 +54,12 @@ const HOUR_MS = 3_600_000
 
 function formatTickDate(iso: string): string {
   const d = new Date(iso + 'T00:00:00')
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return d.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
 }
 
 function formatTooltipDate(iso: string): string {
   const d = new Date(iso + 'T00:00:00')
-  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+  return d.toLocaleDateString(appLocaleBlock(), { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 export default function AiActivityTrendChartBlock({

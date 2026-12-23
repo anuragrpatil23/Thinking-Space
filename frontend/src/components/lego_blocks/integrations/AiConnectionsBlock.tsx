@@ -7,7 +7,7 @@
 // folded under "Add an AI", so the list shows what is in use.
 
 import { useCallback, useEffect, useState } from 'react'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { useTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
@@ -38,6 +38,7 @@ import {
   discoverLocalServersBlock,
   type DiscoveredLocalServer,
 } from '@/services/lego_blocks/units/intelligence/localServerDiscoveryBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 type ConnectionIdBlock = 'local' | 'claude-cli' | 'claude-api' | 'openai' | 'azure'
 function hostOfBlock(url: string): string {
@@ -58,12 +59,12 @@ function ElsewhereOnLoopbackBlock({ configured, onUse }: { configured: string; o
       .catch(() => setFound([]))
     return () => controller.abort()
   }, [configured])
-  if (found === null) return <p className="text-xs text-muted-foreground">Checking the other local ports…</p>
-  if (found.length === 0) return <p className="text-xs text-muted-foreground">Nothing answers on the known local ports. Start your model server, then Refresh.</p>
+  if (found === null) return <StateLineBlock inline kind="waiting">Looking at the other local ports…</StateLineBlock>
+  if (found.length === 0) return <StateLineBlock inline kind="empty">Nothing answers on the known local ports. Start your model server, then Refresh.</StateLineBlock>
   return (
     <div className="flex flex-wrap gap-2">
       {found.map(server => (
-        <Button key={server.baseUrl} size="sm" variant="outline" onClick={() => onUse(server.baseUrl)}>
+        <Button key={server.baseUrl} variant="outline" onClick={() => onUse(server.baseUrl)}>
           Use {server.runtime} at {hostOfBlock(server.baseUrl)}
         </Button>
       ))}
@@ -119,8 +120,9 @@ export default function AiConnectionsBlock(props: AiConnectionsPropsBlock) {
     }
   }, [])
   useEffect(() => { void reread() }, [reread])
+  const again = useTabTaskBlock(reread)
   if (failed) {
-    return <SettingsRowBlock label="The saved AI keys could not be read" description={failed} inline control={<Button type="button" size="sm" variant="outline" onClick={() => { void reread() }}>Try again</Button>} />
+    return <SettingsRowBlock label="The saved AI keys could not be read" description={failed} inline control={<Button type="button" variant="outline" busy={again.busy} onClick={() => { void again.run() }}>Try again</Button>} />
   }
   return state && <AiConnectionRowsBlock {...props} state={state} reread={reread} />
 }
@@ -142,6 +144,7 @@ function AiConnectionRowsBlock({ state, reread: rereadKeys, snapshot, refreshing
     await rereadKeys()
     await Promise.all([onChanged(), askLocal()])
   }
+  const again = useTabTaskBlock((first?: () => Promise<unknown>) => Promise.resolve(first?.()).then(reread))
   const openSheet = (id: ConnectionIdBlock) => {
     setLocalDraft({ baseUrl: keys.local.baseUrl, model: keys.local.model })
     setAzureDraft({ endpoint: keys.azure.endpoint, deployment: keys.azure.deployment, apiVersion: keys.azure.apiVersion })
@@ -239,13 +242,13 @@ function AiConnectionRowsBlock({ state, reread: rereadKeys, snapshot, refreshing
 
   return (
     <>
-      {keys.problem && <SettingsRowBlock label="The saved AI keys could not be read" description={keys.problem} inline control={<Button type="button" size="sm" variant="outline" onClick={() => { void reread() }}>Try again</Button>} />}
+      {keys.problem && <SettingsRowBlock label="The saved AI keys could not be read" description={keys.problem} inline control={<Button type="button" variant="outline" busy={again.busy} onClick={() => { void again.run() }}>Try again</Button>} />}
       {unmoved.ids.length > 0 && (
         <SettingsRowBlock
           label="Some AI keys are not protected yet"
           description={`${unmoved.ids.map(id => UNMOVED_NAMES[id]).join(', ')}: still in the app’s own storage on ${device}, because the move to its Keychain did not work. ${unmoved.why ?? ''}`}
           inline
-          control={<Button type="button" size="sm" variant="outline" onClick={() => { void retryMovingAiKeysOrch().then(reread) }}>Try again</Button>}
+          control={<Button type="button" variant="outline" busy={again.busy} onClick={() => { void again.run(retryMovingAiKeysOrch) }}>Try again</Button>}
         />
       )}
       {rows.filter(row => row.set).map(rowOf)}
@@ -282,9 +285,8 @@ function AiConnectionRowsBlock({ state, reread: rereadKeys, snapshot, refreshing
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
-                  size="sm"
                   variant="outline"
-                  disabled={detecting}
+                  busy={detecting}
                   onClick={() => {
                     setDetecting(true)
                     void discoverLocalServersBlock()
@@ -296,10 +298,10 @@ function AiConnectionRowsBlock({ state, reread: rereadKeys, snapshot, refreshing
                       .finally(() => setDetecting(false))
                   }}
                 >
-                  {detecting ? <span className="inline-flex items-center gap-2"><APP_ICONS.loading className="h-4 w-4 animate-spin" />Looking…</span> : 'Find servers on this Mac'}
+                  Find servers on this Mac
                 </Button>
                 {discovered.map(server => (
-                  <Button key={server.baseUrl} type="button" size="sm" variant="ghost" onClick={() => setLocalDraft({ baseUrl: server.baseUrl, model: server.models[0] ?? '' })}>
+                  <Button key={server.baseUrl} type="button" variant="outline" onClick={() => setLocalDraft({ baseUrl: server.baseUrl, model: server.models[0] ?? '' })}>
                     {server.runtime} · {hostOfBlock(server.baseUrl)}
                   </Button>
                 ))}
@@ -337,8 +339,8 @@ function AiConnectionRowsBlock({ state, reread: rereadKeys, snapshot, refreshing
           onClose={() => setOpen(null)}
           footer={(
             <>
-              <Button type="button" size="sm" variant="outline" disabled={refreshing} onClick={onRefresh}>{refreshing ? 'Checking…' : 'Check again'}</Button>
-              <Button type="button" size="sm" onClick={() => setOpen(null)}>Done</Button>
+              <Button type="button" variant="outline" onClick={onRefresh} busy={refreshing} busyLabel="Checking…">Check again</Button>
+              <Button type="button" onClick={() => setOpen(null)}>Done</Button>
             </>
           )}
         >

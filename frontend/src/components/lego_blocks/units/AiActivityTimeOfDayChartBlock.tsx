@@ -1,3 +1,5 @@
+import { formatTabHourBlock, formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
@@ -20,7 +22,7 @@ import {
 } from '@/services/lego_blocks/units/projectKindBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { cn } from '@/lib/utils'
-import { MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
+import { MONTH_SHORT_BLOCK, humanDurationBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 // The Trend section's default view: one row per day, sessions placed on the
@@ -46,46 +48,22 @@ const HOUR_TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24]
  *  Fixed for now; the natural home is the thinking-window setting. */
 const GUIDE_HOURS = [8.5, 12, 14.25, 18, 21, 23]
 
-function ordinal(n: number): string {
-  const tens = n % 100
-  if (tens >= 11 && tens <= 13) return `${n}th`
-  return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
-}
-
-/** Row label: just the ordinal (`10th`). The month only appears on the 1st of a
+/** Row label: just the day (`10`). The month only appears on the 1st of a
  *  month when the range crosses one, so a 30-day view still says where it turned. */
 function fmtRowDay(day: string, crossesMonth: boolean): string {
   const [, m, d] = day.split('-').map(Number)
-  return crossesMonth && d === 1 ? `${MONTH_SHORT_BLOCK[m - 1]} ${ordinal(d)}` : ordinal(d)
-}
-
-function fmtHourTick(h: number): string {
-  const h12 = h % 12 === 0 ? 12 : h % 12
-  return `${h12}${h % 24 < 12 ? 'a' : 'p'}`
+  return crossesMonth && d === 1 ? `${MONTH_SHORT_BLOCK[m - 1]} ${d}` : String(d)
 }
 
 /** Row-end totals, rounded so the column reads at a glance: half hours from an
- *  hour up (`8.5h`), five minutes below (`45m`). Exact value is on hover. */
+ *  hour up (`8h 30m`), five minutes below (`45m`). Exact value is on hover. */
 function fmtApproxMin(min: number): string {
   if (min < 60) return `${Math.max(5, Math.round(min / 5) * 5)}m`
-  const half = Math.round(min / 30) / 2
-  return `${Number.isInteger(half) ? half : half.toFixed(1)}h`
+  return humanDurationBlock(Math.round(min / 30) * 30 * 60_000)
 }
 
 function fmtWeekday(day: string): string {
-  return new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
-}
-
-/** `11:34a` — compact enough to sit on a block's edge. */
-function fmtClockShort(iso: string): string {
-  const d = new Date(iso)
-  const h = d.getHours()
-  const h12 = h % 12 === 0 ? 12 : h % 12
-  return `${h12}:${String(d.getMinutes()).padStart(2, '0')}${h < 12 ? 'a' : 'p'}`
-}
-
-function fmtClock(iso: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  return new Date(`${day}T12:00:00`).toLocaleDateString(appLocaleBlock(), { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 interface Props {
@@ -320,7 +298,7 @@ export default function AiActivityTimeOfDayChartBlock({
                         color: colorForKey(keyOf(seg.project)),
                       }}
                     >
-                      {fmtClockShort(iso)}
+                      {formatTabTimeBlock(iso, true)}
                     </span>
                   )
                   return (
@@ -350,7 +328,7 @@ export default function AiActivityTimeOfDayChartBlock({
               className="absolute -translate-x-1/2 text-micro tabular-nums"
               style={{ left: `${(h / 24) * 100}%`, color: chart.axis }}
             >
-              {fmtHourTick(h)}
+              {formatTabHourBlock(h)}
             </span>
           ))}
         </span>
@@ -390,9 +368,9 @@ export default function AiActivityTimeOfDayChartBlock({
             <div className="mt-1.5 border-b border-border/50 pb-1.5">
               <div className="leading-snug text-foreground">{hover.seg.topic}</div>
               <div className="mt-0.5 tabular-nums text-muted-foreground">
-                {fmtClock(hover.seg.startIso)}
+                {formatTabTimeBlock(hover.seg.startIso)}
                 {hover.seg.endMin - hover.seg.startMin >= 1
-                  ? `–${fmtClock(hover.seg.endIso)} · ${fmtMin(hover.seg.endMin - hover.seg.startMin)}`
+                  ? `–${formatTabTimeBlock(hover.seg.endIso)} · ${fmtMin(hover.seg.endMin - hover.seg.startMin)}`
                   : ' · no end time recorded'}
               </div>
             </div>

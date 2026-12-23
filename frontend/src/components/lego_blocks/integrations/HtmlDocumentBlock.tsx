@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { Minus, Plus } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { DocumentOpeningBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { cn } from '@/lib/utils'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import LiveHtmlPageBlock, { type LiveHtmlWebviewBlock } from '@/components/lego_blocks/integrations/LiveHtmlPageBlock'
+import { PageTopicContext } from '@/components/lego_blocks/units/pageTopicContextBlock'
 import NoteFindBarBlock from '@/components/lego_blocks/units/NoteFindBarBlock'
 import MarkdownTableOfContentsBlock from '@/components/lego_blocks/integrations/MarkdownTableOfContentsBlock'
 import {
@@ -40,9 +43,6 @@ interface HtmlDocumentBlockProps {
 type HtmlPageWebviewElementBlock = FindableWebviewElementBlock & LiveHtmlWebviewBlock
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
 
-const toolButtonClassName =
-  'rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40'
-
 export default function HtmlDocumentBlock({
   html,
   path,
@@ -55,6 +55,7 @@ export default function HtmlDocumentBlock({
   const [webview, setWebview] = useState<HtmlPageWebviewElementBlock | null>(null)
   const onWebview = useCallback((node: LiveHtmlWebviewBlock | null) => { webviewRef.current = node as HtmlPageWebviewElementBlock | null; setWebview(node as HtmlPageWebviewElementBlock | null) }, [])
   const { resolvedColorMode } = useUIThemeBlock()
+  const onOpenTopic = useContext(PageTopicContext)
   const guestReadyRef = useRef(false)
   const [zoom, setZoom] = useState(1)
   const [findOpen, setFindOpen] = useState(false)
@@ -173,28 +174,20 @@ export default function HtmlDocumentBlock({
       {showWebview && (
         // Same strip a markdown note has under its header: Contents on the
         // left; the page tools take the place of the markdown-only ones.
-        <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-border/50 bg-card p-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-border/50 bg-paper p-2">
           <MarkdownTableOfContentsBlock
             content={outlineMarkdown}
             currentLine={0}
             onSelectHeading={scrollToHeading}
           />
           <div className="ml-auto flex items-center gap-0.5">
-            <button type="button" className={toolButtonClassName} onClick={() => setFindOpen(true)} aria-label="Find in page" title="Find in page">
-              <APP_ICONS.search className="h-3.5 w-3.5" />
-            </button>
-            <button type="button" className={toolButtonClassName} onClick={() => stepZoom(-1)} disabled={zoom <= ZOOM_STEPS[0]} aria-label="Zoom out" title="Zoom out">
-              <Minus className="h-3.5 w-3.5" />
-            </button>
+            <IconButtonBlock icon={APP_ICONS.search} label="Find in page" size="sm" onClick={() => setFindOpen(true)} />
+            <IconButtonBlock icon={Minus} label="Zoom out" size="sm" disabled={zoom <= ZOOM_STEPS[0]} onClick={() => stepZoom(-1)} />
             <span className="min-w-[2.75rem] text-center text-xs font-semibold tabular-nums text-muted-foreground">
               {Math.round(zoom * 100)}%
             </span>
-            <button type="button" className={toolButtonClassName} onClick={() => stepZoom(1)} disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]} aria-label="Zoom in" title="Zoom in">
-              <Plus className="h-3.5 w-3.5" />
-            </button>
-            <button type="button" className={toolButtonClassName} onClick={reload} aria-label="Reload page" title="Reload page">
-              <APP_ICONS.refresh className="h-3.5 w-3.5" />
-            </button>
+            <IconButtonBlock icon={Plus} label="Zoom in" size="sm" disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]} onClick={() => stepZoom(1)} />
+            <IconButtonBlock icon={APP_ICONS.refresh} label="Reload page" size="sm" onClick={reload} />
           </div>
         </div>
       )}
@@ -220,14 +213,12 @@ export default function HtmlDocumentBlock({
           path={path}
           title="HTML page"
           drawing={{ theme: resolvedColorMode }}
+          onOpenTopic={onOpenTopic}
           onWebview={onWebview}
           allowPopups
           className="h-full w-full bg-white"
           waiting={(
-            <div className="flex h-full min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground">
-              <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-              Loading HTML preview...
-            </div>
+            <DocumentOpeningBlock label="Opening the page" className="h-full min-h-[40vh]" />
           )}
         />
       </div>

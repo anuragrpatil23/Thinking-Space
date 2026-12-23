@@ -1,3 +1,5 @@
+import { formatTabCountBlock, formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import ReactMarkdown from 'react-markdown'
@@ -22,6 +24,10 @@ import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResiza
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { BannerBlock, ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 /**
  * A chain's transcript, session by session.
@@ -46,21 +52,12 @@ const SEARCH_HIGHLIGHT = 'tx-search'
  *  chain would otherwise build tens of thousands of ranges. */
 const MAX_HIGHLIGHTS = 2000
 
-function fmtClock(iso: string): string {
-  const d = new Date(iso)
-  const h = d.getHours()
-  const m = d.getMinutes()
-  const suffix = h < 12 ? 'am' : 'pm'
-  const hour12 = h % 12 === 0 ? 12 : h % 12
-  return `${hour12}:${String(m).padStart(2, '0')}${suffix}`
-}
-
 /** Render a chain's date + time span for the header, e.g. "Jun 11 · 4:48pm–9:14am +1d". */
 function fmtChainWhen(startIso: string, endIso: string): string {
   const start = new Date(startIso)
-  const date = start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-  const a = fmtClock(startIso)
-  const b = endIso ? fmtClock(endIso) : a
+  const date = start.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
+  const a = formatTabTimeBlock(startIso)
+  const b = endIso ? formatTabTimeBlock(endIso) : a
   if (!endIso || a === b) return `${date} · ${a}`
   const end = new Date(endIso)
   const startDay = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())
@@ -71,31 +68,31 @@ function fmtChainWhen(startIso: string, endIso: string): string {
 }
 
 function fmtSessionWhen(s: ParsedSession): string {
-  const a = fmtClock(s.startedIso)
+  const a = formatTabTimeBlock(s.startedIso)
   if (!s.endedIso || s.endedIso === s.startedIso) return a
-  return `${a}–${fmtClock(s.endedIso)}`
+  return `${a}–${formatTabTimeBlock(s.endedIso)}`
 }
 
 /** Status presentation in one place: the list pill, the card, and the empty
  *  state all have to agree about what a status means and looks like. */
 const STATUS_META: Record<
   ChainSessionStatusBlock,
-  { label: string; tone: string; icon: typeof APP_ICONS.warning | null }
+  { label: string; tone: 'neutral' | 'warning' | 'bad'; icon: typeof APP_ICONS.warning | null }
 > = {
-  ok: { label: '', tone: '', icon: null },
+  ok: { label: '', tone: 'neutral', icon: null },
   empty: {
     label: 'empty',
-    tone: 'border-border text-muted-foreground',
+    tone: 'neutral',
     icon: FileText,
   },
   reconstructed: {
     label: 'prompts only',
-    tone: 'border-warning-vivid/40 bg-warning-vivid/10 text-warning-strong',
+    tone: 'warning',
     icon: History,
   },
   unavailable: {
     label: 'unavailable',
-    tone: 'border-destructive-vivid/40 bg-destructive-vivid/10 text-destructive-strong',
+    tone: 'bad',
     icon: APP_ICONS.warning,
   },
 }
@@ -103,18 +100,7 @@ const STATUS_META: Record<
 function StatusPill({ status }: { status: ChainSessionStatusBlock }) {
   const meta = STATUS_META[status]
   if (!meta.icon) return null
-  const Icon = meta.icon
-  return (
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-micro font-medium',
-        meta.tone,
-      )}
-    >
-      <Icon className="h-3 w-3" />
-      {meta.label}
-    </span>
-  )
+  return <ChipBadgeBlock tone={meta.tone} size="sm" icon={meta.icon}>{meta.label}</ChipBadgeBlock>
 }
 
 /** One session's body: its transcript, or an account of why there isn't one.
@@ -148,18 +134,14 @@ function SessionBody({
     )
   }
   const meta = STATUS_META[part.status]
-  const Icon = meta.icon ?? APP_ICONS.warning
   return (
-    <div className={cn('rounded-lg border p-4 text-sm', meta.tone)}>
-      <div className="mb-1.5 flex items-center gap-2 font-medium">
-        <Icon className="h-4 w-4" />
-        {part.status === 'reconstructed' ? 'No transcript for this session' : 'Transcript unavailable'}
-      </div>
-      <p className="mb-2 opacity-90">{part.note}</p>
-      <code className="block break-all rounded bg-background/50 px-2 py-1 text-caption opacity-80">
-        {part.session.path}
-      </code>
-    </div>
+    <BannerBlock
+      tone={meta.tone === 'bad' ? 'bad' : meta.tone === 'warning' ? 'warn' : 'info'}
+      title={part.status === 'reconstructed' ? 'No transcript for this session' : 'Transcript unavailable'}
+    >
+      <p>{part.note}</p>
+      <code className="mt-1.5 block break-all text-caption">{part.session.path}</code>
+    </BannerBlock>
   )
 }
 
@@ -358,9 +340,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
               {/* The count that would have made a deleted session obvious on
                   the day it happened, rather than ten days later. */}
               {missing > 0 && (
-                <span className="shrink-0 rounded-full border border-destructive-vivid/40 bg-destructive-vivid/10 px-1.5 py-0.5 text-micro font-medium text-destructive-strong">
-                  {missing} unreadable
-                </span>
+                <ChipBadgeBlock tone="bad" size="sm">{missing} unreadable</ChipBadgeBlock>
               )}
             </div>
             <div className="truncate text-caption text-muted-foreground">
@@ -370,14 +350,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
               {fmtChainWhen(chain.startedIso, chain.endedIso)}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
-            aria-label="Close"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <IconButtonBlock icon={X} label="Close" className="-mr-1.5" onClick={onClose} />
         </div>
 
         {/* Session picker. Hidden for single-session chains, where it would be
@@ -391,25 +364,15 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
           <div className="max-h-52 shrink-0 overflow-auto border-b border-border/40 bg-muted/20">
             <table className="w-full text-caption">
               <thead className="sticky top-0 z-10 bg-muted/60 backdrop-blur-sm">
-                <tr className="text-left uppercase tracking-[0.1em] text-muted-foreground">
+                <tr className="text-left text-muted-foreground">
                   <th className="w-8 px-3 py-1.5 font-medium">#</th>
                   <th className="w-32 px-2 py-1.5 font-medium">When</th>
-                  <th className="w-12 px-2 py-1.5 text-right font-medium">Msgs</th>
+                  <th className="w-20 px-2 py-1.5 text-right font-medium">Messages</th>
                   <th className="px-2 py-1.5 font-medium">Topic</th>
-                  <th className="w-24 px-3 py-1.5 text-right font-medium">
-                    <button
-                      type="button"
-                      onClick={() => setSelected('all')}
-                      className={cn(
-                        'rounded-full border px-2 py-0.5 text-micro uppercase tracking-[0.1em] transition-colors',
-                        selected === 'all'
-                          ? 'border-foreground/50 bg-foreground/10 text-foreground'
-                          : 'border-border text-muted-foreground hover:border-border/80 hover:text-foreground',
-                      )}
-                      title="Read every session in this chain, in order"
-                    >
-                      All {parts.length}
-                    </button>
+                  <th className="w-28 px-3 py-1 text-right font-medium">
+                    <ChipBlock size="sm" on={selected === 'all'} count={parts.length} onClick={() => setSelected('all')} title="Read every session in this chain, in order">
+                      All
+                    </ChipBlock>
                   </th>
                 </tr>
               </thead>
@@ -488,15 +451,10 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
           <div ref={paneRef} className="h-full overflow-y-auto py-5 pl-6 pr-7">
             <div>
               {loading && (
-                <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
-                  <APP_ICONS.loading className="mr-2 h-4 w-4 animate-spin" />
-                  Loading transcript…
-                </div>
+                <LoadingStateBlock shape="text" label="Reading the transcript" />
               )}
               {error && !loading && (
-                <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/5 p-3 text-sm text-destructive-strong">
-                  {error}
-                </div>
+                <ErrorStateBlock compact title="The transcript could not be read" description={error} />
               )}
               {/* Only in the all-sessions view: a single session has its own card. */}
               {parts && !loading && selected === 'all' && chainSummaryParts.length > 1 && (
@@ -517,7 +475,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
                     <div className="mt-0.5 text-caption text-muted-foreground">
                       {fmtSessionWhen(part.session)}
                       {' · '}
-                      {part.session.userMsgCount} msg{part.session.userMsgCount === 1 ? '' : 's'}
+                      {formatTabCountBlock(part.session.userMsgCount, 'message')}
                       {part.session.model ? ` · ${part.session.model}` : ''}
                     </div>
                   </header>

@@ -47,7 +47,7 @@ export default function SettingsVaultSectionBlock({ onRequestVaultSwitch }: { on
         label={name}
         find="Folder"
         description={root && root !== name ? <span className="break-all">{root}</span> : undefined}
-        control={<Button type="button" size="sm" variant="outline" onClick={() => { void change() }}>Change…</Button>}
+        control={<Button type="button" variant="outline" onClick={() => { void change() }}>Change…</Button>}
       />
       <SettingsRowBlock
         inline
@@ -55,7 +55,7 @@ export default function SettingsVaultSectionBlock({ onRequestVaultSwitch }: { on
         label={reading ? 'Reading your folder…' : failed ? 'Some of it could not be read' : readAt ? 'Up to date' : 'Not read yet'}
         description={failed ? 'The … menu at the top says which files.' : readAt ? `Read ${timeAgoBlock(readAt, Date.now())}. Changes come in as files change.` : undefined}
         control={(
-          <Button type="button" size="sm" variant="outline" disabled={reading} onClick={() => { setReading(true); requestAppBlock('sync') }}>
+          <Button type="button" variant="outline" disabled={reading} onClick={() => { setReading(true); requestAppBlock('sync') }}>
             Read again
           </Button>
         )}

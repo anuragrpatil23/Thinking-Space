@@ -59,7 +59,7 @@ afterEach(() => { cleanup(); resetVaultFSInstance() })
 it('is saved by the close button', async () => {
   const onClose = vi.fn()
   await open(onClose)
-  act(() => { fireEvent.click(screen.getByTitle('Close')) })
+  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Close' })) })
   await waitFor(() => expect(onClose).toHaveBeenCalled())
   expect(vault.files.get(PATH)).toContain('typed')
 })
@@ -68,7 +68,7 @@ it('stays open when it cannot be saved', async () => {
   const onClose = vi.fn()
   await open(onClose)
   vault.fs.write = async () => { throw new Error('disk full') }
-  act(() => { fireEvent.click(screen.getByTitle('Close')) })
+  act(() => { fireEvent.click(screen.getByRole('button', { name: 'Close' })) })
   await waitFor(() => screen.getByText('disk full'))
   await settle()
   expect(onClose).not.toHaveBeenCalled()

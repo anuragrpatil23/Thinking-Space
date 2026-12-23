@@ -3,11 +3,11 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { DataTableBlock, markdownTableComponentsBlock, NumberGridBlock, StatCellBlock, StatStripBlock, TableTreeCellBlock, type DataTableColumnBlock } from '@/components/kit'
+import { DataTableBlock, markdownTableComponentsBlock, NumberGridBlock, StatCellBlock, StatStripBlock, TableNameCellBlock, type DataTableColumnBlock } from '@/components/kit'
 
 vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: false, isDesktopApp: true }) }))
 
-afterEach(cleanup)
+afterEach(() => { cleanup(); localStorage.clear() })
 
 interface GapRow { id: string; year: string; cost: number; kids?: GapRow[] }
 const ROWS: GapRow[] = [
@@ -16,7 +16,7 @@ const ROWS: GapRow[] = [
   { id: 'old', year: '2025', cost: 3 },
 ]
 const COLUMNS: Array<DataTableColumnBlock<GapRow>> = [
-  { key: 'id', header: 'Gap', cell: (row, place) => <TableTreeCellBlock place={place}>{row.id}</TableTreeCellBlock> },
+  { key: 'id', header: 'Gap', cell: (row, place) => <TableNameCellBlock place={place} name={row.id} /> },
   { key: 'year', header: 'Year' },
   { key: 'cost', header: 'Cost', align: 'right', sortFirst: 'desc' },
 ]
@@ -54,10 +54,10 @@ describe('DataTableBlock: groups that fold', () => {
 })
 
 describe('DataTableBlock: rows under rows', () => {
-  it('keeps what is under a row with it, in its own order, when sorted', () => {
+  it('sorts what is under a row too, and keeps it with its row', () => {
     render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} childrenOf={row => row.kids ?? []} />)
     fireEvent.click(screen.getByRole('button', { name: 'Cost' }))
-    expect(names()).toEqual(['plain', 'theme', 'child-b', 'child-a', 'old'])
+    expect(names()).toEqual(['plain', 'theme', 'child-a', 'child-b', 'old'])
   })
 
   it('folds a row on a click in place of opening it', () => {
@@ -108,16 +108,6 @@ describe('DataTableBlock: the rest', () => {
     expect(cells[0].className).toContain('bg-inherit')
     expect(screen.getByText('old').closest('tr')!.className).toContain('color-mix')
     expect(screen.getByText('Cost').closest('th')!.className).toContain('sticky top-0')
-  })
-
-  it('draws a header that sticks to the page as its own table, and scrolls it with the rows', () => {
-    render(<DataTableBlock rows={ROWS} columns={COLUMNS} rowKey={row => row.id} headerSticksToPage tableWidth="900px" pinFirstColumn />)
-    const [head, body] = screen.getAllByRole('table')
-    expect(head.querySelector('tbody')).toBeNull()
-    expect(body.querySelector('thead')).toBeNull()
-    body.parentElement!.scrollLeft = 40
-    fireEvent.scroll(body.parentElement!)
-    expect(head.parentElement!.scrollLeft).toBe(40)
   })
 })
 
@@ -182,7 +172,7 @@ describe('DataTableBlock: long tables', () => {
 
   it('sorts all of them, not only those drawn', () => {
     render(<DataTableBlock rows={many} columns={columns} rowKey={row => row.id} maxHeight={600} />)
-    fireEvent.click(screen.getByRole('button', { name: /Amount/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Amount' }))
     const top = drawnRows()[0].querySelectorAll('td')
     expect(top[1].textContent).toBe('19999')
     expect(top[1].className).toContain('tabular-nums')

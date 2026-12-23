@@ -9,9 +9,11 @@ import {
   type MutableRefObject,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { UrlPageControlsBlock } from '@/components/lego_blocks/units/UrlPageControlsBlock'
 import { SWIPE_NAVIGATE_EVENT_BLOCK } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
-import { Check, ChevronLeft, Link2, Globe, X } from 'lucide-react'
+import { ChevronLeft, Link2, Globe, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { startWebviewShortcutRelayBlock } from '@/services/lego_blocks/units/webviewShortcutRelayBlock'
@@ -35,6 +37,9 @@ import {
   type InlineWebViewTheme,
 } from '@/services/lego_blocks/units/inlineWebViewBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
+import { DocumentFailedBlock, DocumentOpeningBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/DocumentExplorerButtonBlock'
 import { cn } from '@/lib/utils'
 import { getCurrentWorkspaceProfileBlock } from '@/services/lego_blocks/units/profileContextBlock'
 
@@ -454,29 +459,20 @@ function UrlDocumentBlock({
   }, [shownUrl])
 
   if (loading) {
-    return (
-      <div className={cn('flex h-full items-center justify-center', className)}>
-        <APP_ICONS.loading className="h-5 w-5 animate-spin text-muted-foreground" />
-      </div>
-    )
+    return <DocumentOpeningBlock label="Opening the page" className={cn('h-full', className)} />
   }
 
   if (error || !isTrusted) {
     return (
-      <div className={cn('flex h-full flex-col items-center justify-center gap-3 p-8', className)}>
-        <Globe className="h-8 w-8 text-muted-foreground/50" />
-        <div className="text-sm text-destructive">{error ?? 'Invalid or unsupported URL.'}</div>
+      <div className={cn('flex h-full flex-col items-center p-8', className)}>
+        <DocumentFailedBlock what="This page" message={error ?? 'This address cannot be opened here. It has to begin with https.'} />
         {showCloseButton && onClose && (
-          <button type="button" onClick={onClose} className="text-xs text-muted-foreground hover:text-foreground">
-            Close
-          </button>
+          <Button type="button" variant="outline" onClick={onClose}>Close</Button>
         )}
       </div>
     )
   }
 
-  const barButton = 'shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted/80 hover:text-foreground'
-  const barIcon = 'h-3.5 w-3.5'
 
   return (
     <div className={cn('flex h-full min-h-0 flex-col', className)}>
@@ -488,52 +484,16 @@ function UrlDocumentBlock({
       {!hideHeader && controlsHost === undefined && (
         <div className="ts-doc-header flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-2">
           {isElectronRuntime && (
-            <button
-              type="button"
-              onClick={handleGoBack}
-              disabled={!canGoBack}
-              className={cn(barButton, 'disabled:pointer-events-none disabled:opacity-30')}
-              title="Go back"
-            >
-              <ChevronLeft className={barIcon} />
-            </button>
+            <IconButtonBlock icon={ChevronLeft} label="Go back" disabled={!canGoBack} onClick={handleGoBack} />
           )}
           <Globe className="h-3.5 w-3.5 shrink-0 text-tone-blue-vivid" />
           <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{shownUrl}</span>
-          <button
-            type="button"
-            onClick={handleReload}
-            className={barButton}
-            title="Reload"
-          >
-            <APP_ICONS.refresh className={barIcon} />
-          </button>
-          <button
-            type="button"
-            onClick={() => { void copyLink() }}
-            className={barButton}
-            title={linkCopied ? 'Copied' : 'Copy link'}
-            aria-label="Copy link"
-          >
-            {linkCopied ? <Check className={cn(barIcon, 'text-success')} /> : <Link2 className={barIcon} />}
-          </button>
-          <button
-            type="button"
-            onClick={openExternal}
-            className={barButton}
-            title="Open in external browser"
-          >
-            <APP_ICONS.openOutside className={barIcon} />
-          </button>
+          <IconButtonBlock icon={APP_ICONS.refresh} label="Reload" onClick={handleReload} />
+          <IconButtonBlock icon={Link2} label="Copy link" done={linkCopied ? 'Copied' : null} onClick={() => { void copyLink() }} />
+          <IconButtonBlock icon={APP_ICONS.openOutside} label="Open in external browser" onClick={openExternal} />
+          {showCloseButton && onClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} />}
           {showCloseButton && onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              className={barButton}
-              title="Close"
-            >
-              <X className={barIcon} />
-            </button>
+            <IconButtonBlock icon={X} label="Close" onClick={onClose} />
           )}
         </div>
       )}
@@ -547,8 +507,8 @@ function UrlDocumentBlock({
               <div className="text-sm font-medium text-foreground">This page did not load</div>
               <p className="mt-1.5 text-xs text-muted-foreground">{pageLoadError}</p>
               <div className="mt-4 flex justify-center gap-2">
-                <button type="button" onClick={handleReload} className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted">Try again</button>
-                <button type="button" onClick={openExternal} className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted">Open in browser</button>
+                <Button type="button" onClick={handleReload} variant="outline" size="sm">Try again</Button>
+                <Button type="button" onClick={openExternal} variant="outline" size="sm">Open in browser</Button>
               </div>
             </div>
           </div>
@@ -565,19 +525,13 @@ function UrlDocumentBlock({
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center bg-background p-6">
-              <div className="w-full max-w-md rounded-2xl border border-border/50 bg-muted/20 p-6 text-center">
-                <div className="text-sm font-medium text-foreground">Webview inactive</div>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  This page was suspended after inactivity. Reload to restore it.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleReload}
-                  className="mt-4 inline-flex rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-                >
-                  Reload webview
-                </button>
-              </div>
+              <EmptyStateBlock
+                fill
+                icon={Globe}
+                title="This page went to sleep"
+                description="It had not been looked at for a while. Load it again to go on."
+                action={{ label: 'Load it again', onClick: handleReload, icon: APP_ICONS.refresh }}
+              />
             </div>
           )
         ) : isCapacitorRuntime ? (

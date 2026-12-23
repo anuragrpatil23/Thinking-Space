@@ -8,6 +8,9 @@
 }
 
 .dark .ltm-popover {
+  /* A label's fill lies on a lighter surface here, so there is less of it. */
+  --night-tint: 11%;
+  --control: var(--raised);
   --muted: var(--raised);
   --accent: var(--raised);
   --selected-quiet: var(--raised);
@@ -34,6 +37,10 @@
 .context-menu-item:not(:disabled):focus-visible {
   background-color: hsl(var(--muted));
 }
+
+/* A drop-down's list has one marked row, moved by the pointer or the arrows: not a second one where the pointer was left. */
+.context-menu-item[role='option']:not([data-marked]):hover { background-color: transparent; }
+.context-menu-item[role='option'][data-marked] { background-color: hsl(var(--muted)); }
 
 .context-menu-item:not(:disabled):active {
   transform: scale(0.985);

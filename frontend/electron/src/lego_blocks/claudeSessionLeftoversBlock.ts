@@ -46,21 +46,35 @@ async function unmergedIn(folder: string, git: RunGitBlock, startedBy: string | 
 const sum = (counts: Array<number | null>): number | null =>
   counts.reduce((all, count) => (all === null || count === null ? null : all + count), 0);
 
+/** Only git's own word for it: any other failure is not knowing. */
+const isNoRepository = (error: unknown): boolean => /not a git repository/i.test(error instanceof Error ? error.message : String(error));
+
+const unsavedIn = (repository: string, git: RunGitBlock): Promise<number | null> =>
+  git(repository, ['status', '--porcelain', '--no-renames', '-z']).then(countOf, () => null);
+
 /** `startedBy`: the session that started it, whose branch bears its name. */
 export async function claudeSessionFilesLeftBlock(folder: string, startedBy: string | null, git: RunGitBlock): Promise<Pick<ClaudeSessionLeftoversBlock, 'unsavedFiles' | 'unmergedCommits'>> {
   let repositories: string[];
   try {
     repositories = await repositoriesOf(folder, git);
   } catch (error) {
-    // Only git's own word for it: any other failure is not knowing.
-    const isNone = /not a git repository/i.test(error instanceof Error ? error.message : String(error));
-    return isNone ? { unsavedFiles: 0, unmergedCommits: 0 } : { unsavedFiles: null, unmergedCommits: null };
+    return isNoRepository(error) ? { unsavedFiles: 0, unmergedCommits: 0 } : { unsavedFiles: null, unmergedCommits: null };
   }
   const each = await Promise.all(repositories.map(async repository => ({
-    unsaved: await git(repository, ['status', '--porcelain', '--no-renames', '-z']).then(countOf, () => null),
+    unsaved: await unsavedIn(repository, git),
     unmerged: await unmergedIn(repository, git, startedBy).catch(() => null),
   })));
   return { unsavedFiles: sum(each.map(({ unsaved }) => unsaved)), unmergedCommits: sum(each.map(({ unmerged }) => unmerged)) };
+}
+
+/** Files not committed, alone: what the person is told before one closes, so nothing else is looked up. Null when that could not be found out. */
+export async function claudeSessionUnsavedFilesBlock(folder: string, git: RunGitBlock): Promise<number | null> {
+  try {
+    const repositories = await repositoriesOf(folder, git);
+    return sum(await Promise.all(repositories.map(repository => unsavedIn(repository, git))));
+  } catch (error) {
+    return isNoRepository(error) ? 0 : null;
+  }
 }
 
 /** `listed`: what `ps -axo pid=,ppid=,rss=` says. The memory of a process and of all that came from it, in MB. */

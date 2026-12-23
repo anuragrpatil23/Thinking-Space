@@ -15,17 +15,20 @@ function privateLazyBlock<P>(modules: Record<string, () => Promise<{ default: Co
   return load ? lazy(load) : null
 }
 
-// Home canvas: sorting a note's lines into the owner's records.
-export interface PrivateCanvasNoteSortPropsBlock {
+// Home canvas: what can be made of a note besides a note in the vault.
+export interface PrivateCanvasNoteSheetPropsBlock {
   /** The note's whole text. */
   text: string
   /** When the note was made on the canvas (ms), if known. */
   createdAt?: number
-  /** The note's text once lines have been sent away; '' removes the note. */
+  /** The note's text once something was made of it; '' removes the note. */
   onChangeText: (next: string) => void
   onClose: () => void
 }
-export const PrivateCanvasNoteSortBlock = privateLazyBlock(import.meta.glob<{ default: ComponentType<PrivateCanvasNoteSortPropsBlock> }>('../../../personal_extension/thinkingspace-personal/canvasNoteSort.tsx'))
+/** Its lines sorted into the owner's records. */
+export const PrivateCanvasNoteSortBlock = privateLazyBlock(import.meta.glob<{ default: ComponentType<PrivateCanvasNoteSheetPropsBlock> }>('../../../personal_extension/thinkingspace-personal/canvasNoteSort.tsx'))
+/** Made into an idea to be worked on. */
+export const PrivateCanvasNoteIdeaBlock = privateLazyBlock(import.meta.glob<{ default: ComponentType<PrivateCanvasNoteSheetPropsBlock> }>('../../../personal_extension/thinkingspace-personal/canvasNoteIdea.tsx'))
 
 /** Textbooks: a view of Reading, with its own address. */
 export const PrivateTextbooksBlock = privateLazyBlock(import.meta.glob<{ default: ComponentType }>('../../../personal_extension/thinkingspace-personal/textbooks.tsx'))

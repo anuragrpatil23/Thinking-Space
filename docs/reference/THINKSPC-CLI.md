@@ -13,6 +13,7 @@ Legacy alias: `./ltm` forwards to `./thinkspc`.
 An older installer wrote a second copy to `/usr/local/bin/thinkspc` (with its own bundle and a 105 MB Node inside the app). It was retired on 2026-12-11 and the app no longer touches that file. One left on a machine stops working after the next app update; remove it with `sudo rm /usr/local/bin/thinkspc`.
 
 Wrapper defaults are token-efficient (`text` + `brief` output). Use `--full` for detailed text or `--json` for machine parsing.
+`thinkspc` without the wrapper prints JSON where no terminal reads it, except for what is read and not parsed: `threads ...` prints its report alone, `skill get` and `skill file` print the words, and `ai_activity.undertakings.list` prints So Far's sections with each line's key and title (`--json` before the command gives everything; for Thinking Space that is 380,000 characters against 3,400). Another command whose answer is read goes in `scripts/agent/plainAnswer.ts`.
 Global output flags (`--json`, `--text`, `--brief`, `--full`) must appear before the command.
 Shortcuts are supported: `search`, `claim`, `comment`, `done`, `wip`, `ready`, `blocked`, `context`.
 CLI parsing supports both `--flag value` and `--flag=value`.
@@ -21,7 +22,7 @@ Long values can be loaded from files with `--<flag>-file` (for example `--text-f
 ## Required fields for node creation (easy to forget, causes bugs)
 
 - `--projectRoot lifeblood_systems/thinkingspace.ai` — without it, nodes land at vault root and won't appear under their project
-- `--description "..."` — mandatory for every created node per multi-agent discipline
+- `--description "..."` — mandatory for every created node
 - `--parentKey "..."` — required to place nodes in the correct hierarchy (e.g., `handoffs-agent-operations`, `task-backlog`)
 - `--extra-record_kind <kind>` — for typed records: `task`, `run`, `handoff`, `decision`, `principle`, `note`
 - `--extra-*` is only for custom metadata (`extraFields`). For first-class fields use first-class flags (`--comments`, `--description`, etc). For append-only notes, use `comment.add`.
@@ -98,23 +99,30 @@ A person and their AI sessions can talk in topics kept as issues in a private Gi
 ```bash
 thinkspc threads open                                          # what is open, as a tree
 thinkspc threads read 12                                       # the path down to a topic, then its conversation
-thinkspc threads post 12 "It works." --as my-session           # --to <session or person> names who should look
+thinkspc threads post 12 "It works." --as my-session           # --to <person> when they have to decide something
 thinkspc threads topic my-project/ideas "Title" "Words" --as my-session
 thinkspc threads move 12 my-project/general --as my-session
 thinkspc threads settle 12 "The answer." --as my-session       # closes it; the answer is also posted one level up
-thinkspc threads work 12 --as my-session --brief briefs/a.md   # its record: started, stopped, what came of it
+thinkspc threads work 12 --as my-session --brief briefs/a.md   # its record: started, stopped, what came of it; the brief is attached to it
+thinkspc threads brief 12                                      # that brief: `read` only says that there is one
+thinkspc threads line 12 my-project-und-sidebar --as my-session  # under a line of So Far, also when settled
 thinkspc threads result 12 "What came of it." --as my-session --checks "All pass" --link <pull request>
 ```
 
-- **What a session does with it** (coordinating a project, working on a topic, working through ideas with a share of the week) is a skill: `thinkspc skill get --name threads`. A session started from a tab is told to read it.
+- **What a session does with it** (coordinating a project, working on a topic, working through ideas with a share of the week) is a skill: `thinkspc skill get --name threads`. A session started from a tab is told to read it, so it holds only what every session needs; coordinating and working through ideas are files beside it (`skill file --name threads --path coordinating.md`).
 - `threads join --as <name>` makes a session wakeable without posting. `threads share <project>` says how much of the week the person gave its coordinator, and how much is used by it and by every session that was on one of the project's topics since (`threadWorkersSinceBlock`); a coordinator opened anew or renamed keeps what it used before. The share is a sentence the person posts in the project's general (`weekShareInBlock`); the use is measured from the status line's log (`weekShareUsedBlock.ts`), so sessions of the Claude desktop app, which has no status line, are not in it.
-- **One session on a topic.** `threads work` is refused while another session is on it, also when two start at the same moment: GitHub's order decides. `--instead-of <name>` takes it over from one that handed it on or vanished, and with `threads stop` says for a gone session that it stopped. `threads read` ends with who is on a topic and whether they are open. The same `--as` with another session id is that session opened anew. An idea stopped without a result goes back to its project's `ideas`.
-- **A command that failed can be given again.** The same words by the same session within ten minutes are posted once, and the step that finishes a command (closing a topic, the label) comes last. A start or a stop goes by the topic's marks instead, so one that was undone in between is written again. `threads topic` finds an open topic with the same title and words and does not open a second.
+- `threads give <topic> --share 3 --for 1h` writes down what the person gave one topic, and `threads share <topic>` says what is left. The mark is the session's word for what it was told, so it only informs: working through a project's ideas still needs the person's own post. `threads state <topic> "…"` writes where the work stands, in one shape (a sentence for the person, then short lists: `threadStatePageBlock.ts`, anything else is refused), in place of the one before (`threadStateBlock`); `threads read` gives it and only the posts after it, so resuming costs little, and `--all` gives everything. `threads fix <topic> "…" --by <who asked>` writes down what is to change after a result, so that the topic shows its rounds; it no longer waits for the person then. `threads pause <topic> "…"` takes the same page, ends the session's time on the topic and puts the label `paused` on it, which `threads work` takes off. `threads remind <topic> --on 2027-01-04` has the topic wait for the person from that day until they speak in it; the mark alone says so, no label and no timer. `threads result --file` takes a path inside the vault (`isThreadVaultFileBlock`), checked to be there.
+- **One session on a topic.** `threads work` is refused while another session is on it, also when two start at the same moment: GitHub's order decides. `--instead-of <name>` takes it over from one that handed it on or vanished, and with `threads stop` says for a gone session that it stopped. `threads read` ends with who is on a topic and whether they are open. The same `--as` with another session id is that session opened anew. An idea stopped without a result goes back to its project's `ideas`. A session the person answered counts as on the topic too (`threadAnsweredBlock`), and `threads stop` takes it off.
+- **A topic and its line.** `--line <key>` with `topic`, `work` or `result` puts the topic under a line of So Far (`fileTopicOrch`); the line's file is the only place that says so. `result` without it files the sessions under the line the topic is under already, and another key moves the topic there. A line that is not there is said before anything is posted.
+- **A brief is attached to the topic** (`threadBriefsBlock.ts`), so that it does not fill the conversation. `topic --brief <file>` and `work --brief <file>` make a Markdown document of the file's words on the issue (GitHub calls it an issue artifact: [its API](https://docs.github.com/en/rest/issues/artifacts)); it needs no more than the bot's Issues permission. The opening post, or the one that says the session started, only names its number (`<!-- brief:3 -->` and a link). It is there once however many sessions start from it, and one that changed is a new version of the same document, so its history stays. `threads brief` prints it; `threads read` says that there is one. The document goes first and the post after it, so no post names what is not there; with `topic` the issue has to be there first, so the opening post gets its link last, and the same command given again goes on where it stopped. Where GitHub refuses (403, 404, 410, 422) the words go into the post, folded (`<details>`), as they did before 2026-12-23, and the command says why; posts of that kind are read as ever. Refused when the file cannot be read or its words would not fit in a post (65,536 characters).
+- **What was shown in a session's window** (`threads round`, 2026-12-23) is kept by a hook, not by the session: it asks no model and puts nothing into the session. At the end of a turn in which the session showed the person files (`SendUserFile`), it copies them with the turn's last words to `rounds/<topic>/` in this computer's copy of the Threads repo, on this Mac only, and adds what the person answers in that window next. The topic is the open one whose `#number` a caption gives, which is then remembered for that session; else the one the session is on, and on several the last it said something in. A session in no project, or in one kept off GitHub, keeps nothing. `threads read` prints them after the posts. What went wrong is in `log.txt` there. The copy is the linked code folder whose origin is that repo: link it once in Settings, Projects, Conversations on GitHub; without it nothing is kept. Git is asked before each write whether it ignores the file (`rounds/.gitignore` is made for it), and where it would not, nothing is written. A month after a topic was settled its pictures and pages go to the Trash and its words stay; that is looked at once a day at most, when the hook runs anyway. Build reads all of it through the linked folder ([linkedFoldersOrch.ts](../../frontend/src/services/orchestrators/linkedFoldersOrch.ts)) and has no door of its own. To switch it on, one entry in `~/.claude/settings.json` under `hooks.Stop`, with the person's yes: `{"hooks": [{"type": "command", "async": true, "timeout": 60, "command": "\"$HOME/.local/bin/thinkspc\" threads round - >/dev/null 2>&1"}]}`.
+- **Done before there was a topic.** `threads past <topic> "<what that session did>" --session <id> --from <time> --until <time> --as <name>` writes a session into a topic's record afterwards, also of a settled one. It counts for no share.
+- **A command that failed can be given again.** The same words by the same session within ten minutes are posted once, and the step that finishes a command (closing a topic, the label) comes last. A start or a stop goes by the topic's marks instead, so one that was undone in between is written again. `threads topic` finds an open topic with the same title and words, whatever its brief, and does not open a second.
 - A place is a topic's number, `project/channel`, a project (its general), or `ideas` for what is in no project. A project's `general` and `ideas` appear at their first post, other channels with `threads channel`. `-` as the text reads it from stdin.
 - **Where it goes is the person's choice**, in Settings, Projects, Conversations on GitHub: the repository, what sessions call them, the projects that never go on GitHub, and the folder with the bot's `app.json` and `key.pem`. It is kept in `~/.thinking-space/threads.json`, outside the vault ([SECURITY.md](../contracts/SECURITY.md)). Until it is filled in, sessions post nothing.
 - Every session posts as one bot (a GitHub App), so its own name goes at the top of the post (`--as`). The format is `units/threadPostBlock.ts`, for the command and for any tab that reads the posts.
-- Refused, and never to be worked around: a project the person keeps off GitHub (by any of its names), a public repository, and a seventh session post in a row in a topic, which then waits for the person.
-- `--to` the person makes the topic wait for them until they answer. `--to` another session says whether it is awake to hear of it; a hook of the person's own can wake sessions from the notes in the bot's `sessions/` folder (`threadsListenersBlock`).
+- Refused, and never to be worked around: a project the person keeps off GitHub (by any of its names), a public repository, and a seventh session post in a row in a topic, which then waits for the person (talk only: results and other marks of the work do not count, and `threads fix --by <the person>` is their word).
+- `--to` the person makes the topic wait for them until they answer. `--to` another session is for one a message cannot reach, since sessions report to each other directly; it says whether it is awake to hear of it; a hook of the person's own can wake sessions from the notes in the bot's `sessions/` folder (`threadsListenersBlock`).
 - Unlike other capabilities, a refusal ends with exit code 1: a post that did not go out must not look as if it did.
 
 ## Settings: every one except a secret
@@ -146,28 +154,19 @@ Organizer links like `http://localhost:5173/.../thinking-organizer?tab=backlog&p
 
 ## Multi-Agent Discipline
 
-Active multi-agent operations run in the vault-native organizer workspace at `lifeblood_systems/thinkingspace.ai/thinking-organizer/*`.
+Active work is recorded in Threads, one topic for each piece of work. The organizer commands above are for a person's own notes and hierarchy, not for tracking an agent's work.
 
-**Before coding:** read `CLAUDE.md` (architecture, contracts, locked decisions) → if the work has an organizer record, find it by its words (`./thinkspc search --query "<topic>" --limit 10`; searching for `status active` matches nearly every node and tells you nothing) → read further docs only as the task requires.
+**Before coding:** read `CLAUDE.md` (architecture, contracts, locked decisions) → find the work's topic (`thinkspc threads open <project>`), read it and what is above it, or open one (`thinkspc threads topic`) → read further docs only as the task requires. Quick fixes and questions need no topic.
 
-**During work:** claim one task (`task.claim`); keep scope tied to the acceptance criteria recorded on the task node; record a plan before executing anything non-trivial (>5 min); record durable principles/decisions in the organizer workspace when new reusable context appears.
+**During work:** `thinkspc threads work <number>` when you start, so that no one else takes it. Post a decision that others will need, and a question the person has to answer (`--to`), when it comes up.
 
-**After work:** mark task state in the organizer; handoffs (`handoff.create`) are recommended when work is incomplete at session end.
+**After work:** `thinkspc threads result <number>`: what the person can do now, where to look, what was checked. Unfinished: a post that says how far it got, then `thinkspc threads stop <number>`.
 
 **Every task completion should answer:** what it makes easier to think about or act on, which guardrails were preserved, what tests/validations were run, and what docs were updated for the next agent.
 
-Node pattern:
-- Program `development (agent operations)` — active implementation tasks/plans/runs.
-- Program `handoffs (agent operations)` — transfer records.
-- Program `principles and decisions (agent operations)` — durable guidance.
-- Plans link to execution tasks via `related_nodes` and/or `depends_on`.
-
 Rules:
 
-- Use organizer tool as source of truth for active operations (tasks, plans, handoffs).
-- Every created operation node must include a substantive YAML `description`.
-- Record implementation plans in the organizer tool for non-trivial tasks (estimated >5 minutes of work). Quick fixes and small changes don't need a plan node.
-- Run logging (`run.log`) is optional — use it for significant multi-step sessions, not every interaction.
+- One topic, one session at a time.
 - All agent capability calls must use `actor.kind: "agent"`; never switch to `human` to bypass flag/policy checks.
 - If `agent_capabilities_enabled` is off and a call fails with that error, pause and ask the user before continuing.
 - For external vault writes (such as iCloud paths outside repo sandbox), request escalated filesystem permission first; never bypass by changing actor kind.
@@ -175,5 +174,4 @@ Rules:
 - Use detailed commit messages that capture scope + intent + key changes; never `fix`, `update`, or `wip`.
 - Commit body must be the final task output copied verbatim from the agent response (headings, bullets, wording, and order intact — no paraphrase, truncation, reordering, or restyling).
 - Follow `agents/TEMPLATES/COMMIT_MESSAGE_TEMPLATE.md`.
-- One task, one owner at a time. Task states: `ready` (unclaimed), `in_progress` (owned by one agent), `blocked` (say what unblocks it), `done`.
-- A handoff follows `agents/TEMPLATES/HANDOFF_TEMPLATE.md` and records the commands and tests that were run.
+- Unfinished work is handed on in its topic, in the shape of `agents/TEMPLATES/HANDOFF_TEMPLATE.md`, with the commands and tests that were run.

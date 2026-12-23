@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { APP_ICONS, BannerBlock, ChipBadgeBlock, EmptyStateBlock, SelectFieldBlock, TabPageBlock, WorkspacePanelBlock, WorkspaceSegmentedBlock, copyTabTextOrch, showTabNoticeBlock, useOpenVaultFileBlock } from '@/components/kit'
+import { APP_ICONS, BannerBlock, ChipBadgeBlock, EmptyStateBlock, SelectFieldBlock, TabPageBlock, WorkspacePanelBlock, WorkspaceSegmentedBlock, copyTabTextOrch, showTabNoticeBlock, useOpenVaultFileBlock, TextLinkBlock } from '@/components/kit'
 import { claimFor, overclaimOf, quotedIn, sentencesOf, standingOf } from './evidenceBlock'
 import type { Chapter } from './interviewsBlock'
 import { ThemeNameBlock, VoicesBlock } from './quoteRowsBlock'
@@ -52,7 +52,7 @@ export default function ChapterPageBlock({ study, chapter, onOpenTheme }: { stud
               <div key={at} className="grid gap-x-8 gap-y-2 lg:grid-cols-[minmax(0,1fr)_260px]">
                 <p className="max-w-[68ch] font-serif text-section leading-relaxed">{over ? markWord(text, over.word) : text}</p>
                 <div className="flex flex-col gap-1.5 text-label">
-                  {gone.length > 0 && <div><ChipBadgeBlock color="red" className="normal-case">{gone.map(person => person.title).join(', ')} withdrew</ChipBadgeBlock><p className="mt-1 text-muted-foreground">These are their words. The sentence has to go.</p></div>}
+                  {gone.length > 0 && <div><ChipBadgeBlock tone="bad">{gone.map(person => person.title).join(', ')} withdrew</ChipBadgeBlock><p className="mt-1 text-muted-foreground">These are their words. The sentence has to go.</p></div>}
                   {theme && standing && (
                     <>
                       <p className="font-medium">{standing.says.length} of {standing.of} say this{standing.opposite.length > 0 ? `, ${standing.opposite.length} the opposite` : ''}</p>
@@ -60,7 +60,7 @@ export default function ChapterPageBlock({ study, chapter, onOpenTheme }: { stud
                     </>
                   )}
                   {over && standing && (
-                    <p className="text-warning">“{over.word}” is too strong. {over.truer === 'Nobody yet' ? 'Nobody said it yet.' : <>“{over.truer}” is true. <button type="button" /* kit-exception: two words inside a sentence that act */ className="font-medium underline underline-offset-2" onClick={() => void copy(text, over.word, over.truer)}>Copy it that way</button></>}</p>
+                    <p className="text-warning">“{over.word}” is too strong. {over.truer === 'Nobody yet' ? 'Nobody said it yet.' : <>“{over.truer}” is true. <TextLinkBlock marked className="font-medium" onClick={() => void copy(text, over.word, over.truer)}>Copy it that way</TextLinkBlock></>}</p>
                   )}
                   <div className="flex items-center gap-2">
                     <SelectFieldBlock
@@ -69,7 +69,7 @@ export default function ChapterPageBlock({ study, chapter, onOpenTheme }: { stud
                       onChange={next => void link(text, claim?.id, next)}
                       options={[{ value: NOTHING, label: 'No theme behind it' }, ...themes.map(entry => ({ value: entry.id, label: entry.title }))]}
                     />
-                    {theme && <button type="button" /* kit-exception: the theme's name as a way to its page */ className="shrink-0 hover:text-info" onClick={() => onOpenTheme(theme.id)} aria-label={`Open ${theme.title}`}><ThemeNameBlock theme={{ ...theme, title: 'Open' }} /></button>}
+                    {theme && <TextLinkBlock className="shrink-0" onClick={() => onOpenTheme(theme.id)} aria-label={`Open ${theme.title}`}><ThemeNameBlock theme={{ ...theme, title: 'Open' }} /></TextLinkBlock>}
                   </div>
                 </div>
               </div>

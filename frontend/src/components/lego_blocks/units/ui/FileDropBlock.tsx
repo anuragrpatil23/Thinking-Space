@@ -97,7 +97,7 @@ export function FileDropBlock({ tab, folder, onSaved, label, hint, accept, class
       <Upload aria-hidden className="h-5 w-5 text-muted-foreground" />
       <div className="text-body font-medium text-foreground">{busy ? 'Saving…' : label ?? (isPhone ? 'Add files' : 'Drop files here')}</div>
       {hint && <div className="text-caption text-muted-foreground">{hint}</div>}
-      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => picker.current?.click()}>Choose files</Button>
+      <Button type="button" variant="outline" disabled={busy} onClick={() => picker.current?.click()}>Choose files</Button>
       <input ref={picker} type="file" multiple accept={accept} className="hidden" onChange={event => void save(event.currentTarget.files)} />
     </div>
   )

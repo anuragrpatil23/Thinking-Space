@@ -11,6 +11,10 @@ describe('joinDraftOntoNoteBlock', () => {
     expect(joinDraftOntoNoteBlock('hello world', `${FM}hello wor\n`)).toBe(`${FM}hello world\n`)
   })
 
+  it('keeps the line ends of a note from Windows', () => {
+    expect(joinDraftOntoNoteBlock('a\nb\nc', 'a\r\nb\r\n')).toBe('a\r\nb\r\nc\r\n')
+  })
+
   it('leaves the file byte for byte when it holds all of the draft', () => {
     const file = `${FM}\n\na\nb\n\n`
     expect(joinDraftOntoNoteBlock('b', file)).toBe(file)

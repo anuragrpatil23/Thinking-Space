@@ -3,6 +3,7 @@
 // this and not the whole shell.
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import type { NavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
@@ -25,7 +26,9 @@ export interface CommandItem {
   activePaths?: string[]
   keywords?: string
   description?: string
-  /** Said at the end of the row in place of the group: the tab that holds it. */
+  /** Its icon on the rail; a file has none of its own and gets the note's. */
+  icon?: NavIcon
+  /** Said at the end of the row: the tab that holds it. */
   from?: string
 }
 
@@ -139,7 +142,7 @@ export default memo(function CommandPaletteOrch({
         .map(hit => ({ score: hit.score, item: fileCommandItemBlock(hit) })),
       ...rankTabFindBlock(tabThings, trimmed, TAB_THING_LIMIT).map(({ tabId, item, score }) => ({
         score,
-        item: { to: personalTabPlaceRouteBlock(tabId, item.place), label: item.title, description: item.description, group: 'In a tab' as const, from: commandByKey.get(personalTabRouteBlock(tabId))?.label },
+        item: { to: personalTabPlaceRouteBlock(tabId, item.place), label: item.title, description: item.description, group: 'In a tab' as const, from: commandByKey.get(personalTabRouteBlock(tabId))?.label, icon: commandByKey.get(personalTabRouteBlock(tabId))?.icon },
       })),
     ]
     return scored.sort((a, b) => b.score - a.score).map(entry => entry.item)
@@ -243,27 +246,27 @@ export default memo(function CommandPaletteOrch({
                 return active ? 'rounded-control font-semibold' : 'rounded-control hover:bg-muted'
               }}
               renderItem={(item) => {
+                const Icon = item.icon ?? APP_ICONS.note
+                const end = item.from ?? (item.group === 'Recent' ? 'Recent' : null)
                 return (
-                  <div className="ltm-motion-fast ltm-touch-row flex w-full items-center justify-between rounded-control px-0 py-0 text-left text-sm transition-colors">
-                    <div className="min-w-0">
-                      <div className="truncate">{item.label}</div>
+                  <div className="ltm-motion-fast ltm-touch-row flex w-full items-center rounded-control px-0 py-0 text-left text-sm transition-colors">
+                    <Icon className="mr-3 h-4 w-4 shrink-0 text-muted-foreground" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate" title={item.label}>{item.label}</div>
                       {item.description && (
                         <div className="mt-0.5 truncate text-caption text-muted-foreground">
                           {item.description}
                         </div>
                       )}
                     </div>
-                    <div className={`ml-3 inline-flex items-center gap-1.5 text-micro uppercase tracking-[0.14em] text-muted-foreground`}>
-                      {item.group === 'Files' ? <APP_ICONS.note className="h-3 w-3" /> : null}
-                      <span>{item.from ?? item.group}</span>
-                    </div>
+                    {end && <span className="ml-3 shrink-0 text-label text-muted-foreground">{end}</span>}
                   </div>
                 )
               }}
             />
           </div>
           <div className="ltm-shell-segment-footer shrink-0 px-3 py-2 text-caption text-muted-foreground">
-            Enter to open first result · Esc to close · Cmd/Ctrl+K to reopen
+            Return opens · Esc closes
           </div>
         </div>
       </div>

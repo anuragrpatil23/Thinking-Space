@@ -84,7 +84,7 @@ function VoiceBlock({ asking, voice, underneath }: { asking: Asking; voice: Voic
         onOpenMark={() => void save.voices.update(voice.id, { part: '' })}
       />
       <div className="hidden justify-end sm:group-focus-within:flex sm:group-hover:flex">
-        <Button type="button" size="sm" variant="ghost" onClick={() => void save.voices.update(voice.id, { request: '' })}>Not about this</Button>
+        <Button type="button" variant="outline" onClick={() => void save.voices.update(voice.id, { request: '' })}>Not about this</Button>
       </div>
     </div>
   )

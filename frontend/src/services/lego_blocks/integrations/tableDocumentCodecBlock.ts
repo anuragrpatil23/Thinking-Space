@@ -8,7 +8,7 @@ import {
 } from '@/services/lego_blocks/units/googleSheetTableCodecBlock'
 import {
   decodeXlsxTableBlock,
-  encodeXlsxTableBlock,
+  saveXlsxTableBlock,
 } from '@/services/lego_blocks/units/xlsxTableCodecBlock'
 import {
   tableDocumentKindFromPathBlock,
@@ -43,7 +43,8 @@ export function decodeTableDocumentBlock(path: string, input: { text?: string | 
   return normalizeTableDocumentBlock(decodeGoogleSheetFileBlock(input.text ?? ''), 'gsheet')
 }
 
-export function encodeTableDocumentBlock(path: string, document: TableDocumentBlock): EncodedTableDocumentBlock {
+/** `original` is the file as it is now. An Excel file is that file with the changed cells written anew. */
+export function encodeTableDocumentBlock(path: string, document: TableDocumentBlock, original: Uint8Array): EncodedTableDocumentBlock {
   const kind = tableDocumentKindFromPathBlock(path)
   const normalized = normalizeTableDocumentBlock(document, kind)
 
@@ -51,7 +52,7 @@ export function encodeTableDocumentBlock(path: string, document: TableDocumentBl
     return {
       kind,
       text: null,
-      bytes: encodeXlsxTableBlock(normalized),
+      bytes: saveXlsxTableBlock(original, normalized),
     }
   }
   if (kind === 'tsv') {

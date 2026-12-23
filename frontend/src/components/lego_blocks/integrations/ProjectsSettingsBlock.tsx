@@ -3,7 +3,7 @@ import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirm
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { TextAreaFieldBlock, TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
-import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsGroupBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SettingsAddRowBlock, SettingsDotBlock, SettingsOpenRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
@@ -28,6 +28,7 @@ import {
   suggestProjectKeyBlock,
   type ProjectBlock,
 } from '@/services/lego_blocks/units/projectBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 const CLOBBER_GUARD_MESSAGE =
   'Could not read projects.json — it may have been written by a newer version on another device. ' +
@@ -432,7 +433,7 @@ export default function ProjectsSettingsBlock() {
         <div className="space-y-1">
           <label className={LABEL_CLASS}>Id</label>
           {project.key ? (
-            <p className="flex h-9 items-center rounded-md border border-dashed border-border/60 px-2 font-mono text-xs text-muted-foreground">
+            <p className="flex h-9 items-center rounded-control bg-muted/60 px-2 font-mono text-label text-muted-foreground">
               {project.key}
             </p>
           ) : (
@@ -470,7 +471,7 @@ export default function ProjectsSettingsBlock() {
       {confirmDialog}
       {(grouped.length === 0 ? [[UNGROUPED_LABEL, []] as [string, ProjectBlock[]]] : grouped).map(([label, members], at, all) => (
         <SettingsGroupBlock key={label} heading={all.length === 1 && label === UNGROUPED_LABEL ? 'Your projects' : label}>
-          {loading && members.length === 0 && <SettingsRowBlock label="Loading projects…" />}
+          {loading && members.length === 0 && <StateLineBlock kind="waiting">Reading your projects…</StateLineBlock>}
           {members.map(project => (
             <SettingsOpenRowBlock
               key={project.uuid}
@@ -493,9 +494,9 @@ export default function ProjectsSettingsBlock() {
           onClose={closeSheet}
           footer={(
             <>
-              <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => { void onRemove(open) }} disabled={busy}>Delete project</Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => { updateDraft(open.uuid, toDraft(open)); closeSheet() }} disabled={busy}>Cancel</Button>
-              <Button type="button" size="sm" onClick={() => { void onSave(open) }} disabled={busy || !isDirtyBlock(open)}>{busy ? 'Saving…' : 'Save'}</Button>
+              <Button type="button" variant="outline" destructive className="mr-auto" onClick={() => { void onRemove(open) }} disabled={busy}>Delete project</Button>
+              <Button type="button" variant="outline" onClick={() => { updateDraft(open.uuid, toDraft(open)); closeSheet() }} disabled={busy}>Cancel</Button>
+              <Button type="button" onClick={() => { void onSave(open) }} disabled={!busy && !isDirtyBlock(open)} busy={busy}>Save</Button>
             </>
           )}
         >
@@ -512,8 +513,8 @@ export default function ProjectsSettingsBlock() {
           onSubmit={() => { void onAdd() }}
           footer={(
             <>
-              <Button type="button" size="sm" variant="outline" onClick={() => setAdding(false)} disabled={busy}>Cancel</Button>
-              <Button type="submit" size="sm" disabled={busy || !newName.trim()}>{busy ? 'Adding…' : 'Add project'}</Button>
+              <Button type="button" variant="outline" onClick={() => setAdding(false)} disabled={busy}>Cancel</Button>
+              <Button type="submit" disabled={!busy && !newName.trim()} busy={busy}>Add project</Button>
             </>
           )}
         >

@@ -59,9 +59,9 @@ export default function SettingsProfileSectionBlock() {
           onSubmit={keep}
           footer={(
             <>
-              {!isNew && <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => { you.saveMemories(memories.filter((_, at) => at !== line.at)); setLine(null) }}>Remove</Button>}
-              <Button type="button" size="sm" variant="outline" onClick={() => setLine(null)}>Cancel</Button>
-              <Button type="submit" size="sm" disabled={!line.text.trim()}>{isNew ? 'Add' : 'Save'}</Button>
+              {!isNew && <Button type="button" variant="outline" destructive className="mr-auto" onClick={() => { you.saveMemories(memories.filter((_, at) => at !== line.at)); setLine(null) }}>Remove</Button>}
+              <Button type="button" variant="outline" onClick={() => setLine(null)}>Cancel</Button>
+              <Button type="submit" disabled={!line.text.trim()}>{isNew ? 'Add' : 'Save'}</Button>
             </>
           )}
         >

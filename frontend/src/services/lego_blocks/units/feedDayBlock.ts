@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 // The Feed's day: every view of the Feed shows one day, today unless another
 // was picked. Days are local YYYY-MM-DD; a day after today is not a day the
 // Feed can show.
@@ -39,5 +40,5 @@ export function feedDayNowBlock(day: string, now = new Date()): Date {
 
 /** "Thu, Oct 29", for headings that name a day that is not today. */
 export function feedDayShortLabelBlock(day: string): string {
-  return new Date(`${day}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  return new Date(`${day}T12:00:00`).toLocaleDateString(appLocaleBlock(), { weekday: 'short', month: 'short', day: 'numeric' })
 }

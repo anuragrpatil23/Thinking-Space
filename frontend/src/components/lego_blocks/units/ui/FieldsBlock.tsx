@@ -3,11 +3,12 @@ import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHand
 import { Check } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/lego_blocks/units/ui/select'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
-import { FIELD_FRAME_CLASS_BLOCK, InputBlock, PasswordInputBlock, fieldClassBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { FIELD_FRAME_CLASS_BLOCK, InputBlock, NativeSelectBlock, PasswordInputBlock, fieldClassBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import type { UseTabSecretBlock } from '@/components/lego_blocks/hooks/useTabSecretBlock'
 import { cn } from '@/lib/utils'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 // Everything a person types or picks. Each field is a label, the control, and
 // one line under it (a hint, or the error in its place). `onChange` always
@@ -276,18 +277,23 @@ export function SelectFieldBlock<V extends string>({
 }) {
   const id = useId()
   const normalized = options.map(option => (typeof option === 'string' ? { value: option, label: option } : option))
+  const chosen = normalized.some(option => option.value === value)
   return (
     <FieldBlock {...chrome} htmlFor={id}>
-      {/* '' is "nothing chosen yet"; undefined would hand the field its own memory, and it warns when a choice comes. */}
-      <Select value={value ?? ''} onValueChange={next => onChange(next as V)} disabled={disabled}>
-        <SelectTrigger id={id} className={cn('h-9 text-body max-sm:text-base', chrome.error && 'border-destructive-vivid/60')}>
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        {/* Above a side panel (z-121) and a dialog (z-131), where a field usually lives. */}
-        <SelectContent className="z-[150]">
-          {normalized.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-        </SelectContent>
-      </Select>
+      <NativeSelectBlock
+        id={id}
+        controlSize="lg"
+        value={value ?? ''}
+        onChange={event => onChange(event.target.value as V)}
+        disabled={disabled}
+        aria-label={chrome.label ? undefined : placeholder}
+        aria-invalid={Boolean(chrome.error)}
+        className={cn('w-full', !chosen && 'text-muted-foreground')}
+      >
+        {/* Nothing chosen yet, or one that is not offered: without this the first would look chosen. */}
+        {!chosen && <option value={value ?? ''} disabled hidden>{placeholder}</option>}
+        {normalized.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </NativeSelectBlock>
     </FieldBlock>
   )
 }
@@ -349,7 +355,7 @@ export function CheckboxBlock({
       }}
       className={cn(
         'relative flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-[background-color,border-color,filter] duration-150 before:absolute before:-inset-2.5 before:content-[\'\'] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:brightness-90 disabled:opacity-45',
-        checked ? 'border-control-on bg-control-on text-white' : 'border-foreground/30 bg-card hover:border-foreground/50',
+        checked ? 'border-control-on bg-control-on text-white' : 'border-foreground/30 bg-control hover:border-foreground/50',
       )}
     >
       {checked && <Check className="h-2.5 w-2.5" strokeWidth={3.5} />}
@@ -397,14 +403,7 @@ export function SearchFieldBlock({
         className="w-full pl-8 pr-8"
       />
       {value && (
-        <button
-          type="button"
-          aria-label="Clear search"
-          onClick={() => onChange('')}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-border"
-        >
-          <APP_ICONS.close className="h-3.5 w-3.5" />
-        </button>
+        <IconButtonBlock size="sm" icon={APP_ICONS.close} label="Clear search" className="absolute right-0.5 top-1/2 -translate-y-1/2" onClick={() => onChange('')} />
       )}
     </div>
   )
@@ -442,12 +441,7 @@ export function TagsFieldBlock({
         onClick={() => inputRef.current?.focus()}
       >
         {value.map(tag => (
-          <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-label text-foreground">
-            {tag}
-            <button type="button" aria-label={`Remove ${tag}`} onClick={() => onChange(value.filter(existing => existing !== tag))} className="ltm-touch-reach rounded-full text-muted-foreground hover:text-foreground [@media(pointer:coarse)]:px-2">
-              <APP_ICONS.close className="h-3 w-3" />
-            </button>
-          </span>
+          <ChipBlock key={tag} size="sm" onRemove={() => onChange(value.filter(existing => existing !== tag))}>{tag}</ChipBlock>
         ))}
         <InputBlock
           bare
@@ -475,9 +469,7 @@ export function TagsFieldBlock({
       {offered.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {offered.map(tag => (
-            <button key={tag} type="button" onMouseDown={event => event.preventDefault()} onClick={() => add(tag)} className="rounded-full border border-border/70 px-2 py-0.5 text-label text-muted-foreground hover:bg-muted hover:text-foreground">
-              {tag}
-            </button>
+            <ChipBlock key={tag} size="sm" onMouseDown={event => event.preventDefault()} onClick={() => add(tag)}>{tag}</ChipBlock>
           ))}
         </div>
       )}
@@ -541,8 +533,8 @@ export function SecretFieldBlock({
             }
           }}
         />
-        <Button type="button" size="sm" disabled={!draft.trim() || busy} onClick={() => void save()}>Save</Button>
-        {secret.saved && <Button type="button" size="sm" variant="outline" onClick={() => void secret.clear()}>Clear</Button>}
+        <Button type="button" disabled={!draft.trim() || busy} onClick={() => void save()}>Save</Button>
+        {secret.saved && <Button type="button" variant="outline" onClick={() => void secret.clear()}>Clear</Button>}
       </div>
     </FieldBlock>
   )
@@ -575,17 +567,17 @@ export function FieldRowBlock({ children }: { children: ReactNode }) {
 /** The Save and Cancel pair that ends a form. Save is a submit button. */
 export function FormActionsBlock({
   submitLabel = 'Save',
-  busyLabel = 'Saving…',
+  busyLabel,
   onCancel,
   busy,
   disabled,
   extra,
 }: {
   submitLabel?: string
-  /** What the button says while busy: "Writing…". */
+  /** What the button says while busy, where that is more than saving: "Writing…". */
   busyLabel?: string
   onCancel?: () => void
-  /** While saving: the button says so and cannot be pressed twice. */
+  /** While saving: the button shows it and cannot be pressed twice. */
   busy?: boolean
   disabled?: boolean
   /** On the far left, away from Save: a quiet "Remove". */
@@ -595,8 +587,8 @@ export function FormActionsBlock({
     <div className="flex items-center gap-2">
       {extra}
       <div className="ml-auto flex items-center gap-2">
-        {onCancel && <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>}
-        <Button type="submit" size="sm" disabled={busy || disabled}>{busy ? busyLabel : submitLabel}</Button>
+        {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
+        <Button type="submit" busy={busy ?? false} busyLabel={busyLabel} disabled={disabled && !busy}>{submitLabel}</Button>
       </div>
     </div>
   )

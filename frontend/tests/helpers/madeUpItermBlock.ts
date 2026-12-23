@@ -20,6 +20,8 @@ export function madeUpItermBlock(given: MadeUpWindow[], { ignoredSelections = 0 
   })
   let ignored = 0
   const newTabsIn: number[] = []
+  /** The commands that got a window of their own. */
+  const newWindows: string[] = []
   const toFront = (window: Window) => { windows = [window, ...windows.filter(other => other !== window)] }
 
   function select(thing: unknown) {
@@ -62,14 +64,19 @@ export function madeUpItermBlock(given: MadeUpWindow[], { ignoredSelections = 0 
         if (item === undefined) throw new Error(`Can't get ${said}. Invalid index. (-1719)`)
         return item
       }
-      if ((found = /^(windows|tabs|sessions)(?: of (.*))?$/.exec(said))) return list(found[1].slice(0, -1), found[2] ? value(found[2]) : null)
+      if ((found = /^(windows|tabs|sessions)(?: of (.*))?$/.exec(said))) {
+        // Of many at once it gives a list in a list: the sessions of each tab.
+        const kind = found[1].slice(0, -1)
+        const owner = found[2] ? value(found[2]) : null
+        return Array.isArray(owner) ? owner.map(one => list(kind, one)) : list(kind, owner)
+      }
       if (said === 'current window') return windows[0]
       if ((found = /^current session of (.*)$/.exec(said))) return (value(found[1]) as Window).current.current
       if ((found = /^(id|tty|miniaturized) of (.*)$/.exec(said))) {
         const key = found[1]
         const owner = value(found[2])
-        const read = (one: unknown) => (one as Record<string, unknown>)[key]
-        return Array.isArray(owner) ? owner.map(read) : read(owner)
+        const read = (one: unknown): unknown => (Array.isArray(one) ? one.map(read) : (one as Record<string, unknown>)[key])
+        return read(owner)
       }
       throw new Error(`The made-up iTerm does not know: ${said}`)
     }
@@ -106,6 +113,7 @@ export function madeUpItermBlock(given: MadeUpWindow[], { ignoredSelections = 0 
         names.set(found[1], () => held)
       } else if ((found = /^select (.*)$/.exec(line))) select(value(found[1]))
       else if ((found = /^tell (window id \w+) to create tab/.exec(line))) newTabsIn.push((value(found[1]) as Window).id)
+      else if ((found = /^create window with default profile command (\w+)$/.exec(line))) newWindows.push(String(value(found[1])))
       else if (line !== 'activate' && !/^delay [\d.]+$/.test(line)) throw new Error(`The made-up iTerm does not know: ${line}`)
     }
 
@@ -160,5 +168,5 @@ export function madeUpItermBlock(given: MadeUpWindow[], { ignoredSelections = 0 
     return ''
   }
 
-  return { run, newTabsIn, front: () => windows[0].current.current.tty }
+  return { run, newTabsIn, newWindows, front: () => windows[0].current.current.tty }
 }

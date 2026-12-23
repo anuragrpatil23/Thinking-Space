@@ -1,3 +1,5 @@
+import { formatTabDayBlock } from './tabFormatBlock'
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { rssItemHasFeedTextBlock } from '@/services/lego_blocks/units/rssFeedTextBlock'
 import { normalizeTagListBlock } from '@/services/lego_blocks/units/tagBlock'
 export interface RssFeedConfigBlock {
@@ -500,7 +502,7 @@ export function buildRssCalendarWeeksBlock(
 }
 
 export function rssMonthLabelBlock(year: number, monthIndex: number): string {
-  return new Date(year, monthIndex, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  return new Date(year, monthIndex, 1).toLocaleDateString(appLocaleBlock(), { month: 'long', year: 'numeric' })
 }
 
 /** Month a day key belongs to, for opening the calendar where the reader is. */
@@ -516,15 +518,7 @@ export function rssMonthOfDayKeyBlock(key: string, fallback: Date = new Date()):
  *  where every stack the reader jumps to is some weekday or other. */
 export function rssDayDateLabelBlock(key: string, now: Date = new Date()): string {
   if (key === '__undated__') return 'No date'
-  const [year, month, day] = key.split('-').map(Number)
-  if (!year || !month || !day) return 'No date'
-  const date = new Date(year, month - 1, day)
-  if (Number.isNaN(date.getTime())) return 'No date'
-  return date.toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    ...(year === now.getFullYear() ? {} : { year: 'numeric' }),
-  })
+  return formatTabDayBlock(key, now) || 'No date'
 }
 
 export type RssDeckFilterBlock = 'all' | 'unread'
@@ -1158,8 +1152,8 @@ function dayLabelBlock(key: string, now: Date): string {
   const diffDays = Math.round((today.getTime() - date.getTime()) / 86_400_000)
   if (diffDays === 0) return 'Today'
   if (diffDays === 1) return 'Yesterday'
-  if (diffDays < 7) return date.toLocaleDateString(undefined, { weekday: 'long' })
-  return date.toLocaleDateString(undefined, {
+  if (diffDays < 7) return date.toLocaleDateString(appLocaleBlock(), { weekday: 'long' })
+  return date.toLocaleDateString(appLocaleBlock(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',

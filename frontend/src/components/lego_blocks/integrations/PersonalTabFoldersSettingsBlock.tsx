@@ -104,7 +104,7 @@ export default function PersonalTabFoldersSettingsBlock({ tabId }: { tabId: stri
                   onCheckedChange={(checked) => { void save(given.map(item => (item.path === folder.path ? { ...item, indexed: checked } : item))) }}
                 />
               </label>
-              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { void save(given.filter(item => item.path !== folder.path)) }}>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => { void save(given.filter(item => item.path !== folder.path)) }}>
                 Take back
               </Button>
             </div>

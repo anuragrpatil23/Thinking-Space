@@ -1,7 +1,10 @@
 import { type ComponentType, type CSSProperties, type DragEvent as ReactDragEvent, forwardRef, type ReactNode, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import ExplorerFolderIconBlock from '@/components/lego_blocks/units/ExplorerFolderIconBlock'
 import ExplorerNumberBlock from '@/components/lego_blocks/units/ExplorerNumberBlock'
 import { guideDepthsBlock, guidedFoldersBlock, numberedFolderBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
+import { useRevealOpenedFileBlock } from '@/components/lego_blocks/hooks/shared/useRevealOpenedFileBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
@@ -47,19 +50,15 @@ import {
 import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
+import { LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_FILE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { explorerBaseFileIconBlock, explorerFileIconColorBlock } from '@/components/lego_blocks/units/explorerFileIconBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/lego_blocks/units/ui/select'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
+import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { TooltipProvider } from '@/components/lego_blocks/units/ui/tooltip'
 import type { SessionTelemetry } from '@/services/orchestrators/sessionTelemetryOrch'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
 import ExplorerGreetingBlock from '@/components/lego_blocks/units/ExplorerGreetingBlock'
@@ -182,9 +181,6 @@ interface VaultExplorerBlockProps {
    *  note under a folder. */
   onShowInGraph?: (path: string, kind: 'file' | 'folder') => void
   belowToolbarSlot?: ReactNode
-  /** Extra action(s) rendered inline in the top toolbar row, alongside the
-   *  New Folder/File/Drawing buttons (e.g. the RSS Feeds toggle). */
-  toolbarActionsSlot?: ReactNode
   /** Draw the calm header (moon sliver, greeting, session line, ＋ and ⋯)
    *  in place of the title and icon toolbar. */
   calmHeader?: boolean
@@ -312,7 +308,6 @@ function VaultExplorerBlockInner({
   onShowInGraph,
   className,
   belowToolbarSlot = null,
-  toolbarActionsSlot = null,
   collapseSearchToButton = false,
   calmHeader: calmHeaderProp = false,
   phoneLargeTitle = '',
@@ -451,11 +446,9 @@ function VaultExplorerBlockInner({
     void loadPath('', true)
   }, [loadPath, storageKey])
 
-  useEffect(() => {
-    if (!selectedPath) return
-    setSelectedFilePath(selectedPath)
-    setSelectedFolderPath(getParentPath(selectedPath))
-  }, [selectedPath])
+  const treeScrollRef = useRef<HTMLDivElement | null>(null)
+  const showAsPicked = (path: string) => { setSelectedFilePath(path); setSelectedFolderPath(getParentPath(path)) }
+  useRevealOpenedFileBlock({ openedPath: selectedPath, selectedFilePath, onOpened: showAsPicked, nodes, expandedPaths, setExpandedPaths, treeRef: treeScrollRef })
 
   useEffect(() => {
     for (const path of expandedPaths) {
@@ -582,7 +575,6 @@ function VaultExplorerBlockInner({
      explorer sliding with the fingers) was here before, and plain scrolling
      felt smoother without it. Telling one scroll from the next is
      topNudgeCounterBlock's job. */
-  const treeScrollRef = useRef<HTMLDivElement | null>(null)
   const [helloNonce, setHelloNonce] = useState(0)
   /* iOS-style large title: big at rest at the top, small once the tree
      scrolls. Once small it stays small for the session — coming back up
@@ -1241,7 +1233,7 @@ function VaultExplorerBlockInner({
             <div
               key={`folder-${folderPath}`}
               className={cn(
-                'ltm-explorer-row ltm-explorer-folder-row relative flex w-full items-center gap-1 rounded-md border border-border/60 bg-muted/85 px-2 py-1.5 text-body text-foreground',
+                'ltm-explorer-row ltm-explorer-folder-row ltm-touch-row relative flex w-full items-center gap-1 rounded-md bg-muted/85 px-2 ring-1 ring-inset ring-border/60 py-1.5 text-body text-foreground',
                 canDropOnRows && dropOverPath === folderPath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/5',
               )}
               style={{ paddingLeft: `${8 + depth * 14}px` }}
@@ -1266,7 +1258,7 @@ function VaultExplorerBlockInner({
                 onCommit={() => { if (!renameJustOpenedRef.current) void commitInlineRename() }}
                 onCancel={cancelInlineRename}
                 onBlur={() => { void commitInlineRename() }}
-                className="flex h-6 min-w-0 flex-1 items-center overflow-hidden rounded px-1.5 text-xs"
+                className="-ml-1 flex h-5 min-w-0 flex-1 items-center overflow-hidden rounded px-1.5 text-body"
                 ariaLabel="Rename folder"
               />
             </div>,
@@ -1337,7 +1329,7 @@ function VaultExplorerBlockInner({
               {renderRouteHook(folderPath, expanded && (searchBranch || folderNode.loaded))}
               <span
                 className={cn(
-                  'flex min-w-0 flex-1 items-center gap-1',
+                  'flex min-w-0 flex-1 items-center gap-1.5',
                   inSelectionTrail && 'ltm-explorer-route-pill bg-border/60 group-focus-visible:ring-2 group-focus-visible:ring-ring',
                 )}
               >
@@ -1355,7 +1347,7 @@ function VaultExplorerBlockInner({
                     className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-success-vivid/70"
                   />
                 )}
-                {folderNode.loading && <APP_ICONS.loading className="ml-auto h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+                {folderNode.loading && <SpinnerBlock className="ml-auto" />}
               </span>
             </button>,
           )
@@ -1367,25 +1359,16 @@ function VaultExplorerBlockInner({
         } else if (expanded) {
           if (folderNode.error) {
             rows.push(
-              <div
-                key={`folder-error-${folderPath}`}
-                className="px-2 py-1 text-xs text-destructive"
-                style={{ paddingLeft: `${26 + depth * 14}px` }}
-              >
-                {folderNode.error}
+              <div key={`folder-error-${folderPath}`} className="py-1 pr-2" style={{ paddingLeft: `${26 + depth * 14}px` }}>
+                <StateLineBlock kind="failed" inline>{folderNode.error}</StateLineBlock>
               </div>,
             )
           }
 
           if (folderNode.loading && !folderNode.loaded) {
             rows.push(
-              <div
-                key={`folder-loading-${folderPath}`}
-                className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground"
-                style={{ paddingLeft: `${26 + depth * 14}px` }}
-              >
-                <APP_ICONS.loading className="h-3 w-3 animate-spin" />
-                Loading...
+              <div key={`folder-loading-${folderPath}`} className="py-1 pr-2" style={{ paddingLeft: `${26 + depth * 14}px` }}>
+                <StateLineBlock kind="waiting" inline>Reading the folder</StateLineBlock>
               </div>,
             )
           }
@@ -1474,7 +1457,7 @@ function VaultExplorerBlockInner({
             <div
               key={`file-${filePath}`}
               className={cn(
-                'ltm-explorer-row ltm-explorer-file-row relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-body',
+                'ltm-explorer-row ltm-explorer-file-row ltm-touch-row relative flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-body',
                 SELECTED_FILE_CLASS_BLOCK,
                 canDropOnRows && dropOverPath === filePath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/10',
               )}
@@ -1492,7 +1475,7 @@ function VaultExplorerBlockInner({
                 onCommit={() => { if (!renameJustOpenedRef.current) void commitInlineRename() }}
                 onCancel={cancelInlineRename}
                 onBlur={() => { void commitInlineRename() }}
-                className="flex h-6 min-w-0 flex-1 items-center overflow-hidden rounded px-1.5 text-xs"
+                className="-ml-1.5 flex h-5 min-w-0 flex-1 items-center overflow-hidden rounded px-1.5 text-body"
                 ariaLabel="Rename file"
               />
             </div>,
@@ -1546,7 +1529,7 @@ function VaultExplorerBlockInner({
               }}
               ref={bindRowRef('file', filePath)}
               className={cn(
-                'ltm-explorer-row ltm-explorer-file-row ltm-touch-row group relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body text-foreground/80 transition-colors hover:bg-muted/70',
+                'ltm-explorer-row ltm-explorer-file-row ltm-touch-row group relative flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-body text-foreground/80 transition-colors hover:bg-muted/70',
                 isSelected && SELECTED_FILE_CLASS_BLOCK,
                 canDropOnRows && dropOverPath === filePath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/5',
                 row.unmapped && !isSelected && 'opacity-60',
@@ -1632,21 +1615,11 @@ function VaultExplorerBlockInner({
 
   const treeContent = useMemo(() => {
     if (rootNode.loading && !rootNode.loaded) {
-      return (
-        <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
-          <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-          Loading vault...
-        </div>
-      )
+      return <LoadingStateBlock bare rows={8} label="Reading your vault" />
     }
 
     if (filterActive && !searchRanking) {
-      return (
-        <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
-          <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-          Searching…
-        </div>
-      )
+      return <StateLineBlock kind="waiting">Searching</StateLineBlock>
     }
 
     const rows = renderPath('', 0)
@@ -1729,7 +1702,7 @@ function VaultExplorerBlockInner({
       )}>
         {hasTitle && !calmHeader && (
           <div className="mb-2 flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <div className="text-xs font-semibold text-muted-foreground">
               {title}
             </div>
           </div>
@@ -1800,11 +1773,12 @@ function VaultExplorerBlockInner({
                      always a way to see and close it. Pressing it must not
                      blur the field first — the blur would fold search away
                      and this click would reopen it. */
-                  <button
+                  <Button
                     type="button"
                     title={calmSearchFolded ? 'Search files' : 'Close search'}
                     aria-label={calmSearchFolded ? 'Search files' : 'Close search'}
-                    aria-pressed={!calmSearchFolded}
+                    square
+                    on={!calmSearchFolded}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => {
                       if (!calmSearchFolded) {
@@ -1815,15 +1789,10 @@ function VaultExplorerBlockInner({
                       setCompactSearchOpen(true)
                       window.requestAnimationFrame(() => calmSearchInputRef.current?.focus())
                     }}
-                    className={cn(
-                      'ltm-touch-target inline-flex items-center justify-center rounded-lg p-1.5 transition-colors hover:bg-muted hover:text-foreground',
-                      calmSearchFolded ? 'text-muted-foreground' : 'bg-muted text-foreground',
-                    )}
-                  >
-                    <APP_ICONS.search className="h-4 w-4" />
-                  </button>
+                                      >
+                    <APP_ICONS.search />
+                  </Button>
                 )}
-                {toolbarActionsSlot}
                 <OverflowMenuButtonBlock icon={Plus} title="New…" entries={createEntries} />
                 <OverflowMenuButtonBlock title="Explorer options" entries={optionEntries} />
               </div>
@@ -1858,7 +1827,7 @@ function VaultExplorerBlockInner({
         })()}
 
         {((calmHeader && !calmSearchFolded) || (!calmHeader && ((viewMode !== 'compact' && !collapseSearchToButton) || compactSearchOpen || query))) && (
-          <div
+          <div data-ltm-page-search
             className="flex w-full items-center"
             /* A search opened from the ⌕ folds back once it is left empty. */
             onBlur={calmSessionLine ? () => { if (!query) setCompactSearchOpen(false) } : undefined}
@@ -1883,7 +1852,7 @@ function VaultExplorerBlockInner({
               onSelect={() => {}}
               getItemKey={(value) => value}
               getItemLabel={(value) => value}
-              placeholder={calmHeader ? 'Search files' : 'Filter files...'}
+              placeholder={calmHeader ? 'Search files' : 'Filter files…'}
               className="w-full"
             />
           </div>
@@ -1909,25 +1878,7 @@ function VaultExplorerBlockInner({
               disabled?: boolean
               active?: boolean
             }) => (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label={label}
-                    disabled={disabled}
-                    onClick={onClick}
-                    className={cn(
-                      'ltm-touch-target flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors',
-                      !disabled && !active && 'hover:bg-muted hover:text-foreground',
-                      !disabled && active && 'bg-muted text-foreground',
-                      disabled && 'cursor-not-allowed opacity-40',
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">{label}</TooltipContent>
-              </Tooltip>
+              <IconButtonBlock icon={Icon} label={label} side="bottom" disabled={disabled} active={active} onClick={onClick} />
             )
             return (
               <TooltipProvider delayDuration={200}>
@@ -1945,48 +1896,42 @@ function VaultExplorerBlockInner({
                 )}
                 <ToolbarBtn
                   icon={FolderPlus}
-                  label="New Folder"
+                  label="New folder"
                   disabled={!onCreateFolder}
                   onClick={() => { void runContextAction(onCreateFolder ? () => onCreateFolder(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'folder' }) }}
                 />
                 <ToolbarBtn
                   icon={FilePlus}
-                  label="New File"
+                  label="New file"
                   disabled={!onCreateFile}
                   onClick={() => { void runContextAction(onCreateFile ? () => onCreateFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) }}
                 />
                 <ToolbarBtn
                   icon={Link}
-                  label="Add Link Here"
+                  label="Add link here…"
                   disabled={!onCreateLink}
                   onClick={() => { void runContextAction(onCreateLink ? () => onCreateLink(parentPath) : undefined, { refreshPath: parentPath }) }}
                 />
                 <ToolbarBtn
                   icon={APP_ICONS.drawing}
-                  label="New Drawing"
+                  label="New drawing"
                   disabled={!onCreateDrawing}
                   onClick={() => { void runContextAction(onCreateDrawing ? () => onCreateDrawing(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) }}
                 />
-                {toolbarActionsSlot}
                 <div className="ml-auto flex items-center gap-1">
-                  <Select value={viewMode} onValueChange={(value) => setViewMode(value as ExplorerViewModeBlock)}>
-                    <SelectTrigger
-                      className="h-8 w-auto min-w-0 gap-2 rounded-md border-0 bg-background/80 px-2 pr-1.5 text-xs font-normal text-muted-foreground shadow-none ring-0 focus:ring-0 focus:ring-offset-0 hover:text-foreground data-[state=open]:text-foreground [&>svg]:text-muted-foreground hover:[&>svg]:text-foreground data-[state=open]:[&>svg]:text-foreground"
-                      title="Explorer view"
-                    >
-                      {/* Short trigger label — the full "… view" names live in
-                          the menu items; the long form overflowed the toolbar
-                          row on iPad and truncated to "Tre…". */}
-                      <SelectValue aria-label={viewMode}>
-                        {viewMode === 'tree' ? 'Tree' : viewMode === 'compact' ? 'Outline' : 'Grid'}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="tree">Tree view</SelectItem>
-                      <SelectItem value="compact">Outline view</SelectItem>
-                      <SelectItem value="grid">Grid view</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  {/* Short names: "Tree view" overflowed the toolbar row on iPad and was cut to "Tre…". */}
+                  <NativeSelectBlock
+                    bare
+                    value={viewMode}
+                    onChange={event => setViewMode(event.target.value as ExplorerViewModeBlock)}
+                    className="ltm-select-pill h-8 rounded-md bg-background/80 pl-2 text-xs text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
+                    title="Explorer view"
+                    aria-label="Explorer view"
+                  >
+                    <option value="tree">Tree</option>
+                    <option value="compact">Outline</option>
+                    <option value="grid">Grid</option>
+                  </NativeSelectBlock>
                   {folderLabelsAvailable && !collapseSearchToButton && (
                     <ToolbarBtn
                       icon={Captions}
@@ -2028,12 +1973,9 @@ function VaultExplorerBlockInner({
         )}
 
         {showInfoPanel && loadFileTags && activeFilePath && (
-          <div className="mt-1.5 min-h-[24px] rounded-md border border-border/60 bg-muted/40 px-2 py-1.5">
+          <div className="mt-1.5 min-h-[24px] rounded-control bg-muted/60 px-2 py-1.5">
             {infoPanelLoading ? (
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                <APP_ICONS.loading className="h-3 w-3 animate-spin" />
-                <span>Loading tags…</span>
-              </div>
+              <StateLineBlock kind="waiting" inline>Reading the tags</StateLineBlock>
             ) : (
               <TagChipListBlock
                 tags={infoPanelTags ?? []}
@@ -2065,7 +2007,7 @@ function VaultExplorerBlockInner({
                   {index > 0 && <ChevronRight className="h-3 w-3 shrink-0 opacity-40" />}
                   <button
                     type="button"
-                    className="shrink-0 truncate rounded px-1 py-0.5 hover:bg-muted hover:text-foreground"
+                    className="ltm-touch-reach shrink-0 truncate rounded-sm underline-offset-2 hover:text-foreground hover:underline"
                     onClick={() => {
                       setSelectedFolderPath(segmentPath)
                       setExpandedPaths(prev => {
@@ -2150,31 +2092,29 @@ function VaultExplorerBlockInner({
         const parentPath = contextMenu.kind === 'folder' ? contextMenu.path : getParentPath(contextMenu.path)
         const filePath = contextMenu.path
         const showFileActions = contextMenu.kind === 'file'
+        const onDelete = showFileActions ? onDeleteFile : onDeleteFolder
         const canOpenFileAsRuledNotebook = filePath.toLowerCase().endsWith('.md') && !isExcalidrawPathBlock(filePath)
         const entries: ContextMenuEntryBlock[] = [
-          { key: 'new-folder', label: 'New Folder', disabled: !onCreateFolder, onClick: () => { void runContextAction(onCreateFolder ? () => onCreateFolder(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'folder' }) } },
-          { key: 'new-file', label: 'New File', disabled: !onCreateFile, onClick: () => { void runContextAction(onCreateFile ? () => onCreateFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
-          { key: 'new-csv', label: 'New CSV File', disabled: !onCreateCsvFile, onClick: () => { void runContextAction(onCreateCsvFile ? () => onCreateCsvFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
-          { key: 'new-drawing', label: 'New Drawing', disabled: !onCreateDrawing, onClick: () => { void runContextAction(onCreateDrawing ? () => onCreateDrawing(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
-          { key: 'add-link', label: 'Add Link Here', disabled: !onCreateLink, onClick: () => { void runContextAction(onCreateLink ? () => onCreateLink(parentPath) : undefined, { refreshPath: parentPath }) } },
-          { key: 'copy-path', label: 'Copy Path', disabled: !onCopyAbsolutePath, onClick: () => { void runContextAction(onCopyAbsolutePath ? () => onCopyAbsolutePath(filePath) : undefined) } },
+          { key: 'new-folder', label: 'New folder', disabled: !onCreateFolder, onClick: () => { void runContextAction(onCreateFolder ? () => onCreateFolder(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'folder' }) } },
+          { key: 'new-file', label: 'New file', disabled: !onCreateFile, onClick: () => { void runContextAction(onCreateFile ? () => onCreateFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
+          { key: 'new-csv', label: 'New CSV file', disabled: !onCreateCsvFile, onClick: () => { void runContextAction(onCreateCsvFile ? () => onCreateCsvFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
+          { key: 'new-drawing', label: 'New drawing', disabled: !onCreateDrawing, onClick: () => { void runContextAction(onCreateDrawing ? () => onCreateDrawing(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
+          { key: 'add-link', label: 'Add link here…', disabled: !onCreateLink, onClick: () => { void runContextAction(onCreateLink ? () => onCreateLink(parentPath) : undefined, { refreshPath: parentPath }) } },
+          { key: 'copy-path', label: 'Copy path', disabled: !onCopyAbsolutePath, onClick: () => { void runContextAction(onCopyAbsolutePath ? () => onCopyAbsolutePath(filePath) : undefined) } },
           { key: 'rename', label: 'Rename', disabled: !onRenamePath, onClick: () => { beginInlineRename(filePath, contextMenu.kind) } },
+          { key: 'sep1', kind: 'separator' },
           ...(showFileActions ? [
-            { key: 'sep1', kind: 'separator' as const },
-            { key: 'open-tab', label: 'Open in New Tab', disabled: !onOpenInNewTab, onClick: () => { void runContextAction(onOpenInNewTab ? () => onOpenInNewTab(filePath) : undefined) } },
-            ...(onOpenInNewWindow ? [{ key: 'open-win', label: 'Open in New Window', onClick: () => { void runContextAction(() => onOpenInNewWindow(filePath)) } }] : []),
+            { key: 'open-tab', label: 'Open in new tab', disabled: !onOpenInNewTab, onClick: () => { void runContextAction(onOpenInNewTab ? () => onOpenInNewTab(filePath) : undefined) } },
+            ...(onOpenInNewWindow ? [{ key: 'open-win', label: 'Open in new window', onClick: () => { void runContextAction(() => onOpenInNewWindow(filePath)) } }] : []),
             { key: 'open-ruled-notebook', label: 'Notebook view', disabled: !onOpenFileAsRuledNotebook || !canOpenFileAsRuledNotebook, onClick: () => { if (onOpenFileAsRuledNotebook && canOpenFileAsRuledNotebook) onOpenFileAsRuledNotebook(filePath) } },
-            { key: 'show-in-graph', label: 'Show in graph', disabled: !onShowInGraph, onClick: () => { if (onShowInGraph) onShowInGraph(filePath, 'file') } },
             { key: 'duplicate', label: 'Duplicate', disabled: !onDuplicateFile, onClick: () => { void runContextAction(onDuplicateFile ? () => onDuplicateFile(filePath) : undefined, { refreshPath: parentPath }) } },
-            { key: 'delete-file', label: 'Delete', disabled: !onDeleteFile, destructive: true, onClick: () => { void runContextAction(onDeleteFile ? () => onDeleteFile(filePath) : undefined, { refreshPath: parentPath }) } },
-            { key: 'finder-file', label: 'Open in Finder', disabled: !onOpenInFinder, onClick: () => { void runContextAction(onOpenInFinder ? () => onOpenInFinder(filePath) : undefined) } },
           ] : [
-            { key: 'sep1', kind: 'separator' as const },
-            { key: 'open-notebook', label: 'Open as Notebook', disabled: !onOpenFolderAsNotebook, onClick: () => { if (onOpenFolderAsNotebook) onOpenFolderAsNotebook(filePath) } },
-            { key: 'show-in-graph', label: 'Show in graph', disabled: !onShowInGraph, onClick: () => { if (onShowInGraph) onShowInGraph(filePath, 'folder') } },
-            { key: 'delete-folder', label: 'Delete Folder', disabled: !onDeleteFolder, destructive: true, onClick: () => { void runContextAction(onDeleteFolder ? () => onDeleteFolder(filePath) : undefined, { refreshPath: getParentPath(filePath) }) } },
-            { key: 'finder-folder', label: 'Open in Finder', disabled: !onOpenInFinder, onClick: () => { void runContextAction(onOpenInFinder ? () => onOpenInFinder(filePath) : undefined) } },
+            { key: 'open-notebook', label: 'Open as notebook', disabled: !onOpenFolderAsNotebook, onClick: () => { if (onOpenFolderAsNotebook) onOpenFolderAsNotebook(filePath) } },
           ]),
+          { key: 'show-in-graph', label: 'Show in graph', disabled: !onShowInGraph, onClick: () => { if (onShowInGraph) onShowInGraph(filePath, contextMenu.kind) } },
+          { key: 'finder', label: 'Open in Finder', disabled: !onOpenInFinder, onClick: () => { void runContextAction(onOpenInFinder ? () => onOpenInFinder(filePath) : undefined) } },
+          { key: 'sep2', kind: 'separator' },
+          { key: 'delete', label: 'Delete', disabled: !onDelete, destructive: true, onClick: () => { void runContextAction(onDelete ? () => onDelete(filePath) : undefined, { refreshPath: getParentPath(filePath) }) } },
         ]
         return (
           <ContextMenuBlock

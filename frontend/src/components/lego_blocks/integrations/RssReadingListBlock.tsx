@@ -13,8 +13,10 @@ import { rssRowIdBlock, type RssFeedItemBlock } from '@/services/lego_blocks/uni
 import type { RssColumnSourceBlock } from '@/services/lego_blocks/units/rssSourceColumnBlock'
 import { rssCopiesGoingBlock, rssStoriesGoingBlock } from '@/services/lego_blocks/units/rssRemovalBlock'
 import { rssDayLabelBlock, rssOutletNameBlock, rssStoryOthersLabelBlock, type RssDayInboxBlock } from '@/services/lego_blocks/units/rssStoryBlock'
-import { tagColorClassBlock, tagColorStyleBlock, tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
+import { tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
 import { cn } from '@/lib/utils'
+import TagLabelBlock from '@/components/lego_blocks/units/TagLabelBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 
 /** Every source by name with its unread count: one click for one source, again
  *  for all. It is the same choice as the Sources menu, which picks several. */
@@ -36,7 +38,7 @@ export function RssReadingSourcesBlock({ sources, chosen, onChange }: {
       title={error ? `${title}: not loading (${error})` : title}
       onClick={pick}
       className={cn(
-        'flex h-[34px] w-full shrink-0 items-center gap-2 rounded-lg px-2.5 text-left text-body',
+        'flex h-[34px] w-full shrink-0 items-center gap-2 rounded-control px-2.5 text-left text-body',
         FOCUS_RING_CLASS_BLOCK,
         on ? SELECTED_ROW_CLASS_BLOCK : 'text-foreground hover:bg-border/50',
       )}
@@ -98,7 +100,7 @@ export function RssReadingListBlock({
   const removing = pendingDeleteIds !== null
   return (
     <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto pb-3">
-      {days.length === 0 && <p className="mx-6 mt-14 text-balance text-center text-reading text-muted-foreground">{empty}</p>}
+      {days.length === 0 && <p role="status" className="mx-6 mt-14 text-balance text-center text-reading text-muted-foreground">{empty}</p>}
       {days.map(day => {
         const folded = foldedDays.has(day.day)
         const stories = dayTotals?.get(day.day)?.stories ?? day.storyCount
@@ -111,7 +113,7 @@ export function RssReadingListBlock({
               type="button"
               aria-expanded={!folded}
               onClick={() => toggleDayFolded(day.day)}
-              className="sticky top-0 z-10 flex h-10 w-full items-center gap-1.5 bg-card pl-3 pr-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className="sticky top-0 z-10 flex h-10 w-full items-center gap-1.5 bg-paper pl-3 pr-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform', !folded && 'rotate-90')} />
               <span className="min-w-0 flex-1 truncate text-title font-bold">{rssDayLabelBlock(day.day, now)}</span>
@@ -129,7 +131,7 @@ export function RssReadingListBlock({
                 <div key={source.feedId}>
                   {/* Sticky inside its own block: it stays under the day while its stories
                       scroll, until the next group takes its place */}
-                  <div className="group sticky top-10 z-[9] flex h-8 items-center gap-2 bg-card pl-3 pr-4">
+                  <div className="group sticky top-10 z-[9] flex h-8 items-center gap-2 bg-paper pl-3 pr-4">
                     <button
                       type="button"
                       aria-expanded={!sourceFolded}
@@ -150,14 +152,15 @@ export function RssReadingListBlock({
                     </button>
                     {/* A theme is not a source: "only this" filters by outlet */}
                     {onSourceFilter && !source.feedId.startsWith('theme:') && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="link"
+                        size="sm"
                         onClick={() => onSourceFilter([source.feedId])}
-                        className={cn('shrink-0 rounded-md px-1 text-label text-link opacity-0 hover:text-info-strong focus-visible:opacity-100 group-hover:opacity-100', FOCUS_RING_CLASS_BLOCK)}
+                        className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
                         title="Show only this source, on every day"
                       >
                         only this
-                      </button>
+                      </Button>
                     )}
                   </div>
                   {!sourceFolded && source.stories.map(story => {
@@ -204,7 +207,7 @@ export function RssReadingListBlock({
   )
 }
 
-const ROW_CLASS = 'mx-1.5 flex w-[calc(100%-0.75rem)] items-start gap-2 rounded-xl px-2 pb-2.5 pt-2 text-left'
+const ROW_CLASS = 'mx-1.5 flex w-[calc(100%-0.75rem)] items-start gap-2 rounded-control px-2 pb-2.5 pt-2 text-left'
 
 /** What the other sources had on a theme, read last in it like one more story. */
 function DigestRowBlock({ entry, active, onOpen, onKeyDown }: {
@@ -314,13 +317,7 @@ const RssReadingRowBlock = memo(function RssReadingRowBlock({
           {item.keep && <Bookmark className="h-3 w-3 shrink-0 fill-warning-vivid text-warning-vivid" aria-label="Kept" />}
           {item.important && <Star className="h-3 w-3 shrink-0 fill-tone-rose-vivid text-tone-rose-vivid" aria-label="Important" />}
           {item.tags?.map(tag => (
-            <span
-              key={tag}
-              className={cn('inline-flex items-center rounded-full border px-1.5 py-px text-micro font-medium', tagColorClassBlock(tag, 'solid'))}
-              style={tagColorStyleBlock(tag, 'solid', tagColors[tagLookupKeyBlock(tag)])}
-            >
-              {tag}
-            </span>
+            <TagLabelBlock key={tag} tag={tag} color={tagColors[tagLookupKeyBlock(tag)]} />
           ))}
           <RssItemAnnotationMarksBlock itemId={item.id} />
         </span>

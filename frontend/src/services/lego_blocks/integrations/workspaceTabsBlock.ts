@@ -164,11 +164,13 @@ export function getTabLabel(route: string, labelByPath: Map<string, string>): st
     }
   }
 
-  return labelByPath.get(pathname) ?? 'Workspace'
+  const homeSection = Object.values(HOME_SECTION_PAGES_BLOCK).find(page => page.path === pathname)
+  return homeSection?.title ?? labelByPath.get(pathname) ?? 'Thinking Space'
 }
 
 export function resolvePreferredSameRouteTabLabel(cachedLabel: string | undefined, derivedLabel: string): string {
-  return cachedLabel?.trim() || derivedLabel
+  // A tab saved before 2026-12-23 can still carry the word every page without a name had.
+  return cachedLabel === 'Workspace' ? derivedLabel : cachedLabel?.trim() || derivedLabel
 }
 
 /**
@@ -182,8 +184,6 @@ export function getPlaceLabelBlock(route: string, labelByPath: Map<string, strin
   // `show` (WORKSPACE_SHOW_PAGE_PARAM_BLOCK) only tells the tab to open the page, and is gone from its address at once.
   const feedParams = [...feed.search].filter(([key]) => key !== 'show')
   if (pathname === feed.pathname && feedParams.every(([key, value]) => search.get(key) === value)) return labelByPath.get('/feed') ?? 'Feed'
-  const homeSection = Object.values(HOME_SECTION_PAGES_BLOCK).find(page => page.path === pathname)
-  if (homeSection) return homeSection.title
   const filePath = pathname === '/thinking-space' ? search.get('file')?.trim() : undefined
   if (filePath) {
     const name = safeDecodeURIComponent(filePath).split('/').filter(Boolean).pop() || 'File'

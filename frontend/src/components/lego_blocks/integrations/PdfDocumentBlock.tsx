@@ -5,7 +5,7 @@ import { useReadingAttentionBlock } from '@/components/lego_blocks/hooks/shared/
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { ReaderFocusButtonBlock, ReaderPaperMenuBlock, ReadingPacerBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
-import { ChevronLeft, ChevronRight, Minus, Plus, RefreshCw, Undo2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Minus, Plus, Undo2 } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { createPortal } from 'react-dom'
 import { Document } from 'react-pdf'
@@ -53,6 +53,8 @@ import {
   type PdfPageGeometryBlock,
   type PointBlock,
 } from '@/services/lego_blocks/units/pdfAnnotationGeometryBlock'
+import { DocumentFailedBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { readPdfDocumentOrch } from '@/services/orchestrators/pdfDocumentsOrch'
 import { RUBBER_BAND_EASING_BLOCK, RUBBER_BAND_REACH_PX_BLOCK, RUBBER_BAND_RELEASE_MS_BLOCK, RUBBER_BAND_DEAD_ZONE_PX_BLOCK, RUBBER_BAND_TAIL_DELTA_PX_BLOCK, RUBBER_BAND_TAIL_IGNORE_MS_BLOCK, rubberBandBlock, unrubberBandBlock, currentTranslateXBlock, springBackBlock } from '@/components/lego_blocks/units/pdfPageSpringBlock'
@@ -1433,14 +1435,12 @@ export default function PdfDocumentBlock({
     <>
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           disabled={!canGoPrev}
           onClick={() => { const p = Math.max(1, pageNumber - 1); scrollToPage(p) }}
           title="Previous page"
         >
-          <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+          <ChevronLeft strokeWidth={1.75} />
         </Button>
         <PdfPageJumpBlock
           pageNumber={pageNumber}
@@ -1454,41 +1454,37 @@ export default function PdfDocumentBlock({
         {chapterProgress && (
           <PdfToolbarMenuBlock
             title={chapterProgress.title ? `Chapters · in: ${chapterProgress.title}` : 'Chapters'}
-            className="px-2 text-xs font-normal tabular-nums text-muted-foreground"
+            className="tabular-nums"
             label={formatPdfChapterProgressBlock(chapterProgress)}
             entries={chapterEntries}
           />
         )}
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           disabled={!canGoNext}
           onClick={() => { const p = numPages > 0 ? Math.min(numPages, pageNumber + 1) : pageNumber; scrollToPage(p) }}
           title="Next page"
         >
-          <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+          <ChevronRight strokeWidth={1.75} />
         </Button>
 
-        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
+        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
 
         {/* Buttons first, menu second: pinch and ⌘-scroll are imprecise on a
             trackpad, and a click that lands on a round number every time is
             what people actually reach for. */}
         {!(isIosSurface && layout.mode === 'phone') && <Button /* the phone pinches to zoom; the steps would push the row past the screen */
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           onClick={() => stepZoomBlock(-1)}
           title="Zoom out (⌘−)"
         >
-          <Minus className="h-4 w-4" strokeWidth={1.75} />
+          <Minus strokeWidth={1.75} />
         </Button>}
         <PdfToolbarMenuBlock
           title="Zoom"
-          className="min-w-[4.5rem] px-2 text-body font-medium tabular-nums"
+          className="min-w-[4.5rem] tabular-nums"
           label={`${(displayedScale * 100).toFixed(0)}%`}
           entries={[
             {
@@ -1513,41 +1509,35 @@ export default function PdfDocumentBlock({
         />
         {!(isIosSurface && layout.mode === 'phone') && <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           onClick={() => stepZoomBlock(1)}
           title="Zoom in (⌘+)"
         >
-          <Plus className="h-4 w-4" strokeWidth={1.75} />
+          <Plus strokeWidth={1.75} />
         </Button>}
 
-        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
+        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
 
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           disabled={!docProxy || error !== null}
           onClick={find.open}
           title="Find (⌘F)"
           aria-label="Find in document"
         >
-          <APP_ICONS.search className="h-4 w-4" strokeWidth={1.75} />
+          <APP_ICONS.search strokeWidth={1.75} />
         </Button>
         <ReaderPaperMenuBlock value={paperTheme} onChange={applyPaperThemeBlock} />
         <PdfMarkSettingsBlock style={markStyle} onChange={applyMarkStyleBlock} />
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           onClick={undoLastMark}
           disabled={!canUndoMark}
           title="Undo the last mark (⌘Z)"
         >
-          <Undo2 className="h-4 w-4" strokeWidth={1.75} />
+          <Undo2 strokeWidth={1.75} />
         </Button>
 
         {/* A mark is journalled on this device the moment it is made, so
@@ -1562,7 +1552,7 @@ export default function PdfDocumentBlock({
           </span>
         )}
 
-        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
+        <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
 
         <ReadingPacerBlock scrollRef={viewportRef} filePath={path} source="reading-pdf" /><ReaderFocusButtonBlock focusMode={focusMode} onToggle={toggleFocusMode} />
     </>
@@ -1650,7 +1640,7 @@ export default function PdfDocumentBlock({
            alone. Dark mode gets a near-black desk with the sheets left white,
            which is also what Preview does — a dark *page* is the Night paper
            tone's job, not the surround's. */
-        'bg-white dark:bg-card',
+        'bg-white dark:bg-paper',
         /* No background here: the root already paints the reading surround, and
            `bg-background` is a light grey in this theme, so focus mode was
            turning the white desk grey. */
@@ -1672,7 +1662,7 @@ export default function PdfDocumentBlock({
 
           It never hides, in focus mode or out of it. */}
       {docked ? createPortal(
-        <div className={cn('flex items-center gap-0.5 [&_button]:h-8 [&_button]:rounded-full', (isIosSurface && layout.mode === 'phone') && 'gap-0 [&_button]:h-11 [&_button]:min-w-11')}>
+        <div className={'flex items-center gap-0.5 [&_button]:h-8 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-1'}>
           {toolbarControls}
         </div>,
         toolbarHost,
@@ -1681,7 +1671,7 @@ export default function PdfDocumentBlock({
         className={cn(
           'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/60 bg-glass/85 px-1.5 py-1 shadow-float backdrop-blur-xl [scrollbar-width:none]',
           electronRuntime && '[-webkit-app-region:no-drag]',
-          '[&_button]:h-8 [&_button]:rounded-full',
+          '[&_button]:h-8',
         )}
         style={{
           top: focusMode && !electronRuntime
@@ -1725,16 +1715,11 @@ export default function PdfDocumentBlock({
         onClick={focusMode ? toggleScrubber : undefined}
       >
         {loading && (
-          <div className="flex h-full min-h-[200px] items-center justify-center text-sm text-muted-foreground">
-            <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-            Loading PDF...
-          </div>
+          <LoadingStateBlock shape="pane" label="Opening the PDF" />
         )}
 
         {!loading && error && (
-          <div className="rounded-lg border border-destructive-vivid/40 bg-destructive-vivid/10 p-3 text-sm text-destructive-strong">
-            {error}
-          </div>
+          <DocumentFailedBlock what="This PDF" message={error} />
         )}
 
         {!loading && !error && documentFile && (
@@ -1775,7 +1760,7 @@ export default function PdfDocumentBlock({
               }}
               loading={(
                 <div className="flex min-h-[160px] items-center justify-center text-sm text-muted-foreground">
-                  Rendering PDF...
+                  Rendering PDF…
                 </div>
               )}
               className="flex w-fit flex-col gap-3"
@@ -1826,7 +1811,7 @@ export default function PdfDocumentBlock({
                          as a page that failed rather than one that has not been
                          drawn yet — and while scrolling that is the majority of
                          what you see. */
-                      className="bg-white shadow-page dark:bg-card"
+                      className="bg-white shadow-page dark:bg-paper"
                     />
                   )}
                 </div>

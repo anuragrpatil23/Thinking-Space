@@ -1,184 +1,75 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, Filter } from 'lucide-react'
-import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
-import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
-import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
-import DataTableFilterMenuBlock from '@/components/lego_blocks/units/ui/DataTableFilterMenuBlock'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import type DataTableChart from '@/components/lego_blocks/units/ui/DataTableChartBlock'
+import { DataTableGroupRowBlock } from '@/components/lego_blocks/units/ui/DataTableGroupRowBlock'
+import { DataTableHeadBlock } from '@/components/lego_blocks/units/ui/DataTableHeadBlock'
+import { DataTableCardBlock, DataTableCardHeadBlock, tableCardPlacesBlock, type DataTableCardSpecBlock } from '@/components/lego_blocks/units/ui/DataTableCardsBlock'
+import { DataTableChoicesBlock, DataTableEditorBlock } from '@/components/lego_blocks/units/ui/DataTableEditorBlock'
+import DataTableHeadingMenuBlock, { DataTableColumnsMenuBlock, tableSortWordsBlock } from '@/components/lego_blocks/units/ui/DataTableHeadingMenuBlock'
+import { DataTableRowBlock, type DataTableRowSpecBlock } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
+import { DataTableSelectionBlock,  type TableBlockPlaceBlock } from '@/components/lego_blocks/units/ui/DataTableSelectionBlock'
+import { DataTableSumBlock } from '@/components/lego_blocks/units/ui/DataTableSumBlock'
+import { DataTableLookBlock, DataTableToolsBlock } from '@/components/lego_blocks/units/ui/DataTableToolsBlock'
+import type { DataTableColumnBlock, DataTableEditBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { useWheelScrollCaptureBlock } from '@/components/lego_blocks/hooks/shared/useWheelScrollCaptureBlock'
+import { useWindowedColumnsBlock } from '@/components/lego_blocks/hooks/shared/useWindowedColumnsBlock'
 import { useWindowedRowsBlock } from '@/components/lego_blocks/hooks/shared/useWindowedRowsBlock'
 import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHoldForMenuBlock'
+import { useTableCellsBlock } from '@/components/lego_blocks/hooks/units/useTableCellsBlock'
+import { useTableChartBlock } from '@/components/lego_blocks/hooks/units/useTableChartBlock'
+import { useTableEditsBlock } from '@/components/lego_blocks/hooks/units/useTableEditsBlock'
+import { useTableLayoutBlock } from '@/components/lego_blocks/hooks/units/useTableLayoutBlock'
+import { useStayingHeadBlock } from '@/components/lego_blocks/hooks/units/useStayingHeadBlock'
+import { useTableRoomBlock } from '@/components/lego_blocks/hooks/units/useTableRoomBlock'
+import { useTableViewBlock } from '@/components/lego_blocks/hooks/units/useTableViewBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
-import {
-  nextTableSortBlock,
-  pinnedColumnLeftsBlock,
-  sortTableRowsBlock,
-  tableTreeRowsBlock,
-  type TableSortBlock,
-  type TableSortDirectionBlock,
-  type TableTreeRowBlock,
-} from '@/services/lego_blocks/units/dataTableRowsBlock'
-import {
-  filterTableRowsBlock,
-  setTableFilterBlock,
-  tableFilterChoicesBlock,
-  type TableFilterColumnBlock,
-  type TableFiltersBlock,
-} from '@/services/lego_blocks/units/tableFiltersBlock'
+import { nextTableSortBlock, pinnedColumnLeftsBlock, type TableSortBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
+import { laidOutColumnsBlock, moveTableColumnBlock, TABLE_COLUMN_WIDTH_BLOCK } from '@/services/lego_blocks/units/tableLayoutBlock'
+import { tableLinesBlock, type TableLineBlock } from '@/services/lego_blocks/units/tableLinesBlock'
+import { revealTableCellBlock, tableBlockPlaceBlock } from '@/services/lego_blocks/units/tablePlaceBlock'
+import { setTableFilterBlock, tableFilterChoicesBlock, type TableFiltersBlock, type TableRangeBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
+import { formatTabMonthBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { isTableMoneyBlock, sumTableValuesBlock, tableColumnNameBlock, wordsOfNodeBlock, type TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
+import { followTableSelectionBlock, isInTableSelectionBlock, tableSelectionBoxBlock, type TableSelectionBoxBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
 import { cn } from '@/lib/utils'
 
-/** Where a row stands in a table whose rows sit under one another. */
-export interface DataTableRowPlaceBlock {
-  /** 0 for a row of the table itself, 1 for what sits under it. */
-  depth: number
-  /** Whether the row can be folded, and whether it is unfolded now. */
-  folds: boolean
-  open: boolean
-  /** Its number from the top, as the table shows the rows now. */
-  position: number
-  /** Whether the rows are in their groups; false when a sort has made them one list. */
-  grouped: boolean
-}
+const DataTableChartBlock = lazy(() => import('@/components/lego_blocks/units/ui/DataTableChartBlock')) as unknown as typeof DataTableChart
 
-export interface DataTableColumnBlock<T> {
-  /** Unique in the table. With no `cell`, also the row's property to show. */
-  key: string
-  header: ReactNode
-  /** Hover text on the header: what the column means, or what it sorts by. */
-  headerTitle?: string
-  headerClassName?: string
-  /** What the cell shows. Leave out to show `row[key]` as it is. */
-  cell?: (row: T, place: DataTableRowPlaceBlock) => ReactNode
-  /** What the column sorts by. Leave out to sort by `row[key]`; pass `false` for a column that cannot be sorted. */
-  sortValue?: ((row: T) => string | number | boolean | null | undefined) | false
-  /** Which way the first click sorts: `desc` for a day or an amount, where the newest or largest is wanted. */
-  sortFirst?: TableSortDirectionBlock
-  /** Numbers and money go right so their digits line up. */
-  align?: 'left' | 'right'
-  /** A CSS width such as "120px" or "30%". Leave out to share the space. */
-  width?: string
-  /** Dropped on a phone, where only the two or three columns that matter fit. */
-  hideOnPhone?: boolean
-  /** Extra classes for this column's cells: `max-w-0` with a `truncate` inside, `whitespace-nowrap`. */
-  className?: string | ((row: T) => string | false | null | undefined)
-  /** Hover text for one cell. */
-  cellTitle?: (row: T) => string | undefined
-  /** A hover card for one cell, when its figure is made of others (by account, by issue). `null` for none. */
-  tip?: (row: T) => ReactNode
-  /** What a cell with nothing in it shows: "—" unless told otherwise. */
-  blank?: ReactNode
-  /** How many columns this row's cell runs across ("Not read yet" over the rest). The ones it covers are left out. */
-  span?: (row: T) => number
-  /** Clicking this cell does something of its own; `undefined` where it does not. */
-  onCellClick?: (row: T) => (() => void) | undefined
-  /** With the table's `filterable`: the value this column filters by, as stored ('' or null is a blank). Its heading gets a filter menu. */
-  filterValue?: (row: T) => string | null | undefined
-  /** How a stored value reads in the filter menu: a YYYY-MM-DD day as dd/mm/yyyy, a code as its name. Matching uses the stored value. */
-  filterLabel?: (value: string) => string
-  /** The column's name in the "Filtered:" line, when its `header` is not plain text. */
-  filterName?: string
-}
-
-export interface DataTableGroupBlock {
-  id: string
-  label: ReactNode
-  /** The dot before the label. Leave out for none. */
-  dot?: 'emerald' | 'amber' | 'sky' | 'red' | 'zinc'
-  /** In place of the plain count of rows: "12 gaps". `null` for none. */
-  count?: ReactNode
-  /** A quiet line after the count. */
-  note?: ReactNode
-  /** The group's totals, by column key, on its own line. */
-  totals?: Record<string, ReactNode>
-  /** A hover card for a total, by column key. */
-  totalTips?: Record<string, ReactNode>
-}
-
-/** A row that needs to be seen: live, good, needs a look, or set back. The whole row is tinted, its pinned cells too. */
-export type DataTableRowToneBlock = 'info' | 'good' | 'warn' | 'quiet'
-
-const GROUP_DOT_CLASS: Record<NonNullable<DataTableGroupBlock['dot']>, string> = {
-  emerald: 'bg-success-solid',
-  amber: 'bg-warning-solid',
-  sky: 'bg-info-solid',
-  red: 'bg-destructive',
-  zinc: 'bg-muted-foreground/60',
-}
-
-// Solid tints, mixed into the panel's own colour: a pinned cell takes its
-// row's background, and the rest of the row slides under it.
-const ROW_TONE_CLASS: Record<DataTableRowToneBlock, string> = {
-  info: 'bg-[color-mix(in_srgb,hsl(var(--card))_92%,hsl(var(--info)))] hover:bg-[color-mix(in_srgb,hsl(var(--card))_86%,hsl(var(--info)))]',
-  good: 'bg-[color-mix(in_srgb,hsl(var(--card))_91%,hsl(var(--success)))] hover:bg-[color-mix(in_srgb,hsl(var(--card))_85%,hsl(var(--success)))]',
-  warn: 'bg-[color-mix(in_srgb,hsl(var(--card))_91%,hsl(var(--warning)))] hover:bg-[color-mix(in_srgb,hsl(var(--card))_85%,hsl(var(--warning)))]',
-  quiet: 'text-muted-foreground',
-}
+export type { DataTableColumnBlock, DataTableEditBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock }
+export { TableCellBlock, TableNameCellBlock, TableTreeCellBlock } from '@/components/lego_blocks/units/ui/DataTableNameCellBlock'
 
 /** Past this many lines, only the ones on screen are drawn (useWindowedRowsBlock). */
 const WINDOWED_FROM_LINES = 150
+/** Past this many columns, the same for them, when their widths are known. */
+const WINDOWED_FROM_COLUMNS = 12
+/** A table of a few rows is seen at a glance: Find and Columns only from here on. */
+const TOOLS_FROM_ROWS = 12
+/** The key of the rows picked in the chart, among the filters said over the table. */
+const PICKED = '#picked'
+/** The column of the "more" buttons at a row's end (w-10). */
+const ACTIONS_WIDTH = 40
 
-const TIP_CLASS = 'max-w-none border-border bg-card/95 text-foreground shadow-black/10 dark:border-border dark:shadow-black/40'
-
-/**
- * A cell with a second, quieter line under its value: a price and the day it
- * is from, a range and its middle. `tone` colours the first line.
- */
-export function TableCellBlock({ primary, secondary, tone }: { primary: ReactNode; secondary?: ReactNode; tone?: 'up' | 'down' | 'warn' | null }) {
-  return (
-    <span className="block">
-      <span className={cn('block', tone === 'up' && 'text-success', tone === 'down' && 'text-destructive', tone === 'warn' && 'text-warning')}>{primary}</span>
-      {secondary && secondary !== primary && <span className="block text-caption text-muted-foreground">{secondary}</span>}
-    </span>
-  )
-}
-
-/**
- * The first cell of a table whose rows sit under one another: set in by its
- * depth and joined to the row above by a line, with a small arrow when it
- * folds. Pass the `place` the column's `cell` is given.
- */
-export function TableTreeCellBlock({ place, indent = place.depth * 28, children }: {
-  place: DataTableRowPlaceBlock
-  /** Pixels from the left, when a deeper row should line up with something other than its depth. */
-  indent?: number
-  children: ReactNode
-}) {
-  if (place.depth === 0 && !place.folds) return <>{children}</>
-  const Chevron = place.open ? ChevronDown : ChevronRight
-  return (
-    <div className="flex items-start gap-2" style={indent > 0 ? { paddingLeft: indent } : undefined}>
-      {place.depth > 0 && <span aria-hidden className="-ml-4 -mt-2 h-6 w-3 shrink-0 rounded-bl border-b-2 border-l-2 border-border" />}
-      {place.folds && <Chevron aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
-  )
-}
-
-/** A column's name where words are needed: the filter line, the menu's label. */
-function filterNameOf<T>(column: DataTableColumnBlock<T>): string {
-  return column.filterName ?? (typeof column.header === 'string' ? column.header : column.headerTitle ?? column.key)
-}
-
-function rawValue<T>(row: T, key: string): unknown {
-  return (row as Record<string, unknown>)[key]
-}
-
-type DrawnLine<T> =
-  | { kind: 'group'; group: DataTableGroupBlock; open: boolean; count: number }
-  | { kind: 'row'; item: TableTreeRowBlock<T>; position: number }
+type DrawnLine<T> = TableLineBlock<T, DataTableGroupBlock>
 
 /**
  * The table for anything with more than three things to compare across rows.
- * Click a header to sort. Clicking a row is for opening it (a SidePanelBlock);
- * anything else a row can do goes in `rowActions`, which shows as a "more"
- * menu at the row's end.
+ * A heading's words sort; its arrow filters and hides. The first cell opens its
+ * row (a SidePanelBlock); a click on any other selects it, and a block of cells
+ * can be copied into a sheet and is added up. Anything else a row can do goes
+ * in `rowActions`, which shows as a "more" menu at the row's end.
+ *
+ * What draws again: a selection moves one rectangle, scrolling draws only the
+ * rows that come into view, and neither they nor widening or a menu draw a row
+ * that is on screen again (DataTableRowBlock). Keep `columns` and the callbacks
+ * the same between drawings where you can (a constant, useMemo).
  *
  * Rows can be divided into groups that fold, with the group's totals on its
  * line, and can have rows of their own under them, as deep as needed.
  *
  * Any number of rows: past 150 lines, only those on screen are drawn, so
- * 20,000 scroll smoothly. Give a long table `maxHeight` (or
- * `headerSticksToPage`) so its header stays in view.
+ * 100,000 scroll smoothly, and the headings stay in view.
  *
  * It is not for a list of things with one name and one detail each: that is a
  * ListGroupBlock. A small grid of figures, years across and measures down, is a
@@ -189,39 +80,54 @@ export function DataTableBlock<T>({
   columns,
   rowKey,
   onRowClick,
+  rowOpens,
   onRowContextMenu,
   rowClassName,
   rowTitle,
   rowTone,
   rowNote,
+  rowPanel,
   rowAlign = 'middle',
   selectedKey,
   rowActions,
   childrenOf,
   rowFolds,
   rowStartsOpen,
+  foldsBy,
+  isTotalRow,
   groups,
   groupOf,
   foldGroups = false,
   groupStartsOpen,
+  onGroupFold,
   groupSorts,
-  sortable = true,
+  compact = false,
+  headings = !compact,
+  sortable = headings,
+  cells = !compact,
+  opensFrom,
+  layoutId = headings ? undefined : false,
+  tools,
+  chart = true,
+  onEdit,
+  phone = cells ? 'cards' : 'table',
   initialSort,
   limit,
   empty,
   footer,
-  dense = false,
-  bare = false,
+  dense = compact,
+  bare = compact,
   pinFirstColumn = false,
   pinColumns = pinFirstColumn ? 1 : 0,
   scrollsInParent = false,
+  inText = false,
   maxHeight,
-  headerSticksToPage = false,
+  rowWord,
   captureWheel,
   tableWidth,
   naturalWidth = false,
   groupStyle = 'heading',
-  filterable = false,
+  filterable: asksFilter,
   initialFilters,
   onFiltersChange,
   className,
@@ -229,7 +135,10 @@ export function DataTableBlock<T>({
   rows: T[]
   columns: Array<DataTableColumnBlock<T>>
   rowKey: (row: T) => string
+  /** Opens a row: a click on its first cell (`opensFrom`), a double-click on another, or Enter. */
   onRowClick?: (row: T) => void
+  /** Rows that open nothing, among others that do: they are not pressed and do not light up. */
+  rowOpens?: (row: T) => boolean
   /** Right-click on a row, at the pointer: for a page that opens its own menu there. */
   onRowContextMenu?: (row: T, x: number, y: number) => void
   /** Extra classes for one row: a glow on the row just returned to. */
@@ -238,22 +147,36 @@ export function DataTableBlock<T>({
   rowTitle?: (row: T) => string | undefined
   rowTone?: (row: T) => DataTableRowToneBlock | null | undefined
   /** A quiet line under a row, across the whole table: what it replaced, why it failed. */
-  rowNote?: (row: T) => ReactNode
+  rowNote?: (row: T, isOpen: boolean) => ReactNode
+  /**
+   * A row's own part under it, as wide as is seen of the table: details, a
+   * field for notes, a chart. Not a row: Find, a copy and the chart leave it
+   * out. `isOpen` says whether a row that folds (`rowFolds`) is unfolded; a page
+   * that opens it another way gives `null` where it is shut.
+   */
+  rowPanel?: (row: T, isOpen: boolean) => ReactNode
   /** `top` when cells hold paragraphs of different lengths. */
   rowAlign?: 'middle' | 'top'
   /** The row whose panel is open, drawn highlighted. */
   selectedKey?: string | null
   rowActions?: (row: T) => ContextMenuEntryBlock[]
   /**
-   * What sits under a row, in the order it should stay in (sorting moves only
-   * the top rows). `open` says whether the person has unfolded this row, so a
+   * What sits under a row. A sort orders it within its parent. `open` says whether the person has unfolded this row, so a
    * row can always show some of what is under it and the rest only when open.
-   * Draw the first column's cell in a TableTreeCellBlock.
+   * Draw the first column's cell in a TableNameCellBlock.
    */
   childrenOf?: (row: T, open: boolean) => T[]
   /** Which rows fold. Such a row starts folded, and clicking it folds and unfolds it instead of `onRowClick`. */
   rowFolds?: (row: T) => boolean
   rowStartsOpen?: (row: T) => boolean
+  /** `arrow` for a row that folds and opens something of its own: only its arrow folds it, and a click opens it as any other. `row`: a click folds it. */
+  foldsBy?: (row: T) => 'row' | 'arrow'
+  /**
+   * A row whose figures are the total of what is under it. They are drawn and
+   * copied, but left out of the chart, the sum in the bar and the number of
+   * rows charted, so that nothing is added up twice.
+   */
+  isTotalRow?: (row: T) => boolean
   /** Divides the rows under headings ("● Reading 3"), in this order. Sorting then happens within each group. */
   groups?: DataTableGroupBlock[]
   /** Which group a row is in (the id of one of `groups`). Required with `groups`. Asked of top rows only. */
@@ -262,15 +185,48 @@ export function DataTableBlock<T>({
   foldGroups?: boolean
   /** Which groups start unfolded. All of them, unless told. */
   groupStartsOpen?: (id: string) => boolean
+  /** The person folded or unfolded a group, for a page that remembers it. The table does it by itself: this only tells. */
+  onGroupFold?: (id: string, isOpen: boolean) => void
   /**
    * The columns whose sort keeps the groups (sorting by day, in groups by
    * year); they then follow the sorted rows. Sorting by any other column gives
    * one flat list. Leave out to keep the groups whatever the sort.
    */
   groupSorts?: string[]
+  /** A short list beside a chart: low rows with no lines, and headings only a screen reader hears. */
+  compact?: boolean
+  /** `false`: only a screen reader hears them, for a few rows that say themselves what they are. */
+  headings?: boolean
   /** `false` when the order means something and no column may change it. */
   sortable?: boolean
   initialSort?: TableSortBlock
+  /** `false` when a click picks or opens the whole row and there is nothing to select or copy: a short list of choices. */
+  cells?: boolean
+  /** The column whose cell opens the row, when it is not the first: the name, where the first is a day, a number or a mark. */
+  opensFrom?: string
+  /**
+   * What the person's columns, widths, order and sort are remembered under, on
+   * this device. Without one, the tab and the table's columns: give one when
+   * two different tables in a tab have the same columns. `false`: not remembered.
+   */
+  layoutId?: string | false
+  /** What the rows are, for the count beside Columns: "plants". Without it, "rows". */
+  rowWord?: string
+  /** Find and Columns in a line over the table. Without it, from 12 rows on, unless the table lies in something of yours (`bare`, `scrollsInParent`). */
+  tools?: boolean
+  /** `false` for a table whose rows make no sense as a chart. One inside something of yours has none. */
+  chart?: boolean
+  /**
+   * Lets the cells of columns with `edit` be changed: a double-click, F2 or
+   * typing on a selected cell, pasting from a sheet, Delete, and Cmd+Z. Called
+   * once for each, with the rows changed and their new values, in the column's
+   * own form. Save them and give the table its new `rows`; it shows only what
+   * is in them. A promise that fails is said, and the change is not kept for
+   * Cmd+Z. Not on a phone: there a row is changed where it opens.
+   */
+  onEdit?: (edits: Array<DataTableEditBlock<T>>) => unknown
+  /** `table` where a phone too should show columns: figures compared down. Rows under rows, and cells that run across others, always do. */
+  phone?: 'cards' | 'table'
   /** Shows this many rows, then a "Show 12 more" line. */
   limit?: number
   /** Shown in place of the rows when there are none (an EmptyStateBlock). */
@@ -289,14 +245,8 @@ export function DataTableBlock<T>({
   pinColumns?: number
   /** The table sits in something that scrolls it already (a zoom surface): it does not scroll on its own, and a pinned column sticks to that. */
   scrollsInParent?: boolean
-  /** The table scrolls down inside this height, its header staying in view. */
-  maxHeight?: number
-  /**
-   * A long table on a page that scrolls: the header stays at the top of the
-   * page while the rows scroll sideways under it. Needs `tableWidth` and a
-   * `width` on every column but one.
-   */
-  headerSticksToPage?: boolean
+  /** Its own height, scrolling inside it; `fill` takes that of its place and ends on a whole row. */
+  maxHeight?: number | 'fill'
   /** A table on a board: `both` gives it the trackpad while the pointer is over it; `sideways` only sideways swipes. */
   captureWheel?: 'both' | 'sideways'
   /**
@@ -307,9 +257,15 @@ export function DataTableBlock<T>({
   tableWidth?: string
   /** Every column takes the room its words need, and the panel scrolls. */
   naturalWidth?: boolean
+  /**
+   * The table is part of a text that is read (a note): a drag within a cell
+   * selects its words and only one into another cell selects cells, Cmd+F stays
+   * the text's own, and every row stands on the page.
+   */
+  inText?: boolean
   /** `heading`: a label with a dot and a count. `band`: a quiet full-width strip, for runs of rows by day. */
   groupStyle?: 'heading' | 'band'
-  /** Headings of columns with a `filterValue` open a filter menu, as Excel's AutoFilter. */
+  /** `false` for no filters in the headings' menus. `true` on a table that cannot be sorted. A phone has them only with `true`, on columns with a `filterValue`. */
   filterable?: boolean
   /** Filters to start with, by column key: the values shown. */
   initialFilters?: TableFiltersBlock
@@ -317,51 +273,68 @@ export function DataTableBlock<T>({
   onFiltersChange?: (filters: TableFiltersBlock, shownRows: T[]) => void
   className?: string
 }) {
+  const cardRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
-  const hold = useHoldForMenuBlock()
+  const frameRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLTableSectionElement>(null)
-  const pageHeadRef = useRef<HTMLDivElement>(null)
   const headCells = useRef<Array<HTMLTableCellElement | null>>([])
+  const hold = useHoldForMenuBlock()
+  const { isPhone } = useTabLayoutBlock()
   const [measured, setMeasured] = useState<number[]>([0])
-  const [scrolled, setScrolled] = useState(false)
   const [showAll, setShowAll] = useState(false)
   // Only what the person has changed from how it starts: the rows may still be loading.
+  const foldIdOf = useRef((id: string) => id)
   const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set())
-  const flip = (id: string) => setFlipped((before) => {
+  const flip = useCallback((id: string) => setFlipped((before) => {
     const next = new Set(before)
     if (!next.delete(id)) next.add(id)
     return next
-  })
-  const { isPhone } = useTabLayoutBlock()
-  const [sort, setSort] = useState<TableSortBlock | null>(initialSort ?? null)
-  const shown = useMemo(() => columns.filter(column => !(isPhone && column.hideOnPhone)), [columns, isPhone])
+  }), [])
+  const foldRow = useCallback((key: string) => flip(foldIdOf.current(`row:${key}`)), [flip])
   useWheelScrollCaptureBlock(scrollRef, captureWheel ?? 'both', Boolean(captureWheel))
 
-  const [filters, setFilters] = useState<TableFiltersBlock>(initialFilters ?? {})
-  const [filterMenu, setFilterMenu] = useState<{ key: string; anchor: Element } | null>(null)
-  const filterColumns = useMemo(() => (filterable ? columns.filter((column): column is DataTableColumnBlock<T> & TableFilterColumnBlock<T> => Boolean(column.filterValue)) : []), [columns, filterable])
-  const filtered = useMemo(() => filterTableRowsBlock(rows, filterColumns, filters), [rows, filterColumns, filters])
-  const onFiltersChangeRef = useRef(onFiltersChange)
-  onFiltersChangeRef.current = onFiltersChange
-  const lastTold = useRef<T[] | null>(null)
-  useEffect(() => {
-    if (!onFiltersChangeRef.current || lastTold.current === filtered) return
-    lastTold.current = filtered
-    onFiltersChangeRef.current(filters, filtered)
-  }, [filters, filtered])
-  const closeFilterMenu = useCallback(() => setFilterMenu(null), [])
-  const activeFilters = filterColumns.filter(column => filters[column.key])
+  // A phone shows cards, or the whole rows of a table: no selection, no layout of one's own.
+  const hasCells = cells && !isPhone
+  const isCards = isPhone && phone === 'cards' && !scrollsInParent && !columns.some(column => column.span)
+  const filterable = asksFilter ?? sortable
+  const { layout, change } = useTableLayoutBlock(isPhone ? false : layoutId, columns.map(column => column.key))
+  const sort = layout.sort === undefined ? initialSort ?? null : layout.sort
+  const setSort = useCallback((next: TableSortBlock | null) => change({ sort: next }), [change])
+  const fixedColumns = Math.max(1, pinColumns)
+  // A cell that runs across the next ones only makes sense in the order the page gave.
+  const canArrange = !isPhone && headings && !columns.some(column => column.span)
+  const arranged = useMemo(() => (canArrange ? laidOutColumnsBlock(columns, layout, fixedColumns) : columns), [columns, layout, fixedColumns, canArrange])
+  const fills = maxHeight === 'fill'
+  const room = useTableRoomBlock({ frame: frameRef, needs: columns.flatMap(column => column.needs ?? []), fills, enabled: !isCards && rows.length > 0 })
+  const columnKeys = arranged.filter(column => !(isPhone && column.hideOnPhone) && room.hasRoomFor(column.needs)).map(column => column.key).join('|')
+  const shown = useMemo(() => { const keys = new Set(columnKeys.split('|')); return arranged.filter(column => keys.has(column.key)) }, [arranged, columnKeys])
+  const view = useTableViewBlock({
+    rows,
+    rowKey,
+    columns,
+    shownKeys: columnKeys,
+    sort,
+    filterable: !filterable ? 'none' : isPhone && !isCards ? (asksFilter ? 'named' : 'none') : 'all',
+    initialFilters,
+    onFiltersChange,
+    childrenOf,
+    isTotalRow,
+  })
+  const { sorted, filters, ranges, filterColumns, reads } = view
 
-  const sorted = useMemo(() => {
-    const column = sort ? columns.find(entry => entry.key === sort.key) : null
-    if (!sort || !column || column.sortValue === false) return filtered
-    const read = column.sortValue
-    return sortTableRowsBlock(filtered, row => (read ? read(row) : rawValue(row, column.key)), sort.direction)
-  }, [filtered, columns, sort])
+  const chartSide = useTableChartBlock({
+    card: cardRef,
+    enabled: chart && (hasCells || isCards) && !bare && !scrollsInParent,
+    reads,
+    shownKeys: columnKeys,
+    rows: view.counted,
+    rowWord: rowWord ?? 'rows',
+    formatOf: key => columns.find(column => column.key === key)?.formatValue,
+  })
+  const { isChart } = chartSide
 
-  const pins = Math.min(pinColumns, shown.length)
+  const pins = isCards ? 0 : Math.min(pinColumns, shown.length)
   const lefts = pins === 0 ? [] : pins === 1 ? [0] : measured
-  const columnKeys = shown.map(column => column.key).join('|')
   useLayoutEffect(() => {
     const box = scrollRef.current
     if (pins < 2 || !box) return
@@ -374,342 +347,584 @@ export function DataTableBlock<T>({
     const observer = new ResizeObserver(measure)
     observer.observe(box)
     return () => observer.disconnect()
-  }, [pins, columnKeys, rows])
+  }, [pins, columnKeys, rows, layout.widths])
 
   const sortedColumn = sort && columns.find(column => column.key === sort.key && column.sortValue !== false)
-  const grouped = groups && groupOf && !(sortedColumn && groupSorts && !groupSorts.includes(sortedColumn.key))
-  // Every line the table has, in order. Kept between renders so that scrolling a
-  // long table (which redraws it) does not rebuild thousands of lines.
-  const { lines, rowCount } = useMemo(() => {
-    const isFlipped = (id: string) => flipped.has(id)
-    let position = 0
-    const treeOf = (top: T[]) => tableTreeRowsBlock(top, {
-      rowKey,
-      childrenOf,
-      folds: rowFolds,
-      isOpen: (key, row) => (rowStartsOpen?.(row) ?? false) !== isFlipped(`row:${key}`),
-    }).map((item): DrawnLine<T> => ({ kind: 'row', item, position: (position += 1) }))
-    const all: Array<DrawnLine<T>> = []
-    if (grouped) {
-      const members = new Map<string, T[]>()
-      for (const row of sorted) {
-        const id = groupOf(row)
-        const list = members.get(id)
-        if (list) list.push(row)
-        else members.set(id, [row])
-      }
-      // Sorted by a column the groups go by, they come in the rows' order; else in their own.
-      const order = sortedColumn && groupSorts ? [...members.keys()].flatMap(id => groups.find(group => group.id === id) ?? []) : groups
-      for (const group of order) {
-        const own = members.get(group.id)
-        if (!own) continue
-        const open = !foldGroups || (groupStartsOpen?.(group.id) ?? true) !== isFlipped(`group:${group.id}`)
-        all.push({ kind: 'group', group, open, count: own.length })
-        if (open) all.push(...treeOf(own))
-      }
-    } else all.push(...treeOf(sorted))
-    return { lines: all, rowCount: all.filter(line => line.kind === 'row').length }
-  }, [sorted, flipped, rowKey, childrenOf, rowFolds, rowStartsOpen, grouped, groups, groupOf, sortedColumn, groupSorts, foldGroups, groupStartsOpen])
+  const grouped = Boolean(groups && groupOf && !(sortedColumn && groupSorts && !groupSorts.includes(sortedColumn.key)))
+  // While something is searched for, what leads to a match stands open: the groups, and the rows over it. The person
+  // may fold those for this one search; how they had folded them before comes back after it.
+  const { sight, search } = view
+  const openedKeys = useMemo(() => new Set(sight ? Array.from(sight.opened, key => `row:${key}`) : []), [sight])
+  const foldId = (id: string) => (search !== null && (id.startsWith('group:') || openedKeys.has(id)) ? `${search}${id}` : id)
+  foldIdOf.current = foldId
+  const lines = useMemo(() => tableLinesBlock({
+    rows: sorted,
+    rowKey,
+    childrenOf: childrenOf && ((row, open) => {
+      const all = childrenOf(row, open)
+      const some = sight ? all.filter(child => sight.inSight.has(rowKey(child))) : all
+      return some.length > 1 ? view.inOrder(some) : some
+    }),
+    rowFolds,
+    rowStartsOpen: sight ? row => sight.opened.has(rowKey(row)) || (rowStartsOpen?.(row) ?? false) : rowStartsOpen,
+    isFlipped: id => flipped.has(foldId(id)),
+    groups: grouped ? groups : undefined,
+    groupOf,
+    // Sorted by a column the groups go by, they come in the rows' order; else in their own.
+    groupsFollowRows: Boolean(sortedColumn && groupSorts),
+    foldGroups,
+    groupStartsOpen: search !== null ? undefined : groupStartsOpen,
+  // `foldId` hangs on the search and what it opened.
+  }), [sorted, view.inOrder, sight, search, openedKeys, flipped, rowKey, childrenOf, rowFolds, rowStartsOpen, grouped, groups, groupOf, sortedColumn, groupSorts, foldGroups, groupStartsOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const over = limit !== undefined && rowCount > limit
-  const drawn = useMemo(() => {
-    if (!over || showAll) return lines
-    let left = limit ?? 0
-    return lines.filter(line => (line.kind === 'group' ? left > 0 : left-- > 0))
-  }, [lines, over, showAll, limit])
+  const over = limit !== undefined && lines.rowCount > limit
+  const count = over && !showAll ? lines.countFor(limit) : lines.count
   const windowed = useWindowedRowsBlock({
     body: bodyRef,
     clip: maxHeight ? scrollRef : undefined,
-    count: drawn.length,
-    enabled: drawn.length > WINDOWED_FROM_LINES && !scrollsInParent,
-    estimate: dense ? 33 : 49,
+    count,
+    enabled: !inText && count > WINDOWED_FROM_LINES && !scrollsInParent && !isChart,
+    estimate: isCards ? 66 : compact ? 28 : dense ? 33 : 40,
   })
+
+  // A table with a height of its own has its headings sticky in it. An empty one has none.
+  const headStays = headings && !maxHeight && !isCards && !isChart && !(inText && bare)
+  useStayingHeadBlock({ frame: frameRef, enabled: headStays && rows.length > 0 })
+
+  // Widths the person set: every column has one then, and the table is as wide as they are.
+  const widthOf = (column: DataTableColumnBlock<T>) => layout.widths?.[column.key] ?? (/^\d+px$/.test(column.width ?? '') ? parseInt(column.width!, 10) : null)
+  const hasOwnWidths = canArrange && layout.widths !== undefined
+  const pixelWidths = shown.map(column => widthOf(column) ?? (hasOwnWidths ? TABLE_COLUMN_WIDTH_BLOCK : null))
+  const isFixed = !isCards && (!headings || hasOwnWidths || Boolean(tableWidth))
+  const columnWindow = useWindowedColumnsBlock({
+    box: scrollRef,
+    cells: headCells,
+    count: shown.length,
+    pins: lefts.length,
+    enabled: !inText && hasCells && isFixed && !scrollsInParent && shown.length > WINDOWED_FROM_COLUMNS && canArrange && !isChart && pixelWidths.every(width => width !== null),
+  })
+
+  // A phone's table is squeezed, not wide: its first column, the name, takes what the others leave.
+  const isSqueezed = isPhone && headings && !tableWidth && !naturalWidth
+  const padX = compact ? 'px-1.5 first:pl-2 last:pr-2' : isSqueezed ? 'px-2 first:pl-3.5 last:pr-3.5' : 'px-3.5'
+  const pad = cn(padX, compact ? (!isPhone ? 'h-7' : onRowClick ? 'h-11' : 'h-8') : dense ? 'py-1.5' : 'h-10 py-[9px]')
+  const opensAt = hasCells ? Math.max(0, shown.findIndex(column => column.key === opensFrom)) : -1
+  const pinCount = lefts.length
+  const spec = useMemo((): DataTableRowSpecBlock<T> => ({
+    columns: shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, onRowContextMenu, onFold: foldRow, foldsBy, opensAt, pad, pins: pinCount, grouped, isCompact: compact, inText,
+  }), [shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, onRowContextMenu, foldRow, foldsBy, opensAt, pad, pinCount, grouped, compact, inText])
+
+  const showLook = useCallback((line: number, anchor: Element) => setLook(now => (now?.line === line ? null : { line, anchor })), [])
+  const cardSpec = useMemo((): DataTableCardSpecBlock<T> => ({
+    places: tableCardPlacesBlock(shown, { opensFrom, kindOf: key => reads.find(read => read.key === key)?.kind ?? 'text', nameOf: tableColumnNameBlock }),
+    grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onRowContextMenu, onLook: showLook, onFold: foldRow, foldsBy,
+  }), [shown, opensFrom, reads, grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onRowContextMenu, showLook, foldRow, foldsBy])
+
+  const isRow = (line: number) => lines.at(line)?.kind === 'row'
+  const readOf = useMemo(() => new Map(reads.map(read => [read.key, read])), [reads])
+  /** One cell's stored value; for a copy, the drawn words where a column has nothing stored. */
+  const valueAt = (line: DrawnLine<T>, column: DataTableColumnBlock<T>, isCopy: boolean): TableStoredValueBlock => {
+    if (line.kind !== 'row') return null
+    const read = readOf.get(column.key)
+    if (read?.stored) return read.stored(line.item.row)
+    if (!isCopy || !column.cell) return null
+    const { row, depth, folds, open } = line.item
+    return wordsOfNodeBlock(column.cell(row, { depth, folds, open, position: line.position, grouped })) || null
+  }
+
+  const [look, setLook] = useState<{ line: number; anchor: Element } | null>(null)
+  const closeLook = useCallback(() => setLook(null), [])
+  const lineElement = (line: number) => bodyRef.current?.querySelector(`tr[data-line="${line}"]`) ?? null
+  const openLine = (at: number) => {
+    const line = lines.at(at)
+    if (line?.kind !== 'row') return
+    if (line.item.folds && foldsBy?.(line.item.row) !== 'arrow') foldRow(line.item.key)
+    else if (rowOpens?.(line.item.row) !== false) onRowClick?.(line.item.row)
+  }
+  const reveal = (line: number, column: number) => revealTableCellBlock({ box: scrollRef.current, body: bodyRef.current, head: headCells.current[column] ?? null, scrollsDown: Boolean(maxHeight), line, column, pins: pinCount, lineHeight: windowed.lineHeight() })
+  const cellsNow = useTableCellsBlock({
+    inText,
+    enabled: hasCells && count > 0,
+    box: scrollRef,
+    lines: count,
+    columns: shown.length,
+    isRow,
+    valuesAt: (at, left, right) => {
+      const line = lines.at(at)
+      if (line?.kind !== 'row') return null
+      const values = shown.slice(left, right + 1).map(column => valueAt(line, column, true))
+      // In a sheet, what is under a row is set in by spaces, as it is here by its place.
+      if (left === 0 && line.item.depth > 0 && values[0] !== null) values[0] = `${'    '.repeat(line.item.depth)}${values[0]}`
+      return values
+    },
+    headings: shown.map(tableColumnNameBlock),
+    // Where nothing opens, Enter is for typing.
+    onOpen: at => { if (onRowClick || rowFolds) openLine(at); else edits.start(at, store.get()?.toColumn ?? 0) },
+    onLook: (line) => {
+      const anchor = lineElement(line)
+      setLook(now => (now || !anchor ? null : { line, anchor }))
+    },
+    edits: hasCells && onEdit ? {
+      start: (line, column, typed) => edits.start(line, column, typed),
+      paste: text => edits.paste(text),
+      empty: () => edits.empty(),
+      undo: () => edits.undo(),
+      redo: () => edits.redo(),
+    } : undefined,
+    reveal: (line, column) => {
+      reveal(line, column)
+      if (look) requestAnimationFrame(() => { const anchor = lineElement(line); setLook(anchor && { line, anchor }) })
+    },
+  })
+  const { store } = cellsNow
+  const edits = useTableEditsBlock({
+    onEdit: hasCells ? onEdit : undefined,
+    store,
+    say: cellsNow.say,
+    columns: shown,
+    reads: readOf,
+    count,
+    rowAt: (at) => { const line = lines.at(at); return line?.kind === 'row' ? { row: line.item.row, key: line.item.key } : null },
+    findRows: (keys) => {
+      const found = new Map<string, T>()
+      const look = (some: T[]) => {
+        for (const row of some) {
+          if (found.size === keys.size) return
+          const key = rowKey(row)
+          if (keys.has(key)) found.set(key, row)
+          if (childrenOf) look(childrenOf(row, true))
+        }
+      }
+      look(rows)
+      return found
+    },
+    focus: () => scrollRef.current?.focus({ preventScroll: true }),
+  })
+  // Another order or other columns end the selection. The same table with its rows read anew keeps it, on the rows it was on.
+  const arrangement = `${isChart}|${grouped}|${sort?.key}|${sort?.direction}|${columnKeys}`
+  const stood = useRef({ arrangement, lines })
+  useEffect(() => {
+    const was = stood.current
+    stood.current = { arrangement, lines }
+    setLook(null)
+    const isOwn = edits.wasOwn()
+    const at = store.get()
+    if (!at) return
+    const keyAt = (from: typeof lines) => (line: number) => { const one = from.at(line); return one && (one.kind === 'row' ? `row:${one.item.key}` : `group:${one.group.id}`) }
+    const next = was.arrangement === arrangement ? followTableSelectionBlock(at, keyAt(was.lines), keyAt(lines), lines.count) : null
+    cellsNow.follow(next)
+    // The row just changed went to its new place in the order: go with it.
+    if (isOwn && next && next.toLine !== at.toLine) reveal(next.toLine, next.toColumn)
+  // Only when the rows or their arrangement changed; the rest is read as it is then.
+  }, [store, arrangement, sorted, sight, flipped]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const placeOf = (box: TableSelectionBoxBlock): TableBlockPlaceBlock | null => {
+    const body = bodyRef.current
+    if (!body) return null
+    return tableBlockPlaceBlock({ body, cells: headCells.current, box, pins: pinCount, start: windowed.start, end: windowed.end, lineHeight: windowed.lineHeight() })
+  }
+  const sumOf = ({ top, bottom, left, right }: TableSelectionBoxBlock) => {
+    let drawn = bottom - top + 1
+    if (grouped) for (let line = top; line <= bottom; line += 1) if (!isRow(line)) drawn -= 1
+    const figures = shown.slice(left, right + 1).filter(column => readOf.get(column.key)?.kind === 'number')
+    const [only] = figures
+    // Litres and dollars have no total together.
+    const sum = figures.length === 1 ? sumTableValuesBlock((function* () {
+      for (let line = top; line <= bottom; line += 1) {
+        const one = lines.at(line)!
+        if (one.kind === 'row' && !isTotalRow?.(one.item.row)) yield valueAt(one, only, false)
+      }
+    })(), isTableMoneyBlock(only.formatValue)) : null
+    return { cells: drawn * (right - left + 1), columns: right - left + 1, sum, say: only?.formatValue }
+  }
+
+  // The fades and the pinned column's shadow are marks on the frame, not state: a scroll draws nothing.
+  const markEdges = useCallback(() => {
+    const box = scrollRef.current
+    const frame = frameRef.current
+    if (!box || !frame) return
+    frame.style.setProperty('--table-seen', `${box.clientWidth}px`)
+    frame.toggleAttribute('data-slid', box.scrollLeft > 0)
+    frame.toggleAttribute('data-more-right', box.scrollLeft + box.clientWidth < box.scrollWidth - 3)
+    frame.toggleAttribute('data-more-down', Boolean(maxHeight) && box.scrollTop + box.clientHeight < box.scrollHeight - 3)
+  }, [maxHeight])
+  useLayoutEffect(markEdges)
+  useEffect(() => {
+    const box = scrollRef.current
+    if (!box || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(markEdges)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [markEdges])
+
+  const [isFinding, setIsFinding] = useState(false)
+  const [menu, setMenu] = useState<{ kind: 'heading' | 'columns'; key: string; anchor: Element } | null>(null)
+  const [cellMenu, setCellMenu] = useState<{ x: number; y: number; line: number; column: number } | null>(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
+  const closeCellMenu = useCallback(() => setCellMenu(null), [])
+  const menuColumn = menu?.kind === 'heading' ? shown.find(column => column.key === menu.key) : undefined
+  const menuFilter = menuColumn && filterColumns.find(column => column.key === menuColumn.key)
+  const choices = useMemo(
+    () => (menuFilter ? tableFilterChoicesBlock(view.all, filterColumns, filters, menuFilter.key) : undefined),
+    [view.all, filterColumns, filters, menuFilter],
+  )
 
   if (rows.length === 0 && empty) return <>{empty}</>
 
-  const width = shown.length + (rowActions ? 1 : 0)
-  // A phone's table is squeezed, not wide: its first column, the name, takes what the others leave.
-  const isSqueezed = isPhone && !tableWidth && !naturalWidth
-  const padX = isSqueezed ? 'px-2 first:pl-3.5 last:pr-3.5' : 'px-3.5'
-  const pad = cn(padX, dense ? 'py-1.5' : 'py-3')
-  const pinned = pins > 0
-  const pinClass = (index: number, isHead = false) => cn(
-    isHead && (maxHeight || headerSticksToPage) && 'bg-card',
-    isHead && maxHeight && 'sticky top-0 z-[2]',
-    index < lefts.length && ['sticky transition-shadow', isHead ? 'z-[3] bg-card' : 'z-[1] bg-inherit', scrolled && index === lefts.length - 1 && 'shadow-edge'],
-  )
-  const pinStyle = (index: number): CSSProperties | undefined => (index < lefts.length ? { left: lefts[index] } : undefined)
-
-  const drawRow = ({ row, key, depth, folds, open }: TableTreeRowBlock<T>, at: number) => {
-    const place: DataTableRowPlaceBlock = { depth, folds, open, position: at, grouped: Boolean(grouped) }
-    const actions = rowActions?.(row) ?? []
-    const onOpen = folds ? () => flip(`row:${key}`) : onRowClick ? () => onRowClick(row) : undefined
-    const tone = rowTone?.(row)
-    const note = rowNote?.(row)
-    let covered = 0
-    const cells = (
-      <tr
-        key={key}
-        title={rowTitle?.(row)}
-        aria-expanded={folds ? open : undefined}
-        aria-selected={selectedKey === key || undefined}
-        onClick={onOpen}
-        onKeyDown={onOpen ? (event) => {
-          if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-            event.preventDefault()
-            onOpen()
-          }
-        } : undefined}
-        onContextMenu={onRowContextMenu ? (event) => {
-          event.preventDefault()
-          onRowContextMenu(row, event.clientX, event.clientY)
-        } : undefined}
-        tabIndex={onOpen ? 0 : undefined}
-        className={cn(
-          'border-t border-border/70',
-          rowAlign === 'top' ? 'align-top' : 'align-middle',
-          pinned && 'bg-card',
-          onOpen && 'transition-colors focus-visible:outline-none',
-          // A pinned cell is solid, so a pinned table's hover is a solid tint across the row.
-          onOpen && (pinned ? 'hover:bg-muted focus-visible:bg-muted' : 'hover:bg-muted/50 focus-visible:bg-muted/50'),
-          tone && ROW_TONE_CLASS[tone],
-          selectedKey === key && 'bg-selected-quiet',
-          rowClassName?.(row),
-        )}
-      >
-        {shown.map((column, index) => {
-          if (covered > 0) { covered -= 1; return null }
-          const span = Math.min(column.span?.(row) ?? 1, shown.length - index)
-          covered = span - 1
-          const value = column.cell ? column.cell(row, place) : rawValue(row, column.key)
-          const blank = value === null || value === undefined || value === ''
-          const onCell = column.onCellClick?.(row)
-          const cell = (
-            <td
-              key={column.key}
-              colSpan={span > 1 ? span : undefined}
-              title={column.cellTitle?.(row)}
-              style={pinStyle(index)}
-              onClick={onCell && ((event) => { event.stopPropagation(); onCell() })}
-              className={cn(
-                pad,
-                column.align === 'right' && 'text-right tabular-nums',
-                blank && 'text-muted-foreground/60',
-                onCell && 'transition-colors hover:bg-muted/50',
-                typeof column.className === 'function' ? column.className(row) : column.className,
-                pinClass(index),
-              )}
-            >
-              {blank ? (column.blank === undefined ? '—' : column.blank) : (value as ReactNode)}
-            </td>
-          )
-          const tip = column.tip?.(row)
-          return tip ? <CursorTooltipBlock key={column.key} className={TIP_CLASS} content={tip}>{cell}</CursorTooltipBlock> : cell
-        })}
-        {rowActions && (
-          <td className="px-1.5 text-right" onClick={event => event.stopPropagation()}>
-            {actions.length > 0 && <OverflowMenuButtonBlock entries={actions} />}
-          </td>
-        )}
-      </tr>
-    )
-    return note ? [cells, (
-      <tr key={`${key}:note`} data-continues="true" className={cn(tone && ROW_TONE_CLASS[tone])}>
-        <td colSpan={width} className="px-3.5 pb-2.5 pt-0">
-          <div className="sticky left-3.5 inline-block max-w-[640px] text-caption text-muted-foreground">{note}</div>
-        </td>
-      </tr>
-    )] : cells
+  const width = isCards ? 1 : shown.length + (rowActions ? 1 : 0)
+  const isTinted = !isPhone && !bare
+  const hasMenu = (column: DataTableColumnBlock<T>) => (isPhone && !isCards
+    ? filterColumns.some(entry => entry.key === column.key)
+    : (sortable && column.sortValue !== false) || filterColumns.some(entry => entry.key === column.key) || (canArrange && shown.length > 1))
+  /** How a stored filter value reads: the tab's own words, or a month for a day. */
+  const sayValue = (key: string) => {
+    const column = columns.find(entry => entry.key === key)
+    if (column?.filterLabel) return column.filterLabel
+    return (value: string) => (/^\d{4}-\d{2}$/.test(value) && readOf.get(key)?.kind === 'date' && !column?.filterValue
+      ? formatTabMonthBlock(`${value}-01`) : value)
   }
+  const setFilter = (key: string, ticked: string[] | null) => view.setFilters(before => setTableFilterBlock(before, key, ticked, tableFilterChoicesBlock(view.all, filterColumns, before, key).map(choice => choice.value)))
+  const setRange = (key: string, range: TableRangeBlock | null) => view.setRanges(({ [key]: _, ...others }) => (range && (range.more !== undefined || range.less !== undefined) ? { ...others, [key]: range } : others))
+  const filtersSaid = columns.flatMap((column) => {
+    const ticked = filters[column.key]
+    const range = ranges[column.key]
+    const words = [
+      ticked && (ticked.length > 3 ? `${ticked.length} values` : ticked.map(value => (value === '' ? '(Blanks)' : sayValue(column.key)(value))).join(', ')),
+      range?.more !== undefined && `more than ${range.more.toLocaleString()}`,
+      range?.less !== undefined && `less than ${range.less.toLocaleString()}`,
+    ].filter(Boolean)
+    return words.length ? [{ key: column.key, name: tableColumnNameBlock(column), words: words.join(', ') }] : []
+  })
+  const hasCardHead = isCards && !isChart && (rows.length >= TOOLS_FROM_ROWS || Boolean(asksFilter) || filtersSaid.length > 0)
+  const narrowed = view.picked ? [...filtersSaid, { key: PICKED, name: 'From the chart', words: view.picked.label }] : filtersSaid
+  const hidden = layout.hidden ?? []
+  const allColumns = canArrange ? laidOutColumnsBlock(columns, { order: layout.order }, fixedColumns) : columns
+  /** The cells selected as a chart: their rows, unless it is one row or the whole table. */
+  const chartCells = () => {
+    const at = store.get()
+    if (!at) return
+    const { top, bottom, left, right } = tableSelectionBoxBlock(at)
+    const picked: T[] = []
+    for (let line = top; line <= bottom; line += 1) { const one = lines.at(line); if (one?.kind === 'row' && !isTotalRow?.(one.item.row)) picked.push(one.item.row) }
+    chartSide.open({ keys: shown.slice(left, right + 1).map(column => column.key), rows: picked.length > 1 && picked.length < lines.rowCount ? picked : undefined })
+  }
+  const hasTools = tools ?? ((!isPhone || isCards) && cells && !bare && !scrollsInParent && rows.length >= TOOLS_FROM_ROWS)
 
-  const drawGroup = ({ group, open, count }: { group: DataTableGroupBlock; open: boolean; count: number }) => {
-    const totalAt = group.totals ? shown.findIndex(column => group.totals![column.key] !== undefined && group.totals![column.key] !== null) : -1
-    const labelSpan = totalAt > 0 ? totalAt : width
-    const Chevron = open ? ChevronDown : ChevronRight
-    const toggle = () => flip(`group:${group.id}`)
-    const isBand = groupStyle === 'band'
-    const words = isBand ? group.label : (
-      <>
-        {foldGroups && <Chevron aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
-        {group.dot && <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', GROUP_DOT_CLASS[group.dot])} />}
-        <span className={cn(foldGroups && 'font-semibold')}>{group.label}</span>
-        {group.count !== null && <span className="font-normal tabular-nums text-muted-foreground">{group.count ?? count}</span>}
-        {group.note && <span className="font-normal text-muted-foreground">{group.note}</span>}
-      </>
-    )
-    return (
-      <tr
-        key={`group:${group.id}`}
-        {...(foldGroups ? {
-          onClick: toggle,
-          onKeyDown: (event: React.KeyboardEvent) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggle() } },
-          tabIndex: 0,
-          'aria-expanded': open,
-        } : {})}
-        className={cn(foldGroups && 'border-t border-border/70 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring')}
-      >
-        <td
-          colSpan={labelSpan}
-          className={cn(isBand ? 'border-t border-border/70 bg-muted/70 py-1.5 text-caption font-medium text-muted-foreground'
-            : foldGroups ? 'py-2 text-label font-medium text-foreground' : 'pb-1 pt-4 text-label font-medium text-foreground')}
-        >
-          {/* The label stays at the left edge while the table scrolls sideways. */}
-          <span className={cn('sticky left-0 px-3.5', isBand ? 'inline-block' : 'inline-flex items-center gap-2')}>{words}</span>
-        </td>
-        {totalAt > 0 && shown.slice(totalAt).map((column) => {
-          const cell = (
-            <td key={column.key} className={cn('whitespace-nowrap px-3.5 py-1.5 text-caption text-muted-foreground', column.align === 'right' && 'text-right tabular-nums', isBand && 'border-t border-border/70 bg-muted/70')}>
-              {group.totals![column.key]}
-            </td>
-          )
-          const tip = group.totalTips?.[column.key]
-          return tip ? <CursorTooltipBlock key={column.key} className={TIP_CLASS} content={tip}>{cell}</CursorTooltipBlock> : cell
-        })}
-        {totalAt > 0 && rowActions && <td />}
-      </tr>
-    )
+  const widen = (index: number) => {
+    // Every column takes the width it has now, so that only this one changes.
+    const widths = { ...layout.widths, ...Object.fromEntries(shown.map((column, at) => [column.key, headCells.current[at]?.offsetWidth ?? TABLE_COLUMN_WIDTH_BLOCK])) }
+    if (!hasOwnWidths) flushSync(() => change({ widths }))
+    const { key } = shown[index]
+    const tablesNow = () => [...(frameRef.current?.parentElement?.querySelectorAll<HTMLTableElement>('table[data-shared-table]') ?? [])]
+    return {
+      to: (next: number) => {
+        widths[key] = next
+        const total = shown.reduce((sum, column) => sum + widths[column.key], 0) + (rowActions ? ACTIONS_WIDTH : 0)
+        for (const table of tablesNow()) {
+          table.style.width = `max(100%, ${total}px)`
+          shown.forEach((column, at) => { const col = table.querySelectorAll('col')[at]; if (col) col.style.width = `${widths[column.key]}px` })
+        }
+      },
+      end: () => change({ widths: { ...widths } }),
+    }
   }
 
   const head = (
-    <thead>
-      <tr>
-        {shown.map((column, index) => {
-          const canSort = sortable && column.sortValue !== false
-          const active = canSort && sort?.key === column.key
-          const canFilter = filterable && Boolean(column.filterValue)
-          const filterOn = canFilter && Boolean(filters[column.key])
-          const filterButton = canFilter && (
-            <button
-              type="button"
-              aria-label={`Filter by ${filterNameOf(column)}${filterOn ? ' (on)' : ''}`}
-              aria-haspopup="dialog"
-              aria-expanded={filterMenu?.key === column.key}
-              onClick={(event) => {
-                const anchor = event.currentTarget.closest('th') ?? event.currentTarget
-                setFilterMenu(current => (current?.key === column.key ? null : { key: column.key, anchor }))
-              }}
-              className={cn(
-                'ml-1 inline-flex h-5 w-5 items-center justify-center rounded align-middle hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                filterOn ? 'text-foreground' : 'text-muted-foreground/60',
-              )}
-            >
-              <Filter aria-hidden className="h-3 w-3" fill={filterOn ? 'currentColor' : 'none'} />
-            </button>
-          )
-          return (
-            <th
-              key={column.key}
-              ref={(cell) => { headCells.current[index] = cell }}
-              scope="col"
-              style={{ ...(isSqueezed && index === 0 ? { width: '100%' } : column.width ? { width: column.width } : {}), ...pinStyle(index) }}
-              title={column.headerTitle}
-              aria-sort={active ? (sort!.direction === 'asc' ? 'ascending' : 'descending') : undefined}
-              className={cn(
-                padX,
-                'whitespace-nowrap py-2.5 text-label font-medium text-muted-foreground',
-                column.align === 'right' ? 'text-right' : 'text-left',
-                column.headerClassName,
-                pinClass(index, true),
-              )}
-            >
-              {canSort ? (
-                <button
-                  type="button"
-                  onClick={() => setSort(current => nextTableSortBlock(current, column.key, column.sortFirst))}
-                  className={cn(
-                    'inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    active && 'text-foreground',
-                  )}
-                >
-                  {column.header}
-                  {active
-                    ? (sort!.direction === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />)
-                    : <ArrowUpDown className="h-3 w-3 opacity-40" />}
-                </button>
-              ) : column.header}
-              {filterButton}
-            </th>
-          )
-        })}
-        {rowActions && <th scope="col" className={cn('w-10', pinClass(Infinity, true))} aria-label="Actions" />}
-      </tr>
-    </thead>
-  )
-
-  const table = {
-    className: cn('border-collapse text-body', tableWidth ? 'table-fixed' : naturalWidth ? 'w-max min-w-full' : 'w-full', bare && '[&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0'),
-    style: tableWidth ? { width: tableWidth } : undefined,
-  }
-  // Nothing may clip a header that sticks to the page, so the corners are rounded where they are drawn.
-  const clips = !scrollsInParent && !headerSticksToPage && !bare
-
-  const menuColumn = filterMenu ? filterColumns.find(column => column.key === filterMenu.key) : undefined
-  const filterMenuDrawn = filterMenu && menuColumn && (
-    <DataTableFilterMenuBlock
-      title={filterNameOf(menuColumn)}
-      anchor={filterMenu.anchor}
-      choices={tableFilterChoicesBlock(rows, filterColumns, filters, menuColumn.key)}
-      ticked={filters[menuColumn.key] ?? null}
-      label={menuColumn.filterLabel ?? (value => value)}
-      onTick={next => setFilters(before => setTableFilterBlock(before, menuColumn.key, next, tableFilterChoicesBlock(rows, filterColumns, before, menuColumn.key).map(choice => choice.value)))}
-      onSort={sortable && menuColumn.sortValue !== false ? direction => setSort({ key: menuColumn.key, direction }) : undefined}
-      onClose={closeFilterMenu}
-      asSheet={isPhone}
+    <DataTableHeadBlock
+      columns={shown}
+      nameOf={tableColumnNameBlock}
+      cells={headCells}
+      sort={sort}
+      sortable={sortable}
+      filteredKeys={new Set(filtersSaid.map(filter => filter.key))}
+      menuKey={menu?.kind === 'heading' ? menu.key : null}
+      hasMenu={hasMenu}
+      onSort={column => setSort(nextTableSortBlock(sort, column.key, column.sortFirst))}
+      onMenu={(column, anchor) => setMenu(now => (now?.kind === 'heading' && now.key === column.key ? null : { kind: 'heading', key: column.key, anchor }))}
+      movesFrom={canArrange && !inText ? fixedColumns : Infinity}
+      onMove={(key, before) => change({ order: moveTableColumnBlock(allColumns.map(column => column.key), key, before) })}
+      onWiden={canArrange ? widen : undefined}
+      pins={pinCount}
+      padX={padX}
+      isTinted={isTinted}
+      isSticky={Boolean(maxHeight)}
+      isSqueezed={isSqueezed}
+      isHidden={!headings}
+      inText={inText}
+      hasActions={Boolean(rowActions)}
     />
   )
-  const filterLine = activeFilters.length > 0 && (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border/70 px-3.5 py-2 text-label text-muted-foreground">
-      <span>Filtered: <span className="text-foreground">{activeFilters.map(filterNameOf).join(', ')}</span></span>
-      <span aria-hidden>·</span>
-      <span className="tabular-nums">{filtered.length.toLocaleString()} of {rows.length.toLocaleString()} rows</span>
-      <span aria-hidden>·</span>
-      <button type="button" onClick={() => setFilters({})} className="font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Clear all</button>
-    </div>
+  const ownWidth = hasOwnWidths ? `max(100%, ${pixelWidths.reduce<number>((sum, one) => sum + (one ?? 0), 0) + (rowActions ? ACTIONS_WIDTH : 0)}px)` : tableWidth
+  const table = {
+    'data-shared-table': '',
+    'data-in-text': inText ? '' : undefined,
+    'data-pins': pins > 0 ? '' : undefined,
+    'aria-colcount': columnWindow ? shown.length : undefined,
+    className: cn('border-collapse', compact ? 'text-label' : 'text-body', isCards || isFixed ? 'w-full table-fixed' : naturalWidth ? 'w-max min-w-full' : 'w-full', bare && !compact && '[&_.ltm-table-group]:px-0 [&_.ltm-table-note]:px-0 [&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0 [&_th:last-child_[data-table-more]]:mr-0'),
+    style: ownWidth && !isCards ? { width: ownWidth } : undefined,
+  }
+  const cols = isFixed && (
+    <colgroup>
+      {shown.map((column, at) => {
+        const own = hasOwnWidths ? `${pixelWidths[at]}px` : column.width
+        return <col key={column.key} style={own ? { width: own } : undefined} />
+      })}
+      {rowActions && <col className="w-10" />}
+    </colgroup>
   )
+  // Clipped, not hidden: what hides is itself something the headings would stay in.
+  const clips = !scrollsInParent && !bare
+  const pinPlaces = Object.fromEntries(lefts.map((left, at) => [`--table-pin-${at}`, `${left}px`]))
+
+  const cellEntries = (): ContextMenuEntryBlock[] => {
+    const line = cellMenu && lines.at(cellMenu.line)
+    const column = cellMenu && shown[cellMenu.column]
+    if (!line || line.kind !== 'row' || !column) return []
+    const { row } = line.item
+    const kind = readOf.get(column.key)?.kind ?? 'text'
+    const filter = filterColumns.find(entry => entry.key === column.key)
+    const value = String(filter?.filterValue(row) ?? '').trim()
+    const own = rowActions?.(row) ?? []
+    const canSort = sortable && column.sortValue !== false
+    return [
+      { key: 'copy', label: 'Copy', detail: '⌘C', onClick: () => cellsNow.copy(false) },
+      { key: 'copy-headings', label: 'Copy with headings', onClick: () => cellsNow.copy(true) },
+      ...(onEdit ? [{
+        key: 'paste',
+        label: 'Paste',
+        detail: '⌘V',
+        onClick: () => { (navigator.clipboard?.readText?.() ?? Promise.reject(new Error('no clipboard'))).then(edits.paste, () => cellsNow.say('Press ⌘V to paste')) },
+      }] : []),
+      { key: 'line-1', kind: 'separator' },
+      ...(edits.canEdit(cellMenu.line, cellMenu.column) ? [{ key: 'edit', label: 'Edit', detail: 'F2', onClick: () => { edits.start(cellMenu.line, cellMenu.column) } }] : []),
+      ...(line.item.folds ? [{ key: 'fold', label: line.item.open ? 'Fold' : 'Unfold', onClick: () => foldRow(line.item.key) }] : []),
+      ...(onRowClick && rowOpens?.(row) !== false && (!line.item.folds || foldsBy?.(row) === 'arrow') ? [{ key: 'open', label: 'Open', detail: '↩', onClick: () => onRowClick(row) }] : []),
+      { key: 'look', label: 'Quick look', detail: 'Space', onClick: () => { const anchor = lineElement(cellMenu.line); if (anchor) setLook({ line: cellMenu.line, anchor }) } },
+      ...(chartSide.canChart ? [{ key: 'chart', label: 'Chart these cells', onClick: chartCells }] : []),
+      ...(canSort || filter ? [{ key: 'line-2', kind: 'separator' as const }] : []),
+      ...(canSort ? (['asc', 'desc'] as const).map(direction => ({ key: direction, label: `Sort: ${tableSortWordsBlock(kind, direction)}`, onClick: () => setSort({ key: column.key, direction }) })) : []),
+      ...(filter ? [{ key: 'filter', label: `Filter by ${value === '' ? '(Blanks)' : sayValue(column.key)(value)}`, onClick: () => setFilter(column.key, [value]) }] : []),
+      ...(own.length ? [{ key: 'line-3', kind: 'separator' as const }, ...own] : []),
+    ]
+  }
+  const lookLine = look && lines.at(look.line)
+
+  const { editing } = edits
+  const editColumn = editing ? shown[editing.column] : undefined
+  const choicesHere = editColumn?.edit && editColumn.edit !== true ? editColumn.edit.choices : undefined
+  // Rows read anew meanwhile may have moved the one being changed: the field goes with it.
+  const isStill = (at: number) => { const line = lines.at(at); return line?.kind === 'row' && line.item.key === editing?.key }
+  const editLine = !editing || isStill(editing.line) ? editing?.line ?? -1 : Array.from({ length: count }, (_, at) => at).find(isStill) ?? -1
+  const editPlace = editLine >= 0 && editing && editColumn ? placeOf({ top: editLine, bottom: editLine, left: editing.column, right: editing.column }) : null
+  const editCell = editing && choicesHere ? lineElement(editLine)?.querySelector(`td[data-col="${editing.column}"]`)?.getBoundingClientRect() : null
+  const editor = !editing || !editColumn || !editPlace ? null : choicesHere ? (
+    <DataTableChoicesBlock
+      key={`${editing.key}:${editing.column}`}
+      at={{ x: editCell?.left ?? 0, y: editCell?.bottom ?? 0 }}
+      choices={choicesHere}
+      now={editing.words}
+      label={editColumn.filterLabel ?? String}
+      canBeEmpty={editColumn.edit !== true && !editColumn.edit?.required}
+      onEnd={edits.end}
+    />
+  ) : (
+    <DataTableEditorBlock
+      key={`${editing.key}:${editing.column}`}
+      place={editPlace}
+      name={tableColumnNameBlock(editColumn)}
+      words={editing.words}
+      isTyped={editing.isTyped}
+      isRight={editColumn.align === 'right'}
+      onEnd={edits.end}
+      onNext={(step) => {
+        for (let at = editing.column + step; at >= 0 && at < shown.length; at += step) if (edits.start(editLine, at)) { reveal(editLine, at); return }
+      }}
+    />
+  )
+  const isNarrowed = narrowed.length > 0 || view.words.trim() !== ''
+  // The tab over the card's right corner is there when it has something to press.
+  const hasTab = hasTools || isChart || view.words !== ''
+  const rowsSaid = <><b className="font-semibold text-foreground">{(isNarrowed ? view.matched.length : rows.length + lines.underCount).toLocaleString()}</b>{isNarrowed && ` of ${view.all.length.toLocaleString()}`} {rowWord ?? 'rows'}</>
 
   return (
-    <div className={cn(clips && 'overflow-hidden', !bare && WORKSPACE_PANEL_CLASS_BLOCK, className)}>
-      {filterLine}
-      {filterMenuDrawn}
-      {headerSticksToPage && (
-        <div ref={pageHeadRef} className="sticky top-0 z-[4] overflow-hidden rounded-t-panel border-b border-border/70 bg-card">
-          <table {...table}>{head}</table>
-        </div>
+    <div
+      className={cn(fills && 'flex h-full min-h-0 flex-1 flex-col', className)}
+      onKeyDown={hasTools && !inText ? (event) => {
+        if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'f') return
+        // The page's own search leaves it alone then.
+        event.preventDefault()
+        setIsFinding(true)
+        frameRef.current?.parentElement?.parentElement?.querySelector<HTMLInputElement>('.ltm-table-find')?.select()
+      } : undefined}
+    >
+      {(hasTab || narrowed.length > 0) && (
+        <DataTableToolsBlock
+          count={hasTab && hasCells && !isChart ? <DataTableSumBlock store={store} frame={frameRef} sumOf={sumOf} said={cellsNow.said}>{rowsSaid}</DataTableSumBlock> : <span className="ltm-table-rows tabular-nums">{rowsSaid}</span>}
+          find={view.words}
+          onFind={hasTools || view.words ? view.setWords : undefined}
+          isFinding={isFinding || view.words !== ''}
+          onFinding={setIsFinding}
+          columns={{ shown: allColumns.filter(column => !hidden.includes(column.key)).length, all: columns.length }}
+          onColumns={hasTools && !isChart && canArrange && columns.length > 1 ? anchor => setMenu(now => (now ? null : { kind: 'columns', key: '', anchor })) : undefined}
+          isColumnsOpen={menu?.kind === 'columns'}
+          isChart={isChart}
+          onSide={isChart || (hasTools && chartSide.canChart) ? side => { if (side === 'table') chartSide.close(); else { view.setPicked(null); chartSide.open() } } : undefined}
+          filters={narrowed}
+          onClear={(key) => { if (key === PICKED) view.setPicked(null); else { setFilter(key, null); setRange(key, null) } }}
+          onClearAll={view.clear}
+          isBare={bare}
+        />
       )}
-      <div
-        ref={scrollRef}
-        onScroll={pinned || headerSticksToPage ? (event) => {
-          if (pageHeadRef.current) pageHeadRef.current.scrollLeft = event.currentTarget.scrollLeft
-          const next = event.currentTarget.scrollLeft > 0
-          if (next !== scrolled) setScrolled(next)
-        } : undefined}
-        style={maxHeight ? { maxHeight } : undefined}
-        className={cn(!scrollsInParent && (maxHeight ? 'overflow-auto' : 'overflow-x-auto'), captureWheel && 'overscroll-contain', headerSticksToPage && 'rounded-b-panel [&_tbody>tr:first-child]:border-t-0')}
-      >
-        <table {...table}>
-          {headerSticksToPage ? <colgroup>{shown.map(column => <col key={column.key} style={column.width ? { width: column.width } : undefined} />)}{rowActions && <col className="w-10" />}</colgroup> : head}
-          <tbody ref={bodyRef} {...(onRowContextMenu ? hold : undefined)}>
-            {windowed.above > 0 && <tr aria-hidden data-stand-in="above" style={{ height: windowed.above }}><td colSpan={width} className="p-0" /></tr>}
-            {drawn.slice(windowed.start, windowed.end).map(line => (line.kind === 'group' ? drawGroup(line) : drawRow(line.item, line.position)))}
-            {windowed.below > 0 && <tr aria-hidden data-stand-in="below" style={{ height: windowed.below }}><td colSpan={width} className="p-0" /></tr>}
-            {filtered.length === 0 && activeFilters.length > 0 && (
-              <tr className="border-t border-border/70"><td colSpan={width} className="px-3.5 py-6 text-body text-muted-foreground">No rows match these filters.</td></tr>
-            )}
-            {over && (
-              <tr className="border-t border-border/70">
-                <td colSpan={width} className="py-2.5">
-                  <button type="button" onClick={() => setShowAll(value => !value)} className="sticky left-0 px-3.5 text-body font-medium text-muted-foreground hover:text-foreground">
-                    {showAll ? 'Show fewer' : `Show ${rowCount - limit!} more`}
-                  </button>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+      <div ref={cardRef} data-in-text={inText ? (bare ? 'plain' : 'card') : undefined} className={cn('ltm-table-card', fills && 'flex min-h-0 flex-1 flex-col', clips && 'overflow-clip', !bare && WORKSPACE_PANEL_CLASS_BLOCK, hasTab && !bare && 'relative rounded-tr-none')} style={pinPlaces as CSSProperties}>
+      {menu && menuColumn && (
+        <DataTableHeadingMenuBlock
+          title={tableColumnNameBlock(menuColumn)}
+          kind={readOf.get(menuColumn.key)?.kind ?? 'text'}
+          anchor={menu.anchor}
+          choices={choices}
+          ticked={filters[menuColumn.key] ?? null}
+          label={sayValue(menuColumn.key)}
+          onTick={ticked => setFilter(menuColumn.key, ticked)}
+          range={ranges[menuColumn.key]}
+          onRange={(!isPhone || isCards) && filterable && !menuFilter && readOf.get(menuColumn.key)?.kind === 'number' ? range => setRange(menuColumn.key, range) : undefined}
+          direction={sort?.key === menuColumn.key ? sort.direction : null}
+          onSort={sortable && menuColumn.sortValue !== false ? direction => setSort(direction && { key: menuColumn.key, direction }) : undefined}
+          onChart={chartSide.canChart && (chartSide.fields.some(field => field.key === menuColumn.key) || chartSide.measures.some(measure => measure.key === menuColumn.key)) ? () => chartSide.open({ keys: [menuColumn.key] }) : undefined}
+          onHide={canArrange && shown.indexOf(menuColumn) >= fixedColumns ? () => change({ hidden: [...hidden, menuColumn.key] }) : undefined}
+          onColumns={canArrange && columns.length > 1 ? () => setMenu({ kind: 'columns', key: '', anchor: menu.anchor }) : undefined}
+          onClose={closeMenu}
+          asSheet={isPhone}
+        />
+      )}
+      {menu?.kind === 'columns' && (
+        <DataTableColumnsMenuBlock
+          anchor={menu.anchor}
+          columns={allColumns.slice(fixedColumns).map(column => ({ key: column.key, name: tableColumnNameBlock(column) }))}
+          hidden={hidden}
+          onToggle={(key, isShown) => change({ hidden: isShown ? hidden.filter(entry => entry !== key) : [...hidden, key] })}
+          onReset={Object.keys(layout).length > 0 ? () => change(null) : undefined}
+          onClose={closeMenu}
+        />
+      )}
+      {cellMenu && <ContextMenuBlock entries={cellEntries()} position={cellMenu} onClose={closeCellMenu} />}
+      {look && lookLine?.kind === 'row' && (
+        <DataTableLookBlock row={lookLine.item.row} columns={allColumns} nameOf={tableColumnNameBlock} anchor={look.anchor} onOpen={onRowClick && rowOpens?.(lookLine.item.row) !== false && (!lookLine.item.folds || foldsBy?.(lookLine.item.row) === 'arrow') ? () => { closeLook(); openLine(look.line) } : undefined} onClose={closeLook} />
+      )}
+      {isChart && chartSide.choice && (
+        <Suspense fallback={<div className="h-[520px]" />}>
+          <DataTableChartBlock
+            rows={chartSide.rows}
+            rowWord={rowWord ?? 'rows'}
+            isPicked={chartSide.isPicked}
+            totals={chartSide.isPicked ? 0 : view.matched.length - view.counted.length}
+            onAllRows={chartSide.allRows}
+            fields={chartSide.fields}
+            measures={chartSide.measures}
+            choice={chartSide.choice}
+            onChoice={chartSide.setChoice}
+            onShowRows={(some, label) => { view.setPicked({ label, keys: new Set(some.map(rowKey)) }); chartSide.close() }}
+          />
+        </Suspense>
+      )}
+      {hasCardHead && (
+        <DataTableCardHeadBlock
+          columns={shown.filter(hasMenu)}
+          nameOf={tableColumnNameBlock}
+          sort={sort}
+          filteredKeys={new Set(filtersSaid.map(filter => filter.key))}
+          menuKey={menu?.kind === 'heading' ? menu.key : null}
+          onMenu={(column, anchor) => setMenu({ kind: 'heading', key: column.key, anchor })}
+        />
+      )}
+      <div ref={frameRef} className={cn('ltm-table-fades relative', fills && 'min-h-0 flex-1', headStays && 'ltm-table-stays', isChart && 'hidden')}>
+        <div
+          ref={scrollRef}
+          data-editing={editor ? '' : undefined}
+          onScroll={markEdges}
+          style={maxHeight ? { maxHeight: fills ? room.height ?? '100%' : maxHeight } : undefined}
+          {...(hasCells ? {
+            tabIndex: 0,
+            role: 'group',
+            'aria-label': 'Table. The arrow keys move between cells.',
+            ...cellsNow.handlers,
+            // On a block of several cells the menu is the block's, also where a page has a menu for its rows.
+            onContextMenuCapture: (event: MouseEvent) => {
+              const at = onRowContextMenu && cellsNow.cellAt(event.target)
+              const now = store.get()
+              if (!at || !now || (now.line === now.toLine && now.column === now.toColumn) || !isInTableSelectionBlock(now, at.line, at.column)) return
+              event.preventDefault()
+              event.stopPropagation()
+              setCellMenu({ x: event.clientX, y: event.clientY, line: at.line, column: at.column })
+            },
+            onContextMenu: (event: MouseEvent) => {
+              const at = cellsNow.cellAt(event.target)
+              // The words selected in a cell have the system's own menu.
+              if (!at || (inText && window.getSelection()?.isCollapsed === false)) return
+              cellsNow.pick(at.line, at.column)
+              // A tab with a menu of its own keeps it.
+              if (onRowContextMenu || event.defaultPrevented) return
+              event.preventDefault()
+              setCellMenu({ x: event.clientX, y: event.clientY, line: at.line, column: at.column })
+            },
+          } : undefined)}
+          className={cn(fills ? 'absolute inset-x-0 top-0' : 'relative', !scrollsInParent && ['ltm-table-scroll', maxHeight ? 'overflow-auto' : 'overflow-x-auto'], captureWheel && 'overscroll-contain')}
+        >
+          {hasCells && <DataTableSelectionBlock store={store} placeOf={placeOf} />}
+          {editor}
+          <table {...table}>
+            {cols}
+            {!isCards && head}
+            <tbody ref={bodyRef} className={cn(hasCells && !inText && 'select-none')} {...(onRowContextMenu || hasCells || isCards ? hold : undefined)}>
+              {windowed.above > 0 && <tr aria-hidden data-stand-in="above" style={{ height: windowed.above }}><td colSpan={width} className="p-0" /></tr>}
+              {Array.from({ length: windowed.end - windowed.start }, (_, at) => {
+                const line = windowed.start + at
+                const drawn = lines.at(line)!
+                if (drawn.kind === 'group') {
+                  const { id } = drawn.group
+                  return <DataTableGroupRowBlock key={`group:${id}`} group={drawn.group} open={drawn.open} count={drawn.count} columns={shown} hasActions={Boolean(rowActions)} isBand={groupStyle === 'band'} padX={padX} isCard={isCards} onToggle={foldGroups ? () => { flip(foldId(`group:${id}`)); onGroupFold?.(id, !drawn.open) } : undefined} />
+                }
+                const { row, key, depth, folds, open } = drawn.item
+                if (isCards) return <DataTableCardBlock key={key} spec={cardSpec} row={row} rowId={key} depth={depth} folds={folds} open={open} line={line} position={drawn.position} isPicked={selectedKey === key} isLeading={sight?.leading.has(key) ?? false} />
+                return (
+                  <DataTableRowBlock
+                    key={key}
+                    spec={spec}
+                    row={row}
+                    rowId={key}
+                    depth={depth}
+                    folds={folds}
+                    open={open}
+                    line={line}
+                    position={drawn.position}
+                    isPicked={selectedKey === key}
+                    isLeading={sight?.leading.has(key) ?? false}
+                    from={columnWindow?.from ?? 0}
+                    to={columnWindow?.to ?? shown.length}
+                  />
+                )
+              })}
+              {windowed.below > 0 && <tr aria-hidden data-stand-in="below" style={{ height: windowed.below }}><td colSpan={width} className="p-0" /></tr>}
+              {count === 0 && isNarrowed && (
+                <tr data-not-text="" className="border-t border-border/70"><td colSpan={width} className="px-3.5 py-6 text-body text-muted-foreground">No rows match{filtersSaid.length > 0 ? ' these filters' : ` “${view.words.trim()}”`}.</td></tr>
+              )}
+              {over && (
+                <tr className="border-t border-border/70">
+                  <td colSpan={width} className="py-2.5">
+                    <button type="button" onClick={() => setShowAll(value => !value)} className="sticky left-0 px-3.5 text-body font-medium text-muted-foreground hover:text-foreground">
+                      {showAll ? 'Show fewer' : `Show ${lines.rowCount - limit!} more`}
+                    </button>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
-      {footer && (
+      {footer && !isChart && (
         <div className={cn('border-t border-border/60 px-3.5 py-2 text-label text-muted-foreground', !bare && 'bg-muted/30')}>{footer}</div>
       )}
+      </div>
+      {hasCells && !hasTab && <DataTableSumBlock store={store} frame={frameRef} sumOf={sumOf} said={cellsNow.said} />}
     </div>
   )
 }

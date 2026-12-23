@@ -1,6 +1,7 @@
 // Loaded with the file, where no time limit applies; the imports inside the tests then return at once.
 import '@/services/orchestrators/assignmentRecordOrch'
 import '@/services/orchestrators/sessionFilingOrch'
+import '@/services/orchestrators/soFarSectionsOrch'
 import '@/services/orchestrators/assignmentQueueOrch'
 import '@/services/orchestrators/aiActivityUndertakingOrch'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -255,14 +256,79 @@ describe('filing by itself', () => {
     expect(on(S)).toEqual(['f9-dell'])
   })
 
+  it('takes a line off every record of a sitting, and files none of them again', async () => {
+    seedRecord('F9', makeRecord({ key: 'a' })); seedRecord('F9', makeRecord({ key: 'b', uuid: 'b' }))
+    sitting(S, 10, { undertaking: ['b'] }); sitting('fork', 10); sitting('bare', 10)
+    await claim('a', '2026-12-10T11:00:00Z', { sessionId: 'fork' })
+    await fileClaimsOrch('F9')
+    expect(on('fork')).toEqual(['a'])
+    const copies = ['fork', 'bare', 'gone'].map(sessionId => ({ projectId: 'F9', sessionId }))
+    const undo = await fileSessionOrch({ projectId: 'F9', sessionId: S, copies, from: 'a' })
+    // The person decided about the sitting, so what a copy's session says later changes nothing.
+    await claim('a', '2026-12-10T11:30:00Z', { sessionId: 'bare' })
+    await fileClaimsOrch('F9')
+    expect([S, 'fork', 'bare'].map(on)).toEqual([['b'], [], []])
+    await undo()
+    expect([S, 'fork', 'bare'].map(on)).toEqual([['b'], ['a'], []])
+  })
+
+  it('does not make a change later that could not be written, nor one while a copy cannot be read', async () => {
+    seedRecord('F9', makeRecord({ key: 'a' }))
+    sitting(S, 10); sitting('fork', 10, { undertaking: ['b'] })
+    const copies = [{ projectId: 'F9', sessionId: 'fork' }]
+    const [read, write] = [fakeFs.read.bind(fakeFs), fakeFs.write.bind(fakeFs)]
+    const unwritable = vi.spyOn(fakeFs, 'write').mockImplementation(async (path, text) => { if (path.includes('/fork')) throw new Error('The disk is full'); await write(path, text) })
+    await expect(fileSessionOrch({ projectId: 'F9', sessionId: S, copies, from: 'b', to: 'a' })).rejects.toThrow('The disk is full')
+    unwritable.mockRestore()
+    await fileClaimsOrch('F9')
+    expect([on(S), on('fork')]).toEqual([[], ['b']])
+    sitting('fork', 10, { undertaking: ['b', 'c'] })
+    const before = new Map(fakeFs.files)
+    const unreadable = vi.spyOn(fakeFs, 'read').mockImplementation(async (path) => { if (path.includes('/fork')) throw new Error('not downloaded'); return read(path) })
+    await expect(fileSessionOrch({ projectId: 'F9', sessionId: S, copies, from: 'b', to: 'a' })).rejects.toThrow('cannot be read')
+    unreadable.mockRestore()
+    expect(new Map(fakeFs.files)).toEqual(before)
+  })
+
   it('puts a topic and the time each session was on it under a line', async () => {
     seedRecord('F9', makeRecord({ key: 'a' }))
     sitting(S, 10); sitting(`${S}::two`, 12)
     const filed = await fileTopicOrch({ line: 'a', topic: { number: 69, title: 'A canvas' }, sessions: [{ id: S, since: '2026-12-12T10:30:00Z', until: '2026-12-12T11:00:00Z' }] })
-    expect(filed.title).toBe('Micron memory cycle')
+    expect(filed?.title).toBe('Micron memory cycle')
     expect(line('a')!.topics).toEqual(['#69 A canvas'])
     expect([on(S), on(`${S}::two`)]).toEqual([[], ['a']])
     await expect(fileTopicOrch({ line: 'nope', topic: { number: 1, title: 'x' }, sessions: [] })).rejects.toThrow('no line nope')
+  })
+
+  it('takes a topic before anyone worked on it, finds its line again, and lets it go when another is named', async () => {
+    seedRecord('F9', makeRecord({ key: 'a' }))
+    seedRecord('F9', makeRecord({ key: 'b', uuid: 'b', title: 'Another', topics: ['#6 Six'] }))
+    sitting(S, 10)
+    const topic = { number: 69, title: 'A canvas' }
+    const worked = [{ id: S, since: '2026-12-10T10:30:00Z', until: '2026-12-10T11:00:00Z' }]
+    expect(await fileTopicOrch({ topic, sessions: worked })).toBeNull()
+    await fileTopicOrch({ line: 'a', topic, sessions: [] })
+    expect([line('a')!.topics, on(S)]).toEqual([['#69 A canvas'], []])
+    // Without a line named, the sessions go where the topic is.
+    expect((await fileTopicOrch({ topic, sessions: worked }))?.key).toBe('a')
+    expect(on(S)).toEqual(['a'])
+    await fileTopicOrch({ line: 'b', topic, sessions: [] })
+    expect([line('a')!.topics ?? [], line('b')!.topics]).toEqual([[], ['#6 Six', '#69 A canvas']])
+  })
+})
+
+describe('the sections of a project', () => {
+  it('are found by any capitals, in their order, with the topics of each line, and a merged line where it went', async () => {
+    await writeSectionBlock('F9', { uuid: 's2', key: 's-two', title: 'Two', projectId: 'F9', sortOrder: 2, origin: '', body: '' })
+    await writeSectionBlock('F9', { uuid: 's1', key: 's-one', title: 'One', projectId: 'F9', sortOrder: 1, origin: '', body: '' })
+    seedRecord('F9', makeRecord({ key: 'a', section: 's-one', topics: ['#7 T'] }))
+    seedRecord('F9', makeRecord({ key: 'b', uuid: 'b', section: 's-two', mergedInto: 'a' }))
+    sitting(S, 10)
+    const { readSoFarSectionsOrch } = await import('@/services/orchestrators/soFarSectionsOrch')
+    const found = await readSoFarSectionsOrch('f9')
+    expect(found?.sections).toEqual([{ key: 's-one', title: 'One' }, { key: 's-two', title: 'Two' }])
+    expect(found?.lines).toEqual([{ key: 'a', section: 's-one', topics: ['#7 T'] }, { key: 'b', section: 's-one', topics: [] }])
+    expect(await readSoFarSectionsOrch('nobody')).toBeNull()
   })
 })
 

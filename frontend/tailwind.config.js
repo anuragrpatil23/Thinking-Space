@@ -38,7 +38,7 @@ export default {
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
+        ring: "color-mix(in srgb, var(--accent-line) calc(<alpha-value> * 100%), transparent)",
         "control-on": colour("control-on"),
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
@@ -92,12 +92,30 @@ export default {
           slate: tone('tone-slate'),
         },
         /* What is selected: units/ui/selectedStyleBlock.ts. */
-        selected: { quiet: colour('selected-quiet'), 'accent-icon': 'var(--selected-accent-icon)', 'accent-solid': 'var(--selected-accent-solid)', 'accent-digit': 'var(--selected-accent-digit)' },
+        selected: { quiet: colour('selected-quiet'), 'accent-icon': 'var(--selected-accent-icon)', 'accent-solid': 'var(--selected-accent-solid)', 'accent-digit': 'var(--selected-accent-digit)', 'accent-over': 'var(--done-over)', 'accent-press': 'var(--done-press)' },
         sheet: colour('sheet'),
+        paper: colour('paper'),
         popover: colour('popover'),
         ground: colour('ground'),
         band: colour('band'),
         raised: colour('raised'),
+        /* A button, a field, a resting chip: over is the pointer on it, press the finger. */
+        control: {
+          DEFAULT: colour('control'),
+          over: 'color-mix(in srgb, hsl(var(--foreground)) 6%, hsl(var(--control)))',
+          press: 'color-mix(in srgb, hsl(var(--foreground)) 12%, hsl(var(--control)))',
+        },
+        /* The main button and the one that deletes (themes/buttons.css): the theme's own colour, a little softer. */
+        main: {
+          DEFAULT: 'color-mix(in srgb, hsl(var(--primary-foreground)) var(--main-soft), hsl(var(--primary)))',
+          over: 'color-mix(in srgb, var(--main-toward) calc(var(--main-soft) + 8%), hsl(var(--primary)))',
+          press: 'color-mix(in srgb, black var(--main-sink), hsl(var(--primary)))',
+        },
+        remove: {
+          DEFAULT: colour('remove'),
+          over: 'color-mix(in srgb, black 9%, hsl(var(--remove)))',
+          press: 'color-mix(in srgb, black 20%, hsl(var(--remove)))',
+        },
         tile: colour('tile'),
         glass: colour('glass'),
         ink: { DEFAULT: colour('ink'), foreground: colour('ink-foreground') },
@@ -125,6 +143,13 @@ export default {
       },
       boxShadow: {
         hairline: "var(--shadow-hairline)",
+        "press-filled": "var(--shadow-press-filled)",
+        "press-edge": "var(--shadow-press-edge)",
+        "press-down": "var(--shadow-press-down)",
+        "press-off": "var(--shadow-press-off)",
+        "press-edge-down": "var(--shadow-press-edge-down)",
+        "card-over": "var(--shadow-card-over)",
+        "card-picked": "var(--shadow-card-picked)",
         edge: "var(--shadow-edge)",
         float: "var(--shadow-float)",
         modal: "var(--shadow-modal)",
@@ -147,9 +172,15 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
         /* By what a thing is (docs/contracts/UI-STYLES.md): what lies inside has the smaller corner. */
+        /* Round means it can be pressed: a button, a chip. */
+        press: "9999px",
         control: "calc(var(--radius) - 2px)",
         panel: "calc(var(--radius) + 2px)",
         dialog: "calc(var(--radius) + 6px)",
+        /* A label, which only says something. */
+        label: "6px",
+        /* A tab in a strip (ViewTabsBlock): it shows where you are. */
+        tab: "6px",
       },
     },
   },

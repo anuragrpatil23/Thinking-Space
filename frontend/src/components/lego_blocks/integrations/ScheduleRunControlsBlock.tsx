@@ -5,6 +5,7 @@
 //     fire's feedback line)
 //   - Transcript history list (newest first, click to expand inline)
 
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronDown, ChevronRight, Play } from 'lucide-react'
@@ -26,6 +27,9 @@ import {
   readTranscriptBlock,
   saveScheduleBlock,
 } from '@/services/lego_blocks/integrations/schedulesBlock'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { panelClassBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 
 interface Props {
   spec: ScheduleSpecBlock
@@ -49,7 +53,7 @@ function formatBytes(n: number): string {
 function formatTimestamp(iso: string): string {
   try {
     const d = new Date(iso)
-    return d.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'medium' })
+    return d.toLocaleString(appLocaleBlock(), { dateStyle: 'short', timeStyle: 'medium' })
   } catch {
     return iso
   }
@@ -219,7 +223,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
       return
     }
     setOpenTranscript(filename)
-    setOpenTranscriptBody('Loading…')
+    setOpenTranscriptBody('Reading the run…')
     try {
       const body = await readTranscriptBlock(spec.key, filename)
       setOpenTranscriptBody(body)
@@ -234,7 +238,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
   // still be open and awaiting a user reply. Surface that explicitly so
   // exit-0 doesn't read as "done."
   const pill = !enabled
-    ? { text: 'Disabled', tone: 'muted' as const }
+    ? { text: 'Disabled', tone: 'neutral' as const }
     : convStatus.isActive
       ? { text: 'Awaiting reply', tone: 'info' as const }
       : isTelegramConvSpec && convStatus.hasConversation && convStatus.conv?.status === 'closed'
@@ -246,27 +250,17 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
           }
         : status.loaded
           ? { text: 'Loaded', tone: 'good' as const }
-          : { text: 'Not loaded', tone: 'warn' as const }
+          : { text: 'Not loaded', tone: 'warning' as const }
 
   const showLiveLog = feedback.state === 'running' || liveLog.length > 0
 
   return (
     <div className="space-y-3">
       {/* Status + actions */}
-      <section className="rounded-lg border border-border bg-card p-4">
+      <section className={cn(panelClassBlock(), 'p-4')}>
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span
-              className={cn(
-                'rounded-full px-2 py-0.5 text-micro font-medium uppercase tracking-wider',
-                pill.tone === 'good' && 'bg-success-vivid/15 text-success-strong',
-                pill.tone === 'warn' && 'bg-warning-vivid/15 text-warning-strong',
-                pill.tone === 'info' && 'bg-info-vivid/15 text-link',
-                pill.tone === 'muted' && 'bg-muted text-muted-foreground',
-              )}
-            >
-              {pill.text}
-            </span>
+            <ChipBadgeBlock tone={pill.tone}>{pill.text}</ChipBadgeBlock>
             {status.pid && <span className="text-xs text-muted-foreground">pid {status.pid}</span>}
           </div>
           <div className="flex items-center gap-2">
@@ -274,30 +268,21 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
               <Switch checked={enabled} onCheckedChange={handleToggle} disabled={feedback.state === 'running'} />
               Enabled
             </label>
-            <Button size="sm" onClick={handleFire} disabled={!enabled || feedback.state === 'running'}>
-              {feedback.state === 'running'
-                ? <APP_ICONS.loading className="mr-1 h-4 w-4 animate-spin" />
-                : <Play className="mr-1 h-4 w-4" />}
+            <Button onClick={handleFire} busy={feedback.state === 'running'} disabled={!enabled}>
+              <Play />
               Fire now
             </Button>
             <Button
-              variant="ghost"
-              size="sm"
+              square destructive
               onClick={handleDelete}
               disabled={feedback.state === 'running'}
-              className="text-destructive"
               title="Delete"
             >
-              <APP_ICONS.delete className="h-4 w-4" />
+              <APP_ICONS.delete />
             </Button>
           </div>
         </div>
-        {feedback.message && (
-          <div className={cn('mt-2 flex items-center gap-1 text-xs', feedback.state === 'error' ? 'text-destructive' : 'text-muted-foreground')}>
-            {feedback.state === 'error' && <APP_ICONS.error className="h-3 w-3" />}
-            {feedback.message}
-          </div>
-        )}
+        {feedback.message && <StateLineBlock inline kind={feedback.state === 'error' ? 'failed' : 'done'} className="mt-2">{feedback.message}</StateLineBlock>}
         {isTelegramConvSpec && convStatus.hasConversation && (
           <div className="mt-2 text-xs text-muted-foreground">
             <span className="font-mono">{convStatus.conv?.convId}</span>
@@ -312,16 +297,13 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
 
       {/* Live log */}
       {showLiveLog && (
-        <section className="rounded-lg border border-border bg-card overflow-hidden">
-          <div className="flex items-center justify-between border-b border-border/60 bg-muted/40 px-3 py-1.5">
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <section className={cn(panelClassBlock(), 'overflow-hidden')}>
+          <div className="flex items-center justify-between border-b border-border/60 px-3 py-2">
+            <div className="text-body font-semibold">
               {feedback.state === 'running' ? 'Live output' : 'Last run output'}
             </div>
             {feedback.state === 'running' && (
-              <span className="flex items-center gap-1 text-micro text-muted-foreground">
-                <APP_ICONS.loading className="h-3 w-3 animate-spin" />
-                streaming
-              </span>
+              <StateLineBlock inline kind="waiting" className="text-label">Running</StateLineBlock>
             )}
           </div>
           <pre
@@ -346,19 +328,19 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
       )}
 
       {/* Transcript history */}
-      <section className="rounded-lg border border-border bg-card overflow-hidden">
-        <div className="flex items-center justify-between border-b border-border/60 bg-muted/40 px-3 py-1.5">
-          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <section className={cn(panelClassBlock(), 'overflow-hidden')}>
+        <div className="flex items-center justify-between border-b border-border/60 px-3 py-2">
+          <div className="text-body font-semibold">
             Run history
           </div>
-          <span className="text-micro text-muted-foreground">
-            {transcriptsLoading ? 'loading…' : `${transcripts.length} run${transcripts.length === 1 ? '' : 's'}`}
+          <span className="text-label text-muted-foreground">
+            {transcripts.length > 0 && `${transcripts.length} run${transcripts.length === 1 ? '' : 's'}`}
           </span>
         </div>
         {transcripts.length === 0 ? (
-          <div className="px-3 py-4 text-xs text-muted-foreground">
-            No runs yet. Click <strong>Fire now</strong> to test, or wait for the next scheduled time.
-          </div>
+          <StateLineBlock kind={transcriptsLoading ? 'waiting' : 'empty'}>
+            {transcriptsLoading ? 'Reading the past runs…' : <>No runs yet. Click <strong>Fire now</strong> to test, or wait for the next scheduled time.</>}
+          </StateLineBlock>
         ) : (
           <ul className="divide-y divide-border/60">
             {transcripts.map((t) => {
@@ -374,7 +356,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
                       ? <ChevronDown className="h-3 w-3 shrink-0" />
                       : <ChevronRight className="h-3 w-3 shrink-0" />}
                     <span className="flex-1 font-mono">{formatTimestamp(t.startedAt)}</span>
-                    <span className="text-micro text-muted-foreground">{formatBytes(t.sizeBytes)}</span>
+                    <span className="text-label text-muted-foreground">{formatBytes(t.sizeBytes)}</span>
                   </button>
                   {isOpen && (
                     <pre className="max-h-72 overflow-y-auto bg-ink px-3 py-2 font-mono text-caption leading-snug whitespace-pre-wrap break-words text-ink-foreground">

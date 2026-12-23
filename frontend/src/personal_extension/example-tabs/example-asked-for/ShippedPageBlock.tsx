@@ -1,7 +1,26 @@
 import { Check } from 'lucide-react'
 import {
-  APP_ICONS, Button, ChipBadgeBlock, EmptyStateBlock, InitialMarkBlock, ListAndReadingBlock, ReadingListGroupBlock, ReadingListRowBlock, TextAreaFieldBlock, WorkspacePanelBlock,
-  askTabAiOrch, copyTabTextOrch, formatTabCountBlock, formatTabDayBlock, formatTabDayFromNowBlock, showTabNoticeBlock, toTabDayBlock, updateTabLogRowOrch, useTabDraftBlock, useTabTaskBlock,
+  APP_ICONS,
+  Button,
+  ChipBadgeBlock,
+  EmptyStateBlock,
+  InitialMarkBlock,
+  ListAndReadingBlock,
+  ReadingListGroupBlock,
+  ReadingListRowBlock,
+  TextAreaFieldBlock,
+  WorkspacePanelBlock,
+  askTabAiOrch,
+  copyTabTextOrch,
+  formatTabCountBlock,
+  formatTabDayBlock,
+  formatTabDayFromNowBlock,
+  showTabNoticeBlock,
+  toTabDayBlock,
+  updateTabLogRowOrch,
+  useTabDraftBlock,
+  useTabTaskBlock,
+  HeadingBlock,
 } from '@/components/kit'
 import type { Asking } from './askingBlock'
 import { SOURCE_NAMES, TAB, voices, type Request, type Voice } from './askedBlock'
@@ -84,10 +103,10 @@ function LetterBlock({ asking, request, voice, onNext }: { asking: Asking; reque
         <header className="flex items-center gap-3">
           <InitialMarkBlock name={name} size={40} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-lead font-semibold leading-tight">{name}</h2>
+            <HeadingBlock level="section">{name}</HeadingBlock>
             <p className="text-body text-muted-foreground">{[who?.place, who?.left && `left on ${formatTabDayBlock(who.left)}`].filter(Boolean).join(', ')}</p>
           </div>
-          <ChipBadgeBlock color="zinc" className="normal-case">{SOURCE_NAMES[voice.source]}</ChipBadgeBlock>
+          <ChipBadgeBlock tone="neutral">{SOURCE_NAMES[voice.source]}</ChipBadgeBlock>
         </header>
         <blockquote className="whitespace-pre-line border-l-[3px] border-info-vivid pl-4 font-serif text-page font-normal leading-snug">{voice.quote}</blockquote>
         <ol className="grid grid-cols-3 gap-2">
@@ -105,14 +124,14 @@ function LetterBlock({ asking, request, voice, onNext }: { asking: Asking; reque
             ? (
               <div className="flex items-center gap-2 text-body text-success">
                 <Check className="h-4 w-4" aria-hidden />Told {formatTabDayFromNowBlock(voice.told).toLowerCase()}
-                <Button type="button" size="sm" variant="ghost" className="ml-auto" onClick={() => void asking.save.voices.update(voice.id, { told: null })}>Not told after all</Button>
+                <Button type="button" variant="outline" className="ml-auto" onClick={() => void asking.save.voices.update(voice.id, { told: null })}>Not told after all</Button>
               </div>
             )
             : (
               <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" variant={voice.copied ? 'outline' : 'default'} onClick={() => void copy()}><APP_ICONS.copy className="mr-1.5 h-4 w-4" />{voice.copied ? 'Copy again' : 'Copy reply'}</Button>
-                <Button type="button" size="sm" variant={voice.copied ? 'default' : 'outline'} onClick={() => void tell()}><Check className="mr-1.5 h-4 w-4" />I told them</Button>
-                <Button type="button" size="sm" variant="ghost" disabled={write.busy} onClick={() => void write.run().then((reply) => { if (reply) setText(reply) })}><APP_ICONS.ai className="mr-1.5 h-4 w-4" />{write.busy ? 'Writing…' : 'Write it with AI'}</Button>
+                <Button type="button" variant={voice.copied ? 'outline' : 'default'} onClick={() => void copy()}><APP_ICONS.copy />{voice.copied ? 'Copy again' : 'Copy reply'}</Button>
+                <Button type="button" variant={voice.copied ? 'default' : 'outline'} onClick={() => void tell()}><Check />I told them</Button>
+                <Button type="button" variant="outline" busy={write.busy} onClick={() => void write.run().then((reply) => { if (reply) setText(reply) })}><APP_ICONS.ai />Write it with AI</Button>
               </div>
             )}
         </WorkspacePanelBlock>

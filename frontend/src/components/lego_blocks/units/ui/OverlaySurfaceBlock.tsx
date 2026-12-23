@@ -13,7 +13,9 @@ export function OverlaySurfaceBlock({ layer, onClose, focusIn, inPlace = false, 
   /** Escape. A press on the scrim is the caller's `onClick`. */
   onClose: () => void
   focusIn?: 'always' | 'keyboard'
-  /** Drawn where it is written, not at the page's end: for content whose styles depend on where it is. */
+  /** Drawn where it is written, not at the page's end: for content whose styles depend on where it is.
+   *  Opened from another sheet it goes to the page's end all the same: the app is a layer of its own, and
+   *  nothing inside it can be drawn above a sheet outside it. */
   inPlace?: boolean
   children: ReactNode
 } & Omit<HTMLAttributes<HTMLDivElement>, 'style' | 'children'>) {
@@ -30,5 +32,5 @@ export function OverlaySurfaceBlock({ layer, onClose, focusIn, inPlace = false, 
       {children}
     </div>
   )
-  return inPlace ? surface : createPortal(surface, document.body)
+  return inPlace && overlay.layer === layer ? surface : createPortal(surface, document.body)
 }

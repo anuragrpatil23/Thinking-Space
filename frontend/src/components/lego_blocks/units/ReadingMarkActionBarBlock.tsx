@@ -5,6 +5,7 @@ import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { ReadingMarkColorChoiceBlock } from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { ComposerBlock, type ComposerBlockHandle } from '@/components/lego_blocks/units/ui/ComposerBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 /* What tapping a mark offers: recolour it, put a note on it, copy it, delete
    it. Before this a mark was paint — once made it could not be touched, so a
@@ -103,7 +104,6 @@ export default function ReadingMarkActionBarBlock({
     }
   }, [onClose])
 
-  const iconButton = 'flex shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
 
   return createPortal(
     <div
@@ -115,7 +115,7 @@ export default function ReadingMarkActionBarBlock({
         top: box?.top ?? anchor.y,
         left: box?.left ?? anchor.x,
         visibility: box ? 'visible' : 'hidden',
-        maxWidth: 'min(22rem, calc(100vw - 16px))',
+        maxWidth: 'min(24rem, calc(100vw - 16px))',
       }}
     >
       <div className="flex items-center px-1" style={{ height: target + 8 }}>
@@ -144,51 +144,14 @@ export default function ReadingMarkActionBarBlock({
 
         <div className="mx-0.5 h-5 w-px shrink-0 bg-border/70" />
 
-        <button
-          type="button"
-          title="Note"
-          aria-label="Note"
-          aria-pressed={noteOpen}
-          onClick={() => setNoteOpen((open) => !open)}
-          className={`${iconButton} ${noteOpen ? 'bg-muted text-foreground' : ''}`}
-          style={{ width: target, height: target }}
-        >
-          <StickyNote className="h-4 w-4" strokeWidth={1.75} />
-        </button>
+        <IconButtonBlock icon={StickyNote} label="Note" on={noteOpen} onClick={() => setNoteOpen((open) => !open)} />
         {onCopy && (
-          <button
-            type="button"
-            title="Copy"
-            aria-label="Copy"
-            onClick={onCopy}
-            className={iconButton}
-            style={{ width: target, height: target }}
-          >
-            <APP_ICONS.copy className="h-4 w-4" strokeWidth={1.75} />
-          </button>
+          <IconButtonBlock icon={APP_ICONS.copy} label="Copy" onClick={onCopy} />
         )}
         {onMakeThought && (
-          <button
-            type="button"
-            title="Make a thought"
-            aria-label="Make a thought"
-            onClick={onMakeThought}
-            className={iconButton}
-            style={{ width: target, height: target }}
-          >
-            <Lightbulb className="h-4 w-4" strokeWidth={1.75} />
-          </button>
+          <IconButtonBlock icon={Lightbulb} label="Make a thought" onClick={onMakeThought} />
         )}
-        <button
-          type="button"
-          title="Delete"
-          aria-label="Delete"
-          onClick={onDelete}
-          className={`${iconButton} hover:text-destructive`}
-          style={{ width: target, height: target }}
-        >
-          <APP_ICONS.delete className="h-4 w-4" strokeWidth={1.75} />
-        </button>
+        <IconButtonBlock icon={APP_ICONS.delete} label="Delete" destructive onClick={onDelete} />
       </div>
 
       {noteOpen && (

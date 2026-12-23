@@ -1,3 +1,5 @@
+import { formatTabCountBlock, formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { Fragment, Suspense, lazy, useMemo, useState } from 'react'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { Check, Maximize2, Pencil, Plus, RefreshCw, Share2 } from 'lucide-react'
@@ -6,6 +8,7 @@ import { isReadingSource, isManualSource, type ActivityChain } from '@/services/
 import { getManualSession } from '@/services/lego_blocks/integrations/manualSessionBlock'
 import type { ManualSessionRecord } from '@/services/lego_blocks/units/manualSessionParserBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { chainCostUsdBlock, chainDurationBlock, chainModelBlock, chainsMarkdownBlock, hasTokenUsageBlock } from '@/components/lego_blocks/units/aiActivityChainTextBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import {
@@ -16,9 +19,9 @@ import {
   sumTokens,
 } from '@/services/lego_blocks/units/aiPriceTableBlock'
 import ChainTranscriptSlideOverBlock from '@/components/lego_blocks/integrations/ChainTranscriptSlideOverBlock'
-import ReadingSessionEditModalBlock, {
-  isReadingSessionEditableBlock,
-} from '@/components/lego_blocks/integrations/ReadingSessionEditModalBlock'
+import ReadingSessionEditModalBlock, { isReadingSessionEditableBlock } from '@/components/lego_blocks/integrations/ReadingSessionEditModalBlock'
+import { useTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
+import { showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { useChainDigestBlock } from '@/components/lego_blocks/hooks/units/useChainDigestBlock'
 import { useSessionLimitSharesBlock } from '@/components/lego_blocks/hooks/units/useSessionLimitSharesBlock'
 import { formatLimitShareBlock, sumLimitSharesBlock } from '@/services/lego_blocks/units/aiLimitShareBlock'
@@ -32,8 +35,9 @@ import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/u
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { loadVaultGraph } from '@/services/orchestrators/vaultGraphOrch'
-import { fmtDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
-import { clockTimeBlock } from '@/services/lego_blocks/units/localDateBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 const SessionGraphSlideOverBlock = lazy(
   () => import('@/components/lego_blocks/integrations/SessionGraphSlideOverBlock'),
@@ -68,6 +72,8 @@ interface AiActivityDayTableBlockProps {
   stacked?: boolean
   /** Chains to display, in display order. */
   chains: ActivityChain[]
+  /** Still being read, so none yet is not "none". */
+  loading?: boolean
   /** Optional summary line above the table (e.g. "14 sessions · 176 msgs"). */
   summary?: string
   /** When set, rows whose project matches get a tinted background — mirrors the
@@ -100,8 +106,8 @@ interface AiActivityDayTableBlockProps {
 }
 
 function fmtSpan(startIso: string, endIso: string): string {
-  const a = clockTimeBlock(startIso)
-  const b = clockTimeBlock(endIso)
+  const a = formatTabTimeBlock(startIso)
+  const b = formatTabTimeBlock(endIso)
   if (a === b) return a
   // If the end is on a later calendar day, suffix the end with +Nd so it's
   // unambiguous the session crossed midnight (or multiple). Otherwise "4:48pm–
@@ -116,150 +122,8 @@ function fmtSpan(startIso: string, endIso: string): string {
   return `${a}–${b}`
 }
 
-/**
- * Format a chain's duration as `Nh Mm`, `Nh`, `Mm`, or `<1m`. Single-instant
- * chains render as em-dash since "0m" reads as missing data.
- *
- * **Active duration, not wall clock.** The column used to render
- * `endedIso - startedIso`, which counts every gap between the sittings in a
- * chain: eleven short visits to one book across an afternoon reported 101
- * minutes for 22 minutes of attention. It was also redundant — the TIME column
- * beside it already shows that span, so this cell repeated it instead of
- * saying anything new.
- *
- * The correct number was already computed and carried on the chain. For an AI
- * sitting it is the sum of inter-message gaps clamped to five minutes
- * (`activeDurationOfWindow`); for a reading sitting it is the sum of gaps
- * between presence signals clamped to the same five minutes
- * (`creditReadingAttentionBlock`). Same algorithm, same constant, arrived at
- * independently — so this is not a reading special case, and AI rows were
- * overstated by exactly the same mechanism.
- *
- * Falls back to wall clock when active duration is unknown (0), which is what
- * `sessionActiveDurationMsBlock` does for sources that carry no timing.
- */
-function fmtDuration(startIso: string, endIso: string, activeMs = 0): string {
-  const start = Date.parse(startIso)
-  const end = Date.parse(endIso)
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return '—'
-  return fmtDurationMsBlock(activeMs > 0 ? activeMs : end - start)
-}
-
 function fmtDividerDate(iso: string): string {
-  const d = new Date(iso + 'T00:00:00')
-  return d.toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  })
-}
-
-function hasTokenUsage(
-  tokens: ActivityChain['sessions'][number]['tokens'],
-): tokens is NonNullable<ActivityChain['sessions'][number]['tokens']> {
-  if (!tokens) return false
-  return tokens.input + tokens.output + tokens.cacheRead + tokens.cacheCreation > 0
-}
-
-/**
- * Chain cost at list rates, or null when no session in the chain could be
- * priced. A chain that mixes priced and unpriced sessions returns the priced
- * subtotal — the row is still worth a number — but it is a floor, not a total.
- */
-function estimateChainCostUsd(chain: ActivityChain): number | null {
-  let usd = 0
-  let priced = 0
-  for (const session of chain.sessions) {
-    if (!hasTokenUsage(session.tokens)) continue
-    const cost = estimateSessionCostUsd(session)
-    if (cost === null) continue
-    usd += cost.usd
-    priced += 1
-  }
-  return priced > 0 ? usd : null
-}
-
-function modelSummaryLabel(chain: ActivityChain): string | null {
-  const models = Array.from(
-    new Set(
-      chain.sessions
-        .map(session => session.model)
-        .filter((model): model is string => Boolean(model)),
-    ),
-  )
-  if (models.length === 0) return null
-  if (models.length === 1) return models[0]
-  return `${models.length} models`
-}
-
-/** Escape a value for a single Markdown table cell: collapse newlines and
- *  escape pipes so the topic text can't break the column layout when pasted
- *  into another AI or a test fixture. */
-function mdCell(value: string): string {
-  return value.replace(/\r?\n+/g, ' ').replace(/\|/g, '\\|').trim()
-}
-
-/** Serialize the entire drill-down table to a Markdown document so it can be
- *  handed to another AI for analysis or dropped into a test. Includes the
- *  token/cost/model detail that's otherwise hidden until a row is expanded, so
- *  the copied text is the full picture, not just what's on screen. */
-function buildDrillDownMarkdown(
-  title: string,
-  summary: string | undefined,
-  chains: ActivityChain[],
-): string {
-  const lines: string[] = []
-  lines.push(`# ${title}`)
-  if (summary) lines.push('', summary)
-  lines.push('')
-  lines.push(
-    '| Start | End | Duration | Project | Source | Model | Msgs | Sessions | Fresh tokens | Cached tokens | Est. cost | Topic |',
-  )
-  lines.push(
-    '| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |',
-  )
-  let totalFresh = 0
-  let totalCached = 0
-  let totalCost = 0
-  let totalMsgs = 0
-  for (const c of chains) {
-    const tokens = sumTokens(c.sessions.map(s => s.tokens))
-    const hasTokens =
-      tokens.input + tokens.output + tokens.cacheRead + tokens.cacheCreation > 0
-    const fresh = tokens.input + tokens.output
-    const cached = tokens.cacheRead + tokens.cacheCreation
-    // null = unpriced model, which `formatUsd` renders as "unpriced". It
-    // contributes nothing to the running total rather than counting as $0.
-    const cost = hasTokens ? estimateChainCostUsd(c) : null
-    totalFresh += fresh
-    totalCached += cached
-    totalCost += cost ?? 0
-    totalMsgs += c.msgCount
-    lines.push(
-      `| ${mdCell(clockTimeBlock(c.startedIso))} | ${mdCell(clockTimeBlock(c.endedIso))} | ${mdCell(
-        fmtDuration(c.startedIso, c.endedIso, c.activeDurationMs ?? 0),
-      )} | ${mdCell(c.project)} | ${mdCell(c.source)} | ${mdCell(
-        modelSummaryLabel(c) ?? '—',
-      )} | ${c.msgCount} | ${c.sessions.length} | ${
-        hasTokens ? formatTokens(fresh) : '—'
-      } | ${hasTokens ? formatTokens(cached) : '—'} | ${
-        hasTokens ? formatUsd(cost) : '—'
-      } | ${mdCell(c.topic)} |`,
-    )
-  }
-  lines.push('')
-  lines.push(
-    `**Totals:** ${chains.length} chains · ${totalMsgs} msgs · ${formatTokens(
-      totalFresh,
-    )} fresh + ${formatTokens(totalCached)} cached tokens · ~${formatUsd(
-      totalCost,
-    )} at list`,
-  )
-  lines.push('')
-  lines.push(
-    `<sub>Cost is a ${COST_BASIS_LABEL}: what these tokens would have cost at public API rates. Subscription plans meter against usage limits instead, so this is not an amount charged.</sub>`,
-  )
-  return lines.join('\n')
+  return new Date(iso + 'T00:00:00').toLocaleDateString(appLocaleBlock(), { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 /** A chain's session name and (agents only) parent, from its first session
@@ -278,6 +142,7 @@ export default function AiActivityDayTableBlock({
   heading,
   stacked = false,
   chains,
+  loading = false,
   summary,
   highlightProject = null,
   anchorDateIso = null,
@@ -323,12 +188,12 @@ export default function AiActivityDayTableBlock({
 
   // A manual chain carries the record key on its (single) session; the note
   // isn't on the chain, so load the full record before opening the editor.
-  const openManualEdit = async (chain: ActivityChain) => {
+  const manualEdit = useTabTaskBlock(async (chain: ActivityChain) => {
     const key = chain.sessions[0]?.sessionId
     if (!key) return
-    const record = await getManualSession(getVaultFS(), key)
+    const record = await getManualSession(getVaultFS(), key).catch((cause: unknown) => { showTabErrorNoticeBlock('This session could not be opened', cause) })
     if (record) setManualModal({ mode: 'edit', record })
-  }
+  }, { on: chain => ({ key: chain.sessions[0]?.sessionId ?? '', says: 'Opening…' }) })
   const [copied, setCopied] = useState(false)
 
   // How much of the plan's limits each sitting used. Keyed on `chains` so a
@@ -360,7 +225,7 @@ export default function AiActivityDayTableBlock({
       let chainHasTokens = false
       for (const s of c.sessions) {
         const t = s.tokens
-        if (!hasTokenUsage(t)) continue
+        if (!hasTokenUsageBlock(t)) continue
         chainHasTokens = true
         const cost = estimateSessionCostUsd(s)
         if (cost === null) unpricedSessions += 1
@@ -390,7 +255,7 @@ export default function AiActivityDayTableBlock({
    *  hidden token/cost columns the full table carries. */
   const copyRowsAsMarkdown = async (rows: ActivityChain[]) => {
     try {
-      const md = buildDrillDownMarkdown(title, summary, rows)
+      const md = chainsMarkdownBlock(title, summary, rows)
       await navigator.clipboard.writeText(md)
       setCopied(true)
       setTimeout(() => setCopied(false), 1800)
@@ -452,16 +317,15 @@ export default function AiActivityDayTableBlock({
               the ones that are not. The confirmation stays: a clipboard write
               that says nothing is indistinguishable from one that failed. */}
           {copied && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-foreground/70 bg-foreground/10 px-2 py-0.5 text-micro text-foreground">
-              <Check className="h-2.5 w-2.5" />
-              Copied
-            </span>
+            <ChipBadgeBlock tone="good" size="sm" icon={Check}>Copied</ChipBadgeBlock>
           )}
         </div>
       </div>
       {sorted.length === 0 ? (
         <div className="overflow-hidden rounded-lg border border-border/40 bg-card/40 text-xs text-muted-foreground">
-          <div className="px-3 py-4">No sessions on this day.</div>
+          <div className="py-1.5">
+            <StateLineBlock kind={loading ? 'waiting' : 'empty'}>{loading ? 'Reading the sessions' : 'No sessions on this day.'}</StateLineBlock>
+          </div>
           {logSessionButton && <div className="border-t border-border/30">{logSessionButton}</div>}
         </div>
       ) : (
@@ -490,16 +354,16 @@ export default function AiActivityDayTableBlock({
               <col style={{ width: '170px' }} />
               <col style={{ width: '90px' }} />
               <col style={{ width: '130px' }} />
-              <col style={{ width: '54px' }} />
+              <col style={{ width: '88px' }} />
               <col />
             </colgroup>
             )}
             <thead className={stacked ? 'hidden' : undefined}>
-              <tr className="border-b border-border/30 text-left text-micro uppercase tracking-[0.1em] text-muted-foreground">
+              <tr className="border-b border-border/30 text-left text-caption text-muted-foreground">
                 <th className="px-3 py-1.5 font-medium">Time</th>
                 <th className="px-3 py-1.5 text-right font-medium">Duration</th>
                 <th className="px-3 py-1.5 font-medium">Project</th>
-                <th className="px-3 py-1.5 text-right font-medium">Msgs</th>
+                <th className="px-3 py-1.5 text-right font-medium">Messages</th>
                 <th className="px-3 py-1.5 font-medium">Topic</th>
               </tr>
             </thead>
@@ -518,8 +382,8 @@ export default function AiActivityDayTableBlock({
                   const chainTokens = sumTokens(c.sessions.map(s => s.tokens))
                   const hasTokens =
                     chainTokens.input + chainTokens.output + chainTokens.cacheRead + chainTokens.cacheCreation > 0
-                  const costUsd = hasTokens ? estimateChainCostUsd(c) : 0
-                  const modelLabel = modelSummaryLabel(c)
+                  const costUsd = hasTokens ? chainCostUsdBlock(c) : 0
+                  const modelLabel = chainModelBlock(c)
                   // Null when no session in the chain was measured — a sitting
                   // from before the capture existed shows nothing, not 0%.
                   const limitShare = sumLimitSharesBlock(
@@ -536,7 +400,7 @@ export default function AiActivityDayTableBlock({
                     <Fragment key={c.key}>
                       {showDivider && (
                         <tr className={cn('border-y border-border/30 bg-muted/20', stacked && 'block')}>
-                          <td colSpan={5} className={cn('px-3 py-1 text-micro uppercase tracking-[0.12em] text-muted-foreground', stacked && 'block')}>
+                          <td colSpan={5} className={cn('px-3 py-1 text-caption text-muted-foreground', stacked &&'block')}>
                             {fmtDividerDate(rowDate)}
                             {anchorDateIso && rowDate > anchorDateIso && (
                               <span className="ml-1.5 text-muted-foreground/60">· overnight tail</span>
@@ -607,7 +471,7 @@ export default function AiActivityDayTableBlock({
                           : 'px-3 py-1.5 text-foreground/70',
                       )}
                     >
-                      {fmtDuration(c.startedIso, c.endedIso, c.activeDurationMs ?? 0)}
+                      {chainDurationBlock(c.startedIso, c.endedIso, c.activeDurationMs ?? 0)}
                     </td>
                     <td
                       className={
@@ -655,7 +519,7 @@ export default function AiActivityDayTableBlock({
                       {isManual ? (
                         stacked ? null : <span className="text-muted-foreground/50">—</span>
                       ) : stacked ? (
-                        `${c.msgCount} msgs`
+                        formatTabCountBlock(c.msgCount, 'message')
                       ) : (
                         c.msgCount
                       )}
@@ -734,9 +598,7 @@ export default function AiActivityDayTableBlock({
                               </span>
                             )}
                             {modelLabel && (
-                              <span className="rounded bg-muted/40 px-1.5 py-0.5 text-foreground/70">
-                                {modelLabel}
-                              </span>
+                              <ChipBadgeBlock tone="neutral" size="sm">{modelLabel}</ChipBadgeBlock>
                             )}
                             <span className="text-muted-foreground/60">
                               · {c.sessions.length} session{c.sessions.length === 1 ? '' : 's'}
@@ -798,63 +660,47 @@ export default function AiActivityDayTableBlock({
                         {(enableGraphPeek || (!isReconstructed && !isReading)) && (
                         <div className="flex flex-wrap items-center gap-2 pt-1">
                           {!isReconstructed && !isReading && !isManual && (
-                          <button
-                            type="button"
-                            onClick={e => {
-                              e.stopPropagation()
-                              setTranscriptChain(c)
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
+                          <Button
+                            type="button" variant="outline" size="sm"
+                            onClick={e => { e.stopPropagation(); setTranscriptChain(c) }}
                           >
-                            <Maximize2 className="h-3 w-3" />
+                            <Maximize2 />
                             Show entire chain
-                          </button>
+                          </Button>
                           )}
                           {isManual && manualSessionsEnabled && (
-                          <button
-                            type="button"
-                            onClick={e => {
-                              e.stopPropagation()
-                              void openManualEdit(c)
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
+                          <Button
+                            type="button" variant="outline" size="sm" busy={Boolean(manualEdit.doing[c.sessions[0]?.sessionId ?? ''])}
+                            onClick={e => { e.stopPropagation(); void manualEdit.run(c) }}
                             title="Edit or delete this logged session"
                           >
-                            <Pencil className="h-3 w-3" />
+                            <Pencil />
                             Edit session
-                          </button>
+                          </Button>
                           )}
                           {enableGraphPeek && !isManual && (
-                          <button
-                            type="button"
-                            onClick={e => {
-                              e.stopPropagation()
-                              setPeekChain(c)
-                            }}
+                          <Button
+                            type="button" variant="outline" size="sm"
+                            onClick={e => { e.stopPropagation(); setPeekChain(c) }}
                             onMouseEnter={warmVaultGraph}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
                             title="Open the vault graph zoomed to this session's files"
                           >
-                            <Share2 className="h-3 w-3" />
+                            <Share2 />
                             Show in graph
-                          </button>
+                          </Button>
                           )}
                         </div>
                         )}
                         {isReading && isReadingSessionEditableBlock(c.source) && (
                         <div className="pt-1">
-                          <button
-                            type="button"
-                            onClick={e => {
-                              e.stopPropagation()
-                              setEditingChain(c)
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-border/80 hover:bg-card/80 hover:text-foreground"
+                          <Button
+                            type="button" variant="outline" size="sm"
+                            onClick={e => { e.stopPropagation(); setEditingChain(c) }}
                             title="Adjust this session's start, end, or pages. Other nearby records of the same document will be absorbed."
                           >
-                            <Pencil className="h-3 w-3" />
+                            <Pencil />
                             Edit session
-                          </button>
+                          </Button>
                         </div>
                         )}
                       </td>
@@ -1031,16 +877,17 @@ function ChainTopicCellBlock({
           />
         )}
         {isReconstructed && (
-          <span
-            className="shrink-0 rounded bg-warning-vivid/15 px-1 py-px text-nano uppercase tracking-[0.08em] text-warning-vivid/90"
+          <ChipBadgeBlock
+            tone="warning"
+            size="sm"
             title="Rebuilt from the prompt history log — the original transcript was deleted by Claude Code's cleanup. Times and prompt counts are real; tokens and assistant turns are gone."
           >
-            rebuilt
-          </span>
+            Rebuilt
+          </ChipBadgeBlock>
         )}
         <span className={cn(stacked ? 'line-clamp-2' : 'truncate', isAi && 'text-foreground/85')}>{title}</span>
         {loading && (
-          <span className="shrink-0 text-nano uppercase tracking-[0.08em] text-muted-foreground/60">
+          <span className="shrink-0 text-micro text-muted-foreground/60">
             …
           </span>
         )}
@@ -1065,7 +912,7 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-2">
-        <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground/70">
+        <span className="text-caption text-muted-foreground/70">
           Topic
         </span>
         <AiActivitySourceChipBlock generator={generator} />
@@ -1089,7 +936,7 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
             deciding. Without the label the rule-based title just looks like a
             bad summary. */}
         {blocked && !loading && (
-          <span className="text-nano uppercase tracking-[0.08em] text-muted-foreground/70">
+          <span className="text-micro text-muted-foreground/70">
             {heavyWorkBlockedLabelBlock(blocked)}
           </span>
         )}
@@ -1104,30 +951,28 @@ function ChainTopicExpandedBlock({ chain }: { chain: ActivityChain }) {
             on screen and genuinely is stale, but saying so next to a spinner
             reads as a problem rather than as the thing being fixed. */}
         {stale && !loading && (
-          <span
-            className="shrink-0 rounded bg-warning-vivid/15 px-1 py-px text-nano uppercase tracking-[0.08em] text-warning-vivid/90"
+          <ChipBadgeBlock
+            tone="warning"
+            size="sm"
             title="This summary was written for an earlier shape of the sitting — its message count or time bounds have since changed. It is kept rather than rebuilt automatically, because regenerating costs a model call. Click regenerate to bring it up to date."
           >
-            stale
-          </span>
+            Out of date
+          </ChipBadgeBlock>
         )}
-        <button
-          type="button"
-          onClick={e => {
-            e.stopPropagation()
-            refresh()
-          }}
-          disabled={loading}
-          className="ml-auto inline-flex items-center gap-1 rounded-full border border-border/40 bg-card/40 px-1.5 py-0.5 text-nano uppercase tracking-[0.08em] text-muted-foreground transition-colors hover:border-border/70 hover:text-foreground disabled:opacity-40"
+        <Button
+          type="button" variant="outline" size="sm"
+          className="ml-auto"
+          onClick={e => { e.stopPropagation(); refresh() }}
+          busy={loading}
           title={
             blocked
               ? 'Generate this title now — overrides the battery / Low Power Mode pause'
               : 'Regenerate this title with the currently-selected provider (bypasses reuse — forces a re-run even if a higher-tier version is cached)'
           }
         >
-          <RefreshCw className={cn('h-2.5 w-2.5', loading && 'animate-spin')} />
-          regenerate
-        </button>
+          <RefreshCw />
+          Regenerate
+        </Button>
       </div>
       {/* The chain's own title, set apart from the body it heads. At the same
           weight and size as the summary it read as the summary's first

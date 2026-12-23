@@ -1,5 +1,6 @@
-import { forwardRef, useState, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { forwardRef, useCallback, useImperativeHandle, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
+import { SelectMenuBlock, systemPicksBlock } from '@/components/lego_blocks/units/ui/SelectMenuBlock'
 import { cn } from '@/lib/utils'
 
 // The bare controls: every <input>, <textarea> and <select> in the app is one
@@ -24,7 +25,7 @@ const SIZE_CLASS: Record<ControlSizeBlock, string> = {
 
 /** What a field's frame looks like at rest, hovered, invalid and disabled. */
 const FIELD_LOOK =
-  'min-w-0 rounded-control border border-input bg-card text-foreground caret-ring placeholder:text-muted-foreground/70 transition-[border-color,box-shadow] duration-150 hover:border-foreground/20 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive-vivid/60 aria-[invalid=true]:hover:border-destructive-vivid/60 [@media(pointer:coarse)]:text-base'
+  'min-w-0 rounded-control border border-input bg-control text-foreground caret-ring placeholder:text-muted-foreground/70 transition-[border-color,box-shadow] duration-150 hover:border-foreground/20 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive-vivid/60 aria-[invalid=true]:hover:border-destructive-vivid/60 [@media(pointer:coarse)]:text-base'
 
 /** Focus on the field itself. */
 export const FIELD_FOCUS_CLASS_BLOCK = 'outline-none focus:border-ring/70 focus:ring-[3px] focus:ring-ring/20 focus:hover:border-ring/70'
@@ -92,19 +93,53 @@ export interface NativeSelectBlockProps extends Omit<SelectHTMLAttributes<HTMLSe
 }
 
 /**
- * A pick from a list that opens the system's own menu (themes/controls.css draws
- * the closed control and its arrow). For a menu drawn by the app, SelectFieldBlock.
+ * A pick from a list: a real <select> (themes/controls.css draws it and its arrow) whose list is
+ * the app's own menu (SelectMenuBlock), never the system's see-through one. On the iPhone and
+ * the iPad it opens the system's wheel. A long list has a line to find in it.
  */
 export const NativeSelectBlock = forwardRef<HTMLSelectElement, NativeSelectBlockProps>(function NativeSelectBlock(
-  { controlSize = 'md', bare = false, className, ...props },
+  { controlSize = 'md', bare = false, className, children, onMouseDown, onKeyDown, ...props },
   ref,
 ) {
+  const own = useRef<HTMLSelectElement | null>(null)
+  const keys = useRef<((event: KeyboardEvent) => void) | null>(null)
+  const [open, setOpen] = useState(false)
+  const [mark, setMark] = useState<{ list: string; row?: string } | null>(null)
+  useImperativeHandle(ref, () => own.current as HTMLSelectElement, [])
+  const close = useCallback(() => { setOpen(false); setMark(null) }, [])
+  const onMark = useCallback((list: string, row: string | undefined) => setMark({ list, row }), [])
+  const opens = open && !props.disabled
   return (
-    <select
-      ref={ref}
-      className={cn(bare ? 'ltm-select-bare min-w-0 border-0 bg-transparent py-0 pl-0 text-inherit outline-none' : fieldClassBlock(controlSize), className)}
-      {...props}
-    />
+    <>
+      <select
+        ref={own}
+        className={cn(bare ? 'ltm-select-bare min-w-0 border-0 bg-transparent py-0 pl-0 text-inherit outline-none' : cn(fieldClassBlock(controlSize), 'aria-expanded:border-ring/70 aria-expanded:ring-[3px] aria-expanded:ring-ring/20'), className)}
+        {...props}
+        aria-expanded={opens}
+        aria-controls={mark?.list}
+        aria-activedescendant={mark?.row}
+        // Kept from the browser, a press or a key opens nothing of its own
+        onMouseDown={(event) => {
+          onMouseDown?.(event)
+          if (event.button !== 0 || event.defaultPrevented || props.multiple || systemPicksBlock()) return
+          event.preventDefault()
+          event.currentTarget.focus({ preventScroll: true })
+          if (opens) close()
+          else setOpen(true)
+        }}
+        onKeyDown={(event) => {
+          if (opens) { keys.current?.(event); return }
+          onKeyDown?.(event)
+          const asks = ['ArrowDown', 'ArrowUp', ' ', 'F4'].includes(event.key) && !event.metaKey && !event.ctrlKey
+          if (!asks || event.defaultPrevented || props.multiple || systemPicksBlock()) return
+          event.preventDefault()
+          setOpen(true)
+        }}
+      >
+        {children}
+      </select>
+      {opens && <SelectMenuBlock select={own} options={children} keys={keys} onMark={onMark} onClose={close} />}
+    </>
   )
 })
 

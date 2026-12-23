@@ -2,7 +2,7 @@ import { noteRouteReplaceBlock } from '@/components/lego_blocks/hooks/useWorkspa
 import { currentAddressBlock } from '@/services/lego_blocks/units/movedAddressesBlock'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Menu } from 'lucide-react'
+import { CalendarClock, Menu } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 // The two homes are the first screen, so they are the only pages in the entry.
 import { preloadWhenIdleBlock } from './components/lego_blocks/units/PreloadableComponentBlock'
@@ -209,10 +209,11 @@ function App() {
   )
 
   const baseCommandItems = useMemo<CommandItem[]>(() => ([
-    { to: '/', label: 'Home', group: 'Core', keywords: 'dashboard start' },
+    { to: '/', label: 'Home', icon: APP_ICONS.home, group: 'Core', keywords: 'dashboard start' },
     ...primaryNavItems.map(item => ({
       to: item.to,
       label: item.label,
+      icon: item.icon,
       group: 'Core' as const,
       activePaths: item.activePaths,
       keywords: (item.activePaths ?? []).join(' '),
@@ -220,29 +221,34 @@ function App() {
     ...utilityNavItems.map(item => ({
       to: item.to,
       label: item.label,
+      icon: item.icon,
       group: 'Workspace' as const,
       activePaths: item.activePaths,
     })),
     {
       to: TOOLS_NAV_ITEM.to,
       label: TOOLS_NAV_ITEM.label,
+      icon: TOOLS_NAV_ITEM.icon,
       group: 'Tools' as const,
       activePaths: TOOLS_NAV_ITEM.activePaths,
     },
     // Schedules left the Tools list; ⌘K is its door.
-    { to: '/ai/schedules', label: 'Schedules', group: 'Tools' as const, keywords: 'ai scheduled jobs automation' },
+    { to: '/ai/schedules', label: 'Schedules', icon: CalendarClock, group: 'Tools' as const, keywords: 'ai scheduled jobs automation' },
   ] satisfies CommandItem[]).filter(item => !isRouteHiddenBlock(item.to)), [primaryNavItems, utilityNavItems])
 
   const routeLabelByPath = useMemo(() => {
     const entries = new Map<string, string>()
     entries.set('/', 'Home')
+    entries.set('/home-canvas', 'Home')
+    // Also what the rail hides and an item's other addresses: a page is named wherever it was opened from.
+    for (const item of [...allPrimaryNavItems, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM]) for (const path of [...(item.activePaths ?? []), item.to]) entries.set(path, item.label)
     entries.set('/tools', 'Tools')
     entries.set('/feed', 'Feed')
     baseCommandItems.forEach((item) => {
       entries.set(item.to, item.label)
     })
     return entries
-  }, [baseCommandItems])
+  }, [allPrimaryNavItems, baseCommandItems])
 
   useEffect(() => {
     return subscribeWindowContextBlock((nextContext) => {
@@ -304,7 +310,7 @@ function App() {
   // Each place by its rail name, the hidden ones too (a place the rail hides can still be open).
   const placeLabelByPath = useMemo(() => (() => {
     const items = [...allPrimaryNavItems, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM]
-    return new Map([...items.flatMap(item => (item.activePaths ?? []).map(path => [path, railLabelOfBlock(item)] as const)), ...routeLabelByPath, ...items.map(item => [item.to, railLabelOfBlock(item)] as const)])
+    return new Map([...routeLabelByPath, ...items.flatMap(item => [...(item.activePaths ?? []), item.to].map(path => [path, railLabelOfBlock(item)] as const))])
   })(), [allPrimaryNavItems, routeLabelByPath])
   const shellTabLabel = layout.mode === 'phone' ? getPlaceLabelBlock(currentRoute, placeLabelByPath) : activeWorkspaceTabLabel
   const workspaceTabItems = useMemo<AppWorkspaceTabBlockModel[]>(

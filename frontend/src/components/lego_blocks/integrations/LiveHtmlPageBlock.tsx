@@ -14,6 +14,7 @@ import {
   type DrawingThemeBlock,
 } from '@/services/lego_blocks/units/drawingHandshakeBlock'
 import { useDrawingWeightsBlock } from '@/components/lego_blocks/hooks/integrations/useDrawingWeightsBlock'
+import { usePageTopicRequestBlock } from '@/components/lego_blocks/hooks/integrations/usePageTopicRequestBlock'
 import DrawingWeightsAskBlock from '@/components/lego_blocks/units/DrawingWeightsAskBlock'
 import { DrawingDetailsPaneBlock } from '@/components/lego_blocks/units/DrawingDetailsPaneBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
@@ -56,6 +57,8 @@ interface LiveHtmlPagePropsBlock {
   title: string
   /** Given, a page that speaks the drawing handshake follows it. */
   drawing?: LiveHtmlDrawingPropsBlock
+  /** Given, the page may ask for a topic by name (`parent.postMessage({ open: '<name>' }, '*')`). The name is only a name: check it against what you know. */
+  onOpenTopic?: (name: string) => void
   /** The <webview> once it exists (desktop only), for find, zoom and reload. */
   onWebview?: (webview: LiveHtmlWebviewBlock | null) => void
   allowPopups?: boolean
@@ -71,7 +74,7 @@ function encodeHtmlAsDataUrl(html: string): string {
   return `data:text/html;charset=utf-8;base64,${btoa(binary)}`
 }
 
-export default function LiveHtmlPageBlock({ html, path, title, drawing, onWebview, allowPopups, className = 'h-full w-full', waiting = null }: LiveHtmlPagePropsBlock) {
+export default function LiveHtmlPageBlock({ html, path, title, drawing, onOpenTopic, onWebview, allowPopups, className = 'h-full w-full', waiting = null }: LiveHtmlPagePropsBlock) {
   const electron = isElectron()
   // undefined = still asking main for the served address; null = none, so the page runs alone.
   const [pageUrl, setPageUrl] = useState<string | null | undefined>(electron ? undefined : null)
@@ -104,6 +107,7 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onWebvie
   const lastStep = useRef<number | null | undefined>(start.current.step)
 
   useEffect(() => { onWebview?.(webview) }, [webview, onWebview])
+  usePageTopicRequestBlock({ webview, frame, address: webviewSrc ? webviewSrc.split('#')[0] : null, onOpenTopic })
 
   // ---- the page's details, in the app's side panel (desktop): what it reported last, and what is in focus
   const [seen, setSeen] = useState<DrawingMomentReportBlock | null>(null)

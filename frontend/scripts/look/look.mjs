@@ -135,7 +135,7 @@ async function seedVault(page, files) {
 
 /** A headless page on the made-up vault, set up so two runs of unchanged code look the same. */
 async function openSession(opts) {
-  const own = opts.url ? null : await startDevServer()
+  const own = opts.url ? null : await startDevServer(opts.references)
   const base = opts.url ?? own.url
   const browser = await chromium.launch({ channel: 'chrome', headless: true })
   // The same picture every run: reduced motion, one fixed morning, and random numbers from a fixed

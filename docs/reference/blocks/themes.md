@@ -8,7 +8,7 @@ The rules are in [UI-STYLES.md](../../contracts/UI-STYLES.md). This is which nam
 
 - `frontend/src/themes/named/<id>.css` holds everything a theme decides: every name below, by day (`[data-ltm-theme='kraft']:not(.dark)`) and at night (`.dark[data-ltm-theme='kraft']`). The two rules never apply together, so a name one of them leaves out has no value at all, and `tests/themeNames.test.ts` fails. Before 2026-12-22 a theme named what it liked and the rest fell back to Classic: Kraft's page, fills and lines were neutral greys and nothing said so.
 - The night rule also matches `[data-ltm-theme='kraft'] .dark`: a piece of the page that is dark by itself (Home's sky at night) gets the theme's night, whole.
-- Ink is dark in both modes (`ALWAYS_DARK_THEMES_BLOCK` in `uiThemeBlock.ts`), so it has one rule, plus one for its slate text inside the shell. Moon has a second rule too, for its dark window by day (below).
+- Ink is dark in both modes (`ALWAYS_DARK_THEMES_BLOCK` in `uiThemeBlock.ts`), so it has one rule, plus one for its slate text inside the shell. `resolvedColorMode` (`useUIThemeBlock`) says `dark` in Ink whatever the person chose, so what cannot read the CSS (the editor, drawings, web pages, code) follows it; never work it out from `colorModeId`. Moon has a second rule too, for its dark window by day (below).
 - Names that always follow another (`card-foreground`, `secondary`, `accent-foreground`, `input`) are worked out once in `index.css`. So are the tones of a category (`themes/tones.css`): a tag keeps its hue in every theme.
 
 **To make a theme:** copy `named/kraft.css` to `named/<id>.css`, change its selectors and values, add its `@import` beside the others in `index.css`, and add its id, name and one line about it to `uiThemeBlock.ts`. Then `npx vitest run tests/themeNames.test.ts tests/themeContrast.test.ts tests/chartPalette.test.ts`, and look at it: `npm run look -- thinking-space settings ai-activity --theme <id>`, again with `--dark`, and with `--mac`.
@@ -24,14 +24,16 @@ Values are `H S% L%`, used as `hsl(var(--card))` or by Tailwind name (`bg-card`)
 | `sidebar-foreground`, `sidebar-muted-foreground` | the text on the sidebar and the frame | through `ltm-window-part` |
 | `background` | **the page** | a page's ground |
 | `ground` | what white sheets lie on | a desk under pages |
-| `sheet` | a white page (near black at night in Classic) | a document, a page that is one sheet |
-| `card` | **a panel** on the page | a card, a list, a field |
+| `sheet` | a white page (the page's own colour at night, so that a card rises from it too) | a page of a tab that is one sheet (Build), a board |
+| `paper` | **what is read**: by day the card's white, at night quieter than a card (in Classic the grey Anurag kept on 2026-12-23; in Ink a dark slate with little colour, chosen the same day) | a note, the document viewers, the Feed, and the heads that stick to them |
+| `card` | **a panel** on the page | a card, a list |
+| `control` | **what is pressed or typed in**, on a page or a card; by day the card's white with an edge, at night a step above the card | a button with an edge, a field, a resting chip. `bg-control-over` and `bg-control-press` are worked out from it |
 | `band` | an opaque strip | what must cover things scrolling under it |
 | `panel`, `panel-sunken` | the shell's own parts lying over the page | the command palette and phone drawer; top-bar buttons and heads |
 | `raised` | **one step up** | the picked part of a switch |
 | `popover` | what floats | menus, through `ltm-popover` |
 | `glass` | a floating toolbar | as `bg-glass/85` with a blur |
-| `muted` | **sunken**: a quiet fill | a code block, a badge, the track of a switch |
+| `muted` | **a quiet fill**: sunken by day, at night a step above the card | a code block, a badge, the track of a switch |
 | `accent` | **hovered** | the row under the pointer |
 | `tile`, `tile-foreground`, `tile-muted-foreground`, `shadow-picked-row` | **selected**, in the rail, a sidebar, the tabs | through `selectedStyleBlock.ts` |
 | `selected-quiet` | **selected**, on a white panel | a list, a tree in a dialog |
@@ -41,6 +43,8 @@ Values are `H S% L%`, used as `hsl(var(--card))` or by Tailwind name (`bg-card`)
 | `scrollbar`, `scrollbar-moving`, `explorer-guide`, `explorer-guide-active`, `explorer-icon`, `explorer-icon-quiet`, `explorer-number`, `explorer-number-digit` | small marks, whole colours | where they are used today |
 
 Text is `foreground` and `muted-foreground`. `primary` is the main action, `ring` focus, `control-on` what is ticked; `info`, `success`, `warning`, `destructive` are the statuses.
+
+Ink is one family of slate: frame, top bar, sidebar, page and note. Its note is the calmest of them, so inside `bg-paper` its file gives `background`, `card`, `control`, `muted`, `border` and the rest again in the note's quieter slate; a menu opened there has the page's slate back. What lies on paper needs nothing of its own for this, but the surface must wear `bg-paper`, not paint `var(--paper)` itself.
 
 `card` and `panel` are two names because they differ: a card is white paper on the page, a panel is a part of the window. In Kraft one is cream and the other sand.
 
@@ -52,7 +56,7 @@ Text is `foreground` and `muted-foreground`. `primary` is the main action, `ring
 
 ## The pictures in Settings
 
-- `ThemePictureBlock` wears the theme's own `data-ltm-theme` and paints with `frame`, `sidebar`, `card` and their text colours (`settingsThemePreviewPaletteBlock.ts`), so a picture is the theme's file, drawn small. It was a second list of colours, and drifted.
+- `ThemePictureBlock` wears the theme's own `data-ltm-theme` and paints with `frame`, `sidebar`, `paper` and their text colours (`settingsThemePreviewPaletteBlock.ts`), so a picture is the theme's file, drawn small. It was a second list of colours, and drifted.
 - All four are painted this way since 2026-12-22, when Anurag chose Moon's picture over the app (the app got the dark window) and the app over Ink's picture (the picture went dark).
 
 ## A dark window beside a light page

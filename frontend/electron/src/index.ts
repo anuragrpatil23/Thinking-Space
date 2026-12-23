@@ -65,7 +65,6 @@ import {
   disposeAiPlanUsageBlock,
   connectClaudeStatusLineForAppBlock,
   disconnectClaudeStatusLineForAppBlock,
-  repointClaudeStatusLineForAppBlock,
 } from './lego_blocks/aiPlanUsageBlock';
 import { promoteAiUsageToVaultBlock } from './lego_blocks/aiUsageVaultMirrorBlock';
 import { readPersistedVaultRootBlock } from './lego_blocks/vaultRootPersistenceBlock';
@@ -136,15 +135,14 @@ import {
   listExternalAgentsBlock,
 } from './lego_blocks/launchctlBlock';
 import { registerScheduleSaveIpcBlock } from './lego_blocks/scheduleSaveIpcBlock';
-import { provisionSchedulerBlock } from './lego_blocks/schedulerProvisionBlock';
+import { provisionSchedulerBlock, provisionSettledBlock } from './lego_blocks/schedulerProvisionBlock';
 import { getLatestConvForScheduleKeyBlock } from './lego_blocks/telegramConversationStateBlock';
 import { getStopLabelBlock } from './lego_blocks/launchdPlistBlock';
-import { provisionCliBlock } from './lego_blocks/cliProvisionBlock';
 import {
-  armAllPmsetWakesBlock,
   armPmsetWakesForScheduleBlock,
   cancelPmsetWakesForLabelBlock,
 } from './lego_blocks/pmsetWakeBlock';
+import { installAtStartBlock } from './lego_blocks/startInstallsBlock';
 import { registerSystemIpcBlock } from './lego_blocks/systemIpcBlock';
 import { runScheduleBlock, type ScheduleRunChunkBlock } from './lego_blocks/scheduleRunnerBlock';
 import { listTranscriptsBlock, readTranscriptBlock } from './lego_blocks/transcriptStoreBlock';
@@ -193,7 +191,7 @@ unhandled();
 initializeCodexProfileBlock();
 
 // Define our menu templates (these are optional)
-const trayMenuTemplate: (MenuItemConstructorOptions | MenuItem)[] = [new MenuItem({ label: 'Quit App', role: 'quit' })];
+const trayMenuTemplate: (MenuItemConstructorOptions | MenuItem)[] = [new MenuItem({ label: `Quit ${displayNameBlock()}`, role: 'quit' })];
 const appMenuBarMenuTemplate = appMenuBarTemplateBlock(() => { void myCapacitorApp.createWindow(); });
 
 // One-shot userData migration: when the app was renamed from `long-term-memory`
@@ -398,50 +396,6 @@ if (hasSingleInstanceLock) {
           // Fall back to locked mode — don't block startup
         }
       }
-      // Provision the standalone scheduler: copy runner.mjs to a stable
-      // location, write/refresh plists for every schedule + the heartbeat
-      // watcher. launchd invokes runner.mjs directly via Electron-as-Node, so
-      // schedules fire whether the app is running or not.
-      try {
-        const result = await provisionSchedulerBlock();
-        console.log('[schedules] provisioned', {
-          runnerChanged: result.runnerChanged,
-          heartbeat: result.heartbeat,
-          catchup: result.catchup,
-          telegramPoll: result.telegramPoll,
-          schedules: result.scheduleResults.length,
-        });
-        for (const r of result.scheduleResults) {
-          if (r.error) console.warn(`[schedules] ${r.label}: ${r.error}`);
-        }
-      } catch (err) {
-        console.error('[schedules] provisioning failed:', err);
-      }
-      // Provision the thinkspc CLI: copy bundled runner to ~/.thinking-space/
-      // bin, write the shell shim to ~/.local/bin/thinkspc, sync config.json
-      // with the current vault root. Idempotent.
-      try {
-        const cli = await provisionCliBlock();
-        console.log('[cli] provisioned', {
-          runnerChanged: cli.runnerChanged,
-          shimChanged: cli.shimChanged,
-          configChanged: cli.configChanged,
-          shimPath: cli.shimPath,
-        });
-        for (const e of cli.errors) console.warn(`[cli] ${e}`);
-        if (app.isPackaged) repointClaudeStatusLineForAppBlock();
-      } catch (err) {
-        console.error('[cli] provisioning failed:', err);
-      }
-      // Top up pmset wake queue so the Mac wakes from sleep for calendar
-      // schedules. launchd will not wake the system on its own.
-      try {
-        const armed = await armAllPmsetWakesBlock(listSchedulesBlock());
-        const total = armed.reduce((n, r) => n + r.scheduled, 0);
-        console.log(`[pmset] armed ${total} wake event(s) across ${armed.length} schedule(s)`);
-      } catch (err) {
-        console.warn('[pmset] startup arm failed', err);
-      }
       // Heartbeat file so external tools can detect when the app is alive
       // (touches ~/.thinking-space-alive every minute).
       startHeartbeatBlock();
@@ -450,6 +404,8 @@ if (hasSingleInstanceLock) {
       configureDockMenuBlock(() => { void myCapacitorApp.createWindow(); });
       externalFileOpenReady = true;
       for (const filePath of pendingExternalFiles.splice(0)) openExternalFile(filePath);
+      // After the window, not before it: nothing in the page waits for it.
+      await installAtStartBlock();
       // Check for updates if we are in a packaged app (skip in dev or if no valid publish config).
       // Local/self-built apps (checkpoint-ship.sh, fork builds) carry a `local-build` marker in
       // Resources — never auto-update those, or the official release would silently overwrite
@@ -746,6 +702,7 @@ registerScheduleSaveIpcBlock();
 ipcMain.handle('schedules:delete', async (_event, key: string) => {
   const spec = readScheduleBlock(key);
   if (spec && spec.managedBy === 'thinking-space') {
+    await provisionSettledBlock();
     await removePlistBlock(spec.label);
     if (spec.schedule.kind === 'window') {
       await removePlistBlock(getStopLabelBlock(spec));

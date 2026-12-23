@@ -14,6 +14,7 @@ import {
   resolveCommandShortcut,
   resolveOutputFormat,
 } from '../scripts/agent/capabilityRunner'
+import { plainAnswer } from '../scripts/agent/plainAnswer'
 
 const ORIGINAL_VAULT_ROOT = process.env.LTM_VAULT_ROOT
 const ORIGINAL_CALLER_CWD = process.env.THINKSPC_CALLER_CWD
@@ -238,6 +239,27 @@ describe('capabilityRunner CLI argument parsing', () => {
     expect(resolved.args).toEqual(['list'])
   })
 
+  it('answers in words where the answer is read, whoever reads it, unless JSON is asked for', () => {
+    for (const command of ['threads read 12', 'threads.read 12', 'ai_activity.undertakings.list --projectId Garden', 'skill get --name threads', 'skill.file --name threads']) {
+      const typed = command.split(' ')
+      expect(resolveOutputFormat(typed, { isTTY: false }).format, command).toBe('text')
+      expect(resolveOutputFormat(['--json', ...typed], { isTTY: false }).format, command).toBe('json')
+      expect(resolveOutputFormat(typed, { isTTY: false, envFormat: 'json' }).format, command).toBe('json')
+    }
+    for (const command of ['skill validate', 'organizer.nodes.search --query threads']) expect(resolveOutputFormat(command.split(' '), { isTTY: false }).format, command).toBe('json')
+  })
+
+  it('prints So Far as its sections in their order, each line by key and title, and a report as it is', () => {
+    const line = (key: string, section: string, title: string) => ({ record: { key, section, title, head: 'long words' }, tail: {} })
+    const sections = [{ key: 's-beds', title: 'Beds', sortOrder: 0 }, { key: 's-water', title: 'Water', sortOrder: 1 }, { key: 's-none', title: 'Empty', sortOrder: 2 }]
+    expect(plainAnswer({ undertakings: [line('u-hose', 's-water', 'A hose'), line('u-soil', 's-beds', 'Soil tests'), line('u-odd', 'gone', 'Odd')], sections }))
+      .toBe('Beds (--section s-beds)\n  u-soil: Soil tests\nWater (--section s-water)\n  u-hose: A hose\nIn no section\n  u-odd: Odd')
+    expect(plainAnswer({ undertakings: [], sections })).toBe('No lines.')
+    expect(plainAnswer({ report: 'Posted in 7.' })).toBe('Posted in 7.')
+    expect(plainAnswer({ path: 'ideas.md', content: '# Ideas' })).toBe('# Ideas')
+    expect(plainAnswer({ nodes: [] })).toBeNull()
+  })
+
   it('honors --json flag and removes it from args', () => {
     const resolved = resolveOutputFormat(['--json', 'organizer.nodes.search', '--query', 'active'], { isTTY: true })
     expect(resolved.format).toBe('json')
@@ -319,6 +341,12 @@ describe('capabilityRunner CLI argument parsing', () => {
       text: 'progress update',
       addedBy: 'codex-gpt5',
     })
+  })
+
+  it('reads the text from stdin for a lone dash', async () => {
+    const input: Record<string, unknown> = { where: '12', text: '-' }
+    await materializeFileBackedInputs(input)
+    expect(input).toEqual({ where: '12', 'text-stdin': true })
   })
 
   it('materializes --text-file into text payload input', async () => {

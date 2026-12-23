@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
-import { Loader2, X, ChevronDown, Save, Tag, MoreHorizontal, Info, Plus, TriangleAlert } from 'lucide-react'
+import { X, ChevronDown, Save, Tag, MoreHorizontal, Info, Plus, TriangleAlert } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   Tooltip,
@@ -26,10 +26,12 @@ import { suggestedFoldersBlock } from '@/services/lego_blocks/units/noteComposer
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import { TextAreaBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 // Settings-panel vocabulary. Kept as constants so every row in the popover is
 // visually identical — the old panel drifted because each row styled itself.
-const PANEL_LABEL_CLASS = 'text-caption font-semibold uppercase tracking-[0.1em] text-muted-foreground/70'
+const PANEL_LABEL_CLASS = 'text-caption font-semibold text-muted-foreground/70'
 
 /** Title-bar chrome is icon-only, so every control needs a name on hover — and
  *  it is the explorer's tooltip, not the browser's `title=`: native tooltips
@@ -167,15 +169,10 @@ function CreateTab() {
   // the button and the room behind it speak the same language.
   const moodDotClass = moodDotClassForLabelBlock(composer.emotions[0])
 
-  // Title-bar tap targets. Desktop keeps the tight `p-1.5` icon button — it is
-  // driven by a cursor, and a 44px button in a 44px bar reads as oversized
-  // furniture. Phone gets the HIG 44pt minimum: these were ~28pt, small enough
-  // that hitting mood instead of tags was routine (2026-08-01). The room comes
-  // from the status-bar strip, which the bar now owns rather than sitting below.
-  const titleBarIconButtonClass = isPhoneSurface
-    ? 'h-11 w-11 justify-center rounded-lg'
-    : 'rounded-md p-1.5'
-  const titleBarIconSizeClass = isPhoneSurface ? 'h-[18px] w-[18px]' : 'h-4 w-4'
+  // 28px in a 44px bar with a cursor; on the phone the HIG's 44pt, which `lg` gives a finger. At ~28pt
+  // hitting mood instead of tags was routine (2026-08-01). The room comes from the status-bar strip,
+  // which the bar owns rather than sitting below.
+  const barButtonSize = isPhoneSurface ? 'lg' : 'sm'
 
   const moodButtonBlock = !isTodoMode ? (
     <div>
@@ -184,28 +181,25 @@ function CreateTab() {
           ? `Feeling ${composer.emotions.join(', ')}`
           : 'How do you feel?'}
       >
-        <button
+        <Button
           ref={moodTriggerRef}
           type="button"
+          square
+          size={barButtonSize}
           onClick={() => setMoodPickerOpen(open => !open)}
           aria-expanded={moodPickerOpen}
           aria-label="Tag how you feel"
-          className={cn(
-            'ltm-touch-reach ltm-motion-fast inline-flex items-center transition-colors hover:bg-muted',
-            titleBarIconButtonClass,
-            moodPickerOpen && 'bg-muted',
-          )}
+          className={cn(moodPickerOpen && 'bg-foreground/[0.06]')}
         >
           <span
             className={cn(
-              'ltm-motion-fast rounded-full transition-colors',
-              titleBarIconSizeClass,
+              'ltm-motion-fast h-4 w-4 rounded-full transition-colors',
               // Hollow while unset — a filled grey circle looks like a mood you
               // did not choose rather than a mood you have not chosen.
               moodDotClass ?? 'border-2 border-muted-foreground/50',
             )}
           />
-        </button>
+        </Button>
       </TitleBarTipBlock>
       {moodPickerOpen && (
         <PopoverBlock {...hangFrom(moodTriggerRef)} onClose={() => setMoodPickerOpen(false)} label="How do you feel?" scroll={false} className="rounded-xl">
@@ -236,21 +230,18 @@ function CreateTab() {
       <TitleBarTipBlock
         label={composer.tags.length > 0 ? composer.tags.join(', ') : 'Add tags'}
       >
-        <button
+        <Button
           ref={tagsTriggerRef}
           type="button"
+          square
+          size={barButtonSize}
           onClick={() => setTagsPopoverOpen(open => !open)}
           aria-expanded={tagsPopoverOpen}
           aria-label="Add tags"
-          className={cn(
-            'ltm-touch-reach ltm-motion-fast inline-flex items-center transition-colors hover:bg-muted hover:text-foreground',
-            titleBarIconButtonClass,
-            composer.tags.length > 0 ? 'text-foreground' : 'text-muted-foreground',
-            tagsPopoverOpen && 'bg-muted text-foreground',
-          )}
+          className={cn(tagsPopoverOpen && 'bg-foreground/[0.06]', (tagsPopoverOpen || composer.tags.length > 0) && 'text-foreground')}
         >
-          <Tag className={cn(titleBarIconSizeClass, composer.tags.length > 0 && 'fill-current')} />
-        </button>
+          <Tag className={cn(composer.tags.length > 0 && 'fill-current')} />
+        </Button>
       </TitleBarTipBlock>
       )}
       {tagsPopoverOpen && (
@@ -364,44 +355,34 @@ function CreateTab() {
   ) : null
 
   const overflowButtonBlock = isPhoneSurface ? (
-    <button
+    <Button
       ref={overflowTriggerRef}
       type="button"
+      square
+      size={barButtonSize}
       onClick={() => setOverflowMenuOpen(open => !open)}
       aria-expanded={overflowMenuOpen}
       aria-label="More note controls"
-      className={cn(
-        'ltm-touch-reach ltm-motion-fast inline-flex items-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
-        titleBarIconButtonClass,
-        overflowMenuOpen && 'bg-muted text-foreground',
-      )}
+      className={cn(overflowMenuOpen && 'bg-foreground/[0.06] text-foreground')}
     >
-      <MoreHorizontal className={titleBarIconSizeClass} />
-    </button>
+      <MoreHorizontal />
+    </Button>
   ) : null
 
   // To dos only: they append items, so they are submitted, not saved.
   const manualSaveButtonBlock = isTodoMode ? (
-    <button
+    <Button
       type="button"
+      size="sm"
       onClick={composer.save}
-      disabled={!composer.canSave}
-      title={isTodoMode ? 'Append these items to the todo note' : 'Save note'}
-      className={cn(
-        'ltm-motion-fast inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors',
-        composer.saveFeedbackVisible && !composer.saving
-          ? 'text-success'
-          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-        !composer.canSave && 'opacity-40',
-      )}
+      disabled={!composer.canSave && !composer.saving}
+      busy={composer.saving}
+      done={composer.saveFeedbackVisible && !composer.saving ? 'Saved' : null}
+      title="Append these items to the todo note"
     >
-      {composer.saving
-        ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        : <Save className="h-3.5 w-3.5" />}
-      <span className="hidden sm:inline">
-        {composer.saveFeedbackVisible && !composer.saving ? 'Saved' : 'Save'}
-      </span>
-    </button>
+      <Save />
+      Save
+    </Button>
   ) : null
 
   // Window-level fallback for Cmd+S. The CM6 keymap covers the editor when it
@@ -433,7 +414,7 @@ function CreateTab() {
         void composer.requestSave().then(() => setSaveConfirmToken(Date.now()))
       }}
       currentPath={composer.targetPath ?? ''}
-      placeholder={composer.makeThisTodo ? 'One task per line...' : "What's on your mind?"}
+      placeholder={composer.makeThisTodo ? 'One task per line…' : "What's on your mind?"}
       headerControlsContainer={editorControlsSlot}
       headerControlsLayout={isPhoneSurface ? 'menu' : 'bar'}
       // Desktop: Mindmap lives in the formatting toolbar only — the bar keeps
@@ -565,19 +546,18 @@ function CreateTab() {
     // muted, a tint only on hover. Phone keeps the
     // bare + at tap size — its bar has no room for the word.
     <TitleBarTipBlock label="New note in this folder">
-      <button
+      <Button
         type="button"
+        variant={isPhoneSurface ? undefined : 'outline'}
+        square={isPhoneSurface}
+        size={barButtonSize}
         onClick={() => { void composer.startNewNote() }}
         disabled={composer.startingNewNote || !composer.destinationPath}
         aria-label="New note in this folder"
-        className={cn(
-          'ltm-touch-reach ltm-motion-fast inline-flex items-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40',
-          isPhoneSurface ? titleBarIconButtonClass : 'shrink-0 gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-xs font-semibold',
-        )}
       >
-        <Plus className={isPhoneSurface ? titleBarIconSizeClass : 'h-3.5 w-3.5 shrink-0'} />
-        {!isPhoneSurface && 'New Note'}
-      </button>
+        <Plus />
+        {!isPhoneSurface && 'New note'}
+      </Button>
     </TitleBarTipBlock>
   ) : null
 
@@ -807,14 +787,7 @@ function CreateTab() {
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border/60 bg-background px-4 py-3">
           <span className="text-sm font-medium">Note settings</span>
-          <button
-            type="button"
-            onClick={() => setComposerPanelOpen(false)}
-            aria-label="Close note settings"
-            className="rounded-full p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <IconButtonBlock size="sm" icon={X} label="Close note settings" onClick={() => setComposerPanelOpen(false)} />
         </div>
         {noteConfigBlock}
       </div>
@@ -856,21 +829,14 @@ function CreateTab() {
           status line owns those. Information fades on its own; an error
           stays until the next action clears it. */}
       {composer.message && (
-        <div className="ltm-animate-fade-in mx-auto flex w-fit max-w-2xl items-center gap-2 rounded-lg border border-border/60 bg-muted/40 py-1.5 pl-3 pr-1.5 text-body text-muted-foreground">
+        <div className="ltm-animate-fade-in mx-auto flex w-fit max-w-2xl items-center gap-2 rounded-control border border-border/60 bg-muted/40 py-1.5 pl-3 pr-1 text-body text-muted-foreground">
           <Info className="h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0">{composer.message}</span>
-          <button
-            type="button"
-            onClick={() => composer.setMessage(null)}
-            aria-label="Dismiss"
-            className="ltm-motion-fast shrink-0 rounded p-1 transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-3 w-3" />
-          </button>
+          <IconButtonBlock size="sm" icon={X} label="Dismiss" className="-my-1" onClick={() => composer.setMessage(null)} />
         </div>
       )}
       {composer.error && (
-        <div className="mx-auto flex w-fit max-w-2xl items-center gap-2 rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/5 px-3 py-1.5 text-body text-destructive-strong">
+        <div className="mx-auto flex w-fit max-w-2xl items-center gap-2 rounded-control border border-destructive-vivid/30 bg-destructive-vivid/5 px-3 py-1.5 text-body text-destructive-strong">
           <TriangleAlert className="h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0">{composer.error}</span>
         </div>
@@ -901,7 +867,7 @@ function CreateTab() {
           )}
           <div className="relative flex min-h-0 flex-1 flex-col">
             <NoteDraftBannerBlock
-              drafts={composer.recoverableDrafts} phone={isPhoneSurface}
+              drafts={composer.recoverableDrafts} besideFile={composer.draftsBesideFile} phone={isPhoneSurface}
               onRestore={composer.recoverDraft} onDiscard={(id) => { void composer.discardDraft(id) }}
             />
             <div className="min-h-0 flex-1">

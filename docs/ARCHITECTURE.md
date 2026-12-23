@@ -71,8 +71,9 @@ Special vault directories the app owns (all optional/opt-in):
 - `ai-raw/` — raw harvested signals (Apple Screen Time mirror, GoodNotes reading log). Gated by
   the `writeAiRaw` pref, **off by default** for new users.
 - `ai-activity/` — AI-session digests/summaries. Gated by `writeAiActivity`, off by default.
-- The organizer workspace (e.g. `lifeblood_systems/thinkingspace.ai/thinking-organizer/`) —
-  agent tasks/plans/handoffs as ordinary YAML notes.
+- An organizer workspace (`<project>/thinking-organizer/`), where a project has one: tasks and
+  ideas as ordinary YAML notes. An agent's own work is recorded in Threads instead
+  ([THINKSPC-CLI.md](reference/THINKSPC-CLI.md)).
 
 ## Storage locations outside the vault
 

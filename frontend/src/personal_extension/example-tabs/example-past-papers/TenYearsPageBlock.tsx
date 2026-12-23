@@ -1,4 +1,4 @@
-import { ListGroupBlock, ListRowBlock, NumberGridBlock, TabPageBlock, TabSectionBlock, WorkspacePanelBlock, formatTabCountBlock, formatTabPercentBlock } from '@/components/kit'
+import { ListGroupBlock, ListRowBlock, NumberGridBlock, TabPageBlock, TabSectionBlock, WorkspacePanelBlock, formatTabCountBlock, formatTabPercentBlock, TextLinkBlock } from '@/components/kit'
 import { changesOf } from './planBlock'
 import type { Studying } from './studyingBlock'
 
@@ -21,7 +21,7 @@ export default function TenYearsPageBlock({ studying, onTopic, onQuestion, onPap
           ]}
           rows={standing.topics.map(({ topic, years, able }) => ({
             key: topic.id,
-            label: <button type="button" /* kit-exception: a row label that opens its topic, inside the kit's grid */ className="whitespace-nowrap py-1.5 text-left text-body font-medium hover:text-info" onClick={() => onTopic(topic.id)}>{topic.title}</button>,
+            label: <TextLinkBlock className="whitespace-nowrap py-1.5 text-body font-medium" onClick={() => onTopic(topic.id)}>{topic.title}</TextLinkBlock>,
             cells: [
               ...years.map(({ paper, marks, questions: asked }) => ({
                 value: marks || null,

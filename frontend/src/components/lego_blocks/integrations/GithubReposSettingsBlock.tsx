@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useCallback, useEffect, useState } from 'react'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
@@ -20,7 +21,7 @@ import {
 
 const held = (repo: GithubReposStateOrch['repos'][number]) => {
   if (!repo.commitSha) return 'not read yet'
-  const when = repo.committedAt ? new Date(repo.committedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''
+  const when = repo.committedAt ? new Date(repo.committedAt).toLocaleString(appLocaleBlock(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''
   return `last commit ${when} (${repo.commitSha.slice(0, 7)})`
 }
 
@@ -77,8 +78,8 @@ export default function GithubReposSettingsBlock() {
           )}
           control={(
             <div className="flex shrink-0 items-center gap-1">
-              <Button size="sm" variant="ghost" disabled={busy || !saved} onClick={() => { void run(() => refreshGithubRepoOrch(repo.id), undefined, repo.id) }}>Check now</Button>
-              {!repo.auto && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { void run(() => removeGithubRepoOrch(repo.id), undefined, repo.id) }}>Remove</Button>}
+              <Button variant="outline" disabled={busy || !saved} onClick={() => { void run(() => refreshGithubRepoOrch(repo.id), undefined, repo.id) }}>Check now</Button>
+              {!repo.auto && <Button variant="outline" destructive disabled={busy} onClick={() => { void run(() => removeGithubRepoOrch(repo.id), undefined, repo.id) }}>Remove</Button>}
             </div>
           )}
         />
@@ -95,8 +96,8 @@ export default function GithubReposSettingsBlock() {
           onSubmit={() => { if (name.trim()) void run(() => addGithubRepoOrch(name.trim(), branch.trim()), () => { setName(''); setBranch(''); setAdding(false) }) }}
           footer={(
             <>
-              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setAdding(false)}>Cancel</Button>
-              <Button type="submit" size="sm" disabled={busy || !name.trim()}>{busy ? 'Adding…' : 'Add'}</Button>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => setAdding(false)}>Cancel</Button>
+              <Button type="submit" disabled={!busy && !name.trim()} busy={busy}>Add</Button>
             </>
           )}
         >

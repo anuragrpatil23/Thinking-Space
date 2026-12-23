@@ -1,4 +1,5 @@
 import { Eye, EyeOff, PanelLeft, PanelLeftClose } from 'lucide-react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { cn } from '@/lib/utils'
 import type { SidebarChromeBlock } from '@/services/lego_blocks/units/sidebarChromeBlock'
 
@@ -22,7 +23,8 @@ export interface SidebarChromeButtonBlockProps {
   wrap?: boolean
 }
 
-const BASE_BUTTON_CLASS = 'ltm-sidebar-chrome-toggle ltm-motion-fast inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground'
+// The panel's own surface, so it reads as part of the sidebar below it (index.css).
+const BASE_BUTTON_CLASS = 'ltm-sidebar-chrome-toggle'
 
 const VARIANT_CLASSES: Record<NonNullable<SidebarChromeButtonBlockProps['variant']>, string> = {
   default: 'border border-border/60 bg-background/85',
@@ -51,25 +53,27 @@ export default function SidebarChromeButtonBlock({
 
   const buttons = (
     <>
-      <button
+      <Button
         type="button"
+        square
         onClick={block.dispatchToggle}
         className={cn(BASE_BUTTON_CLASS, variantClass)}
         aria-label={toggleLabel}
         title={toggleShortcutHint ? `${toggleLabel} (${toggleShortcutHint})` : toggleLabel}
       >
-        {collapsed ? <PanelLeft className="h-3.5 w-3.5" /> : <PanelLeftClose className="h-3.5 w-3.5" />}
-      </button>
+        {collapsed ? <PanelLeft /> : <PanelLeftClose />}
+      </Button>
       {showHeaderBtn && (
-        <button
+        <Button
           type="button"
+          square
           onClick={block.dispatchToggleHeader}
           className={cn(BASE_BUTTON_CLASS, variantClassHeader)}
           aria-label={headerLabel}
           title={headerToggleShortcutHint ? `${headerLabel} (${headerToggleShortcutHint})` : headerLabel}
         >
-          {headerVisible ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-        </button>
+          {headerVisible ? <EyeOff /> : <Eye />}
+        </Button>
       )}
     </>
   )

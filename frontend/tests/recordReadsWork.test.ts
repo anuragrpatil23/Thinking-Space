@@ -13,13 +13,12 @@ const files = new Map<string, { text: string; mtimeMs: number }>()
 const within = (dir: string) => [...files.keys()].filter(path => path.startsWith(`${dir}/`)).map(path => path.slice(dir.length + 1)).filter(name => !name.includes('/'))
 const reads: string[] = []
 const fs = {
-  // Only what is there counts: asking for a log that a project does not have reads nothing, and makes certain it is not there.
-  read: async (path: string) => { const file = files.get(path); if (!file) throw new Error(`No such file: ${path}`); reads.push(path); return file.text },
+  read: async (path: string) => { reads.push(path); const file = files.get(path); if (!file) throw new Error(`No such file: ${path}`); return file.text },
   // The same time after its own writing, as for two writes within one tick.
   write: async (path: string, text: string) => { files.set(path, { text, mtimeMs: files.get(path)?.mtimeMs ?? 1 }) },
   delete: async (path: string) => { files.delete(path) },
   exists: async (path: string) => files.has(path),
-  stat: async (path: string) => { const { text, mtimeMs } = files.get(path)!; return { mtime: mtimeMs / 1000, ctime: 0, size: text.length } },
+  stat: async (path: string) => { const file = files.get(path); if (!file) throw new Error(`No such file: ${path}`); const { text, mtimeMs } = file; return { mtime: mtimeMs / 1000, ctime: 0, size: text.length } },
   mkdir: async () => undefined,
   list: async (dir: string) => ({ files: within(dir), folders: [] }),
   listFileStats: async (dir: string) => within(dir).map(name => { const { text, mtimeMs } = files.get(`${dir}/${name}`)!; return { name, mtimeMs, size: text.length } }),

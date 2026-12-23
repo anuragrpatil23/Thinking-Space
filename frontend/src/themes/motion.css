@@ -36,6 +36,25 @@
    mentioning, so a quick load never flashes it. The delay is the stylesheet's, no timer. */
 .ltm-waiting { animation: ltm-scrim-in 200ms ease-out 900ms backwards; }
 
+/* What stands in for something loading: a wait too short to see shows nothing at all, but keeps
+   its room from the start. With reduced motion it still waits, and then is simply there. */
+.ltm-waiting-soon { animation: ltm-scrim-in 120ms ease-out 200ms backwards; }
+
+/* The same shapes with a soft gap in their middle once Clawd is there, on whatever ground they lie. */
+@keyframes ltm-waiting-gap { from { mask-image: none; } }
+.ltm-waiting-gap {
+  mask-image: radial-gradient(ellipse 190px 85px at center, transparent 72%, #000);
+  animation: ltm-scrim-in 120ms ease-out 200ms backwards, ltm-waiting-gap 1ms linear 900ms backwards;
+}
+
+/* A place kept behind the one in front (KeptLayerBlock) stands still, and goes on where it was. */
+[data-ltm-place-hidden] *, [data-ltm-place-hidden] *::before, [data-ltm-place-hidden] *::after { animation-play-state: paused !important; }
+
+/* The canvas's edge glows run only while one shows. See-through they still had the page work out
+   its styles at every screen refresh, a tenth of a processor all day (CanvasSurfaceOrch draws them). */
+[data-canvas-edge][data-active='false'] { animation-play-state: paused !important; }
+
 @media (prefers-reduced-motion: reduce) {
+  .ltm-waiting, .ltm-waiting-soon, .ltm-waiting-gap { animation-duration: 1ms; }
   .ltm-opens, .ltm-opens-side, .ltm-scrim, .ltm-popover:not(.pointer-events-none) { animation: none; }
 }

@@ -20,7 +20,7 @@ export default function AskedForAccountsOrch() {
         <DialogBlock
           title="GitHub key"
           onClose={close}
-          footer={<Button type="button" size="sm" onClick={close}>Done</Button>}
+          footer={<Button type="button" onClick={close}>Done</Button>}
         >
           <SecretFieldBlock label="Key" secret={key} hint="A fine-grained token that can read issues and contents of this one repository." />
         </DialogBlock>
@@ -31,8 +31,8 @@ export default function AskedForAccountsOrch() {
           onClose={close}
           footer={(
             <>
-              {mail.saved && <Button type="button" size="sm" variant="ghost" onClick={() => void mail.forget().then(close)}>Sign out</Button>}
-              <Button type="button" size="sm" disabled={mail.busy || !address.trim() || !secret} onClick={() => void mail.login(address.trim(), secret, host.trim()).then((ok) => { if (ok) close() })}>{mail.busy ? 'Signing in…' : 'Sign in'}</Button>
+              {mail.saved && <Button type="button" variant="outline" onClick={() => void mail.forget().then(close)}>Sign out</Button>}
+              <Button type="button" disabled={!mail.busy && (!address.trim() || !secret)} onClick={() => void mail.login(address.trim(), secret, host.trim()).then((ok) => { if (ok) close() })} busy={mail.busy} busyLabel="Signing in…">Sign in</Button>
             </>
           )}
         >

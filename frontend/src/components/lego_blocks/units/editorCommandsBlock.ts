@@ -1,7 +1,9 @@
 import {
   Bold,
+  Brackets,
   Code,
   SquareCode,
+  Grid2x2Check,
   Heading1,
   Heading2,
   Heading3,
@@ -69,9 +71,6 @@ export interface EditorCommandBlock {
   syntax?: string
   /** Extra slash-menu match terms beyond the label (never shown). */
   keywords?: readonly string[]
-  /** Rendered instead of the icon on the toolbar, for the two commands that
-   *  have always been text buttons there. */
-  toolbarGlyph?: string
   patch: EditorPatchFactoryBlock
 }
 
@@ -305,10 +304,9 @@ export const EDITOR_COMMANDS_BLOCK: readonly EditorCommandBlock[] = [
     id: 'wikilink',
     label: 'Wikilink',
     group: 'Insert',
-    icon: Link2,
+    icon: Brackets,
     syntax: '[[ ]]',
     keywords: ['note', 'backlink', 'internal'],
-    toolbarGlyph: '[[ ]]',
     patch: insertWikilinkBlock,
   },
   {
@@ -324,9 +322,8 @@ export const EDITOR_COMMANDS_BLOCK: readonly EditorCommandBlock[] = [
     id: 'formatTable',
     label: 'Format table',
     group: 'Insert',
-    icon: Table,
+    icon: Grid2x2Check,
     keywords: ['align', 'tidy'],
-    toolbarGlyph: 'Fmt Tbl',
     patch: formatMarkdownTableAtSelectionBlock,
   },
   {

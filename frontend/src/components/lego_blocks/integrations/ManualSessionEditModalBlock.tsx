@@ -1,3 +1,4 @@
+import { humanDurationBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -43,16 +44,6 @@ function msToLocalTime(ms: number): string {
   const d = new Date(ms)
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
-function fmtDurationMs(ms: number): string {
-  if (ms <= 0) return '0m'
-  const totalMin = Math.round(ms / 60_000)
-  const h = Math.floor(totalMin / 60)
-  const m = totalMin % 60
-  if (h === 0) return `${m}m`
-  if (m === 0) return `${h}h`
-  return `${h}h ${m}m`
-}
-
 /** Project combobox: filter existing projects, or deliberately create a new
  *  label only when nothing matches — keeps "Painting/painting" from splitting. */
 function ProjectCombobox({
@@ -198,26 +189,26 @@ export default function ManualSessionEditModalBlock({
       footer={(
         <>
           {isEdit && (
-            <Button type="button" size="sm" variant="ghost" onClick={handleDelete} disabled={saving} className="mr-auto text-destructive-strong hover:bg-destructive-vivid/10 hover:text-destructive-strong">
-              <APP_ICONS.delete className="mr-1.5 h-3.5 w-3.5" />
+            <Button type="button" variant="outline" destructive className="mr-auto" onClick={handleDelete} disabled={saving}>
+              <APP_ICONS.delete />
               Delete
             </Button>
           )}
-          <Button type="button" size="sm" variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="button" size="sm" onClick={handleSave} disabled={!isValid || saving}>
-            {saving ? 'Saving…' : isEdit ? 'Save' : 'Log session'}
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button type="button" onClick={handleSave} disabled={!saving && !isValid} busy={saving}>
+            {isEdit ? 'Save' : 'Log session'}
           </Button>
         </>
       )}
     >
     <div className="space-y-3 text-xs">
       <label className="flex flex-col gap-1">
-        <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Project / activity</span>
+        <span className="text-caption text-muted-foreground">Project / activity</span>
         <ProjectCombobox value={project} onChange={setProject} projects={knownProjects} />
       </label>
 
       <label className="flex flex-col gap-1">
-        <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">What did you do?</span>
+        <span className="text-caption text-muted-foreground">What did you do?</span>
         <InlineEditorBlock
           value={topic}
           placeholder="e.g. Studio session — landscape"
@@ -230,7 +221,7 @@ export default function ManualSessionEditModalBlock({
 
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1">
-          <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Date</span>
+          <span className="text-caption text-muted-foreground">Date</span>
           <InputBlock
             type="date"
             value={date}
@@ -239,7 +230,7 @@ export default function ManualSessionEditModalBlock({
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Start</span>
+          <span className="text-caption text-muted-foreground">Start</span>
           <InputBlock
             type="time"
             value={startTime}
@@ -251,7 +242,7 @@ export default function ManualSessionEditModalBlock({
 
       <div className="flex items-end gap-3">
         <label className="flex flex-col gap-1">
-          <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Hours</span>
+          <span className="text-caption text-muted-foreground">Hours</span>
           <InputBlock
             type="number" min={0} step={1} value={hours}
             onChange={e => setHours(e.target.value)}
@@ -259,7 +250,7 @@ export default function ManualSessionEditModalBlock({
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Minutes</span>
+          <span className="text-caption text-muted-foreground">Minutes</span>
           <InputBlock
             type="number" min={0} max={59} step={5} value={minutes}
             onChange={e => setMinutes(e.target.value)}
@@ -268,13 +259,13 @@ export default function ManualSessionEditModalBlock({
         </label>
         <div className="ml-auto flex items-baseline gap-1.5 pb-1.5 text-caption">
           <span className="text-muted-foreground">Duration</span>
-          <span className="tabular-nums text-foreground/85">{fmtDurationMs(durationMs)}</span>
+          <span className="tabular-nums text-foreground/85">{humanDurationBlock(durationMs)}</span>
         </div>
       </div>
 
       <div className="flex flex-col gap-1">
         <span
-          className="text-micro uppercase tracking-[0.1em] text-muted-foreground"
+          className="text-caption text-muted-foreground"
           onMouseDown={(e) => { e.preventDefault(); noteRef.current?.focus() }}
         >Note (optional)</span>
         <div

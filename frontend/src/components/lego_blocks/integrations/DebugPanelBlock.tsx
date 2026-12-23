@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { X, Check, ChevronDown, ChevronRight, Info, Bug, Cpu } from 'lucide-react'
+import { X, ChevronDown, ChevronRight, Info, Bug, Cpu } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
   readReadingTraceBlock,
@@ -20,6 +20,11 @@ import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResiza
 import KeptSheetFocusBlock from '@/components/lego_blocks/units/KeptSheetFocusBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import { ViewTabsBlock } from '@/components/lego_blocks/units/ui/ViewTabsBlock'
+import ChipBadgeBlock, { type LabelToneBlock } from '@/components/lego_blocks/units/ChipBadgeBlock'
 
 interface DebugPanelBlockProps {
   entries: DebugLogEntryBlock[]
@@ -63,35 +68,35 @@ interface DebugHostPerformanceSnapshotBlock {
 
 const LEVEL_CONFIG: Record<DebugLogLevel, {
   icon: typeof APP_ICONS.error
-  badge: string
+  tone: LabelToneBlock
   text: string
   rail: string
   bg: string
 }> = {
   error: {
     icon: APP_ICONS.error,
-    badge: 'bg-destructive-vivid/15 text-destructive-strong border-destructive-vivid/30',
+    tone: 'bad',
     text: 'text-destructive',
     rail: 'bg-destructive-vivid',
     bg: 'hover:bg-destructive-vivid/[0.04]',
   },
   warn: {
     icon: APP_ICONS.warning,
-    badge: 'bg-warning-vivid/15 text-warning-strong border-warning-vivid/30',
+    tone: 'warning',
     text: 'text-warning',
     rail: 'bg-warning-vivid',
     bg: 'hover:bg-warning-vivid/[0.04]',
   },
   info: {
     icon: Info,
-    badge: 'bg-tone-blue-vivid/15 text-tone-blue border-tone-blue-vivid/30',
+    tone: 'info',
     text: 'text-tone-blue',
     rail: 'bg-tone-blue-vivid',
     bg: 'hover:bg-tone-blue-vivid/[0.04]',
   },
   debug: {
     icon: Info,
-    badge: 'bg-muted/60 text-muted-foreground border-border/40',
+    tone: 'neutral',
     text: 'text-muted-foreground',
     rail: 'bg-muted-foreground/40',
     bg: 'hover:bg-muted/30',
@@ -154,11 +159,9 @@ function LogEntry({ entry }: { entry: DebugLogEntryBlock }) {
 
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex flex-wrap items-center gap-1.5">
-            <span className={`inline-flex items-center rounded-md border px-1.5 py-px text-micro font-semibold uppercase tracking-[0.06em] ${cfg.badge}`}>
-              {entry.level}
-            </span>
+            <ChipBadgeBlock tone={cfg.tone} size="sm">{entry.level}</ChipBadgeBlock>
             {entry.source && (
-              <span className="rounded-md bg-muted/60 px-1.5 py-px font-mono text-micro text-muted-foreground">
+              <span className="font-mono text-micro text-muted-foreground">
                 {entry.source}
               </span>
             )}
@@ -170,25 +173,21 @@ function LogEntry({ entry }: { entry: DebugLogEntryBlock }) {
           <p className="break-words text-body leading-snug text-foreground/90">{message}</p>
 
           {hasExtra && (
-            <button
-              type="button"
-              onClick={() => setExpanded(v => !v)}
-              className="mt-1.5 inline-flex items-center gap-0.5 text-caption text-muted-foreground transition-colors hover:text-foreground"
-            >
-              {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+            <Button type="button" variant="link" size="sm" aria-expanded={expanded} onClick={() => setExpanded(v => !v)}>
+              {expanded ? <ChevronDown /> : <ChevronRight />}
               {expanded ? 'Hide details' : 'Show details'}
-            </button>
+            </Button>
           )}
 
           {expanded && (
             <div className="mt-2 space-y-2">
               {entry.details && (
-                <pre className="whitespace-pre-wrap break-words rounded-md border border-border/40 bg-muted/30 px-3 py-2 font-mono text-caption leading-relaxed text-muted-foreground">
+                <pre className="whitespace-pre-wrap break-words rounded-control bg-muted/60 px-3 py-2 font-mono text-caption leading-relaxed text-muted-foreground">
                   {humanizeMessageBlock(entry.details)}
                 </pre>
               )}
               {entry.stack && (
-                <pre className="whitespace-pre-wrap break-words rounded-md border border-destructive-vivid/20 bg-destructive-vivid/[0.06] px-3 py-2 font-mono text-caption leading-relaxed text-destructive/90">
+                <pre className="whitespace-pre-wrap break-words rounded-control bg-destructive-vivid/[0.06] px-3 py-2 font-mono text-caption leading-relaxed text-destructive/90">
                   {entry.stack}
                 </pre>
               )}
@@ -196,14 +195,14 @@ function LogEntry({ entry }: { entry: DebugLogEntryBlock }) {
           )}
         </div>
 
-        <button
-          type="button"
+        <IconButtonBlock
+          size="sm"
+          icon={APP_ICONS.copy}
+          label="Copy entry"
           onClick={handleCopy}
-          aria-label="Copy entry"
-          className="mt-0.5 shrink-0 rounded-md p-1 text-muted-foreground/50 opacity-0 transition-all hover:bg-muted/60 hover:text-foreground group-hover:opacity-100"
-        >
-          {copied ? <Check className="h-3 w-3 text-success-vivid" /> : <APP_ICONS.copy className="h-3 w-3" />}
-        </button>
+          done={copied ? 'Copied' : null}
+          className="-my-1 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+        />
       </div>
     </div>
   )
@@ -228,7 +227,7 @@ function ReadingTraceTabBlock({
   }
   return (
     <div className="space-y-3 p-3 text-xs">
-      <div className="rounded-lg border border-border/60 p-2">
+      <div className="rounded-control bg-muted/60 px-3 py-2">
         <div className="mb-1 font-medium text-foreground/80">Measuring now</div>
         {live ? (
           <pre className="overflow-x-auto whitespace-pre-wrap break-all text-muted-foreground">
@@ -241,7 +240,7 @@ function ReadingTraceTabBlock({
           </p>
         )}
       </div>
-      <div className="rounded-lg border border-border/60 p-2">
+      <div className="rounded-control bg-muted/60 px-3 py-2">
         <div className="mb-1 font-medium text-foreground/80">Recent outcomes</div>
         {trace.length === 0 ? (
           <p className="text-muted-foreground/60">No reading events yet this session.</p>
@@ -326,8 +325,8 @@ function MetricRow({ label, value, sub }: { label: string; value: string; sub?: 
 
 function MetricSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2">
-      <p className="mb-1 text-micro font-semibold uppercase tracking-widest text-muted-foreground/50">{title}</p>
+    <div className="rounded-control bg-muted/60 px-3 py-2">
+      <p className="mb-1 text-caption font-semibold text-muted-foreground/50">{title}</p>
       <div className="divide-y divide-border/30">{children}</div>
     </div>
   )
@@ -395,7 +394,7 @@ function FrameRecorderSection() {
   }
 
   return (
-    <MetricSection title="Frame Timing">
+    <MetricSection title="Frame timing">
       <div className="flex items-center gap-1.5 pb-2">
         <InputBlock
           value={label}
@@ -404,25 +403,13 @@ function FrameRecorderSection() {
           disabled={recording}
           className="h-7 min-w-0 flex-1 px-2 py-1 text-caption"
         />
-        <button
-          type="button"
-          onClick={recording ? stop : start}
-          className={`shrink-0 rounded px-2.5 py-1 text-caption font-medium ${
-            recording
-              ? 'bg-destructive-vivid/15 text-destructive-strong'
-              : 'bg-primary text-primary-foreground'
-          }`}
-        >
+        <Button type="button" size="sm" variant={recording ? 'outline' : 'default'} onClick={recording ? stop : start}>
           {recording ? 'Stop' : 'Record'}
-        </button>
+        </Button>
         {recordings.length > 0 && (
-          <button
-            type="button"
-            onClick={() => { clearFrameRecordingsBlock(); setRecordings([]) }}
-            className="shrink-0 rounded px-2 py-1 text-caption text-muted-foreground hover:bg-accent/60"
-          >
+          <Button type="button" size="sm" variant="outline" destructive onClick={() => { clearFrameRecordingsBlock(); setRecordings([]) }}>
             Clear
-          </button>
+          </Button>
         )}
       </div>
 
@@ -524,14 +511,14 @@ function PerformanceTab() {
       <FrameRecorderSection />
       {hostMetrics && (
         <>
-          <MetricSection title="App Health">
+          <MetricSection title="App health">
             <MetricRow label="App CPU" value={fmtPercent(hostMetrics.appCpuPercent)} sub={`${hostMetrics.logicalCpuCount} logical cores`} />
-            <MetricRow label="App RAM Used" value={fmtBytes(hostMetrics.appMemoryWorkingSetBytes)} sub={`${hostMetrics.processCount} processes`} />
-            <MetricRow label="App Peak RAM" value={fmtBytes(hostMetrics.appMemoryPeakWorkingSetBytes)} />
+            <MetricRow label="App RAM used" value={fmtBytes(hostMetrics.appMemoryWorkingSetBytes)} sub={`${hostMetrics.processCount} processes`} />
+            <MetricRow label="App peak RAM" value={fmtBytes(hostMetrics.appMemoryPeakWorkingSetBytes)} />
             <MetricRow label="Threads" value={hostMetrics.threadCount != null ? String(hostMetrics.threadCount) : 'Unavailable'} sub={`${hostMetrics.rendererProcessCount} renderer · ${hostMetrics.utilityProcessCount} utility`} />
           </MetricSection>
 
-          <MetricSection title="App Memory">
+          <MetricSection title="App memory">
             <MetricRow label="RAM Used" value={fmtBytes(hostMetrics.appMemoryWorkingSetBytes)} sub={`${hostMetrics.processCount} processes`} />
             <MetricRow label="Peak RAM" value={fmtBytes(hostMetrics.appMemoryPeakWorkingSetBytes)} />
             <div className="pb-1.5 pt-0.5">
@@ -558,7 +545,7 @@ function PerformanceTab() {
             )}
           </MetricSection>
 
-          <MetricSection title="Top Processes">
+          <MetricSection title="Top processes">
             {hostMetrics.topProcesses.map((processMetric) => (
               <div key={`${processMetric.pid}-${processMetric.type}`} className="flex items-start justify-between gap-3 py-1.5">
                 <div className="min-w-0">
@@ -581,7 +568,7 @@ function PerformanceTab() {
       )}
 
       {hostMetricsError && (
-        <MetricSection title="Host Metrics">
+        <MetricSection title="Host metrics">
           <div className="py-2 text-xs text-muted-foreground/50">{hostMetricsError}</div>
         </MetricSection>
       )}
@@ -590,7 +577,7 @@ function PerformanceTab() {
       {mem ? (
         <MetricSection title="Memory">
           <MetricRow label="JS Heap Used" value={fmtBytes(mem.used)} sub={`/ ${fmtBytes(mem.total)} allocated`} />
-          <MetricRow label="Heap Limit" value={fmtBytes(mem.limit)} />
+          <MetricRow label="Heap limit" value={fmtBytes(mem.limit)} />
           <div className="pb-1.5 pt-0.5">
             <HeapBar used={mem.used} limit={mem.limit} />
           </div>
@@ -610,7 +597,7 @@ function PerformanceTab() {
 
       {/* Navigation timing */}
       {nav && (
-        <MetricSection title="Navigation Timing">
+        <MetricSection title="Navigation timing">
           <MetricRow label="DNS lookup" value={`${Math.round(nav.domainLookupEnd - nav.domainLookupStart)} ms`} />
           <MetricRow label="TCP connect" value={`${Math.round(nav.connectEnd - nav.connectStart)} ms`} />
           <MetricRow label="TTFB" value={`${Math.round(nav.responseStart - nav.requestStart)} ms`} />
@@ -704,8 +691,8 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
         aria-label="Debug console"
         aria-hidden={!isOpen}
         data-ltm-sheet={isOpen ? '' : undefined} style={{ width: `min(96vw, ${sheet.width}px)` }}
-        className={`fixed right-0 top-0 z-[89] flex h-full flex-col outline-none border-l border-border/60 bg-background/95 backdrop-blur-xl transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isOpen ? 'translate-x-0 shadow-2xl' : 'translate-x-full'
+        className={`fixed right-0 top-0 z-[89] flex h-full flex-col outline-none border-l border-border/60 bg-background/95 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isOpen ? 'translate-x-0 shadow-2xl backdrop-blur-xl' : 'translate-x-full'
         }`}
       >
         {/* Header */}
@@ -714,71 +701,28 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
           <span className="flex-1 text-sm font-semibold text-foreground">Debug Console</span>
           {!isOwnSurface && (
             <>
-              <button
-                type="button"
+              <IconButtonBlock
+                size="sm"
+                icon={APP_ICONS.copy}
+                label="Copy visible entries"
                 onClick={handleCopyAll}
                 disabled={filtered.length === 0}
-                title="Copy visible entries"
-                aria-label="Copy visible entries"
-                className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {copiedAll ? <Check className="h-3.5 w-3.5 text-success-vivid" /> : <APP_ICONS.copy className="h-3.5 w-3.5" />}
-              </button>
-              <button
-                type="button"
-                onClick={onClear}
-                disabled={entries.length === 0}
-                title="Clear all entries"
-                aria-label="Clear all entries"
-                className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <APP_ICONS.delete className="h-3.5 w-3.5" />
-              </button>
+                done={copiedAll ? 'Copied' : null}
+              />
+              <IconButtonBlock size="sm" icon={APP_ICONS.delete} label="Clear all entries" onClick={onClear} disabled={entries.length === 0} />
             </>
           )}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close debug panel"
-            className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+          <IconButtonBlock size="sm" icon={X} label="Close debug panel" onClick={onClose} />
         </div>
 
         {/* Tabs */}
-        <div className="ltm-nav-scroll flex shrink-0 gap-1 overflow-x-auto border-b border-border/50 px-2 pt-1">
-          {TABS.map(tab => {
-            const count = countFor(tab.id)
-            const isActive = activeTab === tab.id
-            const hasErrors = tab.id === 'error' && count > 0
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative shrink-0 whitespace-nowrap rounded-t px-3 py-2 text-xs font-medium transition-colors ${
-                  isActive
-                    ? 'text-foreground after:absolute after:bottom-0 after:left-2 after:right-2 after:h-px after:bg-foreground'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {tab.id === 'performance' && <Cpu className="h-3 w-3 shrink-0" />}
-                {tab.label}
-                {count > 0 && (
-                  <span className={`rounded px-1 py-px text-micro tabular-nums font-semibold ${
-                    hasErrors
-                      ? 'bg-destructive-vivid/20 text-destructive-vivid'
-                      : isActive
-                        ? 'bg-muted text-muted-foreground'
-                        : 'bg-muted/50 text-muted-foreground'
-                  }`}>
-                    {count > 999 ? '999+' : count}
-                  </span>
-                )}
-              </button>
-            )
-          })}
+        <div className="shrink-0 border-b border-border/50 px-4 py-2">
+          <ViewTabsBlock
+            ariaLabel="Debug console"
+            tabs={TABS.map(tab => ({ id: tab.id, label: tab.label, icon: tab.id === 'performance' ? Cpu : undefined, count: countFor(tab.id) || undefined }))}
+            value={activeTab}
+            onChange={id => setActiveTab(id as TabFilter)}
+          />
         </div>
 
         {/* Content */}
@@ -809,18 +753,18 @@ export default function DebugPanelBlock({ entries, isOpen, onClose, onClear }: D
               <span className="text-caption text-muted-foreground/60">
                 {filtered.length} entr{filtered.length === 1 ? 'y' : 'ies'}
               </span>
-              <button
-                type="button"
+              <ChipBlock
+                size="sm"
+                on={autoScroll}
                 onClick={() => {
                   setAutoScroll(v => {
                     if (!v && listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
                     return !v
                   })
                 }}
-                className={`text-caption transition-colors ${autoScroll ? 'text-tone-blue-vivid hover:text-tone-blue-strong' : 'text-muted-foreground/60 hover:text-muted-foreground'}`}
               >
-                {autoScroll ? 'Auto-scroll on' : 'Auto-scroll off'}
-              </button>
+                Auto-scroll
+              </ChipBlock>
             </div>
           </>
         )}

@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FieldActionBlock } from '@/components/lego_blocks/units/ui/ComposerBlock'
 import { ChevronRight } from 'lucide-react'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/lego_blocks/units/ui/select'
+import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import {
   getVaultPathKind,
   type VaultPathKind,
@@ -18,6 +11,10 @@ import {
 // walking one vault would double the filesystem calls and let the two pickers
 // disagree about what exists.
 import { fetchFolderChildrenBlock } from '@/services/lego_blocks/units/folderChildrenCacheBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { cn } from '@/lib/utils'
 
 function parseRecents(raw: string | null): string[][] {
   if (!raw) return []
@@ -312,7 +309,7 @@ export default function CascadingFolderPicker({
   }, [destinationPath])
 
   const destinationStateLabel = useMemo(() => {
-    if (destinationState === 'checking') return 'Checking destination status...'
+    if (destinationState === 'checking') return 'Checking destination status…'
     if (destinationState === 'folder') return 'Using existing folder'
     if (destinationState === 'missing') return 'Folder does not exist yet. It will be created on save.'
     if (destinationState === 'file') return 'Destination points to a file. Choose a folder path.'
@@ -332,39 +329,28 @@ export default function CascadingFolderPicker({
           return (
             <div key={index}>
               {level.loading ? (
-                <div className="flex h-10 w-full items-center justify-center rounded-lg border border-input">
-                  <APP_ICONS.loading className="h-4 w-4 animate-spin text-muted-foreground" />
-                </div>
+                <StateLineBlock kind="waiting">Reading the folders</StateLineBlock>
               ) : (
-                <Select
+                <NativeSelectBlock
+                  controlSize="lg"
+                  aria-label={index === 0 ? 'Folder' : 'Subfolder'}
                   value={level.selected || ''}
-                  onValueChange={(value) => { void handleSelect(index, value) }}
+                  onChange={event => { void handleSelect(index, event.target.value) }}
+                  className={cn('w-full', !level.selected && 'text-muted-foreground')}
                 >
-                  <SelectTrigger className="w-full rounded-full">
-                    <SelectValue placeholder={index === 0 ? 'Select folder...' : 'Select subfolder...'} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {level.options.map(option => (
-                      <SelectItem key={option} value={option}>
-                        {option}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  <option value="" disabled hidden>{index === 0 ? 'Select folder…' : 'Select subfolder…'}</option>
+                  {level.options.map(option => <option key={option}>{option}</option>)}
+                </NativeSelectBlock>
               )}
             </div>
           )
         })}
 
         {showGoDeeper && (
-          <button
-            type="button"
-            onClick={() => { void handleExpand() }}
-            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <ChevronRight className="h-3 w-3" />
+          <Button type="button" variant="outline" size="sm" onClick={() => { void handleExpand() }}>
+            <ChevronRight />
             Go deeper
-          </button>
+          </Button>
         )}
       </div>
 
@@ -407,13 +393,13 @@ export default function CascadingFolderPicker({
       {recents.length > 0 && (
         <div className="space-y-1.5 border-t border-border/40 pt-3">
           <label className="text-xs text-muted-foreground">Recent</label>
-          <div className="flex flex-col gap-1.5">
+          <div className="-mx-2 flex flex-col">
             {recents.slice(0, maxRecents).map((segments, index) => (
               <button
                 key={index}
                 type="button"
                 onClick={() => { void applyRecent(segments) }}
-                className="text-left rounded-full border border-border/60 bg-muted/30 px-3 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-colors break-words"
+                className={cn('block w-full break-words rounded-control px-2 py-1.5 text-left text-label text-foreground/80 transition-colors hover:bg-muted hover:text-foreground', FOCUS_RING_CLASS_BLOCK)}
               >
                 {normalizeSegments(segments).join(' / ')}
               </button>

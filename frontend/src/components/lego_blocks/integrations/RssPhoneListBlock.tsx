@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Bookmark, Check, Circle, ListFilter, Star } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -16,6 +17,8 @@ import type { RssDayInboxBlock, RssStoryBlock } from '@/services/lego_blocks/uni
 import { rssDayLabelBlock, rssStoryOthersLabelBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { hasTagBlock } from '@/services/lego_blocks/units/tagBlock'
 import { cn } from '@/lib/utils'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
+import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 // The Feed on the iPhone, as Mail and News lay out a list (approved mock,
 // _briefs/feed-phone-mockup.html, 2026-12-22): one large title that folds into
@@ -44,6 +47,8 @@ interface Props {
   presetTags: string[]
   onRefresh: () => void
   refreshing: boolean
+  /** Stories are still being read, so an empty list does not say that there are none. */
+  loading: boolean
   /** "Remove read articles" is running: the rows it would take, and its two answers */
   removal: { picks: Set<string>; onToggle: (item: RssFeedItemBlock) => void; onConfirm: () => void; onCancel: () => void } | null
   onOpenDigest?: (entry: RssThemeDigestEntryBlock) => void
@@ -51,10 +56,10 @@ interface Props {
 
 const storyItems = (story: RssStoryBlock) => [story.lead.item, ...story.others.map(other => other.item)]
 const timeOf = (item: RssFeedItemBlock) => (item.pubDate ? Date.parse(item.pubDate) || 0 : 0)
-const clock = (item: RssFeedItemBlock) => (item.pubDate ? new Date(item.pubDate).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '')
+const clock = (item: RssFeedItemBlock) => (item.pubDate ? new Date(item.pubDate).toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' }) : '')
 
 export default function RssPhoneListBlock(props: Props) {
-  const { days, byTheme, chips, chosen, onChoose, filterEntries, filterOn, onOpen, presetTags, onRefresh, refreshing, removal, onOpenDigest } = props
+  const { days, byTheme, chips, chosen, onChoose, filterEntries, filterOn, onOpen, presetTags, onRefresh, refreshing, loading, removal, onOpenDigest } = props
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const { pull } = usePullToRefreshBlock(scrollerRef, onRefresh, !refreshing)
   const [selecting, setSelecting] = useState(false)
@@ -142,7 +147,7 @@ export default function RssPhoneListBlock(props: Props) {
       {(pull > 0 || refreshing) && (
         <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--ltm-safe-top,0px)+0.25rem)] z-30 flex justify-center" aria-hidden>
           {refreshing
-            ? <APP_ICONS.loading className="h-5 w-5 animate-spin text-muted-foreground" />
+            ? <SpinnerBlock className="h-5 w-5 text-muted-foreground" />
             : <APP_ICONS.refresh className="h-5 w-5 text-muted-foreground" style={{ opacity: pull, transform: `rotate(${pull * 270}deg)` }} />}
         </div>
       )}
@@ -167,7 +172,9 @@ export default function RssPhoneListBlock(props: Props) {
             />
           ))}
         </div>
-        {sections.length === 0 && <p className="px-4 py-10 text-center text-section text-muted-foreground">Nothing here.</p>}
+        {sections.length === 0 && (loading
+          ? <LoadingStateBlock bare rows={8} label="Fetching the stories" />
+          : <p role="status" className="px-4 py-10 text-center text-section text-muted-foreground">No stories here.</p>)}
         {sections.map(section => (
           <section key={section.day}>
             <div className="flex items-baseline justify-between px-4 pb-1.5 pt-3.5 text-body font-semibold text-muted-foreground">
@@ -177,7 +184,7 @@ export default function RssPhoneListBlock(props: Props) {
             {section.groups.map(group => (
               <div key={group.key}>
                 {group.heading && <div className="px-4 pb-1 pt-3 text-body font-semibold text-foreground">{group.heading}</div>}
-                <div className="bg-card">
+                <div className="bg-paper">
                   {group.stories.map(story => {
                     const item = story.lead.item
                     const rowId = rssRowIdBlock(`phone:${section.day}`, item.id)
@@ -305,7 +312,7 @@ const PhoneStoryRowBlock = memo(function PhoneStoryRowBlock({ story, rowId, onTa
     >
       {mark === 'picked' || mark === 'unpicked'
         ? <span className={cn('absolute left-3.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full border', mark === 'picked' ? 'border-control-on bg-control-on text-white' : 'border-border')}>{mark === 'picked' && <Check className="h-3.5 w-3.5" />}</span>
-        : !story.read && <span className="absolute left-[11px] top-[19px] h-2.5 w-2.5 rounded-full bg-control-on" aria-label="Unread" />}
+        : !story.read && <span className="absolute left-[11px] top-[15px] h-2.5 w-2.5 rounded-full bg-control-on" aria-label="Unread" />}
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5 text-body text-muted-foreground">
           <span className="min-w-0 truncate font-semibold text-foreground">{story.lead.feedTitle}</span>

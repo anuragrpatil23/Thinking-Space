@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, DialogBlock, ListGroupBlock, ListRowBlock, TextFieldBlock, useTabTaskBlock } from '@/components/kit'
+import { Button, DialogBlock, ListGroupBlock, ListRowBlock, TextFieldBlock, useTabTaskBlock, StateLineBlock } from '@/components/kit'
 import { findCities, type FoundCity } from './weatherBlock'
 
 // Many places share a name, so the person picks from what the site found.
@@ -9,10 +9,10 @@ export default function AddCityDialogBlock({ onClose, onAdd }: { onClose: () => 
   const search = useTabTaskBlock(async () => { setFound(await findCities(name)) })
   const look = () => { if (name.trim() && !search.busy) void search.run() }
   return (
-    <DialogBlock title="Add a city" description="Its forecast comes from Open-Meteo, every six hours." onClose={onClose} footer={<Button type="button" size="sm" variant="ghost" onClick={onClose}>Cancel</Button>}>
+    <DialogBlock title="Add a city" description="Its forecast comes from Open-Meteo, every six hours." onClose={onClose} footer={<Button type="button" variant="outline" onClick={onClose}>Cancel</Button>}>
       <TextFieldBlock label="Name" value={name} onChange={setName} autoFocus onEnter={look} placeholder="Lisbon" hint="Press Enter to look it up." />
-      {search.error && <p className="text-label text-destructive">{search.error}</p>}
-      {found?.length === 0 && <p className="text-label text-muted-foreground">No place has that name.</p>}
+      {search.error && <StateLineBlock inline kind="failed">{search.error}</StateLineBlock>}
+      {found?.length === 0 && <StateLineBlock inline kind="empty">No place has that name.</StateLineBlock>}
       {found && found.length > 0 && (
         <ListGroupBlock>
           {found.map(city => <ListRowBlock key={`${city.latitude},${city.longitude}`} title={city.title} subtitle={city.region} onClick={() => void onAdd(city)} />)}

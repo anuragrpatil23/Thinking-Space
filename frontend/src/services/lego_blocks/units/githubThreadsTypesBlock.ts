@@ -29,6 +29,7 @@ export type GithubThreadsAnswerBlock<T> = { ok: true; value: T } | { ok: false; 
 export interface GithubThreadsApiBlock extends ThreadsSettingsApiBlock {
   githubThreadsKnown?(): Promise<GithubThreadsAnswerBlock<GithubThreadsStateBlock | null>>
   githubThreadsLook?(has: number, isWhole: boolean): Promise<GithubThreadsAnswerBlock<GithubThreadsStateBlock>>
+  githubThreadsBrief?(number: number, artifact: number): Promise<GithubThreadsAnswerBlock<string>>
   githubThreadsComment?(number: number, body: string): Promise<GithubThreadsAnswerBlock<void>>
   githubThreadsOpen?(parent: number, title: string, body: string): Promise<GithubThreadsAnswerBlock<number>>
   githubThreadsMove?(number: number, to: number): Promise<GithubThreadsAnswerBlock<void>>

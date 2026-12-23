@@ -9,6 +9,9 @@ set -euo pipefail
 #   ./scripts/ios-auto-renew.sh                  # run once now (what launchd runs)
 #   ./scripts/ios-auto-renew.sh --status         # show what a run would do, change nothing
 #   ./scripts/ios-auto-renew.sh --install-agent  # install the launchd job
+#   ./scripts/ios-auto-renew.sh --installed <bundle> <udid> <signed .app>
+#       for an app's own build script, right after it installed the app: renewals
+#       put this very copy back, and not what its folder holds by then
 #
 # Apps come from ~/.thinking-space/ios-auto-renew.json — local, never committed,
 # because it names other projects' absolute paths and device UDIDs:
@@ -29,7 +32,10 @@ set -euo pipefail
 #
 #   SIGN     needs the Mac unlocked with someone at it (ios-signing-guard.sh: on
 #            a locked Mac it signs Xcode out). Starts with 3 days still left.
-#   DELIVER  needs only the device on this network. Locked is its normal state
+#            The app that is signed is the one last shipped (ios-shipped), never
+#            what was built here: that build only makes Xcode mint a profile.
+#   DELIVER  needs only the device on this network, also for a ship that did not
+#            reach it. Locked is its normal state
 #            and is fine, with one exception: when Apple's developer image is not
 #            loaded on it, that takes one moment with the device unlocked.
 #
@@ -52,8 +58,7 @@ export TS_IOS_RENEW_WINDOW_DAYS="${TS_IOS_RENEW_WINDOW_DAYS:-3}"
 export TS_IOS_MIN_MINT_INTERVAL_DAYS="${TS_IOS_MIN_MINT_INTERVAL_DAYS:-3}"
 RENEW_WINDOW_DAYS="$TS_IOS_RENEW_WINDOW_DAYS"
 GUARD="$ROOT_DIR/scripts/ios-signing-guard.sh"
-READY_DIR="${TS_IOS_READY_DIR:-$HOME/.thinking-space/ios-ready}"
-# Profile helpers and per-device signing, shared with the ship script.
+# Profile helpers, per-device signing and where copies wait, shared with the ship script.
 . "$ROOT_DIR/scripts/ios-signing-lib.sh"
 # After a failed build, wait this long before another, and say it once a day.
 RETRY_SECONDS=$((3 * 3600))
@@ -63,7 +68,12 @@ case "${1:-}" in
   "")              MODE=run ;;
   --status)        MODE=status ;;
   --install-agent) MODE=install-agent ;;
-  *) echo "unknown flag: $1 (use --status, --install-agent)" >&2; exit 2 ;;
+  --installed)
+    [ $# = 4 ] && [ -d "$4" ] || { echo "use: --installed <bundle> <udid> <signed .app>" >&2; exit 2; }
+    [ "$(profile_bundle "$4/embedded.mobileprovision")" = "$2" ] || { echo "$4 is not signed as $2" >&2; exit 1; }
+    keep_shipped "$2" "$4" && record_installed "$2" "$3" "$4" || { echo "$4 is not signed for $3" >&2; exit 1; }
+    echo "  ✓ kept for renewals: $(basename "$4")"; exit 0 ;;
+  *) echo "unknown flag: $1 (use --status, --install-agent, --installed)" >&2; exit 2 ;;
 esac
 
 if [ "$MODE" = install-agent ]; then
@@ -159,11 +169,9 @@ deliver() {  # sets HAS on success
   [ "$MODE" = status ] && { say "$NAME: WOULD INSTALL"; return 0; }
   if out="$(xcrun devicectl -t 180 device install app --device "$U" "$READY" 2>&1)"; then
     HAS="$READY_EXP"
-    state_set "$BUNDLE" "device:$U" "$HAS"
-    state_set "$BUNDLE" "said:$U" 0
-    rm -rf "${READY%/*}"  # spent: it must never land on top of a newer ship
+    record_installed "$BUNDLE" "$U" "$READY"  # and the copy goes: it must never land on top of a newer ship
     say "$NAME: ✓ installed — good until $(fmt_day "$HAS")"
-    REPORT+=("✅ *$NAME* renewed — good until $(fmt_day "$HAS")")
+    REPORT+=("✅ *$NAME* $([ $NEWER = 1 ] && echo "has the new version" || echo renewed) — good until $(fmt_day "$HAS")")
     return 0
   fi
   case "$out" in
@@ -175,7 +183,7 @@ deliver() {  # sets HAS on success
 }
 
 sign() {  # builds, and leaves this device's signed copy at READY
-  local why last log rc=0 pm backup="" origin="" minted=0 prof result prev ship_log
+  local why last log rc=0 pm backup="" origin="" minted=0 prof result prev ship_log source="$APP"
   why="$("$GUARD" --present 2>&1)" || { say "$NAME: due, waiting — $why"; return 1; }
   last="$(state_get "$BUNDLE" "failed:$U")"
   # A run typed by a person (stdout is a terminal) never waits.
@@ -206,7 +214,8 @@ sign() {  # builds, and leaves this device's signed copy at READY
   # Judged by the profile, not by rc: an open Xcode window can mint one while the
   # command-line build fails, and the last good build can carry it.
   prof="$(best_profile "$BUNDLE" "$U" "$APP")"
-  if [ -n "$prof" ] && [ "$(good_until "$prof" "$U")" -gt "$DUE" ] && sign_for_device "$APP" "$prof" "$READY"; then
+  [ ! -d "$SHIPPED" ] || source="$SHIPPED"
+  if [ -n "$prof" ] && [ "$(good_until "$prof" "$U")" -gt "$DUE" ] && sign_for_device "$source" "$prof" "$READY"; then
     keep_profile "$BUNDLE" "$U" "$APP" || true
     state_set "$BUNDLE" "failed:$U" 0
     return 0
@@ -237,13 +246,16 @@ for ((i = 0; i < COUNT; i++)); do
   while IFS= read -r U <&3; do
     NAME="$APP_NAME on $(device_name "$U")"
     READY="$READY_DIR/$BUNDLE/$U/$(basename "$APP")"
+    SHIPPED="$SHIPPED_DIR/$BUNDLE/$(basename "$APP")"
     READY_EXP="$(good_until "$READY/embedded.mobileprovision" "$U")"
     HAS="$(state_get "$BUNDLE" "device:$U")"; HAS="${HAS:-0}"
 
     if [ "$READY_EXP" -le "$DUE" ] && [ "$HAS" -le "$DUE" ]; then
       sign && READY_EXP="$(good_until "$READY/embedded.mobileprovision" "$U")"
     fi
-    if [ "$READY_EXP" -gt "$NOW" ] && [ "$READY_EXP" -gt $((HAS + 60)) ]; then
+    # A ship left a newer build for it, with the same profile. Build numbers are dates.
+    NEWER=0; [[ "$(app_build "$READY")" > "$(state_get "$BUNDLE" "build:$U")" ]] && NEWER=1
+    if [ "$READY_EXP" -gt "$NOW" ] && { [ $NEWER = 1 ] || [ "$READY_EXP" -gt $((HAS + 60)) ]; }; then
       deliver
     elif [ "$HAS" -gt "$DUE" ]; then
       [ -n "${TS_IOS_QUIET:-}" ] || say "$NAME: ok — good until $(fmt_day "$HAS")"

@@ -6,13 +6,15 @@ import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useState, type ReactNode } from 'react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { cn } from '@/lib/utils'
 
 /** "5:12 PM" today, "Mon 5:12 PM" this week, else "Nov 3" */
 export function syncWhenBlock(iso: string): string {
   const d = new Date(iso)
   const now = new Date()
-  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })
   if (now.getTime() - d.getTime() < 6 * 86_400_000) return d.toLocaleString(appLocaleBlock(), { weekday: 'short', hour: 'numeric', minute: '2-digit' })
   return d.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
 }
@@ -56,6 +58,8 @@ export function SyncSheetFrameBlock({ anchor, label, onClose, className, childre
   )
 }
 
+const TurningRefresh = () => <SpinnerBlock icon={APP_ICONS.refresh} />
+
 /**
  * The sidebar's last line: a dot and a few words that open the sheet, and one button.
  * `sheet` is rendered above the line while open, given where the line is and how to close.
@@ -89,15 +93,8 @@ export function SyncLineBlock({ tone, text, title, share, action, open, onOpenCh
         <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', SYNC_TONE_DOT[tone])} />
         <span className="truncate">{text}</span>
       </button>
-      <button
-        type="button"
-        disabled={action.disabled}
-        onClick={action.onClick}
-        title={action.title}
-        className={cn(SYNC_ACTION, 'inline-flex shrink-0 items-center gap-1 px-1.5 py-1 font-medium')}
-      >
-        <APP_ICONS.refresh className={cn('h-3 w-3', action.spinning && 'animate-spin motion-reduce:animate-none')} />{action.label}
-      </button>
+      {/* An icon: with its edge the word left no room for how fresh things are. */}
+      <IconButtonBlock size="sm" icon={action.spinning ? TurningRefresh : APP_ICONS.refresh} label={`${action.label}: ${action.title}`} disabled={action.disabled} onClick={action.onClick} />
       {open && line && sheet(line, () => onOpenChange(false))}
     </div>
   )

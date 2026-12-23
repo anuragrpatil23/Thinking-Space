@@ -10,7 +10,9 @@ import { resolveChildCwdBlock } from './childProcessCwdBlock';
 import { createClaudeSessionLimitBlock } from './claudeSessionLimitBlock';
 import { planClaudeSessionStartBlock } from './claudeSessionStartBlock';
 import { createClaudeSessionTabsBlock } from './claudeSessionTabsBlock';
+import { createClaudeSessionWarmBlock } from './claudeSessionWarmBlock';
 import { createClaudeShownFilesBlock } from './claudeShownFilesBlock';
+import { resolveClaudeCodeBinaryBlock } from './claudeUsageCommandBlock';
 import { readNativeAiRootsBlock } from './nativeAiSessionsBlock';
 
 /** The vault the command line uses as well, which is written at every launch (cliProvisionBlock.ts). */
@@ -31,6 +33,7 @@ export function registerClaudeSessionsIpcBlock(): void {
     transcriptsDir,
     launchDir: path.join(os.tmpdir(), 'thinking-space-session-tabs'),
     limitStopIn: createClaudeSessionLimitBlock(path.join(os.homedir(), '.thinking-space', 'claude-limits.json')),
+    warmUntilIn: createClaudeSessionWarmBlock(),
     isAlive: (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } },
     run: (program, args, stdin) => new Promise((resolve, reject) => {
       // Two minutes: the first time, macOS asks the person whether the app may control iTerm.
@@ -49,10 +52,66 @@ export function registerClaudeSessionsIpcBlock(): void {
         else resolve(stdout);
       });
     }),
+    ending: {
+      askToEnd: (pid, signal) => { process.kill(pid, signal); },
+      stopInBackground: jobId => new Promise((resolve, reject) => {
+        const claude = resolveClaudeCodeBinaryBlock();
+        if (!claude) { reject(new Error('Claude Code was not found.')); return; }
+        execFile(claude, ['stop', jobId], { cwd: resolveChildCwdBlock(), timeout: 20_000 }, error => (error ? reject(error) : resolve())).stdin?.end();
+      }),
+    },
   });
   ipcMain.handle('claudeSessions:list', async () => tabs.list());
+  ipcMain.handle('claudeSessions:leftTabs', async () => tabs.leftTabs());
+  ipcMain.handle('claudeSessions:showLeftTab', async (_event, id: unknown) => tabs.showLeftTab(id));
+  ipcMain.handle('claudeSessions:leftTabChoices', async (_event, id: unknown) => tabs.leftTabChoices(id));
+  // Close one: only an idle shell is in it, and the person says yes to it first.
+  ipcMain.handle('claudeSessions:closeLeftTab', async (event, id: unknown) => {
+    const found = await tabs.leftTab(id);
+    if (!found.ok) return found;
+    const { title, folder, place } = found.value;
+    const options = {
+      type: 'question' as const,
+      buttons: ['Close the tab', 'Cancel'],
+      // A key pressed as it appears closes nothing.
+      defaultId: 1,
+      cancelId: 1,
+      message: `Close the iTerm tab “${title ?? `Tab ${place}`}”?`,
+      detail: `No session runs in it, only a shell in\n${folder}\n\nWhat the tab still shows goes with it. The session's transcript is kept.`,
+    };
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    const { response } = owner ? await dialog.showMessageBox(owner, options) : await dialog.showMessageBox(options);
+    return response === 0 ? tabs.closeLeftTab(id) : { ok: true, value: 'cancelled' };
+  });
   ipcMain.handle('claudeSessions:leftovers', async () => tabs.leftovers());
   ipcMain.handle('claudeSessions:show', async (_event, id: unknown) => tabs.show(id));
+
+  // Store or close one: it ends, and is opened again by `show`. The two differ only in the question, and in what the page keeps.
+  // A page passes its id, and the person says yes to it by name.
+  ipcMain.handle('claudeSessions:store', async (event, id: unknown, how: unknown) => {
+    const isClosing = how === 'close';
+    const found = await tabs.storing(id, isClosing);
+    if (!found.ok) return found;
+    const { name, unsavedFiles } = found.value;
+    const options = {
+      type: 'question' as const,
+      buttons: [isClosing ? 'Close session' : 'Store', 'Cancel'],
+      // A key pressed as it appears ends nothing.
+      defaultId: 1,
+      cancelId: 1,
+      message: `${isClosing ? 'Close' : 'Store'} “${name}”?`,
+      detail: [
+        isClosing
+          ? 'It ends, and its iTerm tab closes. Its transcript is kept, so it can still be found by searching.'
+          : 'It closes, with its iTerm tab. Its transcript is kept, and a click on it under Stored resumes it where you left off.',
+        'Words typed there and not sent, and timers it has set, are not kept.',
+        unsavedFiles ? `${unsavedFiles === 1 ? 'One file in its folder is' : `${unsavedFiles} files in its folder are`} not committed. They stay as they are.` : '',
+      ].filter(Boolean).join('\n\n'),
+    };
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    const { response } = owner ? await dialog.showMessageBox(owner, options) : await dialog.showMessageBox(options);
+    return response === 0 ? tabs.store(found.value.id, isClosing) : { ok: true, value: 'cancelled' };
+  });
 
   // Start one. A page asks; main makes what it starts with, and the person says yes to it, folder and first message in full.
   ipcMain.handle('claudeSessions:start', async (event, input: unknown) => {

@@ -1,4 +1,5 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Menu } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import AppTabsBlock, { type AppWorkspaceTabBlockModel } from '@/components/lego_blocks/units/AppTabsBlock'
@@ -108,17 +109,17 @@ export default function AppTopBarBlock({
         <div ref={topChromeLeftContentRef} className="inline-flex shrink-0 items-center">
         {showCapacitorTopChromeMenu && (
           <div ref={topChromeMenuRef} className="inline-flex items-center gap-2">
-            <button
+            <Button
               type="button"
+              variant="outline"
+              square={phoneMode}
               onClick={() => setDrawerOpen(true)}
-              className={`ltm-mobile-drawer-trigger ltm-motion-fast ltm-shell-field-surface inline-flex h-8 shrink-0 items-center justify-center rounded-full text-label font-medium text-foreground shadow-sm ${
-                phoneMode ? 'w-8 px-0' : 'min-w-[5.5rem] gap-1.5 px-3'
-              }`}
+              className="ltm-mobile-drawer-trigger"
               aria-label="Open navigation"
             >
-              <Menu className="h-3 w-3" />
-              {!phoneMode && <span>Menu</span>}
-            </button>
+              <Menu />
+              {!phoneMode && 'Menu'}
+            </Button>
 
             {capacitorMenuSidebarChromeButtons.map(cfg => cfg.show && (
               <SidebarChromeButtonBlock
@@ -219,34 +220,28 @@ export default function AppTopBarBlock({
         }}
       >
         <div ref={syncToolsRef} className="inline-flex items-center gap-2">
-          <button
-            type="button"
-            onClick={openCommandPalette}
-            className="ltm-top-chrome-capsule ltm-motion-fast inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-background/85 text-muted-foreground transition-colors hover:text-foreground"
-            aria-label="Open quick search"
-            title={`Search (${isMacPlatform ? '\u2318K' : 'Ctrl+K'})`}
-          >
-            <APP_ICONS.search className="h-3.5 w-3.5" />
-          </button>
+          <Button type="button" square onClick={openCommandPalette} aria-label="Open quick search" title={`Search (${isMacPlatform ? '\u2318K' : 'Ctrl+K'})`}>
+            <APP_ICONS.search />
+          </Button>
 
           <SyncRefreshButtonBlock
             onClick={handleGlobalRefresh}
             disabled={refreshRunning || needsVaultSetup}
             busy={refreshRunning}
-            className="ltm-top-chrome-capsule ltm-motion-fast inline-flex h-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-background/85 text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-8 shrink-0 items-center justify-center rounded-press text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
             ariaLabel="Refresh current workspace"
             title={`Refresh current workspace (${isMacPlatform ? '⌘R' : 'Ctrl+R'})`}
           />
 
-          <button
+          <Button
             type="button"
+            square
             ref={syncToggleButtonRef}
             onClick={() => setSyncPanelOpen(prev => !prev)}
-            className="ltm-top-chrome-capsule ltm-motion-fast relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/60 bg-background/85 text-muted-foreground transition-colors hover:text-foreground"
             aria-label="Menu"
             title="Menu"
           >
-            <APP_ICONS.more className="h-3.5 w-3.5" />
+            <APP_ICONS.more />
             {debugUnreadCount > 0 && (
               <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-destructive-vivid" />
             )}
@@ -256,7 +251,7 @@ export default function AppTopBarBlock({
                 title={`AI engine: ${describeEngineStateBlock(aiEngineStatus.engine).label}`}
               />
             )}
-          </button>
+          </Button>
         </div>
       </div>
     </header>

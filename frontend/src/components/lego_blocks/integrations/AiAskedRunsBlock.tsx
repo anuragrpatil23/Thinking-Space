@@ -1,3 +1,4 @@
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useState } from 'react'
 import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 import { clearAiTelemetryEventsBlock } from '@/services/lego_blocks/integrations/aiTelemetryBlock'
@@ -6,6 +7,9 @@ import { isAiProvider } from '@/services/lego_blocks/integrations/aiProviderBloc
 import { aiChoiceNameBlock } from '@/services/lego_blocks/units/aiModelNameBlock'
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { listAiTelemetryEventsOrch, type AiTelemetryEvent } from '@/services/orchestrators/aiTelemetryOrch'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 const SHOWN = 12
 
@@ -23,8 +27,8 @@ function whatBlock(event: AiTelemetryEvent): string {
 function whenBlock(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-  return date.toDateString() === new Date().toDateString() ? time : `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`
+  const time = date.toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })
+  return date.toDateString() === new Date().toDateString() ? time : `${date.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })}, ${time}`
 }
 
 /** The end of AI Runs: what you asked AI for yourself (writing help, suggested properties, a tab's question), and forgetting saved answers. */
@@ -35,16 +39,12 @@ export default function AiAskedRunsBlock() {
   // The log has no way to say it changed; it is read again only while the sheet is open.
   useVisibleIntervalBlock(() => setEvents(listAiTelemetryEventsOrch(200)), 3000)
   const shown = all ? events : events.slice(0, SHOWN)
-  const quiet = 'text-micro text-muted-foreground transition-colors hover:text-foreground'
 
   return (
     <div className="space-y-5 p-3 pt-0 text-xs">
       <section>
-        <div className="mb-1 flex items-center gap-2 px-1">
-          <h3 className="text-label font-semibold text-foreground">You asked</h3>
-          {events.length > 0 && <button type="button" onClick={() => { clearAiTelemetryEventsBlock(); setEvents([]) }} className={`ml-auto ${quiet}`}>Clear</button>}
-        </div>
-        {events.length === 0 && <p className="px-1 text-caption text-muted-foreground">Nothing yet. Writing help and suggested properties show here.</p>}
+        <HeadingBlock level="group" className="px-1" trailing={events.length > 0 && <Button variant="outline" size="sm" onClick={() => { clearAiTelemetryEventsBlock(); setEvents([]) }}>Clear</Button>}>You asked</HeadingBlock>
+        {events.length === 0 && <StateLineBlock kind="empty" className="px-1">Nothing yet. Writing help and suggested properties show here.</StateLineBlock>}
         <div className="divide-y divide-border/40">
           {shown.map(event => (
             <div key={event.id}>
@@ -64,16 +64,17 @@ export default function AiAskedRunsBlock() {
             </div>
           ))}
         </div>
-        {events.length > SHOWN && <button type="button" onClick={() => setAll(prev => !prev)} className={`mt-1 px-1 ${quiet}`}>{all ? 'Show fewer' : `Show all ${events.length}`}</button>}
+        {events.length > SHOWN && <Button variant="link" size="sm" className="mt-1 px-1" onClick={() => setAll(prev => !prev)}>{all ? 'Show fewer' : `Show all ${events.length}`}</Button>}
       </section>
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size="sm"
+        className="ml-1"
         title="The next run of each task asks the AI again"
         onClick={() => { void clearIntelligenceCacheBlock().then(() => showTabNoticeBlock({ text: 'Saved answers forgotten. Each task asks the AI again next time.' })) }}
-        className={`px-1 ${quiet}`}
       >
         Forget saved answers
-      </button>
+      </Button>
     </div>
   )
 }

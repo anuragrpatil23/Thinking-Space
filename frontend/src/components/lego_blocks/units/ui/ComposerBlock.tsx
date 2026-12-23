@@ -1,8 +1,11 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, type CSSProperties, type ReactNode } from 'react'
-import { ArrowUp, ChevronDown, type LucideIcon } from 'lucide-react'
+import { ArrowUp, type LucideIcon } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { cn } from '@/lib/utils'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 // The box a person writes more than a line in, with what acts on it beside it:
 // a reply, a question for the AI, a quick note, a note on a highlight. One
@@ -34,6 +37,8 @@ export interface ComposerBlockProps {
   sendOn?: 'mod-enter' | 'enter'
   /** Words on the send button ("Save note", "Ask") instead of the arrow. */
   sendLabel?: string
+  /** What the send button does while nothing is written, in its place and with its own words. Only a click does it, never Enter. Needs `sendLabel`. */
+  emptyAction?: { label: string; busy?: boolean; onClick: () => void }
   /** While sending: the button spins and cannot be pressed again. */
   busy?: boolean
   disabled?: boolean
@@ -71,6 +76,7 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
   ariaLabel,
   sendOn = 'mod-enter',
   sendLabel,
+  emptyAction,
   busy = false,
   sendsEmpty = false,
   disabled = false,
@@ -91,6 +97,8 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
   useEffect(() => { preloadInlineEditorBlock() }, [])
   useImperativeHandle(ref, () => ({ focus: () => box.current?.focus() }), [])
   const canSend = Boolean(onSend) && (sendsEmpty || value.trim() !== '') && !busy && !disabled
+
+  const instead = value.trim() === '' && !busy ? emptyAction : undefined
 
   const send = () => {
     if (canSend) onSend?.(value.trim())
@@ -128,7 +136,7 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
   return (
     <div
       className={cn(
-        'flex cursor-text flex-col rounded-panel border border-input bg-card transition-[border-color,box-shadow] duration-150 hover:border-foreground/20',
+        'flex cursor-text flex-col rounded-panel border border-input bg-control transition-[border-color,box-shadow] duration-150 hover:border-foreground/20',
         'focus-within:border-ring focus-within:ring-1 focus-within:ring-ring focus-within:hover:border-ring',
         disabled && 'cursor-not-allowed opacity-50',
         className,
@@ -162,34 +170,21 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
             {trailing}
             {trailing && onSend && <span aria-hidden className="mx-1 h-4 w-px bg-border" />}
             {onSend && (sendLabel ? (
-              <button
-                type="button"
-                disabled={!canSend}
-                onClick={send}
-                className={cn(
-                  'inline-flex h-7 items-center gap-1.5 rounded-control px-3 text-label font-medium transition-colors',
-                  TARGET,
-                  canSend ? 'bg-control-on text-white hover:bg-control-on/90 active:bg-control-on/80' : 'bg-muted text-muted-foreground',
-                )}
-              >
-                {busy && <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" />}
-                {sendLabel}
-              </button>
+              <Button type="button" size="sm" disabled={instead ? disabled : !canSend && !busy} busy={instead ? instead.busy : busy} onClick={instead ? instead.onClick : send}>{instead?.label ?? sendLabel}</Button>
             ) : (
-              <button
+              <Button
                 type="button"
+                variant="default"
+                size="sm"
+                square
                 aria-label={busy ? 'Sending' : 'Send'}
                 title={sendOn === 'enter' ? 'Send (Enter)' : 'Send (⌘↩)'}
-                disabled={!canSend}
+                disabled={!canSend && !busy}
+                busy={busy}
                 onClick={send}
-                className={cn(
-                  'flex h-7 w-7 items-center justify-center rounded-full transition-colors',
-                  TARGET,
-                  canSend ? 'bg-control-on text-white hover:bg-control-on/90 active:bg-control-on/80' : 'bg-muted text-muted-foreground',
-                )}
               >
-                {busy ? <APP_ICONS.loading className="h-3.5 w-3.5 animate-spin" /> : <ArrowUp className="h-4 w-4" strokeWidth={2.25} />}
-              </button>
+                <ArrowUp strokeWidth={2.25} />
+              </Button>
             ))}
           </div>
         </div>
@@ -211,42 +206,20 @@ export function ComposerPillBlock({ icon: Icon, label, onClick, menu = false, pr
   disabled?: boolean
   title?: string
 }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-pressed={pressed}
-      aria-label={label ? undefined : title}
-      title={title}
-      className={cn(
-        'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control border text-label font-medium transition-colors disabled:opacity-50',
-        TARGET,
-        label ? 'px-2.5' : 'w-7 justify-center',
-        pressed ? 'border-transparent bg-info-vivid/15 text-info-strong' : 'border-border bg-card text-foreground hover:bg-muted active:bg-border/70',
-      )}
-    >
-      {Icon && <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />}
-      {label && <span className="truncate">{label}</span>}
-      {menu && <ChevronDown className="-mr-0.5 h-3 w-3 shrink-0 text-muted-foreground" strokeWidth={2.25} />}
-    </button>
-  )
+  // An icon alone is a button like the ones beside it; with words it is a chip.
+  if (!label) {
+    return (
+      <Button type="button" variant="outline" size="sm" square onClick={onClick} disabled={disabled} on={pressed} aria-label={title} title={title}>
+        {Icon && <Icon strokeWidth={1.9} />}
+      </Button>
+    )
+  }
+  return <ChipBlock icon={Icon} menu={menu} on={pressed} onClick={onClick} disabled={disabled} title={title}>{label}</ChipBlock>
 }
 
 /** A quiet icon in a composer's row: attach, dictate, clear. `label` is what a screen reader says. */
 export function ComposerActionBlock({ icon: Icon, label, onClick, disabled }: { icon: LucideIcon; label: string; onClick: () => void; disabled?: boolean }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      disabled={disabled}
-      className={cn('flex h-7 w-7 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-border/70 disabled:opacity-50', TARGET)}
-    >
-      <Icon className="h-4 w-4" strokeWidth={1.75} />
-    </button>
-  )
+  return <IconButtonBlock size="sm" icon={Icon} label={label} onClick={onClick} disabled={disabled} />
 }
 
 /**
@@ -281,7 +254,7 @@ export function FieldActionBlock({ value, onChange, onAction, actionLabel, actio
     <div
       onMouseDown={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); editor.current?.focus() } }}
       className={cn(
-        'flex w-full min-w-0 cursor-text items-center gap-1 rounded-control border border-input bg-card pl-2.5 pr-1 transition-[border-color,box-shadow] duration-150 hover:border-foreground/20',
+        'flex w-full min-w-0 cursor-text items-center gap-1 rounded-control border border-input bg-control pl-2.5 pr-1 transition-[border-color,box-shadow] duration-150 hover:border-foreground/20',
         'focus-within:border-ring/70 focus-within:ring-[3px] focus-within:ring-ring/20 focus-within:hover:border-ring/70 [@media(pointer:coarse)]:text-base',
         controlSize === 'sm' ? 'h-7 text-label' : 'h-8 text-body',
         disabled && 'cursor-not-allowed opacity-50',

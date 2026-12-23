@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { beforeAll, beforeEach, expect, it } from 'vitest'
 import postcss from 'postcss'
 import tailwindcss from 'tailwindcss'
@@ -43,4 +44,9 @@ it('is what every focus-visible class waits for, text fields aside', async () =>
   const always = selectors.filter((selector) => !selector.includes('data-keyboard-nav'))
   expect(always).toHaveLength(1)
   expect(always[0]).toContain(':where(input, textarea, select, [contenteditable])')
+})
+
+it('hides a ring with a clear outline, which cannot fade out where focus has just been', () => {
+  const rule = readFileSync('src/themes/focus.css', 'utf8').match(/:root:not\(\[data-keyboard-nav\]\)[^{]*\{([^}]*)\}/)?.[1]
+  expect(rule).toContain('outline: 2px solid transparent')
 })

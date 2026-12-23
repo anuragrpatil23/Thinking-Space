@@ -132,9 +132,9 @@ export default function AccountConnectionsBlock() {
           footer={(
             <>
               {google.googleDriveConnected
-                ? <Button type="button" size="sm" variant="outline" onClick={google.onDisconnectGoogleDrive}>Disconnect</Button>
-                : <Button type="button" size="sm" disabled={google.googleDriveAuthBusy} onClick={() => { void google.onConnectGoogleDrive() }}>{google.googleDriveAuthBusy ? 'Connecting…' : 'Connect'}</Button>}
-              <Button type="button" size="sm" variant={google.googleDriveConnected ? 'default' : 'outline'} onClick={() => setOpen(null)}>Done</Button>
+                ? <Button type="button" variant="outline" onClick={google.onDisconnectGoogleDrive}>Disconnect</Button>
+                : <Button type="button" onClick={() => { void google.onConnectGoogleDrive() }} busy={google.googleDriveAuthBusy} busyLabel="Connecting…">Connect</Button>}
+              <Button type="button" variant={google.googleDriveConnected ? 'default' : 'outline'} onClick={() => setOpen(null)}>Done</Button>
             </>
           )}
         >
@@ -157,7 +157,7 @@ export default function AccountConnectionsBlock() {
                   autoCapitalize="none"
                   autoCorrect="off"
                 />
-                <Button type="button" size="sm" variant="outline" onClick={google.onSaveGoogleOauthClientId}>Save</Button>
+                <Button type="button" variant="outline" onClick={google.onSaveGoogleOauthClientId}>Save</Button>
               </span>
             </label>
             {googleError && <p className="text-label text-destructive">{googleError}</p>}

@@ -1,5 +1,6 @@
+import { timeAgoBlock } from '@/services/lego_blocks/units/timeAgoBlock'
 import { useState, type ReactNode } from 'react'
-import { AlertTriangle, Check, Loader2 } from 'lucide-react'
+import { AlertTriangle, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
@@ -7,7 +8,8 @@ import { PasswordInputBlock } from '@/components/lego_blocks/units/ui/ControlsBl
 import { ConnectionMarkBlock, type ConnectionMarkIdBlock } from '@/components/lego_blocks/units/ConnectionMarkBlock'
 import { ConnectionStatusBlock, type ConnectionStatusBlock as Status } from '@/components/lego_blocks/units/ConnectionRowBlock'
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
-import { forgetConnectionTestedBlock, noteConnectionTestedBlock, readConnectionTestedAtBlock, testedAgoBlock } from '@/services/lego_blocks/units/connectionTestedAtBlock'
+import { forgetConnectionTestedBlock, noteConnectionTestedBlock, readConnectionTestedAtBlock } from '@/services/lego_blocks/units/connectionTestedAtBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 // A connection's sheet in Settings ▸ Accounts: everything you can do to one key.
 // Six states: empty, typing (Paste and Show in the field, a check of its shape),
@@ -153,8 +155,8 @@ export function ConnectionKeySheetBlock({
         onSubmit={() => { void onSave() }}
         footer={(
           <>
-            <Button type="button" size="sm" variant="outline" disabled={working !== null} onClick={saved ? () => { setMode('view'); setKey(''); setWrong(null) } : onClose}>Cancel</Button>
-            <Button type="submit" size="sm" disabled={!canSave}>{wrong ? 'Try again' : 'Save'}</Button>
+            <Button type="button" variant="outline" disabled={working !== null} onClick={saved ? () => { setMode('view'); setKey(''); setWrong(null) } : onClose}>Cancel</Button>
+            <Button type="submit" disabled={!canSave}>{wrong ? 'Try again' : 'Save'}</Button>
           </>
         )}
       >
@@ -174,10 +176,10 @@ export function ConnectionKeySheetBlock({
           />
           <div aria-live="polite" className="min-h-[1.25rem] text-label leading-snug">
             {working === 'testing' && (
-              <span className="flex items-center gap-1.5 text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" />Testing with {name}…</span>
+              <StateLineBlock inline kind="waiting" className="text-label">Testing with {name}…</StateLineBlock>
             )}
             {!working && wrong && (
-              <span className="flex items-start gap-1.5 text-destructive"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{wrong}</span>
+              <StateLineBlock inline kind="failed" className="text-label">{wrong}</StateLineBlock>
             )}
             {!working && !wrong && shape && (
               <span className={cn('flex items-center gap-1.5', shape.ok ? 'text-success-strong' : 'text-muted-foreground')}>
@@ -201,25 +203,25 @@ export function ConnectionKeySheetBlock({
       footer={mode === 'removing'
         ? (
           <>
-            <Button type="button" size="sm" variant="outline" disabled={working !== null} onClick={() => setMode('view')}>Cancel</Button>
-            <Button type="button" size="sm" className="bg-destructive-solid text-white hover:opacity-90" disabled={working !== null} onClick={() => { void onRemove() }}>
+            <Button type="button" variant="outline" disabled={working !== null} onClick={() => setMode('view')}>Cancel</Button>
+            <Button type="button" destructive disabled={working !== null} onClick={() => { void onRemove() }}>
               {working === 'removing' ? 'Removing…' : 'Remove key'}
             </Button>
           </>
         )
         : (
           <>
-            {remove && <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => setMode('removing')}>Remove key…</Button>}
-            {test && <Button type="button" size="sm" variant="outline" disabled={working !== null} onClick={() => { void onTest() }}>{working === 'testing' ? 'Testing…' : 'Test'}</Button>}
-            <Button type="button" size="sm" variant="outline" onClick={() => { setMode('edit'); setTested(null) }}>Replace</Button>
-            <Button type="button" size="sm" onClick={onClose}>Done</Button>
+            {remove && <Button type="button" variant="outline" destructive className="mr-auto" onClick={() => setMode('removing')}>Remove key…</Button>}
+            {test && <Button type="button" variant="outline" disabled={working !== null} onClick={() => { void onTest() }}>{working === 'testing' ? 'Testing…' : 'Test'}</Button>}
+            <Button type="button" variant="outline" onClick={() => { setMode('edit'); setTested(null) }}>Replace</Button>
+            <Button type="button" onClick={onClose}>Done</Button>
           </>
         )}
     >
       <div className="divide-y divide-border/60 overflow-hidden rounded-panel border border-border/60">
         {factRow(keyLabel, savedHint ? <span className="font-mono">…{savedHint}</span> : 'None')}
         {facts.map(([label, value]) => factRow(label, value))}
-        {testedAt !== null && factRow('Last tested', testedAgoBlock(testedAt))}
+        {testedAt !== null && factRow('Last tested', timeAgoBlock(testedAt))}
         {factRow('Kept', `On ${keptWhere} only${keptHow && `, ${keptHow}`}`)}
       </div>
       {tested && (

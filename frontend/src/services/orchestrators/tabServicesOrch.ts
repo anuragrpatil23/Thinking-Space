@@ -3,6 +3,7 @@ import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { getVaultFS, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
+import { plainThreadWordsBlock } from '@/services/lego_blocks/units/threadPostBlock'
 import type { GithubThreadsAnswerBlock, GithubThreadsProblemBlock, GithubThreadsStateBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 
 // What a personal tab can ask the app to do besides keep its data
@@ -27,7 +28,7 @@ export interface TabLocalAiBlock {
 interface LocalAiBlock { baseUrl: string; model: string }
 
 /** The AI on this computer, or an error that says why there is none. Never looks at any other AI. */
-async function findLocalAiOrch(): Promise<LocalAiBlock> {
+export async function findLocalAiOrch(): Promise<LocalAiBlock> {
   if (!isElectron()) throw new Error('This is only done by an AI on your Mac. Open the tab in the Mac app.')
   const [{ startAiKeysBlock, localAiServerBlock }, { askLocalModelBlock }, { isThisComputerUrlBlock, isForwardedModelBlock }, { pausedWhyBlock }] = await Promise.all([
     import('@/services/lego_blocks/integrations/aiKeysClientBlock'),
@@ -39,7 +40,7 @@ async function findLocalAiOrch(): Promise<LocalAiBlock> {
   await startAiKeysBlock()
   const saved = localAiServerBlock()
   if (!saved.saved || !saved.baseUrl) throw new Error('No AI on this Mac is set up. Add a local model in Settings, under AI. No other AI is used here.')
-  if (!isThisComputerUrlBlock(saved.baseUrl)) throw new Error('The local model in Settings is on another computer, so it is not used here. Nothing was sent.')
+  if (!isThisComputerUrlBlock(saved.baseUrl)) throw new Error('The local model in Settings is on another computer, so it is not used here. Nothing was sent. Change its address in Settings, under AI.')
   // Asked anew: it can have been turned off, or have given way, since it was last heard.
   const { baseUrl, model, server, engine } = await askLocalModelBlock({ force: true })
   const why = pausedWhyBlock(engine)
@@ -75,8 +76,8 @@ export async function askTabAiOrch(prompt: string, options: { tab?: string; inst
   if (options.onlyOnThisMac) {
     const local = await findLocalAiOrch()
     const { sendChatWithTelemetryOrch } = await import('@/services/orchestrators/chatOrch')
-    // The Mac app sends it to the saved address, the one just checked to be on this computer.
-    const { response } = await sendChatWithTelemetryOrch('opensource-ai', messages, { model: local.model, opensourceAi: { think: false } }, telemetry)
+    // Sent to the saved address. It is checked again as it goes out: it can have changed since.
+    const { response } = await sendChatWithTelemetryOrch('opensource-ai', messages, { model: local.model, opensourceAi: { think: false, onlyThisComputer: true } }, telemetry)
     return response.content.trim()
   }
   const [{ resolveAiSelectionOrch }, { sendChatWithTelemetryOrch }] = await Promise.all([
@@ -242,6 +243,8 @@ export const githubThreadsOrch = {
   known: (): Promise<GithubThreadsStateBlock | null> => threadsAnswer(api => api.githubThreadsKnown?.()),
   /** Ask GitHub what is new, or for everything. `has` is the revision on screen: when that is still right, `issues` is null. */
   look: (has: number, isWhole: boolean): Promise<GithubThreadsStateBlock> => threadsAnswer(api => api.githubThreadsLook?.(has, isWhole)),
+  /** The words of a brief attached to an issue, by the number its post gives (`briefArtifact`). Text from the network: show it with MarkdownTextBlock. */
+  brief: async (number: number, artifact: number): Promise<string> => plainThreadWordsBlock(await threadsAnswer(api => api.githubThreadsBrief?.(number, artifact))),
   comment: (number: number, body: string): Promise<void> => threadsAnswer(api => api.githubThreadsComment?.(number, body)),
   /** Open an issue nested inside another; gives its number. */
   open: (parent: number, title: string, body: string): Promise<number> => threadsAnswer(api => api.githubThreadsOpen?.(parent, title, body)),

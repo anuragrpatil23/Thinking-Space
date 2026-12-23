@@ -1,8 +1,9 @@
 // 1) Imports
+import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Activity, Flame, Info, X } from 'lucide-react'
+import { Activity, Flame, Info } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import VaultGraphCanvasBlock, {
   VAULT_GRAPH_FALLBACK_COLOR,
@@ -23,6 +24,9 @@ import {
   type VaultGraphData,
   type VaultGraphNode,
 } from '@/services/orchestrators/vaultGraphOrch'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import { ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { cn } from '@/lib/utils'
 
 // The AI-activity card pulls the heatmap/table stack (and recharts through its
 // own lazy boundaries); load it only when the drawer opens so it never lands in
@@ -330,10 +334,10 @@ export default function VaultGraphOrch() {
   // home's FloatingPanel (rounded 14 / border / shadow / solid bg / padding);
   // the header pill toggles it off.
   const activityCard = (
-    <div className="h-full w-full overflow-y-auto overflow-x-hidden rounded-[14px] border border-border bg-background p-5 shadow-xl">
+    <div className="h-full w-full overflow-y-auto overflow-x-hidden rounded-panel border border-border bg-background p-5 shadow-xl">
       <Suspense
         fallback={
-          <p className="animate-pulse text-sm text-muted-foreground">Loading AI activity…</p>
+          <LoadingStateBlock bare rows={6} label="Reading the AI activity" />
         }
       >
         <AiActivityPanelBlock
@@ -354,51 +358,43 @@ export default function VaultGraphOrch() {
         <div className="flex items-baseline gap-3">
           <h1 className="text-sm font-semibold">Thinking Space Graph</h1>
           {data && (
-            <span className="font-mono text-xs tabular-nums text-muted-foreground">
+            <span className="text-label tabular-nums text-muted-foreground">
               {emphasisCount !== null
                 ? `${emphasisCount.toLocaleString()} lit`
-                : `${bornCount.toLocaleString()} / ${visibleBirths.length.toLocaleString()} files · ${data.links.length.toLocaleString()} links`}
+                : `${bornCount === visibleBirths.length ? '' : `${bornCount.toLocaleString()} of `}${formatTabCountBlock(visibleBirths.length, 'file')}, ${formatTabCountBlock(data.links.length, 'link')}`}
             </span>
           )}
         </div>
 
         {/* Lens controls */}
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
+          <ChipBlock
+            on={unabsorbedLens}
+            icon={Flame}
+            count={unabsorbedCount}
             onClick={() => {
               setCardSelection(null)
               setUnabsorbedLens(prev => !prev)
             }}
-            aria-pressed={unabsorbedLens}
-            className={`ltm-touch-reach flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs [html[data-ltm-ios-phone=true]_&]:min-h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body transition-colors ${
-              unabsorbedLens
-                ? 'border-tone-orange-vivid/60 bg-tone-orange-vivid/10 text-tone-orange-vivid'
-                : 'border-border text-muted-foreground hover:text-foreground'
-            }`}
             title="Notes AI built that no human edit has touched since"
           >
-            <Flame className="h-3 w-3" aria-hidden="true" />
             Unabsorbed
-            <span className="font-mono tabular-nums opacity-70">{unabsorbedCount.toLocaleString()}</span>
-          </button>
+          </ChipBlock>
           {cardSelection && (
-            <button
-              type="button"
+            <ChipBlock
+              on
+              className="max-w-[22rem]"
               onClick={handleClearCardSelection}
-              className="flex max-w-[22rem] items-center gap-1.5 rounded-full border border-tone-orange-vivid/60 bg-tone-orange-vivid/10 px-2.5 py-0.5 text-xs text-tone-orange-vivid"
+              onRemove={handleClearCardSelection}
+              removeLabel="Show every note again"
               title={
                 cardSelection.approximate
                   ? 'Approximate — no file-edit provenance for this selection, lit by time window'
                   : 'Notes these AI sessions edited (exact, from file-edit provenance)'
               }
             >
-              <span className="truncate">
-                {cardSelection.kind === 'session' ? 'Session' : 'Day'} · {cardSelection.label}
-              </span>
-              {cardSelection.approximate && <span className="opacity-70">~approx</span>}
-              <X className="h-3 w-3 shrink-0" aria-hidden="true" />
-            </button>
+              {cardSelection.kind === 'session' ? 'Session' : 'Day'} · {cardSelection.label}{cardSelection.approximate && ' ~approx'}
+            </ChipBlock>
           )}
         </div>
 
@@ -410,11 +406,11 @@ export default function VaultGraphOrch() {
             // Shown when nothing is isolated, or when this project is in focus.
             const shown = !filtering || focused
             return (
-              <button
+              <ChipBlock
                 key={project}
-                type="button"
+                on={focused}
+                count={projectCounts.get(project)}
                 onClick={() => handleToggleProject(project)}
-                aria-pressed={focused}
                 title={
                   focused
                     ? `Showing only ${label} — click to remove`
@@ -422,24 +418,23 @@ export default function VaultGraphOrch() {
                       ? `Add ${label} to the view`
                       : `Show only ${label}`
                 }
-                className={`ltm-touch-reach flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs [html[data-ltm-ios-phone=true]_&]:min-h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body transition-opacity ${
-                  focused ? 'border-foreground/50' : 'border-border'
-                } ${shown ? 'opacity-100' : 'opacity-35'} hover:opacity-80`}
               >
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: projectColors.get(project) ?? VAULT_GRAPH_FALLBACK_COLOR }}
-                />
-                <span className="text-muted-foreground">{label}</span>
-                <span className="font-mono tabular-nums text-muted-foreground/70">
-                  {projectCounts.get(project)?.toLocaleString()}
+                <span className={cn('inline-flex items-center gap-1.5', !shown && 'opacity-50')}>
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: projectColors.get(project) ?? VAULT_GRAPH_FALLBACK_COLOR }}
+                  />
+                  {label}
                 </span>
-              </button>
+              </ChipBlock>
             )
           })}
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
+            on={cardOpen}
             onClick={() =>
               setCardOpen(prev => {
                 // Closing the control retires the lens it produced.
@@ -447,17 +442,11 @@ export default function VaultGraphOrch() {
                 return !prev
               })
             }
-            aria-pressed={cardOpen}
-            className={`ltm-touch-reach flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs [html[data-ltm-ios-phone=true]_&]:min-h-8 [html[data-ltm-ios-phone=true]_&]:px-3 [html[data-ltm-ios-phone=true]_&]:text-body transition-colors ${
-              cardOpen
-                ? 'border-foreground/60 bg-foreground/10 text-foreground'
-                : 'border-border text-muted-foreground hover:text-foreground'
-            }`}
             title="Drive the graph from the AI-activity card — pick a day to light its notes, click a session to zoom to the notes it touched"
           >
-            <Activity className="h-3 w-3" aria-hidden="true" />
+            <Activity />
             AI activity
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -468,24 +457,17 @@ export default function VaultGraphOrch() {
         {/* Toast for a session/day click that mapped to no graph notes. */}
         {notice && (
           <div className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2">
-            <div className="flex items-center gap-2 rounded-full border border-border bg-background/95 px-3 py-1.5 text-xs text-muted-foreground shadow-md backdrop-blur">
+            <div className="flex items-center gap-2 rounded-panel border border-border bg-background/95 px-3 py-1.5 text-xs text-muted-foreground shadow-md backdrop-blur">
               <Info className="h-3.5 w-3.5 shrink-0 text-muted-foreground/80" aria-hidden="true" />
               {notice}
             </div>
           </div>
         )}
         {loading && !data && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <p className="animate-pulse text-sm text-muted-foreground">Mapping the vault…</p>
-          </div>
+          <div className="absolute inset-0 flex"><LoadingStateBlock shape="pane" label="Mapping the vault" /></div>
         )}
         {error && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-            <p className="text-sm text-muted-foreground">{error}</p>
-            <Button variant="outline" size="sm" onClick={handleRefresh}>
-              Try again
-            </Button>
-          </div>
+          <div className="absolute inset-0 flex"><ErrorStateBlock fill title="The graph could not be drawn" description={error} onRetry={handleRefresh} /></div>
         )}
         {data && !error && (
           <VaultGraphCanvasBlock

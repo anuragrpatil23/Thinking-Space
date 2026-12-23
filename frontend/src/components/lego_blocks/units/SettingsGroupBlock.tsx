@@ -58,7 +58,8 @@ export function SettingsScopeMarkBlock({ scope }: { scope: SettingsScopeBlock })
   return (
     <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-label text-muted-foreground max-sm:hidden" title="Your other devices keep their own choice.">
       <Icon className="h-3.5 w-3.5" aria-hidden />
-      {device} only
+      {/* Its baseline is the mark's, so the heading beside it and these words stand on one line. */}
+      <span className="self-baseline">{device} only</span>
     </span>
   )
 }

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
+import { WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 interface ProgressEntry {
   step: string
@@ -108,22 +110,23 @@ export default function AppRebuildBlock() {
 
       <div className="flex items-center gap-2">
         <Button
-          size="sm"
+          variant={isDone ? 'outline' : undefined}
           onClick={handleStartRebuild}
-          disabled={isRunning || applying}
+          busy={isRunning}
+          disabled={applying}
         >
-          {isRunning ? 'Building...' : 'Rebuild'}
+          Rebuild
         </Button>
 
         {(isDone || isError) && (
-          <Button size="sm" variant="outline" onClick={handleReset}>
+          <Button variant="outline" onClick={handleReset}>
             Clear
           </Button>
         )}
       </div>
 
       {logs.length > 0 && (
-        <div className="max-h-64 overflow-y-auto rounded-md border border-border/60 bg-black/80 p-3 font-mono text-xs">
+        <div className="max-h-64 overflow-y-auto rounded-control bg-ink p-3 font-mono text-label">
           {logs.map((entry, i) => (
             <div
               key={i}
@@ -143,34 +146,29 @@ export default function AppRebuildBlock() {
       )}
 
       {isDone && builtAppPath && (
-        <div className="space-y-2 rounded-md border border-success-vivid/30 bg-success-vivid/5 p-3">
-          <p className="text-sm font-medium text-success">
-            Build succeeded
-          </p>
+        <WorkspacePanelBlock className="space-y-2 p-3">
+          <StateLineBlock inline kind="done">The new version is built.</StateLineBlock>
           <p className="text-xs text-muted-foreground font-mono truncate">{builtAppPath}</p>
           <div className="flex items-center gap-2">
             <Button
-              size="sm"
               onClick={handleApply}
-              disabled={applying}
+              busy={applying}
             >
-              {applying ? 'Applying...' : 'Apply & Relaunch'}
+              Apply & Relaunch
             </Button>
             <p className="text-xs text-muted-foreground">
               Replaces the current app bundle and restarts.
             </p>
           </div>
           {applyError && (
-            <p className="text-xs text-destructive">{applyError}</p>
+            <StateLineBlock inline kind="failed">{applyError}</StateLineBlock>
           )}
-        </div>
+        </WorkspacePanelBlock>
       )}
 
       {isError && (
         <div className="space-y-1">
-          <p className="text-sm text-destructive">
-            Build failed. See log above for details.
-          </p>
+          <StateLineBlock inline kind="failed">The build failed. The log above says why.</StateLineBlock>
           <p className="text-xs text-muted-foreground">
             If the log mentions Capacitor or a Node.js version problem, update Node.js and try again.
           </p>

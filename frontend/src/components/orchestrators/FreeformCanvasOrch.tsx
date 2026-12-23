@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { cn } from '@/lib/utils'
 import { Grip, Minimize2, Minus, Plus } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -36,6 +38,9 @@ function startViewBlock(): ViewBlock {
 // Where a board that is the page starts: a little in from the left and the bar.
 const FILL_START_X = 32
 const FILL_START_Y = 8
+// In a side panel the board opens as wide as the panel, unless that makes it too small to read.
+const PANEL_MARGIN = 24
+const PANEL_MIN_SCALE = 0.6
 
 type MapBoxBlock = { x: number; y: number; w: number; h: number; color: string }
 
@@ -98,6 +103,7 @@ export default function FreeformCanvasOrch({
   onDotsChange,
   fill = false,
   bare = false,
+  inPanel = false,
   children,
 }: {
   /** The board is the page: the canvas fills the area it is given, and the
@@ -105,6 +111,11 @@ export default function FreeformCanvasOrch({
   fill?: boolean
   /** No sheet of its own: the board sits on the page's background (until it is made full screen). */
   bare?: boolean
+  /** The page stands in a side panel: the board opens fitted to its width (up to
+   *  the furthest `data-board-reads`, when wider things than the text stand on the board) and follows it until it is
+   *  moved by hand; the map shows only beside the board, never over it; no full screen (the panel has
+   *  "Open full page"). */
+  inPanel?: boolean
   dots: boolean
   /** When the page keeps its own dots setting; otherwise the canvas keeps one. */
   onDotsChange?: (next: boolean) => void
@@ -143,7 +154,9 @@ export default function FreeformCanvasOrch({
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // `still`: the board is placed, not moved by the person (it opened, or it
   // grew), so it is told now and the cards keep answering the pointer.
+  const movedByHand = useRef(false)
   const setView = useCallback((next: ViewBlock | ((prev: ViewBlock) => ViewBlock), still = false) => {
+    if (!still) movedByHand.current = true
     viewRef.current = typeof next === 'function' ? next(viewRef.current) : next
     if (still) {
       setViewState(viewRef.current)
@@ -187,11 +200,23 @@ export default function FreeformCanvasOrch({
   // The view the canvas opens on: the board's top left in line with the text
   // above, at full size, wherever the board sits in the square.
   const startFor = useCallback((world: WorldBlock, viewW: number, contentW: number): ViewBlock => {
+    if (inPanel && contentW > 0) {
+      const fit = Math.min(1, (viewW - 2 * PANEL_MARGIN) / contentW)
+      const scale = fit < PANEL_MIN_SCALE ? 1 : fit
+      return { scale, x: Math.max(PANEL_MARGIN, Math.round((viewW - contentW * scale) / 2)) - world.ox * scale, y: FILL_START_Y - world.oy * scale }
+    }
     const s0 = fill
       ? { x: Math.max(FILL_START_X, Math.round((viewW - contentW) / 2)), y: FILL_START_Y }
       : startViewBlock()
     return { scale: 1, x: s0.x - world.ox, y: s0.y - world.oy }
-  }, [fill])
+  }, [fill, inPanel])
+  const widthToFit = useCallback((content: HTMLElement): number => {
+    if (!inPanel) return content.offsetWidth
+    const box = content.getBoundingClientRect()
+    const drawn = box.width / content.offsetWidth || 1
+    const ends = [...content.querySelectorAll('[data-board-reads]')].map((el) => (el.getBoundingClientRect().right - box.left) / drawn)
+    return ends.length > 0 ? Math.min(content.offsetWidth, Math.ceil(Math.max(...ends))) : content.offsetWidth
+  }, [inPanel])
   const placed = useRef(false)
   const worldRef = useRef<WorldBlock | null>(null)
   const [mapBoxes, setMapBoxes] = useState<MapBoxBlock[]>([])
@@ -216,7 +241,7 @@ export default function FreeformCanvasOrch({
     const measure = () => {
       const world = worldOfBlock(content)
       viewSizeRef.current = { w: viewport.clientWidth, h: viewport.clientHeight }
-      setBoard({ ...world, viewW: viewport.clientWidth, viewH: viewport.clientHeight, contentW: content.offsetWidth })
+      setBoard({ ...world, viewW: viewport.clientWidth, viewH: viewport.clientHeight, contentW: widthToFit(content) })
       if (content.offsetWidth !== lastContent.w || content.offsetHeight !== lastContent.h) {
         const first = lastContent.w < 0
         lastContent = { w: content.offsetWidth, h: content.offsetHeight }
@@ -229,7 +254,9 @@ export default function FreeformCanvasOrch({
       }
       if (!placed.current && content.offsetWidth > 0) {
         placed.current = true
-        setView(startFor(world, viewport.clientWidth, content.offsetWidth), true)
+        setView(startFor(world, viewport.clientWidth, widthToFit(content)), true)
+      } else if (inPanel && placed.current && !movedByHand.current) {
+        setView(startFor(world, viewport.clientWidth, widthToFit(content)), true)
       } else if (placed.current) {
         // The board grew or shrank (positions loaded in), so its place in the
         // square moved; move the view with it so the board stays put on screen.
@@ -248,7 +275,7 @@ export default function FreeformCanvasOrch({
       observer.disconnect()
       if (mapTimer !== null) clearTimeout(mapTimer)
     }
-  }, [startFor, setView])
+  }, [startFor, setView, inPanel, widthToFit])
 
   // Keep the board from being lost off screen: some of it always stays in view.
   // Read from what the last measure kept, not from the page: asking the page
@@ -285,6 +312,7 @@ export default function FreeformCanvasOrch({
       if (!(e.target instanceof Element)) return
       e.preventDefault()
       stopGlide()
+      movedByHand.current = true
       const view = el.getBoundingClientRect()
       const box = e.target.getBoundingClientRect()
       const dx = view.left + view.width / 2 - (box.left + box.width / 2)
@@ -461,7 +489,9 @@ export default function FreeformCanvasOrch({
   }
 
   // The map: the whole board shrunk into the corner, the visible area outlined.
-  const mapScale = board.side ? Math.min(MAP_MAX_W, MAP_MAX_H) / board.side : 0
+  const start = startFor(board, board.viewW, board.contentW)
+  const mapHasRoom = !inPanel || (board.viewW - board.contentW * start.scale) / 2 > MAP_MAX_W + 32
+  const mapScale = board.side && mapHasRoom ? Math.min(MAP_MAX_W, MAP_MAX_H) / board.side : 0
   const mapDrag = useRef<number | null>(null)
   const moveToMapPoint = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!mapScale) return
@@ -588,35 +618,13 @@ export default function FreeformCanvasOrch({
       )}
 
       <div onPointerDown={(e) => e.stopPropagation()} className="absolute bottom-4 right-4 flex items-center gap-1 rounded-full border border-border bg-card/90 px-1.5 py-1 text-label text-muted-foreground shadow-sm backdrop-blur">
-        <button
-          type="button"
-          onClick={toggleDots}
-          aria-pressed={dotsOn}
-          title={dotsOn ? 'Dots off' : 'Dots on'}
-          className={cn('rounded-full p-1.5 hover:bg-muted', dotsOn && 'text-foreground')}
-        >
-          <Grip className="h-3.5 w-3.5" />
-        </button>
+        <IconButtonBlock size="sm" icon={Grip} label={dotsOn ? 'Dots off' : 'Dots on'} on={dotsOn} onClick={toggleDots} />
         <span className="mx-0.5 h-4 w-px bg-border" />
-        <button type="button" onClick={() => zoomButton(1 / 1.2)} aria-label="Zoom out" className="rounded-full p-1.5 hover:bg-muted">
-          <Minus className="h-3.5 w-3.5" />
-        </button>
-        <button type="button" onClick={() => setView(startFor(board, board.viewW, board.contentW))} title="Back to full size" className="min-w-[3.25rem] rounded-full px-1 py-1 tabular-nums hover:bg-muted">
-          {Math.round(view.scale * 100)}%
-        </button>
-        <button type="button" onClick={() => zoomButton(1.2)} aria-label="Zoom in" className="rounded-full p-1.5 hover:bg-muted">
-          <Plus className="h-3.5 w-3.5" />
-        </button>
-        <span className="mx-0.5 h-4 w-px bg-border" />
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          title={expanded ? 'Exit full screen (Esc)' : 'Full screen'}
-          aria-label={expanded ? 'Exit full screen' : 'Full screen'}
-          className="rounded-full p-1.5 hover:bg-muted"
-        >
-          {expanded ? <Minimize2 className="h-3.5 w-3.5" /> : <APP_ICONS.expand className="h-3.5 w-3.5" />}
-        </button>
+        <IconButtonBlock size="sm" icon={Minus} label="Zoom out" onClick={() => zoomButton(1 / 1.2)} />
+        <Button type="button" variant="outline" size="sm" className="min-w-[4rem] tabular-nums" onClick={() => { setView(start); movedByHand.current = false }} title={start.scale === 1 ? 'Back to full size' : 'Back to the whole width'}>{Math.round(view.scale * 100)}%</Button>
+        <IconButtonBlock size="sm" icon={Plus} label="Zoom in" onClick={() => zoomButton(1.2)} />
+        {!inPanel && <span className="mx-0.5 h-4 w-px bg-border" />}
+        {!inPanel && <IconButtonBlock size="sm" icon={expanded ? Minimize2 : APP_ICONS.expand} label={expanded ? 'Exit full screen (Esc)' : 'Full screen'} onClick={() => setExpanded((v) => !v)} />}
       </div>
     </div>
   )

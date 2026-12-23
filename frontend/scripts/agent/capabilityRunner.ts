@@ -33,6 +33,7 @@ import { DRAWING_COMMAND_EXAMPLES, DRAWING_COMMAND_FIELDS } from './drawingComma
 import { isThreadsCapabilityBlock, registerThreadsToolsBlock, threadsArgsBlock } from '../../src/services/lego_blocks/units/threadsCapabilityBlock'
 import { isSettingsCapabilityBlock, registerSettingsToolsBlock, settingsArgsBlock } from '../../src/services/lego_blocks/units/settingsCapabilityBlock'
 import { SETTINGS_COMMAND_EXAMPLES, SETTINGS_COMMAND_FIELDS, createSettingsTools } from './settingsCommand'
+import { answersInWords, plainAnswer } from './plainAnswer'
 import { THREADS_COMMAND_EXAMPLES, THREADS_COMMAND_FIELDS, createThreadsTools } from './threadsCommand'
 
 interface InvokePayload {
@@ -890,7 +891,8 @@ const CAPABILITY_EXAMPLES: Record<string, string[]> = {
   ],
   'ai_activity.undertakings.list': [
     'thinkspc ai_activity.undertakings.list --projectId Garden',
-    'thinkspc ai_activity.undertakings.list --projectId Garden --section "Beds"',
+    'thinkspc ai_activity.undertakings.list --projectId Garden --section garden-sec-beds',
+    'thinkspc --json ai_activity.undertakings.list --projectId Garden   # everything the lines hold',
   ],
   'ai_activity.undertaking.get': [
     'thinkspc ai_activity.undertaking.get --projectId Garden --key garden-und-soil-tests',
@@ -962,6 +964,7 @@ export function renderRunnerHelp(): string {
     '',
     'Notes:',
     '  - Output defaults to text in terminals and json in non-interactive mode.',
+    '    threads, skill get, skill file and ai_activity.undertakings.list answer in words in both.',
     '  - Global output flags (--json, --text) must appear before the command.',
     '  - Output verbosity flags (--brief, --full) must appear before the command.',
     '  - --extra-* is for custom metadata only (extraFields).',
@@ -1314,7 +1317,7 @@ export function resolveOutputFormat(
   const envFormat = normalizeOutputFormat(options?.envFormat ?? process.env.LTM_OUTPUT_FORMAT)
   const envVerbosity = normalizeOutputVerbosity(process.env.LTM_OUTPUT_BRIEF)
   const isTTY = options?.isTTY ?? Boolean(process.stdout.isTTY)
-  const format = explicit ?? envFormat ?? (isTTY ? 'text' : 'json')
+  const format = explicit ?? envFormat ?? (isTTY || answersInWords(passthrough) ? 'text' : 'json')
   const verbosity = explicitVerbosity ?? envVerbosity ?? 'full'
   return { format, verbosity, args: passthrough }
 }
@@ -1323,6 +1326,11 @@ export async function materializeFileBackedInputs(input: Record<string, unknown>
   const baseDir = process.env.THINKSPC_CALLER_CWD
     ? path.resolve(process.env.THINKSPC_CALLER_CWD)
     : process.cwd()
+  // `--text -` is --text-stdin; without this a lone dash was posted as the text.
+  if (input.text === '-') {
+    delete input.text
+    input['text-stdin'] = true
+  }
   const entries = Object.entries(input)
   for (const [key, rawValue] of entries) {
     if (!key.endsWith('-file')) continue
@@ -1456,6 +1464,9 @@ function renderInvokeOutput(payload: unknown): string {
   const failed = record.ok === false
   if (!ok && !failed) return formatUnknown(payload)
 
+  const said = ok ? plainAnswer(asRecord(record.data) ?? {}) : null
+  if (said) return said
+
   const lines: string[] = []
   lines.push(`${ok ? 'Success' : 'Failure'}: ${capability}`)
 
@@ -1552,6 +1563,8 @@ function renderInvokeOutputBrief(payload: unknown): string {
   const lines: string[] = [`Success: ${capability}`]
   const data = asRecord(record.data)
   if (!data) return lines.join('\n')
+  const said = plainAnswer(data)
+  if (said) return said
 
   if (Array.isArray(data.nodes)) {
     const nodes = data.nodes.slice(0, 5)
@@ -1574,9 +1587,6 @@ function renderInvokeOutputBrief(payload: unknown): string {
     }
   }
 
-  // what a command says in its own words, or a skill's instructions, is the answer
-  const said = asString(data.report) ?? asString(data.instructions)
-  if (said) return said
   const dataPath = asString(data.path)
   if (dataPath) lines.push(`Path: ${dataPath}`)
   if (Array.isArray(data.likely_impacted)) lines.push(`Likely impacted: ${data.likely_impacted.length}`)
@@ -1730,8 +1740,11 @@ export async function runCapabilityRunnerCommand(
     registerSettingsToolsBlock(createSettingsTools(path.resolve(payload.vaultRoot)))
     return invokeCapabilityOrch(payload.request, { fs })
   }
+  // So Far is kept in files of its own and none of its commands asks the notes index, which took minutes
+  // to load after many files had moved (2026-12-23)
+  if (payload.request.capability.startsWith('ai_activity.')) return invokeCapabilityOrch(payload.request, { fs })
   const isWrite = capabilityRequiresVaultSync(payload.request.capability)
-  // Hydrate the organizer DB for every capability — reads included. Search,
+  // Hydrate the organizer DB for every other capability — reads included. Search,
   // list, and get capabilities query IndexedDB, so skipping sync on reads
   // silently returns empty results. Two-phase sync keeps this fast:
   //   1. If a disk snapshot exists for this vault, hydrate the in-memory

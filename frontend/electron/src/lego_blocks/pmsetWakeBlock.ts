@@ -110,7 +110,20 @@ async function cancelEntryBlock(entry: PmsetEntryBlock): Promise<void> {
   });
 }
 
-export async function cancelPmsetWakesForLabelBlock(label: string): Promise<number> {
+// One at a time: the start arms every schedule with the window already open, so a schedule can be
+// saved or deleted meanwhile. Its own cancel or arm then comes after the start's, and is what stays.
+let lastWakeChange: Promise<unknown> = Promise.resolve();
+function queuedBlock<T>(change: () => Promise<T>): Promise<T> {
+  const run = lastWakeChange.then(change);
+  lastWakeChange = run.catch(() => undefined);
+  return run;
+}
+
+export function cancelPmsetWakesForLabelBlock(label: string): Promise<number> {
+  return queuedBlock(() => cancelLabelBlock(label));
+}
+
+async function cancelLabelBlock(label: string): Promise<number> {
   const owner = ownerForLabel(label);
   const all = await listPmsetScheduleBlock();
   const ours = all.filter((e) => e.owner === owner);
@@ -128,11 +141,15 @@ export interface PmsetArmResultBlock {
   skipped: boolean;
 }
 
-export async function armPmsetWakesForScheduleBlock(
+export function armPmsetWakesForScheduleBlock(
   spec: ScheduleSpecBlock,
   horizonMs: number = DEFAULT_PMSET_HORIZON_MS,
 ): Promise<PmsetArmResultBlock> {
-  const canceled = await cancelPmsetWakesForLabelBlock(spec.label);
+  return queuedBlock(() => armScheduleBlock(spec, horizonMs));
+}
+
+async function armScheduleBlock(spec: ScheduleSpecBlock, horizonMs: number): Promise<PmsetArmResultBlock> {
+  const canceled = await cancelLabelBlock(spec.label);
   if (!spec.enabled || spec.schedule.kind !== 'calendar') {
     return { label: spec.label, canceled, scheduled: 0, nextWake: null, skipped: true };
   }
@@ -155,11 +172,14 @@ export async function armPmsetWakesForScheduleBlock(
   return { label: spec.label, canceled, scheduled, nextWake: first, skipped: false };
 }
 
-export async function armAllPmsetWakesBlock(specs: ScheduleSpecBlock[]): Promise<PmsetArmResultBlock[]> {
-  const results: PmsetArmResultBlock[] = [];
-  for (const spec of specs) {
-    if (spec.managedBy !== 'thinking-space') continue;
-    results.push(await armPmsetWakesForScheduleBlock(spec));
-  }
-  return results;
+/** `readSpecs` is asked when its turn comes, so the schedules are as they are then. */
+export function armAllPmsetWakesBlock(readSpecs: () => ScheduleSpecBlock[]): Promise<PmsetArmResultBlock[]> {
+  return queuedBlock(async () => {
+    const results: PmsetArmResultBlock[] = [];
+    for (const spec of readSpecs()) {
+      if (spec.managedBy !== 'thinking-space') continue;
+      results.push(await armScheduleBlock(spec, DEFAULT_PMSET_HORIZON_MS));
+    }
+    return results;
+  });
 }

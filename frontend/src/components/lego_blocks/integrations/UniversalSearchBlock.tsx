@@ -66,7 +66,7 @@ export default function UniversalSearchBlock<T>({
   getItemSearchCandidates,
   getItemRankBoost,
   preRanked = false,
-  placeholder = 'Search...',
+  placeholder = 'Search…',
   limit = 50,
   selectedItemKey = null,
   emptyMessage = 'No matches found.',

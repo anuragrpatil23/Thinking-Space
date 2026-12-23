@@ -38,6 +38,7 @@
   --page-background: var(--background);
   --page-card: var(--card);
   --page-raised: var(--raised);
+  --page-control: var(--control);
   --page-muted: var(--muted);
   --page-accent: var(--accent);
   --page-border: var(--border);
@@ -49,6 +50,8 @@
   --page-destructive: var(--destructive);
 }
 [data-ltm-window='dark'] .ltm-window-part {
+  --bar-darkest: 0.75;
+  --bar-lightest: 1;
   --card-foreground: var(--foreground);
   --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
@@ -58,6 +61,8 @@
 }
 /* What is selected, and a menu opened in place, are the page's white: so is all in them. */
 [data-ltm-window='dark'] .ltm-window-part :is(.ltm-tile, .ltm-popover) {
+  --bar-darkest: 0;
+  --bar-lightest: 0.56;
   --foreground: var(--page-foreground);
   --card-foreground: var(--page-foreground);
   --secondary-foreground: var(--page-foreground);
@@ -66,6 +71,7 @@
   --background: var(--page-background);
   --card: var(--page-card);
   --raised: var(--page-raised);
+  --control: var(--page-control);
   --muted: var(--page-muted);
   --secondary: var(--page-muted);
   --accent: var(--page-accent);

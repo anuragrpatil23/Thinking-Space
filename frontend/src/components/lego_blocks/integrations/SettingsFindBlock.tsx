@@ -5,6 +5,7 @@ import { SETTINGS_PANE_WIDTH_BLOCK, SettingsSectionHeaderBlock } from '@/compone
 import { type SettingsSearchEntryBlock } from '@/components/lego_blocks/units/settingsPagesBlock'
 import { useUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useUserProfileBlock'
 import { useShownUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useShownUserProfileBlock'
+import { panelClassBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 
 // The top of Settings' list: the search field and the card for you (your name, which
 // opens Profile). On the phone they sit under the large title, as in iOS Settings.
@@ -77,7 +78,7 @@ export function SettingsFindResultsBlock({
         description={count === 0 ? 'Try another word: what it does, or where it shows.' : 'Choose one to open its page.'}
       />
       {count > 0 && (
-        <div className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'divide-y divide-border/60 overflow-hidden rounded-panel border border-border/60 bg-card')}>
+        <div className={cn(SETTINGS_PANE_WIDTH_BLOCK, panelClassBlock(), 'divide-y divide-border/60 overflow-hidden')}>
           {results.map(entry => (
             <button
               key={`${entry.page}:${entry.label}`}

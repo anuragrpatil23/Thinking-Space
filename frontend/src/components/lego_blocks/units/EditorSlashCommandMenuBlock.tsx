@@ -75,7 +75,7 @@ export default function EditorSlashCommandMenuBlock({
           <div key={section.group}>
             <div
               className={cn(
-                'px-3 pb-1 text-micro font-semibold uppercase tracking-[0.09em] text-muted-foreground/70',
+                'px-3 pb-1 text-caption font-semibold text-muted-foreground/70',
                 sectionIndex === 0 ? 'pt-1' : 'pt-2.5',
               )}
             >

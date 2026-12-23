@@ -76,7 +76,7 @@ export function SettingsExampleTabsSectionBlock() {
             {picture && <img src={picture} alt={`The ${tab.label} tab, on its made-up files`} loading="lazy" width={1060} height={639} className="block h-auto w-full border-b border-border" />}
             <div className="flex items-start gap-4 p-4 max-sm:flex-col max-sm:gap-3">
               <div className="min-w-0 flex-1">
-                <h2 className="flex items-center gap-2 text-lead font-semibold" data-settings-label={tab.label}>{tab.icon && <tab.icon className="h-4 w-4 text-muted-foreground" />}{tab.label}</h2>
+                <h2 className="flex items-center gap-2 text-title font-semibold" data-settings-label={tab.label}>{tab.icon && <tab.icon className="h-4 w-4 text-muted-foreground" />}{tab.label}</h2>
                 <p className="mt-1 text-body leading-relaxed text-muted-foreground">{tab.example.who}</p>
                 <h3 className="mt-3 text-label font-medium text-foreground">What it uses</h3>
                 <dl className="mt-1.5 space-y-1.5">
@@ -93,11 +93,11 @@ export function SettingsExampleTabsSectionBlock() {
                 {isShown
                   ? (
                     <>
-                      <Button type="button" size="sm" variant="ghost" disabled={busy !== null} aria-label={`Remove ${tab.label}`} onClick={() => void ask(tab)}>Remove</Button>
-                      <Button type="button" size="sm" variant="secondary" aria-label={`Open ${tab.label}`} onClick={() => navigate(personalTabRouteBlock(tab.id))}>Open</Button>
+                      <Button type="button" variant="outline" destructive disabled={busy !== null} aria-label={`Remove ${tab.label}`} onClick={() => void ask(tab)}>Remove</Button>
+                      <Button type="button" variant="outline" aria-label={`Open ${tab.label}`} onClick={() => navigate(personalTabRouteBlock(tab.id))}>Open</Button>
                     </>
                   )
-                  : <Button type="button" size="sm" disabled={busy !== null} aria-label={`Try ${tab.label}`} onClick={() => void tryIt(tab)}>{busy === tab.id ? 'Setting it up…' : 'Try it'}</Button>}
+                  : <Button type="button" variant="outline" busy={busy === tab.id} disabled={busy !== null && busy !== tab.id} aria-label={`Try ${tab.label}`} onClick={() => void tryIt(tab)}>Try it</Button>}
               </div>
             </div>
           </WorkspacePanelBlock>
@@ -105,12 +105,12 @@ export function SettingsExampleTabsSectionBlock() {
       })}
       <WorkspacePanelBlock className="flex items-start gap-4 p-4 max-sm:flex-col max-sm:gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-lead font-semibold" data-settings-label="Build your own">Build your own</h2>
+          <h2 className="text-title font-semibold" data-settings-label="Build your own">Build your own</h2>
           <p className="mt-1 text-body leading-relaxed text-muted-foreground">Tell an AI agent what you need, such as Claude Code or Codex. It builds the tab in your own copy of the app, and your data stays as files in your folder.</p>
         </div>
-        <div className="flex shrink-0 gap-2">
-          <Button asChild size="sm" variant="ghost"><a href={`${REPOSITORY}/blob/main/docs/personal-tabs/README.md`} target="_blank" rel="noreferrer">Read the guide</a></Button>
-          <Button type="button" size="sm" variant="secondary" onClick={() => void copyTabTextOrch(REQUEST).then(() => showTabNoticeBlock({ text: 'Copied. Paste it to your agent and finish the sentence.' }))}>Copy the request</Button>
+        <div className="flex shrink-0 items-center gap-4">
+          <Button asChild variant="link"><a href={`${REPOSITORY}/blob/main/docs/personal-tabs/README.md`} target="_blank" rel="noreferrer">Read the guide</a></Button>
+          <Button type="button" variant="outline" onClick={() => void copyTabTextOrch(REQUEST).then(() => showTabNoticeBlock({ text: 'Copied. Paste it to your agent and finish the sentence.' }))}>Copy the request</Button>
         </div>
       </WorkspacePanelBlock>
       {removing && <RemoveDialogBlock tab={removing.tab} files={removing.files} onClose={() => setRemoving(null)} onRemove={withFiles => void remove(removing.tab, withFiles)} />}
@@ -127,9 +127,9 @@ function RemoveDialogBlock({ tab, files, onClose, onRemove }: { tab: Example; fi
       onClose={onClose}
       footer={(
         <>
-          <Button type="button" size="sm" variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => onRemove(false)}>Keep the files</Button>
-          <Button type="button" size="sm" className="bg-destructive text-destructive-foreground hover:bg-destructive-vivid/90" onClick={() => onRemove(true)}>Delete {formatTabCountBlock(files.untouched.length, 'made-up file')}</Button>
+          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={() => onRemove(false)}>Keep the files</Button>
+          <Button type="button" destructive onClick={() => onRemove(true)}>Delete {formatTabCountBlock(files.untouched.length, 'made-up file')}</Button>
         </>
       )}
     >

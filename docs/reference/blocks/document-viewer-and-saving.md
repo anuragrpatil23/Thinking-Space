@@ -15,7 +15,7 @@ Any part of the app opens a file with `useMarkdownViewer().openFile(path)`, from
 | Path | Viewer | Can edit |
 |---|---|---|
 | a web link file | `UrlDocumentBlock` | no |
-| csv, tsv, xlsx, a Google Sheet file | `TableDocumentBlock` | yes |
+| csv, tsv, xlsx ([excel-files.md](excel-files.md)), a Google Sheet file | `TableDocumentBlock` | yes |
 | a Google Doc file, docx | `GoogleDocDocumentBlock` | its link and details, not a docx's text |
 | an image | `ImageDocumentRuntimeBlock`, same file | no |
 | pdf, epub | `ReaderDocumentRuntimeBlock`, same file, around `PdfDocumentBlock` or `EpubDocumentBlock` | highlights and ink, kept elsewhere |
@@ -34,6 +34,8 @@ Any part of the app opens a file with `useMarkdownViewer().openFile(path)`, from
 - View and edit are two modes of one component, so the header, the scroll box and the save state stay put. `MarkdownRichEditorBlock` is the editor.
 - **A click never starts editing.** Holding for 450 ms does, at the place held, on every device. It gives way if the pointer moves 10 px or a selection appears. That way a click meant for reading cannot change a note. Drawings and HTML are edited only from the button.
 - **Done** saves and returns to reading. **✕** saves and closes, and stays open if the save fails. Escape inside the editor does what Done does. All go through `flushEdits`; a new way out of editing must too.
+- **Open in Explorer** stands beside ✕ in the sheet only (`DocumentExplorerButtonBlock`, which reads `DocumentInSheetContext`), and not for a file outside the vault. It saves first, and stays if that fails: a new kind of document that can be typed in passes `saveFirst`.
+- **Waiting, failing and a refused save** look the same in every viewer: `DocumentStateBlock` (`DocumentOpeningBlock`, `DocumentFailedBlock`, `DocumentProblemBlock`, which also offers the newer version on disk). A viewer draws no spinner or red box of its own.
 
 ## How each kind is saved
 
@@ -48,7 +50,7 @@ Any part of the app opens a file with `useMarkdownViewer().openFile(path)`, from
 
 The three save functions are in `services/orchestrators/` (`markdownDocumentsOrch`, `tableDocumentsOrch`, `googleDocDocumentsOrch`) and take the same steps in the same order: **read what is on disk now, refuse if it changed, write a snapshot, write the file, prune old snapshots.**
 
-- **"It changed" means the text differs** from what the document was opened with (the hash, or the content before the first save). A newer date over the same text is not a conflict: iCloud touches files it only moved. The date decides only when nothing else is known. The error carries the content now on disk, and the banner offers to load it; the person's own text then stays as a draft, offered on New Note.
+- **"It changed" means the text differs** from what the document was opened with (the hash, or the content before the first save). A newer date over the same text is not a conflict: iCloud touches files it only moved. The date decides only when nothing else is known. The error carries the content now on disk, and the banner offers to load it; the person's own text then stays as a draft, offered on New Note and when the note is opened again.
 - **The saved file is not exactly what was typed.** A real change to a note in the vault also sets `updated_at`. So do not compare the buffer with the disk to find out if something changed: compare the hash the save returned. A file outside the vault is written as typed, because it is someone else's document.
 - **The saved copy in memory is trusted only while time and size match** (`readMarkdownDocument`). Two readers of one file at the same moment share one read.
 - **A change from outside** is put in place without a loading state, so the reader keeps their position. If the person has unsaved text they get the conflict banner. An open drawing is left alone, and its next save finds the conflict.

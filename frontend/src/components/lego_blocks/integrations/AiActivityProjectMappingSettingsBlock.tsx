@@ -229,7 +229,7 @@ export default function AiActivityProjectMappingSettingsBlock() {
                 description={failed
                   ? <span className="text-destructive">{failed}</span>
                   : <span className="block break-all">{`${p.totalChains} ${p.totalChains === 1 ? 'session' : 'sessions'}${dirs[0] ? ` in ${dirs[0]}` : ''}`}</span>}
-                control={<Button type="button" size="sm" variant="outline" disabled={busy !== null} onClick={() => { void adopt(p.name, dirs) }}>{busy === p.name ? 'Adding…' : 'Add'}</Button>}
+                control={<Button type="button" variant="outline" disabled={busy !== null} onClick={() => { void adopt(p.name, dirs) }}>{busy === p.name ? 'Adding…' : 'Add'}</Button>}
               />
             )
           })}
@@ -243,7 +243,7 @@ export default function AiActivityProjectMappingSettingsBlock() {
           description="Every project the app found, busiest first, with the folders its sessions ran in and what matched them."
           width={640}
           onClose={() => setAllOpen(false)}
-          footer={<Button type="button" size="sm" onClick={() => setAllOpen(false)}>Done</Button>}
+          footer={<Button type="button" onClick={() => setAllOpen(false)}>Done</Button>}
         >
           <SettingsGroupBlock>
             {projects.map(p => (
@@ -362,15 +362,15 @@ function ProjectRow({
         {/* An override wins over the project's own color, so it must always be
             clearable — otherwise a stale one is invisible and permanent. */}
         {hasColorOverride && (
-          <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={onResetColor} title="Use the project's color">
+          <Button variant="outline" size="sm" onClick={onResetColor} title="Use the project's color">
             Reset color
           </Button>
         )}
         {isDefined ? (
           <span className="shrink-0 text-xs text-muted-foreground/70">In Projects</span>
         ) : isBucket ? null : (
-          <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy} onClick={onAdopt}>
-            {busy ? 'Adding…' : 'Add'}
+          <Button variant="outline" size="sm" onClick={onAdopt} busy={busy}>
+            Add
           </Button>
         )}
       </div>
@@ -390,13 +390,9 @@ function ProjectRow({
             </div>
           ))}
           {dirs.length > 1 && (
-            <button
-              type="button"
-              onClick={() => setShowAll(v => !v)}
-              className="text-caption text-muted-foreground/70 underline-offset-2 hover:underline"
-            >
+            <Button variant="link" size="sm" onClick={() => setShowAll(v => !v)}>
               {showAll ? 'Show less' : `+${dirs.length - 1} more folder${dirs.length === 2 ? '' : 's'}`}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -468,7 +464,7 @@ function RuleRow({ rule, onChange, onRemove }: RuleRowProps) {
         placeholder="project name"
         ariaLabel="Project name"
       />
-      <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive hover:text-destructive" onClick={onRemove}>
+      <Button variant="outline" destructive size="sm" onClick={onRemove}>
         Remove
       </Button>
     </SettingsRowBlock>

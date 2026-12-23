@@ -15,8 +15,8 @@ export default function DrawingWeightsAskBlock({ asks, onAnswer }: { asks: Drawi
           <span className="min-w-0 flex-1">
             This drawing asks for the model <b>{a.name}</b>: the file <b>{a.file}</b> in your linked folder <b>{a.folder}</b>. It can then answer with no server running. It gets the model's numbers only, nothing else from the folder.
           </span>
-          <Button size="sm" onClick={() => onAnswer(a, true)}>Allow</Button>
-          <Button size="sm" variant="ghost" onClick={() => onAnswer(a, false)}>Not now</Button>
+          <Button onClick={() => onAnswer(a, true)}>Allow</Button>
+          <Button variant="outline" onClick={() => onAnswer(a, false)}>Not now</Button>
         </div>
       ))}
     </div>

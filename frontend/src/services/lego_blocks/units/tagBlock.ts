@@ -186,6 +186,14 @@ function accentToneBlock(rgb: RGB, lightness: number): RGB {
   })
 }
 
+/** The palette above in its order, as the categories' tones: green, amber and red are for states. */
+const TAG_TONES_BLOCK = ['lime', 'blue', 'orange', 'rose', 'violet', 'cyan'] as const
+
+/** The tone a tag's label has when no colour was picked for it. */
+export function tagToneBlock(tag: string): (typeof TAG_TONES_BLOCK)[number] {
+  return TAG_TONES_BLOCK[Math.abs(hashTagBlock(tag)) % TAG_COLOR_PALETTE_BLOCK.length]
+}
+
 export function tagColorClassBlock(tag: string, variant: TagColorVariantBlock = 'solid'): string {
   return tagPaletteBlock(tag)[variant]
 }

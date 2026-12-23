@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { SELECTED_ROW_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { ViewTabsBlock } from '@/components/lego_blocks/units/ui/ViewTabsBlock'
 import { WorkspaceSidebarBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
 
 /* The Reading tab's views: on a wide screen the shared workspace sidebar
@@ -43,30 +43,9 @@ export default function ReadingSidebarBlock({ items, activeId, onSelect, collaps
         />
       </div>
 
-      <nav
-        aria-label="Reading"
-        className="flex shrink-0 gap-1 overflow-x-auto border-b border-border/60 bg-background/40 px-3 py-2 md:hidden"
-      >
-        {items.map((item) => {
-          const Icon = item.icon
-          const active = item.id === activeId
-          return (
-            <button
-              key={item.id}
-              type="button"
-              aria-current={active ? 'page' : undefined}
-              onClick={() => onSelect(item.id)}
-              className={cn(
-                'flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg px-3 text-body transition-colors',
-                active ? SELECTED_ROW_CLASS_BLOCK : 'hover:bg-accent',
-              )}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              {item.label}
-            </button>
-          )
-        })}
-      </nav>
+      <div className="shrink-0 border-b border-border/60 bg-background/40 px-3 py-2 md:hidden">
+        <ViewTabsBlock ariaLabel="Reading" tabs={items.map(({ id, label, icon }) => ({ id, label, icon }))} value={activeId} onChange={onSelect} />
+      </div>
     </>
   )
 }

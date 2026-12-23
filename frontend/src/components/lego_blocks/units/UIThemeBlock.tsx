@@ -10,6 +10,7 @@ import {
   applyUIThemeOrch,
   getStoredUIColorModeOrch,
   getStoredUIThemeOrch,
+  drawnColorModeBlock,
   resolveColorModeBlock,
   type UIColorModeId,
   type UIResolvedColorMode,
@@ -24,7 +25,8 @@ interface UIThemeContextValue {
   /** The user's stored preference — light, dark, or auto. Drives the picker. */
   colorModeId: UIColorModeId
   setColorModeId: (colorModeId: UIColorModeId) => void
-  /** The concrete scheme in effect right now (auto resolved by time of day).
+  /** The concrete scheme in effect right now (auto resolved by time of day,
+   * and dark in a theme that is always dark).
    * Everything that asks "is the app currently dark?" should read this. */
   resolvedColorMode: UIResolvedColorMode
 }
@@ -37,7 +39,7 @@ const UIThemeContext = createContext<UIThemeContextValue>({
   setThemeId: () => {},
   colorModeId: defaultColorMode,
   setColorModeId: () => {},
-  resolvedColorMode: resolveColorModeBlock(defaultColorMode, false),
+  resolvedColorMode: drawnColorModeBlock(defaultTheme, resolveColorModeBlock(defaultColorMode, false)),
 })
 
 export function UIThemeProviderBlock({ children }: { children: ReactNode }) {
@@ -47,7 +49,9 @@ export function UIThemeProviderBlock({ children }: { children: ReactNode }) {
 
   // `auto` tracks the wall clock, so the resolved scheme recomputes whenever
   // the phase crosses the night boundary — flipping the whole app to dark.
-  const resolvedColorMode = resolveColorModeBlock(colorModeId, isDarkPhaseBlock(phase))
+  const chosenColorMode = resolveColorModeBlock(colorModeId, isDarkPhaseBlock(phase))
+  // Ink is drawn dark also by day; a note being edited was white in it (2026-12-23).
+  const resolvedColorMode = drawnColorModeBlock(themeId, chosenColorMode)
 
   const setThemeId = useCallback((nextTheme: UIThemeId) => {
     setThemeIdState(nextTheme)
@@ -69,8 +73,8 @@ export function UIThemeProviderBlock({ children }: { children: ReactNode }) {
   }, [colorModeId])
 
   useEffect(() => {
-    applyResolvedColorModeOrch(resolvedColorMode)
-  }, [resolvedColorMode])
+    applyResolvedColorModeOrch(chosenColorMode)
+  }, [chosenColorMode])
 
   // An agent on this Mac chose another look (pageSettingsOrch).
   useEffect(() => {

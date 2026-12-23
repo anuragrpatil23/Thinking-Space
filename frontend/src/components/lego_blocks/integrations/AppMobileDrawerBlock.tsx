@@ -1,4 +1,5 @@
 import { type Dispatch, type SetStateAction } from 'react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { Link, type Location } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { isNavItemActiveBlock } from '@/services/lego_blocks/units/navItemActiveBlock'
@@ -62,14 +63,7 @@ export default function AppMobileDrawerBlock({
               </span>
               Home
             </Link>
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(false)}
-              className="ltm-shell-action ltm-touch-target inline-flex h-8 w-8 items-center justify-center rounded-md"
-              aria-label="Close navigation"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <IconButtonBlock icon={X} label="Close navigation" onClick={() => setDrawerOpen(false)} />
           </div>
 
           <div

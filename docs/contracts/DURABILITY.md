@@ -187,6 +187,17 @@ text calls Restore off; the draft stays on the list.
 3. The old journal entry is adopted by the journal of the document it went into,
    and deleted with it: when a save has been read back with this text in it.
 
+**Two pages offer drafts, with the same pieces.** New Note offers all of them. A note's own
+page offers the words of that note (`useOpenNoteDraftsBlock`, 2026-12-23), and Restore opens
+its editor on the joined text; before Restore nothing is written. Tasks stay with To Do mode.
+If the file was written after the draft and has text the draft lacks, the line says so
+(`changedSince`).
+The line quotes and counts only what the file does not have (`unsavedPartOfDraftBlock`, by the
+same coverage question per line), or the whole draft when there is no file. A page looks for drafts once; a later look only takes away what was
+settled elsewhere. New Note also adds, each time it is shown, text another page could not save and said is waiting there (`keepTextAsDraftBlock`). A note's page waits five seconds with a draft typed just now, which may be on
+its way into the file. A restore that is undone keeps its draft. Tests: `openNoteDrafts.test.tsx`,
+`keptTextOffered.test.tsx`.
+
 The offer is one line on the page (`NoteDraftBannerBlock`). It stays until the
 person chooses, however short the draft is. **Discard deletes late:** the line says
 "Discarded" with Undo, and the draft goes after ten seconds or when the person leaves
@@ -200,6 +211,10 @@ The decision rules live in `noteComposerBlock` (`bufferHasUnsavedTextBlock`,
 `saveRetryDelayBlock`, `shouldFlushOnTeardownBlock`) rather than inline, because
 they are the part worth testing — see `tests/noteComposerDurabilityBlock.test.ts`.
 The orchestrator around them is wiring.
+
+## A format this app knows only a part of
+
+A save must not write a file anew from a model that holds less than the file does. An Excel save did (2026-12-23), and formulas, notes and merged cells were gone without a word. Change the original instead, and only where a person changed something; what cannot be kept is said before saving, never after ([excel-files.md](../reference/blocks/excel-files.md), `frontend/tests/excelFiles.test.ts`).
 
 ## Crash consistency
 

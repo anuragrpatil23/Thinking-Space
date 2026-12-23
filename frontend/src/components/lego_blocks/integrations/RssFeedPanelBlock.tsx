@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, Layers, ListFilter, Plus, Rss, Sparkles, X }
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useNavigate } from 'react-router-dom'
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
-import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { EmptyStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { claimPageTopInsetBlock } from '@/services/lego_blocks/units/pageTopInsetBlock'
@@ -59,6 +59,7 @@ import { identityMemoBlock } from '@/services/lego_blocks/units/identityMemoBloc
 import { localDayBlock, regroupRssDayInboxByThemeBlock } from '@/services/lego_blocks/units/rssTopicBlock'
 import { loadRssTopicsOrch, readRssTopicsOrch, subscribeRssTopicsOrch } from '@/services/orchestrators/rssTopicOrch'
 import { buildRssDayInboxBlock, type RssDayInboxBlock } from '@/services/lego_blocks/units/rssStoryBlock'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 
 interface RssFeedPanelBlockProps {
   /** 'native': F9's look on a phone: a quiet header, plain counts, the list by day. 'reading': the same on the desktop, with
@@ -548,10 +549,7 @@ export default function RssFeedPanelBlock({
 
   if (loading) {
     return (
-      <div className={cn('flex h-full flex-col items-center justify-center gap-2 text-muted-foreground', className)}>
-        <APP_ICONS.loading className="h-5 w-5 animate-spin" />
-        <span className="text-xs">Loading feeds...</span>
-      </div>
+      <div className={cn('h-full', className)}><LoadingStateBlock shape="pane" label="Reading your feeds" /></div>
     )
   }
 
@@ -611,8 +609,8 @@ export default function RssFeedPanelBlock({
   if (reading) {
     const failed = chosenSources.length === 1 ? columnSources.find(source => source.feedId === chosenSources[0] && source.error) : undefined
     const empty = failed ? `${failed.name} is not loading: ${failed.error}`
-      : loadingFeedIds.size > 0 ? 'Loading the stories…'
-        : unreadOnly ? 'Nothing unread here. Turn Unread off to see what you have read.' : 'Nothing here.'
+      : loadingFeedIds.size > 0 ? 'Fetching the stories…'
+        : unreadOnly ? 'Nothing unread here. Turn Unread off to see what you have read.' : 'No stories here.'
     return (
       <div className={cn('grid h-full min-h-0 grid-cols-[minmax(160px,196px)_minmax(320px,1fr)] [@container(max-width:700px)]:grid-cols-[minmax(0,1fr)]', className)}>
         <RssReadingSourcesBlock sources={columnSources} chosen={chosenSources} onChange={chooseSourceFilter} />
@@ -699,7 +697,7 @@ export default function RssFeedPanelBlock({
           onOpen={handleItemClick}
           presetTags={presetTags}
           onRefresh={refresh}
-          refreshing={refreshing}
+          refreshing={refreshing} loading={loadingFeedIds.size > 0}
           removal={deleteMode ? { picks: pendingDeleteIds, onToggle: (item) => togglePick(item.id), onConfirm: confirmRemoval, onCancel: removal.end } : null}
           onOpenDigest={onOpenDigest}
         />
@@ -741,15 +739,14 @@ export default function RssFeedPanelBlock({
         sourceFilter={dayMode && viewMode === 'compact'
           ? (
             <>
-              <button
-                type="button"
+              <ChipBlock
+                size="sm"
+                on={groupBy === 'themes'}
                 onClick={toggleGroupBy}
-                aria-pressed={groupBy === 'themes'}
                 title={groupBy === 'themes' ? 'Grouped by theme, as the AI sorted the news (click to group by source)' : 'Group by theme, as the AI sorted the news'}
-                className={cn('shrink-0 rounded-md px-2 py-1 text-caption font-medium', groupBy === 'themes' && '!bg-border/80 !text-foreground dark:!text-white')}
               >
                 By theme
-              </button>
+              </ChipBlock>
               <RssSourceFilterBlock options={inboxFeeds.map(feed => ({ feedId: feed.feedId, title: feed.feedTitle }))} chosen={sourceFilter} onChange={chooseSourceFilter} />
             </>
           )
@@ -794,7 +791,7 @@ export default function RssFeedPanelBlock({
                 : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
               <span className="min-w-0 flex-1 truncate font-medium">All Unread</span>
-              <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-micro font-medium text-primary">
+              <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
                 {unreadInboxEntries.filter(entry => !entry.item.read).length}
               </span>
             </button>

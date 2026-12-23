@@ -121,10 +121,10 @@ export default function TypeViewBlock() {
             <label className="inline-flex items-center gap-2"><InputBlock type="radio" name="gallery-sun" />Sun</label>
           </div>
           <div className="flex items-center gap-2">
-            <Button size="sm">Save</Button>
-            <Button size="sm" variant="outline">Cancel</Button>
-            <Button size="sm" variant="ghost">Later</Button>
-            <Button size="sm" disabled>Disabled</Button>
+            <Button>Save</Button>
+            <Button variant="outline">Cancel</Button>
+            <Button variant="outline">Later</Button>
+            <Button disabled>Disabled</Button>
           </div>
         </div>
       </Part>

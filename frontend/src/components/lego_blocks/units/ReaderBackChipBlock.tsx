@@ -1,4 +1,6 @@
 import { X } from 'lucide-react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 
@@ -17,23 +19,15 @@ export default function ReaderBackChipBlock({ label, onBack, onDismiss, raised =
         raised ? 'bottom-20' : 'bottom-5',
       )}
     >
-      <button
+      <Button
         type="button"
-        className="ltm-touch-target flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium text-foreground transition-colors hover:bg-muted"
         onClick={onBack}
+        variant="outline" size="sm"
       >
-        <APP_ICONS.back className="h-3.5 w-3.5" strokeWidth={1.75} />
+        <APP_ICONS.back strokeWidth={1.75} />
         {label}
-      </button>
-      <button
-        type="button"
-        title="Dismiss"
-        aria-label="Dismiss"
-        className="ltm-touch-target flex items-center justify-center rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        onClick={onDismiss}
-      >
-        <X className="h-3.5 w-3.5" strokeWidth={1.75} />
-      </button>
+      </Button>
+      <IconButtonBlock icon={X} label="Dismiss" size="sm" onClick={onDismiss} />
     </div>
   )
 }

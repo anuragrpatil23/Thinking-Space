@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { findRelated, type SimilarityMatch } from '@/services/lego_blocks/integrations/aiBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 
 interface RelatedThoughtsPanelBlockProps {
@@ -93,18 +95,16 @@ export default function RelatedThoughtsPanelBlock({
         </div>
       )}
       {loading && (
-        <div className="text-xs text-muted-foreground">Finding related notes...</div>
+        <StateLineBlock kind="waiting" inline>Finding related notes</StateLineBlock>
       )}
       {error && (
-        <div className="text-xs text-destructive">{error}</div>
+        <StateLineBlock kind="failed" inline>{error}</StateLineBlock>
       )}
       {!loading && !error && matches.length === 0 && (
-        <div className="text-xs text-muted-foreground">
-          Keep typing to see lexical matches from your thought cache.
-        </div>
+        <StateLineBlock kind="empty" inline>Keep typing, and notes that share its words appear here.</StateLineBlock>
       )}
       {!loading && !error && matches.length > 0 && (
-        <div className="overflow-x-auto rounded-md border border-border/60 bg-background/80">
+        <div className="overflow-x-auto rounded-control bg-card shadow-hairline">
           <table className="w-full min-w-[640px] table-fixed text-left text-xs">
             <thead className="border-b border-border/50 bg-muted/20 text-caption text-muted-foreground">
               <tr>
@@ -137,9 +137,8 @@ export default function RelatedThoughtsPanelBlock({
                     </div>
                     </td>
                     <td className="px-2.5 py-2 align-top">
-                      <button
+                      <Button
                         type="button"
-                        className="rounded-md border border-border/70 px-2 py-1 text-caption font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
                         onClick={(event) => {
                           if (openDisabled || !onOpenPath) return
                           if ((event.metaKey || event.ctrlKey) && onOpenPathInNewTab) {
@@ -150,9 +149,10 @@ export default function RelatedThoughtsPanelBlock({
                         }}
                         disabled={openDisabled}
                         title={isCurrentFile ? 'Already open' : undefined}
+                        variant="outline" size="sm"
                       >
                         {isCurrentFile ? 'Current file' : 'Open'}
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 )

@@ -9,6 +9,7 @@ import type {
   AiRequestRouteBlock,
   ElectronAiKeysBlock,
 } from '@/services/lego_blocks/units/aiKeysTypesBlock'
+import { mustStayOnThisComputerBlock } from '@/services/lego_blocks/units/thisComputerBlock'
 import { normalizeBaseUrlBlock } from '@/services/lego_blocks/units/intelligence/serverProfileBlock'
 import { getJsonStorageItem, getStorageItem, removeStorageItemBlock, setJsonStorageItem, STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
 
@@ -227,10 +228,13 @@ export async function copyAiSignInCodeBlock(): Promise<void> {
 
 export const canUseAiBlock = (route: AiRequestRouteBlock): Promise<boolean> => run(keys => keys.canUse(route))
 
-export async function requestAiBlock(request: AiKeyRequestBlock, signal?: AbortSignal): Promise<Response> {
+/** `onlyThisComputer`: the question must not leave this computer. It goes to a local server here or not at all. */
+export async function requestAiBlock(request: AiKeyRequestBlock & { onlyThisComputer?: boolean }, signal?: AbortSignal): Promise<Response> {
   const local = request.route === 'local-chat' || request.route === 'local-models'
   await startAiKeysBlock()
   const server = local ? localAiServerBlock(request.draft) : null
+  // The address as this page knows it: with a key, main sends to its own copy of the same address.
+  if (request.onlyThisComputer) mustStayOnThisComputerBlock(server?.saved ? server.baseUrl : '', request.body ?? '')
   // With no key there is nothing to protect: the page asks the server itself, inside its CSP, as it always did.
   if (server?.saved && !server.hasKey) {
     const reading = request.route === 'local-models'
@@ -242,6 +246,8 @@ export async function requestAiBlock(request: AiKeyRequestBlock, signal?: AbortS
         ...(request.jobId ? { 'X-Job': request.jobId } : {}),
       },
       ...(reading ? {} : { body: request.body }),
+      // A server here could answer "ask over there", and the browser would carry the question along.
+      ...(request.onlyThisComputer ? { redirect: 'error' as const } : {}),
       signal,
     })
   }
@@ -256,8 +262,8 @@ export async function requestAiBlock(request: AiKeyRequestBlock, signal?: AbortS
 }
 
 /** For the Anthropic and OpenAI libraries: they shape the request, the holder addresses and signs it. */
-export function aiFetchBlock(route: AiRequestRouteBlock, draft = false): typeof fetch {
-  return (_url, init) => requestAiBlock({ route, draft, body: typeof init?.body === 'string' ? init.body : '' }, init?.signal ?? undefined)
+export function aiFetchBlock(route: AiRequestRouteBlock, draft = false, onlyThisComputer = false): typeof fetch {
+  return (_url, init) => requestAiBlock({ route, draft, ...(onlyThisComputer ? { onlyThisComputer } : {}), body: typeof init?.body === 'string' ? init.body : '' }, init?.signal ?? undefined)
 }
 
 /** What those libraries are given where they insist on a key. */

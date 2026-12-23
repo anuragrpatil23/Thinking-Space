@@ -9,7 +9,7 @@ import {
   StatCellBlock,
   StatStripBlock,
   TabSectionBlock,
-  TableTreeCellBlock,
+  TableNameCellBlock,
   WorkspacePanelBlock,
   formatTabMoneyBlock,
 } from '@/components/kit'
@@ -77,7 +77,7 @@ export default function CompareViewBlock() {
         />
       </Part>
 
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="mt-2 grid gap-5 md:grid-cols-2 md:[&>section]:mt-0">
         <Part title="A colour and an amount per bar" note="ChartBlock: colorOf, valueLabel.">
           <ChartBlock
             kind="bar"
@@ -110,17 +110,20 @@ export default function CompareViewBlock() {
         </Part>
       </div>
 
-      <Part title="A table that folds" note="DataTableBlock: groups with totals and foldGroups, childrenOf for rows under rows, TableTreeCellBlock for their first cell.">
+      <Part title="A table with rows under rows" note="DataTableBlock with childrenOf: a bed and its plants, named by TableNameCellBlock. The years are groups with totals, which fold.">
         <DataTableBlock
           rows={BEDS}
           rowKey={bed => bed.id}
-          childrenOf={bed => bed.plants ?? []}
+          childrenOf={(bed, isOpen) => (isOpen ? bed.plants ?? [] : [])}
+          rowFolds={bed => Boolean(bed.plants)}
+          rowStartsOpen={() => true}
+          isTotalRow={bed => Boolean(bed.plants)}
           groups={['2026', '2025'].map(year => ({ id: year, label: year, totals: totals(year) }))}
           groupOf={bed => bed.year}
           foldGroups
           groupStartsOpen={year => year === '2026'}
           columns={[
-            { key: 'name', header: 'Bed', cell: (bed, place) => <TableTreeCellBlock place={place}>{bed.name}</TableTreeCellBlock> },
+            { key: 'name', header: 'Bed', cell: (bed, place) => <TableNameCellBlock place={place} name={bed.name} strong={Boolean(bed.plants)} under={bed.plants && `${bed.plants.length} plants`} /> },
             { key: 'cost', header: 'Cost', align: 'right', sortFirst: 'desc', cell: bed => formatTabMoneyBlock(bed.cost) },
             { key: 'harvest', header: 'Picked', align: 'right', sortFirst: 'desc', cell: bed => `${bed.harvest} lb` },
           ]}
@@ -138,7 +141,7 @@ export default function CompareViewBlock() {
           columns={[
             { key: 'day', header: 'Day', sortFirst: 'desc', cell: entry => formatTabDayBlock(entry.day), filterValue: entry => entry.day, filterLabel: day => formatTabDayBlock(day) },
             { key: 'what', header: 'What', filterValue: entry => entry.what },
-            { key: 'amount', header: 'Amount', align: 'right', sortFirst: 'desc', cell: entry => formatTabMoneyBlock(entry.amount) },
+            { key: 'amount', header: 'Amount', align: 'right', sortFirst: 'desc', cell: entry => formatTabMoneyBlock(entry.amount), formatValue: amount => formatTabMoneyBlock(amount) },
           ]}
         />
       </Part>

@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
-import { WorkspaceSectionLabelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
 import { ActionBarBlock, type TabActionBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
@@ -13,6 +13,8 @@ import {
 } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { cn } from '@/lib/utils'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 // One page of a workspace tab, in the shape F9's pages have: a large title
 // with one line under it, the page's actions on the right, then the content,
@@ -64,12 +66,12 @@ export function TabPageBlock({
   const header = (
     <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
       <div className="min-w-0">
-        <h1 className="text-page font-bold leading-tight tracking-tight">{title}</h1>
+        <HeadingBlock level="page" className="mb-0">{title}</HeadingBlock>
         {description && <p className="mt-0.5 text-body text-muted-foreground">{description}</p>}
       </div>
-      <div className="flex items-center gap-3 pt-1">
+      <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-2 pt-1">
         {meta && <div className="text-label tabular-nums text-muted-foreground">{meta}</div>}
-        <ActionBarBlock actions={actions} />
+        <ActionBarBlock actions={actions} className="shrink flex-wrap" />
       </div>
     </header>
   )
@@ -109,8 +111,9 @@ export function TabSectionBlock({
   className?: string
 }) {
   return (
-    <section className={className}>
-      <WorkspaceSectionLabelBlock large trailing={trailing}>{title}</WorkspaceSectionLabelBlock>
+    // With the page's own gap of 16px, 24 above a section and 8 under its heading.
+    <section className={cn('mt-2 first:mt-0', className)}>
+      <HeadingBlock level="section" trailing={trailing}>{title}</HeadingBlock>
       <div className="flex flex-col gap-3">{children}</div>
     </section>
   )
@@ -143,25 +146,20 @@ function TabNoticeItem({ notice }: { notice: TabNoticeBlock }) {
       />
       <span className="line-clamp-4 min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">{notice.text}</span>
       {notice.action && (
-        <button
+        <Button
           type="button"
-          className="shrink-0 rounded-control px-2 py-1 text-body font-semibold text-foreground underline-offset-2 hover:underline"
+          variant="outline"
+          size="sm"
+          className="-my-1 shrink-0"
           onClick={() => {
             void notice.action?.run()
             dismissTabNoticeBlock(notice.id)
           }}
         >
           {notice.action.label}
-        </button>
+        </Button>
       )}
-      <button
-        type="button"
-        aria-label="Dismiss"
-        className="shrink-0 rounded-control p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-        onClick={() => dismissTabNoticeBlock(notice.id)}
-      >
-        <APP_ICONS.close className="h-3.5 w-3.5" />
-      </button>
+      <IconButtonBlock size="sm" icon={APP_ICONS.close} label="Dismiss" className="-my-1 -mr-1 shrink-0" onClick={() => dismissTabNoticeBlock(notice.id)} />
     </div>
   )
 }

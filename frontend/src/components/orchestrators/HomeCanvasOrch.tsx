@@ -1,18 +1,25 @@
 import { useCallback, useMemo, useState } from 'react'
-import CanvasSurfaceOrch from '@/components/orchestrators/CanvasSurfaceOrch'
+import { Lightbulb, ListChecks } from 'lucide-react'
+import CanvasSurfaceOrch, { type CanvasNoteSheet } from '@/components/orchestrators/CanvasSurfaceOrch'
 import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
 import HomeAnchorTileBlock from '@/components/lego_blocks/integrations/HomeAnchorTileBlock'
 import MoonSceneBlock from '@/components/lego_blocks/units/MoonSceneBlock'
 import { homeCanvasStorage } from '@/services/lego_blocks/integrations/homeCanvasStorageBlock'
 import { readBoardInboxBlock, removeBoardInboxNotesBlock } from '@/services/lego_blocks/integrations/boardInboxBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
-import { PrivateCanvasNoteSortBlock } from '@/components/lego_blocks/units/privateFolderBlock'
+import { PrivateCanvasNoteIdeaBlock, PrivateCanvasNoteSortBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 
 /** Stable, so the board's inbox effect does not re-run every render. Only
  *  the desktop pulls the inbox in: every device that holds the board writes
  *  its whole copy, so two pullers could each drop the other's placement and
  *  both delete the note's file — one puller keeps a phone note safe. */
 const BOARD_INBOX_BLOCK = isElectron() ? { read: readBoardInboxBlock, remove: removeBoardInboxNotesBlock } : undefined
+
+/** An idea is posted through the desktop app, so the button is only there. */
+const NOTE_SHEETS: CanvasNoteSheet[] = [
+  ...(PrivateCanvasNoteIdeaBlock && isElectron() ? [{ key: 'idea', label: 'Make it an idea', icon: Lightbulb, Sheet: PrivateCanvasNoteIdeaBlock }] : []),
+  ...(PrivateCanvasNoteSortBlock ? [{ key: 'sort', label: 'Sort this note: send its lines to study, questions and comments', icon: ListChecks, Sheet: PrivateCanvasNoteSortBlock }] : []),
+]
 
 const DEFAULT_WORLD_HEIGHT = 4500
 const CONTENT_BOTTOM_BREATHING = 320
@@ -76,7 +83,7 @@ export default function HomeCanvasOrch() {
       surfaceId="home"
       storage={homeCanvasStorage}
       inbox={BOARD_INBOX_BLOCK}
-      noteSorter={PrivateCanvasNoteSortBlock ?? undefined}
+      noteSheets={NOTE_SHEETS}
       seedTiles={SEED_TILES}
       worldHeight={worldHeight}
       initialFocus={{

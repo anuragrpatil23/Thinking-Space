@@ -16,6 +16,8 @@ import { epubPacerSurfaceBlock } from '@/components/lego_blocks/units/epubPacerS
 import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import { DocumentFailedBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import {
@@ -728,19 +730,16 @@ export default function EpubDocumentBlock({
     <>
       <Button
         type="button"
-        variant="ghost"
-        size="sm"
-        className="w-8 border border-transparent px-0"
+        square
         onClick={() => turnPageRef.current(-1)}
         title="Previous page (←)"
       >
-        <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+        <ChevronLeft strokeWidth={1.75} />
       </Button>
       {/* Where you are: the chapter, which is how people talk about a book,
           and how far through it. Opens the table of contents. */}
       <PdfToolbarMenuBlock
         title="Contents"
-        className="px-2.5 text-body font-medium"
         label={(
           <span className="flex min-w-0 items-center gap-2">
             {/* Never cut short: "Chapter 3", or a section's own short name;
@@ -755,34 +754,29 @@ export default function EpubDocumentBlock({
       />
       <Button
         type="button"
-        variant="ghost"
-        size="sm"
-        className="w-8 border border-transparent px-0"
+        square
         onClick={() => turnPageRef.current(1)}
         title="Next page (→)"
       >
-        <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+        <ChevronRight strokeWidth={1.75} />
       </Button>
 
-      <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
+      <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
 
       <PdfToolbarMenuBlock
         title="Text"
-        className="px-2.5 text-body font-medium"
-        label={<ALargeSmall className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+        label={<ALargeSmall strokeWidth={1.75} />}
         entries={typeEntries}
       />
       <Button
         type="button"
-        variant="ghost"
-        size="sm"
-        className="w-8 border border-transparent px-0"
+        square
         disabled={loading || error !== null}
         onClick={find.open}
         title="Find (⌘F)"
         aria-label="Find in document"
       >
-        <APP_ICONS.search className="h-4 w-4" strokeWidth={1.75} />
+        <APP_ICONS.search strokeWidth={1.75} />
       </Button>
       <ReaderPaperMenuBlock value={paperTheme} shown={look} onChange={applyPaperThemeBlock} />
       {/* What the Apple Pencil does on the page: draw, highlight or erase.
@@ -792,18 +786,16 @@ export default function EpubDocumentBlock({
       {!loadFile && (
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-8 border border-transparent px-0"
+          square
           onClick={marks.undoLastMark}
           disabled={!marks.canUndo}
           title="Undo the last mark (⌘Z)"
         >
-          <Undo2 className="h-4 w-4" strokeWidth={1.75} />
+          <Undo2 strokeWidth={1.75} />
         </Button>
       )}
 
-      <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
+      <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
 
       <ReadingPacerBlock surface={pacerSurface} filePath={path} source="reading-epub" />
       <ReaderFocusButtonBlock focusMode={focusMode} onToggle={toggleFocusMode} />
@@ -831,13 +823,13 @@ export default function EpubDocumentBlock({
         <div aria-hidden="true" className="absolute inset-x-0 top-0 z-10 h-9 [-webkit-app-region:drag]" />
       )}
       {docked ? createPortal(
-        <div className="flex items-center gap-0.5 [&_button]:h-8 [&_button]:rounded-full">{toolbarControls}</div>,
+        <div className="flex items-center gap-0.5 [&_button]:h-8">{toolbarControls}</div>,
         toolbarHost,
       ) : (
         <div
           className={cn(
             'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/60 bg-glass/85 px-1.5 py-1 shadow-float backdrop-blur-xl [scrollbar-width:none]',
-            '[&_button]:h-8 [&_button]:rounded-full',
+            '[&_button]:h-8',
             electronRuntime && '[-webkit-app-region:no-drag]',
           )}
           style={{ top: `calc(${safeTop} + 0.5rem)` }}
@@ -919,15 +911,13 @@ export default function EpubDocumentBlock({
           )}
         </div>
         {loading && !error && (
-          <div className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
-            <APP_ICONS.refresh className="mr-2 h-4 w-4 animate-spin" />
-            Opening book…
+          <div className="absolute inset-0 flex">
+            <LoadingStateBlock shape="pane" label="Opening the book" />
           </div>
         )}
         {error && (
-          <div style={{ top: `calc(${safeTop} + ${(docked ? topInset : 52) + DESK_PADDING_PX_BLOCK}px)` }}
-            className="absolute inset-x-6 rounded-lg border border-destructive-vivid/40 bg-destructive-vivid/10 p-3 text-sm text-destructive-strong">
-            {error}
+          <div style={{ top: `calc(${safeTop} + ${docked ? topInset : 52}px)` }} className="absolute inset-x-0 bottom-0 flex">
+            <DocumentFailedBlock what="This book" message={error} />
           </div>
         )}
       </div>

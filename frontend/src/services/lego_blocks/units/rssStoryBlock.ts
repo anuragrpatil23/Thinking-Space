@@ -16,6 +16,7 @@
 // "How many tell it" counts publishers, not feeds: the same outlet through two
 // of its feeds (the Guardian's Business and Technology) is one voice.
 
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import {
   rssArticleKeyBlock,
   rssItemReadableBlock,
@@ -288,7 +289,7 @@ export function rssDayLabelBlock(day: string, now = new Date()): string {
   if (day === today) return 'Today'
   if (day === yesterday) return 'Yesterday'
   const d = new Date(`${day}T12:00:00`)
-  return d.toLocaleDateString('en-US', {
+  return d.toLocaleDateString(appLocaleBlock(), {
     weekday: 'long',
     month: 'short',
     day: 'numeric',

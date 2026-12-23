@@ -78,7 +78,7 @@ export default function CanvasWebWidgetBlock({ tile, suspended, reloadKey }: Pro
       >
         {siteLookupFailed
           ? 'This widget points at a Web tab site that no longer exists.'
-          : 'Loading widget…'}
+          : 'Opening the site…'}
       </div>
     )
   }

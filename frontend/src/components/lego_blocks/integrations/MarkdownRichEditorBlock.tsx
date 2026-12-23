@@ -16,13 +16,14 @@ import {
   AlignLeft,
   RotateCcw,
   RotateCw,
-  Sparkles,
   Workflow,
 } from 'lucide-react'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import type { AiSettingsScope } from '@/services/lego_blocks/integrations/aiSettingsBlock'
 import type { AiProvider } from '@/services/orchestrators/chatOrch'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import AiAssistControlsBlock from '@/components/lego_blocks/integrations/AiAssistControlsBlock'
 import AiAssistReviewBlock from '@/components/lego_blocks/integrations/AiAssistReviewBlock'
 import AiStewardPanelBlock from '@/components/lego_blocks/integrations/AiStewardPanelBlock'
@@ -40,13 +41,7 @@ import {
 } from '@/services/orchestrators/markdownTableOrch'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
 import { UNIVERSAL_SEARCH_DROPDOWN_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/lego_blocks/units/ui/select'
+import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { createMarkdownInlineImageExtensionBlock } from '@/components/lego_blocks/units/markdownInlineImageExtensionBlock'
 import { createMarkdownSyntaxHidingExtensionBlock } from '@/components/lego_blocks/units/markdownSyntaxHidingExtensionBlock'
@@ -92,12 +87,14 @@ import {
   type InlineTextDiffSessionBlock,
 } from '@/services/lego_blocks/units/inlineTextDiffBlock'
 import { buildWordDiffOpsBlock, type WordDiffOpBlock } from '@/services/lego_blocks/units/lineDiffBlock'
+import { BannerBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { openSlashQueryBlock, pastedPictureBlock, slashCommandQueryBlock, wikilinkQueryBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
 import { keepPlaceOnNewValueBlock } from '@/components/lego_blocks/units/keepPlaceOnNewValueBlock'
 import { smallestChangeBlock } from '@/components/lego_blocks/units/smallestChangeBlock'
 import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
 import { cachedEditorThemeBlock } from '@/components/lego_blocks/units/editorThemeCacheBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 
 interface MarkdownRichEditorBlockProps {
   value: string
@@ -211,7 +208,6 @@ interface SlashMenuNavBlock {
   close: () => void
 }
 
-const TOOLBAR_BTN = 'ltm-touch-reach rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground'
 interface InlineDiffWidgetActionsBlock {
   onAccept: (hunkId: string) => void
   onReject: (hunkId: string) => void
@@ -388,7 +384,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   className,
   editorClassName,
   toolbarClassName,
-  placeholder = 'Write markdown...',
+  placeholder = 'Write markdown…',
   compactMobile = false,
   toolbarAlwaysVisible = false,
   headerControlsContainer = null,
@@ -1410,9 +1406,12 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   // made the icons overlap the filename (2026-08-01) — so on phone they move
   // behind `…` and get their names back, since a menu has room to say them.
   const headerControlsMenuLayout = headerControlsLayout === 'menu'
-  const headerControlRowClass = headerControlsMenuLayout
-    ? 'w-full justify-start gap-2.5 rounded-lg px-3 py-2 text-sm font-medium'
-    : 'ltm-touch-reach gap-1 rounded-md px-1.5 py-1 text-xs font-semibold'
+  const headerControls = [
+    { key: 'ai', shown: enableAiAssist && !showToolbar, name: 'AI', icon: APP_ICONS.ai, isOpen: aiPanelOpen, tools: 'AI tools', onClick: toggleAiPanel },
+    { key: 'mindmap', shown: supportsMindmap && headerMindmap && !showToolbar, name: 'Mindmap', icon: Workflow, isOpen: mindmapPanelOpen, tools: 'mindmap tools', onClick: toggleMindmapPanel },
+    // Text lines, not a pencil: this opens *formatting*, and a pencil reads as "edit", which is already the mode you're in.
+    { key: 'formatting', shown: true, name: 'Formatting', icon: AlignLeft, isOpen: toolbarOpen, tools: 'formatting', onClick: () => setToolbarOpen(prev => !prev) },
+  ].filter(({ shown }) => shown)
   const headerControlsBlock = (enableFormattingToolbar && !toolbarAlwaysVisible) ? (
     <div
       className={cn(
@@ -1422,56 +1421,23 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
         !headerControlsContainer && !headerControlsMenuLayout && 'px-2 pt-1.5',
       )}
     >
-          {enableAiAssist && !showToolbar && (
-            <button
-              type="button"
-              onClick={toggleAiPanel}
-              className={cn(
-                'inline-flex items-center text-muted-foreground hover:bg-muted hover:text-foreground',
-                headerControlRowClass,
-                aiPanelOpen && 'bg-muted text-foreground',
-              )}
-              title={aiPanelOpen ? 'Hide AI tools' : 'Show AI tools'}
-              aria-label={aiPanelOpen ? 'Hide AI tools' : 'Show AI tools'}
-            >
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
-              {(headerControlsMenuLayout || !compactMobile) && 'AI'}
-            </button>
-          )}
-          {supportsMindmap && headerMindmap && !showToolbar && (
-            <button
-              type="button"
-              onClick={toggleMindmapPanel}
-              className={cn(
-                'inline-flex items-center text-muted-foreground hover:bg-muted hover:text-foreground',
-                headerControlRowClass,
-                mindmapPanelOpen && 'bg-muted text-foreground',
-              )}
-              title={mindmapPanelOpen ? 'Hide mindmap tools' : 'Show mindmap tools'}
-              aria-label={mindmapPanelOpen ? 'Hide mindmap tools' : 'Show mindmap tools'}
-            >
-              <Workflow className="h-3.5 w-3.5 shrink-0" />
-              {(headerControlsMenuLayout || !compactMobile) && 'Mindmap'}
-            </button>
-          )}
+      {headerControls.map(({ key, name, icon: Icon, isOpen, tools, onClick }) => {
+        const label = `${isOpen ? 'Hide' : 'Show'} ${tools}`
+        if (!headerControlsMenuLayout) return <IconButtonBlock key={key} icon={Icon} label={label} on={isOpen} onClick={onClick} />
+        return (
           <button
+            key={key}
             type="button"
-            onClick={() => setToolbarOpen(prev => !prev)}
-            className={cn(
-              'text-muted-foreground hover:bg-muted hover:text-foreground',
-              headerControlsMenuLayout
-                ? cn('inline-flex items-center', headerControlRowClass)
-                : 'ltm-touch-reach rounded-md p-1.5',
-              toolbarOpen && 'bg-muted text-foreground',
-            )}
-            title={toolbarOpen ? 'Hide formatting' : 'Show formatting'}
+            onClick={onClick}
+            title={label}
+            aria-label={label}
+            className={cn('inline-flex w-full items-center justify-start gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground', isOpen && 'bg-muted text-foreground')}
           >
-            {/* Text-lines glyph, not a pencil: this opens *formatting*, and a
-                pencil reads as "edit" — which is already the mode you're in.
-                Mirrors iA Writer's format control. */}
-            <AlignLeft className={headerControlsMenuLayout ? 'h-3.5 w-3.5 shrink-0' : 'h-4 w-4'} />
-            {headerControlsMenuLayout && 'Formatting'}
+            <Icon className="h-3.5 w-3.5 shrink-0" />
+            {name}
           </button>
+        )
+      })}
     </div>
   ) : null
 
@@ -1492,24 +1458,11 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
 
       {/* Formatting toolbar */}
       {showToolbar && (
-        <div className={cn("sticky top-0 z-30 flex flex-wrap items-center gap-1 border-b border-border/20 bg-background p-2", /* a phone: one sideways row of 44pt controls, as iOS's format bar */ compactMobile && 'flex-nowrap gap-0 overflow-x-auto overscroll-x-contain px-1 py-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&_button]:inline-flex [&_button]:min-h-11 [&_button]:min-w-11 [&_button]:items-center [&_button]:justify-center', toolbarClassName)}>
+        <div className={cn("sticky top-0 z-30 flex flex-wrap items-center gap-0.5 border-b border-border/20 bg-background p-2", /* a phone: one sideways row of 44pt controls, as iOS's format bar */ compactMobile && 'flex-nowrap gap-0 overflow-x-auto overscroll-x-contain px-1 py-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&_button]:inline-flex [&_button]:min-h-11 [&_button]:min-w-11 [&_button]:items-center [&_button]:justify-center', toolbarClassName)}>
           {TOOLBAR_COMMAND_IDS_BLOCK.map((id) => {
             const command = getEditorCommandBlock(id)
             if (!command) return null
-            const Icon = command.icon
-            return (
-              <button
-                key={command.id}
-                type="button"
-                onClick={() => applyPatch(command.patch)}
-                className={command.toolbarGlyph
-                  ? 'rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground'
-                  : TOOLBAR_BTN}
-                title={command.label}
-              >
-                {command.toolbarGlyph ?? <Icon className="h-4 w-4" />}
-              </button>
-            )
+            return <IconButtonBlock key={command.id} icon={command.icon} label={command.label} onClick={() => applyPatch(command.patch)} />
           })}
           <MarkdownTableOfContentsBlock
             content={value}
@@ -1517,43 +1470,13 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
             compact={compactMobile}
             onSelectHeading={(heading) => jumpToHeadingLine(heading.line)}
           />
-          <button type="button" onClick={undoEditor} className={TOOLBAR_BTN} title="Undo">
-            <RotateCcw className="h-4 w-4" />
-          </button>
-          <button type="button" onClick={redoEditor} className={TOOLBAR_BTN} title="Redo">
-            <RotateCw className="h-4 w-4" />
-          </button>
+          <IconButtonBlock icon={RotateCcw} label="Undo" onClick={undoEditor} />
+          <IconButtonBlock icon={RotateCw} label="Redo" onClick={redoEditor} />
           {(enableAiAssist || supportsMindmap) && (
             <span className="mx-1 h-4 w-px bg-border/60" aria-hidden="true" />
           )}
-          {enableAiAssist && (
-            <button
-              type="button"
-              onClick={toggleAiPanel}
-              className={cn(
-                'ltm-touch-reach inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
-                aiPanelOpen && 'bg-muted text-foreground',
-              )}
-              title={aiPanelOpen ? 'Hide AI tools' : 'Show AI tools'}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              AI
-            </button>
-          )}
-          {supportsMindmap && (
-            <button
-              type="button"
-              onClick={toggleMindmapPanel}
-              className={cn(
-                'ltm-touch-reach inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
-                mindmapPanelOpen && 'bg-muted text-foreground',
-              )}
-              title={mindmapPanelOpen ? 'Hide mindmap tools' : 'Show mindmap tools'}
-            >
-              <Workflow className="h-3.5 w-3.5" />
-              Mindmap
-            </button>
-          )}
+          {enableAiAssist && <IconButtonBlock icon={APP_ICONS.ai} label={aiPanelOpen ? 'Hide AI tools' : 'Show AI tools'} on={aiPanelOpen} onClick={toggleAiPanel} />}
+          {supportsMindmap && <IconButtonBlock icon={Workflow} label={mindmapPanelOpen ? 'Hide mindmap tools' : 'Show mindmap tools'} on={mindmapPanelOpen} onClick={toggleMindmapPanel} />}
         </div>
       )}
 
@@ -1568,27 +1491,16 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
           <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/50 bg-background/70 px-2 py-1">
             {selectedProvider && selectedModel ? (
               <div className="inline-flex min-w-0 items-center gap-1">
-                <Select
+                <NativeSelectBlock
+                  bare
+                  aria-label="AI provider"
                   value={selectedProvider}
-                  onValueChange={(value) => setSelectedProvider(value as AiProvider)}
+                  onChange={event => setSelectedProvider(event.target.value as AiProvider)}
                   disabled={aiSelectionLoading || aiAssistDisabled}
+                  className="h-6 max-w-[12rem] text-xs [field-sizing:content] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:text-base"
                 >
-                  <SelectTrigger className="h-6 min-w-0 w-auto max-w-[12rem] border-0 bg-transparent px-0 py-0 text-xs shadow-none ring-offset-0 focus:ring-0 focus:ring-offset-0">
-                    <SelectValue placeholder={selectedProvider} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {providerOptions.map((providerOption) => (
-                      <SelectItem
-                        key={providerOption.provider}
-                        value={providerOption.provider}
-                        className="text-xs"
-                        disabled={!providerOption.available}
-                      >
-                        {providerOption.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  {providerOptions.map(({ provider, label, available }) => <option key={provider} value={provider} disabled={!available}>{label}</option>)}
+                </NativeSelectBlock>
                 <span className="text-xs text-foreground">/</span>
                 <span className="max-w-[12rem] truncate text-xs text-foreground">{selectedModel}</span>
               </div>
@@ -1613,14 +1525,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
               </label>
             )}
             {assistResultPill && (
-              <span className={cn(
-                'inline-flex h-8 items-center rounded-md border px-2 text-xs',
-                assistResultPill.tone === 'success' && 'border-success-vivid/40 bg-success-vivid/10 text-success-strong',
-                assistResultPill.tone === 'error' && 'border-destructive-vivid/40 bg-destructive-vivid/10 text-destructive-strong',
-                assistResultPill.tone === 'neutral' && 'border-border/60 bg-background text-muted-foreground',
-              )}>
-                {assistResultPill.text}
-              </span>
+              <StateLineBlock inline kind={assistResultPill.tone === 'success' ? 'done' : assistResultPill.tone === 'error' ? 'failed' : 'empty'}>{assistResultPill.text}</StateLineBlock>
             )}
           </div>
 
@@ -1643,16 +1548,12 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
                 <div className="text-sm font-medium text-foreground">
                   AI suggested related thoughts
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setRelatedThoughtsOpen((prev) => !prev)}
-                  className="inline-flex h-8 items-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted"
-                >
+                <Button type="button" variant="outline" onClick={() => setRelatedThoughtsOpen((prev) => !prev)}>
                   {relatedThoughtsOpen ? 'Hide related thoughts' : 'Show related thoughts'}
-                </button>
+                </Button>
               </div>
               <div className="text-xs text-muted-foreground">
-                Related thoughts are surfaced via lexical similarity from your thought cache.
+                Notes that share words with what you are writing.
               </div>
               {relatedThoughtsOpen && (
                 <RelatedThoughtsPanelBlock
@@ -1702,41 +1603,11 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
                   <span className="text-foreground">rejected {inlineDiffRender.summary.rejected}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={acceptAllInlineDiffHunks}
-                    className="inline-flex h-8 items-center rounded-md border border-success-vivid/50 bg-success-vivid/10 px-3 text-xs text-success-strong"
-                  >
-                    Accept all
-                  </button>
-                  <button
-                    type="button"
-                    onClick={rejectAllInlineDiffHunks}
-                    className="inline-flex h-8 items-center rounded-md border border-destructive-vivid/50 bg-destructive-vivid/10 px-3 text-xs text-destructive-strong"
-                  >
-                    Reject all
-                  </button>
-                  <button
-                    type="button"
-                    onClick={discardRejectedAndAcceptRemainingInlineDiffHunks}
-                    className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs text-foreground hover:bg-muted"
-                  >
-                    Discard rejected + accept remaining
-                  </button>
-                  <button
-                    type="button"
-                    onClick={finishInlineDiffReview}
-                    className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs text-foreground hover:bg-muted"
-                  >
-                    Finish review
-                  </button>
-                  <button
-                    type="button"
-                    onClick={cancelInlineDiffReview}
-                    className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs text-foreground hover:bg-muted"
-                  >
-                    Cancel and restore original
-                  </button>
+                  <Button type="button" variant="outline" onClick={acceptAllInlineDiffHunks}>Accept all</Button>
+                  <Button type="button" variant="outline" destructive onClick={rejectAllInlineDiffHunks}>Reject all</Button>
+                  <Button type="button" variant="outline" title="Takes the rejected ones away and accepts all that are left" onClick={discardRejectedAndAcceptRemainingInlineDiffHunks}>Accept the rest</Button>
+                  <Button type="button" onClick={finishInlineDiffReview}>Finish review</Button>
+                  <Button type="button" variant="outline" onClick={cancelInlineDiffReview}>Cancel and restore original</Button>
                 </div>
               </div>
             ) : null}
@@ -1756,9 +1627,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
           )}
 
           {assistError && (
-            <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-              {assistError}
-            </div>
+            <BannerBlock tone="bad" title={assistError} />
           )}
         </div>
       )}
@@ -1913,10 +1782,10 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
                 if (!open) editorViewRef.current?.focus()
               }}
               onEscapeKeyDown={() => editorViewRef.current?.focus()}
-              placeholder="Link a note..."
+              placeholder="Link a note…"
               emptyMessage={
                 wikilinkLoading
-                  ? 'Searching notes...'
+                  ? 'Searching notes…'
                   : (UNIVERSAL_SEARCH_DROPDOWN_PRESET_BLOCK.emptyMessage ?? 'No matches found.')
               }
             />

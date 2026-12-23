@@ -2,8 +2,8 @@
 //
 // A person's conversations can be kept as issues in a repository of their own
 // called `threads`: a channel or topic is an issue, a topic inside another is a
-// sub-issue, a post is a comment. This does six fixed things there and no
-// other: read them, comment, open one inside another, move one inside another,
+// sub-issue, a post is a comment. This does seven fixed things there and no
+// other: read them, read one brief attached to one, comment, open one inside another, move one inside another,
 // close one, take a label off. See docs/contracts/SECURITY.md.
 //
 // Reading: what was read last is kept here and, encrypted, on this computer, so
@@ -32,6 +32,8 @@ const PAGE_SIZE = 100;
 const TIMEOUT_MS = 30_000;
 const MAX_TITLE = 250;
 const MAX_BODY = 60_000;
+/** Of a brief: what is longer is read on GitHub. */
+const MAX_BRIEF = 200_000;
 
 export interface GithubThreadIssueBlock {
   number: number;
@@ -212,8 +214,9 @@ export function createGithubThreadsBlock(deps: {
     if (isTooMany(response)) throw new Problem('failed', 'GitHub has been asked too often. Try again in a few minutes.');
     // A label that is already off is what was wanted: a session may have taken it off a moment ago.
     if (response.status === 404 && method === 'DELETE') return null;
-    if (response.status === 410 || (response.status === 404 && method === 'GET')) throw new Problem('failed', 'That topic is no longer on GitHub.');
+    if (response.status === 410 || (response.status === 404 && method === 'GET')) throw new Problem('failed', `That ${path.includes('/artifacts/') ? 'brief' : 'topic'} is no longer on GitHub.`);
     if (response.status === 403 || response.status === 404) {
+      if (path.includes('/artifacts/')) throw new Problem('failed', 'GitHub does not let the saved token read that brief.');
       throw path === 'graphql'
         ? new Problem('no-access', `The saved token cannot see your ${called()} repository.`)
         : new Problem('read-only', `The saved token can read your ${called()} repository but not post in it.`);
@@ -326,6 +329,20 @@ export function createGithubThreadsBlock(deps: {
       looking = mine.catch(() => undefined);
       await mine;
       return { revision, issues: has === revision ? null : known?.issues ?? [] };
+    }),
+    /** The words of one Markdown document attached to a topic. Whatever else can be attached there, a web page or a link, is not read. */
+    brief: (number: unknown, artifact: unknown) => answered(async (): Promise<string> => {
+      const of = issueNumber(number);
+      const which = issueNumber(artifact);
+      const token = await savedToken();
+      // Asked each time, unlike for a write that follows a look: is the repository still the person's, and private?
+      await read(token, WHO_QUERY);
+      const answer = await write(token, 'GET', `/${of}/artifacts/${which}?per_page=1`) as null | { artifact?: unknown };
+      const found = (answer?.artifact ?? answer) as null | { type?: unknown; body?: unknown };
+      if (found?.type !== 'generic' && found?.type !== 'plan') throw new Problem('failed', 'That is not a brief.');
+      if (typeof found.body !== 'string') throw new Problem('failed', 'GitHub gave no words for that brief.');
+      if (found.body.length > MAX_BRIEF) throw new Problem('failed', 'That brief is too long to show here. Read it on GitHub.');
+      return found.body;
     }),
     comment: (number: unknown, body: unknown) => answered(async () => {
       const to = issueNumber(number);

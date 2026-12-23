@@ -24,6 +24,8 @@ import { FOCUS_RING_CLASS_BLOCK, SELECTED_ROW_CLASS_BLOCK } from '@/components/l
 export interface WorkspaceNavItemBlock {
   id: string
   label: string
+  /** The label as it is drawn, when plain words are not enough: a project's name in its colour. The row that is picked keeps its plain words, which are read on its ground. */
+  drawnLabel?: ReactNode
   /** A view's icon (lucide). A thing usually has `leading` instead. */
   icon?: ComponentType<{ className?: string }>
   /** A small mark before the label: a logo, an avatar, an initial. Sized by the caller for the sidebar (16px). */
@@ -51,6 +53,8 @@ export interface WorkspaceNavItemBlock {
 export interface WorkspaceNavGroupBlock {
   id: string
   label: string
+  /** The group's name as it is drawn, when plain words are not enough: a project's in its colour. */
+  drawnLabel?: ReactNode
   /** Hover text saying what puts a thing in this group. */
   hint?: string
   /** At the group's end: "16/30". */
@@ -173,7 +177,7 @@ function NavRowBlock({ item, place, dragging }: { item: WorkspaceNavItemBlock; p
     >
       {Icon ? <Icon className={cn('h-4 w-4 shrink-0', item.active ? 'text-foreground' : 'text-muted-foreground')} /> : item.leading}
       <span className={cn('min-w-0 flex-1', !item.isLong && 'truncate')}>
-        {item.isLong ? <span className="line-clamp-2 leading-snug">{item.label}</span> : item.label}
+        {item.isLong ? <span className="line-clamp-2 leading-snug">{item.label}</span> : (!item.active && item.drawnLabel) || item.label}
         {item.detail && <span className={cn('block truncate text-caption', item.active ? 'font-normal text-foreground/75' : 'text-muted-foreground')}>{item.detail}</span>}
       </span>
       {item.trailing !== undefined && (
@@ -203,7 +207,7 @@ function FoldingHeadingBlock({ group, open, isDragging, onToggle }: {
   const arrow = <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform duration-150', open && 'rotate-90')} />
   const name = (
     <>
-      <span className="truncate">{group.label}</span>
+      <span className="truncate">{group.drawnLabel ?? group.label}</span>
       {!open && group.foldedTrailing && <span className="ml-auto flex shrink-0 items-center gap-1 pr-0.5">{group.foldedTrailing}</span>}
       {group.count && (
         <span className={cn('text-caption font-normal tabular-nums text-muted-foreground', (open || !group.foldedTrailing) && 'ml-auto')} title={group.countTitle}>{group.count}</span>
@@ -225,7 +229,7 @@ function FoldingHeadingBlock({ group, open, isDragging, onToggle }: {
     )
   }
   return (
-    <div className={cn(row, group.heading.current && 'text-tone-orange')} {...unfolds}>
+    <div className={cn(row, group.heading.current && 'font-semibold text-tone-orange')} {...unfolds}>
       <button type="button" onClick={onToggle} aria-expanded={open} aria-label={`${open ? 'Fold' : 'Unfold'} ${group.label}`} className="flex h-full shrink-0 items-center pl-1.5 pr-1">{arrow}</button>
       <button type="button" onClick={group.heading.onSelect} aria-current={group.heading.current ? 'true' : undefined} title={group.hint} className="flex h-full min-w-0 flex-1 items-center gap-1.5 pr-1.5 text-left">{name}</button>
     </div>
@@ -239,8 +243,8 @@ function PhoneNavRowBlock({ item }: { item: WorkspaceNavItemBlock }) {
     <PhoneListRowBlock
       icon={item.phoneLeading ?? (Icon ? <Icon className={PHONE_LIST_ICON_CLASS_BLOCK} /> : item.leading)}
       label={item.detail
-        ? <>{item.label}<span className="block truncate text-body text-muted-foreground">{item.detail}</span></>
-        : item.label}
+        ? <>{item.drawnLabel ?? item.label}<span className="block truncate text-body text-muted-foreground">{item.detail}</span></>
+        : item.drawnLabel ?? item.label}
       trailing={item.phoneTrailing ?? item.trailing}
       onClick={item.onSelect}
     />
@@ -377,10 +381,10 @@ export function WorkspaceSidebarBlock({
                         title={group.hint}
                         className={cn(
                           'ltm-motion-fast flex h-7 [@media(pointer:coarse)]:min-h-11 w-full items-center gap-1.5 rounded-control px-2.5 text-left text-body font-medium text-foreground/80 transition-colors enabled:hover:bg-border/70',
-                          group.heading?.current && 'text-tone-orange',
+                          group.heading?.current && 'font-semibold text-tone-orange',
                         )}
                       >
-                        <span className="truncate">{group.label}</span>
+                        <span className="truncate">{group.drawnLabel ?? group.label}</span>
                         {group.count && (
                           <span className="ml-auto text-caption font-normal tabular-nums text-muted-foreground" title={group.countTitle}>{group.count}</span>
                         )}

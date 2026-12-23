@@ -1,5 +1,8 @@
 import { appLocaleBlock } from './regionFormatBlock'
 
+/** Milliseconds as "45m", "2h", "2h 15m". The one way the app writes how long something took. */
+export { humanDurationBlock as formatTabDurationBlock } from './localDateBlock'
+
 // How a personal tab writes numbers, money and days for a person to read.
 // One place, so every tab says "Dec 10" and "1,240" the same way. All of it
 // follows the region chosen in Settings → Appearance (the device's own unless one was chosen).
@@ -52,7 +55,7 @@ export function formatTabTimeAgoBlock(iso: string | null | undefined, now: Date 
   const minutes = Math.round((now.getTime() - time) / 60_000)
   if (minutes < 1) return 'just now'
   if (minutes < 60) return `${minutes} min ago`
-  if (minutes < 60 * 24) return `${Math.round(minutes / 60)} h ago`
+  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)} h ago`
   return formatTabDayBlock(toTabDayBlock(new Date(time)), now)
 }
 
@@ -80,4 +83,45 @@ export function formatTabPercentBlock(fraction: number | null | undefined, maxDe
 /** "1 book", "3 books". */
 export function formatTabCountBlock(count: number, one: string, many: string = `${one}s`): string {
   return `${count.toLocaleString(appLocaleBlock())} ${count === 1 ? one : many}`
+}
+
+/** The month a day is in: "July 2026", or "Jul" when short. */
+export function formatTabMonthBlock(day: string, isShort = false): string {
+  return new Date(`${day}T12:00:00`).toLocaleDateString(appLocaleBlock(), isShort ? { month: 'short' } : { month: 'long', year: 'numeric' })
+}
+
+const isClockOf24h = () => new Intl.DateTimeFormat(appLocaleBlock(), { hour: 'numeric' }).resolvedOptions().hour12 === false
+
+/** A clock time as the region writes it: "9:30 PM", or "21:30". Short, for a chart: "9:30p". */
+export function formatTabTimeBlock(at: string | number | Date, isShort = false): string {
+  const time = new Date(at)
+  if (Number.isNaN(time.getTime())) return ''
+  if (!isShort || isClockOf24h()) return time.toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })
+  return `${time.getHours() % 12 || 12}:${String(time.getMinutes()).padStart(2, '0')}${time.getHours() < 12 ? 'a' : 'p'}`
+}
+
+/**
+ * When something was said: "4:01 PM" today, "Yesterday, 4:01 PM", "Dec 17, 4:01 PM", and with the year when it is not this one.
+ * It goes out of date at midnight: draw it again when `toTabDayBlock()` changes.
+ */
+export function formatTabDayTimeBlock(at: string | number | Date, now: Date = new Date()): string {
+  const date = new Date(at)
+  if (Number.isNaN(date.getTime())) return ''
+  const day = toTabDayBlock(date)
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+  const time = formatTabTimeBlock(date)
+  if (day === toTabDayBlock(now)) return time
+  return `${day === toTabDayBlock(yesterday) ? 'Yesterday' : formatTabDayBlock(day, now)}, ${time}`
+}
+
+/** The whole of it, for a tooltip: "Thursday, December 17, 2026 at 4:01 PM". */
+export function formatTabFullTimeBlock(at: string | number | Date): string {
+  const date = new Date(at)
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(appLocaleBlock(), { dateStyle: 'full', timeStyle: 'short' })
+}
+
+/** An hour under a chart: "9p", or "21" where the region counts to 24. 25 is one at night. */
+export function formatTabHourBlock(hour: number): string {
+  const inDay = ((hour % 24) + 24) % 24
+  return isClockOf24h() ? String(inDay) : `${inDay % 12 || 12}${inDay < 12 ? 'a' : 'p'}`
 }

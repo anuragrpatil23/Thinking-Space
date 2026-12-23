@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import { Bell, CalendarDays, ChartColumn, Cloud, Eye, FileSearch, Keyboard, KeyRound, Leaf, MapPin, MessageSquare, Sparkles, Sprout } from 'lucide-react'
+import { Bell, CalendarDays, ChartColumn, Cloud, Eye, FileSearch, Keyboard, KeyRound, Leaf, MapPin, MessageSquare, Signpost, Sparkles, Sprout } from 'lucide-react'
 import {
   BannerBlock,
   Button,
   CalendarMonthBlock,
   CardGridBlock,
+  HeadingBlock,
   CheckboxBlock,
   ChipBadgeBlock,
   ConfirmDialogBlock,
@@ -39,16 +40,20 @@ import {
   useTabSecretBlock,
   useTabPlaceBlock,
   useTabTaskBlock,
-  type WorkspaceNavSectionBlock, APP_ICONS,
+  type WorkspaceNavSectionBlock,
+  APP_ICONS,
+  StateLineBlock,
 } from '@/components/kit'
 import CompareViewBlock from './CompareViewBlock'
+import OpenViewBlock from './OpenViewBlock'
 import TypeViewBlock from './TypeViewBlock'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // REFERENCE TAB: the gallery. Sample data only; nothing is saved.
 //
-// Six views, by what the pieces are for:
+// Seven views, by what the pieces are for:
 //   Show     lists, the facts about one thing, cards, a calendar, a timeline
+//   Open     words, tiles and a path that open something; who speaks; undo; a board's colours
 //   Compare  figures: a strip of them, charts, shares, a table that folds, a grid
 //   Type     every field and control, to be clicked, tabbed and typed in
 //   Tell     the states and messages a page uses to talk to the person
@@ -57,7 +62,7 @@ import TypeViewBlock from './TypeViewBlock'
 // The sidebar, month strip, grouped table, board, chart, forms and side panel are in the other two starters.
 // ─────────────────────────────────────────────────────────────────────────────
 
-type View = 'show' | 'compare' | 'type' | 'tell' | 'ask' | 'connect'
+type View = 'show' | 'open' | 'compare' | 'type' | 'tell' | 'ask' | 'connect'
 
 function dayFromToday(offset: number): string {
   const date = new Date()
@@ -74,6 +79,7 @@ const PLANTS = [
 
 const VIEWS: Array<{ id: View; label: string; icon: typeof Eye; title: string; description: string }> = [
   { id: 'show', label: 'Show', icon: Eye, title: 'Show', description: 'Lists, facts, cards, a calendar, a timeline.' },
+  { id: 'open', label: 'Open', icon: Signpost, title: 'Open', description: 'Words, tiles and a path that open something, who speaks, undo, a board’s colours.' },
   { id: 'compare', label: 'Compare', icon: ChartColumn, title: 'Compare', description: 'Figures, charts, a table that folds, a grid of numbers.' },
   { id: 'type', label: 'Type', icon: Keyboard, title: 'Type', description: 'Fields, switches and buttons, and how each looks focused, pressed and wrong.' },
   { id: 'tell', label: 'Tell', icon: MessageSquare, title: 'Tell', description: 'The states and messages a page uses to talk to the person.' },
@@ -93,6 +99,7 @@ export default function KitGalleryTabOrch() {
     <TabWorkspaceBlock tab="starter-kit-gallery" title="Kit gallery" sections={sections}>
       <TabPageBlock title={current.title} description={current.description} meta="Sample data; nothing here is saved">
         {current.id === 'show' && <ShowView />}
+        {current.id === 'open' && <OpenViewBlock />}
         {current.id === 'compare' && <CompareViewBlock />}
         {current.id === 'type' && <TypeViewBlock />}
         {current.id === 'tell' && <TellView />}
@@ -170,11 +177,23 @@ function ShowView() {
               key={entry.id}
               title={entry.name}
               description={entry.about}
-              badge={<ChipBadgeBlock color={entry.water <= dayFromToday(0) ? 'amber' : 'emerald'}>{entry.water <= dayFromToday(0) ? 'thirsty' : 'fine'}</ChipBadgeBlock>}
+              badge={<ChipBadgeBlock tone={entry.water <= dayFromToday(0) ? 'warning' : 'good'}>{entry.water <= dayFromToday(0) ? 'Thirsty' : 'Fine'}</ChipBadgeBlock>}
               footer={<span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{entry.room}</span>}
               onClick={() => showTabNoticeBlock({ text: `Opened ${entry.name}` })}
             />
           ))}
+        </CardGridBlock>
+      </Part>
+
+      <Part title="A card of your own" note="WorkspacePanelBlock. A frame, one that is pressed, the one that is open, a box inside a card.">
+        <CardGridBlock>
+          <WorkspacePanelBlock className="p-4">A frame</WorkspacePanelBlock>
+          <WorkspacePanelBlock className="p-4" onClick={() => showTabNoticeBlock({ text: 'Pressed' })}>Press me</WorkspacePanelBlock>
+          <WorkspacePanelBlock className="p-4" picked onClick={() => showTabNoticeBlock({ text: 'Pressed' })}>The open one</WorkspacePanelBlock>
+          <WorkspacePanelBlock className="p-4">
+            <HeadingBlock level="group">A group</HeadingBlock>
+            <WorkspacePanelBlock quiet className="px-3 py-2">A box inside it</WorkspacePanelBlock>
+          </WorkspacePanelBlock>
         </CardGridBlock>
       </Part>
 
@@ -217,7 +236,13 @@ function TellView() {
         <EmptyStateBlock done title="Everything is watered" description="The next one is the fern, on Friday." />
       </Part>
       <Part title="Loading" note="LoadingStateBlock. Stands in for what is loading, so the page does not jump. The picture appears only when it takes a while.">
-        <LoadingStateBlock rows={5} />
+        <LoadingStateBlock rows={5} label="Reading your plants" />
+      </Part>
+      <Part title="In one line" note="StateLineBlock. The same four moments where a whole state would shout: a folder, a menu, the end of a list.">
+        <StateLineBlock kind="waiting">Reading the folder…</StateLineBlock>
+        <StateLineBlock kind="empty">No tags yet.</StateLineBlock>
+        <StateLineBlock kind="failed" action={{ label: 'Try again', onClick: () => showTabNoticeBlock({ text: 'Would load again' }) }}>The folder could not be read.</StateLineBlock>
+        <StateLineBlock kind="done">All 12 files are here.</StateLineBlock>
       </Part>
       <Part title="Something broke" note="ErrorStateBlock. What failed, why in plain words, and a way to try again.">
         <ErrorStateBlock description="The folder could not be read. Check that your vault is still connected." onRetry={() => showTabNoticeBlock({ text: 'Would load again' })} />
@@ -230,10 +255,10 @@ function TellView() {
       </Part>
       <Part title="Messages that pass" note="showTabNoticeBlock. A message that passes. The data hooks already show them for a failed save and for Remove, with Undo.">
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Copied' })}>Plain</Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Saved', tone: 'good' })}>Good</Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Could not save: the vault is not connected', tone: 'bad' })}>Bad</Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Removed “Basil”', action: { label: 'Undo', run: () => { showTabNoticeBlock({ text: 'Put back', tone: 'good' }) } } })}>With Undo</Button>
+          <Button type="button" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Copied' })}>Plain</Button>
+          <Button type="button" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Saved', tone: 'good' })}>Good</Button>
+          <Button type="button" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Could not save: the vault is not connected', tone: 'bad' })}>Bad</Button>
+          <Button type="button" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Removed “Basil”', action: { label: 'Undo', run: () => { showTabNoticeBlock({ text: 'Put back', tone: 'good' }) } } })}>With Undo</Button>
         </div>
       </Part>
       <Part title="A question, icon buttons, a switch" note="ConfirmDialogBlock, IconButtonBlock, SwitchFieldBlock. A question only for what cannot be put back. Removing one item uses Undo instead.">
@@ -274,7 +299,7 @@ function AskView() {
       <Part title="Ask the AI" note="askTabAiOrch, useTabTaskBlock. Ask the AI the person set up in Settings. The button shows it working; a failure is said in a banner.">
         <WorkspacePanelBlock className="flex flex-col gap-3 p-4">
           <TextAreaFieldBlock label="Question" value={question} onChange={setQuestion} rows={2} />
-          <div><Button type="button" size="sm" className="gap-1.5" disabled={answer.busy || !question.trim()} onClick={() => void answer.run(question)}><Sparkles className="h-4 w-4" />{answer.busy ? 'Thinking…' : 'Ask'}</Button></div>
+          <div><Button type="button" disabled={!answer.busy && !question.trim()} onClick={() => void answer.run(question)} busy={answer.busy} busyLabel="Thinking…"><Sparkles />Ask</Button></div>
           {answer.error && <BannerBlock tone="bad" title="The AI could not answer">{answer.error}</BannerBlock>}
           {answer.result && <LightMarkdownTextBlock text={answer.result} className="text-body leading-relaxed text-foreground" />}
         </WorkspacePanelBlock>
@@ -283,7 +308,7 @@ function AskView() {
       <Part title="Read the web" note="fetchTabWebJsonOrch. Read a public web address. In the desktop app the main process makes the request, so sites that refuse browser pages still answer.">
         {/* Wraps rather than squeezing the button: on a phone its label is wider than half the row. */}
         <WorkspacePanelBlock className="flex flex-wrap items-center gap-3 p-4">
-          <Button type="button" size="sm" variant="outline" className="shrink-0 gap-1.5" disabled={weather.busy} onClick={() => void weather.run()}><Cloud className="h-4 w-4" />{weather.busy ? 'Asking…' : 'Temperature in Austin'}</Button>
+          <Button type="button" variant="outline" className="shrink-0" onClick={() => void weather.run()} busy={weather.busy} busyLabel="Asking…"><Cloud />Temperature in Austin</Button>
           <span className="text-body text-muted-foreground">
             {weather.error ?? (weather.result ? `${weather.result.current?.temperature_2m ?? '—'} °C right now` : 'From open-meteo.com, which needs no key.')}
           </span>
@@ -319,7 +344,7 @@ function ConnectView() {
       <WorkspacePanelBlock className="flex flex-col gap-4 p-4">
         <SecretFieldBlock secret={key} label="Demo key (any text; it is only ever sent to httpbin.org)" />
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" size="sm" variant="outline" className="shrink-0 gap-1.5" disabled={!key.saved || call.busy} onClick={() => void call.run()}><CalendarDays className="h-4 w-4" />{call.busy ? 'Calling…' : 'Make a request with it'}</Button>
+          <Button type="button" variant="outline" className="shrink-0" disabled={!call.busy && !key.saved} onClick={() => void call.run()} busy={call.busy} busyLabel="Calling…"><CalendarDays />Make a request with it</Button>
           <span className="text-body text-muted-foreground">
             {call.error ?? (call.result ? (call.result.ok ? 'The site accepted the key.' : `The site answered ${call.result.status}.`) : 'Write {{secret}} where the key goes; the app fills it in.')}
           </span>

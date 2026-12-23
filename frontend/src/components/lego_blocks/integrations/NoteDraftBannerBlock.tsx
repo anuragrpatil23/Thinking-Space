@@ -7,8 +7,9 @@
 import { useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { useDelayedDiscardBlock } from '@/components/lego_blocks/hooks/shared/useDelayedDiscardBlock'
+import type { DraftsBesideFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftRecoveryBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
-import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { noteDraftSummaryBlock } from '@/services/lego_blocks/units/noteDraftSummaryBlock'
 import type { NoteDraftEntryBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
 import { cn } from '@/lib/utils'
@@ -16,8 +17,12 @@ import { cn } from '@/lib/utils'
 /** As much of the text as a hover can show without filling the screen. */
 const HOVER_CHARS = 600
 
-function DraftRowBlock({ draft, discarded, phone, more, onRestore, onDiscard, onUndo }: {
+function DraftRowBlock({ draft, changed, unsaved, discarded, phone, more, onRestore, onDiscard, onUndo }: {
   draft: NoteDraftEntryBlock
+  /** Its file has been written since, with text the draft does not have */
+  changed: boolean
+  /** The part its file does not have */
+  unsaved: string | null
   discarded: boolean
   phone: boolean
   /** On the first line, when there are others */
@@ -26,9 +31,8 @@ function DraftRowBlock({ draft, discarded, phone, more, onRestore, onDiscard, on
   onDiscard: () => void
   onUndo: () => void
 }) {
-  const { what, text, instead, size, place, typed } = noteDraftSummaryBlock(draft)
-  const button = cn('ltm-motion-fast inline-flex shrink-0 items-center rounded-md transition-colors', FOCUS_RING_CLASS_BLOCK, phone ? 'h-11 px-4 text-title' : 'h-7 px-2.5 text-label')
-  const quiet = 'text-muted-foreground hover:bg-muted hover:text-foreground'
+  const { what, text, instead, size, place, typed } = noteDraftSummaryBlock(draft, new Date(), unsaved)
+  const buttonSize = phone ? 'lg' : 'sm'
   return (
     <div className={cn('flex items-center gap-x-3 text-body', phone ? cn('pl-4 pr-2', discarded ? 'h-14' : 'flex-wrap pb-1 pt-3') : 'h-10 pl-3 pr-1.5')}>
       <div className={cn('flex min-w-0 items-center gap-2', phone && !discarded && 'w-full')}>
@@ -49,25 +53,31 @@ function DraftRowBlock({ draft, discarded, phone, more, onRestore, onDiscard, on
           {typed && <span className="shrink-0">{typed}</span>}
         </p>
       )}
+      {!discarded && changed && (
+        <p title="The note has other text now. Restore keeps it, and puts these words below it." className={cn('text-label text-warning-strong', phone ? 'w-full pl-[22px]' : 'shrink-0')}>
+          the note has changed since
+        </p>
+      )}
       <div className={cn('ml-auto flex shrink-0 items-center gap-1', phone && !discarded && 'mt-1')}>
         {more && (
-          <button type="button" aria-expanded={more.open} onClick={more.toggle} className={cn(button, quiet)}>
+          <Button type="button" variant="link" size={buttonSize} className="mr-1" aria-expanded={more.open} onClick={more.toggle}>
             {more.open ? 'Only the newest' : `and ${more.count} more`}
-          </button>
+          </Button>
         )}
-        {!discarded && <button key="restore" type="button" onClick={onRestore} className={cn(button, 'bg-primary font-medium text-primary-foreground hover:bg-primary/90')}>Restore</button>}
+        {!discarded && <Button key="restore" type="button" size={buttonSize} onClick={onRestore}>Restore</Button>}
         {/* One button, so the keyboard stays on it: what was discarded is taken back in the same place */}
-        <button key="other" type="button" onClick={discarded ? onUndo : onDiscard} className={cn(button, discarded ? 'font-medium text-foreground hover:bg-muted' : quiet)}>
+        <Button key="other" type="button" variant="outline" size={buttonSize} destructive={!discarded} onClick={discarded ? onUndo : onDiscard}>
           {discarded ? 'Undo' : 'Discard'}
-        </button>
+        </Button>
       </div>
     </div>
   )
 }
 
-export default function NoteDraftBannerBlock({ drafts, phone, onRestore, onDiscard }: {
+export default function NoteDraftBannerBlock({ drafts, besideFile, phone, onRestore, onDiscard }: {
   /** Newest first */
   drafts: NoteDraftEntryBlock[]
+  besideFile?: DraftsBesideFileBlock
   phone: boolean
   onRestore: (draft: NoteDraftEntryBlock) => void
   /** Deletes the draft. Called once the time to undo has passed, or the person has left the page. */
@@ -79,11 +89,13 @@ export default function NoteDraftBannerBlock({ drafts, phone, onRestore, onDisca
   const shown = open ? drafts : drafts.slice(0, 1)
   return (
     <section aria-label="Unsaved notes" className={phone ? 'shrink-0 bg-card px-3 pb-1 dark:bg-background' : 'pointer-events-none absolute inset-x-0 top-2 z-10 px-4 [container-type:inline-size]'}>
-      <div className={cn('ltm-animate-fade-in pointer-events-auto mx-auto max-w-[min(100%,860px)] divide-y divide-border overflow-hidden rounded-lg border border-border bg-popover shadow-lift', phone ? 'w-full' : 'w-fit')}>
+      <div className={cn('ltm-animate-fade-in pointer-events-auto mx-auto max-w-[min(100%,860px)] divide-y divide-border overflow-hidden rounded-panel border border-border bg-popover shadow-lift', phone ? 'w-full' : 'w-fit')}>
         {shown.map((draft, index) => (
           <DraftRowBlock
             key={draft.id}
             draft={draft}
+            changed={besideFile?.get(draft.id)?.changedSince ?? false}
+            unsaved={besideFile?.get(draft.id)?.unsaved ?? null}
             discarded={discarded.has(draft.id)}
             phone={phone}
             more={index === 0 && drafts.length > 1 ? { count: drafts.length - 1, open, toggle: () => setOpen(was => !was) } : undefined}

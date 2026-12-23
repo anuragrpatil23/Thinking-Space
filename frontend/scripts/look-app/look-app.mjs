@@ -7,6 +7,7 @@
 //   npm run look:app -- --pages kept     use the pages built last time (only main or preload changed)
 //   npm run look:app -- note quit        only these checks
 //   npm run look:app -- --out DIR        where the pictures go
+//   npm run look:app -- weigh            the app as a weak computer has it: start, typing, memory, idle (weigh.mjs)
 //
 // Nothing real is touched: sandbox.mjs is the walls, entry.cjs what stands in for the system. The
 // walls are tried before every start; one that is open means the app is not started.
@@ -16,12 +17,23 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { buildApp, makeRoom } from './copy.mjs'
+import { weigh } from './weigh.mjs'
 
 const LIMIT_MS = 150_000
 const args = process.argv.slice(2)
 const option = (name) => { const at = args.indexOf(name); return at < 0 ? null : args.splice(at, 2)[1] }
 const keepPages = option('--pages') === 'kept'
 const out = resolve(option('--out') ?? join(tmpdir(), 'thinking-space-look-app'))
+if (args[0] === 'weigh') {
+  const number = (name) => { const text = option(name); return text === null ? undefined : Number(text) }
+  const asked = { throttle: number('--throttle'), disk: number('--disk'), program: number('--program'), rounds: number('--rounds'), places: option('--places')?.split(','), idleSeconds: number('--idle'), outFile: option('--out-file') ?? undefined }
+  const at = args.indexOf('--profile')
+  if (at > 0) { args.splice(at, 1); asked.profile = true }
+  asked.parts = args.slice(1)
+  buildApp({ keepPages })
+  await weigh(asked)
+  process.exit(0)
+}
 const only = args
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 const fail = (message) => { throw new Error(message) }
@@ -182,10 +194,21 @@ const checks = {
     const { page } = await open()
     if (inNote) return
     // The page for a new note offers the draft back, from the vault or from the page's own store.
+    const offer = () => page.getByRole('button', { name: 'Restore' }).first()
     await go(page, '/new-thought')
-    await page.getByRole('button', { name: 'Restore' }).first().waitFor().catch(() => fail(`the words are gone${inDraft ? ' from the screen; a draft in the vault has them' : ': in no file, and not offered back'}`))
+    await offer().waitFor().catch(() => fail(`the words are gone${inDraft ? ' from the screen; a draft in the vault has them' : ': in no file, and not offered back'}`))
     await words(page, typed)
-    await picture('quit')
+    await picture('quit-new-note')
+    // So does the note itself. Nothing is written before the person says Restore.
+    await go(page, fileRoute('Every shape.md'))
+    await offer().waitFor().catch(() => fail('the note itself does not offer its words back'))
+    if (!(await page.getByRole('region', { name: 'Unsaved notes' }).first().innerText()).includes(`“${typed}”`)) fail('the offer does not quote the unsaved words')
+    await picture('quit-note')
+    if (holds(join(room.vault, 'Every shape.md'))) fail('the words went into the note before anyone chose')
+    await offer().click()
+    await until('the restored words in the note', () => holds(join(room.vault, 'Every shape.md')))
+    await go(page, '/new-thought')
+    await offer().waitFor({ state: 'hidden' }).catch(() => fail('the restored words are still offered on the page for a new note'))
     // Both places are promised (docs/contracts/DURABILITY.md): the quit waits for the file.
     if (!inDraft) fail('the words are offered back, but the quit did not wait for the draft in the vault')
   },

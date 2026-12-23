@@ -11,9 +11,11 @@
  * dark mode all day): the two of them DJ — deck with scratching records,
  * beat-bobbing, floating notes, and a pulsing "take a break" sign. Evening
  * ('night' phase) keeps the idle scene on the night backdrop. All motion is
- * pure CSS keyframes.
+ * pure CSS keyframes, played a few pictures a second (useSteppedMotionBlock).
  */
 
+import { useRef } from 'react'
+import { useSteppedMotionBlock } from '@/components/lego_blocks/hooks/shared/useSteppedMotionBlock'
 import { useTimeOfDayBlock, isDarkPhaseBlock } from '@/components/lego_blocks/hooks/shared/useTimeOfDayBlock'
 import { useMoonSceneMessagesBlock } from '@/components/lego_blocks/hooks/shared/useMoonSceneMessagesBlock'
 import { useMoonSceneIdleAnimationsBlock } from '@/components/lego_blocks/hooks/shared/useMoonSceneIdleAnimationsBlock'
@@ -46,6 +48,8 @@ import { MSG_BODY_ANIMATION, MSG_OUTER_ANIMATION } from '@/services/lego_blocks/
 
 
 export default function MoonSceneBlock({ x, y, showQuote = true }: { x: number; y: number; showQuote?: boolean }) {
+  const sceneRef = useRef<HTMLDivElement>(null)
+  useSteppedMotionBlock(sceneRef)
   const phase = useTimeOfDayBlock()
   const dj = phase === 'late'
   const darkBackdrop = isDarkPhaseBlock(phase)
@@ -69,6 +73,7 @@ export default function MoonSceneBlock({ x, y, showQuote = true }: { x: number; 
 
   return (
     <div
+      ref={sceneRef}
       aria-hidden
       style={{
         position: 'absolute',

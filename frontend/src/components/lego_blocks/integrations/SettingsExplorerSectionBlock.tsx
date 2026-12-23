@@ -77,9 +77,9 @@ export default function SettingsExplorerSectionBlock({
           onClose={() => setOpenId(null)}
           footer={(
             <>
-              <Button type="button" size="sm" variant="ghost" className="mr-auto" onClick={() => { colours.onRemoveExplorerColorRule(open.id); setOpenId(null) }}>Remove colour</Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => setPicking('open')}>Choose another folder</Button>
-              <Button type="button" size="sm" onClick={() => setOpenId(null)}>Done</Button>
+              <Button type="button" variant="outline" className="mr-auto" onClick={() => { colours.onRemoveExplorerColorRule(open.id); setOpenId(null) }}>Remove colour</Button>
+              <Button type="button" variant="outline" onClick={() => setPicking('open')}>Choose another folder</Button>
+              <Button type="button" onClick={() => setOpenId(null)}>Done</Button>
             </>
           )}
         >

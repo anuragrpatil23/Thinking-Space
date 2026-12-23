@@ -74,7 +74,7 @@ const PARTS: ChartPartsBlock = {
 // The words need more than the lines: one grey for both modes left them at 1.8:1 on a light page.
 const INK_DAY: RgbBlock = [84, 97, 117]
 const PARTS_LIGHT: ChartPartsBlock = { ...PARTS, axis: rgbBlock(INK_DAY), label: rgbBlock(INK_DAY) }
-const PARTS_DARK: ChartPartsBlock = { ...PARTS, axis: rgbaBlock(SLATE, 0.85) }
+const PARTS_DARK: ChartPartsBlock = { ...PARTS, axis: rgbBlock(SLATE), label: rgbBlock(SLATE) }
 
 export const chartPartsBlock = (isDark: boolean): ChartPartsBlock => (isDark ? PARTS_DARK : PARTS_LIGHT)
 
@@ -164,3 +164,15 @@ const GRAPH_DARK: GraphColoursBlock = {
   born: [255, 244, 214],
 }
 export const graphColoursBlock = (isDark: boolean): GraphColoursBlock => (isDark ? GRAPH_DARK : GRAPH_LIGHT)
+
+const lightnessOf = (colour: readonly number[]): number => {
+  const [r, g, b] = colour.map(channel => { const c = channel / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** Whether dark words read better than white ones on a colour laid over the page at `alpha`. */
+export function darkInkReadsBetterBlock(colour: RgbBlock, alpha: number, isDark: boolean): boolean {
+  const page = isDark ? 24 : 250
+  const light = lightnessOf(colour.map(channel => channel * alpha + page * (1 - alpha)))
+  return (light + 0.05) / 0.05 > 1.05 / (light + 0.05)
+}

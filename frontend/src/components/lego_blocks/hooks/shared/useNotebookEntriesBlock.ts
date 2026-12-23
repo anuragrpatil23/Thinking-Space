@@ -157,6 +157,20 @@ export function countNotebookPages(entries: NotebookEntry[]): number {
   return count
 }
 
+/** Every page's number, by its path: its place in the whole list, folders opened out. Never counted while
+    drawing, which React may do twice or for one row alone. */
+export function notebookPageNumbersBlock(entries: NotebookEntry[]): Map<string, number> {
+  const numbers = new Map<string, number>()
+  function walk(items: NotebookEntry[]) {
+    for (const item of items) {
+      if (item.kind === 'file') numbers.set(item.path, numbers.size + 1)
+      if (item.children) walk(item.children)
+    }
+  }
+  walk(entries)
+  return numbers
+}
+
 export function useNotebookEntriesBlock(folderPath: string, maxDepth = 5) {
   const [entries, setEntries] = useState<NotebookEntry[]>([])
   const [loading, setLoading] = useState(true)

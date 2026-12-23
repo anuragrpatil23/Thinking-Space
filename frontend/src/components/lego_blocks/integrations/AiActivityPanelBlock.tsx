@@ -1,3 +1,5 @@
+import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHoldForMenuBlock'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
@@ -58,6 +60,8 @@ import {
   calendarRangeBlock,
   dayAfterRolloverBlock,
 } from '@/services/lego_blocks/units/aiActivityRangeBlock'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import { BannerBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 /** Which view produced the current drill selection. The detail (table + summary,
  *  plus the day timeline for the heatmap) docks under the section that owns the
@@ -76,7 +80,7 @@ const DEFAULT_SECTIONS_OPEN: Record<SectionKey, boolean> = {
 }
 
 function fmtDateShort(iso: string): string {
-  return new Date(iso + 'T00:00:00').toLocaleDateString(undefined, {
+  return new Date(iso + 'T00:00:00').toLocaleDateString(appLocaleBlock(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -282,23 +286,16 @@ export default function AiActivityPanelBlock({
   const headingDate = selectedDate ?? activity.endIso
   const heatmapSectionTitle = useMemo(() => {
     if (!stripRange) return 'Heatmap'
-    const { day, ordinal, month } = fmtDayMonthBlock(headingDate)
+    const { day, month, year } = fmtDayMonthBlock(headingDate)
     return (
       // One size, two weights: the day in full-strength semibold, the month
       // beside it lighter and quieter. Earlier cuts set the numeral at display
       // scale with a smaller month in spaced capitals — three sizes on three
       // different lines, which read as loose parts rather than as a date.
       <span className="flex items-baseline gap-3 text-hero leading-none tracking-[-0.03em]">
-        {/* The suffix rides at the cap height of the numeral, not on its
-            baseline — set as a superior, the way a date is written by hand. It
-            stays: a cut without it read as a number next to a word. */}
-        <span className="flex items-start text-foreground">
-          <span className="font-semibold tabular-nums">{day}</span>
-          <span className="ml-0.5 text-section font-medium leading-none tracking-tight text-foreground/60">
-            {ordinal}
-          </span>
-        </span>
         <span className="font-normal text-foreground/60">{month}</span>
+        <span className="font-semibold tabular-nums text-foreground">{day}</span>
+        {year && <span className="font-normal text-foreground/60">{year}</span>}
       </span>
     )
   }, [stripRange, headingDate])
@@ -335,7 +332,7 @@ export default function AiActivityPanelBlock({
         ? `you ${fmtDurationMsBlock(mergedDurationMsBlock(drillChains.filter(c => c.actor !== 'agent')))} · agents ${fmtDurationMsBlock(mergedDurationMsBlock(drillChains.filter(c => c.actor === 'agent')))}`
         : fmtDurationMsBlock(mergedDurationMsBlock(drillChains))
     const touches = activity.touchIsos.filter(t => drillChains.length > 0 && inDrillWindow(t)).length
-    const base = `${drillChains.length} chains · ${sessions} sessions · ${msgs} msgs · ${durLabel}${touches > 0 ? ` · ${touches} touch${touches === 1 ? '' : 'es'}` : ''}`
+    const base = `${formatTabCountBlock(drillChains.length, 'chain')} · ${formatTabCountBlock(sessions, 'session')} · ${formatTabCountBlock(msgs, 'message')} · ${durLabel}${touches > 0 ? ` · ${touches} touch${touches === 1 ? '' : 'es'}` : ''}`
     // With a project filter active, append how much of the selection's
     // wall-clock time belongs to that project.
     if (activeProject) {
@@ -535,12 +532,12 @@ export default function AiActivityPanelBlock({
             // full title; nothing above spells a range out.
             heading={
               withTimeline && stripRange && selectedDate
-                ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(undefined, {
+                ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(appLocaleBlock(), {
                     weekday: 'long',
                   })
                 : undefined
             }
-            chains={drillChains}
+            chains={drillChains} loading={activity.loading}
             summary={drillSummary}
             highlightProject={activeProject}
             onReadingEdited={activity.refresh}
@@ -562,17 +559,18 @@ export default function AiActivityPanelBlock({
       {/* Header — title, range pills, totals. Content below flows naturally
           and the surrounding container (canvas tile / page section) grows to
           fit; no internal scroll. */}
-      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {/* A page host names the panel in its own title bar. */}
         {!onPage && (
-        <div>
-          <h3 className="text-base font-semibold text-foreground">AI activity</h3>
-          <p className="text-xs text-muted-foreground">AI sessions, msgs, projects over time</p>
-        </div>
+        <>
+          <h3 className="w-full text-base font-semibold text-foreground sm:w-auto sm:flex-1">AI activity</h3>
+          {/* Under the title and the chips, so it has the card's whole width; on a phone the chips come last. */}
+          <p className="mb-2 w-full text-xs text-muted-foreground sm:order-last sm:mb-0">AI sessions, messages and projects over time</p>
+        </>
         )}
-        {/* Two words in the corner say what is in effect — source, then range
+        {/* Three words in the corner say what is in effect — whose, source, then range
             — and each opens its own short list. */}
-        <div className={cn('-ml-2 flex items-center sm:-mr-2 sm:ml-0', /* a phone page: 44pt words, and 44pt rows in their lists */ phonePage && '[&>span>button]:min-h-11 [&>span>button]:px-3 [&>span>button]:text-body [&_[role=menu]_button]:min-h-11 [&_[role=menu]_button]:text-title')}>
+        <div className={cn('flex shrink-0 items-center gap-1', /* a phone page: 44pt words, and 44pt rows in their lists */ phonePage && '[&>span>button]:min-h-11 [&>span>button]:px-3 [&>span>button]:text-body [&_[role=menu]_button]:min-h-11 [&_[role=menu]_button]:text-title')}>
           <ActorMenu
             value={activity.actorView}
             onChange={next => {
@@ -630,7 +628,7 @@ export default function AiActivityPanelBlock({
           the timeline ends on. */}
       <div className="px-[5px]">
         <AiActivityProjectChipsBlock
-          projects={activity.projects}
+          projects={activity.projects} loading={activity.loading}
           activeProject={activeProject}
           onSelect={setActiveProject}
         />
@@ -640,26 +638,22 @@ export default function AiActivityPanelBlock({
           lives with the chips rather than inside any one section. */}
       {activeProject && (
         <div className="mt-2">
-          <button
-            type="button"
+          <ChipBlock
+            on
+            size="sm"
             onClick={() => setActiveProject(null)}
-            className="rounded-full border border-border/40 bg-card/40 px-2 py-0.5 text-micro text-muted-foreground hover:border-border/70 hover:text-foreground"
+            onRemove={() => setActiveProject(null)}
+            removeLabel="Clear filter"
             title={`Total active time for ${activeProject} across the visible range`}
           >
-            clear filter · {activeProject}
-            {activeProjectRangeDuration && activeProjectRangeDuration !== '—' && (
-              <span className="ml-1 tabular-nums text-foreground/70">
-                · {activeProjectRangeDuration}
-              </span>
-            )}
-          </button>
+            {activeProject}
+            {activeProjectRangeDuration && activeProjectRangeDuration !== '—' && ` · ${activeProjectRangeDuration}`}
+          </ChipBlock>
         </div>
       )}
 
       {activity.error && (
-        <div className="mt-3 rounded-2xl border border-destructive-vivid/30 bg-destructive-vivid/5 p-3 text-xs text-destructive-strong">
-          {activity.error}
-        </div>
+        <div className="mt-3"><BannerBlock tone="bad">{activity.error}</BannerBlock></div>
       )}
 
       {/* All three views stacked as collapsible sections (no more toggle). Each
@@ -799,7 +793,7 @@ export default function AiActivityPanelBlock({
           <Suspense fallback={null}>
             <AiActivityAggregateBlock
               todayIso={activity.todayIso}
-              chains={aggregateChains}
+              chains={aggregateChains} loading={activity.loading}
               filterProject={activeProject}
               onSelectRange={range => drillToRange(range, 'totals')}
             />
@@ -821,16 +815,9 @@ const SOURCE_LABELS: Record<AiSourceFilter, string> = {
   reading: 'Reading',
 }
 
-// The header's two filters are two words — "All" and "7d" — each its own
-// trigger for a plain list menu, the same surface the range menu always had.
-// They are set once and left, so they get a word each and nothing more. What
-// was tried first, in order: two bordered capsules of black pills (the two
-// heaviest marks on the card, with selections of different sizes); the same
-// rows as bare text (still two lines of options open in the corner); one
-// summary line opening a captioned grid card (a panel over the project list,
-// for two choices).
-const FILTER_FOCUS_CLASS = 'outline-none focus-visible:ring-1 focus-visible:ring-foreground/40'
-const FILTER_TRIGGER_CLASS = `ltm-touch-reach inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-caption font-medium leading-none transition-colors ${FILTER_FOCUS_CLASS}`
+// The header's filters are small chips that open a plain list menu, the same surface the range menu
+// has. They are set once and left, so they get a word each and nothing more: lines of options open in
+// the corner, and a captioned card for two choices, were tried and were too much.
 const FILTER_MENU_CLASS = 'rounded-lg p-1 text-xs'
 /** Under its button, lined up with the right edge; with the left one on a phone. */
 const filterMenuAlign = () => (window.innerWidth < 640 ? 'start' : 'end')
@@ -968,21 +955,17 @@ function ActorMenu({
     id === 'me' ? counts.me : id === 'agents' ? counts.agents : counts.me + counts.agents
   return (
     <span className="relative">
-      <button
+      <ChipBlock
         ref={buttonRef}
-        type="button"
+        size="sm" clear
+        menu
         onClick={() => setOpen(o => !o)}
-        className={cn(
-          FILTER_TRIGGER_CLASS,
-          open ? 'bg-foreground/10 text-foreground' : 'text-muted-foreground hover:text-foreground',
-        )}
         title="Whose time to show: sessions you worked in, or work other sessions handed to agents"
         aria-haspopup="menu"
         aria-expanded={open}
       >
         {label}
-        <ChevronDown className="h-3 w-3 opacity-60" />
-      </button>
+      </ChipBlock>
       {open && (
         <PopoverBlock anchor={buttonRef} onClose={() => setOpen(false)} role="menu" align={filterMenuAlign()} className={cn(FILTER_MENU_CLASS, 'min-w-[136px]')}>
             {AI_ACTOR_VIEWS.map(o => {
@@ -998,7 +981,7 @@ function ActorMenu({
                     setOpen(false)
                   }}
                   className={cn(FILTER_ITEM_CLASS, active ? FILTER_ITEM_ACTIVE_CLASS : FILTER_ITEM_IDLE_CLASS)}
-                  title={`${countOf(o.id)} sessions in range`}
+                  title={`${formatTabCountBlock(countOf(o.id), 'session')} in range`}
                 >
                   {o.label}
                 </button>
@@ -1052,21 +1035,17 @@ function SourceMenu({
       : null
   return (
     <span className="relative">
-      <button
+      <ChipBlock
         ref={buttonRef}
-        type="button"
+        size="sm" clear
+        menu
         onClick={() => setOpen(o => !o)}
-        className={cn(
-          FILTER_TRIGGER_CLASS,
-          open ? 'bg-foreground/10 text-foreground' : 'text-muted-foreground hover:text-foreground',
-        )}
         title="Which sessions to show"
         aria-haspopup="menu"
         aria-expanded={open}
       >
         {readingLabel ?? SOURCE_LABELS[value]}
-        <ChevronDown className="h-3 w-3 opacity-60" />
-      </button>
+      </ChipBlock>
       {open && (
         <PopoverBlock anchor={buttonRef} onClose={() => setOpen(false)} role="menu" align={filterMenuAlign()} className={cn(FILTER_MENU_CLASS, 'min-w-[136px]')}>
             {opts.map(o => {
@@ -1094,7 +1073,7 @@ function SourceMenu({
                         ? FILTER_ITEM_ACTIVE_CLASS
                         : FILTER_ITEM_IDLE_CLASS,
                   )}
-                  title={`${o.count} sessions in range`}
+                  title={`${formatTabCountBlock(o.count, 'session')} in range`}
                 >
                   {SOURCE_LABELS[o.id]}
                 </button>
@@ -1125,7 +1104,7 @@ function SourceMenu({
                             ? FILTER_ITEM_ACTIVE_CLASS
                             : FILTER_ITEM_IDLE_CLASS,
                       )}
-                      title={`${o.count} sessions in range`}
+                      title={`${formatTabCountBlock(o.count, 'session')} in range`}
                     >
                       {o.label}
                     </button>
@@ -1200,22 +1179,18 @@ function QuickRangeMenu({
   ]
   return (
     <span className="relative">
-      <button
+      <ChipBlock
         ref={buttonRef}
-        type="button"
+        size="sm" clear
+        menu
         onClick={() => setOpen(o => !o)}
-        className={cn(
-          FILTER_TRIGGER_CLASS,
-          'tabular-nums',
-          open ? 'bg-foreground/10 text-foreground' : 'text-muted-foreground hover:text-foreground',
-        )}
         title="Range — rolling, this week, last week, this month, custom"
         aria-haspopup="menu"
         aria-expanded={open}
+        className="tabular-nums"
       >
         {label}
-        <ChevronDown className="h-3 w-3 opacity-60" />
-      </button>
+      </ChipBlock>
       {open && (
         <PopoverBlock
           anchor={buttonRef}

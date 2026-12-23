@@ -471,6 +471,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // The person's own `threads` repository: numbers and words only, main picks the repository (githubThreadsBlock.ts)
   githubThreadsKnown: () => ipcRenderer.invoke('githubThreads:known'),
   githubThreadsLook: (has: number, isWhole: boolean) => ipcRenderer.invoke('githubThreads:look', has, isWhole),
+  githubThreadsBrief: (number: number, artifact: number) => ipcRenderer.invoke('githubThreads:brief', number, artifact),
   githubThreadsComment: (number: number, body: string) => ipcRenderer.invoke('githubThreads:comment', number, body),
   githubThreadsOpen: (parent: number, title: string, body: string) => ipcRenderer.invoke('githubThreads:open', parent, title, body),
   githubThreadsMove: (number: number, to: number) => ipcRenderer.invoke('githubThreads:move', number, to),
@@ -492,6 +493,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   claudeSessionsList: () => ipcRenderer.invoke('claudeSessions:list'),
   claudeSessionsLeftovers: () => ipcRenderer.invoke('claudeSessions:leftovers'),
   claudeSessionsShow: (id: string) => ipcRenderer.invoke('claudeSessions:show', id),
+  claudeSessionsLeftTabs: () => ipcRenderer.invoke('claudeSessions:leftTabs'),
+  claudeSessionsShowLeftTab: (id: string) => ipcRenderer.invoke('claudeSessions:showLeftTab', id),
+  claudeSessionsLeftTabChoices: (id: string) => ipcRenderer.invoke('claudeSessions:leftTabChoices', id),
+  claudeSessionsCloseLeftTab: (id: string) => ipcRenderer.invoke('claudeSessions:closeLeftTab', id),
+  claudeSessionsStore: (id: string, how?: 'store' | 'close') => ipcRenderer.invoke('claudeSessions:store', id, how),
   // Start one for a project: main makes what it starts with and asks the person first (claudeSessionStartBlock.ts)
   claudeSessionsStart: (input: unknown) => ipcRenderer.invoke('claudeSessions:start', input),
   claudeSessionsShownFiles: (id: string) => ipcRenderer.invoke('claudeSessions:shownFiles', id),

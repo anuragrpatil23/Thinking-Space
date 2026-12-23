@@ -1,21 +1,28 @@
 // A page in two parts, as a mail app has it: a list at the left, and at the
 // right the whole of what is picked in it, so that going through the list never
 // leaves the page. Where there is no room for both, it is the list, then what
-// was picked, with a way back.
+// was picked, with a way back. The line between them is the person's to drag,
+// and every list of this kind has the width they gave it.
 //
 // Not for a thing with many properties to compare (a table), and not for a
 // thing opened beside a page now and then (ResizablePaneBlock).
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import WorkspacePaneFillBlock from '@/components/lego_blocks/units/ui/WorkspacePaneFillBlock'
+import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
+import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { cn } from '@/lib/utils'
 
 /** Narrower than this, the list and what is read take turns. */
 const BOTH_NEED_PX = 720
+const LIST_PX = 336
+const LIST_MIN_PX = 240
+/** What stays for the reading, however wide the list is dragged. */
+const READING_MIN_PX = 400
 
 /** Whether the row being picked was reached with an arrow key, perhaps on the way to another. */
 const PassingContext = createContext<{ current: boolean }>({ current: false })
@@ -39,10 +46,14 @@ export function ListAndReadingBlock({ title, action, list, isReading, onBack, ba
   // Held as state: the pane draws it a moment after this does.
   const [frame, setFrame] = useState<HTMLDivElement | null>(null)
   const [isNarrow, setNarrow] = useState(isPhone)
+  // Measured as it is drawn, and nothing is read before that: what is only shown for want of a width must not count as read.
+  const hold = useCallback((element: HTMLDivElement | null) => {
+    if (element) setNarrow(element.clientWidth < BOTH_NEED_PX)
+    setFrame(element)
+  }, [])
   useLayoutEffect(() => {
     if (!frame) return
     const measure = () => setNarrow(frame.clientWidth < BOTH_NEED_PX)
-    measure()
     const observer = new ResizeObserver(measure)
     observer.observe(frame)
     return () => observer.disconnect()
@@ -50,11 +61,11 @@ export function ListAndReadingBlock({ title, action, list, isReading, onBack, ba
 
   return (
     <WorkspacePaneFillBlock>
-      <div ref={setFrame} className="flex min-h-0 min-w-0 flex-1">
+      <div ref={hold} className="flex min-h-0 min-w-0 flex-1">
         {!(isNarrow && isReading) && (
           <ListPaneBlock title={title} action={action} isNarrow={isNarrow} isPhone={isPhone}>{list}</ListPaneBlock>
         )}
-        {(!isNarrow || isReading) && (
+        {frame && (!isNarrow || isReading) && (
           <section aria-label="Reading" className="flex min-w-0 flex-1 flex-col">
             {(bar || isNarrow) && (
               <div className={cn('flex h-[52px] shrink-0 items-center gap-3 pr-3 text-body text-muted-foreground', isNarrow ? 'pl-2' : 'pl-11')}>
@@ -73,6 +84,7 @@ export function ListAndReadingBlock({ title, action, list, isReading, onBack, ba
 function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: string; action?: ReactNode; isNarrow: boolean; isPhone: boolean; children: ReactNode }) {
   const pane = useRef<HTMLElement | null>(null)
   const isPassing = useRef(false)
+  const { width, handle } = useResizableSheetBlock('reading-list', LIST_PX, { minWidth: LIST_MIN_PX, edge: 'right' })
 
   // The arrow keys start from what is picked, unless the keyboard is in use somewhere else.
   useEffect(() => {
@@ -81,6 +93,14 @@ function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: 
     if (!isElsewhere) pane.current?.querySelector<HTMLElement>('[data-reading-row][aria-current]')?.focus({ preventScroll: true })
   }, [])
 
+  // Tab goes into the list once and then out of it, as on a Mac: through every row it would leave the ring on one and the pick on another.
+  const keepOneStop = () => {
+    const rows = [...(pane.current?.querySelectorAll<HTMLElement>('[data-reading-row]') ?? [])]
+    const stop = rows.find(row => row === document.activeElement) ?? rows.find(row => row.hasAttribute('aria-current')) ?? rows[0]
+    for (const row of rows) row.tabIndex = row === stop ? 0 : -1
+  }
+  useLayoutEffect(keepOneStop)
+
   const step = (event: KeyboardEvent<HTMLElement>) => {
     const by = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
     if (by === 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
@@ -88,6 +108,8 @@ function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: 
     const at = rows.findIndex(row => row.parentElement?.contains(event.target as Node))
     const next = rows[at < 0 ? 0 : at + by]
     event.preventDefault()
+    // The row under a pointer at rest is not lit beside the one the keys are on.
+    event.currentTarget.dataset.byKeys = ''
     if (!next) return
     next.focus()
     // Beside what is read, going to a row shows it; a row that folds waits for Enter, and so does one that would take the list away.
@@ -98,14 +120,16 @@ function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: 
     }
   }
 
-  return (
+  const listed = (
     <section
       ref={pane}
       aria-label={title}
       onKeyDown={step}
+      onFocus={keepOneStop}
+      onPointerMove={event => { delete event.currentTarget.dataset.byKeys }}
       className={cn(
-        'flex shrink-0 flex-col overflow-y-auto overscroll-contain px-3 py-5',
-        isNarrow ? 'w-full' : 'w-[336px] border-r border-border/60',
+        'flex w-full flex-col overflow-y-auto overscroll-contain px-3 py-5',
+        !isNarrow && 'h-full border-r border-border/60',
         // The phone's dock floats over the end of the list.
         isPhone && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]',
       )}
@@ -117,14 +141,21 @@ function ListPaneBlock({ title, action, isNarrow, isPhone, children }: { title: 
       <PassingContext.Provider value={isPassing}>{children}</PassingContext.Provider>
     </section>
   )
+  if (isNarrow) return listed
+  return (
+    <div data-resizable-pane className="relative shrink-0" style={{ width, maxWidth: `calc(100% - ${READING_MIN_PX}px)` }}>
+      {listed}
+      <SheetResizeHandleBlock inPane edge="right" {...handle} />
+    </div>
+  )
 }
 
-/** Rows that belong together, under a heading that may carry a count or a control. */
-export function ReadingListGroupBlock({ heading, trailing, children }: { heading: string; trailing?: ReactNode; children: ReactNode }) {
+/** Rows that belong together, under a heading that may be a control, or carry one or a count beside it. */
+export function ReadingListGroupBlock({ heading, trailing, children }: { heading: ReactNode; trailing?: ReactNode; children: ReactNode }) {
   return (
     <section className="mt-5">
       <div className="mb-1 flex min-h-7 items-center justify-between gap-2 pl-2.5 pr-1.5 text-body">
-        <h2 className="font-semibold text-foreground">{heading}</h2>
+        <h2 className="min-w-0 flex-1 font-semibold text-foreground">{heading}</h2>
         {trailing}
       </div>
       {children}
@@ -132,7 +163,7 @@ export function ReadingListGroupBlock({ heading, trailing, children }: { heading
   )
 }
 
-const DOTS = { waiting: 'bg-warning-vivid', new: 'bg-info-vivid', done: 'bg-muted-foreground/35', none: '' }
+const DOTS = { waiting: 'bg-warning-vivid', new: 'bg-info-vivid', done: 'bg-muted-foreground/35', busy: 'bg-success-vivid', quiet: 'border-2 border-muted-foreground/70', none: '' }
 
 /**
  * One thing to read: what it is, in as many lines as it takes, and a quiet line
@@ -140,7 +171,7 @@ const DOTS = { waiting: 'bg-warning-vivid', new: 'bg-info-vivid', done: 'bg-mute
  * is for those rows.
  */
 export function ReadingListRowBlock({ dot = 'none', title, detail, hint, meta, trailing, isPicked = false, isStrong = false, inset = false, expanded, onClick }: {
-  /** Amber for what waits for the person, blue for what is new, grey for what is dealt with. Say it in words too. */
+  /** Amber for what waits for the person, blue for what is new, grey for what is dealt with, green for what is being worked on, a ring for what rests. Say it in words too. */
   dot?: keyof typeof DOTS
   title: ReactNode
   detail?: ReactNode
@@ -159,15 +190,16 @@ export function ReadingListRowBlock({ dot = 'none', title, detail, hint, meta, t
 }) {
   const passing = useContext(PassingContext)
   return (
-    <div className={cn('flex items-start rounded-control transition-colors', isPicked ? 'bg-selected-quiet' : 'hover:bg-muted/60')}>
+    <div className={cn('flex items-start rounded-control', isPicked ? 'bg-selected-quiet' : 'hover:bg-muted/60 [[data-by-keys]_&]:hover:bg-transparent')}>
       <button
         type="button"
+        tabIndex={-1}
         data-reading-row={expanded === undefined ? 'opens' : 'folds'}
         aria-current={isPicked || undefined}
         aria-expanded={expanded}
         title={hint}
         onClick={() => onClick(passing.current)}
-        className={cn('flex min-w-0 flex-1 rounded-control text-left', FOCUS_RING_CLASS_BLOCK, inset ? 'gap-2.5 py-1.5 pl-6 pr-2.5' : expanded === undefined ? 'gap-2.5 p-2.5' : 'gap-1.5 py-2 pl-1.5')}
+        className={cn('flex min-w-0 flex-1 rounded-control text-left', FOCUS_RING_CLASS_BLOCK, 'focus-visible:ring-inset', inset ? 'gap-2.5 py-1.5 pl-6 pr-2.5' : expanded === undefined ? 'gap-2.5 p-2.5' : 'gap-1.5 py-2 pl-1.5')}
       >
         {expanded === undefined
           ? <span className={cn('mt-1.5 shrink-0 rounded-full', inset ? 'h-1.5 w-1.5' : 'h-2 w-2', DOTS[dot])} />

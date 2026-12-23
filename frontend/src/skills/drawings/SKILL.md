@@ -131,10 +131,23 @@ const gpt2 = await kit.model('gpt-2', { THREE, input: 'grass' })   // input: one
 scene.add(gpt2.object)          // a Group: place, scale, turn and light it as you like
 gpt2.steps                      // its steps by id
 gpt2.at('attention')            // where a step or a part is, in your world (a Vector3)
-gpt2.highlight('attention')     // bring a step forward; null for none
+gpt2.highlight('attn.q')        // bring a step forward; null for none
+gpt2.highlight(['attn.q', 'attn.k', 'attn.v'])   // several at once
 gpt2.set({ t: 3, head: 2 })     // the engine's state: the row at work, the head in front
 gpt2.values                     // its numbers for this input
 ```
+**What `highlight` and `at` can name**, all by the model file's own ids (`gpt2.spec` holds them):
+
+| Call | Lights |
+|---|---|
+| `highlight('attn.q')` | one step, opened up: its numbers' lines, and its table of weights |
+| `highlight(['norm1', 'attn', 'add1'])` | everything in the list, each where it stands, nothing opened up. In a list an op's id (`attn`) is all of its steps; alone it is its first |
+| `highlight('tokens_in')` | the token numbers, a column of blocks before the tables, and the line to the row the chosen one picks |
+| `highlight('embed.out')`, `highlight('position')` | one of the two tables: the token's or the place's (`'position.rows'` is the same). `'embed'` is both, and the add |
+| `highlight('mlp.pre')`, `highlight('mlp.bend')` | the layer without its bend, or the bend alone. `'mlp.act'` is both |
+
+Halves and `tokens_in` go in a list too. `at` takes the same ids, one at a time (`tokens_in` is a place even while its blocks are not drawn). An id the model does not have throws in `highlight` and is null in `at`. Each `highlight` replaces the last. A page built before 2026-12-23 needs `build` again for the list, the halves and `tokens_in`.
+
 Write the name and the input out in the call: build looks for them and packs in only the model and the inputs named (a few hundred KB for GPT-2). The model's files are read where the app reads them: in the vault, or in the linked code folder its page names. Colours follow the kit's theme; give any of them your own as `--model-<token>` (`--model-c1`, `--model-tile`, ...). It runs on three.js 0.128 and later.
 
 Just the numbers, with no three.js (an older page, a chart): `kit.modelNumbers('gpt-2', 'grass')` gives `{ spec, input, values }`. Without the kit they are in the built page as JSON: `document.querySelector('script[data-drawing-model="gpt-2"]')`, holding the spec and each input's values file as it is on disk.
@@ -207,6 +220,12 @@ d.detail(hemoglobin, { id: 'hb', title: 'Hemoglobin', text: 'Four chains...' }) 
 d.details([{ title: 'Overview', text: '...' }, { title: 'Words', text: '| plain | standard |\n|---|---|\n| spool | nucleosome |' }])
 ```
 By hand: put `detail` on your moments and `details: { things: [{ id, title, text }], sections: [{ title, text }] }` on `window.drawing`, set `shown` to a thing's id and dispatch `drawing-detail` when one is tapped, then call `kit.panel()` (load `drawing-kit.js` before your own scripts) for the panel in the page; it sets `--drawing-panel` to its width, so `padding-right: var(--drawing-panel, 0px)` keeps your drawing beside it. The text is Markdown: paragraphs, bold, lists, tables. No HTML, no pictures; the only links that work are `#step=N` and `#thing=id` (a hovered thing link calls your `show(id)`). Limits: 300 things, 40 sections, 8000 characters a text, 200 000 in all; past one, no details are shown.
+
+**Opening a topic in the Textbooks tab.** A page runs shut off from the app, so a link to a vault page leads nowhere. It may ask for a topic by the name of its page:
+```js
+link.onclick = () => parent.postMessage({ open: 'how-attention-works' }, '*')
+```
+Send exactly that: one key, a page's name with no folder, `.md`, `#` or address. The tab opens the chapter that places that topic, at the topic; Back returns to the drawing. A name no chapter places does nothing. It works only on the reader's own click in the page, and at most twice a second. Nobody answers when the page is open as a file, in a browser or from the app's own file list (full size from the Textbooks tab does answer), so say the page's name in the link's words, and in a file use an ordinary link (`location.protocol === 'file:'`).
 
 ## What made the good pages good
 

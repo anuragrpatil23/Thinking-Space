@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { ChevronRight, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { rssDayLabelBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { removeFeedNotesOrch } from '@/services/orchestrators/feedNotesOrch'
 import { FeedNoteKindBadgeBlock, FeedNoteLineBlock } from '@/components/lego_blocks/units/FeedNoteLineBlock'
 import type { FeedNoteArticleBlock } from '@/services/lego_blocks/units/feedNoteBlock'
+import TagLabelBlock from '@/components/lego_blocks/units/TagLabelBlock'
 
 /**
  * What reading left behind, by day: one row per article with its tags, and
@@ -62,8 +64,8 @@ export function FeedNotesByDayBlock({ days, openDays = 2, onOpenArticle, article
                       <span className="mt-1 flex flex-wrap items-center gap-1 text-caption text-muted-foreground">
                         {article.questions.length > 0 && <span className="inline-flex items-center gap-0.5"><FeedNoteKindBadgeBlock kind="question" />{article.questions.length}</span>}
                         {article.comments.length > 0 && <span className="inline-flex items-center gap-0.5"><FeedNoteKindBadgeBlock kind="comment" />{article.comments.length}</span>}
-                        {article.tags.map(tag => (
-                          <span key={tag.id} className="rounded bg-muted px-1 py-px text-muted-foreground">{tag.tag}</span>
+                        {article.tags.map(tag => tag.tag && (
+                          <TagLabelBlock key={tag.id} tag={tag.tag} />
                         ))}
                         <span className="min-w-0 truncate">{article.companies.length ? `${article.companies.slice(0, 3).map(c => c.ticker ?? c.name).join(' · ')} · ` : ''}{article.source.split(':')[0]}</span>
                       </span>
@@ -71,14 +73,7 @@ export function FeedNotesByDayBlock({ days, openDays = 2, onOpenArticle, article
                     <span className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
                       {articleActions?.(article)}
                       {article.tags.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => { void removeFeedNotesOrch(article.tags.map(t => t.id)) }}
-                          title="Remove from here (the article's questions and comments stay)"
-                          className="rounded-md p-1 hover:bg-muted"
-                        >
-                          <X className="h-3.5 w-3.5 text-muted-foreground/70 hover:text-foreground/80" />
-                        </button>
+                        <IconButtonBlock icon={X} label="Remove from here (the article’s questions and comments stay)" size="sm" onClick={() => { void removeFeedNotesOrch(article.tags.map(t => t.id)) }} />
                       )}
                     </span>
                   </div>

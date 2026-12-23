@@ -26,7 +26,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { addRecent } from '@/components/lego_blocks/integrations/CascadingFolderPickerBlock'
 import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
 import { useNoteDraftJournalBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftJournalBlock'
-import { useNoteDraftRecoveryBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftRecoveryBlock'
+import { useNoteDraftRecoveryBlock, type DraftsBesideFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftRecoveryBlock'
 import { useNoteDraftRestoreBlock, type RestoredNoteBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftRestoreBlock'
 import { tasksWithDraftBlock } from '@/services/lego_blocks/units/noteDraftRestoreBlock'
 import type { NoteDraftEntryBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
@@ -219,7 +219,7 @@ export interface NoteComposerOrch {
 
   /** Text from an earlier session that never reached a file. Empty in the
    *  normal case; non-empty means something crashed. */
-  recoverableDrafts: NoteDraftEntryBlock[]
+  recoverableDrafts: NoteDraftEntryBlock[]; draftsBesideFile: DraftsBesideFileBlock
   /** Load a recovered draft into the composer, at its original destination. */
   recoverDraft: (entry: NoteDraftEntryBlock) => void
   /** Throw a recovered draft away. Only ever a person's explicit choice. */
@@ -326,7 +326,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
    *  project it says "everything here is mine", which would licence deleting a
    *  day note that existed before you arrived. This one does not move. */
   const sessionOriginContentRef = useRef('')
-  const recovery = useNoteDraftRecoveryBlock(journal.draftId, tasksJournal.draftId)
+  const recovery = useNoteDraftRecoveryBlock({ own: [journal.draftId, tasksJournal.draftId] })
 
   const saveRef = useRef<() => Promise<void>>(async () => {})
   const makeThisTodoRef = useRef(makeThisTodo)
@@ -1540,7 +1540,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
 
     movingNote,
 
-    recoverableDrafts: recovery.recoverableDrafts,
+    recoverableDrafts: recovery.recoverableDrafts, draftsBesideFile: recovery.besideFile,
     recoverDraft,
     discardDraft: recovery.discardDraft,
   }

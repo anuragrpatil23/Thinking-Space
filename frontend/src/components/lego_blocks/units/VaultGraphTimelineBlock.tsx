@@ -4,6 +4,7 @@
 // of the playhead burn amber (already born), weeks right stay ash. Drag or use
 // the arrow keys to move the playhead; the graph reveals notes as they're born.
 
+import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useEffect, useMemo, useRef } from 'react'
 import { Pause, Play } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
@@ -94,7 +95,7 @@ export default function VaultGraphTimelineBlock({
     ctx.fill()
   }, [birthBins, minMs, maxMs, range, scrubMs])
 
-  const scrubDateLabel = new Date(scrubMs).toLocaleDateString(undefined, {
+  const scrubDateLabel = new Date(scrubMs).toLocaleDateString(appLocaleBlock(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -103,13 +104,11 @@ export default function VaultGraphTimelineBlock({
   return (
     <div className="flex items-center gap-3">
       <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
+        square className="shrink-0"
         onClick={onTogglePlay}
         aria-label={playing ? 'Pause replay' : 'Replay vault growth'}
       >
-        {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+        {playing ? <Pause /> : <Play />}
       </Button>
 
       <div
@@ -149,7 +148,7 @@ export default function VaultGraphTimelineBlock({
         <canvas ref={canvasRef} className="absolute inset-0" />
       </div>
 
-      <div className="w-28 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground">
+      <div className="w-28 shrink-0 text-right text-label tabular-nums text-muted-foreground">
         {scrubDateLabel}
       </div>
     </div>

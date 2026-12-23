@@ -230,6 +230,7 @@ export function resolveProjectByAliasBlock(
 let _cache: ProjectRegistryEntry[] = []
 let _aliasCache: ProjectAliasMapBlock = new Map()
 let _colorCache: Record<string, string> = {}
+let _keyCache: readonly string[] = []
 let _nameCache: Record<string, string> = {}
 let _missionCache: Record<string, string> = {}
 
@@ -257,6 +258,16 @@ export function setCachedProjectColorsBlock(colors: Record<string, string>): voi
 
 export function readCachedProjectColorsBlock(): Record<string, string> {
   return _colorCache
+}
+
+/** Every defined project's key, in the order they were added (a new one goes last in
+ *  `projects.json`). The colours are dealt out in this order: aiActivityColorsBlock. */
+export function setCachedProjectKeysBlock(keys: readonly string[]): void {
+  _keyCache = keys
+}
+
+export function readCachedProjectKeysBlock(): readonly string[] {
+  return _keyCache
 }
 
 /** Canonical key → display name. Grouping, colors, and every on-disk address
@@ -320,6 +331,19 @@ export function projectMissionsFromProjectsBlock(
     if (project.key && mission) out[project.key] = mission
   }
   return out
+}
+
+const asWritten = (name: string): string => name.toLowerCase().replace(/[\s_-]+/g, '')
+
+/** The canonical key of a project known only by a name, however that is written
+ *  ("Learn AI", "learn-ai", an alias of it). The name itself when no project has it. */
+export function projectKeyByNameBlock(name: string): string {
+  const wanted = asWritten(name)
+  const keys = [..._cache.map(entry => entry.project), ...Object.keys(_nameCache)]
+  return keys.find(key => key === name)
+    ?? keys.find(key => asWritten(key) === wanted || asWritten(_nameCache[key] ?? key) === wanted)
+    ?? [..._aliasCache].find(([alias]) => asWritten(alias) === wanted)?.[1]
+    ?? name
 }
 
 /** Rendered label for a canonical project key. Falls back to the key, which is

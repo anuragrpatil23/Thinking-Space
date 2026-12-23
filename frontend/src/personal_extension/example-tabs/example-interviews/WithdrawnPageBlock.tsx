@@ -1,4 +1,4 @@
-import { APP_ICONS, Button, EmptyStateBlock, ListGroupBlock, ListRowBlock, TabPageBlock, formatTabCountBlock, showTabNoticeBlock, useOpenVaultFileBlock } from '@/components/kit'
+import { APP_ICONS, Button, EmptyStateBlock, ListGroupBlock, ListRowBlock, TabPageBlock, formatTabCountBlock, showTabNoticeBlock, useOpenVaultFileBlock, HeadingBlock } from '@/components/kit'
 import { quotedIn, sentencesOf } from './evidenceBlock'
 import type { Interview } from './interviewsBlock'
 import { ConsentChipBlock, ThemeNameBlock } from './quoteRowsBlock'
@@ -31,11 +31,11 @@ function PersonPart({ study, person }: { study: Study; person: Interview }) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-section font-semibold">{person.title}</h2>
+        <HeadingBlock level="section">{person.title}</HeadingBlock>
         <ConsentChipBlock person={person} />
         <span className="flex-1" />
-        <Button type="button" size="sm" variant="ghost" onClick={() => void set('given', `${person.title} is back in the study`)}>They changed their mind</Button>
-        {!out && <Button type="button" size="sm" onClick={() => void set('out', `${person.title} is out of every page and every count`)}>Take {person.title} out</Button>}
+        <Button type="button" variant="outline" onClick={() => void set('given', `${person.title} is back in the study`)}>They changed their mind</Button>
+        {!out && <Button type="button" onClick={() => void set('out', `${person.title} is out of every page and every count`)}>Take {person.title} out</Button>}
       </div>
       {out && (
         <p className="max-w-[72ch] text-muted-foreground">

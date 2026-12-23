@@ -1,9 +1,11 @@
+import { humanDurationBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import type { ActivityChain, ActivitySource } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { editThinkingspaceReadingRecord } from '@/services/lego_blocks/integrations/thinkingspaceReadingBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { BannerBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // Same-source same-doc rows that overlap the edited window with this much
@@ -35,16 +37,6 @@ function localInputToMs(s: string): number | null {
   if (!s) return null
   const ms = Date.parse(s)
   return Number.isFinite(ms) ? ms : null
-}
-
-function fmtDurationMs(ms: number): string {
-  if (ms <= 0) return '0m'
-  const totalMin = Math.round(ms / 60_000)
-  const h = Math.floor(totalMin / 60)
-  const m = totalMin % 60
-  if (h === 0) return `${m}m`
-  if (m === 0) return `${h}h`
-  return `${h}h ${m}m`
 }
 
 /** Pick the most-recent underlying session in a chain. For reading chains
@@ -161,15 +153,15 @@ export default function ReadingSessionEditModalBlock({
       onSubmit={() => { if (isValid && !saving) void handleSave() }}
       footer={(
         <>
-          <Button type="button" size="sm" variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="submit" size="sm" disabled={!isValid || saving}>{saving ? 'Saving…' : 'Save'}</Button>
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button type="submit" disabled={!saving && !isValid} busy={saving}>Save</Button>
         </>
       )}
     >
     <div className="space-y-3 text-xs">
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1">
-          <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Start</span>
+          <span className="text-caption text-muted-foreground">Start</span>
           <InputBlock
             type="datetime-local"
             value={startStr}
@@ -178,7 +170,7 @@ export default function ReadingSessionEditModalBlock({
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">End</span>
+          <span className="text-caption text-muted-foreground">End</span>
           <InputBlock
             type="datetime-local"
             value={endStr}
@@ -189,7 +181,7 @@ export default function ReadingSessionEditModalBlock({
       </div>
 
       <label className="flex flex-col gap-1">
-        <span className="text-micro uppercase tracking-[0.1em] text-muted-foreground">Pages</span>
+        <span className="text-caption text-muted-foreground">Pages</span>
         <InputBlock
           type="number"
           min={1}
@@ -200,27 +192,23 @@ export default function ReadingSessionEditModalBlock({
         />
       </label>
 
-      <div className="flex items-baseline justify-between rounded-md border border-border/30 bg-background/40 px-2.5 py-1.5 text-caption">
+      <div className="flex items-baseline justify-between rounded-control bg-muted/60 px-2.5 py-1.5 text-caption">
         <span className="text-muted-foreground">Duration</span>
-        <span className="tabular-nums text-foreground/85">{fmtDurationMs(durationMs)}</span>
+        <span className="tabular-nums text-foreground/85">{humanDurationBlock(durationMs)}</span>
       </div>
 
       {absorbCount > 0 && isValid && (
-        <div className="rounded-md border border-warning-vivid/30 bg-warning-vivid/10 px-2.5 py-1.5 text-caption text-warning-strong">
+        <BannerBlock tone="warn">
           Absorbs {absorbCount} other {absorbCount === 1 ? 'record' : 'records'} of <em>{chain.project}</em> on save.
-        </div>
+        </BannerBlock>
       )}
 
       {!isValid && (
-        <div className="text-caption text-warning">
-          End must be at least one minute after start.
-        </div>
+        <StateLineBlock kind="failed" inline>End must be at least one minute after start.</StateLineBlock>
       )}
 
       {error && (
-        <div className="rounded-md border border-destructive-vivid/30 bg-destructive-vivid/10 px-2.5 py-1.5 text-caption text-destructive-strong">
-          {error}
-        </div>
+        <BannerBlock tone="bad" title={error} />
       )}
     </div>
     </DialogBlock>

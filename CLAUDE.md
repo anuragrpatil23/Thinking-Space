@@ -45,7 +45,7 @@ Where new knowledge goes:
 - A **block-level explanation** (why this code is shaped this way) → the file for that area in `docs/reference/blocks/` (a new area gets a new file and a line in its `README.md`).
 - A **workflow** (how to do a kind of job) → its own file in `docs/workflows/`, and a line in that folder's `README.md`.
 - A **record** (what was planned or decided at the time) → `docs/history/`. Never status in this file.
-- **Active work** (tasks, plans, handoffs) → the organizer (`thinkspc`), not markdown.
+- **Active work** (what is being built, what came of it, what is left) → its topic in Threads (`thinkspc threads`), not markdown. Nothing is set up there on this machine? Then the commit message and your answer to the person.
 
 Leave it better, in the same change. If a doc sent you the wrong way, or you had to search for something a doc should have told you, fix that doc. If you built a piece a second tab could use, make it general and put it in the kit. Six checks make drift fail instead of spread; when one fails, fix the cause, not the check:
 
@@ -58,7 +58,7 @@ Leave it better, in the same change. If a doc sent you the wrong way, or you had
 | `frontend/tests/privateFolderSeam.test.ts` | public code imports a folder most checkouts do not have |
 | `frontend/tests/personalNames.test.ts` | the app's code, defaults or examples name one person's own folders |
 
-Mirror durable project knowledge to organizer principles/decision records in `lifeblood_systems/thinkingspace.ai/thinking-organizer/*`. `AGENTS.md` needs no mirroring — it is a pointer to this file.
+A decision goes in the doc it changes, and in its topic's result. `AGENTS.md` needs no copy of anything: it is a pointer to this file.
 
 ## Working Style
 
@@ -143,7 +143,7 @@ Read the file before touching that area. Each one exists because something alrea
 
 1. This file is auto-loaded — it holds the locked decisions and points at everything else. Use "Start Here, By Task" above.
 2. Read the contract or reference doc for the area you're about to touch. Don't read them all.
-3. Asked to pick up or continue a piece of work? Its record is in the organizer, not in this file: [docs/reference/THINKSPC-CLI.md](docs/reference/THINKSPC-CLI.md).
+3. Asked to pick up or continue a piece of work? Its record is its topic in Threads, not in this file: `thinkspc threads open <project>`, then `thinkspc threads read <number>` ([docs/reference/THINKSPC-CLI.md](docs/reference/THINKSPC-CLI.md)).
 
 This file records rules, not status. What is done, in progress or next never goes here.
 
@@ -153,7 +153,7 @@ Every task completion should answer: how it makes this a better place to think o
 
 ## Shipping
 
-To let the user test a change, start the dev server (`./build.sh dev`, http://localhost:5173) and say it is up. Never launch a development Electron: it shows up as a second app in the Dock. The web app or a ship are the only ways to see a change run ([verify-a-change.md](docs/workflows/verify-a-change.md)). Ship only when the user says to, not on your own initiative. At a major checkpoint (user-visible feature or fix, verified), once told: commit + push, then `./scripts/checkpoint-ship.sh` in the background; add `./scripts/checkpoint-ship-ios.sh` if iOS surfaces changed. Details and caveats: [docs/reference/CHECKPOINT-RITUAL.md](docs/reference/CHECKPOINT-RITUAL.md).
+To let the user test a change, start the dev server (`./build.sh dev`, http://localhost:5173) and say it is up. Never launch a development Electron: it shows up as a second app in the Dock. What the web app cannot show (main, preload, windows, web cards, PDF export, quitting) is checked with `cd frontend && npm run look:app`, which runs the real app hidden on a made-up vault. Signing, the Keychain, notifications, updates and the Dock still need a ship ([verify-a-change.md](docs/workflows/verify-a-change.md)). Ship only when the user says to, not on your own initiative. At a major checkpoint (user-visible feature or fix, verified), once told: commit + push, then `./scripts/checkpoint-ship.sh` in the background; add `./scripts/checkpoint-ship-ios.sh` if iOS surfaces changed. Details and caveats: [docs/reference/CHECKPOINT-RITUAL.md](docs/reference/CHECKPOINT-RITUAL.md).
 
 ## Scope Boundary
 

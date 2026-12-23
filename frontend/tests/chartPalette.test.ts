@@ -1,19 +1,20 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { getProjectColor, registerProjectColors } from '@/components/lego_blocks/units/aiActivityColorsBlock'
-import { CHART_KINDS_BLOCK, GRAPH_NODE_BLOCK, chartPartsBlock, graphColoursBlock, rgbBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
+import { CHART_KINDS_BLOCK, GRAPH_NODE_BLOCK, chartPartsBlock, colourChannelsBlock, darkInkReadsBetterBlock, graphColoursBlock, rgbBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+import { setCachedProjectKeysBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { LOOKS, contrast, shown, themeSurfaces } from './themeColours'
 
 // The charts' colours are not a theme's, so every theme's page has to carry them.
 
 // Sixty projects at once take all sixty places in the palette.
 const NAMES = Array.from({ length: 60 }, (_, i) => `project-${i}`)
-registerProjectColors(NAMES)
+setCachedProjectKeysBlock(NAMES)
 const PROJECTS = [...NAMES, '[noise]', '<unknown>']
 
 describe.each(LOOKS)('charts and the graph on $theme, dark: $dark', ({ theme, dark }) => {
-  const grounds = ['background', 'card', 'sheet'].flatMap(name => themeSurfaces(theme, dark, name))
+  const grounds = ['background', 'card', 'sheet', 'paper'].flatMap(name => themeSurfaces(theme, dark, name))
   const least = (colour: string) => Math.min(...grounds.map(ground => contrast(shown(colour, ground), ground)))
   const graph = graphColoursBlock(dark)
   const parts = chartPartsBlock(dark)
@@ -47,4 +48,16 @@ it('the charts and the graph write no colour of their own', () => {
     .filter(match => !/^rgba?\(255,255,255/.test(match[0])) // the light on a region, not a colour
     .map(match => `${file}: ${match[0].slice(0, 60)}`))
   expect(found).toEqual([])
+})
+
+describe('a number on a day of the heatmap', () => {
+  it('takes the ink that reads on the day as it is drawn, whatever its project and however busy', () => {
+    for (const dark of [false, true]) for (const name of PROJECTS) for (const alpha of [0.2, 0.4, 0.6, 0.8, 1]) {
+      const page = dark ? 24 : 250
+      const colour = colourChannelsBlock(getProjectColor(name, dark).stroke)
+      const drawn = colour.map(channel => channel * alpha + page * (1 - alpha)) as [number, number, number]
+      const ink: [number, number, number] = darkInkReadsBetterBlock(colour, alpha, dark) ? [0, 0, 0] : [255, 255, 255]
+      expect(contrast(ink, drawn), `${name} at ${alpha}, dark: ${dark}`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
 })

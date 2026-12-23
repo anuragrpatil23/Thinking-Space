@@ -1,6 +1,8 @@
+@import "./buttons.css";
+@import "./table.css";
 /* The system's own controls, drawn like the rest (docs/contracts/UI-STYLES.md,
-   "States and edges"). A native dropdown still opens the system's menu; only the
-   closed control is ours, so each one in the app looks the same without a class.
+   "States and edges"). A drop-down is a real <select>, and its list is
+   the app's own menu (SelectMenuBlock), so each one looks the same without a class.
    Outside @layer, so that a call site's px-2 does not slide its words under the
    arrow. */
 
@@ -18,7 +20,7 @@ select:not([multiple]):not([size]) {
   transition: border-color 150ms, box-shadow 150ms;
 }
 select:hover:not(:disabled):not(:focus) { border-color: hsl(var(--muted-foreground) / 0.55); }
-select:focus-visible { box-shadow: 0 0 0 2px hsl(var(--ring) / 0.35); }
+select:focus-visible { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-line) 35%, transparent); }
 select:disabled { cursor: not-allowed; opacity: 0.5; }
 
 /* ---- Fields (units/ui/ControlsBlock.tsx gives the frame; this is what the
@@ -30,7 +32,7 @@ input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus {
   -webkit-text-fill-color: hsl(var(--foreground));
-  caret-color: hsl(var(--ring));
+  caret-color: var(--accent-line);
   box-shadow: 0 0 0 1000px hsl(var(--card)) inset;
   transition: background-color 99999s;
 }
@@ -58,7 +60,7 @@ input:is([type='date'], [type='time'], [type='datetime-local'], [type='month']):
 input:is([type='date'], [type='time'], [type='datetime-local'], [type='month'])::-webkit-datetime-edit-hour-field:focus,
 input:is([type='date'], [type='time'], [type='datetime-local'], [type='month'])::-webkit-datetime-edit-minute-field:focus,
 input:is([type='date'], [type='time'], [type='datetime-local'], [type='month'])::-webkit-datetime-edit-ampm-field:focus {
-  background: hsl(var(--ring) / 0.18);
+  background: color-mix(in srgb, var(--accent-line) 18%, transparent);
   color: hsl(var(--foreground));
   border-radius: 3px;
 }
@@ -69,6 +71,11 @@ input:is([type='date'], [type='time'], [type='datetime-local'], [type='month']):
 /* A select with words only (NativeSelectBlock `bare`): the arrow sits close. */
 select.ltm-select-bare:not([multiple]):not([size]) { padding-right: 1.125rem; background-position: right 0.125rem center; }
 select.ltm-select-bare:focus-visible { box-shadow: none; }
+/* One with a fill or an edge of its own (a coloured status, a toolbar's choice): its arrow keeps off that edge,
+   and it is lit while its list is open. As wide as its words, not as the longest choice. */
+select.ltm-select-pill:not([multiple]):not([size]) { padding-right: 1.375rem; background-position: right 0.4375rem center; field-sizing: content; }
+@media (pointer: coarse) { select.ltm-select-pill { min-height: 2.75rem; font-size: 1rem; } }
+select.ltm-select-pill[aria-expanded='true'] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-line) 20%, transparent); }
 
 /* ---- Drawn controls: a checkbox, radio, slider and colour well look the
    same in every browser and theme. "On" is the accent (`--control-on`), never
@@ -169,3 +176,10 @@ input.ltm-color {
 input.ltm-color::-webkit-color-swatch-wrapper { padding: 0; }
 input.ltm-color::-webkit-color-swatch { border: 0; border-radius: 5px; }
 input.ltm-color::-moz-color-swatch { border: 0; border-radius: 5px; }
+
+/* ---- A strip that scrolls sideways (ViewTabsBlock): the side with more in it fades out. ---- */
+.ltm-cut-edges[data-cut~='left'] { --cut-left: 28px; }
+.ltm-cut-edges[data-cut~='right'] { --cut-right: 28px; }
+.ltm-cut-edges:not([data-cut='']) {
+  mask-image: linear-gradient(to right, transparent, #000 var(--cut-left, 0px), #000 calc(100% - var(--cut-right, 0px)), transparent);
+}

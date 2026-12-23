@@ -1,5 +1,4 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
@@ -26,7 +25,7 @@ export default function AppGitCommitDialogBlock({
     <>
     {gitCommitDialogOpen && (
       <DialogBlock
-        title="Git Commit"
+        title="Git commit"
         description="Enter a commit message for all pending changes in the current vault."
         width={512}
         busy={Boolean(gitActionRunning)}
@@ -36,7 +35,6 @@ export default function AppGitCommitDialogBlock({
           <>
             <Button
               type="button"
-              size="sm"
               variant="outline"
               disabled={gitActionRunning === 'commit'}
               onClick={() => setGitCommitDialogOpen(false)}
@@ -45,10 +43,8 @@ export default function AppGitCommitDialogBlock({
             </Button>
             <Button
               type="submit"
-              size="sm"
-              disabled={gitActionRunning === 'commit'}
+              busy={gitActionRunning === 'commit'}
             >
-              {gitActionRunning === 'commit' ? <APP_ICONS.loading className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
               Commit
             </Button>
           </>

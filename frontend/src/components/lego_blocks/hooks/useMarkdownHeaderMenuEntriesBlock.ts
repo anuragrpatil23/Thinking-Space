@@ -33,7 +33,7 @@ export function useMarkdownHeaderMenuEntriesBlock({ path, obsidianUrl, openInSys
     },
     {
       key: 'open-default-app',
-      label: 'Open With Default App',
+      label: 'Open with default app',
       disabled: !canOpenInSystem,
       onClick: () => {
         setNavigationError(null)
@@ -45,18 +45,18 @@ export function useMarkdownHeaderMenuEntriesBlock({ path, obsidianUrl, openInSys
     { key: 'sep-open', kind: 'separator' },
     {
       key: 'open-tab',
-      label: 'Open in New Tab',
+      label: 'Open in new tab',
       onClick: () => { openFileInNewTabOrch(path) },
     },
     ...(isIosPhone || isCapacitorNative() ? [] : [{ // the phone and iPad app has one window
       key: 'open-window',
-      label: 'Open in New Window',
+      label: 'Open in new window',
       onClick: () => { openFileInNewWindowOrch(path) },
     }]),
     { key: 'sep-copy', kind: 'separator' },
     {
       key: 'copy-abs',
-      label: 'Copy Absolute Path',
+      label: 'Copy absolute path',
       disabled: getAbsolutePathForClipboardOrch(path) === null,
       onClick: () => {
         const absolute = getAbsolutePathForClipboardOrch(path)
@@ -65,7 +65,7 @@ export function useMarkdownHeaderMenuEntriesBlock({ path, obsidianUrl, openInSys
     },
     {
       key: 'copy-rel',
-      label: 'Copy Relative Path',
+      label: 'Copy relative path',
       onClick: () => { void navigator.clipboard.writeText(normalizeVaultRelPathBlock(path)) },
     },
   ], [obsidianUrl, openInSystemButtonLabel, canOpenInSystem, handleOpenInSystem, path, isIosPhone, setNavigationError])

@@ -15,16 +15,19 @@ never regress, see the contracts in `CLAUDE.md`.
 | [ai-plan-usage.md](ai-plan-usage.md) | touching the vault mirror of AI usage, the share of a plan limit, usage history, or the status-line connection |
 | [app-shell-and-navigation.md](app-shell-and-navigation.md) | touching the nav rail, the explorer header, back and forward, link opening, slide-over sheets, or the "a model is working" mark |
 | [switching-places.md](switching-places.md) | how places are kept mounted, hidden and shown again; a page slow to come back to; a timer or loop in a page that can be hidden |
+| [weak-computers.md](weak-computers.md) | touching what runs at the start, decoration that moves, work done at every key press, or anything slow on a small machine |
 | [personal-tabs-in-the-shell.md](personal-tabs-in-the-shell.md) | how a tab's `tab.tsx` becomes a rail icon, a page (kept loaded or not), and an answer to its old address |
 | [schedules.md](schedules.md) | touching scheduled runs, their notices, catching up after a sleep, or waking the Mac |
 | [page-frame-and-sidebar.md](page-frame-and-sidebar.md) | touching the frame or the side menu of Settings, Schedules, Tools or a personal tab |
 | [capabilities-and-extensions.md](capabilities-and-extensions.md) | touching the capability registry or router, or the EPIC-3 extension platform blocks |
 | [document-viewer-and-saving.md](document-viewer-and-saving.md) | touching how a file opens, which viewer a kind of file gets, autosave, conflicts, revision history, or what loads when a file opens |
+| [excel-files.md](excel-files.md) | touching how an Excel file is shown, edited or saved: what a save keeps, formulas, what is refused |
 | [drawings.md](drawings.md) | touching the drawing kit, `thinkspc drawing new / check / build`, or how a page tells the app what is in it |
 | [drawing-check.md](drawing-check.md) | touching `thinkspc drawing check`, its headless Chrome, or the kit's labels on a page not written for the kit |
 | [drawing-kit-components.md](drawing-kit-components.md) | touching `kit.component` or `thinkspc drawing components / add / update / share`: the drawing kit's shared components |
 | [electron-main.md](electron-main.md) | touching profiles, the vault path guard, live source mode, vault-write prefs, or the update notice for custom builds |
 | [settings-from-outside.md](settings-from-outside.md) | touching `thinkspc settings`, the queue of waiting changes, or how the app reads `ui.json` again |
+| [shared-table.md](shared-table.md) | The shared table: what draws again on what, selecting cells, sorting, stored values, the remembered layout |
 | [epub-reader.md](epub-reader.md) | touching EPUB page turns, live slots, or the vendored reader |
 | [feed-and-sync-engine.md](feed-and-sync-engine.md) | touching the Feed's reading notes and day log, where they are kept, or the engine that fetches things on a schedule |
 | [intelligence.md](intelligence.md) | adding or changing an internal AI task, the local engine, its cache, or the incognito Claude CLI provider |

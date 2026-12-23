@@ -2,25 +2,11 @@
 // Uses VaultFS abstraction — works on web (via backend) or Capacitor (local fs).
 
 import type { VaultFS, VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
+import { recentNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
 import { readProjectsBlock } from '@/services/lego_blocks/integrations/projectsStorageBlock'
 import { relativizeProjectRootBlock } from '@/services/lego_blocks/units/projectBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { extractSection, projectContainerFoldersBlock } from '@/services/lego_blocks/units/vaultConstantsBlock'
-
-// ── In-memory cache ──
-
-let _cache: { timestamp: number; entries: VaultEntry[] } | null = null
-const CACHE_TTL = 120_000 // 120 seconds in ms
-
-async function walkVaultCached(fs: VaultFS): Promise<VaultEntry[]> {
-  const now = Date.now()
-  if (_cache && now - _cache.timestamp < CACHE_TTL) {
-    return _cache.entries
-  }
-  const entries = await fs.walkVault(['.md'])
-  _cache = { timestamp: now, entries }
-  return entries
-}
 
 // ── Helpers ──
 
@@ -61,7 +47,7 @@ export async function getMonthActivity(
   month: number,
   ignoredPaths: string[] = [],
 ) {
-  const entries = filterIgnoredPaths(await walkVaultCached(fs), ignoredPaths)
+  const entries = filterIgnoredPaths(await recentNotesBlock(fs), ignoredPaths)
   const containers = await readContainersBlock()
 
   const monthStart = new Date(year, month - 1, 1)
@@ -153,7 +139,7 @@ export async function getDayActivity(
   /** Every note, for a caller that has just walked the vault; without it, a walk of the last two minutes will do. */
   walked?: VaultEntry[],
 ) {
-  const entries = filterIgnoredPaths(walked ?? await walkVaultCached(fs), ignoredPaths)
+  const entries = filterIgnoredPaths(walked ?? await recentNotesBlock(fs), ignoredPaths)
   const containers = await readContainersBlock()
 
   const created: Array<{ path: string; section: string; size_bytes: number; timestamp: string }> = []
@@ -214,7 +200,7 @@ export async function getSectionMonthActivity(
   section: string,
   ignoredPaths: string[] = [],
 ) {
-  const entries = filterIgnoredPaths(await walkVaultCached(fs), ignoredPaths)
+  const entries = filterIgnoredPaths(await recentNotesBlock(fs), ignoredPaths)
   const containers = await readContainersBlock()
 
   const monthStart = new Date(year, month - 1, 1)

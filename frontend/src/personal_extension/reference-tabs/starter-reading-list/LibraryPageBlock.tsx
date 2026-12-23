@@ -118,6 +118,8 @@ export default function LibraryPageBlock({
         <DataTableBlock
           rows={shown}
           rowKey={book => book.id}
+          // The page has its own search over the books.
+          tools={false}
           // Clicking a row opens the book's page. Everything else a row can do is in its menu.
           onRowClick={book => onOpenBook(book.id)}
           groups={BOOK_GROUPS}

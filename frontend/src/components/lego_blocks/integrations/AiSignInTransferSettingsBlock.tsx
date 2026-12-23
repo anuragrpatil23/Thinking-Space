@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { TextAreaFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
@@ -50,14 +51,14 @@ export default function AiSignInTransferSettingsBlock({ onChanged }: { onChanged
       setRefused(error instanceof Error ? error.message : 'That code could not be read.')
     }
   }
-  const removeBrought = async () => {
+  const removing = useTabTaskBlock(async () => {
     try {
       setBrought(namesOf(await clearImportedAiLoginsOrch()))
       onChanged()
     } catch (error) {
       showTabErrorNoticeBlock('Could not remove the sign-ins', error)
     }
-  }
+  })
 
   return (
     <SettingsGroupBlock footnote={`Kept on ${device} only${keptHowBlock() && `, ${keptHowBlock()}`}, never in your Thinking Space folder.`}>
@@ -66,14 +67,14 @@ export default function AiSignInTransferSettingsBlock({ onChanged }: { onChanged
           label="Use these AI sign-ins on your phone"
           description="Copy a code here, then paste it there."
           inline
-          control={<Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { void copy() }}>{busy ? 'Copying…' : 'Copy code'}</Button>}
+          control={<Button type="button" variant="outline" onClick={() => { void copy() }} busy={busy} busyLabel="Copying…">Copy code</Button>}
         />
       ) : (
         <SettingsRowBlock
           label="Bring AI sign-ins from your Mac"
           description="Copy the code on the Mac first."
           inline
-          control={<Button type="button" size="sm" variant="outline" onClick={() => { setRefused(null); setCode('') }}>Paste code</Button>}
+          control={<Button type="button" variant="outline" onClick={() => { setRefused(null); setCode('') }}>Paste code</Button>}
         />
       )}
       {brought && (
@@ -83,7 +84,7 @@ export default function AiSignInTransferSettingsBlock({ onChanged }: { onChanged
           description="Signed in with a code."
           inline
           control={(
-            <Button type="button" size="sm" variant="outline" onClick={() => { void removeBrought() }}>Remove</Button>
+            <Button type="button" variant="outline" busy={removing.busy} onClick={() => { void removing.run() }}>Remove</Button>
           )}
         />
       )}
@@ -96,8 +97,8 @@ export default function AiSignInTransferSettingsBlock({ onChanged }: { onChanged
           onSubmit={() => { void bring() }}
           footer={(
             <>
-              <Button type="button" size="sm" variant="outline" onClick={() => setCode(null)}>Cancel</Button>
-              <Button type="submit" size="sm" disabled={!code.trim()}>Sign in</Button>
+              <Button type="button" variant="outline" onClick={() => setCode(null)}>Cancel</Button>
+              <Button type="submit" disabled={!code.trim()}>Sign in</Button>
             </>
           )}
         >

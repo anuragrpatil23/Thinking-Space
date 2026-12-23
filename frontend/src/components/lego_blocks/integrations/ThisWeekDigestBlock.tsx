@@ -1,3 +1,5 @@
+import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import HomeTileBlock, { HomeTileFigureBlock } from '@/components/lego_blocks/units/HomeTileBlock'
 import { useMemo, useRef, useState, useEffect, useCallback } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
@@ -21,6 +23,8 @@ import {
   getAiActivitySetMode,
   type AiActivityRangeSummaryProvider,
 } from '@/services/lego_blocks/units/storageKeyBlock'
+import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
+import { LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 function mondayOf(date: Date): Date {
   const d = new Date(date)
@@ -194,7 +198,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
       },
       {
         key: 'prev-set',
-        heading: 'Prev set',
+        heading: 'Previous set',
         label: `${fmtMonthDay(prevStart)} – ${fmtMonthDay(prevEnd)}`,
         startMs: prevStart.getTime(),
         endMs: prevEnd.getTime(),
@@ -303,9 +307,9 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
             figure={activity.loading ? '…' : totalSummary.chains > 0 ? totalDurLabel : '0h'}
             line={
               activity.loading
-                ? 'Loading…'
+                ? 'Reading the sessions…'
                 : totalSummary.chains > 0
-                  ? `${totalSummary.chains} chains · ${totalSummary.msgs.toLocaleString()} msgs`
+                  ? `${formatTabCountBlock(totalSummary.chains, 'chain')} · ${formatTabCountBlock(totalSummary.msgs, 'message')}`
                   : setMode
                     ? 'Nothing these two sets'
                     : 'Nothing yet this week'
@@ -341,9 +345,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
               label (THIS SET / PREV SET / date range), so the card's own
               heading just says the intent once, cleanly. */}
           {!onPage && (
-          <h3 className="text-base font-semibold text-foreground">
-            What you worked on
-          </h3>
+          <HeadingBlock level="section" className="mb-0">What you worked on</HeadingBlock>
           )}
           {providerBadge && (
             <span
@@ -360,7 +362,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
           // In the time column the set lines and project rows use, so all the
           // hours on the card sit right-aligned on one line.
           <span className="flex items-baseline gap-3">
-            <strong className="w-14 text-right text-xs tabular-nums text-foreground/85">{totalDurLabel}</strong>
+            <strong className="min-w-14 whitespace-nowrap text-right text-xs tabular-nums text-foreground/85">{totalDurLabel}</strong>
             <span className="w-10" aria-hidden />
             <span className="w-3.5" aria-hidden />
           </span>
@@ -378,15 +380,9 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
         }
       >
         {activity.loading ? (
-          <div className="space-y-2">
-            <div className="h-4 w-1/3 animate-pulse rounded bg-muted/20" />
-            <div className="h-4 w-1/2 animate-pulse rounded bg-muted/20" />
-            <div className="h-4 w-2/5 animate-pulse rounded bg-muted/20" />
-          </div>
+          <LoadingStateBlock bare rows={3} label="Reading the sessions" />
         ) : totalSummary.chains === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            {setMode ? 'No AI activity in this set or the previous one.' : 'No AI activity yet this week.'}
-          </p>
+          <StateLineBlock inline kind="empty">{setMode ? 'No AI activity in this set or the previous one.' : 'No AI activity yet this week.'}</StateLineBlock>
         ) : (
           <div className="space-y-5">
             {sections.map((section, sIdx) => (
@@ -402,7 +398,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
                   }
                 >
                   <div className="flex items-baseline gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-[0.08em] text-foreground/80">
+                    <span className="text-xs font-semibold text-foreground/80">
                       {section.heading}
                     </span>
                     <span className="text-micro text-muted-foreground/70">{section.label}</span>
@@ -413,7 +409,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
                     <span className="flex items-baseline gap-3">
                       <span
                         className="w-14 text-right text-label tabular-nums text-foreground/70"
-                        title={`${section.summary.chains} chains · ${section.summary.msgs.toLocaleString()} msgs`}
+                        title={`${formatTabCountBlock(section.summary.chains, 'chain')} · ${formatTabCountBlock(section.summary.msgs, 'message')}`}
                       >
                         {section.summary.durLabel}
                       </span>
@@ -442,7 +438,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
                   )}
                 </div>
                 {section.digest.length === 0 ? (
-                  <p className="text-caption text-muted-foreground/60">Nothing this window.</p>
+                  <p className="text-label text-muted-foreground">Nothing in these days.</p>
                 ) : (
                   <div className="space-y-1">
                     {section.digest.map(d => (
@@ -468,24 +464,10 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
       </div>
 
       {canUp && (
-        <button
-          type="button"
-          onClick={() => scrollByPage(-1)}
-          aria-label="Scroll up"
-          className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full border border-border/40 bg-background/85 text-muted-foreground shadow-sm backdrop-blur transition hover:text-foreground"
-        >
-          <ChevronUp className="h-3.5 w-3.5" />
-        </button>
+        <Button type="button" variant="outline" size="sm" square onClick={() => scrollByPage(-1)} aria-label="Scroll up" className="absolute right-2 top-2 z-10"><ChevronUp /></Button>
       )}
       {canDown && (
-        <button
-          type="button"
-          onClick={() => scrollByPage(1)}
-          aria-label="Scroll down"
-          className="absolute bottom-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-full border border-border/40 bg-background/85 text-muted-foreground shadow-sm backdrop-blur transition hover:text-foreground"
-        >
-          <ChevronDown className="h-3.5 w-3.5" />
-        </button>
+        <Button type="button" variant="outline" size="sm" square onClick={() => scrollByPage(1)} aria-label="Scroll down" className="absolute bottom-2 right-2 z-10"><ChevronDown /></Button>
       )}
       </div>
     </div>

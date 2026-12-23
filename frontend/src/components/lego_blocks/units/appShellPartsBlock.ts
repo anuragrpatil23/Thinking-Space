@@ -99,7 +99,7 @@ const personalNavItem = (tab: PersonalTabManifestBlock): NavItem => {
 
 export const PRIMARY_NAV_ITEMS: NavItem[] = [
   { to: '/thinking-space', label: 'Thinking Space', railLabel: 'Space', icon: APP_ICONS.explorer },
-  { to: '/new-thought', label: 'New Note', railLabel: 'New note', icon: APP_ICONS.newNote },
+  { to: '/new-thought', label: 'New note', icon: APP_ICONS.newNote },
   ...PERSONAL_TABS_BLOCK.filter(isFrontTabBlock).map(personalNavItem),
   // Reading holds the highlights and their review; AI Textbooks is one of its
   // views when the private folder provides it (privateFolderBlock), and

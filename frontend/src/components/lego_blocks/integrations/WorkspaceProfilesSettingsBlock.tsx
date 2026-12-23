@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
@@ -117,20 +118,20 @@ export function WorkspaceProfilesSettingsBlock() {
   }, [])
   useEffect(() => { void refresh() }, [refresh])
 
+  const opening = useTabTaskBlock(async (profile: WorkspaceProfileBlock) => {
+    try {
+      await openWorkspaceProfileWindowBlock(profile.id)
+    } catch (error) {
+      showTabErrorNoticeBlock(`Could not open ${profile.name}`, error)
+    }
+  }, { on: profile => ({ key: profile.id, says: 'Opening…' }) })
+
   if (!isWorkspaceProfilesSupportedBlock()) {
     return (
       <SettingsGroupBlock>
         <SettingsRowBlock label="Profiles open in the desktop app" description="Each one is a window of its own, which this version cannot open." />
       </SettingsGroupBlock>
     )
-  }
-
-  const openWindow = async (profile: WorkspaceProfileBlock) => {
-    try {
-      await openWorkspaceProfileWindowBlock(profile.id)
-    } catch (error) {
-      showTabErrorNoticeBlock(`Could not open ${profile.name}`, error)
-    }
   }
 
   const pickFolder = async () => {
@@ -192,7 +193,7 @@ export function WorkspaceProfilesSettingsBlock() {
             onOpen={() => setDraft({ id: profile.id, name: profile.name, vaultRoot: profile.vaultRoot, accentColor: profile.accentColor, icon: profile.icon })}
             control={profile.id === currentProfile.id
               ? <span className="shrink-0 text-label text-muted-foreground">This window</span>
-              : <Button type="button" size="sm" variant="outline" onClick={() => { void openWindow(profile) }}>Open in new window</Button>}
+              : <Button type="button" variant="outline" busy={profile.id in opening.doing} onClick={() => { void opening.run(profile) }}>Open in new window</Button>}
           />
         ))}
         <SettingsAddRowBlock label="Add profile" onAdd={() => setDraft({ id: null, name: '', vaultRoot: null, accentColor: ACCENT_CHOICES_BLOCK[1], icon: null })} />
@@ -208,16 +209,16 @@ export function WorkspaceProfilesSettingsBlock() {
           onSubmit={() => { void save() }}
           footer={(
             <>
-              {opened && !opened.isDefault && <Button type="button" size="sm" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => { void remove(opened) }}>Delete profile</Button>}
-              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setDraft(null)}>Cancel</Button>
-              <Button type="submit" size="sm" disabled={busy || !draft.name.trim() || (!draft.id && !draft.vaultRoot)}>{draft.id ? 'Save' : 'Add profile'}</Button>
+              {opened && !opened.isDefault && <Button type="button" variant="outline" destructive className="mr-auto" onClick={() => { void remove(opened) }}>Delete profile</Button>}
+              <Button type="button" variant="outline" disabled={busy} onClick={() => setDraft(null)}>Cancel</Button>
+              <Button type="submit" disabled={busy || !draft.name.trim() || (!draft.id && !draft.vaultRoot)}>{draft.id ? 'Save' : 'Add profile'}</Button>
             </>
           )}
         >
           <FieldBlock label="Folder">
             <div className="flex items-center gap-3">
               <span className="min-w-0 flex-1 truncate text-body text-muted-foreground">{draft.vaultRoot ?? 'None picked yet'}</span>
-              {!draft.id && <Button type="button" size="sm" variant="outline" onClick={() => { void pickFolder() }}>{draft.vaultRoot ? 'Change…' : 'Pick a folder…'}</Button>}
+              {!draft.id && <Button type="button" variant="outline" onClick={() => { void pickFolder() }}>{draft.vaultRoot ? 'Change…' : 'Pick a folder…'}</Button>}
             </div>
           </FieldBlock>
           <TextFieldBlock label="Name" value={draft.name} placeholder="Work" onChange={name => setDraft({ ...draft, name })} />

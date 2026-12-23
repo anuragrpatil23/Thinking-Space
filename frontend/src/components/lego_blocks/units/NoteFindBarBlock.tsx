@@ -10,6 +10,7 @@ import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 export interface NoteFindBarBlockProps {
   value: string
@@ -28,8 +29,8 @@ export interface NoteFindBarBlockProps {
   className?: string
 }
 
-const BTN =
-  'flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground/80 transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30'
+/** The pill keeps its height for a finger too: the button still takes a touch 44pt tall. */
+const FINGER = '[@media(pointer:coarse)]:min-h-8 [@media(pointer:coarse)]:min-w-8'
 
 export default function NoteFindBarBlock({
   value,
@@ -94,15 +95,9 @@ export default function NoteFindBarBlock({
       </span>
       <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border/70" />
       <span className="flex items-center">
-        <button type="button" className={BTN} disabled={!count || count < 2} onClick={() => onStep(-1)} title="Previous (Shift+Enter, ⇧⌘G)" aria-label="Previous match">
-          <ChevronUp className="h-3.5 w-3.5" />
-        </button>
-        <button type="button" className={BTN} disabled={!count || count < 2} onClick={() => onStep(1)} title="Next (Enter, ⌘G)" aria-label="Next match">
-          <ChevronDown className="h-3.5 w-3.5" />
-        </button>
-        <button type="button" className={BTN} onClick={onClose} title="Close (Esc)" aria-label="Close find">
-          <X className="h-3.5 w-3.5" />
-        </button>
+        <IconButtonBlock size="sm" className={FINGER} icon={ChevronUp} label="Previous match" title="Previous (Shift+Enter, ⇧⌘G)" disabled={!count || count < 2} onClick={() => onStep(-1)} />
+        <IconButtonBlock size="sm" className={FINGER} icon={ChevronDown} label="Next match" title="Next (Enter, ⌘G)" disabled={!count || count < 2} onClick={() => onStep(1)} />
+        <IconButtonBlock size="sm" className={FINGER} icon={X} label="Close find" title="Close (Esc)" onClick={onClose} />
       </span>
     </div>
   )

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { BannerBlock, EmptyStateBlock, ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { BookOpenCheck, Highlighter, LibraryBig } from 'lucide-react'
 import ReadingSidebarBlock, { type ReadingSidebarItemBlock } from '@/components/lego_blocks/units/ReadingSidebarBlock'
@@ -7,6 +9,8 @@ import ReadingMarkCardBlock, { readingMarkWhereBlock } from '@/components/lego_b
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
 import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import { readingSidebarChromeBlock } from '@/services/lego_blocks/units/readingSidebarChromeBlock'
+import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
+import { panelClassBlock, WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import {
   loadReadingLibraryOrch,
   loadReadingReviewOrch,
@@ -161,32 +165,34 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
         {view === 'textbooks' && children}
 
         {view !== 'textbooks' && error && (
-          <p className="px-7 pt-6 text-sm text-destructive">Could not read your highlights: {error}</p>
+          <ErrorStateBlock fill title="Your highlights could not be read" description={error} />
         )}
         {view !== 'textbooks' && !error && !library && (
-          <p className="px-7 pt-6 text-sm text-muted-foreground">Reading your highlights.</p>
+          <LoadingStateBlock shape="pane" label="Reading your highlights" />
         )}
 
         {view === 'review' && library && review && (
           <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 py-8 sm:px-7">
-            <div className="mb-6 flex items-baseline justify-between">
-              <h1 className="text-xl font-semibold tracking-tight">Review</h1>
-              {review.items.length > 0 && (
-                <p className="text-body tabular-nums text-muted-foreground">
+            <HeadingBlock
+              level="page"
+              trailing={review.items.length > 0 && (
+                <span className="text-body tabular-nums text-muted-foreground">
                   {Math.min(answered + 1, review.items.length)} of {review.items.length}
-                </p>
+                </span>
               )}
-            </div>
+            >
+              Review
+            </HeadingBlock>
 
             {saveError && (
-              <p className="mb-4 text-sm text-destructive">
-                That answer was not saved, so this highlight will come up again: {saveError}
-              </p>
+              <div className="mb-4">
+                <BannerBlock tone="bad" title="That answer was not saved, so this highlight will come up again">{saveError}</BannerBlock>
+              </div>
             )}
 
             {current ? (
               <>
-                <div className="rounded-2xl border border-border/60 bg-background p-6 shadow-sm sm:p-8">
+                <WorkspacePanelBlock className="p-6 sm:p-8">
                   <ReadingMarkCardBlock mark={current.mark} size="card" />
                   <button
                     type="button"
@@ -196,59 +202,64 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                     {current.source.title || current.source.path}
                     {readingMarkWhereBlock(current.mark) && ` · ${readingMarkWhereBlock(current.mark)}`}
                   </button>
-                </div>
+                </WorkspacePanelBlock>
                 <div className="mt-5 flex flex-wrap items-center gap-2">
-                  <button
+                  <Button
                     type="button"
                     onClick={() => gradeOrch('keep')}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-foreground px-6 text-sm font-medium text-background transition-colors hover:bg-foreground/80"
+                    size="lg"
                   >
                     Keep
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => gradeOrch('less')}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-border px-5 text-sm transition-colors hover:bg-border/60"
+                    variant="outline" size="lg"
                   >
                     Show less often
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     onClick={() => gradeOrch('never')}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-sm text-muted-foreground transition-colors hover:bg-border/60 hover:text-foreground"
+                    variant="outline" size="lg"
                   >
                     Don’t show again
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     disabled={thought.busy}
                     onClick={() => void thought.makeThought(current.source, current.id, current.mark)}
-                    className="ml-auto inline-flex min-h-[44px] items-center justify-center rounded-full border border-border px-5 text-sm transition-colors hover:bg-border/60 disabled:opacity-50"
+                    variant="outline" size="lg"
+                    className="ml-auto"
                   >
                     Make a thought
-                  </button>
+                  </Button>
                 </div>
                 {thought.error && (
-                  <p className="mt-3 text-sm text-destructive">Could not make the note: {thought.error}</p>
+                  <StateLineBlock kind="failed">The note could not be made: {thought.error}</StateLineBlock>
                 )}
               </>
             ) : (
-              <div className="rounded-2xl border border-border/60 bg-background p-8 text-sm text-muted-foreground">
-                {library.total === 0
-                  ? 'Nothing to review yet. Highlight something while you read and it will come back here, starting the day after.'
+              <EmptyStateBlock
+                fill
+                icon={Highlighter}
+                done={library.total > 0}
+                title={library.total === 0 ? 'Nothing to review yet' : review.items.length > 0 || review.reviewedToday > 0 ? 'That is today’s review' : 'Nothing is due today'}
+                description={library.total === 0
+                  ? 'Highlight something while you read and it will come back here, starting the day after.'
                   : review.items.length > 0 || review.reviewedToday > 0
-                    ? `That is today’s review.${review.waiting > 0 ? ` ${review.waiting} more are waiting for the days ahead.` : ''}`
-                    : 'Nothing is due today. New highlights come up the day after you make them.'}
-              </div>
+                    ? review.waiting > 0 ? `${review.waiting} more are waiting for the days ahead.` : undefined
+                    : 'New highlights come up the day after you make them.'}
+              />
             )}
           </div>
         )}
 
         {view === 'highlights' && library && (
           <div className="mx-auto w-full max-w-3xl px-5 py-8 sm:px-7">
-            <h1 className="mb-6 text-xl font-semibold tracking-tight">Highlights</h1>
+            <HeadingBlock level="page">Highlights</HeadingBlock>
             {library.sources.length === 0 && (
-              <p className="text-sm text-muted-foreground">No highlights yet. They appear here as you mark what you read.</p>
+              <EmptyStateBlock icon={Highlighter} title="No highlights yet" description="They appear here as you mark what you read." />
             )}
             {library.sources.map(({ source, marks }) => (
               <section key={source.id} className="mb-8">
@@ -262,7 +273,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                   </span>
                   <span className="shrink-0 text-label tabular-nums text-muted-foreground">{marks.length}</span>
                 </button>
-                <ul className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/60 bg-background">
+                <ul className={cn(panelClassBlock(), 'divide-y divide-border/60 overflow-hidden')}>
                   {listRowsOrch(marks).map(({ first: { id, mark }, rest }) => (
                     <li key={id}>
                       <button
