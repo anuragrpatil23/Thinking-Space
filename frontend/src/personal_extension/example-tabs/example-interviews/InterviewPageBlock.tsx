@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScanSearch } from 'lucide-react'
 import {
-  APP_ICONS, BannerBlock, Button, MarkableTextBlock, SwitchFieldBlock, TONE_CLASS_BLOCK, TabPageBlock, WorkspacePanelBlock, WorkspaceSegmentedBlock,
+  APP_ICONS, BannerBlock, Button, MarkableTextBlock, StateLineBlock, SwitchFieldBlock, TONE_CLASS_BLOCK, TabPageBlock, WorkspacePanelBlock, WorkspaceSegmentedBlock,
   findTextPassageBlock, formatTabCountBlock, formatTabDayBlock, showTabNoticeBlock, useOpenVaultFileBlock, useTabTaskBlock, type TextMarkBlock,
 } from '@/components/kit'
 import type { Interview, Passage } from './interviewsBlock'
@@ -31,7 +31,10 @@ export default function InterviewPageBlock({ study, person, goTo, onWithdraw }: 
   const found: Placed[] = placed.flatMap(entry => (entry.place ? [{ passage: entry.passage, ...entry.place }] : []))
   const [stance, setStance] = useState<Passage['stance']>('says')
   const [lit, setLit] = useState<string | null>(goTo ?? null)
-  const look = useTabTaskBlock(() => suggestPassagesOrch({ body: person.body, turns, themes, passages, interview: person.id }))
+  const look = useTabTaskBlock((only?: number[]) => suggestPassagesOrch({ body: person.body, turns, themes, passages, interview: person.id, only }))
+  /** What the last look could not read. It holds for the transcript it was about. */
+  const [left, setLeft] = useState<{ body: string; unread: number[]; of: number } | null>(null)
+  const unread = left?.body === person.body ? left.unread : []
   const box = useRef<HTMLDivElement | null>(null)
 
   // Opened at a passage: bring its turn into view once the transcript is drawn.
@@ -54,11 +57,13 @@ export default function InterviewPageBlock({ study, person, goTo, onWithdraw }: 
   })
   const mark = (turn: Turn, passage: { start: number; text: string }, theme: string) => void save.passages.append({ interview: person.id, theme, quote: passage.text, near: turn.start + passage.start, stance, state: 'agreed' })
 
-  const ask = async () => {
-    const proposals = await look.run()
-    if (!proposals) return
+  const ask = async (only?: number[]) => {
+    const looked = await look.run(only)
+    if (!looked) return
+    const { proposals } = looked
+    setLeft({ body: person.body, unread: looked.unread, of: looked.of })
     for (const proposal of proposals) await save.passages.append({ ...proposal, interview: person.id, state: 'proposed' })
-    showTabNoticeBlock({ text: proposals.length ? `${formatTabCountBlock(proposals.length, 'passage')} to look at` : 'Nothing new found in this one' })
+    showTabNoticeBlock({ text: proposals.length ? `${formatTabCountBlock(proposals.length, 'passage')} to look at` : looked.unread.length ? 'Nothing new found in what could be read' : 'Nothing new found in this one' })
   }
 
   const waiting = mine.filter(passage => passage.state === 'proposed')
@@ -111,6 +116,9 @@ export default function InterviewPageBlock({ study, person, goTo, onWithdraw }: 
       )}
     >
       {look.error && <BannerBlock tone="warn" title="Nothing was read">{look.error}</BannerBlock>}
+      {unread.length > 0 && (look.busy
+        ? <StateLineBlock kind="waiting">Reading the interview…</StateLineBlock>
+        : <StateLineBlock kind="failed" action={{ label: 'Try again', onClick: () => void ask(unread) }}>{unread.length} of {formatTabCountBlock(left!.of, 'part')} could not be read.</StateLineBlock>)}
       {lost.length > 0 && (
         <BannerBlock tone="warn" title={`${formatTabCountBlock(lost.length, 'marked passage')} no longer in the transcript`}>
           The words were changed after they were marked: {lost.map(passage => `“${passage.quote.slice(0, 60)}”`).join(', ')}. They still count until you unmark them.

@@ -2,7 +2,8 @@ import * as http from 'node:http'
 import type * as https from 'node:https'
 import type { AddressInfo } from 'node:net'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { netFetchBytesBlock } from '../electron/src/lego_blocks/netFetchBytesBlock'
+import { gzipSync } from 'node:zlib'
+import { netFetchBytesBlock, netFetchTextBlock } from '../electron/src/lego_blocks/netFetchBytesBlock'
 
 const fsMock = vi.hoisted(() => ({ electron: true }))
 vi.mock('@/services/lego_blocks/integrations/fsBlock', async original => ({ ...await original<object>(), isElectron: () => fsMock.electron }))
@@ -20,6 +21,9 @@ const server = http.createServer((req, res) => {
   else if (req.url === '/inside') { res.writeHead(302, { location: 'http://private.test/' }); res.end() }
   else if (req.url === '/loop') { res.writeHead(302, { location: '/loop' }); res.end() }
   else if (req.url === '/unsized') { res.write(FILE); res.write(FILE); res.end() }
+  else if (req.url === '/feed') { res.writeHead(200, { 'content-encoding': 'gzip' }); res.end(gzipSync('<rss>नोट</rss>')) }
+  else if (req.url === '/bomb') { res.writeHead(200, { 'content-encoding': 'gzip' }); res.end(gzipSync(Buffer.alloc(200_000))) }
+  else if (req.url === '/mislabeled') { res.writeHead(200, { 'content-encoding': 'gzip' }); res.end('plain') }
   else if (req.url === '/cut') { res.writeHead(200, { 'content-length': '5000' }); res.write(FILE); setTimeout(() => res.destroy(), 20) }
   else { res.writeHead(404); res.end('no such file') }
 })
@@ -51,6 +55,19 @@ describe('net:fetchBytes', () => {
     await expect(get('/file.zip', 1000)).rejects.toThrow('This download is over')
     await expect(get('/unsized', 1500)).rejects.toThrow('This download is over')
     await expect(get('/cut')).rejects.toThrow()
+  })
+})
+
+describe('net:fetchText', () => {
+  const text = (path: string, maxBytes?: number) => netFetchTextBlock(base + path, undefined, { assertPublicFetchUrl: guard, request: http.request as unknown as typeof https.request, maxBytes })
+
+  it('gives a page as text, unpacked, under the same rules', async () => {
+    expect(await text('/feed')).toEqual({ status: 200, body: '<rss>नोट</rss>' })
+    expect(await text('/mislabeled')).toEqual({ status: 200, body: 'plain' })
+    await expect(text('/inside')).rejects.toThrow('Refusing to fetch')
+    await expect(text('/loop')).rejects.toThrow('too many times')
+    await expect(text('/unsized', 1500)).rejects.toThrow('This download is over')
+    await expect(text('/bomb', 100_000)).rejects.toThrow('too large')
   })
 })
 

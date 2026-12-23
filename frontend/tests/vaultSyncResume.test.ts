@@ -12,10 +12,13 @@ import { fullSync, getLastSyncTimestamp, smartSync, syncSingleFile } from '@/ser
 // How many files a sync reads when the app comes back to the front. On a phone every
 // read is a trip over the bridge, and a rebuild of a big vault takes minutes.
 
-// More than one batch of reads (about 200). The stand-in database gets slower with
-// every note it holds, so only what must stop halfway, after a whole batch, has more.
-const NOTES = 250
-const MANY_NOTES = 600
+// The stand-in database gets slower with every note it holds, so a vault has no more
+// than what it shows needs: three batches of reads (16 files each on the desktop) and
+// many more files than may stay without an answer (8) before a sync gives up. Only what is
+// closed after notes were written has more than one batch of those.
+const NOTES = 40
+const WRITTEN_AT_ONCE = 200
+const MANY_NOTES = WRITTEN_AT_ONCE + 40
 type Vault = ReturnType<typeof createDiskVaultBlock>
 
 const bigVault = (notes = NOTES): Vault => createDiskVaultBlock(Object.fromEntries([
@@ -243,7 +246,7 @@ describe('the app was closed in the middle of a full sync', () => {
   it('goes on from what it has, and ends with every note and link', async () => {
     const vault = bigVault(MANY_NOTES)
     const read = vault.fs.read
-    const stop = stopReadsAfter(vault, MANY_NOTES / 2)
+    const stop = stopReadsAfter(vault, WRITTEN_AT_ONCE + 20)
     void (await startApp()).sync.smartSync(vault.fs)
     await stop.stopped
     vault.fs.read = read
@@ -252,8 +255,8 @@ describe('the app was closed in the middle of a full sync', () => {
     try {
       vault.resetCalls()
       expect((await sync.smartSync(vault.fs)).errors).toEqual([])
-      // Half was read before; at most one batch of that is read again.
-      expect(vault.calls.read.length).toBeLessThanOrEqual((MANY_NOTES + 1) - MANY_NOTES / 2 + 220)
+      // The notes that were written are not read again.
+      expect(vault.calls.read.length).toBeLessThanOrEqual((MANY_NOTES + 1) - WRITTEN_AT_ONCE)
 
       expect(await db.getNodeCount()).toBe(MANY_NOTES)
       const sources = (await db.getAllLinks()).map(link => link.sourceFilePath)

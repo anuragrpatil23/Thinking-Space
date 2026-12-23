@@ -5,7 +5,7 @@
 
 import * as fsPromises from 'node:fs/promises';
 import * as path from 'node:path';
-import * as vm from 'node:vm';
+import { runInSandboxBlock } from './extensionSandboxRealmBlock';
 
 type CapabilityActorKind = 'human' | 'agent' | 'system';
 
@@ -135,6 +135,8 @@ export async function invokeSandboxedExtensionActionBlock(
   const actionId = payload.actionId.trim();
   const runtimeHandler = payload.runtimeHandler.trim();
   const warnings: string[] = [];
+  // Only words come back out of the sandbox, so a refusal is remembered here
+  let refused: ExtensionRuntimePermissionError | null = null;
 
   const fail = (
     code: string,
@@ -175,45 +177,45 @@ export async function invokeSandboxedExtensionActionBlock(
       );
     }
 
-    const sourceBuffer = await fsPromises.readFile(runtimePath);
-    if (sourceBuffer.byteLength > MAX_RUNTIME_SOURCE_BYTES) {
+    if ((await fsPromises.stat(runtimePath)).size > MAX_RUNTIME_SOURCE_BYTES) {
       return fail(
         'RUNTIME_ENTRY_TOO_LARGE',
         `Runtime entry exceeds ${MAX_RUNTIME_SOURCE_BYTES} bytes.`,
       );
     }
 
-    const sourceText = sourceBuffer.toString('utf-8');
-    const transformedSource = transformRuntimeSource(sourceText, runtimePath);
-    const exported = evaluateRuntimeModule(transformedSource, runtimePath);
-    const actions = resolveRuntimeActionMap(exported);
-    const handler = actions[runtimeHandler];
-    if (typeof handler !== 'function') {
-      return fail(
-        'RUNTIME_HANDLER_NOT_FOUND',
-        `Runtime handler "${runtimeHandler}" is not defined by extension "${extensionRegistryKey}".`,
-      );
-    }
-
-    const extensionPermissions = normalizePermissions(payload.extensionPermissions);
-    const actionInput = cloneRecord(payload.input);
-    const actionContext = cloneRecord(payload.context ?? {});
-    const host = buildHostApi({
+    const source = transformRuntimeSource(await fsPromises.readFile(runtimePath, 'utf-8'), runtimePath);
+    const invokeCapability = buildHostInvoke({
       requestId,
       extensionId,
       extensionRegistryKey,
-      extensionPermissions,
+      extensionPermissions: normalizePermissions(payload.extensionPermissions),
       actor: payload.actor,
       dryRun: !!payload.dryRun,
       vaultRoot: payload.vaultRoot,
       runCapability: deps.runCapability,
     });
-
-    const handlerResult = await promiseWithTimeout(
-      Promise.resolve(handler(actionInput, { context: actionContext, host, actionId })),
-      ACTION_TIMEOUT_MS,
-      'Extension runtime handler timed out.',
-    );
+    const outcome = await runInSandboxBlock({
+      source,
+      filename: runtimePath,
+      handler: runtimeHandler,
+      actionId,
+      input: cloneRecord(payload.input),
+      context: cloneRecord(payload.context ?? {}),
+      host: { apiVersion: '1', extensionId, extensionRegistryKey },
+      invokeCapability: (capability, input) => invokeCapability(capability, input).catch((error: unknown) => {
+        if (error instanceof ExtensionRuntimePermissionError) refused = error;
+        throw error;
+      }),
+      actionTimeoutMs: ACTION_TIMEOUT_MS,
+      initTimeoutMs: MODULE_INIT_TIMEOUT_MS,
+    });
+    if (outcome.kind === 'missing') {
+      return fail(
+        'RUNTIME_HANDLER_NOT_FOUND',
+        `Runtime handler "${runtimeHandler}" is not defined by extension "${extensionRegistryKey}".`,
+      );
+    }
 
     return {
       ok: true,
@@ -223,20 +225,14 @@ export async function invokeSandboxedExtensionActionBlock(
       actionId,
       runtimeHandler,
       warnings,
-      data: serializeForIpc(handlerResult),
+      data: outcome.data,
     };
   } catch (error) {
-    if (error instanceof ExtensionRuntimePermissionError) {
-      return fail(
-        'EXTENSION_PERMISSION_BLOCKED',
-        error.message,
-        {
-          blocked: true,
-          requiredPermissions: error.requiredPermissions,
-        },
-      );
-    }
     const message = error instanceof Error ? error.message : String(error);
+    const refusal = refused as ExtensionRuntimePermissionError | null;
+    if (refusal?.message === message) {
+      return fail('EXTENSION_PERMISSION_BLOCKED', message, { blocked: true, requiredPermissions: refusal.requiredPermissions });
+    }
     return fail('RUNTIME_EXECUTION_FAILED', message);
   }
 }
@@ -268,62 +264,8 @@ function transformRuntimeSource(source: string, runtimePath: string): string {
   return source;
 }
 
-function evaluateRuntimeModule(source: string, runtimePath: string): unknown {
-  const moduleRef: { exports: unknown } = { exports: {} };
-  const sandbox = {
-    module: moduleRef,
-    exports: moduleRef.exports,
-    console: buildSandboxConsole(),
-    require: undefined,
-    process: undefined,
-    Buffer: undefined,
-    setTimeout: undefined,
-    setInterval: undefined,
-    setImmediate: undefined,
-    clearTimeout: undefined,
-    clearInterval: undefined,
-    clearImmediate: undefined,
-  } as Record<string, unknown>;
-
-  const context = vm.createContext(sandbox, {
-    name: `extension:${path.basename(runtimePath)}`,
-    codeGeneration: {
-      strings: false,
-      wasm: false,
-    },
-  });
-
-  const script = new vm.Script(
-    `"use strict";\n${source}\n`,
-    { filename: runtimePath },
-  );
-  script.runInContext(context, { timeout: MODULE_INIT_TIMEOUT_MS });
-  return moduleRef.exports;
-}
-
-function resolveRuntimeActionMap(exported: unknown): Record<string, (...args: unknown[]) => unknown> {
-  if (typeof exported === 'function') {
-    return { default: exported as (...args: unknown[]) => unknown };
-  }
-  if (!exported || typeof exported !== 'object') {
-    throw new Error('Runtime module must export an object with an "actions" map.');
-  }
-  const record = exported as Record<string, unknown>;
-  const actionsRaw = (
-    record.actions && typeof record.actions === 'object' ? record.actions : record.default
-  );
-  if (!actionsRaw || typeof actionsRaw !== 'object' || Array.isArray(actionsRaw)) {
-    throw new Error('Runtime module must export "actions" as an object map.');
-  }
-
-  const actions: Record<string, (...args: unknown[]) => unknown> = {};
-  for (const [key, value] of Object.entries(actionsRaw)) {
-    if (typeof value === 'function') actions[key] = value as (...args: unknown[]) => unknown;
-  }
-  return actions;
-}
-
-function buildHostApi(params: {
+/** What an extension may ask of the app, checked against the permissions it was given. */
+function buildHostInvoke(params: {
   requestId: string;
   extensionId: string;
   extensionRegistryKey: string;
@@ -332,80 +274,68 @@ function buildHostApi(params: {
   dryRun: boolean;
   vaultRoot: string;
   runCapability: (payload: CapabilityRunnerInvokePayload) => Promise<unknown>;
-}): Readonly<{
-  apiVersion: string;
-  extensionId: string;
-  extensionRegistryKey: string;
-  invokeCapability: (capability: string, input: Record<string, unknown>) => Promise<unknown>;
-}> {
+}): (capability: string, input: Record<string, unknown>) => Promise<unknown> {
   const actor = params.actor ?? {
     kind: 'human',
     id: `extension:${params.extensionId}`,
   };
 
-  const api = {
-    apiVersion: '1',
-    extensionId: params.extensionId,
-    extensionRegistryKey: params.extensionRegistryKey,
-    invokeCapability: async (capability: string, input: Record<string, unknown>): Promise<unknown> => {
-      const capabilityName = capability.trim();
-      if (!capabilityName) {
-        throw new Error('capability is required.');
-      }
+  return async (capability, input) => {
+    const capabilityName = capability.trim();
+    if (!capabilityName) {
+      throw new Error('capability is required.');
+    }
 
-      const requiredPermissions = CAPABILITY_TO_PERMISSIONS.get(capabilityName) ?? [];
-      if (requiredPermissions.length === 0) {
-        throw new ExtensionRuntimePermissionError(
-          `Capability "${capabilityName}" is not mapped to an extension permission scope.`,
-          [],
-        );
-      }
+    const requiredPermissions = CAPABILITY_TO_PERMISSIONS.get(capabilityName) ?? [];
+    if (requiredPermissions.length === 0) {
+      throw new ExtensionRuntimePermissionError(
+        `Capability "${capabilityName}" is not mapped to an extension permission scope.`,
+        [],
+      );
+    }
 
-      const allowed = requiredPermissions.some(permission => params.extensionPermissions.includes(permission));
-      if (!allowed) {
-        throw new ExtensionRuntimePermissionError(
-          `Capability "${capabilityName}" requires one of: ${requiredPermissions.join(', ')}.`,
-          requiredPermissions,
-        );
-      }
+    const allowed = requiredPermissions.some(permission => params.extensionPermissions.includes(permission));
+    if (!allowed) {
+      throw new ExtensionRuntimePermissionError(
+        `Capability "${capabilityName}" requires one of: ${requiredPermissions.join(', ')}.`,
+        requiredPermissions,
+      );
+    }
 
-      const response = await params.runCapability({
-        vaultRoot: params.vaultRoot,
-        request: {
-          capability: capabilityName,
-          input: cloneRecord(input),
-          actor,
-          requestId: `${params.requestId}-cap-${createShortId()}`,
-          dryRun: params.dryRun,
-          extensionContext: {
-            extensionId: params.extensionId,
-            extensionRegistryKey: params.extensionRegistryKey,
-          },
+    const response = await params.runCapability({
+      vaultRoot: params.vaultRoot,
+      request: {
+        capability: capabilityName,
+        input: cloneRecord(input),
+        actor,
+        requestId: `${params.requestId}-cap-${createShortId()}`,
+        dryRun: params.dryRun,
+        extensionContext: {
+          extensionId: params.extensionId,
+          extensionRegistryKey: params.extensionRegistryKey,
         },
-      });
+      },
+    });
 
-      if (!response || typeof response !== 'object') {
-        throw new Error(`Capability "${capabilityName}" returned malformed response.`);
-      }
-      const record = response as Record<string, unknown>;
-      if (record.ok !== true) {
-        const error = (
-          record.error && typeof record.error === 'object'
-            ? record.error as Record<string, unknown>
-            : null
-        );
-        const message = (
-          typeof error?.message === 'string'
-            ? error.message
-            : `Capability "${capabilityName}" failed.`
-        );
-        throw new Error(message);
-      }
-      return record.data ?? null;
-    },
+    if (!response || typeof response !== 'object') {
+      throw new Error(`Capability "${capabilityName}" returned malformed response.`);
+    }
+    const record = response as Record<string, unknown>;
+    if (record.ok !== true) {
+      const error = (
+        record.error && typeof record.error === 'object'
+          ? record.error as Record<string, unknown>
+          : null
+      );
+      const message = (
+        typeof error?.message === 'string'
+          ? error.message
+          : `Capability "${capabilityName}" failed.`
+      );
+      throw new Error(message);
+    }
+    return record.data ?? null;
   };
-
-  return Object.freeze(api);
 }
 
 function normalizePermissions(permissions: string[]): string[] {
@@ -475,47 +405,9 @@ function loadTypeScriptCompiler(): any | null {
   return cachedTypeScriptCompiler;
 }
 
-function buildSandboxConsole(): Pick<Console, 'log' | 'warn' | 'error'> {
-  return {
-    log: (...args: unknown[]) => {
-      console.log('[extension-runtime]', ...args);
-    },
-    warn: (...args: unknown[]) => {
-      console.warn('[extension-runtime]', ...args);
-    },
-    error: (...args: unknown[]) => {
-      console.error('[extension-runtime]', ...args);
-    },
-  };
-}
-
 function cloneRecord(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   return JSON.parse(JSON.stringify(value)) as Record<string, unknown>;
-}
-
-function serializeForIpc(value: unknown): unknown {
-  if (value === undefined) return null;
-  try {
-    return JSON.parse(JSON.stringify(value));
-  } catch {
-    return String(value);
-  }
-}
-
-function promiseWithTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(message)), timeoutMs);
-    promise
-      .then((value) => {
-        clearTimeout(timer);
-        resolve(value);
-      })
-      .catch((error) => {
-        clearTimeout(timer);
-        reject(error);
-      });
-  });
 }
 
 function createRequestId(): string {

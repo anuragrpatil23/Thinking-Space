@@ -3,7 +3,6 @@
 // finds them: change both together.
 
 import type { ClaudeSessionStartInputBlock } from './claudeSessionStartTypesBlock'
-import type { ThreadRoundsApiBlock } from './threadRoundTypesBlock'
 
 export interface OpenClaudeSessionBlock {
   id: string
@@ -77,7 +76,7 @@ export interface ClaudeShownFileBlock {
 }
 
 /** What the desktop app offers a page about them; absent on the web and on iPhone. */
-export interface ClaudeSessionsApiBlock extends ThreadRoundsApiBlock {
+export interface ClaudeSessionsApiBlock {
   claudeSessionsList?(): Promise<ClaudeSessionTabsAnswerBlock<OpenClaudeSessionBlock[]>>
   claudeSessionsLeftovers?(): Promise<ClaudeSessionTabsAnswerBlock<Record<string, ClaudeSessionLeftoversBlock>>>
   claudeSessionsShow?(id: string): Promise<ClaudeSessionTabsAnswerBlock<ClaudeSessionShownBlock>>

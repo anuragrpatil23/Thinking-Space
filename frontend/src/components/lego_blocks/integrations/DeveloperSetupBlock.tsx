@@ -98,7 +98,7 @@ export default function DeveloperSetupBlock() {
   }
 
   const handlePickPath = async () => {
-    const picked = await window.electronAPI!.selectVaultFolder()
+    const picked = await window.electronAPI!.sourceSelectFolder!()
     if (!picked) return
     setPathError(null)
     setSaving(true)

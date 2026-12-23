@@ -52,3 +52,19 @@ export function writeSourceConfigBlock(config: Partial<SourceConfigBlock>): Sour
   fs.renameSync(tempPath, filePath);
   return next;
 }
+
+/** What a page may change here: the mode, a port, and a folder only when it is one of `allowed` (the
+ *  one in use, or the one just picked in the source folder's own dialog). Anything else is refused or dropped. */
+export function checkSourceConfigBlock(config: unknown, allowed: Array<string | null>): Partial<SourceConfigBlock> {
+  const { mode, sourcePath, vitePort } = (config && typeof config === 'object' ? config : {}) as Record<string, unknown>;
+  const next: Partial<SourceConfigBlock> = {};
+  if (mode === 'live-source' || mode === 'locked') next.mode = mode;
+  if (typeof vitePort === 'number' && Number.isInteger(vitePort) && vitePort >= 1024 && vitePort <= 65535) next.vitePort = vitePort;
+  if (sourcePath === null || sourcePath === '') next.sourcePath = null;
+  else if (sourcePath !== undefined) {
+    const known = typeof sourcePath === 'string' && allowed.find(folder => folder !== null && path.resolve(folder) === path.resolve(sourcePath.trim()));
+    if (!known) throw new Error('Choose the source folder with the folder picker.');
+    next.sourcePath = known;
+  }
+  return next;
+}

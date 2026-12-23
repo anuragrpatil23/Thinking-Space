@@ -1,4 +1,4 @@
-import { aiShapeBlock, askTabAiShapeOrch, findQuotationBlock, findTextPassageBlock } from '@/components/kit'
+import { TabAiProblemBlock, aiShapeBlock, askTabAiShapeOrch, findQuotationBlock, findTextPassageBlock } from '@/components/kit'
 import { TAB, type Passage, type Theme } from './interviewsBlock'
 import type { Turn } from './transcriptBlock'
 
@@ -78,12 +78,35 @@ export function newProposals(found: Proposal[], known: Passage[], body: string):
   return out
 }
 
-export async function suggestPassagesOrch({ body, turns, themes, passages, interview }: { body: string; turns: Turn[]; themes: Theme[]; passages: Passage[]; interview: string }): Promise<Proposal[]> {
+export interface LookedFor {
+  proposals: Proposal[]
+  /** The pieces whose answer could not be read, by their place: give them as `only` to try those again. */
+  unread: number[]
+  /** How many pieces the interview has. */
+  of: number
+}
+
+/** A small model now and then answers in no shape at all. That is about its piece, and the others stand. */
+const isAboutOnePiece = (cause: unknown): boolean => cause instanceof TabAiProblemBlock && (cause.problem === 'shape' || cause.problem === 'too-long')
+
+/** Fails only when there is nothing to show for it: no AI on this Mac, or it stopped before its first answer. */
+export async function suggestPassagesOrch({ body, turns, themes, passages, interview, only }: { body: string; turns: Turn[]; themes: Theme[]; passages: Passage[]; interview: string; only?: number[] }): Promise<LookedFor> {
+  const pieces = piecesOf(turns).filter(piece => piece.some(turn => !turn.asks))
+  const examples = passages.filter(passage => passage.interview !== interview)
+  const asked = only ?? pieces.map((_, at) => at)
   const found: Proposal[] = []
-  for (const piece of piecesOf(turns)) {
-    if (!piece.some(turn => !turn.asks)) continue
-    const { value } = await askTabAiShapeOrch({ tab: TAB, task: 'find-passages', version: 1, instructions: INSTRUCTIONS, shape: SHAPE, onlyOnThisMac: true }, questionFor(piece, themes, passages.filter(passage => passage.interview !== interview)))
-    found.push(...readProposals(value.passages, piece, themes))
+  const unread: number[] = []
+  for (const [turn, at] of asked.entries()) {
+    try {
+      const { value } = await askTabAiShapeOrch({ tab: TAB, task: 'find-passages', version: 1, instructions: INSTRUCTIONS, shape: SHAPE, onlyOnThisMac: true }, questionFor(pieces[at], themes, examples))
+      found.push(...readProposals(value.passages, pieces[at], themes))
+    } catch (cause) {
+      if (isAboutOnePiece(cause)) { unread.push(at); continue }
+      // The AI is gone, so the rest need not be asked. What was read before is kept.
+      if (unread.length === turn) throw cause
+      unread.push(...asked.slice(turn))
+      break
+    }
   }
-  return newProposals(found, passages.filter(passage => passage.interview === interview), body)
+  return { proposals: newProposals(found, passages.filter(passage => passage.interview === interview), body), unread, of: pieces.length }
 }

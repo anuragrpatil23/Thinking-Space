@@ -34,13 +34,17 @@ const CLAUDE_USAGE_TIMEOUT_MS_BLOCK = 20_000;
 /** One run a minute at most, however often the card refreshes. */
 const CLAUDE_USAGE_MIN_INTERVAL_MS_BLOCK = 60_000;
 
-const CLAUDE_USAGE_ARGS_BLOCK = [
+export const CLAUDE_USAGE_ARGS_BLOCK = [
   '-p',
   '/usage',
   '--output-format',
   'json',
   '--no-session-persistence',
   '--strict-mcp-config',
+  // Not the vault's: a `.claude/commands/usage.md` there would run in place of the real `/usage`.
+  // (`--disable-slash-commands` would take `/usage` away too.)
+  '--setting-sources',
+  'user',
   '--settings',
   JSON.stringify({ disableAllHooks: true }),
 ];

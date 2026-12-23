@@ -4,7 +4,7 @@ The tab's own data, as plain files in the vault: records, logs, journals, settin
 
 Everything here comes from the one import, whatever kit it is in: `import { … } from '@/components/kit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
 
-On this page: [Records, logs, journals and settings](#records-logs-journals-and-settings), [Files of any kind](#files-of-any-kind), [Kept for a while](#kept-for-a-while), [Questions over tables (SQL)](#questions-over-tables-sql), [Finding notes and files](#finding-notes-and-files).
+On this page: [Records, logs, journals and settings](#records-logs-journals-and-settings), [Anything else a page loads](#anything-else-a-page-loads), [Files of any kind](#files-of-any-kind), [Any text file in the vault](#any-text-file-in-the-vault), [Kept for a while](#kept-for-a-while), [Questions over tables (SQL)](#questions-over-tables-sql), [Finding notes and files](#finding-notes-and-files).
 
 ## Records, logs, journals and settings
 
@@ -40,6 +40,12 @@ The same outside a screen, for a sync or a row action:
 
 Types for your own helper functions: `TabValuesBlock`, `TabFieldsBlock`.
 
+## Anything else a page loads
+
+| Piece | What it does |
+|---|---|
+| `useTabLoadBlock` | Loads anything, with the three moments every view has: `const gaps = useTabLoadBlock({ tab: TAB, name: 'gaps', load: readGaps, watch: 'Garden/gaps' })` (`TabLoadOptionsBlock`) → `{ status, value, error, reload, setValue }` (a `TabLoadBlock`). The last answer shows at once when the page is opened again; a later look that fails keeps it and says why in `error`, so show both. `watch` is the vault folder or file it is read from (or a function of the answer): a change there is heard on the desktop and read once it settles. Where nothing can be heard (the phone, the web, no `watch`) coming back reads it again. No timer, and nothing is read behind another place. `keep: 'device'` also keeps the answer for the next start, for plain data. Your own records, logs and settings have hooks of their own, above. |
+
 ## Files of any kind
 
 For originals a tab keeps (a PDF statement, a receipt photo, a spreadsheet): drop it in an inbox folder, read it, file it away. Every path is vault-relative and must be inside the tab's own `personal-tabs/<id>` or a folder in its `dataFolders`; anything else is refused with an error that says so. Works wherever the vault opens. There is no delete, only the system's Trash.
@@ -54,6 +60,18 @@ For originals a tab keeps (a PDF statement, a receipt photo, a spreadsheet): dro
 | `moveTabFileOrch` | `moveTabFileOrch(tabId, from, to)`: copies, checks the copy's SHA-256, then removes the original. Creates missing folders. Refuses when `to` holds a different file, leaving both as they were. If stopped halfway the original stays; running it again finishes the move. *Not yet proven: no tab here uses it.* |
 | `trashTabFilesOrch` | `await trashTabFilesOrch(tabId, 'Work/MARKED-FOR-DELETION', ticked)` → a `TabTrashResultBlock`: `{ trashed, kept: [{ path, reason }], cancelled }`. Moves files directly in one folder of the tab's to the system's Trash (the Recycle Bin on Windows), never deletes them outright, after the desktop app's own dialog names how many and how much. Call it first thing in the click on the person's Delete button: it refuses anything not started by a click (a timer, a load, a run). Desktop app only. Log what `trashed` says. *Not yet proven: no tab here uses it.* |
 
+## Any text file in the vault
+
+For a tab that works on what the person already keeps: their notes, a CSV another program writes, a folder of transcripts. A tab may read and write the whole vault; there is no list of folders and nothing to allow first. A path is from the top of the vault (`projects/garden.md`). Hidden folders and files (`.git`, `.obsidian`, `.thinking-space`) are the apps' own and are refused. Load with these inside `useTabLoadBlock`, so the page follows the files.
+
+| Piece | What it does |
+|---|---|
+| `readTabVaultTextOrch` | `await readTabVaultTextOrch(path)` → the file's text, or `null` only when there certainly is no such file. Throws when it is there and cannot be read (iCloud has not brought it down, no permission): show that, never treat it as empty. |
+| `readTabVaultNoteOrch` | A markdown note taken apart: `{ fields, body, text }` (a `TabVaultNoteBlock`), or `null`. `fields` is what stands between the `---` lines, a day as `"2026-12-23"`; check each before using it, for anyone may have typed it. `text` is the whole file, for `was` below. |
+| `listTabVaultFilesOrch` | `await listTabVaultFilesOrch('projects', { deep: true, extensions: ['.md'] })` (`TabVaultListOptionsBlock`) → `TabFileBlock`s (`path, name, size, modified`), by path. `deep` goes into the folders inside it; `''` is the whole vault. A folder that is not there gives `[]`; one that cannot be read throws. On a phone, a file not downloaded yet can be missing from the list. |
+| `writeTabVaultTextOrch` | `await writeTabVaultTextOrch(tabId, path, text, { was })`. `was` is the text you read before making the change, or `null` for a new file (its folder is made). If the file says something else by now, nothing is written and it throws. On the desktop a write that is cut off leaves the old file whole; no copy of the old text is kept after a good write. Change the smallest part of what you read, so the rest of the person's file stays as they wrote it. There is no delete: [`trashTabFilesOrch`](#files-of-any-kind). The gallery's Files view shows the whole of it. |
+| `TabVaultFileChangedBlock` | **An error, not something to draw.** What `writeTabVaultTextOrch` throws when the file changed meanwhile: `path`, and `now`, the text there now (`null` when it is gone). Offer both, and to save again pass `was: error.now`. |
+
 ## Kept for a while
 
 None of these is the person's data. They differ in how long they keep.
@@ -61,6 +79,7 @@ None of these is the person's data. They differ in how long they keep.
 | Piece | What it does |
 |---|---|
 | `useSessionStateBlock` | Like `useState`, but survives leaving the tab and coming back during this visit. For a draft or what is folded; where the tab is goes in `useTabPlaceBlock`. Not for the person's data. |
+| `useTabChoiceBlock` | How the person likes to look at something, kept on this device: `const [view, setView] = useTabChoiceBlock('garden:view', 'table', ['table', 'board'])`. Like `useState`, for a word, a number or yes/no; with the list, anything else found under the key reads as the first value. Begin the key with the tab's id. One that should follow the person to another device is a setting (`useTabSettingsBlock`); anything they would miss is a record. |
 | `defineTabReadCacheBlock` | A read kept for a while, outside a component: `const fills = defineTabReadCacheBlock<Fill[]>({ tab, name: 'fills', maxAgeMs: 60_000 })` at the top of a file, then `fills.get(path, () => readFills(path))`. Asks made while a read is under way share it; a failed read is not kept; `keepWhen` refuses an answer not worth keeping (a file not there yet); `forget(key)` after writing what it reads, `clear()` after a sync. `keep: 'device'` (with `maxAgeMs`, and `version` to raise when the shape changes) also keeps it between visits, for slow downloads that change seldom. Options: a `TabReadCacheOptionsBlock`; the result: a `TabReadCacheBlock`. The kit's own data hooks need none of this. |
 | `useTabCachedBlock` | Something slow worked out from the tab's data, kept on this device: `const { status, value } = useTabCachedBlock({ tab, name: 'totals', version: 1, inputs: status === 'ready' ? records : undefined, compute: totalsOf })`. Worked out again only when `inputs` or `version` change; raise `version` whenever `compute` changes what it gives back. `inputs` is everything the answer depends on, and `compute` gives back plain data. The options are a `TabCachedOptionsBlock`; `status` is `waiting`, `working`, `ready` or `error` (a `TabCachedStatusBlock`; the result is a `TabCachedBlock`). Only for what is slow: a quick sum is worked out when shown. *Not yet proven: no tab here uses it.* |
 

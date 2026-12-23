@@ -84,7 +84,7 @@ export {
 // ── Asking and floating ──
 export { DialogBlock, ConfirmDialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 export { PickDialogBlock, type PickOptionBlock } from '@/components/lego_blocks/units/ui/PickDialogBlock'
-export { LoadedPictureBlock, OpeningPictureBlock } from '@/components/lego_blocks/units/ui/LoadedPictureBlock'
+export { LoadedPictureBlock, OpeningPageBlock, OpeningPictureBlock } from '@/components/lego_blocks/units/ui/LoadedPictureBlock'
 export { useConfirmDialogBlock, type ConfirmQuestionBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 export { PopoverBlock, type PopoverBlockProps } from '@/components/lego_blocks/units/ui/PopoverBlock'
 export { HoverCardBlock } from '@/components/lego_blocks/units/ui/HoverCardBlock'
@@ -236,13 +236,20 @@ export { useTabJournalBlock, type UseTabJournalBlock } from '@/components/lego_b
 export { useTabSettingsBlock } from '@/components/lego_blocks/hooks/useTabSettingsBlock'
 export { useTabDraftBlock } from '@/components/lego_blocks/hooks/useTabDraftBlock'
 
+// ── Anything else a page loads ──
+export { useTabLoadBlock, type TabLoadBlock, type TabLoadOptionsBlock } from '@/components/lego_blocks/hooks/useTabLoadBlock'
+
 // ── Files of any kind ──
 export type { TabDataFolderBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 export { FileDropBlock } from '@/components/lego_blocks/units/ui/FileDropBlock'
 export { saveTabFilesOrch, listTabFilesOrch, hashTabFileOrch, moveTabFileOrch, type TabFileBlock, type TabSavedFileBlock } from '@/services/orchestrators/tabFilesOrch'
 export { trashTabFilesOrch, type TabTrashResultBlock } from '@/services/orchestrators/tabFileTrashOrch'
 
+// ── Any text file in the vault ──
+export { readTabVaultTextOrch, readTabVaultNoteOrch, listTabVaultFilesOrch, writeTabVaultTextOrch, TabVaultFileChangedBlock, type TabVaultNoteBlock, type TabVaultListOptionsBlock } from '@/services/orchestrators/tabVaultFilesOrch'
+
 // ── Kept for a while ──
+export { useTabChoiceBlock } from '@/components/lego_blocks/hooks/useTabChoiceBlock'
 export { useSessionStateBlock } from '@/components/lego_blocks/hooks/shared/useSessionStateBlock'
 export { defineTabReadCacheBlock, type TabReadCacheBlock, type TabReadCacheOptionsBlock } from '@/services/lego_blocks/integrations/tabReadCacheBlock'
 export { useTabCachedBlock, type TabCachedBlock, type TabCachedOptionsBlock, type TabCachedStatusBlock } from '@/components/lego_blocks/hooks/useTabCachedBlock'
@@ -393,6 +400,6 @@ export {
 export { readThreadStatePageBlock, THREAD_STATE_FOR_PERSON_BLOCK, type ThreadStatePageBlock } from '@/services/lego_blocks/units/threadStatePageBlock'
 export { readSoFarSectionsOrch, type SoFarSectionsBlock } from '@/services/orchestrators/soFarSectionsOrch'
 export { useLatestThreadRoundsBlock, useThreadRoundsBlock } from '@/components/lego_blocks/hooks/useThreadRoundsBlock'
-export { openThreadRoundPageOrch, readThreadRoundPictureOrch } from '@/services/orchestrators/threadRoundsOrch'
-export type { ThreadRoundBlock } from '@/services/lego_blocks/units/threadRoundTypesBlock'
+export { readThreadRoundPageOrch, readThreadRoundPictureOrch, threadRoundPathOrch } from '@/services/orchestrators/threadRoundsOrch'
+export type { ThreadRoundBlock, ThreadRoundFileBlock } from '@/services/lego_blocks/units/threadRoundBlock'
 export type { GithubThreadIssueBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'

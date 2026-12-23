@@ -7,7 +7,6 @@ import {
   addLinkedFolderBlock,
   describeLinkedCodeBlock,
   isBlockedLinkedNameBlock,
-  linkedFileToOpenBlock,
   listLinkedFolderBlock,
   parseLinkedFoldersBlock,
   readLinkedCodeTextBlock,
@@ -67,12 +66,6 @@ describe('paths inside a linked folder', () => {
   it('refuses a symlink with an innocent name that points at a secret', async () => {
     await symlink(path.join(root, 'guo-2026', '.env'), path.join(root, 'notes.md'))
     await expect(readLinkedTextBlock(root, 'notes.md')).rejects.toThrow()
-  })
-
-  it('opens documents and refuses anything that can run', async () => {
-    expect(await linkedFileToOpenBlock(root, 'guo-2026/guo-2026.pdf')).toBe(path.join(root, 'guo-2026', 'guo-2026.pdf'))
-    await expect(linkedFileToOpenBlock(root, 'guo-2026/run.sh')).rejects.toThrow()
-    await expect(linkedFileToOpenBlock(root, 'guo-2026/launch.command')).rejects.toThrow()
   })
 
   it('does not mistake a paper about tokens for a secret', () => {

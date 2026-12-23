@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { SettingsGroupBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SettingsOpenRowBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { CheckboxBlock, TagsFieldBlock, TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
+import { linkThreadsFolderOrch, threadsFolderStandingOrch } from '@/services/orchestrators/threadRoundsOrch'
 import { isThreadsSettingsOfferedOrch, loadThreadsSettingsOrch, saveThreadsSettingsOrch, type ThreadsSettingsBlock as Choices } from '@/services/orchestrators/threadsSettingsOrch'
 
 // Settings ▸ Projects ▸ Conversations on GitHub: the private repository a
@@ -18,6 +19,9 @@ export default function ThreadsSettingsBlock() {
   const [isNoneOff, setIsNoneOff] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** A copy of the repo on this Mac is linked; null where that is not known or not offered. */
+  const [isLinked, setIsLinked] = useState<boolean | null>(null)
+  const [linkProblem, setLinkProblem] = useState<string | null>(null)
   const isOffered = isThreadsSettingsOfferedOrch()
 
   const load = useCallback(async () => {
@@ -27,7 +31,16 @@ export default function ThreadsSettingsBlock() {
   }, [])
   useEffect(() => { if (isOffered) void load().catch((err: Error) => setError(err.message)) }, [isOffered, load])
 
+  const lookForLink = useCallback(() => { void threadsFolderStandingOrch().then(standing => setIsLinked(standing?.isLinked ?? null), () => setIsLinked(null)) }, [])
+  useEffect(lookForLink, [lookForLink, saved?.repo])
+
   if (!isOffered) return null
+
+  const link = async () => {
+    setLinkProblem(null)
+    try { await linkThreadsFolderOrch() } catch (err) { setLinkProblem(err instanceof Error ? err.message : 'That folder could not be linked.') }
+    lookForLink()
+  }
 
   const open = () => {
     if (!saved) return
@@ -61,6 +74,13 @@ export default function ThreadsSettingsBlock() {
         value={saved?.repo || 'Not chosen'}
         onOpen={open}
       />
+      {isLinked === false && (
+        <SettingsRowBlock
+          label="What sessions showed you"
+          description={linkProblem ?? 'To see it in its topic, link the folder of the Threads repo on this Mac.'}
+          control={<Button variant="outline" onClick={() => { void link() }}>Link folder…</Button>}
+        />
+      )}
       {draft && (
         <DialogBlock
           title="Conversations on GitHub"
