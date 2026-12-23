@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
+import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 const VIEW_RATIO = 0.6
 const VIEW_DWELL_MS = 900
@@ -632,7 +633,7 @@ function TimelineCard({
         // Opacity has to be named explicitly — `transition-colors` does not
         // cover it, which is what made the dim land as a hard 45% snap.
         'transition-[opacity,background-color] duration-500 ease-out',
-        selected && 'bg-primary/5',
+        selected && SELECTED_ITEM_CLASS_BLOCK,
         // Dismissed articles recede, gently. Deep enough to read as handled,
         // shallow enough that it doesn't yank the eye down the page.
         !selected && isMarkedRead && 'opacity-70',

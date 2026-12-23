@@ -10,7 +10,7 @@ const twMerge = extendTailwindMerge({
     theme: { borderRadius: ["control", "panel", "dialog", "press", "label", "tab"] },
     classGroups: {
       "font-size": [{ text: ["mini", "nano", "micro", "caption", "label", "body", "reading", "title", "lead", "section", "heading", "page", "display", "hero"] }],
-      shadow: [{ shadow: ["press-filled", "press-edge", "press-down", "press-off", "press-edge-down", "hairline", "card-over", "card-picked", "edge", "float", "modal", "lift", "page", "knob", "swatch", "inset-top", "inset-both", "menu", "halo", "book", "drop-before", "drop-after", "picked", "picked-row"] }],
+      shadow: [{ shadow: ["press-filled", "press-edge", "press-down", "press-off", "press-edge-down", "hairline", "card-over", "edge", "float", "modal", "lift", "page", "knob", "swatch", "inset-top", "inset-both", "menu", "halo", "book", "drop-before", "drop-after", "picked", "picked-row"] }],
     },
   },
 })

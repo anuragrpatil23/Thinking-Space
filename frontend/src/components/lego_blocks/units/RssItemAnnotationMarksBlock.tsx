@@ -6,12 +6,9 @@ import { useRssItemAnnotationsBlock } from '@/components/lego_blocks/hooks/share
 // rssItemAnnotationBlock). Renders nothing when there are none.
 export default function RssItemAnnotationMarksBlock({
   itemId,
-  inverted,
   className,
 }: {
   itemId: string
-  /** On a selected (dark) row. */
-  inverted?: boolean
   className?: string
 }) {
   const annotate = useRssItemAnnotationsBlock()
@@ -30,12 +27,7 @@ export default function RssItemAnnotationMarksBlock({
             event.preventDefault()
             mark.onOpen({ navigate })
           }}
-          className={cn(
-            'rounded border px-1.5 py-px text-micro font-medium leading-tight transition-colors',
-            inverted
-              ? 'border-white/40 text-white/90 hover:bg-white/15'
-              : 'border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground',
-          )}
+          className="rounded border border-border bg-background px-1.5 py-px text-micro font-medium leading-tight text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
         >
           {mark.label}
         </button>

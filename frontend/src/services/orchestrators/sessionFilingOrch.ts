@@ -107,7 +107,7 @@ async function linesOfTopic(number: number): Promise<Array<{ projectId: string; 
   return found.flat().filter(({ record }) => !record.mergedInto && record.topics?.some(entry => entry.startsWith(`#${number} `)))
 }
 
-/** Put a topic of Threads, and the sessions that worked on it, under a line, in place of the one it was under. Null when none is named and it is under none. */
+/** Put a topic a tab keeps, and the sessions that worked on it, under a line, in place of the one it was under. Null when none is named and it is under none. */
 export const fileTopicOrch = (filing: TopicFiling): Promise<{ key: string; title: string } | null> => inTurn(() => fileTopicNow(filing))
 
 async function fileTopicNow({ line, topic, sessions }: TopicFiling): Promise<{ key: string; title: string } | null> {

@@ -124,12 +124,6 @@ function toOklch(colour: Rgb): [number, number, number] {
   return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, Math.hypot(a, bb), Math.atan2(bb, a) * 180 / Math.PI]
 }
 
-/** How far apart two colours look (OKLab). */
-function apart(a: Rgb, b: Rgb): number {
-  const [x, y] = [a, b].map(toOklch).map(([l, c, h]) => [l, c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)])
-  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2])
-}
-
 /** Cut to sRGB, as Chromium does with what the screen cannot show. */
 function fromOklch([L, c, h]: [number, number, number]): Rgb {
   const [a, b] = [c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)]
@@ -169,9 +163,9 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     const low: string[] = []
     for (const vars of grounds) {
       const rail = theme === 'classic' ? [] : ['--panel', '--panel-sunken']
-      for (const surface of ['--background', '--card', '--ground', '--sheet', '--paper', '--raised', '--selected-quiet', ...rail]) {
+      for (const surface of ['--background', '--card', '--ground', '--sheet', '--paper', '--raised', '--picked', ...rail]) {
         for (const text of ['--foreground', '--muted-foreground', '--info', '--success', '--warning', '--destructive']) {
-          if (['--raised', '--selected-quiet'].includes(surface) && text !== '--foreground') continue
+          if (['--raised', '--picked'].includes(surface) && text !== '--foreground') continue
           if (rail.includes(surface) && !text.endsWith('foreground')) continue
           const ratio = contrast(rgb(vars, text), rgb(vars, surface))
           if (ratio < 4.5) low.push(`${text} on ${surface}: ${ratio.toFixed(2)}`)
@@ -182,7 +176,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
         if (ratio < 4.5) low.push(`${text} on ${fill}: ${ratio.toFixed(2)}`)
       }
       // The quiet text of a selected row is the foreground at 75%.
-      for (const name of ['--raised', '--selected-quiet']) {
+      for (const name of ['--raised', '--picked']) {
         const fill = rgb(vars, name)
         const quiet = contrast(over(rgb(vars, '--foreground'), 0.75, fill), fill)
         if (quiet < 4.5) low.push(`quiet text on ${name}: ${quiet.toFixed(2)}`)
@@ -193,7 +187,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
       const hovered = over(rgb(vars, '--muted'), 0.6, card)
       for (const [name, ratio] of [
         ['a hovered row', contrast(rgb(vars, '--muted-foreground'), hovered)] as [string, number],
-        pale('info', card), pale('tone-violet', card), pale('tone-violet', rgb(vars, '--selected-quiet')),
+        pale('info', card), pale('tone-violet', card), pale('tone-violet', rgb(vars, '--picked')),
       ]) if (ratio < 4.5) low.push(`${name}: ${ratio.toFixed(2)}`)
     }
     expect(low).toEqual([])
@@ -324,7 +318,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     const low: string[] = []
     for (const vars of grounds) {
       for (const [mark, surface] of [
-        ['--ring', '--background'], ['--ring', '--card'], ['--ring', '--ground'], ['--ring', '--raised'], ['--ring', '--selected-quiet'],
+        ['--ring', '--background'], ['--ring', '--card'], ['--ring', '--ground'], ['--ring', '--raised'], ['--ring', '--picked'],
       ]) {
         const ratio = contrast(rgb(vars, mark), rgb(vars, surface))
         if (ratio < 3) low.push(`${mark} on ${surface}: ${ratio.toFixed(2)}`)
@@ -333,12 +327,11 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
-  // By day the raised surface is told by its shadow; in the dark only the fill does it.
+  // By day the raised surface is told by its shadow, a picked item by its line as well; in the dark only the fill does it.
   it('what is selected stands out from what it lies on', () => {
     const low: string[] = []
     for (const vars of grounds) {
-      const pairs: Array<[string, string, number]> = [['--selected-quiet', '--card', 1.12]]
-      if (dark) pairs.push(['--raised', '--background', 1.5])
+      const pairs: Array<[string, string, number]> = dark ? [['--picked', '--card', 1.12], ['--raised', '--background', 1.5]] : []
       for (const [fill, ground, least] of pairs) {
         const ratio = contrast(rgb(vars, fill), rgb(vars, ground))
         if (ratio < least) low.push(`${fill} on ${ground}: ${ratio.toFixed(2)}`)
@@ -458,11 +451,10 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     expect(low).toEqual([])
   })
 
-  it('the ring and a picked card show in any accent, and the words on that card read', () => {
+  it('the ring and the line of a picked item show in any accent, and the words on it read', () => {
     const low: string[] = []
     const accents = [...Object.values(MAC_ACCENTS.light), ...Object.values(MAC_ACCENTS.dark), ...Object.values(OWN_PICKS)]
-    const alphas = [...page.get('--shadow-card-picked')!.matchAll(/var\(--accent-line\) (\d+)%/g)].map(found => Number(found[1]) / 100)
-    expect(alphas).toHaveLength(2)
+    expect(css).toMatch(/\.ltm-picked \{ --picked-line: var\(--accent-line\); \}/)
     const margin = Number(/--bar-darkest\) \+ ([\d.]+)/.exec(css.slice(css.indexOf('--accent-line: oklch')))![1])
     const lines = (vars: Vars) => {
       const [darkest, lightest] = [Number(vars.get('--bar-darkest')) + margin, Number(vars.get('--bar-lightest')) - margin]
@@ -475,16 +467,9 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     const window = windowVars(page, theme, dark)
     for (const surface of ['--sidebar', '--frame']) for (const [hue, line] of lines(window)) check(`ring ${hue} on ${surface}`, contrast(line, rgb(window, surface)), 3)
     for (const vars of grounds) {
+      check('small words on a picked item', contrast(rgb(vars, '--muted-foreground'), rgb(vars, '--picked')), 4.5)
       for (const [hue, line] of lines(vars)) {
-        for (const surface of ['--background', '--card', '--ground', '--paper', '--raised', '--selected-quiet']) check(`ring ${hue} on ${surface}`, contrast(line, rgb(vars, surface)), 3)
-        const card = rgb(vars, '--card')
-        const washed = over(line, alphas[1], card)
-        check(`words on a picked card, ${hue}`, contrast(rgb(vars, '--muted-foreground'), washed), 4.5)
-        // At night the wash is seen, not guessed (6% was, at 0.04).
-        if (dark) check(`wash of a picked card, ${hue}`, apart(washed, card), 0.06)
-        // Told from the cards beside it by its edge, on the page and against its own fill.
-        const edge = over(line, alphas[0], card)
-        check(`picked edge ${hue}`, contrast(edge, washed), 1.5)
+        for (const surface of ['--background', '--card', '--ground', '--paper', '--raised', '--picked']) check(`ring ${hue} on ${surface}`, contrast(line, rgb(vars, surface)), 3)
       }
     }
     expect(low).toEqual([])

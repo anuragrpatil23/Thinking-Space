@@ -1,7 +1,7 @@
 import { DRAWING_CAPABILITIES_BLOCK, type DrawingCapabilityInputs, type DrawingCapabilityName, type DrawingCapabilityOutputs } from '@/services/lego_blocks/units/drawingCapabilityBlock'
 import { SESSIONS_CAPABILITIES_BLOCK, type SessionsCapabilityInputs, type SessionsCapabilityName, type SessionsCapabilityOutputs } from '@/services/lego_blocks/units/sessionsCapabilityBlock'
 import { SETTINGS_CAPABILITIES_BLOCK, type SettingsCapabilityInputs, type SettingsCapabilityName, type SettingsCapabilityOutputs } from '@/services/lego_blocks/units/settingsCapabilityBlock'
-import { THREADS_CAPABILITIES_BLOCK, type ThreadsCapabilityInputs, type ThreadsCapabilityName, type ThreadsCapabilityOutputs } from '@/services/lego_blocks/units/threadsCapabilityBlock'
+import { tabCapabilitiesBlock } from '@/services/lego_blocks/units/tabCommandBlock'
 import type { SkillCheckBlock, SkillContractBlock } from '@/services/lego_blocks/units/skillContractBlock'
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import type {
@@ -33,7 +33,6 @@ export interface CapabilityActor {
 
 export type CapabilityName =
   | DrawingCapabilityName
-  | ThreadsCapabilityName
   | SettingsCapabilityName
   | SessionsCapabilityName
   | 'read_note'
@@ -91,7 +90,7 @@ export type CapabilityName =
   | 'ai_activity.chains.list'
   | 'ai_activity.session.set_project'
 
-export interface CapabilityInputMap extends DrawingCapabilityInputs, SessionsCapabilityInputs, SettingsCapabilityInputs, ThreadsCapabilityInputs {
+export interface CapabilityInputMap extends DrawingCapabilityInputs, SessionsCapabilityInputs, SettingsCapabilityInputs {
   'read_note': {
     path: string
   }
@@ -424,7 +423,7 @@ export interface CapabilityInputMap extends DrawingCapabilityInputs, SessionsCap
   }
 }
 
-export interface CapabilityOutputMap extends DrawingCapabilityOutputs, SessionsCapabilityOutputs, SettingsCapabilityOutputs, ThreadsCapabilityOutputs {
+export interface CapabilityOutputMap extends DrawingCapabilityOutputs, SessionsCapabilityOutputs, SettingsCapabilityOutputs {
   'read_note': {
     path: string
     exists: boolean
@@ -698,7 +697,6 @@ export interface CapabilityDefinition {
 
 export const CAPABILITY_REGISTRY: CapabilityDefinition[] = [
   ...DRAWING_CAPABILITIES_BLOCK,
-  ...THREADS_CAPABILITIES_BLOCK,
   ...SETTINGS_CAPABILITIES_BLOCK,
   ...SESSIONS_CAPABILITIES_BLOCK,
   {
@@ -976,6 +974,9 @@ export const CAPABILITY_REGISTRY: CapabilityDefinition[] = [
   },
 ]
 
+/** The app's, and those the person's own tabs bring to the command line, whose names no type here can know. */
+export const allCapabilitiesBlock = (): CapabilityDefinition[] => [...CAPABILITY_REGISTRY, ...tabCapabilitiesBlock() as CapabilityDefinition[]]
+
 export function getCapabilityDefinition(name: CapabilityName): CapabilityDefinition | undefined {
-  return CAPABILITY_REGISTRY.find(capability => capability.name === name)
+  return allCapabilitiesBlock().find(capability => capability.name === name)
 }

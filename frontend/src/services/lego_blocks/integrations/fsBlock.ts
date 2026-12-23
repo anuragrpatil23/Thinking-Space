@@ -13,6 +13,7 @@ import {
 import { getStoredVaultRoot, setStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { notifyFileChanged } from '@/services/lego_blocks/units/crossWindowSyncBlock'
 import type { SystemApiBlock } from '@/services/lego_blocks/units/systemApiBlock'
+import type { DebugHostSnapshotBlock } from '@/services/lego_blocks/units/debugHostSnapshotTypesBlock'
 import type { WebPageApiBlock } from '@/services/lego_blocks/units/webPageApiBlock'
 import type { GithubThreadsApiBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 import type { ClaudeSessionsApiBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
@@ -282,34 +283,7 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock, SystemApiB
   sourceRebuildApply?(newAppPath: string): Promise<{ ok: boolean; error?: string }>
   onSourceRebuildProgress?(handler: (event: { step: string; message: string; type: string }) => void): () => void
   onSourceRebuildDone?(handler: (result: { ok: boolean; newAppPath?: string; error?: string }) => void): () => void
-  debugPerformanceSnapshot?(): Promise<{
-    appCpuPercent: number
-    appMemoryWorkingSetBytes: number
-    appMemoryPeakWorkingSetBytes: number
-    processCount: number
-    threadCount: number | null
-    browserProcessCount: number
-    rendererProcessCount: number
-    utilityProcessCount: number
-    gpuProcessCount: number
-    logicalCpuCount: number
-    gpuProcessCpuPercent: number | null
-    gpuProcessMemoryWorkingSetBytes: number | null
-    gpuRenderer: string | null
-    gpuModel: string | null
-    gpuFeatureStatus: Record<string, string>
-    topProcesses: Array<{
-      pid: number
-      type: string
-      name: string | null
-      serviceName: string | null
-      cpuPercent: number
-      idleWakeupsPerSecond: number
-      workingSetBytes: number
-      peakWorkingSetBytes: number
-      threads: number | null
-    }>
-  }>
+  debugPerformanceSnapshot?(): Promise<DebugHostSnapshotBlock>
   // Write-through into main, read at the next launch: the region (--lang).
   regionFormatSetPersisted?(locale: string | null): Promise<void>
   // Vault write prefs — gates the raw-signal harvesters (Apple Screen Time,

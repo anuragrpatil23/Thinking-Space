@@ -27,7 +27,7 @@ export function useTabPlaceBlock<T>(tabId: string, initial: T): [T, (next: T | (
 }
 
 /**
- * Goes to another tab, at the place given: `openTab('threads', { page: 96, side: null })`. Back returns
+ * Goes to another tab, at the place given: `openTab('plants', { page: 96, side: null })`. Back returns
  * here. The place is what that tab keeps with useTabPlaceBlock; without one it opens as it was left.
  */
 export function useOpenTabBlock(): (tabId: string, place?: unknown) => void {

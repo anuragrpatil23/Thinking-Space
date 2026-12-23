@@ -19,7 +19,7 @@ A tab imports from the five, `react`, `lucide-react` (icons) and its own folder.
 | **DataKit** | what the tab keeps: records, logs, settings, files, SQL, finding notes | [datakit.md](kit/datakit.md) |
 | **DocumentKit** | notes, handwriting, PDFs, spreadsheets, zips | [documentkit.md](kit/documentkit.md) |
 | **ServiceKit** | the web, keys and sign-ins, mail, fetching by itself | [servicekit.md](kit/servicekit.md) |
-| **AIKit** | asking an AI; the AI sessions on this Mac; Threads | [aikit.md](kit/aikit.md) |
+| **AIKit** | asking an AI; the AI sessions on this Mac; So Far | [aikit.md](kit/aikit.md) |
 
 **UIKit here is Thinking Space's own, imported from `@/components/kit/UIKit`. It is not Apple's UIKit, which only the Swift files in `frontend/ios` use (`import UIKit`).**
 
@@ -176,7 +176,6 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show what an AI session is doing, or read its transcript | `useNamedSessionsBlock`, `SessionTranscriptBlock` |
 | list AI sessions that are over: what each did, its transcript, a way to resume it | `SessionTimelineBlock` |
 | see the pictures and mockups an AI session showed | `SessionShownFilesBlock` |
-| show what sessions showed about a topic of Threads | `useThreadRoundsBlock` |
 
 ## Adding a piece to the kit
 

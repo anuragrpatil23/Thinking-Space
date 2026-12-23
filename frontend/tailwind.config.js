@@ -92,7 +92,8 @@ export default {
           slate: tone('tone-slate'),
         },
         /* What is selected: units/ui/selectedStyleBlock.ts. */
-        selected: { quiet: colour('selected-quiet'), 'accent-icon': 'var(--selected-accent-icon)', 'accent-solid': 'var(--selected-accent-solid)', 'accent-digit': 'var(--selected-accent-digit)', 'accent-over': 'var(--done-over)', 'accent-press': 'var(--done-press)' },
+        picked: colour('picked'),
+        selected: { 'accent-icon': 'var(--selected-accent-icon)', 'accent-solid': 'var(--selected-accent-solid)', 'accent-digit': 'var(--selected-accent-digit)', 'accent-over': 'var(--done-over)', 'accent-press': 'var(--done-press)' },
         sheet: colour('sheet'),
         paper: colour('paper'),
         popover: colour('popover'),
@@ -149,7 +150,6 @@ export default {
         "press-off": "var(--shadow-press-off)",
         "press-edge-down": "var(--shadow-press-edge-down)",
         "card-over": "var(--shadow-card-over)",
-        "card-picked": "var(--shadow-card-picked)",
         edge: "var(--shadow-edge)",
         float: "var(--shadow-float)",
         modal: "var(--shadow-modal)",

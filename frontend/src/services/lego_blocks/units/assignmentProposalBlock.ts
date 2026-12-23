@@ -82,7 +82,7 @@ export interface AssignmentProposalBlock {
    */
   proposedBy: string
   proposedAt: string
-  /** The span the claim is about, where that is not the sitting it was made in: a topic in Threads was worked on from one moment to another. */
+  /** The span the claim is about, where that is not the sitting it was made in: a tab's topic was worked on from one moment to another. */
   since?: string
   until?: string
 }

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { weekShareUsedBlock } from '@/services/lego_blocks/units/weekShareUsedBlock'
-import { weekShareInBlock, writeWeekShareBlock } from '@/services/lego_blocks/units/threadPostBlock'
 
 const T = Date.UTC(2026, 11, 22, 12) / 1000
 const END = T + 3 * 24 * 3600
@@ -21,16 +20,5 @@ describe('how much of the week was used', () => {
   it('says when nothing was measured, and when that week has ended', () => {
     expect(weekShareUsedBlock('', { since, sessionIds: ['a'], now: T * 1000 })).toMatchObject({ percent: 0, isMeasured: false, isOver: false })
     expect(weekShareUsedBlock(log, { since, sessionIds: ['a'], now: (END + 60) * 1000 }).isOver).toBe(true)
-  })
-})
-
-describe('a share of the week, as the person gives it', () => {
-  const post = (text: string, session: string | null = null, at = '1') => ({ text, session, at })
-  it('is their last word on it, and never a session\'s', () => {
-    const given = post(writeWeekShareBlock({ to: 'my-app-coordinator', share: 10 }))
-    expect(weekShareInBlock([given, post('Thanks'), post(writeWeekShareBlock({ to: 'my-app-coordinator', share: 90 }), 'w-a')])).toEqual({ to: 'my-app-coordinator', share: 10, at: '1' })
-    expect(weekShareInBlock([given, post('@my-app-coordinator work through #ideas with 20 % of the week', null, '2')])).toMatchObject({ share: 20, at: '2' })
-    expect(weekShareInBlock([given, post(writeWeekShareBlock({ to: 'my-app-coordinator', share: null }))])).toBeNull()
-    expect(weekShareInBlock([post('@x Work through #ideas with 900% of this week.')])).toBeNull()
   })
 })

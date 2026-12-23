@@ -139,7 +139,7 @@ export async function benchSwitches(opts, { openSession }) {
     if (opts.why) await page.evaluate((n) => { window.__switchProbeWhy = n }, opts.why)
     const railHrefs = await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-ltm-nav-region="rail"] a[href]')].map((a) => a.getAttribute('href')))])
     const root = new URL(base).pathname
-    const hrefs = railHrefs.length ? railHrefs : ['thinking-space', 'webull', 'thinking-organizer', 'reading', 'si-research', 'tab/threads', 'vault-graph', 'settings', ''].map((p) => `${root}/${p}`)
+    const hrefs = railHrefs.length ? railHrefs : ['thinking-space', 'webull', 'thinking-organizer', 'reading', 'si-research', 'vault-graph', 'settings', ''].map((p) => `${root}/${p}`)
     const wanted = opts.pages.filter((p) => p !== '' && p !== 'thinking-space' && p !== 'settings')
     const places = wanted.length ? hrefs.filter((h) => wanted.some((w) => h.includes(w))) : hrefs
     console.log(`places: ${places.join(' ')}`)

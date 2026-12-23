@@ -7,7 +7,7 @@ import { Bookmark, Check, ChevronRight, Circle, Layers, Star } from 'lucide-reac
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { RssThemeDigestEntryBlock } from './RssDayListBlock'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
-import { FOCUS_RING_CLASS_BLOCK, SELECTED_ROW_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { FOCUS_RING_CLASS_BLOCK, SELECTED_ROW_CLASS_BLOCK, SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { rssAgeTextBlock, rssTimeTextBlock } from '@/services/lego_blocks/units/rssDateTextBlock'
 import { rssRowIdBlock, type RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import type { RssColumnSourceBlock } from '@/services/lego_blocks/units/rssSourceColumnBlock'
@@ -226,7 +226,7 @@ function DigestRowBlock({ entry, active, onOpen, onKeyDown }: {
       aria-current={active || undefined}
       onClick={() => onOpen(entry)}
       onKeyDown={onKeyDown}
-      className={cn(ROW_CLASS, active ? 'bg-selected-quiet outline-none' : cn('hover:bg-muted/60', FOCUS_RING_CLASS_BLOCK))}
+      className={cn(ROW_CLASS, active ? SELECTED_ITEM_CLASS_BLOCK : cn('hover:bg-muted/60', FOCUS_RING_CLASS_BLOCK))}
     >
       <span className="flex w-[18px] shrink-0 justify-center pt-0.5"><Layers className="h-3.5 w-3.5 text-tone-violet-vivid" aria-hidden /></span>
       <span className="min-w-0 flex-1">
@@ -282,7 +282,7 @@ const RssReadingRowBlock = memo(function RssReadingRowBlock({
       className={cn(
         // No colour transition: the selection must land the moment a key is pressed
         ROW_CLASS,
-        isSelected ? 'bg-selected-quiet outline-none' : FOCUS_RING_CLASS_BLOCK,
+        isSelected ? SELECTED_ITEM_CLASS_BLOCK : FOCUS_RING_CLASS_BLOCK,
         !isSelected && removal !== 'picked' && 'hover:bg-muted/60',
         removal === 'picked' && 'bg-destructive-vivid/10 hover:bg-destructive-vivid/15',
       )}

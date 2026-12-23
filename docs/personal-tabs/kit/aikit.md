@@ -1,10 +1,10 @@
 # AIKit: asking an AI, and the AI sessions on this Mac
 
-**To ask an AI something, read only the first part.** The rest is about Claude Code sessions, the plan's week, and Threads (work kept as conversations on GitHub).
+**To ask an AI something, read only the first part.** The rest is about Claude Code sessions, the plan's week, and So Far.
 
 Everything on this page comes from AIKit: `import { askTabAiOrch } from '@/components/kit/AIKit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
 
-On this page: [Asking](#asking), [AI sessions](#ai-sessions), [The plan's week](#the-plans-week), [Threads and So Far](#threads-and-so-far).
+On this page: [Asking](#asking), [AI sessions](#ai-sessions), [The plan's week](#the-plans-week), [So Far](#so-far).
 
 ## Asking
 
@@ -41,27 +41,8 @@ Give the button `busy` with `useTabTaskBlock` ([UIKit](uikit-pages.md#nothing-to
 | `usePlanWeekBlock` | Where the week of the person's Claude plan stands: `usePlanWeekBlock()` → a `PlanWeekBlock` `{ percent, endsAt }` (`endsAt` ISO), or `null` where it is not known: outside the desktop app, without a plan, or when the last reading is of a week that has ended. |
 | `useWeekShareUsedBlock` | How much of the week's usage some Claude Code sessions have taken since a moment: `useWeekShareUsedBlock(since, sessionIds)` → a `WeekShareUsedBlock` `{ percent, isMeasured, endsAt, isOver }`, or `null` until read and while `since` is `null`. `percent` is of the whole week, measured from the plan's own meter; when `isMeasured` is false, 0 only means not known. |
 
-## Threads and So Far
-
-**Only for a page about Threads or So Far**, such as Build. Not a way to read GitHub: for that, `requestWithTabSecretOrch` in [ServiceKit](servicekit.md#keys-and-sign-ins).
+## So Far
 
 | Piece | What it does |
 |---|---|
-| `githubThreadsOrch` | Conversations kept as issues in the private GitHub repository the person chose in Settings (Projects, Conversations on GitHub; until then, their own one called `threads`), with the GitHub token saved in Settings: `available`, `known` (what was read last, at once), `look` (ask what is new, or everything), `brief` (the words of a brief attached to an issue, by the `briefArtifact` of the post that names it; text from the network, so show it with `MarkdownTextBlock`), `comment`, `open` (one inside another), `move` (inside another instead of where it is), `close`, `removeLabel`. `known` and `look` give the `GithubThreadIssueBlock`s with a `revision`; pass the one on screen to `look` and it gives `null` when nothing changed. Call `known` after a write: it already has it. No other repository can be reached. Desktop app only. |
-| `GithubThreadsErrorBlock` | **An error to catch, not something to draw.** What each call of `githubThreadsOrch` throws. Its `problem` is `no-token`, `no-access`, `read-only`, `public` or `failed`, so the page can say what to fix. |
-| `readThreadPostBlock` | What a post in that repository says: `readThreadPostBlock(body)` → a `ThreadPostBlock` `{ session, to, text, work }`. `session` is the AI session that wrote it with `thinkspc threads` (null for the person's own), `to` whom it asks to look, and `work` a `ThreadWorkMarkBlock` when it says a session started on the topic, stopped, or has a result (`checks`, `review`, `link`). A post with a brief has `briefArtifact`, the number of the document attached to the topic, or, in older ones, `brief`, its words. |
-| `isQuietThreadPostBlock` | Whether a post only says that a session started or stopped: true, but nothing to read. |
-| `threadWorkSpellsBlock` | From when to when each session was on a topic, out of its posts, oldest first: `ThreadWorkSpellBlock`s `{ session, id, from, until }`, `until` null while it is on it. A session that took the topic over, or was opened anew under its name, ends the one before; a result ends everyone's. |
-| `threadWorkersSinceBlock` | Whose usage counts for a share of the week given at a moment: `threadWorkersSinceBlock(posts, since)` → the ids of the sessions that were on the topic then or later. `thinkspc threads share` counts the same. |
-| `threadGivenBlock` | What a topic was given last (`threads give`): `{ share, until, at }`, or `null`. How much is used: `useWeekShareUsedBlock` with `threadWorkersSinceBlock`. |
-| `threadHearerBlock` | The session that is woken by the person's words in a topic: the one they name with @, else the one that spoke last. Takes the posts before, the opening too, and the words. |
-| `threadAnsweredBlock` | The session their last words went to, whether nobody has spoken since, and whether it is still on the topic; or `null`. |
-| `threadStateBlock` | The post that says where the work on a topic stands now (`threads state`, `threads pause`), or `null`. |
-| `readThreadStatePageBlock`, `THREAD_STATE_FOR_PERSON_BLOCK` | That post's words in parts: `lead`, one sentence for the person, and `parts`, a list under each heading. The second names the headings the person reads; fold the others. Type `ThreadStatePageBlock`. |
-| `threadRemindOnBlock` | The day from which a topic waits for the person (`threads remind`), or `null` when none is named or they spoke in it since. |
-| `threadPausedBlock` | The words a topic was set aside with (`threads pause`), or `null` when it is not, or was taken up again. |
-| `weekShareInBlock` | The part of the week the person last gave a coordinator for a project's ideas, out of a channel's posts, oldest first: `{ to, share, at }`, or `null` when there is none or it was ended. Only the person's own posts count. `thinkspc threads share` reads the same. |
-| `writeWeekShareBlock` | The sentence that gives it, or ends it with `share: null`: `writeWeekShareBlock({ to, share: 10 })`. Post it as the person in the project's general channel. |
 | `readSoFarSectionsOrch` | The sections of one project in So Far, and its lines with the topics each names, as a `SoFarSectionsBlock` `{ sections, lines }`: for a tab that puts its own things where they belong there. `readSoFarSectionsOrch(project)` takes any name of the project; `null` when So Far has no sections for it. It reads and never writes. |
-| `useThreadRoundsBlock`, `useLatestThreadRoundsBlock` | What sessions showed the person about a topic of Threads in their own windows, kept by a hook in this Mac's copy of the Threads repo: `useThreadRoundsBlock(topicNumber)` gives them oldest first (`ThreadRoundBlock`: when, by which session, its words, the files, the person's answer), `useLatestThreadRoundsBlock()` the time of each topic's latest. They follow the folder as it changes. Empty where there are none, where that folder is not linked (Settings, Projects), on the web and on iPhone. |
-| `readThreadRoundPictureOrch`, `readThreadRoundPageOrch`, `threadRoundPathOrch` | One of a round's files (a `ThreadRoundFileBlock`), as `(topic, file)`: a picture as an address for `OpeningPictureBlock`, a page's HTML for `OpeningPageBlock`, and where it is on this Mac, to copy. |

@@ -2,14 +2,19 @@
 // the words alone, in a terminal and out of it, since every session that runs
 // one reads all of it. `--json` still gives everything.
 
+import { tabCommandsBlock } from '../../src/services/lego_blocks/units/tabCommandBlock'
 import type { CapabilityOutputMap } from '../../src/services/lego_blocks/integrations/capabilityRegistryBlock'
 
 type Listed = CapabilityOutputMap['ai_activity.undertakings.list']
 
 const isWords = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
 
+/** The groups of commands that all answer in words: `sessions`, and those the tabs bring. */
+export const groupsInWords = (): string[] => ['sessions', ...tabCommandsBlock().map(({ group }) => group)]
+
 /** Whether a command, as it was typed, answers in words unless JSON is asked for. */
-export const answersInWords = (typed: readonly string[]): boolean => /^(?:threads[. ]|threads$|sessions[. ]|sessions$|ai_activity\.undertakings\.list |skill[. ](?:get|file) )/.test(`${typed.slice(0, 2).join(' ')} `)
+export const answersInWords = (typed: readonly string[]): boolean =>
+  groupsInWords().includes(typed[0]?.split('.')[0]) || /^(?:ai_activity\.undertakings\.list |skill[. ](?:get|file) )/.test(`${typed.slice(0, 2).join(' ')} `)
 
 /** So Far's sections in their order, and under each its lines: key and title. */
 function linesOf({ undertakings, sections }: Listed): string {

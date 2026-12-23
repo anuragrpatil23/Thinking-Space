@@ -9,6 +9,7 @@ import { tagLookupKeyBlock } from '@/services/lego_blocks/units/tagBlock'
 import { rssAgeTextBlock, rssTimeTextBlock } from '@/services/lego_blocks/units/rssDateTextBlock'
 import { cn } from '@/lib/utils'
 import TagLabelBlock from '@/components/lego_blocks/units/TagLabelBlock'
+import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 // Memoised: moving the selection re-renders only the two rows whose
 // `isSelected` changed, not every row of every day in the list.
@@ -55,6 +56,7 @@ function FeedItemRowImpl({
     <button
       type="button"
       ref={node => { registerItemButton(rowId, node) }}
+      aria-current={(!deleteMode && isSelected) || undefined}
       onClick={() => handleItemClick(item, rowId)}
       onKeyDown={event => onItemKeyDown(rowId, event)}
       className={cn(
@@ -63,7 +65,7 @@ function FeedItemRowImpl({
         'flex w-full items-start gap-2 border-b border-border/40 px-3 py-3 text-left text-xs outline-none focus-visible:outline-none focus-visible:ring-0',
         deleteMode && isPendingDelete && 'border-destructive-vivid/30 bg-destructive-vivid/10 hover:bg-destructive-vivid/15',
         deleteMode && !isPendingDelete && 'opacity-40',
-        !deleteMode && isSelected && 'border-[var(--ltm-explorer-selected-color,#c73773)] bg-[var(--ltm-explorer-selected-color,#c73773)] text-white hover:bg-[var(--ltm-explorer-selected-color,#c73773)]',
+        !deleteMode && isSelected && SELECTED_ITEM_CLASS_BLOCK,
         !deleteMode && !isSelected && 'hover:bg-muted/40',
         !deleteMode && !isSelected && item.read && 'opacity-55',
       )}
@@ -78,13 +80,13 @@ function FeedItemRowImpl({
           <>
             <span className={cn(
               'text-nano font-medium leading-none tabular-nums',
-              isSelected ? 'text-white/70' : 'text-muted-foreground/50',
+              'text-muted-foreground/50',
             )}>
               {idx + 1}
             </span>
             {item.read
-              ? <Check className={cn('h-3 w-3', isSelected ? 'text-white/70' : 'text-muted-foreground/50')} />
-              : <Circle className={cn('h-3 w-3', isSelected ? 'fill-white text-white' : 'fill-primary/70 text-primary/70')} />}
+              ? <Check className={cn('h-3 w-3', 'text-muted-foreground/50')} />
+              : <Circle className={cn('h-3 w-3', 'fill-primary/70 text-primary/70')} />}
           </>
         )}
       </span>
@@ -101,15 +103,15 @@ function FeedItemRowImpl({
         {item.aiSummary && !isPendingDelete ? (
           <div className={cn(
             'mt-0.5 line-clamp-3 text-caption leading-snug',
-            isSelected ? 'text-white/85' : 'text-muted-foreground',
+            'text-muted-foreground',
           )}>
-            <span className={cn('mr-1 rounded px-1 py-px text-nano font-semibold', isSelected ? 'bg-white/20 text-white' : 'bg-tone-violet-vivid/15 text-tone-violet')} title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI</span>
+            <span className={cn('mr-1 rounded px-1 py-px text-nano font-semibold bg-tone-violet-vivid/15 text-tone-violet')} title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI</span>
             {item.aiSummary.text.replace(/\n/g, ' ')}
           </div>
         ) : item.description && !isPendingDelete && (
           <div className={cn(
             'mt-0.5 line-clamp-2 text-caption leading-snug',
-            isSelected ? 'text-white/75' : 'text-muted-foreground',
+            'text-muted-foreground',
           )}>
             {item.description}
           </div>
@@ -117,13 +119,13 @@ function FeedItemRowImpl({
         {(item.pubDate || sourceLabel) && !isPendingDelete && (
           <div className={cn(
             'mt-0.5 flex items-center gap-1 text-micro leading-tight',
-            isSelected ? 'text-white/60' : 'text-muted-foreground/70',
+            'text-muted-foreground/70',
           )}>
             {/* The merged inbox mixes feeds, so each row has to name its source. */}
             {sourceLabel && (
               <span className={cn(
                 'min-w-0 max-w-[45%] truncate font-medium',
-                isSelected ? 'text-white/75' : 'text-muted-foreground',
+                'text-muted-foreground',
               )}>
                 {sourceLabel}
               </span>
@@ -138,7 +140,7 @@ function FeedItemRowImpl({
                 <span className="min-w-0 truncate" title={alsoInTitle}>{alsoInLabel}</span>
               </>
             )}
-            <RssItemAnnotationMarksBlock itemId={item.id} inverted={isSelected} className="ml-auto" />
+            <RssItemAnnotationMarksBlock itemId={item.id} className="ml-auto" />
           </div>
         )}
         {hasMeta && !isPendingDelete && (
@@ -146,17 +148,17 @@ function FeedItemRowImpl({
             {item.keep && (
               <Bookmark className={cn(
                 'h-3 w-3 shrink-0',
-                isSelected ? 'fill-white/80 text-white/80' : 'fill-warning-vivid text-warning-vivid',
+                'fill-warning-vivid text-warning-vivid',
               )} />
             )}
             {item.important && (
               <Star className={cn(
                 'h-3 w-3 shrink-0',
-                isSelected ? 'fill-white/80 text-white/80' : 'fill-tone-rose-vivid text-destructive',
+                'fill-tone-rose-vivid text-destructive',
               )} />
             )}
             {item.tags?.map(tag => (
-              <TagLabelBlock key={tag} tag={tag} color={tagColors[tagLookupKeyBlock(tag)]} inverted={isSelected} />
+              <TagLabelBlock key={tag} tag={tag} color={tagColors[tagLookupKeyBlock(tag)]} />
             ))}
           </div>
         )}
@@ -164,7 +166,7 @@ function FeedItemRowImpl({
       <span className={cn(
         'shrink-0 whitespace-nowrap text-micro',
         deleteMode && isPendingDelete ? 'text-destructive/50' : '',
-        !deleteMode && isSelected ? 'text-white/70' : 'text-muted-foreground',
+        'text-muted-foreground',
       )}>
         {rssAgeTextBlock(item.pubDate)}
       </span>

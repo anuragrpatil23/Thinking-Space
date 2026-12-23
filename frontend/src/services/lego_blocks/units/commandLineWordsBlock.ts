@@ -1,5 +1,5 @@
 /**
- * Words without a flag, put under theirs: `threads post 12 "words"` is `--where=12 --text=words`.
+ * Words without a flag, put under theirs: `comment 12 "words"` is `--where=12 --text=words`.
  * `-` for the field named `stdin` means it comes on stdin. `switches` are flags that say yes by being there.
  */
 export function flagWordsBlock(name: string, positions: readonly string[], args: string[], stdin?: string, switches: readonly string[] = []): string[] {

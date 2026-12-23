@@ -13,7 +13,7 @@
 // walls are tried before every start; one that is open means the app is not started.
 /* global window, document, location -- used inside evaluate, which runs in the page or in main */
 import { createServer } from 'node:http'
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { buildApp, makeRoom } from './copy.mjs'
@@ -182,6 +182,74 @@ const checks = {
     await words(live.page, 'Appearance')
     await words(live.page, 'Folder and sync')
     await picture('settings')
+  },
+  /** The error log and crash reports (docs/reference/blocks/problems.md), in the copy's own log folder. */
+  async problems() {
+    let { app, page } = live
+    const folder = await app.evaluate(({ app: main }) => main.getPath('logs'))
+    if (!folder.startsWith(join(room.home, 'Library', 'Logs'))) fail(`the log is not in the room but in ${folder}`)
+    const names = () => readdirSync(folder)
+    const errors = () => names().filter((name) => name.startsWith('errors-')).map((name) => readFileSync(join(folder, name), 'utf8')).join('')
+    const crashes = (kind) => names().filter((name) => name.endsWith(`-${kind}.txt`))
+    const line = (words) => page.getByRole('status').filter({ hasText: words })
+    const none = async (when) => { await sleep(1500); if (await line('unexpectedly').count()) fail(`the quiet line stands ${when}`) }
+
+    // An error in the page, three times, with a key and a note's name in the address
+    await go(page, fileRoute('Garden plan.md'))
+    await page.evaluate(() => { for (const wait of [0, 300, 600]) setTimeout(() => { throw new Error('look-app broke on purpose, password=lovelace1815') }, wait) })
+    await until('the error in the log', () => existsSync(folder) && /look-app broke on purpose.*\(3 times/.test(errors()), 12_000)
+    const found = errors()
+    if (found.includes('lovelace')) fail('a password stands in the log')
+    if (found.includes('Garden')) fail('the note’s name from the address stands in the log')
+    if (!/\/thinking-space {2}.*broke on purpose[^\n]*\n {4}at /.test(found)) fail(`the page or where it happened is not in the log: ${JSON.stringify(found.slice(0, 600))}`)
+    for (const name of names()) if (statSync(join(folder, name)).mode & 0o077) fail(`others can read ${name}`)
+
+    // A helper, then the page's own process
+    await app.evaluate(({ app: main }) => { process.kill(main.getAppMetrics().find(({ type }) => type === 'Utility').pid, 'SIGKILL') })
+    await until('the report of a helper', () => crashes('helper').length === 1)
+    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].webContents.forcefullyCrashRenderer() })
+    await until('the report of the page', () => crashes('page').length === 1)
+    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].webContents.reload() })
+    await until('the quiet line for the window', () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript('document.body.innerText.includes("window stopped unexpectedly")')), 15_000)
+    await picture('problems-window')
+
+    // A normal quit is no crash, and what was said is not said again
+    await quit(); ({ app, page } = await open())
+    await none('after a normal quit')
+    if (crashes('app').length + crashes('stopped').length) fail('a normal quit was called a crash')
+
+    // Main killed from outside: a report, but no crash. Files of last month go at the start.
+    writeFileSync(join(folder, 'errors-2020-01-01.txt'), 'old')
+    writeFileSync(join(folder, 'notes-2020-01-01.txt'), 'not ours')
+    room.killAll(); live = null; ({ app, page } = await open())
+    await none('after somebody killed the app')
+    if (existsSync(join(folder, 'errors-2020-01-01.txt'))) fail('an old log was not cleared')
+    if (!existsSync(join(folder, 'notes-2020-01-01.txt'))) fail('a file that is not the log’s was cleared')
+    await quit()
+    await until('the report of a run that was stopped', () => crashes('stopped').length === 1)
+
+    // The same with a crash report by macOS, made up in its place: nothing may crash for real here
+    await open()
+    const run = JSON.parse(readFileSync(join(folder, 'last-run.json'), 'utf8'))
+    const told = join(room.home, 'Library', 'Logs', 'DiagnosticReports')
+    const time = (ms) => `${new Date(ms).toISOString().slice(0, 23).replace('T', ' ')} +0000`
+    room.killAll(); live = null
+    mkdirSync(told, { recursive: true })
+    writeFileSync(join(told, 'Look.ips'), `{"bug_type":"309"}\n{ "captureTime" : "${time(Date.now())}", "pid" : ${run.pid}, "procLaunch" : "${time(run.startedAt)}", "exception" : {"type":"EXC_BAD_ACCESS","signal":"SIGSEGV"} }`)
+    ;({ app, page } = await open())
+    await line('closed unexpectedly').waitFor()
+    if (crashes('app').length !== 1) fail('no report of the crash')
+    await picture('problems-line')
+    await page.getByRole('button', { name: 'Show report' }).click()
+    await words(page, 'Problems')
+    await page.getByRole('button', { name: /closed unexpectedly/ }).first().click()
+    await page.getByRole('button', { name: 'Copy report' }).first().waitFor()
+    await picture('problems-about')
+    await app.evaluate(({ Menu }) => { Menu.getApplicationMenu().items.find(({ label }) => label === 'Tools').submenu.items.find(({ label }) => label.startsWith('Show Error Log')).click() })
+    await until('the report in Finder', async () => (await app.evaluate(() => global.__lookApp.asked)).some((each) => each.startsWith('shell.showItemInFolder') && each.includes('-app.txt')), 3000)
+    await page.reload()
+    await page.locator('a[href*="/settings"]').first().waitFor()
+    await none('a second time')
   },
   async quit() {
     const typed = 'Typed just before quitting.'

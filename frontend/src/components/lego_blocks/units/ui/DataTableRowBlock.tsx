@@ -4,6 +4,7 @@ import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/Co
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import type { DataTableColumnBlock, DataTableRowPlaceBlock, DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { cn } from '@/lib/utils'
+import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 // Solid tints, mixed into the panel's own colour: a pinned cell takes its
 // row's background, and the rest of the row slides under it.
@@ -146,9 +147,10 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
           pins > 0 && 'bg-card',
           (onOpen || !isWhole) && 'transition-colors focus-visible:outline-none',
           // A pinned cell is solid, so a pinned table's hover is a solid tint across the row.
-          (onOpen || (!isWhole && !spec.inText)) && (pins > 0 ? '[&:hover:not([data-in])]:bg-muted focus-visible:bg-muted' : '[&:hover:not([data-in])]:bg-muted/50 focus-visible:bg-muted/50'),
-          tone && TABLE_ROW_TONE_CLASS_BLOCK[tone],
-          isPicked && 'bg-selected-quiet',
+          !isPicked && (onOpen || (!isWhole && !spec.inText)) && (pins > 0 ? '[&:hover:not([data-in])]:bg-muted focus-visible:bg-muted' : '[&:hover:not([data-in])]:bg-muted/50 focus-visible:bg-muted/50'),
+          // A picked row has its own fill, and keeps it under the pointer.
+          tone && (!isPicked || tone === 'quiet') && TABLE_ROW_TONE_CLASS_BLOCK[tone],
+          isPicked && SELECTED_ITEM_CLASS_BLOCK,
           isLeading && 'text-muted-foreground',
           spec.rowClassName?.(row),
         )}

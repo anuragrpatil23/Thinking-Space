@@ -14,6 +14,7 @@ This folder is everything an agent needs to build one.
 | [DATA.md](DATA.md) | how a tab keeps what the person gives it, and which structure to pick |
 | [STARTERS.md](STARTERS.md) | the working tabs to copy from |
 | [EXAMPLES.md](EXAMPLES.md) | three whole tabs that show what one can do, which anyone can try from Settings |
+| [COMMANDS.md](COMMANDS.md) | the rare tab whose work sessions also do from a terminal: its own `thinkspc` commands |
 | [ENGINES.md](ENGINES.md) | the rare tab that needs more than a page can do: its own code in the app's main process, with the person's yes |
 | [TESTS.md](TESTS.md) | how a tab tests its own code, against real documents kept out of every repository |
 

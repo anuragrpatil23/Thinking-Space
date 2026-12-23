@@ -29,6 +29,16 @@ describe('personal tab discovery', () => {
     expect(problems.find(problem => problem.path.includes('renamed'))?.reason).toContain('same as its folder')
   })
 
+  it('takes the rows of a settings page for the search, and none without the page', () => {
+    const settingsRows = [{ label: 'Beds', words: 'garden' }]
+    const { tabs, problems } = collectPersonalTabsBlock({
+      '../my-tabs/rows/tab.tsx': tab('rows', { settings: async () => ({ default: Icon }), settingsRows }),
+      '../my-tabs/no-page/tab.tsx': tab('no-page', { settingsRows }),
+    })
+    expect(tabs.map(entry => entry.settingsRows)).toEqual([settingsRows])
+    expect(problems.map(problem => problem.reason)).toEqual([expect.stringContaining('settingsRows')])
+  })
+
   it('takes a settings page when it is a loader, and says so when it is not', () => {
     const { tabs, problems } = collectPersonalTabsBlock({
       '../my-tabs/with-settings/tab.tsx': tab('with-settings', { settings: async () => ({ default: Icon }) }),

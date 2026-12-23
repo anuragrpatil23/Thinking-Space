@@ -61,7 +61,7 @@ export default function GithubReposSettingsBlock() {
       description={state?.desktop
         ? 'Where your code folders were cloned from. The folder on this Mac is read first; your other devices read GitHub.'
         : 'Code this device reads from GitHub. Folders linked on your Mac appear on their own.'}
-      footnote="Read only: files show as text and nothing in them is ever run. Hidden files and likely secrets are left out. If you keep conversations in a repo of your own called threads, give the token Issues read and write there, and a tab can post in it."
+      footnote="Read only: files show as text and nothing in them is ever run. Hidden files and likely secrets are left out."
     >
       {state && !saved && (
         <SettingsSetInConnectionsRowBlock label="GitHub token" description="Needed to read these repos." />

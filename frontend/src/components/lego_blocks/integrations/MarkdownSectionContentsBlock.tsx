@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { ListTree } from 'lucide-react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { cn } from '@/lib/utils'
-import { SELECTED_ON_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import {
   parseMarkdownTableOfContentsBlock,
   type MarkdownTableOfContentsItemBlock,
@@ -230,7 +230,7 @@ export default function MarkdownSectionContentsBlock({
                 aria-current={active ? 'location' : undefined}
                 className={cn(
                   'flex h-[22px] w-full items-center gap-1.5 rounded-md pr-2 text-left text-label leading-4',
-                  active ? SELECTED_ON_PANEL_CLASS_BLOCK : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                  active ? cn(SELECTED_ITEM_CLASS_BLOCK, 'font-semibold text-foreground') : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
                   row.isTitle && 'font-semibold text-foreground',
                 )}
                 style={{ paddingLeft: 8 + (row.isTitle ? 0 : Math.max(0, Math.min(row.level - baseLevel, 4)) * 12) }}

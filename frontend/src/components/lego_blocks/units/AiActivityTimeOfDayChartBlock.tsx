@@ -24,6 +24,7 @@ import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/use
 import { cn } from '@/lib/utils'
 import { MONTH_SHORT_BLOCK, humanDurationBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
+import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 // The Trend section's default view: one row per day, sessions placed on the
 // clock (12a → 12a). The same language as the day card's single-day timeline
@@ -228,7 +229,7 @@ export default function AiActivityTimeOfDayChartBlock({
                 scrolls && 'absolute inset-x-0',
                 // A week's rows are as far apart as a finger needs; a longer range stays a chart, its days picked above it.
                 sortedDays.length <= 7 && '[@media(pointer:coarse)]:min-h-[38px]',
-                selected && 'bg-foreground/[0.04]',
+                selected && SELECTED_ITEM_CLASS_BLOCK,
               )}
               style={scrolls ? { top: i * pitch } : undefined}
             >

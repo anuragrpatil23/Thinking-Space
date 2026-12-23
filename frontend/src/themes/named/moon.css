@@ -29,7 +29,7 @@
   --control: 0 0% 100%;
   --muted: 220 47% 96%;
   --accent: 220 42% 91%;
-  --selected-quiet: 218 50% 93%;
+  --picked: 0 0% 100%;
   --tile: 0 0% 100%;
   --tile-foreground: 226 37% 14%;
   --tile-muted-foreground: 224 20% 40%;
@@ -76,7 +76,7 @@
   --control: 229 36% 30%;
   --muted: 229 36% 30%;
   --accent: 229 35% 32%;
-  --selected-quiet: 229 35% 32%;
+  --picked: 229 35% 32%;
   --border: 228 28% 38%;
   --divider: hsl(var(--border));
   --explorer-guide: hsl(var(--border));
@@ -122,7 +122,7 @@
   --control: 226 40% 22.8%;
   --muted: 226 40% 22.8%;
   --accent: 226 40% 22.8%;
-  --selected-quiet: 226 40% 26.4%;
+  --picked: 226 40% 26.4%;
   --tile: 240 5% 96%;
   --tile-foreground: 226 37% 14%;
   --tile-muted-foreground: 224 20% 40%;

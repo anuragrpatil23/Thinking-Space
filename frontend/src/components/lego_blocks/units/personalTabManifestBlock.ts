@@ -35,6 +35,8 @@ export interface PersonalTabManifestBlock {
    * SettingsRowBlock, keeping its choices with useTabSettingsBlock. Leave it out when the tab has none.
    */
   settings?: () => Promise<{ default: ComponentType }>
+  /** The rows of that page, for Settings' search: each `label` as the row has it, and other `words` a person may type. */
+  settingsRows?: ReadonlyArray<{ label: string; words?: string }>
   /**
    * `() => import('./…AccountsOrch')`: the keys and sign-ins the tab needs, as rows
    * (ConnectionRowBlock or SettingsRowBlock, no SettingsGroupBlock around them). They show on
@@ -116,6 +118,7 @@ function checkManifest(value: unknown, folder: string): PersonalTabManifestBlock
   if (manifest.iconText !== undefined && (typeof manifest.iconText !== 'string' || !/^\S{1,3}$/u.test(manifest.iconText))) return 'iconText, when given, is one to three letters or an emoji.'
   if (!manifest.iconText && typeof manifest.icon !== 'function' && (typeof manifest.icon !== 'object' || !manifest.icon)) return 'The tab needs an icon from lucide-react, or iconText.'
   if (typeof manifest.load !== 'function') return "The tab needs load: () => import('./…TabOrch')."
+  if (manifest.settingsRows !== undefined && !(Array.isArray(manifest.settingsRows) && manifest.settings && manifest.settingsRows.every(row => typeof row?.label === 'string'))) return 'settingsRows, when given, is [{ label, words }] for the rows of the settings page.'
   if (manifest.settings !== undefined && typeof manifest.settings !== 'function') return "settings, when given, is () => import('./…SettingsOrch')."
   if (manifest.accounts !== undefined && typeof manifest.accounts !== 'function') return "accounts, when given, is () => import('./…AccountsOrch')."
   if (manifest.sync !== undefined && typeof manifest.sync !== 'function') return "sync, when given, is () => import('./…SyncOrch'), a file that default-exports defineTabSyncOrch({ … })."

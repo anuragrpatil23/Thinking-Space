@@ -15,7 +15,7 @@ import type { AssignmentVerdictBlock } from '@/services/lego_blocks/units/assign
 /** A list of old sessions and their lines that the person read and agreed to, for the time before sessions filed themselves. */
 export const BACKFILL_BLOCK = 'backfill'
 
-/** Who may file without being asked: a session about itself, a result posted in Threads about the sessions that worked on it, and an agreed backfill. A guess from outside is only a suggestion. */
+/** Who may file without being asked: a session about itself, a tab's command about the sessions that worked on its topic (`threads`, as files have it), and an agreed backfill. A guess from outside is only a suggestion. */
 export const SELF_FILERS_BLOCK: ReadonlySet<string> = new Set(['in-session', 'threads', BACKFILL_BLOCK])
 
 export interface SittingBlock {
