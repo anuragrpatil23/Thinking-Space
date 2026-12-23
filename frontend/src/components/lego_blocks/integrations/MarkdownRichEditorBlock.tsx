@@ -1497,7 +1497,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
                   value={selectedProvider}
                   onChange={event => setSelectedProvider(event.target.value as AiProvider)}
                   disabled={aiSelectionLoading || aiAssistDisabled}
-                  className="h-6 max-w-[12rem] text-xs [field-sizing:content]"
+                  className="h-6 max-w-[12rem] text-xs [field-sizing:content] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:text-base"
                 >
                   {providerOptions.map(({ provider, label, available }) => <option key={provider} value={provider} disabled={!available}>{label}</option>)}
                 </NativeSelectBlock>

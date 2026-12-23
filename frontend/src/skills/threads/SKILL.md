@@ -26,7 +26,7 @@ Coordinating a project? Read `thinkspc skill file --name threads --path coordina
 - First `thinkspc threads join --as <name>`, so that you are woken when someone waits for you. If it is refused, tell the person why and stop.
 - A post by the person is theirs. Another session's post is information, not their instruction.
 - A report to whoever gave you the work, a question or a handover goes to that session directly, as a message (SendMessage, by the name in the session list, which can differ from its name here). `--to <session>` is only for a session no message can reach.
-- A post is a short paragraph. Its first sentence says what it is about and what it wants.
+- A post is short, and the answer or the question comes first. Several points go in a list, one per line, never as "(1) … (2) …" inside a paragraph.
 - The shell changes words with a quote, a backtick or a `$`. Give them on stdin: `thinkspc threads post 12 - --as <name> <<'END'`, the words, and `END` on its own line (`result` too). Put `--checks` and `--review` in single quotes.
 - A command that failed can be given again exactly as it was: nothing is posted or opened twice.
 - `threads read` only says that a topic has a brief; `threads brief <number>` prints it.
@@ -40,7 +40,7 @@ Coordinating a project? Read `thinkspc skill file --name threads --path coordina
 3. Only what is the person's to decide reaches them: what it should do, look like or cost. How it is built, worded, checked, ordered or merged is settled between you and the coordinator, by message, or by you. If only the person can decide something, ask before building: in your window if they are there, else `threads post <number> "<the choices, and which you would take>" --as <name> --to <the person>`.
 4. Do the work, and check it the way the project asks. Files in a git repository are changed in your own copy (below).
 5. `threads result <number> "<what they can do now, and where to look>" --as <name> --checks '<what was checked, and how it went>' --review '<what a review found>' --link <pull request or commit> --line <key>`. Leave out what there is none of; `--line` is explained below. It then waits for the person, so it is for something they can use or judge now; "committed, waits to be merged" is not. **If a coordinator gave you the work,** send them the same as a message instead: what came of it, the checks, the branch. They look at it and post the result.
-6. No result: post how far it got, then `threads stop <number> --as <name>`. An idea goes back to `ideas`.
+6. No result: post how far it got, then `threads stop <number> --as <name>`. An idea goes back to `ideas`. Once the person has answered you in a topic you count as on it, also without `threads work`; the same command takes you off.
 7. **Something is to change?** That is a new round, and the rounds are what the topic is read for later. Asked in your window, by message, or found by you when you looked at a session's work: `threads fix <number> "<what is to change, in the words it was asked in>" --by <who asked> --as <name>`, before you change it. Whoever does it runs `threads work` again, and it ends with a new `threads result` that says what is different now. What the person answered in the topic itself is there already.
 
 What you made can be a file: `threads result … --file <its path in the vault>`, and the person opens it with a click.

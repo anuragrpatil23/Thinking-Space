@@ -175,7 +175,7 @@ a tab in a strip, `rounded-full` for dots and avatars, `rounded` for a checkbox.
 Round ends mean it can be pressed; a square corner only says something.
 
 - **It only says something** (a state, a kind, a tag, a count): `ChipBadgeBlock`, a small square corner (`rounded-label`), 22px (`md`) or 18px (`sm`), in a `tone` by meaning: `neutral`, `info`, `good`, `warning`, `bad`; a category colour is for a kind, never for a state. The words, or an icon with them, say it without the colour.
-- **It is pressed** (a filter, a chip with a menu, a thing to take away): `ChipBlock`, a capsule (`rounded-press`) of 28px or 24px. At rest it has a pale fill and a bordered button's edge (`shadow-press-edge`), so it shows without a hover that it can be pressed. On is `ltm-on` (`themes/selection.css`), a pale fill of the accent the person chose, with a check as well as the colour; the width does not change. A disabled chip looks as a disabled button does: no fill, faint words, a faint edge.
+- **It is pressed** (a filter, a chip with a menu, a thing to take away): `ChipBlock`, a capsule (`rounded-press`) of 28px or 24px. At rest it has a pale fill and a bordered button's edge (`shadow-press-edge`), so it shows without a hover that it can be pressed. One that only opens a menu to pick from (Me, All, 7d) may stand without edge and fill (`clear`): its arrow says what it is, and an edge is kept for what does something when pressed. On is `ltm-on` (`themes/selection.css`), a pale fill of the accent the person chose, with a check as well as the colour; the width does not change. A disabled chip looks as a disabled button does: no fill, faint words, a faint edge.
 - **At night** a tint has more colour and light than by day (`ltm-tint`, the `--night-…` values in `themes/tones.css`), or amber turns brown and green black. A component writes no `dark:` for it.
 - `tests/themeContrast.test.ts` measures all of it in every theme.
 
@@ -223,7 +223,7 @@ How each behaves follows Apple's guidelines ([APPLE-HIG.md](APPLE-HIG.md)); here
 
 ## States and edges
 
-- A select is `NativeSelectBlock`: `src/themes/controls.css` draws its arrow, hover, focus and disabled look. Its list is the app's own menu (`SelectMenuBlock`: a 24px row, a tick on the chosen one, a line to find in from 12 choices), never the system's see-through one, except on the iPhone and iPad, which keep the system's wheel. There is one `<select>` in the code, in `ControlsBlock.tsx`: `tests/plainControls.test.ts` fails on a second. Never set a background image or `appearance` on one.
+- A select is `NativeSelectBlock`: `src/themes/controls.css` draws its arrow, hover, focus and disabled look. Its list is the app's own menu (`SelectMenuBlock`: a 24px row, a tick on the chosen one, a line to find in from 12 choices), never the system's see-through one, except on the iPhone and iPad, which keep the system's wheel. There is one `<select>` in the code, in `ControlsBlock.tsx`: `tests/plainControls.test.ts` fails on a second. Never set a background image or `appearance` on one. A `bare` one with a fill or an edge of its own (a coloured status) adds `ltm-select-pill`, which keeps the arrow off that edge and the finger's 44px.
 - A title, its note and its footnote start exactly at the left edge of the panel under them: no `px-1` or `mx-1` on them.
 - Controls that share a row share a height, and words and marks in a row share a middle or a baseline. An icon
   before small words beside a heading: the words are `self-baseline`, or the icon's foot becomes the line.

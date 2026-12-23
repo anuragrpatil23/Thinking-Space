@@ -6,12 +6,15 @@
 // people to dismiss the banner, which is the one outcome that would make the
 // whole journal worthless on the day it matters. So it looks for drafts once,
 // and every later look only takes away what is settled by now: restored or
-// discarded on another page, or landed in its file.
+// discarded on another page, or landed in its file. The one exception is text another
+// page gave up on and told the person to look for here (keepTextAsDraftBlock): New Note
+// adds that whenever it is shown.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { keptTextDraftIdsBlock, settleKeptTextBlock } from '@/services/lego_blocks/integrations/keepTextAsDraftBlock'
 import {
   isDraftCoveredByDiskBlock,
   sortDraftsByRecencyBlock,
@@ -124,17 +127,32 @@ export function useNoteDraftRecoveryBlock({ own, onlyNote }: {
 
   const recheck = useCallback(() => {
     if (listed.current.length === 0) return
+    const asked = new Set(listed.current.map(entry => entry.id))
     void (async () => {
       const kept = new Map((await readAllDraftsBlock()).map(entry => [entry.id, entry]))
       const next = await unsettledDraftsBlock(listed.current.flatMap(entry => kept.get(entry.id) ?? []))
       const still = new Set(next.drafts.map(entry => entry.id))
       // One that was taken off the list during the look stays off it.
-      setFound(current => ({ drafts: current.drafts.filter(entry => still.has(entry.id)), besideFile: next.besideFile }))
+      setFound(current => ({
+        drafts: current.drafts.filter(entry => still.has(entry.id) || !asked.has(entry.id)),
+        besideFile: new Map([...current.besideFile].filter(([id]) => !asked.has(id)).concat([...next.besideFile])),
+      }))
     })().catch(() => { /* cannot be read now: what is offered stays offered */ })
   }, [])
-  useRouteActivityListenerBlock((here) => { if (here) recheck() })
+  const addKept = useCallback(() => {
+    const isNew = (id: string) => keptTextDraftIdsBlock().has(id) && !listed.current.some(entry => entry.id === id)
+    if (onlyNote !== undefined || ![...keptTextDraftIdsBlock()].some(isNew)) return
+    void (async () => {
+      const next = await unsettledDraftsBlock((await readAllDraftsBlock()).filter(entry => isNew(entry.id)))
+      // Asked again: it may have landed, or been listed, during the look.
+      const added = next.drafts.filter(entry => isNew(entry.id))
+      if (added.length > 0) setFound(current => ({ drafts: sortDraftsByRecencyBlock([...current.drafts, ...added]), besideFile: new Map([...current.besideFile, ...next.besideFile]) }))
+    })().catch(() => { /* cannot be read now: it is offered the next time */ })
+  }, [onlyNote])
+  useRouteActivityListenerBlock((here) => { if (here) { recheck(); addKept() } })
 
   const forgetDraft = useCallback((id: string) => {
+    settleKeptTextBlock(id)
     setFound(current => ({ ...current, drafts: current.drafts.filter(entry => entry.id !== id) }))
   }, [])
 

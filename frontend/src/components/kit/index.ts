@@ -228,7 +228,7 @@ export { useLeftSessionTabsBlock, type UseLeftSessionTabsBlock } from '@/compone
 export { useOpenSessionsBlock, type UseOpenSessionsBlock } from '@/components/lego_blocks/hooks/useOpenSessionsBlock'
 export type { ClosedSessionBlock, LeftSessionTabBlock, OpenSessionBlock } from '@/services/orchestrators/openSessionsOrch'
 export type { ClaudeSessionLeftoversBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
-export { coordinateWordsBlock, coordinatorNameBlock } from '@/services/lego_blocks/units/claudeSessionStartTypesBlock'
+export { coordinateWordsBlock, coordinatorNameBlock, topicSessionNameBlock } from '@/services/lego_blocks/units/claudeSessionStartTypesBlock'
 export { usePlanWeekBlock, type PlanWeekBlock } from '@/components/lego_blocks/hooks/usePlanWeekBlock'
 export { readSoFarSectionsOrch, type SoFarSectionsBlock } from '@/services/orchestrators/soFarSectionsOrch'
 export { useWeekShareUsedBlock } from '@/components/lego_blocks/hooks/useWeekShareUsedBlock'
@@ -287,7 +287,7 @@ export {
   type TabWebBytesBlock,
 } from '@/services/orchestrators/tabServicesOrch'
 export type { GithubThreadIssueBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
-export { isQuietThreadPostBlock, readThreadPostBlock, threadGivenBlock, threadPausedBlock, threadRemindOnBlock, threadStateBlock, threadWorkersSinceBlock, threadWorkSpellsBlock, weekShareInBlock, writeWeekShareBlock, type ThreadPostBlock, type ThreadWorkMarkBlock, type ThreadWorkSpellBlock } from '@/services/lego_blocks/units/threadPostBlock'
+export { isQuietThreadPostBlock, readThreadPostBlock, threadAnsweredBlock, threadGivenBlock, threadHearerBlock, threadPausedBlock, threadRemindOnBlock, threadStateBlock, threadWorkersSinceBlock, threadWorkSpellsBlock, weekShareInBlock, writeWeekShareBlock, type ThreadPostBlock, type ThreadWorkMarkBlock, type ThreadWorkSpellBlock } from '@/services/lego_blocks/units/threadPostBlock'
 export { THREAD_STATE_FOR_PERSON_BLOCK, readThreadStatePageBlock } from '@/services/lego_blocks/units/threadStatePageBlock'
 export type { ThreadStatePageBlock } from '@/services/lego_blocks/units/threadStatePageBlock'
 // The tab's own main-process code, for the few things the kit cannot do (docs/personal-tabs/ENGINES.md)
@@ -324,7 +324,7 @@ export {
   formatTabMonthBlock,
   formatTabDayFromNowBlock,
   formatTabTimeAgoBlock,
-  formatTabTimeBlock,
+  formatTabDayTimeBlock, formatTabFullTimeBlock, formatTabTimeBlock,
   formatTabDurationBlock,
   formatTabNumberBlock,
   formatTabMoneyBlock,

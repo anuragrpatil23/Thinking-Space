@@ -163,7 +163,7 @@ export function ReadingListGroupBlock({ heading, trailing, children }: { heading
   )
 }
 
-const DOTS = { waiting: 'bg-warning-vivid', new: 'bg-info-vivid', done: 'bg-muted-foreground/35', none: '' }
+const DOTS = { waiting: 'bg-warning-vivid', new: 'bg-info-vivid', done: 'bg-muted-foreground/35', busy: 'bg-success-vivid', quiet: 'border-2 border-muted-foreground/70', none: '' }
 
 /**
  * One thing to read: what it is, in as many lines as it takes, and a quiet line
@@ -171,7 +171,7 @@ const DOTS = { waiting: 'bg-warning-vivid', new: 'bg-info-vivid', done: 'bg-mute
  * is for those rows.
  */
 export function ReadingListRowBlock({ dot = 'none', title, detail, hint, meta, trailing, isPicked = false, isStrong = false, inset = false, expanded, onClick }: {
-  /** Amber for what waits for the person, blue for what is new, grey for what is dealt with. Say it in words too. */
+  /** Amber for what waits for the person, blue for what is new, grey for what is dealt with, green for what is being worked on, a ring for what rests. Say it in words too. */
   dot?: keyof typeof DOTS
   title: ReactNode
   detail?: ReactNode

@@ -1924,7 +1924,7 @@ function VaultExplorerBlockInner({
                     bare
                     value={viewMode}
                     onChange={event => setViewMode(event.target.value as ExplorerViewModeBlock)}
-                    className="h-8 rounded-md bg-background/80 pl-2 text-xs text-muted-foreground [field-sizing:content] hover:text-foreground aria-expanded:text-foreground"
+                    className="ltm-select-pill h-8 rounded-md bg-background/80 pl-2 text-xs text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
                     title="Explorer view"
                     aria-label="Explorer view"
                   >

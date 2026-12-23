@@ -194,8 +194,9 @@ If the file was written after the draft and has text the draft lacks, the line s
 (`changedSince`).
 The line quotes and counts only what the file does not have (`unsavedPartOfDraftBlock`, by the
 same coverage question per line), or the whole draft when there is no file. A page looks for drafts once; a later look only takes away what was
-settled elsewhere. A note's page waits five seconds with a draft typed just now, which may be on
-its way into the file. A restore that is undone keeps its draft. Tests: `openNoteDrafts.test.tsx`.
+settled elsewhere. New Note also adds, each time it is shown, text another page could not save and said is waiting there (`keepTextAsDraftBlock`). A note's page waits five seconds with a draft typed just now, which may be on
+its way into the file. A restore that is undone keeps its draft. Tests: `openNoteDrafts.test.tsx`,
+`keptTextOffered.test.tsx`.
 
 The offer is one line on the page (`NoteDraftBannerBlock`). It stays until the
 person chooses, however short the draft is. **Discard deletes late:** the line says
