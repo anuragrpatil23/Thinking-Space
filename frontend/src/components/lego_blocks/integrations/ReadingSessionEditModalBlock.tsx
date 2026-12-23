@@ -154,7 +154,7 @@ export default function ReadingSessionEditModalBlock({
       footer={(
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="submit" disabled={!isValid || saving}>{saving ? 'Saving…' : 'Save'}</Button>
+          <Button type="submit" disabled={!saving && !isValid} busy={saving}>Save</Button>
         </>
       )}
     >

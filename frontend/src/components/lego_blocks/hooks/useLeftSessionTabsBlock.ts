@@ -41,7 +41,12 @@ export function useLeftSessionTabsBlock(): UseLeftSessionTabsBlock {
   const choices = useCallback(async (id: string) => (await orch()).loadLeftTabChoicesOrch(id), [])
   const close = useCallback(async (id: string) => {
     const did = await (await orch()).closeLeftSessionTabOrch(id)
-    if (did === 'closed') await reload()
+    if (did === 'closed') {
+      // It is gone, so it goes from the list now; asking iTerm for all of them again takes seconds.
+      latest = latest.filter(tab => tab.id !== id)
+      setTabs(latest)
+      void reload()
+    }
     return did
   }, [reload])
   return { tabs, show, choices, close, reload }

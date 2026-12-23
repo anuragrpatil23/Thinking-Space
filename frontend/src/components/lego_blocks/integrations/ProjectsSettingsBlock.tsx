@@ -496,7 +496,7 @@ export default function ProjectsSettingsBlock() {
             <>
               <Button type="button" variant="outline" destructive className="mr-auto" onClick={() => { void onRemove(open) }} disabled={busy}>Delete project</Button>
               <Button type="button" variant="outline" onClick={() => { updateDraft(open.uuid, toDraft(open)); closeSheet() }} disabled={busy}>Cancel</Button>
-              <Button type="button" onClick={() => { void onSave(open) }} disabled={busy || !isDirtyBlock(open)}>{busy ? 'Saving…' : 'Save'}</Button>
+              <Button type="button" onClick={() => { void onSave(open) }} disabled={!busy && !isDirtyBlock(open)} busy={busy}>Save</Button>
             </>
           )}
         >
@@ -514,7 +514,7 @@ export default function ProjectsSettingsBlock() {
           footer={(
             <>
               <Button type="button" variant="outline" onClick={() => setAdding(false)} disabled={busy}>Cancel</Button>
-              <Button type="submit" disabled={busy || !newName.trim()}>{busy ? 'Adding…' : 'Add project'}</Button>
+              <Button type="submit" disabled={!busy && !newName.trim()} busy={busy}>Add project</Button>
             </>
           )}
         >

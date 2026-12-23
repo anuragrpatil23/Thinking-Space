@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 import { useSessionSummaryBlock } from '@/components/lego_blocks/hooks/useSessionSummaryBlock'
 import SessionTranscriptBlock from '@/components/lego_blocks/integrations/SessionTranscriptBlock'
 import { SessionShownFilesBlock } from '@/components/lego_blocks/integrations/SessionShownFilesBlock'
@@ -47,8 +48,8 @@ export function SessionTimelineBlock({ sessions, tone, first = AT_FIRST, onResum
   tone?: ToneBlock
   /** How many are shown before "n more". */
   first?: number
-  /** Resume a session, by its Claude Code id; null where that cannot be done. */
-  onResume: ((claudeId: string) => void) | null
+  /** Resume a session, by its Claude Code id; null where that cannot be done. Give the promise back, and its button says "Resuming…" until then. */
+  onResume: ((claudeId: string) => unknown) | null
   /** What else the page can do with one, after Open transcript and Resume session. */
   actionsFor?: (session: TimelineSessionBlock) => TimelineSessionActionBlock[]
 }) {
@@ -80,7 +81,7 @@ interface RowProps {
   facts: TimelineSessionFactsBlock | null | undefined
   tone?: ToneBlock
   onRead: (title: string) => void
-  onResume: ((claudeId: string) => void) | null
+  onResume: ((claudeId: string) => unknown) | null
   actionsFor?: (session: TimelineSessionBlock) => TimelineSessionActionBlock[]
 }
 
@@ -91,6 +92,7 @@ function StoredRowBlock(props: RowProps) {
 
 function RowBlock({ session, facts, tone, onRead, onResume, actionsFor }: RowProps) {
   const [isOpen, setOpen] = useState(false)
+  const resuming = useTabTaskBlock(async (id: string) => { await onResume?.(id) })
   const title = facts?.title || (facts === undefined ? '' : session.fallbackTitle || 'Untitled session')
   const claudeId = facts?.claudeId ?? null
   const about = [formatTabDayBlock(session.day), facts && facts.activeMs > 0 && formatTabDurationBlock(facts.activeMs), session.note].filter(Boolean).join(', ')
@@ -108,7 +110,7 @@ function RowBlock({ session, facts, tone, onRead, onResume, actionsFor }: RowPro
           {claudeId && <SessionShownFilesBlock sessionId={claudeId} label="Shown to you" since={session.from} until={session.until} />}
           <div className="mt-2 flex flex-wrap gap-1.5">
             {facts?.canRead !== false && <Button variant="outline" size="sm" onClick={() => onRead(title)}>Open transcript</Button>}
-            {onResume && claudeId && <Button variant="outline" size="sm" onClick={() => onResume(claudeId)}>Resume session</Button>}
+            {onResume && claudeId && <Button variant="outline" size="sm" busy={resuming.busy} busyLabel="Resuming…" onClick={() => void resuming.run(claudeId)}>Resume session</Button>}
             {actionsFor?.(session).map(action => <Button key={action.key} variant="outline" size="sm" onClick={action.onClick}>{action.label}</Button>)}
           </div>
         </div>

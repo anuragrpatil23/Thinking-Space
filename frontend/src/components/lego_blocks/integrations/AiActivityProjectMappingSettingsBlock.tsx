@@ -369,8 +369,8 @@ function ProjectRow({
         {isDefined ? (
           <span className="shrink-0 text-xs text-muted-foreground/70">In Projects</span>
         ) : isBucket ? null : (
-          <Button variant="outline" size="sm" disabled={busy} onClick={onAdopt}>
-            {busy ? 'Adding…' : 'Add'}
+          <Button variant="outline" size="sm" onClick={onAdopt} busy={busy}>
+            Add
           </Button>
         )}
       </div>

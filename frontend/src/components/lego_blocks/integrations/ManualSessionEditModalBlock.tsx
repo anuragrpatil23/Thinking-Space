@@ -195,8 +195,8 @@ export default function ManualSessionEditModalBlock({
             </Button>
           )}
           <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="button" onClick={handleSave} disabled={!isValid || saving}>
-            {saving ? 'Saving…' : isEdit ? 'Save' : 'Log session'}
+          <Button type="button" onClick={handleSave} disabled={!saving && !isValid} busy={saving}>
+            {isEdit ? 'Save' : 'Log session'}
           </Button>
         </>
       )}

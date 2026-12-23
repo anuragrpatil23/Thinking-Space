@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 import { Sparkles } from 'lucide-react'
 import {
   applyStewardMetadataToFileOrch,
@@ -162,6 +163,7 @@ export default function AiStewardPanelBlock({
       setError(err instanceof Error ? err.message : 'Failed to apply purpose proposal')
     }
   }, [fileAvailable, onApplySuggestion, proposal, resolvedFilePath])
+  const accepting = useTabTaskBlock(acceptProposal)
 
   const dismissProposal = useCallback(() => {
     if (!proposal) return
@@ -348,10 +350,10 @@ export default function AiStewardPanelBlock({
           )}
 
           <div className="flex items-center gap-2">
-            <Button type="button" size="sm" onClick={() => { void acceptProposal() }} disabled={disabled}>
+            <Button type="button" size="sm" busy={accepting.busy} onClick={() => { void accepting.run() }} disabled={disabled}>
               Accept
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={dismissProposal} disabled={disabled}>
+            <Button type="button" variant="outline" size="sm" onClick={dismissProposal} disabled={disabled || accepting.busy}>
               Reject
             </Button>
           </div>

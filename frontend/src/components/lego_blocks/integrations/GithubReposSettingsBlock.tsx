@@ -97,7 +97,7 @@ export default function GithubReposSettingsBlock() {
           footer={(
             <>
               <Button type="button" variant="outline" disabled={busy} onClick={() => setAdding(false)}>Cancel</Button>
-              <Button type="submit" disabled={busy || !name.trim()}>{busy ? 'Adding…' : 'Add'}</Button>
+              <Button type="submit" disabled={!busy && !name.trim()} busy={busy}>Add</Button>
             </>
           )}
         >
