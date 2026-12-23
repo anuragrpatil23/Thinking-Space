@@ -37,6 +37,7 @@ import {
   type TurnFlags,
 } from '@/services/lego_blocks/units/sessionAuthorshipBlock'
 
+import { NIGHT_BREAK_MS, writingRunsBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { emptyScan, ingestUserBody, isAutoCommit, isTelegram } from '@/services/lego_blocks/units/nativeAiUserMessageScanBlock'
 import {
   readCodexRateLimitsBlock,
@@ -270,11 +271,9 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
   // One API response can be written as SEVERAL assistant lines (a `thinking`
   // block and a `tool_use` block land on separate lines), each with a `usage`
   // object for that one response. Summing per line counts the same tokens once
-  // per content block — measured at ~1.8x. So: one sample per response, keyed on
-  // `requestId` (or the message id). The lines do not always agree, though: an
-  // early one can carry the count as it stood then, so the sample keeps the
-  // largest number each bucket reached (2026-12-23: 2,362 of 156,337 responses,
-  // ~1% of all output, was lost by reading the first line only).
+  // per content block (~1.8x), so there is one sample per response, keyed on
+  // `requestId` (or the message id). An early line can carry the count as it stood
+  // then, so the sample keeps the largest number each bucket reached.
   const usageByKey = new Map<string, { tokens: SessionTokens }>()
   let codexTotals: SessionTokens | null = null
 
@@ -307,11 +306,9 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
   const launches = new Map<string, { ts: number; label: string }>()
   const taskWaits: Array<{ start: number; end: number; label: string }> = []
 
-  // A forked session's file opens with a copy of the session it left: the same
-  // events, under this session's id. Claude Code marks each copied response with
-  // the session that made it (`requestSessionId`). What was said in another
-  // session is that session's, so the events up to the last marked one (and the
-  // tool results right after it) are read for authorship and counted nowhere.
+  // A forked session's file opens with a copy of the session it left. Claude Code
+  // marks each copied response with the session that made it (`requestSessionId`):
+  // events up to the last marked one are read for authorship, counted nowhere.
   let copiedEvents = 0
   let copyOpen = false
 
@@ -666,12 +663,20 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
     const actorOf = (e: ConvEvent) => actorOfAuthorBlock(e.author ?? 'human')
     const windows: ConvEvent[][] = []
     let cur: ConvEvent[] = []
+    const personSpoke = (e: ConvEvent) => e.isUser && e.author === 'human' && classifyUserTurnBlock(e.body, e.flags) === 'human'
+    let lastSaid = Infinity
     for (const e of workEvents) {
       if (cur.length === 0) {
         cur.push(e)
+        if (personSpoke(e)) lastSaid = e.ts
         continue
       }
-      if (e.ts - cur[cur.length - 1].ts > WINDOW_GAP_MS || actorOf(e) !== actorOf(cur[cur.length - 1])) {
+      // Speaking again after a night's silence starts a sitting, also where the work
+      // the person left running filled the night.
+      const said = personSpoke(e)
+      const slept = said && e.ts - lastSaid >= NIGHT_BREAK_MS
+      if (said) lastSaid = e.ts
+      if (slept || e.ts - cur[cur.length - 1].ts > WINDOW_GAP_MS || actorOf(e) !== actorOf(cur[cur.length - 1])) {
         windows.push(cur)
         cur = [e]
       } else {
@@ -756,9 +761,7 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
     }
 
     /** Codex's running total is the session's, whichever model is spending, so
-     *  each step of it goes to the model of the sample that made the step. (Diffed
-     *  within each model's own samples, a model switched to mid-session was charged
-     *  everything spent before it.) */
+     *  each step of it goes to the model of the sample that made the step. */
     function codexTokensByModelForWindow(
       winStart: number,
       boundary: number,
@@ -901,6 +904,7 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
       // has something to say, so a person's window from before any of this
       // existed serialises exactly as it did.
       const isAgentWin = actorOf(win[0]) === 'agent'
+      const said = writingRunsBlock(win.filter(personSpoke).map(e => e.ts))
       const lower = isFirst ? -Infinity : winStart
       const winTouches = touchTimes.filter(t => t >= lower && t > copiedUntil && t < windowBoundary)
       const winWaits: AgentWaitSpan[] = isAgentWin
@@ -956,6 +960,7 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
         spendSeries:
           env.source === 'claude' ? claudeSpendSeriesForWindowBlock(claudeUsage, winStart, windowBoundary) : undefined,
         ...(isAgentWin ? { actor: 'agent' as const } : {}),
+        ...(said.length > 0 ? { said } : {}),
         ...(spawned ? { spawned: true } : {}),
         ...((agentName ?? customTitle) ? { sessionName: agentName ?? customTitle } : {}),
         ...(isAgentWin && spawnedBy && spawnedBy !== 'unknown' ? { spawnedBy } : {}),

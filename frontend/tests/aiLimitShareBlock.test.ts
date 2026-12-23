@@ -205,6 +205,55 @@ describe('buildLimitLedgerBlock', () => {
     expect(totals(ledger).a.weekly).toBeCloseTo(14)
   })
 
+  it('counts nothing for the provider lowering the meter to a level above zero', () => {
+    // 2026-12-10: 94% → 44% with the reset still days out, read as 44 points of use.
+    const ledger = buildLimitLedgerBlock([
+      sample(0, 'a', null, 90, 0),
+      sample(5, 'a', null, 94, 4),
+      sample(10, 'a', null, 44, 5), // lowered
+      sample(15, 'a', null, 45, 6), // confirmed by the same session, one point on
+      sample(20, 'a', null, 47, 8),
+    ])
+    expect(totals(ledger)).toEqual({ a: { session: 0, weekly: 7 } })
+  })
+
+  it('counts a new week from zero, and a drop that names no week from nothing', () => {
+    const next = { weeklyResetsAt: WK + 7 * 24 * HOUR }
+    const later = 6 * 24 * 60 + 30 // minutes: after WK
+    const restarted = [sample(0, 'a', null, 60, 0), sample(5, 'a', null, 61, 1), sample(later, 'a', null, 3, 4, next)]
+    expect(totals(buildLimitLedgerBlock(restarted)).a.weekly).toBe(4)
+    const unnamed = { weeklyResetsAt: null }
+    const unknown = [sample(0, 'a', null, 60, 0, unnamed), sample(5, 'a', null, 61, 1, unnamed), sample(10, 'a', null, 30, 4, unnamed), sample(15, 'a', null, 32, 6, unnamed)]
+    expect(totals(buildLimitLedgerBlock(unknown)).a.weekly).toBe(3)
+  })
+
+  it('makes a point of all that was spent since the meter last moved, whoever was there when it did', () => {
+    // `big` spends 9 of the 10 dollars this point took; `small` is there when it shows.
+    const ledger = buildLimitLedgerBlock([
+      sample(0, 'big', null, 10, 0),
+      sample(1, 'small', null, 10, 0),
+      sample(2, 'big', null, 10, 9),
+      sample(3, 'small', null, 10, 0),
+      sample(4, 'small', null, 11, 1),
+    ])
+    expect(totals(ledger).big.weekly).toBeCloseTo(0.9)
+    expect(totals(ledger).small.weekly).toBeCloseTo(0.1)
+    expect(ledger.entries.every(entry => entry.split)).toBe(true)
+  })
+
+  it('gives points past the first only to who spent since the reading before', () => {
+    // At minute 2 the meter still stood at 10, so `big` cannot have made more than one point.
+    const ledger = buildLimitLedgerBlock([
+      sample(0, 'big', null, 10, 0),
+      sample(1, 'small', null, 10, 0),
+      sample(2, 'big', null, 10, 9),
+      sample(3, 'small', null, 10, 0),
+      sample(4, 'small', null, 13, 1),
+    ])
+    expect(totals(ledger).big.weekly).toBeCloseTo(0.9)
+    expect(totals(ledger).small.weekly).toBeCloseTo(2.1)
+  })
+
   it('does not take an idle session re-showing an old low value for a wipe', () => {
     const ledger = buildLimitLedgerBlock([
       sample(0, 'a', null, 10, 0),

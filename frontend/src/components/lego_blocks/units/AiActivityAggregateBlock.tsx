@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import {
   Bar,
   BarChart,
@@ -214,7 +215,7 @@ export default function AiActivityAggregateBlock({
   // to highlight "you are here" in both the table and the bar chart. Only
   // matters when set-mode is on (set), but it's cheap to compute unconditionally.
   const currentPeriodKey = useMemo(
-    () => periodKeyOfBlock(new Date(todayIso + 'T00:00:00').toISOString(), effectiveGranularity),
+    () => periodKeyOfBlock(todayIso, effectiveGranularity),
     [todayIso, effectiveGranularity],
   )
 
@@ -275,7 +276,7 @@ export default function AiActivityAggregateBlock({
   const chainsByPeriodKey = useMemo(() => {
     const m = new Map<string, ActivityChain[]>()
     for (const c of chains) {
-      const key = periodKeyOfBlock(c.startedIso, effectiveGranularity)
+      const key = periodKeyOfBlock(wakingDayBlock(c.startedIso), effectiveGranularity)
       const arr = m.get(key)
       if (arr) arr.push(c)
       else m.set(key, [c])

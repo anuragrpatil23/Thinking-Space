@@ -5,7 +5,7 @@ import { isSettledBlock } from '@/services/lego_blocks/units/aiActivityLivenessB
 import { ensureRangeSummaryOrch } from '@/services/orchestrators/aiActivityRangeSummaryOrch'
 import type { AiActivityRangeSummaryProvider } from '@/services/lego_blocks/units/storageKeyBlock'
 import type { ProjectRangeSummary } from '@/services/lego_blocks/units/aiActivityRangeSummaryBlock'
-import { isoDayLocalBlock } from '@/services/lego_blocks/units/localDateBlock'
+import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 
 // Load-or-generate the range summary for one project over one date range.
 // Extracted from AiActivityRangeSummaryBlock (2026-10-16) so the This Week
@@ -82,7 +82,7 @@ export function useProjectRangeSummaryBlock({
               // you are working in does not regenerate this summary on every
               // message.
               settled: isSettledBlock(chain.endedIso ?? chain.startedIso),
-              date: isoDayLocalBlock(chain.startedIso),
+              date: wakingDayBlock(chain.startedIso),
               startedIso: chain.startedIso,
               endedIso: chain.endedIso,
               title: digest?.title || chain.topic || '(untitled chain)',
@@ -143,7 +143,7 @@ export function useProjectRangeSummaryBlock({
               // you are working in does not regenerate this summary on every
               // message.
               settled: isSettledBlock(chain.endedIso ?? chain.startedIso),
-              date: isoDayLocalBlock(chain.startedIso),
+              date: wakingDayBlock(chain.startedIso),
               startedIso: chain.startedIso,
               endedIso: chain.endedIso,
               title: digest?.title || chain.topic || '(untitled chain)',

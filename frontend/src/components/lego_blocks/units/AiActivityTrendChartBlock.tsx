@@ -1,4 +1,5 @@
 import { useMemo, useEffect, useState } from 'react'
+import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import {
   Bar,
   CartesianGrid,
@@ -119,11 +120,11 @@ export default function AiActivityTrendChartBlock({
 
   // Per-day, per-project merged duration (ms). Days only carry msg counts, so
   // duration is computed here from the chains' [start, end] windows — bucketed
-  // by the chain's local start day, consistent with the heatmap/drill views.
+  // by the day the chain started in, consistent with the heatmap/drill views.
   const durMsByDateProject = useMemo(() => {
     const byDate = new Map<string, Map<string, ActivityChain[]>>()
     for (const c of chains) {
-      const localDay = isoDayLocalBlock(new Date(c.startedIso))
+      const localDay = wakingDayBlock(c.startedIso)
       let byProject = byDate.get(localDay)
       if (!byProject) {
         byProject = new Map()
