@@ -6,20 +6,25 @@ import * as fs from 'node:fs'
 import { homedir } from 'node:os'
 import * as path from 'node:path'
 import { readThreadsSettingsBlock, threadsRepoBlock } from '../../electron/src/lego_blocks/threadsSettingsCoreBlock'
+import { createThreadRoundsStoreBlock, threadRoundsFolderBlock } from '../../electron/src/lego_blocks/threadRoundsStoreBlock'
 import { askGithubBlock, threadsBotTokenBlock, threadsListenersBlock } from '../../src/services/lego_blocks/integrations/threadsBotBlock'
 import { createThreadsToolsBlock } from '../../src/services/lego_blocks/integrations/threadsToolsBlock'
 import { normalizeProjectsFileBlock } from '../../src/services/lego_blocks/units/projectBlock'
 import { fileTopicOrch, lineNamedOrch } from '../../src/services/orchestrators/sessionFilingOrch'
+import { projectRegistryFromProjectsBlock } from '../../src/services/lego_blocks/units/projectRegistryBlock'
+import { keepRounds, type ProjectFolders } from './threadRoundsCommand'
 import type { ThreadsToolsBlock } from '../../src/services/lego_blocks/units/threadsCapabilityBlock'
 
-/** Every name each of the person's projects goes by, the main one first. */
-export function readProjectNames(vaultRoot: string): string[][] {
+/** The person's projects: every name each goes by, the main one first, and their folders on this computer. */
+function readProjectFolders(vaultRoot: string): ProjectFolders[] {
   let raw: string
   try { raw = fs.readFileSync(path.join(vaultRoot, '.thinking-space', 'projects.json'), 'utf-8') } catch { return [] }
-  return (normalizeProjectsFileBlock(JSON.parse(raw))?.projects ?? [])
-    .map(project => [project.key, project.name, ...project.aliases].filter(Boolean))
-    .filter(names => names.length > 0)
+  const projects = normalizeProjectsFileBlock(JSON.parse(raw))?.projects ?? []
+  const foldersOf = new Map(projectRegistryFromProjectsBlock(projects, vaultRoot).map(({ project, paths }) => [project, paths]))
+  return projects.map(({ key, name, aliases }) => ({ key, names: [key, name, ...aliases].filter(Boolean), folders: foldersOf.get(key) ?? [] }))
 }
+
+export const readProjectNames = (vaultRoot: string): string[][] => readProjectFolders(vaultRoot).map(({ names }) => names).filter(names => names.length > 0)
 
 /** The status line's readings, this month's and the last one's: a week can begin in either. */
 async function readUsageLog(): Promise<string> {
@@ -34,6 +39,7 @@ export function createThreadsTools(vaultRoot: string): ThreadsToolsBlock {
   const repo = threadsRepoBlock(settings.repo)
   if (!repo) throw new Error('No repository is chosen for conversations: Settings, Projects, Conversations on GitHub.')
   const sessionId = process.env.CLAUDE_CODE_SESSION_ID
+  const listeners = threadsListenersBlock(settings.botFolder, sessionId)
   return createThreadsToolsBlock({
     settings,
     repo,
@@ -46,7 +52,9 @@ export function createThreadsTools(vaultRoot: string): ThreadsToolsBlock {
     hasFile: async file => fs.promises.stat(path.join(vaultRoot, file)).then(found => found.isFile(), () => false),
     mustBeLine: lineNamedOrch,
     file: fileTopicOrch,
-    listeners: threadsListenersBlock(settings.botFolder, sessionId),
+    listeners,
+    rounds: async (topic) => { const store = createThreadRoundsStoreBlock(threadRoundsFolderBlock(homedir())); return (await store.list(topic)).map(round => ({ ...round, folder: store.folderOf(topic) })) },
+    keepRounds: (given, topicOf) => keepRounds(given, { home: homedir(), projects: readProjectFolders(vaultRoot), keepOff: settings.keepOff ?? [], nameOf: listeners.nameOf, topicOf }),
   })
 }
 
@@ -54,6 +62,7 @@ export const THREADS_COMMAND_EXAMPLES: Record<string, string[]> = {
   'threads.open': ['thinkspc threads open', 'thinkspc threads open my-project/ideas'],
   'threads.read': ['thinkspc threads read 12', 'thinkspc threads read my-project/general'],
   'threads.brief': ['thinkspc threads brief 12'],
+  'threads.round': ['thinkspc threads round -'],
   'threads.post': ['thinkspc threads post 12 "It works on the phone too." --as my-session', 'thinkspc threads post 12 - --as my-session --to other-session < words.md'],
   'threads.topic': ['thinkspc threads topic my-project/ideas "A smaller sidebar" "Could it fold away?" --as my-session', 'thinkspc threads topic my-project/ideas "A smaller sidebar" "It should fold away." --as my-session --brief briefs/sidebar.md'],
   'threads.move': ['thinkspc threads move 12 my-project/general --as my-session'],
@@ -85,6 +94,7 @@ export const THREADS_COMMAND_FIELDS: Record<string, Field[]> = {
   'threads.open': [{ ...PLACE, required: false }],
   'threads.read': [PLACE, { flag: 'all', required: false, note: 'also what was said before where it stands was written' }],
   'threads.brief': [TOPIC],
+  'threads.round': [text('what Claude Code gives a Stop hook')],
   'threads.post': [PLACE, text('the words, the answer or the question first; several points go in a list, one per line'), AS, TO],
   'threads.topic': [PLACE, { flag: 'title', required: true }, text('the opening post'), AS, TO, LINE, BRIEF],
   'threads.move': [TOPIC, { flag: 'into', required: true, note: 'a topic or a channel' }, AS],
