@@ -1,6 +1,6 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
-import { X, FileText, BookOpenText, ListTree } from 'lucide-react'
+import { X, FileText, BookOpenText } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
 import { type SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
@@ -59,9 +59,10 @@ export default function MarkdownDocumentHeaderBlock({
   meta,
   onClose,
   onOpenAsNotebook,
-  onTogglePhoneContents,
   path,
-  phoneContentsOpen,
+  mindmapOpen,
+  setMindmapOpen,
+  setReadingToolsHost,
   renameError,
   renaming,
   saveConfirmToken,
@@ -115,9 +116,10 @@ export default function MarkdownDocumentHeaderBlock({
   meta: MarkdownMeta | null
   onClose: (() => void) | undefined
   onOpenAsNotebook: ((path: string) => void) | undefined
-  /** iPhone reading view: the Contents/Mindmap strip is folded into this header's row and opens from it. */
-  onTogglePhoneContents?: () => void
-  phoneContentsOpen?: boolean
+  mindmapOpen: boolean
+  setMindmapOpen: Dispatch<SetStateAction<boolean>>
+  /** Takes the place in the row where the reading view puts Contents and Mindmap. */
+  setReadingToolsHost: (host: HTMLElement | null) => void
   path: string
   renameError: string | null
   renaming: boolean
@@ -140,13 +142,15 @@ export default function MarkdownDocumentHeaderBlock({
   const phoneTap = isIosPhone ? 'ltm-touch-target inline-flex items-center justify-center rounded-full active:bg-muted' : undefined
   // Five controls leave the phone's name little room: there it goes without its icon and its .md.
   const shownName = isIosPhone ? filename.replace(/\.md$/i, '') : filename
-  const canOpenAsNotebook = !isEditing && !!onOpenAsNotebook && path.toLowerCase().endsWith('.md') && !isExcalidrawDoc
-  // The phone keeps one row: the name, edit (or Done) and the menu. Details and the notebook view,
-  // used less, go to the top of the menu.
+  const isReadingNote = !isEditing && path.toLowerCase().endsWith('.md') && !isExcalidrawDoc
+  const canOpenAsNotebook = isReadingNote && !!onOpenAsNotebook
+  // The phone keeps one row: the name, edit (or Done) and the menu. Details, the notebook view and
+  // the mindmap, used less, go to the top of the menu.
   const menuEntries: ContextMenuEntryBlock[] = isIosPhone
     ? [
         { key: 'phone-details', label: showMeta ? 'Hide details' : 'Details', onClick: () => setShowMeta(v => !v) },
         ...(canOpenAsNotebook ? [{ key: 'phone-notebook', label: 'Notebook view', disabled: loading || !!error, onClick: () => onOpenAsNotebook?.(path) }] : []),
+        ...(isReadingNote ? [{ key: 'phone-mindmap', label: mindmapOpen ? 'Hide mindmap' : 'Mindmap', onClick: () => setMindmapOpen(open => !open) }] : []),
         { key: 'phone-sep', kind: 'separator' as const },
         ...headerMenuEntries,
       ]
@@ -281,16 +285,9 @@ export default function MarkdownDocumentHeaderBlock({
           {/* First, so its reserved width opens into the empty space on
               its left (see SaveStatusBlock) instead of between controls. */}
           {isEditing && <SaveStatusBlock status={saveStatus} savedAt={lastSavedAt} compact={isIosPhone} confirmToken={saveConfirmToken} onSaveNow={() => { void handleSave().then(() => setSaveConfirmToken(Date.now())) }} />}
-          {!isIosPhone && <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-flex">
-                <InfoPanelToggleButtonBlock active={showMeta} onToggle={() => setShowMeta(v => !v)} title="Metadata" className={phoneTap} />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">Metadata</TooltipContent>
-          </Tooltip>}
-
-          {!isEditing && pacerScrollRef && path.toLowerCase().endsWith('.md') && !isExcalidrawDoc && (
+          {/* First what shows the note in another way, then what acts on the file. */}
+          {isReadingNote && <span ref={setReadingToolsHost} className="flex items-center gap-1 empty:hidden" />}
+          {isReadingNote && pacerScrollRef && (
             <ReadingPacerBlock look="header" scrollRef={pacerScrollRef} filePath={path} source="reading-md" disabled={loading || !!error} />
           )}
 
@@ -309,6 +306,17 @@ export default function MarkdownDocumentHeaderBlock({
               <TooltipContent side="bottom">Notebook view</TooltipContent>
             </Tooltip>
           )}
+
+          {isReadingNote && !isIosPhone && <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />}
+
+          {!isIosPhone && <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="inline-flex">
+                <InfoPanelToggleButtonBlock active={showMeta} onToggle={() => setShowMeta(v => !v)} title="Metadata" className={phoneTap} />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Metadata</TooltipContent>
+          </Tooltip>}
 
           {!isEditing && !isLinkedDocument && (
             longPressToEditActive ? (
@@ -383,18 +391,6 @@ export default function MarkdownDocumentHeaderBlock({
                 <TooltipContent side="bottom">Focus canvas</TooltipContent>
               </Tooltip>
             </>
-          )}
-
-          {isIosPhone && !isEditing && onTogglePhoneContents && (
-            <button
-              type="button"
-              onClick={onTogglePhoneContents}
-              aria-label={phoneContentsOpen ? 'Hide contents' : 'Contents'}
-              aria-expanded={phoneContentsOpen}
-              className={cn('text-muted-foreground', phoneTap, phoneContentsOpen && 'bg-muted text-foreground')}
-            >
-              <ListTree className="h-4 w-4" />
-            </button>
           )}
 
           <OverflowMenuButtonBlock entries={menuEntries} title="More actions" className={phoneTap} />

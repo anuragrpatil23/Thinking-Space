@@ -232,7 +232,7 @@ function MarkdownTextDocumentRuntimeBlock({
   )
   const [showAiPanel, setShowAiPanel] = useState(false)
   const [viewMindmapPanelOpen, setViewMindmapPanelOpen] = useState(false)
-  const [phoneContentsOpen, setPhoneContentsOpen] = useState(false) // iPhone: the Contents strip waits behind a header button
+  const [readingToolsHost, setReadingToolsHost] = useState<HTMLElement | null>(null) // the header's place for Contents and Mindmap
   const [editorSettings] = useState<MarkdownEditorSettingsBlock>(
     () => readMarkdownEditorSettingsBlock(),
   )
@@ -1659,7 +1659,7 @@ function MarkdownTextDocumentRuntimeBlock({
             meta={meta}
             onClose={onClose}
             onOpenAsNotebook={onOpenAsNotebook}
-            phoneContentsOpen={phoneContentsOpen} onTogglePhoneContents={() => setPhoneContentsOpen(open => !open)}
+            setReadingToolsHost={setReadingToolsHost} mindmapOpen={viewMindmapPanelOpen} setMindmapOpen={setViewMindmapPanelOpen}
             path={path}
             renameError={renameError}
             renaming={renaming}
@@ -1734,7 +1734,7 @@ function MarkdownTextDocumentRuntimeBlock({
               headerHeight={headerHeight}
               hideTopBarInView={hideTopBarInView}
               isHeaderHidden={isHeaderHidden}
-              isIosPhone={isIosPhone} phoneStripFolded={isIosPhone && !phoneContentsOpen}
+              isIosPhone={isIosPhone} readingToolsHost={readingToolsHost}
               isLinkedDocument={isLinkedDocument}
               markdownComponents={markdownComponents}
               markdownRehypePlugins={markdownRehypePlugins}
