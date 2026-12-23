@@ -1,5 +1,5 @@
 import { ipcMain } from 'electron';
-import { assertAuthorizedVaultRootBlock } from './vaultPathGuardBlock';
+import { assertAuthorizedVaultRootBlock, isAuthorizedVaultRootBlock } from './vaultPathGuardBlock';
 import { resolveWriteAiActivityEnabledBlock, resolveWriteAiRawEnabledBlock, writeVaultWritePrefForVaultBlock } from './vaultWritePrefsPersistenceBlock';
 
 // Async getters — the settings UI reads these on mount, not on the critical
@@ -12,7 +12,7 @@ import { resolveWriteAiActivityEnabledBlock, resolveWriteAiRawEnabledBlock, writ
 // vault-scoped handler.
 export function registerVaultWritePrefsIpcBlock(): void {
   ipcMain.handle('vaultWrites:aiRaw:getPersisted', async (_event, vaultRoot?: string) => {
-    if (typeof vaultRoot !== 'string' || vaultRoot.trim().length === 0) return false;
+    if (typeof vaultRoot !== 'string' || !isAuthorizedVaultRootBlock(vaultRoot)) return false;
     return resolveWriteAiRawEnabledBlock(vaultRoot);
   });
 
@@ -28,7 +28,7 @@ export function registerVaultWritePrefsIpcBlock(): void {
   });
 
   ipcMain.handle('vaultWrites:aiActivity:getPersisted', async (_event, vaultRoot?: string) => {
-    if (typeof vaultRoot !== 'string' || vaultRoot.trim().length === 0) return false;
+    if (typeof vaultRoot !== 'string' || !isAuthorizedVaultRootBlock(vaultRoot)) return false;
     return resolveWriteAiActivityEnabledBlock(vaultRoot);
   });
 

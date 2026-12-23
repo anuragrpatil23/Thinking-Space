@@ -20,7 +20,8 @@ import windowStateKeeper from 'electron-window-state';
 import { randomUUID } from 'crypto';
 import { existsSync, statSync } from 'fs';
 import { join } from 'path';
-import { isStrayAppNavigationBlock } from './lego_blocks/appNavigationGuardBlock';
+import type { AppPageBlock } from './lego_blocks/appPageOnlyIpcBlock';
+import { guardAppWindowBlock, openOutsideBlock, refuseFilesInSessionBlock, SHUT_WEB_PREFERENCES_BLOCK } from './lego_blocks/windowGuardBlock';
 import { displayNameBlock } from './lego_blocks/appIdentityBlock';
 import { resolveAppIconPathBlock } from './lego_blocks/appIconPathBlock';
 import { createExternalFileGrantsBlock, resolveExternalFileRouteBlock } from './lego_blocks/externalFileOpenBlock';
@@ -160,7 +161,7 @@ function attachWebviewContextMenuBlock(targetContents: WebContents): void {
         template.push(
           {
             label: 'Open Link in Browser',
-            click: () => { void shell.openExternal(linkUrl).catch(() => undefined); },
+            click: () => { void openOutsideBlock(linkUrl); },
           },
           {
             label: 'Copy Link Address',
@@ -183,7 +184,7 @@ function attachWebviewContextMenuBlock(targetContents: WebContents): void {
           },
           {
             label: 'Open Image in Browser',
-            click: () => { void shell.openExternal(params.srcURL).catch(() => undefined); },
+            click: () => { void openOutsideBlock(params.srcURL); },
           },
         );
       }
@@ -238,8 +239,8 @@ function attachWebviewContextMenuBlock(targetContents: WebContents): void {
         { type: 'separator' },
         {
           label: 'View Page Source',
-          enabled: Boolean(pageUrl),
-          click: () => { if (pageUrl) void shell.openExternal(`view-source:${pageUrl}`).catch(() => undefined); },
+          enabled: /^https?:/i.test(pageUrl),
+          click: () => { void shell.openExternal(`view-source:${pageUrl}`).catch(() => undefined); },
         },
         {
           label: 'Inspect',
@@ -254,22 +255,6 @@ function attachWebviewContextMenuBlock(targetContents: WebContents): void {
   });
 }
 
-function isCustomSchemeUrlBlock(url: string, customScheme: string): boolean {
-  return url.startsWith(`${customScheme}://`);
-}
-
-function isTrustedPopupUrlBlock(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== 'https:') return false;
-    const host = parsed.hostname.toLowerCase();
-    return host === 'google.com'
-      || host.endsWith('.google.com')
-      || host.endsWith('.googleusercontent.com');
-  } catch {
-    return false;
-  }
-}
 export function setupReloadWatcher(electronCapacitorApp: ElectronCapacitorApp): void {
   // Properly close any existing watcher before creating a new one to prevent
   // file descriptor leaks and memory growth during dev mode reloads
@@ -465,9 +450,8 @@ export class ElectronCapacitorApp {
     this.liveSourceUrl = url;
   }
 
-  getLiveSourceUrl(): string | null {
-    return this.liveSourceUrl;
-  }
+  /** The app's own page, for the checks of who asks and where a window may go. */
+  getAppPage = (): AppPageBlock => ({ scheme: this.customScheme, liveSourceUrl: this.liveSourceUrl });
 
   private registerAppWindowContextBlock(
     targetWindow: BrowserWindow,
@@ -536,11 +520,6 @@ export class ElectronCapacitorApp {
         void this.loadWebApp(win);
       }
     }
-  }
-
-  private isLiveSourceUrl(url: string): boolean {
-    if (!this.liveSourceUrl) return false;
-    return url.startsWith('http://127.0.0.1:') || url.startsWith('http://localhost:');
   }
 
   private getWindowChromeOptions() {
@@ -772,23 +751,7 @@ export class ElectronCapacitorApp {
     });
 
     // Security
-    newWindow.webContents.setWindowOpenHandler((details) => {
-      if (isCustomSchemeUrlBlock(details.url, this.customScheme) || isTrustedPopupUrlBlock(details.url)) {
-        return { action: 'allow' };
-      }
-      void shell.openExternal(details.url).catch(() => undefined);
-      return { action: 'deny' };
-    });
-    newWindow.webContents.on('will-navigate', (event, newURL) => {
-      const currentUrl = newWindow.webContents.getURL();
-      if (!currentUrl.includes(this.customScheme) && !this.isLiveSourceUrl(currentUrl)) {
-        event.preventDefault();
-        return;
-      }
-      if (isStrayAppNavigationBlock(currentUrl, newURL, this.customScheme)) {
-        event.preventDefault();
-      }
-    });
+    guardAppWindowBlock(newWindow, this.getAppPage);
 
     // Load the web app and show the window when ready.
     newWindow.webContents.on('dom-ready', () => {
@@ -914,23 +877,7 @@ export class ElectronCapacitorApp {
     }
 
     // Security
-    mainWindow.webContents.setWindowOpenHandler((details) => {
-      if (isCustomSchemeUrlBlock(details.url, this.customScheme) || isTrustedPopupUrlBlock(details.url)) {
-        return { action: 'allow' };
-      }
-      void shell.openExternal(details.url).catch(() => undefined);
-      return { action: 'deny' };
-    });
-    mainWindow.webContents.on('will-navigate', (event, newURL) => {
-      const currentUrl = mainWindow.webContents.getURL();
-      if (!currentUrl.includes(this.customScheme) && !this.isLiveSourceUrl(currentUrl)) {
-        event.preventDefault();
-        return;
-      }
-      if (isStrayAppNavigationBlock(currentUrl, newURL, this.customScheme)) {
-        event.preventDefault();
-      }
-    });
+    guardAppWindowBlock(mainWindow, this.getAppPage);
 
     // Link electron plugins into the system.
     setupCapacitorElectronPlugins();
@@ -971,6 +918,7 @@ const configuredWebviewSessions = new WeakSet<Session>();
 function configureWebviewSessionPermissions(targetSession: Session): void {
   if (configuredWebviewSessions.has(targetSession)) return;
   configuredWebviewSessions.add(targetSession);
+  refuseFilesInSessionBlock(targetSession);
 
   targetSession.setPermissionCheckHandler((_webContents, permission) => {
     return WEBVIEW_ALLOWED_PERMISSIONS.has(permission);
@@ -1003,7 +951,7 @@ export function setupWindowSwipeNavigation(win: BrowserWindow): void {
  * YouTube can play audio/video without silent permission denials.
  *
  * We allow: media, mediaKeySystem (DRM/EME), notifications, fullscreen, pointerLock.
- * We deny:  geolocation, camera, microphone, and anything else.
+ * We deny:  geolocation and anything else. `media` is also the camera and the microphone (SECURITY.md).
  */
 /**
  * Create a popup BrowserWindow that shares the webview session so cookies
@@ -1016,6 +964,7 @@ function createWebviewPopupWindowBlock(url: string, openerSession?: Session): vo
     webPreferences: {
       // Use the opening webview's session so popups keep the cookies of the
       // profile-specific web partition, not always the default one.
+      ...SHUT_WEB_PREFERENCES_BLOCK,
       session: openerSession ?? session.fromPartition(WEBVIEW_PARTITION),
       spellcheck: true,
     },
