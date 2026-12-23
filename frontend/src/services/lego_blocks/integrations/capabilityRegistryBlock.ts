@@ -20,6 +20,7 @@ import type {
 import type { ExcalidrawHighlightsExtractBlock } from '@/services/lego_blocks/units/excalidrawHighlightExtractBlock'
 import type { UndertakingRecord } from '@/services/lego_blocks/units/aiActivityUndertakingBlock'
 import type { ProjectChainRollup } from '@/services/orchestrators/aiActivityChainsOrch'
+import type { SectionEntry } from './aiActivityUndertakingStoreBlock'
 import type { UndertakingView } from '@/services/orchestrators/aiActivityUndertakingOrch'
 import type { DensityBucket } from '@/services/lego_blocks/units/aiActivityDensityBlock'
 import type { AssignmentQueue } from '@/services/orchestrators/assignmentQueueOrch'
@@ -617,6 +618,8 @@ export interface CapabilityOutputMap extends DrawingCapabilityOutputs, SettingsC
   }
   'ai_activity.undertakings.list': {
     undertakings: UndertakingView[]
+    /** The project's sections, in So Far's order. */
+    sections: SectionEntry[]
   }
   'ai_activity.undertaking.get': {
     undertaking: UndertakingView | null

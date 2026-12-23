@@ -33,6 +33,7 @@ import { DRAWING_COMMAND_EXAMPLES, DRAWING_COMMAND_FIELDS } from './drawingComma
 import { isThreadsCapabilityBlock, registerThreadsToolsBlock, threadsArgsBlock } from '../../src/services/lego_blocks/units/threadsCapabilityBlock'
 import { isSettingsCapabilityBlock, registerSettingsToolsBlock, settingsArgsBlock } from '../../src/services/lego_blocks/units/settingsCapabilityBlock'
 import { SETTINGS_COMMAND_EXAMPLES, SETTINGS_COMMAND_FIELDS, createSettingsTools } from './settingsCommand'
+import { answersInWords, plainAnswer } from './plainAnswer'
 import { THREADS_COMMAND_EXAMPLES, THREADS_COMMAND_FIELDS, createThreadsTools } from './threadsCommand'
 
 interface InvokePayload {
@@ -890,7 +891,8 @@ const CAPABILITY_EXAMPLES: Record<string, string[]> = {
   ],
   'ai_activity.undertakings.list': [
     'thinkspc ai_activity.undertakings.list --projectId Garden',
-    'thinkspc ai_activity.undertakings.list --projectId Garden --section "Beds"',
+    'thinkspc ai_activity.undertakings.list --projectId Garden --section garden-sec-beds',
+    'thinkspc --json ai_activity.undertakings.list --projectId Garden   # everything the lines hold',
   ],
   'ai_activity.undertaking.get': [
     'thinkspc ai_activity.undertaking.get --projectId Garden --key garden-und-soil-tests',
@@ -962,6 +964,7 @@ export function renderRunnerHelp(): string {
     '',
     'Notes:',
     '  - Output defaults to text in terminals and json in non-interactive mode.',
+    '    threads and ai_activity.undertakings.list answer in words in both.',
     '  - Global output flags (--json, --text) must appear before the command.',
     '  - Output verbosity flags (--brief, --full) must appear before the command.',
     '  - --extra-* is for custom metadata only (extraFields).',
@@ -1314,7 +1317,7 @@ export function resolveOutputFormat(
   const envFormat = normalizeOutputFormat(options?.envFormat ?? process.env.LTM_OUTPUT_FORMAT)
   const envVerbosity = normalizeOutputVerbosity(process.env.LTM_OUTPUT_BRIEF)
   const isTTY = options?.isTTY ?? Boolean(process.stdout.isTTY)
-  const format = explicit ?? envFormat ?? (isTTY ? 'text' : 'json')
+  const format = explicit ?? envFormat ?? (isTTY || answersInWords(passthrough[0]) ? 'text' : 'json')
   const verbosity = explicitVerbosity ?? envVerbosity ?? 'full'
   return { format, verbosity, args: passthrough }
 }
@@ -1456,6 +1459,9 @@ function renderInvokeOutput(payload: unknown): string {
   const failed = record.ok === false
   if (!ok && !failed) return formatUnknown(payload)
 
+  const said = ok ? plainAnswer(asRecord(record.data) ?? {}) : null
+  if (said) return said
+
   const lines: string[] = []
   lines.push(`${ok ? 'Success' : 'Failure'}: ${capability}`)
 
@@ -1552,6 +1558,8 @@ function renderInvokeOutputBrief(payload: unknown): string {
   const lines: string[] = [`Success: ${capability}`]
   const data = asRecord(record.data)
   if (!data) return lines.join('\n')
+  const said = plainAnswer(data)
+  if (said) return said
 
   if (Array.isArray(data.nodes)) {
     const nodes = data.nodes.slice(0, 5)
@@ -1574,9 +1582,6 @@ function renderInvokeOutputBrief(payload: unknown): string {
     }
   }
 
-  // what a command says in its own words, or a skill's instructions, is the answer
-  const said = asString(data.report) ?? asString(data.instructions)
-  if (said) return said
   const dataPath = asString(data.path)
   if (dataPath) lines.push(`Path: ${dataPath}`)
   if (Array.isArray(data.likely_impacted)) lines.push(`Likely impacted: ${data.likely_impacted.length}`)

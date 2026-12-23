@@ -13,6 +13,7 @@ Legacy alias: `./ltm` forwards to `./thinkspc`.
 An older installer wrote a second copy to `/usr/local/bin/thinkspc` (with its own bundle and a 105 MB Node inside the app). It was retired on 2026-12-11 and the app no longer touches that file. One left on a machine stops working after the next app update; remove it with `sudo rm /usr/local/bin/thinkspc`.
 
 Wrapper defaults are token-efficient (`text` + `brief` output). Use `--full` for detailed text or `--json` for machine parsing.
+`thinkspc` without the wrapper prints JSON where no terminal reads it, except for what is read and not parsed: `threads ...` prints its report alone, and `ai_activity.undertakings.list` prints So Far's sections with each line's key and title (`--json` before the command gives everything; for Thinking Space that is 380,000 characters against 3,400). Another command whose answer is read goes in `scripts/agent/plainAnswer.ts`.
 Global output flags (`--json`, `--text`, `--brief`, `--full`) must appear before the command.
 Shortcuts are supported: `search`, `claim`, `comment`, `done`, `wip`, `ready`, `blocked`, `context`.
 CLI parsing supports both `--flag value` and `--flag=value`.

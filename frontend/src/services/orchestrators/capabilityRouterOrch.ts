@@ -83,6 +83,7 @@ import {
   tagUndertakingOrch,
   updateUndertakingHeadOrch,
 } from './aiActivityUndertakingOrch'
+import { listSectionsBlock } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
 import { previewAssignmentRecordOrch, recordAssignmentOrch } from './assignmentRecordOrch'
 import { getAssignmentQueueOrch, proposeAssignmentsOrch } from './assignmentQueueOrch'
 
@@ -880,8 +881,8 @@ async function executeCapability<Name extends CapabilityName>(
     case 'ai_activity.undertakings.list': {
       const payload = input as CapabilityInputMap['ai_activity.undertakings.list']
       assertNonEmptyString(payload.projectId, 'projectId')
-      const undertakings = await listUndertakingsOrch(payload.projectId, payload.section)
-      return { undertakings } as CapabilityOutputMap[Name]
+      const [undertakings, sections] = await Promise.all([listUndertakingsOrch(payload.projectId, payload.section), listSectionsBlock(payload.projectId)])
+      return { undertakings, sections } as CapabilityOutputMap[Name]
     }
     case 'ai_activity.undertaking.get': {
       const payload = input as CapabilityInputMap['ai_activity.undertaking.get']
