@@ -7,16 +7,6 @@ import { usePagePanelBlock } from '@/components/lego_blocks/hooks/usePagePanelBl
 // the dotted background a person can turn off, remembered across every board.
 // First used by F9's gap and Noticed boards and si-research's maps.
 
-/**
- * Whether the board is a pan-and-zoom canvas here. Everywhere now: the canvas
- * is moved and pinched by hand as well as by mouse and trackpad
- * (FreeformCanvasOrch). Touch-only screens used to keep a scrolling sheet,
- * when the canvas had no two-finger pinch of its own.
- */
-export function boardIsCanvasBlock(): boolean {
-  return true
-}
-
 // The key keeps its first name (the gap boards'), so the setting people already have is not lost.
 const DOTS_KEY_BLOCK = 'thinking-space:gaps:board-dots'
 
