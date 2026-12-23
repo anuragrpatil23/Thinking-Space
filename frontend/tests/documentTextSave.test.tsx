@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentInSheetContextBlock'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
 let vault = createMemoryVaultFsBlock()
@@ -79,6 +80,25 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
 describe('leaving a note that is being typed in', () => {
+  it('writes the last words before it opens in the Explorer, and stays when it cannot', async () => {
+    const onClose = vi.fn()
+    vault = createMemoryVaultFsBlock({ [PATH]: 'first' })
+    render(<MemoryRouter><DocumentInSheetContext.Provider value>
+      <MarkdownDocumentBlock path={PATH} initialMode="edit" showCloseButton onClose={onClose} />
+    </DocumentInSheetContext.Provider></MemoryRouter>)
+    await waitFor(() => expect(editor().value).toBe('first'))
+    const write = vault.fs.write
+    vault.fs.write = async () => { throw new Error('disk full') }
+    type('first and the last words')
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Open in Explorer' })) })
+    await pass(200)
+    expect(onClose).not.toHaveBeenCalled()
+    vault.fs.write = write
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Open in Explorer' })) })
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(vault.files.get(PATH)).toBe('first and the last words')
+  })
+
   it('writes the last words when the note is closed from outside', async () => {
     const view = await open()
     type('first and the last words')

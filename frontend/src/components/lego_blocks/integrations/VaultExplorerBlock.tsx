@@ -50,6 +50,8 @@ import {
 import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
+import { LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_FILE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { explorerBaseFileIconBlock, explorerFileIconColorBlock } from '@/components/lego_blocks/units/explorerFileIconBlock'
@@ -76,7 +78,6 @@ import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColors
 import { writeSortOrdersBlock } from '@/services/lego_blocks/units/notebookOrderBlock'
 import { writeNotebookSidecarBlock } from '@/services/lego_blocks/units/notebookSidecarBlock'
 import { getAbsolutePathForClipboardOrch } from '@/services/orchestrators/fileSystemOrch'
-import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 /** Filter hits drawn in the tree; past this, ranking decides what shows. */
 const SEARCH_TREE_LIMIT = 400
@@ -1356,7 +1357,7 @@ function VaultExplorerBlockInner({
                     className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-success-vivid/70"
                   />
                 )}
-                {folderNode.loading && <APP_ICONS.loading className="ml-auto h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+                {folderNode.loading && <SpinnerBlock className="ml-auto" />}
               </span>
             </button>,
           )
@@ -1368,20 +1369,16 @@ function VaultExplorerBlockInner({
         } else if (expanded) {
           if (folderNode.error) {
             rows.push(
-              <div
-                key={`folder-error-${folderPath}`}
-                className="px-2 py-1 text-xs text-destructive"
-                style={{ paddingLeft: `${26 + depth * 14}px` }}
-              >
-                {folderNode.error}
+              <div key={`folder-error-${folderPath}`} className="py-1 pr-2" style={{ paddingLeft: `${26 + depth * 14}px` }}>
+                <StateLineBlock kind="failed" inline>{folderNode.error}</StateLineBlock>
               </div>,
             )
           }
 
           if (folderNode.loading && !folderNode.loaded) {
             rows.push(
-              <div key={`folder-loading-${folderPath}`} style={{ paddingLeft: `${14 + depth * 14}px` }}>
-                <StateLineBlock kind="waiting">Reading the folder</StateLineBlock>
+              <div key={`folder-loading-${folderPath}`} className="py-1 pr-2" style={{ paddingLeft: `${26 + depth * 14}px` }}>
+                <StateLineBlock kind="waiting" inline>Reading the folder</StateLineBlock>
               </div>,
             )
           }
@@ -1628,15 +1625,11 @@ function VaultExplorerBlockInner({
 
   const treeContent = useMemo(() => {
     if (rootNode.loading && !rootNode.loaded) {
-      return (
-        <StateLineBlock kind="waiting">Reading the vault</StateLineBlock>
-      )
+      return <LoadingStateBlock bare rows={8} label="Reading your vault" />
     }
 
     if (filterActive && !searchRanking) {
-      return (
-        <StateLineBlock kind="waiting">Searching</StateLineBlock>
-      )
+      return <StateLineBlock kind="waiting">Searching</StateLineBlock>
     }
 
     const rows = renderPath('', 0)

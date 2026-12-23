@@ -1,11 +1,11 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
-import { Button } from '@/components/lego_blocks/units/ui/button'
 import { MarkdownDocumentConflictError } from '@/services/orchestrators/markdownDocumentsOrch'
 import { type ExcalidrawSaveTriggerBlock } from '@/services/lego_blocks/units/excalidrawSaveGuardBlock'
 import { type EditorTypographyProfileBlock } from '@/components/lego_blocks/units/iaTypographyProfileBlock'
 import { resolveWikilinkAssetTargetOrch, resolveWikilinkTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
 import { openFileInNewTabOrch } from '@/services/orchestrators/fileSystemOrch'
 import MarkdownRichEditorBlock, { type MarkdownRichEditorBlockHandle } from '@/components/lego_blocks/integrations/MarkdownRichEditorLazyBlock'
+import { DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { cn } from '@/lib/utils'
 import { type StewardMetadataSuggestion } from '@/services/orchestrators/stewardMetadataOrch'
 import { type NoteFindQuery } from '@/services/lego_blocks/units/searchHighlightTermsBlock'
@@ -134,21 +134,7 @@ export default function MarkdownDocumentEditPaneBlock({
         <div className="text-xs text-muted-foreground">Auto-saving…</div>
       )}
 
-      {saveError && (
-        <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-          {saveError}
-        </div>
-      )}
-
-      {conflict && (
-        <Button
-          onClick={useLatestConflictVersion}
-          type="button"
-          variant="outline"
-        >
-          Load latest file version
-        </Button>
-      )}
+      <DocumentProblemBlock message={saveError} onLoadLatest={conflict ? useLatestConflictVersion : undefined} />
     </div>
     </>
   )

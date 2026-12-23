@@ -33,9 +33,6 @@
  "components/lego_blocks/integrations/MarkdownTableOfContentsBlock.tsx": {
   "handMadeButton": 1
  },
- "components/lego_blocks/integrations/MarkdownWikilinkImageBlock.tsx": {
-  "handMadeLabel": 2
- },
  "components/lego_blocks/integrations/MonthCalendarBlock.tsx": {
   "handMadeButton": 1
  },

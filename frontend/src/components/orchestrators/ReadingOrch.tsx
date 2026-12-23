@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { BannerBlock, ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { BookOpenCheck, Highlighter, LibraryBig } from 'lucide-react'
 import ReadingSidebarBlock, { type ReadingSidebarItemBlock } from '@/components/lego_blocks/units/ReadingSidebarBlock'
@@ -162,10 +163,10 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
         {view === 'textbooks' && children}
 
         {view !== 'textbooks' && error && (
-          <p className="px-7 pt-6 text-sm text-destructive">Could not read your highlights: {error}</p>
+          <ErrorStateBlock fill title="Your highlights could not be read" description={error} />
         )}
         {view !== 'textbooks' && !error && !library && (
-          <p className="px-7 pt-6 text-sm text-muted-foreground">Reading your highlights.</p>
+          <LoadingStateBlock shape="pane" label="Reading your highlights" />
         )}
 
         {view === 'review' && library && review && (
@@ -180,9 +181,9 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
             </div>
 
             {saveError && (
-              <p className="mb-4 text-sm text-destructive">
-                That answer was not saved, so this highlight will come up again: {saveError}
-              </p>
+              <div className="mb-4">
+                <BannerBlock tone="bad" title="That answer was not saved, so this highlight will come up again">{saveError}</BannerBlock>
+              </div>
             )}
 
             {current ? (
@@ -231,7 +232,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                   </Button>
                 </div>
                 {thought.error && (
-                  <p className="mt-3 text-sm text-destructive">Could not make the note: {thought.error}</p>
+                  <StateLineBlock kind="failed">The note could not be made: {thought.error}</StateLineBlock>
                 )}
               </>
             ) : (

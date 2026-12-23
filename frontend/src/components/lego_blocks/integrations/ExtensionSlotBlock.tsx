@@ -71,11 +71,11 @@ export default function ExtensionSlotBlock({ slotId, context, className }: Exten
         )}
 
         {!loading && unsupported && (
-          <p className="text-xs text-muted-foreground">{unsupported}</p>
+          <StateLineBlock kind="empty" inline>{unsupported}</StateLineBlock>
         )}
 
         {!loading && !unsupported && error && (
-          <p className="text-xs text-destructive">{error}</p>
+          <StateLineBlock kind="failed" inline>{error}</StateLineBlock>
         )}
 
         {!loading && !unsupported && !error && actions.length > 0 && (

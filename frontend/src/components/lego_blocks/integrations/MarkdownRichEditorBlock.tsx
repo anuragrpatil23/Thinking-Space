@@ -93,6 +93,7 @@ import {
   type InlineTextDiffSessionBlock,
 } from '@/services/lego_blocks/units/inlineTextDiffBlock'
 import { buildWordDiffOpsBlock, type WordDiffOpBlock } from '@/services/lego_blocks/units/lineDiffBlock'
+import { BannerBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { openSlashQueryBlock, pastedPictureBlock, slashCommandQueryBlock, wikilinkQueryBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
 import { keepPlaceOnNewValueBlock } from '@/components/lego_blocks/units/keepPlaceOnNewValueBlock'
@@ -1683,9 +1684,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
           )}
 
           {assistError && (
-            <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-              {assistError}
-            </div>
+            <BannerBlock tone="bad" title={assistError} />
           )}
         </div>
       )}

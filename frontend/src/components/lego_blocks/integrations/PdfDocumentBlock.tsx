@@ -5,7 +5,7 @@ import { useReadingAttentionBlock } from '@/components/lego_blocks/hooks/shared/
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { ReaderFocusButtonBlock, ReaderPaperMenuBlock, ReadingPacerBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
-import { ChevronLeft, ChevronRight, Minus, Plus, RefreshCw, Undo2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Minus, Plus, Undo2 } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { createPortal } from 'react-dom'
 import { Document } from 'react-pdf'
@@ -53,6 +53,8 @@ import {
   type PdfPageGeometryBlock,
   type PointBlock,
 } from '@/services/lego_blocks/units/pdfAnnotationGeometryBlock'
+import { DocumentFailedBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { readPdfDocumentOrch } from '@/services/orchestrators/pdfDocumentsOrch'
 import { RUBBER_BAND_EASING_BLOCK, RUBBER_BAND_REACH_PX_BLOCK, RUBBER_BAND_RELEASE_MS_BLOCK, RUBBER_BAND_DEAD_ZONE_PX_BLOCK, RUBBER_BAND_TAIL_DELTA_PX_BLOCK, RUBBER_BAND_TAIL_IGNORE_MS_BLOCK, rubberBandBlock, unrubberBandBlock, currentTranslateXBlock, springBackBlock } from '@/components/lego_blocks/units/pdfPageSpringBlock'
@@ -1713,16 +1715,11 @@ export default function PdfDocumentBlock({
         onClick={focusMode ? toggleScrubber : undefined}
       >
         {loading && (
-          <div className="flex h-full min-h-[200px] items-center justify-center text-sm text-muted-foreground">
-            <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-            Loading PDF…
-          </div>
+          <LoadingStateBlock shape="pane" label="Opening the PDF" />
         )}
 
         {!loading && error && (
-          <div className="rounded-lg border border-destructive-vivid/40 bg-destructive-vivid/10 p-3 text-sm text-destructive-strong">
-            {error}
-          </div>
+          <DocumentFailedBlock what="This PDF" message={error} />
         )}
 
         {!loading && !error && documentFile && (

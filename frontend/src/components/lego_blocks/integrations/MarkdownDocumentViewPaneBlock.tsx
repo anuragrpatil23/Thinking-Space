@@ -7,6 +7,7 @@ import MarkdownMindmapPanelBlock from '@/components/lego_blocks/integrations/Mar
 import DocumentAiReadSlotBlock from '@/components/lego_blocks/units/DocumentAiReadSlotBlock'
 import MarkdownSectionContentsBlock from '@/components/lego_blocks/integrations/MarkdownSectionContentsBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { thinkingSpaceMarkdownUrlTransformBlock } from '@/services/lego_blocks/integrations/markdownUrlTransformBlock'
 import { DOCUMENT_FONT_STACKS_BLOCK } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
@@ -133,9 +134,7 @@ export default function MarkdownDocumentViewPaneBlock({
         onPointerLeave={clearLongPressTimer}
       >
         {pendingFullRender && (
-          <div className="rounded-lg border border-border/50 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-            Rendering full document…
-          </div>
+          <StateLineBlock kind="waiting" inline>Laying out the rest of the note</StateLineBlock>
         )}
         <div
           ref={setReadingTextElement}

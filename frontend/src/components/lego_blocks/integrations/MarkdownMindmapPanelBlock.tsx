@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { Save, X } from 'lucide-react'
+import { Save, Workflow, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadableLazyBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
@@ -12,6 +12,7 @@ import {
   type MindmapPreviewData,
 } from '@/services/orchestrators/mindmapBuilderOrch'
 import { suggestMindmapOutputPathBlock } from '@/services/lego_blocks/integrations/mindmapBuilderBlock'
+import { BannerBlock, EmptyStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { InputBlock, NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // The panel sits closed inside every note and every editor, so the canvas it
@@ -62,12 +63,7 @@ export default function MarkdownMindmapPanelBlock({
     <>
       {mindmapPreview && (
         <Suspense
-          fallback={
-            <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-              <APP_ICONS.loading className="mr-2 h-4 w-4 animate-spin" />
-              Building mindmap preview…
-            </div>
-          }
+          fallback={<LoadingStateBlock shape="pane" label="Drawing the mindmap" />}
         >
           <ExcalidrawDocumentBlock
             content={mindmapPreview.sceneMarkdown}
@@ -76,15 +72,14 @@ export default function MarkdownMindmapPanelBlock({
         </Suspense>
       )}
       {mindmapLoading && (
-        <div className={`absolute inset-0 flex items-center justify-center text-xs text-muted-foreground ${mindmapPreview ? 'bg-background/50 backdrop-blur-[1px]' : ''}`}>
-          <APP_ICONS.loading className="mr-2 h-4 w-4 animate-spin" />
-          Building mindmap preview…
+        <div className={`absolute inset-0 flex items-center justify-center ${mindmapPreview ? 'bg-background/50 backdrop-blur-[1px]' : ''}`}>
+          {mindmapPreview
+            ? <StateLineBlock kind="waiting" inline>Drawing the mindmap again</StateLineBlock>
+            : <LoadingStateBlock shape="pane" label="Drawing the mindmap" />}
         </div>
       )}
       {!mindmapLoading && !mindmapPreview && (
-        <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-          No preview available.
-        </div>
+        <EmptyStateBlock fill compact icon={Workflow} title="No mindmap yet" description="It is drawn from the note's headings and lists." />
       )}
     </>
   )
@@ -406,14 +401,10 @@ export default function MarkdownMindmapPanelBlock({
         </div>
 
         {mindmapError && (
-          <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-            {mindmapError}
-          </div>
+          <BannerBlock tone="bad" title={mindmapError} />
         )}
         {mindmapMessage && (
-          <div className="rounded-lg border border-success-vivid/30 bg-success-vivid/10 px-3 py-2 text-sm text-success-strong">
-            {mindmapMessage}
-          </div>
+          <BannerBlock tone="good" title={mindmapMessage} />
         )}
       </div>
 

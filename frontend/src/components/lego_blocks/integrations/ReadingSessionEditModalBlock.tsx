@@ -5,6 +5,7 @@ import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import type { ActivityChain, ActivitySource } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { editThinkingspaceReadingRecord } from '@/services/lego_blocks/integrations/thinkingspaceReadingBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { BannerBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 // Same-source same-doc rows that overlap the edited window with this much
@@ -197,21 +198,17 @@ export default function ReadingSessionEditModalBlock({
       </div>
 
       {absorbCount > 0 && isValid && (
-        <div className="rounded-md border border-warning-vivid/30 bg-warning-vivid/10 px-2.5 py-1.5 text-caption text-warning-strong">
+        <BannerBlock tone="warn">
           Absorbs {absorbCount} other {absorbCount === 1 ? 'record' : 'records'} of <em>{chain.project}</em> on save.
-        </div>
+        </BannerBlock>
       )}
 
       {!isValid && (
-        <div className="text-caption text-warning">
-          End must be at least one minute after start.
-        </div>
+        <StateLineBlock kind="failed" inline>End must be at least one minute after start.</StateLineBlock>
       )}
 
       {error && (
-        <div className="rounded-md border border-destructive-vivid/30 bg-destructive-vivid/10 px-2.5 py-1.5 text-caption text-destructive-strong">
-          {error}
-        </div>
+        <BannerBlock tone="bad" title={error} />
       )}
     </div>
     </DialogBlock>
