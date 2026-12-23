@@ -34,13 +34,13 @@ export interface ThreadPostBlock {
   to: string | null
   text: string
   work: ThreadWorkMarkBlock | null
-  /** The words of the brief a session started from: long, so whoever shows the post folds them. */
+  /** The words of the brief a topic was opened with or a session started from: long, so whoever shows the post folds them. */
   brief?: string
 }
 
 const SESSION_LINE = /^<!-- session:(.+?) -->\s*\*\*.+?\*\*(?: to: (\S+))?[ \t]*\n*/
 const WORK_MARK = /^<!-- work:(\{[^\n]*?\}) -->[ \t]*\n*/
-/** Folded on GitHub as well. Last in a post that says a session started. */
+/** Folded on GitHub as well. Last in a session's post, in one that opens a topic or says that work started. */
 const BRIEF = /\n*<details><summary>The brief<\/summary>\n\n([\s\S]*)\n\n<\/details>\s*$/
 /** The most characters GitHub takes in one post. */
 export const THREAD_POST_LIMIT_BLOCK = 65_536
@@ -88,7 +88,7 @@ export function readThreadPostBlock(body: string): ThreadPostBlock {
   const { work, text } = line ? readWorkMark(body.slice(line[0].length)) : { work: null, text: body }
   // The space of no width that writing puts after @ is not part of the words.
   const plain = (said: string) => said.replace(/\u200b/g, '').trim()
-  const brief = work?.step === 'start' ? BRIEF.exec(text) : null
+  const brief = line && (!work || work.step === 'start') ? BRIEF.exec(text) : null
   return {
     session: line?.[1] ?? null,
     to: line?.[2] ?? null,

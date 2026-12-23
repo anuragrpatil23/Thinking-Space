@@ -168,8 +168,25 @@ describe('a brief', () => {
     expect((await tools['threads.brief']({ where: '7' })).report).toBe('There is no brief in 7. A canvas.')
   })
 
-  it('counts only where a session starts', () => {
-    expect(readThreadPostBlock(writeThreadPostBlock({ session: 'w-a', text: 'x', brief: words })).brief).toBeUndefined()
+  it('can come with the topic, and is not put there again by who starts from it', async () => {
+    const { tools, at, writes } = setUp({ files: { 'a.md': words, 'long.md': 'x'.repeat(65_536) } })
+    const opening = { as: 'w-lead', where: 'my-app/ideas', title: 'New', text: 'Build it.' }
+    for (const brief of ['no.md', 'long.md']) await expect(tools['threads.topic']({ ...opening, brief })).rejects.toThrow('Nothing was posted')
+    expect(writes).toEqual([])
+    await tools['threads.topic']({ ...opening, brief: 'a.md' })
+    expect(readThreadPostBlock(at(26).body)).toMatchObject({ text: 'Build it.', brief: words })
+    const { report } = await tools['threads.read']({ where: '26' })
+    expect(report).toContain('Build it.\n(Its brief, ')
+    expect(report).not.toContain('Do this first')
+    await tools['threads.work']({ as: 'w-a', where: '26', brief: 'a.md' })
+    expect(readThreadPostBlock(at(26).comments[0]).brief).toBeUndefined()
+    expect((await tools['threads.brief']({ where: '26' })).report).toBe(words)
+  })
+
+  it('is only words in the person\'s own post, and in a result', () => {
+    const post = writeThreadPostBlock({ session: 'w-a', text: 'x', brief: words })
+    expect(readThreadPostBlock(post.slice(post.indexOf('x'))).brief).toBeUndefined()
+    expect(readThreadPostBlock(writeThreadPostBlock({ session: 'w-a', text: 'x', brief: words, work: { step: 'result', id: ID, checks: null, review: null, link: null } })).brief).toBeUndefined()
   })
 })
 

@@ -54,7 +54,7 @@ export const THREADS_COMMAND_EXAMPLES: Record<string, string[]> = {
   'threads.read': ['thinkspc threads read 12', 'thinkspc threads read my-project/general'],
   'threads.brief': ['thinkspc threads brief 12'],
   'threads.post': ['thinkspc threads post 12 "It works on the phone too." --as my-session', 'thinkspc threads post 12 - --as my-session --to other-session < words.md'],
-  'threads.topic': ['thinkspc threads topic my-project/ideas "A smaller sidebar" "Could it fold away?" --as my-session'],
+  'threads.topic': ['thinkspc threads topic my-project/ideas "A smaller sidebar" "Could it fold away?" --as my-session', 'thinkspc threads topic my-project/ideas "A smaller sidebar" "It should fold away." --as my-session --brief briefs/sidebar.md'],
   'threads.move': ['thinkspc threads move 12 my-project/general --as my-session'],
   'threads.settle': ['thinkspc threads settle 12 "We keep both." --as my-session'],
   'threads.channel': ['thinkspc threads channel my-project/design'],
@@ -72,6 +72,7 @@ const TOPIC: Field = { flag: 'where', required: true, note: 'the number of a top
 const PLACE: Field = { flag: 'where', required: true, note: 'the number of a topic, or a channel: my-project/ideas, my-project (its general), or ideas for what is in no project; the flag itself can be left out' }
 const TO: Field = { flag: 'to', required: false, note: 'who should look: a session, or the person, who then sees that it waits for them. In topics only' }
 const LINE: Field = { flag: 'line', required: false, note: 'the key of the line in So Far this belongs under; `thinkspc ai_activity.undertakings.list` shows them' }
+const BRIEF: Field = { flag: 'brief', required: false, note: 'the file the work is done from; its words go into the topic, folded, so nothing secret may be in it' }
 const text = (note: string): Field => ({ flag: 'text', required: true, note: `${note}; the flag itself can be left out, and - reads it from stdin` })
 
 export const THREADS_COMMAND_FIELDS: Record<string, Field[]> = {
@@ -79,11 +80,11 @@ export const THREADS_COMMAND_FIELDS: Record<string, Field[]> = {
   'threads.read': [PLACE],
   'threads.brief': [TOPIC],
   'threads.post': [PLACE, text('the words'), AS, TO],
-  'threads.topic': [PLACE, { flag: 'title', required: true }, text('the opening post'), AS, TO, LINE],
+  'threads.topic': [PLACE, { flag: 'title', required: true }, text('the opening post'), AS, TO, LINE, BRIEF],
   'threads.move': [TOPIC, { flag: 'into', required: true, note: 'a topic or a channel' }, AS],
   'threads.settle': [TOPIC, text('the answer'), AS],
   'threads.channel': [{ flag: 'where', required: true, note: '<project>/<channel>. general and ideas appear by themselves at their first post' }],
-  'threads.work': [TOPIC, AS, { flag: 'brief', required: false, note: 'the file the session works from; its words go into the topic, folded, so nothing secret may be in it' }, { flag: 'insteadOf', required: false, note: 'the session this one takes the topic over from: it handed it over, or is gone' }, LINE],
+  'threads.work': [TOPIC, AS, BRIEF, { flag: 'insteadOf', required: false, note: 'the session this one takes the topic over from: it handed it over, or is gone' }, LINE],
   'threads.stop': [TOPIC, AS, { flag: 'insteadOf', required: false, note: 'say it for another session, which is gone' }],
   'threads.line': [TOPIC, { ...LINE, required: true }, AS],
   'threads.join': [AS],
