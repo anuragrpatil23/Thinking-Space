@@ -222,6 +222,8 @@ export function useTableCellsBlock({ enabled, box, lines, columns, isRow, values
           const at = cellAt(event.target)
           if (!at) return
           const now = store.get()
+          // On a Mac this is the right-click: the menu that follows is for what is selected.
+          if (event.ctrlKey && now && isInTableSelectionBlock(now, at.line, at.column)) return
           if (event.shiftKey && now) { event.preventDefault(); store.set({ ...now, toLine: at.line, toColumn: at.column }); dragged = true }
           // A press on the name opens the row when it is let go there; only a drag from it selects.
           else if (inText) store.set(null)

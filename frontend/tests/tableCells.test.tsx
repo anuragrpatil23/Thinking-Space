@@ -320,4 +320,22 @@ describe('the tab over the card', () => {
     expect(screen.getByText('Copy with headings')).toBeTruthy()
     expect(screen.getByText('Chart these cells')).toBeTruthy()
   })
+
+  it('a right-click by the control key keeps the block, and the little scroll of a two-finger tap keeps the menu', () => {
+    vi.useFakeTimers({ toFake: ['performance'] })
+    try {
+      render(table())
+      drag(cell(0, 1), cell(1, 3))
+      fireEvent.pointerDown(cell(1, 2), { button: 0, ctrlKey: true })
+      fireEvent.contextMenu(cell(1, 2), { ctrlKey: true })
+      fireEvent.pointerUp(cell(1, 2), { button: 0, ctrlKey: true })
+      expect(document.querySelector('[data-table-block]')).toBeTruthy()
+      expect([...document.querySelectorAll('tr[data-in]')]).toHaveLength(2)
+      fireEvent.scroll(window)
+      expect(screen.getByText('Copy with headings')).toBeTruthy()
+      vi.advanceTimersByTime(300)
+      fireEvent.scroll(window)
+      expect(screen.queryByText('Copy with headings')).toBeNull()
+    } finally { vi.useRealTimers() }
+  })
 })

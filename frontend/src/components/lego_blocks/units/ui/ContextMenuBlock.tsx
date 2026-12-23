@@ -37,6 +37,9 @@ export interface ContextMenuNoteBlock {
 
 export type ContextMenuEntryBlock = ContextMenuItemBlock | ContextMenuSeparatorBlock | ContextMenuNoteBlock
 
+/** So long after a menu opened a scroll is still the tap that opened it. */
+const TAP_MOVES_MS = 250
+
 const isSeparatorBlock = (entry?: ContextMenuEntryBlock) => Boolean(entry && 'kind' in entry && entry.kind === 'separator')
 
 /** A menu's row, for the other list that opens like one (SelectMenuBlock). */
@@ -89,7 +92,10 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
     if (!atPoint) return
     /* The page moving under the menu leaves it pointing at nothing (one hung on a button follows
        it). A long menu scrolling its own list is not that. */
+    const openedAt = performance.now()
     const onScroll = (event: Event) => {
+      // Two fingers that tap also move a little: that opened the menu, it does not close it.
+      if (performance.now() - openedAt < TAP_MOVES_MS) return
       if (event.target instanceof Node && listRef.current?.parentElement?.contains(event.target)) return
       onClose()
     }

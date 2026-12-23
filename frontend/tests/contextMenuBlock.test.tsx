@@ -13,6 +13,12 @@ it('stays open while its own list scrolls, and closes when the page does', () =>
   fireEvent.scroll(screen.getByRole('menu'))
   expect(onClose).not.toHaveBeenCalled()
 
+  // The little scroll of the two-finger tap that opened it does not count.
   fireEvent.scroll(document.body)
+  expect(onClose).not.toHaveBeenCalled()
+  const later = performance.now() + 300
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(later)
+  fireEvent.scroll(document.body)
+  clock.mockRestore()
   expect(onClose).toHaveBeenCalledTimes(1)
 })
