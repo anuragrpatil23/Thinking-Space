@@ -44,7 +44,7 @@ describe('a table with rows under rows looks at all of them', () => {
     expect(names()).toEqual(['north', 'south', 'pots', 'trellis'])
     find('second')
     expect(names()).toEqual(['north', 'tomato', 'second picking'])
-    expect(document.querySelector('.ltm-table-rows')?.textContent).toBe('1 of 10 rows')
+    expect(document.querySelector('.ltm-table-rows')?.textContent).toBe('1 of 6 rows')
     expect(lineOf('north').className).toContain('text-muted-foreground')
     expect(lineOf('second picking').className).not.toContain('text-muted-foreground')
     find('')
@@ -68,7 +68,7 @@ describe('a table with rows under rows looks at all of them', () => {
     fireEvent.click(screen.getByRole('button', { name: /^State: sort/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /Stored/ }))
     expect(names()).toEqual(['north', 'tomato', 'second picking', 'trellis', 'bean'])
-    expect(document.querySelector('.ltm-table-rows')?.textContent).toBe('2 of 10 rows')
+    expect(document.querySelector('.ltm-table-rows')?.textContent).toBe('2 of 6 rows')
     fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     fireEvent.keyDown(document.body, { key: 'Escape' })
     fireEvent.click(screen.getByRole('button', { name: /^Harvest: sort/ }))
@@ -176,9 +176,9 @@ describe('a table with rows under rows does what a flat one does', () => {
     expect(screen.queryByText('About north')).toBeNull()
   })
 
-  it('counts the rows, and those unfolded under them', () => {
+  it('counts every row, folded or not, and none that only says a total', () => {
     render(table())
-    expect(document.querySelector('.ltm-table-rows')?.textContent).toBe('4 rows')
+    expect(document.querySelector('.ltm-table-rows')?.textContent).toBe('6 rows')
     fireEvent.click(screen.getByText('north'))
     expect(document.querySelector('.ltm-table-rows')?.textContent).toBe('6 rows')
   })

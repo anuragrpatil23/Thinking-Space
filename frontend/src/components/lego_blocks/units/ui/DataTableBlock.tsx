@@ -321,6 +321,8 @@ export function DataTableBlock<T>({
     isTotalRow,
   })
   const { sorted, filters, ranges, filterColumns, reads } = view
+  // Every row, folded away or not; one that only says what others come to is none.
+  const rowTotal = useMemo(() => (isTotalRow ? view.all.filter(row => !isTotalRow(row)).length : view.all.length), [view.all, isTotalRow])
 
   const chartSide = useTableChartBlock({
     card: cardRef,
@@ -595,7 +597,7 @@ export function DataTableBlock<T>({
     ].filter(Boolean)
     return words.length ? [{ key: column.key, name: tableColumnNameBlock(column), words: words.join(', ') }] : []
   })
-  const hasCardHead = isCards && !isChart && (rows.length >= TOOLS_FROM_ROWS || Boolean(asksFilter) || filtersSaid.length > 0)
+  const hasCardHead = isCards && !isChart && (rowTotal >= TOOLS_FROM_ROWS || Boolean(asksFilter) || filtersSaid.length > 0)
   const narrowed = view.picked ? [...filtersSaid, { key: PICKED, name: 'From the chart', words: view.picked.label }] : filtersSaid
   const hidden = layout.hidden ?? []
   const allColumns = canArrange ? laidOutColumnsBlock(columns, { order: layout.order }, fixedColumns) : columns
@@ -608,7 +610,7 @@ export function DataTableBlock<T>({
     for (let line = top; line <= bottom; line += 1) { const one = lines.at(line); if (one?.kind === 'row' && !isTotalRow?.(one.item.row)) picked.push(one.item.row) }
     chartSide.open({ keys: shown.slice(left, right + 1).map(column => column.key), rows: picked.length > 1 && picked.length < lines.rowCount ? picked : undefined })
   }
-  const hasTools = tools ?? ((!isPhone || isCards) && cells && !bare && !scrollsInParent && rows.length >= TOOLS_FROM_ROWS)
+  const hasTools = tools ?? ((!isPhone || isCards) && cells && !bare && !scrollsInParent && rowTotal >= TOOLS_FROM_ROWS)
 
   const widen = (index: number) => {
     // Every column takes the width it has now, so that only this one changes.
@@ -744,7 +746,7 @@ export function DataTableBlock<T>({
   const isNarrowed = narrowed.length > 0 || view.words.trim() !== ''
   // The tab over the card's right corner is there when it has something to press.
   const hasTab = hasTools || isChart || view.words !== ''
-  const rowsSaid = <><b className="font-semibold text-foreground">{(isNarrowed ? view.matched.length : rows.length + lines.underCount).toLocaleString()}</b>{isNarrowed && ` of ${view.all.length.toLocaleString()}`} {rowWord ?? 'rows'}</>
+  const rowsSaid = <><b className="font-semibold text-foreground">{(isNarrowed ? view.counted.length : rowTotal).toLocaleString()}</b>{isNarrowed && ` of ${rowTotal.toLocaleString()}`} {rowWord ?? 'rows'}</>
 
   return (
     <div

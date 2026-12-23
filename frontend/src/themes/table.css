@@ -4,12 +4,9 @@
 /* A line between rows is a row's border, and shows only where cells share theirs; the imported
    obsidian-cupertino.css sets every table's apart. */
 :root table[data-shared-table] { border-collapse: collapse; }
-/* At night the border's colour is close to the card's: a line of the text's colour shows. */
-.dark table[data-shared-table] tbody tr { border-color: hsl(var(--foreground) / 0.13); }
 
 /* A pinned cell lies over its row's line, so in a table with one every cell draws the line itself. */
 table[data-pins] { --row-line: hsl(var(--border) / 0.7); }
-.dark table[data-pins] { --row-line: hsl(var(--foreground) / 0.13); }
 table[data-pins] > tbody > tr.border-t { border-top-width: 0; }
 table[data-pins] > tbody > tr.border-t:not(:first-child) > td { background-image: linear-gradient(var(--row-line), var(--row-line)); background-size: 100% 1px; background-repeat: no-repeat; }
 
