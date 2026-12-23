@@ -26,6 +26,11 @@ describe('words, dates and times are written one way', () => {
     expect(found(/\['th', 'st', 'nd', 'rd'\]/)).toEqual([])
   })
 
+  it('writes a clock time as the region has it', () => {
+    expect(found(/toLocaleTimeString\((undefined|\[\]|'[a-z]{2}-[A-Z]{2}'|\))|toLocaleString\((undefined|\[\]|'[a-z]{2}-[A-Z]{2}'), \{.*hour:/)).toEqual([])
+    expect(found(/\? '?(am|a)'? : '?(pm|p)'?\b|clockTimeBlock\(/).filter(line => !line.includes('aiActivityChainTextBlock'))).toEqual([])
+  })
+
   it('writes how long something took with formatTabDurationBlock', () => {
     expect(found(/\$\{[^}]*\} ?h \$\{[^}]*\} ?m(in)?`/)).toEqual([])
   })

@@ -1,4 +1,4 @@
-import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { formatTabCountBlock, formatTabHourBlock, formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -9,7 +9,6 @@ import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryB
 import { useWheelScrollCaptureBlock } from '@/components/lego_blocks/hooks/shared/useWheelScrollCaptureBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
-import { clockTimeBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 interface AiActivityDayTimelineBlockProps {
@@ -49,14 +48,6 @@ const PILL_DEFAULT_DURATION_MIN = 15
 const ROW_PACK_SLACK_PX = 14
 /** Hours after the day's midnight: someone who woke at night and slept a day and a half later. */
 const LAST_HOUR = 60
-function fmtHour(h: number): string {
-  // h may exceed 24 for overnight tail — wrap to 0-23 for display.
-  const display = ((h % 24) + 24) % 24
-  const suffix = display < 12 ? 'a' : 'p'
-  const hour12 = display % 12 === 0 ? 12 : display % 12
-  return `${hour12}${suffix}`
-}
-
 /**
  * Project chains onto a horizontal time strip for a single day. The strip
  * covers from 00:00 to 24:00, and on past it for as long as the day went on: a
@@ -416,8 +407,8 @@ export default function AiActivityDayTimelineBlock({
                     ? `inset 0 0 0 1.5px ${ringStyle}`
                     : undefined,
                 }}
-                title={`${pill.agent ? 'Agents · ' : ''}${clockTimeBlock(pill.startedIso)}–${clockTimeBlock(pill.endedIso)} · ${projectLabelBlock(pill.project)} · ${formatTabCountBlock(pill.msgCount, 'message')} — ${pill.topic}`}
-                aria-label={`${projectLabelBlock(pill.project)} · ${formatTabCountBlock(pill.msgCount, 'message')} at ${clockTimeBlock(pill.startedIso)}`}
+                title={`${pill.agent ? 'Agents · ' : ''}${formatTabTimeBlock(pill.startedIso)}–${formatTabTimeBlock(pill.endedIso)} · ${projectLabelBlock(pill.project)} · ${formatTabCountBlock(pill.msgCount, 'message')} — ${pill.topic}`}
+                aria-label={`${projectLabelBlock(pill.project)} · ${formatTabCountBlock(pill.msgCount, 'message')} at ${formatTabTimeBlock(pill.startedIso)}`}
               />
             )
           })}
@@ -443,7 +434,7 @@ export default function AiActivityDayTimelineBlock({
                     backgroundImage: `repeating-linear-gradient(90deg, ${color.stroke} 0 2px, transparent 2px 5px)`,
                     opacity: 0.55,
                   }}
-                  title={`${clockTimeBlock(new Date(w.startMs).toISOString())}–${clockTimeBlock(new Date(w.endMs).toISOString())} · ${w.label}`}
+                  title={`${formatTabTimeBlock(new Date(w.startMs).toISOString())}–${formatTabTimeBlock(new Date(w.endMs).toISOString())} · ${w.label}`}
                 />
               )
             }),
@@ -458,7 +449,7 @@ export default function AiActivityDayTimelineBlock({
                 key={`touch::${i}`}
                 className="absolute w-[2px] rounded-full bg-foreground/55"
                 style={{ left: (h - startHour) * pxPerHour - 1, bottom: -5, height: 5 }}
-                title={`You approved a prompt at ${clockTimeBlock(iso)}`}
+                title={`You approved a prompt at ${formatTabTimeBlock(iso)}`}
               />
             )
           })}
@@ -488,7 +479,7 @@ export default function AiActivityDayTimelineBlock({
                 )}
                 style={{ left: x }}
               >
-                {fmtHour(h)}
+                {formatTabHourBlock(h)}
               </div>
             )
           })}

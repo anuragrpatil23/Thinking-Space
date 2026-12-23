@@ -310,9 +310,11 @@ export { SyncPanelBlock, type SyncRowBlock, type SyncMarkBlock, type SyncRecentG
 // ── Writing numbers and days for people ──
 export {
   formatTabDayBlock,
+  formatTabHourBlock,
   formatTabMonthBlock,
   formatTabDayFromNowBlock,
   formatTabTimeAgoBlock,
+  formatTabTimeBlock,
   formatTabDurationBlock,
   formatTabNumberBlock,
   formatTabMoneyBlock,
@@ -321,3 +323,4 @@ export {
   toTabDayBlock,
   parseTabDayBlock,
 } from '@/services/lego_blocks/units/tabFormatBlock'
+export { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'

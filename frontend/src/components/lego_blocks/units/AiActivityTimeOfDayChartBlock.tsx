@@ -1,3 +1,4 @@
+import { formatTabHourBlock, formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
@@ -54,11 +55,6 @@ function fmtRowDay(day: string, crossesMonth: boolean): string {
   return crossesMonth && d === 1 ? `${MONTH_SHORT_BLOCK[m - 1]} ${d}` : String(d)
 }
 
-function fmtHourTick(h: number): string {
-  const h12 = h % 12 === 0 ? 12 : h % 12
-  return `${h12}${h % 24 < 12 ? 'a' : 'p'}`
-}
-
 /** Row-end totals, rounded so the column reads at a glance: half hours from an
  *  hour up (`8h 30m`), five minutes below (`45m`). Exact value is on hover. */
 function fmtApproxMin(min: number): string {
@@ -68,18 +64,6 @@ function fmtApproxMin(min: number): string {
 
 function fmtWeekday(day: string): string {
   return new Date(`${day}T12:00:00`).toLocaleDateString(appLocaleBlock(), { weekday: 'short', month: 'short', day: 'numeric' })
-}
-
-/** `11:34a` — compact enough to sit on a block's edge. */
-function fmtClockShort(iso: string): string {
-  const d = new Date(iso)
-  const h = d.getHours()
-  const h12 = h % 12 === 0 ? 12 : h % 12
-  return `${h12}:${String(d.getMinutes()).padStart(2, '0')}${h < 12 ? 'a' : 'p'}`
-}
-
-function fmtClock(iso: string): string {
-  return new Date(iso).toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })
 }
 
 interface Props {
@@ -314,7 +298,7 @@ export default function AiActivityTimeOfDayChartBlock({
                         color: colorForKey(keyOf(seg.project)),
                       }}
                     >
-                      {fmtClockShort(iso)}
+                      {formatTabTimeBlock(iso, true)}
                     </span>
                   )
                   return (
@@ -344,7 +328,7 @@ export default function AiActivityTimeOfDayChartBlock({
               className="absolute -translate-x-1/2 text-micro tabular-nums"
               style={{ left: `${(h / 24) * 100}%`, color: chart.axis }}
             >
-              {fmtHourTick(h)}
+              {formatTabHourBlock(h)}
             </span>
           ))}
         </span>
@@ -384,9 +368,9 @@ export default function AiActivityTimeOfDayChartBlock({
             <div className="mt-1.5 border-b border-border/50 pb-1.5">
               <div className="leading-snug text-foreground">{hover.seg.topic}</div>
               <div className="mt-0.5 tabular-nums text-muted-foreground">
-                {fmtClock(hover.seg.startIso)}
+                {formatTabTimeBlock(hover.seg.startIso)}
                 {hover.seg.endMin - hover.seg.startMin >= 1
-                  ? `–${fmtClock(hover.seg.endIso)} · ${fmtMin(hover.seg.endMin - hover.seg.startMin)}`
+                  ? `–${formatTabTimeBlock(hover.seg.endIso)} · ${fmtMin(hover.seg.endMin - hover.seg.startMin)}`
                   : ' · no end time recorded'}
               </div>
             </div>

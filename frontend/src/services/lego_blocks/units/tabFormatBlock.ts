@@ -89,3 +89,19 @@ export function formatTabCountBlock(count: number, one: string, many: string = `
 export function formatTabMonthBlock(day: string, isShort = false): string {
   return new Date(`${day}T12:00:00`).toLocaleDateString(appLocaleBlock(), isShort ? { month: 'short' } : { month: 'long', year: 'numeric' })
 }
+
+const isClockOf24h = () => new Intl.DateTimeFormat(appLocaleBlock(), { hour: 'numeric' }).resolvedOptions().hour12 === false
+
+/** A clock time as the region writes it: "9:30 PM", or "21:30". Short, for a chart: "9:30p". */
+export function formatTabTimeBlock(at: string | number | Date, isShort = false): string {
+  const time = new Date(at)
+  if (Number.isNaN(time.getTime())) return ''
+  if (!isShort || isClockOf24h()) return time.toLocaleTimeString(appLocaleBlock(), { hour: 'numeric', minute: '2-digit' })
+  return `${time.getHours() % 12 || 12}:${String(time.getMinutes()).padStart(2, '0')}${time.getHours() < 12 ? 'a' : 'p'}`
+}
+
+/** An hour under a chart: "9p", or "21" where the region counts to 24. 25 is one at night. */
+export function formatTabHourBlock(hour: number): string {
+  const inDay = ((hour % 24) + 24) % 24
+  return isClockOf24h() ? String(inDay) : `${inDay % 12 || 12}${inDay < 12 ? 'a' : 'p'}`
+}

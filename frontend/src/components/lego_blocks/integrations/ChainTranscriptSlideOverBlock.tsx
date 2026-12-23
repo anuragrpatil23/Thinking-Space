@@ -1,4 +1,4 @@
-import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { formatTabCountBlock, formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
@@ -48,21 +48,12 @@ const SEARCH_HIGHLIGHT = 'tx-search'
  *  chain would otherwise build tens of thousands of ranges. */
 const MAX_HIGHLIGHTS = 2000
 
-function fmtClock(iso: string): string {
-  const d = new Date(iso)
-  const h = d.getHours()
-  const m = d.getMinutes()
-  const suffix = h < 12 ? 'am' : 'pm'
-  const hour12 = h % 12 === 0 ? 12 : h % 12
-  return `${hour12}:${String(m).padStart(2, '0')}${suffix}`
-}
-
 /** Render a chain's date + time span for the header, e.g. "Jun 11 · 4:48pm–9:14am +1d". */
 function fmtChainWhen(startIso: string, endIso: string): string {
   const start = new Date(startIso)
   const date = start.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
-  const a = fmtClock(startIso)
-  const b = endIso ? fmtClock(endIso) : a
+  const a = formatTabTimeBlock(startIso)
+  const b = endIso ? formatTabTimeBlock(endIso) : a
   if (!endIso || a === b) return `${date} · ${a}`
   const end = new Date(endIso)
   const startDay = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())
@@ -73,9 +64,9 @@ function fmtChainWhen(startIso: string, endIso: string): string {
 }
 
 function fmtSessionWhen(s: ParsedSession): string {
-  const a = fmtClock(s.startedIso)
+  const a = formatTabTimeBlock(s.startedIso)
   if (!s.endedIso || s.endedIso === s.startedIso) return a
-  return `${a}–${fmtClock(s.endedIso)}`
+  return `${a}–${formatTabTimeBlock(s.endedIso)}`
 }
 
 /** Status presentation in one place: the list pill, the card, and the empty

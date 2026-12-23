@@ -1,3 +1,4 @@
+import { formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
@@ -23,20 +24,11 @@ interface SessionGraphSlideOverBlockProps {
   onClose: () => void
 }
 
-function fmtClock(iso: string): string {
-  const d = new Date(iso)
-  const h = d.getHours()
-  const m = d.getMinutes()
-  const suffix = h < 12 ? 'am' : 'pm'
-  const hour12 = h % 12 === 0 ? 12 : h % 12
-  return `${hour12}:${String(m).padStart(2, '0')}${suffix}`
-}
-
 function fmtWhen(startIso: string, endIso: string): string {
   const start = new Date(startIso)
   const date = start.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
-  const a = fmtClock(startIso)
-  const b = endIso ? fmtClock(endIso) : a
+  const a = formatTabTimeBlock(startIso)
+  const b = endIso ? formatTabTimeBlock(endIso) : a
   return a === b ? `${date} · ${a}` : `${date} · ${a}–${b}`
 }
 

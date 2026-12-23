@@ -174,6 +174,7 @@ Only errors (`popsUpBlock`). A `console.warn` goes to the debug panel, counted o
 | how long something took | `45m`, `2h 15m` | `formatTabDurationBlock` |
 | how long ago | `just now`, `12 min ago`, `3 h ago`, then the day | `formatTabTimeAgoBlock` (`timeAgoBlock` from ms) |
 | a day | `Dec 22`, never `22nd Dec`; the order follows Settings, Dates and numbers | `formatTabDayBlock`, else `appLocaleBlock()` as the locale |
+| a clock time | `9:30 PM` or `21:30`, as Settings has it; short under a chart, `9p` or `21` | `formatTabTimeBlock`, `formatTabHourBlock`. Text that is stored, matched or sent to a model keeps `clockTimeBlock`, the same in every region |
 | a count | `1 session`, `2 sessions` | `formatTabCountBlock` |
 | a command | sentence case; "…" when it asks for something before it acts, not when it only asks "are you sure" | |
 
