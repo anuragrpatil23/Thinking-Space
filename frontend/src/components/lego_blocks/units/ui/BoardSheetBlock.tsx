@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import FreeformCanvasOrch from '@/components/orchestrators/FreeformCanvasOrch'
 import { BOARD_DOT_GRID_STYLE_BLOCK } from '@/components/lego_blocks/units/ui/boardPaletteBlock'
+import { usePagePanelBlock } from '@/components/lego_blocks/hooks/usePagePanelBlock'
 
 // The sheet a board sits on: a pan-and-zoom canvas (FreeformCanvasOrch), with
 // the dotted background a person can turn off, remembered across every board.
@@ -50,6 +51,7 @@ export function BoardSheetBlock({ canvas, dots, onDotsChange, fill = false, bare
   bare?: boolean
   children: ReactNode
 }) {
+  const inPanel = usePagePanelBlock() !== null
   // On the canvas the area itself carries the background and dots; the board
   // sits on it unframed.
   const sheet = canvas
@@ -62,7 +64,7 @@ export function BoardSheetBlock({ canvas, dots, onDotsChange, fill = false, bare
         {children}
       </div>
     )
-  if (canvas && fill) return <FreeformCanvasOrch fill bare={bare} dots={dots} onDotsChange={onDotsChange}>{sheet}</FreeformCanvasOrch>
+  if (canvas && fill) return <FreeformCanvasOrch fill inPanel={inPanel} bare={bare} dots={dots} onDotsChange={onDotsChange}>{sheet}</FreeformCanvasOrch>
   // Both run the page's full width, in a panel like the rest of it.
   return canvas
     // The full width of the page, in a panel like the rest of it
