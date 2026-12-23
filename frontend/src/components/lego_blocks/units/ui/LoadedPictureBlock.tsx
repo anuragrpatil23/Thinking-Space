@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import InertHtmlFrameBlock from '@/components/lego_blocks/units/InertHtmlFrameBlock'
 import { Button } from './button'
 import { DialogBlock } from './DialogBlock'
 
 const LARGE_PX = 1500
+const WAITING_LOOK = 'block bg-muted px-3 py-8 text-center text-body text-muted-foreground'
 
 interface Loaded {
   /** Another picture has another key. */
@@ -27,21 +29,53 @@ export function LoadedPictureBlock({ pictureKey, read, alt, className = 'block w
   }, [pictureKey])
   // The last picture stays until the next has come, so the page does not jump.
   if (state?.address) return <img src={state.address} alt={alt} className={className} />
-  return <span className="block bg-muted px-3 py-8 text-center text-body text-muted-foreground">{state?.problem ?? 'Loading…'}</span>
+  return <span className={WAITING_LOOK}>{state?.problem ?? 'Loading…'}</span>
 }
 
 /** A picture at a size to read by, whole, its height kept to `maxHeight`; a click makes it large. */
 export function OpeningPictureBlock({ title, maxHeight = 360, ...picture }: Loaded & { title: string; maxHeight?: number }) {
+  return (
+    <OpeningBlock title={title} maxHeight={maxHeight} large={<LoadedPictureBlock {...picture} />}>
+      <LoadedPictureBlock {...picture} className="block h-auto max-h-[var(--picture-height)] w-auto max-w-full" />
+    </OpeningBlock>
+  )
+}
+
+/** An HTML page as a still picture: none of its scripts run and nothing in it can be pressed. Cut off at `maxHeight`; a click makes it large and whole. */
+export function OpeningPageBlock({ pageKey, read, title, maxHeight = 360 }: { pageKey: string; read: () => Promise<string>; title: string; maxHeight?: number }) {
+  return (
+    <OpeningBlock title={title} maxHeight={maxHeight} isWide large={<StillPageBlock key={pageKey} read={read} title={title} />}>
+      <StillPageBlock key={pageKey} read={read} title={title} maxHeight={maxHeight} />
+    </OpeningBlock>
+  )
+}
+
+function StillPageBlock({ read, title, maxHeight }: { read: () => Promise<string>; title: string; maxHeight?: number }) {
+  const [state, setState] = useState<{ html?: string; problem?: string } | null>(null)
+  const reader = useRef(read)
+  useEffect(() => {
+    let isCurrent = true
+    reader.current()
+      .then(html => ({ html }), (cause: unknown) => ({ problem: cause instanceof Error ? cause.message : String(cause) }))
+      .then((next) => { if (isCurrent) setState(next) })
+    return () => { isCurrent = false }
+  }, [])
+  if (state?.html !== undefined) return <InertHtmlFrameBlock html={state.html} title={title} maxHeight={maxHeight} />
+  return <span className={WAITING_LOOK}>{state?.problem ?? 'Loading…'}</span>
+}
+
+/** What is shown is the button that opens it large. */
+function OpeningBlock({ title, maxHeight, isWide = false, large, children }: { title: string; maxHeight: number; isWide?: boolean; large: ReactNode; children: ReactNode }) {
   const [isLarge, setLarge] = useState(false)
   return (
     <>
       {/* The whole picture opens it; no shared button has this shape. */}
-      <button type="button" aria-label={`Make ${title} large`} onClick={() => setLarge(true)} style={{ ['--picture-height' as string]: `${maxHeight}px` }} className="block max-w-full overflow-hidden rounded-lg text-left outline-none ring-1 ring-border focus-visible:ring-2 focus-visible:ring-ring">
-        <LoadedPictureBlock {...picture} className="block h-auto max-h-[var(--picture-height)] w-auto max-w-full" />
+      <button type="button" aria-label={`Make ${title} large`} onClick={() => setLarge(true)} style={{ ['--picture-height' as string]: `${maxHeight}px` }} className={`block max-w-full overflow-hidden rounded-lg text-left outline-none ring-1 ring-border focus-visible:ring-2 focus-visible:ring-ring ${isWide ? 'w-full' : ''}`}>
+        {children}
       </button>
       {isLarge && (
         <DialogBlock title={title} width={LARGE_PX} onClose={() => setLarge(false)} footer={<Button onClick={() => setLarge(false)}>Close</Button>}>
-          <LoadedPictureBlock {...picture} />
+          {large}
         </DialogBlock>
       )}
     </>
