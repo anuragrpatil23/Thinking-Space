@@ -4,13 +4,15 @@
 
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ChevronDown, ChevronRight, Layers } from 'lucide-react'
-import { filterChipClassBlock } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
+import { ChevronRight, Layers } from 'lucide-react'
 import RssFeedItemRowBlock from './RssFeedItemRowBlock'
 import { rssRowIdBlock, type RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { rssStoriesGoingBlock } from '@/services/lego_blocks/units/rssRemovalBlock'
 import { rssDayLabelBlock, rssOutletNameBlock, rssStoryOthersLabelBlock, type RssDayInboxBlock, type RssThemeDigestBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { cn } from '@/lib/utils'
+import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 
 /** A theme's digest as opened from the list: its key, the label the list shows, the digest. */
 export interface RssThemeDigestEntryBlock {
@@ -25,7 +27,7 @@ export function RssSourceFilterBlock({ options, chosen, onChange, chip = false }
   options: Array<{ feedId: string; title: string }>
   chosen: string[]
   onChange: (feedIds: string[]) => void
-  /** The desktop's look: a filter chip, its menu opening to the right */
+  /** On the desktop: full size, its menu opening to the right */
   chip?: boolean
 }) {
   const [open, setOpen] = useState(false)
@@ -48,23 +50,24 @@ export function RssSourceFilterBlock({ options, chosen, onChange, chip = false }
   const label = active.length === 0 ? 'Sources' : active.length === 1 ? active[0].title : `${active.length} sources`
   return (
     <div ref={rootRef} className={cn('relative', chip ? 'min-w-0' : 'shrink-0')}>
-      <button
-        type="button"
+      <ChipBlock
+        menu
+        size={chip ? 'md' : 'sm'}
+        // On only while some are picked: with none it is a menu, and says so by its words.
+        on={active.length > 0 || undefined}
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen(prev => !prev)}
         title={active.length > 0 ? active.map(option => option.title).join(', ') : 'Show only some sources'}
-        className={chip
-          ? cn(filterChipClassBlock(active.length > 0), 'max-w-full gap-1 pr-1.5')
-          : cn('max-w-[120px] truncate rounded-md px-2 py-1 text-caption font-medium', active.length > 0 && '!bg-border/80 !text-foreground dark:!text-white')}
+        className={chip ? undefined : 'max-w-[140px]'}
       >
-        {chip ? <><span className="min-w-0 truncate">{label}</span><ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" /></> : label}
-      </button>
+        {label}
+      </ChipBlock>
       {open && (
-        <div className={cn('ltm-popover absolute top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg text-label', chip ? '-left-16' : 'right-0')}>
+        <div className={cn('ltm-popover absolute top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-panel text-label', chip ? '-left-16' : 'right-0')}>
           <div className="flex items-center justify-between border-b-[0.5px] border-border/60 px-3 py-2">
             <span className="font-semibold text-foreground/80">Show sources</span>
-            <button type="button" onClick={() => onChange([])} disabled={active.length === 0} className="!text-link hover:!text-info-strong disabled:!text-muted-foreground/45">All</button>
+            <Button variant="link" size="sm" onClick={() => onChange([])} disabled={active.length === 0}>All</Button>
           </div>
           <div className="max-h-72 overflow-y-auto py-1">
             {sorted.map(option => (
@@ -123,7 +126,7 @@ export function RssDayListBlock({
 }) {
   const now = new Date()
   if (days.length === 0) {
-    return <div className="px-4 py-8 text-center text-body text-muted-foreground">Nothing here.</div>
+    return <StateLineBlock kind="empty" className="justify-center py-8">No stories here.</StateLineBlock>
   }
   return (
     <>
@@ -176,14 +179,15 @@ export function RssDayListBlock({
                     {going > 0 && <span className="shrink-0 normal-case tracking-normal text-destructive">{going} will go</span>}
                   </button>
                   {/* A theme is not a source: "only this" filters by outlet */}
-                  {!source.feedId.startsWith('theme:') && <button
-                    type="button"
+                  {!source.feedId.startsWith('theme:') && <Button
+                    variant="link"
+                    size="sm"
                     onClick={() => onSourceFilter([source.feedId])}
-                    className="shrink-0 text-caption text-link opacity-0 transition-opacity hover:text-info-strong group-hover:opacity-100"
+                    className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
                     title="Show only this source, on every day"
                   >
                     only this
-                  </button>}
+                  </Button>}
                 </div>
                 {!sourceFolded && source.stories.map(story => {
                   const rowId = rssRowIdBlock(`day:${day.day}`, story.lead.item.id)
@@ -232,7 +236,7 @@ export function RssDayListBlock({
 function ThemeDigestBlock({ digest }: { digest: RssThemeDigestBlock }) {
   if (!digest.note && digest.cited.length === 0) return null
   return (
-    <div className="mx-3 mb-3 mt-1 rounded-lg bg-muted/50 px-3 py-2.5 text-body leading-snug">
+    <div className="mx-3 mb-3 mt-1 rounded-control bg-muted/60 px-3 py-2.5 text-body leading-snug">
       <p className="text-label font-medium text-muted-foreground">
         From other sources · {digest.sources.length} {digest.sources.length === 1 ? 'outlet' : 'outlets'}
       </p>

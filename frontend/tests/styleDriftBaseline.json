@@ -41,9 +41,6 @@
  "components/lego_blocks/integrations/ExcalidrawPenPaletteBlock.tsx": {
   "handMadeButton": 5
  },
- "components/lego_blocks/integrations/FeedThemeDigestViewBlock.tsx": {
-  "handMadeLabel": 1
- },
  "components/lego_blocks/integrations/FolderTreePickerBlock.tsx": {
   "handMadeButton": 4
  },
@@ -95,42 +92,29 @@
   "handMadeButton": 1
  },
  "components/lego_blocks/integrations/RssArticleViewBlock.tsx": {
-  "handMadeButton": 1,
-  "handMadeLabel": 3
+  "handMadeLabel": 1
  },
  "components/lego_blocks/integrations/RssFeedItemRowBlock.tsx": {
-  "handMadeLabel": 2
+  "handMadeLabel": 1
  },
  "components/lego_blocks/integrations/RssFeedPanelBlock.tsx": {
-  "handMadeButton": 4,
-  "handMadeLabel": 1
- },
- "components/lego_blocks/integrations/RssFeedPanelHeaderBlock.tsx": {
-  "handMadeButton": 1
- },
- "components/lego_blocks/integrations/RssFeedTreeBlock.tsx": {
-  "handMadeLabel": 1
+  "handMadeButton": 3
  },
  "components/lego_blocks/integrations/RssPhoneListBlock.tsx": {
   "handMadeButton": 1,
   "handMadeLabel": 1
  },
  "components/lego_blocks/integrations/RssReadingArticleBlock.tsx": {
-  "handMadeButton": 1,
   "handMadeLabel": 1
  },
  "components/lego_blocks/integrations/RssReadingListBlock.tsx": {
-  "handMadeButton": 1,
-  "handMadeLabel": 2
+  "handMadeLabel": 1
  },
  "components/lego_blocks/integrations/RssReelCardBlock.tsx": {
   "handMadeButton": 1
  },
  "components/lego_blocks/integrations/RssReelsBlock.tsx": {
-  "handMadeButton": 3
- },
- "components/lego_blocks/integrations/RssTimelineBlock.tsx": {
-  "handMadeButton": 2
+  "handMadeButton": 1
  },
  "components/lego_blocks/integrations/RuntimeErrorSurfaceBlock.tsx": {
   "handMadeButton": 5,

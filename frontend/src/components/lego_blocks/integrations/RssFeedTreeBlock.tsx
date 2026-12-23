@@ -2,10 +2,11 @@
 
 import { useMemo, type KeyboardEvent } from 'react'
 import { ChevronDown, ChevronRight, FolderOpen, Rss } from 'lucide-react'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import RssFeedItemRowBlock from './RssFeedItemRowBlock'
 import SidebarGroupHeaderBlock from '@/components/lego_blocks/units/ui/SidebarGroupHeaderBlock'
 import { rssRowIdBlock, type RssFeedGroupTreeNodeBlock, type RssFeedItemBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 // ---------------------------------------------------------------------------
 // Group tree renderer — recursive component for nested feed groups
@@ -229,10 +230,10 @@ export function RssFeedSectionBlock({
         <Rss className="h-3.5 w-3.5 shrink-0 text-tone-orange-vivid" />
         <span className="min-w-0 flex-1 truncate font-medium">{feed.feedTitle}</span>
         {loading && (
-          <APP_ICONS.loading className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+          <SpinnerBlock className="text-muted-foreground" />
         )}
         {unread > 0 && (
-          <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-micro font-medium text-primary">
+          <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
             {unread}
           </span>
         )}
@@ -258,9 +259,9 @@ export function RssFeedSectionBlock({
         />
       ))}
       {!collapsed && feed.items.length === 0 && !feed.error && (
-        <div className="border-b border-border/40 px-3 py-3 text-center text-caption text-muted-foreground">
-          {loading ? 'Loading feed…' : 'No items.'}
-        </div>
+        <StateLineBlock kind={loading ? 'waiting' : 'empty'} className="justify-center border-b border-border/40">
+          {loading ? 'Fetching the stories…' : 'No stories yet.'}
+        </StateLineBlock>
       )}
     </div>
   )
