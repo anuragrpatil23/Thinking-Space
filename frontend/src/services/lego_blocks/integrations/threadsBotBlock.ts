@@ -47,7 +47,8 @@ export async function askGithubBlock(fetchFrom: ThreadsFetchBlock, token: string
   let answer: unknown = null
   try { answer = text ? JSON.parse(text) : null } catch { /* said below, by its status */ }
   const said = answer as null | { message?: unknown; errors?: Array<{ message?: unknown }> }
-  if (!response.ok) throw new Error(`GitHub refused (${response.status}): ${String(said?.message ?? 'no reason given')}`)
+  // With its status, for who can do without what was asked.
+  if (!response.ok) throw Object.assign(new Error(`GitHub refused (${response.status}): ${String(said?.message ?? 'no reason given')}`), { status: response.status })
   if (below === 'graphql' && said?.errors?.length) throw new Error(`GitHub refused: ${String(said.errors[0].message)}`)
   return answer
 }

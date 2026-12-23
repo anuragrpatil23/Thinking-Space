@@ -18,6 +18,7 @@ export function registerGithubThreadsIpcBlock(token: () => Promise<string | null
   registerThreadsSettingsIpcBlock(threads.forget);
   ipcMain.handle('githubThreads:known', async () => threads.known());
   ipcMain.handle('githubThreads:look', async (_event, has: unknown, isWhole: unknown) => threads.look(has, isWhole));
+  ipcMain.handle('githubThreads:brief', async (_event, number: unknown, artifact: unknown) => threads.brief(number, artifact));
   ipcMain.handle('githubThreads:comment', async (_event, number: unknown, body: unknown) => threads.comment(number, body));
   ipcMain.handle('githubThreads:open', async (_event, parent: unknown, title: unknown, body: unknown) => threads.open(parent, title, body));
   ipcMain.handle('githubThreads:move', async (_event, number: unknown, to: unknown) => threads.move(number, to));
