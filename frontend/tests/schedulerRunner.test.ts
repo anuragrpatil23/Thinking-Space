@@ -57,12 +57,17 @@ const sent = () => lines<Sent>(path('sent.jsonl'))
 const events = () => lines<{ kind: string; key?: string; reason?: string }>(path('.thinking-space/scheduler/runner.log'))
 const timesRun = (name: string) => (existsSync(path(name)) ? readFileSync(path(name), 'utf-8').trim().split('\n').length : 0)
 
+// A time that is well past at any hour these tests run. Catch-up leaves the first two minutes
+// after a time to launchd, so with a fixed midnight they failed from 00:00 to 00:02.
+const HOUR_BEFORE = (Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date())) + 23) % 24
+const AT_MIDNIGHT = { schedule: { kind: 'calendar', entries: [{ hour: 0, minute: 0 }] } }
+
 function schedule(key: string, script: string, overrides: Record<string, unknown> = {}) {
   mkdirSync(path('data/state/schedules'), { recursive: true })
   writeFileSync(path('data/state/schedules', `${key}.json`), JSON.stringify({
     key, label: `test.${key}`, title: key, enabled: true, managedBy: 'thinking-space',
     execution: { kind: 'shell', command: '/bin/sh', args: ['-c', script], cwd: home },
-    schedule: { kind: 'calendar', entries: [{ hour: 0, minute: 0 }] },
+    schedule: { kind: 'calendar', entries: [{ hour: HOUR_BEFORE, minute: 0 }] },
     createdAt: '2020-01-01T00:00:00Z', updatedAt: '2020-01-01T00:00:00Z',
     ...overrides,
   }))
@@ -188,7 +193,7 @@ describe('one run for each time', () => {
   })
 
   it('after a week off runs the last missed time, not all of them', async () => {
-    schedule('job', 'echo x >> ran')
+    schedule('job', 'echo x >> ran', AT_MIDNIGHT)
     await run(['run', 'job'], clockAt('2026-12-01T00:00:01+05:30'))
     await run(['catchup-check'], clockAt('2026-12-08T09:00:00+05:30'))
     await run(['catchup-check'], clockAt('2026-12-08T09:05:00+05:30'))
