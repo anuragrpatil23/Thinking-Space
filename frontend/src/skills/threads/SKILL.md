@@ -37,7 +37,7 @@ So Far is the index of what the person has taken on: sections, and in them lines
 
 1. `thinkspc ai_activity.undertakings.list --projectId <project>` shows the lines. Read them all; the work of a week is usually under a line that is there.
 2. If one fits, use its key.
-3. If none does, add one: `thinkspc ai_activity.assignment.record --sessionId <your session's id> --undertakings new --newTitle "<the undertaking, not the task>" --section <key> --why "<what makes none of them fit>" --projectId <project>`, with `--dryRun` first. It answers with the new line's key. The person sees it marked as new.
+3. If none does, add one: `thinkspc ai_activity.assignment.record --sessionId <your session's id> --undertakings new --newTitle "<the undertaking, not the task>" --section <key> --why "<what makes none of them fit>" --projectId <project>`, with `--dryRun` first. It answers with the new line's key. The person sees it marked as new, and should rarely have to change it: a line is a piece of work that goes on for weeks, named so that the next session finds it, and never one task or one release.
 4. Small things that belong nowhere get no line. Leave `--line` out.
 
 ## Your own copy

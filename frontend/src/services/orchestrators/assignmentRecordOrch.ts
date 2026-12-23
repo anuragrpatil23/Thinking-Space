@@ -121,6 +121,9 @@ export async function previewAssignmentOrch(params: {
     } else if (newTitle && !mintUsed) {
       // Said before anything is written, with what is needed to choose again.
       if (!why) throw new Error(`A new line needs --why: what makes none of the ${records.length} there are fit.${similar.length ? ` Closest: ${similar.map(entry => `${entry.key} (${entry.title})`).join('; ')}.` : ''}`)
+      // A near-double is the mistake a person would have to clean up, so it takes more than a reason in general.
+      const twin = records.find(record => record.title.trim().toLowerCase() === newTitle.toLowerCase())
+      if (!twin && similar.length > 0 && !why.includes(similar[0].key)) throw new Error(`"${newTitle}" is close to ${similar.map(entry => `${entry.key} (${entry.title})`).join('; ')}. File it there, or say in --why what sets it apart, naming ${similar[0].key}.`)
       const sections = await listSectionsBlock(projectId)
       if (sections.length > 0 && !sections.some(entry => entry.key === section)) throw new Error(`A new line needs --section, one of: ${sections.map(entry => `${entry.key} (${entry.title})`).join('; ')}.`)
       mintUsed = true

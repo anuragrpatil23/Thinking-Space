@@ -348,7 +348,7 @@ describe('recordAssignmentOrch', () => {
       sessionId: SESSION,
       projectId: 'F9',
       undertakings: ['f9-und-cognition-tide-value'],
-      why: 'It is about where the money goes, not the tide.',
+      why: 'f9-und-the-cognition-tide is the tide; this is where the money goes.',
       newTitle: 'The Cognition Tide — where value actually goes',
       section: 'f9-sec-worldly-understanding',
       head: 'Value accrues to whoever holds the bottleneck.',
@@ -360,7 +360,7 @@ describe('recordAssignmentOrch', () => {
     // The line is there at once, marked, and the claim names it by its key: a title can change.
     const [proposal] = readProposals()
     expect(proposal.target).toEqual({ kind: 'existing', key: result.newLine!.key })
-    expect(proposal.rationale).toBe('It is about where the money goes, not the tide.')
+    expect(proposal.rationale).toBe('f9-und-the-cognition-tide is the tide; this is where the money goes.')
     expect(proposal.similar).toEqual(result.similar)
     expect(line(result.newLine!.key)).toMatchObject({ isNew: true, origin: 'in-session', head: 'Value accrues to whoever holds the bottleneck.' })
     // Given again, it is the same line.
@@ -375,7 +375,8 @@ describe('recordAssignmentOrch', () => {
     const ask = { sessionId: SESSION, projectId: 'F9', undertakings: ['new'], newTitle: 'Micron memory cycle, again' }
     await expect(recordAssignmentOrch(ask)).rejects.toThrow(/--why.*Closest: f9-und-micron/)
     await writeSectionBlock('F9', { uuid: 's', key: 'f9-sec-semis', title: 'Semis', projectId: '', createdAt: '', updatedAt: '', sortOrder: 1 } as never)
-    await expect(recordAssignmentOrch({ ...ask, why: 'x' })).rejects.toThrow(/--section, one of: f9-sec-semis \(Semis\)/)
+    await expect(recordAssignmentOrch({ ...ask, why: 'It is different.' })).rejects.toThrow(/close to f9-und-micron.*File it there/)
+    await expect(recordAssignmentOrch({ ...ask, why: 'f9-und-micron is the first cycle.' })).rejects.toThrow(/--section, one of: f9-sec-semis \(Semis\)/)
     expect(lines()).toHaveLength(1)
   })
 

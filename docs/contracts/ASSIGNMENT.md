@@ -16,6 +16,7 @@ How it holds together (`sessionFilingBlock.ts`, `sessionFilingOrch.ts`, `assignm
 - **Only a session about itself, or a result in Threads, files by itself** (`SELF_FILERS_BLOCK`). A sweep's guess from a transcript stays a suggestion.
 - **An answer is about the sitting it was given in.** A session can go on for weeks under one id; a sitting without an answer goes with the next one. A topic's claim has the span each session was on it.
 - **What the person decided about a sitting stands**, a removal too: once there is a `queue` verdict on it, nothing files it again. A sitting that carries a line no log explains was filed by hand and is left alone.
+- **Having to fix something is the exception** (the owner, 2026-12-23: "the need for fixes should be very minimal"). So what a person would have to clean up is refused at the door: a title close to a line that is there is not added unless `--why` names that line and says what sets the new one apart, and the same title given twice is one line.
 - **A new line is made when it is claimed, and the claim names its key.** A claim that named a title would add the line again after a rename.
 
 The points below are from before this rule, kept for the reasons in them; where one said that a person has to say yes first, the rule above holds.
