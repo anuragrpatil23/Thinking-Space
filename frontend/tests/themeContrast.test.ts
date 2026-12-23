@@ -190,9 +190,11 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
 
   it('what is on reads in any accent, at rest, under the pointer and pressed (ltm-on)', () => {
     const low: string[] = []
-    const share = Number(/color: color-mix\(in srgb, var\(--on\) (\d+)%, var\(--on-toward\)\)/.exec(css)![1]) / 100
+    const share = Number(/color: color-mix\(in srgb, var\(--on\) (\d+)%, hsl\(var\(--foreground\)\)\)/.exec(css)![1]) / 100
+    const [up, times, down] = /clamp\(var\(--bar-darkest\) \+ ([\d.]+), l, ([\d.]+) \* var\(--bar-lightest\) - ([\d.]+)\)/.exec(css)!.slice(1).map(Number)
     const fills = [...css.matchAll(/background-color: color-mix\(in srgb, var\(--on\) (\d+)%, transparent\)/g)].map(found => Number(found[1]) / 100)
     expect(fills).toHaveLength(3)
+    const fillLightest = Number(/--on: oklch\([^;]*clamp\(var\(--bar-darkest\), l, ([\d.]+)\)/.exec(css)![1])
     const windowPart = windowVars(page, theme, dark)
     const places: Array<[Vars, string[]]> = [
       ...grounds.map((vars): [Vars, string[]] => [vars, ['--background', '--card', '--sheet', '--popover']]),
@@ -201,13 +203,20 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     ]
     const accents = { ...MAC_ACCENTS.light, ...Object.fromEntries(Object.entries(MAC_ACCENTS.dark).map(([name, hue]) => [`${name} at night`, hue])), ...OWN_PICKS }
     for (const [vars, surfaces] of places) {
-      const toward: Rgb = vars.get('--on-toward') === 'white' ? [1, 1, 1] : [0, 0, 0]
+      const [darkest, lightest] = [Number(vars.get('--bar-darkest')) + up, times * Number(vars.get('--bar-lightest')) - down]
       for (const surface of surfaces) for (const [name, hue] of Object.entries(accents)) {
         const picked = [1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb
-        const words = over(picked, share, toward)
+        const [l, c, h] = toOklch(picked)
+        const hold = (low: number, high: number) => Math.max(low, Math.min(high, l))
+        const held = fromOklch([hold(Number(vars.get('--bar-darkest')), fillLightest), c, h])
+        const words = fromOklch([hold(darkest, lightest), c, h])
+        // Where the browser cannot hold the lightness, the accent is mixed into the text's colour.
+        const plain = over(picked, share, rgb(vars, '--foreground'))
         for (const fill of fills) {
-          const ratio = contrast(words, over(picked, fill, rgb(vars, surface)))
-          if (ratio < 4.5) low.push(`${name}, ${fill}, on ${surface}: ${ratio.toFixed(2)}`)
+          const ratio = contrast(words, over(held, fill, rgb(vars, surface)))
+          if (!(ratio >= 4.5)) low.push(`${name}, ${fill}, on ${surface}: ${ratio.toFixed(2)}`)
+          const simple = contrast(plain, over(picked, fill, rgb(vars, surface)))
+          if (!(name in OWN_PICKS) && !(simple >= 4.5)) low.push(`${name}, ${fill}, on ${surface}, plain: ${simple.toFixed(2)}`)
         }
       }
     }

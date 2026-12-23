@@ -13,32 +13,38 @@
   --selected-accent-icon: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 75%, black);
   --selected-accent-solid: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 20%, white);
   --selected-accent-digit: hsl(0 0% 9%);
-  --on-toward: black;
+  --bar-darkest: 0;
+  --bar-lightest: 0.56;
 }
 
-/* On, for what is pressed among others (a filter chip, a toggle button): a pale fill of the
-   accent, with words in the same accent brought towards black by day and white on a dark
-   ground, as far as every accent needs to read (tests/themeContrast.test.ts). Never the
-   colour alone: a check, an icon or `aria-pressed` goes with it. Not on what is disabled. */
-.ltm-on:not(:disabled) {
-  --on: var(--ltm-explorer-selected-color, #0063e1);
-  background-color: color-mix(in srgb, var(--on) 15%, transparent);
-  color: color-mix(in srgb, var(--on) 38%, var(--on-toward));
+/* How far along something is (ProgressBarBlock): the same accent, or a tone. Its hue
+   stays; its lightness is held where it shows on its track (3:1), by day and on a dark
+   ground. Only the two limits change with the ground. Every theme and accent is checked
+   in tests/themeContrast.test.ts. */
+.ltm-bar-fill {
+  --bar: var(--ltm-explorer-selected-color, #0063e1);
+  background: var(--bar);
 }
-button.ltm-on:not(:disabled):hover { background-color: color-mix(in srgb, var(--on) 25%, transparent); }
-button.ltm-on:not(:disabled):active { background-color: color-mix(in srgb, var(--on) 30%, transparent); }
+.ltm-bar-fill[data-tone='good'] { --bar: hsl(var(--success-vivid)); }
+.ltm-bar-fill[data-tone='warn'] { --bar: hsl(var(--warning-vivid)); }
+.ltm-bar-fill[data-tone='bad'] { --bar: hsl(var(--destructive-vivid)); }
+@supports (color: oklch(from red l c h)) {
+  .ltm-bar-fill { background: oklch(from var(--bar) clamp(var(--bar-darkest), l, var(--bar-lightest)) c h); }
+}
 
 /* On a dark ground the tile needs no edge: a shadow there only looks dirty. */
 .dark {
-  --on-toward: white;
   --shadow-picked: 0 0 0 0 transparent;
+  --bar-darkest: 0.72;
+  --bar-lightest: 1;
 }
 
 /* Inside a tile it is day, also at night: the names below mean what they mean in
    light mode, so a count, a dot or an icon in a selected row reads without
    knowing that it lies on one. The tones are in index.css, with `:root`. */
 .dark .ltm-tile {
-  --on-toward: black;
+  --bar-darkest: 0;
+  --bar-lightest: 0.56;
   --foreground: var(--tile-foreground);
   --card-foreground: var(--tile-foreground);
   --muted-foreground: var(--tile-muted-foreground);
@@ -57,6 +63,25 @@ button.ltm-on:not(:disabled):active { background-color: color-mix(in srgb, var(-
 
 .dark .ltm-tile > * {
   --ring: 214 100% 44%;
+}
+
+/* On, for what is pressed among others (a filter chip, a toggle button): a pale fill of the
+   accent, with words in the same accent. Both are held as a progress bar's fill is
+   (`--bar-darkest`, `--bar-lightest`): the fill so that a navy shows at night and a white by
+   day, the words a step further, since they need 4.5:1. Never the colour alone: a check, an
+   icon or `aria-pressed` goes with it. Not on what is disabled. */
+.ltm-on:not(:disabled) {
+  --on: var(--ltm-explorer-selected-color, #0063e1);
+  background-color: color-mix(in srgb, var(--on) 15%, transparent);
+  color: color-mix(in srgb, var(--on) 30%, hsl(var(--foreground)));
+}
+button.ltm-on:not(:disabled):hover { background-color: color-mix(in srgb, var(--on) 20%, transparent); }
+button.ltm-on:not(:disabled):active { background-color: color-mix(in srgb, var(--on) 24%, transparent); }
+@supports (color: oklch(from red l c h)) {
+  .ltm-on:not(:disabled) {
+    --on: oklch(from var(--ltm-explorer-selected-color, #0063e1) clamp(var(--bar-darkest), l, 0.8) c h);
+    color: oklch(from var(--on) clamp(var(--bar-darkest) + 0.2, l, 1.32 * var(--bar-lightest) - 0.32) c h);
+  }
 }
 
 /* The accent, made to carry a white digit (4.5:1): its hue and strength stay, its
