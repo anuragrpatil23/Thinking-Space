@@ -1,3 +1,5 @@
+import { isTableMoneyBlock, tableDecimalsBlock, tidyTableSumBlock } from '@/services/lego_blocks/units/tableValuesBlock'
+
 // A table seen as a chart: which columns can stand along the bottom, which can
 // be added up, and the sums themselves. One pass over the rows per change, so
 // 100,000 rows are summed as fast as they can be read (DataTableChartBlock).
@@ -88,6 +90,7 @@ export function tableChartDataBlock<T>({ rows, x, y, split, how, off = new Set()
   const width = series.length
   const bars = new Map<string, Sums>()
   let hasNegative = false
+  const decimals = y.map(() => 0)
   const make = (parts: string[]): Sums => ({ parts, sum: new Array(y.length * width).fill(0), count: new Array(y.length * width).fill(0) })
   for (const row of rows) {
     const parts = x.map(field => field.of(row))
@@ -99,6 +102,7 @@ export function tableChartDataBlock<T>({ rows, x, y, split, how, off = new Set()
       const value = y[measure].of ? y[measure].of!(row) : 1
       if (value === null) continue
       if (value < 0) hasNegative = true
+      decimals[measure] = tableDecimalsBlock(value, decimals[measure])
       bar.sum[measure * width + at] += value
       bar.count[measure * width + at] += 1
     }
@@ -121,13 +125,14 @@ export function tableChartDataBlock<T>({ rows, x, y, split, how, off = new Set()
     }
   }
 
-  const tidy = (value: number) => Number(value.toPrecision(12))
+  const isMoney = y.map(measure => isTableMoneyBlock(measure.say))
   const averages = (measure: number) => how === 'average' && Boolean(y[measure].of)
   const amount = (bar: Sums, measure: number, wants: (at: number) => boolean) => {
     let sum = 0
     let count = 0
     for (let at = 0; at < width; at += 1) if (wants(at)) { sum += bar.sum[measure * width + at]; count += bar.count[measure * width + at] }
-    return tidy(averages(measure) ? (count ? sum / count : 0) : sum)
+    const isAverage = averages(measure)
+    return tidyTableSumBlock(isAverage ? (count ? sum / count : 0) : sum, { decimals: decimals[measure], isAverage, isMoney: isMoney[measure] })
   }
   const all = [...bars.values()].map(bar => ({ bar, size: amount(bar, 0, () => true) }))
   // Which stay when there are too many: the largest, or the latest months.

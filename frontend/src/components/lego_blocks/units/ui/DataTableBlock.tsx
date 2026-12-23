@@ -31,7 +31,7 @@ import { tableLinesBlock, type TableLineBlock } from '@/services/lego_blocks/uni
 import { revealTableCellBlock, tableBlockPlaceBlock } from '@/services/lego_blocks/units/tablePlaceBlock'
 import { setTableFilterBlock, tableFilterChoicesBlock, type TableFiltersBlock, type TableRangeBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import { formatTabMonthBlock } from '@/services/lego_blocks/units/tabFormatBlock'
-import { sumTableValuesBlock, tableColumnNameBlock, wordsOfNodeBlock, type TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
+import { isTableMoneyBlock, sumTableValuesBlock, tableColumnNameBlock, wordsOfNodeBlock, type TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 import { followTableSelectionBlock, isInTableSelectionBlock, tableSelectionBoxBlock, type TableSelectionBoxBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
 import { cn } from '@/lib/utils'
 
@@ -321,6 +321,7 @@ export function DataTableBlock<T>({
     reads,
     shownKeys: columnKeys,
     rows: view.counted,
+    rowWord: rowWord ?? 'rows',
     formatOf: key => columns.find(column => column.key === key)?.formatValue,
   })
   const { isChart } = chartSide
@@ -525,7 +526,7 @@ export function DataTableBlock<T>({
         const one = lines.at(line)!
         if (one.kind === 'row' && !isTotalRow?.(one.item.row)) yield valueAt(one, only, false)
       }
-    })()) : null
+    })(), isTableMoneyBlock(only.formatValue)) : null
     return { cells: drawn * (right - left + 1), columns: right - left + 1, sum, say: only?.formatValue }
   }
 
