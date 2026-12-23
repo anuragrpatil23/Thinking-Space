@@ -45,6 +45,8 @@ export interface DataTableRowSpecBlock<T> {
   pins: number
   grouped: boolean
   isCompact: boolean
+  /** The table is part of a text that is read. */
+  inText: boolean
 }
 
 interface DataTableRowProps<T> {
@@ -122,6 +124,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
     <>
       <tr
         data-line={line}
+        data-row={spec.inText ? rowId : undefined}
         title={spec.rowTitle?.(row)}
         aria-expanded={folds ? open : undefined}
         aria-selected={isPicked || undefined}
@@ -143,7 +146,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
           pins > 0 && 'bg-card',
           (onOpen || !isWhole) && 'transition-colors focus-visible:outline-none',
           // A pinned cell is solid, so a pinned table's hover is a solid tint across the row.
-          (onOpen || !isWhole) && (pins > 0 ? '[&:hover:not([data-in])]:bg-muted focus-visible:bg-muted' : '[&:hover:not([data-in])]:bg-muted/50 focus-visible:bg-muted/50'),
+          (onOpen || (!isWhole && !spec.inText)) && (pins > 0 ? '[&:hover:not([data-in])]:bg-muted focus-visible:bg-muted' : '[&:hover:not([data-in])]:bg-muted/50 focus-visible:bg-muted/50'),
           tone && TABLE_ROW_TONE_CLASS_BLOCK[tone],
           isPicked && 'bg-selected-quiet',
           isLeading && 'text-muted-foreground',

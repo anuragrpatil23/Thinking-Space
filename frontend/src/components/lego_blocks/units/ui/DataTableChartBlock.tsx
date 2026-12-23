@@ -219,7 +219,7 @@ export default function DataTableChartBlock<T>({ rows, rowWord, isPicked, totals
   if (x.length > 1) for (const bar of data.bars) { const last = runs[runs.length - 1]; if (last?.value === bar.parts[0]) last.count += 1; else runs.push({ value: bar.parts[0], count: 1 }) }
 
   return (
-    <div ref={box} className={cn('flex', isNarrow ? 'flex-col-reverse' : 'flex-wrap')}>
+    <div ref={box} data-not-text="" className={cn('flex', isNarrow ? 'flex-col-reverse' : 'flex-wrap')}>
       <div className={isNarrow ? 'min-w-0 border-t border-border/70 px-1.5 py-3' : 'w-max min-w-[204px] max-w-[260px] shrink-0 border-r border-border/70 px-2.5 py-4'}>
         <div ref={side} className={cn('flex flex-col', !isNarrow && 'gap-3.5')}>
         <Part isLine={isNarrow} title="X axis">

@@ -63,7 +63,7 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
     />
   )
   return (
-    <div data-table-tools="" className="ltm-table-top flex flex-wrap items-end gap-x-4 text-body">
+    <div data-table-tools="" data-not-text="" className="ltm-table-top flex flex-wrap items-end gap-x-4 text-body">
       {filters.length > 0 && (
         <div className="flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-2 pb-2">
           {filters.map(filter => (

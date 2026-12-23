@@ -317,13 +317,13 @@
   .prose em {
     @apply italic;
   }
-  .prose table {
+  .prose table:where(:not([data-shared-table])) {
     @apply w-full border-collapse my-3 text-sm;
   }
-  .prose th {
+  .prose th:where(:not([data-shared-table] th)) {
     @apply text-left font-semibold border-b border-border pb-1.5 pr-3;
   }
-  .prose td {
+  .prose td:where(:not([data-shared-table] td)) {
     @apply border-b border-border/50 py-1.5 pr-3;
   }
   .prose.ltm-markdown-preserve-newlines :is(p, li, blockquote, td, th, a, strong, em, span):not(.katex):not(.katex *) {
