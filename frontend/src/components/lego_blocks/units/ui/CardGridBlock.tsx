@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { panelClassBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 
 /**
@@ -56,14 +56,13 @@ export function InfoCardBlock({
     </>
   )
   const frame = cn(
-    WORKSPACE_PANEL_CLASS_BLOCK,
+    panelClassBlock({ press: Boolean(onClick), picked: selected }),
     'flex flex-col overflow-hidden text-left',
-    selected && 'ring-2 ring-ring',
     className,
   )
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={cn(frame, 'transition-[box-shadow,transform] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]')}>
+      <button type="button" onClick={onClick} aria-current={selected || undefined} className={frame}>
         {body}
       </button>
     )

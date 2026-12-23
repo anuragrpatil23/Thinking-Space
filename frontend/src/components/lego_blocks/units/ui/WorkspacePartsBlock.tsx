@@ -1,5 +1,6 @@
-import type { ComponentType, ReactNode } from 'react'
+import type { ComponentType, HTMLAttributes, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 import { FOCUS_RING_CLASS_BLOCK, SELECTED_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 // The visual parts every workspace tab is built from, macOS-native in feel:
@@ -22,20 +23,45 @@ export const WORKSPACE_CHART_TOOLTIP_LABEL_STYLE_BLOCK = { color: 'hsl(var(--mut
 
 export const WORKSPACE_PANEL_CLASS_BLOCK = 'rounded-panel bg-card shadow-hairline'
 
-export function WorkspacePanelBlock({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
-  return <div id={id} className={cn(WORKSPACE_PANEL_CLASS_BLOCK, className)}>{children}</div>
+/** The card's look with its states, for a piece that must draw its own element (a dragged `article`, a card with
+ *  buttons in it). Everything else is a WorkspacePanelBlock.
+ *  Over: a firmer edge. Pressed: a step darker and a hair smaller. Picked: an edge in the accent, so it is told
+ *  from the keyboard's ring, which stands off the card. Dragged: the place it left, faded. */
+export function panelClassBlock({ press = false, picked = false, dragged = false }: { press?: boolean; picked?: boolean; dragged?: boolean } = {}): string {
+  return cn(
+    WORKSPACE_PANEL_CLASS_BLOCK,
+    press && [
+      'transition-[box-shadow,background-color,transform] duration-150 active:scale-[0.99] active:bg-muted motion-reduce:active:scale-100',
+      !picked && 'hover:shadow-card-over',
+      FOCUS_RING_CLASS_BLOCK,
+      'focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+    ],
+    picked && 'shadow-card-picked',
+    dragged && 'opacity-40',
+  )
 }
 
-/** The label over a part of a page, in sentence case. `large` for a page's own sections
- *  (TabSectionBlock), a step above what is in them; the usual size inside a dense page. */
+/** The one card. With `onClick` the whole card is a button; `quiet` is a box inside a card (a note, a preview):
+ *  a pale fill, the smaller corner and no edge, so that no card lies in a card. */
+export function WorkspacePanelBlock({ children, className, onClick, picked = false, dragged = false, quiet = false, ...rest }: {
+  children: ReactNode
+  onClick?: () => void
+  /** The one of several that is open or chosen. */
+  picked?: boolean
+  /** Being dragged: this is the place it left. */
+  dragged?: boolean
+  quiet?: boolean
+} & Omit<HTMLAttributes<HTMLElement>, 'onClick' | 'children'>) {
+  const look = quiet ? 'rounded-control bg-muted/60' : panelClassBlock({ press: Boolean(onClick), picked, dragged })
+  if (onClick) {
+    return <button type="button" aria-current={picked || undefined} {...rest} onClick={onClick} className={cn('block w-full text-left', look, className)}>{children}</button>
+  }
+  return <div aria-current={picked || undefined} {...rest} className={cn(look, className)}>{children}</div>
+}
+
+/** HeadingBlock under its older name, without the space above. New code uses HeadingBlock. */
 export function WorkspaceSectionLabelBlock({ children, trailing, large = false, className }: { children: ReactNode; trailing?: ReactNode; large?: boolean; className?: string }) {
-  return (
-    <div className={cn('mb-1.5 flex min-h-[24px] flex-wrap items-center justify-between gap-2', className)}>
-      {/* A div, not a p: a label may hold a control (F9's company page puts a segmented switch in one). */}
-      <div className={cn('font-semibold text-foreground', large ? 'text-title tracking-tight' : 'text-body')}>{children}</div>
-      {trailing}
-    </div>
-  )
+  return <HeadingBlock level={large ? 'section' : 'group'} trailing={trailing} className={cn('mt-0', className)}>{children}</HeadingBlock>
 }
 
 /** A label that turns semibold when selected, kept at its semibold width so nothing beside it moves. */

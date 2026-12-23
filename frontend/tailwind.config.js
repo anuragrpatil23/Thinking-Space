@@ -125,6 +125,8 @@ export default {
       },
       boxShadow: {
         hairline: "var(--shadow-hairline)",
+        "card-over": "var(--shadow-card-over)",
+        "card-picked": "var(--shadow-card-picked)",
         edge: "var(--shadow-edge)",
         float: "var(--shadow-float)",
         modal: "var(--shadow-modal)",

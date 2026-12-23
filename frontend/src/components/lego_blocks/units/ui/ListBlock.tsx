@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 
@@ -22,7 +23,7 @@ export function ListGroupBlock({
   return (
     <section className={className}>
       {heading && (
-        <h2 className="mb-1.5 text-body font-semibold text-foreground">{heading}</h2>
+        <HeadingBlock level="group">{heading}</HeadingBlock>
       )}
       <div className={cn('divide-y divide-border/60 overflow-hidden', WORKSPACE_PANEL_CLASS_BLOCK)}>{children}</div>
       {footnote && <p className="mt-1.5 text-label leading-relaxed text-muted-foreground">{footnote}</p>}

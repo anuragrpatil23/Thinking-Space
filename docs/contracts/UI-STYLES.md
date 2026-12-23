@@ -31,7 +31,7 @@ change to one file.
 | a chart's axis, grid and series, the heatmap, the graph | `chartPaletteBlock.ts` ([themes.md](../reference/blocks/themes.md), "Charts and the graph") | `rgba(148,163,184,0.7)` |
 | a category (a tag, a kind of thing) | `tone-blue`, `indigo`, `violet`, `fuchsia`, `rose`, `orange`, `brown`, `lime`, `teal`, `cyan`, `slate`, in the same four steps: `text-tone-violet` | `text-violet-700 dark:text-violet-300` |
 | font size | `text-nano` 9px, `micro` 10, `caption` 11, `label` 12 (both 13 on the iPhone), `body` 13, `reading` 14, `title` 15, `lead` 16, `section` 17, `heading` 20, `page` 24, `display` 26, `hero` 40 (and `mini` 7, for a number drawn inside an icon); Tailwind's `text-3xl` / `4xl` between them | `text-[11.5px]` |
-| shadow | `shadow-hairline` (a 0.5px edge), `edge` (a sidebar's or pinned column's side), `lift` (the picked part of a switch), `float` (a popover or toolbar), `menu` (a menu with its own edge), `modal` (a dialog), or `shadow-sm` / `md` / `lg` | `shadow-[0_6px_24px…]` |
+| shadow | `shadow-hairline` (a 0.5px edge), `card-over` and `card-picked` (a card's states), `edge` (a sidebar's or pinned column's side), `lift` (the picked part of a switch), `float` (a popover or toolbar), `menu` (a menu with its own edge), `modal` (a dialog), or `shadow-sm` / `md` / `lg` | `shadow-[0_6px_24px…]` |
 
 Single-purpose shadows: `page` (a PDF page), `knob` and `swatch` (a marker,
 a colour dot), `inset-top` and `inset-both` (an opened row), `drop-before` and
@@ -135,6 +135,25 @@ corner; Tailwind's `rounded-lg` and `rounded-xl` are the same 12px here, so a bu
 had its panel's corner. `rounded-full` for pills, dots and avatars, `rounded` for a
 checkbox or a badge.
 
+## Cards: one, with its states
+
+A card is `WorkspacePanelBlock`; a thing with a name, a line about it and small facts is `InfoCardBlock`, which stands
+on it. A piece that must draw its own element (a dragged `article`, a card with buttons in it) takes `panelClassBlock()`.
+Never a corner, an edge and a fill by hand.
+
+| State | Look |
+|---|---|
+| rest | `bg-card`, `rounded-panel`, `shadow-hairline` |
+| over (only when a press does something) | `shadow-card-over`: a firmer edge, by day with a soft shadow |
+| pressed | `bg-muted` and a hair smaller |
+| picked (`picked`) | `shadow-card-picked`: a 1.5px edge in the accent, and `aria-current` |
+| keyboard focus | the ring, 2px off the card, so it shows on a picked one too |
+| dragged (`dragged`) | the place it left, at 40% |
+
+A box inside a card is `quiet`: `bg-muted/60`, `rounded-control`, no edge. Padding is 16px, 12px in a dense page.
+Rightly different: a sheet of paper (PDF, ink, a book's cover), the canvas boards' cards, a menu or a chart's
+tooltip (`ltm-popover`), a field, a coloured notice (`BannerBlock`).
+
 ## Fields, focus and pressed
 
 How each behaves follows Apple's guidelines ([APPLE-HIG.md](APPLE-HIG.md)); here is how it looks.
@@ -197,12 +216,16 @@ loops, and nothing moves in a list or a table because of data.
 
 ## Type: four levels
 
-| What | Class | Piece that has it |
-|---|---|---|
-| the page's title | `text-page`, bold | `TabPageBlock` |
-| a section of a page | `text-title`, semibold | `TabSectionBlock` |
-| a section inside a dense page, a panel's group | `text-body`, semibold | `WorkspaceSectionLabelBlock` |
-| a label, a count, a date beside something | `text-label` (12px), medium or plain, `muted-foreground` | `StatBlock`, a panel's head |
+| Level | For | Look | Above, below | Piece that has it |
+|---|---|---|---|---|
+| `page` | the page's title, once | `text-page`, bold | 0, 16px | `TabPageBlock` |
+| `section` | a part of a page | `text-title`, semibold | 24, 8px | `TabSectionBlock` |
+| `group` | a part inside a dense page, a list's or panel's group | `text-body`, semibold | 16, 6px | `ListGroupBlock` |
+| `label` | the words over a few rows; a count or a date beside something has the same look | `text-label`, medium, `muted-foreground` | 12, 4px | `StatBlock` |
+
+A heading none of those pieces draws is `HeadingBlock` with its `level`, which brings the size, the space and the
+right `h1` to `h4`. The first one in its place has no space above. A dialog's or sheet's title is its piece's own.
+Rightly different: what is read (an article, a textbook, a note, a book's cover) and a title written on a canvas.
 
 Reading text is `text-body` or `text-reading` (13 to 14px). Below 12px only for a
 true detail: a digit in a circle, an axis, a badge. A label is in sentence case, never
