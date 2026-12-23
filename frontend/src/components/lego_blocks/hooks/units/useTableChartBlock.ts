@@ -15,7 +15,7 @@ export interface TableChartAskBlock<T> {
  * The shared table's other side: which columns its chart offers, what is
  * chosen, and the turn. Nothing is worked out before the chart is first asked for.
  */
-export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, formatOf }: {
+export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, rowWord, formatOf }: {
   card: RefObject<HTMLElement | null>
   enabled: boolean
   reads: ReadonlyArray<TableColumnReadBlock<T>>
@@ -23,6 +23,8 @@ export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, f
   shownKeys: string
   /** The rows the table shows now. */
   rows: T[]
+  /** What the table calls its rows. */
+  rowWord: string
   /** How an amount of a column is written, when the page says. */
   formatOf: (key: string) => ((value: number) => string) | undefined
 }) {
@@ -53,11 +55,11 @@ export function useTableChartBlock<T>({ card, enabled, reads, shownKeys, rows, f
           of: (row) => { const value = read.stored!(row); return typeof value === 'number' ? value : null },
           say: formatOf(read.key) ?? (value => formatTabNumberBlock(value)),
         })),
-        { key: TABLE_CHART_COUNT_BLOCK, name: 'Number of rows', say: (value: number) => formatTabNumberBlock(value) } satisfies TableChartMeasureBlock<T>,
+        { key: TABLE_CHART_COUNT_BLOCK, name: `Number of ${rowWord}`, say: (value: number) => formatTabNumberBlock(value) } satisfies TableChartMeasureBlock<T>,
       ],
     }
   // `formatOf` reads the columns the reads were made from.
-  }, [reads, shownKeys]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [reads, shownKeys, rowWord]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = useCallback((ask?: TableChartAskBlock<T>) => {
     const from = ask?.rows ?? rows

@@ -49,7 +49,7 @@ describe('asking only the AI on this Mac', () => {
     const [provider, , options] = send.mock.calls[0] as unknown as [string, unknown, { model: string; opensourceAi: Record<string, unknown> }]
     expect(provider).toBe('opensource-ai')
     expect(options.model).toBe('qwen')
-    expect(options.opensourceAi).toEqual({ think: false })
+    expect(options.opensourceAi).toEqual({ think: false, onlyThisComputer: true })
     expect(await readTabLocalAiOrch()).toEqual({ ready: true, model: 'qwen' })
   })
 

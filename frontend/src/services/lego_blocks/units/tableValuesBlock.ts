@@ -97,16 +97,40 @@ export function wordsOfNodeBlock(node: ReactNode): string {
 
 export interface TableSumBlock { count: number; total: number; average: number }
 
+/** More decimals than this are what a division left, not what someone wrote. */
+const MOST_DECIMALS = 6
+
+/** The decimals a figure needs, never fewer than `least`: asked for each of many values, it seldom counts. */
+export function tableDecimalsBlock(value: number, least = 0): number {
+  let decimals = least
+  while (decimals < MOST_DECIMALS) {
+    const moved = Math.abs(value) * 10 ** decimals
+    if (Math.abs(moved - Math.round(moved)) <= 1e-9 * Math.max(1, moved)) break
+    decimals += 1
+  }
+  return decimals
+}
+
+/** A total or an average, no longer than the column it is of: its own decimals, for an average one more, and in money two. */
+export function tidyTableSumBlock(value: number, { decimals, isAverage, isMoney }: { decimals: number; isAverage: boolean; isMoney: boolean }): number {
+  const own = decimals >= MOST_DECIMALS ? 2 : decimals
+  return Number(value.toFixed(!isAverage ? own : isMoney ? Math.max(2, own) : own + 1))
+}
+
+/** Whether a column's figures are money, by how it writes one. */
+export const isTableMoneyBlock = (say?: (value: number) => string): boolean => say !== undefined && /\p{Sc}/u.test(say(1))
+
 /** The total and average of a run of values; empty ones are left out of both. `null` when there is no figure. */
-export function sumTableValuesBlock(values: Iterable<TableStoredValueBlock>): TableSumBlock | null {
+export function sumTableValuesBlock(values: Iterable<TableStoredValueBlock>, isMoney = false): TableSumBlock | null {
   let count = 0
   let total = 0
+  let decimals = 0
   for (const value of values) {
     if (typeof value !== 'number') continue
     count += 1
     total += value
+    decimals = tableDecimalsBlock(value, decimals)
   }
-  // 0.1 + 0.2: a sum is shown to the digit the numbers had, not to the machine's.
-  const tidy = (value: number) => Number(value.toPrecision(12))
-  return count === 0 ? null : { count, total: tidy(total), average: tidy(total / count) }
+  const tidy = (value: number, isAverage: boolean) => tidyTableSumBlock(value, { decimals, isAverage, isMoney })
+  return count === 0 ? null : { count, total: tidy(total, false), average: tidy(total / count, true) }
 }

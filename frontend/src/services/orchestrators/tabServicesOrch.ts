@@ -28,7 +28,7 @@ export interface TabLocalAiBlock {
 interface LocalAiBlock { baseUrl: string; model: string }
 
 /** The AI on this computer, or an error that says why there is none. Never looks at any other AI. */
-async function findLocalAiOrch(): Promise<LocalAiBlock> {
+export async function findLocalAiOrch(): Promise<LocalAiBlock> {
   if (!isElectron()) throw new Error('This is only done by an AI on your Mac. Open the tab in the Mac app.')
   const [{ startAiKeysBlock, localAiServerBlock }, { askLocalModelBlock }, { isThisComputerUrlBlock, isForwardedModelBlock }, { pausedWhyBlock }] = await Promise.all([
     import('@/services/lego_blocks/integrations/aiKeysClientBlock'),
@@ -40,7 +40,7 @@ async function findLocalAiOrch(): Promise<LocalAiBlock> {
   await startAiKeysBlock()
   const saved = localAiServerBlock()
   if (!saved.saved || !saved.baseUrl) throw new Error('No AI on this Mac is set up. Add a local model in Settings, under AI. No other AI is used here.')
-  if (!isThisComputerUrlBlock(saved.baseUrl)) throw new Error('The local model in Settings is on another computer, so it is not used here. Nothing was sent.')
+  if (!isThisComputerUrlBlock(saved.baseUrl)) throw new Error('The local model in Settings is on another computer, so it is not used here. Nothing was sent. Change its address in Settings, under AI.')
   // Asked anew: it can have been turned off, or have given way, since it was last heard.
   const { baseUrl, model, server, engine } = await askLocalModelBlock({ force: true })
   const why = pausedWhyBlock(engine)
@@ -76,8 +76,8 @@ export async function askTabAiOrch(prompt: string, options: { tab?: string; inst
   if (options.onlyOnThisMac) {
     const local = await findLocalAiOrch()
     const { sendChatWithTelemetryOrch } = await import('@/services/orchestrators/chatOrch')
-    // The Mac app sends it to the saved address, the one just checked to be on this computer.
-    const { response } = await sendChatWithTelemetryOrch('opensource-ai', messages, { model: local.model, opensourceAi: { think: false } }, telemetry)
+    // Sent to the saved address. It is checked again as it goes out: it can have changed since.
+    const { response } = await sendChatWithTelemetryOrch('opensource-ai', messages, { model: local.model, opensourceAi: { think: false, onlyThisComputer: true } }, telemetry)
     return response.content.trim()
   }
   const [{ resolveAiSelectionOrch }, { sendChatWithTelemetryOrch }] = await Promise.all([

@@ -36,6 +36,8 @@ export interface IntelligenceRequest {
    *  deaths be pinned on the same input. */
   requestId?: string
   jobId?: string
+  /** It must not leave this computer: the local provider checks that as it sends; no other one is asked. */
+  onlyThisComputer?: boolean
 }
 
 export type IntelligenceFinishReason =

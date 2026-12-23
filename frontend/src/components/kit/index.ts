@@ -345,6 +345,9 @@ export { useTabEngineBlock, type UseTabEngineBlock } from '@/components/lego_blo
 
 // ── Asking ──
 export { askTabAiOrch, readTabLocalAiOrch, type TabLocalAiBlock } from '@/services/orchestrators/tabServicesOrch'
+export { askTabAiShapeOrch, TabAiProblemBlock, type AskTabAiShapeBlock, type TabAiShapeBlock } from '@/services/orchestrators/tabAiShapeOrch'
+export { s as aiShapeBlock } from '@/services/lego_blocks/units/intelligence/schemaBlock'
+export { findQuotationBlock } from '@/services/lego_blocks/units/quotationBlock'
 
 // ── AI sessions ──
 export { useOpenSessionsBlock, type UseOpenSessionsBlock } from '@/components/lego_blocks/hooks/useOpenSessionsBlock'

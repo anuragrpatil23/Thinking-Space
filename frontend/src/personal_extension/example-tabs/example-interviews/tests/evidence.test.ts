@@ -84,14 +84,15 @@ describe('what the AI proposes', () => {
   const themes = [{ id: 't1', title: 'One' }, { id: 't2', title: 'Two' }] as Theme[]
   const body = '[1:00] Interviewer: Do you sleep badly on your days off?\n[1:05] P1: I put the milk in the cupboard. It’s always like that.'
   const turns = readTranscript(body)
+  const propose = (theme: number, quote: string, stance: 'says' | 'opposite' = 'says') => ({ theme, quote, stance, why: 'tired' })
   it('takes only words that are in an answer, as the transcript has them', () => {
-    const answer = ['2 | says | i put the milk in the cupboard | tired', "1 | opposite | It's always like that. | -", '1 | says | I never sleep any more at all | made up', '1 | says | Do you sleep badly on your days off? | a question', '9 | says | I put the milk in the cupboard | no such theme', 'NONE'].join('\n')
-    const found = readProposals(answer, turns, themes)
+    const passages = [propose(2, 'i put the milk in the cupboard'), propose(1, "It's always like that.", 'opposite'), propose(1, 'I never sleep any more at all'), propose(1, 'Do you sleep badly on your days off?'), propose(9, 'I put the milk in the cupboard')]
+    const found = readProposals(passages, turns, themes)
     expect(found.map(entry => [entry.theme, entry.quote, entry.stance])).toEqual([['t2', 'I put the milk in the cupboard', 'says'], ['t1', 'It’s always like that.', 'opposite']])
     for (const entry of found) expect(body.slice(entry.near, entry.near + entry.quote.length)).toBe(entry.quote)
   })
   it('does not propose again what was marked or turned down', () => {
-    const found = readProposals('2 | says | I put the milk in the cupboard | tired', turns, themes)
+    const found = readProposals([propose(2, 'I put the milk in the cupboard')], turns, themes)
     expect(newProposals(found, [passage('p', 't2', { quote: 'the milk in the cupboard', state: 'declined', near: 80 })], body)).toEqual([])
     expect(newProposals([...found, ...found], [], body)).toHaveLength(1)
   })

@@ -54,7 +54,7 @@ export const s = {
   string: (opts: Omit<StringNode, 'kind'> = {}): StringNode => ({ kind: 'string', ...opts }),
   number: (opts: Omit<NumberNode, 'kind'> = {}): NumberNode => ({ kind: 'number', ...opts }),
   boolean: (opts: Omit<BooleanNode, 'kind'> = {}): BooleanNode => ({ kind: 'boolean', ...opts }),
-  enum: <V extends string>(values: readonly V[], description?: string): EnumNode<V> =>
+  enum: <const V extends string>(values: readonly V[], description?: string): EnumNode<V> =>
     ({ kind: 'enum', values, ...(description ? { description } : {}) }),
   array: <I extends SchemaNode>(item: I, opts: Omit<ArrayNode<I>, 'kind' | 'item'> = {}): ArrayNode<I> =>
     ({ kind: 'array', item, ...opts }),
