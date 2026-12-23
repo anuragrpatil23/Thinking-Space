@@ -37,7 +37,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | put anything on a white panel | `WorkspacePanelBlock` |
 | open one thing | its own page: select it in the sidebar (`TabWorkspaceBlock`) |
 | add or edit one thing in a form | `SidePanelBlock` |
-| look at one row's full detail without leaving the page | `WorkspaceWidePanelBlock` |
+| look at one row's full detail without leaving the page | `SidePanelBlock` with `wide` |
 | open one thing to read at length, over the page | `RecordPanelBlock` |
 | open a thing's own page over the page you are on | `PagePanelBlock` |
 | show the way back up to what holds this ("Project › Topic › this") | `PathBlock` |
@@ -96,8 +96,8 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show when things happened, month by month | `MonthStripBlock` |
 | put the page's answer in a few numbers beside it | `SummaryPanelBlock` in the page's `aside` |
 | show the facts about one thing | `SummaryPanelBlock` (rows of label and value; `WorkspaceFactRowBlock` for one row) |
-| show one important number | `StatBlock` in a `StatRowBlock` |
-| show where things stand, two to four figures in one quiet strip | `StatCellBlock` in a `StatStripBlock` |
+| show one important number | a `StatCellBlock`; with facts under it, `SummaryPanelBlock` and its `value` |
+| show where things stand, two to four figures across the top of a page | `StatCellBlock`s in a `StatStripBlock` |
 | show a number changing over time | `ChartBlock` (`kind="line"`) |
 | show bars against a line, a target range, "today", a bar per gain or loss | `ChartBlock`: a series' `draw`, `colorOf`, `valueLabel`; `marks` |
 | show shares of one whole | `DonutChartBlock` |
