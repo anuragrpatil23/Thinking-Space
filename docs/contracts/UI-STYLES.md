@@ -225,7 +225,7 @@ How each behaves follows Apple's guidelines ([APPLE-HIG.md](APPLE-HIG.md)); here
   (`min-w-[2ch] text-right tabular-nums`).
 - A number on a tint takes the ink that reads on it (`darkInkReadsBetterBlock`), not one chosen by how busy the day was.
 - A table's headings lie on a pale tint of the accent (`ltm-table-head`, `themes/table.css`), solid, so rows pass under them. Never a grey strip. An arrow in each says that it has a menu; a solid filter sign takes its place while a filter is on.
-- The cell that opens a row says so: underlined under the pointer, with a quiet "Open" at its end while the pointer is on the row. Selected cells are one rectangle in the accent's line, never a colour per cell.
+- The cell that opens a row is known by the weight of its name and the hand over it: no underline and no "Open" button on the row. The tools (Find, Columns, Table and Chart) stand above the card. What marks a column that stays is a gradient: a box-shadow is never drawn on cells whose borders are collapsed. Selected cells are one rectangle in the accent's line, never a colour per cell.
 - A table and its chart are two sides of one card: the whole card turns (`useTurnBlock`, 460 ms in all), at once with Reduce Motion. Nothing else in the app turns.
 - A cell being changed has one border, its field's (`ltm-table-editor`); the selection's is away meanwhile.
 - On the iPhone a table's rows are cards, and a line of choices scrolls sideways (`ltm-table-line`) instead of wrapping.
