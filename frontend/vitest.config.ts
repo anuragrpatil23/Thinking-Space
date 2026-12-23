@@ -39,6 +39,8 @@ export default defineConfig({
   },
   test: {
     sequence: { sequencer: SlowestFirstSequencer },
+    // Without it each worker is registered with macOS as an app, over and over (the file says more).
+    poolOptions: { forks: { execArgv: [`--import=${new URL('./scripts/quiet-process-title.mjs', import.meta.url).href}`] } },
     environment: 'node',
     // The default is 5 s. The slowest single tests take 3 to 4 s on an idle machine, so
     // with other agents' checks running beside this one they failed for no fault.
