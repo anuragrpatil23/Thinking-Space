@@ -324,27 +324,6 @@ export async function addUndertakingCommentOrch(
   return { path: await writeUndertakingBlock(projectId, next), record: next }
 }
 
-/**
- * Remove a comment by its position in the newest-first list the UI shows. Index-
- * based rather than content-based because comments carry no id — position is the
- * only handle, and the drawer's list is the same order this reads.
- */
-export async function removeUndertakingCommentOrch(
-  projectId: string,
-  key: string,
-  index: number,
-): Promise<{ path: string; record: UndertakingRecord }> {
-  const record = await getUndertakingBlock(projectId, key)
-  if (!record) throw new Error(`Undertaking not found: ${key}`)
-  if (index < 0 || index >= record.comments.length) throw new Error(`No comment at ${index}`)
-  const next: UndertakingRecord = {
-    ...record,
-    comments: record.comments.filter((_, i) => i !== index),
-    updatedAt: new Date().toISOString().slice(0, 10),
-  }
-  return { path: await writeUndertakingBlock(projectId, next), record: next }
-}
-
 /** Editable non-tag fields on an undertaking. Everything here is Anurag's
  *  judgment — title, where it files, and its relationship edges — so all of it
  *  stays hand-editable (the design's "nothing may depend on upkeep, but

@@ -14,25 +14,30 @@ import { appendProposalsBlock, appendVerdictsBlock, readAllVerdictsBlock, readPr
 import {
   deleteUndertakingBlock, getUndertakingBlock, lineResolverBlock, listUndertakingFilesBlock, writeUndertakingBlock,
 } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
-import { listProjectSessionDigestsBlock, patchSessionUndertakingBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
+import { listProjectSessionDigestsBlock, listSessionProjectsBlock, patchSessionUndertakingBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 
 const todayOf = (): string => new Date().toISOString().slice(0, 10)
 const union = (...lists: Array<string[] | undefined>): string[] => [...new Set(lists.flatMap(list => list ?? []))]
 
-const running = new Map<string, Promise<Array<{ sessionId: string; keys: string[] }>>>()
+let last: Promise<unknown> = Promise.resolve()
+
+/**
+ * One change after the other: filing takes a moment, and what the person decides
+ * in that moment has to come after it, not be written over by it. Never call it
+ * from inside work that is already in turn.
+ */
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const mine = last.then(work)
+  last = mine.catch(() => undefined)
+  return mine
+}
 
 /**
  * File every sitting a session has spoken for and that has a record by now.
  * Safe to run at any time and again: with nothing to change it writes nothing.
  */
-export function fileClaimsOrch(projectId: string): Promise<Array<{ sessionId: string; keys: string[] }>> {
-  const before = running.get(projectId) ?? Promise.resolve([])
-  // One after the other: a claim written while the last look ran is seen by the next.
-  const mine = before.catch(() => []).then(() => fileNow(projectId))
-  running.set(projectId, mine)
-  return mine
-}
+export const fileClaimsOrch = (projectId: string): Promise<Array<{ sessionId: string; keys: string[] }>> => inTurn(() => fileNow(projectId))
 
 async function fileNow(projectId: string): Promise<Array<{ sessionId: string; keys: string[] }>> {
   const { proposals } = await readProposalsBlock(projectId)
@@ -56,17 +61,23 @@ async function fileNow(projectId: string): Promise<Array<{ sessionId: string; ke
   for (const { sessionId, undertaking } of plan) await patchSessionUndertakingBlock(projectId, sessionId, undertaking)
   // The one line of what came out, only where nothing is written yet: the person's words are never changed or added to.
   for (const claim of plan.flatMap(({ added }) => added.map(entry => ({ ...entry, head: entry.claim.head })))) {
-    const record = claim.head ? files.find(entry => entry.key === claim.key) : undefined
-    if (record && !record.head.trim()) { record.head = claim.head!; await writeUndertakingBlock(projectId, record) }
+    if (!claim.head) continue
+    // Read again: the person can have written since.
+    const record = await getUndertakingBlock(projectId, claim.key)
+    if (record && !record.head.trim()) await writeUndertakingBlock(projectId, { ...record, head: claim.head })
   }
   return plan.map(({ sessionId, undertaking }) => ({ sessionId, keys: undertaking }))
 }
 
-/** The project a line is in, from its key alone. */
-async function projectOfLine(key: string): Promise<string | null> {
-  const root = 'ai-activity/thinking-organizer'
-  const projects = await getVaultFS().list(root).then(found => found.folders, () => [])
-  for (const project of projects) if (lineResolverBlock(await listUndertakingFilesBlock(project))(key)) return project
+/** The project a line is in, from its key alone, and every key that leads to that line: its own, and those of the lines merged into it. */
+async function findLine(key: string): Promise<{ projectId: string; keys: ReadonlySet<string> } | null> {
+  const projects = await getVaultFS().list('ai-activity/thinking-organizer').then(found => found.folders, () => [])
+  for (const projectId of projects) {
+    const files = await listUndertakingFilesBlock(projectId)
+    const resolve = lineResolverBlock(files)
+    const line = resolve(key)
+    if (line) return { projectId, keys: new Set(files.map(file => file.key).filter(other => resolve(other) === line)) }
+  }
   return null
 }
 
@@ -76,7 +87,7 @@ export async function fileTopicOrch({ line, topic, sessions }: {
   topic: { number: number; title: string }
   sessions: Array<{ id: string; since: string; until: string }>
 }): Promise<{ key: string; title: string }> {
-  const projectId = await projectOfLine(line)
+  const projectId = (await findLine(line))?.projectId
   const record = projectId ? await getUndertakingBlock(projectId, line) : null
   if (!projectId || !record || record.bucket) throw new Error(`There is no line ${line} in So Far. \`thinkspc ai_activity.undertakings.list --projectId <project>\` shows them.`)
   const proposedAt = new Date().toISOString()
@@ -93,79 +104,125 @@ export async function fileTopicOrch({ line, topic, sessions }: {
 
 // ── What the person does in the index ──
 
-/** Sittings and the lines on their records, as they were. */
-type Before = Array<{ sessionId: string; undertaking: string[] }>
+/** A sitting whose lines were changed: what it was under, and what it is under now. */
+interface Change { projectId: string; sessionId: string; before: string[]; after: string[] }
 
 const byPerson = (projectId: string, sessionId: string, from: string | null, to: string | null): AssignmentVerdictBlock => ({
   sessionId, projectId, proposed: from ? { kind: 'existing', key: from } : null, confidence: 0,
   verdict: to ? 'modify' : 'reject', correctedTo: to ? { kind: 'existing', key: to } : null, decidedBy: 'queue', proposedBy: '', at: new Date().toISOString(),
 })
 
-/** Change the line on every sitting that has it, for good: `null` takes it off. Answers with how they were. */
-async function relabel(projectId: string, from: string, to: string | null, only?: ReadonlySet<string>): Promise<Before> {
-  const own = (await listProjectSessionDigestsBlock(projectId)).filter(digest => digest.undertaking.includes(from) && (!only || only.has(digest.sessionId)))
-  await appendVerdictsBlock(own.map(digest => byPerson(projectId, digest.sessionId, from, to)))
-  for (const { sessionId, undertaking } of own) {
-    const rest = undertaking.filter(key => key !== from)
-    await patchSessionUndertakingBlock(projectId, sessionId, to ? union(rest, [to]) : rest)
-  }
-  return own.map(({ sessionId, undertaking }) => ({ sessionId, undertaking }))
+/** Put sittings under other lines, for good. `from` and `to` are what the log says of it. */
+async function apply(changes: Change[], from: string | null, to: (change: Change) => string | null): Promise<void> {
+  await appendVerdictsBlock(changes.map(change => byPerson(change.projectId, change.sessionId, from, to(change))))
+  for (const { projectId, sessionId, after } of changes) await patchSessionUndertakingBlock(projectId, sessionId, after)
 }
 
-async function putBack(projectId: string, before: Before): Promise<void> {
-  await appendVerdictsBlock(before.map(({ sessionId, undertaking }) => byPerson(projectId, sessionId, null, undertaking[0] ?? null)))
-  for (const { sessionId, undertaking } of before) await patchSessionUndertakingBlock(projectId, sessionId, undertaking)
+/** Change the line on a project's sittings that are under it: `null` takes it off. */
+async function relabel(projectId: string, from: string, to: string | null, isMeant: (digest: { sessionId: string; undertaking: string[] }) => boolean): Promise<Change[]> {
+  const changes = (await listProjectSessionDigestsBlock(projectId)).filter(isMeant).map(({ sessionId, undertaking }): Change => {
+    const rest = undertaking.filter(key => key !== from)
+    return { projectId, sessionId, before: undertaking, after: to ? union(rest, [to]) : rest }
+  })
+  await apply(changes, from, () => to)
+  return changes
 }
+
+/** Undo changes, but for a sitting that was changed again since. Answers how many were undone. */
+async function putBack(changes: Change[]): Promise<number> {
+  const now = new Map<string, string>()
+  for (const projectId of new Set(changes.map(change => change.projectId))) {
+    for (const { sessionId, undertaking } of await listProjectSessionDigestsBlock(projectId)) now.set(`${projectId} ${sessionId}`, undertaking.join('\n'))
+  }
+  const untouched = changes.filter(({ projectId, sessionId, after }) => now.get(`${projectId} ${sessionId}`) === after.join('\n'))
+  await apply(untouched.map(change => ({ ...change, before: change.after, after: change.before })), null, ({ after }) => after[0] ?? null)
+  return untouched.length
+}
+
+/** The undo of a change to one sitting. */
+const undoOf = (change: Change) => () => inTurn(async () => {
+  if (await putBack([change]) === 0) throw new Error('This session was changed again since, so it stays where it is.')
+})
 
 /** The person has looked at a line that was added by itself. */
-export async function markLineSeenOrch(projectId: string, key: string): Promise<void> {
+export const markLineSeenOrch = (projectId: string, key: string): Promise<void> => inTurn(async () => {
   const record = await getUndertakingBlock(projectId, key)
   if (record?.isNew) await writeUndertakingBlock(projectId, { ...record, isNew: false })
-}
+})
 
 /**
- * Put a sitting under a line, in place of `from` when it is given. The line can
- * be another project's: a study done from one folder can belong to the index of
+ * Put a sitting under a line, in place of `from` when it is given; without `to`
+ * it is only taken out of `from`, and not filed there again. A line can be
+ * another project's: a study done from one folder can belong to the index of
  * another. The answer undoes it.
  */
-export async function fileSessionOrch({ projectId, sessionId, from = null, to }: { projectId: string; sessionId: string; from?: string | null; to: string }): Promise<() => Promise<void>> {
+export const fileSessionOrch = ({ projectId, sessionId, from = null, to = null }: { projectId: string; sessionId: string; from?: string | null; to?: string | null }): Promise<() => Promise<void>> => inTurn(async () => {
   const digest = (await listProjectSessionDigestsBlock(projectId)).find(entry => entry.sessionId === sessionId)
   if (!digest) throw new Error('The record of this session is not there any more.')
-  await appendVerdictsBlock([byPerson(projectId, sessionId, from, to)])
-  await patchSessionUndertakingBlock(projectId, sessionId, union(digest.undertaking.filter(key => key !== from), [to]))
-  return () => putBack(projectId, [{ sessionId, undertaking: digest.undertaking }])
-}
+  // It can be under the line by the key of one that was merged into it.
+  const leaves = from ? (await findLine(from))?.keys ?? new Set([from]) : new Set<string>()
+  const change: Change = { projectId, sessionId, before: digest.undertaking, after: union(digest.undertaking.filter(key => !leaves.has(key)), to ? [to] : []) }
+  await apply([change], from, () => to)
+  return undoOf(change)
+})
 
-/** Take sittings out of a line; they are not filed there again. The answer undoes it. */
-export async function unfileSessionsOrch(projectId: string, key: string, sessionIds: string[]): Promise<() => Promise<void>> {
-  const before = await relabel(projectId, key, null, new Set(sessionIds))
-  return () => putBack(projectId, before)
+/** A line by its own key. One that was merged meanwhile is not the line that was meant. */
+async function lineAt(projectId: string, key: string): Promise<UndertakingRecord> {
+  const record = await getUndertakingBlock(projectId, key)
+  if (record?.key !== key) throw new Error('This line is not there any more.')
+  return record
 }
 
 /**
  * Take a line away: one that was added by itself, whose sessions are unfiled
  * again, or one with nothing under it. The answer undoes it.
  */
-export async function takeLineAwayOrch(projectId: string, key: string): Promise<() => Promise<void>> {
-  const record = await getUndertakingBlock(projectId, key)
-  if (!record) throw new Error('This line is not there any more.')
-  if (!record.isNew && (await listProjectSessionDigestsBlock(projectId)).some(({ undertaking }) => undertaking.includes(record.key))) throw new Error('There are sessions under this line, so it is not taken away. Merge it into another instead.')
-  const before = await relabel(projectId, record.key, null)
-  await deleteUndertakingBlock(projectId, record.key)
-  return async () => {
-    await writeUndertakingBlock(projectId, record)
-    await putBack(projectId, before)
+export const takeLineAwayOrch = (projectId: string, key: string): Promise<() => Promise<void>> => inTurn(async () => {
+  const record = await lineAt(projectId, key)
+  const isUnder = ({ undertaking }: { undertaking: string[] }) => undertaking.includes(key)
+  const projects = await listSessionProjectsBlock()
+  if (!record.isNew) for (const project of projects) {
+    if ((await listProjectSessionDigestsBlock(project)).some(isUnder)) throw new Error('There are sessions under this line, so it is not taken away. Merge it into another instead.')
   }
+  const changes: Change[] = []
+  for (const project of projects) changes.push(...await relabel(project, key, null, isUnder))
+  await deleteUndertakingBlock(projectId, key)
+  return () => inTurn(async () => {
+    await writeUndertakingBlock(projectId, record)
+    await putBack(changes)
+  })
+})
+
+/** What a line holds in lists, which a merge puts together. */
+const LISTS = ['tags', 'proposedTags', 'grewOutOf', 'fedBy', 'produced', 'chains', 'files', 'topics'] as const
+
+/** Notes without the ones given, each taken out once. */
+function notesWithout(notes: UndertakingComment[], gone: UndertakingComment[]): UndertakingComment[] {
+  const left = [...notes]
+  for (const { date, author, text } of gone) {
+    const at = left.findIndex(note => note.date === date && note.author === author && note.text === text)
+    if (at >= 0) left.splice(at, 1)
+  }
+  return left
+}
+
+/** A line without what a merge put into it, and with all that was written in it since. */
+function unmerged(now: UndertakingRecord, merged: UndertakingRecord, before: UndertakingRecord): UndertakingRecord {
+  const lists = Object.fromEntries(LISTS.map((list) => {
+    const [had, got] = [new Set(before[list]), new Set(merged[list])]
+    return [list, union([...had].filter(entry => !got.has(entry)), now[list]?.filter(entry => had.has(entry) || !got.has(entry)))]
+  }))
+  const comments = notesWithout(now.comments, notesWithout(merged.comments, before.comments))
+  return { ...now, ...lists, comments, head: now.head === merged.head ? before.head : now.head, isNew: before.isNew }
 }
 
 /**
  * Put one line into another: its sessions, topics, pages and notes. Its own file
- * stays and says where it went, so whatever names its key still leads somewhere.
- * The answer undoes it.
+ * stays and says where it went, so whatever names its key still leads somewhere:
+ * a session of another project too. The answer undoes it.
  */
-export async function mergeLinesOrch(projectId: string, fromKey: string, intoKey: string): Promise<() => Promise<void>> {
-  const [from, into] = await Promise.all([getUndertakingBlock(projectId, fromKey), getUndertakingBlock(projectId, intoKey)])
-  if (!from || !into) throw new Error('One of the two is not there any more.')
+export const mergeLinesOrch = (projectId: string, fromKey: string, intoKey: string): Promise<() => Promise<void>> => inTurn(async () => {
+  const [from, into] = [await lineAt(projectId, fromKey), await lineAt(projectId, intoKey)]
   if (from.key === into.key) throw new Error('That is the same line.')
   if (from.bucket || into.bucket) throw new Error('The pile of what is no undertaking cannot be merged.')
   const today = todayOf()
@@ -173,26 +230,22 @@ export async function mergeLinesOrch(projectId: string, fromKey: string, intoKey
   const kept: UndertakingComment[] = !isBare && from.head.trim() ? [{ date: today, author: '', text: `From "${from.title}", merged into this: ${from.head.trim()}` }] : []
   const next: UndertakingRecord = {
     ...into,
+    ...Object.fromEntries(LISTS.map(list => [list, union(into[list], from[list])])),
+    grewOutOf: union(into.grewOutOf, from.grewOutOf).filter(key => key !== into.key && key !== from.key),
     head: isBare ? from.head : into.head,
     comments: [...kept, ...into.comments, ...from.comments],
-    tags: union(into.tags, from.tags),
-    proposedTags: union(into.proposedTags, from.proposedTags),
-    grewOutOf: union(into.grewOutOf, from.grewOutOf).filter(key => key !== into.key && key !== from.key),
-    fedBy: union(into.fedBy, from.fedBy),
-    produced: union(into.produced, from.produced),
-    chains: union(into.chains, from.chains),
-    files: union(into.files, from.files),
-    topics: union(into.topics, from.topics),
     isNew: false,
     updatedAt: today,
   }
   // What takes it in first: stopped halfway, something is there twice and nothing is lost.
   await writeUndertakingBlock(projectId, next)
-  const before = await relabel(projectId, from.key, into.key)
+  const merged = await lineAt(projectId, into.key)
+  const changes = await relabel(projectId, from.key, into.key, ({ undertaking }) => undertaking.includes(from.key))
   await writeUndertakingBlock(projectId, { ...from, isNew: false, mergedInto: into.key, updatedAt: today })
-  return async () => {
+  return () => inTurn(async () => {
+    const now = await lineAt(projectId, into.key)
     await writeUndertakingBlock(projectId, from)
-    await putBack(projectId, before)
-    await writeUndertakingBlock(projectId, into)
-  }
-}
+    await putBack(changes)
+    await writeUndertakingBlock(projectId, unmerged(now, merged, into))
+  })
+})
