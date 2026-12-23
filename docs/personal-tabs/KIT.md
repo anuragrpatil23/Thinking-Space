@@ -182,6 +182,6 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 2. Start the file with a comment that says what it is for and what it is not for.
 3. Export it under its real name from the one kit it belongs to (`frontend/src/components/kit/UIKit.ts`, …), under its page's heading. It imports its own parts by their path, never from a kit.
 4. Describe it on its kit's page under `docs/personal-tabs/kit/`: a row in the table of its group. Which kit: by what the person building wants to do, never by whether the piece draws something. Then a row under that kit in "Find a piece by what you need" above.
-5. Use it in a starter tab, so it can be seen working.
+5. Use it in a starter tab, so it can be seen working. The gallery takes a few lines. If it cannot be shown there, end its row with *Not yet proven: no tab here uses it.*, and take that away once one does.
 
-`frontend/tests/kitCatalog.test.ts` fails until steps 3 and 4 agree.
+`frontend/tests/kitCatalog.test.ts` fails until steps 3 and 4 agree, and while a piece is neither used nor marked.

@@ -137,11 +137,11 @@ A bed and its plants, a company and its positions, an experiment and its parts. 
 |---|---|---|
 | `SummaryPanelBlock` | The page's answer in a few numbers (in `aside`), or the facts about one thing. `label`, optional large `value` and `note`, then `rows` (`SummaryRowBlock[]`: `label, value, sub, tone, divided`). A row with an empty value is left out. | More than about six rows. |
 | `StatStripBlock` + `StatCellBlock` | Two to four numbers across the top of a page: one panel, a part for each. A cell takes `label`, `value`, `beside` ("below its high"), `sub`, `tone`, or `children` in place of the number. A `StatCellBlock` also stands alone beside the thing it is about. | More than four: then none reads as important. Facts about one thing: `SummaryPanelBlock`. |
-| `StatBlock`, `StatRowBlock` | The older headline numbers, each on a card of its own (`trend` is a `StatTrendBlock`). They keep working. *Not yet proven: no tab here uses it.* | Anything new: `StatStripBlock`. |
+| `StatBlock`, `StatRowBlock` | The older headline numbers, each on a card of its own (`trend` is a `StatTrendBlock`). They keep working. | Anything new: `StatStripBlock`. |
 | `ChartBlock` | A number over time (`line`), amounts across a few things or per period (`bar`), one total over time (`area`). Up to six series (`ChartSeriesBlock[]`; more if each has its own `color`), one scale. `band` shades a range to stay out of ("under 80%"), `yDomain` fixes the scale (0 to 100 for a percentage), `gaps` leaves a missing point as a break instead of joining across it. Show the same numbers as a table too. Everything else is in [What the chart can do](#what-the-chart-can-do). | One number, or two measures in different units (two charts). |
 | `ChartLegendBlock` | The key to a `bare` chart, in your own heading. `items` (`ChartLegendItemBlock[]`: `label`, `color`, `mark`: `dot`, `square`, `diamond`, `line`, `dashed`, `dotted`). | A chart with its own legend. |
 | `DonutChartBlock` | Shares of one whole, the point of it written in the hole (`children`). `slices` (`DonutSliceBlock[]`: `key, label, value, color, opacity`), `labelOf` names the large ones, `onPick`, `inner` / `outer`, size by `className`. Put a list with every figure beside it. | Change over time; parts of nearly equal size (bars). |
-| `SparklineBlock` | A trend beside a number, in a `StatCellBlock`'s `children` or a table cell. | Reading exact values. |
+| `SparklineBlock` | A trend beside a number: a `StatCellBlock`'s `beside` (its `children` would take the number's place), or a table cell. | Reading exact values. |
 
 ### What the chart can do
 

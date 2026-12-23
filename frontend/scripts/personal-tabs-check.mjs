@@ -52,11 +52,12 @@ const HAND_BUILT = [
 
 // A piece's older name, and the one to write now. The old one keeps working for good: this only
 // says so, it never fails.
-const RENAMED = {
+export const RENAMED = {
   DocumentProblemBlock: 'DocumentError',
   SyncNotCoveredBlock: 'SyncNotCoveredError',
   SyncNeedsYouBlock: 'SyncNeedsYouError',
   SyncAwayBlock: 'SyncAwayError',
+  TAB_WORKBOOK_INDIAN_NUMBER_FORMAT_BLOCK: "grouping: 'indian' on the column",
   WorkspaceWidePanelBlock: 'SidePanelBlock with `wide`',
   WorkspaceSectionLabelBlock: 'HeadingBlock',
   StatBlock: 'StatCellBlock in a StatStripBlock',
