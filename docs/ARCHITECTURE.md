@@ -145,6 +145,7 @@ terminal. Fork onboarding (plain-language script + steps): [workflows/set-up-a-p
 Recurring agent runs via launchd: plist generation (`launchdPlistBlock`), provisioning
 (`schedulerProvisionBlock`), execution (`scheduleRunnerBlock`), transcripts stored per schedule
 (`transcriptStoreBlock`), optional Telegram delivery (`telegramBotBlock` + conversation state).
+How runs are kept to once each, ended and told of: [reference/blocks/schedules.md](reference/blocks/schedules.md).
 
 ## Security contract (must not regress)
 

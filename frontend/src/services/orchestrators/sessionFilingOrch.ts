@@ -87,6 +87,10 @@ export async function fileTopicOrch({ line, topic, sessions }: {
   topic: { number: number; title: string }
   sessions: Array<{ id: string; since: string; until: string }>
 }): Promise<{ key: string; title: string }> {
+  return inTurn(() => fileTopicNow({ line, topic, sessions }))
+}
+
+async function fileTopicNow({ line, topic, sessions }: Parameters<typeof fileTopicOrch>[0]): Promise<{ key: string; title: string }> {
   const projectId = (await findLine(line))?.projectId
   const record = projectId ? await getUndertakingBlock(projectId, line) : null
   if (!projectId || !record || record.bucket) throw new Error(`There is no line ${line} in So Far. \`thinkspc ai_activity.undertakings.list --projectId <project>\` shows them.`)
@@ -98,7 +102,7 @@ export async function fileTopicOrch({ line, topic, sessions }: {
   if (!verified) throw new Error(`${path} could not be written.`)
   const others = (record.topics ?? []).filter(entry => !entry.startsWith(`#${topic.number} `))
   await writeUndertakingBlock(projectId, { ...record, topics: [...others, `#${topic.number} ${topic.title}`], updatedAt: todayOf() })
-  await fileClaimsOrch(projectId)
+  await fileNow(projectId)
   return { key: record.key, title: record.title }
 }
 
@@ -179,7 +183,9 @@ async function lineAt(projectId: string, key: string): Promise<UndertakingRecord
  */
 export const takeLineAwayOrch = (projectId: string, key: string): Promise<() => Promise<void>> => inTurn(async () => {
   const record = await lineAt(projectId, key)
-  const isUnder = ({ undertaking }: { undertaking: string[] }) => undertaking.includes(key)
+  // Another project's session can be under it by the key of a line merged into this one.
+  const keys = (await findLine(key))?.keys ?? new Set([key])
+  const isUnder = ({ undertaking }: { undertaking: string[] }) => undertaking.some(entry => keys.has(entry))
   const projects = await listSessionProjectsBlock()
   if (!record.isNew) for (const project of projects) {
     if ((await listProjectSessionDigestsBlock(project)).some(isUnder)) throw new Error('There are sessions under this line, so it is not taken away. Merge it into another instead.')

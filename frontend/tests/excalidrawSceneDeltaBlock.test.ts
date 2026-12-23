@@ -125,3 +125,14 @@ describe('recovery is forgiving', () => {
     expect(computeExcalidrawDeltaBlock([], current).order).toEqual(['a', 'b'])
   })
 })
+
+describe('the mark of a scene', () => {
+  it('changes when an element is changed in place, and not for one that is deleted', async () => {
+    const { excalidrawSceneMarkBlock } = await import('@/services/lego_blocks/units/excalidrawSceneDeltaBlock')
+    const scene = [{ id: 'a', version: 1 }, { id: 'b', version: 1, isDeleted: true }]
+    const before = excalidrawSceneMarkBlock(scene)
+    expect(excalidrawSceneMarkBlock([scene[0]])).toBe(before)
+    scene[0].version = 2
+    expect(excalidrawSceneMarkBlock(scene)).not.toBe(before)
+  })
+})

@@ -156,6 +156,20 @@ was a note's last second of typing. Each has its own journal now
 (`useNoteDraftJournalBlock('tasks')`), and a `tasks` draft is restored into To Do
 mode, after any tasks already there. Rule: **one journal holds one document.**
 
+**FIXED 2026-12-23 — ways the rest of the app lost what was made.** Each has a test.
+
+| Where | What was lost | Rule |
+|---|---|---|
+| Explorer editor | the last words when a note was closed, renamed or finished during a save | leave through `saveAll`; a draft until the file has it (`documentTextSave.test.tsx`) |
+| Explorer editor | an edit made outside, put back to older text by Done | ending an edit never writes |
+| Drawing | a stroke drawn while a save ran | after a write, compare the scene with what was written (`drawingSave.test.tsx`) |
+| Home board | the whole board, when its file could not be read once; the last change on leaving; another window's changes | no write before a good read; each write is this window's changes applied to the file as it is now (`canvasSaving.test.tsx`) |
+| Ruled notebook | ink after the first save in a note with frontmatter, and the last strokes on leaving | one writer per note, one write after another (`notebookWrites.test.tsx`) |
+| Table | cells not saved, on ✕ or leaving | ✕ saves first and stays open if that fails (`tableDocumentLeave.test.tsx`) |
+| Highlights; a tab's log, journal and settings; notes on articles; feeds; web sites; hand-entered sessions; review answers; reading time; to-dos | everything in the file, when it could not be read for a moment | read before a whole-file write with `readIfThereBlock`: `exists` saying no, or a failed read, is not an empty file (`unreadableStores.test.ts`) |
+| Any file on the phone | the old text and the new, when a rename was refused twice; a note the folder listing did not show | the old file is moved aside, never deleted first (`phoneFileWrite.test.ts`) |
+| Any file, app and command line together | a write whose half-written copy the other program tidied away | the sweep leaves the temp of a process that still runs |
+
 ### Restoring a draft
 
 Two other texts are at stake: the one on screen and the one in the draft's file.

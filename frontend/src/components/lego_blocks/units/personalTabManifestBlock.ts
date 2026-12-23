@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import type { BackgroundSyncBlock } from '@/services/lego_blocks/units/backgroundSyncBlock'
 import type { ExampleTabBlock } from '@/services/lego_blocks/units/exampleTabBlock'
+import type { TabFindReaderBlock } from '@/services/lego_blocks/units/tabFindBlock'
 import { checkTabDataFoldersBlock, type TabDataFolderBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 
 // What a personal tab says about itself, and how the app reads those
@@ -48,6 +49,12 @@ export interface PersonalTabManifestBlock {
    */
   sync?: () => Promise<{ default: BackgroundSyncBlock }>
   /**
+   * `() => import('./findSomethingOrch')`: a file whose default export answers with the things the
+   * tab holds, so ⌘K finds them by their words and opens them in their place. It is fetched at the
+   * first letter typed there, so it imports what reads the things and never the tab's page.
+   */
+  find?: () => Promise<{ default: TabFindReaderBlock }>
+  /**
    * Vault folders the tab keeps files in, besides its own `personal-tabs/<id>`.
    * The kit's file functions (listTabFilesOrch, moveTabFileOrch…) work only
    * inside these. `indexed: false` keeps a folder out of search and the graph,
@@ -90,6 +97,11 @@ export function personalTabRouteBlock(id: string): string {
   return `/tab/${id}`
 }
 
+/** The address of a place in a tab, as the tab keeps it with useTabPlaceBlock. */
+export function personalTabPlaceRouteBlock(id: string, place: unknown): string {
+  return `${personalTabRouteBlock(id)}?${new URLSearchParams({ place: JSON.stringify(place) })}`
+}
+
 /** Whether an address is some personal tab's. */
 export function isPersonalTabRouteBlock(pathname: string): boolean {
   return /^\/tab\/[a-z0-9][a-z0-9-]*$/.test(pathname)
@@ -107,6 +119,7 @@ function checkManifest(value: unknown, folder: string): PersonalTabManifestBlock
   if (manifest.settings !== undefined && typeof manifest.settings !== 'function') return "settings, when given, is () => import('./…SettingsOrch')."
   if (manifest.accounts !== undefined && typeof manifest.accounts !== 'function') return "accounts, when given, is () => import('./…AccountsOrch')."
   if (manifest.sync !== undefined && typeof manifest.sync !== 'function') return "sync, when given, is () => import('./…SyncOrch'), a file that default-exports defineTabSyncOrch({ … })."
+  if (manifest.find !== undefined && typeof manifest.find !== 'function') return "find, when given, is () => import('./find…Orch'), a file whose default export answers with { items }."
   if (manifest.formerAddresses !== undefined && (!Array.isArray(manifest.formerAddresses) || manifest.formerAddresses.some(a => typeof a !== 'string' || !/^\/[a-z0-9/-]+$/.test(a)))) return 'formerAddresses, when given, is a list of addresses such as "/old-name".'
   if (manifest.feedAddress !== undefined && (typeof manifest.feedAddress !== 'string' || manifest.feedAddress.split('?')[0] !== personalTabRouteBlock(manifest.id))) return `feedAddress, when given, is an address inside the tab, starting "${personalTabRouteBlock(manifest.id)}".`
   if (manifest.example !== undefined && (typeof manifest.example?.who !== 'string' || !Array.isArray(manifest.example.uses) || manifest.example.uses.length === 0 || manifest.example.uses.some((use: unknown) => typeof (use as { what?: unknown })?.what !== 'string' || typeof (use as { how?: unknown })?.how !== 'string') || typeof manifest.example.files !== 'function' || !/^Example-tabs\/[^/]+$/.test(manifest.example.folder ?? ''))) return 'example, when given, is { who, uses: [{ what, how }, …], folder: "Example-tabs/…", files: () => import(\'./exampleFilesBlock\') }.'

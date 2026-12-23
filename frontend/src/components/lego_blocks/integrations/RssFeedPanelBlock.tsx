@@ -568,7 +568,7 @@ export default function RssFeedPanelBlock({
           viewMode={viewMode}
           onToggleViewMode={cycleViewMode}
         />
-        <EmptyStateBlock fill icon={Rss} title="No feeds yet" description="Add RSS feeds in Settings → RSS Feeds." />
+        <EmptyStateBlock fill icon={Rss} title="No feeds yet" description="Follow a site or a blog and its new articles show up here. Add the first in Settings → Feed." />
       </div>
     )
   }

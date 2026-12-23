@@ -18,6 +18,8 @@ They are the standard: same frame, same sidebar, same panels as the workspaces t
 
 A tab that is both (books, and pages read per day) takes its frame from one and a data file from the other.
 
+A tab about **several kinds of thing that point at each other** (a band's rehearsals, songs and people; trips, places and bookings) starts from `starter-reading-list/`. Declare one collection per kind in the one data file, and call `useTabRecordsBlock` once for each in the frame. Give each kind a view in the sidebar, and list under the views only the kind the person opens most. Keep the links on that kind, as `list()` fields of ids (`songs`, `coming`); its own page is where they are ticked. Delete the Map, the inspector and the record panel from the copy unless how things led to one another is the question.
+
 ## How to copy one
 
 ```bash
