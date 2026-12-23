@@ -135,7 +135,7 @@ import {
   listExternalAgentsBlock,
 } from './lego_blocks/launchctlBlock';
 import { registerScheduleSaveIpcBlock } from './lego_blocks/scheduleSaveIpcBlock';
-import { provisionSchedulerBlock, provisionSettledBlock } from './lego_blocks/schedulerProvisionBlock';
+import { provisionSettledBlock } from './lego_blocks/schedulerProvisionBlock';
 import { getLatestConvForScheduleKeyBlock } from './lego_blocks/telegramConversationStateBlock';
 import { getStopLabelBlock } from './lego_blocks/launchdPlistBlock';
 import {
