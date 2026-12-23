@@ -34,6 +34,8 @@ Any part of the app opens a file with `useMarkdownViewer().openFile(path)`, from
 - View and edit are two modes of one component, so the header, the scroll box and the save state stay put. `MarkdownRichEditorBlock` is the editor.
 - **A click never starts editing.** Holding for 450 ms does, at the place held, on every device. It gives way if the pointer moves 10 px or a selection appears. That way a click meant for reading cannot change a note. Drawings and HTML are edited only from the button.
 - **Done** saves and returns to reading. **✕** saves and closes, and stays open if the save fails. Escape inside the editor does what Done does. All go through `flushEdits`; a new way out of editing must too.
+- **Open in Explorer** stands beside ✕ in the sheet only (`DocumentExplorerButtonBlock`, which reads `DocumentInSheetContext`), and not for a file outside the vault. It saves first, and stays if that fails: a new kind of document that can be typed in passes `saveFirst`.
+- **Waiting, failing and a refused save** look the same in every viewer: `DocumentStateBlock` (`DocumentOpeningBlock`, `DocumentFailedBlock`, `DocumentProblemBlock`, which also offers the newer version on disk). A viewer draws no spinner or red box of its own.
 
 ## How each kind is saved
 

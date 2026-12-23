@@ -1,9 +1,12 @@
-import { useCallback, useState } from 'react'
-import { Button } from '@/components/lego_blocks/units/ui/button'
+import { useCallback, useContext, useState } from 'react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { X, FileText } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { getOpenInSystemLabelOrch, openVaultPathWithDefaultAppOrch } from '@/services/orchestrators/fileSystemOrch'
+import { DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentInSheetContextBlock'
+import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/DocumentExplorerButtonBlock'
 import { cn } from '@/lib/utils'
 import { isLinkedDocumentPathBlock, linkedDocumentBreadcrumbBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
 import type { MarkdownDocumentBlockProps } from '@/components/lego_blocks/integrations/MarkdownDocumentBlock'
@@ -16,6 +19,7 @@ export function UnsupportedFileDocumentRuntimeBlock({
   showCloseButton = false,
   className,
 }: MarkdownDocumentBlockProps) {
+  const inSheet = useContext(DocumentInSheetContext)
   const filename = path.split('/').pop() || path
   const breadcrumb = isLinkedDocumentPathBlock(path) ? linkedDocumentBreadcrumbBlock(path) : path.split('/').slice(0, -1).join(' / ')
   const openInSystemLabel = getOpenInSystemLabelOrch()
@@ -42,9 +46,10 @@ export function UnsupportedFileDocumentRuntimeBlock({
             {breadcrumb && <div className="mt-0.5 truncate text-xs text-muted-foreground">{breadcrumb}</div>}
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            {onOpenPath && (
+            {onOpenPath && !inSheet && (
               <IconButtonBlock icon={APP_ICONS.openOutside} label="Open in Thinking Space explorer" size="sm" onClick={() => onOpenPath(path)} />
             )}
+            {showCloseButton && onClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} />}
             {showCloseButton && onClose && (
               <IconButtonBlock icon={X} label="Close" size="sm" onClick={onClose} />
             )}
@@ -52,30 +57,16 @@ export function UnsupportedFileDocumentRuntimeBlock({
         </div>
       </div>
 
-      {openInSystemError && (
-        <div className="mx-6 mt-3 rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-          {openInSystemError}
-        </div>
-      )}
+      <DocumentProblemBlock message={openInSystemError} className="mx-6 mt-3" />
 
       <div className="min-h-0 flex-1 px-6 py-5">
-        <div className="flex h-full min-h-[220px] items-center justify-center">
-          <div className="w-full max-w-xl rounded-2xl border border-border/60 bg-muted/20 p-8 text-center">
-            <Button
-              type="button"
-              onClick={handleOpenInDefaultApp}
-              disabled={!canOpenInSystem}
-              title={canOpenInSystem ? 'Open file in default app' : 'Opening files directly is unavailable on web'}
-              variant="outline" size="lg"
-            >
-              <APP_ICONS.openOutside />
-              Open in Default App
-            </Button>
-            <p className="mt-4 text-sm text-muted-foreground">
-              This file type is not supported in-app right now. Please open it in your default app.
-            </p>
-          </div>
-        </div>
+        <EmptyStateBlock
+          fill
+          icon={FileText}
+          title="This kind of file opens in another app"
+          description={canOpenInSystem ? 'Thinking Space cannot show it yet.' : 'Thinking Space cannot show it yet. The desktop app can open it in the right app for you.'}
+          action={canOpenInSystem ? { label: 'Open in its own app', onClick: handleOpenInDefaultApp, icon: APP_ICONS.openOutside } : undefined}
+        />
       </div>
     </div>
   )

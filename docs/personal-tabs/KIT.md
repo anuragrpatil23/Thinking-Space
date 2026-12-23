@@ -252,6 +252,8 @@ These are si-research's and F9's boards, made general. A board answers "how do t
 
 **What every table does by itself.** A heading's words sort, its arrow opens sort, filter, "Hide column" and "Columns…"; a drag moves a column and its right edge widens it; the table remembers columns, widths, order and sort on this device. A click on the first cell opens the row (`onRowClick`), a click on any other selects it, a double-click or Enter opens. A drag, Shift and the arrow keys select a block, Cmd+A all; Cmd+C copies it; a bar at the bottom says how many cells and, for one column of numbers, total and average. Space is a quick look at the row, a right-click a menu (a tab's own `onRowContextMenu` stays in its place). From 12 rows on, Find and Columns stand in a line over the table; a smaller table, or one inside something of yours (`bare`, `scrollsInParent`), has only the headings' arrows, so that three rows stay three rows. On the iPhone a table is as before: the whole row opens.
 
+**Its other side is a chart.** "Table | Chart" in the line over the table turns the whole card; so do "Chart this column" in a heading's menu, and "Chart" in the bar for the cells selected. The choices stand at the left: up to two columns along the X axis (days by month), several amounts on the Y axis (one chart under the other, never two scales in one), a split by colour, stacked, side by side, share, line or area, total or average. What makes no sense is faint and says why. A click on a bar goes back to the table with that bar's rows. It draws the 40 largest bars (120 months) and says how many are left out. It needs nothing from the tab; `formatValue` on a column of numbers says how its totals are written ("$1,204"), here and in the bar. `chart={false}` for a table whose rows make no sense as one. A table inside something of yours (`bare`, `scrollsInParent`) has none.
+
 **Give it stored values.** A copy, a sum, a filter and Find read what is stored, never what is drawn: `row[key]`, else the column's `value`. A column whose key is not a field of the row, or whose field is a code, needs `value: row => …` (a figure as a number, a day as YYYY-MM-DD); without it only a copy works, from the words of the drawn cell. A `sortValue` that is a rank is never taken for a figure.
 
 **Keep it fast.** 100,000 rows are fine: only rows on screen are drawn, and scrolling, selecting or widening draws no row again. Keep `columns`, `rowKey` and the other functions the same between drawings (a constant, `useMemo`, `useCallback`); functions made anew each time draw the rows on screen again each time the page does. `frontend/scripts/table-speed/run.mjs` measures it.
@@ -298,6 +300,9 @@ On `ChartBlock`, beyond `kind`, `data`, `xKey` and `series`:
 | mark a day, an average, a target range or an act | `marks` (`ChartMarkBlock[]`: `kind` `line`, `area` or `dot`) |
 | place points by value, so a gap in time looks like one | `x={{ scale: 'time' }}` (or `'number'`) |
 | shorten the axis words | `y={{ format }}`, `formatXTitle` for the tooltip |
+| name many bars | `x={{ tilt: true }}` writes every label on a slant; `x={{ hide: true }}` when a chart right below has the same ones |
+| write a stack's total over it | a mark `{ kind: 'dot', x, y: total, size: 0, label }`, never a label on its top part, which goes astray where that part is empty |
+| fill parts of one sum as areas | `solid` on each series, their amounts added up beforehand, the largest first |
 | say more in the tooltip | `tooltip` |
 | go somewhere on a click | `onPick` |
 | draw it in a panel of your own | `bare`, with a `ChartLegendBlock`; `height="fill"` |

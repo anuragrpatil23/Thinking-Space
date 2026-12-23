@@ -2,6 +2,9 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { InlineEditorBlock, preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { FileText, FolderOpen, Save, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { DocumentFailedBlock, DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { EmptyStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/DocumentExplorerButtonBlock'
 import { cn } from '@/lib/utils'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import GoogleWorkspaceViewerBlock from '@/components/lego_blocks/integrations/GoogleWorkspaceViewerBlock'
@@ -188,11 +191,11 @@ function GoogleDocDocumentBlock({
     setConflict(null)
   }, [])
 
-  const handleSave = useCallback(async () => {
-    if (!draft || baseMtime === null) return
+  const handleSave = useCallback(async (): Promise<boolean> => {
+    if (!draft || baseMtime === null) return false
     if (draft.isBinaryDocx) {
       setSaveError('This DOCX file is binary. Add Google Doc metadata in a .gdoc file to edit in-app.')
-      return
+      return false
     }
 
     setSaving(true)
@@ -216,6 +219,7 @@ function GoogleDocDocumentBlock({
       onSaved?.(result)
       setMode('view')
       setShowSettings(false)
+      return true
     } catch (err) {
       if (err instanceof GoogleDocDocumentConflictError) {
         setConflict(err)
@@ -223,6 +227,7 @@ function GoogleDocDocumentBlock({
       } else {
         setSaveError(err instanceof Error ? err.message : 'Failed to save Google document metadata')
       }
+      return false
     } finally {
       setSaving(false)
     }
@@ -402,6 +407,7 @@ function GoogleDocDocumentBlock({
               <span className="hidden sm:inline">{openInSystemButtonLabel}</span>
             </Button>
 
+            {showCloseButton && onClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} saveFirst={async () => !isEditing || !hasChanges || await handleSave()} />}
             {showCloseButton && onClose && (
               <IconButtonBlock size="sm" icon={X} label="Close" onClick={onClose} />
             )}
@@ -449,10 +455,10 @@ function GoogleDocDocumentBlock({
                 />
                 <div className="max-h-44 overflow-auto rounded-md border border-border/60 bg-background/70">
                   {pickerLoading && (
-                    <div className="px-2.5 py-2 text-xs text-muted-foreground">Loading Google Docs…</div>
+                    <StateLineBlock kind="waiting">Asking Google for your docs</StateLineBlock>
                   )}
                   {!pickerLoading && pickerItems.length === 0 && (
-                    <div className="px-2.5 py-2 text-xs text-muted-foreground">No matching Google Docs found.</div>
+                    <StateLineBlock kind="empty">No Google Docs with that name.</StateLineBlock>
                   )}
                   {!pickerLoading && pickerItems.map((item) => (
                     <button
@@ -469,11 +475,7 @@ function GoogleDocDocumentBlock({
               </div>
             )}
 
-            {pickerError && (
-              <div className="rounded-md border border-destructive-vivid/30 bg-destructive-vivid/10 px-2.5 py-2 text-xs text-destructive-strong">
-                {pickerError}
-              </div>
-            )}
+            {pickerError && <StateLineBlock kind="failed" inline>{pickerError}</StateLineBlock>}
 
             {!hasGoogleConnection && (
               <div className="text-caption text-muted-foreground">
@@ -566,29 +568,9 @@ function GoogleDocDocumentBlock({
         </div>
       )}
 
-      {openInSystemError && (
-        <div className="mx-6 mt-3 rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-          {openInSystemError}
-        </div>
-      )}
+      <DocumentProblemBlock message={openInSystemError} className="mx-6 mt-3" />
 
-      {saveError && (
-        <div className="mx-6 mt-3 rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-3 py-2 text-sm text-destructive-strong">
-          {saveError}
-        </div>
-      )}
-
-      {conflict && (
-        <div className="mx-6 mt-3">
-          <Button
-            type="button"
-            onClick={useLatestConflictVersion}
-            variant="outline"
-          >
-            Load latest file version
-          </Button>
-        </div>
-      )}
+      <DocumentProblemBlock message={saveError} onLoadLatest={conflict ? useLatestConflictVersion : undefined} className="mx-6 mt-3" />
 
       <div className={cn(
         'min-h-0 flex-1',
@@ -597,43 +579,32 @@ function GoogleDocDocumentBlock({
           : (isIosPhone ? 'px-3 pb-3 pt-3' : 'px-6 py-5'),
       )}>
         {loading && (
-          <div className="space-y-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-4 animate-pulse rounded bg-muted/40" style={{ width: `${56 + Math.random() * 36}%` }} />
-            ))}
-          </div>
+          <LoadingStateBlock shape="text" label="Opening the document" />
         )}
 
         {!loading && error && (
-          <div className="text-sm text-destructive">{error}</div>
+          <DocumentFailedBlock what="This document" message={error} />
         )}
 
         {!loading && !error && activeDocument?.isBinaryDocx && (
-          <div className="flex h-full min-h-[220px] items-center justify-center">
-            <div className="w-full max-w-xl rounded-2xl border border-border/60 bg-muted/20 p-8 text-center">
-              <Button
-                type="button"
-                onClick={handleOpenDocxInWord}
-                disabled={!canOpenInSystem}
-                title={canOpenInSystem ? 'Open DOCX in Word' : 'Opening DOCX files directly is unavailable on web'}
-                variant="outline" size="lg"
-              >
-                <APP_ICONS.openOutside />
-                Open in Word
-              </Button>
-              <p className="mt-4 text-sm text-muted-foreground">
-                This file type is not supported in-app right now. Please open it in your default app.
-              </p>
-            </div>
-          </div>
+          <EmptyStateBlock
+            fill
+            icon={FileText}
+            title="Word documents open in Word"
+            description={canOpenInSystem ? 'Thinking Space cannot show this kind of file yet.' : 'Thinking Space cannot show this kind of file yet. The desktop app can open it in Word for you.'}
+            action={canOpenInSystem ? { label: 'Open in Word', onClick: handleOpenDocxInWord, icon: APP_ICONS.openOutside } : undefined}
+          />
         )}
 
         {!loading && !error && !activeDocument?.isBinaryDocx && !openUrl && (
-          <div className="rounded-lg border border-border/60 bg-muted/25 px-4 py-3 text-sm text-muted-foreground">
-            {isGoogleDriveVault
-              ? 'No Google Doc URL was found yet. Open Settings and use Pick from Drive, or open this file in Google Docs once to validate the shortcut metadata.'
-              : 'Add a Google file ID or URL in Settings to open/edit this file in Google Docs.'}
-          </div>
+          <EmptyStateBlock
+            fill
+            icon={FileText}
+            title="Not linked to a Google Doc yet"
+            description={isGoogleDriveVault
+              ? 'Pick it from Drive in this file\'s settings, or open the file in Google Docs once.'
+              : 'Add the document\'s address or ID in this file\'s settings.'}
+          />
         )}
 
         {showWorkspaceViewer && (

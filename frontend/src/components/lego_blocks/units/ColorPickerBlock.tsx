@@ -4,6 +4,7 @@ import ColorPaletteGridBlock from '@/components/lego_blocks/units/ColorPaletteGr
 import { cn } from '@/lib/utils'
 import { normalizeHexColorBlock } from '@/services/lego_blocks/units/tagBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
 export interface ColorPickerBlockProps {
   value?: string | null
@@ -56,18 +57,7 @@ export default function ColorPickerBlock({
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <span className="truncate text-caption font-medium text-foreground">{title}</span>
             {onReset && normalized && (
-              <button
-                type="button"
-                title="Reset color"
-                className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-border/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                onClick={() => {
-                  onReset()
-                  setOpen(false)
-                }}
-                aria-label="Reset color"
-              >
-                <RotateCcw className="h-3 w-3" />
-              </button>
+              <IconButtonBlock size="sm" icon={RotateCcw} label="Reset color" className="-my-1 -mr-1" onClick={() => { onReset(); setOpen(false) }} />
             )}
           </div>
           <ColorPaletteGridBlock

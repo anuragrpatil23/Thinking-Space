@@ -3,6 +3,7 @@ import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySu
 import { cn } from '@/lib/utils'
 import { STORAGE_KEYS } from '@/services/orchestrators/storageOrch'
 import { PageTopicContext } from '@/components/lego_blocks/units/pageTopicContextBlock'
+import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentInSheetContextBlock'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
 import MarkdownDocumentBlock, {
@@ -145,6 +146,7 @@ export function MarkdownViewerProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={{ openFile, openFileForEdit, closeFile, currentPath, currentMode }}>
       {children}
       {currentPath && (
+        <DocumentInSheetContext.Provider value>
         <PageTopicContext.Provider value={onOpenTopic}>
           <MarkdownSideSheet
             // Writing and reading sheets size themselves differently: remount on a switch.
@@ -158,6 +160,7 @@ export function MarkdownViewerProvider({ children }: { children: ReactNode }) {
             onClose={closeFile}
           />
         </PageTopicContext.Provider>
+        </DocumentInSheetContext.Provider>
       )}
     </Ctx.Provider>
   )

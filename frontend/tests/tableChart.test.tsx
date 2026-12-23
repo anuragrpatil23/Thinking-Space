@@ -1,0 +1,104 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { DataTableBlock, type DataTableColumnBlock } from '@/components/kit'
+import { firstTableChartBlock, isInTableChartBarBlock, settledTableChartBlock, TABLE_CHART_COUNT_BLOCK, tableChartDataBlock, whyNotTableChartBlock, type TableChartChoiceBlock, type TableChartFieldBlock, type TableChartMeasureBlock } from '@/services/lego_blocks/units/tableChartBlock'
+
+vi.mock('@/components/lego_blocks/hooks/useTabLayoutBlock', () => ({ useTabLayoutBlock: () => ({ isPhone: false, isDesktopApp: true }) }))
+afterEach(() => { cleanup(); localStorage.clear() })
+
+// Made-up plants, nothing of anyone's.
+interface Plant { id: string; name: string; bed: string; state: string; sown: string; kg: number | null }
+const PLANTS: Plant[] = [
+  { id: 'a', name: 'Tomato', bed: 'North', state: 'Growing', sown: '2026-03-02', kg: 4 },
+  { id: 'b', name: 'Basil', bed: 'South', state: 'Picked', sown: '2026-03-20', kg: 1 },
+  { id: 'c', name: 'Leek', bed: 'North', state: 'Picked', sown: '2026-05-01', kg: 3 },
+  { id: 'd', name: 'Kale', bed: 'South', state: 'Picked', sown: '2026-05-09', kg: null },
+]
+const field = (key: 'name' | 'bed' | 'state' | 'sown'): TableChartFieldBlock<Plant> => ({ key, name: key, isDate: key === 'sown', isName: key === 'name', of: plant => (key === 'sown' ? plant.sown.slice(0, 7) : plant[key]), say: value => value })
+const kg: TableChartMeasureBlock<Plant> = { key: 'kg', name: 'Harvest', of: plant => plant.kg, say: String }
+const count: TableChartMeasureBlock<Plant> = { key: TABLE_CHART_COUNT_BLOCK, name: 'Number of rows', say: String }
+const choice: TableChartChoiceBlock = { x: ['bed'], y: ['kg'], split: null, how: 'sum', kind: 'stack' }
+
+describe('the sums behind the chart', () => {
+  it('adds up by one column and a colour, largest first; hiding a colour changes the totals and no order', () => {
+    const given = { rows: PLANTS, x: [field('bed')], y: [kg, count], split: field('state'), how: 'sum' as const }
+    const all = tableChartDataBlock(given)
+    expect(all.series.map(one => one.key)).toEqual(['Picked', 'Growing'])
+    expect(all.bars.map(bar => [bar.id, bar.values, bar.totals])).toEqual([['North', [[3, 4], [1, 1]], [7, 2]], ['South', [[1, 0], [2, 0]], [1, 2]]])
+    const some = tableChartDataBlock({ ...given, off: new Set(['Growing']) })
+    expect(some.bars.map(bar => [bar.id, bar.totals[0]])).toEqual([['North', 3], ['South', 1]])
+  })
+
+  it('leaves an empty amount out of an average, and puts one column within the other', () => {
+    const { bars } = tableChartDataBlock({ rows: PLANTS, x: [field('bed'), field('state')], y: [kg], split: null, how: 'average' })
+    expect(bars.map(bar => [bar.parts, bar.totals[0]])).toEqual([[['North', 'Growing'], 4], [['North', 'Picked'], 3], [['South', 'Picked'], 1]])
+  })
+
+  it('keeps months in the order of time, with an empty one in its place', () => {
+    const { bars } = tableChartDataBlock({ rows: PLANTS, x: [field('sown')], y: [kg], split: null, how: 'sum' })
+    expect(bars.map(bar => [bar.id, bar.totals[0]])).toEqual([['2026-03', 5], ['2026-04', 0], ['2026-05', 3]])
+  })
+
+  it('draws the 40 largest and says how many are left out; past six colours the rest are one', () => {
+    const many = Array.from({ length: 100 }, (_, at): Plant => ({ ...PLANTS[0], name: `Plant ${at}`, state: `State ${at % 9}`, kg: at }))
+    const { bars, left, series } = tableChartDataBlock({ rows: many, x: [field('name')], y: [kg], split: field('state'), how: 'sum' })
+    expect([bars.length, left, bars[0].id]).toEqual([40, 60, 'Plant 99'])
+    expect(series.map(one => one.label)).toEqual(['State 0', 'State 1', 'State 2', 'State 3', 'State 4', '4 others'])
+  })
+
+  it('gives a bar its rows back, without those of a hidden colour', () => {
+    const x = [field('bed')]
+    const { bars, series } = tableChartDataBlock({ rows: PLANTS, x, y: [kg], split: field('state'), how: 'sum' })
+    const rowsOf = (off: string[]) => PLANTS.filter(row => isInTableChartBarBlock(row, bars[0], x, field('state'), series, new Set(off))).map(row => row.id)
+    expect(rowsOf([])).toEqual(['a', 'c'])
+    expect(rowsOf(['Growing'])).toEqual(['c'])
+  })
+
+  it('says why a way of drawing makes no sense, and takes the nearest that does', () => {
+    const why = (kind: TableChartChoiceBlock['kind'], patch: Partial<TableChartChoiceBlock>, isTime = false, hasNegative = false) => whyNotTableChartBlock(kind, { choice: { ...choice, ...patch }, isTime, hasNegative })
+    expect(why('line', {})).toBe('Choose only a date for the X axis')
+    expect(why('share', {})).toBe('Choose a colour split first')
+    expect(why('stack', { split: 'state', how: 'average' })).toBe('Averages do not add up')
+    expect(why('area', {}, true, true)).toBe('Some amounts are below zero')
+    expect(why('side', {})).toBe('Choose a colour split first')
+    expect(why('stack', { how: 'average' })).toBeNull()
+    expect(settledTableChartBlock({ ...choice, kind: 'line' }, false, false).kind).toBe('stack')
+    expect(settledTableChartBlock({ ...choice, kind: 'area', split: 'state', how: 'average' }, true, false).kind).toBe('line')
+  })
+
+  it('opens with a column of a few values and another as colours', () => {
+    expect(firstTableChartBlock(PLANTS, ['name', 'bed', 'state', 'sown'].map(key => field(key as 'bed')), [kg, count])).toEqual({ x: ['bed'], y: ['kg'], split: 'state', how: 'sum', kind: 'stack' })
+  })
+})
+
+const COLUMNS: Array<DataTableColumnBlock<Plant>> = [
+  { key: 'name', header: 'Plant' }, { key: 'bed', header: 'Bed' }, { key: 'state', header: 'State' }, { key: 'sown', header: 'Sown' },
+  { key: 'kg', header: 'Harvest', align: 'right', formatValue: value => `${value} kg` },
+]
+const names = () => [...document.querySelectorAll('tbody tr[data-line]')].map(row => row.querySelector('td')?.textContent)
+
+describe('DataTableBlock: the chart on its other side', () => {
+  it('opens from a heading, and a bar goes back to the table with its rows', async () => {
+    render(<DataTableBlock rows={PLANTS} columns={COLUMNS} rowKey={plant => plant.id} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Bed: sort/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Chart this column' }))
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Harvest by bed' })).toBeTruthy(), { timeout: 8000 })
+    const why = within(screen.getByRole('group', { name: 'Drawn as' })).getByRole('button', { name: /^Line/ })
+    expect(why.getAttribute('aria-disabled')).toBe('true')
+    expect(why.title).toBe('Choose only a date for the X axis')
+    fireEvent.click(screen.getByRole('button', { name: 'North: 7 kg' }))
+    await waitFor(() => expect(names()).toEqual(['Tomato', 'Leek']))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the filter on From the chart' }))
+    expect(names()).toHaveLength(4)
+  })
+
+  it('has no chart inside something of the page\'s own, or where the page says so', () => {
+    for (const extra of [{ bare: true }, { chart: false }]) {
+      render(<DataTableBlock rows={PLANTS} columns={COLUMNS} rowKey={plant => plant.id} {...extra} />)
+      fireEvent.click(screen.getByRole('button', { name: /^Bed: sort/ }))
+      expect(screen.queryByRole('button', { name: 'Chart this column' })).toBeNull()
+      cleanup()
+    }
+  })
+})

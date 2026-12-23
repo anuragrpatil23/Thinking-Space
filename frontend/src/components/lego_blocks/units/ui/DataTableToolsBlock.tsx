@@ -4,6 +4,7 @@ import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import { SearchFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import type { DataTableColumnBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
+import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import type { ReactNode } from 'react'
 
 export interface TableFilterSaidBlock { key: string; name: string; words: string }
@@ -12,7 +13,7 @@ export interface TableFilterSaidBlock { key: string; name: string; words: string
  * The line over the shared table: Find and Columns for a table long enough to
  * need them, and, on any table, what it is filtered by.
  */
-export function DataTableToolsBlock({ find, onFind, onColumns, filters, onClear, onClearAll, shown, total }: {
+export function DataTableToolsBlock({ find, onFind, onColumns, filters, onClear, onClearAll, shown, total, isChart, onSide }: {
   find: string
   onFind?: (words: string) => void
   onColumns?: (anchor: Element) => void
@@ -21,6 +22,9 @@ export function DataTableToolsBlock({ find, onFind, onColumns, filters, onClear,
   onClearAll: () => void
   shown: number
   total: number
+  isChart: boolean
+  /** Turns the card to its table or its chart. */
+  onSide?: (side: 'table' | 'chart') => void
 }) {
   const isNarrowed = filters.length > 0 || find.trim() !== ''
   return (
@@ -35,6 +39,7 @@ export function DataTableToolsBlock({ find, onFind, onColumns, filters, onClear,
       {isNarrowed && <span className="tabular-nums text-muted-foreground">{shown.toLocaleString()} of {total.toLocaleString()} rows</span>}
       {isNarrowed && <Button variant="link" size="sm" onClick={onClearAll}>Clear all</Button>}
       {onColumns && <Button variant="link" size="sm" onClick={event => onColumns(event.currentTarget)}><Columns3 aria-hidden className="h-4 w-4" />Columns</Button>}
+      {onSide && <WorkspaceSegmentedBlock ariaLabel="Show as" value={isChart ? 'chart' : 'table'} onChange={onSide} options={[{ value: 'table', label: 'Table' }, { value: 'chart', label: 'Chart' }]} />}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Image as ImageIcon } from 'lucide-react'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { DocumentFailedBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { EmptyStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import {
   isHeicImagePathBlock,
@@ -65,18 +66,13 @@ export default function ImageDocumentBlock({ path, className }: ImageDocumentBlo
 
   return (
     <div className={cn('flex h-full min-h-0 flex-col', className)}>
-      <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-border/60 bg-muted/20 p-3">
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto rounded-lg border border-border/60 bg-muted/20 p-3">
         {loading && (
-          <div className="flex h-full min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground">
-            <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-            Loading image…
-          </div>
+          <LoadingStateBlock shape="pane" label="Opening the picture" />
         )}
 
         {!loading && error && (
-          <div className="flex h-full min-h-[40vh] items-center justify-center text-sm text-destructive">
-            {error}
-          </div>
+          <DocumentFailedBlock what="This picture" message={error} />
         )}
 
         {!loading && !error && imageUrl && (
@@ -90,10 +86,7 @@ export default function ImageDocumentBlock({ path, className }: ImageDocumentBlo
         )}
 
         {!loading && !error && !imageUrl && (
-          <div className="flex h-full min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground">
-            <ImageIcon className="h-4 w-4" />
-            No image data available.
-          </div>
+          <EmptyStateBlock fill icon={ImageIcon} title="Nothing in this picture" description="The file is empty." />
         )}
       </div>
 

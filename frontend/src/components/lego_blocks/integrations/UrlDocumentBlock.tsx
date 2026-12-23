@@ -37,6 +37,9 @@ import {
   type InlineWebViewTheme,
 } from '@/services/lego_blocks/units/inlineWebViewBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
+import { DocumentFailedBlock, DocumentOpeningBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/DocumentExplorerButtonBlock'
 import { cn } from '@/lib/utils'
 import { getCurrentWorkspaceProfileBlock } from '@/services/lego_blocks/units/profileContextBlock'
 
@@ -456,20 +459,15 @@ function UrlDocumentBlock({
   }, [shownUrl])
 
   if (loading) {
-    return (
-      <div className={cn('flex h-full items-center justify-center', className)}>
-        <APP_ICONS.loading className="h-5 w-5 animate-spin text-muted-foreground" />
-      </div>
-    )
+    return <DocumentOpeningBlock label="Opening the page" className={cn('h-full', className)} />
   }
 
   if (error || !isTrusted) {
     return (
-      <div className={cn('flex h-full flex-col items-center justify-center gap-3 p-8', className)}>
-        <Globe className="h-8 w-8 text-muted-foreground/50" />
-        <div className="text-sm text-destructive">{error ?? 'Invalid or unsupported URL.'}</div>
+      <div className={cn('flex h-full flex-col items-center p-8', className)}>
+        <DocumentFailedBlock what="This page" message={error ?? 'This address cannot be opened here. It has to begin with https.'} />
         {showCloseButton && onClose && (
-          <Button type="button" variant="outline" size="sm" onClick={onClose}>Close</Button>
+          <Button type="button" variant="outline" onClick={onClose}>Close</Button>
         )}
       </div>
     )
@@ -493,6 +491,7 @@ function UrlDocumentBlock({
           <IconButtonBlock icon={APP_ICONS.refresh} label="Reload" onClick={handleReload} />
           <IconButtonBlock icon={Link2} label="Copy link" done={linkCopied ? 'Copied' : null} onClick={() => { void copyLink() }} />
           <IconButtonBlock icon={APP_ICONS.openOutside} label="Open in external browser" onClick={openExternal} />
+          {showCloseButton && onClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} />}
           {showCloseButton && onClose && (
             <IconButtonBlock icon={X} label="Close" onClick={onClose} />
           )}
@@ -526,20 +525,13 @@ function UrlDocumentBlock({
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center bg-background p-6">
-              <div className="w-full max-w-md rounded-2xl border border-border/50 bg-muted/20 p-6 text-center">
-                <div className="text-sm font-medium text-foreground">Webview inactive</div>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  This page was suspended after inactivity. Reload to restore it.
-                </p>
-                <Button
-                  type="button"
-                  onClick={handleReload}
-                  variant="outline"
-                  className="mt-4"
-                >
-                  Reload webview
-                </Button>
-              </div>
+              <EmptyStateBlock
+                fill
+                icon={Globe}
+                title="This page went to sleep"
+                description="It had not been looked at for a while. Load it again to go on."
+                action={{ label: 'Load it again', onClick: handleReload, icon: APP_ICONS.refresh }}
+              />
             </div>
           )
         ) : isCapacitorRuntime ? (

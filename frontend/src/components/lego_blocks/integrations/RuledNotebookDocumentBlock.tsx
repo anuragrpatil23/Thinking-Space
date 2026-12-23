@@ -11,6 +11,7 @@ import {
 } from '@/services/lego_blocks/integrations/markdownMathPluginsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import TikzDiagramBlock from '@/components/lego_blocks/units/TikzDiagramBlock'
+import { DocumentFailedBlock, DocumentOpeningBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { cn } from '@/lib/utils'
 import { splitFrontmatter } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import { useNotebookWritesBlock } from '@/components/lego_blocks/hooks/shared/useNotebookWritesBlock'
@@ -693,22 +694,13 @@ export default function RuledNotebookDocumentBlock({
   }, [handleMovePage])
 
   if (loading) {
-    return (
-      <div className={cn('flex h-full items-center justify-center', className)}>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <APP_ICONS.loading className="h-4 w-4 animate-spin" />
-          <span>Loading notebook…</span>
-        </div>
-      </div>
-    )
+    return <DocumentOpeningBlock label="Opening the notebook" className={cn('h-full', className)} />
   }
 
   if (error) {
     return (
       <div className={cn('flex h-full items-center justify-center p-6', className)}>
-        <div className="max-w-md rounded-2xl border border-destructive-vivid/30 bg-destructive-vivid/5 p-4 text-sm text-destructive-strong">
-          {error}
-        </div>
+        <DocumentFailedBlock what="This notebook" message={error} />
       </div>
     )
   }

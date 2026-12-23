@@ -138,7 +138,7 @@ export default function CompareViewBlock() {
           columns={[
             { key: 'day', header: 'Day', sortFirst: 'desc', cell: entry => formatTabDayBlock(entry.day), filterValue: entry => entry.day, filterLabel: day => formatTabDayBlock(day) },
             { key: 'what', header: 'What', filterValue: entry => entry.what },
-            { key: 'amount', header: 'Amount', align: 'right', sortFirst: 'desc', cell: entry => formatTabMoneyBlock(entry.amount) },
+            { key: 'amount', header: 'Amount', align: 'right', sortFirst: 'desc', cell: entry => formatTabMoneyBlock(entry.amount), formatValue: amount => formatTabMoneyBlock(amount) },
           ]}
         />
       </Part>

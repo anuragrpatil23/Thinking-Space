@@ -60,8 +60,9 @@ function useFoundRows<T>(rows: T[], reads: ReadonlyArray<TableColumnReadBlock<T>
  * Each is worked out once per change, from stored values, and a page that draws
  * the table again with the same rows and values costs no new sort.
  */
-export function useTableViewBlock<T>({ rows: given, columns, shownKeys, sort, filterable, initialFilters, onFiltersChange }: {
+export function useTableViewBlock<T>({ rows: given, rowKey, columns, shownKeys, sort, filterable, initialFilters, onFiltersChange }: {
   rows: T[]
+  rowKey: (row: T) => string
   columns: ReadonlyArray<TableValueColumnBlock<T>>
   /** The columns on screen, joined by `|`: Find never matches words the person cannot see. */
   shownKeys: string
@@ -75,6 +76,8 @@ export function useTableViewBlock<T>({ rows: given, columns, shownKeys, sort, fi
   const [filters, setFilters] = useState<TableFiltersBlock>(initialFilters ?? {})
   const [ranges, setRanges] = useState<TableRangesBlock>({})
   const [words, setWords] = useState('')
+  // The rows of one bar of the chart, by their keys: they stay when the page reads its rows again.
+  const [picked, setPicked] = useState<{ label: string; keys: ReadonlySet<string> } | null>(null)
 
   const reads = useMemo(() => columns.map(column => tableColumnReadBlock(column, rows)), [columns, rows])
   const seen = useMemo(() => { const keys = new Set(shownKeys.split('|')); return reads.filter(read => keys.has(read.key)) }, [reads, shownKeys])
@@ -92,7 +95,10 @@ export function useTableViewBlock<T>({ rows: given, columns, shownKeys, sort, fi
     () => rangeTableRowsBlock(filterTableRowsBlock(rows, filterColumns, filters), numberOf, ranges),
     [rows, filterColumns, filters, numberOf, ranges],
   ))
-  const shown = useSameRows(useFoundRows(kept, seen, words))
+  const keyOf = useRef(rowKey)
+  keyOf.current = rowKey
+  const found = useFoundRows(kept, seen, words)
+  const shown = useSameRows(useMemo(() => (picked ? found.filter(row => picked.keys.has(keyOf.current(row))) : found), [found, picked]))
 
   const told = useRef<T[] | null>(null)
   const tell = useRef(onFiltersChange)
@@ -119,6 +125,6 @@ export function useTableViewBlock<T>({ rows: given, columns, shownKeys, sort, fi
     return next
   }, [shown, columns, sort])
 
-  const clear = useCallback(() => { setFilters({}); setRanges({}); setWords('') }, [])
-  return { rows, reads, shown, sorted, filters, setFilters, ranges, setRanges, filterColumns, words, setWords, clear }
+  const clear = useCallback(() => { setFilters({}); setRanges({}); setWords(''); setPicked(null) }, [])
+  return { rows, reads, shown, sorted, filters, setFilters, ranges, setRanges, filterColumns, words, setWords, picked, setPicked, clear }
 }

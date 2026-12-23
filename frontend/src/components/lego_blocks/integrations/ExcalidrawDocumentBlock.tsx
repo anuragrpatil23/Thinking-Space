@@ -88,6 +88,8 @@ import ExcalidrawMiniMapBlock, {
   MINIMAP_BOX_WIDTH,
   type MiniMapRect,
 } from '@/components/lego_blocks/integrations/ExcalidrawMiniMapBlock'
+import { DocumentFailedBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
+import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 
 declare global {
@@ -1321,9 +1323,7 @@ export default function ExcalidrawDocumentBlock({
   if (!initialData) {
     debugLog('initial_data_missing')
     return (
-      <div className="rounded-lg border border-destructive-vivid/30 bg-destructive-vivid/10 px-4 py-3 text-sm text-destructive-strong">
-        Could not parse Excalidraw scene from this file. Keep editing in markdown or open it in Obsidian.
-      </div>
+      <DocumentFailedBlock message="This drawing could not be read. Edit the file as text, or open it in Obsidian." />
     )
   }
 
@@ -1342,7 +1342,7 @@ export default function ExcalidrawDocumentBlock({
       {editable && !showPropertiesPanel && (
         <style>{'.excalidraw .App-menu__left{display:none!important}'}</style>
       )}
-      <Suspense fallback={<div className="px-4 py-3 text-sm text-muted-foreground">Loading Excalidraw canvas…</div>}>
+      <Suspense fallback={<LoadingStateBlock shape="pane" label="Opening the drawing" />}>
         <ExcalidrawCanvas
           key={documentKey}
           theme={excalidrawTheme}
