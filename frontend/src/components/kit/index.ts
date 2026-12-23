@@ -16,6 +16,7 @@
 // ── Declaring a tab ──
 export type { ExampleTabBlock, ExampleFileBlock, ExampleFilesBlock } from '@/services/lego_blocks/units/exampleTabBlock'
 export { definePersonalTabBlock, personalTabRouteBlock, type PersonalTabManifestBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
+export type { TabFindBlock, TabFindItemBlock } from '@/services/lego_blocks/units/tabFindBlock'
 
 // ── The tab's frame and its pages ──
 export { TabWorkspaceBlock } from '@/components/lego_blocks/integrations/TabWorkspaceBlock'

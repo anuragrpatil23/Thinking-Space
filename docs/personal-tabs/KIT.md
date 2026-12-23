@@ -102,6 +102,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | call a service that needs a key | `useTabSecretBlock` + `SecretFieldBlock` + `requestWithTabSecretOrch` |
 | fetch mail and its attachments, mark it read or label it | `useTabMailLoginBlock` + `fetchTabMailOrch` + `markTabMailOrch` |
 | let the person ask the tab's tables in SQL (an Access-like query page) | `useTabSqlBlock` + `SqlQueryFieldBlock`, the answer in a `DataTableBlock` |
+| let ⌘K find the tab's own things by their words, and open them in their place | `find` in `tab.tsx` ([What ⌘K finds in a tab](#what-k-finds-in-a-tab)) |
 | find or open the person's notes | `searchTabVaultOrch`, `useOpenVaultFileBlock` |
 | keep original files (PDFs, statements, receipts): take them in, list, fingerprint, file them away | `dataFolders` in the manifest + `FileDropBlock`, `listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch` |
 | read a PDF's text with positions, a spreadsheet's cells, a zip's files (protected ones too) | `readTabPdfTextOrch`, `readTabSheetOrch`, `readTabZipOrch` + `useTabDocumentPasswordsBlock` |
@@ -119,6 +120,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | `definePersonalTabBlock` | What `tab.tsx` default-exports: `{ id, label, icon, description, load, order, dataFolders, settings, accounts, sync }`, and the rarer ones below the table. `id` must equal the folder's name. `load` is `() => import('./…TabOrch')`. `dataFolders` is optional: see below. `settings` is optional too: `() => import('./…SettingsOrch')`, the tab's own page in Settings under "Your tabs" (see [The tab's page in Settings](#the-tabs-page-in-settings)). `accounts` is `() => import('./…AccountsOrch')`: the tab's keys and sign-ins, shown on Settings ▸ Accounts. |
 | `personalTabRouteBlock` | The address of a tab, from its id (`/tab/<id>`). Rarely needed. |
 | `PersonalTabManifestBlock` | The type of that object. |
+| `TabFindBlock`, `TabFindItemBlock` | What the file named in `find` answers with, and one thing in it: see [What ⌘K finds in a tab](#what-k-finds-in-a-tab). |
 | `ExampleTabBlock`, `ExampleFilesBlock`, `ExampleFileBlock` | For a tab the app itself ships as an example: the manifest's `example` field, the function that makes its made-up files, and one such file. Not for a person's own tab ([EXAMPLES.md](EXAMPLES.md)). |
 | `TabDataFolderBlock` | One entry of `dataFolders`: `{ path, indexed }`. `path` is a vault folder the tab keeps files in besides its own `personal-tabs/<id>`; the file functions below work only inside those. `indexed: false` keeps the folder out of search, the graph and the hierarchy on every device, for files that are data, not notes. It is not added to the vault's `.gitignore`. |
 
@@ -134,6 +136,28 @@ Rarer things `tab.tsx` may say, each for a need most tabs do not have:
 | `formerAddresses` | the tab moved: `['/old-name']` keeps links, open app tabs and its place on the rail working |
 | `formerNameSettings` | the tab's name and icon were once kept in the app's preferences file (`ui.json`): what they were called there, so a name chosen then still counts |
 | `feedAddress` | the tab shows the Feed itself: links to the Feed then open there. With `show=page` in it, the iPhone opens the page and not the tab's list |
+
+### What ⌘K finds in a tab
+
+`find: () => import('./find…Orch')` in `tab.tsx` lets the app's search find the tab's things by their words. The file's default export reads them and answers with a `TabFindBlock`:
+
+```ts
+export default async function findBooksOrch(): Promise<TabFindBlock> {
+  const { records } = await loadTabRecordsOrch(books)
+  return {
+    items: records.map(book => ({ title: book.title, description: book.author, text: book.body, at: book.updated, place: { kind: 'book', id: book.id } })),
+    recordFolders: [books.folder],
+  }
+}
+```
+
+- Each `TabFindItemBlock` has a `title`, and optionally a `description` (where it belongs, shown under it), `text` (what else it is found by) and `at` (when it last changed). `place` is where the tab opens: the value it keeps with `useTabPlaceBlock`.
+- `recordFolders` are the folders whose files are these same things. ⌘K then shows the thing and leaves out its file, which it would otherwise find as a note. Everything worth finding in those files must be in `text`.
+- The file is fetched and run at the first letter typed in ⌘K, once each time ⌘K is opened. So it works for a tab that was never opened and costs the start nothing. It must not import the tab's page, and it asks nothing of the web: it answers with what is on this device.
+- Of a note and a thing that match equally well, the note comes first. A tab hidden from the rail is not asked.
+- Worth it for things with a name the person remembers (a book, a topic, a project). Not for rows of a log.
+
+The reading list starter shows it.
 
 ## The tab's frame and its pages
 

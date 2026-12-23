@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import CommandPaletteOrch, { type CommandItem } from '@/components/orchestrators/CommandPaletteOrch'
+
+const loads = vi.hoisted(() => ({ plants: vi.fn(), hidden: vi.fn(), broken: vi.fn(), page: vi.fn() }))
+vi.mock('@/components/lego_blocks/units/personalTabsBlock', () => ({
+  PERSONAL_TABS_BLOCK: [
+    { id: 'broken', label: 'Broken', load: loads.page, find: loads.broken },
+    { id: 'plants', label: 'Plants', load: loads.page, find: loads.plants },
+    { id: 'hidden', label: 'Hidden', load: loads.page, find: loads.hidden },
+    { id: 'plain', label: 'Plain', load: loads.page },
+  ],
+}))
+vi.mock('@/services/orchestrators/vaultSearchOrch', () => ({
+  listRecentVaultFilesOrch: async () => [],
+  onVaultSearchStaleOrch: () => () => undefined,
+  searchVaultOrch: async () => ({ total: 2, hits: [
+    { path: 'garden/fern.md', kind: 'file', score: 95, reason: 'name' },
+    { path: 'personal-tabs/plants/plants/fern-1.md', kind: 'file', score: 95, reason: 'name' },
+  ] }),
+}))
+
+const commands: CommandItem[] = [
+  { to: '/', label: 'Home', group: 'Core' },
+  { to: '/tab/broken', label: 'Broken', group: 'Core' },
+  { to: '/tab/plants', label: 'My plants', group: 'Core' },
+]
+const Where = () => { const { pathname, search } = useLocation(); return <output>{pathname + search}</output> }
+const none = () => []
+const same = (route: string) => route
+const show = (openCount: number) => (
+  <MemoryRouter>
+    <CommandPaletteOrch open openCount={openCount} onClose={vi.fn()} commands={commands} currentRoute="/" getRecentVisits={none} resolveRoute={same} vaultReady topPadding={0} bottomPadding={0} phone={false} />
+    <Where />
+  </MemoryRouter>
+)
+const type = (value: string) => fireEvent.change(screen.getByRole('textbox'), { target: { value } })
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  loads.broken.mockRejectedValue(new Error('no'))
+  loads.plants.mockResolvedValue({ default: async () => ({ items: [{ title: 'Fern', description: 'Kitchen', place: { id: 'fern-1' } }], recordFolders: ['personal-tabs/plants/plants'] }) })
+})
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
+
+it('finds what a tab holds, once, and opens it in its place, without loading the tab', async () => {
+  render(show(1))
+  expect(loads.plants).not.toHaveBeenCalled()
+  type('fer')
+  type('fern')
+  const thing = await screen.findByText('Fern')
+  // The name the person gave the tab.
+  expect(screen.getByText('My plants')).toBeTruthy()
+  await screen.findByText('garden')
+  expect(screen.queryByText('fern-1')).toBeNull()
+  fireEvent.click(thing)
+  expect(screen.getByRole('status').textContent).toBe(`/tab/plants?${new URLSearchParams({ place: '{"id":"fern-1"}' })}`)
+  expect(loads.plants).toHaveBeenCalledTimes(1)
+  expect(loads.hidden).not.toHaveBeenCalled()
+  expect(loads.page).not.toHaveBeenCalled()
+})
+
+it('reads again each time it is opened', async () => {
+  const { rerender } = render(show(1))
+  type('fern')
+  await waitFor(() => expect(loads.plants).toHaveBeenCalledTimes(1))
+  type('')
+  type('fern')
+  expect(loads.plants).toHaveBeenCalledTimes(1)
+  rerender(show(2))
+  type('fern')
+  await waitFor(() => expect(loads.plants).toHaveBeenCalledTimes(2))
+})
