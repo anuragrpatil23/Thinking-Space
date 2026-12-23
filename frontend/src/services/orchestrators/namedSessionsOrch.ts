@@ -69,20 +69,28 @@ export async function refreshNamedSessionsOrch(current: Record<string, NamedSess
   ]))
 }
 
-/** One sitting in the shape the transcript panel reads; null when it is no longer known. */
-export function sittingChainOrch(sittingId: string): ActivityChain | null {
-  const session = getCachedSnapshot()?.sessions.find(entry => entry.path === sittingId)
-  if (!session) return null
+/**
+ * Sittings in the shape the transcript panel reads, as one, the earliest first. Each is named by
+ * the path it was read from or by its id in the stored records. Null when none is known any more.
+ */
+export function sittingsChainOrch(ids: readonly string[], topic?: string): ActivityChain | null {
+  const wanted = new Set(ids)
+  const sessions = (getCachedSnapshot()?.sessions ?? [])
+    .filter(session => wanted.has(session.path) || wanted.has(sessionIdOf(session)))
+    .sort((a, b) => a.startedIso.localeCompare(b.startedIso))
+  const [first] = sessions
+  if (!first) return null
+  const last = sessions[sessions.length - 1]
   return {
-    key: `${session.project}::${session.path}`,
-    project: session.project,
-    source: session.source,
-    startedIso: session.startedIso,
-    endedIso: session.endedIso || session.startedIso,
-    msgCount: session.userMsgCount,
-    topic: session.topic,
-    sessions: [session],
-    touchedPaths: session.touchedPaths,
-    activeDurationMs: session.activeDurationMs,
+    key: `${first.project}::${sessions.map(({ path }) => path).join(' ')}`,
+    project: first.project,
+    source: first.source,
+    startedIso: first.startedIso,
+    endedIso: last.endedIso || last.startedIso,
+    msgCount: sessions.reduce((sum, { userMsgCount }) => sum + userMsgCount, 0),
+    topic: topic ?? first.topic,
+    sessions,
+    touchedPaths: [...new Set(sessions.flatMap(({ touchedPaths }) => touchedPaths ?? []))],
+    activeDurationMs: sessions.reduce((sum, { activeDurationMs }) => sum + (activeDurationMs ?? 0), 0),
   }
 }

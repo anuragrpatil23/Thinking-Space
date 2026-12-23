@@ -45,10 +45,18 @@ export function InspectorPanelBlock({
 }
 
 /** A labelled part of the inspector. Leave a section out when it would be empty. */
-export function InspectorSectionBlock({ label, children }: { label: string; children: ReactNode }) {
+export function InspectorSectionBlock({ label, action, children }: {
+  label: string
+  /** One small button at the right of the label, for all that is in it. */
+  action?: ReactNode
+  children: ReactNode
+}) {
   return (
     <section className="mt-5">
-      <h3 className="mb-1.5 text-body font-semibold text-foreground">{label}</h3>
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <h3 className="text-body font-semibold text-foreground">{label}</h3>
+        {action}
+      </div>
       {children}
     </section>
   )
