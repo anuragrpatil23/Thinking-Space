@@ -1,4 +1,5 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import {
   parseProposalLogBlock,
   serializeProposalBlock,
@@ -51,8 +52,7 @@ const VERDICTS_ROOT = 'ai-activity/assignment-log'
  * write over all of it, and filing would forget what the person decided.
  */
 async function readIfPresentBlock(path: string): Promise<string> {
-  const fs = getVaultFS()
-  return await fs.exists(path) ? fs.read(path) : ''
+  return await readIfThereBlock(getVaultFS(), path) ?? ''
 }
 
 /**

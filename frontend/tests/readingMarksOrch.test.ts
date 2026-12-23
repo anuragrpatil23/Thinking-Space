@@ -18,7 +18,7 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
     read: async (path: string) => {
       if (failReads) throw new Error('not downloaded')
       const data = files.get(path)
-      if (data === undefined) throw new Error('missing')
+      if (data === undefined) throw new Error('No such file')
       return data
     },
     write: async (path: string, data: string) => {

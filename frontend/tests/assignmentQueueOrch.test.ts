@@ -46,7 +46,7 @@ class FakeVaultFS {
 
   async read(path: string): Promise<string> {
     const content = this.files.get(path)
-    if (content == null) throw new Error(`Missing file: ${path}`)
+    if (content == null) throw new Error(`No such file: ${path}`)
     return content
   }
 
