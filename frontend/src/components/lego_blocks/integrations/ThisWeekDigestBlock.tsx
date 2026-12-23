@@ -51,7 +51,7 @@ function providerBadgeFor(provider: AiActivityRangeSummaryProvider): { label: st
       return { label: 'local', className: 'text-success' }
     case 'off':
     default:
-      return { label: 'rules based', className: 'text-muted-foreground' }
+      return { label: 'Rules based', className: 'text-muted-foreground' }
   }
 }
 
@@ -347,7 +347,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
           )}
           {providerBadge && (
             <span
-              className={cn('block text-nano uppercase tracking-[0.08em]', providerBadge.className)}
+              className={cn('block text-caption', providerBadge.className)}
               title={`Range summaries in this card use "${provider}" (Settings → AI Activity → Range summary provider)`}
             >
               {providerBadge.label}
@@ -384,7 +384,7 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
             <div className="h-4 w-2/5 animate-pulse rounded bg-muted/20" />
           </div>
         ) : totalSummary.chains === 0 ? (
-          <p className="text-xs text-muted-foreground/70">
+          <p className="text-xs text-muted-foreground">
             {setMode ? 'No AI activity in this set or the previous one.' : 'No AI activity yet this week.'}
           </p>
         ) : (

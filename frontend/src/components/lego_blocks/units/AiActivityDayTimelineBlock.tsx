@@ -305,7 +305,7 @@ export default function AiActivityDayTimelineBlock({
   // the effect returns immediately and observes nothing.
   if (chains.length === 0) {
     return (
-      <div className="text-caption text-muted-foreground/70">
+      <div className="text-caption text-muted-foreground">
         No sessions on this day.
       </div>
     )

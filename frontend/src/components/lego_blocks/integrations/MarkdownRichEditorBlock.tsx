@@ -257,7 +257,7 @@ function getWikilinkCompletionQueryFromState(
   }
 }
 
-const TOOLBAR_BTN = 'rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground'
+const TOOLBAR_BTN = 'ltm-touch-reach rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground'
 interface InlineDiffWidgetActionsBlock {
   onAccept: (hunkId: string) => void
   onReject: (hunkId: string) => void
@@ -1457,7 +1457,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   const headerControlsMenuLayout = headerControlsLayout === 'menu'
   const headerControlRowClass = headerControlsMenuLayout
     ? 'w-full justify-start gap-2.5 rounded-lg px-3 py-2 text-sm font-medium'
-    : 'gap-1 rounded-md px-1.5 py-1 text-xs font-semibold'
+    : 'ltm-touch-reach gap-1 rounded-md px-1.5 py-1 text-xs font-semibold'
   const headerControlsBlock = (enableFormattingToolbar && !toolbarAlwaysVisible) ? (
     <div
       className={cn(
@@ -1506,7 +1506,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
               'text-muted-foreground hover:bg-muted hover:text-foreground',
               headerControlsMenuLayout
                 ? cn('inline-flex items-center', headerControlRowClass)
-                : 'rounded-md p-1.5',
+                : 'ltm-touch-reach rounded-md p-1.5',
               toolbarOpen && 'bg-muted text-foreground',
             )}
             title={toolbarOpen ? 'Hide formatting' : 'Show formatting'}
@@ -1576,7 +1576,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
               type="button"
               onClick={toggleAiPanel}
               className={cn(
-                'inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
+                'ltm-touch-reach inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
                 aiPanelOpen && 'bg-muted text-foreground',
               )}
               title={aiPanelOpen ? 'Hide AI tools' : 'Show AI tools'}
@@ -1590,7 +1590,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
               type="button"
               onClick={toggleMindmapPanel}
               className={cn(
-                'inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
+                'ltm-touch-reach inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground',
                 mindmapPanelOpen && 'bg-muted text-foreground',
               )}
               title={mindmapPanelOpen ? 'Hide mindmap tools' : 'Show mindmap tools'}

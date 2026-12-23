@@ -57,6 +57,30 @@ function classifyCwd(cwd: string): string {
   return autoInferProjectFromPathBlock(cwd) ?? '<unknown>'
 }
 
+/** One response's `usage` as our buckets. The cache writes' lifetime is in a
+ *  nested object: 1-hour writes cost 2.0x input, 5-minute ones 1.25x. Without
+ *  it, sessions on the 1h cache were underbilled by ~40%. */
+function claudeUsageTokens(usage: Record<string, unknown>): SessionTokens {
+  const detail = usage.cache_creation as Record<string, unknown> | undefined
+  return {
+    input: numericField(usage, 'input_tokens'),
+    output: numericField(usage, 'output_tokens'),
+    cacheRead: numericField(usage, 'cache_read_input_tokens'),
+    cacheCreation: numericField(usage, 'cache_creation_input_tokens'),
+    cacheCreation1h: detail ? numericField(detail, 'ephemeral_1h_input_tokens') : 0,
+  }
+}
+
+function largerTokens(a: SessionTokens, b: SessionTokens): SessionTokens {
+  return {
+    input: Math.max(a.input, b.input),
+    output: Math.max(a.output, b.output),
+    cacheRead: Math.max(a.cacheRead, b.cacheRead),
+    cacheCreation: Math.max(a.cacheCreation, b.cacheCreation),
+    cacheCreation1h: Math.max(a.cacheCreation1h ?? 0, b.cacheCreation1h ?? 0),
+  }
+}
+
 function numericField(obj: Record<string, unknown>, key: string): number {
   const v = obj[key]
   return typeof v === 'number' && Number.isFinite(v) ? v : 0
@@ -207,6 +231,8 @@ interface ConvEvent {
    *  it is a property of the *stream*, not of the line, so it cannot be decided
    *  while reading events one at a time. */
   author?: TurnAuthor
+  /** Said in another session, and here only because this one was forked from it. */
+  copied?: boolean
   /** The automation that fired this turn, when it names one. */
   automationId?: string
 }
@@ -242,19 +268,14 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
   // Claude usage is per-turn — we sum. Codex emits running totals — we take last.
   //
   // One API response can be written as SEVERAL assistant lines (a `thinking`
-  // block and a `tool_use` block land on separate lines), and every one of them
-  // repeats the *same* `usage` object for that single response. Summing per
-  // line therefore counts the same tokens once per content block — measured at
-  // ~1.8x on real transcripts. Key on `requestId` (falling back to the message
-  // id) and count each response exactly once.
-  const seenUsageKeys = new Set<string>()
-  const claudeTotals: SessionTokens = {
-    input: 0,
-    output: 0,
-    cacheRead: 0,
-    cacheCreation: 0,
-    cacheCreation1h: 0,
-  }
+  // block and a `tool_use` block land on separate lines), each with a `usage`
+  // object for that one response. Summing per line counts the same tokens once
+  // per content block — measured at ~1.8x. So: one sample per response, keyed on
+  // `requestId` (or the message id). The lines do not always agree, though: an
+  // early one can carry the count as it stood then, so the sample keeps the
+  // largest number each bucket reached (2026-12-23: 2,362 of 156,337 responses,
+  // ~1% of all output, was lost by reading the first line only).
+  const usageByKey = new Map<string, { tokens: SessionTokens }>()
   let codexTotals: SessionTokens | null = null
 
   // File-edit provenance: (timestamp, absolute path) of every note the session
@@ -285,6 +306,14 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
   // `<task-notification>` that names the same tool_use id.
   const launches = new Map<string, { ts: number; label: string }>()
   const taskWaits: Array<{ start: number; end: number; label: string }> = []
+
+  // A forked session's file opens with a copy of the session it left: the same
+  // events, under this session's id. Claude Code marks each copied response with
+  // the session that made it (`requestSessionId`). What was said in another
+  // session is that session's, so the events up to the last marked one (and the
+  // tool results right after it) are read for authorship and counted nowhere.
+  let copiedEvents = 0
+  let copyOpen = false
 
   const convEvents: ConvEvent[] = []
   const recordConv = (
@@ -341,6 +370,8 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
           ...(typeof evt.turnOrigin === 'string' ? { turnOrigin: evt.turnOrigin } : {}),
           ...(evt.isCompactSummary === true ? { isCompactSummary: true } : {}),
         })
+        if (copyOpen && !body.trim()) copiedEvents = convEvents.length
+        else copyOpen = false
         const decision = evt.permissionDecision as Record<string, unknown> | undefined
         if (decision && typeof decision.source === 'string' && decision.source.startsWith('user')) {
           const asker =
@@ -361,50 +392,28 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
         }
       }
       if (type === 'assistant') {
+        const copied =
+          typeof evt.requestSessionId === 'string' && evt.requestSessionId !== '' && evt.requestSessionId !== evt.sessionId
         const message = evt.message as Record<string, unknown> | undefined
         if (message && typeof message.model === 'string') model = message.model
         const usage = message ? (message.usage as Record<string, unknown> | undefined) : undefined
-        // See `seenUsageKeys` above: one response, many lines, one usage object.
         const usageKey =
           typeof evt.requestId === 'string' && evt.requestId
             ? evt.requestId
             : typeof message?.id === 'string' && message.id
               ? (message.id as string)
               : undefined
-        const usageAlreadyCounted = usageKey !== undefined && seenUsageKeys.has(usageKey)
-        if (usageKey !== undefined) seenUsageKeys.add(usageKey)
-        if (usage && !usageAlreadyCounted) {
-          claudeTotals.input += numericField(usage, 'input_tokens')
-          claudeTotals.output += numericField(usage, 'output_tokens')
-          claudeTotals.cacheRead += numericField(usage, 'cache_read_input_tokens')
-          claudeTotals.cacheCreation += numericField(usage, 'cache_creation_input_tokens')
-          // Anthropic reports the TTL breakdown of cache creation in a nested
-          // object: `cache_creation.ephemeral_1h_input_tokens` (2.0x input price)
-          // vs `ephemeral_5m_input_tokens` (1.25x). Without this, sessions that
-          // hit the 1h cache were underbilled by ~40%.
-          const cacheCreationDetail = usage.cache_creation as Record<string, unknown> | undefined
-          if (cacheCreationDetail) {
-            claudeTotals.cacheCreation1h =
-              (claudeTotals.cacheCreation1h ?? 0) +
-              numericField(cacheCreationDetail, 'ephemeral_1h_input_tokens')
-          }
-          const usageMs = Date.parse(ts)
-          if (Number.isFinite(usageMs)) {
-            claudeUsage.push({
-              ts: usageMs,
-              // The model on THIS response, not the session's last — a Haiku
-              // subagent turn must not be priced at the coordinator's rate.
-              model: typeof message?.model === 'string' ? message.model : undefined,
-              tokens: {
-                input: numericField(usage, 'input_tokens'),
-                output: numericField(usage, 'output_tokens'),
-                cacheRead: numericField(usage, 'cache_read_input_tokens'),
-                cacheCreation: numericField(usage, 'cache_creation_input_tokens'),
-                cacheCreation1h: cacheCreationDetail
-                  ? numericField(cacheCreationDetail, 'ephemeral_1h_input_tokens')
-                  : 0,
-              },
-            })
+        const usageMs = Date.parse(ts)
+        if (usage && !copied && Number.isFinite(usageMs)) {
+          const tokens = claudeUsageTokens(usage)
+          const counted = usageKey !== undefined ? usageByKey.get(usageKey) : undefined
+          if (counted) counted.tokens = largerTokens(counted.tokens, tokens)
+          else {
+            // The model on THIS response, not the session's last — a Haiku
+            // subagent turn must not be priced at the coordinator's rate.
+            const sample = { ts: usageMs, model: typeof message?.model === 'string' ? message.model : undefined, tokens }
+            claudeUsage.push(sample)
+            if (usageKey !== undefined) usageByKey.set(usageKey, sample)
           }
         }
         const askedMs = Date.parse(ts)
@@ -423,13 +432,15 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
           }
         }
         const editPaths = extractEditedPaths(message?.content, cwd)
-        if (editPaths.length > 0) {
+        if (editPaths.length > 0 && !copied) {
           const editMs = Date.parse(ts)
           if (Number.isFinite(editMs)) {
             for (const p of editPaths) fileEdits.push({ ts: editMs, path: p })
           }
         }
         recordConv(ts, false, '', typeof evt.uuid === 'string' ? evt.uuid : undefined)
+        copyOpen = copied
+        if (copied) copiedEvents = convEvents.length
       }
     }
 
@@ -570,6 +581,13 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
     if (!sessionId) return []
     if (convEvents.length === 0) return []
 
+    // Before the sort: the copy is the head of the file.
+    let copiedUntil = -Infinity
+    for (const e of convEvents.slice(0, copiedEvents)) {
+      e.copied = true
+      copiedUntil = Math.max(copiedUntil, e.ts)
+    }
+
     // Events arrive in file order, which is chronological for both formats. Belt
     // and braces: sort defensively before windowing.
     convEvents.sort((a, b) => a.ts - b.ts)
@@ -624,7 +642,7 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
       }
     }
     const allWaits = [...taskWaits, ...peerWaits]
-      .filter(w => w.end - w.start >= MIN_WAIT_MS)
+      .filter(w => w.end - w.start >= MIN_WAIT_MS && w.end > copiedUntil)
       .sort((a, b) => a.start - b.start)
 
     // Automation-driven events are recorded (they are real, and they cost real
@@ -633,10 +651,10 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
     // every gap under the idle threshold, so a session that ended at 5:30pm was
     // reported as running to 8:56pm. Windowing over work events only lets the
     // gap the human actually left reappear.
-    const workEvents = convEvents.filter(e => isWorkAuthorBlock(e.author ?? 'human'))
-    const automationEvents = convEvents.filter(e => e.author === 'automation')
+    const workEvents = convEvents.filter(e => !e.copied && isWorkAuthorBlock(e.author ?? 'human'))
+    const automationEvents = convEvents.filter(e => !e.copied && e.author === 'automation')
 
-    // Every event in the file was automation. There is no sitting here to report.
+    // Every event in the file was automation, or copied. There is no sitting here to report.
     if (workEvents.length === 0) return []
 
     // ── Window split: break wherever the gap to the previous event exceeds the
@@ -737,31 +755,29 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
       return Object.keys(out).length > 0 ? out : undefined
     }
 
-    /** Codex reports running totals, so a per-model split has to diff within each
-     *  model's own series rather than across the window as a whole. */
+    /** Codex's running total is the session's, whichever model is spending, so
+     *  each step of it goes to the model of the sample that made the step. (Diffed
+     *  within each model's own samples, a model switched to mid-session was charged
+     *  everything spent before it.) */
     function codexTokensByModelForWindow(
       winStart: number,
       boundary: number,
     ): Record<string, SessionTokens> | undefined {
-      const byModel = new Map<string, { last: SessionTokens | null; prior: SessionTokens | null }>()
-      for (const sample of codexSamples) {
-        const key = sample.model ?? UNKNOWN_MODEL_KEY
-        const slot = byModel.get(key) ?? { last: null, prior: null }
-        if (sample.ts < winStart) slot.prior = sample.totals
-        else if (sample.ts < boundary) slot.last = sample.totals
-        byModel.set(key, slot)
-      }
       const out: Record<string, SessionTokens> = {}
-      for (const [key, { last, prior }] of byModel) {
-        if (!last) continue
-        const base = prior ?? { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 }
-        const delta: SessionTokens = {
-          input: Math.max(0, last.input - base.input),
-          output: Math.max(0, last.output - base.output),
-          cacheRead: Math.max(0, last.cacheRead - base.cacheRead),
-          cacheCreation: Math.max(0, last.cacheCreation - base.cacheCreation),
+      let prior: SessionTokens = { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 }
+      for (const { ts, model: sampleModel, totals } of codexSamples) {
+        if (ts >= boundary) break
+        if (ts >= winStart) {
+          const acc = (out[sampleModel ?? UNKNOWN_MODEL_KEY] ??= { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 })
+          acc.input += Math.max(0, totals.input - prior.input)
+          acc.output += Math.max(0, totals.output - prior.output)
+          acc.cacheRead += Math.max(0, totals.cacheRead - prior.cacheRead)
+          acc.cacheCreation += Math.max(0, totals.cacheCreation - prior.cacheCreation)
         }
-        if (delta.input || delta.output || delta.cacheRead) out[key] = delta
+        prior = totals
+      }
+      for (const [key, acc] of Object.entries(out)) {
+        if (!acc.input && !acc.output && !acc.cacheRead) delete out[key]
       }
       return Object.keys(out).length > 0 ? out : undefined
     }
@@ -852,7 +868,10 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
       // form because no transcript had changed. Every entry in that version list
       // (v12, v13, v15, v16, v18) is the same lesson already learned once.
       const winAnchor = win[0].uid ?? String(win[0].ts)
-      const winSessionId = isFirst ? baseId : `${baseId}::${winAnchor}`
+      //
+      // A fork's bare id names the copy it opened with, and a stored record under
+      // it is about that. Its own first sitting is named by its own first event.
+      const winSessionId = isFirst && copiedEvents === 0 ? baseId : `${baseId}::${winAnchor}`
 
       // Attribute edits to the window whose time span contains them.
       const winStart = win[0].ts
@@ -883,7 +902,7 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
       // existed serialises exactly as it did.
       const isAgentWin = actorOf(win[0]) === 'agent'
       const lower = isFirst ? -Infinity : winStart
-      const winTouches = touchTimes.filter(t => t >= lower && t < windowBoundary)
+      const winTouches = touchTimes.filter(t => t >= lower && t > copiedUntil && t < windowBoundary)
       const winWaits: AgentWaitSpan[] = isAgentWin
         ? allWaits
             .filter(w => w.start >= lower && w.start < windowBoundary)
@@ -916,12 +935,12 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
         // window, but the same bound is used for both so there is one rule.
         tokens:
           env.source === 'claude'
-            ? claudeTokensForWindow(winStart, windowBoundary)
-            : codexTokensForWindow(winStart, windowBoundary),
+            ? claudeTokensForWindow(lower, windowBoundary)
+            : codexTokensForWindow(lower, windowBoundary),
         tokensByModel:
           env.source === 'claude'
-            ? claudeTokensByModelForWindow(winStart, windowBoundary)
-            : codexTokensByModelForWindow(winStart, windowBoundary),
+            ? claudeTokensByModelForWindow(lower, windowBoundary)
+            : codexTokensByModelForWindow(lower, windowBoundary),
         model,
         sessionId: winSessionId,
         touchedPaths: touchedPaths.length > 0 ? touchedPaths : undefined,

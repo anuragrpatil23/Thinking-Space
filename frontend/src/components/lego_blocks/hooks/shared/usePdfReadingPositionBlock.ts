@@ -7,7 +7,7 @@ import {
   type PdfReadingPositionBlock,
 } from '@/services/lego_blocks/units/pdfReadingPositionBlock'
 import {
-  pushPdfReadingPositionsOrch,
+  pushReadingPositionsOrch,
   readRoamedPdfReadingPositionOrch,
 } from '@/services/orchestrators/pdfReadingPositionSyncOrch'
 
@@ -76,7 +76,7 @@ export function usePdfReadingPositionBlock(params: {
     }
     if (!pushDirtyRef.current) return
     pushDirtyRef.current = false
-    void pushPdfReadingPositionsOrch()
+    void pushReadingPositionsOrch()
   }, [])
 
   const saveLocalBlock = useCallback(() => {

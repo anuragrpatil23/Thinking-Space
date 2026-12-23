@@ -163,7 +163,7 @@ mode, after any tasks already there. Rule: **one journal holds one document.**
 | Explorer editor | the last words when a note was closed, renamed or finished during a save | leave through `saveAll`; a draft until the file has it (`documentTextSave.test.tsx`) |
 | Explorer editor | an edit made outside, put back to older text by Done | ending an edit never writes |
 | Drawing | a stroke drawn while a save ran | after a write, compare the scene with what was written (`drawingSave.test.tsx`) |
-| Home board | the whole board, when its file could not be read once; the last change on leaving; another window's changes | no write before a good read; each write is this window's changes applied to the file as it is now (`canvasSaving.test.tsx`) |
+| Home board | the whole board, when its file could not be read once; the last change on leaving; another window's changes; a post-it made before the board had loaded, when it was left before that | no write before a good read; each write is this window's changes applied to the file as it is now (`canvasSaving.test.tsx`) |
 | Ruled notebook | ink after the first save in a note with frontmatter, and the last strokes on leaving | one writer per note, one write after another (`notebookWrites.test.tsx`) |
 | Table | cells not saved, on ✕ or leaving | ✕ saves first and stays open if that fails (`tableDocumentLeave.test.tsx`) |
 | Highlights; a tab's log, journal and settings; notes on articles; feeds; web sites; hand-entered sessions; review answers; reading time; to-dos | everything in the file, when it could not be read for a moment | read before a whole-file write with `readIfThereBlock`: `exists` saying no, or a failed read, is not an empty file (`unreadableStores.test.ts`). Null means certainly not there: the desktop's and browser's own "no such file", or on the phone a folder that was listed and does not hold it (`isMissing`, `readIfThere.test.ts`) |
@@ -222,6 +222,10 @@ sweep, always. A stray empty file beats a deleted paragraph.
 The app-update quit path needs its own handling: the auto-updater quits the app
 and renderer `beforeunload` is not reliable across every quit path. Main
 broadcasts a flush on `before-quit` and waits, bounded, for acknowledgement.
+Main takes one answer per window, so the preload sends it when **every** handler of
+`onFlushBeforeQuit` is done (2026-12-23: the first one answered for all, and a drawing's
+quick answer let the app quit during the board's write; `preloadQuitFlush.test.ts`). A handler
+is done when its write has landed, also one that was already running.
 
 ## Emptiness, and not littering the vault
 

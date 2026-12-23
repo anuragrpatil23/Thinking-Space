@@ -117,14 +117,11 @@ export default function HomeWelcomeBlock({ showQuote = false, airy = false, stag
             fontStyle: 'italic',
             lineHeight: 1.5,
             margin: airy ? '68px auto 0' : '18px auto 0',
-            // On the stage the fade owns `opacity`, so the quote's resting
-            // strength goes in as the value it fades from.
-            ...(stage ? { ['--fade-base' as string]: 0.85 } : { opacity: 0.85 }),
           }}
         >
           &ldquo;{quote.text}&rdquo;
           {quote.author && (
-            <span style={{ display: 'block', marginTop: 4, fontStyle: 'normal', opacity: 0.8 }}>
+            <span style={{ display: 'block', marginTop: 4, fontStyle: 'normal' }}>
               — {quote.author}
             </span>
           )}

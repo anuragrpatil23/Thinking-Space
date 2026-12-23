@@ -13,7 +13,7 @@ import type { CapacitorElectronConfig } from '@capacitor-community/electron';
 import { getCapacitorElectronConfig, setupElectronDeepLinking } from '@capacitor-community/electron';
 import type { MenuItemConstructorOptions } from 'electron';
 import { app, BrowserWindow, dialog, ipcMain, MenuItem, nativeTheme, session, shell } from 'electron';
-import { printWebPagePdfBlock } from './lego_blocks/webPagePdfBlock';
+import { registerPagePrintIpcBlock } from './lego_blocks/pagePrintIpcBlock';
 import { netFetchBytesBlock } from './lego_blocks/netFetchBytesBlock';
 import { deletePathBlock } from './lego_blocks/deletePathBlock';
 import electronIsDev from 'electron-is-dev';
@@ -1670,8 +1670,8 @@ ipcMain.handle('net:fetchText', async (_event, url: string, options?: { userAgen
   return fetchTextOnce(url.trim());
 });
 
-// A public web page printed to PDF in a shut, hidden window (webPagePdfBlock.ts)
-ipcMain.handle('net:webPagePdf', async (_event, url: unknown, options?: { userAgent?: string }) => printWebPagePdfBlock(url, options?.userAgent, assertPublicFetchUrlBlock));
+// Pages printed to PDF, or run once for their pictures, in shut hidden windows (pagePrintIpcBlock.ts)
+registerPagePrintIpcBlock(assertPublicFetchUrlBlock);
 
 // Fetch binary bytes from an https URL — used to bypass renderer CORS for
 // resources like the parqet logo CDN that don't send Access-Control headers.

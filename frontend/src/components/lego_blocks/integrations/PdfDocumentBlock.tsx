@@ -5,7 +5,8 @@ import { useReadingAttentionBlock } from '@/components/lego_blocks/hooks/shared/
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { ReaderFocusButtonBlock, ReaderPaperMenuBlock, ReadingPacerBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
-import { ChevronLeft, ChevronRight, Minus, Plus, RefreshCw, Undo2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Minus, Plus, RefreshCw, Undo2 } from 'lucide-react'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { createPortal } from 'react-dom'
 import { Document } from 'react-pdf'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
@@ -21,13 +22,21 @@ import PdfMarkSettingsBlock from '@/components/lego_blocks/units/PdfMarkSettings
 import ReadingMarkSelectionBarBlock from '@/components/lego_blocks/units/ReadingMarkSelectionBarBlock'
 import ReadingMarkActionBarBlock from '@/components/lego_blocks/units/ReadingMarkActionBarBlock'
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
+import DocumentFindBlock from '@/components/lego_blocks/units/DocumentFindBlock'
+import { useDocumentFindBlock } from '@/components/lego_blocks/hooks/shared/useDocumentFindBlock'
+import { usePdfFindBlock } from '@/components/lego_blocks/hooks/shared/usePdfFindBlock'
+import { useScrollHidesTitleBlock } from '@/components/lego_blocks/hooks/shared/useScrollHidesTitleBlock'
+import { usePdfPlaceBlock } from '@/components/lego_blocks/hooks/shared/usePdfPlaceBlock'
+import { usePdfKeysBlock } from '@/components/lego_blocks/hooks/shared/usePdfKeysBlock'
+import ReaderBackChipBlock from '@/components/lego_blocks/units/ReaderBackChipBlock'
+import { readerProblemTextBlock } from '@/services/lego_blocks/units/readerProblemTextBlock'
 import { usePdfPageJumpsBlock } from '@/components/lego_blocks/hooks/shared/usePdfPageJumpsBlock'
 import PdfLinkPeekBlock from '@/components/lego_blocks/units/PdfLinkPeekBlock'
 import type { PdfPageLinkHandlersBlock } from '@/components/lego_blocks/units/PdfPageCanvasBlock'
 import { resolvePdfLinkPeekTargetBlock } from '@/components/lego_blocks/units/pdfPageLinksBlock'
 import { usePdfLinkPeekBlock } from '@/components/lego_blocks/hooks/shared/usePdfLinkPeekBlock'
 import { openExternalUrlOrch } from '@/services/orchestrators/fileSystemOrch'
-import { useTextSelectionBlock } from '@/components/lego_blocks/hooks/units/useTextSelectionBlock'
+import { captureSelectionBlock, useTextSelectionBlock } from '@/components/lego_blocks/hooks/units/useTextSelectionBlock'
 import {
   PDF_MARK_PALETTE_BLOCK,
   readPdfMarkStyleBlock,
@@ -306,7 +315,7 @@ export default function PdfDocumentBlock({
       })
       .catch((err) => {
         if (cancelled) return
-        setError(err instanceof Error ? err.message : 'Failed to load PDF.')
+        setError(readerProblemTextBlock(err, 'pdf'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -1080,7 +1089,16 @@ export default function PdfDocumentBlock({
     displayedScale,
   })
 
-  const scrollToPage = usePdfPageJumpsBlock({ path, numPages, pageRefs, setPageNumber, askedPage })
+  const { travelTo, rememberPlace, backPage, goBack, forgetBack } = usePdfPlaceBlock({
+    path, numPages, viewportRef, pageRefs, setPageNumber, viewportWidth, viewportHeight, displayedScale,
+  })
+  const scrollToPage = usePdfPageJumpsBlock({ path, numPages, pageRefs, setPageNumber, askedPage, travelTo })
+  /* A jump the reader asked for by number or chapter: one wrong tap in a long
+     book must not cost the place, so it leaves the way back. */
+  const jumpToPage = useCallback((page: number) => {
+    if (page !== pageNumberRef.current) rememberPlace()
+    scrollToPage(page)
+  }, [rememberPlace, scrollToPage])
 
   const currentChapterPage = chapterProgress?.startPage ?? null
   const chapterEntries = useMemo<ContextMenuEntryBlock[]>(() => chapterStarts.map((start, index) => {
@@ -1092,36 +1110,9 @@ export default function PdfDocumentBlock({
       label: title || `Page ${start.page}`,
       detail: `${length} ${length === 1 ? 'p' : 'pp'}`,
       checked: start.page === currentChapterPage,
-      onClick: () => { setPageNumber(start.page); scrollToPage(start.page) },
+      onClick: () => jumpToPage(start.page),
     }
-  }), [chapterStarts, currentChapterPage, numPages, scrollToPage])
-
-  useEffect(() => {
-    const viewport = viewportRef.current
-    if (!viewport || numPages <= 0) return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        let topMostPage = pageNumber
-        let topMostTop = Infinity
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue
-          const page = Number(entry.target.getAttribute('data-page'))
-          if (!page) continue
-          const top = entry.boundingClientRect.top
-          if (top < topMostTop) {
-            topMostTop = top
-            topMostPage = page
-          }
-        }
-        setPageNumber((prev) => (prev === topMostPage ? prev : topMostPage))
-      },
-      { root: viewport, threshold: 0.1 },
-    )
-
-    for (const [, el] of pageRefs.current) observer.observe(el)
-    return () => observer.disconnect()
-  }, [numPages, pageNumber])
+  }), [chapterStarts, currentChapterPage, jumpToPage, numPages])
 
   /* Toolbar and keyboard zoom anchor at the viewport centre, which is the
      closest equivalent to "the thing you were looking at" when there is no
@@ -1176,52 +1167,6 @@ export default function PdfDocumentBlock({
     }
   }, [])
 
-  useEffect(() => {
-    const handleKeyDownBlock = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null
-      /* Never steal keys from a focused field — the viewer shares the window
-         with the markdown editor and the command palette. */
-      if (target && (target.isContentEditable || /^(?:INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return
-
-      const zoomModifier = event.metaKey || event.ctrlKey
-
-      if (zoomModifier && (event.key === '=' || event.key === '+')) {
-        event.preventDefault()
-        stepZoomBlock(1)
-        return
-      }
-      if (zoomModifier && event.key === '-') {
-        event.preventDefault()
-        stepZoomBlock(-1)
-        return
-      }
-      if (zoomModifier && event.key === '0') {
-        event.preventDefault()
-        applyZoomModeBlock('actual')
-        return
-      }
-      if (zoomModifier && event.key === '9') {
-        event.preventDefault()
-        applyZoomModeBlock('fit-page')
-        return
-      }
-      if (!zoomModifier && event.key === 'Home') {
-        event.preventDefault()
-        setPageNumber(1)
-        scrollToPage(1)
-        return
-      }
-      if (!zoomModifier && event.key === 'End' && numPages > 0) {
-        event.preventDefault()
-        setPageNumber(numPages)
-        scrollToPage(numPages)
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDownBlock)
-    return () => window.removeEventListener('keydown', handleKeyDownBlock)
-  }, [applyZoomModeBlock, numPages, scrollToPage, stepZoomBlock])
-
   const {
     marks,
     annotations,
@@ -1239,6 +1184,35 @@ export default function PdfDocumentBlock({
     path,
     enabled: countsAsReading,
     fileSizeBytes: fileSizeBytes ?? 0,
+  })
+
+  /* Focus mode, mirroring the Excalidraw one: the reader takes the whole
+     window as `fixed inset-0`, the native iOS chrome leaves, and the toolbar
+     floats over the page as a pill.
+
+     The pill stays put while you scroll (2026-12-13; it used to hide): it is
+     the only chrome left, and reaching for it should never first require a
+     scroll-up. Only the page scrubber along the bottom comes and goes. */
+  const { focusMode, toggleFocusMode } = useReaderFocusModeBlock({ darkPage: paperTheme === 'night' })
+  const docked = toolbarHost !== null && !focusMode
+
+  const find = useDocumentFindBlock(surfaceVisible && active && docProxy !== null && error === null, path)
+  const findSource = usePdfFindBlock({
+    doc: docProxy, open: find.asked > 0, viewportRef, pageRefs, pageNumber, scaleOf: (page) => pageBoxForBlock(page).scale, travelTo, rememberPlace,
+  })
+
+  usePdfKeysBlock(surfaceVisible && active, {
+    zoomIn: () => stepZoomBlock(1),
+    zoomOut: () => stepZoomBlock(-1),
+    actualSize: () => applyZoomModeBlock('actual'),
+    fitPage: () => applyZoomModeBlock('fit-page'),
+    firstPage: () => jumpToPage(1),
+    lastPage: () => { if (numPages > 0) jumpToPage(numPages) },
+    screen: (direction) => {
+      const viewport = viewportRef.current
+      if (viewport) travelTo(viewport.scrollTop + direction * (viewport.clientHeight - (docked ? topInset : 56)) * 0.9)
+    },
+    undoMark: () => { if (canUndoMark) undoLastMark(); return canUndoMark },
   })
 
   /* The mark whose action bar is open, and where it was tapped. */
@@ -1261,6 +1235,7 @@ export default function PdfDocumentBlock({
     rect: selectionRect,
     rects: selectionRects,
     text: selectionText,
+    range: selectionRange,
     clearSelection,
     holdSelection,
   } = useTextSelectionBlock({
@@ -1393,7 +1368,9 @@ export default function PdfDocumentBlock({
       addMark(pdfTextMarkOrch({
         page,
         quads: quadPoints,
-        quote: text,
+        /* This page's own words: across a page break each mark used to carry
+           the whole passage, and the Reading tab listed it twice. */
+        quote: (selectionRange && captureSelectionBlock(selectionRange, element).text) || text,
         color: colorKey,
         pageHeight: geometry.naturalHeight,
         numPages,
@@ -1401,7 +1378,7 @@ export default function PdfDocumentBlock({
     }
 
     clearSelection()
-  }, [addMark, clearSelection, geometryForBlock, numPages, selectionRects, selectionText])
+  }, [addMark, clearSelection, geometryForBlock, numPages, selectionRange, selectionRects, selectionText])
 
   /* Reads the marks from the store, not from this render: one drag of the
      eraser makes several passes between renders, and a pass working from a
@@ -1438,14 +1415,6 @@ export default function PdfDocumentBlock({
     return () => viewport.removeEventListener('scroll', handleScrollBlock)
   }, [activeMark])
 
-  /* Focus mode, mirroring the Excalidraw one: the reader takes the whole
-     window as `fixed inset-0`, the native iOS chrome leaves, and the toolbar
-     floats over the page as a pill.
-
-     The pill stays put while you scroll (2026-12-13; it used to hide): it is
-     the only chrome left, and reaching for it should never first require a
-     scroll-up. Only the page scrubber along the bottom comes and goes. */
-  const { focusMode, toggleFocusMode } = useReaderFocusModeBlock({ darkPage: paperTheme === 'night' })
   const { chromeVisible: scrubberVisible, toggleChrome: toggleScrubber } = useReaderChromeVisibilityBlock({
     scrollRef: viewportRef,
     enabled: focusMode && !loading && error === null,
@@ -1468,7 +1437,7 @@ export default function PdfDocumentBlock({
           size="sm"
           className="w-8 border border-transparent px-0"
           disabled={!canGoPrev}
-          onClick={() => { const p = Math.max(1, pageNumber - 1); setPageNumber(p); scrollToPage(p) }}
+          onClick={() => { const p = Math.max(1, pageNumber - 1); scrollToPage(p) }}
           title="Previous page"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
@@ -1476,7 +1445,7 @@ export default function PdfDocumentBlock({
         <PdfPageJumpBlock
           pageNumber={pageNumber}
           numPages={numPages}
-          onJump={(p) => { setPageNumber(p); scrollToPage(p) }}
+          onJump={jumpToPage}
         />
         {/* The end of the book is too far off to read toward; the end of the
             chapter is not. Shown only when the PDF's outline says where
@@ -1496,7 +1465,7 @@ export default function PdfDocumentBlock({
           size="sm"
           className="w-8 border border-transparent px-0"
           disabled={!canGoNext}
-          onClick={() => { const p = numPages > 0 ? Math.min(numPages, pageNumber + 1) : pageNumber; setPageNumber(p); scrollToPage(p) }}
+          onClick={() => { const p = numPages > 0 ? Math.min(numPages, pageNumber + 1) : pageNumber; scrollToPage(p) }}
           title="Next page"
         >
           <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
@@ -1555,6 +1524,18 @@ export default function PdfDocumentBlock({
 
         <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60" />
 
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="w-8 border border-transparent px-0"
+          disabled={!docProxy || error !== null}
+          onClick={find.open}
+          title="Find (⌘F)"
+          aria-label="Find in document"
+        >
+          <APP_ICONS.search className="h-4 w-4" strokeWidth={1.75} />
+        </Button>
         <ReaderPaperMenuBlock value={paperTheme} onChange={applyPaperThemeBlock} />
         <PdfMarkSettingsBlock style={markStyle} onChange={applyMarkStyleBlock} />
         <Button
@@ -1564,7 +1545,7 @@ export default function PdfDocumentBlock({
           className="w-8 border border-transparent px-0"
           onClick={undoLastMark}
           disabled={!canUndoMark}
-          title="Undo the last mark"
+          title="Undo the last mark (⌘Z)"
         >
           <Undo2 className="h-4 w-4" strokeWidth={1.75} />
         </Button>
@@ -1587,26 +1568,23 @@ export default function PdfDocumentBlock({
     </>
   )
 
-  const docked = toolbarHost !== null && !focusMode
-
   /* Link peeks and jumps. Hovering a citation or figure reference shows a crop
      of where it points (PdfLinkPeekBlock); clicking jumps there and leaves a
      "Back" chip, because the reader almost always wants to return to the
      sentence they were reading. A tap on touch opens the peek instead, since
      there is no hover to preview with. */
   const { peek, openPeek, leavePeek, holdPeek, closePeek } = usePdfLinkPeekBlock(docProxy)
-  const [backTarget, setBackTarget] = useState<{ scrollTop: number; page: number } | null>(null)
 
   const jumpToDestBlock = useCallback((page: number, destTop: number | null) => {
     const viewport = viewportRef.current
     const element = pageRefs.current.get(page)
     if (!viewport || !element) return
-    setBackTarget({ scrollTop: viewport.scrollTop, page: pageNumber })
+    rememberPlace()
     const pageTop = element.getBoundingClientRect().top - viewport.getBoundingClientRect().top + viewport.scrollTop
     const within = destTop === null ? 0 : Math.max(0, destTop - crop.top) * pageBoxForBlock(page).scale
     const clearance = (docked ? topInset + 12 : 56) + 12
-    viewport.scrollTo({ top: Math.max(0, pageTop + within - clearance), behavior: 'smooth' })
-  }, [crop.top, docked, pageBoxForBlock, pageNumber, topInset])
+    travelTo(pageTop + within - clearance, page)
+  }, [crop.top, docked, pageBoxForBlock, rememberPlace, topInset, travelTo])
 
   /* Pages hold these across renders; the ref keeps the object stable so a
      page does not re-render just because the viewer did. */
@@ -1656,46 +1634,7 @@ export default function PdfDocumentBlock({
     }
   }, [closePeek, peek])
 
-  /* Scroll direction with hysteresis: the title hides after a deliberate
-     run of downward scroll and returns after a shorter run upward. A per-event
-     threshold flipped on trackpad jitter and on the reversal at the tail of a
-     momentum scroll. Revealing is the cheaper mistake, so it needs less
-     travel. A pinch moves scrollTop as part of re-anchoring the zoom; that is
-     not the reader scrolling. */
-  useEffect(() => {
-    const viewport = viewportRef.current
-    if (!viewport || !onChromeHiddenChange) return
-    const HIDE_AFTER_PX = 24
-    const REVEAL_AFTER_PX = 12
-    let last = viewport.scrollTop
-    let run = 0
-    let hidden = false
-    const setHiddenBlock = (next: boolean) => {
-      if (next === hidden) return
-      hidden = next
-      onChromeHiddenChange(next)
-    }
-    const onScrollBlock = () => {
-      const top = viewport.scrollTop
-      const delta = top - last
-      last = top
-      if (gestureActiveRef.current || delta === 0 || performance.now() < ownScrollUntilRef.current) return
-      if (top <= 4) {
-        run = 0
-        setHiddenBlock(false)
-        return
-      }
-      /* A change of direction starts a new run. */
-      run = Math.sign(delta) === Math.sign(run) ? run + delta : delta
-      if (run >= HIDE_AFTER_PX) setHiddenBlock(true)
-      else if (run <= -REVEAL_AFTER_PX) setHiddenBlock(false)
-    }
-    viewport.addEventListener('scroll', onScrollBlock, { passive: true })
-    return () => {
-      viewport.removeEventListener('scroll', onScrollBlock)
-      if (hidden) onChromeHiddenChange(false)
-    }
-  }, [onChromeHiddenChange])
+  useScrollHidesTitleBlock({ viewportRef, gestureActiveRef, ownScrollUntilRef, onChromeHiddenChange })
 
   return (
     <div
@@ -1832,7 +1771,7 @@ export default function PdfDocumentBlock({
                   return
                 }
 
-                setError(message)
+                setError(readerProblemTextBlock(docError, 'pdf'))
               }}
               loading={(
                 <div className="flex min-h-[160px] items-center justify-center text-sm text-muted-foreground">
@@ -1970,33 +1909,12 @@ export default function PdfDocumentBlock({
         />
       )}
 
-      {backTarget && (
-        <div
-          className={cn(
-            'absolute left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border/60 bg-glass/90 p-1 text-xs shadow-float backdrop-blur-xl',
-            focusMode ? 'bottom-20' : 'bottom-5',
-          )}
-        >
-          <button
-            type="button"
-            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium text-foreground transition-colors hover:bg-muted"
-            onClick={() => {
-              viewportRef.current?.scrollTo({ top: backTarget.scrollTop, behavior: 'smooth' })
-              setBackTarget(null)
-            }}
-          >
-            <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Back to page {backTarget.page}
-          </button>
-          <button
-            type="button"
-            title="Dismiss"
-            className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            onClick={() => setBackTarget(null)}
-          >
-            <X className="h-3.5 w-3.5" strokeWidth={1.75} />
-          </button>
-        </div>
+      {find.asked > 0 && docProxy && (
+        <DocumentFindBlock control={find} source={findSource} top={docked ? `${topInset + 8}px` : 'calc(var(--ltm-safe-top, 0px) + 3.75rem)'} />
+      )}
+
+      {backPage !== null && (
+        <ReaderBackChipBlock label={`Back to page ${backPage}`} onBack={goBack} onDismiss={forgetBack} raised={focusMode} />
       )}
 
       {focusMode && !loading && !error && (
@@ -2004,7 +1922,7 @@ export default function PdfDocumentBlock({
           pageNumber={pageNumber}
           numPages={numPages}
           visible={scrubberVisible}
-          onSeek={(page, immediate) => { setPageNumber(page); scrollToPage(page, immediate) }}
+          onSeek={scrollToPage}
         />
       )}
     </div>

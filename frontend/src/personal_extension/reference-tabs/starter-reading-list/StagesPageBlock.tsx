@@ -24,7 +24,7 @@ export default function StagesPageBlock({
 }) {
   const { status, records, unreadable, error, reload } = library
   return (
-    <TabPageBlock title="Stages" description="Drag a book to where it stands now." actions={[{ key: 'add', label: 'Add book', icon: Plus, primary: true, onClick: () => onAdd('to-read') }]}>
+    <TabPageBlock title="Stages" description="Move a book to where it stands now." actions={[{ key: 'add', label: 'Add book', icon: Plus, primary: true, onClick: () => onAdd('to-read') }]}>
       <DataStateBlock
         status={status}
         error={error}

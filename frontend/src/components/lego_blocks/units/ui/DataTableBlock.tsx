@@ -6,6 +6,7 @@ import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowM
 import DataTableFilterMenuBlock from '@/components/lego_blocks/units/ui/DataTableFilterMenuBlock'
 import { useWheelScrollCaptureBlock } from '@/components/lego_blocks/hooks/shared/useWheelScrollCaptureBlock'
 import { useWindowedRowsBlock } from '@/components/lego_blocks/hooks/shared/useWindowedRowsBlock'
+import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHoldForMenuBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import {
@@ -317,6 +318,7 @@ export function DataTableBlock<T>({
   className?: string
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const hold = useHoldForMenuBlock()
   const bodyRef = useRef<HTMLTableSectionElement>(null)
   const pageHeadRef = useRef<HTMLDivElement>(null)
   const headCells = useRef<Array<HTMLTableCellElement | null>>([])
@@ -426,7 +428,10 @@ export function DataTableBlock<T>({
   if (rows.length === 0 && empty) return <>{empty}</>
 
   const width = shown.length + (rowActions ? 1 : 0)
-  const pad = dense ? 'px-3.5 py-1.5' : 'px-3.5 py-3'
+  // A phone's table is squeezed, not wide: its first column, the name, takes what the others leave.
+  const isSqueezed = isPhone && !tableWidth && !naturalWidth
+  const padX = isSqueezed ? 'px-2 first:pl-3.5 last:pr-3.5' : 'px-3.5'
+  const pad = cn(padX, dense ? 'py-1.5' : 'py-3')
   const pinned = pins > 0
   const pinClass = (index: number, isHead = false) => cn(
     isHead && (maxHeight || headerSticksToPage) && 'bg-card',
@@ -596,11 +601,12 @@ export function DataTableBlock<T>({
               key={column.key}
               ref={(cell) => { headCells.current[index] = cell }}
               scope="col"
-              style={{ ...(column.width ? { width: column.width } : {}), ...pinStyle(index) }}
+              style={{ ...(isSqueezed && index === 0 ? { width: '100%' } : column.width ? { width: column.width } : {}), ...pinStyle(index) }}
               title={column.headerTitle}
               aria-sort={active ? (sort!.direction === 'asc' ? 'ascending' : 'descending') : undefined}
               className={cn(
-                'whitespace-nowrap px-3.5 py-2.5 text-label font-medium text-muted-foreground',
+                padX,
+                'whitespace-nowrap py-2.5 text-label font-medium text-muted-foreground',
                 column.align === 'right' ? 'text-right' : 'text-left',
                 column.headerClassName,
                 pinClass(index, true),
@@ -682,7 +688,7 @@ export function DataTableBlock<T>({
       >
         <table {...table}>
           {headerSticksToPage ? <colgroup>{shown.map(column => <col key={column.key} style={column.width ? { width: column.width } : undefined} />)}{rowActions && <col className="w-10" />}</colgroup> : head}
-          <tbody ref={bodyRef}>
+          <tbody ref={bodyRef} {...(onRowContextMenu ? hold : undefined)}>
             {windowed.above > 0 && <tr aria-hidden data-stand-in="above" style={{ height: windowed.above }}><td colSpan={width} className="p-0" /></tr>}
             {drawn.slice(windowed.start, windowed.end).map(line => (line.kind === 'group' ? drawGroup(line) : drawRow(line.item, line.position)))}
             {windowed.below > 0 && <tr aria-hidden data-stand-in="below" style={{ height: windowed.below }}><td colSpan={width} className="p-0" /></tr>}

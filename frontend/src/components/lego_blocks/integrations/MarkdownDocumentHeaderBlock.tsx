@@ -136,6 +136,8 @@ export default function MarkdownDocumentHeaderBlock({
 }) {
   // On the iPhone every header control is a 44pt square (\`.ltm-touch-target\`); the glyphs stay their size.
   const phoneTap = isIosPhone ? 'ltm-touch-target inline-flex items-center justify-center rounded-full active:bg-muted' : undefined
+  // Five controls leave the phone's name little room: there it goes without its icon and its .md.
+  const shownName = isIosPhone ? filename.replace(/\.md$/i, '') : filename
   const canOpenAsNotebook = !isEditing && !!onOpenAsNotebook && path.toLowerCase().endsWith('.md') && !isExcalidrawDoc
   // The phone keeps one row: the name, edit (or Done) and the menu. Details and the notebook view,
   // used less, go to the top of the menu.
@@ -195,7 +197,7 @@ export default function MarkdownDocumentHeaderBlock({
       >
         <div className="min-w-0 flex-1">
           <div className="flex w-full min-w-0 items-center gap-2">
-            <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+            {!isIosPhone && <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />}
             {isEditing && canRenameInHeader && isHeaderRenameActive ? (
               <InputBlock bare
                 ref={headerRenameInputRef}
@@ -238,13 +240,13 @@ export default function MarkdownDocumentHeaderBlock({
               <button
                 type="button"
                 onClick={() => { openFileInNewTabOrch(path); onClose() }}
-                className="min-w-0 truncate text-left font-medium underline-offset-4 hover:underline"
+                className="ltm-touch-reach min-w-0 text-left font-medium underline-offset-4 hover:underline"
                 title="Open in vault"
               >
-                {filename}
+                <span className="block truncate">{shownName}</span>
               </button>
             ) : (
-              <span className="truncate font-medium">{filename}</span>
+              <span className="truncate font-medium">{shownName}</span>
             )}
             {isLinkedDocument && (
               <span className="shrink-0 rounded-full border border-border px-1.5 py-0.5 text-micro font-medium text-muted-foreground" title="From a linked folder. It can be read here and is never changed.">
@@ -296,7 +298,7 @@ export default function MarkdownDocumentHeaderBlock({
                 <button
                   onClick={() => onOpenAsNotebook?.(path)}
                   disabled={loading || !!error}
-                  className={cn('rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
+                  className={cn('ltm-touch-reach rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
                   aria-label="Notebook view"
                 >
                   <BookOpenText className="h-4 w-4" />
@@ -314,7 +316,7 @@ export default function MarkdownDocumentHeaderBlock({
                     <button
                       onClick={() => startEditing()}
                       disabled={loading || !!error}
-                      className={cn('rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
+                      className={cn('ltm-touch-reach rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
                       aria-label="Edit file"
                     >
                       <APP_ICONS.edit className="h-4 w-4" />
@@ -331,7 +333,7 @@ export default function MarkdownDocumentHeaderBlock({
                   <button
                     onClick={() => startEditing()}
                     disabled={loading || !!error}
-                    className={cn('rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
+                    className={cn('ltm-touch-reach rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50', phoneTap)}
                     aria-label="Edit file"
                   >
                     <APP_ICONS.edit className="h-4 w-4" />
@@ -378,7 +380,7 @@ export default function MarkdownDocumentHeaderBlock({
                   <button
                     type="button"
                     onClick={() => setExcalidrawImmersive(true)}
-                    className={cn('rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', phoneTap)}
+                    className={cn('ltm-touch-reach rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', phoneTap)}
                     aria-label="Focus canvas"
                   >
                     <APP_ICONS.expand className="h-4 w-4" />
@@ -410,7 +412,7 @@ export default function MarkdownDocumentHeaderBlock({
                   onClick={() => { void closeDocument() }}
                   className={cn(
                     'transition-colors hover:bg-muted',
-                    isIosPhone ? cn('rounded-md p-1.5', phoneTap) : 'rounded-lg p-1.5',
+                    isIosPhone ? cn('rounded-md p-1.5', phoneTap) : 'ltm-touch-reach rounded-lg p-1.5',
                   )}
                   aria-label="Close"
                 >

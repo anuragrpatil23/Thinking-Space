@@ -22,7 +22,7 @@ export function PhoneListSectionHeaderBlock({ children, className }: {
 }) {
   return (
     <p className={cn(
-      'px-4 pb-2 pt-6 text-body font-normal uppercase tracking-[0.06em] text-muted-foreground',
+      'px-4 pb-2 pt-6 text-body font-medium text-muted-foreground',
       className,
     )}>
       {children}
@@ -86,7 +86,8 @@ export function PhoneListRowBlock({
       )}
     >
       {icon}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {/* A name goes on over a second line: a phone has no hover to show the rest of it. */}
+      <span className={cn('min-w-0 flex-1', typeof label === 'string' ? 'line-clamp-2 leading-snug' : 'truncate')}>{label}</span>
       {trailing !== undefined && trailing !== null && (
         <span className="shrink-0 text-title tabular-nums text-muted-foreground">{trailing}</span>
       )}
@@ -202,7 +203,7 @@ export function PhoneLargeTitleBlock({ title, trailing, compactTitle, below }: {
       </div>
       <h1
         ref={titleRef}
-        className="px-4 pb-1 text-4xl font-bold leading-[1.15] tracking-[-0.02em] text-foreground"
+        className="px-4 pb-2 text-4xl font-bold leading-[1.15] tracking-[-0.02em] text-foreground"
       >
         {title}
       </h1>

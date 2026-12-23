@@ -1816,7 +1816,7 @@ function VaultExplorerBlockInner({
                       window.requestAnimationFrame(() => calmSearchInputRef.current?.focus())
                     }}
                     className={cn(
-                      'rounded-lg p-1.5 transition-colors hover:bg-muted hover:text-foreground',
+                      'ltm-touch-target inline-flex items-center justify-center rounded-lg p-1.5 transition-colors hover:bg-muted hover:text-foreground',
                       calmSearchFolded ? 'text-muted-foreground' : 'bg-muted text-foreground',
                     )}
                   >
@@ -2162,7 +2162,7 @@ function VaultExplorerBlockInner({
           ...(showFileActions ? [
             { key: 'sep1', kind: 'separator' as const },
             { key: 'open-tab', label: 'Open in New Tab', disabled: !onOpenInNewTab, onClick: () => { void runContextAction(onOpenInNewTab ? () => onOpenInNewTab(filePath) : undefined) } },
-            { key: 'open-win', label: 'Open in New Window', disabled: !onOpenInNewWindow, onClick: () => { void runContextAction(onOpenInNewWindow ? () => onOpenInNewWindow(filePath) : undefined) } },
+            ...(onOpenInNewWindow ? [{ key: 'open-win', label: 'Open in New Window', onClick: () => { void runContextAction(() => onOpenInNewWindow(filePath)) } }] : []),
             { key: 'open-ruled-notebook', label: 'Notebook view', disabled: !onOpenFileAsRuledNotebook || !canOpenFileAsRuledNotebook, onClick: () => { if (onOpenFileAsRuledNotebook && canOpenFileAsRuledNotebook) onOpenFileAsRuledNotebook(filePath) } },
             { key: 'show-in-graph', label: 'Show in graph', disabled: !onShowInGraph, onClick: () => { if (onShowInGraph) onShowInGraph(filePath, 'file') } },
             { key: 'duplicate', label: 'Duplicate', disabled: !onDuplicateFile, onClick: () => { void runContextAction(onDuplicateFile ? () => onDuplicateFile(filePath) : undefined, { refreshPath: parentPath }) } },

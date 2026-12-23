@@ -80,7 +80,7 @@ export function CoursePanelBlock({ studying, course, onClose, onAdded }: { study
         <NumberFieldBlock label="To pass" value={pass} onChange={setPass} min={0} max={100} unit="%" />
       </FieldRowBlock>
       <NumberFieldBlock label="An evening is" value={evening} onChange={setEvening} min={10} max={300} step={5} unit="min" />
-      <FileDropBlock tab={TAB} folder={FILES} accept=".pdf" label={lectures || 'Drop your lectures here'} hint="One PDF. Each question can point to the page that answers it." onSaved={(saved) => { const file = saved.find(entry => entry.path)?.path?.split('/').pop(); if (file) setLectures(file) }} />
+      <FileDropBlock tab={TAB} folder={FILES} accept=".pdf" label={lectures || 'Your lectures'} hint="One PDF. Each question can point to the page that answers it." onSaved={(saved) => { const file = saved.find(entry => entry.path)?.path?.split('/').pop(); if (file) setLectures(file) }} />
     </SidePanelBlock>
   )
 }

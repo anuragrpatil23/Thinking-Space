@@ -15,7 +15,7 @@ import {
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import {
-  MarkdownDocumentConflictError,
+  MarkdownDocumentConflictError, documentErrorWordsBlock,
   readMarkdownDocument,
   saveMarkdownDocument,
 } from '@/services/orchestrators/markdownDocumentsOrch'
@@ -382,7 +382,7 @@ function MarkdownTextDocumentRuntimeBlock({
       setBaseHash(data.hash)
       setSizeBytes(data.size)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load file')
+      setError(documentErrorWordsBlock(err))
       setContent(null)
       setDraft('')
       setBaseMtime(null)
