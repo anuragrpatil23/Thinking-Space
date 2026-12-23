@@ -22,6 +22,17 @@ While something is searched for, folding is remembered under that search (`foldI
 
 `tableValuesBlock.ts` decides what a column holds by looking at its first filled rows. The trap is `sortValue`: often it is a rank (a status, 0 to 3), so it is taken for the figure only at the right, where figures stand. A copy may fall back on the words of the drawn cell; a sum, a filter and Find never do, so that no cell is drawn off screen for them.
 
+## In a note
+
+A table in a note that is being read is this table too (`NoteTableBlock.tsx`, the `table` of the note's markdown; `inText` on `DataTableBlock`). Nothing it does is written to the note.
+
+- **What the markdown made of the cells is drawn as it is**, so links, code and pictures are the note's own. `noteTableBlock.ts` guesses from the words what a column holds; every filled cell must be a figure in one unit, or it stays words.
+- **The note's words must stay the same words in the same order**, because highlights are found by them. What the table says itself (tools, totals, "No rows match") carries `data-not-text`, an empty cell shows nothing, and `noteTextBlock.ts` puts sorted rows back in the file's order for whoever reads the text. Find, highlights and the reading pacer all go by it.
+- **Every row stands on the page** (no windowing), for Find in the note and for print. Past 5,000 cells, on a phone, or when the table's code fails, the plain table of before is drawn.
+- **A press selects nothing.** A drag within a cell is the browser's own selection of words; only one into another cell selects cells, so the note's keys and hold-to-edit stay as they are.
+- **It reads as the text does** (`[data-in-text]` in `themes/table.css`): the note's own size, close rows, headings in ink whose words can be selected. In a small table a heading's arrow takes no room and comes under the pointer. On paper a wide table wraps instead of sliding.
+- The code is loaded when a note has a table, never at startup.
+
 ## Changing cells
 
 `tableEditBlock.ts` reads words as a column stores them and refuses what does not fit; it never guesses ("1,2" is neither 1.2 nor 12). `useTableEditsBlock.ts` hands changes to the page and keeps what can be taken back.

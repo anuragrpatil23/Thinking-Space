@@ -33,7 +33,7 @@ export interface ReadingPacerSurfaceBlock {
 }
 
 const COUNTS = /[\p{L}\p{N}]/u
-const SKIP = 'script, style, noscript, [data-pacer-skip]'
+const SKIP = 'script, style, noscript, [data-pacer-skip], [data-not-text]'
 
 const frames = () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
 

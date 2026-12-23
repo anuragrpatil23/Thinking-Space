@@ -75,6 +75,7 @@ The rest is off until asked for.
 | have two tables with the same columns in one tab | `layoutId="…"` on each, or they share widths and sort; `layoutId={false}` remembers nothing |
 | say what the rows are in the count beside Columns ("36 plants") | `rowWord="plants"` |
 | know that a group was folded, to remember it | `onGroupFold` |
+| stand in a text that is read: words can be selected in a cell, a drag into another selects cells, Cmd+F stays the page's | `inText` |
 | show or leave out the tab with Find, Columns and the chart | `tools`, `tools={false}` (the page has a search of its own) |
 | show only the first few | `limit`, with a "Show 12 more" line |
 | set it inside a panel or sheet of your own | `bare` |

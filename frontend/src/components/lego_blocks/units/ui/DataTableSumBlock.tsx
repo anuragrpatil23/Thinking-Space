@@ -114,7 +114,7 @@ export function DataTableSumBlock({ store, frame, sumOf, said, children }: {
   )
   return (
     <>
-      <span role="status" className="sr-only">{said || rested}</span>
+      <span role="status" data-not-text="" className="sr-only">{said || rested}</span>
       {inTab && <span ref={own} aria-hidden={isShown || undefined} data-table-sum={isShown ? '' : undefined} className={cn('whitespace-nowrap tabular-nums', !isShown && 'ltm-table-rows')}>{isShown ? seen : children}</span>}
       {isShown && (!inTab || !isInSight) && <FloatingBar frame={frame}>{seen}</FloatingBar>}
     </>

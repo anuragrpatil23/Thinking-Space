@@ -10,6 +10,7 @@
 // Highlight objects rather than owning (and clobbering) a registry entry.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { isNoteTextBlock, touchesNoteTextBlock } from '@/components/lego_blocks/units/noteTextBlock'
 import {
   findNoteMatchesBlock,
   sameNoteFindQueryBlock,
@@ -38,7 +39,7 @@ function findRanges(root: HTMLElement, query: NoteFindQuery): Range[] {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: node => {
       const tag = node.parentElement?.tagName
-      return tag === 'SCRIPT' || tag === 'STYLE' ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+      return tag === 'SCRIPT' || tag === 'STYLE' || !isNoteTextBlock(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
     },
   })
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -145,7 +146,7 @@ export function useNoteFindInViewBlock(enabled: boolean, queryInput: NoteFindQue
     }
 
     schedule()
-    const observer = new MutationObserver(schedule)
+    const observer = new MutationObserver((changes) => { if (touchesNoteTextBlock(changes)) schedule() })
     observer.observe(root, { childList: true, subtree: true, characterData: true })
     return () => {
       observer.disconnect()
