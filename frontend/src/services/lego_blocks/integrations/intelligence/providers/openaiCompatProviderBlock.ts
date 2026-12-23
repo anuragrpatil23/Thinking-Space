@@ -153,6 +153,7 @@ export class OpenaiCompatProviderBlock implements IntelligenceProvider {
       body: JSON.stringify(body),
       requestId: request.requestId,
       jobId: request.jobId,
+      ...(request.onlyThisComputer ? { onlyThisComputer: true } : {}),
     }, signal)
     const latencyMs = performance.now() - startedAt
     if (!res.ok) {
