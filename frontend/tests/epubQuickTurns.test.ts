@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { finishActiveEpubFlipBlock, flipEpubPageBlock, type EpubPageFlipRendererBlock } from '@/components/lego_blocks/units/epubPageFlipBlock'
+import { untilBlock } from './helpers/untilBlock'
 
 afterEach(() => { finishActiveEpubFlipBlock(); document.body.innerHTML = ''; vi.unstubAllGlobals() })
 
@@ -26,7 +27,7 @@ describe('quick page turns in an EPUB', () => {
       turning -= 1
     }
     await Promise.all(Array.from({ length: 5 }, () => flipEpubPageBlock({ renderer, stage, direction: 1, spread: true, paper: '#fff', night: false, turn })))
-    await vi.waitFor(() => expect(page).toBe(6), { timeout: 3000 })
+    await untilBlock(() => expect(page).toBe(6))
     expect(most).toBe(1)
   })
 })
