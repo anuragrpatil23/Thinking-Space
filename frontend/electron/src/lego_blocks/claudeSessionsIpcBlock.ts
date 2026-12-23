@@ -40,8 +40,18 @@ export function registerClaudeSessionsIpcBlock(): void {
       });
       child.stdin?.end(stdin ?? '');
     }),
+    // Takes no lock a session's own git could trip over, and starts no program the repository names.
+    git: (folder, args) => new Promise((resolve, reject) => {
+      execFile('git', ['--no-optional-locks', '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-C', folder, ...args], {
+        cwd: resolveChildCwdBlock(), timeout: 20_000, maxBuffer: 16 * 1024 * 1024, env: { ...process.env, LC_ALL: 'C' },
+      }, (error, stdout, stderr) => {
+        if (error) reject(new Error(stderr || error.message));
+        else resolve(stdout);
+      });
+    }),
   });
   ipcMain.handle('claudeSessions:list', async () => tabs.list());
+  ipcMain.handle('claudeSessions:leftovers', async () => tabs.leftovers());
   ipcMain.handle('claudeSessions:show', async (_event, id: unknown) => tabs.show(id));
 
   // Start one. A page asks; main makes what it starts with, and the person says yes to it, folder and first message in full.
