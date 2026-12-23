@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildQueueGroupsBlock,
-  confidenceBandBlock,
   latestProposalsBlock,
   parseProposalLogBlock,
   serializeProposalBlock,
@@ -26,15 +25,6 @@ function makeProposal(overrides: Partial<AssignmentProposalBlock> = {}): Assignm
     ...overrides,
   }
 }
-
-describe('confidence bands', () => {
-  it('splits at the documented boundaries', () => {
-    expect(confidenceBandBlock(0.85)).toBe('high')
-    expect(confidenceBandBlock(0.84)).toBe('medium')
-    expect(confidenceBandBlock(0.6)).toBe('medium')
-    expect(confidenceBandBlock(0.59)).toBe('low')
-  })
-})
 
 describe('latestProposalsBlock', () => {
   it('lets a re-proposal supersede the earlier one', () => {

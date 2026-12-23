@@ -78,7 +78,7 @@ class FakeVaultFS {
 const fakeFs = new FakeVaultFS()
 vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({ getVaultFS: () => fakeFs }))
 
-const { fileClaimsOrch, fileTopicOrch, listFiledLatelyOrch, mergeLinesOrch, takeBackNewLineOrch, unfileSessionsOrch } = await import('@/services/orchestrators/sessionFilingOrch')
+const { fileClaimsOrch, fileSessionOrch, fileTopicOrch, mergeLinesOrch, takeLineAwayOrch, unfileSessionsOrch } = await import('@/services/orchestrators/sessionFilingOrch')
 const { getUndertakingBlock, listUndertakingsBlock, writeSectionBlock } = await import('@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock')
 const { appendProposalsBlock } = await import('@/services/lego_blocks/integrations/assignmentLogStoreBlock')
 const { createUndertakingOrch } = await import('@/services/orchestrators/assignmentQueueOrch')
@@ -161,6 +161,9 @@ const S = 'aaaaaaaa-1111-4111-8111-111111111111'
 const claim = (key: string, proposedAt: string, more: object = {}) => appendProposalsBlock('F9', [{ sessionId: S, projectId: 'F9', target: { kind: 'existing', key }, confidence: 1, rationale: '', proposedBy: 'in-session', proposedAt, ...more }])
 const sitting = (sessionId: string, day: number, more: Partial<ProjectSessionDigest> = {}) => seedChain(makeChain({ sessionId, startedIso: `2026-12-${day}T10:00:00.000Z`, endedIso: `2026-12-${day}T12:00:00.000Z`, date: `2026-12-${day}`, ...more }))
 
+/** What the log says was filed without anyone asking. */
+const filedByItself = () => [...fakeFs.files].filter(([path]) => path.includes('/assignment-log/')).flatMap(([, text]) => text.trim().split('\n').map(row => JSON.parse(row))).filter(row => row.decidedBy === 'auto')
+
 beforeEach(() => {
   fakeFs.reset()
 })
@@ -174,7 +177,7 @@ describe('filing by itself', () => {
     expect(await fileClaimsOrch('F9')).toEqual([{ sessionId: S, keys: ['a'] }])
     expect(on(S)).toEqual(['a'])
     expect(line('a')!.head).toBe('It binds on capacity.')
-    expect(await listFiledLatelyOrch('F9')).toMatchObject([{ sessionId: S, key: 'a' }])
+    expect(filedByItself()).toMatchObject([{ sessionId: S, correctedTo: { key: 'a' } }])
     const before = new Map(fakeFs.files)
     expect(await fileClaimsOrch('F9')).toEqual([])
     expect(new Map(fakeFs.files)).toEqual(before)
@@ -229,7 +232,6 @@ describe('filing by itself', () => {
     const undo = await unfileSessionsOrch('F9', 'a', [S])
     await fileClaimsOrch('F9')
     expect(on(S)).toEqual([])
-    expect(await listFiledLatelyOrch('F9')).toEqual([])
     await undo()
     expect(on(S)).toEqual(['a'])
     // A record made anew without it gets the person's choice back.
@@ -241,6 +243,16 @@ describe('filing by itself', () => {
     await claim('a', '2026-12-11T11:00:00Z', { sessionId: 'hand' })
     await fileClaimsOrch('F9')
     expect(on('hand')).toEqual(['b'])
+  })
+
+  it('files a session under another project\'s line, moves it, and undoes that', async () => {
+    sitting(S, 10, { undertaking: ['f9-dell'] })
+    const undo = await fileSessionOrch({ projectId: 'F9', sessionId: S, from: 'f9-dell', to: 'other-dell' })
+    expect(on(S)).toEqual(['other-dell'])
+    await fileClaimsOrch('F9')
+    expect(on(S)).toEqual(['other-dell'])
+    await undo()
+    expect(on(S)).toEqual(['f9-dell'])
   })
 
   it('puts a topic and the time each session was on it under a line', async () => {
@@ -260,13 +272,13 @@ describe('fixing it', () => {
     sitting(S, 10)
     await claim('a', '2026-12-10T11:00:00Z')
     await fileClaimsOrch('F9')
-    const undo = await takeBackNewLineOrch('F9', 'a')
+    const undo = await takeLineAwayOrch('F9', 'a')
     expect([line('a'), on(S)]).toEqual([null, []])
     await undo()
     expect([line('a')!.isNew, on(S)]).toEqual([true, ['a']])
     await updateUndertakingFieldsOrch('F9', 'a', { title: 'Renamed' })
     expect(line('a')!.isNew).toBeUndefined()
-    await expect(takeBackNewLineOrch('F9', 'a')).rejects.toThrow('not a new one')
+    await expect(takeLineAwayOrch('F9', 'a')).rejects.toThrow('sessions under this line')
   })
 
   it('merges one line into another, keeps its words and its address, and undoes it', async () => {

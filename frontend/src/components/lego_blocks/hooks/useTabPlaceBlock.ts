@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useRouteStateBlock } from '@/components/lego_blocks/hooks/shared/useRouteStateBlock'
 import { personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 
@@ -23,4 +24,16 @@ export function useTabPlaceBlock<T>(tabId: string, initial: T): [T, (next: T | (
     set({ place: JSON.stringify(resolved) })
   }, [set])
   return [value, setPlace]
+}
+
+/**
+ * Goes to another tab, at the place given: `openTab('threads', { page: 96, side: null })`. Back returns
+ * here. The place is what that tab keeps with useTabPlaceBlock; without one it opens as it was left.
+ */
+export function useOpenTabBlock(): (tabId: string, place?: unknown) => void {
+  const navigate = useNavigate()
+  return useCallback((tabId, place) => {
+    const route = personalTabRouteBlock(tabId)
+    navigate(place === undefined ? route : `${route}?${new URLSearchParams({ place: JSON.stringify(place) })}`)
+  }, [navigate])
 }

@@ -19,11 +19,7 @@
  * Pure shape and arithmetic here; the store writes it.
  */
 
-import {
-  confidenceBandBlock,
-  type ConfidenceBandBlock,
-  type ProposalTargetBlock,
-} from '@/services/lego_blocks/units/assignmentProposalBlock'
+import { type ProposalTargetBlock } from '@/services/lego_blocks/units/assignmentProposalBlock'
 
 export type VerdictKindBlock =
   /** Applied as proposed. */
@@ -70,55 +66,6 @@ export interface AssignmentVerdictBlock {
    */
   proposedBy: string
   at: string
-}
-
-export interface BandCalibrationBlock {
-  band: ConfidenceBandBlock
-  accepted: number
-  modified: number
-  rejected: number
-  /** accepted / total. NaN-free: an untested band reports 0 and a rate of 0,
-   *  which reads as "not earned yet" rather than "perfect". */
-  acceptRate: number
-  total: number
-}
-
-/**
- * How well each band has done — the input to any decision about auto-applying.
- *
- * Only human verdicts count. Including `auto` rows would let the policy grade
- * its own homework: an auto-applied proposal that nobody corrected is recorded
- * as an accept, so a band that started auto-applying would keep confirming
- * itself with rows no human ever looked at. Undo of an auto row *is* a human
- * verdict, and lands as its own `modify`/`reject`, which is how a bad band
- * loses its rate back.
- */
-export function calibrateBandsBlock(
-  verdicts: AssignmentVerdictBlock[],
-): BandCalibrationBlock[] {
-  const bands: ConfidenceBandBlock[] = ['high', 'medium', 'low']
-  const tally = new Map<ConfidenceBandBlock, BandCalibrationBlock>(
-    bands.map(band => [
-      band,
-      { band, accepted: 0, modified: 0, rejected: 0, acceptRate: 0, total: 0 },
-    ]),
-  )
-
-  for (const verdict of verdicts) {
-    if (verdict.decidedBy !== 'queue') continue
-    if (!verdict.proposed) continue
-    const row = tally.get(confidenceBandBlock(verdict.confidence))
-    if (!row) continue
-    row.total += 1
-    if (verdict.verdict === 'accept') row.accepted += 1
-    else if (verdict.verdict === 'modify') row.modified += 1
-    else row.rejected += 1
-  }
-
-  for (const row of tally.values()) {
-    row.acceptRate = row.total ? row.accepted / row.total : 0
-  }
-  return bands.map(band => tally.get(band)!)
 }
 
 // ── JSONL transport ────────────────────────────────────────────────────────
@@ -208,49 +155,6 @@ export function parseVerdictLogBlock(content: string): VerdictLogReadBlock {
 
 export function serializeVerdictBlock(verdict: AssignmentVerdictBlock): string {
   return JSON.stringify(verdict)
-}
-
-/** Month bucket a verdict files under, so the log stays readable by hand and no
- *  single file grows without bound. Derived from the timestamp, never stored. */
-/**
- * Accept rate per author — the measurement `proposedBy` exists for.
- *
- * Only rows a human actually judged and that had something on the table count:
- * an `auto` row grades the policy, not the proposer, and a disposition with no
- * proposal is not evidence about anyone. Rows predating the field carry an
- * empty author and are reported under `unknown` rather than dropped, so the
- * denominator stays honest while the history ages out.
- */
-export interface AuthorAccuracyBlock {
-  proposedBy: string
-  accepted: number
-  modified: number
-  rejected: number
-  total: number
-  acceptRate: number
-}
-
-export function accuracyByAuthorBlock(
-  verdicts: AssignmentVerdictBlock[],
-): AuthorAccuracyBlock[] {
-  const tally = new Map<string, AuthorAccuracyBlock>()
-  for (const verdict of verdicts) {
-    if (verdict.decidedBy !== 'queue') continue
-    if (!verdict.proposed) continue
-    const author = verdict.proposedBy || 'unknown'
-    let row = tally.get(author)
-    if (!row) {
-      row = { proposedBy: author, accepted: 0, modified: 0, rejected: 0, total: 0, acceptRate: 0 }
-      tally.set(author, row)
-    }
-    row.total += 1
-    if (verdict.verdict === 'accept') row.accepted += 1
-    else if (verdict.verdict === 'modify') row.modified += 1
-    else row.rejected += 1
-  }
-  const out = [...tally.values()]
-  for (const row of out) row.acceptRate = row.total ? row.accepted / row.total : 0
-  return out.sort((a, b) => b.total - a.total || a.proposedBy.localeCompare(b.proposedBy))
 }
 
 export function verdictMonthBlock(at: string): string {

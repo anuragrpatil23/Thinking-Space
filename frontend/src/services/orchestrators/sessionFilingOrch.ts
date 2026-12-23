@@ -123,16 +123,33 @@ export async function markLineSeenOrch(projectId: string, key: string): Promise<
   if (record?.isNew) await writeUndertakingBlock(projectId, { ...record, isNew: false })
 }
 
+/**
+ * Put a sitting under a line, in place of `from` when it is given. The line can
+ * be another project's: a study done from one folder can belong to the index of
+ * another. The answer undoes it.
+ */
+export async function fileSessionOrch({ projectId, sessionId, from = null, to }: { projectId: string; sessionId: string; from?: string | null; to: string }): Promise<() => Promise<void>> {
+  const digest = (await listProjectSessionDigestsBlock(projectId)).find(entry => entry.sessionId === sessionId)
+  if (!digest) throw new Error('The record of this session is not there any more.')
+  await appendVerdictsBlock([byPerson(projectId, sessionId, from, to)])
+  await patchSessionUndertakingBlock(projectId, sessionId, union(digest.undertaking.filter(key => key !== from), [to]))
+  return () => putBack(projectId, [{ sessionId, undertaking: digest.undertaking }])
+}
+
 /** Take sittings out of a line; they are not filed there again. The answer undoes it. */
 export async function unfileSessionsOrch(projectId: string, key: string, sessionIds: string[]): Promise<() => Promise<void>> {
   const before = await relabel(projectId, key, null, new Set(sessionIds))
   return () => putBack(projectId, before)
 }
 
-/** Take back a line that was added by itself. What was filed under it is unfiled again. The answer undoes it. */
-export async function takeBackNewLineOrch(projectId: string, key: string): Promise<() => Promise<void>> {
+/**
+ * Take a line away: one that was added by itself, whose sessions are unfiled
+ * again, or one with nothing under it. The answer undoes it.
+ */
+export async function takeLineAwayOrch(projectId: string, key: string): Promise<() => Promise<void>> {
   const record = await getUndertakingBlock(projectId, key)
-  if (!record?.isNew) throw new Error('This line is not a new one any more, so it is not taken away. Merge it into another instead.')
+  if (!record) throw new Error('This line is not there any more.')
+  if (!record.isNew && (await listProjectSessionDigestsBlock(projectId)).some(({ undertaking }) => undertaking.includes(record.key))) throw new Error('There are sessions under this line, so it is not taken away. Merge it into another instead.')
   const before = await relabel(projectId, record.key, null)
   await deleteUndertakingBlock(projectId, record.key)
   return async () => {
@@ -178,16 +195,4 @@ export async function mergeLinesOrch(projectId: string, fromKey: string, intoKey
     await putBack(projectId, before)
     await writeUndertakingBlock(projectId, into)
   }
-}
-
-export interface FiledLatelyBlock { sessionId: string; key: string; at: string }
-
-/** What was filed by itself in a project and still stands, the latest first. */
-export async function listFiledLatelyOrch(projectId: string, limit = 20): Promise<FiledLatelyBlock[]> {
-  const verdicts = (await readAllVerdictsBlock()).verdicts.filter(verdict => verdict.projectId === projectId)
-  const decided = new Set(verdicts.filter(verdict => verdict.decidedBy === 'queue').map(verdict => verdict.sessionId))
-  return verdicts
-    .flatMap(({ decidedBy, correctedTo, sessionId, at }) => (decidedBy === 'auto' && correctedTo?.kind === 'existing' && !decided.has(sessionId) ? [{ sessionId, key: correctedTo.key, at }] : []))
-    .sort((a, b) => b.at.localeCompare(a.at))
-    .slice(0, limit)
 }

@@ -268,10 +268,6 @@ export function setCachedProjectNamesBlock(names: Record<string, string>): void 
   _nameCache = names
 }
 
-export function readCachedProjectNamesBlock(): Record<string, string> {
-  return _nameCache
-}
-
 /** Canonical key → where this project's authored records live and what it calls
  *  them. Same warm-once shape as colors and names.
  *

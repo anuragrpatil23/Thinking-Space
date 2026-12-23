@@ -49,7 +49,7 @@ The type everything shares is `ParsedSession`, in `services/lego_blocks/units/ai
 | A summary per project and range | `services/orchestrators/aiActivityRangeSummaryOrch.ts` | Made from the chains. Behind "What you worked on" |
 | What files a claim, and what a person undoes, takes back or merges | `services/orchestrators/sessionFilingOrch.ts`; which claim speaks for which sitting is `units/sessionFilingBlock.ts`, and a session's answer comes in by `assignmentRecordOrch.ts` | A claim is filed when the sitting's digest is there, however late |
 | What still needs a home | `services/orchestrators/assignmentQueueOrch.ts` | Lists stored digests with no undertaking, with the proposals for them |
-| Undertakings, tasks, sections | `services/orchestrators/aiActivityUndertakingOrch.ts` | Everything an index of undertakings reads and writes: the `thinkspc` command, and the owner's private tab |
+| Undertakings and sections | `services/orchestrators/aiActivityUndertakingOrch.ts` | One undertaking with its sessions, and every change to one: the `thinkspc` command, and the owner's private tab |
 
 ## Where each layer is kept
 
@@ -88,5 +88,5 @@ All in `components/lego_blocks/`.
 | The transcript of a row | `integrations/ChainTranscriptSlideOverBlock.tsx` |
 | The phone Home tile | `integrations/AiActivityHomeTileBlock.tsx` |
 | "What you worked on" | `integrations/ThisWeekDigestBlock.tsx`, rows in `ProjectWorkRowBlock.tsx` |
-| What is unfiled, and what was suggested for it | `services/orchestrators/assignmentQueueOrch.ts`; `thinkspc ai_activity.assignment.queue` shows it. Its screen is in the owner's private tab (So Far) |
+| What is unfiled, and what was suggested for it | `services/orchestrators/assignmentQueueOrch.ts`; `thinkspc ai_activity.assignment.queue` shows it. The owner's private tab (So Far) only counts it |
 | Undertakings | `services/orchestrators/aiActivityUndertakingOrch.ts`; screens in the same private tab |

@@ -16,7 +16,6 @@
  "src/services/lego_blocks/integrations/mindmapBuilderBlock.ts": 1239,
  "src/services/lego_blocks/units/modelDiagramLayoutBlock.ts": 1561,
  "src/services/lego_blocks/units/rssFeedBlock.ts": 1198,
- "src/services/orchestrators/aiActivityUndertakingOrch.ts": 1320,
  "src/services/orchestrators/capabilityRouterOrch.ts": 1508,
  "src/services/orchestrators/fileSystemOrch.ts": 1162,
  "src/services/orchestrators/rssFeedOrch.ts": 1031,

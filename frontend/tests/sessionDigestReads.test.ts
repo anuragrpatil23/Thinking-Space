@@ -1,0 +1,53 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import { listProjectSessionDigestsBlock, patchSessionUndertakingBlock } from '@/services/lego_blocks/integrations/aiActivitySessionDigestStoreBlock'
+
+const RECORD = (title: string) => `---
+schemaVersion: 1
+projectId: P
+sessionId: s1
+path: a.jsonl
+date: "2026-12-20"
+source: claude-code
+startedIso: "2026-12-20T10:00:00.000Z"
+endedIso: "2026-12-20T11:00:00.000Z"
+hadClear: false
+msgCount: 3
+durationMs: 3600000
+activeDurationMs: 3600000
+model: test
+generator: local
+inputHash: h
+generatedAt: "2026-12-20T11:05:00.000Z"
+title: ${title}
+---
+
+# ${title}
+
+1. Something.
+`
+const PATH = 'ai-activity/sessions/P/s1.md'
+const files = new Map<string, { text: string; mtimeMs: number }>()
+const read = vi.fn(async (path: string) => files.get(path)!.text)
+const fs = {
+  read,
+  write: async (path: string, text: string) => { files.set(path, { text, mtimeMs: files.get(path)?.mtimeMs ?? 0 }) },
+  exists: async (path: string) => files.has(path),
+  mkdir: async () => undefined,
+  listFileStats: async () => [...files].map(([path, { text, mtimeMs }]) => ({ name: path.split('/').pop()!, mtimeMs, size: text.length })),
+}
+vi.mock('@/services/lego_blocks/integrations/fsBlock', async original => ({ ...await original<object>(), getVaultFS: () => fs }))
+
+beforeEach(() => { files.clear(); read.mockClear() })
+
+it('reads a record once, and again when its file or this app changed it', async () => {
+  const titles = async () => (await listProjectSessionDigestsBlock('P')).map(({ title, undertaking }) => [title, undertaking.join()])
+  files.set(PATH, { text: RECORD('One'), mtimeMs: 1 })
+  expect(await titles()).toEqual([['One', '']])
+  await titles()
+  expect(read).toHaveBeenCalledTimes(1)
+  files.set(PATH, { text: RECORD('Two'), mtimeMs: 2 })
+  expect(await titles()).toEqual([['Two', '']])
+  // Its own writing keeps the same time here, as two writes within one tick would.
+  await patchSessionUndertakingBlock('P', 's1', ['a'])
+  expect(await titles()).toEqual([['Two', 'a']])
+})

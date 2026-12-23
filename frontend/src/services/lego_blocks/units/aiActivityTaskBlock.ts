@@ -139,30 +139,6 @@ export function taskCategoryLabelBlock(code: string): string {
   return code.charAt(0) + code.slice(1).toLowerCase()
 }
 
-// Reference kinds are captured knowledge — Key things, Things to remember,
-// Execution learnings/mistakes, Missed ideas (permanent lessons). They never
-// have an open→worked lifecycle, so they don't wear the ◇/◆ engagement glyph
-// (an "open" mark would be meaningless on a record). Every other kind is an
-// open loop that can sit untouched (◇) or be engaged (◆).
-const REFERENCE_TASK_CODES = new Set(['KT', 'TT', 'EL', 'EM', 'MIDE'])
-
-/** True when the task is captured knowledge rather than an open loop — so the
- *  row shows no open/engaged glyph (its `→`/`←` link, if any, still shows). */
-export function taskIsReferenceBlock(code: string): boolean {
-  return REFERENCE_TASK_CODES.has(code)
-}
-
-// The finished dispositions. Both words appear because the two stores name the
-// same state differently — Thinking Space's `task_status: done`, F9's fallback
-// `status: completed` — and neither is worth rewriting to agree.
-const DONE_DISPOSITIONS = new Set(['done', 'completed'])
-
-/** True when the task is finished. A finished task wears no age (it is not late
- *  for anything) and no open-loop glyph. */
-export function taskIsDoneBlock(disposition: string): boolean {
-  return DONE_DISPOSITIONS.has(disposition)
-}
-
 /** The disposition, from `task_status` with `status` behind it. Lowercased so
  *  the two stores' casing can't produce two states with one meaning. */
 export function taskDispositionBlock(taskStatus: unknown, status: unknown): string {
@@ -236,22 +212,4 @@ export function parseTaskMarkdownBlock(content: string): Task | null {
     ticket: asString(parsed.ticket).trim().toUpperCase() || taskTicketBlock(key),
     disposition: taskDispositionBlock(parsed.task_status, parsed.status),
   }
-}
-
-/**
- * The markdown after the frontmatter — a task's own words.
- *
- * Separate from `parseTaskMarkdownBlock` because the index reads every task in
- * the project on every load and never wants the body; only the drawer, opening
- * one task, does.
- */
-export function taskBodyBlock(content: string): string {
-  const trimmed = content.trimStart()
-  if (!trimmed.startsWith('---')) return trimmed
-  const afterOpen = trimmed.indexOf('\n')
-  if (afterOpen === -1) return ''
-  const rest = trimmed.slice(afterOpen + 1)
-  const close = /^---\s*$/m.exec(rest)
-  if (!close) return ''
-  return rest.slice(close.index + close[0].length).replace(/^\n+/, '')
 }

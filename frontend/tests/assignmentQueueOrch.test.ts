@@ -3,7 +3,6 @@ import '@/services/orchestrators/assignmentQueueOrch'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ProjectSessionDigest } from '@/services/lego_blocks/units/aiActivitySessionDigestBlock'
 import {
-  parseProjectSessionDigestMarkdownBlock,
   sessionDigestVaultRelPathBlock,
   stringifyProjectSessionDigestMarkdownBlock,
 } from '@/services/lego_blocks/units/aiActivitySessionDigestBlock'
@@ -12,7 +11,6 @@ import {
   serializeUndertakingBlock,
   type UndertakingRecord,
 } from '@/services/lego_blocks/units/aiActivityUndertakingBlock'
-import { parseVerdictLogBlock } from '@/services/lego_blocks/units/assignmentVerdictBlock'
 import { parseProposalLogBlock } from '@/services/lego_blocks/units/assignmentProposalBlock'
 
 /**
@@ -100,12 +98,7 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
 
 const {
   createUndertakingOrch,
-  disposeSessionsOrch,
-  ensureBucketUndertakingOrch,
-  getAssignmentCalibrationOrch,
   getAssignmentQueueOrch,
-  listRecentAutoAppliedOrch,
-  mintFromSelectionOrch,
   proposeAssignmentsOrch,
 } = await import('@/services/orchestrators/assignmentQueueOrch')
 
@@ -151,11 +144,6 @@ function seedChain(digest: ProjectSessionDigest): void {
   )
 }
 
-function readChain(projectId: string, sessionId: string): ProjectSessionDigest | null {
-  const raw = fakeFs.files.get(sessionDigestVaultRelPathBlock(projectId, sessionId))
-  return raw ? parseProjectSessionDigestMarkdownBlock(raw) : null
-}
-
 function makeRecord(overrides: Partial<UndertakingRecord> = {}): UndertakingRecord {
   return {
     uuid: 'u-1',
@@ -188,16 +176,6 @@ function seedRecord(projectId: string, record: UndertakingRecord, fileName?: str
     `ai-activity/thinking-organizer/${projectId}/undertakings/${fileName ?? `${record.key}.md`}`,
     serializeUndertakingBlock(record),
   )
-}
-
-function readVerdicts() {
-  const out = []
-  for (const [path, content] of fakeFs.files) {
-    if (path.startsWith('ai-activity/assignment-log/')) {
-      out.push(...parseVerdictLogBlock(content).verdicts)
-    }
-  }
-  return out
 }
 
 function listRecords(projectId: string): UndertakingRecord[] {
@@ -267,152 +245,6 @@ describe('getAssignmentQueueOrch', () => {
   })
 })
 
-describe('disposeSessionsOrch', () => {
-  it('stamps the group and logs an accept when it lands where proposed', async () => {
-    seedRecord('F9', makeRecord())
-    seedChain(makeChain({ sessionId: 'c-1' }))
-    seedChain(makeChain({ sessionId: 'c-2' }))
-
-    const target = { kind: 'existing', key: 'f9-und-micron' } as const
-    const result = await disposeSessionsOrch({
-      sessionIds: ['c-1', 'c-2'],
-      projectId: 'F9',
-      proposed: target,
-      confidence: 0.9,
-      target,
-    })
-
-    expect(result.verdict).toBe('accept')
-    expect(result.stamped.sort()).toEqual(['c-1', 'c-2'])
-    expect(readChain('F9', 'c-1')?.undertaking).toEqual(['f9-und-micron'])
-    expect(readVerdicts().every(v => v.verdict === 'accept')).toBe(true)
-  })
-
-  it('logs a modify — with both sides — when the human retargets', async () => {
-    seedRecord('F9', makeRecord())
-    seedRecord('F9', makeRecord({ uuid: 'u-2', key: 'f9-und-hbm', title: 'HBM', sortOrder: 2 }))
-    seedChain(makeChain({ sessionId: 'c-1' }))
-
-    const result = await disposeSessionsOrch({
-      sessionIds: ['c-1'],
-      projectId: 'F9',
-      proposed: { kind: 'existing', key: 'f9-und-micron' },
-      confidence: 0.9,
-      target: { kind: 'existing', key: 'f9-und-hbm' },
-    })
-
-    expect(result.verdict).toBe('modify')
-    const [verdict] = readVerdicts()
-    expect(verdict.proposed).toEqual({ kind: 'existing', key: 'f9-und-micron' })
-    expect(verdict.correctedTo).toEqual({ kind: 'existing', key: 'f9-und-hbm' })
-  })
-
-  it('leaves a rejected chain undisposed but records that it was judged', async () => {
-    seedRecord('F9', makeRecord())
-    seedChain(makeChain({ sessionId: 'c-1' }))
-
-    const result = await disposeSessionsOrch({
-      sessionIds: ['c-1'],
-      projectId: 'F9',
-      proposed: { kind: 'existing', key: 'f9-und-micron' },
-      confidence: 0.5,
-      target: null,
-    })
-
-    expect(result.verdict).toBe('reject')
-    expect(readChain('F9', 'c-1')?.undertaking).toEqual([])
-    expect((await getAssignmentQueueOrch('F9')).undisposedCount).toBe(1)
-    expect(readVerdicts()).toHaveLength(1)
-  })
-
-  it('stamps as a union, so a chain can feed two undertakings and a re-run is a no-op', async () => {
-    seedRecord('F9', makeRecord())
-    seedRecord('F9', makeRecord({ uuid: 'u-2', key: 'f9-und-hbm', title: 'HBM', sortOrder: 2 }))
-    seedChain(makeChain({ sessionId: 'c-1', undertaking: ['f9-und-micron'] }))
-
-    await disposeSessionsOrch({
-      sessionIds: ['c-1'],
-      projectId: 'F9',
-      proposed: null,
-      confidence: 0,
-      target: { kind: 'existing', key: 'f9-und-hbm' },
-    })
-    expect(readChain('F9', 'c-1')?.undertaking).toEqual(['f9-und-micron', 'f9-und-hbm'])
-
-    const again = await disposeSessionsOrch({
-      sessionIds: ['c-1'],
-      projectId: 'F9',
-      proposed: null,
-      confidence: 0,
-      target: { kind: 'existing', key: 'f9-und-hbm' },
-    })
-    expect(again.stamped).toEqual([])
-    expect(readChain('F9', 'c-1')?.undertaking).toEqual(['f9-und-micron', 'f9-und-hbm'])
-  })
-
-  it('holds an attach to a key that does not exist rather than minting it', async () => {
-    seedChain(makeChain({ sessionId: 'c-1' }))
-    await expect(
-      disposeSessionsOrch({
-        sessionIds: ['c-1'],
-        projectId: 'F9',
-        proposed: null,
-        confidence: 0,
-        target: { kind: 'existing', key: 'f9-und-typoo' },
-      }),
-    ).rejects.toThrow(/Unknown undertaking/)
-    expect(listRecords('F9')).toHaveLength(0)
-    expect(readChain('F9', 'c-1')?.undertaking).toEqual([])
-  })
-
-  it('files a bucket verdict into a real record, so the chain is disposed of and not blank', async () => {
-    seedChain(makeChain({ sessionId: 'c-1' }))
-
-    const result = await disposeSessionsOrch({
-      sessionIds: ['c-1'],
-      projectId: 'F9',
-      proposed: { kind: 'bucket' },
-      confidence: 0.9,
-      target: { kind: 'bucket' },
-    })
-
-    const bucket = listRecords('F9').find(r => r.bucket)
-    expect(bucket).toBeDefined()
-    expect(result.undertaking).toBe(bucket!.key)
-    expect(readChain('F9', 'c-1')?.undertaking).toEqual([bucket!.key])
-    expect((await getAssignmentQueueOrch('F9')).undisposedCount).toBe(0)
-  })
-
-  it('logs a disposition even when no proposal was on the table', async () => {
-    seedRecord('F9', makeRecord())
-    seedChain(makeChain({ sessionId: 'c-1' }))
-    await disposeSessionsOrch({
-      sessionIds: ['c-1'],
-      projectId: 'F9',
-      proposed: null,
-      confidence: 0,
-      target: { kind: 'existing', key: 'f9-und-micron' },
-    })
-    const [verdict] = readVerdicts()
-    expect(verdict.proposed).toBeNull()
-    expect(verdict.verdict).toBe('modify')
-  })
-
-  it('records where a mint actually landed, not the title that was typed', async () => {
-    seedChain(makeChain({ sessionId: 'c-1' }))
-    const result = await disposeSessionsOrch({
-      sessionIds: ['c-1'],
-      projectId: 'F9',
-      proposed: { kind: 'new', title: 'Ghost sessions' },
-      confidence: 0.7,
-      target: { kind: 'new', title: 'Ghost sessions' },
-    })
-    expect(result.verdict).toBe('accept')
-    expect(result.undertaking).toBe('f9-und-ghost-sessions')
-    expect(readVerdicts()[0].correctedTo).toEqual({ kind: 'existing', key: 'f9-und-ghost-sessions' })
-  })
-})
-
 describe('createUndertakingOrch', () => {
   it('mints a key from the title and files it under the first section', async () => {
     fakeFs.seed(
@@ -429,265 +261,6 @@ describe('createUndertakingOrch', () => {
     seedRecord('F9', makeRecord({ key: 'f9-und-micron' }))
     const { record } = await createUndertakingOrch('F9', { title: 'Micron' })
     expect(record.key).toBe('f9-und-micron-2')
-  })
-})
-
-describe('mintFromSelectionOrch', () => {
-  // The path that exists because the queue could only ever answer a question an
-  // AI pass had already asked. What these guard is that a human's own decision
-  // is recorded *as* one — not laundered into evidence about a model.
-  it('mints with a manual origin and files the selection into it', async () => {
-    seedChain(makeChain({ sessionId: 'c-1' }))
-    seedChain(makeChain({ sessionId: 'c-2' }))
-    const result = await mintFromSelectionOrch({
-      projectId: 'F9',
-      title: 'Ghost sessions',
-      head: 'Sessions with no chain.',
-      sessionIds: ['c-1', 'c-2'],
-    })
-    expect(result.key).toBe('f9-und-ghost-sessions')
-    expect(result.stamped.sort()).toEqual(['c-1', 'c-2'])
-    expect(listRecords('F9')[0].origin).toBe('manual')
-    expect(readChain('F9', 'c-1')?.undertaking).toEqual(['f9-und-ghost-sessions'])
-  })
-
-  it('logs the verdicts with no proposal, so calibration cannot count them', async () => {
-    seedChain(makeChain({ sessionId: 'c-1' }))
-    await mintFromSelectionOrch({
-      projectId: 'F9',
-      title: 'Ghost sessions',
-      sessionIds: ['c-1'],
-    })
-    const verdicts = readVerdicts()
-    expect(verdicts).toHaveLength(1)
-    expect(verdicts[0].proposed).toBeNull()
-    expect(verdicts[0].confidence).toBe(0)
-    expect(verdicts[0].correctedTo).toEqual({ kind: 'existing', key: 'f9-und-ghost-sessions' })
-    // No proposal means no band earned or lost anything.
-    await expect(getAssignmentCalibrationOrch().then(bands => bands.every(b => b.total === 0)))
-      .resolves.toBe(true)
-  })
-
-  it('grades an added session against its own claim, not the group it joined', async () => {
-    // Pulling a session in from another proposal is a correction to *that*
-    // proposal. Logging this group's claim against it would record a
-    // correction nobody made, in the log that decides which bands earn the
-    // right to auto-apply.
-    seedChain(makeChain({ sessionId: 'c-1' }))
-    seedChain(makeChain({ sessionId: 'c-2' }))
-    seedRecord('F9', makeRecord())
-    await disposeSessionsOrch({
-      sessionIds: ['c-1', 'c-2'],
-      projectId: 'F9',
-      proposed: { kind: 'existing', key: 'f9-und-micron' },
-      confidence: 0.9,
-      proposedBy: 'kai',
-      perSession: new Map([
-        // c-2 was proposed for the bucket by someone else and a human moved it.
-        ['c-2', { proposed: { kind: 'bucket' }, confidence: 0.4, proposedBy: 'in-session' }],
-      ]),
-      target: { kind: 'existing', key: 'f9-und-micron' },
-    })
-
-    const verdicts = readVerdicts()
-    const byId = new Map(verdicts.map(v => [v.sessionId, v]))
-    // The group's own session agreed with what was proposed for it.
-    expect(byId.get('c-1')).toMatchObject({ verdict: 'accept', proposedBy: 'kai' })
-    // The added one did not — and it is graded against the claim it was moved
-    // away from, by the author who made that claim.
-    expect(byId.get('c-2')).toMatchObject({
-      verdict: 'modify',
-      proposedBy: 'in-session',
-      confidence: 0.4,
-    })
-    expect(byId.get('c-2')?.proposed).toEqual({ kind: 'bucket' })
-    // Both still landed in the same undertaking.
-    expect(readChain('F9', 'c-2')?.undertaking).toEqual(['f9-und-micron'])
-  })
-
-  it('logs an added session that nothing had claimed without inventing a proposer', async () => {
-    seedChain(makeChain({ sessionId: 'c-1' }))
-    seedRecord('F9', makeRecord())
-    await disposeSessionsOrch({
-      sessionIds: ['c-1'],
-      projectId: 'F9',
-      proposed: { kind: 'existing', key: 'f9-und-micron' },
-      confidence: 0.9,
-      proposedBy: 'kai',
-      perSession: new Map([['c-1', { proposed: null, confidence: 0 }]]),
-      target: { kind: 'existing', key: 'f9-und-micron' },
-    })
-    const [verdict] = readVerdicts()
-    expect(verdict.proposed).toBeNull()
-    expect(verdict.proposedBy).toBe('')
-    // Null proposal means calibration must not count it either way.
-    const bands = await getAssignmentCalibrationOrch()
-    expect(bands.every(band => band.total === 0)).toBe(true)
-  })
-
-  it('records a dropped session as a reject and leaves it in the queue', async () => {
-    // Dropping used to be a UI filter and nothing else: the session simply
-    // came back, so "these belong together and that one does not" taught the
-    // proposer nothing and it could group them the same way forever.
-    seedChain(makeChain({ sessionId: 'c-1' }))
-    seedRecord('F9', makeRecord())
-    await disposeSessionsOrch({
-      sessionIds: ['c-1'],
-      projectId: 'F9',
-      proposed: { kind: 'existing', key: 'f9-und-micron' },
-      confidence: 0.9,
-      proposedBy: 'kai',
-      target: null,
-    })
-    const [verdict] = readVerdicts()
-    expect(verdict).toMatchObject({ verdict: 'reject', proposedBy: 'kai' })
-    // Undisposed: nothing stamped, so it returns to the queue as before.
-    expect(readChain('F9', 'c-1')?.undertaking ?? []).toEqual([])
-  })
-
-  it('records who proposed, so accuracy can be read per author', async () => {
-    // `decidedBy` says who decided, never who proposed, so every author's
-    // record used to pool into one accept rate. The concrete question waiting
-    // on this: does a first-hand in-session answer get corrected more often
-    // than a sweep's inference? Unanswerable without this field.
-    seedChain(makeChain({ sessionId: 'c-1' }))
-    seedRecord('F9', makeRecord())
-    await disposeSessionsOrch({
-      sessionIds: ['c-1'],
-      projectId: 'F9',
-      proposed: { kind: 'existing', key: 'f9-und-micron' },
-      confidence: 0.9,
-      proposedBy: 'in-session',
-      target: { kind: 'existing', key: 'f9-und-micron' },
-    })
-    expect(readVerdicts()[0].proposedBy).toBe('in-session')
-  })
-
-  it('leaves the author empty when there was no proposal to grade', async () => {
-    seedChain(makeChain({ sessionId: 'c-1' }))
-    seedRecord('F9', makeRecord())
-    await disposeSessionsOrch({
-      sessionIds: ['c-1'],
-      projectId: 'F9',
-      proposed: null,
-      confidence: 0,
-      // Passed, but there is no claim under judgement — attributing the row to
-      // an author would invent evidence about them.
-      proposedBy: 'kai',
-      target: { kind: 'existing', key: 'f9-und-micron' },
-    })
-    expect(readVerdicts()[0].proposedBy).toBe('')
-  })
-
-  it('splits the accept rate by author and ignores rows that grade nobody', async () => {
-    const { accuracyByAuthorBlock } = await import(
-      '@/services/lego_blocks/units/assignmentVerdictBlock'
-    )
-    const base = {
-      sessionId: 'c-1',
-      projectId: 'F9',
-      proposed: { kind: 'existing' as const, key: 'k' },
-      confidence: 0.9,
-      correctedTo: null,
-      at: '2026-08-17T00:00:00.000Z',
-    }
-    const rows = accuracyByAuthorBlock([
-      { ...base, verdict: 'accept', decidedBy: 'queue', proposedBy: 'in-session' },
-      { ...base, verdict: 'accept', decidedBy: 'queue', proposedBy: 'in-session' },
-      { ...base, verdict: 'modify', decidedBy: 'queue', proposedBy: 'kai' },
-      // Auto rows grade the policy, not the proposer.
-      { ...base, verdict: 'accept', decidedBy: 'auto', proposedBy: 'kai' },
-      // No proposal means no evidence about anyone.
-      { ...base, proposed: null, verdict: 'accept', decidedBy: 'queue', proposedBy: 'kai' },
-      // Pre-field rows stay in the denominator, honestly labelled.
-      { ...base, verdict: 'accept', decidedBy: 'queue', proposedBy: '' },
-    ])
-    expect(rows.map(r => r.proposedBy)).toEqual(['in-session', 'kai', 'unknown'])
-    expect(rows[0]).toMatchObject({ accepted: 2, total: 2, acceptRate: 1 })
-    expect(rows[1]).toMatchObject({ modified: 1, total: 1, acceptRate: 0 })
-    expect(rows[2].proposedBy).toBe('unknown')
-  })
-
-  it('carries the task edges the human picked onto the new record', async () => {
-    const { key } = await mintFromSelectionOrch({
-      projectId: 'F9',
-      title: 'Ghost sessions',
-      sessionIds: [],
-      fedBy: ['F9-QT-E-318'],
-    })
-    expect(listRecords('F9').find(r => r.key === key)?.fedBy).toEqual(['F9-QT-E-318'])
-  })
-
-  it('mints without a chain, because an undertaking can start before any work', async () => {
-    const result = await mintFromSelectionOrch({
-      projectId: 'F9',
-      title: 'Ghost sessions',
-      sessionIds: [],
-    })
-    expect(result.stamped).toEqual([])
-    expect(readVerdicts()).toHaveLength(0)
-    expect(listRecords('F9')).toHaveLength(1)
-  })
-
-  it('leaves an ordinary queue mint saying it came from the queue', async () => {
-    seedChain(makeChain({ sessionId: 'c-1' }))
-    await disposeSessionsOrch({
-      sessionIds: ['c-1'],
-      projectId: 'F9',
-      proposed: { kind: 'new', title: 'Ghost sessions' },
-      confidence: 0.9,
-      target: { kind: 'new', title: 'Ghost sessions' },
-    })
-    expect(listRecords('F9')[0].origin).toBe('assignment-queue')
-  })
-})
-
-describe('ensureBucketUndertakingOrch', () => {
-  it('creates the pile once and reuses it after', async () => {
-    const first = await ensureBucketUndertakingOrch('F9')
-    const second = await ensureBucketUndertakingOrch('F9')
-    expect(second.key).toBe(first.key)
-    expect(listRecords('F9').filter(r => r.bucket)).toHaveLength(1)
-  })
-
-  it('matches on the flag, so renaming the pile does not mint a second one', async () => {
-    const created = await ensureBucketUndertakingOrch('F9')
-    seedRecord('F9', { ...created, title: 'Junk drawer' })
-    const again = await ensureBucketUndertakingOrch('F9')
-    expect(again.key).toBe(created.key)
-    expect(listRecords('F9').filter(r => r.bucket)).toHaveLength(1)
-  })
-})
-
-describe('calibration', () => {
-  it('grades only human verdicts, so an auto-applied band cannot confirm itself', async () => {
-    seedRecord('F9', makeRecord())
-    seedChain(makeChain({ sessionId: 'c-1' }))
-    seedChain(makeChain({ sessionId: 'c-2' }))
-    const target = { kind: 'existing', key: 'f9-und-micron' } as const
-
-    await disposeSessionsOrch({ sessionIds: ['c-1'], projectId: 'F9', proposed: target, confidence: 0.9, target, decidedBy: 'auto' })
-    await disposeSessionsOrch({ sessionIds: ['c-2'], projectId: 'F9', proposed: target, confidence: 0.9, target })
-
-    const high = (await getAssignmentCalibrationOrch()).find(row => row.band === 'high')!
-    expect(high.total).toBe(1)
-    expect(high.acceptRate).toBe(1)
-  })
-
-  it('reports an untried band as unearned rather than perfect', async () => {
-    const low = (await getAssignmentCalibrationOrch()).find(row => row.band === 'low')!
-    expect(low.total).toBe(0)
-    expect(low.acceptRate).toBe(0)
-  })
-
-  it('surfaces auto-applied stamps so none of them is invisible', async () => {
-    seedRecord('F9', makeRecord())
-    seedChain(makeChain({ sessionId: 'c-1' }))
-    const target = { kind: 'existing', key: 'f9-und-micron' } as const
-    await disposeSessionsOrch({ sessionIds: ['c-1'], projectId: 'F9', proposed: target, confidence: 0.9, target, decidedBy: 'auto' })
-    const recent = await listRecentAutoAppliedOrch()
-    expect(recent).toHaveLength(1)
-    expect(recent[0].sessionId).toBe('c-1')
   })
 })
 

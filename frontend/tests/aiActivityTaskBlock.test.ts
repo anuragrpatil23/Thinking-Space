@@ -1,27 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  taskBodyBlock,
   taskCategoryCodeBlock,
   taskCategoryLabelBlock,
-  taskIsReferenceBlock,
   taskTicketBlock,
   parseTaskMarkdownBlock,
   taskDispositionBlock,
-  taskIsDoneBlock,
 } from '@/services/lego_blocks/units/aiActivityTaskBlock'
-
-describe('taskIsReferenceBlock', () => {
-  it('marks captured-knowledge kinds as reference (no open glyph)', () => {
-    for (const code of ['KT', 'TT', 'EL', 'EM', 'MIDE']) {
-      expect(taskIsReferenceBlock(code)).toBe(true)
-    }
-  })
-  it('leaves open-loop kinds non-reference', () => {
-    for (const code of ['QT', 'IC', 'IDE', 'ET', 'EO', 'TD']) {
-      expect(taskIsReferenceBlock(code)).toBe(false)
-    }
-  })
-})
 
 describe('taskTicketBlock', () => {
   it('extracts the plain ticket from a slugged key', () => {
@@ -117,37 +101,6 @@ Understand LAM Research.
   })
 })
 
-describe('taskBodyBlock', () => {
-  // The real shape from the old organizer: frontmatter, then a Description
-  // section and a Comments thread.
-  const FILE = [
-    '---',
-    'key: f9-mi-e-300-the-price-increase',
-    'title: F9-MI-E-300 - the price increase',
-    'created_at: "2026-02-26T18:22:06.606Z"',
-    '---',
-    '',
-    '## Description',
-    '',
-    'this is not a for sure thing.',
-    '',
-  ].join('\n')
-
-  it('returns everything after the frontmatter, leading blank lines trimmed', () => {
-    expect(taskBodyBlock(FILE)).toBe('## Description\n\nthis is not a for sure thing.\n')
-  })
-
-  it('treats a file with no frontmatter as all body', () => {
-    // A hand-written file is still readable; the drawer shows what is there.
-    expect(taskBodyBlock('just a thought\n')).toBe('just a thought\n')
-  })
-
-  it('returns empty when the frontmatter never closes', () => {
-    // Half-saved file: better a blank body than the YAML rendered as prose.
-    expect(taskBodyBlock('---\nkey: x\n')).toBe('')
-  })
-})
-
 describe('parseTaskMarkdownBlock — the ticket', () => {
   it("trusts the record's own ticket over the one in its key", () => {
     // A Thinking Space task. Its key does not carry the epic shape, so deriving
@@ -182,15 +135,6 @@ describe('the disposition', () => {
     // ideas under a filter that means work.
     expect(taskDispositionBlock(undefined, undefined)).toBe('')
     expect(taskDispositionBlock('', '  ')).toBe('')
-  })
-
-  it('counts both stores’ words for finished', () => {
-    expect(taskIsDoneBlock('done')).toBe(true)
-    expect(taskIsDoneBlock('completed')).toBe(true)
-    expect(taskIsDoneBlock('in_progress')).toBe(false)
-    expect(taskIsDoneBlock('ready')).toBe(false)
-    expect(taskIsDoneBlock('blocked')).toBe(false)
-    expect(taskIsDoneBlock('')).toBe(false)
   })
 
   it('lands on the parsed task', () => {

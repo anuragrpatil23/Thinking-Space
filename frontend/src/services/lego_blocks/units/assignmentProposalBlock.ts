@@ -87,17 +87,6 @@ export interface AssignmentProposalBlock {
   until?: string
 }
 
-/** Confidence bands. Named rather than compared inline so the escalation policy
- *  (which band may auto-apply) has exactly one definition to change once the
- *  verdict log says a band has earned it. */
-export type ConfidenceBandBlock = 'high' | 'medium' | 'low'
-
-export function confidenceBandBlock(confidence: number): ConfidenceBandBlock {
-  if (confidence >= 0.85) return 'high'
-  if (confidence >= 0.6) return 'medium'
-  return 'low'
-}
-
 /** Stable identity for a target, used to group and to compare a verdict against
  *  what was proposed. `new` groups by title because that is all it has — two
  *  passes proposing the same new title mean the same undertaking. */
