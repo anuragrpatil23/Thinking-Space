@@ -17,37 +17,15 @@
 // value becomes script. The one shell line runs from a file made here, in which
 // every value is quoted.
 
-import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import { displayNameBlock } from './appIdentityBlock';
 import { closeEmptyTabBlock, endClaudeSessionBlock, type EndClaudeSessionDepsBlock } from './claudeSessionEndBlock';
 import { claudeSessionFilesLeftBlock, claudeSessionUnsavedFilesBlock, memoryOfTreeBlock, type ClaudeSessionLeftoversBlock, type RunGitBlock } from './claudeSessionLeftoversBlock';
+import { CLOSE_TAB_SCRIPT_BLOCK, createItermBlock, quotedBlock as quoted, resumeLineBlock } from './claudeSessionItermBlock';
+import { ClaudeSessionProblemBlock as Problem, SESSION_ID_BLOCK as UUID, isLineBlock as isLine, openClaudeRecordsBlock, terminalProcessesBlock, worktreeOfBlock, type OpenClaudeRecordBlock as OpenRecord, type OpenClaudeSessionBlock } from './claudeSessionRecordsBlock';
+import { createClaudeSessionTranscriptsBlock } from './claudeSessionTranscriptsBlock';
 import { createLeftTerminalTabsBlock, type LeftTabChoiceBlock, type LeftTerminalTabBlock } from './leftTerminalTabsBlock';
-
-export interface OpenClaudeSessionBlock {
-  id: string;
-  name: string;
-  /** False when Claude Code made the name up from the folder; it says nothing then. */
-  isNamed: boolean;
-  folder: string;
-  /** The repository this folder is a git worktree of; null when it is none. */
-  worktreeOf: string | null;
-  /** Null when Claude Code does not say, or says something this does not know. */
-  state: 'busy' | 'waiting' | 'quiet' | null;
-  /** What it is stuck on, in Claude Code's words ("permission prompt"). */
-  waitingFor: string | null;
-  /** Since when it is in that state. */
-  since: string | null;
-  /** When the usage limit resets that stopped it in the middle of its work; null when none did, or it has gone on since. */
-  limitResetsAt: string | null;
-  /** Until when what it knows is still kept, so that going on costs little; null when it is at work, or not known. */
-  warmUntil: string | null;
-  /** It runs without a tab of its own. */
-  isBackground: boolean;
-  /** The ids it had before it was moved to the background, where a tab still says so. */
-  was: string[];
-}
 
 /** What `show` did: its tab was brought forward, or a new one was opened for it. */
 export type ClaudeSessionShownBlock = 'went-to-tab' | 'opened-tab';
@@ -79,70 +57,11 @@ export interface ClaudeSessionTabsDepsBlock {
   now?: () => number;
 }
 
-class Problem extends Error {}
 const TAB_GONE = 'That tab is not there any more, or something else runs in it now.';
 
-const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const JOB = /^[0-9a-f]{8}$/;
-const TTY = /^ttys?\d{1,5}$/;
-const MODEL = /^claude-[a-z0-9.-]{1,60}(?:\[1m\])?$/;
-/** Not among them: the mode that asks nothing. A session that ran so is resumed asking. */
-const MODES = new Set(['default', 'acceptEdits', 'plan', 'auto']);
-const PLAIN_PATH = /^[A-Za-z0-9_./-]+$/;
-// eslint-disable-next-line no-control-regex -- control characters are what it looks for
-const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
-const MAX_RECORD = 64 * 1024;
-const READ_HEAD = 1024 * 1024;
-const READ_TAIL = 1024 * 1024;
-const READ_STARTER = 256 * 1024;
 /** A session just opened takes a moment to say it is open; a second click must not start it twice. */
 const OPENING_MS = 30_000;
 const LOOKED_AT_ONCE = 3;
-
-const isLine = (value: unknown, limit: number): value is string =>
-  typeof value === 'string' && value.length > 0 && value.length <= limit && !CONTROL.test(value);
-
-interface OpenRecord extends Omit<OpenClaudeSessionBlock, 'worktreeOf' | 'limitResetsAt' | 'warmUntil' | 'was'> {
-  pid: number;
-  /** When its process began, as `ps` says it in UTC: a number alone can be another program's by now. */
-  began: string | null;
-  jobId: string | null;
-  /** Idle, with a command it started still running. */
-  isRunning: boolean;
-  /** This terminal was turned over to background sessions: it shows one of those, not its own. */
-  isHost: boolean;
-  /** The background session it became, when it is a host. */
-  becameJob: string | null;
-}
-
-/** One of Claude Code's own files, which it documents nowhere: whatever is not as expected is left out. */
-function readRecord(text: string, pid: number): OpenRecord | null {
-  let data: Record<string, unknown>;
-  try { data = JSON.parse(text) as Record<string, unknown>; } catch { return null; }
-  if (!data || typeof data !== 'object' || data.pid !== pid) return null;
-  const { sessionId, cwd, name, kind, status, waitingFor, statusUpdatedAt, jobId, parkedJobId, nameSource, procStart } = data;
-  if (typeof sessionId !== 'string' || !UUID.test(sessionId)) return null;
-  if (!isLine(cwd, 4096) || !path.isAbsolute(cwd)) return null;
-  if (kind !== 'interactive' && kind !== 'bg') return null;
-  const state = status === 'busy' || status === 'waiting' ? status : status === 'idle' || status === 'shell' ? 'quiet' : null;
-  const hasName = isLine(name, 200);
-  return {
-    id: sessionId,
-    name: hasName ? name : path.basename(cwd),
-    isNamed: hasName && nameSource !== 'derived',
-    folder: cwd,
-    state,
-    waitingFor: state === 'waiting' && isLine(waitingFor, 100) ? waitingFor : null,
-    since: typeof statusUpdatedAt === 'number' && statusUpdatedAt > 0 && statusUpdatedAt < 8.64e15 ? new Date(statusUpdatedAt).toISOString() : null,
-    isBackground: kind === 'bg',
-    pid,
-    began: isLine(procStart, 60) ? procStart : null,
-    jobId: typeof jobId === 'string' && JOB.test(jobId) ? jobId : null,
-    isRunning: status === 'shell',
-    isHost: kind === 'interactive' && typeof parkedJobId === 'string',
-    becameJob: typeof parkedJobId === 'string' && JOB.test(parkedJobId) ? parkedJobId : null,
-  };
-}
 
 // ── what iTerm is asked, with every value an argument ──
 //
@@ -242,48 +161,15 @@ const OPEN = `on run argv
   end tell
 end run`;
 
-/** Close the tab (or the pane) on one terminal. Used only once nothing runs there any more, so iTerm has nothing to ask about. */
-const CLOSE = `on run argv
-  set asked to item 1 of argv
-  if application "iTerm" is not running then return "none"
-  tell application "iTerm"
-    set ids to id of windows
-    repeat with i from 1 to count of ids
-      set w to item i of ids
-      set found to tty of sessions of tabs of window id w
-      repeat with t from 1 to count of found
-        repeat with s from 1 to count of item t of found
-          if item s of item t of found is asked then
-            close session s of tab t of window id w
-            return "closed"
-          end if
-        end repeat
-      end repeat
-    end repeat
-  end tell
-  return "none"
-end run`;
-
-const refused = () => `macOS does not let ${displayNameBlock()} control iTerm. Switch it on in System Settings, under Privacy & Security, Automation.`;
-
-/** iTerm's answer in plain words; null when asking again can help (a tab closed while it was looking). */
-function plainFailure(error: unknown): string | null {
-  const said = error instanceof Error ? error.message : String(error);
-  if (/-1743|not authori[sz]ed/i.test(said)) return refused();
-  if (/-10814|-2741|can.t get application|where is/i.test(said)) return 'iTerm is not installed on this Mac.';
-  if (/timed? ?out|-1712|SIGTERM/i.test(said)) return 'iTerm did not answer. Look whether it, or macOS, is asking you something.';
-  return null;
-}
-
-/** For a shell, where nothing inside single quotes means anything but itself. */
-const quoted = (value: string): string => `'${value.replace(/'/g, `'\\''`)}'`;
-
 /** "✳ lit-data-5c (claude)" → "lit-data-5c" */
 const titleName = (title: string): string => title.replace(/ \([^()]*\)$/, '').replace(/^[^\p{L}\p{N}\s] /u, '').trim();
 
-interface ClosedSession { folder: string; name: string | null; model: string | null; mode: string | null }
-
 export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
+  const { ask: iterm, openTab } = createItermBlock({ run: deps.run, launchDir: deps.launchDir, asker: displayNameBlock });
+  const { transcriptOf, startedBy, closedSession, latestOf } = createClaudeSessionTranscriptsBlock(deps.transcriptsDir);
+  const openRecords = () => openClaudeRecordsBlock(deps);
+  const processes = (pids?: number[]) => terminalProcessesBlock(deps.run, pids);
+  const runInNewTab = (command: string, beside: string[]) => openTab(OPEN, command, beside);
   const now = deps.now ?? Date.now;
   const opening = new Map<string, number>();
   /** Being stored: not to be opened again until it has ended. */
@@ -291,37 +177,10 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
   /** By folder. What a folder is a worktree of does not change while a session runs in it. */
   const worktrees = new Map<string, Promise<string | null>>();
 
-  /** In a worktree `.git` is a file that says where the repository is, so git need not be run. */
-  async function findWorktreeOf(folder: string): Promise<string | null> {
-    for (let at = folder; ; at = path.dirname(at)) {
-      const git = path.join(at, '.git');
-      const stat = await fs.lstat(git).catch(() => null);
-      if (stat) {
-        if (!stat.isFile() || stat.size > 8192) return null;
-        const repository = /^gitdir: (\/.+)\/\.git\/worktrees\/[^/\n]+\n?$/.exec(await fs.readFile(git, 'utf8').catch(() => ''))?.[1];
-        return isLine(repository, 4096) ? repository : null;
-      }
-      if (path.dirname(at) === at) return null;
-    }
-  }
-
   function worktreeOf(folder: string): Promise<string | null> {
-    const known = worktrees.get(folder) ?? findWorktreeOf(folder);
+    const known = worktrees.get(folder) ?? worktreeOfBlock(folder);
     worktrees.set(folder, known);
     return known;
-  }
-
-  /** By session. Where a transcript lies does not change once it is there. */
-  const transcripts = new Map<string, string>();
-  async function transcriptOf(id: string): Promise<string | null> {
-    const known = transcripts.get(id);
-    if (known) return known;
-    const root = deps.transcriptsDir();
-    for (const home of await fs.readdir(root).catch(() => [])) {
-      const file = path.join(root, home, `${id}.jsonl`);
-      if ((await fs.lstat(file).catch(() => null))?.isFile()) { transcripts.set(id, file); return file; }
-    }
-    return null;
   }
 
   /** Only of a quiet one: a session at work, or with a question, was not stopped. */
@@ -337,82 +196,9 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     return until === null ? null : new Date(until).toISOString();
   }
 
-  /** The session that started this one: the first words it was given say so (sessionAuthorshipBlock.ts). */
-  const starters = new Map<string, string | null>();
-  async function startedBy(id: string): Promise<string | null> {
-    const known = starters.get(id);
-    if (known !== undefined) return known;
-    const file = await transcriptOf(id);
-    if (!file) return null;
-    const handle = await fs.open(file, 'r');
-    try {
-      const { buffer, bytesRead } = await handle.read(Buffer.alloc(READ_STARTER), 0, READ_STARTER, 0);
-      const found = /"\[spawned-by:\s*([^\]\\"]{1,100}?)\s+via\s/.exec(buffer.toString('utf8', 0, bytesRead))?.[1] ?? null;
-      starters.set(id, found);
-      return found;
-    } finally {
-      await handle.close();
-    }
-  }
-
   async function leftoversOf(record: OpenRecord, listed: string, git: RunGitBlock): Promise<ClaudeSessionLeftoversBlock> {
     const files = await claudeSessionFilesLeftBlock(record.folder, await startedBy(record.id).catch(() => null), git);
     return { ...files, isRunning: record.isRunning, memoryMb: memoryOfTreeBlock(listed, record.pid) };
-  }
-
-  async function openRecords(): Promise<OpenRecord[]> {
-    // By name: a `.key` file sits beside each record, and those are never read.
-    const files = (await fs.readdir(deps.sessionsDir).catch(() => [])).filter(file => /^\d{1,10}\.json$/.test(file));
-    const records = await Promise.all(files.map(async (file) => {
-      const pid = Number.parseInt(file, 10);
-      const full = path.join(deps.sessionsDir, file);
-      try {
-        const stat = await fs.lstat(full);
-        if (!stat.isFile() || stat.size > MAX_RECORD || !deps.isAlive(pid)) return null;
-        return readRecord(await fs.readFile(full, 'utf8'), pid);
-      } catch { return null; }
-    }));
-    return records.filter(record => record !== null);
-  }
-
-  async function iterm(script: string, args: string[]): Promise<string> {
-    for (let attempt = 1; ; attempt += 1) {
-      try {
-        // Pinned to run the text on stdin; the rest are arguments of its `on run argv`.
-        return (await deps.run('/usr/bin/osascript', ['-', ...args], script)).trim();
-      } catch (error) {
-        const plain = plainFailure(error);
-        // Opening and closing are not tried twice: the first try may have done it.
-        if (plain || attempt === 3 || script === OPEN || script === CLOSE) throw new Problem(plain ?? 'iTerm could not do that. Try again in a moment.');
-        await new Promise(resolve => setTimeout(resolve, 300));
-      }
-    }
-  }
-
-  /** What runs in terminals; with `pids`, of those alone, which is quick where the whole list is not. */
-  async function processes(pids?: number[]): Promise<Array<{ pid: number; tty: string; args: string }>> {
-    const all = () => deps.run('/bin/ps', ['-axo', 'pid=,tty=,args=']);
-    const listed = await (pids ? deps.run('/bin/ps', ['-o', 'pid=,tty=,args=', '-p', pids.join(',')]).catch(all) : all());
-    return listed.split('\n').flatMap((line) => {
-      const found = /^\s*(\d+)\s+(\S+)\s+(.*)$/.exec(line);
-      return found && TTY.test(found[2]) ? [{ pid: Number(found[1]), tty: `/dev/${found[2]}`, args: found[3] }] : [];
-    });
-  }
-
-  async function runInNewTab(command: string, beside: string[]): Promise<void> {
-    // From a file and not typed into the tab: a key pressed while it opens would land in the typed text.
-    await fs.mkdir(deps.launchDir, { recursive: true, mode: 0o700 });
-    const folder = await fs.mkdtemp(path.join(deps.launchDir, 'tab-'));
-    const file = path.join(folder, 'run');
-    if (!PLAIN_PATH.test(file)) throw new Problem('A new tab could not be prepared.');
-    await fs.writeFile(file, `rm -rf ${quoted(folder)}\n${command}\n`, { mode: 0o600 });
-    try {
-      // The person's own login shell, so that `claude` is found; without its "update now?", which would hold the tab up.
-      await iterm(OPEN, [`/usr/bin/env DISABLE_AUTO_UPDATE=true /bin/zsh -li ${file}`, ...beside]);
-    } catch (error) {
-      await fs.rm(folder, { recursive: true, force: true });
-      throw error;
-    }
   }
 
   /** A background session runs in no tab, but one can be showing it: a terminal attached to it, or one turned over to background sessions whose title has its name. */
@@ -424,87 +210,6 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     const showing = (await iterm(TITLES, hosts)).split('\n').map(line => line.split('\t')).filter(([, title]) => title && titleName(title) === record.name);
     // Two tabs with that name: which of them it is cannot be told, so neither is taken for it.
     return showing.length === 1 ? showing[0][0] : null;
-  }
-
-  /** What a transcript says of the session that wrote it: the folder it must be resumed in, and how it was started. */
-  async function closedSession(id: string): Promise<ClosedSession> {
-    const root = deps.transcriptsDir();
-    const homes = await fs.readdir(root, { withFileTypes: true }).catch(() => []);
-    for (const home of homes) {
-      if (!home.isDirectory()) continue;
-      const file = path.join(root, home.name, `${id}.jsonl`);
-      const stat = await fs.lstat(file).catch(() => null);
-      if (!stat?.isFile()) continue;
-      const handle = await fs.open(file, 'r');
-      try {
-        const part = async (from: number, length: number) => {
-          const buffer = Buffer.alloc(Math.min(length, stat.size - from));
-          const { bytesRead } = await handle.read(buffer, 0, buffer.length, from);
-          return buffer.toString('utf8', 0, bytesRead).split('\n').flatMap((line): Array<Record<string, unknown>> => {
-            // A line cut off at either end of the part does not parse.
-            try { const entry: unknown = JSON.parse(line); return entry && typeof entry === 'object' ? [entry as Record<string, unknown>] : []; } catch { return []; }
-          });
-        };
-        const head = await part(0, READ_HEAD);
-        const tail = await part(Math.max(0, stat.size - READ_TAIL), READ_TAIL);
-        // Claude Code resumes a session only in the folder it began in, which its transcript's folder is named after.
-        const folders = [...new Set([...head, ...tail].map(entry => entry.cwd))].filter((cwd): cwd is string => isLine(cwd, 4096) && path.isAbsolute(cwd));
-        const folder = folders.find(cwd => cwd.replace(/[^A-Za-z0-9]/g, '-') === home.name);
-        if (!folder) throw new Problem('Where that session ran is not known, so it cannot be resumed.');
-        if (!(await fs.stat(folder).catch(() => null))?.isDirectory()) throw new Problem(`The folder it ran in is gone: ${folder}`);
-        const last = (read: (entry: Record<string, unknown>) => unknown, ok: (value: string) => boolean): string | null => {
-          const found = [...head, ...tail].map(read).filter((value): value is string => typeof value === 'string' && ok(value));
-          return found[found.length - 1] ?? null;
-        };
-        return {
-          folder,
-          // A name that starts with a dash would be read as an option.
-          name: last(entry => (entry.type === 'custom-title' ? entry.customTitle : undefined), value => isLine(value, 200) && !value.startsWith('-')),
-          model: last(entry => (entry.type === 'assistant' ? (entry.message as { model?: unknown } | undefined)?.model : undefined), value => MODEL.test(value)),
-          mode: last(entry => (entry.type === 'permission-mode' ? entry.permissionMode : undefined), value => MODES.has(value)),
-        };
-      } finally {
-        await handle.close();
-      }
-    }
-    throw new Problem('That session is not on this Mac any more.');
-  }
-
-  /**
-   * Where a conversation went on. Moved to the background it gets a new id, and
-   * a line at the end of the old one says which; resuming the old one would
-   * bring back a copy that stopped there. Something said in the old one after
-   * that line means the person went on there, and then it is itself. The new one
-   * can be left with nothing said in it: then there is only the old one to resume.
-   */
-  async function latestOf(id: string, all: OpenRecord[]): Promise<string> {
-    const passed = new Set([id]);
-    let spoken = id;
-    for (let at = id; ;) {
-      const file = await transcriptOf(at);
-      if (!file) return spoken;
-      const { size } = await fs.stat(file);
-      const handle = await fs.open(file, 'r');
-      let next: string | null = null;
-      // One that is open, or longer than what is read of it here, is no empty one.
-      let isSpoken = size > READ_TAIL || all.some(record => record.id === at);
-      try {
-        const buffer = Buffer.alloc(Math.min(READ_TAIL, size));
-        const { bytesRead } = await handle.read(buffer, 0, buffer.length, size - buffer.length);
-        for (const line of buffer.toString('utf8', 0, bytesRead).split('\n')) {
-          let entry: Record<string, unknown> | null;
-          try { entry = JSON.parse(line) as Record<string, unknown> | null; } catch { continue; }
-          if (entry?.type === 'user' || entry?.type === 'assistant') { next = null; isSpoken = true; }
-          else if (entry?.type === 'continued-in') next = typeof entry.continuedInSessionId === 'string' && UUID.test(entry.continuedInSessionId) ? entry.continuedInSessionId : null;
-        }
-      } finally {
-        await handle.close();
-      }
-      if (isSpoken) spoken = at;
-      if (!next || passed.has(next) || !(await transcriptOf(next))) return spoken;
-      passed.add(next);
-      at = next;
-    }
   }
 
   /** The open session of this id, if it can be stored or closed; else a plain sentence that says why not. One that is only closed need not be fit to open again. */
@@ -539,12 +244,8 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
   }
 
   async function resume(id: string, all: OpenRecord[]): Promise<ClaudeSessionShownBlock> {
-    const { folder, name, model, mode } = await closedSession(id);
-    const words = ['claude', '--resume', id];
-    if (name) words.push('-n', quoted(name));
-    if (model) words.push('--model', quoted(model));
-    if (mode) words.push('--permission-mode', mode);
-    await runInNewTab(`cd ${quoted(folder)} && ${words.join(' ')}`, await terminalsNear(folder, name, all));
+    const closed = await closedSession(id);
+    await runInNewTab(resumeLineBlock(id, closed), await terminalsNear(closed.folder, closed.name, all));
     return 'opened-tab';
   }
 
@@ -612,7 +313,7 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
     closeLeftTab: (id: unknown) => answer(async (): Promise<'closed'> => {
       if (!deps.ending) throw new Problem('A tab cannot be closed here.');
       const { tty } = await leftTab(id);
-      if (!(await closeEmptyTabBlock(tty, { ...deps.ending, run: deps.run, closeTab: at => iterm(CLOSE, [at]), helpersEndWithinMs: 0 }))) throw new Problem('It could not be closed: something else may run in it now. Look at the tab.');
+      if (!(await closeEmptyTabBlock(tty, { ...deps.ending, run: deps.run, closeTab: at => iterm(CLOSE_TAB_SCRIPT_BLOCK, [at], true), helpersEndWithinMs: 0 }))) throw new Problem('It could not be closed: something else may run in it now. Look at the tab.');
       return 'closed';
     }),
 
@@ -667,7 +368,7 @@ export function createClaudeSessionTabsBlock(deps: ClaudeSessionTabsDepsBlock) {
         const running = await processes(record.isBackground ? undefined : [record.pid]);
         const tty = record.isBackground ? await tabShowing(record, all, running) : running.find(({ pid }) => pid === record.pid)?.tty ?? null;
         const host = record.isBackground && tty ? all.find(entry => entry.isHost && entry.becameJob === record.jobId && running.some(line => line.pid === entry.pid && line.tty === tty)) ?? null : null;
-        const said = await endClaudeSessionBlock({ record, host, tty }, { ...deps.ending, isAlive: deps.isAlive, run: deps.run, closeTab: at => iterm(CLOSE, [at]) });
+        const said = await endClaudeSessionBlock({ record, host, tty }, { ...deps.ending, isAlive: deps.isAlive, run: deps.run, closeTab: at => iterm(CLOSE_TAB_SCRIPT_BLOCK, [at], true) });
         if (said === 'still-open') throw new Problem('It was asked to close and has not yet. Nothing more was done to it; look at its tab.');
         if (said === 'not-it') throw new Problem('It changed while it was looked at, so it was left open. Try again.');
         opening.delete(id);
