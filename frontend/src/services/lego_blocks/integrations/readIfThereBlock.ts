@@ -23,3 +23,14 @@ export async function readIfThereBlock(fs: VaultFS, path: string): Promise<strin
     throw error
   }
 }
+
+/** The same certainty without opening the file, for what is asked for often. False when it is there, and when nobody can say. */
+export async function isCertainlyMissingBlock(fs: VaultFS, path: string): Promise<boolean> {
+  try {
+    if (fs.isMissing) return await fs.isMissing(path)
+    await fs.stat(path)
+    return false
+  } catch (error) {
+    return !fs.isMissing && saysNoSuchFileBlock(error)
+  }
+}
