@@ -417,8 +417,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   schedulesGet: (key: string) => ipcRenderer.invoke('schedules:get', key),
   schedulesSave: (spec: unknown) => ipcRenderer.invoke('schedules:save', spec),
   schedulesDelete: (key: string) => ipcRenderer.invoke('schedules:delete', key),
-  schedulesServerInfo: () => ipcRenderer.invoke('schedules:server-info'),
-  schedulesKickstart: (label: string) => ipcRenderer.invoke('schedules:kickstart', label),
   schedulesFireNow: (key: string, options?: { streamChannel?: string }) =>
     ipcRenderer.invoke('schedules:fire-now', key, options ?? {}),
   schedulesListTranscripts: (key: string) =>

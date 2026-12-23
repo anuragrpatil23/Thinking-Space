@@ -128,17 +128,14 @@ import {
 import {
   listSchedulesBlock,
   readScheduleBlock,
-  writeScheduleBlock,
   deleteScheduleBlock,
-  type ScheduleSpecBlock,
 } from './lego_blocks/scheduleStorageBlock';
 import {
-  bootoutPlistBlock,
   removePlistBlock,
-  kickstartPlistBlock,
   getLaunchctlStatusBlock,
   listExternalAgentsBlock,
 } from './lego_blocks/launchctlBlock';
+import { registerScheduleSaveIpcBlock } from './lego_blocks/scheduleSaveIpcBlock';
 import { provisionSchedulerBlock } from './lego_blocks/schedulerProvisionBlock';
 import { getLatestConvForScheduleKeyBlock } from './lego_blocks/telegramConversationStateBlock';
 import { getStopLabelBlock } from './lego_blocks/launchdPlistBlock';
@@ -743,30 +740,8 @@ ipcMain.handle('schedules:get', async (_event, key: string) => {
   return readScheduleBlock(key);
 });
 
-ipcMain.handle('schedules:save', async (_event, spec: ScheduleSpecBlock) => {
-  const saved = writeScheduleBlock(spec);
-  if (saved.managedBy === 'thinking-space') {
-    // Re-provision: writes/updates the plist for just-this-schedule via the
-    // same idempotent path used on app startup. Disabled schedules get booted
-    // out; enabled ones get bootstrapped if their plist content changed.
-    try {
-      const result = await provisionSchedulerBlock();
-      const my = result.scheduleResults.find((r) => r.label === saved.label);
-      if (my?.error) console.warn(`[schedules] save provision: ${my.error}`);
-    } catch (err) {
-      console.warn('[schedules] save provision failed', err);
-    }
-    if (!saved.enabled) {
-      await bootoutPlistBlock(saved.label).catch(() => undefined);
-    }
-    // Re-arm pmset wake events so the Mac wakes from sleep to actually run
-    // calendar-based schedules. Cancels prior wakes for this label first.
-    await armPmsetWakesForScheduleBlock(saved).catch((err) =>
-      console.warn('[pmset] arm after save failed', err),
-    );
-  }
-  return saved;
-});
+// Asks the person before a new or changed command is saved (scheduleConsentBlock.ts)
+registerScheduleSaveIpcBlock();
 
 ipcMain.handle('schedules:delete', async (_event, key: string) => {
   const spec = readScheduleBlock(key);
@@ -780,16 +755,6 @@ ipcMain.handle('schedules:delete', async (_event, key: string) => {
     );
   }
   return deleteScheduleBlock(key);
-});
-
-ipcMain.handle('schedules:server-info', async () => {
-  // HTTP server removed in favor of direct launchd invocation of runner.mjs.
-  // Returning null lets the frontend's "show server status" panels hide.
-  return null;
-});
-
-ipcMain.handle('schedules:kickstart', async (_event, label: string) => {
-  await kickstartPlistBlock(label);
 });
 
 ipcMain.handle('schedules:fire-now', async (event, key: string, options: { streamChannel?: string } = {}) => {
