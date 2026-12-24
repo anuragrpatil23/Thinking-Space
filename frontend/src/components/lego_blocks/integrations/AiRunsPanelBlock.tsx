@@ -28,7 +28,7 @@ export default memo(function AiRunsPanelBlock({ isOpen, onClose }: AiRunsPanelBl
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-[88] bg-black/20 backdrop-blur-[1px]"
+          className="fixed inset-0 z-[88] ltm-scrim"
           onClick={onClose}
           aria-hidden
         />
@@ -43,8 +43,8 @@ export default memo(function AiRunsPanelBlock({ isOpen, onClose }: AiRunsPanelBl
         aria-label="AI engine and runs"
         aria-hidden={!isOpen}
         data-ltm-sheet={isOpen ? '' : undefined} style={{ width: `min(96vw, ${sheet.width}px)` }}
-        className={`fixed right-0 top-0 z-[89] flex h-full flex-col outline-none border-l border-border/60 bg-background/95 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isOpen ? 'translate-x-0 shadow-2xl backdrop-blur-xl' : 'translate-x-full'
+        className={`fixed right-0 top-0 z-[89] flex h-full flex-col outline-none border-l border-border/60 bg-background/95 ${
+          isOpen ? 'animate-slide-in shadow-2xl backdrop-blur-xl' : 'translate-x-full'
         }`}
       >
         <div className="flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-3">

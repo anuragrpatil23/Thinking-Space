@@ -95,6 +95,7 @@ import { useVaultUiPreferencesBlock } from '@/components/lego_blocks/hooks/share
 import { useDrawerGesturesBlock } from '@/components/lego_blocks/hooks/shared/useDrawerGesturesBlock'
 import { useSchedulerBlock } from '@/components/lego_blocks/hooks/shared/useSchedulerBlock'
 import { useAppShortcutsBlock } from '@/components/lego_blocks/hooks/shared/useAppShortcutsBlock'
+import { PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { type NavItem, sameRuntimeErrorReport, VAULT_GRAPH_NAV_ITEM, railLabelOfBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
 
 // Not in the startup bundle: read from disk the first time the menu opens (STARTUP-PERFORMANCE.md).
@@ -298,7 +299,8 @@ function App() {
   }, [currentRoute])
 
   // A tab that stays loaded is come back to where it was left, not at its first page
-  const resolveWorkspaceNavigationRoute = useCallback((route: string) => keptTabRoutes[route] ?? route, [keptTabRoutes])
+  // (Reading opens on its textbooks where this build has them: led there straight, not by way of a redirect)
+  const resolveWorkspaceNavigationRoute = useCallback((route: string) => keptTabRoutes[route] ?? (route === '/reading' && PrivateTextbooksBlock ? '/textbooks' : route), [keptTabRoutes])
 
   // A phone shows one tab at a time, so its pill names the place on screen (getPlaceLabelBlock).
   // Each place by its rail name, the hidden ones too (a place the rail hides can still be open).

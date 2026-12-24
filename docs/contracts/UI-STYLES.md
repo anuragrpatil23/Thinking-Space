@@ -301,9 +301,10 @@ A wait under 0.2 s shows nothing but keeps its room (`ltm-waiting-soon`, no time
 ## Motion
 
 Things open once, in 140 to 190ms, with opacity, `scale` and `translate` only
-(`themes/motion.css`), and not at all with reduced motion. A dialog grows from where it
+(`themes/motion.css`), and not at all with reduced motion: no transition runs then either, from one rule there, so a piece
+needs no `motion-reduce:` of its own. What closes is gone at once. A dialog grows from where it
 was asked for (`ltm-opens` with `useOpensFromBlock`), a menu from the corner it hangs
-on (`ltm-popover` does it), a side panel from its edge. Under them lies `ltm-scrim`, a
+on (`ltm-popover` does it), a side panel from its edge (`animate-slide-in`, 220ms). Under them lies `ltm-scrim`, a
 plain dim: blurring the whole window is redone for every change beneath it. Nothing
 loops, and nothing moves in a list or a table because of data.
 
