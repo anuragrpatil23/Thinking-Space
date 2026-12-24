@@ -10,7 +10,7 @@ import { setPassItemBlock, type PassItemBlock, type PassItemStateBlock } from '@
 import { runContract } from '@/services/orchestrators/intelligenceOrch'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
-import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { listIfThereBlock, readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import type { ProviderId } from '@/services/lego_blocks/units/intelligence/modelProfileBlock'
 import { rssItemReadableBlock, rssReaderFeedsBlock, type RssFeedItemBlock, type RssFeedPreferencesBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { plainArticleTextBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
@@ -212,7 +212,7 @@ async function loadThemeListBlock(): Promise<RssThemeListEntryBlock[]> {
     themeList = parseRssThemeListBlock(text)
     return themeList
   }
-  const listed = await fs.list(TOPICS_DIR).catch(() => ({ files: [] as string[] }))
+  const listed = await listIfThereBlock(fs, TOPICS_DIR)
   const days = listed.files.map(f => /(\d{4}-\d{2}-\d{2})\.json$/.exec(f)?.[1]).filter((d): d is string => Boolean(d)).sort()
   await Promise.all(days.map(d => loadRssTopicsOrch(d)))
   let rebuilt: RssThemeListEntryBlock[] = []
