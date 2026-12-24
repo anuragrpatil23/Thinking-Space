@@ -6,6 +6,7 @@ import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlo
 import { PickDialogBlock, type PickOptionBlock } from '@/components/lego_blocks/units/ui/PickDialogBlock'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
+import { hapticBlock } from '@/services/lego_blocks/units/hapticBlock'
 import { moveToTrashLabelBlock, trashNameBlock } from '@/services/lego_blocks/integrations/trashNameBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
@@ -189,7 +190,10 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
         return true
       },
       onDeleteFile: !canDelete ? undefined : async (path) => {
-        if (!isElectron()) return trash(path)
+        if (!isElectron()) {
+          hapticBlock('delete') // nothing asks first, so no question is there to be felt
+          return trash(path)
+        }
         if (!await confirm({ title: `Move “${leafNameOf(path)}” to ${trashNameBlock()}?`, confirmLabel: moveToTrashLabelBlock(), destructive: true })) return false
         await deleteVaultPathOrch(path)
         dropDeleted(path)
