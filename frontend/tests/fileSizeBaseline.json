@@ -9,7 +9,7 @@
  "src/components/lego_blocks/units/AiActivityHeatmapBlock.tsx": 1390,
  "src/components/lego_blocks/units/VaultGraphCanvasBlock.tsx": 1019,
  "src/components/orchestrators/ThinkingSpaceOrch.tsx": 1266,
- "src/components/orchestrators/useNoteComposerOrch.ts": 1543,
+ "src/components/orchestrators/useNoteComposerOrch.ts": 1540,
  "src/index.css": 2633,
  "src/services/lego_blocks/integrations/fsBlock.ts": 1292,
  "src/services/lego_blocks/integrations/mindmapBuilderBlock.ts": 1239,
