@@ -1,11 +1,10 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   buildMindmapSceneFromMarkdownBlock,
-  DEFAULT_MINDMAP_BUILD_OPTIONS,
   serializeMindmapSceneToMarkdownBlock,
   suggestMindmapOutputPathBlock,
-  type MindmapBuildOptions,
 } from '@/services/lego_blocks/integrations/mindmapBuilderBlock'
+import { DEFAULT_MINDMAP_BUILD_OPTIONS, type MindmapBuildOptions } from '@/services/lego_blocks/units/mindmapOptionsBlock'
 import type { ParsedExcalidrawScene } from '@/services/lego_blocks/integrations/excalidrawFileBlock'
 
 export type { MindmapBuildOptions }

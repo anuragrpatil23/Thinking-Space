@@ -36,23 +36,9 @@ import {
   unmarkRssItemReadBlock,
   useRssFeedsBlock,
 } from '@/components/lego_blocks/hooks/shared/useRssFeedsBlock'
-import {
-  RSS_UNREAD_INBOX_ID_BLOCK,
-  buildFeedGroupTreeBlock,
-  buildUnreadInboxItemsBlock,
-  collapseDuplicateRssEntriesBlock,
-  rssAlsoInLabelBlock,
-  rssItemReadableBlock,
-  rssReaderFeedsBlock,
-  flattenVisibleRssRowsBlock,
-  rssRowIdBlock,
-  type RssArticleNavStateBlock,
-  type RssFeedGroupTreeNodeBlock,
-  nextRssViewModeBlock,
-  type RssFeedItemBlock,
-  type RssFeedResultBlock,
-  type RssViewModeBlock,
-} from '@/services/lego_blocks/units/rssFeedBlock'
+import { collapseDuplicateRssEntriesBlock, rssAlsoInLabelBlock } from '@/services/lego_blocks/units/rssDuplicateBlock'
+import { buildFeedGroupTreeBlock, rssItemReadableBlock, rssReaderFeedsBlock, type RssArticleNavStateBlock, type RssFeedGroupTreeNodeBlock, type RssFeedItemBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import { RSS_UNREAD_INBOX_ID_BLOCK, buildUnreadInboxItemsBlock, flattenVisibleRssRowsBlock, rssRowIdBlock, nextRssViewModeBlock, type RssViewModeBlock } from '@/services/lego_blocks/units/rssRowsBlock'
 import { cn } from '@/lib/utils'
 import { rssChosenSourcesBlock, rssColumnSourcesBlock } from '@/services/lego_blocks/units/rssSourceColumnBlock'
 import { identityMemoBlock } from '@/services/lego_blocks/units/identityMemoBlock'
