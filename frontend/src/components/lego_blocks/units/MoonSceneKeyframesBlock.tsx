@@ -30,11 +30,21 @@ export default function MoonSceneKeyframesBlock() {
           36%, 76% { opacity: 1; }
           79%, 100% { opacity: 0; }
         }
-        /* Dots inside the bubble pop in one at a time (staggered by delay). */
-        @keyframes moon-think-dot {
+        /* Dots inside the bubble pop in one at a time and are gone with it. */
+        @keyframes moon-think-dot-1 {
           0%, 40%  { opacity: 0; }
           42%, 74% { opacity: 1; }
           77%, 100% { opacity: 0; }
+        }
+        @keyframes moon-think-dot-2 {
+          0%, 45%  { opacity: 0; }
+          47%, 76% { opacity: 1; }
+          79%, 100% { opacity: 0; }
+        }
+        @keyframes moon-think-dot-3 {
+          0%, 50%  { opacity: 0; }
+          52%, 76% { opacity: 1; }
+          79%, 100% { opacity: 0; }
         }
         /* Rare big low-gravity hop near the end of the idle cycle. */
         @keyframes moon-rare-hop {

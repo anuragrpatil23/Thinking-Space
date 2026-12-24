@@ -1,0 +1,50 @@
+/* The round corners of the page in the Mac app's frame (AppRoutesBlock draws the ground). */
+
+/* Everywhere else the ground is no box at all. */
+.ltm-shell-page-ground { display: contents; }
+
+/* The rounding painted, not clipped, where the page in front allows it (`data-ltm-page-rounds`,
+ * AppRoutesBlock). A rounded clip has the whole page drawn into a picture of its own, again for
+ * everything that moves in it, and the graphics process then holds some 200 MB more
+ * (docs/reference/blocks/weak-computers.md). So the ground behind `main` paints the rounded
+ * page, and a fill that reaches the page's edge takes `border-radius: var(--ltm-page-corners)`,
+ * on an element that clips nothing. With the rail hidden the left corners are the page's too, and
+ * only a page that rounds all of itself goes unclipped. */
+@media (min-width: 1024px) {
+  /* A box in every place: a `display` that changed with the page would lay all of it out again. */
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground {
+    display: flex;
+    flex: 1 1 0%;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground:is([data-ltm-page-rounds='itself'], [data-ltm-page-rounds='right']:not(:first-child)) {
+    --ltm-page-corners: 0 var(--ltm-board-corner-radius) var(--ltm-board-corner-radius) 0;
+    border-radius: var(--ltm-page-corners);
+    background: var(--page-fill);
+  }
+
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='itself']:first-child {
+    --ltm-page-corners: var(--ltm-board-corner-radius);
+  }
+
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground:is([data-ltm-page-rounds='itself'], [data-ltm-page-rounds='right']:not(:first-child)) > .ltm-shell-content-stage {
+    border-radius: 0;
+    background: transparent;
+  }
+}
+
+/* The same, painted instead of clipped, under a note: its paper is
+   all that reaches the corners, everything in it lies inside its margin. Not for what runs to the
+   edge, such as an HTML page. */
+@media (min-width: 1024px) {
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) .ltm-thinking-space-shell .ltm-thinking-space-document-stage:has(> div > section > .ts-md-viewer-root.p-2) {
+    border-radius: 0;
+    background: none;
+  }
+
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) .ltm-thinking-space-document-stage > div > section > .ts-md-viewer-root.p-2 {
+    border-radius: var(--ltm-page-corners);
+  }
+}

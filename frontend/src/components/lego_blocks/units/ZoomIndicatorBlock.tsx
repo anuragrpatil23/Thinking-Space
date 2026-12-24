@@ -62,12 +62,12 @@ export default function ZoomIndicatorBlock({
         alignItems: 'center',
         gap: 1,
         padding: 3,
-        background: theme.toolbarBg,
+        // On the canvas's own colour, not glass: a blur has the canvas drawn into a picture of its own
+        // for as long as anything on it moves (weak-computers.md).
+        background: `linear-gradient(${theme.toolbarBg}, ${theme.toolbarBg}), ${theme.outerBg}`,
         border: `1px solid ${theme.toolbarBorder}`,
         borderRadius: 999,
         boxShadow: theme.tileShadow,
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
         userSelect: 'none',
       }}
     >

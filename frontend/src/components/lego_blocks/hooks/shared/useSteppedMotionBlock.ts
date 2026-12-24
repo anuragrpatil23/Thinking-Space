@@ -16,8 +16,7 @@ const LONGEST_STEP_MS = 250
  * window is; with reduced motion it stands still.
  *
  * It rests too when nobody has touched the app for a while, and goes on at the next move of the
- * pointer or key. As long as anything moves, the graphics process keeps its buffers: on Home some
- * 200 MB, given back when all is still (measured 2026-12-23; fewer layers did not change it).
+ * pointer or key.
  *
  * Not for something that ends or answers a person: those are CSS as ever.
  */
