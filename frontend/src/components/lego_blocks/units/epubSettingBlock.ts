@@ -7,6 +7,8 @@ export interface EpubSettingBlock {
   /** The paper as drawn, not as chosen (useEpubLookBlock). */
   look: PdfPaperThemeBlock
   spread: boolean
+  /** How far the system's text size has eased off (systemTextSizeBlock); 1 is the usual size. */
+  ease?: number
 }
 
 /* Side margins of the page(s). foliate's one `gap` knob gives each page an
@@ -30,8 +32,8 @@ function applyPageMarginsBlock(renderer: HTMLElement, spread: boolean, paged: bo
 /** Sets the open book's type, tones and margins. */
 export function applyEpubSettingBlock(
   renderer: HTMLElement & { setStyles?: (css: string | [string, string]) => void },
-  { prefs, look, spread }: EpubSettingBlock,
+  { prefs, look, spread, ease }: EpubSettingBlock,
 ): void {
   applyPageMarginsBlock(renderer, spread, prefs.flow === 'paginated')
-  renderer.setStyles?.(buildEpubReaderCssBlock(prefs, look, spread))
+  renderer.setStyles?.(buildEpubReaderCssBlock(prefs, look, spread, ease))
 }

@@ -44,7 +44,7 @@ export default function NotePathBlock({
   const { project, folder, name } = pathParts(targetPath, fallbackName, projects.find(({ key }) => key === activeProjectKey) ?? null)
 
   return (
-    <div ref={pathRef} className="flex min-w-0 items-center justify-center">
+    <div ref={pathRef} data-one-line className="flex min-w-0 items-center justify-center">
       {/* The project segment is its own control (desktop only — the phone bar
           has no room, and its sheet lists projects already). Clicking the part
           of the path that names the project opens the project list right

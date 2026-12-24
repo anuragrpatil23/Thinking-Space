@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useInRouterContext, useLocation } from 'react-router-dom'
-import { PAGE_BAR_HEIGHT_BLOCK, PageBarContext, headingWordsBlock, scrollerOfBlock, watchPassedBlock, type PageBarPlaces } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
+import { PAGE_BAR_HEIGHT_BLOCK, PageBarContext, SteppedIntoContext, headingWordsBlock, scrollerOfBlock, watchPassedBlock, type PageBarPlaces } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { notePlaceTitleBlock } from '@/services/lego_blocks/units/placeTitleBlock'
@@ -45,6 +45,7 @@ export function PageBarBlock({ title, ground = 'bg-ground', className, children 
   children: ReactNode
 }) {
   const { isPhone } = useTabLayoutBlock()
+  const isSteppedInto = useContext(SteppedIntoContext) && isPhone
   const hasAddress = useInRouterContext()
   const holder = useRef<HTMLDivElement>(null)
   const bar = useRef<HTMLDivElement>(null)
@@ -56,7 +57,8 @@ export function PageBarBlock({ title, ground = 'bg-ground', className, children 
   const [shown, setShown] = useState(false)
   const [section, setSection] = useState<string | null>(null)
   // Until it is first needed there is nothing in it, so a page's name is there once.
-  const [needed, setNeeded] = useState(false)
+  const [wasNeeded, setNeeded] = useState(false)
+  const needed = wasNeeded || isSteppedInto
   const [row, setRow] = useState<HTMLElement | null>(null)
   // Taller with a row in it; a heading counts as gone at the lower edge it really has.
   const [height, setHeight] = useState(PAGE_BAR_HEIGHT_BLOCK)
@@ -81,13 +83,15 @@ export function PageBarBlock({ title, ground = 'bg-ground', className, children 
       kinds.current.set(element, kind)
       watch(element)
       if (kind === 'title') placeBar.current?.()
+      // The bar says it from the start: the large one is there for a screen reader alone.
+      element.toggleAttribute('data-title-in-bar', isSteppedInto && kind === 'title')
       return () => {
         kinds.current.delete(element)
         watcher.current?.unobserve(element)
         if (passed.current.delete(element)) say()
       }
     },
-  }), [say, watch])
+  }), [isSteppedInto, say, watch])
 
   useLayoutEffect(() => {
     const box = scrollerOfBlock(holder.current)
@@ -108,7 +112,9 @@ export function PageBarBlock({ title, ground = 'bg-ground', className, children 
       const edge = box.getBoundingClientRect().left + box.clientLeft
       const large = [...kinds.current].find(([, kind]) => kind === 'title')?.[0]
       // `top` counts from inside the scroller's own padding.
-      held.style.top = `-${getComputedStyle(box).paddingTop}`
+      const above = `-${getComputedStyle(box).paddingTop}`
+      held.style.top = above
+      held.style.marginTop = isSteppedInto ? above : ''
       bar.current?.style.setProperty('--page-bar-left', `${held.getBoundingClientRect().left - edge}px`)
       bar.current?.style.setProperty('--page-bar-words', `${(large ?? held).getBoundingClientRect().left - edge}px`)
       bar.current?.style.setProperty('--page-bar-width', `${box.clientWidth}px`)
@@ -125,7 +131,7 @@ export function PageBarBlock({ title, ground = 'bg-ground', className, children 
       sizes?.disconnect()
       box.style.scrollPaddingTop = ''
     }
-  }, [height, say, watch])
+  }, [height, isSteppedInto, say, watch])
 
   const words = section ?? title
   const toTop = () => scroller.current?.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
@@ -134,8 +140,8 @@ export function PageBarBlock({ title, ground = 'bg-ground', className, children 
       {hasAddress && <PlaceTitleBlock title={title} />}
       {/* A box of its own, as tall as all it holds: the bar stays only as long as the box it is in, and a page's own can be one window tall. */}
       <div className={className}>
-      <div ref={holder} className="ltm-page-bar-holder">
-        <div ref={bar} data-ltm-corner-paper="bar" className={cn('ltm-page-bar', ground)} data-shown={shown ? '' : undefined} data-centred={isPhone ? '' : undefined}>
+      <div ref={holder} className="ltm-page-bar-holder" data-stepped-into={isSteppedInto ? '' : undefined}>
+        <div ref={bar} data-ltm-corner-paper="bar" className={cn('ltm-page-bar', ground)} data-shown={shown || isSteppedInto ? '' : undefined} data-over-page={shown ? '' : undefined} data-centred={isPhone ? '' : undefined}>
           {needed && <button type="button" onClick={toTop} title="To the top" className="ltm-page-bar-title text-section font-semibold text-foreground">
             <span key={words} className="ltm-page-bar-words">{words}</span>
           </button>}

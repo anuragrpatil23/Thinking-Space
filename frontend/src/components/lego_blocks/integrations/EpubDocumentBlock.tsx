@@ -125,7 +125,7 @@ export default function EpubDocumentBlock({
   const place = useEpubReadingPositionBlock(path, !loadFile)
   const { location, pageSide, arrive, getHere, getFraction } = useEpubLocationBlock(path, place)
   const { backPercent, rememberPlace, forgetPlaces, goBack } = useEpubBackPlacesBlock({ viewRef, place, getFraction })
-  const { prefs, applyPrefs, paperTheme, setPaperTheme, look, isDark, themeScopeRef } = useEpubLookBlock()
+  const { prefs, drawnPrefs, ease, applyPrefs, paperTheme, setPaperTheme, look, isDark, themeScopeRef } = useEpubLookBlock()
   const surfaceVisible = useRouteActivityBlock()
 
   /* What the Apple Pencil does (draw, highlight, erase), shared with the PDF
@@ -147,7 +147,7 @@ export default function EpubDocumentBlock({
   const flowRef = useRef(prefs.flow)
   flowRef.current = prefs.flow
   const isPaged = useCallback(() => flowRef.current === 'paginated', [])
-  const setting = { prefs, look, spread }
+  const setting = { prefs: drawnPrefs, look, spread, ease }
   /* Null for a spread, a scrolled book, and a phone, whose margins are too
      narrow to draw the page as one side of a spread. */
   const singleSide = !spread && paged && !isTouchPhoneBlock() ? pageSide : null

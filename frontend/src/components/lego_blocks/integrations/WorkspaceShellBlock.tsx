@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
+import { SteppedIntoContext } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 import type { WorkspaceShellStateBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import { cn } from '@/lib/utils'
 
@@ -92,7 +93,7 @@ export function WorkspaceShellBlock({
           data-workspace-pane: a board that is the whole page (BoardPageBlock) lays itself over this pane, edge to edge. */}
       <div data-ltm-corner-paper={inspector ? 'none' : 'page'} className={cn('min-w-0', ground, phoneListMode ? 'hidden' : 'flex flex-1')}>
         <div data-workspace-pane="" {...paneProps} className={cn('relative min-w-0 flex-1 overflow-auto', paneClassName)}>
-          {children}
+          <SteppedIntoContext.Provider value={phoneDetailMode}>{children}</SteppedIntoContext.Provider>
         </div>
       </div>
       {!phoneListMode && inspector}
