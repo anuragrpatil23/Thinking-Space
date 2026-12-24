@@ -5,5 +5,6 @@
   "src/components/orchestrators/useNoteComposerOrch.ts": 1334,
   "src/index.css": 2586,
   "electron/src/index.ts": 1750,
-  "electron/src/setup.ts": 1131
+  "electron/src/setup.ts": 1131,
+  "scripts/agent/capabilityRunner.ts": 1962
 }

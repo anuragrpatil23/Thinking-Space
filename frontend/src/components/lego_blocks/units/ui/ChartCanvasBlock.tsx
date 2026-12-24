@@ -38,8 +38,6 @@ export const CHART_SERIES_COLORS_BLOCK = {
   dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23'],
 } as const
 
-export const CHART_MAX_SERIES_BLOCK = CHART_SERIES_COLORS_BLOCK.light.length
-
 const INK = 'hsl(var(--muted-foreground))'
 const CARD = 'hsl(var(--card))'
 const DASH = { dashed: '4 3', dotted: '2 3' } as const
