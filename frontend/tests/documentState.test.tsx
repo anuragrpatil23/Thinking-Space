@@ -15,7 +15,8 @@ describe('how an open file says that something went wrong', () => {
   it("keeps a system's message as the reason, whole", () => {
     render(<DocumentFailedBlock what="This note" message="EACCES: permission denied, open 'a.b.md'" />)
     expect(screen.getByText('This note could not be opened')).toBeTruthy()
-    expect(screen.getByText("EACCES: permission denied, open 'a.b.md'")).toBeTruthy()
+    // In a person's words, with the system's own kept for whoever hovers.
+    expect(screen.getByText(/does not let Thinking Space open it/).title).toBe("EACCES: permission denied, open 'a.b.md'")
   })
 
   it('offers the version on disk only when there is one, and is not there when nothing is wrong', () => {
