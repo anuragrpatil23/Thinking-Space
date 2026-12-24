@@ -61,9 +61,10 @@ async function type(page, words) {
 
 /** One step. `hold`: how this tool presses and holds, if it can. */
 export async function takeStep(page, step, { hold } = {}) {
-  const [, kind, rest] = /^(drop|type|see|hold):([\s\S]+)$/.exec(step) ?? []
+  const [, kind, rest] = /^(drop|type|press|see|hold):([\s\S]+)$/.exec(step) ?? []
   if (kind === 'drop') return giveFiles(page, rest)
   if (kind === 'type') return type(page, rest)
+  if (kind === 'press') return page.keyboard.press(rest)
   if (kind === 'see') return page.waitForFunction((words) => document.body.innerText.includes(words), rest, { timeout: SEE_MS }).catch(() => { throw new Error(`"${rest}" did not come within ${SEE_MS / 1000} s`) }) // eslint-disable-line no-undef -- runs in the page
   if (kind === 'hold') { if (!hold) throw new Error('press and hold needs a finger: npm run look -- --phone'); return hold(page, rest) }
   await (await findPressed(page, step)).click({ timeout: 8000 })

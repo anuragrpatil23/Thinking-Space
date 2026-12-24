@@ -32,7 +32,7 @@ const none = () => []
 const same = (route: string) => route
 const show = (openCount: number) => (
   <MemoryRouter>
-    <CommandPaletteOrch open openCount={openCount} onClose={vi.fn()} commands={commands} currentRoute="/" getRecentVisits={none} resolveRoute={same} vaultReady topPadding={0} bottomPadding={0} phone={false} />
+    <CommandPaletteOrch open openCount={openCount} onClose={vi.fn()} commands={commands} currentRoute="/" getRecentVisits={none} resolveRoute={same} vaultReady topPadding={0} bottomPadding={0} phone={false} asSheet={false} />
     <Where />
   </MemoryRouter>
 )

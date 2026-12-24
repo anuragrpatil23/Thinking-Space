@@ -448,7 +448,7 @@ function App() {
         vaultReady={!needsVaultSetup}
         topPadding={commandPaletteTopPadding}
         bottomPadding={commandPaletteBottomPadding}
-        phone={iPhoneMode}
+        phone={iPhoneMode} asSheet={useNativeTopChrome}
       />
 
       <AppGitCommitDialogBlock
