@@ -1,8 +1,8 @@
 /**
  * Main-thread stall detector. Where the browser tells of long tasks itself
  * (Electron, Chrome) it listens, and no timer runs. Elsewhere (Safari, the
- * phone) a fast heartbeat stands in: a gap between ticks above `stallMs` means
- * the main thread was pinned. Either way a synthetic "Working…" activity shows,
+ * phone) a fast heartbeat stands in, while somebody touches the app: a gap
+ * between ticks above `stallMs` means the main thread was pinned. Either way a synthetic "Working…" activity shows,
  * and ends once the thread was free for `recoverMs`.
  *
  * This is the safety net for background paths that aren't explicitly
@@ -14,6 +14,10 @@ import {
   startActivity,
   type BackgroundActivityHandle,
 } from './backgroundActivityBlock'
+import { onUntouchedBlock } from './untouchedBlock'
+
+/** Untouched for so long, nobody waits for an answer and the heartbeat rests: a page that is only read costs no timer. */
+const REST_AFTER_MS = 10_000
 
 /** What labelled work is running, so a stall names its suspect instead of
  *  saying only "busy". Unlabelled work shows as nothing — label it. */
@@ -120,6 +124,7 @@ export function startStallDetector(options: StallDetectorOptions = {}): () => vo
   // over). Matters most on iPad, where this is the app's only unconditional
   // wakeup source and idle draw is the whole ballgame.
   let intervalId: number | null = null
+  let stopListening: (() => void) | null = null
 
   const startTicking = () => {
     if (intervalId !== null || disposed) return
@@ -127,28 +132,44 @@ export function startStallDetector(options: StallDetectorOptions = {}): () => vo
     intervalId = window.setInterval(tick, tickIntervalMs)
   }
 
-  const stopTicking = () => {
+  const pauseTicking = () => {
     if (intervalId === null) return
     window.clearInterval(intervalId)
     intervalId = null
   }
 
+  const startWatching = () => {
+    if (stopListening || disposed) return
+    startTicking()
+    stopListening = onUntouchedBlock(REST_AFTER_MS, (resting) => {
+      if (!resting) { startTicking(); return }
+      pauseTicking()
+      endStall('')
+    })
+  }
+
+  const stopWatching = () => {
+    stopListening?.()
+    stopListening = null
+    pauseTicking()
+  }
+
   const onVisibilityChange = () => {
     if (document.visibilityState === 'visible') {
-      startTicking()
+      startWatching()
       endStall('cut short: app shown')
     } else {
-      stopTicking()
+      stopWatching()
       endStall('cut short: app hidden')
     }
   }
   document.addEventListener('visibilitychange', onVisibilityChange)
 
-  if (document.visibilityState === 'visible') startTicking()
+  if (document.visibilityState === 'visible') startWatching()
 
   return () => {
     disposed = true
-    stopTicking()
+    stopWatching()
     document.removeEventListener('visibilitychange', onVisibilityChange)
     endStall('')
   }

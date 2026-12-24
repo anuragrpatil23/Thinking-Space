@@ -5,7 +5,7 @@ import { startStallDetector } from '@/services/lego_blocks/units/mainThreadStall
 
 let tell: (durations: number[]) => void = () => undefined
 beforeEach(() => {
-  vi.useFakeTimers()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] })
   vi.stubGlobal('PerformanceObserver', class {
     static supportedEntryTypes = ['longtask']
     constructor(told: (list: { getEntries: () => Array<{ startTime: number; duration: number }> }) => void) {
@@ -35,10 +35,22 @@ it('runs no timer while nothing happens, and shows a long freeze until the threa
   stop()
 })
 
-it('keeps its heartbeat where long tasks are not told, and only while it is seen', () => {
+it('keeps its heartbeat where long tasks are not told, and only while somebody touches the app', () => {
   vi.stubGlobal('PerformanceObserver', undefined)
+  const beats = vi.spyOn(window, 'setInterval')
+  const ends = vi.spyOn(window, 'clearInterval')
+  const running = () => beats.mock.calls.length - ends.mock.calls.length
   const stop = startStallDetector()
-  expect(vi.getTimerCount()).toBe(1)
+  expect(running()).toBe(1)
+  vi.advanceTimersByTime(9_000)
+  window.dispatchEvent(new Event('pointerdown'))
+  vi.advanceTimersByTime(9_000)
+  expect(running()).toBe(1)
+  vi.advanceTimersByTime(2_000)
+  expect(running()).toBe(0)
+  expect(vi.getTimerCount()).toBe(0)
+  window.dispatchEvent(new Event('pointerdown'))
+  expect(running()).toBe(1)
   stop()
   expect(vi.getTimerCount()).toBe(0)
 })

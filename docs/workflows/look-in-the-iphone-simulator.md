@@ -38,6 +38,7 @@ A page is a route, then steps, each after an `@`. A picture is kept after each.
 | `key:cmd+k` | presses it, as a keyboard on an iPad does; also `tab`, `shift+tab`, `escape`, `return`, `space`, `up`, `down`, `left`, `right`, `f6`. The page hears them only while a text field has the focus (`heard` in steps.jsonl): WebKit drops made-up presses elsewhere, though the web view holds the keys. Tab and arrows on a page: `npm run look -- PAGE --pad --keys`, or a real keyboard. Neither the list that holding ⌘ shows nor the iPad's menu bar comes up this way: those need a real keyboard |
 | `see:words` `gone:words` `wait:2` | waits |
 | `turn:landscape` `leave:2` `again` | turns it; goes to the home screen and back; ends the app in front and starts it |
+| `weigh` | writes `weigh-N.json`: what the page asked of the shell and its database, the timers that fired and how long it could not answer, since the last `weigh` or the start (`frontend/scripts/look-ios/weigh.js`) |
 | `ended` | leaves the app, and starts it after iOS has ended it |
 | `cut:0.3,words` | types them, ends the app that many seconds after the last key, and starts it |
 | `away:0,words` | types them, leaves for the home screen at once, ends the app there after that many seconds, and starts it |
