@@ -1,8 +1,11 @@
 import { useRef } from 'react'
 import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
-import { ZOOM_CORNER_MAP_PX } from '@/services/lego_blocks/units/zoomCornerFitBlock'
 import { POST_IT_PALETTE } from './postItPaletteBlock'
+
+/** Half a dot, and as much as keeps a whole one inside the map. */
+const DOT = 2
+const inside = (share: number) => `clamp(${DOT}px, ${(share * 100).toFixed(2)}%, calc(100% - ${DOT}px))`
 
 interface ScreenRect {
   width: number
@@ -33,11 +36,6 @@ export default function CanvasMinimapBlock({
 }: Props) {
   const theme = useCanvasThemeBlock()
   const ref = useRef<HTMLDivElement | null>(null)
-  const fit = ZOOM_CORNER_MAP_PX / Math.max(worldWidth, worldHeight)
-  const width = Math.round(worldWidth * fit)
-  const height = Math.round(worldHeight * fit)
-  const sx = width / worldWidth // world→minimap scale x
-  const sy = height / worldHeight
 
   // Viewport rectangle in world coords (the visible window onto the board)
   const visWorldX = -transformX / scale
@@ -46,17 +44,17 @@ export default function CanvasMinimapBlock({
   const visWorldH = viewport.height / scale
 
   // Clamp viewport rect to board so it doesn't draw outside the minimap
-  const rectX = Math.max(0, visWorldX) * sx
-  const rectY = Math.max(0, visWorldY) * sy
-  const rectW = Math.min(worldWidth, visWorldX + visWorldW) * sx - rectX
-  const rectH = Math.min(worldHeight, visWorldY + visWorldH) * sy - rectY
+  const rectX = Math.max(0, visWorldX)
+  const rectY = Math.max(0, visWorldY)
+  const rectW = Math.min(worldWidth, visWorldX + visWorldW) - rectX
+  const rectH = Math.min(worldHeight, visWorldY + visWorldH) - rectY
+  const across = (world: number) => `${(world / worldWidth) * 100}%`
+  const down = (world: number) => `${(world / worldHeight) * 100}%`
 
   const jumpFromMouse = (clientX: number, clientY: number) => {
     const rect = ref.current?.getBoundingClientRect()
     if (!rect) return
-    const localX = clientX - rect.left
-    const localY = clientY - rect.top
-    onJump(localX / sx, localY / sy)
+    onJump(((clientX - rect.left) / rect.width) * worldWidth, ((clientY - rect.top) / rect.height) * worldHeight)
   }
 
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -79,15 +77,14 @@ export default function CanvasMinimapBlock({
       aria-label="Canvas minimap"
       style={{
         position: 'relative',
-        width,
-        height,
+        // As wide as the corner; its height follows the board's shape.
+        width: '100%',
+        aspectRatio: `${worldWidth} / ${worldHeight}`,
         overflow: 'hidden',
         cursor: 'crosshair',
       }}
     >
       {tiles.map(tile => {
-        const cx = (tile.x + tile.w / 2) * sx
-        const cy = (tile.y + tile.h / 2) * sy
         const color =
           tile.type === 'post-it'
             ? POST_IT_PALETTE[tile.color].cornerMark
@@ -99,11 +96,12 @@ export default function CanvasMinimapBlock({
             key={tile.id}
             style={{
               position: 'absolute',
-              left: cx - 2,
-              top: cy - 2,
-              width: 4,
-              height: 4,
-              borderRadius: 2,
+              left: inside((tile.x + tile.w / 2) / worldWidth),
+              top: inside((tile.y + tile.h / 2) / worldHeight),
+              width: 2 * DOT,
+              height: 2 * DOT,
+              margin: -DOT,
+              borderRadius: DOT,
               background: color,
               opacity: 0.85,
               pointerEvents: 'none',
@@ -115,10 +113,12 @@ export default function CanvasMinimapBlock({
         aria-hidden
         style={{
           position: 'absolute',
-          left: rectX,
-          top: rectY,
-          width: Math.max(2, rectW),
-          height: Math.max(2, rectH),
+          left: across(rectX),
+          top: down(rectY),
+          width: across(rectW),
+          minWidth: 2,
+          height: down(rectH),
+          minHeight: 2,
           border: `1px solid ${theme.minimapViewport}`,
           background: theme.minimapViewportFill,
           borderRadius: 2,

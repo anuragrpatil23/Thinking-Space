@@ -20,7 +20,7 @@ export function ZoomCornerBlock({ scale, onZoomIn, onZoomOut, onReset, resetLabe
   /** Where the surface stops zooming: − and + go quiet there. */
   minScale?: number
   maxScale?: number
-  /** The small picture of the whole, at most ZOOM_CORNER_MAP_PX on its longest side. */
+  /** The small picture of the whole. It stands in the middle of a frame as wide as the controls; one that says `w-full` fills it. */
   map?: ReactNode
   /** Further controls, left and right of the zoom. */
   before?: ReactNode
@@ -34,10 +34,11 @@ export function ZoomCornerBlock({ scale, onZoomIn, onZoomOut, onReset, resetLabe
       onPointerDown={keepToItself}
       onMouseDown={keepToItself}
       onDoubleClick={keepToItself}
-      className={cn('pointer-events-none absolute bottom-4 right-4 z-30 flex select-none flex-col items-end gap-2 [&>*]:pointer-events-auto', className)}
+      className={cn('pointer-events-none absolute bottom-4 right-4 z-30 flex select-none flex-col items-stretch gap-2 [&>*]:pointer-events-auto', className)}
     >
-      {map && <div className="overflow-hidden rounded-lg border border-border bg-card p-1.5 shadow-sm">{map}</div>}
-      <div className="flex items-center gap-1 rounded-full border border-border bg-card px-1.5 py-1 text-label text-muted-foreground shadow-sm">
+      {/* As wide as the row under it, whatever the map is: it asks for no width of its own. */}
+      {map && <div className="flex w-0 min-w-full justify-center overflow-hidden rounded-lg border border-border bg-card p-1.5 shadow-sm">{map}</div>}
+      <div className="flex items-center justify-between gap-1 rounded-full border border-border bg-card px-1.5 py-1 text-label text-muted-foreground shadow-sm">
         {before && <>{before}{line}</>}
         {/* A hair of room: after a few steps the scale lands beside its bound, not on it. */}
         <IconButtonBlock size="sm" icon={Minus} label="Zoom out" disabled={scale <= minScale + 0.001} onClick={onZoomOut} />

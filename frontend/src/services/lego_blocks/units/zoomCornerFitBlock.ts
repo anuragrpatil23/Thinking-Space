@@ -1,7 +1,7 @@
 // Where a board or a drawing stands so that nothing of it lies under the zoom control and the map
 // (ZoomCornerBlock), which share the bottom right corner of every surface that zooms.
 
-/** The longest side of the map in the corner. */
+/** The longest side of a board's map in the corner. */
 export const ZOOM_CORNER_MAP_PX = 120
 export const ZOOM_CORNER_INSET_PX = 16
 export const ZOOM_CORNER_GAP_PX = 8
@@ -20,13 +20,12 @@ export interface ZoomCornerSizeBlock {
 /** The three ways to be clear of the corner: how far right and how far down something may reach. */
 function clearAreasBlock(view: SizeBlock, corner: ZoomCornerSizeBlock) {
   const edge = ZOOM_CORNER_INSET_PX + ZOOM_CORNER_GAP_PX
-  const mapW = corner.map ? corner.map.w + MAP_FRAME_PX : 0
+  // The frame of the map is as wide as the controls.
+  const mapW = corner.map ? Math.max(corner.map.w + MAP_FRAME_PX, corner.controls) : 0
   const mapH = corner.map ? corner.map.h + MAP_FRAME_PX + ZOOM_CORNER_GAP_PX : 0
   return {
     beside: { right: view.w - edge - Math.max(mapW, corner.controls), bottom: Infinity },
     above: { right: Infinity, bottom: view.h - edge - PILL_HEIGHT_PX - mapH },
-    // Left of the map and above the controls, which are wider than it.
-    between: { right: view.w - edge - mapW, bottom: view.h - edge - PILL_HEIGHT_PX },
   }
 }
 
@@ -62,7 +61,7 @@ export function placeClearOfCornerBlock({ view, content, corner, margin, place, 
   const width = content.w * place.scale
   const bottom = place.y + content.h * place.scale
   if (Object.values(areas).some((area) => place.x + width <= area.right && bottom <= area.bottom)) return place
-  const reach = bottom <= areas.between.bottom ? areas.between.right : areas.beside.right
+  const reach = areas.beside.right
   if (reach - width >= margin) return { ...place, x: Math.round(reach - width) }
   const fit = fitClearOfCornerBlock({ view, content, corner, margin, maxScale: place.scale })
   return fit.scale < minScale ? place : { scale: fit.scale, x: Math.round(fit.x), y: Math.min(place.y, fit.y) }
