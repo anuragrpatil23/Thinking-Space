@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
 // The keyboard on an iPhone or iPad takes the room of the file list while a note is typed in, not while the list itself is.
 import { act, cleanup, render, screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { useExplorerPaneBlock } from '@/components/lego_blocks/hooks/shared/useExplorerPaneBlock'
 import { deriveUILayoutStateBlock } from '@/services/lego_blocks/units/uiLayoutBlock'
 import { THINKING_SPACE_GOOGLE_WORKSPACE_TOGGLE_EXPLORER_EVENT_BLOCK } from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
+
+// The iPhone's native part, which a browser has not
+vi.mock('@/services/lego_blocks/units/inlineWebViewBlock', () => ({
+  addInlineWebViewSwipeOpenListenerBlock: async () => ({ remove: async () => undefined }),
+  addInlineWebViewSwipeCloseListenerBlock: async () => ({ remove: async () => undefined }),
+}))
 
 const IPAD = { viewportWidth: 1180, viewportHeight: 820, isElectron: false, isCapacitorNative: true, platformName: 'ios' as const }
 const IPHONE = { ...IPAD, viewportWidth: 393, viewportHeight: 852, isPhoneDevice: true }
