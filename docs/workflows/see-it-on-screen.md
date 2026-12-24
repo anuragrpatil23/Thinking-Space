@@ -36,7 +36,7 @@ the default; 30 for a real answer) after a change to anything that stays mounted
 
 `--keys` goes through each page with Tab and lists what someone without a mouse cannot see, name or reach, and faint text
 (add `--dark` for the night). It judges the page as it opens: try its menus and dialogs yourself.
-`--pad` does the same for an upright iPad (820x1180). `--audit` lists, for each page, what a thumb runs into:
+`--pad` does the same for an upright iPad (820x1180). `--text accessibility-large` gives either the system's larger text, by the Simulator's names. `--audit` lists, for each page, what a thumb runs into:
 controls under 44 points (measured by where a touch lands), text under 13, faint text, things past the edge,
 one scroller inside another (`frontend/scripts/look/touchAudit.mjs`). `--keyboard` stands in for the on-screen keyboard
 while a field has the focus, and with `--audit` says when that field is under it. `--empty` opens a folder with
