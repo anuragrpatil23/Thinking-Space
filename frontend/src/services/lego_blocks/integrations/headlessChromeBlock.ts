@@ -12,7 +12,7 @@ export function findChromeBlock(given = process.env.CHROME_BIN ?? ''): string {
   if (given) return given
   const cache = join(homedir(), 'Library/Caches/ms-playwright')
   if (existsSync(cache)) for (const d of readdirSync(cache).filter((x) => /^chromium-\d+$/.test(x)).sort().reverse()) {
-    const p = join(cache, d, 'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing')
+    const p = join(cache, d, `chrome-mac-${process.arch}`, 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing')
     if (existsSync(p)) return p
   }
   const apps = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', join(homedir(), 'Applications/Google Chrome.app/Contents/MacOS/Google Chrome'), '/Applications/Chromium.app/Contents/MacOS/Chromium', '/usr/bin/google-chrome', '/usr/bin/chromium']
