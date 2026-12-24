@@ -8,15 +8,22 @@ import {
   frontmatterObjectToBlock,
   frontmatterSourceBlock,
   parseFrontmatterObject,
-  splitFrontmatter,
   yamlTextToFrontmatterBlock,
 } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
+import { restoreLineEndingsBlock, editorLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
+import { splitNoteContentExactBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { readMemorizedSessions } from '@/services/lego_blocks/units/memorizedSessionsBlock'
 import type { StewardMetadataSuggestion } from '@/services/orchestrators/stewardMetadataOrch'
 
+/** The note with other properties. Every line that stays keeps its line end, as a Windows file has them. */
+function withFrontmatter(current: string, frontmatter: string): string {
+  const { body } = splitNoteContentExactBlock(current)
+  return restoreLineEndingsBlock(current, editorLineEndingsBlock(`${frontmatter}${body}`))
+}
+
 /** The note with an accepted suggestion in its properties; its body stays as it is. */
 function withStewardSuggestion(current: string, suggestion: StewardMetadataSuggestion): string {
-  const { frontmatter, body } = splitFrontmatter(current)
+  const { frontmatter } = splitNoteContentExactBlock(current)
   const next = parseFrontmatterObject(frontmatter)
   const now = new Date().toISOString()
   const summary = suggestion.summary.trim()
@@ -77,7 +84,7 @@ function withStewardSuggestion(current: string, suggestion: StewardMetadataSugge
   }
   next.ai_suggestions = aiSuggestions
 
-  return `${frontmatterObjectToBlock(next)}${body}`
+  return withFrontmatter(current, frontmatterObjectToBlock(next))
 }
 
 export function useDocumentPropertiesBlock({ content, draft, isEditing, setDraft }: {
@@ -87,7 +94,8 @@ export function useDocumentPropertiesBlock({ content, draft, isEditing, setDraft
   setDraft: Dispatch<SetStateAction<string>>
 }) {
   const { frontmatter: draftFrontmatter, body: displayDraft } = useMemo(
-    () => splitFrontmatter(draft),
+    // Not `splitFrontmatter`, which turns every `\r\n`: these two are put together again and saved.
+    () => splitNoteContentExactBlock(draft),
     [draft],
   )
   // Both of these parse YAML, and `draft` changes on every keystroke: keyed on
@@ -103,11 +111,7 @@ export function useDocumentPropertiesBlock({ content, draft, isEditing, setDraft
     [frontmatterMetaSource],
   )
   const setDraftFrontmatterYaml = useCallback((nextYamlText: string) => {
-    setDraft((current) => {
-      const { body } = splitFrontmatter(current)
-      const nextFrontmatter = yamlTextToFrontmatterBlock(nextYamlText)
-      return `${nextFrontmatter}${body}`
-    })
+    setDraft(current => withFrontmatter(current, yamlTextToFrontmatterBlock(nextYamlText)))
   }, [setDraft])
 
   const handleApplyStewardSuggestion = useCallback(async (suggestion: StewardMetadataSuggestion) => {

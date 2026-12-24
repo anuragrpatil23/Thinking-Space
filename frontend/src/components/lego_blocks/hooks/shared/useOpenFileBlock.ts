@@ -9,8 +9,10 @@
 // hears `hasTyped` turn, and `draft`, the same text, once the typing pauses:
 // that one is for looking at (properties, outline) and never for saving.
 
-import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type SetStateAction } from 'react'
 
+import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
+import { rebaseBufferOntoWriteBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import type { MarkdownDocumentConflictError } from '@/services/orchestrators/markdownDocumentsOrch'
 
 /** How long typing rests before the page is told the text. */
@@ -28,6 +30,10 @@ export function useOpenFileBlock() {
   const [hasTyped, setHasTyped] = useState(false)
   /** Goes up when the text was changed by something other than typing: the editor takes `draft` in only then. */
   const [draftTurn, setDraftTurn] = useState(0)
+  const turnRef = useRef(0)
+  /** The turn the editor has on screen. The editor's own layout effect runs before this one. */
+  const shownTurnRef = useRef(0)
+  useLayoutEffect(() => { shownTurnRef.current = draftTurn }, [draftTurn])
   /** Called at every key, for the journal. */
   const onTypedRef = useRef<() => void>(() => {})
   const restRef = useRef<number | undefined>(undefined)
@@ -44,20 +50,30 @@ export function useOpenFileBlock() {
     window.clearTimeout(restRef.current)
     if (text !== typedRef.current) {
       typedRef.current = text
-      setDraftTurn(turn => turn + 1)
+      turnRef.current += 1
+      setDraftTurn(turnRef.current)
     }
     putDraft(text)
     setHasTyped(contentRef.current !== null && text !== contentRef.current)
   }, [])
 
-  /** What the editor now holds, from the editor itself. */
-  const typeDraft = useCallback((text: string) => {
+  /** What the editor now holds, from the editor itself, and what it held before that key. */
+  const typeDraft = useCallback((text: string, before?: () => string) => {
+    if (before && turnRef.current !== shownTurnRef.current) {
+      // Another text is on its way to the editor: the key goes onto that one, and not the old text over it.
+      const joined = rebaseBufferOntoWriteBlock({
+        submitted: editorLineEndingsBlock(before()), onDisk: editorLineEndingsBlock(typedRef.current), current: editorLineEndingsBlock(text),
+      })
+      setDraft(restoreLineEndingsBlock(typedRef.current, joined))
+      onTypedRef.current()
+      return
+    }
     typedRef.current = text
     onTypedRef.current()
     setHasTyped(contentRef.current !== null && text !== contentRef.current)
     window.clearTimeout(restRef.current)
     restRef.current = window.setTimeout(() => putDraft(typedRef.current), TYPING_REST_MS)
-  }, [])
+  }, [setDraft])
 
   /** Tells the page the text now, without waiting for the pause. */
   const showTyped = useCallback(() => {

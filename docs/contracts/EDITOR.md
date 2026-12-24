@@ -13,7 +13,7 @@ Related: locked decision #10 — markdown file interaction uses one shared orche
 
 ## The file stays what was typed
 
-- CodeMirror holds every line end as `\n`. `MarkdownRichEditorBlock` turns the file's text into the editor's and back (`editorLineEndingsBlock`, `restoreLineEndingsBlock`), so a Windows note keeps its line ends on every line nobody touched. Do not hand the editor's text to a save around that.
+- CodeMirror holds every line end as `\n`. `MarkdownRichEditorBlock` turns the file's text into the editor's and back (`editorLineEndingsBlock`, `restoreLineEndingsBlock`), so a Windows note keeps its line ends on every line nobody touched. Do not hand the editor's text to a save around that. Take a note apart and put it together again with `splitNoteContentExactBlock`, not `splitFrontmatter`, which turns every `\r\n` (the Explorer did until 2026-12-24: the first key rewrote the whole file). `editorOwnText.test.tsx`.
 - Text that arrives from outside, and a toolbar edit, goes in as the smallest change (`keepPlaceOnNewValueBlock`, `smallestChangeBlock`), never as a new document: replacing it all sends the cursor to the top.
 - Nothing is hidden or drawn inside code, and brackets are hidden only when the text really is a link: `array[0]`, `[^1]` and `<https://…>` show every character. A decoration unit rebuilds when the syntax tree changes, not only on typing, because a long note is parsed after it is shown.
 - A menu that takes Enter opens only from what was typed, never because the cursor walked past a `/`, and not in a code file.
