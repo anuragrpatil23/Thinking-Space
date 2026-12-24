@@ -3,6 +3,7 @@ import {
   pruneRevisionHistoryBlock,
   writeRevisionSnapshotBlock,
 } from '@/services/lego_blocks/integrations/revisionHistoryBlock'
+import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 import { contentHashBlock } from '@/services/lego_blocks/units/contentHashBlock'
 import {
   decodeTableDocumentBlock,
@@ -36,13 +37,13 @@ async function readRawBytesBlock(path: string): Promise<Uint8Array> {
   return utf8ToBytesBlock(text)
 }
 
-async function writeRawBytesBlock(path: string, bytes: Uint8Array): Promise<void> {
+async function writeRawBytesBlock(path: string, bytes: Uint8Array, expected: Uint8Array): Promise<void> {
   const fs = getVaultFS()
   if (/\.xlsx$/i.test(path)) {
-    await fs.writeBytes(path, bytes)
+    await fs.writeBytes(path, bytes, { expected })
     return
   }
-  await fs.write(path, bytesToUtf8Block(bytes))
+  await fs.write(path, bytesToUtf8Block(bytes), { expected: new TextDecoder('utf-8', { ignoreBOM: true }).decode(expected) })
 }
 
 export async function readTableDocument(path: string): Promise<{
@@ -69,6 +70,14 @@ export async function readTableDocument(path: string): Promise<{
   }
 }
 
+function tableConflictBlock(path: string, mtime: number, bytes: Uint8Array): TableDocumentConflictError {
+  return new TableDocumentConflictError('This table changed since you opened it. Reload latest content before saving.', {
+    currentMtime: mtime,
+    currentHash: contentHashBlock(bytes),
+    currentDocument: decodeTableDocumentBlock(path, { text: /\.xlsx$/i.test(path) ? null : bytesToUtf8Block(bytes), bytes }),
+  })
+}
+
 export async function saveTableDocument(params: {
   path: string
   document: TableDocumentBlock
@@ -85,17 +94,7 @@ export async function saveTableDocument(params: {
 
   // The same bytes under a newer date (iCloud) are not another version.
   if (hashProvided ? hashChanged : mtimeChanged) {
-    throw new TableDocumentConflictError(
-      'This table changed since you opened it. Reload latest content before saving.',
-      {
-        currentMtime: currentStat.mtime,
-        currentHash,
-        currentDocument: decodeTableDocumentBlock(params.path, {
-          text: /\.xlsx$/i.test(params.path) ? null : bytesToUtf8Block(currentBytes),
-          bytes: currentBytes,
-        }),
-      },
-    )
+    throw tableConflictBlock(params.path, currentStat.mtime, currentBytes)
   }
 
   const encoded = encodeTableDocumentBlock(params.path, params.document, currentBytes)
@@ -110,7 +109,11 @@ export async function saveTableDocument(params: {
     )
   }
 
-  await writeRawBytesBlock(params.path, nextBytes)
+  await writeRawBytesBlock(params.path, nextBytes, currentBytes).catch(async (error: unknown) => {
+    if (!(error instanceof VaultFileChangedError) || error.isGone) throw error
+    // Something else wrote it since the look above.
+    throw tableConflictBlock(params.path, (await fs.stat(params.path)).mtime, await readRawBytesBlock(params.path))
+  })
   if (revisionPath) {
     await pruneRevisionHistoryBlock(revisionPath).catch((error) => {
       console.warn('[tableDocumentsOrch] Failed to prune revision history:', error)

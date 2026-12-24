@@ -44,7 +44,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.windowScene = windowScene
     }
 
-    func sceneWillResignActive(_ scene: UIScene) {}
+    /// The last moment that surely comes: from the app switcher the app may be ended without another. The page
+    /// then keeps what was typed (leavingAppBlock.ts).
+    func sceneWillResignActive(_ scene: UIScene) {
+        (window?.rootViewController as? RootShellViewController)?.runInPage("window.dispatchEvent(new Event('ltm-app-inactive'))")
+    }
 
     func sceneDidEnterBackground(_ scene: UIScene) {
         if let vc = window?.rootViewController as? RootShellViewController {
@@ -487,7 +491,7 @@ public class FolderPickerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
     }
 
     @objc func restoreBookmark(_ call: CAPPluginCall) {
-        guard let bookmarkData = UserDefaults.standard.data(forKey: "vault-folder-bookmark") else {
+        guard let bookmarkData = UserDefaults.standard.data(forKey: VaultFolder.bookmarkKey) else {
             call.reject("No bookmark saved")
             return
         }
@@ -502,6 +506,7 @@ public class FolderPickerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
             )
 
             let accessing = url.startAccessingSecurityScopedResource()
+            VaultFolder.choose(url)
 
             if isStale {
                 if let newData = try? url.bookmarkData(
@@ -509,7 +514,7 @@ public class FolderPickerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
                     includingResourceValuesForKeys: nil,
                     relativeTo: nil
                 ) {
-                    UserDefaults.standard.set(newData, forKey: "vault-folder-bookmark")
+                    UserDefaults.standard.set(newData, forKey: VaultFolder.bookmarkKey)
                 }
             }
 
@@ -532,6 +537,7 @@ public class FolderPickerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
         }
 
         let accessing = url.startAccessingSecurityScopedResource()
+        VaultFolder.choose(url)
 
         do {
             let bookmarkData = try url.bookmarkData(
@@ -539,7 +545,7 @@ public class FolderPickerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
                 includingResourceValuesForKeys: nil,
                 relativeTo: nil
             )
-            UserDefaults.standard.set(bookmarkData, forKey: "vault-folder-bookmark")
+            UserDefaults.standard.set(bookmarkData, forKey: VaultFolder.bookmarkKey)
         } catch {
             print("Failed to create bookmark: \(error)")
         }

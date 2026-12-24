@@ -138,7 +138,7 @@ export async function backfillVaultUuidsOrch(): Promise<VaultUuidBackfillResult>
 
     result.candidates += 1
     try {
-      await fs.write(entry.path, next)
+      await fs.write(entry.path, next, { expected: content })
       result.stamped += 1
     } catch (err) {
       result.failed += 1

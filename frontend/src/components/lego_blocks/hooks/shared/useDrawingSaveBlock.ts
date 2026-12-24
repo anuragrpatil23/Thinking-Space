@@ -12,6 +12,7 @@ import { useAnnotationRecoveryBlock } from '@/components/lego_blocks/hooks/share
 import { useDrawingCrashMarkerBlock } from '@/components/lego_blocks/hooks/shared/useDrawingCrashMarkerBlock'
 import { useExcalidrawDraftJournalBlock } from '@/components/lego_blocks/hooks/shared/useExcalidrawDraftJournalBlock'
 import type { OpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileBlock'
+import { useSaveByItselfBlock } from '@/components/lego_blocks/hooks/shared/useSaveByItselfBlock'
 import { yieldToNextFrame } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import type { ExcalidrawCanvasApiBlock } from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
 import {
@@ -57,6 +58,8 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
   const [autoSaveBlocked, setAutoSaveBlocked] = useState(false)
   /** Set by the save that runs: everything drawn is in the file. */
   const saveOkRef = useRef(false)
+  /** The last save threw. */
+  const failedRef = useRef(false)
   const saveRef = useRef<(trigger?: ExcalidrawSaveTriggerBlock) => Promise<void>>(async () => {})
   /** Elements in the drawing as it stands on disk, for the shrink guard.
    *
@@ -109,7 +112,7 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
 
   const recovery = useAnnotationRecoveryBlock({
     path, isExcalidrawDoc, apiRef,
-    onRestored: () => { setHasChanges(true); setAutoSaveBlocked(false) },
+    onRestored: (draftId) => { journal.adopt(draftId); sceneRef.current = null; setHasChanges(true); setAutoSaveBlocked(false) },
     onFailed: setSaveError,
   })
 
@@ -230,6 +233,7 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
       setLastSavedAt(Date.now())
       didSave = !more
     } catch (err) {
+      failedRef.current = true
       if (err instanceof MarkdownDocumentConflictError) {
         setConflict(err)
         setSaveError(err.message)
@@ -243,29 +247,16 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
   }
   saveRef.current = save
 
-  useEffect(() => {
-    if (!isEditing || !isExcalidrawDoc || loading || error || baseMtime === null) return
-    if (!hasChanges || saving || conflict) return
-    if (autoSaveBlocked) return
-
-    const timeoutId = window.setTimeout(() => {
-      void saveRef.current('auto')
-    }, 2000)
-
-    return () => {
-      window.clearTimeout(timeoutId)
-    }
-  }, [
-    baseMtime,
-    conflict,
-    error,
-    autoSaveBlocked,
-    hasChanges,
-    isEditing,
-    isExcalidrawDoc,
-    loading,
-    saving,
-  ])
+  useSaveByItselfBlock({
+    wants: isEditing && isExcalidrawDoc && !loading && !error && baseMtime !== null
+      && hasChanges && !saving && !conflict && !autoSaveBlocked,
+    afterMs: 2000,
+    save: async () => {
+      failedRef.current = false
+      await saveRef.current('auto')
+      return !failedRef.current
+    },
+  })
 
   /** Saves what is drawn and not in the file. False: some of it still is not. */
   const saveNow = async (): Promise<boolean> => {

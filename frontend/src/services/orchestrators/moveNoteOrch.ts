@@ -34,9 +34,10 @@ async function cleanUpOrigin(origin: NoteOriginOrch): Promise<string> {
   try {
     const fs = getVaultFS()
     if (!(await fs.exists(origin.path))) return ''
-    const action = originCleanupActionBlock({ ...origin, onDisk: await fs.read(origin.path) })
+    const onDisk = await fs.read(origin.path)
+    const action = originCleanupActionBlock({ ...origin, onDisk })
     if (action === 'delete') await fs.delete(origin.path)
-    else if (action === 'restore') await fs.write(origin.path, origin.sessionStart)
+    else if (action === 'restore') await fs.write(origin.path, origin.sessionStart, { expected: onDisk })
     else if (action === 'changed-elsewhere') return ' The original was changed elsewhere, so it was left in place.'
     return ''
   } catch {

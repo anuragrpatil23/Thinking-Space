@@ -125,9 +125,12 @@ export function startVaultLiveRefresh(
   document.addEventListener('visibilitychange', onVisibilityChange)
 
   let unsubscribeFsWatch: (() => void) | null = null
+  /** The one that is watched: by the time it ends the folder may have another place. */
+  let watchedRoot: string | null = null
   if (isElectron() && window.electronAPI?.vaultWatchStart && window.electronAPI?.onVaultWatchEvent) {
     const root = getVaultRoot()
     if (root) {
+      watchedRoot = root
       window.electronAPI.vaultWatchStart(root).catch((err) =>
         console.warn('[vaultLiveRefresh] failed to start fs watch', err),
       )
@@ -168,9 +171,6 @@ export function startVaultLiveRefresh(
       fsTimer = null
     }
     if (unsubscribeFsWatch) unsubscribeFsWatch()
-    if (isElectron() && window.electronAPI?.vaultWatchStop) {
-      const root = getVaultRoot()
-      if (root) window.electronAPI.vaultWatchStop(root).catch(() => { /* noop */ })
-    }
+    if (watchedRoot) window.electronAPI?.vaultWatchStop?.(watchedRoot).catch(() => { /* noop */ })
   }
 }

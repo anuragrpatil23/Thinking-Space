@@ -2,6 +2,7 @@
 // API aligned with Obsidian's Vault / DataAdapter where possible. Each platform has its
 // own file: electronVaultFsBlock, capacitorVaultFsBlock, browserVaultFsBlock.
 
+import type { VaultWriteBaseBlock } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 import { Capacitor } from '@capacitor/core'
 import { openedBrowserVaultFSBlock } from '@/services/lego_blocks/integrations/browserVaultFsBlock'
 import { CapacitorVaultFS, normalizeCapacitorStoredVaultRoot } from '@/services/lego_blocks/integrations/capacitorVaultFsBlock'
@@ -44,9 +45,10 @@ export interface VaultFS {
   read(path: string): Promise<string>
   /** `read` for a sync, where waiting for one file must not hold up the other calls; absent where `read` never does. */
   readAside?(path: string): Promise<string>
-  write(path: string, data: string): Promise<void>
+  /** With `expected`, only over exactly that: throws `VaultFileChangedError` otherwise, and the file is untouched. */
+  write(path: string, data: string, over?: VaultWriteBaseBlock): Promise<void>
   readBytes(path: string): Promise<Uint8Array>
-  writeBytes(path: string, data: Uint8Array): Promise<void>
+  writeBytes(path: string, data: Uint8Array, over?: VaultWriteBaseBlock<Uint8Array>): Promise<void>
   create(path: string, data: string): Promise<void>
   list(path: string): Promise<ListedFiles>
   walkVault(extensions?: string[]): Promise<VaultEntry[]>
@@ -63,6 +65,8 @@ export interface VaultFS {
   /** Absent where the system has no Trash. Gives what `untrash` needs to put it back, or null when it cannot be. */
   trash?(path: string): Promise<string | null>
   untrash?(path: string, trashedAt: string): Promise<void>
+  /** The phone: texts that a write which was ended left beside a name with nothing under it. */
+  leftovers?(): Promise<{ temp: string; target: string; at: number }[]>
   process(path: string, fn: (data: string) => string): Promise<void>
 }
 
@@ -168,6 +172,8 @@ export async function selectAndSetVaultRoot(): Promise<string | null> {
   if (!isElectron()) return null
   const selected = await window.electronAPI!.selectVaultFolder()
   if (selected) {
+    // Kept by main first: the next look asks main where the vault is, and must not get the old place.
+    await window.electronAPI!.vaultRootSetPersisted?.(selected)
     setVaultRoot(selected)
   }
   return selected

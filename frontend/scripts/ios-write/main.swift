@@ -1,0 +1,129 @@
+// Tries VaultFileWrite.swift on the Mac, on made-up files: `scripts/ios-write/try.sh`.
+import Foundation
+
+let fm = FileManager.default
+let args = CommandLine.arguments
+let root = URL(fileURLWithPath: args[1], isDirectory: true)
+
+// The app that ends: a process of its own, gone without a goodbye at the step it is told.
+if args.count > 3, args[2] == "end" {
+    let base: VaultFileWrite.Base = args[4] == "new" ? .nothing : .text("old")
+    try? VaultFileWrite.write(Data("new".utf8), to: "a.md", in: root, over: base, within: 5) { if $0.rawValue == args[3] { _exit(9) } }
+    _exit(0)
+}
+
+var wrong = 0
+func check(_ ok: Bool, _ says: String) { if !ok { wrong += 1 }; print(ok ? "ok   " : "WRONG", says) }
+func fresh() -> URL { try? fm.removeItem(at: root); try! fm.createDirectory(at: root, withIntermediateDirectories: true); return root.appendingPathComponent("a.md") }
+func put(_ url: URL, _ text: String) { try! Data(text.utf8).write(to: url) }
+func text(_ url: URL) -> String? { try? String(contentsOf: url, encoding: .utf8) }
+func names() -> [String] { try! fm.contentsOfDirectory(atPath: root.path).sorted() }
+func refusal(_ work: () throws -> Void) -> String { do { try work(); return "written" } catch { return "\(error)" } }
+func write(_ new: String, _ url: URL, _ base: VaultFileWrite.Base, within: Double = 5, step: (VaultFileWrite.Step) -> Void = { _ in }) -> String {
+    refusal { try VaultFileWrite.write(Data(new.utf8), to: String(url.path.dropFirst(root.path.count + 1)), in: root, over: base, within: within, step: step) }
+}
+
+for made in ["old", "new"] {
+    for step in VaultFileWrite.Step.allCases {
+        let note = fresh()
+        if made == "old" { put(note, "old") }
+        let run = Process(); run.executableURL = URL(fileURLWithPath: args[0]); run.arguments = [root.path, "end", step.rawValue, made]
+        try! run.run(); run.waitUntilExit()
+        let there = text(note)
+        let left = VaultFileWrite.leftovers(in: root, notIn: [], olderThan: -1)
+        if made == "old" { check(run.terminationStatus == 9 && (there == "old" || there == "new"), "ended at \(step): the note is \(there ?? "gone")") }
+        else { check(run.terminationStatus == 9 && (step == .begun || there == "new" || left.first?.target == "a.md"), "a new note, ended at \(step): \(there ?? (left.isEmpty ? "nothing made yet" : "found beside its name"))") }
+    }
+}
+
+var note = fresh(); put(note, "old")
+check(write("new", note, .text("old")) == "written" && text(note) == "new" && names() == ["a.md"], "written, and nothing beside it")
+check(write("x", note, .text("old")) == "changed" && text(note) == "new" && names() == ["a.md"], "another text there: refused, and nothing beside it")
+check(write("x", note, .text("new"), step: { if $0 == .made { put(note, "from the Mac") } }) == "changed" && text(note) == "from the Mac", "a version that comes before the turn stays")
+check(write("x", note, .nothing) == "exists" && text(note) == "from the Mac", "a name that is taken")
+check(write("x", note, .nothing) == "exists" && names() == ["a.md"], "and nothing beside it")
+try! fm.removeItem(at: note)
+check(write("x", note, .nothing, step: { if $0 == .compared { put(note, "from the Mac") } }) == "exists" && text(note) == "from the Mac", "a name taken after the look: the file system refuses")
+try! fm.removeItem(at: note)
+check(write("x", note, .text("old")) == "gone" && names().isEmpty, "a file that is gone is not made again")
+let away = root.appendingPathComponent("away/b.md")
+check(write("x", away, .text("old")) == "gone" && names().isEmpty, "nor its folder")
+put(note, "\u{feff}cafe\u{301}")
+check(write("x", note, .text("\u{feff}caf\u{e9}")) == "changed", "the same letters spelled otherwise are another text")
+let read = text(note)!
+check(write("x", note, .text(read)) == "written", "a text with a byte order mark, as it was read")
+put(note, "old"); try! fm.setAttributes([.creationDate: Date(timeIntervalSince1970: 1_000_000)], ofItemAtPath: note.path)
+_ = write("new", note, .anything)
+check((try! fm.attributesOfItem(atPath: note.path)[.creationDate] as! Date).timeIntervalSince1970 == 1_000_000, "the day it was made stays")
+
+// Somebody holds the file longer than we wait.
+note = fresh(); put(note, "old")
+let holding = DispatchSemaphore(value: 0), free = DispatchSemaphore(value: 0), over = DispatchSemaphore(value: 0)
+DispatchQueue.global().async {
+    var error: NSError?
+    NSFileCoordinator().coordinate(writingItemAt: note, options: [], error: &error) { at in holding.signal(); free.wait(); put(at, "newer") }
+    over.signal()
+}
+holding.wait()
+let began = Date()
+check(write("late", note, .anything, within: 0.5).hasPrefix("waited") && -began.timeIntervalSinceNow < 2, "held by another: told after \(String(format: "%.1f", -began.timeIntervalSinceNow)) s")
+free.signal(); over.wait(); Thread.sleep(forTimeInterval: 0.5)
+check(text(note) == "newer" && names() == ["a.md"], "and it does not write later, over what is newer")
+
+// A folder that takes no new name, with nothing there: the old file stands, or nothing half made is left.
+note = fresh(); put(note, "old"); try! fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: root.path)
+check(write("new", note, .text("old")) != "written" && text(note) == "old", "a folder that may not be written: the old text stays")
+try! fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.path)
+
+// Only the folder that was chosen, and no way out of it.
+note = fresh()
+let outside = root.deletingLastPathComponent().appendingPathComponent("outside", isDirectory: true)
+try! fm.createDirectory(at: outside, withIntermediateDirectories: true); put(outside.appendingPathComponent("b.md"), "theirs")
+func isRefused(_ work: () throws -> Void) -> Bool { do { try work(); return false } catch { return error is VaultFolder.Refused } }
+func rooted(_ given: String, _ chosen: URL?) -> String? { (try? VaultFolder.root(given, chosen: chosen, documents: outside))?.path }
+check(rooted(root.path, root) == root.path && rooted(root.path + "/", root) == root.path, "the chosen folder, as the page names it")
+check(rooted(outside.path, root) == nil && rooted("/", root) == nil && rooted(root.path, nil) == nil, "a foreign root, or none chosen: refused")
+check(rooted(root.deletingLastPathComponent().path, root) == nil && rooted(root.path + "/a", root) == nil && rooted(root.path + "/../outside", root) == nil, "nor what is above it, below it or reached through it")
+check(rooted("My Vault", nil) == outside.path + "/My Vault" && rooted("../x", nil) == nil && rooted("", nil) == nil, "a name is in the app's own Documents, and nowhere else")
+let goneFolder = root.deletingLastPathComponent().appendingPathComponent("gone", isDirectory: true)
+check(refusal { _ = try VaultFolder.root(goneFolder.path, chosen: goneFolder) }.contains("NO_FOLDER") && !fm.fileExists(atPath: goneFolder.path), "a chosen folder that is gone is said, and not made again")
+check(["../outside/b.md", "a/../../outside/b.md", "", "/", "./a.md"].allSatisfy { path in isRefused { _ = try VaultFolder.place(path, in: root) } }, "no .. in a path, and never the folder itself")
+try! fm.createSymbolicLink(at: root.appendingPathComponent("way out"), withDestinationURL: outside)
+try! fm.createSymbolicLink(at: root.appendingPathComponent("link.md"), withDestinationURL: outside.appendingPathComponent("b.md"))
+check(["way out/b.md", "way out/new.md", "link.md", "way out"].allSatisfy { path in isRefused { try VaultFileWrite.write(Data("x".utf8), to: path, in: root, over: .anything, within: 1) } }
+    && text(outside.appendingPathComponent("b.md")) == "theirs" && (try! fm.contentsOfDirectory(atPath: outside.path)) == ["b.md"], "a link that leads out: refused, and nothing written there")
+check(isRefused { try VaultFolder.refuseLinks(outside.appendingPathComponent("b.md"), in: root) }, "a file that coordination says has moved out: refused")
+
+// /private/tmp and /tmp are one folder, and so are /private/var and /var on the phone: whichever of the two the
+// picker, the page and file coordination say, for a file that is there and for one that is not yet.
+let long = root.path.hasPrefix("/private/")
+let other = URL(fileURLWithPath: long ? String(root.path.dropFirst("/private".count)) : "/private" + root.path, isDirectory: true)
+for (picked, says) in [(root, "as picked"), (other, "in the other spelling")] {
+    note = fresh()
+    for name in ["new.md", "new folder/deeper/new.md", "Cafe\u{301}/e\u{301}.md", "Caf\u{e9}/\u{e9} 2.md"] {
+        let said = [VaultFileWrite.Base.nothing, .text("one")].enumerated().map { turn, base in
+            refusal { try VaultFileWrite.write(Data((turn == 0 ? "one" : "two").utf8), to: name, in: VaultFolder.root(root.path, chosen: picked), over: base, within: 5) } }
+        check(said == ["written", "written"] && text(root.appendingPathComponent(name)) == "two", "\(says): \(name), new and then changed")
+    }
+    check(!isRefused { for name in ["new.md", "none.md", "none/none.md"] { try VaultFolder.refuseLinks(picked.appendingPathComponent(name), in: root); try VaultFolder.refuseLinks(root.appendingPathComponent(name), in: picked) } }, "\(says): what coordination names is inside")
+    try! fm.createSymbolicLink(at: root.appendingPathComponent("way out"), withDestinationURL: outside)
+    check(["way out/b.md", "way out/none.md", "way out", "../outside/b.md", "../outside/none.md", "new folder/../../outside/none.md"].allSatisfy { path in isRefused { try VaultFileWrite.write(Data("x".utf8), to: path, in: picked, over: .anything, within: 1) } }
+        && ["../outside/b.md", "../outside/none.md", "new folder/../../outside/none.md"].allSatisfy { path in isRefused { try VaultFolder.refuseLinks(picked.appendingPathComponent(path), in: root) } }
+        && (try! fm.contentsOfDirectory(atPath: outside.path)) == ["b.md"], "\(says): a link that leads out and .. are refused, there or not")
+}
+let accented = root.appendingPathComponent("Cafe\u{301} vault", isDirectory: true); try! fm.createDirectory(at: accented, withIntermediateDirectories: true)
+check(rooted(root.path + "/Caf\u{e9} vault", accented) != nil, "a chosen folder with an accent, spelled either way")
+// This Mac's disk takes both capitals for one name; the phone's does not, and there it is a second file.
+put(root.appendingPathComponent("Deep.md"), "theirs")
+check(write("x", root.appendingPathComponent("deep.md"), .nothing) == "exists" && text(root.appendingPathComponent("Deep.md")) == "theirs", "other capitals: the file that is there is not written over")
+check([nil, root.path].contains(rooted(root.path.uppercased(), root)), "the folder in other capitals: the chosen one or none")
+
+for size in [2_000, 300_000, 3_000_000] {
+    note = fresh(); var now = String(repeating: "a", count: size); put(note, now)
+    var took: [Double] = []
+    for turn in 0..<30 { let next = now.dropLast(2) + String(format: "%02d", turn); let at = Date(); _ = write(String(next), note, .text(now)); took.append(-at.timeIntervalSinceNow * 1000); now = String(next) }
+    check(text(note) == now, "\(size / 1000) kB, thirty times: middle \(String(format: "%.1f", took.sorted()[15])) ms, slowest \(String(format: "%.1f", took.max()!)) ms")
+}
+try? fm.removeItem(at: root)
+print(wrong == 0 ? "All as it should be." : "\(wrong) wrong")
+exit(wrong == 0 ? 0 : 1)

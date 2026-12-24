@@ -13,6 +13,7 @@ import {
   createDraftIdBlock,
   type NoteDraftEntryBlock,
 } from '@/services/lego_blocks/units/noteDraftJournalBlock'
+import { onLeavingAppBlock } from '@/services/lego_blocks/units/leavingAppBlock'
 import {
   resolveDraftBlock,
   writeDurableDraftBlock,
@@ -46,6 +47,8 @@ export function useNoteDraftJournalBlock(kind: 'note' | 'tasks' = 'note'): NoteD
   const draftId = useMemo(() => createDraftIdBlock(), [])
   const adoptedRef = useRef<string[]>([])
   const pendingRef = useRef<NoteDraftEntryBlock | null>(null)
+  /** What the vault's copy holds: leaving the app again and again writes nothing twice. */
+  const inVaultRef = useRef<NoteDraftEntryBlock | null>(null)
   const hotTimerRef = useRef<number | null>(null)
   const durableTimerRef = useRef<number | null>(null)
 
@@ -62,7 +65,10 @@ export function useNoteDraftJournalBlock(kind: 'note' | 'tasks' = 'note'): NoteD
     if (!entry) return true
     // The vault being unavailable is exactly the case the hot tier covers, so
     // this reports rather than throwing at someone mid-sentence.
-    return writeDurableDraftBlock(entry)
+    if (inVaultRef.current === entry) return true
+    const written = await writeDurableDraftBlock(entry)
+    if (written) inVaultRef.current = entry
+    return written
   }, [])
 
   const record = useCallback((input: {
@@ -130,11 +136,9 @@ export function useNoteDraftJournalBlock(kind: 'note' | 'tasks' = 'note'): NoteD
       flushHotSync()
       void writeDurable()
     }
-    window.addEventListener('beforeunload', onExit)
-    window.addEventListener('pagehide', onExit)
+    const off = onLeavingAppBlock(onExit)
     return () => {
-      window.removeEventListener('beforeunload', onExit)
-      window.removeEventListener('pagehide', onExit)
+      off()
       onExit()
     }
   }, [flushHotSync, writeDurable])

@@ -13,7 +13,7 @@ class FakeVaultFS implements VaultFS {
 
   async read(path: string): Promise<string> {
     const content = this.files.get(path)
-    if (content == null) throw new Error(`Missing file: ${path}`)
+    if (content == null) throw new Error(`ENOENT: no such file or directory: ${path}`)
     return content
   }
 

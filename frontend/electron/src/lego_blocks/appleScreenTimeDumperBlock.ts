@@ -14,6 +14,7 @@
 // First run on a fresh machine backfills the whole ~28-day window in one
 // shot (cursor starts at 0). Subsequent runs are O(new rows only).
 
+import * as fs from 'fs';
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 import { appendLinesSyncBlock } from './appendLinesBlock';
@@ -190,7 +191,7 @@ export async function harvestAppleScreenTimeBlock(
   vaultRoot: string,
   streams: readonly string[] = DEFAULT_TRACKED_STREAMS,
 ): Promise<AppleScreenTimeHarvestResult> {
-  if (!vaultRoot) return { perStream: [] };
+  if (!vaultRoot || !fs.existsSync(vaultRoot)) return { perStream: [] }; // moved, or its disk is out: it is not made again
   if (!appleScreenTimeAvailableBlock()) {
     return { perStream: [], unavailable: true };
   }

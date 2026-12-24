@@ -132,7 +132,7 @@ export async function createTodo(
     content = stringifyNote(note)
   }
 
-  await fs.write(filePath, content)
+  await fs.write(filePath, content, { expected: existing })
 
   return {
     output_path: filePath,

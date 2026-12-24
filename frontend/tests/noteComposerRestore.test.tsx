@@ -304,3 +304,32 @@ describe('switching between a note and To Do mode', () => {
     expect(draftTexts()).toHaveLength(0)
   })
 })
+
+describe('The same place changed here and on another device', () => {
+  it('what is typed is saved, and the other text is a draft that is offered', async () => {
+    const { result } = await openComposer({}, [])
+    act(() => result.current.setEditorBody('Buy milk'))
+    await settle()
+    const path = `thoughts/${TODAY}.md`
+    const mine = vault.files.get(path)!
+    expect(mine).toContain('Buy milk')
+    await vault.fs.write(path, mine.replace('Buy milk', 'Buy bread for Sunday'))
+    act(() => result.current.setEditorBody('Buy apples'))
+    await settle()
+    expect(vault.files.get(path)).toContain('Buy apples')
+    const drafts = [...vault.files].filter(([file]) => file.startsWith('.thinking-space/drafts/')).map(([, text]) => text)
+    expect(drafts.filter(text => text.includes('Buy bread for Sunday') && text.includes(path))).toHaveLength(1)
+  })
+})
+
+it('a whole note, restored where its file is gone, keeps its own header and gets no second', async () => {
+  const whole = '---\ntitle: "Garden plan"\nplanted: 2026-03-01\ntags: [garden]\n---\nBeans by the south wall.\n'
+  const { result } = await openComposer({}, [draft({ content: whole })])
+  act(() => result.current.recoverDraft(result.current.recoverableDrafts[0]))
+  await settle()
+  const text = vault.files.get(OLD_NOTE)!
+  expect(text.match(/^---$/gm)).toHaveLength(2)
+  expect(text.startsWith('---\ntitle: "Garden plan"\nplanted: 2026-03-01\ntags: [garden]\n')).toBe(true)
+  expect(text).toContain('\nuuid: ')
+  expect(text.endsWith('---\nBeans by the south wall.\n')).toBe(true)
+})
