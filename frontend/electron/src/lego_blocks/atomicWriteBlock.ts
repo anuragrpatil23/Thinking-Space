@@ -235,6 +235,10 @@ export async function atomicWriteIfUnchangedBlock(
       const there = await fsPromises.readFile(target).catch((error: NodeJS.ErrnoException) => {
         throw error.code === 'ENOENT' ? fileChangedErrorBlock(true) : error;
       });
+      // Another encoding: what the page was given has lost some of its letters already, and saving would lose them here.
+      if (typeof expected === 'string' && !Buffer.from(there.toString('utf-8')).equals(there)) {
+        throw new Error('This file is not plain UTF-8 text. Saving would damage it, so it was not saved.');
+      }
       // Text is compared as the page was given it: decoded the way `vault:read` does.
       const isSame = typeof expected === 'string' ? there.toString('utf-8') === expected : there.equals(expected);
       if (!isSame) throw fileChangedErrorBlock(false);

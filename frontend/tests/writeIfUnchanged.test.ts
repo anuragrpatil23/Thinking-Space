@@ -79,3 +79,14 @@ it('compares bytes as bytes', async () => {
   await atomicWriteIfUnchangedBlock(note, Buffer.from([9]), Buffer.from([1, 0xff, 3]))
   expect([...await fsPromises.readFile(note)]).toEqual([9])
 })
+
+it('leaves a file that is not UTF-8 as it is, since the text of it is not all of it', async () => {
+  const latin = Buffer.from('caf\u00e9 au lait\n', 'latin1')
+  await fsPromises.writeFile(note, latin)
+  const shown = latin.toString('utf-8')
+  await expect(atomicWriteIfUnchangedBlock(note, `${shown}more`, shown)).rejects.toThrow('not plain UTF-8')
+  expect((await fsPromises.readFile(note)).equals(latin)).toBe(true)
+  await fsPromises.writeFile(note, '\uFEFFmarked')
+  await atomicWriteIfUnchangedBlock(note, '\uFEFFmarked, and more', '\uFEFFmarked')
+  expect(await read()).toBe('\uFEFFmarked, and more')
+})
