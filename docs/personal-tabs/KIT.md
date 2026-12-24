@@ -21,9 +21,9 @@ A tab imports from the five, `react`, `lucide-react` (icons) and its own folder.
 | **ServiceKit** | the web, keys and sign-ins, mail, fetching by itself | [servicekit.md](kit/servicekit.md) |
 | **AIKit** | asking an AI; the AI sessions on this Mac; So Far | [aikit.md](kit/aikit.md) |
 
-**UIKit here is Thinking Space's own, imported from `@/kit/UIKit`. It is not Apple's UIKit, which only the Swift files in `frontend/ios` use (`import UIKit`).**
+**UIKit here is Thinking Space's own, imported from `@/kit/UIKit`. Apple's is used only by the Swift files in `frontend/ios`.**
 
-The pieces came from the app owner's F9 workspace (private), made general: it and every personal tab are built from the same ones, which is why a tab looks like part of the app. Every piece working: the kit gallery ([STARTERS.md](STARTERS.md)). Each piece's own file says what it is for; the paths are in `frontend/src/kit/`.
+The app owner's own workspace is built from the same pieces, which is why a tab looks like part of the app. Every piece working: the kit gallery ([STARTERS.md](STARTERS.md)). The pieces' files: `frontend/src/kit/`.
 
 ## Find a piece by what you need
 
@@ -32,8 +32,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | I need to… | Use |
 |---|---|
 | start a tab | `TabWorkspaceBlock` (always, exactly one): the frame with the sidebar |
-| list the tab's views and things in the sidebar | `sections` on `TabWorkspaceBlock` (`WorkspaceNavSectionBlock[]`; `waiting`: the words to show while its things are read) |
-| switch between the tab's views | sidebar items (`sections`) |
+| list the tab's views and things in the sidebar, and switch between them | `sections` on `TabWorkspaceBlock` (`WorkspaceNavSectionBlock[]`; `waiting`: the words to show while its things are read) |
 | open one thing | its own page: select it in the sidebar (`TabWorkspaceBlock`) |
 | give the tab a page in Settings | `settings` in `tab.tsx`, drawn with `SettingsGroupBlock` + `SettingsRowBlock` |
 | show a glance of the tab on Home, as a card the person places | `widgets` in the manifest (`TabWidgetBlock`), `WidgetGlanceBlock` |
@@ -67,7 +66,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show several things side by side as small tiles, each opening one | `TileBlock` |
 | take typed input | the fields: `TextFieldBlock`, `NumberFieldBlock`, `DateFieldBlock`, … (a time of day: a `TextFieldBlock`, kept as `19:30` in a `text()` field) |
 | show text that is written over by clicking it (a summary, a description) | `TextInPlaceBlock` |
-| let the person weigh one thing against another (a slider) | `InputBlock` with `type="range"` |
+| let the person weigh one thing against another (a slider) | `SliderFieldBlock` with `ends` |
 
 ### UIKit: asking and floating: [open its page](kit/uikit-asking.md)
 
@@ -109,6 +108,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | I need to… | Use |
 |---|---|
 | write a date or amount | the formatters: `formatTabDayBlock`, `formatTabNumberBlock`, … |
+| count in days (30 days ago, days between, a week's first day) | `shiftTabDayBlock`, `tabDaysBetweenBlock`, `tabWeekStartBlock` |
 
 ### UIKit: tables, lists, days and charts: [open its page](kit/uikit-tables.md)
 
@@ -167,7 +167,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | load anything else a page shows, and follow it when it changes | `useTabLoadBlock` |
 | keep something slow to work out (totals over every record, a chart's series) so the tab opens with it | `useTabCachedBlock` |
 | read a file or a download once for many rows, or keep a download between visits | `defineTabReadCacheBlock` |
-| let the person add a photo or a file | `FileDropBlock` |
+| let the person add a photo of a thing; any other file | `TabPhotoDialogBlock`; `FileDropBlock` |
 | keep original files (PDFs, statements, receipts): take them in, list, fingerprint, file them away | `dataFolders` in the manifest + `FileDropBlock`, `listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch` |
 | read, list or change any text file in the vault (the person's own notes, a CSV another program writes) | `readTabVaultNoteOrch`, `readTabVaultTextOrch`, `listTabVaultFilesOrch`, `writeTabVaultTextOrch` |
 | let the person delete files they ticked (to the Trash, after the app asks them) | `trashTabFilesOrch` |

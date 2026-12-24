@@ -1,9 +1,8 @@
-import { ChartBlock, TabSectionBlock, formatTabCountBlock, formatTabDayBlock, formatTabNumberBlock } from '@/kit/UIKit'
-import { daysBetween } from './plantsBlock'
+import { ChartBlock, TabSectionBlock, formatTabCountBlock, formatTabDayBlock, formatTabNumberBlock, tabDaysBetweenBlock } from '@/kit/UIKit'
 
 /** How often it really happens: the days from each watering to the next, against what was meant. Nothing until there are two gaps to compare. */
 export default function HowOftenChartBlock({ days, every }: { days: string[]; every: number }) {
-  const gaps = days.slice(1).map((day, index) => ({ day, gap: daysBetween(days[index], day) }))
+  const gaps = days.slice(1).map((day, index) => ({ day, gap: tabDaysBetweenBlock(days[index], day) }))
   if (gaps.length < 2) return null
   // Room over the highest bar for the words on the line; a multiple of four, so that the scale is in whole days
   const top = Math.ceil(Math.max(every, ...gaps.map(entry => entry.gap)) * 1.25 / 4) * 4

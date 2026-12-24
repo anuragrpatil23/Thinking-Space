@@ -2,11 +2,11 @@ import { useMemo } from 'react'
 import { Droplets, Plus, Sprout, Undo2 } from 'lucide-react'
 import {
   Button, DataStateBlock, EmptyStateBlock, ListGroupBlock, ListRowBlock, SummaryPanelBlock, TabPageBlock, WorkspacePanelBlock,
-  formatTabCountBlock, formatTabDayFromNowBlock, formatTabDayInSentenceBlock, toTabDayBlock, useTabTaskBlock,
+  formatTabCountBlock, formatTabDayFromNowBlock, formatTabDayInSentenceBlock, tabDaysBetweenBlock, toTabDayBlock, useTabTaskBlock,
 } from '@/kit/UIKit'
 import { useTabLogBlock, type UseTabThingsBlock } from '@/kit/DataKit'
 import PlantMarkBlock from './PlantMarkBlock'
-import { daysBetween, nextWaterDay, wateringOf, type Plant, type plants } from './plantsBlock'
+import { nextWaterDay, wateringOf, type Plant, type plants } from './plantsBlock'
 
 // The Today view: one question answered across every plant. Which need water,
 // which are fine. Watering one is a single press on its row, and taking it back is another.
@@ -57,7 +57,7 @@ export default function TodayPageBlock({ garden, lastWatered, isReading, onOpenP
       >
         {due.length > 0 ? (
           <ListGroupBlock heading="Needs water">
-            {due.map(plant => <DueRow key={plant.id} plant={plant} last={lastWatered[plant.id] ?? null} late={daysBetween(nextOf(plant), today)} onOpen={() => onOpenPlant(plant.id)} onWater={() => onWater(plant)} />)}
+            {due.map(plant => <DueRow key={plant.id} plant={plant} last={lastWatered[plant.id] ?? null} late={tabDaysBetweenBlock(nextOf(plant), today)} onOpen={() => onOpenPlant(plant.id)} onWater={() => onWater(plant)} />)}
           </ListGroupBlock>
         ) : (
           <WorkspacePanelBlock className="p-4"><EmptyStateBlock compact done icon={Droplets} title="Everything is watered" description={later[0] ? `Next is ${later[0].title}, ${formatTabDayInSentenceBlock(nextOf(later[0]))}.` : 'Nothing else is waiting.'} /></WorkspacePanelBlock>
@@ -81,7 +81,7 @@ export default function TodayPageBlock({ garden, lastWatered, isReading, onOpenP
 
 function DueRow({ plant, last, late, onOpen, onWater }: { plant: Plant; last: string | null; late: number; onOpen: () => void; onWater: () => Promise<void> }) {
   const task = useTabTaskBlock(onWater)
-  const ago = last ? daysBetween(last, toTabDayBlock()) : 0
+  const ago = last ? tabDaysBetweenBlock(last, toTabDayBlock()) : 0
   const when = !last ? 'Never watered' : ago === 1 ? 'Watered yesterday' : `Watered ${formatTabCountBlock(ago, 'day')} ago`
   return (
     <ListRowBlock

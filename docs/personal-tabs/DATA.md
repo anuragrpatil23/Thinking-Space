@@ -167,7 +167,7 @@ export const weightLog = defineTabLogOrch({
 
 ```tsx
 const { status, rows, append, update, remove } = useTabLogBlock(weightLog)
-await append({ day: toTabDayBlock(), kg: 70.5 })
+await append({ day: toTabDayBlock(), kg: 70.5 })          // the row, or null; update and remove: true, or false when it failed
 ```
 
 Rows come oldest first, each with an `id`. The file is an ordinary CSV with an `id` column first. Columns the tab does not know are kept.

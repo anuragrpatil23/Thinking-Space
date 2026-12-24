@@ -12,7 +12,7 @@ import { loadTabSettingsOrch, saveTabSettingsOrch } from '@/services/orchestrato
  *
  * `defaults` must be written outside the component (or memoised).
  */
-export function useTabSettingsBlock<S extends Record<string, unknown>>(
+export function useTabSettingsBlock<S extends object>(
   tab: string,
   defaults: S,
 ): [S, (patch: Partial<S>) => void, TabLoadStatusBlock] {

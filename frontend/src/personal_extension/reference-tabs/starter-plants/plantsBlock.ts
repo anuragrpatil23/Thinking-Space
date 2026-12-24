@@ -1,4 +1,4 @@
-import { toTabDayBlock, parseTabDayBlock } from '@/kit/UIKit'
+import { shiftTabDayBlock, toTabDayBlock } from '@/kit/UIKit'
 import { defineTabThingsOrch, loadTabLogRowsOrch, loadTabThingsOrch, tabField, tabThingJournalOrch, tabThingLogOrch, type TabRecordBlock } from '@/kit/DataKit'
 
 // How a plant is stored. A plant is a THING: it owns a folder, because more
@@ -49,13 +49,8 @@ export const careOf = (plantId: string) => tabThingJournalOrch(plants, plantId, 
 
 /** The day a plant is next due, from the last day it was watered. Never watered: due today. */
 export function nextWaterDay(plant: Plant, lastWatered: string | null): string {
-  const last = parseTabDayBlock(lastWatered)
-  if (!last) return toTabDayBlock()
-  last.setDate(last.getDate() + Math.max(1, plant.every_days ?? 7))
-  return toTabDayBlock(last)
+  return lastWatered ? shiftTabDayBlock(lastWatered, Math.max(1, plant.every_days ?? 7)) : toTabDayBlock()
 }
-
-export const daysBetween = (from: string, to: string) => Math.round(((parseTabDayBlock(to)?.getTime() ?? 0) - (parseTabDayBlock(from)?.getTime() ?? 0)) / 86_400_000)
 
 export const photosFolderOf = (plant: Plant) => `${plant.path.slice(0, plant.path.lastIndexOf('/'))}/photos`
 export const photoPathOf = (plant: Plant) => (plant.photo ? `${photosFolderOf(plant)}/${plant.photo}` : null)

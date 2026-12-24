@@ -3,8 +3,9 @@
 // (docs/contracts/UI-STYLES.md, "Tabs, a segmented control or chips"). The strip has no ground or line of its own:
 // the underlined look stands on the line of the header it is in (PageHeaderBlock).
 
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
+import { useLayoutEffect, type KeyboardEvent } from 'react'
 import { Plus, type LucideIcon } from 'lucide-react'
+import { useCutEdgesBlock } from '@/components/lego_blocks/hooks/shared/useCutEdgesBlock'
 import { cn } from '@/lib/utils'
 import { FOCUS_RING_CLASS_BLOCK, SELECTED_CLASS_BLOCK } from './selectedStyleBlock'
 import { KeepWidthBlock } from './WorkspacePartsBlock'
@@ -39,13 +40,6 @@ const underlinedLook = (isPicked: boolean) => (isPicked
   ? 'border-foreground font-medium text-foreground'
   : 'border-transparent text-muted-foreground enabled:hover:text-foreground disabled:opacity-60')
 
-/** Fades the side where more tabs are hidden (themes/controls.css). */
-function markCutEdges(box: HTMLElement): void {
-  const isCutLeft = box.scrollLeft > 4
-  const isCutRight = box.scrollLeft + box.clientWidth < box.scrollWidth - 4
-  box.dataset.cut = [isCutLeft && 'left', isCutRight && 'right'].filter(Boolean).join(' ')
-}
-
 export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, look = 'raised', add, panelId, className }: {
   tabs: ViewTabBlock[]
   value: string
@@ -60,7 +54,7 @@ export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, look = 'raised
   panelId?: string
   className?: string
 }) {
-  const strip = useRef<HTMLDivElement>(null)
+  const { ref: strip, onScroll } = useCutEdgesBlock(tabs.length)
   const open = tabs.filter(tab => !tab.disabled)
   // Tab goes to the picked one, and past the strip; the arrows move inside it.
   const stop = open.some(tab => tab.id === value) ? value : open[0]?.id
@@ -73,15 +67,7 @@ export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, look = 'raised
     const [left, right] = [picked.offsetLeft - 24, picked.offsetLeft + picked.offsetWidth + 24]
     if (left < box.scrollLeft) box.scrollLeft = left
     else if (right > box.scrollLeft + box.clientWidth) box.scrollLeft = right - box.clientWidth
-    markCutEdges(box)
-  }, [value, tabs.length])
-  useEffect(() => {
-    const box = strip.current
-    if (!box || typeof ResizeObserver === 'undefined') return
-    const watcher = new ResizeObserver(() => markCutEdges(box))
-    watcher.observe(box)
-    return () => watcher.disconnect()
-  }, [])
+  }, [strip, value, tabs.length])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || open.length === 0) return
@@ -105,7 +91,7 @@ export function ViewTabsBlock({ tabs, value, onChange, ariaLabel, look = 'raised
         role="tablist"
         aria-label={ariaLabel}
         onKeyDown={onKeyDown}
-        onScroll={event => markCutEdges(event.currentTarget)}
+        onScroll={onScroll}
         className={cn('ltm-cut-edges relative flex min-w-0 items-center overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', look === 'raised' ? 'gap-1 p-1' : 'gap-5')}
       >
         {tabs.map(({ id, label, icon: Icon, count, disabled, title }) => {

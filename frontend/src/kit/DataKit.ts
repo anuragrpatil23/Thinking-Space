@@ -45,6 +45,7 @@ export { useTabLoadBlock, type TabLoadBlock, type TabLoadOptionsBlock } from '@/
 // ── Files of any kind ──
 export type { TabDataFolderBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 export { FileDropBlock } from '@/components/lego_blocks/units/ui/FileDropBlock'
+export { TabPhotoDialogBlock } from '@/components/lego_blocks/units/ui/TabPhotoDialogBlock'
 export { saveTabFilesOrch, listTabFilesOrch, hashTabFileOrch, moveTabFileOrch, type TabFileBlock, type TabSavedFileBlock } from '@/services/orchestrators/tabFilesOrch'
 export { trashTabFilesOrch, type TabTrashResultBlock } from '@/services/orchestrators/tabFileTrashOrch'
 

@@ -17,7 +17,7 @@ export const NOTICE_PLACE_CLASS_BLOCK = 'pointer-events-none fixed inset-x-0 bot
 export function NoticeLineBlock({ text, tone = 'plain', action, onDismiss }: {
   text: string
   tone?: TabNoticeToneBlock
-  action?: { label: string; run: () => void | Promise<void> }
+  action?: { label: string; run: () => unknown }
   onDismiss: () => void
 }) {
   return (

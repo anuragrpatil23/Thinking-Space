@@ -25,7 +25,7 @@ function ArrivedBlock({ asking, voice, onNewRequest }: { asking: Asking; voice: 
   const file = async () => {
     if (!request) return
     await save.voices.update(voice.id, { request, person: voice.person || await keepSender(asking, voice) })
-    showTabNoticeBlock({ text: `Counted under ${requests.find(entry => entry.id === request)?.title}`, action: { label: 'Undo', run: () => void save.voices.update(voice.id, { request: '' }) } })
+    showTabNoticeBlock({ text: `Counted under ${requests.find(entry => entry.id === request)?.title}`, action: { label: 'Undo', onClick: () => void save.voices.update(voice.id, { request: '' }) } })
   }
   return (
     <WorkspacePanelBlock className="flex flex-col gap-3 p-4">

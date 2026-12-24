@@ -33,7 +33,7 @@ export default function ChapterPageBlock({ study, chapter, onOpenTheme }: { stud
     const at = sentence.indexOf(word)
     const small = at === 0 ? truer : truer.toLowerCase()
     await copyTabTextOrch(sentence.slice(0, at) + small + sentence.slice(at + word.length))
-    showTabNoticeBlock({ text: 'Copied the sentence with the truer word', action: { label: 'Open the note', run: () => openFile(chapter.path) } })
+    showTabNoticeBlock({ text: 'Copied the sentence with the truer word', action: { label: 'Open the note', onClick: () => openFile(chapter.path) } })
   }
 
   return (

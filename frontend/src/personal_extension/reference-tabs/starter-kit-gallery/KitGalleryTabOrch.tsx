@@ -5,7 +5,7 @@ import {
   ConfirmDialogBlock, EmptyStateBlock, ErrorStateBlock, IconButtonBlock, InfoCardBlock, InitialMarkBlock,
   ListGroupBlock, ListRowBlock, LoadingStateBlock, SearchFieldBlock, SwitchFieldBlock, TabPageBlock,
   TabSectionBlock, SummaryPanelBlock, TabWorkspaceBlock, WorkspacePanelBlock, TextAreaFieldBlock, TimelineBlock,
-  formatTabDayFromNowBlock, formatTabDayInSentenceBlock, monthOfTabDayBlock, showTabNoticeBlock, toTabDayBlock, useTabPlaceBlock,
+  formatTabDayFromNowBlock, formatTabDayInSentenceBlock, monthOfTabDayBlock, shiftTabDayBlock, showTabNoticeBlock, toTabDayBlock, useTabPlaceBlock,
   useTabTaskBlock, type WorkspaceNavSectionBlock, APP_ICONS, StateLineBlock,
 } from '@/kit/UIKit'
 import { searchTabVaultOrch } from '@/kit/DataKit'
@@ -40,11 +40,7 @@ import TypeViewBlock from './TypeViewBlock'
 
 type View = 'show' | 'open' | 'talk' | 'compare' | 'results' | 'type' | 'tell' | 'files' | 'keep' | 'ask' | 'connect'
 
-function dayFromToday(offset: number): string {
-  const date = new Date()
-  date.setDate(date.getDate() + offset)
-  return toTabDayBlock(date)
-}
+const dayFromToday = (offset: number) => shiftTabDayBlock(toTabDayBlock(), offset)
 
 const PLANTS = [
   { id: 'monstera', name: 'Monstera', room: 'Living room', water: dayFromToday(1), icon: Leaf, about: 'Likes bright, indirect light. Water when the top of the soil is dry.' },
@@ -242,7 +238,7 @@ function TellView() {
           <Button type="button" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Copied' })}>Plain</Button>
           <Button type="button" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Saved', tone: 'good' })}>Good</Button>
           <Button type="button" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Could not save: the vault is not connected', tone: 'bad' })}>Bad</Button>
-          <Button type="button" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Removed “Basil”', action: { label: 'Undo', run: () => { showTabNoticeBlock({ text: 'Put back', tone: 'good' }) } } })}>With Undo</Button>
+          <Button type="button" variant="outline" onClick={() => showTabNoticeBlock({ text: 'Removed “Basil”', action: { label: 'Undo', onClick: () => { showTabNoticeBlock({ text: 'Put back', tone: 'good' }) } } })}>With Undo</Button>
         </div>
       </Part>
       <Part title="A question, icon buttons, a switch" note="ConfirmDialogBlock, IconButtonBlock, SwitchFieldBlock. A question only for what cannot be put back. Removing one item uses Undo instead.">

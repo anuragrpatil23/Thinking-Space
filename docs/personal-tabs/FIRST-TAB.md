@@ -55,7 +55,7 @@ It compiles as it is. Read each file when you come to it below: the comments say
 | `…PageBlock.tsx`, one thing | the words, the facts in `SummaryPanelBlock` |
 | `HowOftenChartBlock.tsx` | what is drawn |
 | `…DialogBlock.tsx`, add and change | a field for each of `fields` |
-| `PhotoDialogBlock.tsx`, `…MarkBlock.tsx` | nothing |
+| `…MarkBlock.tsx` | nothing |
 | `ToWaterWidgetBlock.tsx`, a card for Home | rename it, or delete it and the `widgets` line |
 
 - **Not wanted?** Delete it: the file, its import, its line.

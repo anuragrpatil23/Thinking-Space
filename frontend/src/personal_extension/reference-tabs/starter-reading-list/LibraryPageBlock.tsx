@@ -3,7 +3,7 @@ import { BookOpen, Plus } from 'lucide-react'
 import {
   DataStateBlock, DataTableBlock, EmptyStateBlock, InitialMarkBlock, MonthStripBlock, SearchFieldBlock,
   SummaryPanelBlock, TabPageBlock, TableCellBlock, formatTabCountBlock, formatTabDayBlock,
-  formatTabDayFromNowBlock, formatTabNumberBlock, toTabDayBlock,
+  formatTabDayFromNowBlock, formatTabNumberBlock, shiftTabDayBlock, toTabDayBlock,
 } from '@/kit/UIKit'
 import type { UseTabRecordsBlock } from '@/kit/DataKit'
 import { BOOK_GROUPS, type Book, type books } from './booksBlock'
@@ -12,11 +12,7 @@ import { BOOK_GROUPS, type Book, type books } from './booksBlock'
 // when did I finish them (the month strip), what is there (the table), and,
 // beside both, the answer in a few numbers (the summary column).
 
-function daysAgo(count: number): string {
-  const date = new Date()
-  date.setDate(date.getDate() - count)
-  return toTabDayBlock(date)
-}
+const daysAgo = (count: number) => shiftTabDayBlock(toTabDayBlock(), -count)
 
 export default function LibraryPageBlock({
   library,

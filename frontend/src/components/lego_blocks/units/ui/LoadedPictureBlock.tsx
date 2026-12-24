@@ -80,7 +80,7 @@ function OpeningBlock({ title, maxHeight, isWide = false, large, children }: { t
   return (
     <>
       {/* The whole picture opens it; no shared button has this shape. */}
-      <button type="button" aria-label={`Make ${title} large`} onClick={() => setLarge(true)} style={{ ['--picture-height' as string]: `${maxHeight}px` }} className={`block max-w-full overflow-hidden rounded-lg text-left outline-none ring-1 ring-border focus-visible:ring-2 focus-visible:ring-ring ${isWide ? 'w-full' : ''}`}>
+      <button type="button" aria-label={`Make ${title} large`} onClick={() => setLarge(true)} style={{ ['--picture-height' as string]: `${maxHeight}px` }} className={`block max-w-full overflow-hidden rounded-lg text-left outline-none ring-1 ring-border focus-visible:ring-2 focus-visible:ring-ring ${isWide ? 'w-full' : 'w-fit'}`}>
         {children}
       </button>
       {isLarge && large(() => setLarge(false))}

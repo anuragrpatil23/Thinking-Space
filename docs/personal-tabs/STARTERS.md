@@ -12,18 +12,19 @@ They are the standard: same frame, same sidebar, same panels as the workspaces t
 |---|---|---|---|
 | to keep track of a set of things: books, recipes, trips, job applications, contacts | `starter-reading-list/` | records (a note per thing) | sidebar with three views and the things grouped by status; a view with a month strip, a grouped table and a summary column; a board of columns; **a Map: the things on a canvas, joined by what led to what, with an inspector beside it and a record panel to read one**; a page per thing; one side panel to add and edit; remove with Undo |
 | things that each gather their own history: plants, cars, clients, projects, pets | `starter-plants/` | things (a folder per thing), each with a one-row-a-day log and a journal | a "Today" view answered across every thing's own files; a photo for each thing; a page per thing with a month strip and a chart of its log, the log's days to put right, and its journal; a button on the row that writes to one thing's file; set aside instead of remove; add and change in one dialog |
+| to choose between a few things: laptops, flats, cars, schools, job offers | `starter-laptops/` | things, each with a photo | a first page that says which one is best and why in a sentence; **a slider between two wishes**; two side by side; stages as a board, whose last column asks why a thing is out; a thing that lacks a figure is said to lack it and is not ranked |
 | to log a number over time and see how it is going: weight, spending, hours, mood | `starter-daily-log/` | a log (one CSV) and settings | sidebar with two views and no things; an overview with today's entry on the page, a chart with a range control, and a summary with a goal; the entries as a table; CSV download |
 | data that comes from the web by itself: weather, prices, a feed, an account | `starter-weather/` | things (a folder per thing) with a one-row-a-day log, written by a sync | the sync line at the foot of the sidebar; a table of every thing's latest; a page per thing with a chart; adding by looking a name up on a site |
 | to bring in files they already have: statements, receipts, exports, a mail's attachments | `starter-statements/` | two logs: the lines, and what came of each file | a drop that takes a spreadsheet, a zip or a PDF; nothing kept twice; a file that cannot be read says why and stops no other; a password asked for at the file; a mail label picked in Settings and marked only by a press; a workbook made from the lines |
-| a piece not in those five: cards, a calendar, a timeline, AI, a web service, a key | `starter-kit-gallery/`, the relevant function | none | every remaining piece, each working with sample data. Not a tab to copy whole. |
+| a piece not in those six: cards, a calendar, a timeline, AI, a web service, a key | `starter-kit-gallery/`, the relevant function | none | every remaining piece, each working with sample data. Not a tab to copy whole. |
 
-A tab that is both (books, and pages read per day) takes its frame from one and a data file from the other. Things with photos that also move through stages (flats, job offers): copy `starter-plants` and add the board from `starter-reading-list`.
+A tab that is both (books, and pages read per day) takes its frame from one and a data file from the other. Two starters fit? Ask what the person wants to know. Which one to pick: `starter-laptops`, which has photos and stages. When each was last seen to: `starter-plants`, which has photos; its board comes from `starter-laptops`. Only what there is and how far it has come: `starter-reading-list`.
 
 A tab about **several kinds of thing that point at each other** (a band's rehearsals, songs and people; trips, places and bookings) starts from `starter-reading-list/`. Declare one collection per kind in the one data file, and call `useTabRecordsBlock` once for each in the frame. Give each kind a view in the sidebar, and list under the views only the kind the person opens most. Keep the links on that kind, as `list()` fields of ids (`songs`, `coming`); its own page is where they are ticked. Delete the Map, the inspector and the record panel from the copy unless how things led to one another is the question.
 
 ## How to copy one
 
-As in [FIRST-TAB.md](FIRST-TAB.md), step 2, with the starter's own folder and words in the command (`starter-reading-list`, `Book`, `Books`; its frame is `ReadingListTabOrch`). In `tab.tsx` set `id` to the folder's name and delete the `order` line.
+As in [FIRST-TAB.md](FIRST-TAB.md), step 2, with the starter's own folder and words in the command (`starter-reading-list`, `Book`, `Books`, its frame `ReadingListTabOrch`; or `starter-laptops`, `Laptop`, `Laptops`). In `tab.tsx` set `id` to the folder's name and delete the `order` line.
 
 ## What each starter file teaches
 
@@ -51,7 +52,17 @@ As in [FIRST-TAB.md](FIRST-TAB.md), step 2, with the starter's own folder and wo
 | `PlantPageBlock.tsx` | a page that gives every file in the thing's folder a home; append-only journal; set aside and bring back |
 | `HowOftenChartBlock.tsx` | a chart worked out from the log, against what was meant |
 | `PlantDialogBlock.tsx` | adding and changing with three fields in one dialog |
-| `PhotoDialogBlock.tsx`, `PlantMarkBlock.tsx` | taking a photo in beside the thing, and showing it by its path |
+| `PlantMarkBlock.tsx` | showing a thing's photo by its path |
+
+`starter-laptops/`
+
+| File | Read it for |
+|---|---|
+| `laptopsBlock.ts` | what to change for other things: the fields, the stages, the currency, and `WISHES`, the two figures it is chosen by, each with its words ("cheaper", "dearer") and whether the lowest or the highest is best |
+| `rankBlock.ts`, `tests/rank.test.ts` | the order and the sentence that says why; nothing in it changes |
+| `BestPageBlock.tsx` | an answer that stays first in a narrow window (`lead`); a slider that is followed while it moves and saved when it is let go |
+| `ComparePageBlock.tsx` | two things side by side, with their photos |
+| `StagesPageBlock.tsx`, `AsideDialogBlock.tsx` | a board whose last column sets aside, with a reason |
 
 `starter-daily-log/`
 
@@ -60,7 +71,7 @@ As in [FIRST-TAB.md](FIRST-TAB.md), step 2, with the starter's own folder and wo
 | `weightLogBlock.ts` | declaring a log; why a log and not records; settings defaults |
 | `DailyLogTabOrch.tsx` | a workspace with views and no things; a setting changed from a dialog |
 | `OverviewPageBlock.tsx` | the everyday entry on the page; a chart with its range on the section's line; a summary whose colour knows which direction is good |
-| `EntriesPageBlock.tsx` | the same numbers as a table, with remove and export |
+| `EntriesPageBlock.tsx`, `EntryDialogBlock.tsx` | the same numbers as a table, with remove and export; one put right, also on a phone |
 
 `starter-weather/`
 

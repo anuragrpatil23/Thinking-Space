@@ -26,7 +26,7 @@ export default function LinesPageBlock({ kept, onAddFiles }: { kept: UseTabLogBl
         rows: newest.map(line => [line.day, line.account, line.what, line.amount]),
       }])
       if (!path) throw new Error('The file could not be written.')
-      showTabNoticeBlock({ text: 'Workbook made', tone: 'good', action: { label: 'Open', run: () => openFile(path) } })
+      showTabNoticeBlock({ text: 'Workbook made', tone: 'good', action: { label: 'Open', onClick: () => openFile(path) } })
     } catch (error) {
       showTabErrorNoticeBlock('Could not make the workbook', error)
     }

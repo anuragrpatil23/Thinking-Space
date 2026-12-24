@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { InitialMarkBlock, PathBlock, TextLinkBlock, TileBlock, openTabUndoBlock } from '@/kit/UIKit'
+import { useState } from 'react'
+import { InitialMarkBlock, PathBlock, SliderFieldBlock, TextLinkBlock, TileBlock, openTabUndoBlock, showTabNoticeBlock } from '@/kit/UIKit'
 import { dismissTabNoticeBlock, getTabNoticesBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { TAB_UNDO_MS_BLOCK } from '@/services/lego_blocks/units/tabUndoBlock'
 
@@ -117,5 +118,32 @@ describe('openTabUndoBlock', () => {
     await cut.done
     expect(arrives.kept.words).toBe('')
     expect(cut.kept.words).toBe('The plan for May')
+  })
+})
+
+describe('SliderFieldBlock', () => {
+  it('tells every move, and once more when it is let go', () => {
+    const done = vi.fn()
+    function Weigh() {
+      const [value, setValue] = useState(30)
+      return <SliderFieldBlock ariaLabel="Weight against price" value={value} onChange={setValue} onDone={done} ends={['Price', `Weight ${value}%`]} says={`Weight ${value}%`} />
+    }
+    render(<Weigh />)
+    const slider = screen.getByRole('slider', { name: 'Weight against price' })
+    fireEvent.input(slider, { target: { value: '55' } })
+    expect(slider.getAttribute('aria-valuetext')).toBe('Weight 55%')
+    expect(done).not.toHaveBeenCalled()
+    slider.dispatchEvent(new Event('change', { bubbles: true }))
+    expect(done.mock.calls).toEqual([[55]])
+  })
+})
+
+describe('showTabNoticeBlock', () => {
+  it('takes what its button does as onClick, and by its older name', () => {
+    const undo = vi.fn()
+    const ids = [showTabNoticeBlock({ text: 'Added', action: { label: 'Undo', onClick: undo } }), showTabNoticeBlock({ text: 'Added', action: { label: 'Undo', run: undo } })]
+    for (const notice of getTabNoticesBlock().filter(({ id }) => ids.includes(id))) void notice.action?.run()
+    expect(undo).toHaveBeenCalledTimes(2)
+    ids.forEach(dismissTabNoticeBlock)
   })
 })

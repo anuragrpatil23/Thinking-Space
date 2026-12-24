@@ -4,7 +4,7 @@ import {
   ChartBlock, DataStateBlock, DateFieldBlock, EmptyStateBlock, FieldRowBlock, FormActionsBlock, FormBlock,
   NumberFieldBlock, ProgressBarBlock, SummaryPanelBlock, TabPageBlock, TabSectionBlock, TextFieldBlock,
   WorkspacePanelBlock, WorkspaceSegmentedBlock, formatTabDayBlock, formatTabDayInSentenceBlock, formatTabNumberBlock,
-  toTabDayBlock,
+  shiftTabDayBlock, showTabNoticeBlock, toTabDayBlock,
 } from '@/kit/UIKit'
 import type { UseTabLogBlock } from '@/kit/DataKit'
 import type { WeightEntry, weightLog } from './weightLogBlock'
@@ -21,11 +21,7 @@ const RANGES: Array<{ value: Range; label: string }> = [
 ]
 const kg = (value: number) => `${formatTabNumberBlock(value, 1, 1)} kg`
 
-function daysAgo(count: number): string {
-  const date = new Date()
-  date.setDate(date.getDate() - count)
-  return toTabDayBlock(date)
-}
+const daysAgo = (count: number) => shiftTabDayBlock(toTabDayBlock(), -count)
 
 export default function OverviewPageBlock({
   log,
@@ -59,7 +55,9 @@ export default function OverviewPageBlock({
 
   const addEntry = async () => {
     if (weight === null || !day) return
-    if (await log.append({ day, kg: weight, note: note.trim() })) {
+    const added = await log.append({ day, kg: weight, note: note.trim() })
+    if (added) {
+      showTabNoticeBlock({ text: `Added ${kg(weight)}`, tone: 'good', action: { label: 'Undo', onClick: () => log.remove(added.id) } })
       setWeight(null)
       setNote('')
       setDay(toTabDayBlock())

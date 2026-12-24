@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Download, List } from 'lucide-react'
 import {
   DataStateBlock, DataTableBlock, EmptyStateBlock, TabPageBlock, formatTabCountBlock, formatTabDayBlock,
@@ -5,6 +6,7 @@ import {
 } from '@/kit/UIKit'
 import type { UseTabLogBlock } from '@/kit/DataKit'
 import { downloadTabTextFileOrch, toTabCsvOrch } from '@/kit/DocumentKit'
+import EntryDialogBlock from './EntryDialogBlock'
 import type { WeightEntry, weightLog } from './weightLogBlock'
 
 // The Entries view: the same numbers as a table. Exact values, and the place
@@ -17,6 +19,7 @@ export default function EntriesPageBlock({
   log: UseTabLogBlock<typeof weightLog.columns>
   entries: Array<WeightEntry & { day: string; kg: number }>
 }) {
+  const [changing, setChanging] = useState<WeightEntry | null>(null)
   return (
     <TabPageBlock
       title="Entries"
@@ -42,7 +45,8 @@ export default function EntriesPageBlock({
           rows={[...entries].reverse()}
           rowKey={entry => entry.id}
           dense
-          // A wrong number is put right where it stands; Cmd+Z takes it back.
+          // A wrong number is put right where it stands; Cmd+Z takes it back. On a phone the row opens for it.
+          onRowClick={setChanging}
           onEdit={edits => Promise.all(edits.map(({ row, values }) => log.update(row.id, values)))}
           columns={[
             { key: 'day', header: 'Day', edit: { required: true }, cell: entry => formatTabDayBlock(entry.day), sortValue: entry => entry.day, width: '160px' },
@@ -52,6 +56,7 @@ export default function EntriesPageBlock({
           rowActions={entry => [{ key: 'remove', label: 'Remove', destructive: true, onClick: () => void log.remove(entry.id) }]}
         />
       </DataStateBlock>
+      {changing && <EntryDialogBlock entry={changing} log={log} onClose={() => setChanging(null)} />}
     </TabPageBlock>
   )
 }
