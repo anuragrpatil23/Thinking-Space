@@ -10,10 +10,11 @@ import { usePhoneRowActionsBlock } from '@/components/lego_blocks/hooks/shared/u
 import { FILES_PLACE_NAME_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 import PhoneFilesHeaderBlock from '@/components/lego_blocks/integrations/PhoneFilesHeaderBlock'
 import PhoneFilesSearchBlock from '@/components/lego_blocks/integrations/PhoneFilesSearchBlock'
+import LatelyListBlock from '@/components/lego_blocks/units/LatelyListBlock'
 import { PhoneFileRowBlock, PhoneFolderRowBlock } from '@/components/lego_blocks/units/PhoneFileRowBlock'
 import { phoneFilesMenuEntriesBlock } from '@/components/lego_blocks/units/phoneFilesMenuBlock'
 import { PhoneListGroupBlock, PhoneListSectionHeaderBlock } from '@/components/lego_blocks/units/PhoneListBlock'
-import { getLeafName, getParentPath, joinPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
+import { getLeafName, joinPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 import type { FolderEntries, NodeState, VaultExplorerBlockProps } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import { ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import type { PhoneFileGroupBlock } from '@/services/lego_blocks/units/phoneFileWordsBlock'
@@ -130,16 +131,7 @@ export default function PhoneFilesBlock({ place, actions, loadEntries, onOpenFil
         <LoadingStateBlock bare rows={8} label="Reading your files" />
       ) : (
         <>
-          {isTop && lately && lately.length > 0 && (
-            <>
-              <PhoneListSectionHeaderBlock className="pt-2">Lately</PhoneListSectionHeaderBlock>
-              <PhoneListGroupBlock>
-                {lately.map(({ path, changedAt, excerpt }) => (
-                  <PhoneFileRowBlock key={path} {...latelyRow(path)} line={{ changedAt, words: excerpt }} where={getParentPath(path).split('/').join(' › ')} tokens={NO_WORDS} onOpen={() => onOpenFile(path)} />
-                ))}
-              </PhoneListGroupBlock>
-            </>
-          )}
+          {isTop && lately && <LatelyListBlock notes={lately} rowProps={latelyRow} onOpenFile={onOpenFile} />}
           {folders.length > 0 && (
             <>
               {isTop && <PhoneListSectionHeaderBlock>Folders</PhoneListSectionHeaderBlock>}
