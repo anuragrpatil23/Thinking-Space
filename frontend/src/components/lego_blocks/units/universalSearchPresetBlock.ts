@@ -29,7 +29,7 @@ export const UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK: UniversalSearchPresetK
 /** The same on a phone, where it is the whole screen: one line with the field and Cancel, and the list from there to the keyboard. */
 export const UNIVERSAL_SEARCH_PHONE_SHEET_PRESET_BLOCK: UniversalSearchPresetKeysBlock<unknown> = {
   ...UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK,
-  inputWrapperClassName: 'bg-muted flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5',
+  inputWrapperClassName: 'bg-foreground/[0.06] flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5',
   inputClassName: 'h-11 border-0 bg-transparent text-lead shadow-none focus:ring-0',
   dropdownClassName: 'static z-auto mt-2 flex min-h-0 flex-1 flex-col rounded-none border-0 bg-transparent shadow-none',
   listClassName: '!max-h-none min-h-0 flex-1 overflow-auto overscroll-contain space-y-0',
