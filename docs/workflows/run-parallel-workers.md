@@ -1,15 +1,11 @@
 # Run parallel workers
 
-**Use when:** one session (the main session) hands pieces of work to other Claude Code sessions (workers) that run at the same time, each on its own branch. How to start, message and close a session in general is a skill (`thinkspc skill get --name sessions`); this file is what Thinking Space adds on top.
+**Use when:** one session (the main session) hands pieces of work to other Claude Code sessions (workers) that run at the same time. How to start, message and close a session in general is a skill (`thinkspc skill get --name sessions`); this file is what Thinking Space adds on top.
 
-## 1. Its own copy, or the folder itself
+## 1. The folder itself, or a copy when the person says so
 
-Both are right; it depends on who else writes there.
-
-- **In the folder itself**: one worker at a time, and nobody else changes this checkout meanwhile. The main session only plans, answers the person and reviews. Nothing to merge, nothing to clean up. The worker commits small and finished pieces, since what is there is what the next ship takes.
-- **In a copy of its own** (`--worktree`): two or more change the project at the same time, or the work is big or risky enough to be looked at before it reaches main.
-
-The rule under both: **one writer in a folder**. When a second worker is needed, it gets a copy.
+- **In the folder itself** is the usual way, also for several workers at once: nothing to merge, nothing to clean up. Each brief names the files that are its worker's, and the worker commits those by name: never `git add -A`, no stash, no other branch, nothing undone that it did not write. It commits small and finished pieces, since what is there is what the next ship takes.
+- **In a copy of its own** (`--worktree`) only when the person says so. When two workers are about to change the same files, or a change is risky enough to be looked at before it reaches main, tell the person and ask.
 
 `--worktree` makes `.claude/worktrees/<name>` on a branch of that name, from what the given folder has checked out, links `node_modules` (app and electron), and adds **the private repository** (`frontend/src/personal_extension/thinkingspace-personal`, the person's private tabs) as a worktree of its own inside it, on a branch of the same name. Do not make a worktree by hand: a plain `git worktree add` leaves out the private tabs, which are gitignored in the app, and a worker without them cannot see or fix screens that matter as much as the public ones. The private repository's work is committed there, on that branch, by the same rules as the app's.
 
