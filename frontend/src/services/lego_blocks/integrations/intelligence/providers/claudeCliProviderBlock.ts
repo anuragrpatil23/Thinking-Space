@@ -50,6 +50,8 @@ export class ClaudeCliProviderBlock implements IntelligenceProvider {
   readonly id = 'claude-cli' as const
 
   private probeCache: { available: boolean; version: string | null } | null = null
+  /** The question on its way: Home asks once for every sitting it shows, all in the same moment. */
+  private probing: Promise<{ available: boolean; version: string | null }> | null = null
 
   isConfigured(): boolean {
     // Presence of the electron bridge implies we can attempt the shell-out.
@@ -69,7 +71,8 @@ export class ClaudeCliProviderBlock implements IntelligenceProvider {
       }
     }
     if (!this.probeCache || force) {
-      this.probeCache = await api.claudeCliProbe()
+      this.probing ??= api.claudeCliProbe().finally(() => { this.probing = null })
+      this.probeCache = await this.probing
     }
     if (!this.probeCache.available) {
       return {
