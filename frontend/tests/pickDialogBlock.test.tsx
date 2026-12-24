@@ -33,4 +33,15 @@ describe('PickDialogBlock', () => {
     fireEvent.submit(screen.getByRole('dialog'))
     expect(onPick).not.toHaveBeenCalled()
   })
+
+  it('starts in its field at a computer; under a finger the keyboard waits until the field is touched', () => {
+    const show = () => render(<PickDialogBlock title="Move to…" options={options} onPick={() => {}} onClose={() => {}} />)
+    show()
+    expect(document.activeElement).toBe(screen.getByRole('combobox'))
+    cleanup()
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)', addEventListener() {}, removeEventListener() {} }))
+    show()
+    expect(document.activeElement).not.toBe(screen.getByRole('combobox'))
+    vi.unstubAllGlobals()
+  })
 })
