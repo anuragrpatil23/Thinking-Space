@@ -35,7 +35,7 @@
  "src/components/lego_blocks/integrations/DebugPanelBlock.tsx › DebugPanelBlock": 161,
  "src/components/lego_blocks/integrations/DestinationPickerSheetBlock.tsx › DestinationPickerSheetBlock": 225,
  "src/components/lego_blocks/integrations/DeveloperSetupBlock.tsx › DeveloperSetupBlock": 225,
- "src/components/lego_blocks/integrations/EpubDocumentBlock.tsx › EpubDocumentBlock": 687,
+ "src/components/lego_blocks/integrations/EpubDocumentBlock.tsx › EpubDocumentBlock": 434,
  "src/components/lego_blocks/integrations/ExcalidrawPenPaletteBlock.tsx › ExcalidrawPenPaletteBlock": 200,
  "src/components/lego_blocks/integrations/FolderTreePickerBlock.tsx › FolderTreePickerBlock": 306,
  "src/components/lego_blocks/integrations/HomeBoardFeedBlock.tsx › HomeBoardFeedBlock": 190,
