@@ -15,3 +15,18 @@ A widget is a small live card on the canvas. The person puts it where they like;
 **Latest notes** takes its order from the index, going along it from the newest and stopping at twelve; only a note without a row there (no `uuid`) is read for its first words. It leaves out what `ownNoteBlock.ts` says is not somebody's writing: records of AI sessions, tabs' data, templates, drawings, and the paths the person leaves out of their activity in Settings. A note an agent wrote or changed is not told apart: nothing in the file says so.
 
 A new person's board starts with it (`homeSeedTilesBlock.ts`). A board that exists is never changed.
+
+## The canvas itself: where to change what
+
+`CanvasSurfaceOrch` puts these together and draws the board (taken apart by job, 2026-12-24). Hooks are in `components/lego_blocks/hooks/shared/`.
+
+| To change… | Read |
+|---|---|
+| moving and zooming; what is on the board | `useInfiniteCanvasBlock`; `useCanvasTilesBlock` |
+| when the board is written | `useCanvasSavingBlock` |
+| notes jotted on the phone, which wait to join it | `useCanvasInboxBlock` (their files go only after the board is written) |
+| Escape, and a post-it left without words | `useCanvasFocusLeavingBlock` |
+| text blurred or a move uneven | `useCanvasSettlingBlock` |
+| the menu, adding a widget or a note, a post-it's dialogs | `CanvasPopoversBlock` |
+| the ground and the stars; the light at an edge | `CanvasSkyBlock`; `CanvasEdgeGlowBlock` |
+| which tiles are on the screen, where the toolbar stands | `canvasViewBlock` (sums only) |

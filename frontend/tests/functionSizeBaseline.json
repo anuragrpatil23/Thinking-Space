@@ -112,7 +112,7 @@
  "src/components/lego_blocks/units/ui/NumberGridBlock.tsx › NumberGridBlock": 169,
  "src/components/lego_blocks/units/ui/SelectMenuBlock.tsx › SelectMenuBlock": 161,
  "src/components/lego_blocks/units/ui/WorkspaceSidebarBlock.tsx › WorkspaceSidebarBlock": 151,
- "src/components/orchestrators/CanvasSurfaceOrch.tsx › CanvasSurfaceOrch": 626,
+ "src/components/orchestrators/CanvasSurfaceOrch.tsx › CanvasSurfaceOrch": 234,
  "src/components/orchestrators/CommandPaletteOrch.tsx › CommandPaletteOrch": 187,
  "src/components/orchestrators/HomeFlatOrch.tsx › HomeFlatOrch": 274,
  "src/components/orchestrators/NewNoteOrch.tsx › NewNoteOrch": 843,

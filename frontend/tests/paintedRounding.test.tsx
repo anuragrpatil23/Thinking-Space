@@ -65,9 +65,8 @@ it('nothing that floats over a reader, a note or the graph is glass', () => {
 })
 
 it('the canvas rounds its own ground, and its glows are gone while none shows', () => {
-  const canvas = read('components/orchestrators/CanvasSurfaceOrch.tsx')
-  expect(canvas).toMatch(/borderRadius: PAGE_CORNERS, background: theme\.outerBg/)
-  expect(canvas).toMatch(/\[data-canvas-edge\] \{[^}]*display: none;/)
+  expect(read('components/lego_blocks/units/CanvasSkyBlock.tsx')).toMatch(/borderRadius: PAGE_CORNERS, background: theme\.outerBg/)
+  expect(read('components/lego_blocks/units/CanvasEdgeGlowBlock.tsx')).toMatch(/\[data-canvas-edge\] \{[^}]*display: none;/)
   expect(read('components/lego_blocks/units/ui/ZoomCornerBlock.tsx')).not.toMatch(/backdrop-blur|backdropFilter/i)
 })
 
