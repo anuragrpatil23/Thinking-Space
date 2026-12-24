@@ -1,6 +1,6 @@
 // The few ways the parts of a training method put shapes and words into the scene, shared by every one of
 // them so that a label of one kind has the same rank and the same behaviour wherever it is drawn. Pure.
-import type { ModelDiagramColBlock, ModelDiagramLabelBlock, ModelDiagramVec3Block } from './modelDiagramLayoutBlock'
+import type { ModelDiagramColBlock, ModelDiagramLabelBlock, ModelDiagramVec3Block } from './modelDiagramSceneBlock'
 import type { MethodGivesBlock } from './methodDiagramFormatBlock'
 import type { MethodPartContextBlock } from './methodDiagramPartsBlock'
 import { TRAINING_AREA_ORDER } from './trainingRunFormatBlock'

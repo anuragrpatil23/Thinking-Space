@@ -6,9 +6,8 @@
 import type { ModelSpec, ModelValues } from '../units/modelDiagramFormatBlock'
 import { isMethodSpecBlock, methodTrainingStepsBlock, type MethodSpec, type MethodValues } from '../units/methodDiagramFormatBlock'
 import { layoutMethodDiagramBlock, methodDiagramStopsBlock, methodStartWordBlock } from '../units/methodDiagramLayoutBlock'
-import {
-  layoutModelDiagramBlock, modelDiagramStopsBlock, type ModelDiagramCardItemBlock, type ModelDiagramPassStateBlock, type ModelDiagramSceneBlock, type ModelDiagramStateBlock,
-} from '../units/modelDiagramLayoutBlock'
+import { layoutModelDiagramBlock, modelDiagramStopsBlock } from '../units/modelDiagramLayoutBlock'
+import type { ModelDiagramCardItemBlock, ModelDiagramPassStateBlock, ModelDiagramSceneBlock, ModelDiagramStateBlock } from '../units/modelDiagramSceneBlock'
 import { layoutTrainingDiagramBlock, trainingDiagramStopsBlock, trainingPieceNameBlock, type TrainingInputTableBlock, type TrainingInsideValuesBlock } from '../units/trainingDiagramLayoutBlock'
 import { nearestTrainingValuesStepBlock, trainingFocusAtBlock, trainingFocusBlock, type TrainingCurveBlock, type TrainingLandscapeBlock, type TrainingRunBlock, type TrainingSnapshotBlock, type TrainingValuesIndexBlock, type TrainingWorldBlock } from '../units/trainingRunFormatBlock'
 import { formatCountBlock, formatStepBlock } from '../units/trainingPictureMathBlock'

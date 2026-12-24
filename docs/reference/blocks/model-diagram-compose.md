@@ -2,7 +2,7 @@
 
 Part of the [key blocks reference](README.md). **Open when:** touching `kind: use` in a model file, how a used model is expanded or boxed, or how a part is cut out of a model.
 
-A model file can use another, so a model drawn once is a part for later ones. Code, under `frontend/src/services/lego_blocks/units/`: `modelDiagramFormatBlock` (read, check, write), `modelDiagramComposeBlock` (expand, factor), `modelDiagramLayoutBlock` (`drawModelDiagramPartsBlock`, the box). All pure: whoever calls expansion reads the files and hands in `resolve`.
+A model file can use another, so a model drawn once is a part for later ones. Code, under `frontend/src/services/lego_blocks/units/`: `modelDiagramFormatBlock` (read, check, write), `modelDiagramComposeBlock` (expand, factor), `modelDiagramPartsBlock` (the box). All pure: whoever calls expansion reads the files and hands in `resolve`.
 
 **A use is not a block.** A block (`blocks`, with `repeat`) says "these ops of this file run N times". A use names ops that live in another file, sets that file's sizes and binds tensors to its ports. A repeated use is expanded into an ordinary block, so the layout sees nothing new.
 

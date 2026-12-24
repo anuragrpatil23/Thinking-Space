@@ -3,7 +3,7 @@
 // Positions are worked out from the parts' sizes alone, so the file holds the author's choices and no numbers.
 // Also the path of a line between two parts, from where they stand. Pure.
 import type { MethodSpec } from './methodDiagramFormatBlock'
-import type { ModelDiagramVec3Block } from './modelDiagramLayoutBlock'
+import type { ModelDiagramVec3Block } from './modelDiagramSceneBlock'
 import type { MethodBoxBlock, MethodShapeBlock } from './methodDiagramPartsBlock'
 
 type V3 = ModelDiagramVec3Block

@@ -3,7 +3,7 @@
 // what a part gives and may read; the layout asks it for sizes and drawings. Neither holds a list of kinds
 // of its own, so a new kind is one entry here and no change anywhere else. Pure.
 import type { MethodGivesBlock, MethodPartBlock, MethodPartKind } from './methodDiagramFormatBlock'
-import type { ModelDiagramCardItemBlock } from './modelDiagramLayoutBlock'
+import type { ModelDiagramCardItemBlock } from './modelDiagramSceneBlock'
 import type { MethodPartContextBlock, MethodPartKindBlock, MethodPartSizingBlock, MethodShapeBlock } from './methodDiagramPartsBlock'
 import { METHOD_WORD_KINDS_BLOCK } from './methodDiagramWordKindsBlock'
 import { TRAINING_BACK_DRAWINGS_BLOCK, TRAINING_BACK_KINDS_BLOCK } from './trainingMethodBackKindsBlock'

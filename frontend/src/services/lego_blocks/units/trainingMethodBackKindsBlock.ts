@@ -3,10 +3,9 @@
 // how far each weight table moved; one weight table in full; and its rows as arrows. Each draws about its own
 // middle from the run it is handed, and reaches another part only through what that part left for it. Pure.
 import type { MethodPartBlock } from './methodDiagramFormatBlock'
-import {
-  modelDiagramAnchorsBlock, modelDiagramPartBoxBlock, paintModelDiagramOverlayBlock,
-  type ModelDiagramCardItemBlock, type ModelDiagramColBlock, type ModelDiagramVec3Block,
-} from './modelDiagramLayoutBlock'
+import { modelDiagramAnchorsBlock, paintModelDiagramOverlayBlock } from './modelDiagramOverlayBlock'
+import { modelDiagramPartBoxBlock } from './modelDiagramPartsBlock'
+import type { ModelDiagramCardItemBlock, ModelDiagramColBlock, ModelDiagramVec3Block } from './modelDiagramSceneBlock'
 import type { MethodPartContextBlock, MethodPartKindBlock, MethodPartSizingBlock, MethodShapeBlock } from './methodDiagramPartsBlock'
 import { TRAINING_SLOPE_COLOUR_BLOCK, trainingMethodPenBlock, trainingReadsOnlyBlock } from './trainingMethodPenBlock'
 import {
