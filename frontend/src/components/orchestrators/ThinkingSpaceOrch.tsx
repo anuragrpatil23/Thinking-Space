@@ -976,7 +976,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
         <VaultFooterBar vaultRoot={vaultRootPath} onCollapse={handleExplorerCollapseAll} />
       ) : null}
     </>
-  ), [handleExplorerCollapseAll, handleExplorerCreateCsvFile, handleExplorerShowInGraph, inlineExplorerTitle, inlinePath, isIPhoneIosSurface, openRuledNotebookView, ruledNotebookFilePath, setInlinePathAndSyncUrl, vaultRootPath])
+  ), [handleExplorerCollapseAll, handleExplorerCopyAbsolutePath, handleExplorerCreateCsvFile, handleExplorerCreateDrawing, handleExplorerCreateFile, handleExplorerCreateFolder, handleExplorerCreateLink, handleExplorerDeleteFile, handleExplorerDeleteFolder, handleExplorerDuplicateFile, handleExplorerLoadFileTags, handleExplorerMovePath, handleExplorerOpenFile, handleExplorerOpenInFinder, handleExplorerOpenInNewTab, handleExplorerOpenInNewWindow, handleExplorerRenamePath, handleExplorerShowInGraph, inlineExplorerTitle, inlinePath, isIPhoneIosSurface, openNotebookView, openRuledNotebookView, ruledNotebookFilePath, sessionTelemetry, vaultRootPath])
 
   const inlineDocumentContent = useMemo(() => {
     if (mountedInlinePaths.length === 0) return null
