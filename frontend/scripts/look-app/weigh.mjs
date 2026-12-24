@@ -249,7 +249,6 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
     await cdp.send('Performance.enable')
     if (wanted('start')) {
     say('start, main (ms since the process began)', await counted(app).then(({ at, programs, programsBeforeWindow }) => ({ ...at, programs, programsBeforeWindow })))
-    say('start, first words drawn (ms after the page began)', await page.evaluate(() => Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? -1)))
     say('start, quiet after ms', await quiet(app, page))
     if (memory) {
       await sleep(Math.max(0, 40_000 - await page.evaluate(() => performance.now())))
@@ -282,7 +281,7 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
       const ready = await page.evaluate(() => Math.round(performance.now()))
       const settled = await quiet(app, page)
       say(`slow page, ${name}`, {
-        firstWords: await page.evaluate(() => Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? -1)),
+        firstWords: await page.waitForFunction(() => window.__weigh.at.words).then((at) => at.jsonValue()), // a window nobody sees paints nothing, so the browser's own first paint never comes
         ready, quietAfter: ready + settled,
         ...await page.evaluate(() => { const tasks = window.__weigh.tasks.map(([, ms]) => ms); return { rail: window.__weigh.at.rail, longest: Math.round(Math.max(0, ...tasks)), blocked: Math.round(tasks.reduce((a, b) => a + b, 0)) } }),
         script: Number((await metric('ScriptDuration')).toFixed(1)), asked: Object.values(lessThan(before, (await counted(app)).ipc)).reduce((a, b) => a + b, 0),

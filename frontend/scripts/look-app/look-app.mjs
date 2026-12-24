@@ -7,7 +7,7 @@
 //   npm run look:app -- --pages kept     use the pages built last time (only main or preload changed)
 //   npm run look:app -- note quit        only these checks
 //   npm run look:app -- --out DIR        where the pictures go
-//   npm run look:app -- tab/<id>@Label   pictures of these pages instead (pages.mjs); --dark, --add-files FILE.json
+//   npm run look:app -- tab/<id>@Label   pictures of these pages instead (pages.mjs); --dark, --width PIXELS, --add-files FILE.json
 //   npm run look:app -- --packed X.app   a built app instead of the source, an Intel one too (docs/workflows/make-a-release.md)
 //   npm run look:app -- weigh            the app as a weak computer has it: start, typing, memory, idle (weigh.mjs)
 //
@@ -47,6 +47,7 @@ const dark = args.includes('--dark')
 if (dark) args.splice(args.indexOf('--dark'), 1)
 const added = option('--add-files')
 const wait = option('--wait')
+const width = option('--width')
 // A page has an address or steps; a check is one word.
 const pages = args.filter((each) => /[/@]/.test(each))
 const only = args.filter((each) => !pages.includes(each))
@@ -404,7 +405,7 @@ try {
   buildApp({ keepPages })
   alarm = setTimeout(() => { console.log(`\nSTOPPED: longer than ${LIMIT_MS / 1000} s`); end(); process.exit(1) }, LIMIT_MS)
   room = makeRoom({ files: added ? [...files, ...addedFiles(resolve(added))] : files })
-  if (pages.length) failed += await shootPages(await open(), pages, { out, dark, ...(wait ? { wait: Number(wait) } : {}) })
+  if (pages.length) failed += await shootPages(await open(), pages, { out, dark, width: Number(width) || undefined, ...(wait ? { wait: Number(wait) } : {}) })
   for (const name of only.length || pages.length ? only : Object.keys(checks)) {
     const started = Date.now()
     try {
