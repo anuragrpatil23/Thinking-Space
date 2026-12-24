@@ -1,1031 +1,142 @@
-import { feedAddressBlock } from '@/services/lego_blocks/units/feedAddressBlock'
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
-import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
-import { InlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { PanelLeftClose, FileText } from 'lucide-react'
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import { FileText } from 'lucide-react'
+import { useDocumentStageBlock } from '@/components/lego_blocks/hooks/shared/useDocumentStageBlock'
+import { useExplorerFileActionsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFileActionsBlock'
+import { useExplorerPaneBlock } from '@/components/lego_blocks/hooks/shared/useExplorerPaneBlock'
+import { useExplorerWidthBlock } from '@/components/lego_blocks/hooks/shared/useExplorerWidthBlock'
+import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
+import { useSessionTelemetryBlock } from '@/components/lego_blocks/hooks/units/useSessionTelemetryBlock'
+import ExplorerDrawerBlock from '@/components/lego_blocks/integrations/ExplorerDrawerBlock'
+import MarkdownDocumentBlock from '@/components/lego_blocks/integrations/MarkdownDocumentLazyBlock'
+import type { PathGraphTarget } from '@/components/lego_blocks/integrations/PathGraphSlideOverBlock'
+import RuledNotebookDocumentBlock from '@/components/lego_blocks/integrations/RuledNotebookDocumentBlock'
 import VaultExplorerBlock, { type VaultExplorerHandle } from '@/components/lego_blocks/integrations/VaultExplorerBlock'
 import { SIDEBAR_AWAY_CLASS_BLOCK, SIDEBAR_COMES_IN_CLASS_BLOCK } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
-import MarkdownDocumentBlock, { type MarkdownViewerMode } from '@/components/lego_blocks/integrations/MarkdownDocumentLazyBlock'
+import ExplorerResizeEdgeBlock from '@/components/lego_blocks/units/ExplorerResizeEdgeBlock'
+import ExplorerVaultFooterBlock from '@/components/lego_blocks/units/ExplorerVaultFooterBlock'
 import NoteColumnBlock from '@/components/lego_blocks/units/NoteColumnBlock'
-import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
-import { useIosSidebarSwipeBlock } from '@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock'
-import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
-import { useSessionTelemetryBlock } from '@/components/lego_blocks/hooks/units/useSessionTelemetryBlock'
-import { Button } from '@/components/lego_blocks/units/ui/button'
-import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
-import { cn } from '@/lib/utils'
-import {
-  createDrawingOrch,
-  createFileOrch,
-  createFolderOrch,
-  deleteVaultPathOrch,
-  duplicateFileOrch,
-  getAbsolutePathForClipboardOrch,
-  listFolderEntries,
-  moveVaultPathOrch,
-  openFileInNewTabOrch,
-  openFileInNewWindowOrch,
-  renameVaultPathOrch,
-  revealVaultPathOrch,
-} from '@/services/orchestrators/fileSystemOrch'
-import { STORAGE_KEYS, getStorageItem, setStorageItem } from '@/services/orchestrators/storageOrch'
-import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
-import {
-  popNativeNavigationBlock,
-  pushNativeNavigationBlock,
-  pushNativeWithForwardBlock,
-  setNativeNavigationStackBlock,
-} from '@/services/lego_blocks/units/topChromeNativeBridgeBlock'
-import {
-  shouldCloseDrawerFromSwipeBlock,
-  shouldIgnoreEdgeSwipeFromTargetBlock,
-  shouldOpenDrawerFromSwipeBlock,
-  shouldStartEdgeSwipeOpenBlock,
-} from '@/services/lego_blocks/units/uiGestureBlock'
-import {
-  dispatchThinkingSpaceGoogleWorkspaceChromeStateBlock,
-  THINKING_SPACE_GOOGLE_WORKSPACE_TOGGLE_EXPLORER_EVENT_BLOCK,
-  THINKING_SPACE_GOOGLE_WORKSPACE_TOGGLE_HEADER_EVENT_BLOCK,
-} from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
-import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
-import { createUrlShortcutOrch } from '@/services/orchestrators/urlShortcutOrch'
-import { getNodeByPath } from '@/services/lego_blocks/integrations/dbBlock'
-import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
-import RuledNotebookDocumentBlock from '@/components/lego_blocks/integrations/RuledNotebookDocumentBlock'
-import type { UILayoutState } from '@/services/lego_blocks/units/uiLayoutBlock'
-import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
-import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
+import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import NotebookViewOrch from '@/components/orchestrators/NotebookViewOrch'
-import type { PathGraphTarget } from '@/components/lego_blocks/integrations/PathGraphSlideOverBlock'
+import { cn } from '@/lib/utils'
+import { getNodeByPath } from '@/services/lego_blocks/integrations/dbBlock'
+import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
+import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
+import { listFolderEntries } from '@/services/orchestrators/fileSystemOrch'
+import { STORAGE_KEYS, getStorageItem } from '@/services/orchestrators/storageOrch'
 
 // Lazy — pulls VaultGraphCanvasBlock (which dynamically imports force-graph),
 // so the graph never enters the eager Thinking Space chunk.
 const PathGraphSlideOverBlock = lazy(() => import('@/components/lego_blocks/integrations/PathGraphSlideOverBlock'))
 
-function dispatchFileOpRefresh(): void {
-  dispatchGlobalSyncRefreshBlock({
-    source: 'unknown',
-    requestedAt: Date.now(),
-    vaultSyncAttempted: false,
-    vaultSyncSucceeded: false,
-  })
+async function loadFileTags(path: string): Promise<string[]> {
+  return (await getNodeByPath(path))?.tags ?? []
 }
 
-const FILE_QUERY_PARAM = 'file'
-const NOTEBOOK_QUERY_PARAM = 'notebook'
-const RULED_NOTEBOOK_QUERY_PARAM = 'ruledNotebook'
-// Old addresses of the Feed, `?rss=<itemId>` for an article and `?feeds=1` for the list: both go to its own page.
-const RSS_ITEM_QUERY_PARAM = 'rss'
-const RSS_PANEL_QUERY_PARAM = 'feeds'
-const MAX_MOUNTED_INLINE_DOCS = 3
-const EXPLORER_DEFAULT_WIDTH_PX = 320
-const EXPLORER_MIN_WIDTH_PX = 220
-const IPHONE_EXPLORER_DEFAULT_WIDTH_PX = 380
-const IPHONE_EXPLORER_MIN_WIDTH_PX = 300
-const IPHONE_EXPLORER_RIGHT_GUTTER_PX = 36
-
-function leafNameOf(path: string): string {
-  const idx = path.lastIndexOf('/')
-  return idx < 0 ? path : path.slice(idx + 1)
-}
-
-function isSameOrChildPath(path: string, candidateParent: string): boolean {
-  if (!candidateParent) return true
-  return path === candidateParent || path.startsWith(`${candidateParent}/`)
-}
-
-function resolveExplorerDefaultWidthPx(layout: UILayoutState): number {
-  if (layout.surface === 'capacitor-ios' && layout.mode === 'phone') {
-    return Math.min(IPHONE_EXPLORER_DEFAULT_WIDTH_PX, Math.max(IPHONE_EXPLORER_MIN_WIDTH_PX, layout.viewport.width - IPHONE_EXPLORER_RIGHT_GUTTER_PX))
-  }
-  return EXPLORER_DEFAULT_WIDTH_PX
-}
-
-function clampExplorerWidthPx(value: number, layout?: UILayoutState): number {
-  const defaultWidth = layout ? resolveExplorerDefaultWidthPx(layout) : EXPLORER_DEFAULT_WIDTH_PX
-  if (!Number.isFinite(value)) return defaultWidth
-
-  if (layout?.surface === 'capacitor-ios' && layout.mode === 'phone') {
-    const maxWidth = Math.max(IPHONE_EXPLORER_MIN_WIDTH_PX, layout.viewport.width - IPHONE_EXPLORER_RIGHT_GUTTER_PX)
-    return Math.min(maxWidth, Math.max(IPHONE_EXPLORER_MIN_WIDTH_PX, value))
-  }
-
-  return Math.max(EXPLORER_MIN_WIDTH_PX, value)
-}
-
-function isGoogleWorkspacePathBlock(path: string | null): boolean {
-  if (!path) return false
-  return /\.(gdoc|gdoc\.json|gsheet|gsheet\.json)$/i.test(path)
-}
-
-function readThinkingSpaceRouteParamBlock(route: string | null | undefined, key: string): string | null {
-  if (!route) return null
-  try {
-    const parsed = new URL(route.startsWith('/') ? route : `/${route}`, 'https://ltm.local')
-    return parsed.searchParams.get(key)?.trim() || null
-  } catch {
-    return null
-  }
+/** Google's own page fills the stage, and is slow to lay out again: the explorer beside it comes and goes at once. */
+function isGoogleDocumentPath(path: string | null): boolean {
+  return path !== null && /\.(gdoc|gsheet)(\.json)?$/i.test(path)
 }
 
 interface ThinkingSpaceOrchProps {
   routeOverride?: string
 }
 
-/**
- * The bottom bar under the explorer tree. Shows the current vault's name (no
- * icon); hovering reveals the full path + hint, clicking collapses the whole
- * tree. Falls back to an empty spacer when there's no vault root, so the bar's
- * reserved height is preserved.
- */
-function VaultFooterBar({ vaultRoot, onCollapse }: { vaultRoot: string | null; onCollapse: () => void }) {
-  if (!vaultRoot) {
-    return (
-      <div className="shrink-0 border-t border-border/50 px-2 py-1.5">
-        <div className="h-7" aria-hidden="true" />
-      </div>
-    )
-  }
-  const name = configuredVaultNameBlock() ?? 'Your folder' // a browser tells only the folder's name, once it is open
-  return (
-    <TooltipProvider delayDuration={200}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            onClick={onCollapse}
-            aria-label={`${name} — collapse all folders`}
-            className="flex h-10 w-full shrink-0 items-center border-t border-border/50 px-4 text-left text-label leading-4 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
-          >
-            <span className="truncate font-normal">{name}</span>
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="top" className="max-w-xs">
-          <div className="space-y-0.5">
-            <div>Your Thinking Space folder: {name}</div>
-            {/[\\/]/.test(vaultRoot) && <div className="break-all text-caption text-muted-foreground">{vaultRoot}</div>}
-            <div className="pt-0.5 text-caption text-muted-foreground">Click to collapse all folders</div>
-          </div>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  )
-}
-
+/** Thinking Space itself: the vault's explorer, and the document stage beside it. */
 export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchProps) {
-  const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const inlinePathFromRoute = routeOverride !== undefined
-    ? readThinkingSpaceRouteParamBlock(routeOverride, FILE_QUERY_PARAM)
-    : (searchParams.get(FILE_QUERY_PARAM)?.trim() || null)
   const { layout } = useUILayoutBlock()
+  const onPhone = layout.surface === 'capacitor-ios' && layout.mode === 'phone'
+
+  const stage = useDocumentStageBlock({ onPhone, routeOverride })
+  const { file, notebook, ruledNotebook, documents, openFile, openFileFromList, openNotebook, openRuledNotebook, closeFile, closeAll } = stage
+  const documentOpen = Boolean(file || notebook || ruledNotebook)
+  const stageEmpty = !ruledNotebook && !notebook && !(file && documents.length > 0)
+
+  const { isPane, paneShown, roomBeside, drawerShown, closeDrawer, headerHidden } = useExplorerPaneBlock({ layout, documentOpen })
+  const { widthPx, resizing, edge } = useExplorerWidthBlock(layout)
+
+  // On the iPhone the list and the document are two screens, never beside each other.
+  const phoneListMode = onPhone && !documentOpen
+  const phoneDetailMode = onPhone && documentOpen
+  const explorerAway = phoneDetailMode || (!phoneListMode && !paneShown)
+
+  const { actions, dialogs } = useExplorerFileActionsBlock(stage)
+  const [graphTarget, setGraphTarget] = useState<PathGraphTarget | null>(null)
   // Latest-AI-session dots + count strip for the explorer trees.
   const sessionTelemetry = useSessionTelemetryBlock()
-  const [inlinePath, setInlinePath] = useState<string | null>(inlinePathFromRoute)
-  const [mountedInlinePaths, setMountedInlinePaths] = useState<string[]>(
-    () => (inlinePathFromRoute ? [inlinePathFromRoute] : []),
-  )
-  const [inlineInitialModeByPath, setInlineInitialModeByPath] = useState<Record<string, MarkdownViewerMode>>(
-    () => (inlinePathFromRoute ? { [inlinePathFromRoute]: 'view' } : {}),
-  )
-  const [mobileExplorerOpen, setMobileExplorerOpen] = useState(false)
-  const [graphPeekTarget, setGraphPeekTarget] = useState<PathGraphTarget | null>(null)
-  const [browserUrl, setBrowserUrl] = useState<string | null>(null)
-  const notebookPathFromRoute = routeOverride !== undefined
-    ? readThinkingSpaceRouteParamBlock(routeOverride, NOTEBOOK_QUERY_PARAM)
-    : (searchParams.get(NOTEBOOK_QUERY_PARAM)?.trim() || null)
-  const [notebookFolderPath, setNotebookFolderPath] = useState<string | null>(notebookPathFromRoute)
-  const ruledNotebookPathFromRoute = routeOverride !== undefined
-    ? readThinkingSpaceRouteParamBlock(routeOverride, RULED_NOTEBOOK_QUERY_PARAM)
-    : (searchParams.get(RULED_NOTEBOOK_QUERY_PARAM)?.trim() || null)
-  const [ruledNotebookFilePath, setRuledNotebookFilePath] = useState<string | null>(ruledNotebookPathFromRoute)
-  const rssItemFromRoute = routeOverride !== undefined
-    ? readThinkingSpaceRouteParamBlock(routeOverride, RSS_ITEM_QUERY_PARAM)
-    : (searchParams.get(RSS_ITEM_QUERY_PARAM)?.trim() || null)
-  const rssPanelFromRoute = routeOverride !== undefined
-    ? readThinkingSpaceRouteParamBlock(routeOverride, RSS_PANEL_QUERY_PARAM)
-    : (searchParams.get(RSS_PANEL_QUERY_PARAM)?.trim() || null)
-  const [linkPromptOpen, setLinkPromptOpen] = useState(false)
-  const linkPromptResolveRef = useRef<((url: string | null) => void) | null>(null)
-  const [isExplorerResizing, setIsExplorerResizing] = useState(false)
-  const [explorerCollapsed, setExplorerCollapsed] = useState(false)
-  // This window's vault root (per-profile). Read once — a profile/vault switch
-  // reloads the window — and shown as an unintrusive footer below the explorer.
-  const [vaultRootPath] = useState<string | null>(() => getStorageItem(STORAGE_KEYS.vaultRoot))
-  const explorerHandleRef = useRef<VaultExplorerHandle>(null)
-  const [inlineDocHeaderHidden, setInlineDocHeaderHidden] = useState(false)
-  const [explorerWidthPx, setExplorerWidthPx] = useState(() => {
-    const raw = getStorageItem(STORAGE_KEYS.thinkingSpaceExplorerWidthPx)
-    if (!raw) return resolveExplorerDefaultWidthPx(layout)
-    const parsed = Number.parseInt(raw, 10)
-    return clampExplorerWidthPx(parsed, layout)
-  })
-  const edgeSwipeStartRef = useRef<{ x: number; y: number } | null>(null)
-  const drawerSwipeStartRef = useRef<{ x: number; y: number } | null>(null)
-  const explorerResizeRef = useRef<{ startX: number; startWidth: number } | null>(null)
-  const isIosSurface = layout.surface === 'capacitor-ios'
-  const isIPhoneIosSurface = isIosSurface && layout.mode === 'phone'
-  const forceCompactForIosKeyboard = isIosSurface && layout.keyboardVisible
-  const showInlineSidebar = layout.hasSidebar && !forceCompactForIosKeyboard
-  // On iOS, always use the inline sidebar regardless of hasSidebar (portrait iPad, etc.)
-  const iosInlineMode = isIosSurface && !forceCompactForIosKeyboard
-  const showCollapsedInlineExplorer = (showInlineSidebar || iosInlineMode) && !explorerCollapsed
-
-  // iPhone push-nav UX: the orchestrator is either showing the explorer (list
-  // mode) or showing a single document/page (detail mode) — never split. The
-  // push transition slides between these full-screen states. This collapses
-  // the desktop split layout into two mutually-exclusive iPhone screens.
-  const hasInlineContentForPhone = !!(inlinePath || ruledNotebookFilePath || notebookFolderPath || browserUrl)
-  const phoneListMode = isIPhoneIosSurface && !hasInlineContentForPhone
-  const phoneDetailMode = isIPhoneIosSurface && hasInlineContentForPhone
-
-  // Generic "go back" for the iPhone push-nav system. Closes whatever
-  // content is currently showing in the document stage, in display-priority
-  // order (matches the conditional render below). The native back chevron +
-  // edge-swipe invoke this via the back-handler registry; each tab
-  // orchestrator registers its own cascade so back works for every content
-  // type, not just URL-routed ones.
-  useNativeBackHandlerBlock({
-    active: phoneDetailMode,
-    onBack: () => {
-      if (browserUrl) {
-        setBrowserUrl(null)
-        return
-      }
-      if (ruledNotebookFilePath) {
-        setRuledNotebookFilePath(null)
-        return
-      }
-      if (notebookFolderPath) {
-        setNotebookFolderPath(null)
-        return
-      }
-      if (inlinePath) {
-        setInlinePath(null)
-        setMountedInlinePaths([])
-        setInlineInitialModeByPath({})
-      }
-    },
-  })
-
-  const isGoogleWorkspaceInlinePath = isGoogleWorkspacePathBlock(inlinePath)
-  const useInstantExplorerToggle = showInlineSidebar && isGoogleWorkspaceInlinePath
-  const inlineExplorerTitle = isIPhoneIosSurface ? 'Explorer' : 'Thinking Space Explorer'
-
-  const rememberMountedInlinePath = useCallback((path: string, initialMode: MarkdownViewerMode) => {
-    setMountedInlinePaths((prev) => {
-      if (prev.includes(path)) return prev
-      const next = [...prev, path]
-      return next.length > MAX_MOUNTED_INLINE_DOCS ? next.slice(1) : next
-    })
-    setInlineInitialModeByPath((prev) => (prev[path] ? prev : { ...prev, [path]: initialMode }))
-  }, [])
-
-  const removeMountedInlinePath = useCallback((path: string) => {
-    setMountedInlinePaths((prev) => prev.filter((item) => item !== path))
-    setInlineInitialModeByPath((prev) => {
-      if (!(path in prev)) return prev
-      const next = { ...prev }
-      delete next[path]
-      return next
-    })
-  }, [])
-
-  const replaceMountedInlinePath = useCallback((fromPath: string, toPath: string) => {
-    setMountedInlinePaths((prev) => {
-      let changed = false
-      const replaced = prev.map((item) => {
-        if (item !== fromPath) return item
-        changed = true
-        return toPath
-      })
-      if (!changed) return prev
-      const deduped: string[] = []
-      for (const item of replaced) {
-        if (!deduped.includes(item)) deduped.push(item)
-      }
-      return deduped
-    })
-    setInlineInitialModeByPath((prev) => {
-      if (!(fromPath in prev)) return prev
-      if (toPath in prev) {
-        const next = { ...prev }
-        delete next[fromPath]
-        return next
-      }
-      const next = { ...prev, [toPath]: prev[fromPath] }
-      delete next[fromPath]
-      return next
-    })
-  }, [])
-
-  useEffect(() => {
-    setInlineInitialModeByPath((prev) => {
-      const mounted = new Set(mountedInlinePaths)
-      let changed = false
-      const next: Record<string, MarkdownViewerMode> = {}
-      for (const [path, mode] of Object.entries(prev)) {
-        if (!mounted.has(path)) {
-          changed = true
-          continue
-        }
-        next[path] = mode
-      }
-      return changed ? next : prev
-    })
-  }, [mountedInlinePaths])
-
-  useEffect(() => {
-    if (inlinePathFromRoute === inlinePath) return
-    setInlinePath(inlinePathFromRoute)
-    if (inlinePathFromRoute) {
-      rememberMountedInlinePath(inlinePathFromRoute, 'view')
-    }
-  }, [inlinePath, inlinePathFromRoute, rememberMountedInlinePath])
-
-  useEffect(() => {
-    if (notebookPathFromRoute === notebookFolderPath) return
-    setNotebookFolderPath(notebookPathFromRoute)
-  }, [notebookFolderPath, notebookPathFromRoute])
-
-  useEffect(() => {
-    if (ruledNotebookPathFromRoute === ruledNotebookFilePath) return
-    setRuledNotebookFilePath(ruledNotebookPathFromRoute)
-  }, [ruledNotebookFilePath, ruledNotebookPathFromRoute])
-
-  const setInlinePathAndSyncUrl = useCallback((path: string | null, mode: MarkdownViewerMode = 'view') => {
-    if (path) {
-      rememberMountedInlinePath(path, mode)
-      setBrowserUrl(null) // clear browser URL when opening a file
-    }
-    setInlinePath(path)
-    setNotebookFolderPath(null)
-    setRuledNotebookFilePath(null)
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev)
-      if (path) {
-        next.set(FILE_QUERY_PARAM, path)
-      } else {
-        next.delete(FILE_QUERY_PARAM)
-      }
-      next.delete(NOTEBOOK_QUERY_PARAM)
-      next.delete(RULED_NOTEBOOK_QUERY_PARAM)
-      return next
-    }, { replace: true })
-  }, [rememberMountedInlinePath, setSearchParams])
-
-  const handleInlineDocumentClose = useCallback(() => {
-    // iPhone: pop the native stack so the file viewer slides off to the right
-    // with the UIKit animation. React state cleanup happens automatically when
-    // Swift fires topChromeNavRequestRender and the URL changes back to the
-    // base /thinking-space (clearing the ?file= param).
-    if (isCapacitorNative() && isIPhoneIosSurface) {
-      void popNativeNavigationBlock().catch((err) => {
-        console.warn('[ThinkingSpace] popNativeNavigation failed, falling back to instant close', err)
-        setInlinePathAndSyncUrl(null)
-        setMountedInlinePaths([])
-        setInlineInitialModeByPath({})
-      })
-      return
-    }
-    setInlinePathAndSyncUrl(null)
-    setMountedInlinePaths([])
-    setInlineInitialModeByPath({})
-  }, [isIPhoneIosSurface, setInlinePathAndSyncUrl])
-
-  const handleInlineOpenPath = useCallback((nextPath: string) => {
-    setInlinePathAndSyncUrl(nextPath)
-  }, [setInlinePathAndSyncUrl])
-
-  // iPhone: route file taps through the native push transition so the file
-  // viewer slides in with a UIKit animation instead of appearing in place.
-  // On non-Capacitor runtimes (web, Electron) we keep the existing direct
-  // behavior — onOpenFile receives the path and opens inline immediately.
-  //
-  // Pre-seeds the base ('/thinking-space') on the Swift stack before pushing
-  // so the back button (handleInlineDocumentClose → pop) has somewhere to
-  // pop to. Without this, the first push leaves a single-entry stack and
-  // pop() silently no-ops.
-  // Phone-only helper: open a state-mutation detail screen with the native
-  // push animation. The cascade handler registered above will close it on
-  // pop. On non-iPhone surfaces, runs the mutation synchronously.
-  const phonePushDetail = useCallback((mutateForward: () => void) => {
-    if (!(isCapacitorNative() && isIPhoneIosSurface)) {
-      mutateForward()
-      return
-    }
-    void (async () => {
-      try {
-        await setNativeNavigationStackBlock(['/thinking-space'])
-        await pushNativeWithForwardBlock('/thinking-space', mutateForward)
-      } catch (err) {
-        console.warn('[ThinkingSpace] phonePushDetail failed, falling back', err)
-        mutateForward()
-      }
-    })()
-  }, [isIPhoneIosSurface])
-
-  const handleExplorerCollapseAll = useCallback(() => {
-    explorerHandleRef.current?.collapseAll()
-  }, [])
-
-  const handleExplorerOpenFile = useCallback((path: string) => {
-    if (isCapacitorNative() && isIPhoneIosSurface) {
-      const url = `/thinking-space?file=${encodeURIComponent(path)}`
-      // Await setStack before push so Swift's stack is guaranteed to be
-      // [base, file] (count > 1) after push completes — that's what
-      // canPop checks for back-swipe gesture + chevron morph. Without the
-      // await, Capacitor's bridge can land setStack AFTER push, leaving
-      // stack at count == 1. The earlier flash issue was fixed by the
-      // snapshot-layer-order + afterScreenUpdates:true changes in the
-      // coordinator, not by removing this await; the ~10-30ms latency
-      // here is invisible because the snapshot already covers the screen.
-      void (async () => {
-        try {
-          await setNativeNavigationStackBlock(['/thinking-space'])
-          await pushNativeNavigationBlock(url)
-        } catch (err) {
-          console.warn('[ThinkingSpace] pushNativeNavigation failed, falling back to inline', err)
-          setInlinePathAndSyncUrl(path)
-        }
-      })()
-      return
-    }
-    setInlinePathAndSyncUrl(path)
-  }, [isIPhoneIosSurface, setInlinePathAndSyncUrl])
-
-  const handleInlineOpenPathForEdit = useCallback((nextPath: string) => {
-    setInlinePathAndSyncUrl(nextPath, 'edit')
-  }, [setInlinePathAndSyncUrl])
-
-  const applyNotebookView = useCallback((folderPath: string | null) => {
-    setInlinePath(null)
-    setMountedInlinePaths([])
-    setInlineInitialModeByPath({})
-    setNotebookFolderPath(folderPath)
-    setBrowserUrl(null)
-    setRuledNotebookFilePath(null)
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev)
-      next.delete(FILE_QUERY_PARAM)
-      next.delete(RULED_NOTEBOOK_QUERY_PARAM)
-      if (folderPath) {
-        next.set(NOTEBOOK_QUERY_PARAM, folderPath)
-      } else {
-        next.delete(NOTEBOOK_QUERY_PARAM)
-      }
-      return next
-    }, { replace: true })
-  }, [setSearchParams])
-
-  const openNotebookView = useCallback((folderPath: string | null) => {
-    // Opening goes through the native push animation on iPhone; clearing
-    // (folderPath === null) skips it since the cascade-handler / inline
-    // close path handles those teardowns.
-    if (folderPath) {
-      phonePushDetail(() => applyNotebookView(folderPath))
-      return
-    }
-    applyNotebookView(null)
-  }, [applyNotebookView, phonePushDetail])
-
-  const applyRuledNotebookView = useCallback((filePath: string | null) => {
-    setInlinePath(null)
-    setMountedInlinePaths([])
-    setInlineInitialModeByPath({})
-    setNotebookFolderPath(null)
-    setBrowserUrl(null)
-    setRuledNotebookFilePath(filePath)
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev)
-      next.delete(FILE_QUERY_PARAM)
-      next.delete(NOTEBOOK_QUERY_PARAM)
-      if (filePath) {
-        next.set(RULED_NOTEBOOK_QUERY_PARAM, filePath)
-      } else {
-        next.delete(RULED_NOTEBOOK_QUERY_PARAM)
-      }
-      return next
-    }, { replace: true })
-  }, [setSearchParams])
-
-  const openRuledNotebookView = useCallback((filePath: string | null) => {
-    if (filePath) {
-      phonePushDetail(() => applyRuledNotebookView(filePath))
-      return
-    }
-    applyRuledNotebookView(null)
-  }, [applyRuledNotebookView, phonePushDetail])
-
-  const handleNotebookOpenFile = useCallback((path: string) => {
-    openNotebookView(null)
-    setInlinePathAndSyncUrl(path)
-  }, [openNotebookView, setInlinePathAndSyncUrl])
-
-  const handleDrawerFileOpen = useCallback((path: string) => {
-    setInlinePathAndSyncUrl(path)
-    setMobileExplorerOpen(false)
-  }, [setInlinePathAndSyncUrl])
-
-  const copyToClipboard = useCallback(async (value: string): Promise<boolean> => {
-    if (!value.trim()) return false
-    await navigator.clipboard.writeText(value)
-    return true
-  }, [])
-
-  const handleExplorerCreateFolder = useCallback(async (parentPath: string): Promise<string> => {
-    // Avoid prompt dependency in Electron; create then rename inline.
-    // Note: do NOT dispatch a global sync refresh here — VaultExplorerBlock's
-    // runContextAction already reloads the parent path directly.  Firing a
-    // global refresh on top causes every loaded folder to be re-read in
-    // parallel (iCloud FS), which is what makes the UI hang.
-    const outputPath = await createFolderOrch(parentPath, 'New Folder')
-    return outputPath
-  }, [])
-
-  const handleExplorerCreateFile = useCallback(async (parentPath: string): Promise<string> => {
-    const outputPath = await createFileOrch(parentPath, 'New File.md')
-    setInlinePathAndSyncUrl(outputPath, 'edit')
-    dispatchFileOpRefresh()
-    return outputPath
-  }, [setInlinePathAndSyncUrl])
-
-  const handleExplorerCreateCsvFile = useCallback(async (parentPath: string): Promise<string> => {
-    const outputPath = await createFileOrch(parentPath, 'New Table.csv')
-    setInlinePathAndSyncUrl(outputPath, 'edit')
-    dispatchFileOpRefresh()
-    return outputPath
-  }, [setInlinePathAndSyncUrl])
-
-  const handleExplorerCreateDrawing = useCallback(async (parentPath: string): Promise<string | boolean> => {
-    // Avoid window.prompt() — not supported in Capacitor WebView.
-    // Create with default name; user can rename inline like folders.
-    const outputPath = await createDrawingOrch(parentPath, 'New Drawing.excalidraw.md')
-    setInlinePathAndSyncUrl(outputPath)
-    dispatchFileOpRefresh()
-    return outputPath
-  }, [setInlinePathAndSyncUrl])
-
-  const handleExplorerCreateLink = useCallback(async (parentPath: string): Promise<string | boolean> => {
-    const url = await new Promise<string | null>((resolve) => {
-      linkPromptResolveRef.current = resolve
-      setLinkPromptOpen(true)
-    })
-    setLinkPromptOpen(false)
-    if (!url?.trim()) return false
-    const outputPath = await createUrlShortcutOrch(parentPath, url.trim())
-    setInlinePathAndSyncUrl(outputPath)
-    dispatchFileOpRefresh()
-    return outputPath
-  }, [setInlinePathAndSyncUrl])
-
-  // The Feed has its own page: old links to it, or to an article (`?rss=<itemId>`), go there.
-  useEffect(() => {
-    if (!rssItemFromRoute && !rssPanelFromRoute) return
-    navigate(feedAddressBlock(rssItemFromRoute), { replace: true })
-  }, [navigate, rssItemFromRoute, rssPanelFromRoute])
-
-  const handleExplorerShowInGraph = useCallback((path: string, kind: 'file' | 'folder') => {
-    const normalized = normalizeVaultRelPathBlock(path)
-    setGraphPeekTarget({ path: normalized, kind })
-  }, [])
-
-  const handleExplorerCopyAbsolutePath = useCallback(async (path: string): Promise<boolean> => {
-    const absolute = getAbsolutePathForClipboardOrch(path)
-    if (!absolute) {
-      throw new Error('Absolute path is unavailable for this runtime.')
-    }
-    return copyToClipboard(absolute)
-  }, [copyToClipboard])
-
-  const handleExplorerOpenInNewTab = useCallback((path: string): boolean => {
-    openFileInNewTabOrch(path)
-    return true
-  }, [])
-
-  const handleExplorerOpenInNewWindow = useCallback((path: string): boolean => {
-    openFileInNewWindowOrch(path)
-    return true
-  }, [])
-
-  const handleExplorerDuplicateFile = useCallback(async (path: string): Promise<boolean> => {
-    const duplicatePath = await duplicateFileOrch(path)
-    setInlinePathAndSyncUrl(duplicatePath)
-    dispatchFileOpRefresh()
-    return true
-  }, [setInlinePathAndSyncUrl])
-
-  const handleExplorerRenamePath = useCallback(async (
-    path: string,
-    kind: 'file' | 'folder',
-    nextName: string,
-  ): Promise<string> => {
-    const nextPath = await renameVaultPathOrch(path, nextName)
-    if (kind === 'file') {
-      replaceMountedInlinePath(path, nextPath)
-    }
-    if (kind === 'file' && inlinePath === path) {
-      setInlinePathAndSyncUrl(nextPath)
-    }
-    dispatchFileOpRefresh()
-    return nextPath
-  }, [inlinePath, replaceMountedInlinePath, setInlinePathAndSyncUrl])
-
-  const { confirm, confirmDialog } = useConfirmDialogBlock()
-  const handleExplorerDeleteFile = useCallback(async (path: string): Promise<boolean> => {
-    const confirmed = await confirm({ title: `Delete file "${leafNameOf(path)}"?`, confirmLabel: 'Delete file', destructive: true })
-    if (!confirmed) return false
-    await deleteVaultPathOrch(path)
-    removeMountedInlinePath(path)
-    if (inlinePath === path) {
-      setInlinePathAndSyncUrl(null)
-    }
-    dispatchFileOpRefresh()
-    return true
-  }, [confirm, inlinePath, removeMountedInlinePath, setInlinePathAndSyncUrl])
-
-  const handleExplorerDeleteFolder = useCallback(async (path: string): Promise<boolean> => {
-    const confirmed = await confirm({ title: `Delete folder "${leafNameOf(path)}" and all its contents?`, confirmLabel: 'Delete folder', destructive: true })
-    if (!confirmed) return false
-    await deleteVaultPathOrch(path)
-    dispatchFileOpRefresh()
-    setMountedInlinePaths((prev) => prev.filter((item) => !isSameOrChildPath(item, path)))
-    setInlineInitialModeByPath((prev) => {
-      let changed = false
-      const next: Record<string, MarkdownViewerMode> = {}
-      for (const [itemPath, mode] of Object.entries(prev)) {
-        if (isSameOrChildPath(itemPath, path)) {
-          changed = true
-          continue
-        }
-        next[itemPath] = mode
-      }
-      return changed ? next : prev
-    })
-    if (inlinePath && isSameOrChildPath(inlinePath, path)) {
-      setInlinePathAndSyncUrl(null)
-    }
-    return true
-  }, [confirm, inlinePath, setInlinePathAndSyncUrl])
-
-  const handleExplorerOpenInFinder = useCallback(async (path: string): Promise<boolean> => {
-    await revealVaultPathOrch(path)
-    return true
-  }, [])
-
-  const handleExplorerLoadFileTags = useCallback(async (path: string): Promise<string[]> => {
-    const node = await getNodeByPath(path)
-    return node?.tags ?? []
-  }, [])
-
-  const handleExplorerMovePath = useCallback(async (
-    sourcePath: string,
-    _sourceKind: 'file' | 'folder',
-    targetFolderPath: string,
-  ): Promise<string> => {
-    const nextPath = await moveVaultPathOrch(sourcePath, targetFolderPath)
-    if (nextPath === sourcePath) return sourcePath
-
-    setMountedInlinePaths((prev) => {
-      const remapped = prev.map(path => remapPathAfterMoveBlock(path, sourcePath, nextPath))
-      const deduped: string[] = []
-      for (const path of remapped) {
-        if (!deduped.includes(path)) deduped.push(path)
-      }
-      return deduped
-    })
-    setInlineInitialModeByPath((prev) => {
-      const next: Record<string, MarkdownViewerMode> = {}
-      for (const [path, mode] of Object.entries(prev)) {
-        const remappedPath = remapPathAfterMoveBlock(path, sourcePath, nextPath)
-        if (!(remappedPath in next)) next[remappedPath] = mode
-      }
-      return next
-    })
-
-    if (inlinePath) {
-      const remappedInlinePath = remapPathAfterMoveBlock(inlinePath, sourcePath, nextPath)
-      if (remappedInlinePath !== inlinePath) {
-        setInlinePathAndSyncUrl(remappedInlinePath)
-      }
-    }
-
-    dispatchFileOpRefresh()
-    return nextPath
-  }, [inlinePath, setInlinePathAndSyncUrl])
-
-  const handleExplorerResizeMove = useCallback((event: PointerEvent) => {
-    const state = explorerResizeRef.current
-    if (!state) return
-    const deltaX = event.clientX - state.startX
-    const nextWidth = clampExplorerWidthPx(state.startWidth + deltaX, layout)
-    setExplorerWidthPx(nextWidth)
-  }, [layout])
-
-  const stopExplorerResize = useCallback(() => {
-    explorerResizeRef.current = null
-    setIsExplorerResizing(false)
-    window.removeEventListener('pointermove', handleExplorerResizeMove)
-    window.removeEventListener('pointerup', stopExplorerResize)
-    window.removeEventListener('pointercancel', stopExplorerResize)
-    document.body.style.removeProperty('user-select')
-    document.body.style.removeProperty('cursor')
-  }, [handleExplorerResizeMove])
-
-  const handleExplorerResizeStart = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (!showCollapsedInlineExplorer) return
-    event.preventDefault()
-    setIsExplorerResizing(true)
-    explorerResizeRef.current = { startX: event.clientX, startWidth: explorerWidthPx }
-    document.body.style.userSelect = 'none'
-    document.body.style.cursor = 'col-resize'
-    window.addEventListener('pointermove', handleExplorerResizeMove)
-    window.addEventListener('pointerup', stopExplorerResize)
-    window.addEventListener('pointercancel', stopExplorerResize)
-  }, [explorerWidthPx, handleExplorerResizeMove, showCollapsedInlineExplorer, stopExplorerResize])
-
-  const handleExplorerResizeKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-    event.preventDefault()
-    const step = event.shiftKey ? 32 : 16
-    const delta = event.key === 'ArrowLeft' ? -step : step
-    setExplorerWidthPx((prev) => clampExplorerWidthPx(prev + delta, layout))
-  }, [layout])
-
-  useEffect(() => {
-    if (showInlineSidebar) setMobileExplorerOpen(false)
-  }, [showInlineSidebar])
-
-  useEffect(() => {
-    if (layout.keyboardVisible) {
-      setMobileExplorerOpen(false)
-    }
-  }, [layout.keyboardVisible])
-
-  /* Collapsing the nav is a reading posture: the document header goes with it,
-     and comes back with the nav. The eye toggle still overrides either way, but
-     only until the nav is toggled again — the nav sets the default afresh rather
-     than the app remembering a pin the user has long forgotten about. A hidden
-     header can be peeked by hovering the top edge (useHeaderPeekBlock). iOS keeps
-     its own chrome rules and is left out. Before the paint, or the note moves twice. */
-  useLayoutEffect(() => {
-    if (isIosSurface) return
-    setInlineDocHeaderHidden(explorerCollapsed)
-  }, [explorerCollapsed, isIosSurface])
-
-  useEffect(() => {
-    setStorageItem(STORAGE_KEYS.thinkingSpaceExplorerWidthPx, String(explorerWidthPx))
-  }, [explorerWidthPx])
-
-  useEffect(() => {
-    const explorerCollapsedForChrome = explorerCollapsed
-
-    if (isIosSurface) {
-      // Always show explorer toggle in top chrome on iOS
-      dispatchThinkingSpaceGoogleWorkspaceChromeStateBlock({
-        enabled: true,
-        explorerCollapsed: explorerCollapsedForChrome,
-        headerVisible: true,
-        showHeaderToggle: false,
-      })
-      return
-    }
-    dispatchThinkingSpaceGoogleWorkspaceChromeStateBlock({
-      enabled: true,
-      explorerCollapsed,
-      headerVisible: !inlineDocHeaderHidden,
-      showHeaderToggle: Boolean(inlinePath || notebookFolderPath || ruledNotebookFilePath),
-    })
-  }, [explorerCollapsed, inlineDocHeaderHidden, inlinePath, notebookFolderPath, ruledNotebookFilePath, isIosSurface])
-
-  useEffect(() => {
-    return () => {
-      dispatchThinkingSpaceGoogleWorkspaceChromeStateBlock({
-        enabled: false,
-        explorerCollapsed: false,
-        headerVisible: true,
-        showHeaderToggle: false,
-      })
-    }
-  }, [])
-
-  useEffect(() => {
-    const onToggleExplorer = () => {
-      if (showInlineSidebar || iosInlineMode) {
-        setExplorerCollapsed(prev => !prev)
-        return
-      }
-      setMobileExplorerOpen(prev => !prev)
-    }
-    const onToggleHeader = () => {
-      setInlineDocHeaderHidden(prev => !prev)
-    }
-
-    window.addEventListener(THINKING_SPACE_GOOGLE_WORKSPACE_TOGGLE_EXPLORER_EVENT_BLOCK, onToggleExplorer as EventListener)
-    window.addEventListener(THINKING_SPACE_GOOGLE_WORKSPACE_TOGGLE_HEADER_EVENT_BLOCK, onToggleHeader as EventListener)
-    return () => {
-      window.removeEventListener(THINKING_SPACE_GOOGLE_WORKSPACE_TOGGLE_EXPLORER_EVENT_BLOCK, onToggleExplorer as EventListener)
-      window.removeEventListener(THINKING_SPACE_GOOGLE_WORKSPACE_TOGGLE_HEADER_EVENT_BLOCK, onToggleHeader as EventListener)
-    }
-  }, [iosInlineMode, showInlineSidebar])
-
-  useEffect(() => {
-    const handleResize = () => {
-      setExplorerWidthPx((prev) => clampExplorerWidthPx(prev, layout))
-    }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [layout])
-
-  useEffect(() => {
-    setExplorerWidthPx((prev) => clampExplorerWidthPx(prev, layout))
-  }, [layout])
-
-  useEffect(() => {
-    return () => {
-      stopExplorerResize()
-    }
-  }, [stopExplorerResize])
-
-  // iOS inline sidebar: use shared hook for both open (edge swipe) and close (swipe left)
-  const handleToggleExplorerIos = useCallback(() => setExplorerCollapsed(prev => !prev), [])
-  useIosSidebarSwipeBlock({
-    isIos: iosInlineMode,
-    isOpen: !explorerCollapsed,
-    keyboardVisible: layout.keyboardVisible,
-    onToggle: handleToggleExplorerIos,
-  })
-
-  // Non-iOS: edge swipe to open drawer or inline sidebar
-  useEffect(() => {
-    if (iosInlineMode) return
-    const explorerOpen = showInlineSidebar ? !explorerCollapsed : mobileExplorerOpen
-    if (explorerOpen || layout.keyboardVisible) {
-      edgeSwipeStartRef.current = null
-      return
-    }
-
-    const handleTouchStart = (event: TouchEvent) => {
-      const touch = event.touches[0]
-      if (!touch) return
-      if (shouldIgnoreEdgeSwipeFromTargetBlock(event.target)) {
-        edgeSwipeStartRef.current = null
-        return
-      }
-      if (!shouldStartEdgeSwipeOpenBlock(touch.clientX)) return
-      edgeSwipeStartRef.current = { x: touch.clientX, y: touch.clientY }
-    }
-
-    const handleTouchMove = (event: TouchEvent) => {
-      const start = edgeSwipeStartRef.current
-      if (!start) return
-      const touch = event.touches[0]
-      if (!touch) return
-      if (shouldOpenDrawerFromSwipeBlock(touch.clientX - start.x, touch.clientY - start.y)) {
-        edgeSwipeStartRef.current = null
-        if (showInlineSidebar) {
-          setExplorerCollapsed(false)
-        } else {
-          setMobileExplorerOpen(true)
-        }
-      }
-    }
-
-    const clearGesture = () => {
-      edgeSwipeStartRef.current = null
-    }
-
-    window.addEventListener('touchstart', handleTouchStart, { passive: true })
-    window.addEventListener('touchmove', handleTouchMove, { passive: true })
-    window.addEventListener('touchend', clearGesture)
-    window.addEventListener('touchcancel', clearGesture)
-
-    return () => {
-      window.removeEventListener('touchstart', handleTouchStart)
-      window.removeEventListener('touchmove', handleTouchMove)
-      window.removeEventListener('touchend', clearGesture)
-      window.removeEventListener('touchcancel', clearGesture)
-    }
-  }, [explorerCollapsed, iosInlineMode, layout.keyboardVisible, mobileExplorerOpen, showInlineSidebar])
-
-  const handleExplorerDrawerTouchStart = (event: React.TouchEvent<HTMLElement>) => {
-    const touch = event.touches[0]
-    if (!touch) return
-    drawerSwipeStartRef.current = { x: touch.clientX, y: touch.clientY }
-  }
-
-  const handleExplorerDrawerTouchMove = (event: React.TouchEvent<HTMLElement>) => {
-    const start = drawerSwipeStartRef.current
-    if (!start) return
-    const touch = event.touches[0]
-    if (!touch) return
-    if (shouldCloseDrawerFromSwipeBlock(touch.clientX - start.x, touch.clientY - start.y)) {
-      drawerSwipeStartRef.current = null
-      setMobileExplorerOpen(false)
-    }
-  }
-
-  const handleExplorerDrawerTouchEnd = () => {
-    drawerSwipeStartRef.current = null
-  }
-
-  const inlineExplorerContent = useMemo(() => (
+  const explorerRef = useRef<VaultExplorerHandle>(null)
+  const explorerProps = useMemo(() => ({
+    ...actions,
+    ref: explorerRef,
+    loadEntries: listFolderEntries,
+    sessionTelemetry,
+    listenToGlobalSyncRefresh: true,
+    onShowInGraph: (path: string, kind: 'file' | 'folder') => setGraphTarget({ path: normalizeVaultRelPathBlock(path), kind }),
+    collapseSearchToButton: onPhone,
+    draggableFiles: true,
+    draggableFolders: true,
+    title: '',
+  }), [actions, onPhone, sessionTelemetry])
+
+  // This window's vault root (per-profile). Read once: a profile or vault switch reloads the window.
+  const [vaultRoot] = useState(() => getStorageItem(STORAGE_KEYS.vaultRoot))
+  const footer = useMemo(() => (
+    onPhone ? null : <ExplorerVaultFooterBlock vaultRoot={vaultRoot} onCollapse={() => explorerRef.current?.collapseAll()} />
+  ), [onPhone, vaultRoot])
+
+  // Kept as an element, so folding or dragging the pane does not draw the tree again.
+  const explorerPane = useMemo(() => (
     <>
-      {/* On iPhone the title moves inside the explorer as an iOS large title
-          (see `phoneLargeTitle`). Everywhere else the explorer draws its own
-          calm header (moon sliver, greeting, ＋/⋯) in place of the old
-          "THINKING SPACE EXPLORER" micro-label strip that lived here. */}
       <div className="min-h-0 flex-1">
         <VaultExplorerBlock
-          ref={explorerHandleRef}
-          loadEntries={listFolderEntries}
-          selectedPath={ruledNotebookFilePath ?? inlinePath}
-          sessionTelemetry={sessionTelemetry}
-          listenToGlobalSyncRefresh
-          onOpenFile={handleExplorerOpenFile}
-          onOpenFileAsRuledNotebook={openRuledNotebookView}
-          onCreateFolder={handleExplorerCreateFolder}
-          onCreateFile={handleExplorerCreateFile}
-          onCreateCsvFile={handleExplorerCreateCsvFile}
-          onCreateDrawing={handleExplorerCreateDrawing}
-          onCreateLink={handleExplorerCreateLink}
-          onCopyAbsolutePath={handleExplorerCopyAbsolutePath}
-          onOpenInNewTab={handleExplorerOpenInNewTab}
-          onOpenInNewWindow={isCapacitorNative() ? undefined : handleExplorerOpenInNewWindow}
-          onDuplicateFile={handleExplorerDuplicateFile}
-          onRenamePath={handleExplorerRenamePath}
-          onDeleteFile={handleExplorerDeleteFile}
-          onDeleteFolder={handleExplorerDeleteFolder}
-          onOpenInFinder={handleExplorerOpenInFinder}
-          loadFileTags={handleExplorerLoadFileTags}
-          onMovePath={handleExplorerMovePath}
-          onOpenFolderAsNotebook={openNotebookView}
-          onShowInGraph={handleExplorerShowInGraph}
-          collapseSearchToButton={isIPhoneIosSurface}
-          phoneLargeTitle={isIPhoneIosSurface ? inlineExplorerTitle : ''}
-          calmHeader={!isIPhoneIosSurface}
-          draggableFiles
-          draggableFolders
-          title=""
+          {...explorerProps}
+          selectedPath={ruledNotebook ?? file}
+          onOpenFile={openFileFromList}
+          onOpenFileAsRuledNotebook={openRuledNotebook}
+          onOpenFolderAsNotebook={openNotebook}
+          loadFileTags={loadFileTags}
+          phoneLargeTitle={onPhone ? 'Explorer' : ''}
+          calmHeader={!onPhone}
         />
       </div>
-      {!isIPhoneIosSurface ? (
-        <VaultFooterBar vaultRoot={vaultRootPath} onCollapse={handleExplorerCollapseAll} />
-      ) : null}
+      {footer}
     </>
-  ), [handleExplorerCollapseAll, handleExplorerCopyAbsolutePath, handleExplorerCreateCsvFile, handleExplorerCreateDrawing, handleExplorerCreateFile, handleExplorerCreateFolder, handleExplorerCreateLink, handleExplorerDeleteFile, handleExplorerDeleteFolder, handleExplorerDuplicateFile, handleExplorerLoadFileTags, handleExplorerMovePath, handleExplorerOpenFile, handleExplorerOpenInFinder, handleExplorerOpenInNewTab, handleExplorerOpenInNewWindow, handleExplorerRenamePath, handleExplorerShowInGraph, inlineExplorerTitle, inlinePath, isIPhoneIosSurface, openNotebookView, openRuledNotebookView, ruledNotebookFilePath, sessionTelemetry, vaultRootPath])
+  ), [explorerProps, file, footer, onPhone, openFileFromList, openNotebook, openRuledNotebook, ruledNotebook])
 
-  const inlineDocumentContent = useMemo(() => {
-    if (mountedInlinePaths.length === 0) return null
-    return mountedInlinePaths.map((path) => (
-      <NoteColumnBlock onPhone={isIPhoneIosSurface}
-        key={path}
-        hidden={inlinePath !== path}
-        aria-hidden={inlinePath !== path}
+  const openForEdit = useCallback((path: string) => openFile(path, 'edit'), [openFile])
+  const openInPlace = useCallback((path: string) => openFile(path), [openFile])
+  // The same for the notes: a drag of the pane's edge leaves them alone.
+  const besideSidebar = roomBeside && paneShown
+  const files = useMemo(() => documents.map(({ path, initialMode }) => (
+    <NoteColumnBlock onPhone={onPhone}
+      key={path}
+      hidden={file !== path}
+      aria-hidden={file !== path}
+      className="h-full min-h-0"
+    >
+      <MarkdownDocumentBlock
+        path={path}
+        active={file === path}
+        countsAsReading
+        initialMode={initialMode}
+        onOpenPath={openInPlace}
+        onOpenPathForEdit={openForEdit}
+        onOpenAsNotebook={openRuledNotebook}
+        onClose={closeFile}
+        showCloseButton={!(isCapacitorNative() && onPhone)} // iPhone: the dock's back closes it
         className="h-full min-h-0"
-      >
-        <MarkdownDocumentBlock
-          path={path}
-          active={inlinePath === path}
-          countsAsReading
-          initialMode={inlineInitialModeByPath[path] ?? 'view'}
-          onOpenPath={handleInlineOpenPath}
-          onOpenPathForEdit={handleInlineOpenPathForEdit}
-          onOpenAsNotebook={openRuledNotebookView}
-          onClose={handleInlineDocumentClose}
-          showCloseButton={!(isCapacitorNative() && isIPhoneIosSurface)} // iPhone: the dock's back closes it
-          className="h-full min-h-0"
-          topBarHidden={inlineDocHeaderHidden}
-          besideSidebar={showInlineSidebar && !explorerCollapsed}
-        />
-      </NoteColumnBlock>
-    ))
-  }, [
-    handleInlineDocumentClose, isIPhoneIosSurface,
-    handleInlineOpenPath, handleInlineOpenPathForEdit,
-    openRuledNotebookView,
-    inlineDocHeaderHidden,
-    inlineInitialModeByPath,
-    inlinePath,
-    mountedInlinePaths,
-    showInlineSidebar,
-    explorerCollapsed,
-  ])
-
-  /* The stage shows "Open a File to Start"; mirrors its branches below. */
-  const documentStageEmpty = !browserUrl && !ruledNotebookFilePath && !notebookFolderPath
-    && !(inlinePath && inlineDocumentContent)
+        topBarHidden={headerHidden}
+        besideSidebar={besideSidebar}
+      />
+    </NoteColumnBlock>
+  )), [besideSidebar, closeFile, documents, file, headerHidden, onPhone, openForEdit, openInPlace, openRuledNotebook])
 
   return (
     <div
       className="ltm-thinking-space-shell flex h-full min-h-0 flex-col overflow-hidden"
-      data-ltm-explorer-open={showCollapsedInlineExplorer ? 'true' : 'false'}
+      data-ltm-explorer-open={paneShown ? 'true' : 'false'}
     >
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        {(showInlineSidebar || iosInlineMode) && (
+        {isPane && (
           <aside
             className={cn(
               'ltm-thinking-space-explorer-surface flex min-h-0 flex-col overflow-hidden',
@@ -1035,60 +146,25 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
               // explorer lost its position on every open. Off-screen keeps the layout — and the offset.
               phoneListMode ? 'flex-1' : (phoneDetailMode ? 'absolute inset-y-0 left-0 w-full -translate-x-full opacity-0' : 'ltm-window-part shrink-0'),
             )}
-            style={
-              phoneListMode || phoneDetailMode
-                ? undefined  // flex-1 / absolute w-full handle width
-                : { width: showCollapsedInlineExplorer ? `${explorerWidthPx}px` : '0px' }
-            }
+            style={onPhone ? undefined : { width: paneShown ? `${widthPx}px` : '0px' }}
             data-ltm-nav-region="explorer"
           >
             <div
               className={cn(
                 'flex h-full min-h-0 flex-col',
-                !isIPhoneIosSurface && !useInstantExplorerToggle && SIDEBAR_COMES_IN_CLASS_BLOCK,
-                !phoneListMode && !phoneDetailMode && !showCollapsedInlineExplorer && SIDEBAR_AWAY_CLASS_BLOCK,
-                (phoneDetailMode || (!phoneListMode && !showCollapsedInlineExplorer)) && 'pointer-events-none',
+                !onPhone && !(roomBeside && isGoogleDocumentPath(file)) && SIDEBAR_COMES_IN_CLASS_BLOCK,
+                !onPhone && !paneShown && SIDEBAR_AWAY_CLASS_BLOCK,
+                explorerAway && 'pointer-events-none',
               )}
-              aria-hidden={phoneDetailMode || (!phoneListMode && !showCollapsedInlineExplorer)}
+              aria-hidden={explorerAway}
             >
-              {inlineExplorerContent}
+              {explorerPane}
             </div>
           </aside>
         )}
 
-        {(showInlineSidebar || iosInlineMode) && showCollapsedInlineExplorer && !isIPhoneIosSurface && (
-          <div
-            role="separator"
-            aria-label="Resize explorer"
-            aria-orientation="vertical"
-            tabIndex={0}
-            onPointerDown={handleExplorerResizeStart}
-            onDoubleClick={() => setExplorerWidthPx(resolveExplorerDefaultWidthPx(layout))}
-            onKeyDown={handleExplorerResizeKeyDown}
-            /* Takes no width: an 8px strip here left a dead gutter between the
-               explorer's scrollbar and the panel edge. The grab area straddles
-               the boundary instead, above both. */
-            className="ltm-thinking-space-explorer-resizer group relative z-10 hidden w-0 shrink-0 items-stretch md:flex"
-          >
-            <span className="absolute inset-y-0 -left-1 w-2.5 cursor-col-resize" />
-            {/* A short grip: says the edge can be dragged without ruling the
-                two panes apart. Always there when nothing is open and both
-                panes are one grey; with a document open the edge shows itself,
-                so the grip waits for the pointer. It stands just past the
-                boundary, clear of the list's scrollbar. */}
-            <span
-              aria-hidden="true"
-              className={cn(
-                'pointer-events-none absolute left-[3px] top-1/2 w-0.5 -translate-y-1/2 rounded-full transition-[height,background-color,opacity] duration-200 ease-out',
-                documentStageEmpty || isExplorerResizing
-                  ? 'opacity-100'
-                  : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
-                isExplorerResizing
-                  ? 'h-16 bg-foreground/45'
-                  : 'h-10 bg-foreground/15 group-hover:h-16 group-hover:bg-foreground/35 group-focus-visible:h-16 group-focus-visible:bg-foreground/35',
-              )}
-            />
-          </div>
+        {paneShown && !onPhone && (
+          <ExplorerResizeEdgeBlock handlers={edge} resizing={resizing} gripAlwaysShown={stageEmpty} />
         )}
 
         <section
@@ -1097,163 +173,49 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
             phoneListMode && 'hidden',
           )}
         >
-          {/* Tap-outside-to-close overlay was for the old iPhone explorer-as-overlay UX.
-              In the new push-nav UX iPhone is always single-screen, never overlapped,
-              so this overlay isn't needed and would intercept clicks on the file viewer. */}
-          {browserUrl ? (
-            <div className="h-full min-h-0">
-              <UrlDocumentBlock
-                url={browserUrl}
-                onClose={() => setBrowserUrl(null)}
-                showCloseButton
-              />
-            </div>
-          ) : ruledNotebookFilePath ? (
-            <div className="h-full min-h-0">
-              <RuledNotebookDocumentBlock
-                key={ruledNotebookFilePath} path={ruledNotebookFilePath}
-                onClose={() => openRuledNotebookView(null)}
-                className="h-full min-h-0"
-                topBarHidden={inlineDocHeaderHidden}
-              />
-            </div>
-          ) : notebookFolderPath ? (
-            <div className="h-full min-h-0">
-              <NotebookViewOrch
-                folderPath={notebookFolderPath}
-                onOpenFile={handleNotebookOpenFile}
-                onClose={() => openNotebookView(null)}
-                className="h-full min-h-0"
-                topBarHidden={inlineDocHeaderHidden}
-              />
-            </div>
-          ) : inlinePath && inlineDocumentContent ? (
-            <div className="h-full min-h-0">
-              {inlineDocumentContent}
-            </div>
-          ) : (
+          {stageEmpty ? (
             <EmptyStateBlock fill icon={FileText} title="Open a file to start" description="Pick one from the list, or press + above the list to write a new note." />
+          ) : (
+            <div className="h-full min-h-0">
+              {ruledNotebook ? (
+                <RuledNotebookDocumentBlock
+                  key={ruledNotebook} path={ruledNotebook}
+                  onClose={closeAll}
+                  className="h-full min-h-0"
+                  topBarHidden={headerHidden}
+                />
+              ) : notebook ? (
+                <NotebookViewOrch
+                  folderPath={notebook}
+                  onOpenFile={openInPlace}
+                  onClose={closeAll}
+                  className="h-full min-h-0"
+                  topBarHidden={headerHidden}
+                />
+              ) : files}
+            </div>
           )}
         </section>
       </div>
 
-      {!showInlineSidebar && mobileExplorerOpen && (
-        <>
-          <div
-            className="ltm-scrim fixed inset-0 z-40"
-            onClick={() => setMobileExplorerOpen(false)}
+      {drawerShown && (
+        <ExplorerDrawerBlock onClose={closeDrawer} footer={footer}>
+          <VaultExplorerBlock
+            {...explorerProps}
+            selectedPath={file}
+            onOpenFile={(path) => {
+              openFile(path)
+              closeDrawer()
+            }}
           />
-          <aside
-            className="ltm-mobile-drawer ltm-shell-mobile-drawer ltm-shell-drawer-surface ltm-shell-motion-drawer fixed inset-y-0 left-0 z-50 flex flex-col"
-            onTouchStart={handleExplorerDrawerTouchStart}
-            onTouchMove={handleExplorerDrawerTouchMove}
-            onTouchEnd={handleExplorerDrawerTouchEnd}
-            onTouchCancel={handleExplorerDrawerTouchEnd}
-          >
-            <div className="ltm-shell-segment-header ltm-thinking-space-explorer-chrome flex h-11 shrink-0 items-center justify-between px-2">
-              <span className="px-2 text-label leading-4 font-semibold text-muted-foreground">
-                Explorer
-              </span>
-              <Button
-                square
-                onClick={() => setMobileExplorerOpen(false)}
-                title="Close explorer"
-              >
-                <PanelLeftClose />
-              </Button>
-            </div>
-            <div className="min-h-0 flex-1">
-              <VaultExplorerBlock
-                ref={explorerHandleRef}
-                loadEntries={listFolderEntries}
-                selectedPath={inlinePath}
-                sessionTelemetry={sessionTelemetry}
-                listenToGlobalSyncRefresh
-                onOpenFile={handleDrawerFileOpen}
-                onCreateFolder={handleExplorerCreateFolder}
-                onCreateFile={handleExplorerCreateFile}
-                onCreateCsvFile={handleExplorerCreateCsvFile}
-                onCreateDrawing={handleExplorerCreateDrawing}
-                onCreateLink={handleExplorerCreateLink}
-                onCopyAbsolutePath={handleExplorerCopyAbsolutePath}
-                onOpenInNewTab={handleExplorerOpenInNewTab}
-                onOpenInNewWindow={isCapacitorNative() ? undefined : handleExplorerOpenInNewWindow}
-                onDuplicateFile={handleExplorerDuplicateFile}
-                onRenamePath={handleExplorerRenamePath}
-                onDeleteFile={handleExplorerDeleteFile}
-                onDeleteFolder={handleExplorerDeleteFolder}
-                onOpenInFinder={handleExplorerOpenInFinder}
-                onMovePath={handleExplorerMovePath}
-                onShowInGraph={handleExplorerShowInGraph}
-                collapseSearchToButton={isIPhoneIosSurface}
-                draggableFiles
-                draggableFolders
-                title=""
-              />
-            </div>
-            {!isIPhoneIosSurface ? (
-              <VaultFooterBar vaultRoot={vaultRootPath} onCollapse={handleExplorerCollapseAll} />
-            ) : null}
-          </aside>
-        </>
+        </ExplorerDrawerBlock>
       )}
-      {confirmDialog}
-      {linkPromptOpen && (
-        <LinkUrlPromptOverlay
-          onSubmit={(url) => { linkPromptResolveRef.current?.(url); linkPromptResolveRef.current = null }}
-          onCancel={() => { linkPromptResolveRef.current?.(null); linkPromptResolveRef.current = null }}
-        />
-      )}
-      {graphPeekTarget && (
+      {dialogs}
+      {graphTarget && (
         <Suspense fallback={null}>
-          <PathGraphSlideOverBlock target={graphPeekTarget} onClose={() => setGraphPeekTarget(null)} />
+          <PathGraphSlideOverBlock target={graphTarget} onClose={() => setGraphTarget(null)} />
         </Suspense>
       )}
     </div>
-  )
-}
-
-function LinkUrlPromptOverlay({
-  onSubmit,
-  onCancel,
-}: {
-  onSubmit: (url: string) => void
-  onCancel: () => void
-}) {
-  const [value, setValue] = useState('')
-
-  const handleSubmit = () => {
-    const trimmed = value.trim()
-    if (trimmed) onSubmit(trimmed)
-    else onCancel()
-  }
-
-  return (
-    <DialogBlock
-      title="Add link"
-      width={384}
-      onClose={onCancel}
-      footer={(
-        <>
-          <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
-          <Button type="button" onClick={handleSubmit} disabled={!value.trim()}>Add</Button>
-        </>
-      )}
-    >
-      <div className="flex h-9 w-full items-center rounded-md border border-input bg-muted/40 px-3 text-reading leading-5 focus-within:border-ring">
-        <InlineEditorBlock
-          className="min-w-0 flex-1 overflow-hidden"
-          value={value}
-          onChange={setValue}
-          onCommit={handleSubmit}
-          onCancel={onCancel}
-          autoFocus
-          markdown={false}
-          inputMode="url"
-          placeholder="https://example.com"
-          ariaLabel="Link URL"
-        />
-      </div>
-    </DialogBlock>
   )
 }

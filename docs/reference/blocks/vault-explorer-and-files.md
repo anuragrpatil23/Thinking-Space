@@ -76,6 +76,15 @@ The block holds what is open and picked, and puts its parts together. Each part 
 | the grid view; the path bar; the file's tags | `integrations/ExplorerGridBlock.tsx`; `units/ExplorerPathBarBlock.tsx`; `units/ExplorerFileInfoBlock.tsx` |
 | the shapes and small sums they share | `units/vaultExplorerPartsBlock.ts` |
 
+`ThinkingSpaceOrch.tsx` stands around it, and puts these together:
+
+| To change | Open |
+|---|---|
+| what is open beside the list and its address (`?file=`, `?notebook=`, `?ruledNotebook=`), the last three notes kept loaded, the iPhone's push and back | `hooks/shared/useDocumentStageBlock.ts`; the list of loaded notes: `services/lego_blocks/units/mountedDocumentsBlock.ts` |
+| what New, Rename, Move, Delete and the rest do | `hooks/shared/useExplorerFileActionsBlock.tsx` |
+| pane or drawer, folded or not, the top bar's buttons, the swipes | `hooks/shared/useExplorerPaneBlock.ts`; `integrations/ExplorerDrawerBlock.tsx` |
+| its width | `hooks/shared/useExplorerWidthBlock.ts`; `units/ExplorerResizeEdgeBlock.tsx` |
+
 What a person does to the rows is held by `tests/vaultExplorerActions.test.tsx`, the keys by `tests/fileTreeKeys.test.tsx`.
 
 - **Folders load when opened.** `nodes` holds only folders seen so far; the open paths, the selection and the view are kept in localStorage under `persistenceKey`. Anything that needs the whole vault must ask the index, not `nodes`.
