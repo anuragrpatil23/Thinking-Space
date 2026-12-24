@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Check, FolderTree, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
@@ -53,94 +53,195 @@ function folderLeafBlock(path: string): string {
   return segments[segments.length - 1] ?? 'Vault root'
 }
 
-export default function DestinationPickerSheetBlock({
-  value,
-  onChange,
-  onClose,
-  projectDestinations,
-  activeProjectKey,
-  onSelectProject,
-  mostUsedDestinations,
-  recentDestinations,
-  bottomInsetPx = 0,
-  topOffsetPx,
-}: DestinationPickerSheetBlockProps) {
-  const [query, setQuery] = useState('')
+/** The folders that hold these words, at most 80. */
+function matchingFoldersBlock(folders: string[], query: string): string[] {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return []
+  // Shallower paths first, then alphabetical: when "thoughts" matches both
+  // `sfdl/thoughts` and `sfdl/thoughts/archive/2024`, the parent is far more
+  // often the one meant, and burying it under its own descendants is the
+  // failure mode of every path search.
+  return folders
+    .filter(folder => folder.toLowerCase().includes(needle))
+    .sort((a, b) => {
+      const depthDelta = a.split('/').length - b.split('/').length
+      return depthDelta !== 0 ? depthDelta : a.localeCompare(b)
+    })
+    .slice(0, 80)
+}
 
-  const searching = query.trim().length > 0
+/** One place to pick: its name, the whole path under it, and a tick on the one in use. */
+function DestinationRow({ path, label, active, trailing, onSelect }: {
+  path: string
+  label?: string
+  active: boolean
+  trailing?: ReactNode
+  onSelect: () => void
+}) {
+  return (
+    <div className="flex items-center">
+      <button
+        type="button"
+        onClick={onSelect}
+        // Two lines at py-2.5 clears 56pt without needing a fixed height,
+        // which would clip the wrapped label on the longest names.
+        className="ltm-motion-fast flex min-w-0 flex-1 items-center gap-3 rounded-lg px-4 py-2.5 text-left transition-colors hover:bg-muted"
+      >
+        <div className="min-w-0 flex-1">
+          <div className={cn('truncate text-title', active ? 'font-medium text-foreground' : 'text-foreground/90')}>
+            {label ?? folderLeafBlock(path)}
+          </div>
+          {/* The full path is the point of a row over a chip — a chip could
+              only ever show the leaf, and leaves collide constantly
+              ("thoughts" lives under four different parents here). */}
+          <div className="truncate font-mono text-caption text-muted-foreground">
+            {path || 'Vault root'}
+          </div>
+        </div>
+        {trailing}
+        {active && <Check className="h-4 w-4 shrink-0 text-foreground" />}
+      </button>
+    </div>
+  )
+}
+
+function SectionLabel({ children }: { children: ReactNode }) {
+  return (
+    <div className="px-4 pb-1 pt-4 text-caption font-semibold text-muted-foreground">
+      {children}
+    </div>
+  )
+}
+
+type PlacesProps = Pick<DestinationPickerSheetBlockProps, 'value' | 'onChange' | 'projectDestinations' | 'activeProjectKey' | 'onSelectProject' | 'mostUsedDestinations' | 'recentDestinations'> & {
+  /** Sets the whole destination and closes. */
+  onPick: (path: string) => void
+}
+
+/** What a search found. */
+function FoundFolders({ query, matches, value, onPick }: { query: string; matches: string[] } & Pick<PlacesProps, 'value' | 'onPick'>) {
+  if (matches.length === 0) {
+    return (
+      <div className="px-4 py-10 text-center text-reading leading-5 text-muted-foreground">
+        No folder matches “{query.trim()}”.
+      </div>
+    )
+  }
+  return (
+    <div className="pb-2">
+      <SectionLabel>{`${matches.length} match${matches.length === 1 ? '' : 'es'}`}</SectionLabel>
+      {matches.map(path => <DestinationRow key={`match:${path}`} path={path} active={path === value} onSelect={() => onPick(path)} />)}
+    </div>
+  )
+}
+
+/** Without a search: the projects, the folders used before, and the tree. */
+function BrowsePlaces({ value, onChange, onPick, projectDestinations, activeProjectKey, onSelectProject, mostUsedDestinations, recentDestinations }: PlacesProps) {
+  return (
+    <div className="pb-2">
+      {/* Projects, not saved paths (2026-08-19). Picking one sets the
+          project half and leaves the note-type folder alone, so the
+          sheet stays open — the row is a filter on the address, not the
+          whole address. Most used / Recent below still are whole paths,
+          which is what makes them the escape hatch for a sub-area
+          inside a project that no project row can name. */}
+      <SectionLabel>Project</SectionLabel>
+      <DestinationRow
+        path=""
+        // The vault by name, not "No project" — it is a place like every
+        // other row, and the absence framing read as a folder called
+        // "No project".
+        label={configuredVaultNameBlock() ?? 'Vault'}
+        active={activeProjectKey === null}
+        onSelect={() => onSelectProject(null)}
+      />
+      {projectDestinations.map(destination => (
+        <DestinationRow
+          key={`project:${destination.key}`}
+          path={destination.segments.join('/')}
+          label={destination.name}
+          active={destination.key === activeProjectKey}
+          onSelect={() => onSelectProject(destination.key)}
+        />
+      ))}
+
+      {mostUsedDestinations.length > 0 && (
+        <>
+          <SectionLabel>Most used</SectionLabel>
+          {mostUsedDestinations.map(entry => (
+            <DestinationRow
+              key={`used:${entry.path}`}
+              path={entry.path}
+              active={entry.path === value}
+              onSelect={() => onPick(entry.path)}
+              trailing={<span className="shrink-0 font-mono text-caption text-muted-foreground">{entry.count}</span>}
+            />
+          ))}
+        </>
+      )}
+
+      {recentDestinations.length > 0 && (
+        <>
+          <SectionLabel>Recent</SectionLabel>
+          {recentDestinations.map(path => <DestinationRow key={`recent:${path}`} path={path} active={path === value} onSelect={() => onPick(path)} />)}
+        </>
+      )}
+
+      {/* The browse path. Kept alongside search, not replaced by it:
+          search is built from folders that already contain notes, so a
+          freshly created empty folder is reachable only through here. */}
+      <div className="px-4 pb-1 pt-4">
+        <div className="flex items-center gap-1.5 text-caption font-semibold text-muted-foreground">
+          <FolderTree className="h-3 w-3" />
+          All folders
+        </div>
+      </div>
+      <div className="px-2">
+        <FolderTreePickerBlock
+          value={value}
+          onChange={onChange}
+          maxHeightClassName="max-h-none"
+        />
+      </div>
+    </div>
+  )
+}
+
+function SearchField({ query, setQuery, onClose }: { query: string; setQuery: (query: string) => void; onClose: () => void }) {
+  return (
+    <div className="relative">
+      <APP_ICONS.search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
+      <InputBlock
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return
+          event.preventDefault()
+          // Escape clears the search before it closes the sheet — losing
+          // the whole picker to a stray key would discard the query.
+          if (query) setQuery('')
+          else onClose()
+        }}
+        placeholder="Search folders"
+        aria-label="Search folders"
+        className="h-11 w-full pl-9 pr-9 text-title"
+      />
+      {query && (
+        <IconButtonBlock size="sm" icon={X} label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2" onClick={() => setQuery('')} />
+      )}
+    </div>
+  )
+}
+
+export default function DestinationPickerSheetBlock({ onClose, bottomInsetPx = 0, topOffsetPx, ...places }: DestinationPickerSheetBlockProps) {
+  const { value, onChange } = places
+  const [query, setQuery] = useState('')
   // Unconditional because the sheet is mounted only while open — the hook's
   // `enabled` flag is for callers that keep it alive behind a closed panel.
   const { folders } = useVaultFolderPathsBlock(true)
 
-  const matches = useMemo(() => {
-    const needle = query.trim().toLowerCase()
-    if (!needle) return []
-    // Shallower paths first, then alphabetical: when "thoughts" matches both
-    // `sfdl/thoughts` and `sfdl/thoughts/archive/2024`, the parent is far more
-    // often the one meant, and burying it under its own descendants is the
-    // failure mode of every path search.
-    return folders
-      .filter(folder => folder.toLowerCase().includes(needle))
-      .sort((a, b) => {
-        const depthDelta = a.split('/').length - b.split('/').length
-        return depthDelta !== 0 ? depthDelta : a.localeCompare(b)
-      })
-      .slice(0, 80)
-  }, [folders, query])
-
-  const rowBlock = (
-    path: string,
-    options: {
-      key: string
-      trailing?: React.ReactNode
-      onRemove?: () => void
-      label?: string
-      /** Overrides "set the whole destination and close" — the project rows set
-       *  the base only, and stay open so the folder below can still be chosen. */
-      onSelect?: () => void
-      active?: boolean
-    },
-  ) => {
-    const active = options.active ?? path === value
-    return (
-      <div key={options.key} className="flex items-center">
-        <button
-          type="button"
-          onClick={() => {
-            if (options.onSelect) { options.onSelect(); return }
-            onChange(path)
-            onClose()
-          }}
-          // Two lines at py-2.5 clears 56pt without needing a fixed height,
-          // which would clip the wrapped label on the longest names.
-          className="ltm-motion-fast flex min-w-0 flex-1 items-center gap-3 rounded-lg px-4 py-2.5 text-left transition-colors hover:bg-muted"
-        >
-          <div className="min-w-0 flex-1">
-            <div className={cn('truncate text-title', active ? 'font-medium text-foreground' : 'text-foreground/90')}>
-              {options.label ?? folderLeafBlock(path)}
-            </div>
-            {/* The full path is the point of a row over a chip — a chip could
-                only ever show the leaf, and leaves collide constantly
-                ("thoughts" lives under four different parents here). */}
-            <div className="truncate font-mono text-caption text-muted-foreground">
-              {path || 'Vault root'}
-            </div>
-          </div>
-          {options.trailing}
-          {active && <Check className="h-4 w-4 shrink-0 text-foreground" />}
-        </button>
-        {options.onRemove && (
-          <IconButtonBlock size="sm" icon={X} label="Remove saved destination" className="mr-2" onClick={options.onRemove} />
-        )}
-      </div>
-    )
-  }
-
-  const sectionLabelBlock = (label: string) => (
-    <div className="px-4 pb-1 pt-4 text-caption font-semibold text-muted-foreground">
-      {label}
-    </div>
-  )
+  const matches = useMemo(() => matchingFoldersBlock(folders, query), [folders, query])
+  const onPick = (path: string) => { onChange(path); onClose() }
 
   return (
     <>
@@ -165,84 +266,9 @@ export default function DestinationPickerSheetBlock({
 
         {/* --- list --- */}
         <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
-          {searching ? (
-            matches.length === 0 ? (
-              <div className="px-4 py-10 text-center text-reading leading-5 text-muted-foreground">
-                No folder matches “{query.trim()}”.
-              </div>
-            ) : (
-              <div className="pb-2">
-                {sectionLabelBlock(`${matches.length} match${matches.length === 1 ? '' : 'es'}`)}
-                {matches.map(path => rowBlock(path, { key: `match:${path}` }))}
-              </div>
-            )
-          ) : (
-            <div className="pb-2">
-              {/* Projects, not saved paths (2026-08-19). Picking one sets the
-                  project half and leaves the note-type folder alone, so the
-                  sheet stays open — the row is a filter on the address, not the
-                  whole address. Most used / Recent below still are whole paths,
-                  which is what makes them the escape hatch for a sub-area
-                  inside a project that no project row can name. */}
-              {sectionLabelBlock('Project')}
-              {rowBlock('', {
-                key: 'project:none',
-                // The vault by name, not "No project" — it is a place like every
-                // other row, and the absence framing read as a folder called
-                // "No project".
-                label: configuredVaultNameBlock() ?? 'Vault',
-                active: activeProjectKey === null,
-                onSelect: () => onSelectProject(null),
-              })}
-              {projectDestinations.map(destination => rowBlock(
-                destination.segments.join('/'),
-                {
-                  key: `project:${destination.key}`,
-                  label: destination.name,
-                  active: destination.key === activeProjectKey,
-                  onSelect: () => onSelectProject(destination.key),
-                },
-              ))}
-
-              {mostUsedDestinations.length > 0 && (
-                <>
-                  {sectionLabelBlock('Most used')}
-                  {mostUsedDestinations.map(entry => rowBlock(entry.path, {
-                    key: `used:${entry.path}`,
-                    trailing: (
-                      <span className="shrink-0 font-mono text-caption text-muted-foreground">
-                        {entry.count}
-                      </span>
-                    ),
-                  }))}
-                </>
-              )}
-
-              {recentDestinations.length > 0 && (
-                <>
-                  {sectionLabelBlock('Recent')}
-                  {recentDestinations.map(path => rowBlock(path, { key: `recent:${path}` }))}
-                </>
-              )}
-
-              {/* The browse path. Kept alongside search, not replaced by it:
-                  search is built from folders that already contain notes, so a
-                  freshly created empty folder is reachable only through here. */}
-              <div className="px-4 pb-1 pt-4">
-                <div className="flex items-center gap-1.5 text-caption font-semibold text-muted-foreground">
-                  <FolderTree className="h-3 w-3" />
-                  All folders
-                </div>
-              </div>
-              <div className="px-2">
-                <FolderTreePickerBlock
-                  value={value}
-                  onChange={onChange}
-                  maxHeightClassName="max-h-none"
-                />
-              </div>
-            </div>
-          )}
+          {query.trim()
+            ? <FoundFolders query={query} matches={matches} value={value} onPick={onPick} />
+            : <BrowsePlaces {...places} onPick={onPick} />}
         </div>
 
         {/* --- search ---
@@ -252,27 +278,7 @@ export default function DestinationPickerSheetBlock({
           className="shrink-0 border-t border-border/70 px-3 pt-2"
           style={{ paddingBottom: `${Math.max(bottomInsetPx, 8)}px` } as CSSProperties}
         >
-          <div className="relative">
-            <APP_ICONS.search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60" />
-            <InputBlock
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== 'Escape') return
-                event.preventDefault()
-                // Escape clears the search before it closes the sheet — losing
-                // the whole picker to a stray key would discard the query.
-                if (query) setQuery('')
-                else onClose()
-              }}
-              placeholder="Search folders"
-              aria-label="Search folders"
-              className="h-11 w-full pl-9 pr-9 text-title"
-            />
-            {query && (
-              <IconButtonBlock size="sm" icon={X} label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2" onClick={() => setQuery('')} />
-            )}
-          </div>
+          <SearchField query={query} setQuery={setQuery} onClose={onClose} />
         </div>
       </div>
     </>
