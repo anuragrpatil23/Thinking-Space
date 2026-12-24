@@ -6,16 +6,12 @@ import * as path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { inspect } from 'node:util'
-
 import { EXCLUDED_DIRS } from '../../src/services/lego_blocks/units/vaultConstantsBlock'
 import type { ListedFiles, VaultEntry, VaultFS, VaultStat } from '../../src/services/lego_blocks/integrations/fsBlock'
 import { isCertainlyMissingBlock } from '../../src/services/lego_blocks/integrations/readIfThereBlock'
 import { STORAGE_KEYS } from '../../src/services/lego_blocks/units/storageKeyBlock'
-import {
-  invokeCapabilityOrch,
-  listCapabilitiesOrch,
-  type CapabilityInvokeRequest,
-} from '../../src/services/orchestrators/capabilityRouterOrch'
+import { listCapabilitiesOrch } from '../../src/services/orchestrators/capabilityRegistryOrch'
+import { invokeCapabilityOrch, type CapabilityInvokeRequest } from '../../src/services/orchestrators/capabilityRouterOrch'
 import { fullSync, incrementalSync } from '../../src/services/orchestrators/vaultSyncOrch'
 import {
   bulkUpsertLinks,
@@ -208,7 +204,8 @@ export class NodeVaultFS implements VaultFS {
   private assertInsideVault(relPath: string): string {
     const candidate = path.resolve(this.vaultRoot, relPath || '.')
     const relative = path.relative(this.vaultRoot, candidate)
-    if (relative.startsWith('..') || path.isAbsolute(relative)) {
+    // The app's own test (vaultPathGuardBlock): `..notes.md` is a name inside the vault, `../notes.md` is not
+    if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
       throw new Error(`Path traversal detected: ${relPath}`)
     }
     return candidate

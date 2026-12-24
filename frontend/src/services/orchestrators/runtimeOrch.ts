@@ -1,7 +1,6 @@
 import {
   getVaultFS,
   isCapacitorNative,
-  isDesktop,
   isElectron,
   selectAndSetVaultRoot,
   setVaultRoot,
@@ -10,7 +9,6 @@ import {
 export {
   getVaultFS,
   isCapacitorNative,
-  isDesktop,
   isElectron,
   selectAndSetVaultRoot,
   setVaultRoot,

@@ -5,11 +5,8 @@
 import type { ModelSpec, ModelValues } from './modelDiagramFormatBlock'
 import type { MethodSpec } from './methodDiagramFormatBlock'
 import type { MethodSourceBlock } from './methodDiagramPartsBlock'
-import {
-  layoutModelDiagramBlock,
-  type ModelDiagramCardItemBlock, type ModelDiagramFrameBlock, type ModelDiagramHostStateBlock,
-  type ModelDiagramPassStateBlock, type ModelDiagramSceneBlock, type ModelDiagramStateBlock, type ModelDiagramVec3Block,
-} from './modelDiagramLayoutBlock'
+import { layoutModelDiagramBlock } from './modelDiagramLayoutBlock'
+import type { ModelDiagramCardItemBlock, ModelDiagramFrameBlock, ModelDiagramHostStateBlock, ModelDiagramPassStateBlock, ModelDiagramSceneBlock, ModelDiagramStateBlock, ModelDiagramVec3Block } from './modelDiagramSceneBlock'
 import {
   trainingFocusAtBlock, trainingFocusBlock,
   type TrainingCurveBlock, type TrainingFocusBlock, type TrainingLandscapeBlock, type TrainingRunBlock, type TrainingSnapshotBlock, type TrainingTableSizeBlock, type TrainingWorldBlock,

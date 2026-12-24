@@ -27,6 +27,7 @@ import { aiKeysStoreForBlock } from '../electron/src/lego_blocks/aiKeysStoreBloc
 import { createEngineToolsBlock } from '../electron/src/lego_blocks/engineToolsBlock'
 import { readGithubTokenBlock, saveGithubTokenBlock } from '../electron/src/lego_blocks/githubTokenStoreBlock'
 import { forgetTabMailLoginBlock, readTabMailLoginBlock, saveTabMailLoginBlock } from '../electron/src/lego_blocks/tabMailLoginStoreBlock'
+import { documentPasswordsForReaderBlock, removeDocumentPasswordBlock, saveDocumentPasswordBlock } from '../electron/src/lego_blocks/tabDocumentPasswordStoreBlock'
 import { clearTabSecretBlock, readTabSecretStatusBlock, saveTabSecretBlock } from '../electron/src/lego_blocks/tabSecretStoreBlock'
 
 const OLD = 'old-secret-0123456789abcdef'
@@ -52,6 +53,10 @@ const stores: Record<string, Store> = {
   'a tab’s mail login': {
     file: 'tab-mail-logins.v1.json', before: { logins: { one: login(OLD) } },
     readOld: () => readTabMailLoginBlock('one'), saveNew: () => saveTabMailLoginBlock('two', login(NEW)),
+  },
+  'a tab’s document passwords': {
+    file: 'tab-document-passwords.v1.json', before: { tabs: { one: { Bank: { value: OLD, updatedAt: '2026-12-01' } } } },
+    readOld: async () => (await documentPasswordsForReaderBlock('one'))[0]?.value ?? null, saveNew: () => saveDocumentPasswordBlock('two', 'Bank', NEW),
   },
   'the GitHub token': {
     file: 'github-source.v1.json', before: { token: OLD, updatedAt: '2026-12-01' }, one: true,
@@ -166,6 +171,17 @@ it('taking one out leaves the others, and a file that cannot be unlocked as it i
   await clearTabSecretBlock('one', 'key')
   expect((await readTabSecretStatusBlock('one', 'key')).saved).toBe(false)
   expect((await readTabSecretStatusBlock('two', 'key')).saved).toBe(true)
+})
+
+it('a document password taken out leaves the other ones; one that is there is not saved over when only new ones are wanted', async () => {
+  await saveDocumentPasswordBlock('one', 'Bank', OLD)
+  await saveDocumentPasswordBlock('one', 'Broker', NEW)
+  expect(await saveDocumentPasswordBlock('one', 'Bank', NEW, { onlyIfNew: true })).toBe(false)
+  expect(await documentPasswordsForReaderBlock('one')).toEqual([{ label: 'Bank', value: OLD }, { label: 'Broker', value: NEW }])
+  await removeDocumentPasswordBlock('one', 'Bank')
+  expect(await documentPasswordsForReaderBlock('one')).toEqual([{ label: 'Broker', value: NEW }])
+  await removeDocumentPasswordBlock('one', 'Broker')
+  expect(JSON.parse(unlocked(join(folder(), 'tab-document-passwords.v1.json')))).toEqual({ tabs: {} })
 })
 
 it('AI keys that can be read after all are not set aside', async () => {

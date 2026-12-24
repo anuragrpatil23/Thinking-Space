@@ -4,7 +4,7 @@ import { createDiskVaultBlock, noteText, resetVaultCacheBlock } from './helpers/
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyFileIndexChanges, bulkUpsertNodes, deleteDb, getAllLinks, getAllNodes, getChildren, getNodeByPath, getVaultFileIndexPaths, searchNodes } from '@/services/lego_blocks/integrations/dbBlock'
 import { setCachedFilePaths } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
-import { rewriteMovedPathReferencesOrch } from '@/services/orchestrators/fileSystemOrch'
+import { rewriteMovedPathReferencesOrch } from '@/services/orchestrators/movedPathReferencesOrch'
 import { syncChangedPaths } from '@/services/orchestrators/vaultChangedPathsSyncOrch'
 import { fullSync, smartSync, syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
 

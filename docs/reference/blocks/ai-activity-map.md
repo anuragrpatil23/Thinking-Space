@@ -38,7 +38,10 @@ The type everything shares is `ParsedSession`, in `services/lego_blocks/units/ai
 |---|---|---|
 | List and read transcripts | `electron/src/lego_blocks/nativeAiSessionsBlock.ts` | Read only, inside the two configured roots. The renderer gets paths relative to a root, never absolute ones |
 | The renderer's side of that | `services/lego_blocks/integrations/nativeAiSessionsBlock.ts` | Same file name, other side of the bridge. Returns an empty list on iPhone and web |
-| Transcript → sittings | `services/lego_blocks/units/nativeAiSessionParserBlock.ts` | Claude Code and Codex. Who asked for each turn is decided in `sessionAuthorshipBlock` |
+| Transcript → sittings | `services/lego_blocks/units/nativeAiSessionParserBlock.ts` | The way in, line by line, and the row each sitting becomes |
+| … what a line says | `units/claudeTranscriptLineBlock.ts`, `units/codexTranscriptLineBlock.ts` | One for each program; both write into the record of `units/transcriptRecordBlock.ts` |
+| … where a sitting ends | `units/transcriptSittingsBlock.ts` | Over the whole stream. Who asked for each turn is decided in `sessionAuthorshipBlock` |
+| … what a sitting spent | `units/transcriptSpendBlock.ts` | In all and by model |
 | Subagents' spend → their session's sitting | `services/lego_blocks/units/aiActivitySubagentRowsBlock.ts` | Run on load, after the parse cache, so the cache keeps every file's own rows |
 | Saved markdown → sittings | `services/lego_blocks/units/aiActivityParserBlock.ts` | Saved sessions and ChatGPT or Grok exports. Which folders: `aiActivitySourcesBlock` |
 | Put all sources together | `services/lego_blocks/integrations/aiActivityCacheBlock.ts` | `loadAiActivity` is the only way in. Also adds sessions rebuilt from Claude's prompt log, when the transcript is gone, and drops duplicates |
@@ -83,13 +86,13 @@ All in `components/lego_blocks/`.
 |---|---|
 | The AI Activity card or page: holds the selection, passes everything down | `integrations/AiActivityPanelBlock.tsx` |
 | Its three filters: whose time, which source, which days | `integrations/AiActivityFilterMenusBlock.tsx` |
-| The calendar and day strip | `units/AiActivityHeatmapBlock.tsx` |
+| The calendar and day strip | `units/AiActivityHeatmapBlock.tsx`; one day `AiActivityHeatmapDayBlock.tsx`, its rings `WorkMixRingsBlock.tsx`, the line below `AiActivityHeatmapReadoutBlock.tsx`; which days, how strong and how large: `services/lego_blocks/units/aiActivityHeatmapBlock.ts` |
 | One day on a clock, and time per project under it | `units/AiActivityDayTimelineBlock.tsx`, `units/AiActivityDrillProjectTotalsBlock.tsx` |
-| The table of sittings. Each row asks for its own title, through `useChainDigestBlock` | `units/AiActivityDayTableBlock.tsx` |
-| Trend, Totals | `integrations/AiActivityTrendSectionBlock.tsx`, `units/AiActivityAggregateBlock.tsx` |
+| The table of sittings. Each row asks for its own title, through `useChainDigestBlock` | `units/AiActivityDayTableBlock.tsx`; one row `AiActivitySittingRowBlock.tsx`, what a press opens below it `AiActivitySittingDetailBlock.tsx` |
+| Trend, Totals | `integrations/AiActivityTrendSectionBlock.tsx`, `units/AiActivityAggregateBlock.tsx` (its table `AiActivityPeriodTableBlock.tsx`, its graph `AiActivityPeriodGraphBlock.tsx`) |
 | Plan limits | `integrations/AiPlanUsageSectionBlock.tsx`, explained in [ai-plan-usage.md](ai-plan-usage.md) |
 | The transcript of a row | `integrations/ChainTranscriptSlideOverBlock.tsx` |
 | The phone Home tile | `integrations/AiActivityHomeTileBlock.tsx` |
-| "What you worked on" | `integrations/ThisWeekDigestBlock.tsx`, rows in `ProjectWorkRowBlock.tsx` |
+| "What you worked on" | `integrations/ThisWeekDigestBlock.tsx`, rows in `ProjectWorkRowBlock.tsx`. A project, its lines and its day squares count time by one rule (`mergedDurationMsBlock`: the sittings, overlaps once) and days by `wakingDayBlock`, so no line is longer than its project; lines that ran side by side can add up to more |
 | What is unfiled, and what was suggested for it | `services/orchestrators/assignmentQueueOrch.ts`; `thinkspc ai_activity.assignment.queue` shows it. The owner's private tab (So Far) only counts it |
 | Undertakings | `services/orchestrators/aiActivityUndertakingOrch.ts`; screens in the same private tab |

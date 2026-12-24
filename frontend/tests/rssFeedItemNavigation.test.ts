@@ -1,16 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  RSS_UNREAD_INBOX_ID_BLOCK,
-  buildFeedGroupTreeBlock,
-  buildUnreadInboxItemsBlock,
-  flattenVisibleRssRowsBlock,
-  rssFeedIdsExcludedFromAllUnreadBlock,
-  rssRowIdBlock,
-  type RssFeedConfigBlock,
-  type RssFeedGroupBlock,
-  type RssFeedItemBlock,
-  type RssFeedResultBlock,
-} from '@/services/lego_blocks/units/rssFeedBlock'
+import { buildFeedGroupTreeBlock, rssFeedIdsExcludedFromAllUnreadBlock, type RssFeedConfigBlock, type RssFeedGroupBlock, type RssFeedItemBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import { RSS_UNREAD_INBOX_ID_BLOCK, buildUnreadInboxItemsBlock, flattenVisibleRssRowsBlock, rssRowIdBlock } from '@/services/lego_blocks/units/rssRowsBlock'
 
 function item(id: string, feedId: string, overrides: Partial<RssFeedItemBlock> = {}): RssFeedItemBlock {
   return {

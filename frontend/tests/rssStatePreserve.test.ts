@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  preserveRssItemStateBlock,
-  unionRssFeedItemsBlock,
-  type RssFeedItemBlock,
-} from '../src/services/lego_blocks/units/rssFeedBlock'
+import type { RssFeedItemBlock } from '../src/services/lego_blocks/units/rssFeedBlock'
+import { preserveRssItemStateBlock, unionRssFeedItemsBlock } from '../src/services/lego_blocks/units/rssItemStateBlock'
 
 function item(patch: Partial<RssFeedItemBlock> = {}): RssFeedItemBlock {
   return {

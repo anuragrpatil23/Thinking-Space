@@ -81,17 +81,16 @@ piece that exists under a feature's own name should be made general, not written
   workflow (several blocks, state, ordered reads and writes, error handling). When one call to
   one service block is enough, UI imports the block directly; there are no pass-through `*Orch`s.
 - **`services/lego_blocks/integrations/`** — the workhorses:
-  - `fsBlock.ts` — the VaultFS abstraction (Electron IPC / Capacitor / browser FS Access /
-    legacy web backend) + the `window.electronAPI` type, put together from one `…ApiBlock` for
-    each area (`units/systemApiBlock.ts`). A new call is typed in its area's file, not here.
+  - `fsBlock.ts` — `getVaultFS()` and the `VaultFS` interface; one file for each platform beside it
+    (`electronVaultFsBlock.ts`, `capacitorVaultFsBlock.ts`, `browserVaultFsBlock.ts`).
   - `dbBlock.ts` — Dexie schema + queries (schema changes: `docs/workflows/change-dexie-schema.md`).
   - `aiKeysClientBlock.ts` — the AI keys as the app uses them (held by main, or the Keychain on iOS; never read here).
   - `aiChatBlock.ts`, `aiProviderBlock.ts` — user chat; `intelligence/` — internal AI tasks.
-  - `capabilityRegistryBlock.ts` — typed capability contracts.
   - `excalidraw*Block.ts`, `telegram*Block.ts`, `vaultGraphBlock.ts`, ...
 - **`services/lego_blocks/units/`** — primitives: `yamlNoteBlock.ts` (frontmatter
   parse/stringify/validate), `storageKeyBlock.ts` (localStorage keys + electron write-through
-  for the vault root), `vaultConstantsBlock.ts`, intelligence units
+  for the vault root), `electronApiBlock.ts` (the `window.electronAPI` type, put together from one
+  `…ApiBlock` for each area, where a new call is typed), `vaultConstantsBlock.ts`, intelligence units
   (`schemaBlock`, `promptContractBlock`, provider profiles), etc.
 
 ### Before you write a small helper
@@ -116,10 +115,12 @@ A personal tab takes its helpers from the kit, not from these paths.
 
 ## Electron main tour (`frontend/electron/src/`)
 
-- **`index.ts`** — startup, window/CSP/session setup, Widevine, and the older IPC handlers. It may
-  not grow: a new channel goes in its area's `lego_blocks/*IpcBlock.ts`
-  ([add-ipc-channel.md](workflows/add-ipc-channel.md)). Vault-scoped handlers must use
-  `vaultPathGuardBlock` (see Security in ARCHITECTURE.md).
+- **`index.ts`** — the start of the app in order, then the list of what is registered. It holds no
+  handler: a channel is in its area's `lego_blocks/*IpcBlock.ts`
+  ([add-ipc-channel.md](workflows/add-ipc-channel.md)), such as `vaultFilesIpcBlock` (reading and changing
+  files), `vaultFolderIpcBlock` (which folder, and watching it), `linkedFoldersIpcBlock`, `schedulesIpcBlock`,
+  `sourceIpcBlock` (Live Source and the rebuild), `profilesIpcBlock`, `windowsIpcBlock`, `networkIpcBlock`.
+  Vault-scoped handlers must use `vaultPathGuardBlock` (see Security in ARCHITECTURE.md).
 - **`preload.ts`** — the contextBridge. Sandboxed: single file, only `require('electron')`.
 - **`setup.ts`** — BrowserWindow creation (multi-window), security flags.
 - **`lego_blocks/`** — one block per concern; the names say it all: `vaultPathGuardBlock`,

@@ -40,6 +40,7 @@ IDBObjectStore.prototype.get = function (this: IDBObjectStore, key: IDBValidKey)
 }
 
 const fsBlock = await import('@/services/lego_blocks/integrations/fsBlock')
+const browserFolder = await import('@/services/lego_blocks/integrations/browserVaultFsBlock')
 
 describe('browser vault folder', () => {
   beforeEach(() => {
@@ -48,24 +49,24 @@ describe('browser vault folder', () => {
   })
 
   it('survives the vault-root change that setup makes right after picking', async () => {
-    const picked = await fsBlock.pickAndInitBrowserVaultFS()
+    const picked = await browserFolder.pickAndInitBrowserVaultFS()
     fsBlock.setVaultFSInstance(picked)
-    fsBlock.setVaultRoot(fsBlock.BROWSER_VAULT_ROOT_BLOCK)
+    fsBlock.setVaultRoot(browserFolder.BROWSER_VAULT_ROOT_BLOCK)
     expect(fsBlock.getVaultFS()).toBe(picked)
   })
 
   it('reconnects silently while permission is still granted', async () => {
-    const fs = await fsBlock.initBrowserVaultFS()
+    const fs = await browserFolder.initBrowserVaultFS()
     expect(fs).not.toBeNull()
     expect(handleMethods.requestPermission).not.toHaveBeenCalled()
   })
 
   it('does not prompt on load, and prompts only when asked to', async () => {
     permission = 'prompt'
-    expect(await fsBlock.initBrowserVaultFS()).toBeNull()
+    expect(await browserFolder.initBrowserVaultFS()).toBeNull()
     expect(handleMethods.requestPermission).not.toHaveBeenCalled()
 
-    expect(await fsBlock.initBrowserVaultFS({ prompt: true })).not.toBeNull()
+    expect(await browserFolder.initBrowserVaultFS({ prompt: true })).not.toBeNull()
     expect(handleMethods.requestPermission).toHaveBeenCalledTimes(1)
   })
 })

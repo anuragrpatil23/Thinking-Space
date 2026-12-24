@@ -35,7 +35,7 @@ const ALLOWED: Record<string, string> = {
   'src/components/lego_blocks/integrations/MarkdownDocumentBlock.tsx': 'the note filling the window (full screen)',
   'src/components/lego_blocks/integrations/PdfDocumentBlock.tsx': 'the reader filling the window (focus mode)',
   'src/components/orchestrators/FreeformCanvasOrch.tsx': 'the board filling the window',
-  'src/components/orchestrators/ThinkingSpaceOrch.tsx': 'the phone explorer drawer, moved by the finger',
+  'src/components/lego_blocks/integrations/ExplorerDrawerBlock.tsx': 'the phone explorer drawer, moved by the finger',
   'src/components/orchestrators/NewNoteOrch.tsx': "the phone's note menu, which holds the editor's controls while closed, and its settings sheet",
   [`${PRIVATE}/components/lego_blocks/units/F9AboutCompanyBlock.tsx`]: 'a picture filling the window',
 }

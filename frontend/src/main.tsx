@@ -49,7 +49,7 @@ if (import.meta.env.VITE_LTM_LOOK_START === '1' && useHashRouter) {
   const start = localStorage.getItem('ltm-look-start-route')
   if (start?.startsWith('/')) window.history.replaceState(null, '', `#${start}`)
   // …and runs the steps a finger would take (lookStepsBlock.ts).
-  void import('@/services/lego_blocks/units/lookStepsBlock').then(m => m.runLookStepsBlock())
+  void import('@/components/lego_blocks/units/lookStepsBlock').then(m => m.runLookStepsBlock())
 }
 const webBasename = '/thinking-space'
 // Navigation commits right away instead of as a React transition. As a

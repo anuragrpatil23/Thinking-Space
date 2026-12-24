@@ -38,31 +38,41 @@ export function wrapLabelLines(
   return { lines: lines.length ? lines : [text], width }
 }
 
-/** A neighbourhood's name and where it stands: over the middle of its notes, above their edge. */
-export interface RegionLabel { label: string; x: number; bottom: number }
+/** The edges of one cluster a name may stand at: above it, below it, or beside it. */
+export interface NameSpot { left: number; right: number; top: number; bottom: number }
 
-/** What a crowded spot is called: "Areas, 8 folders", or by its largest when they are of different projects. */
-export function crowdNameBlock(labels: string[]): string {
-  if (labels.length === 1) return labels[0]
-  const homes = new Set(labels.map(label => label.split(' / ')[0]))
-  return homes.size === 1 ? `${[...homes][0]}, ${labels.length} folders` : `${labels[0]} and ${labels.length - 1} more`
-}
-
-/** Names that would lie over each other become one. `regions`: the largest first. Never two on one spot. */
-export function placeRegionLabelsBlock(regions: RegionLabel[], measure: (text: string) => { lines: string[]; width: number }, lineHeight: number, pad: number): Array<{ lines: string[]; x: number; rect: LabelRect }> {
-  const place = (group: RegionLabel[]) => {
-    const { lines, width } = measure(crowdNameBlock(group.map(({ label }) => label)))
-    const x = group.reduce((sum, region) => sum + region.x, 0) / group.length
-    const bottom = Math.min(...group.map(region => region.bottom))
-    return { group, lines, x, rect: { x0: x - width / 2 - pad, x1: x + width / 2 + pad, y0: bottom - lines.length * lineHeight - pad, y1: bottom + pad } }
-  }
-  const placed = regions.map(region => place([region]))
-  for (let i = 0; i < placed.length; i += 1) {
-    const other = placed.findIndex((next, at) => at > i && rectsOverlap(placed[i].rect, next.rect))
-    if (other < 0) continue
-    placed[i] = place([...placed[i].group, ...placed[other].group])
-    placed.splice(other, 1)
-    i = -1 // the new name may reach another
+/** Puts each name once, at the first of its own spots where it lies on no dot: above, else below, else beside.
+ *  With no such spot it takes the one with the fewest dots. A name that would cross another at every
+ *  spot is left out, so give the most important name, and each name's best spot, first. */
+export function placeNamesBlock(
+  names: Array<{ name: string; spots: NameSpot[] }>,
+  measure: (text: string) => { lines: string[]; width: number },
+  lineHeight: number,
+  pad: number,
+  dotsUnder: (rect: LabelRect) => number,
+): Array<{ lines: string[]; x: number; rect: LabelRect }> {
+  const placed: Array<{ lines: string[]; x: number; rect: LabelRect }> = []
+  for (const { name, spots } of names) {
+    const { lines, width } = measure(name)
+    const height = lines.length * lineHeight + 2 * pad
+    const half = width / 2 + pad
+    const middle = ({ left, right }: NameSpot) => (left + right) / 2
+    const beside = ({ top, bottom }: NameSpot) => (top + bottom - height) / 2
+    const places = [
+      ...spots.map(spot => ({ x: middle(spot), y0: spot.top - height })),
+      ...spots.map(spot => ({ x: middle(spot), y0: spot.bottom })),
+      ...spots.map(spot => ({ x: spot.right + half, y0: beside(spot) })),
+      ...spots.map(spot => ({ x: spot.left - half, y0: beside(spot) })),
+    ]
+    let best: { x: number; rect: LabelRect; dots: number } | null = null
+    for (const { x, y0 } of places) {
+      const rect = { x0: x - half, x1: x + half, y0, y1: y0 + height }
+      if (placed.some(other => rectsOverlap(rect, other.rect))) continue
+      const dots = dotsUnder(rect)
+      if (!best || dots < best.dots) best = { x, rect, dots }
+      if (dots === 0) break
+    }
+    if (best) placed.push({ lines, x: best.x, rect: best.rect })
   }
   return placed
 }

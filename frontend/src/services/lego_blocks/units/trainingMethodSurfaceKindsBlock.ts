@@ -2,7 +2,8 @@
 // position as two scores move (exact, worked out here), and the loss the run measured over a slice of all
 // the weights, with the path training took. Each draws about its own middle from the run it is handed. Pure.
 import type { MethodPartBlock } from './methodDiagramFormatBlock'
-import { modelDiagramSignedBlock, type ModelDiagramCardItemBlock, type ModelDiagramVec3Block } from './modelDiagramLayoutBlock'
+import { modelDiagramSignedBlock } from './modelDiagramNumbersBlock'
+import type { ModelDiagramCardItemBlock, ModelDiagramVec3Block } from './modelDiagramSceneBlock'
 import { MODEL_DIAGRAM_SURFACE_RAMP_BLOCK, modelDiagramSurfaceAxesBlock, modelDiagramSurfacePointBlock, type ModelDiagramSurfaceBlock } from './modelDiagramSurfaceBlock'
 import type { MethodPartContextBlock, MethodPartKindBlock, MethodPartSizingBlock } from './methodDiagramPartsBlock'
 import { trainingMethodPenBlock, trainingReadsOnlyBlock } from './trainingMethodPenBlock'

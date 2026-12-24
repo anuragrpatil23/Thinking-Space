@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const ensure = vi.hoisted(() => vi.fn())
 vi.mock('@/services/orchestrators/aiActivityRangeSummaryOrch', () => ({ ensureRangeSummaryOrch: ensure }))
 vi.mock('@/services/orchestrators/aiActivityChainDigestOrch', () => ({ ensureChainDigestOrch: async () => null }))
+import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import { mergedDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
 import ProjectWorkRowBlock from '@/components/lego_blocks/integrations/ProjectWorkRowBlock'
 
 const END = Date.parse('2026-06-12T10:00:00.000Z')
@@ -42,4 +44,30 @@ it('says when a summary is out of date, and writes another only on a click', asy
   fireEvent.click(screen.getByRole('button', { name: /Regenerate/ }))
   await waitFor(() => expect(screen.queryByText('Out of date')).toBeNull())
   expect(ensure).toHaveBeenLastCalledWith(expect.objectContaining({ refresh: true }))
+})
+
+// Local times, as a day is cut where the person is.
+const at = (local: string) => new Date(local).toISOString()
+const chain = (topic: string, ...sittings: Array<[string, string]>) => ({
+  key: topic, topic, startedIso: at(sittings[0][0]), endedIso: at(sittings[sittings.length - 1][1]), msgCount: 1,
+  sessions: sittings.map(([from, to]) => ({ startedIso: at(from), endedIso: at(to) })),
+}) as unknown as ActivityChain
+const drawn = (chains: ActivityChain[], days: string[]) => render(
+  <ProjectWorkRowBlock projectId="garden" label="Garden" color="green" durationMs={mergedDurationMsBlock(chains)} sectionMs={mergedDurationMsBlock(chains)} days={days} rangeStartDate={days[0]} rangeEndDate={days[days.length - 1]} chains={chains} />,
+)
+
+it('a line is never longer than its project: the break between two sittings is in neither', async () => {
+  ensure.mockResolvedValue({ summary: '', provider: 'fallback-titles' })
+  drawn([chain('Beds', ['2026-06-12T09:00', '2026-06-12T09:30'], ['2026-06-12T10:10', '2026-06-12T10:52'])], ['2026-06-12'])
+  expect(screen.getAllByText('1h 12m')).toHaveLength(2) // the project and its only line; first to last is 1h 52m
+  expect(screen.queryByText('1h 52m')).toBeNull()
+  await waitFor(() => expect(ensure).toHaveBeenCalled())
+})
+
+it('work after midnight is in the square of the day before, as everywhere else', async () => {
+  ensure.mockResolvedValue({ summary: '', provider: 'fallback-titles' })
+  drawn([chain('Beds', ['2026-06-13T00:40', '2026-06-13T01:10'])], ['2026-06-12', '2026-06-13'])
+  expect(screen.getByTitle('Jun 12 · 30m')).toBeTruthy()
+  expect(screen.getByTitle('Jun 13 · nothing')).toBeTruthy()
+  await waitFor(() => expect(ensure).toHaveBeenCalled())
 })

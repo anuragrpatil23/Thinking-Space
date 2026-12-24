@@ -27,7 +27,7 @@ import {
   type VaultFileRecord,
 } from '@/services/lego_blocks/integrations/dbBlock'
 import { extractLinksFromContentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
-import { isAppGeneratedVaultPathBlock } from '@/services/lego_blocks/units/vaultGitignoreBlock'
+import { isAppGeneratedVaultPathBlock } from '@/services/lego_blocks/integrations/vaultGitignoreBlock'
 import { logError } from '@/services/lego_blocks/units/debugLogBlock'
 import {
   mergeWikiLinksIntoFrontmatterBlock,

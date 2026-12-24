@@ -1,50 +1,19 @@
-import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
+import { useEffect, useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
-import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ReferenceArea,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
+import { useAiActivityHeatmapSettingsBlock } from '@/components/lego_blocks/hooks/shared/useAiActivityHeatmapSettingsBlock'
+import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
+import { useTabChoiceBlock } from '@/components/lego_blocks/hooks/useTabChoiceBlock'
+import AiActivityPeriodGraphBlock, { type PeriodGraphMetricBlock } from '@/components/lego_blocks/units/AiActivityPeriodGraphBlock'
+import AiActivityPeriodTableBlock from '@/components/lego_blocks/units/AiActivityPeriodTableBlock'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
-import { cn } from '@/lib/utils'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
   aggregateChainsByPeriodBlock,
-  aggregateProjectMetricsByPeriodBlock,
-  fmtDurationMsBlock,
-  mergedDurationMsBlock,
   periodKeyOfBlock,
-  projectDigestBlock,
   type AggregateGranularity,
-  type AggregatePeriodRow,
-  type ProjectPeriodMetrics,
 } from '@/services/lego_blocks/units/aiActivityStatsBlock'
-import {
-  COST_BASIS_LABEL,
-  formatTokens,
-  formatUsd,
-} from '@/services/lego_blocks/units/aiPriceTableBlock'
-import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
-import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
-import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
-import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
-import {
-  AI_ACTIVITY_SET_MODE_EVENT,
-  getAiActivitySetMode,
-} from '@/services/lego_blocks/units/storageKeyBlock'
-import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
-import { chartPartsBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
-import { Button } from '@/components/lego_blocks/units/ui/button'
-import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
-import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
 interface AiActivityAggregateBlockProps {
   /** Chains to aggregate — caller pre-filters by project / source / range. */
@@ -55,105 +24,22 @@ interface AiActivityAggregateBlockProps {
   todayIso: string
   /** Active project filter, used only to tint the relative-volume bars. */
   filterProject?: string | null
-  /** Row click → drill into that period (clamped by the drill filter itself). */
+  /** Shows the sessions of a period (clamped by the drill filter itself). */
   onSelectRange?: (range: { startIso: string; endIso: string } | null) => void
 }
 
-const GRANULARITIES_WEEK: ReadonlyArray<{ id: AggregateGranularity; label: string }> = [
-  { id: 'week', label: 'Week' },
-  { id: 'month', label: 'Month' },
-  { id: 'year', label: 'Year' },
+const GRANULARITIES: ReadonlyArray<{ value: AggregateGranularity; label: string }> = [
+  { value: 'week', label: 'Week' },
+  { value: 'set', label: 'Set' },
+  { value: 'month', label: 'Month' },
+  { value: 'year', label: 'Year' },
 ]
+const GRANULARITY_IDS: AggregateGranularity[] = ['week', 'set', 'month', 'year']
+const DISPLAYS: Array<'table' | 'graph'> = ['table', 'graph']
+const METRICS: PeriodGraphMetricBlock[] = ['time', 'chains', 'msgs', 'cost']
+const METRIC_WORDS: Record<PeriodGraphMetricBlock, string> = { time: 'time', chains: 'chains', msgs: 'msgs', cost: '~cost' }
 
-const GRANULARITIES_SET: ReadonlyArray<{ id: AggregateGranularity; label: string }> = [
-  { id: 'set', label: 'Set' },
-  { id: 'month', label: 'Month' },
-  { id: 'year', label: 'Year' },
-]
-
-const GRANULARITY_STORAGE_KEY = 'thinkspc.aiActivity.aggGranularity.v1'
-const DISPLAY_STORAGE_KEY = 'thinkspc.aiActivity.aggDisplay.v1'
-
-type AggregateDisplay = 'table' | 'graph'
-type GraphMetric = 'time' | 'chains' | 'msgs' | 'cost'
-
-const METRIC_STORAGE_KEY = 'thinkspc.aiActivity.aggGraphMetric.v1'
-const GRAPH_METRICS: ReadonlyArray<{ id: GraphMetric; label: string }> = [
-  { id: 'time', label: 'Time' },
-  { id: 'chains', label: 'Chains' },
-  { id: 'msgs', label: 'Messages' },
-  { id: 'cost', label: 'Cost' },
-]
-
-/** Max named project segments per stacked bar — the rest roll into "other". */
-const MAX_GRAPH_SERIES = 6
-/** Stack key for the rolled-up remainder — parens keep it from colliding with a real project. */
-const OTHER_KEY = '(other)'
-
-function metricValueOf(metric: GraphMetric, m: ProjectPeriodMetrics): number {
-  if (metric === 'time') return m.durationMs / 3_600_000
-  if (metric === 'chains') return m.chains
-  if (metric === 'msgs') return m.msgs
-  return m.costUsd
-}
-
-function fmtMetricValue(metric: GraphMetric, v: number): string {
-  if (metric === 'time') return fmtDurationMsBlock(v * 3_600_000)
-  if (metric === 'cost') return `~${formatUsd(v)}`
-  return Math.round(v).toLocaleString()
-}
-
-/**
- * A cost cell that admits what it doesn't know. `costUsd` covers only the
- * sessions we have a published rate for, so:
- *   no tokens at all      -> "—"
- *   tokens, none priced   -> "unpriced"
- *   tokens, some priced   -> "~$12.30+"  (a floor, hence the +)
- * Rendering a bare "~$12.30" over a partly-unpriced row would understate it
- * with no signal, which is the failure this whole area was fixed for.
- */
-function fmtCostCell(costUsd: number, unpricedSessions: number, hasTokens: boolean): string {
-  if (!hasTokens) return '—'
-  if (unpricedSessions > 0 && costUsd === 0) return 'unpriced'
-  return `~${formatUsd(costUsd)}${unpricedSessions > 0 ? '+' : ''}`
-}
-
-/** Tooltip for anything showing a dollar figure. It is not an amount charged. */
-const COST_CELL_TITLE = `${COST_BASIS_LABEL} — what these tokens would have cost at public API rates. Subscription plans meter against usage limits instead, so this is not an amount charged. A "+" means some sessions had no published rate and are missing from the figure.`
-
-function readStoredMetric(): GraphMetric | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem(METRIC_STORAGE_KEY)
-    if (raw === 'time' || raw === 'chains' || raw === 'msgs' || raw === 'cost') return raw
-  } catch {
-    /* localStorage unavailable */
-  }
-  return null
-}
-
-function readStoredGranularity(): AggregateGranularity | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem(GRANULARITY_STORAGE_KEY)
-    if (raw === 'week' || raw === 'set' || raw === 'month' || raw === 'year') return raw
-  } catch {
-    /* localStorage unavailable */
-  }
-  return null
-}
-
-function readStoredDisplay(): AggregateDisplay | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = window.localStorage.getItem(DISPLAY_STORAGE_KEY)
-    if (raw === 'table' || raw === 'graph') return raw
-  } catch {
-    /* localStorage unavailable */
-  }
-  return null
-}
-
+/** AI activity by week, month or year: a table to read, or a graph of the projects in each. */
 export default function AiActivityAggregateBlock({
   chains,
   loading = false,
@@ -161,234 +47,28 @@ export default function AiActivityAggregateBlock({
   filterProject = null,
   onSelectRange,
 }: AiActivityAggregateBlockProps) {
-  // Hidden behind another place: a redraw from fresh data does not play the bars' animation.
-  const animate = useRouteActivityListenerBlock(() => {})
   const { hostRef, isDark } = useDarkModeClassBlock()
-  const chart = chartPartsBlock(isDark)
-  const [setMode, setSetMode] = useState<boolean>(() => getAiActivitySetMode())
-  useEffect(() => {
-    const onChange = () => setSetMode(getAiActivitySetMode())
-    window.addEventListener(AI_ACTIVITY_SET_MODE_EVENT, onChange)
-    window.addEventListener('storage', onChange)
-    return () => {
-      window.removeEventListener(AI_ACTIVITY_SET_MODE_EVENT, onChange)
-      window.removeEventListener('storage', onChange)
-    }
-  }, [])
+  const [storedGranularity, setGranularity] = useTabChoiceBlock('thinkspc.aiActivity.aggGranularity.v1', 'week', GRANULARITY_IDS)
+  const [display, setDisplay] = useTabChoiceBlock('thinkspc.aiActivity.aggDisplay.v1', 'table', DISPLAYS)
+  const [metric, setMetric] = useTabChoiceBlock('thinkspc.aiActivity.aggGraphMetric.v1', 'time', METRICS)
 
-  const [granularity, setGranularityState] = useState<AggregateGranularity>(
-    () => readStoredGranularity() ?? 'week',
-  )
-  // When set-mode is on, `week` and `set` are the same slot in the picker —
-  // fold either stored value onto the currently-visible one so the row
-  // aggregation and the highlighted chip stay in sync.
-  const effectiveGranularity: AggregateGranularity =
-    setMode && granularity === 'week'
-      ? 'set'
-      : !setMode && granularity === 'set'
-        ? 'week'
-        : granularity
-  const GRANULARITIES = setMode ? GRANULARITIES_SET : GRANULARITIES_WEEK
-  const setGranularity = (g: AggregateGranularity) => {
-    try {
-      window.localStorage.setItem(GRANULARITY_STORAGE_KEY, g)
-    } catch {
-      /* localStorage unavailable */
-    }
-    setGranularityState(g)
-  }
+  // Weeks and sets of three days share one place in the picker: whichever the person counts in.
+  const { setMode } = useAiActivityHeatmapSettingsBlock()
+  const short = setMode ? 'set' : 'week'
+  const granularity = storedGranularity === 'week' || storedGranularity === 'set' ? short : storedGranularity
 
-  const [display, setDisplayState] = useState<AggregateDisplay>(
-    () => readStoredDisplay() ?? 'table',
-  )
-  const setDisplay = (d: AggregateDisplay) => {
-    try {
-      window.localStorage.setItem(DISPLAY_STORAGE_KEY, d)
-    } catch {
-      /* localStorage unavailable */
-    }
-    setDisplayState(d)
-  }
-
-  const [metric, setMetricState] = useState<GraphMetric>(() => readStoredMetric() ?? 'time')
-  const setMetric = (m: GraphMetric) => {
-    try {
-      window.localStorage.setItem(METRIC_STORAGE_KEY, m)
-    } catch {
-      /* localStorage unavailable */
-    }
-    setMetricState(m)
-  }
-
-  // Bucket key of the current period under the effective granularity — used
-  // to highlight "you are here" in both the table and the bar chart. Only
-  // matters when set-mode is on (set), but it's cheap to compute unconditionally.
-  const currentPeriodKey = useMemo(
-    () => periodKeyOfBlock(todayIso, effectiveGranularity),
-    [todayIso, effectiveGranularity],
-  )
-
-  const rows = useMemo(
-    () => aggregateChainsByPeriodBlock(chains, effectiveGranularity),
-    [chains, effectiveGranularity],
-  )
-
-  // Right-click copy for the totals table. Same deal as the day table: an
-  // occasional action that does not deserve a permanent chip, and the row under
-  // the cursor is worth offering on its own.
-  const [rowMenu, setRowMenu] = useState<{ row: AggregatePeriodRow; x: number; y: number } | null>(
-    null,
-  )
-  const [copied, setCopied] = useState(false)
-
-  /** Markdown for the totals table, or one period of it. Mirrors the columns on
-   *  screen, including the token/cost ones only when any period has them — a
-   *  copy that invents empty columns is a worse artifact than a narrow one. */
-  const copyRowsAsMarkdown = async (which: AggregatePeriodRow[]) => {
-    const withTokens = which.some(r => r.hasTokens)
-    const header = ['Period', 'Chains', 'Sessions', 'Messages', 'Time']
-    if (withTokens) header.push('Tok in', 'Tok out', 'At list')
-    const lines = [
-      `| ${header.join(' | ')} |`,
-      `| ${header.map(() => '---').join(' | ')} |`,
-    ]
-    for (const r of which) {
-      const cells = [
-        r.label,
-        String(r.chains),
-        String(r.sessions),
-        String(r.msgs),
-        fmtDurationMsBlock(r.durationMs),
-      ]
-      if (withTokens) {
-        cells.push(
-          r.hasTokens ? String(r.inputTokens) : '—',
-          r.hasTokens ? String(r.outputTokens) : '—',
-          fmtCostCell(r.costUsd, r.unpricedSessions, r.hasTokens),
-        )
-      }
-      lines.push(`| ${cells.join(' | ')} |`)
-    }
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'))
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1800)
-    } catch {
-      // Clipboard can be denied (permissions, insecure context) — fail quietly.
-    }
-  }
-
-  // Inline period summary: clicking a table row expands a per-project digest
-  // ("what was worked on") instead of drilling immediately — the drill action
-  // moves into the expanded panel, mirroring the day table's expand pattern.
+  const currentPeriodKey = useMemo(() => periodKeyOfBlock(todayIso, granularity), [todayIso, granularity])
+  const rows = useMemo(() => aggregateChainsByPeriodBlock(chains, granularity), [chains, granularity])
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
-  const chainsByPeriodKey = useMemo(() => {
-    const m = new Map<string, ActivityChain[]>()
-    for (const c of chains) {
-      const key = periodKeyOfBlock(wakingDayBlock(c.startedIso), effectiveGranularity)
-      const arr = m.get(key)
-      if (arr) arr.push(c)
-      else m.set(key, [c])
-    }
-    return m
-  }, [chains, effectiveGranularity])
-  const expandedDigest = useMemo(
-    () => (expandedKey ? projectDigestBlock(chainsByPeriodKey.get(expandedKey) ?? []) : null),
-    [expandedKey, chainsByPeriodKey],
-  )
 
-  const maxDurationMs = useMemo(
-    () => rows.reduce((m, r) => (r.durationMs > m ? r.durationMs : m), 0),
-    [rows],
-  )
-
-  // Grand totals across every period. Duration is interval-merged over ALL
-  // chains (not a sum of per-period durations) so overlapping chains that
-  // straddle a period boundary aren't double-counted.
-  const totals = useMemo(() => {
-    let chainCount = 0
-    let sessions = 0
-    let msgs = 0
-    let inputTokens = 0
-    let outputTokens = 0
-    let costUsd = 0
-    let unpricedSessions = 0
-    let hasTokens = false
-    for (const r of rows) {
-      chainCount += r.chains
-      sessions += r.sessions
-      msgs += r.msgs
-      inputTokens += r.inputTokens
-      outputTokens += r.outputTokens
-      costUsd += r.costUsd
-      unpricedSessions += r.unpricedSessions
-      if (r.hasTokens) hasTokens = true
-    }
-    return {
-      chains: chainCount,
-      sessions,
-      msgs,
-      durationMs: mergedDurationMsBlock(chains),
-      inputTokens,
-      outputTokens,
-      costUsd,
-      unpricedSessions,
-      hasTokens,
-    }
-  }, [rows, chains])
-
-  const anyTokens = rows.some(r => r.hasTokens)
-  const anyPartial = rows.some(r => r.chainsWithDuration < r.chains)
-  const barColor = filterProject
-    ? getProjectColor(filterProject, isDark).stroke
-    : chart.strong
-
-  // Stacked bar graph: one bar per period, stacked by project, showing the
-  // selected metric (time/chains/msgs/cost). Top N projects by that metric get
-  // named segments; the rest roll up into a gray "other" segment so stack
-  // heights still equal the period total. Rows carry the period bounds so a
-  // click can drill into that period, same as the graph always did.
-  const graph = useMemo(() => {
-    if (display !== 'graph') return null
-    const { periods, series } = aggregateProjectMetricsByPeriodBlock(chains, effectiveGranularity)
-    const ranked = series
-      .map(s => ({ ...s, total: metricValueOf(metric, s.totals) }))
-      .filter(s => s.total > 0)
-      .sort((a, b) => b.total - a.total)
-    const top = ranked.slice(0, MAX_GRAPH_SERIES)
-    const rest = ranked.slice(MAX_GRAPH_SERIES)
-    const round = (v: number) => Math.round(v * 100) / 100
-    const points = periods.map((p, i) => {
-      const row: Record<string, number | string> = {
-        label: p.label,
-        startIso: p.startIso,
-        endIso: p.endIso,
-      }
-      for (const s of top) row[s.project] = round(metricValueOf(metric, s.perPeriod[i]))
-      if (rest.length > 0) {
-        row[OTHER_KEY] = round(
-          rest.reduce((a, s) => a + metricValueOf(metric, s.perPeriod[i]), 0),
-        )
-      }
-      return row
-    })
-    return { points, top, hiddenCount: rest.length }
-  }, [display, chains, effectiveGranularity, metric])
-
-  // Same zero-size mount guard as the trend chart — recharts'
-  // ResponsiveContainer warns and renders nothing if measured at width 0.
-  const chartHostRef = useRef<HTMLDivElement | null>(null)
-  const [chartReady, setChartReady] = useState(false)
+  const [copies, setCopies] = useState(0)
+  const [copied, setCopied] = useState(false)
   useEffect(() => {
-    if (display !== 'graph') return
-    const node = chartHostRef.current
-    if (!node) return
-    const tick = () => setChartReady(node.clientWidth > 0 && node.clientHeight > 0)
-    tick()
-    const obs = new ResizeObserver(tick)
-    obs.observe(node)
-    return () => obs.disconnect()
-  }, [display])
+    if (copies === 0) return
+    setCopied(true)
+    const timer = setTimeout(() => setCopied(false), 1800)
+    return () => clearTimeout(timer)
+  }, [copies])
 
   return (
     <div ref={hostRef} className="space-y-2">
@@ -396,13 +76,11 @@ export default function AiActivityAggregateBlock({
         <WorkspaceSegmentedBlock
           ariaLabel="Row length"
           equalWidths
-          options={GRANULARITIES.map(g => ({ value: g.id, label: g.label }))}
-          value={effectiveGranularity}
+          options={GRANULARITIES.filter(({ value }) => value !== (setMode ? 'week' : 'set'))}
+          value={granularity}
           onChange={setGranularity}
         />
-        {/* Copy is a right-click action here too; this only confirms it landed,
-            since a clipboard write that says nothing looks like one that
-            failed. */}
+        {/* A copy that says nothing looks like one that failed. */}
         {copied && (
           <ChipBadgeBlock tone="good" size="sm" icon={Check} className="ml-auto mr-1">Copied</ChipBadgeBlock>
         )}
@@ -418,412 +96,36 @@ export default function AiActivityAggregateBlock({
         <div className="rounded-panel border border-border/40 bg-card/40 py-1.5">
           <StateLineBlock kind={loading ? 'waiting' : 'empty'}>{loading ? 'Reading the sessions' : 'No activity in this range.'}</StateLineBlock>
         </div>
-      ) : display === 'graph' && graph ? (
-        <div className="rounded-lg border border-border/40 bg-card/40 px-2 pb-1 pt-2">
-          <div className="flex items-center justify-end pb-1.5 pr-1">
-            <WorkspaceSegmentedBlock
-              ariaLabel="What the graph shows"
-              equalWidths
-              options={GRAPH_METRICS.filter(m => m.id !== 'cost' || anyTokens).map(m => ({ value: m.id, label: m.label }))}
-              value={metric}
-              onChange={setMetric}
-            />
-          </div>
-          <div ref={chartHostRef} className="h-52 min-w-0">
-            {chartReady && (
-            <ResponsiveContainer
-              width="100%"
-              height="100%"
-              minWidth={1}
-              minHeight={1}
-              initialDimension={{ width: 1, height: 1 }}
-            >
-              <BarChart
-                data={graph.points}
-                aria-label="AI activity over time, bar chart. The arrow keys move along it."
-                margin={{ top: 6, right: 10, bottom: 0, left: -18 }}
-                onClick={evt => {
-                  if (!onSelectRange) return
-                  const payload = evt as {
-                    activePayload?: Array<{ payload?: { startIso?: string; endIso?: string } }>
-                  } | null
-                  const row = payload?.activePayload?.[0]?.payload
-                  if (row?.startIso && row?.endIso) {
-                    onSelectRange({ startIso: row.startIso, endIso: row.endIso })
-                  }
-                }}
-                style={{ cursor: onSelectRange ? 'pointer' : 'default' }}
-              >
-                <CartesianGrid stroke={chart.grid} vertical={false} />
-                {(() => {
-                  const currentPoint = graph.points.find(
-                    p => p.startIso === currentPeriodKey,
-                  )
-                  if (!currentPoint) return null
-                  const label = String(currentPoint.label)
-                  return (
-                    <ReferenceArea
-                      x1={label}
-                      x2={label}
-                      fill={chart.picked}
-                      fillOpacity={1}
-                      stroke={chart.pickedEdge}
-                      strokeOpacity={0.6}
-                      ifOverflow="hidden"
-                    />
-                  )
-                })()}
-                <XAxis
-                  dataKey="label"
-                  tick={{ fontSize: 10, fill: chart.axis }}
-                  tickLine={false}
-                  axisLine={false}
-                  interval="preserveStartEnd"
-                  minTickGap={24}
-                />
-                <YAxis
-                  tick={{ fontSize: 10, fill: chart.axis }}
-                  tickLine={false}
-                  axisLine={false}
-                  width={40}
-                  allowDecimals={false}
-                  tickFormatter={(v: number) =>
-                    metric === 'time' ? `${v}h` : metric === 'cost' ? `$${v}` : String(v)
-                  }
-                />
-                <Tooltip
-                  cursor={{ fill: chart.hover }}
-                  content={({ active, payload, label }) => {
-                    if (!active || !payload || payload.length === 0) return null
-                    const entries = payload
-                      .filter(p => typeof p.value === 'number' && (p.value as number) > 0)
-                      .sort((a, b) => (b.value as number) - (a.value as number))
-                    if (entries.length === 0) return null
-                    const total = entries.reduce((a, e) => a + (e.value as number), 0)
-                    return (
-                      <div className="rounded-lg border border-border/60 bg-background px-3 py-2 text-label leading-4 shadow-lg">
-                        <div className="flex items-baseline gap-3 text-foreground/70">
-                          {String(label)}
-                          <span className="ml-auto tabular-nums text-foreground/85">
-                            {fmtMetricValue(metric, total)}
-                          </span>
-                        </div>
-                        <div className="mt-1 space-y-0.5">
-                          {entries.map(e => {
-                            const key = String(e.dataKey)
-                            const stroke =
-                              key === OTHER_KEY ? chart.rest : getProjectColor(key, isDark).stroke
-                            return (
-                              <div key={key} className="flex items-baseline gap-2">
-                                <span
-                                  className="h-2 w-2 rounded-full"
-                                  style={{ background: stroke }}
-                                />
-                                <span className="text-foreground/80">
-                                  {key === OTHER_KEY ? key : projectLabelBlock(key)}
-                                </span>
-                                {key === OTHER_KEY
-                                  ? <span className="ml-auto pl-3 tabular-nums">{fmtMetricValue(metric, e.value as number)}</span>
-                                  : <ProjectColorNameBlock project={key} className="ml-auto pl-3 tabular-nums">{fmtMetricValue(metric, e.value as number)}</ProjectColorNameBlock>}
-                              </div>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    )
-                  }}
-                />
-                {graph.top.map(s => (
-                  <Bar
-                    key={s.project}
-                    dataKey={s.project}
-                    stackId="period"
-                    // Soft palette tint (matches the heatmap cells + trend bars)
-                    // instead of full-saturation stroke — calmer, less busy.
-                    fill={getProjectColor(s.project, isDark).fill}
-                    fillOpacity={1}
-                    isAnimationActive={animate.current}
-                    animationDuration={450}
-                    animationEasing="ease-out"
-                  />
-                ))}
-                {graph.hiddenCount > 0 && (
-                  <Bar
-                    dataKey={OTHER_KEY}
-                    stackId="period"
-                    fill={chart.rest}
-                    isAnimationActive={animate.current}
-                    animationDuration={450}
-                    animationEasing="ease-out"
-                  />
-                )}
-              </BarChart>
-            </ResponsiveContainer>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-1 pt-1.5">
-            {graph.top.map(s => {
-              const color = getProjectColor(s.project, isDark)
-              return (
-                <span
-                  key={s.project}
-                  className="inline-flex items-center gap-1.5 text-micro text-foreground/70"
-                >
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: color.stroke }} />
-                  {projectLabelBlock(s.project)}
-                  <span className="tabular-nums text-muted-foreground/70">
-                    {fmtMetricValue(metric, s.total)}
-                  </span>
-                </span>
-              )
-            })}
-            {graph.hiddenCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 text-micro text-muted-foreground/60">
-                <span className="h-1.5 w-1.5 rounded-full" style={{ background: chart.rest }} />
-                other · {graph.hiddenCount} more project{graph.hiddenCount === 1 ? '' : 's'}
-              </span>
-            )}
-          </div>
-        </div>
+      ) : display === 'graph' ? (
+        <AiActivityPeriodGraphBlock
+          chains={chains}
+          granularity={granularity}
+          currentPeriodKey={currentPeriodKey}
+          metric={metric}
+          onMetric={setMetric}
+          hasCost={rows.some(r => r.hasTokens)}
+          isDark={isDark}
+          onSelectRange={onSelectRange}
+        />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border/40 bg-card/40">
-          {/* min-width keeps the fixed columns from collapsing/clipping in a
-              narrow container (e.g. the docked graph panel) — it scrolls
-              horizontally instead; at full width w-full just fills. */}
-          <table className="w-full min-w-[440px] text-label leading-4" style={{ tableLayout: 'fixed' }}>
-            <colgroup>
-              <col style={{ width: '130px' }} />
-              <col />
-              <col style={{ width: '70px' }} />
-              <col style={{ width: '76px' }} />
-              <col style={{ width: '82px' }} />
-              <col style={{ width: '80px' }} />
-              {anyTokens && <col style={{ width: '80px' }} />}
-              {anyTokens && <col style={{ width: '86px' }} />}
-              {anyTokens && <col style={{ width: '70px' }} />}
-            </colgroup>
-            <thead>
-              <tr className="border-b border-border/30 text-left text-caption text-muted-foreground">
-                <th className="px-3 py-1.5 font-medium">Period</th>
-                <th className="px-2 py-1.5 font-medium" aria-label="Relative volume" />
-                <th className="px-2 py-1.5 text-right font-medium">Chains</th>
-                <th className="px-2 py-1.5 text-right font-medium">Sessions</th>
-                <th className="px-2 py-1.5 text-right font-medium">Messages</th>
-                <th className="px-2 py-1.5 text-right font-medium">Time</th>
-                {anyTokens && (
-                  <th
-                    className="px-2 py-1.5 text-right font-medium"
-                    title="Fresh input tokens — cache reads/writes excluded"
-                  >
-                    Tokens in
-                  </th>
-                )}
-                {anyTokens && (
-                  <th className="px-2 py-1.5 text-right font-medium" title="Output tokens">
-                    Tokens out
-                  </th>
-                )}
-                {anyTokens && (
-                  <th className="px-3 py-1.5 text-right font-medium" title={COST_CELL_TITLE}>
-                    At list
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(r => (
-                <Fragment key={r.key}>
-                <tr
-                  className={cn(
-                    'border-b border-border/20 transition-colors last:border-0',
-                    'hover:bg-foreground/[0.04]',
-                    expandedKey === r.key && 'bg-foreground/[0.04]',
-                    r.key === currentPeriodKey && 'bg-foreground/[0.06] ring-1 ring-inset ring-foreground/25',
-                  )}
-                  onClick={() => setExpandedKey(prev => (prev === r.key ? null : r.key))}
-                  onContextMenu={e => {
-                    e.preventDefault()
-                    // The canvas surface this panel can sit on has its own
-                    // onContextMenu; without stopping here it opens on top.
-                    e.stopPropagation()
-                    setRowMenu({ row: r, x: e.clientX, y: e.clientY })
-                  }}
-                  title={r.key === currentPeriodKey ? 'Current period' : 'Click for a summary of this period'}
-                >
-                  <td className="whitespace-nowrap px-3 py-1.5 text-foreground/85">
-                    {r.label}
-                    {r.key === currentPeriodKey && (
-                      <span className="ml-1.5 text-micro text-foreground/60">Now</span>
-                    )}
-                  </td>
-                  <td className="px-2 py-1.5">
-                    <div className="h-[6px] w-full overflow-hidden rounded-full bg-muted/30">
-                      <div
-                        className="h-full rounded-full transition-all"
-                        style={{
-                          width: `${maxDurationMs > 0 ? Math.max(2, (r.durationMs / maxDurationMs) * 100) : 0}%`,
-                          background: barColor,
-                          opacity: 0.55,
-                        }}
-                      />
-                    </div>
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/70">
-                    {r.chains}
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/70">
-                    {r.sessions}
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/80">
-                    {r.msgs.toLocaleString()}
-                  </td>
-                  <td
-                    className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/80"
-                    title={
-                      r.chainsWithDuration < r.chains
-                        ? `Only ${r.chainsWithDuration} of ${r.chains} chains have time data — the rest exist only as vault markdown (no timestamps or tokens), so this period undercounts.`
-                        : undefined
-                    }
-                  >
-                    {fmtDurationMsBlock(r.durationMs)}
-                    {r.chainsWithDuration < r.chains && (
-                      <span className="ml-0.5 text-warning-vivid/80">*</span>
-                    )}
-                  </td>
-                  {anyTokens && (
-                    <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/70">
-                      {r.hasTokens ? formatTokens(r.inputTokens) : '—'}
-                    </td>
-                  )}
-                  {anyTokens && (
-                    <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/70">
-                      {r.hasTokens ? formatTokens(r.outputTokens) : '—'}
-                    </td>
-                  )}
-                  {anyTokens && (
-                    <td
-                      className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-foreground/70"
-                      title={COST_CELL_TITLE}
-                    >
-                      {fmtCostCell(r.costUsd, r.unpricedSessions, r.hasTokens)}
-                    </td>
-                  )}
-                </tr>
-                {expandedKey === r.key && expandedDigest && (
-                  <tr className="border-b border-border/20 bg-foreground/[0.02]">
-                    <td
-                      colSpan={anyTokens ? 9 : 6}
-                      className="px-3 py-2"
-                      style={{ width: 0, maxWidth: 0 }}
-                    >
-                      {expandedDigest.length === 0 ? (
-                        <span className="text-caption text-muted-foreground/70">
-                          No project activity in this period.
-                        </span>
-                      ) : (
-                        <div className="space-y-2">
-                          {expandedDigest.map(d => {
-                            const color = getProjectColor(d.project, isDark)
-                            return (
-                              <div key={d.project} className="space-y-0.5">
-                                <div className="flex items-baseline gap-2 text-caption">
-                                  <span className="inline-flex items-center gap-1.5 font-medium">
-                                    <span
-                                      className="h-1.5 w-1.5 rounded-full"
-                                      style={{ background: color.stroke }}
-                                    />
-                                    <ProjectColorNameBlock project={d.project}>{projectLabelBlock(d.project)}</ProjectColorNameBlock>
-                                  </span>
-                                  <span className="tabular-nums text-foreground/70">
-                                    {fmtDurationMsBlock(d.durationMs)}
-                                  </span>
-                                  <span className="tabular-nums text-muted-foreground/60">
-                                    {formatTabCountBlock(d.chains, 'chain')} ·{' '}
-                                    {formatTabCountBlock(d.msgs, 'message')}
-                                  </span>
-                                </div>
-                                {d.topics.length > 0 && (
-                                  <ul className="space-y-0.5 pl-3.5 text-caption text-muted-foreground">
-                                    {d.topics.map((t, i) => (
-                                      <li key={i} className="truncate" title={t}>
-                                        · {t}
-                                      </li>
-                                    ))}
-                                  </ul>
-                                )}
-                              </div>
-                            )
-                          })}
-                          {onSelectRange && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={e => {
-                                e.stopPropagation()
-                                onSelectRange({ startIso: r.startIso, endIso: r.endIso })
-                              }}
-                            >
-                              Drill into this period
-                            </Button>
-                          )}
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                )}
-                </Fragment>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="border-t border-border/40 bg-muted/20 font-medium">
-                <td className="whitespace-nowrap px-3 py-1.5 text-caption text-muted-foreground">
-                  Total
-                </td>
-                <td className="px-2 py-1.5" />
-                <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/85">
-                  {totals.chains}
-                </td>
-                <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/85">
-                  {totals.sessions}
-                </td>
-                <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/85">
-                  {totals.msgs.toLocaleString()}
-                </td>
-                <td
-                  className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/85"
-                  title="Interval-merged across all chains — overlaps not double-counted"
-                >
-                  {fmtDurationMsBlock(totals.durationMs)}
-                </td>
-                {anyTokens && (
-                  <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/85">
-                    {totals.hasTokens ? formatTokens(totals.inputTokens) : '—'}
-                  </td>
-                )}
-                {anyTokens && (
-                  <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/85">
-                    {totals.hasTokens ? formatTokens(totals.outputTokens) : '—'}
-                  </td>
-                )}
-                {anyTokens && (
-                  <td
-                    className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-foreground/85"
-                    title={COST_CELL_TITLE}
-                  >
-                    {fmtCostCell(totals.costUsd, totals.unpricedSessions, totals.hasTokens)}
-                  </td>
-                )}
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+        <AiActivityPeriodTableBlock
+          chains={chains}
+          rows={rows}
+          granularity={granularity}
+          currentPeriodKey={currentPeriodKey}
+          filterProject={filterProject}
+          isDark={isDark}
+          expandedKey={expandedKey}
+          onExpand={setExpandedKey}
+          onCopied={() => setCopies(n => n + 1)}
+          onSelectRange={onSelectRange}
+        />
       )}
       <p className="text-caption text-muted-foreground">
         {display === 'graph'
-          ? `Bars stack ${metric === 'time' ? 'time' : metric === 'cost' ? '~cost' : metric} per period by project · open a bar for its sessions`
+          ? `Bars stack ${METRIC_WORDS[metric]} per period by project · open a bar for its sessions`
           : 'Bars show relative time per period · open a row for a summary of what was worked on'}
-        {display === 'table' && anyPartial && (
+        {display === 'table' && rows.some(r => r.chainsWithDuration < r.chains) && (
           <>
             {' '}· <span className="text-warning-vivid/80">*</span> partial data — some chains
             in that period exist only as vault markdown (no time/token data), so
@@ -831,24 +133,6 @@ export default function AiActivityAggregateBlock({
           </>
         )}
       </p>
-      {rowMenu && (
-        <ContextMenuBlock
-          position={{ x: rowMenu.x, y: rowMenu.y }}
-          onClose={() => setRowMenu(null)}
-          entries={[
-            {
-              key: 'copy-period',
-              label: `Copy ${rowMenu.row.label} as Markdown`,
-              onClick: () => { void copyRowsAsMarkdown([rowMenu.row]); setRowMenu(null) },
-            },
-            {
-              key: 'copy-table',
-              label: 'Copy totals table as Markdown',
-              onClick: () => { void copyRowsAsMarkdown(rows); setRowMenu(null) },
-            },
-          ]}
-        />
-      )}
     </div>
   )
 }

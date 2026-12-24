@@ -1,7 +1,7 @@
 // Smooth sheets of a drawing: a height over every point of a rectangle of ground, as plain data, and the pure
 // geometry that turns one into corners, triangles, light and mesh lines. The renderer only colours what this gives it.
 // Rules: docs/reference/blocks/model-diagram-layout.md, "Surfaces".
-import type { ModelDiagramColBlock, ModelDiagramVec3Block } from './modelDiagramLayoutBlock'
+import type { ModelDiagramColBlock, ModelDiagramVec3Block } from './modelDiagramSceneBlock'
 
 type V3 = ModelDiagramVec3Block
 type Col = ModelDiagramColBlock

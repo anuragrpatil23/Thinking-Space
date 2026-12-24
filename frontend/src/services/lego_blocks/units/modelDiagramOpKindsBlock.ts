@@ -1,17 +1,17 @@
 // The op kinds of a model file, each as one registry entry: how an op of that kind is planned into bars and
 // steps wherever it can stand (opening the stream, in a block's branch, closing a branch, or along the stream
 // after the blocks), which branch a block that holds it is, and whether it starts a tower of its own. The
-// planner in modelDiagramLayoutBlock walks the ops and asks this registry; it names no kind itself, so a new
+// planner in modelDiagramPlanBlock walks the ops and asks this registry; it names no kind itself, so a new
 // op kind is one entry here. What a step looks like and what its card says belong to its unit (a sum, a
-// lookup, a softmax ...), which several kinds share, and stay with the layout. Pure.
+// lookup, a softmax ...), which several kinds share: modelDiagramWorkingsBlock, modelDiagramUnitsBlock and modelDiagramCardsBlock. Pure.
 import type { ModelOpBlock, ModelOpKind, ModelSpec } from './modelDiagramFormatBlock'
+import { modelDiagramCountBlock as fmtN } from './modelDiagramNumbersBlock'
 import { MODEL_DIAGRAM_CIRCLE_BLOCK, type ModelDiagramTextFactsBlock, type ModelDiagramUnitKind } from './modelDiagramTextsBlock'
-import type { ModelDiagramBarPlanBlock, ModelDiagramPlanBlock, ModelDiagramStopPlanBlock } from './modelDiagramLayoutBlock'
+import type { ModelDiagramBarPlanBlock, ModelDiagramPlanBlock, ModelDiagramStopPlanBlock } from './modelDiagramPlanBlock'
 
 type BarPlan = ModelDiagramBarPlanBlock
 type StopPlan = ModelDiagramStopPlanBlock
 type Plan = ModelDiagramPlanBlock
-const fmtN = (n: number) => n.toLocaleString('en-US')
 
 const ATT = { normY: 11.5, normUnitY: 7, q: 17.5, k: 11.5, v: 5.5, grid: 14.5, mix: 10, addY: 3 }
 const MLP = { normY: 10, normUnitY: 6, y: 10, addY: 4 }

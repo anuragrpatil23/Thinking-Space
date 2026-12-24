@@ -2,7 +2,7 @@ import { getLatestVaultFileRecords, getNodesByPaths } from '@/services/lego_bloc
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { splitFrontmatterDocumentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
 import { linkPreviewExcerptBlock } from '@/services/lego_blocks/units/linkPreviewExcerptBlock'
-import { isOwnNotePathBlock } from '@/services/lego_blocks/units/ownNoteBlock'
+import { isOwnNotePathBlock } from '@/services/lego_blocks/integrations/ownNoteBlock'
 import { readFileActivityIgnoredPaths } from '@/services/orchestrators/fileActivityOrch'
 
 export interface LatestNoteBlock {

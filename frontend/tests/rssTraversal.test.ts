@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rssTraversalStepBlock } from '../src/services/lego_blocks/units/rssFeedBlock'
+import { rssTraversalStepBlock } from '../src/services/lego_blocks/units/rssDeckBlock'
 
 const span = (s: { commitFrom: number; commitTo: number }) =>
   Array.from({ length: s.commitTo - s.commitFrom }, (_, i) => s.commitFrom + i)

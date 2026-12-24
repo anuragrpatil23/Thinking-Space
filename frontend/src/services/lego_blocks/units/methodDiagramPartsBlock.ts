@@ -8,9 +8,7 @@
 // same place in every one. Attempts stand one above another, each as long as
 // it is, with nothing filled in after its last word.
 import type { MethodAttemptBlock, MethodGivesBlock, MethodPartBlock, MethodValues } from './methodDiagramFormatBlock'
-import type {
-  ModelDiagramCardItemBlock, ModelDiagramColBlock, ModelDiagramSceneBlock,
-} from './modelDiagramLayoutBlock'
+import type { ModelDiagramCardItemBlock, ModelDiagramColBlock, ModelDiagramSceneBlock } from './modelDiagramSceneBlock'
 import type { TrainingMethodRunBlock } from './trainingMethodSourceBlock'
 
 type Col = ModelDiagramColBlock

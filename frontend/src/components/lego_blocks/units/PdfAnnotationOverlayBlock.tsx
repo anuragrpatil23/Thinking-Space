@@ -17,8 +17,6 @@ import {
    Everything is expressed in PDF user space through the viewBox, so marks
    scale with zoom for free — no re-raster, no redraw, no per-frame math. */
 
-export type PdfAnnotationToolBlock = 'none' | 'highlight'
-
 function rgbBlock(color: readonly [number, number, number]): string {
   return `rgb(${color[0]} ${color[1]} ${color[2]})`
 }

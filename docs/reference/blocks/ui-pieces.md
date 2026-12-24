@@ -50,7 +50,7 @@ action button's, and only its.
 | a rail icon, a sidebar row, the explorer's open file, the top tab | `SELECTED_ROW_CLASS_BLOCK`, `SELECTED_FILE_CLASS_BLOCK`, `SELECTED_TAB_CLASS_BLOCK` | **a white tile with dark text, by day and at night** (`bg-tile`; Kraft's own cream). By day a hairline and a soft shadow show it, a little firmer in Classic and Kraft; at night the fill does, with no shadow |
 | a switch's picked choice | `SELECTED_CLASS_BLOCK` | a raised surface: `raised` with `shadow-picked`; in the dark a lighter fill, no shadow |
 | the item that is open or picked, in a list, a table, a tree in a dialog or a set of cards | `SELECTED_ITEM_CLASS_BLOCK` | the tile's family: raised (`bg-picked`, white by day, at night a step above a card) with a thin line in the accent the person chose |
-| a filter that is on, among others ("Unread", "By theme") | `filterChipClassBlock(on)` | a pale `info` chip; a grey one when off |
+| a filter that is on, among others ("Unread", "By theme") | `ChipBlock` with `on` (below) | the accent the person chose, with a check; an edge and a pale fill when off |
 
 The line of a picked item is drawn over it (`.ltm-picked` in `themes/selection.css`), so it moves
 nothing, takes no room and is not cut off by the panel; a table's row has it round the whole row. The

@@ -90,7 +90,7 @@ describe('the question', () => {
 })
 
 it('no other handler of the app writes a schedule', () => {
-  const index = readFileSync('electron/src/index.ts', 'utf-8')
-  expect(index).not.toMatch(/writeScheduleBlock|kickstart/)
-  expect(index.match(/registerScheduleSaveIpcBlock\(\)/g)).toHaveLength(1)
+  const main = ['index.ts', 'lego_blocks/schedulesIpcBlock.ts'].map((file) => readFileSync(`electron/src/${file}`, 'utf-8')).join('\n')
+  expect(main).not.toMatch(/writeScheduleBlock|kickstart/)
+  expect(main.match(/registerScheduleSaveIpcBlock\(\)/g)).toHaveLength(1)
 })

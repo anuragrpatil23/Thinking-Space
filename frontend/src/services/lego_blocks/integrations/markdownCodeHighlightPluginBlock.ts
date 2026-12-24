@@ -1,6 +1,6 @@
 import rehypeHighlight from 'rehype-highlight'
 import { common } from 'lowlight'
-import { leanHighlightJsLanguageBlock } from '@/components/lego_blocks/units/leanHighlightJsBlock'
+import { leanHighlightJsLanguageBlock } from '@/services/lego_blocks/units/leanHighlightJsBlock'
 import type { PluggableList } from 'unified'
 
 // Syntax highlighting for fenced code blocks in *rendered* markdown (view mode).

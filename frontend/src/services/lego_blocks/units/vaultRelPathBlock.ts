@@ -19,3 +19,9 @@ export function remapPathAfterMoveBlock(path: string, sourcePath: string, target
   const suffix = path.slice(sourcePath.length + 1)
   return suffix ? `${targetPath}/${suffix}` : targetPath
 }
+
+/** `path` is `maybeParent`, or somewhere under it. */
+export function isSameOrChildPathBlock(path: string, maybeParent: string): boolean {
+  if (!path || !maybeParent) return false
+  return path === maybeParent || path.startsWith(`${maybeParent}/`)
+}

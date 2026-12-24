@@ -3,7 +3,7 @@
 // log ladder, and the loss over the run. Each draws about its own middle from the run it is handed, and
 // knows nothing of the method it is in or of where any other part stands. Pure.
 import type { MethodPartBlock } from './methodDiagramFormatBlock'
-import type { ModelDiagramCardItemBlock, ModelDiagramColBlock, ModelDiagramVec3Block } from './modelDiagramLayoutBlock'
+import type { ModelDiagramCardItemBlock, ModelDiagramColBlock, ModelDiagramVec3Block } from './modelDiagramSceneBlock'
 import type { MethodPartContextBlock, MethodPartKindBlock, MethodPartSizingBlock, MethodShapeBlock } from './methodDiagramPartsBlock'
 import { TRAINING_AREA_SLOT_BLOCK, TRAINING_SLOPE_COLOUR_BLOCK, trainingMethodPenBlock, trainingReadsOnlyBlock } from './trainingMethodPenBlock'
 import { TRAINING_PICK_BASE_BLOCK, TRAINING_PICK_KEY_BLOCK, trainingWrapBlock, type TrainingMethodRunBlock } from './trainingMethodSourceBlock'
