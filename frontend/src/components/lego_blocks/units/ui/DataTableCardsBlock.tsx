@@ -1,3 +1,4 @@
+import { heldRowNameBlock, HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
 import { memo, type ReactNode } from 'react'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { TABLE_ROW_TONE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
@@ -131,6 +132,7 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
           {corner !== null && places.corner && pressed(places.corner, cn('shrink-0 text-right text-body tabular-nums', cornerLabel && 'flex max-w-[45%] items-baseline gap-1.5'), cornerLabel
             ? <><span className="min-w-0 truncate text-label text-muted-foreground">{cornerLabel}</span><span className="shrink-0">{corner}</span></>
             : corner)}
+          <HoldActionsBlock of={heldRowNameBlock(row, places.name.key)} className="-my-1" />
           {actions.length > 0 && <div className="-my-1.5 -mr-2 shrink-0" onClick={event => event.stopPropagation()}><OverflowMenuButtonBlock entries={actions} /></div>}
         </div>
         {(facts.length > 0 || places.left > 0) && (

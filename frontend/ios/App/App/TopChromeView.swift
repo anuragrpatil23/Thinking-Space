@@ -91,8 +91,11 @@ struct TopChromeView: View {
 
     private var phoneVeil: some View {
         ZStack {
-            Rectangle()
-                .fill(.ultraThinMaterial)
+            // Solid, the material is a plain grey: over a picture that says no colour (Home) it is left out.
+            if !isSolid || state.topScrimColor != nil {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+            }
             pageWash
 
             // Whisper of tint to keep the status glyphs legible, mirrored per

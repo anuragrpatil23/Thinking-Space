@@ -1,4 +1,5 @@
-import { useCallback, useState, type MouseEvent } from 'react'
+import { HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
+import { Fragment, useCallback, useState, type MouseEvent } from 'react'
 import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHoldForMenuBlock'
 import type { TableCountsBlock } from '@/components/lego_blocks/hooks/units/useTableCountsBlock'
 import type { useTableKeptViewsBlock } from '@/components/lego_blocks/hooks/units/useTableKeptViewsBlock'
@@ -46,11 +47,11 @@ export function DataTableViewsBlock({ views, own, counts }: { views?: Omit<Views
         </Button>
       ))}
       {kept.map(one => (
-        <Button key={one.id} type="button" square size="sm" aria-pressed={one === on} aria-haspopup="menu" onClick={() => own.open(one)} onContextMenu={openMenu(one.id)} {...hold} className={VIEW}>{one.name}<Count of={counts.ofKept.get(one.id)} isOwn /></Button>
+        <Fragment key={one.id}><Button type="button" square size="sm" aria-pressed={one === on} aria-haspopup="menu" onClick={() => own.open(one)} onContextMenu={openMenu(one.id)} {...hold} className={VIEW}>{one.name}<Count of={counts.ofKept.get(one.id)} isOwn /></Button><HoldActionsBlock of={one.name} on={me => me.previousElementSibling} /></Fragment>
       ))}
       {counts.values.length > 0 && (options.length > 0 || kept.length > 0) && <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />}
       {counts.values.map(({ value: one, label: name, count, on: isOn }) => (
-        <Button key={`#${one}`} type="button" square size="sm" aria-pressed={isOn} aria-haspopup="menu" onClick={() => counts.pick(one, isOn)} onContextMenu={(event) => { event.preventDefault(); const box = event.currentTarget.getBoundingClientRect(); setHiding(event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : { x: box.left, y: box.bottom }) }} {...hold} className={VIEW}>{name}<Count of={count} isOwn /></Button>
+        <Fragment key={`#${one}`}><Button type="button" square size="sm" aria-pressed={isOn} aria-haspopup="menu" onClick={() => counts.pick(one, isOn)} onContextMenu={(event) => { event.preventDefault(); const box = event.currentTarget.getBoundingClientRect(); setHiding(event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : { x: box.left, y: box.bottom }) }} {...hold} className={VIEW}>{name}<Count of={count} isOwn /></Button><HoldActionsBlock of={String(name)} on={me => me.previousElementSibling} /></Fragment>
       ))}
       {hiding && <ContextMenuBlock position={hiding} onClose={closeHiding} entries={[{ key: 'hide', label: 'Hide counts', onClick: counts.hide }]} />}
       {menu && (
