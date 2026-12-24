@@ -105,7 +105,7 @@ export function PopoverBlock({
       className={cn(
         'ltm-popover fixed [-webkit-app-region:no-drag]',
         scroll ? 'overflow-y-auto overscroll-contain' : 'flex flex-col overflow-hidden [&>:only-child]:min-h-0',
-        asSheet && 'inset-x-0 bottom-[var(--ltm-keyboard-inset,0px)] max-h-[min(75vh,calc(100dvh-var(--ltm-keyboard-inset,0px)-var(--ltm-safe-top,0px)-8px))] pb-[max(0.75rem,env(safe-area-inset-bottom))]',
+        asSheet && 'inset-x-0 bottom-[var(--ltm-keyboard-inset,0px)] max-h-[min(75vh,calc(100dvh-var(--ltm-keyboard-inset,0px)-var(--ltm-safe-top,0px)-8px))] pb-[max(0.75rem,var(--ltm-safe-bottom,0px))]',
         className,
       )}
       style={{ zIndex: overlay.layer, ...(asSheet ? null : { width, left: 0, top: 0 }), ...(overlay.shown ? null : HIDDEN_OVERLAY_STYLE) }}

@@ -51,10 +51,17 @@
     --shadow-book: 0 1px 1px rgba(0, 0, 0, 0.25), 0 10px 18px -6px rgba(0, 0, 0, 0.42);
     --shadow-drop-before: inset 0 2px 0 hsl(var(--tone-blue-vivid) / 0.7);
     --shadow-drop-after: inset 0 -2px 0 hsl(var(--tone-blue-vivid) / 0.7);
+    /* The screen's safe areas. In the iPhone and iPad app the shell writes these four on <html> itself
+       (tellSafeArea in AppDelegate.swift), because WebKit's env() is sometimes 0 there for good. So
+       nothing else reads env(safe-area-inset-*): use `--ltm-safe-*`. */
     --safe-area-inset-top: env(safe-area-inset-top, 0px);
     --safe-area-inset-right: env(safe-area-inset-right, 0px);
     --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
     --safe-area-inset-left: env(safe-area-inset-left, 0px);
+    --ltm-safe-top: var(--safe-area-inset-top);
+    --ltm-safe-right: var(--safe-area-inset-right);
+    --ltm-safe-bottom: var(--safe-area-inset-bottom);
+    --ltm-safe-left: var(--safe-area-inset-left);
   }
 
   .dark {

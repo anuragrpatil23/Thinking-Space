@@ -199,7 +199,8 @@ async function openSession(opts) {
       // CSS that reads env(safe-area-inset-*) through these variables sees the same faked insets.
       const safe = () => {
         const style = document.createElement('style')
-        style.textContent = `:root { --safe-area-inset-top: ${pad ? 24 : 59}px !important; --safe-area-inset-bottom: ${pad ? 20 : 34}px !important; }`
+        const [top, side, bottom] = pad ? [24, 0, 20] : window.innerWidth > window.innerHeight ? [0, 59, 21] : [59, 0, 34]
+        style.textContent = `:root { --safe-area-inset-top: ${top}px !important; --safe-area-inset-bottom: ${bottom}px !important; --safe-area-inset-left: ${side}px !important; --safe-area-inset-right: ${side}px !important; }`
         document.head.append(style)
       }
       if (document.head) safe()

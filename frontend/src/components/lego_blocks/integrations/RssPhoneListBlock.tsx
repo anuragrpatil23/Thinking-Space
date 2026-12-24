@@ -152,7 +152,7 @@ export default function RssPhoneListBlock(props: Props) {
             : <APP_ICONS.refresh className="h-5 w-5 text-muted-foreground" style={{ opacity: pull, transform: `rotate(${pull * 270}deg)` }} />}
         </div>
       )}
-      <div ref={scrollerRef} className="h-full overflow-y-auto overscroll-contain bg-background pb-[calc(env(safe-area-inset-bottom,0px)+7rem)]">
+      <div ref={scrollerRef} className="h-full overflow-y-auto overscroll-contain bg-background pb-[calc(var(--ltm-safe-bottom,0px)+7rem)]">
         <PhoneLargeTitleBlock
           title={props.title}
           compactTitle={props.compactTitle}
@@ -226,7 +226,7 @@ export default function RssPhoneListBlock(props: Props) {
 
       {/* Select, and "Remove read articles": their answers at the bottom, over the list and clear of the tab bar */}
       {(selecting || removal) && (
-        <div className="absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+5.25rem)] z-30 flex items-center gap-1 rounded-panel bg-card px-3 py-1.5 shadow-float ltm-opens">
+        <div className="absolute inset-x-3 bottom-[calc(var(--ltm-safe-bottom,0px)+5.25rem)] z-30 flex items-center gap-1 rounded-panel bg-card px-3 py-1.5 shadow-float ltm-opens">
           {removal ? (
             <>
               <span className="min-w-0 flex-1 truncate text-body text-muted-foreground">{removal.picks.size === 0 ? 'Nothing to remove' : `${removal.picks.size} will go`}</span>

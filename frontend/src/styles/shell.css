@@ -4,10 +4,6 @@
   .ltm-app-shell {
     @apply h-dvh min-h-dvh flex w-full max-w-full flex-col overflow-hidden bg-background;
     position: relative;
-    --ltm-safe-top: var(--safe-area-inset-top);
-    --ltm-safe-right: var(--safe-area-inset-right);
-    --ltm-safe-bottom: var(--safe-area-inset-bottom);
-    --ltm-safe-left: var(--safe-area-inset-left);
     --ltm-shell-inset: clamp(0.16rem, 0.46vw, 0.38rem);
     --ltm-shell-gap: clamp(0.5rem, 0.9vw, 0.85rem);
     --ltm-shell-surface-radius: calc(var(--radius) + 0.45rem);

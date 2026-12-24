@@ -24,6 +24,7 @@ final class RootShellViewController: UIViewController {
     private var personalTabsCancellable: AnyCancellable?
     private var optionalNavItemsCancellable: AnyCancellable?
     private var topBarDarkCancellable: AnyCancellable?
+    private var pageColorCancellable: AnyCancellable?
     private var bottomChromeHeightConstraint: NSLayoutConstraint?
 
     // MARK: - Rail / drawer state
@@ -203,6 +204,13 @@ final class RootShellViewController: UIViewController {
         } else {
             embedBridgeFullscreen()
         }
+
+        pageColorCancellable = chromeState.$topScrimColor
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] color in
+                self?.bridgeVC.showPageColor(color.map { UIColor($0) })
+            }
 
         // Single source of truth for native dark mode: flip the trait on the
         // ROOT view whenever the web reports the surface is dark. Every native

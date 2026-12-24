@@ -130,8 +130,8 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
         data-ltm-sheet="" style={{
           width: `min(92vw, ${sheet.width}px)`,
           animation: 'ltm-transcript-slideover-in 220ms cubic-bezier(0.22, 1, 0.36, 1)',
-          paddingTop: 'env(safe-area-inset-top)',
-          paddingBottom: 'env(safe-area-inset-bottom)',
+          paddingTop: 'var(--ltm-safe-top,0px)',
+          paddingBottom: 'var(--ltm-safe-bottom,0px)',
         }}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/40 px-5 py-3">

@@ -120,9 +120,9 @@ export default function EpubDocumentBlock({
   const place = useEpubReadingPositionBlock(path, !loadFile)
   const { location, pageSide, arrive, getHere, getFraction } = useEpubLocationBlock(path, place)
   const { backPercent, rememberPlace, forgetPlaces, goBack } = useEpubBackPlacesBlock({ viewRef, place, getFraction })
-  const { prefs, applyPrefs, paperTheme, setPaperTheme, look, themeScopeRef } = useEpubLookBlock()
+  const { prefs, applyPrefs, paperTheme, setPaperTheme, look, isDark, themeScopeRef } = useEpubLookBlock()
   const surfaceVisible = useRouteActivityBlock()
-  const { focusMode, toggleFocusMode, leaveFocusMode } = useReaderFocusModeBlock({ darkPage: look === 'night' })
+  const { focusMode, toggleFocusMode, leaveFocusMode } = useReaderFocusModeBlock({ paper: look })
 
   /* What the Apple Pencil does (draw, highlight, erase), shared with the PDF
      reader: one choice for both formats. */
@@ -216,7 +216,8 @@ export default function EpubDocumentBlock({
       onPointerDownCapture={place.touch}
       onWheelCapture={place.touch}
       className={cn('flex min-h-0 flex-col overflow-hidden', focusMode ? 'fixed inset-0 z-[70]' : 'relative h-full', className)}
-      style={{ background: DESK_BLOCK[look] }}
+      /* On an iPhone or iPad the desk is what stands behind the clock: never white in a dark app. */
+      style={{ background: DESK_BLOCK[isDark && !isElectron() ? 'night' : look] }}
     >
       {/* The window still needs a handle while the book owns all of it. */}
       {focusMode && isElectron() && (

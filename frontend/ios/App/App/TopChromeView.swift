@@ -608,6 +608,8 @@ struct BottomChromeView: View {
 
                 if state.syncActive, state.syncTotal > 0 {
                     Text("\(state.syncCompleted)/\(state.syncTotal)")
+                                .lineLimit(1)
+                                .fixedSize()
                         .font(.system(size: 11, weight: .medium).monospacedDigit())
                         .foregroundStyle(.secondary)
                         .transition(.scale(scale: 0.8).combined(with: .opacity))
@@ -888,6 +890,8 @@ struct BottomChromeView: View {
 
                         if !collapsed, state.syncTotal > 0 {
                             Text("\(state.syncCompleted)/\(state.syncTotal)")
+                                .lineLimit(1)
+                                .fixedSize()
                                 .font(.system(size: 11, weight: .medium).monospacedDigit())
                                 .foregroundStyle(.secondary)
                                 .transition(.opacity)

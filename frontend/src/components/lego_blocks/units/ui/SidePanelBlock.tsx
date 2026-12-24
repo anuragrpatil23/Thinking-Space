@@ -76,7 +76,7 @@ export function SidePanelBlock({
         </div>
       </header>
       <div className={wide ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain bg-ground p-4' : 'flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-5 py-5'}>{children}</div>
-      {footer && <footer className="shrink-0 border-t border-border/60 px-5 py-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">{footer}</footer>}
+      {footer && <footer className="shrink-0 border-t border-border/60 px-5 py-3 pb-[max(var(--ltm-safe-bottom,0px),0.75rem)]">{footer}</footer>}
     </SheetFrameBlock>
   )
 }

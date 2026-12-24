@@ -9,6 +9,7 @@
     "app:identity": "node scripts/app-identity.cjs",
     "look": "node scripts/look/look.mjs",
     "look:app": "node scripts/look-app/look-app.mjs",
+    "look:ios": "node scripts/look-ios/look-ios.mjs",
     "build": "npm run sync:excalidraw-fonts && vite build",
     "build:web": "npm run sync:excalidraw-fonts && tsc && vite build",
     "build:electron": "npm run sync:excalidraw-fonts && BUILD_TARGET=electron vite build",

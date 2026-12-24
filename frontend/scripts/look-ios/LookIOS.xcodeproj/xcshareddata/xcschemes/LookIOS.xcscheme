@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme version = "1.7">
+   <BuildAction parallelizeBuildables = "YES" buildImplicitDependencies = "YES"></BuildAction>
+   <TestAction buildConfiguration = "Debug">
+      <Testables>
+         <TestableReference skipped = "NO" parallelizable = "NO">
+            <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "10C010500000000000000006" BuildableName = "LookUITests.xctest" BlueprintName = "LookUITests" ReferencedContainer = "container:LookIOS.xcodeproj"></BuildableReference>
+         </TestableReference>
+      </Testables>
+   </TestAction>
+</Scheme>
