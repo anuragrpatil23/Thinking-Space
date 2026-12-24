@@ -187,7 +187,6 @@ interface SyncEntriesParams {
   autoHealEnabled: boolean
   parentKeyToPath?: Map<string, string>
   onProgress?: (completed: number) => void
-  skipIfUpdatedAtMatches?: Map<string, string>
   /** Called with files that are done, after their notes and links are written; never with one that failed. */
   onProcessed?: (entries: VaultEntry[], copyOf: ReadonlyMap<string, string>) => Promise<void>
   /** Which of these files something else (a save) brought up to date since they were read here. */
@@ -302,7 +301,7 @@ function readBatchBlock({ fs, alreadyRead }: SyncEntriesParams, batch: VaultEntr
 
 /** One file's text, made into the note and the links that wait to be written. */
 async function takeNoteBlock(params: SyncEntriesParams, entry: VaultEntry, text: string, waiting: ReturnType<typeof waitingWritesBlock>, result: SyncResult): Promise<void> {
-  const { fs, candidatePaths, autoHealEnabled, parentKeyToPath, skipIfUpdatedAtMatches } = params
+  const { fs, candidatePaths, autoHealEnabled, parentKeyToPath } = params
   let content = text
   const collectLinks = () => {
     waiting.linkSources.push(entry.path)
@@ -319,22 +318,6 @@ async function takeNoteBlock(params: SyncEntriesParams, entry: VaultEntry, text:
     collectLinks() // it has no row, but a rename must find its links
     result.skippedFiles++
     return
-  }
-
-  // iCloud-aware fast path: if the file's frontmatter `updated_at` matches
-  // what we already cached for this path, skip the full parse + upsert.
-  // iCloud frequently bumps mtimes when it re-materializes files in the
-  // background, which would otherwise force a redundant reparse on every
-  // focus event.
-  if (skipIfUpdatedAtMatches && skipIfUpdatedAtMatches.size > 0) {
-    const cachedUpdatedAt = skipIfUpdatedAtMatches.get(entry.path)
-    if (cachedUpdatedAt) {
-      const fileUpdatedAt = peekFrontmatterUpdatedAt(content)
-      if (fileUpdatedAt && fileUpdatedAt === cachedUpdatedAt) {
-        result.skippedFiles++
-        return
-      }
-    }
   }
 
   const note = parseNote(content)
@@ -443,17 +426,6 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
 // Fast key extractor for the full-sync prepass: avoids a full YAML parse.
 // Matches a top-level `key: <value>` line inside the leading frontmatter block.
 const FRONTMATTER_KEY_RE = /^key:\s*["']?([^"'\n]+?)["']?\s*$/m
-
-// Fast `updated_at` peek used by incremental sync to skip work on files whose
-// content is unchanged despite a new mtime (common on iCloud-backed vaults
-// where iCloud re-materializes files in the background).
-const FRONTMATTER_UPDATED_AT_RE = /^updated_at:\s*["']?([^"'\n]+?)["']?\s*$/m
-
-function peekFrontmatterUpdatedAt(content: string): string | null {
-  if (!hasFrontmatter(content)) return null
-  const match = FRONTMATTER_UPDATED_AT_RE.exec(content)
-  return match?.[1]?.trim() ?? null
-}
 
 // A note's own id, read without parsing it: what tells a moved note from a new one.
 const FRONTMATTER_UUID_RE = /^uuid:\s*["']?([^"'\n]+?)["']?\s*$/m

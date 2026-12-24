@@ -119,6 +119,15 @@ describe('coming back after a sync that finished', () => {
     expect(await getNodeByPath('notes/n2.md')).toBeUndefined()
   })
 
+  it('finds an edit made while the app was closed that left updated_at as it was', async () => {
+    const task = (status: string) => `---\nuuid: t\nkey: t\ntitle: Task\ntype: task\nstatus: ${status}\nupdated_at: "2026-01-01T00:00:00Z"\n---\n`
+    const vault = createDiskVaultBlock({ 'notes/t.md': task('active') })
+    await smartSync(vault.fs)
+    vault.put('notes/t.md', task('completed'))
+    await comeBack(vault)
+    expect((await getNodeByPath('notes/t.md'))?.status).toBe('completed')
+  })
+
   it('finds a change that iCloud brought in late, with a time before the last sync', async () => {
     const vault = bigVault()
     await smartSync(vault.fs)

@@ -2,10 +2,7 @@
  * Changed-paths sync — brings the IndexedDB cache up to date for a known set of
  * files, without walking the vault.
  *
- * It leaves the cache as `incrementalSync` would for the same change, with one
- * difference: that sync passes over a file whose `updated_at` is unchanged,
- * because iCloud touches files nobody edited. Here the file is known to have
- * changed, so it is always read.
+ * It leaves the cache as `incrementalSync` would for the same change.
  *
  * What it must not do is make a later whole-vault sync miss something:
  * - The last-sync time stays. It says the whole vault was looked at then, and

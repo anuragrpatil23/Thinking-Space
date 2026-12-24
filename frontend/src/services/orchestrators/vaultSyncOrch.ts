@@ -16,7 +16,6 @@ import {
   bulkDeleteNodesByPaths,
   bulkDeleteLinksForFiles,
   getAllFilePaths,
-  getNodesByPaths,
   clearAll,
   clearAllLinks,
   getNodeCount,
@@ -387,20 +386,6 @@ async function runIncrementalSync(
   await replaceVaultFileIndex(asUnprocessed(allRecords, new Set(updatedEntries.map(e => e.path))))
   setVaultIndexTrustMarker(true)
 
-  // Build a path -> cached updated_at map so syncEntries can skip files whose
-  // content is unchanged even though the OS bumped their mtime (typical on
-  // iCloud-backed vaults). Not for a moved file, whose links must be rebuilt at the
-  // new path, nor for one a sync began and did not finish: its note can be in the
-  // cache without its links. Nor for a note without a uuid: the app never wrote that
-  // time, and who edits such a note mostly leaves it as it was. Nor for one whose key is another note's: that key can be free now.
-  const cachedNodes = await getNodesByPaths(updatedEntries
-    .map(entry => entry.path)
-    .filter(path => !movedNewPaths.has(path) && indexed.get(path)?.size !== UNPROCESSED_FILE_SIZE))
-  const cachedUpdatedAtByPath = new Map<string, string>()
-  for (const [path, node] of cachedNodes) {
-    if (node.updatedAt && node.uuid && !node.takenKey) cachedUpdatedAtByPath.set(path, node.updatedAt)
-  }
-
   const movedCount = movedNewPaths.size
   activity.update({
     total: updatedEntries.length,
@@ -413,6 +398,8 @@ async function runIncrementalSync(
           deletedCount ? `${deletedCount} removed` : null,
         ].filter(Boolean).join(', '),
   })
+  // Every file whose time or size changed is read in full, an unchanged `updated_at` or not: an agent or another
+  // editor mostly leaves that as it was, and iCloud, which touches files nobody edited, costs one reading each.
   // Incremental sync: skip the full-vault prepass and rely on getNodeByKey lookups
   // against IndexedDB for parent path resolution. Scanning every file here would
   // defeat the purpose of incremental sync.
@@ -425,7 +412,6 @@ async function runIncrementalSync(
     linksStartEmpty: false,
     autoHealEnabled,
     onProgress: (completed) => activity.update({ completed }),
-    skipIfUpdatedAtMatches: cachedUpdatedAtByPath,
     onProcessed: markProcessed,
     findNewer: findProcessedMeanwhile,
   })
