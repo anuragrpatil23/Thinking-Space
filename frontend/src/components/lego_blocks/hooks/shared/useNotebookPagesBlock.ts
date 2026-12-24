@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { isSameOrChildPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import type { NotebookEntry } from '@/components/lego_blocks/hooks/shared/useNotebookEntriesBlock'
 
 /** All pages in one scroll with a list beside it, or one page picked from a grid. */
@@ -131,7 +132,7 @@ export function useNotebookPagesBlock({ folderPath, entries, fileEntries, onOpen
   }, [displayPath, fileEntries, showSinglePage])
 
   const handleDocumentOpenPath = useCallback((path: string) => {
-    if (path.startsWith(folderPath)) {
+    if (isSameOrChildPathBlock(path, folderPath)) {
       setSelectedPagePath(path)
       setActivePagePath(path)
     } else {

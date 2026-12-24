@@ -10,7 +10,7 @@ const MEMORIZE_MIN_MS = 10 * 60_000
 
 /* The time spent memorizing a note in the ruled notebook, written to the note
    when it is left. */
-export function useMemorizingTimeBlock({ path, content, change }: { path: string } & Pick<RuledNotebookFileBlock, 'content' | 'change'>): void {
+export function useMemorizingTimeBlock({ path, showing, content, change }: { path: string; /** Not behind another tab of the app. */ showing: boolean } & Pick<RuledNotebookFileBlock, 'content' | 'change'>): void {
   /* Memorization is measured in ACTIVE time, not wall-clock-since-open: we only
      accumulate while this window is focused + visible, so a notebook left open
      in the background (or forgotten for days) doesn't inflate the session.
@@ -20,6 +20,8 @@ export function useMemorizingTimeBlock({ path, content, change }: { path: string
   const memorizeFirstActiveRef = useRef<Date | null>(null)
   const activeMsRef = useRef(0)
   const segmentStartRef = useRef<number | null>(null)
+  const showingRef = useRef(showing)
+  showingRef.current = showing
 
   const pauseMemorizeActive = useCallback(() => {
     if (segmentStartRef.current !== null) {
@@ -29,7 +31,7 @@ export function useMemorizingTimeBlock({ path, content, change }: { path: string
   }, [])
 
   const resumeMemorizeActive = useCallback(() => {
-    if (segmentStartRef.current !== null) return
+    if (segmentStartRef.current !== null || !showingRef.current) return
     // Visibility is the reliable cross-platform signal — it fires on iPad/iOS
     // (background, tab switch, screen lock) where window focus events are flaky.
     // Desktop app-switching (window stays visible but loses focus) is covered by
@@ -38,6 +40,11 @@ export function useMemorizingTimeBlock({ path, content, change }: { path: string
     segmentStartRef.current = Date.now()
     if (memorizeFirstActiveRef.current === null) memorizeFirstActiveRef.current = new Date()
   }, [])
+
+  useEffect(() => {
+    if (showing) resumeMemorizeActive()
+    else pauseMemorizeActive()
+  }, [pauseMemorizeActive, resumeMemorizeActive, showing])
 
   const commitMemorizedSession = useCallback(async () => {
     if (content === null) return

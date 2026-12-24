@@ -92,6 +92,7 @@ export default function InkOverlayBlock({
   const containerRef = useRef<HTMLDivElement | null>(null)
   const liveStrokeRef = useRef<LiveStroke | null>(null)
   const activePointerIdRef = useRef<number | null>(null)
+  const activeIsTouchRef = useRef(false)
   const eraserCursorRef = useRef<{ x: number; y: number } | null>(null)
   const erasedIdsRef = useRef<Set<string>>(new Set())
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -215,6 +216,10 @@ export default function InkOverlayBlock({
 
   const handlePointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     if (!enabled || (penOnly && event.pointerType === 'touch')) return
+    /* One stroke at a time. A palm that comes down while the Pencil writes leaves the
+       stroke alone; a Pencil that comes down after the palm takes over from it. */
+    const active = activePointerIdRef.current
+    if (active !== null && active !== event.pointerId && !(activeIsTouchRef.current && event.pointerType === 'pen')) return
     /* Accept pen, mouse, and touch when annotation mode is on — palm
        rejection (`pointerType === 'pen'` only) costs us the ability to
        test on laptop/finger, more painful than the occasional palm
@@ -224,6 +229,7 @@ export default function InkOverlayBlock({
     event.preventDefault()
     container.setPointerCapture(event.pointerId)
     activePointerIdRef.current = event.pointerId
+    activeIsTouchRef.current = event.pointerType === 'touch'
     const rect = container.getBoundingClientRect()
     const x = event.clientX - rect.left
     const y = event.clientY - rect.top
