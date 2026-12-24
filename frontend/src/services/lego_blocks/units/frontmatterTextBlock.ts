@@ -47,6 +47,17 @@ export function frontmatterSourceBlock(content: string): string {
   return content.trimStart().startsWith('---') ? content : ''
 }
 
+/** Whether the text between two lines of dashes is properties, and not a piece of the note under a line. */
+export function isPropertiesTextBlock(text: string): boolean {
+  if (!text.trim()) return true
+  try {
+    const parsed = yaml.load(text)
+    return parsed === undefined || parsed === null || (typeof parsed === 'object' && !Array.isArray(parsed))
+  } catch {
+    return false
+  }
+}
+
 export function frontmatterBlockToYamlText(frontmatterBlock: string): string {
   if (!frontmatterBlock) return ''
   const normalized = frontmatterBlock.replace(/\r\n/g, '\n')

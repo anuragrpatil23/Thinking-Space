@@ -1,5 +1,5 @@
-import yaml from 'js-yaml'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { isPropertiesTextBlock } from '@/services/lego_blocks/units/frontmatterTextBlock'
 import { writeNotebookSidecarBlock } from '@/services/lego_blocks/integrations/notebookSidecarBlock'
 
 /**
@@ -16,23 +16,12 @@ export function updateSortOrderInContentBlock(content: string, sortOrder: number
   const close = /^---[ \t]*$/m.exec(content.slice(start).replace(/\r/g, ' '))
   if (!close) return content
   const fields = content.slice(start, start + close.index)
-  if (!isFieldsBlock(fields)) return content
+  if (!isPropertiesTextBlock(fields)) return content
 
   const changed = /^sort_order\s*:/m.test(fields)
     ? fields.replace(/^sort_order\s*:.*$/m, line)
     : `${fields}${line}${open[1]}`
   return `${open[0]}${changed}${content.slice(start + close.index)}`
-}
-
-/** Whether the text between two lines of dashes is properties, and not a piece of the note. */
-function isFieldsBlock(text: string): boolean {
-  if (!text.trim()) return true
-  try {
-    const parsed = yaml.load(text)
-    return parsed === undefined || parsed === null || (typeof parsed === 'object' && !Array.isArray(parsed))
-  } catch {
-    return false
-  }
 }
 
 async function writeSortOrderToFile(path: string, sortOrder: number): Promise<void> {

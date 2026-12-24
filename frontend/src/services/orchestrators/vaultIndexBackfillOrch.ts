@@ -15,6 +15,8 @@
 
 import { v4 as uuidv4 } from 'uuid'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { isPropertiesTextBlock } from '@/services/lego_blocks/units/frontmatterTextBlock'
+import { restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
 import { smartSync } from '@/services/orchestrators/vaultSyncOrch'
 
 export interface VaultUuidBackfillResult {
@@ -42,13 +44,12 @@ function isExcluded(path: string): boolean {
 /**
  * Insert a `uuid:` into the file's leading frontmatter block, preserving every
  * other byte. Returns the new content, or null when there's nothing to do:
- *  - the file has no leading `---` frontmatter block, or
+ *  - the file has no leading `---` frontmatter block (a text between two lines is none), or
  *  - it already carries a non-empty uuid.
  * An existing-but-empty `uuid:` line is filled in place; otherwise a new line is
  * inserted right after the opening fence.
  */
 export function stampUuidInFrontmatter(content: string, uuid: string = uuidv4()): string | null {
-  const usesCRLF = content.includes('\r\n')
   const lines = content.split(/\r?\n/)
 
   // Locate the opening fence — the first non-blank line must be `---`.
@@ -65,12 +66,12 @@ export function stampUuidInFrontmatter(content: string, uuid: string = uuidv4())
   for (let i = open + 1; i < lines.length; i += 1) {
     if (lines[i].trim() === '---') { close = i; break }
   }
-  if (close === -1) return null
+  if (close === -1 || !isPropertiesTextBlock(lines.slice(open + 1, close).join('\n'))) return null
 
   // Look for an existing uuid line inside the block.
   let uuidLineIndex = -1
   for (let i = open + 1; i < close; i += 1) {
-    if (/^\s*uuid\s*:/.test(lines[i])) { uuidLineIndex = i; break }
+    if (/^uuid\s*:/.test(lines[i])) { uuidLineIndex = i; break }
   }
 
   if (uuidLineIndex !== -1) {
@@ -81,7 +82,7 @@ export function stampUuidInFrontmatter(content: string, uuid: string = uuidv4())
     lines.splice(open + 1, 0, `uuid: "${uuid}"`)
   }
 
-  return lines.join(usesCRLF ? '\r\n' : '\n')
+  return restoreLineEndingsBlock(content, lines.join('\n'))
 }
 
 async function runWithConcurrency<T>(
