@@ -23,23 +23,18 @@ describe('useTypingOnOpenBlock', () => {
   beforeEach(() => { focus.mockClear(); vi.stubGlobal('requestAnimationFrame', (run: () => void) => { run(); return 0 }) })
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); document.body.replaceChildren() })
 
-  it('waits for the note to be read and for the editor, whichever is last', () => {
+  it('takes it as soon as the editor is there, and puts the caret after the note once that is read', () => {
     const { rerender } = render(at({ ready: false }))
-    act(() => page.onEditorReady())
     expect(focus).not.toHaveBeenCalled()
+    act(() => page.onEditorReady())
+    expect(focus).toHaveBeenCalledTimes(1)
     rerender(at())
-    expect(focus).toHaveBeenCalledTimes(1)
-    cleanup(); focus.mockClear()
-    render(at())
-    expect(focus).not.toHaveBeenCalled()
-    act(() => page.onEditorReady())
-    expect(focus).toHaveBeenCalledTimes(1)
+    expect(focus).toHaveBeenCalledTimes(2)
   })
 
   it('takes it once a visit, again on the way back, and when asked', () => {
     const { rerender } = render(at())
     act(() => page.onEditorReady())
-    rerender(at({ ready: false }))
     rerender(at())
     expect(focus).toHaveBeenCalledTimes(1)
     rerender(at({ active: false }))

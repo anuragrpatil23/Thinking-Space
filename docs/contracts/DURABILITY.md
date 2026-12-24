@@ -34,6 +34,7 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 - A durable draft is plain markdown at a predictable path, its header naming target and provenance; never JSON or a blob. Recovery must never depend on the software that crashed.
 - One journal holds one document.
 - The journal is driven by changes, never by a periodic timer, and its writes coalesce.
+- Typing never waits for a read: what is typed when the file arrives is joined below it (`typeOntoContentBlock`).
 - Never assign a read-back to the buffer: rebase onto it (`rebaseBufferOntoWriteBlock`). Resolve the journal only when the buffer equals the disk.
 - A failed save retries with backoff, 2 s doubling to 30 s; never in To Do mode.
 - Work whose save failed on the way out is kept: a board on the device, text and tables as a draft New Note offers (`keepTextAsDraftBlock`).
@@ -74,6 +75,12 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 - The decisions live in `noteComposerBlock`, where they are tested, not inline.
 
 ## Why, and the details
+
+### Typing while a note is read
+
+The editor takes over a changed text only once typing rests. A key that comes
+from an editor still behind the page is replayed onto the page's text, never
+put in its place. Nothing is saved before the file has been read.
 
 ### Restoring a draft
 
