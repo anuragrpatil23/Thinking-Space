@@ -249,8 +249,7 @@ export default function CanvasSurfaceOrch({
           top: 0,
           width: worldWidth,
           height: worldHeight,
-          // Not translate3d: that alone keeps the whole board a layer of its own at rest, and all over it others.
-          transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
+          transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`, // not translate3d: a layer for good (weak-computers.md)
           transformOrigin: '0 0',
           willChange: settling ? 'transform' : 'auto',
           borderRadius: isIos ? 0 : 16,
