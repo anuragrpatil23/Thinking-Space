@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { CircleHelp, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { ZoomCornerBlock } from '@/components/lego_blocks/units/ui/ZoomCornerBlock'
 import { fitClearOfCornerBlock } from '@/services/lego_blocks/units/zoomCornerFitBlock'
@@ -16,7 +16,7 @@ const CONTROLS_PX = 145
 const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 
 /** What stands round a drawing in place of Excalidraw's own zoom, "?" and menu button, which lay over its
- *  shapes: the zoom corner every surface has, and, when it is read, Find and Help among the header's icons.
+ *  shapes: the zoom corner every surface has, and, when it is read, Find among the header's icons.
  *  A drawing whose file keeps no view opens whole, beside the corner, until a hand moves it. */
 export function ExcalidrawViewToolsBlock({ api, bounds, size, container, editable, compact, minFitZoom, keepsOwnView, onFit, map, mapSize, toolsHost }: {
   api: ExcalidrawCanvasApiBlock | null
@@ -93,7 +93,6 @@ export function ExcalidrawViewToolsBlock({ api, bounds, size, container, editabl
   }, [api, size.height, size.width])
 
   const find = () => { handSeen.current = true; api?.updateAppStateBlock({ openSidebar: { name: 'default', tab: 'search' }, openDialog: null }) }
-  const help = () => api?.updateAppStateBlock({ openDialog: { name: 'help' } })
 
   return (
     <>
@@ -101,10 +100,7 @@ export function ExcalidrawViewToolsBlock({ api, bounds, size, container, editabl
         ? map && <div className="absolute right-3 z-30 rounded-lg border border-border bg-card/95 p-1 shadow-sm" style={{ bottom: `calc(var(--ltm-safe-bottom, 0px) + ${editable ? '5rem' : '0.5rem'})` /* over Excalidraw's bar, not on its undo and redo */ }}>{map}</div>
         : <ZoomCornerBlock scale={zoom} minScale={MIN_ZOOM} maxScale={MAX_ZOOM} onZoomOut={() => zoomTo(zoom - ZOOM_STEP)} onZoomIn={() => zoomTo(zoom + ZOOM_STEP)} onReset={() => zoomTo(1)} map={map} className={editable && isNarrow ? 'bottom-20' : undefined} />}
       {!editable && toolsHost && createPortal(
-        <>
-          <IconButtonBlock size="sm" side="bottom" icon={Search} label="Find in the drawing" onClick={find} />
-          <IconButtonBlock size="sm" side="bottom" icon={CircleHelp} label="Drawing help" onClick={help} />
-        </>,
+        <IconButtonBlock size="sm" side="bottom" icon={Search} label="Find in the drawing" onClick={find} />,
         toolsHost,
       )}
     </>
