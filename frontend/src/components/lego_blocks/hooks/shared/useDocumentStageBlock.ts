@@ -74,11 +74,17 @@ export function useDocumentStageBlock({ onPhone, routeOverride }: {
     () => (routeFile ? mountDocumentBlock([], routeFile, 'view') : []),
   )
 
+  // Only when the address itself changes. It changes a moment after something
+  // is opened here, and until then the old address must not bring back what was
+  // just closed, renamed or deleted.
   useEffect(() => {
-    if (shown.file === routeFile && shown.notebook === routeNotebook && shown.ruledNotebook === routeRuledNotebook) return
-    if (routeFile && routeFile !== shown.file) setDocuments(prev => mountDocumentBlock(prev, routeFile, 'view'))
-    setShown({ file: routeFile, notebook: routeNotebook, ruledNotebook: routeRuledNotebook })
-  }, [shown, routeFile, routeNotebook, routeRuledNotebook])
+    if (routeFile) setDocuments(prev => mountDocumentBlock(prev, routeFile, 'view'))
+    setShown(prev => (
+      prev.file === routeFile && prev.notebook === routeNotebook && prev.ruledNotebook === routeRuledNotebook
+        ? prev
+        : { file: routeFile, notebook: routeNotebook, ruledNotebook: routeRuledNotebook }
+    ))
+  }, [routeFile, routeNotebook, routeRuledNotebook])
 
   // The Feed has its own page: old links to it, or to an article, go there.
   const feedItem = params.get(RSS_ITEM_QUERY_PARAM)?.trim() || null

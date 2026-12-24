@@ -103,9 +103,9 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
         await revealVaultPathOrch(path)
         return true
       },
-      onRenamePath: async (path, kind, nextName) => {
+      onRenamePath: async (path, _kind, nextName) => {
         const nextPath = await renameVaultPathOrch(path, nextName)
-        if (kind === 'file') followMove(path, nextPath)
+        followMove(path, nextPath)
         tellAppOfFileChange()
         return nextPath
       },
