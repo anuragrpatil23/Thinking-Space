@@ -69,7 +69,7 @@ it('a note that has its place keeps it, and the same notes always come out the s
 })
 
 it('the canvas itself runs no round of the layout', () => {
-  const canvas = readFileSync(resolve(__dirname, '../src/components/lego_blocks/units/VaultGraphCanvasBlock.tsx'), 'utf8')
+  const canvas = readFileSync(resolve(__dirname, '../src/components/lego_blocks/units/vaultGraphDrawingBlock.ts'), 'utf8')
   expect(canvas).toContain('.warmupTicks(0)')
   expect(canvas).toContain('.cooldownTicks(0)')
   expect(canvas).not.toMatch(/d3Force|d3-force/)

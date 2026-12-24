@@ -4,9 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import { X } from 'lucide-react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
-import VaultGraphCanvasBlock, {
-  type VaultGraphEmphasis,
-} from '@/components/lego_blocks/units/VaultGraphCanvasBlock'
+import VaultGraphCanvasBlock from '@/components/lego_blocks/units/VaultGraphCanvasBlock'
+import type { VaultGraphEmphasis } from '@/components/lego_blocks/units/vaultGraphViewBlock'
 import { loadVaultGraph, type VaultGraphData, type VaultGraphNode } from '@/services/orchestrators/vaultGraphOrch'
 import { selectGraphNodesForChainsBlock } from '@/services/lego_blocks/integrations/vaultGraphBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'

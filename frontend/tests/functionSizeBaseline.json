@@ -100,7 +100,6 @@
  "src/components/lego_blocks/units/ReadingMarkActionBarBlock.tsx › ReadingMarkActionBarBlock": 158,
  "src/components/lego_blocks/units/StarfieldBlock.tsx › Starfield": 190,
  "src/components/lego_blocks/units/TranscriptViewBlock.tsx › TranscriptViewBlock": 235,
- "src/components/lego_blocks/units/VaultGraphCanvasBlock.tsx › VaultGraphCanvasBlock": 798,
  "src/components/lego_blocks/units/epubPageFlipBlock.ts › flipEpubPageBlock": 358,
  "src/components/lego_blocks/units/pdfSidewaysPullBlock.ts › createPdfSidewaysPullBlock": 160,
  "src/components/lego_blocks/units/ui/ChartCanvasBlock.tsx › ChartCanvasBlock": 220,

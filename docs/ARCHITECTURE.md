@@ -118,7 +118,7 @@ the parsed-session shape changes.**
 ### Vault graph
 `vaultGraphOrch.ts` merges Dexie links, git file births, and AI-session heat into a
 force-directed map (`/vault-graph`). The force-graph vendor is dynamically imported in
-`VaultGraphCanvasBlock` only (startup contract).
+`useVaultGraphDrawingBlock` only (startup contract).
 
 ### Agent capabilities
 Typed operation registry (`capabilityRegistryOrch.ts`, 55+ ops) routed through

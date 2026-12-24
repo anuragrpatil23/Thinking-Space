@@ -5,10 +5,8 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useNavigate } from 'react-router-dom'
 import { Activity, Flame, Info } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import VaultGraphCanvasBlock, {
-  vaultGraphEmphasisMatch,
-  type VaultGraphEmphasis,
-} from '@/components/lego_blocks/units/VaultGraphCanvasBlock'
+import VaultGraphCanvasBlock from '@/components/lego_blocks/units/VaultGraphCanvasBlock'
+import { vaultGraphEmphasisMatch, type VaultGraphEmphasis } from '@/components/lego_blocks/units/vaultGraphViewBlock'
 import { VaultGraphFolderMenuBlock } from '@/components/lego_blocks/units/VaultGraphFolderMenuBlock'
 import VaultGraphTimelineBlock from '@/components/lego_blocks/units/VaultGraphTimelineBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
