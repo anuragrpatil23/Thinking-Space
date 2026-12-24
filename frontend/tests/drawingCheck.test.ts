@@ -3,7 +3,7 @@ import { crc32, deflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { DRAWING_BLANK_BELOW_BLOCK, drawingReportBlock, drawnShareBlock, overlappingDrawingTextsBlock, readPngBlock, type DrawingCheckFindings } from '@/services/lego_blocks/units/drawingCheckBlock'
 import { runDrawingCapabilityBlock } from '@/services/lego_blocks/units/drawingCapabilityBlock'
-import { resolveCommandShortcut } from '../scripts/agent/capabilityRunner'
+import { resolveCommandShortcut } from '../scripts/agent/commandLineArgs'
 
 const text = (t: string, x0: number, y0: number, x1: number, y1: number) => ({ text: t, lines: [{ x0, y0, x1, y1 }], cut: false })
 

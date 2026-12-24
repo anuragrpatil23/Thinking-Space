@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { appCss, appCssFiles } from './appCss'
 import { themePictureBlock } from '@/components/lego_blocks/units/settingsThemePreviewPaletteBlock'
 import { applyResolvedColorModeOrch, applyUIThemeOrch } from '@/services/orchestrators/uiThemeOrch'
 import { ALWAYS_DARK_THEMES_BLOCK, UI_THEME_OPTIONS_BLOCK } from '@/services/lego_blocks/units/uiThemeBlock'
@@ -47,8 +48,8 @@ describe('the themes', () => {
     const selection = [...read('themes/selection.css').matchAll(/([^{};]+)\{/g)].map(rule => rule[1].trim().replace(/\s+/g, ' ')).filter(rule => rule.startsWith(':root') && /\.ltm-(tile|picked)/.test(rule))
     const inside = [".dark[data-selection='white'] .ltm-tile", ".dark[data-selection='white'] .ltm-tile > *", ...selection, '.dark .ltm-popover', "[data-ltm-window='dark'] .ltm-window-part :is(.ltm-tile, .ltm-popover)", "[data-ltm-window='dark'] .ltm-window-part .ltm-popover, [data-ltm-window='dark'] .ltm-window-part .ltm-tile > *"]
     const found: string[] = []
-    for (const file of ['index.css', ...readdirSync(resolve(src, 'themes')).filter(name => name.endsWith('.css')).map(name => `themes/${name}`)]) {
-      for (const rule of read(file).matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
+    for (const { name: file, text } of appCssFiles().filter(({ name }) => !name.startsWith('themes/named/'))) {
+      for (const rule of text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
         if (inside.includes(rule[1].trim().replace(/\s+/g, ' '))) continue
         for (const [, name] of rule[2].matchAll(/(--[\w-]+):/g)) if (every.includes(name)) found.push(`${file}: ${rule[1].trim()} ${name}`)
       }
@@ -82,7 +83,7 @@ describe('the themes', () => {
 
   it('leave no fixed grey in the shell: scrollbars, guides, icons', () => {
     const greys: string[] = []
-    for (const rule of read('index.css').matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
+    for (const rule of appCss().matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
       if (!/\.ltm-(app-shell|shell|explorer|thinking-space|sidebar|tab)/.test(rule[1])) continue
       for (const line of rule[2].split(';')) {
         if (/shadow|gradient|mask|highlight/.test(line)) continue // light and shade, not a surface

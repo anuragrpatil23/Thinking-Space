@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { suggestedFoldersBlock } from '@/services/lego_blocks/units/noteComposerBlock'
+import { suggestedFoldersBlock } from '@/services/lego_blocks/units/noteDestinationsBlock'
 
 describe('suggestedFoldersBlock', () => {
   it('leads with the current folder and never repeats one', () => {

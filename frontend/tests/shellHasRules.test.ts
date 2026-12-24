@@ -1,6 +1,5 @@
-import { readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { appCss, appCssFiles } from './appCss'
 
 // Places stay mounted behind the screen (KeptLayerBlock, switching-places.md), aria-hidden, and
 // CSS has no notion of that: a rule on the shell's main that asks `:has(.something)` also finds
@@ -8,10 +7,8 @@ import { describe, expect, it } from 'vitest'
 // onto F9's Feed: main lost its top inset, so the Feed's title sat under the clock, and Home's
 // `scroll-snap-type: y mandatory` stayed on the one scroller every place shares.
 
-const SRC = join(__dirname, '..', 'src')
-const cssFiles = [join(SRC, 'index.css'), ...readdirSync(join(SRC, 'themes')).filter(f => f.endsWith('.css')).map(f => join(SRC, 'themes', f))]
-const rules = cssFiles.flatMap(file => {
-  const text = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const rules = appCssFiles().flatMap(({ name: file, text: written }) => {
+  const text = written.replace(/\/\*[\s\S]*?\*\//g, '')
   return [...text.matchAll(/([^{}]+)\{/g)].map(m => ({ file, selector: m[1].trim() }))
 })
 
@@ -41,7 +38,7 @@ describe("the shell's rules see only the place in front", () => {
     // only while main is the scroller: no rule may make the document or body scroll instead.
     const main = rules.find(rule => /^\s*\.ltm-app-main\s*$/.test(rule.selector.split(',').slice(-1)[0] ?? ''))
     expect(main, 'a rule for .ltm-app-main').toBeDefined()
-    const text = readFileSync(join(SRC, 'index.css'), 'utf8')
+    const text = appCss()
     expect(text).toMatch(/\.ltm-app-main\s*\{[^}]*overflow-y-auto/)
     const bodyScroll = rules.filter(rule => /(^|[\s,])(html|body)(\s*[,{]|$)/.test(rule.selector) && /capacitor-ios/.test(rule.selector))
     expect(bodyScroll).toEqual([])

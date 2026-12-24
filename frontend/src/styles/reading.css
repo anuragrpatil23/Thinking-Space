@@ -1,0 +1,231 @@
+/* Written text: how a note reads, the colours of code in it, and the editor that writes it. */
+
+@layer components {
+  .prose {
+    @apply text-foreground/90 leading-relaxed;
+  }
+  .prose h1 {
+    @apply text-2xl font-bold mt-6 mb-3 text-foreground;
+  }
+  .prose h2 {
+    @apply text-xl font-semibold mt-5 mb-2 text-foreground;
+  }
+  .prose h3 {
+    @apply text-lg font-semibold mt-4 mb-2 text-foreground;
+  }
+  .prose h4 {
+    @apply text-lead leading-6 font-semibold mt-3 mb-1 text-foreground;
+  }
+  /* Outline number beside a heading in the reading view. Generated content,
+     so it is never selected or copied with the heading and the markdown on
+     disk stays as written. */
+  .prose :is(h1, h2, h3, h4, h5, h6)[data-outline-label]::before {
+    content: attr(data-outline-label);
+    @apply mr-[0.6em] font-mono font-medium text-muted-foreground/70;
+    font-size: 0.78em;
+  }
+  .prose p {
+    @apply mb-3;
+  }
+  .prose ul, .prose ol {
+    @apply pl-5 mb-3;
+  }
+  .prose ul {
+    @apply list-disc;
+  }
+  .prose ol {
+    @apply list-decimal;
+  }
+  .prose li {
+    @apply mb-1;
+  }
+  .prose li input[type="checkbox"] {
+    @apply mr-1.5;
+  }
+  .prose blockquote {
+    @apply border-l-2 border-border pl-4 italic text-muted-foreground my-3;
+  }
+  .prose code {
+    @apply bg-muted px-1.5 py-0.5 rounded text-reading leading-5 font-mono;
+  }
+  .prose pre {
+    @apply bg-muted rounded-lg p-4 overflow-x-auto my-3;
+  }
+  .prose pre code {
+    @apply bg-transparent p-0;
+  }
+
+  /* Editor selection + selection-match tints.
+     
+     Both are derived from `--ltm-explorer-selected-color` — the accent the user
+     picks in Settings, already driving the explorer highlight and the focus
+     caret. Deriving them here makes caret, selection and echo one family
+     instead of three unrelated colours, and it means the editor follows a theme
+     change with no code involved.
+     
+     The hierarchy is deliberate: a match is the same fill as the live
+     selection at roughly half the alpha. A match is a secondary signal — "the
+     same word is also here" — and giving it equal weight to the thing you
+     actually selected is what made CodeMirror's lime default read as noise. */
+  :root {
+    --ltm-editor-selection: color-mix(in srgb, var(--ltm-explorer-selected-color, #c73773) 15%, transparent);
+    --ltm-editor-selection-idle: color-mix(in srgb, var(--ltm-explorer-selected-color, #c73773) 7%, transparent);
+    --ltm-editor-match: color-mix(in srgb, var(--ltm-explorer-selected-color, #c73773) 8%, transparent);
+    /* Find-in-note matches (⌘F and vault-search words): amber, the colour of
+       "found", kept apart from the accent so a match never reads as a
+       selection. The match being looked at is the same hue, stronger. */
+    --ltm-find-match: rgb(245 158 11 / 0.22);
+    --ltm-find-match-current: rgb(245 158 11 / 0.5);
+  }
+  /* Dark needs more of the accent to read at all: the same percentage over a
+     near-black ground lands far closer to the background than over white. */
+  .dark {
+    --ltm-editor-selection: color-mix(in srgb, var(--ltm-explorer-selected-color, #c73773) 30%, transparent);
+    --ltm-editor-selection-idle: color-mix(in srgb, var(--ltm-explorer-selected-color, #c73773) 15%, transparent);
+    --ltm-editor-match: color-mix(in srgb, var(--ltm-explorer-selected-color, #c73773) 17%, transparent);
+    --ltm-find-match: rgb(245 158 11 / 0.2);
+    --ltm-find-match-current: rgb(245 158 11 / 0.45);
+  }
+
+  /* Syntax highlighting for fenced code blocks in view mode (rehype-highlight
+     -> highlight.js token classes). Written against app tokens rather than
+     importing an hljs stylesheet: hljs ships light and dark as two files with
+     identical selectors, so shipping both would mean one permanently losing the
+     cascade, and neither matches a themed app.
+
+     The palette is deliberately low-saturation. A code block inside a note is
+     something you read past, not a terminal — the point is to separate strings
+     from keywords from comments, not to decorate. */
+  :root {
+    --ltm-hl-keyword: 265 45% 45%;
+    --ltm-hl-string: 145 40% 32%;
+    --ltm-hl-number: 25 65% 40%;
+    --ltm-hl-title: 215 55% 42%;
+    --ltm-hl-attr: 195 50% 33%;
+    --ltm-hl-meta: 0 0% 45%;
+  }
+  .dark {
+    --ltm-hl-keyword: 265 60% 76%;
+    --ltm-hl-string: 145 42% 62%;
+    --ltm-hl-number: 28 72% 66%;
+    --ltm-hl-title: 210 68% 72%;
+    --ltm-hl-attr: 190 52% 64%;
+    --ltm-hl-meta: 0 0% 60%;
+  }
+
+  .prose .hljs-keyword,
+  .prose .hljs-selector-tag,
+  .prose .hljs-literal,
+  .prose .hljs-type,
+  .prose .hljs-built_in,
+  .prose .hljs-operator {
+    color: hsl(var(--ltm-hl-keyword));
+  }
+  .prose .hljs-string,
+  .prose .hljs-regexp,
+  .prose .hljs-char.escape_,
+  .prose .hljs-addition {
+    color: hsl(var(--ltm-hl-string));
+  }
+  .prose .hljs-number,
+  .prose .hljs-symbol,
+  .prose .hljs-bullet,
+  .prose .hljs-deletion {
+    color: hsl(var(--ltm-hl-number));
+  }
+  .prose .hljs-title,
+  .prose .hljs-name,
+  .prose .hljs-section,
+  .prose .hljs-selector-id,
+  .prose .hljs-selector-class {
+    color: hsl(var(--ltm-hl-title));
+  }
+  .prose .hljs-attr,
+  .prose .hljs-attribute,
+  .prose .hljs-property,
+  .prose .hljs-variable,
+  .prose .hljs-template-variable,
+  .prose .hljs-params {
+    color: hsl(var(--ltm-hl-attr));
+  }
+  .prose .hljs-comment,
+  .prose .hljs-quote,
+  .prose .hljs-doctag {
+    color: hsl(var(--ltm-hl-meta));
+    font-style: italic;
+  }
+  .prose .hljs-meta,
+  .prose .hljs-punctuation,
+  .prose .hljs-tag {
+    color: hsl(var(--ltm-hl-meta));
+  }
+  .prose .hljs-emphasis {
+    font-style: italic;
+  }
+  .prose .hljs-strong {
+    font-weight: 600;
+  }
+  .prose hr {
+    @apply border-border my-4;
+  }
+  .prose a {
+    @apply text-primary underline;
+  }
+  .prose strong {
+    @apply font-semibold text-foreground;
+  }
+  .prose em {
+    @apply italic;
+  }
+  .prose table:where(:not([data-shared-table])) {
+    @apply w-full border-collapse my-3 text-reading leading-5;
+  }
+  .prose th:where(:not([data-shared-table] th)) {
+    @apply text-left font-semibold border-b border-border pb-1.5 pr-3;
+  }
+  .prose td:where(:not([data-shared-table] td)) {
+    @apply border-b border-border/50 py-1.5 pr-3;
+  }
+  .prose.ltm-markdown-preserve-newlines :is(p, li, blockquote, td, th, a, strong, em, span):not(.katex):not(.katex *) {
+    white-space: pre-wrap;
+  }
+  .prose.ltm-markdown-preserve-spaces :is(p, li, blockquote, td, th, a, strong, em, span):not(.katex):not(.katex *) {
+    white-space: break-spaces;
+  }
+  .prose.ltm-markdown-preserve-newlines .katex,
+  .prose.ltm-markdown-preserve-spaces .katex,
+  .prose.ltm-markdown-preserve-newlines .katex-display,
+  .prose.ltm-markdown-preserve-spaces .katex-display {
+    white-space: normal !important;
+  }
+  .prose .ltm-markdown-blank-line {
+    height: 1lh;
+    margin: 0;
+  }
+  .ltm-markdown-rich-editor .cm-scroller {
+    overflow-x: hidden !important;
+  }
+  .ltm-markdown-rich-editor .cm-editor {
+    height: 100% !important;
+    min-height: 100% !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .ltm-markdown-rich-editor .ltm-markdown-rich-editor-surface > .cm-theme-light,
+  .ltm-markdown-rich-editor .ltm-markdown-rich-editor-surface > .cm-theme-dark {
+    display: flex;
+    min-height: 100%;
+    height: 100%;
+    flex: 1 1 auto;
+  }
+  .ltm-markdown-rich-editor .cm-content {
+    min-height: 100% !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .ltm-markdown-rich-editor .cm-scroller::-webkit-scrollbar:horizontal {
+    height: 0 !important;
+  }
+}

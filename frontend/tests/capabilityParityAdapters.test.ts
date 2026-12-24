@@ -8,7 +8,8 @@ import path from 'node:path'
 import fs from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 
-import { NodeVaultFS, runCapabilityRunnerCommand } from '../scripts/agent/capabilityRunner'
+import { runCapabilityRunnerCommand } from '../scripts/agent/capabilityRunner'
+import { NodeVaultFS } from '../scripts/agent/nodeVaultFs'
 import { fullSync } from '@/services/orchestrators/vaultSyncOrch'
 import { deleteDb } from '@/services/lego_blocks/integrations/dbBlock'
 // Loaded once with the file, not inside a test's setup, which has 10 seconds on a busy machine.

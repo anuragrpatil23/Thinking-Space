@@ -17,7 +17,7 @@ import type { PluggableList } from 'unified'
 // Colours are NOT highlight.js's own stylesheet. Importing one would (a) fight
 // the app's light/dark switch, since hljs ships two separate files with the same
 // selectors, and (b) drop GitHub's palette into a themed app. The `.hljs-*`
-// rules live in `index.css` next to the other `.prose` rules and are written
+// rules live in `styles/reading.css` next to the other `.prose` rules and are written
 // against the app's own tokens.
 
 export const markdownCodeHighlightRehypePluginsBlock: PluggableList = [

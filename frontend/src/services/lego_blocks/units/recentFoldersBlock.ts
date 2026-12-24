@@ -22,7 +22,7 @@ export function parseRecents(raw: string | null): string[][] {
   }
 }
 
-export function addRecent(
+export function addRecentFolderBlock(
   storageKey: string,
   segments: string[],
   max: number = 10,

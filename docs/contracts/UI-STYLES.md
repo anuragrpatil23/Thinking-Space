@@ -1,8 +1,8 @@
 # UI Styles Contract (Enforced)
 
 Every screen uses the app's named styles. A colour, font size or shadow is
-chosen once, in `frontend/src/themes/named/` (each theme's colours), `frontend/src/index.css`
-(what all themes share) and
+chosen once, in `frontend/src/themes/named/` (each theme's colours), `frontend/src/styles/base.css`
+(shared by all) and
 `frontend/tailwind.config.js` (the names), and screens use the names.
 
 Each line is a rule. The whole of a heading, with its tables: up to "Fields, focus and pressed" in [ui-pieces.md](../reference/blocks/ui-pieces.md), from "States and edges" on in [ui-words-and-waiting.md](../reference/blocks/ui-words-and-waiting.md). Read the heading you are about to touch.
