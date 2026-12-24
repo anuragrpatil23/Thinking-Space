@@ -72,6 +72,7 @@ const TILE_TYPE_LABELS: Record<CanvasTile['type'], string> = {
   'post-it': 'Post-it',
   note: 'Note',
   'web-widget': 'Web widget',
+  widget: 'Widget',
 }
 
 const FONT_SIZES: { key: Extract<PostItFontSize, 's' | 'm' | 'l'>; px: number }[] = [

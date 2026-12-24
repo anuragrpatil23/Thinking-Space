@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Droplets } from 'lucide-react'
 import { InitialMarkBlock, TabWorkspaceBlock, toTabDayBlock, useTabPlaceBlock, type WorkspaceNavSectionBlock } from '@/kit/UIKit'
-import { loadTabLogRowsOrch, useTabThingsBlock } from '@/kit/DataKit'
+import { useTabThingsBlock } from '@/kit/DataKit'
 import AddPlantDialogBlock from './AddPlantDialogBlock'
 import PlantPageBlock from './PlantPageBlock'
 import TodayPageBlock from './TodayPageBlock'
-import { nextWaterDay, plants, wateringOf } from './plantsBlock'
+import { lastWateredDays, nextWaterDay, plants } from './plantsBlock'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // REFERENCE TAB: things that each gather their own history.
@@ -36,13 +36,7 @@ export default function PlantsTabOrch() {
   const plantIds = garden.things.map(plant => plant.id).join(',')
   useEffect(() => {
     let live = true
-    void Promise.all(garden.things.map(async (plant) => {
-      const rows = await loadTabLogRowsOrch(wateringOf(plant.id))
-      const days = rows.map(row => row.day).filter((day): day is string => day !== null).sort()
-      return [plant.id, days[days.length - 1] ?? null] as const
-    })).then((pairs) => {
-      if (live) setLastWatered(Object.fromEntries(pairs))
-    })
+    void lastWateredDays(garden.things).then((days) => { if (live) setLastWatered(days) })
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- plantIds stands for garden.things
   }, [plantIds, wateringVersion])

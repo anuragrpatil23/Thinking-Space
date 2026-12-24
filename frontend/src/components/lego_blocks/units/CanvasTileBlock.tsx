@@ -3,6 +3,8 @@ import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvas
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 import MarkdownDocumentBlock from '@/components/lego_blocks/integrations/MarkdownDocumentLazyBlock'
 import CanvasWebWidgetBlock from './CanvasWebWidgetBlock'
+import WidgetCardBlock from './WidgetCardBlock'
+import { widgetBlock } from './widgetsBlock'
 import { POST_IT_PALETTE } from './postItPaletteBlock'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { ComposerBlock, type ComposerBlockHandle } from '@/components/lego_blocks/units/ui/ComposerBlock'
@@ -86,11 +88,12 @@ function CanvasTileBlockImpl({
     const origW = tile.w
     const origH = tile.h
     const id = tile.id
+    const least = tile.type === 'widget' ? widgetBlock(tile.widgetId)?.minSize : undefined
 
     const onPointerMove = (ev: PointerEvent) => {
       const dw = (ev.clientX - startX) / scale
       const dh = (ev.clientY - startY) / scale
-      onResize(id, origW + dw, origH + dh)
+      onResize(id, Math.max(least?.w ?? 0, origW + dw), Math.max(least?.h ?? 0, origH + dh))
     }
     const onPointerUp = () => {
       document.removeEventListener('pointermove', onPointerMove)
@@ -171,6 +174,8 @@ function CanvasTileBlockImpl({
 
       {tile.type === 'web-widget' ? (
         <CanvasWebWidgetBlock tile={tile} suspended={offscreen} reloadKey={reloadKey} />
+      ) : tile.type === 'widget' ? (
+        <WidgetCardBlock widgetId={tile.widgetId} name={tile.name} width={tile.w} height={tile.h} isSeen={!offscreen} isDark={theme.isDark} />
       ) : isPostIt ? (
         focused ? (
           <ComposerBlock

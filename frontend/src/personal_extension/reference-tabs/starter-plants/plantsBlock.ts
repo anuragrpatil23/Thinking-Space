@@ -1,5 +1,5 @@
 import { toTabDayBlock, parseTabDayBlock } from '@/kit/UIKit'
-import { defineTabThingsOrch, tabField, tabThingJournalOrch, tabThingLogOrch, type TabRecordBlock } from '@/kit/DataKit'
+import { defineTabThingsOrch, loadTabLogRowsOrch, tabField, tabThingJournalOrch, tabThingLogOrch, type TabRecordBlock } from '@/kit/DataKit'
 
 // How a plant is stored. A plant is a THING: it owns a folder, because more
 // than one kind of fact gathers around it, each written at its own rhythm.
@@ -26,6 +26,15 @@ export type Plant = TabRecordBlock<typeof plants.fields>
 /** One plant's watering days. `key: 'day'` keeps it to one row a day. */
 export const wateringOf = (plantId: string) =>
   tabThingLogOrch(plants, plantId, { name: 'watering', columns: { day: tabField.date(), note: tabField.text() }, key: 'day' })
+
+/** The last day each plant was watered, by its id, read from each one's own log. */
+export async function lastWateredDays(garden: readonly Plant[]): Promise<Record<string, string | null>> {
+  return Object.fromEntries(await Promise.all(garden.map(async (plant) => {
+    const rows = await loadTabLogRowsOrch(wateringOf(plant.id))
+    const days = rows.map(row => row.day).filter((day): day is string => day !== null).sort()
+    return [plant.id, days[days.length - 1] ?? null] as const
+  })))
+}
 
 /** One plant's care journal. */
 export const careOf = (plantId: string) => tabThingJournalOrch(plants, plantId, 'care')

@@ -1,3 +1,5 @@
+import WidgetCardBlock from '@/components/lego_blocks/units/WidgetCardBlock'
+import { widgetBlock } from '@/components/lego_blocks/units/widgetsBlock'
 import HomeTileBlock, { HomeTileFigureBlock, HOME_TILE_SHADOW_BLOCK } from '@/components/lego_blocks/units/HomeTileBlock'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -14,7 +16,7 @@ import { POST_IT_PALETTE } from '@/components/lego_blocks/units/postItPaletteBlo
 import type {
   CanvasTile,
   CanvasPostItTile,
-  CanvasNoteTile,
+  CanvasNoteTile, CanvasWidgetTile,
 } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
 import {
   useCanvasThemeBlock,
@@ -96,6 +98,7 @@ function useBoardColumnCountBlock(): number {
 // heights would need measurement; this only has to keep the columns from
 // ending at wildly different depths.
 function estimateTileWeight(tile: CanvasTile): number {
+  if (tile.type === 'widget') return Math.min(tile.h, 380)
   if (tile.type !== 'post-it') return 90
   return Math.min(cleanPostItText(tile.text).length, 620) + 60
 }
@@ -204,6 +207,16 @@ function NoteCard({ tile, theme }: { tile: CanvasNoteTile; theme: CanvasThemeTok
   )
 }
 
+/** A widget at the height it has on the canvas, within what a column of cards can take. */
+function WidgetTile({ tile, theme }: { tile: CanvasWidgetTile; theme: CanvasThemeTokens }) {
+  const height = widgetBlock(tile.widgetId) ? Math.min(tile.h, 380) : 64
+  return (
+    <div style={{ height, borderRadius: 12, overflow: 'hidden', background: theme.tileBg, border: `1px solid ${theme.tileBorder}`, boxShadow: theme.tileShadow }}>
+      <WidgetCardBlock widgetId={tile.widgetId} name={tile.name} width={tile.w} height={height} isSeen isDark={theme.isDark} />
+    </div>
+  )
+}
+
 interface HomeBoardFeedBlockProps {
   /** 'feed' (default) is the board in Home's column. 'tile' is the phone Home
    *  tile: a count and the newest note's first line, as a button that calls
@@ -258,13 +271,14 @@ export default function HomeBoardFeedBlock({ surface = 'feed', onOpen }: HomeBoa
     return [...tiles, ...waiting]
       // Onboarding seeds (canvas gesture hints) and empty post-its are noise in
       // a feed; web-widgets are desktop-only webview regions.
-      .filter(t => !t.id.startsWith('seed-'))
+      .filter(t => t.type === 'widget' || !t.id.startsWith('seed-'))
       .filter(t => {
         if (t.type === 'post-it') return t.text.trim().length > 0
-        return t.type === 'note'
+        // The small tile counts notes; a widget is live and has its place on the page.
+        return t.type === 'note' || (t.type === 'widget' && surface !== 'tile')
       })
       .sort((a, b) => tileOrder(b) - tileOrder(a))
-  }, [tiles, inboxNotes])
+  }, [tiles, inboxNotes, surface])
 
   // Shortest-column-first, which is what CSS multi-column was doing for us.
   // Reading order goes down each column rather than across rows; the feed is
@@ -390,6 +404,8 @@ export default function HomeBoardFeedBlock({ surface = 'feed', onOpen }: HomeBoa
             {column.map(tile => (
               tile.type === 'post-it' ? (
                 <PostItCard key={tile.id} tile={tile} theme={theme} />
+              ) : tile.type === 'widget' ? (
+                <WidgetTile key={tile.id} tile={tile} theme={theme} />
               ) : (
                 <NoteCard key={tile.id} tile={tile as CanvasNoteTile} theme={theme} />
               )

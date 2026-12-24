@@ -38,8 +38,21 @@ export const HOME_SEED_TILES_BLOCK: CanvasTile[] = [
     color: 'blue',
     locked: true,
   },
+  {
+    id: 'seed-4',
+    type: 'widget',
+    x: 2620,
+    y: 1130,
+    w: 370,
+    h: 262,
+    widgetId: 'latest-notes',
+    name: 'Latest notes',
+    locked: true,
+  },
 ]
+
+const textOf = (tile: CanvasTile) => (tile.type === 'post-it' ? tile.text : tile.type)
 
 /** Nothing on the board but what it started with, as it was. */
 export const isUntouchedBoardBlock = (tiles: CanvasTile[]): boolean => tiles.every(tile =>
-  HOME_SEED_TILES_BLOCK.some(seed => seed.id === tile.id && 'text' in tile && 'text' in seed && seed.text === tile.text && seed.x === tile.x && seed.y === tile.y))
+  HOME_SEED_TILES_BLOCK.some(seed => seed.id === tile.id && textOf(seed) === textOf(tile) && seed.x === tile.x && seed.y === tile.y))

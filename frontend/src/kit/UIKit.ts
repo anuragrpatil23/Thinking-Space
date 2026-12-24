@@ -8,9 +8,10 @@
 // ═════ the tab, its pages and typing (docs/personal-tabs/kit/uikit-pages.md) ═════
 
 // ── The tab itself ──
-export { definePersonalTabBlock, personalTabRouteBlock, type PersonalTabManifestBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
+export { definePersonalTabBlock, personalTabRouteBlock, type PersonalTabManifestBlock, type TabWidgetBlock, type TabWidgetPropsBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 export type { TabFindBlock, TabFindItemBlock } from '@/services/lego_blocks/units/tabFindBlock'
 export type { ExampleTabBlock, ExampleFilesBlock, ExampleFileBlock } from '@/services/lego_blocks/units/exampleTabBlock'
+export { WidgetGlanceBlock } from '@/components/lego_blocks/units/ui/WidgetGlanceBlock'
 export { TabWorkspaceBlock } from '@/components/lego_blocks/integrations/TabWorkspaceBlock'
 export type { WorkspaceNavSectionBlock, WorkspaceNavGroupBlock, WorkspaceNavItemBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
 export { useTabPlaceBlock, useOpenTabBlock } from '@/components/lego_blocks/hooks/useTabPlaceBlock'
