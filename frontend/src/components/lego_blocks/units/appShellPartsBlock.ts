@@ -125,6 +125,7 @@ export const VAULT_GRAPH_NAV_ITEM: NavItem = {
   label: 'Thinking Space Graph',
   railLabel: 'Graph',
   icon: APP_ICONS.graph,
+  railIconClassName: 'h-[18px] w-[18px]',
 }
 
 export function escapeCssAttrValueBlock(value: string): string {

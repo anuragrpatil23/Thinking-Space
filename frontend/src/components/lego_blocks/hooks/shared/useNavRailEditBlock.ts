@@ -1,23 +1,12 @@
-import { useNavRailLabelsShownBlock } from '@/components/lego_blocks/hooks/shared/useNavRailLabelsShownBlock'
-import { RailLabelBlock } from '@/components/lego_blocks/units/RailLabelBlock'
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link, type Location } from 'react-router-dom'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getNavRailPrefsBlock, NAV_RAIL_PREFS_EVENT, setNavRailHomePositionBlock, NavRailPrefsBlock } from '@/services/lego_blocks/units/navRailPrefsBlock'
-import { AppBrandGlyph } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 
 /**
  * The side rail's own settings and its edit mode, moved out of App.tsx unchanged (2026-12-18):
  * order, hidden tabs and where Home sits (per profile); press and hold to edit, drag to reorder,
- * Escape or a click away to finish; the right-click menu; and Home's rail item.
+ * Escape or a click away to finish; and the right-click menu.
  */
-export function useNavRailEditBlock({
-  location,
-  shortcutHint,
-}: {
-  location: Location
-  shortcutHint: (digit: number) => string
-}) {
+export function useNavRailEditBlock() {
   // Per-profile rail customization (order + hidden) with iOS-style jiggle edit
   // mode: press-and-hold a rail icon to enter, drag to reorder, x to hide,
   // Escape / click-away to finish.
@@ -89,36 +78,5 @@ export function useNavRailEditBlock({
   )
   const clearRailDraggedId = useCallback(() => { railDraggedIdRef.current = null }, [])
 
-  // Home glyph as a rail item — draggable in jiggle-edit mode so it can anchor
-  // at the top of the rail or the bottom corner (default). Rendered in exactly
-  // one of the two slots depending on navRailPrefs.homePosition.
-  const labelsShown = useNavRailLabelsShownBlock()
-  const renderHomeRailItem = () => (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Link
-          to="/"
-          aria-label="Home"
-          aria-current={location.pathname === '/' || location.pathname === '/home-canvas' ? 'page' : undefined}
-          style={labelsShown ? ({ '--ltm-home-ring-top': 'calc(0.375rem + 14px)' } as CSSProperties) : undefined}
-          draggable={railEditMode}
-          onPointerDown={startRailLongPress}
-          onPointerUp={cancelRailLongPress}
-          onPointerLeave={cancelRailLongPress}
-          onClick={(event) => { if (railEditMode) event.preventDefault() }}
-          onDragStart={() => { railDraggedIdRef.current = '/' }}
-          onDragEnd={clearRailDraggedId}
-          className={`ltm-shell-logo ltm-motion-fast ltm-rail-item ltm-rail-manageable inline-flex w-full items-center justify-center rounded-lg transition-colors ${labelsShown ? 'flex-col gap-0.5 py-1.5' : 'h-10'}`}
-        >
-          <span className="inline-flex h-7 w-7 items-center justify-center overflow-hidden rounded-full">
-            <AppBrandGlyph className="h-full w-full" />
-          </span>
-          {labelsShown && <RailLabelBlock text="Home" />}
-        </Link>
-      </TooltipTrigger>
-      <TooltipContent side="right">{railEditMode ? 'Drag to the top or bottom · click away to finish' : `Home${shortcutHint(0)}`}</TooltipContent>
-    </Tooltip>
-  )
-
-  return { navRailPrefs, railMenu, setRailMenu, railEditMode, setRailEditMode, railDraggedIdRef, suppressRailExitClickRef, startRailLongPress, cancelRailLongPress, allowHomeRailDrop, dropHomeRailAt, clearRailDraggedId, renderHomeRailItem }
+  return { navRailPrefs, railMenu, setRailMenu, railEditMode, setRailEditMode, railDraggedIdRef, suppressRailExitClickRef, startRailLongPress, cancelRailLongPress, allowHomeRailDrop, dropHomeRailAt, clearRailDraggedId }
 }
