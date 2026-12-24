@@ -128,9 +128,26 @@ table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0;
   opacity: 0;
   transition: opacity 150ms;
 }
-.ltm-table-fades::before { inset: 0 0 0 auto; width: 32px; background: linear-gradient(to right, transparent, hsl(var(--card))); }
+/* At a side with more columns: the words fade, and a soft shade stands on the edge. The fade alone is white on
+   white when a column happens to end just there. A pinned column has its own shade (.ltm-table-pin-edge). */
+@property --table-more-left { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --table-more-right { syntax: '<number>'; inherits: false; initial-value: 0; }
+.ltm-table-fades { --table-edge-ink: 0.13; --table-edge-fade: 1; }
+.dark .ltm-table-fades { --table-edge-ink: 0.5; }
+.ltm-table-fades::before {
+  --table-more-left: 0;
+  --table-more-right: 0;
+  inset: 0;
+  opacity: 1;
+  transition: --table-more-left 150ms, --table-more-right 150ms;
+  background:
+    linear-gradient(to left, rgb(0 0 0 / calc(var(--table-more-right) * var(--table-edge-ink))), transparent) right / 10px 100% no-repeat,
+    linear-gradient(to left, hsl(var(--card) / calc(var(--table-more-right) * var(--table-edge-fade))), transparent) right / 32px 100% no-repeat,
+    linear-gradient(to right, rgb(0 0 0 / calc(var(--table-more-left) * var(--table-edge-ink))), transparent) left / 10px 100% no-repeat;
+}
+.ltm-table-fades[data-more-right]::before { --table-more-right: 1; }
+.ltm-table-fades[data-slid]:not(:has(.ltm-table-pin-edge))::before { --table-more-left: 1; }
 .ltm-table-fades::after { inset: auto 0 0 0; height: 32px; background: linear-gradient(to bottom, transparent, hsl(var(--card))); }
-.ltm-table-fades[data-more-right]::before,
 .ltm-table-fades[data-more-down]::after { opacity: 1; }
 /* What slid under the pinned column. A gradient, not a box-shadow: a browser draws none on the cells of a
    table whose borders are collapsed. */
@@ -174,7 +191,7 @@ table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0;
 .ltm-table-card[data-in-text='plain'] > .ltm-table-fades table > * > tr > * { padding-inline: 0 12px; }
 .ltm-table-card[data-in-text='plain'] > .ltm-table-fades table > * > tr > :last-child { padding-inline-end: 0; }
 .ltm-table-card[data-in-text='plain'] > .ltm-table-fades table > thead > tr > th { padding-top: 0; }
-.ltm-table-card[data-in-text='plain'] > .ltm-table-fades::before { content: none; }
+.ltm-table-card[data-in-text='plain'] > .ltm-table-fades { --table-edge-fade: 0; }
 .ltm-table-card[data-in-text='plain'] > .ltm-table-fades[data-more-right] > .ltm-table-scroll { mask-image: linear-gradient(to left, transparent, #000 32px); }
 /* At rest it is only read: a heading's arrow takes no room beside the words, comes under the pointer or the
    keyboard, and stays while the column sorts or filters. A finger has no pointer to bring it. */
@@ -189,6 +206,7 @@ table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0;
   [data-table-tools], [data-table-bar], [data-table-more], [data-table-block] { display: none !important; }
   .ltm-table-card { overflow: visible !important; border-radius: 0 !important; box-shadow: none !important; }
   .ltm-table-card > .ltm-table-fades { display: block !important; }
+  .ltm-table-fades::before { content: none; }
   .ltm-table-card > [data-not-text] { display: none !important; }
   .ltm-table-fades::before, .ltm-table-fades::after { content: none !important; }
   .ltm-table-head { --head-fill: transparent !important; }

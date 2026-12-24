@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { resolveWikilinkAssetTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
+import { onVaultAssetsListedOrch, resolveWikilinkAssetTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
 import { isThinkingSpaceWikilinkHrefBlock, parseThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
 import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { readImageDocumentOrch } from '@/services/orchestrators/imageDocumentsOrch'
@@ -35,25 +35,32 @@ export function MarkdownWikilinkImageBlock({
 
     let cancelled = false
     let objectUrl: string | null = null
+    let stopWaiting: (() => void) | null = null
+    setImageUrl(null)
+    setError(null)
 
     const load = async () => {
-      setImageUrl(null)
-      setError(null)
       try {
         const resolvedPath = await resolveWikilinkAssetTargetOrch({
           currentPath,
           target: parsed.target,
         })
         if (!resolvedPath) {
-          if (!cancelled) setError(`Embedded file not found: [[${parsed.target}]]`)
+          if (cancelled) return
+          setError(`Embedded file not found: [[${parsed.target}]]`)
+          // Before the first sync has listed the files, or for a picture still to come: look again when the list changes.
+          stopWaiting ??= onVaultAssetsListedOrch(() => { void load() })
           return
         }
+        stopWaiting?.()
         const doc = await readImageDocumentOrch(resolvedPath)
+        if (cancelled || objectUrl) return
         // Already a Uint8Array — `Uint8Array.from` takes the element-wise path
         // and doubles peak memory, which matters on iOS for large photos.
         const blob = new Blob([doc.bytes as BlobPart], { type: doc.mime })
         objectUrl = URL.createObjectURL(blob)
-        if (!cancelled) setImageUrl(objectUrl)
+        setError(null)
+        setImageUrl(objectUrl)
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : 'Failed to load embedded image.')
@@ -65,6 +72,7 @@ export function MarkdownWikilinkImageBlock({
 
     return () => {
       cancelled = true
+      stopWaiting?.()
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [currentPath, src])

@@ -10,6 +10,7 @@ import {
 } from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
 import { listMarkdownPaths } from './fileSystemOrch'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { getVaultAssetIndexRecords, onCacheTablesWrittenBlock } from '@/services/lego_blocks/integrations/dbBlock'
 
 const WIKILINK_CACHE_TTL_MS = 20_000
 
@@ -167,6 +168,28 @@ function joinAssetCandidatePathBlock(parent: string, child: string): string {
   return normalizeAssetCandidatePathBlock(`${base}/${rel}`)
 }
 
+// The paths of every file that is not a note, from the list the last sync kept. Read when a picture is first looked for
+// by its name, held for the next one, and let go when a sync writes the list.
+let assetPaths: Promise<string[]> | null = null
+let watchesAssets = false
+
+function keptAssetPaths(): Promise<string[]> {
+  if (!watchesAssets) {
+    watchesAssets = true
+    onCacheTablesWrittenBlock(['assets'], () => { assetPaths = null })
+  }
+  const reading = assetPaths ?? getVaultAssetIndexRecords().then(files => files.map(file => file.path))
+  assetPaths = reading
+  reading.catch(() => { if (assetPaths === reading) assetPaths = null })
+  return reading
+}
+
+/** Tells when files other than notes came or went: a picture that was not found looks again. Returns the unsubscribe. */
+export function onVaultAssetsListedOrch(listener: () => void): () => void {
+  return onCacheTablesWrittenBlock(['assets'], listener)
+}
+
+/** Where the picture or file a link names is: beside the note, at the path it gives, or, for a bare name, the nearest file of that name. */
 export async function resolveWikilinkAssetTargetOrch(input: {
   currentPath: string
   target: string
@@ -190,7 +213,10 @@ export async function resolveWikilinkAssetTargetOrch(input: {
     if (!candidate) continue
     if (await fs.exists(candidate)) return candidate
   }
-  return null
+
+  if (normalizedRawPath.includes('/')) return null
+  const { path } = resolveWikilinkPathBlock({ ...input, candidatePaths: await keptAssetPaths().catch(() => []) })
+  return path && await fs.exists(path) ? path : null
 }
 
 export async function getWikilinkSuggestionsOrch(input: {
