@@ -61,7 +61,7 @@ Ink is one family of slate: frame, top bar, sidebar, page and note. Its note is 
 
 ## A dark window beside a light page
 
-- Moon by day: rail, sidebars and top bar are night navy, the page is light. The parts wear `ltm-window-part`, set where they stand beside the page and not on a phone, where a list is the page (`WorkspaceShellBlock`, `ReadingSidebarBlock`, `ThinkingSpaceOrch`, `AppDesktopRailBlock`, and `AppTopBarBlock` when it lies on the frame).
+- Moon by day: rail, sidebars and top bar are night navy, the page is light. The parts wear `ltm-window-part`, set where they stand beside the page and not on a phone, where a list is the page (`WorkspaceShellBlock`, `ThinkingSpaceOrch`, `AppDesktopRailBlock`, and `AppTopBarBlock` when it lies on the frame).
 - Such a theme is in `DARK_WINDOW_THEMES_BLOCK`; `uiThemeOrch` then sets `data-ltm-window="dark"` on `<html>` by day. Its file has a second rule, `:not(.dark) .ltm-window-part`, that gives the names their values in those parts. `themes/window.css` does the rest for any such theme: the tones take their night step, and a selected tile or a menu opened in place gets the page's colours back, or its text would be white on white.
 - A `dark:` class does not work in such a part: the page is in day mode. Use a name.
 - `sidebar-foreground` and `sidebar-muted-foreground` are the text on the sidebar and the frame, in every theme; `themeContrast` holds both to 4.5:1 there.

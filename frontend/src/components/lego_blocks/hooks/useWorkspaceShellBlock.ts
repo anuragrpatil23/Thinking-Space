@@ -51,6 +51,7 @@ export function useWorkspaceShellBlock({
   hasSidebar = true,
   active: activeProp,
   pageWhenAddressHas,
+  opensOnPage = false,
 }: {
   /** The tab's address, such as `/tab/reading-list`: the root of its iPhone navigation stack. */
   route: string
@@ -72,6 +73,8 @@ export function useWorkspaceShellBlock({
    *  first opens shows the page it names, not the list: a cold start on
    *  `/tab/f9?subtab=feed` (F9) is the Feed. Later visits pass `show=page`. */
   pageWhenAddressHas?: string
+  /** The same, for a tab that knows by itself that its address names a page (Reading, with two addresses). Read once, as it opens. */
+  opensOnPage?: boolean
 }): WorkspaceShellStateBlock {
   // A tab kept loaded behind another one (keepMounted) is told so by the shell.
   const inFront = useRouteActivityBlock()
@@ -127,7 +130,7 @@ export function useWorkspaceShellBlock({
     if (hasSidebar && isIPhoneIosSurface && !phonePickedItem) select(() => {})
   }, [showPage, active, hasSidebar, isIPhoneIosSurface, phonePickedItem, select, setSearchParams])
   // Read once, as the tab opens: the address it was opened at
-  const [openedOnPage] = useState(() => Boolean(pageWhenAddressHas) && location.pathname === route && searchParams.has(pageWhenAddressHas as string) && !showPage)
+  const [openedOnPage] = useState(() => opensOnPage || (Boolean(pageWhenAddressHas) && location.pathname === route && searchParams.has(pageWhenAddressHas as string) && !showPage))
   const openedOnPageDone = useRef(false)
   useEffect(() => {
     if (!openedOnPage || openedOnPageDone.current || !active || !hasSidebar || !isIPhoneIosSurface) return

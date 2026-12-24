@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { BannerBlock, EmptyStateBlock, ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
-import { BookOpenCheck, Highlighter, LibraryBig } from 'lucide-react'
-import ReadingSidebarBlock, { type ReadingSidebarItemBlock } from '@/components/lego_blocks/units/ReadingSidebarBlock'
+import { BookOpenCheck, Highlighter, LibraryBig, type LucideIcon } from 'lucide-react'
+import { WorkspaceShellBlock } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
+import { WorkspaceSidebarBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
 import ReadingMarkCardBlock, { readingMarkWhereBlock } from '@/components/lego_blocks/units/ReadingMarkCardBlock'
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
 import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
@@ -94,13 +95,23 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
     : params.get(VIEW_PARAM_ORCH) === 'highlights' ? 'highlights' : 'review'
 
   /* The side menu can be put away with the top bar's button (or Cmd/Ctrl + \), as in the other tabs. */
-  const { collapsed: sidebarCollapsed } = useWorkspaceShellBlock({
+  const location = useLocation()
+  const shell = useWorkspaceShellBlock({
     route: '/reading',
     chrome: readingSidebarChromeBlock,
     label: 'Reading',
     collapsedStorageKey: 'reading-sidebar-collapsed',
     collapsedStorage: 'session',
+    opensOnPage: location.search !== '',
   })
+  /* On the iPhone a link into Reading while its list is up (a textbook found with search) opens what it names. */
+  const place = `${location.pathname}${location.search}`
+  const placeRef = useRef(place)
+  useEffect(() => {
+    if (placeRef.current === place) return
+    placeRef.current = place
+    if (shell.phoneListMode && location.search) shell.select(() => {})
+  }, [location.search, place, shell])
 
   const [library, setLibrary] = useState<ReadingLibraryOrch | null>(null)
   const [review, setReview] = useState<ReadingReviewOrch | null>(null)
@@ -132,16 +143,17 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
     return () => document.removeEventListener('visibilitychange', handleVisibilityOrch)
   }, [loadOrch])
 
-  const items = useMemo<ReadingSidebarItemBlock[]>(() => [
+  const items = useMemo<{ id: string; label: string; icon: LucideIcon; count?: number }[]>(() => [
     ...(textbooksAvailable ? [{ id: 'textbooks', label: 'AI Textbooks', icon: LibraryBig }] : []),
     { id: 'review', label: 'Review', icon: BookOpenCheck, count: review ? Math.max(0, review.items.length - answered) : undefined },
     { id: 'highlights', label: 'Highlights', icon: Highlighter, count: library?.total },
   ], [answered, library?.total, review, textbooksAvailable])
 
-  const selectViewOrch = useCallback((id: string) => {
+  const { select } = shell
+  const selectViewOrch = useCallback((id: string) => select(() => {
     if (id === 'textbooks') navigate('/textbooks')
     else navigate(`/reading?${VIEW_PARAM_ORCH}=${id === 'highlights' ? 'highlights' : 'review'}`)
-  }, [navigate])
+  }), [navigate, select])
 
   const current = review?.items[answered] ?? null
   const thought = useMakeReadingThoughtBlock()
@@ -158,10 +170,28 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
   }, [current])
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden md:flex-row">
-      <ReadingSidebarBlock items={items} activeId={view} onSelect={selectViewOrch} collapsed={sidebarCollapsed} />
-      {/* The textbooks' shelf and pages stand on white, and so does a drawing on them (it takes its ground from --background); the lists of marks keep the app's soft grey behind their white cards. */}
-      <main className={cn('relative flex min-w-0 flex-1 flex-col overflow-y-auto', view === 'textbooks' ? 'bg-sheet [html:not(.dark):not([data-theme=dark])_&]:[--background:0_0%_100%]' : 'bg-ground')}>
+    <WorkspaceShellBlock
+      shell={shell}
+      sidebar={(
+        <WorkspaceSidebarBlock
+          title="Reading"
+          ariaLabel="Reading"
+          phoneListMode={shell.phoneListMode}
+          sections={[{
+            id: 'views',
+            label: 'Reading',
+            items: items.map(({ count, ...item }) => ({ ...item, trailing: count || undefined, active: item.id === view, onSelect: () => selectViewOrch(item.id) })),
+          }]}
+        />
+      )}
+      /* The textbooks' shelf and pages stand on white, and so does a drawing on them (it takes its ground from --background); the lists of marks keep the app's soft grey behind their white cards. */
+      paneClassName={cn(
+        'flex flex-col',
+        view === 'textbooks' ? 'bg-sheet [html:not(.dark):not([data-theme=dark])_&]:[--background:0_0%_100%]' : 'bg-ground',
+        // The native dock floats over the web view; the last row needs room to scroll clear of it.
+        shell.phoneDetailMode && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]',
+      )}
+    >
         {view === 'textbooks' && children}
 
         {view !== 'textbooks' && error && (
@@ -293,7 +323,6 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
             ))}
           </div>
         )}
-      </main>
-    </div>
+    </WorkspaceShellBlock>
   )
 }
