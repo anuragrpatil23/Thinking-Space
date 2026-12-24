@@ -25,7 +25,7 @@ import {
   unreachableQuickDestinationPathsBlock,
   withSuffixBlock,
   writeDestinationUsageCountsBlock,
-} from '@/services/lego_blocks/units/noteComposerBlock'
+} from '@/services/lego_blocks/units/noteDestinationsBlock'
 import {
   readNewThoughtQuickDestinationsPreferenceOrch,
   setNewThoughtQuickDestinationsPreferenceOrch,

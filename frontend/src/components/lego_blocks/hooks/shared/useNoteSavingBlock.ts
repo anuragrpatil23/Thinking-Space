@@ -30,6 +30,17 @@ const TASKS_SAVED_SHOWN_MS = 1600
 
 const TASKS_ACTOR: CapabilityActor = { kind: 'human', id: 'ui.new-note.todos' }
 
+/** True for a moment after each call. */
+function useShortTick(): [boolean, () => void] {
+  const [at, setAt] = useState<number | null>(null)
+  useEffect(() => {
+    if (at === null) return
+    const timer = window.setTimeout(() => setAt(null), TASKS_SAVED_SHOWN_MS)
+    return () => window.clearTimeout(timer)
+  }, [at])
+  return [at !== null, useCallback(() => setAt(Date.now()), [])]
+}
+
 /** What is saved with the text. */
 export interface NoteToSaveBlock {
   kind: NoteKindBlock
@@ -62,12 +73,7 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
   const [failures, setFailures] = useState(0)
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const [tasksSavedAt, setTasksSavedAt] = useState<number | null>(null)
-  useEffect(() => {
-    if (tasksSavedAt === null) return
-    const timer = window.setTimeout(() => setTasksSavedAt(null), TASKS_SAVED_SHOWN_MS)
-    return () => window.clearTimeout(timer)
-  }, [tasksSavedAt])
+  const [tasksJustSaved, tickTasksSaved] = useShortTick()
 
   const todoItemCount = useMemo(() => splitTodoItemsBlock(editorBody).length, [editorBody])
   const canSave = targetPath !== null && !saving
@@ -89,7 +95,7 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
     journals.addedTasksRef.current = submitted
     if (contentRef.current === submitted) journals.tasks.resolve()
     setMessage(`${data.items_added} task${data.items_added !== 1 ? 's' : ''} saved to ${data.output_path}.`)
-    setTasksSavedAt(Date.now())
+    tickTasksSaved()
   }
 
   const writeNote = async (submitted: string, path: string, kind: Exclude<NoteKindBlock, 'todo'>) => {
@@ -194,6 +200,6 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
     lastSavedAt,
     saveError,
     todoItemCount,
-    tasksJustSaved: tasksSavedAt !== null,
+    tasksJustSaved,
   }
 }

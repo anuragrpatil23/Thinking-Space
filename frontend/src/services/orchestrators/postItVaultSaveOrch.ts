@@ -2,15 +2,15 @@ import { addRecentFolderBlock } from '@/services/lego_blocks/units/folderRecents
 import type { CapabilityActor } from '@/services/lego_blocks/units/capabilityAreaBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
+import { ensureMarkdownFilenameBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import {
   DESTINATION_RECENTS_KEY_BLOCK,
-  ensureMarkdownFilenameBlock,
   normalizeSegmentsBlock,
   readDestinationUsageCountsBlock,
   readRecentDestinationsBlock,
   topUsedDestinationsBlock,
   writeDestinationUsageCountsBlock,
-} from '@/services/lego_blocks/units/noteComposerBlock'
+} from '@/services/lego_blocks/units/noteDestinationsBlock'
 import { postItFilenameBlock } from '@/services/lego_blocks/units/postItNoteBlock'
 
 // Save a canvas post-it as a vault note.

@@ -118,9 +118,6 @@
   "handMadeButton": 1,
   "handMadeLabel": 1
  },
- "components/orchestrators/NewNoteOrch.tsx": {
-  "handMadeButton": 2
- },
  "services/lego_blocks/units/outlineCounterBlock.ts": {
   "capitals": 1
  }

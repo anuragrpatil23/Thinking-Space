@@ -1,4 +1,4 @@
-import { normalizeSegmentsBlock } from '@/services/lego_blocks/units/noteComposerBlock'
+import { normalizeSegmentsBlock } from '@/services/lego_blocks/units/noteDestinationsBlock'
 
 /** Puts a folder first in a list of recent ones, kept on this device under `storageKey`. */
 export function addRecentFolderBlock(

@@ -1,7 +1,7 @@
 {
  "src/components/lego_blocks/integrations/TableDocumentBlock.tsx › TableDocumentBlock": 913,
  "src/components/lego_blocks/units/ui/DataTableBlock.tsx › DataTableBlock": 903,
- "src/components/orchestrators/NewNoteOrch.tsx › NewNoteOrch": 843,
+ "src/components/orchestrators/NewNoteOrch.tsx › NewNoteOrch": 206,
  "src/App.tsx › App": 842,
  "src/components/lego_blocks/units/VaultGraphCanvasBlock.tsx › VaultGraphCanvasBlock": 798,
  "src/components/lego_blocks/integrations/AiActivityPanelBlock.tsx › AiActivityPanelBlock": 716,
@@ -99,7 +99,6 @@
  "src/components/lego_blocks/integrations/ConnectionKeySheetBlock.tsx › ConnectionKeySheetBlock": 214,
  "src/services/lego_blocks/integrations/drawingComponentToolsBlock.ts › createDrawingComponentToolsBlock": 214,
  "src/components/lego_blocks/hooks/shared/useNativeTopChromeBlock.ts › useNativeTopChromeBlock": 213,
- "src/components/lego_blocks/hooks/shared/useNoteSavingBlock.ts › useNoteSavingBlock": 154,
  "src/components/orchestrators/VaultSetupOrch.tsx › VaultSetup": 209,
  "src/services/lego_blocks/integrations/vaultNoteIndexerBlock.ts › syncEntries": 209,
  "src/components/lego_blocks/hooks/units/usePenInkCaptureBlock.ts › usePenInkCaptureBlock": 205,
