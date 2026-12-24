@@ -37,13 +37,13 @@ async function filesStillThere(fs: Pick<VaultFS, 'list'>, notWalked: Iterable<st
   return there
 }
 
-/** What a walk gave, and as they were in the index those it passed over that are not gone (nor left out on purpose). */
-export async function withPassedOverBlock(fs: Pick<VaultFS, 'list'>, walked: VaultEntry[], indexed: Map<string, VaultFileRecord>, excludedPrefixes: string[]): Promise<VaultEntry[]> {
+/** The files of the index that a walk passed over and that are not gone (nor left out on purpose), as the index has them. */
+export async function passedOverBlock(fs: Pick<VaultFS, 'list'>, walked: VaultEntry[], indexed: VaultFileRecord[], excludedPrefixes: string[]): Promise<VaultEntry[]> {
   const seen = new Set(walked.map(entry => entry.path))
-  const missing = [...indexed.values()].filter(({ path }) => (
+  const missing = indexed.filter(({ path }) => (
     !seen.has(path) && !isPathSyncExcluded(path, excludedPrefixes) && !path.split('/').some(part => part.startsWith('.') || EXCLUDED_DIRS.has(part))
   ))
-  if (missing.length === 0) return walked
+  if (missing.length === 0) return []
   const there = await filesStillThere(fs, missing.map(record => record.path))
-  return [...walked, ...missing.filter(record => there.has(record.path)).map(({ path, size, mtime, ctime }) => ({ path, size, mtime, ctime: ctime ?? mtime }))]
+  return missing.filter(record => there.has(record.path)).map(({ path, size, mtime, ctime }) => ({ path, size, mtime, ctime: ctime ?? mtime }))
 }

@@ -26,6 +26,7 @@ import {
   UNPROCESSED_FILE_SIZE,
   getVaultFileIndexPaths,
   getVaultFileIndexRecords,
+  getVaultAssetIndexRecords,
   getVaultFileRecordsByPaths,
   applyFileIndexChanges,
   type VaultFileRecord,
@@ -52,7 +53,7 @@ import {
 } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
 import { extractLinksFromContentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
 import { expectWalkedNotesBlock, keepWalkedNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
-import { withPassedOverBlock } from '@/services/lego_blocks/integrations/stillThereBlock'
+import { passedOverBlock } from '@/services/lego_blocks/integrations/stillThereBlock'
 import { startActivity } from '@/services/lego_blocks/units/backgroundActivityBlock'
 import {
   getSyncExcludedPathPrefixes,
@@ -135,12 +136,14 @@ async function cachedNotePaths(): Promise<Set<string>> {
   return new Set([...await getAllFilePaths(), ...await getVaultFileIndexPaths()])
 }
 
-async function clearNodesAndLinksUnderPath(rootPath: string): Promise<void> {
-  const allPaths = await cachedNotePaths()
-  const scoped: string[] = []
-  for (const p of allPaths) {
-    if (p === rootPath || p.startsWith(`${rootPath}/`)) scoped.push(p)
+/** Empties the cache, or what it has under `rootPath`, but for `keep`: notes that cannot be read again now. */
+async function clearNotes(rootPath: string | undefined, keep: Set<string>): Promise<void> {
+  if (!rootPath && keep.size === 0) {
+    await clearAll()
+    await clearAllLinks()
+    return
   }
+  const scoped = [...await cachedNotePaths()].filter(p => !keep.has(p) && (!rootPath || p === rootPath || p.startsWith(`${rootPath}/`)))
   if (scoped.length > 0) {
     await bulkDeleteNodesByPaths(scoped)
     await bulkDeleteLinksForFiles(scoped)
@@ -166,7 +169,9 @@ async function walkVaultForSyncBlock(vaultFs: VaultFS, excludedPrefixes: string[
     if (entry.path.toLowerCase().endsWith('.md')) markdown.push(entry)
     else assets.push(entry)
   }
-  void replaceVaultAssetIndex(toVaultFileRecords(assets)).catch(() => undefined)
+  void getVaultAssetIndexRecords()
+    .then(async indexed => replaceVaultAssetIndex(toVaultFileRecords([...assets, ...await passedOverBlock(vaultFs, assets, indexed, excludedPrefixes)])))
+    .catch(() => undefined)
   return markdown
 }
 
@@ -237,20 +242,16 @@ async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<Sy
     detail: 'Full scan',
   })
   try {
+    const rootPath = normalizeRootPath(options?.rootPath)
+    await readWhatIsLeftOut(vaultFs)
+    // Walked first: a vault that cannot be reached leaves the cache as it is.
+    const allEntries = await walkVaultForSyncBlock(vaultFs, getSyncExcludedPathPrefixes())
+    const passedOver = await passedOverBlock(vaultFs, allEntries, await getVaultFileIndexRecords(), getSyncExcludedPathPrefixes())
     // Until the index below is written: the notes it says were processed go now.
     setVaultIndexTrustMarker(false)
-    const rootPath = normalizeRootPath(options?.rootPath)
-    if (!rootPath) {
-      await clearAll()
-      await clearAllLinks()
-    } else {
-      // Scoped sync: only wipe nodes under the scope so unrelated projects
-      // already in the DB stay intact (useful when persistent cache is on).
-      await clearNodesAndLinksUnderPath(rootPath)
-    }
-
-    await readWhatIsLeftOut(vaultFs)
-    const allEntries = await walkVaultForSyncBlock(vaultFs, getSyncExcludedPathPrefixes())
+    // Scoped sync: only wipe nodes under the scope so unrelated projects
+    // already in the DB stay intact (useful when persistent cache is on).
+    await clearNotes(rootPath, new Set(passedOver.map(e => e.path)))
     const entries = rootPath
       ? allEntries.filter(e => e.path === rootPath || e.path.startsWith(`${rootPath}/`))
       : allEntries
@@ -261,12 +262,12 @@ async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<Sy
         ? `Scoped to ${rootPath} — ${entries.length} of ${allEntries.length} files`
         : `Full scan — ${entries.length} files`,
     })
-    const candidatePaths = entries.map(e => e.path)
+    const candidatePaths = [...entries, ...passedOver].map(e => e.path)
     setCachedFilePaths(new Set(candidatePaths))
     // Refresh the complete file index from the full walk (allEntries, not the
     // rootPath-scoped subset) — unlike `nodes`, this covers files without
     // frontmatter, so path-completeness consumers (command palette) stay whole.
-    await replaceVaultFileIndex(asUnprocessed(toVaultFileRecords(allEntries), new Set(candidatePaths)))
+    await replaceVaultFileIndex(asUnprocessed(toVaultFileRecords([...allEntries, ...passedOver]), new Set(entries.map(e => e.path))))
     // A scoped sync leaves the files outside its scope as they were, unlooked at,
     // so only an unscoped one leaves an index to rely on.
     if (!rootPath) setVaultIndexTrustMarker(true)
@@ -327,7 +328,7 @@ async function runIncrementalSync(
   const excludedPrefixes = getSyncExcludedPathPrefixes()
   const walked = await walkVaultForSyncBlock(vaultFs, excludedPrefixes)
   const indexed = new Map((await getVaultFileIndexRecords()).map(record => [record.path, record]))
-  const allEntries = await withPassedOverBlock(vaultFs, walked, indexed, excludedPrefixes)
+  const allEntries = [...walked, ...await passedOverBlock(vaultFs, walked, [...indexed.values()], excludedPrefixes)]
 
   // What to process: every file the index does not have at this very (mtime, size).
   // Not "modified since the last sync": iCloud keeps a file's time, so an edit made
