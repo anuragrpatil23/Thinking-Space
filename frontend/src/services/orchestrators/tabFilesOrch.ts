@@ -1,4 +1,5 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { readImageBlobOrch } from '@/services/orchestrators/imageDocumentsOrch'
 import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { insideTabDataFoldersBlock, tabDataFoldersBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 
@@ -54,6 +55,11 @@ export async function listTabFilesOrch(tab: string, folder: string): Promise<Tab
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>)
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
+/** A picture in one of the tab's folders, for TabPictureBlock to show. */
+export async function readTabPictureOrch(tab: string, path: string): Promise<Blob> {
+  return (await readImageBlobOrch(inside(tab, path, 'Picture'))).blob
 }
 
 /** The file's SHA-256, as lowercase hex: the same text `sha256sum` and Python's hashlib give. */

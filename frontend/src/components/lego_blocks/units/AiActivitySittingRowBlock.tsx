@@ -223,7 +223,7 @@ function TopicCell({
         )}
         {isReconstructed && (
           <ChipBadgeBlock
-            tone="warning"
+            tone="warn"
             size="sm"
             title="Rebuilt from the prompt history log — the original transcript was deleted by Claude Code's cleanup. Times and prompt counts are real; tokens and assistant turns are gone."
           >

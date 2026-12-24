@@ -16,7 +16,7 @@ interface Loaded {
 }
 
 /** A picture that is read when it comes on the page, as wide as its place. It says so while it loads, and why when it cannot be shown. */
-export function LoadedPictureBlock({ pictureKey, read, alt, className = 'block w-full' }: Loaded & { className?: string }) {
+export function LoadedPictureBlock({ pictureKey, read, alt, className = 'block w-full', isSmall = false }: Loaded & { className?: string; /** No room for words: a pale fill stands for it, and says why when pointed at. */ isSmall?: boolean }) {
   const [state, setState] = useState<{ address?: string; problem?: string } | null>(null)
   const reader = useRef(read)
   reader.current = read
@@ -29,6 +29,7 @@ export function LoadedPictureBlock({ pictureKey, read, alt, className = 'block w
   }, [pictureKey])
   // The last picture stays until the next has come, so the page does not jump.
   if (state?.address) return <img src={state.address} alt={alt} className={className} />
+  if (isSmall) return <span role="img" aria-label={state?.problem ?? alt} title={state?.problem} className="block h-full w-full bg-muted" />
   return <span className={WAITING_LOOK}>{state?.problem ?? 'Loading…'}</span>
 }
 

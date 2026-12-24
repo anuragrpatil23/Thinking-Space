@@ -266,7 +266,7 @@ function Topic({ chain }: { chain: ActivityChain }) {
             reads as a problem rather than as the thing being fixed. */}
         {stale && !loading && (
           <ChipBadgeBlock
-            tone="warning"
+            tone="warn"
             size="sm"
             title="This summary was written for an earlier shape of the sitting — its message count or time bounds have since changed. It is kept rather than rebuilt automatically, because regenerating costs a model call. Click regenerate to bring it up to date."
           >

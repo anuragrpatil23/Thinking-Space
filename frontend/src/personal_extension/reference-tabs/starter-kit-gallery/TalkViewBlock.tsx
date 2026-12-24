@@ -43,7 +43,7 @@ const LATELY: ConversationItemBlock[] = [
       </ConversationRowBlock>
     ),
   },
-  { kind: 'post', id: 'm3', at: ago(0, 0, 5), who: MIRA, text: 'With a back, or without one?', label: <ChipBadgeBlock tone="warning">Asks you</ChipBadgeBlock> },
+  { kind: 'post', id: 'm3', at: ago(0, 0, 5), who: MIRA, text: 'With a back, or without one?', label: <ChipBadgeBlock tone="warn">Asks you</ChipBadgeBlock> },
 ]
 
 export default function TalkViewBlock() {
@@ -63,7 +63,7 @@ export default function TalkViewBlock() {
           <PageHeaderBlock
             title="A new bench for the corner by the wall"
             path="Garden"
-            label={<ChipBadgeBlock tone="warning">Waiting for you</ChipBadgeBlock>}
+            label={<ChipBadgeBlock tone="warn">Waiting for you</ChipBadgeBlock>}
             actions={[
               { key: 'done', label: 'Mark as settled', icon: APP_ICONS.done, onClick: () => { showTabNoticeBlock({ text: 'Settled' }) } },
               { key: 'share', label: 'Share', icon: APP_ICONS.share, onClick: () => { showTabNoticeBlock({ text: 'Shared' }) } },

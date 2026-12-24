@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import {
   isHeicImagePathBlock,
 } from '@/services/lego_blocks/units/imageDocumentPathBlock'
-import { readImageDocumentOrch } from '@/services/orchestrators/imageDocumentsOrch'
+import { readImageBlobOrch } from '@/services/orchestrators/imageDocumentsOrch'
 
 interface ImageDocumentBlockProps {
   path: string
@@ -34,20 +34,8 @@ export default function ImageDocumentBlock({ path, className }: ImageDocumentBlo
       setConvertedFromHeic(false)
 
       try {
-        const doc = await readImageDocumentOrch(path)
-        const normalizedBytes = Uint8Array.from(doc.bytes)
-        let blob = new Blob([normalizedBytes], { type: doc.mime })
-
-        if (isHeicImage) {
-          const { default: heic2any } = await import('heic2any')
-          const converted = await heic2any({
-            blob,
-            toType: 'image/png',
-          })
-          blob = Array.isArray(converted) ? converted[0] : converted
-          setConvertedFromHeic(true)
-        }
-
+        const { blob, isConvertedFromHeic } = await readImageBlobOrch(path)
+        if (!cancelled) setConvertedFromHeic(isConvertedFromHeic)
         objectUrl = URL.createObjectURL(blob)
         if (!cancelled) setImageUrl(objectUrl)
       } catch (err) {

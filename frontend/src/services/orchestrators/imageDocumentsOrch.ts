@@ -1,5 +1,5 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { imageDocumentMimeFromPathBlock } from '@/services/lego_blocks/units/imageDocumentPathBlock'
+import { imageDocumentMimeFromPathBlock, isHeicImagePathBlock } from '@/services/lego_blocks/units/imageDocumentPathBlock'
 
 export async function readImageDocumentOrch(path: string): Promise<{
   path: string
@@ -25,4 +25,14 @@ export async function readImageDocumentOrch(path: string): Promise<{
     size,
     mime: imageDocumentMimeFromPathBlock(path),
   }
+}
+
+/** A picture in the vault as something an `<img>` can show. An iPhone's HEIC, which most browsers cannot, comes as PNG. */
+export async function readImageBlobOrch(path: string): Promise<{ blob: Blob; isConvertedFromHeic: boolean }> {
+  const { bytes, mime } = await readImageDocumentOrch(path)
+  const blob = new Blob([Uint8Array.from(bytes)], { type: mime })
+  if (!isHeicImagePathBlock(path)) return { blob, isConvertedFromHeic: false }
+  const { default: heic2any } = await import('heic2any')
+  const converted = await heic2any({ blob, toType: 'image/png' })
+  return { blob: Array.isArray(converted) ? converted[0] : converted, isConvertedFromHeic: true }
 }

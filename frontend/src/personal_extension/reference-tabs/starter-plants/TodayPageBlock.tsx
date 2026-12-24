@@ -1,119 +1,114 @@
-import { Droplets, Plus, Sprout } from 'lucide-react'
+import { useMemo } from 'react'
+import { Droplets, Plus, Sprout, Undo2 } from 'lucide-react'
 import {
-  DataStateBlock, DataTableBlock, EmptyStateBlock, InitialMarkBlock, SummaryPanelBlock, TabPageBlock,
-  TableCellBlock, formatTabCountBlock, formatTabDayBlock, formatTabDayFromNowBlock, showTabErrorNoticeBlock,
-  showTabNoticeBlock, toTabDayBlock,
+  Button, DataStateBlock, EmptyStateBlock, ListGroupBlock, ListRowBlock, SummaryPanelBlock, TabPageBlock, WorkspacePanelBlock,
+  formatTabCountBlock, formatTabDayFromNowBlock, toTabDayBlock, useTabTaskBlock,
 } from '@/kit/UIKit'
-import { appendTabLogRowOrch, type UseTabThingsBlock } from '@/kit/DataKit'
-import { nextWaterDay, wateringOf, type Plant, type plants } from './plantsBlock'
+import { useTabLogBlock, type UseTabThingsBlock } from '@/kit/DataKit'
+import PlantMarkBlock from './PlantMarkBlock'
+import { daysBetween, nextWaterDay, wateringOf, type Plant, type plants } from './plantsBlock'
 
 // The Today view: one question answered across every plant. Which need water,
-// which are fine. Watering one is a single click on its row.
+// which are fine. Watering one is a single press on its row, and taking it back is another.
 
-export default function TodayPageBlock({
-  garden,
-  lastWatered,
-  onOpenPlant,
-  onAdd,
-  onWatered,
-}: {
+export default function TodayPageBlock({ garden, lastWatered, isReading, onOpenPlant, onAdd, onWater, onWatered }: {
   garden: UseTabThingsBlock<typeof plants.fields>
   /** Each plant's last watering day, by plant id. */
   lastWatered: Record<string, string | null>
+  /** The watering days are not known yet, so nothing may be called thirsty. */
+  isReading: boolean
   onOpenPlant: (id: string) => void
   onAdd: () => void
+  onWater: (plant: Plant) => Promise<void>
   onWatered: () => void
 }) {
   const today = toTabDayBlock()
   const nextOf = (plant: Plant) => nextWaterDay(plant, lastWatered[plant.id] ?? null)
-  const dueNow = garden.things.filter(plant => nextOf(plant) <= today)
-  const soonest = [...garden.things].filter(plant => nextOf(plant) > today).sort((a, b) => nextOf(a).localeCompare(nextOf(b)))[0] ?? null
-
-  const water = async (plant: Plant) => {
-    try {
-      await appendTabLogRowOrch(wateringOf(plant.id), { day: today })
-      showTabNoticeBlock({ text: `Watered ${plant.title}`, tone: 'good' })
-      onWatered()
-    } catch (error) {
-      showTabErrorNoticeBlock('Could not save', error)
-    }
-  }
+  const byNext = [...garden.things].sort((a, b) => nextOf(a).localeCompare(nextOf(b)) || a.title.localeCompare(b.title))
+  const done = byNext.filter(plant => lastWatered[plant.id] === today)
+  const due = byNext.filter(plant => !done.includes(plant) && nextOf(plant) <= today)
+  const later = byNext.filter(plant => !done.includes(plant) && nextOf(plant) > today)
 
   return (
     <TabPageBlock
       title="Today"
-      description="What needs water, and what is fine."
+      description="What needs water, and what can wait."
       meta={garden.things.length > 0 ? formatTabCountBlock(garden.things.length, 'plant') : undefined}
       actions={[{ key: 'add', label: 'Add plant', icon: Plus, primary: garden.things.length === 0, onClick: onAdd }]}
-      aside={garden.things.length > 0 ? (
+      aside={garden.things.length > 0 && !isReading ? (
         <SummaryPanelBlock
-          label="Due"
-          value={dueNow.length === 0 ? 'Nothing' : formatTabCountBlock(dueNow.length, 'plant')}
-          note={dueNow.length === 0 ? 'Everything is watered' : 'Waiting for water today'}
+          label="Needs water"
+          value={due.length === 0 ? 'Nothing' : formatTabCountBlock(due.length, 'plant')}
+          note={due.length === 0 ? 'Everything is watered' : 'Waiting for you today'}
           rows={[
-            { label: 'Next after that', value: soonest ? soonest.title : null, sub: soonest ? formatTabDayFromNowBlock(nextOf(soonest)) : undefined },
-            { label: 'Set aside', value: garden.aside.length > 0 ? garden.aside.length : null, divided: true },
+            { label: 'Watered today', value: done.length },
+            { label: 'Next after that', value: later[0]?.title ?? null, sub: later[0] ? formatTabDayFromNowBlock(nextOf(later[0])) : undefined },
           ]}
         />
       ) : undefined}
     >
       <DataStateBlock
-        status={garden.status}
+        status={garden.status === 'ready' && isReading ? 'loading' : garden.status}
         error={garden.error}
         onRetry={garden.reload}
         unreadable={garden.unreadable}
         isEmpty={garden.things.length === 0}
         empty={<EmptyStateBlock icon={Sprout} title="No plants yet" description="Add one and it will tell you when it is thirsty." action={{ label: 'Add plant', icon: Plus, onClick: onAdd }} />}
       >
-        <DataTableBlock
-          rows={garden.things}
-          rowKey={plant => plant.id}
-          onRowClick={plant => onOpenPlant(plant.id)}
-          groups={[
-            { id: 'due', label: 'Needs water', dot: 'sky' },
-            { id: 'fine', label: 'Fine for now', dot: 'emerald' },
-          ]}
-          groupOf={plant => (nextOf(plant) <= today ? 'due' : 'fine')}
-          groupName="Watering"
-          initialSort={{ key: 'next', direction: 'asc' }}
-          columns={[
-            {
-              key: 'title',
-              header: 'Plant',
-              cell: plant => (
-                <span className="flex items-center gap-2.5">
-                  <InitialMarkBlock name={plant.title} size={22} />
-                  <TableCellBlock primary={<span className="font-semibold">{plant.title}</span>} secondary={plant.room || undefined} />
-                </span>
-              ),
-              sortValue: plant => plant.title,
-            },
-            {
-              key: 'last',
-              header: 'Last watered',
-              cell: plant => (lastWatered[plant.id] ? <TableCellBlock primary={formatTabDayBlock(lastWatered[plant.id])} secondary={formatTabDayFromNowBlock(lastWatered[plant.id])} /> : 'Never'),
-              sortValue: plant => lastWatered[plant.id] ?? '',
-              hideOnPhone: true,
-            },
-            {
-              key: 'next',
-              header: 'Next',
-              cell: plant => <TableCellBlock primary={formatTabDayFromNowBlock(nextOf(plant))} secondary={`every ${plant.every_days ?? 7} days`} tone={nextOf(plant) < today ? 'warn' : null} />,
-              sortValue: plant => nextOf(plant),
-            },
-          ]}
-          rowActions={plant => [
-            { key: 'water', label: 'Watered today', onClick: () => void water(plant) },
-            { key: 'aside', label: 'Set aside', destructive: true, onClick: () => void garden.setAside(plant.id, true) },
-          ]}
-        />
-        {dueNow.length > 0 && (
-          <p className="flex items-center gap-1.5 text-label text-muted-foreground">
-            <Droplets className="h-3.5 w-3.5" />
-            Open a row's menu and choose “Watered today”, or open the plant.
-          </p>
+        {due.length > 0 ? (
+          <ListGroupBlock heading="Needs water">
+            {due.map(plant => <DueRow key={plant.id} plant={plant} last={lastWatered[plant.id] ?? null} late={daysBetween(nextOf(plant), today)} onOpen={() => onOpenPlant(plant.id)} onWater={() => onWater(plant)} />)}
+          </ListGroupBlock>
+        ) : (
+          <WorkspacePanelBlock className="p-4"><EmptyStateBlock compact done icon={Droplets} title="Everything is watered" description={later[0] ? `Next is ${later[0].title}, ${formatTabDayFromNowBlock(nextOf(later[0])).toLowerCase()}.` : 'Nothing else is waiting.'} /></WorkspacePanelBlock>
+        )}
+        {done.length > 0 && (
+          <ListGroupBlock heading="Watered today">
+            {done.map(plant => <DoneRow key={plant.id} plant={plant} today={today} onOpen={() => onOpenPlant(plant.id)} onWatered={onWatered} />)}
+          </ListGroupBlock>
+        )}
+        {later.length > 0 && (
+          <ListGroupBlock heading="Can wait">
+            {later.map(plant => (
+              <ListRowBlock key={plant.id} leading={<PlantMarkBlock plant={plant} />} title={plant.title} subtitle={plant.room || undefined} meta={formatTabDayFromNowBlock(nextOf(plant))} onClick={() => onOpenPlant(plant.id)} />
+            ))}
+          </ListGroupBlock>
         )}
       </DataStateBlock>
     </TabPageBlock>
+  )
+}
+
+function DueRow({ plant, last, late, onOpen, onWater }: { plant: Plant; last: string | null; late: number; onOpen: () => void; onWater: () => Promise<void> }) {
+  const task = useTabTaskBlock(onWater)
+  const ago = last ? daysBetween(last, toTabDayBlock()) : 0
+  const when = !last ? 'Never watered' : ago === 1 ? 'Watered yesterday' : `Watered ${formatTabCountBlock(ago, 'day')} ago`
+  return (
+    <ListRowBlock
+      leading={<PlantMarkBlock plant={plant} />}
+      title={plant.title}
+      subtitle={[last && late > 0 ? `${formatTabCountBlock(late, 'day')} late` : null, when, plant.room].filter(Boolean).join(' · ')}
+      onClick={onOpen}
+      trailing={<Button type="button" variant="outline" busy={task.busy} aria-label={`Water ${plant.title}`} onClick={() => void task.run()}><Droplets className="h-4 w-4" />Water it</Button>}
+    />
+  )
+}
+
+function DoneRow({ plant, today, onOpen, onWatered }: { plant: Plant; today: string; onOpen: () => void; onWatered: () => void }) {
+  const log = useTabLogBlock(useMemo(() => wateringOf(plant.id), [plant.id]))
+  const row = log.rows.find(entry => entry.day === today)
+  const undo = async () => {
+    if (!row) return
+    await log.remove(row.id)
+    onWatered()
+  }
+  return (
+    <ListRowBlock
+      leading={<PlantMarkBlock plant={plant} />}
+      title={plant.title}
+      subtitle={plant.room || undefined}
+      onClick={onOpen}
+      trailing={<Button type="button" variant="outline" disabled={!row} aria-label={`${plant.title} was not watered`} onClick={() => void undo()}><Undo2 className="h-4 w-4" />Not yet</Button>}
+    />
   )
 }

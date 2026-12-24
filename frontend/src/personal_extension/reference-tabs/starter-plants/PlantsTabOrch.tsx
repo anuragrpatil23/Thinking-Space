@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Droplets } from 'lucide-react'
-import { InitialMarkBlock, TabWorkspaceBlock, toTabDayBlock, useTabPlaceBlock, type WorkspaceNavSectionBlock } from '@/kit/UIKit'
-import { useTabThingsBlock } from '@/kit/DataKit'
-import AddPlantDialogBlock from './AddPlantDialogBlock'
+import { InitialMarkBlock, TabWorkspaceBlock, showTabErrorNoticeBlock, showTabNoticeBlock, toTabDayBlock, useTabPlaceBlock, type WorkspaceNavSectionBlock } from '@/kit/UIKit'
+import { appendTabLogRowOrch, useTabLoadBlock, useTabThingsBlock } from '@/kit/DataKit'
+import PlantDialogBlock from './PlantDialogBlock'
 import PlantPageBlock from './PlantPageBlock'
 import TodayPageBlock from './TodayPageBlock'
-import { lastWateredDays, nextWaterDay, plants } from './plantsBlock'
+import { LAST_WATERED, TAB, nextWaterDay, plants, wateringOf, type Plant } from './plantsBlock'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // REFERENCE TAB: things that each gather their own history.
@@ -26,29 +26,32 @@ type Selection = { kind: 'today' } | { kind: 'plant'; id: string }
 
 export default function PlantsTabOrch() {
   const garden = useTabThingsBlock(plants)
-  const [selection, setSelection] = useTabPlaceBlock<Selection>('starter-plants', { kind: 'today' })
-  const [adding, setAdding] = useState(false)
+  const [selection, setSelection] = useTabPlaceBlock<Selection>(TAB, { kind: 'today' })
+  /** What the dialog is open on: a new plant, or one to change. */
+  const [editing, setEditing] = useState<'new' | Plant | null>(null)
 
-  // The last watering day of every plant, read from each plant's own log. Read
-  // again whenever the list of plants changes or a watering is written.
-  const [lastWatered, setLastWatered] = useState<Record<string, string | null>>({})
-  const [wateringVersion, setWateringVersion] = useState(0)
-  const plantIds = garden.things.map(plant => plant.id).join(',')
-  useEffect(() => {
-    let live = true
-    void lastWateredDays(garden.things).then((days) => { if (live) setLastWatered(days) })
-    return () => { live = false }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- plantIds stands for garden.things
-  }, [plantIds, wateringVersion])
+  // The last watering day of every plant, read from each plant's own log.
+  const watered = useTabLoadBlock(LAST_WATERED)
+  const lastWatered = watered.value ?? {}
 
   const today = toTabDayBlock()
   const due = (plantId: string) => {
     const plant = garden.things.find(entry => entry.id === plantId)
-    return plant ? nextWaterDay(plant, lastWatered[plantId] ?? null) <= today : false
+    return plant && watered.status !== 'loading' ? nextWaterDay(plant, lastWatered[plantId] ?? null) <= today : false
   }
   const dueCount = garden.things.filter(plant => due(plant.id)).length
   const selected = selection.kind === 'plant' ? [...garden.things, ...garden.aside].find(plant => plant.id === selection.id) ?? null : null
   const rooms = [...new Set(garden.things.map(plant => plant.room || 'No room yet'))].sort()
+
+  const water = async (plant: Plant) => {
+    try {
+      await appendTabLogRowOrch(wateringOf(plant.id), { day: today })
+      showTabNoticeBlock({ text: `Watered ${plant.title}`, tone: 'good' })
+      watered.reload()
+    } catch (error) {
+      showTabErrorNoticeBlock('Could not save', error)
+    }
+  }
 
   const sections: WorkspaceNavSectionBlock[] = [
     {
@@ -61,11 +64,12 @@ export default function PlantsTabOrch() {
       label: 'By room',
       trailing: `${dueCount}/${garden.things.length} due`,
       groups: rooms.map((room) => {
-        const members = garden.things.filter(plant => (plant.room || 'No room yet') === room)
+        const members = garden.things.filter(plant => (plant.room || 'No room yet') === room).sort((a, b) => a.title.localeCompare(b.title))
         return {
           id: room,
           label: room,
           count: String(members.length),
+          startsOpen: true,
           items: members.map(plant => ({
             id: plant.id,
             label: plant.title,
@@ -82,33 +86,43 @@ export default function PlantsTabOrch() {
   ]
 
   return (
-    <TabWorkspaceBlock tab="starter-plants" title="Plants" sections={sections}>
+    <TabWorkspaceBlock tab={TAB} title="Plants" sections={sections}>
       {selection.kind === 'plant' ? (
         <PlantPageBlock
           // A different plant is a different page: its log and journal are loaded afresh.
           key={selection.id}
           plant={selected}
           loading={garden.status === 'loading'}
-          onWatered={() => setWateringVersion(version => version + 1)}
+          onWatered={watered.reload}
           onSetAside={aside => selected && void garden.setAside(selected.id, aside)}
+          onEdit={() => selected && setEditing(selected)}
+          onPhoto={name => selected && void garden.update(selected.id, { photo: name })}
           onBack={() => setSelection({ kind: 'today' })}
         />
       ) : (
         <TodayPageBlock
           garden={garden}
           lastWatered={lastWatered}
+          isReading={watered.status === 'loading'}
+          onWater={water}
           onOpenPlant={id => setSelection({ kind: 'plant', id })}
-          onAdd={() => setAdding(true)}
-          onWatered={() => setWateringVersion(version => version + 1)}
+          onAdd={() => setEditing('new')}
+          onWatered={watered.reload}
         />
       )}
-      {adding && (
-        <AddPlantDialogBlock
-          onClose={() => setAdding(false)}
-          onAdd={async (values) => {
+      {editing && (
+        <PlantDialogBlock
+          plant={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSave={async (values) => {
+            if (editing !== 'new') {
+              await garden.update(editing.id, values)
+              setEditing(null)
+              return
+            }
             const added = await garden.add(values)
             if (!added) return
-            setAdding(false)
+            setEditing(null)
             setSelection({ kind: 'plant', id: added.id })
           }}
         />

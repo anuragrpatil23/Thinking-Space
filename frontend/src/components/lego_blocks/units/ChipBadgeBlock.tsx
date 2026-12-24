@@ -9,14 +9,17 @@ import { chipColorClassBlock, type ChipColorBlock } from '@/services/lego_blocks
 
 export type { ChipColorBlock }
 
-/** What a label means. A state takes one of these five; the category colours are for a kind or a tag. */
-export type LabelToneBlock = 'neutral' | 'info' | 'good' | 'warning' | 'bad' | ToneBlock
+/** What a label means. A state takes one of these five; the category colours are for a kind or a tag. `warning` is the older word for `warn`. */
+export type LabelToneBlock = 'neutral' | 'info' | 'good' | 'warn' | 'bad' | 'warning' | ToneBlock
 
-const STATE_TONE: Record<'neutral' | 'info' | 'good' | 'warning' | 'bad', { fill: string; dot: string }> = {
+const WARN_LOOK = { fill: 'ltm-tint ltm-tint-warning text-warning-strong', dot: 'bg-warning-vivid' }
+
+const STATE_TONE: Record<'neutral' | 'info' | 'good' | 'warn' | 'bad' | 'warning', { fill: string; dot: string }> = {
   neutral: { fill: 'ltm-tint ltm-tint-neutral text-foreground/80', dot: 'bg-muted-foreground' },
   info: { fill: 'ltm-tint ltm-tint-info text-info-strong', dot: 'bg-info-vivid' },
   good: { fill: 'ltm-tint ltm-tint-good text-success-strong', dot: 'bg-success-vivid' },
-  warning: { fill: 'ltm-tint ltm-tint-warning text-warning-strong', dot: 'bg-warning-vivid' },
+  warn: WARN_LOOK,
+  warning: WARN_LOOK,
   bad: { fill: 'ltm-tint ltm-tint-bad text-destructive-strong', dot: 'bg-destructive-vivid' },
 }
 
