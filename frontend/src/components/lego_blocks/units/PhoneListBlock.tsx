@@ -72,6 +72,7 @@ export function PhoneListRowBlock({
   return (
     <button
       type="button"
+      aria-current={selected || undefined}
       onClick={onClick}
       className={cn(
         // `active:` is the touch equivalent of the desktop `hover:` these rows

@@ -84,15 +84,11 @@ export default function NoteFindBarBlock({
         className="w-40 min-w-0 bg-transparent font-medium"
       />
       {/* Fixed slot: the bar keeps one size whatever is typed or counted. */}
-      <span
-        aria-live="polite"
-        className={cn(
-          'w-[4.5rem] shrink-0 truncate text-right text-label leading-4 tabular-nums',
-          count === 0 ? 'text-muted-foreground' : 'text-muted-foreground',
-        )}
-      >
+      <span aria-hidden="true" className="w-[4.5rem] shrink-0 truncate text-right text-label leading-4 tabular-nums text-muted-foreground">
         {status}
       </span>
+      {/* "1/3" is read as a third. */}
+      <span role="status" className="sr-only">{!hasQuery || count === null ? '' : count === 0 ? emptyLabel : current < 0 ? `${count} found` : `${current + 1} of ${count}`}</span>
       <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border/70" />
       <span className="flex items-center">
         <IconButtonBlock size="sm" className={FINGER} icon={ChevronUp} label="Previous match" title="Previous (Shift+Enter, ⇧⌘G)" disabled={!count || count < 2} onClick={() => onStep(-1)} />

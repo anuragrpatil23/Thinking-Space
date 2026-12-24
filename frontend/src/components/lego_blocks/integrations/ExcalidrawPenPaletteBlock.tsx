@@ -76,7 +76,7 @@ export default function ExcalidrawPenPaletteBlock({
             <button
               key={preset.id}
               type="button"
-              onClick={() => onSelectPreset(preset.id)}
+              aria-pressed={isActive} onClick={() => onSelectPreset(preset.id)}
               className={cn(
                 'relative flex h-7 w-7 items-center justify-center rounded-full transition-all',
                 isActive

@@ -88,7 +88,7 @@ The charting library (recharts 3) leaves empty parts out of a series' labels and
 
 ## Layout
 
-Kept under `ltm-table-layouts` on this device (`useTableLayoutBlock.ts`), by `layoutId` or by the tab's address and the column keys. The last 200 tables are kept, and any with views the person named. While an edge is dragged the columns are moved in the page itself, and the width is written down when it is let go.
+Kept under `ltm-table-layouts` on this device (`useTableLayoutBlock.ts`), by `layoutId` or by the tab's address and the column keys. The last 200 tables are kept, and any with views the person named. While an edge is dragged the columns are moved in the page itself, and the width is written down when it is let go. The heading's menu does the same in steps (`placeOf` in `DataTableMenusBlock.tsx`): what only a drag does has no other way for a keyboard.
 
 ## Room
 

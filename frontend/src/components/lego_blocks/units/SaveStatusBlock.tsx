@@ -93,6 +93,17 @@ function SaveConfirmIcon({ className }: { className?: string }) {
 }
 
 
+/** What a screen reader hears of it: that saving failed, that it works again, and the answer to ⌘S. Not every
+ *  pause in the typing: "Saving", "Saved" after each sentence would talk over the person. */
+function SaidOfSavingBlock({ status, labelOf, confirming }: { status: SaveStatusKindBlock; labelOf: (status: SaveStatusKindBlock) => string; confirming: boolean }) {
+  const [news, setNews] = useState<'failed' | 'saved' | null>(null)
+  // A try that fails again is no news, so the word stays through "Saving".
+  const next = status === 'failed' ? 'failed' : status === 'saved' && news === 'failed' ? 'saved' : status === 'pending' && news === 'saved' ? null : news
+  if (next !== news) setNews(next)
+  const said = next ?? (confirming && status === 'saved' ? 'saved' : null)
+  return <span role="status" className="sr-only">{said && labelOf(said)}</span>
+}
+
 export function SaveStatusBlock({
   status,
   savedAt,
@@ -158,10 +169,11 @@ export function SaveStatusBlock({
   // to its right ever moves.
   const Root = clickable ? 'button' : 'span'
   return (
+    <>
+    <SaidOfSavingBlock status={status} labelOf={kind => saveStatusLabelBlock(kind, location)} confirming={confirming} />
     <Root
       {...(clickable ? { type: 'button' as const, onClick: onSaveNow } : {})}
-      role={clickable ? undefined : status === 'idle' ? undefined : 'status'}
-      aria-live="polite"
+      role={clickable || status === 'idle' ? undefined : 'img'}
       aria-label={label ? (clickable ? `${label} — save now` : label) : undefined}
       title={title ? (clickable ? `${title}\nClick to save now (⌘S)` : title) : undefined}
       className={cn(
@@ -196,5 +208,6 @@ export function SaveStatusBlock({
         </span>
       ))}
     </Root>
+    </>
   )
 }

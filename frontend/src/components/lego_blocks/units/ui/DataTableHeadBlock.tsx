@@ -26,7 +26,9 @@ function SortWords({ inText, onSort, className, children }: { inText: boolean; o
 /**
  * The shared table's headings. The words sort; the arrow beside them, always
  * there, opens the column's menu and turns into a solid filter sign while a
- * filter is on; a drag moves the column and its right edge widens it.
+ * filter is on; a drag moves the column and its right edge widens it (the menu
+ * does both by keyboard). A screen reader says a heading at every cell, so it
+ * has the column's name alone, without what its arrow opens.
  */
 export function DataTableHeadBlock<T>({
   columns, nameOf, cells, sort, sortable, filteredKeys, menuKey, hasMenu, onSort, onMenu, movesFrom, onMove, onWiden,
@@ -149,7 +151,7 @@ export function DataTableHeadBlock<T>({
               ref={(cell) => { cells.current[index] = cell }}
               scope="col"
               style={{ ...(isSqueezed && index === 0 ? { width: '100%' } : column.width ? { width: column.width } : {}), ...tablePinStyleBlock(index, pins) }}
-              title={column.headerTitle}
+              aria-label={more ? nameOf(column) : undefined} title={column.headerTitle}
               aria-sort={active ? (sort!.direction === 'asc' ? 'ascending' : 'descending') : undefined}
               onPointerDown={event => startMove(event, index)}
               onContextMenu={more ? (event) => { event.preventDefault(); onMenu(column, event.currentTarget) } : undefined}

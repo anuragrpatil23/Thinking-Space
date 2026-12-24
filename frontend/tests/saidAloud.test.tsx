@@ -1,0 +1,64 @@
+// @vitest-environment jsdom
+// What VoiceOver hears of a change that is only seen otherwise, and the keyboard's way to what a drag does.
+
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+
+import NoteFindBarBlock from '@/components/lego_blocks/units/NoteFindBarBlock'
+import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
+import { DataTableBlock } from '@/kit/UIKit'
+
+beforeEach(() => { vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }) })
+afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals() })
+const said = () => screen.getAllByRole('status').map(one => one.textContent).join('')
+
+it('says once that a note could not be saved, and that it could again, and nothing at each pause', () => {
+  const line = (status: 'saving' | 'saved' | 'failed' | 'pending') => <SaveStatusBlock status={status} onSaveNow={() => undefined} />
+  const { rerender } = render(line('saved'))
+  for (const status of ['pending', 'saving', 'saved'] as const) { rerender(line(status)); expect(said()).toBe('') }
+  rerender(line('failed'))
+  expect(said()).toMatch(/^Not saved/)
+  rerender(line('saving'))
+  expect(said()).toMatch(/^Not saved/)
+  rerender(line('saved'))
+  expect(said()).toMatch(/^Saved/)
+  rerender(line('pending'))
+  expect(said()).toBe('')
+})
+
+it('says which match of how many, not a fraction', () => {
+  const bar = (count: number | null, current: number) => <NoteFindBarBlock value="tide" onChange={() => undefined} count={count} current={current} onStep={() => undefined} onClose={() => undefined} />
+  const { rerender } = render(bar(null, -1))
+  expect(said()).toBe('')
+  rerender(bar(7, 2))
+  expect(said()).toBe('3 of 7')
+  rerender(bar(0, -1))
+  expect(said()).toBe('no matches')
+})
+
+it('moves and widens a table\u2019s column from its menu, which stays open and says what came of it', () => {
+  const columns = ['Bed', 'Share', 'Harvest'].map(header => ({ key: header, header, cell: () => header }))
+  render(<DataTableBlock rows={[{ id: 1 }]} columns={columns} rowKey={row => String(row.id)} />)
+  // Heard at every cell: the column's name, without what its arrow opens.
+  expect(screen.getByRole('columnheader', { name: 'Harvest' })).toBeTruthy()
+  const headings = () => screen.getAllByRole('columnheader').map(cell => cell.textContent)
+  fireEvent.click(screen.getByRole('button', { name: /^Harvest: sort/ }))
+  const menu = () => within(screen.getByRole('dialog'))
+  const step = (name: string) => act(() => { fireEvent.click(menu().getByRole('button', { name })) })
+  expect(menu().getByText('3 of 3')).toBeTruthy()
+  expect(menu().getByRole('button', { name: 'Move right' }).getAttribute('aria-disabled')).toBe('true')
+  step('Move left')
+  expect(headings()).toEqual(['Bed', 'Harvest', 'Share'])
+  expect(menu().getByText('2 of 3')).toBeTruthy()
+  step('Move left') // the first one stays where it is
+  expect(headings()).toEqual(['Bed', 'Harvest', 'Share'])
+  step('Move right')
+  expect(headings()).toEqual(['Bed', 'Share', 'Harvest'])
+  step('Wider')
+  const wide = () => Number(within(menu().getByRole('group', { name: 'Width' })).getByRole('status').textContent)
+  const width = wide()
+  step('Wider')
+  expect(wide()).toBe(width + 20)
+  step('Narrower')
+  expect(wide()).toBe(width)
+})

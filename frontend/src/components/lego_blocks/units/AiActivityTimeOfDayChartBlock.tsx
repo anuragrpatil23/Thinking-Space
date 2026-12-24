@@ -363,7 +363,7 @@ export default function AiActivityTimeOfDayChartBlock({
             <button
               key={day}
               type="button"
-              onClick={() => onSelectDate?.(selected ? null : day)}
+              aria-pressed={selected} onClick={() => onSelectDate?.(selected ? null : day)}
               onMouseMove={e => {
                 const at = hoverAt(e)
                 if (at && dayMin >= 1) setHover({ ...at, day, seg: null })

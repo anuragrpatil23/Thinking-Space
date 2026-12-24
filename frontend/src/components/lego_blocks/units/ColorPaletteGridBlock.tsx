@@ -1,3 +1,4 @@
+import { spokenColourBlock } from '@/services/lego_blocks/units/spokenColourBlock'
 import { cn } from '@/lib/utils'
 import { normalizeHexColorBlock } from '@/services/lego_blocks/units/tagBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
@@ -82,6 +83,8 @@ function ColorSwatchButtonBlock({
   return (
     <button
       type="button"
+      aria-label={spokenColourBlock(color)}
+      aria-pressed={selected}
       onClick={onClick}
       className={cn(
         'h-3 w-3 shrink-0 rounded-sm border',

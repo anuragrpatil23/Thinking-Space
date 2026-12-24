@@ -34,6 +34,13 @@ export function formatTabDayBlock(day: string | null | undefined, now: Date = ne
   })
 }
 
+/** "Friday, December 18", for a day whose place on the screen says the rest: a square of a calendar. */
+export function formatTabDaySpokenBlock(day: string | null | undefined, now: Date = new Date()): string {
+  const date = parseTabDayBlock(day)
+  if (!date) return ''
+  return date.toLocaleDateString(appLocaleBlock(), { weekday: 'long', month: 'long', day: 'numeric', ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) })
+}
+
 /** "Today", "Yesterday", "Tomorrow", "in 3 days", "5 days ago", then the day itself past two weeks. */
 export function formatTabDayFromNowBlock(day: string | null | undefined, now: Date = new Date()): string {
   const date = parseTabDayBlock(day)

@@ -199,7 +199,7 @@ export default function MonthCalendar({
             return (
               <button
                 key={cell.dateStr}
-                onClick={() => onSelectDate(cell.dateStr)}
+                aria-pressed={isSelected} aria-current={isToday ? 'date' : undefined} onClick={() => onSelectDate(cell.dateStr)}
                 className={`
                   relative flex aspect-square items-center justify-center rounded-full text-caption tabular-nums leading-none transition-all
                   ${isSelected
@@ -232,7 +232,7 @@ export default function MonthCalendar({
           return (
             <button
               key={cell.dateStr}
-              onClick={() => onSelectDate(cell.dateStr)}
+              aria-pressed={isSelected} aria-current={isToday ? 'date' : undefined} onClick={() => onSelectDate(cell.dateStr)}
               className={`
                 relative ${cellH} rounded-lg border text-left p-1.5 transition-all
                 hover:border-foreground/30
