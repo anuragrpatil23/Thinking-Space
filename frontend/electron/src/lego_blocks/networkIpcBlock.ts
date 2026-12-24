@@ -6,7 +6,6 @@
 import { ipcMain, shell } from 'electron';
 import { netFetchBytesBlock, netFetchTextBlock } from './netFetchBytesBlock';
 import { assertPublicFetchUrlBlock } from './publicFetchUrlBlock';
-import * as https from 'https';
 import { requestGoogleTextOverHttpsBlock } from './googleRequestBlock';
 
 export function registerNetworkIpcBlock(): void {

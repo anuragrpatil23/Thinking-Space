@@ -4,6 +4,7 @@
 // explicit yes first (docs/contracts/SECURITY.md § Security-critical files).
 
 import { app, ipcMain } from 'electron';
+import * as fs from 'fs';
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 import { readDebugPerformanceSnapshotBlock } from './debugMetricsBlock';
@@ -29,4 +30,20 @@ export function registerAppIpcBlock(): void {
     app.relaunch();
     app.quit();
   });
+}
+
+/** If a previous session requested a GPU-cache clear, delete the GPU cache dir before any window
+ *  opens (the GPU process holds the dir open while the app is running, so it has to happen at the
+ *  next cold start). */
+export async function clearGpuCacheIfAskedBlock(): Promise<void> {
+  try {
+    const gpuFlagPath = path.join(app.getPath('userData'), 'state', 'clear-gpu-cache.flag');
+    if (fs.existsSync(gpuFlagPath)) {
+      const gpuCacheDir = path.join(app.getPath('userData'), 'GPUCache');
+      await fsPromises.rm(gpuCacheDir, { recursive: true, force: true });
+      await fsPromises.unlink(gpuFlagPath);
+    }
+  } catch (err) {
+    console.warn('[gpu-cache] cleanup failed:', err);
+  }
 }

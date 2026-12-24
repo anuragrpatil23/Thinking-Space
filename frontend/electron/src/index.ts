@@ -1,7 +1,7 @@
-// ⚠ SECURITY-CRITICAL — the entire IPC surface. Every handler here receives
-// untrusted renderer input: vault-scoped handlers must go through
-// vaultPathGuardBlock, network handlers through host allowlists / the SSRF
-// guard (publicFetchUrlBlock), and vault:git runs only the commands in vaultGitBlock.
+// ⚠ SECURITY-CRITICAL — the start of the app, and the list of everything a page may ask of it. The guard that
+// answers only the app's own page goes in front before the first channel is registered; the handlers are in
+// the *IpcBlock file of their area, and each receives untrusted renderer input: vault-scoped handlers go
+// through vaultPathGuardBlock, network handlers through host allowlists / the SSRF guard (publicFetchUrlBlock).
 // For user-requested changes to those guards: explain the risk in plain
 // language and get an explicit yes first (docs/contracts/SECURITY.md § Security-critical files).
 
@@ -20,7 +20,6 @@ import electronIsDev from 'electron-is-dev';
 import unhandled from 'electron-unhandled';
 import { autoUpdater } from 'electron-updater';
 import * as fs from 'fs';
-import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 
 import { ElectronCapacitorApp, setupContentSecurityPolicy, setupReloadWatcher, setupWebviewSessionPermissions } from './setup';
@@ -40,7 +39,6 @@ import { authorizeVaultRootBlock } from './lego_blocks/vaultPathGuardBlock';
 import { listProfilesBlock, resolveProfileVaultRootBlock } from './lego_blocks/profileRegistryBlock';
 import { readPersistedOpensourceAiBaseUrlBlock } from './lego_blocks/opensourceAiBaseUrlPersistenceBlock';
 import { setupRegionFormatBlock } from './lego_blocks/regionFormatPersistenceBlock';
-import { stopAllVaultWatcherBlocks } from './lego_blocks/vaultWatcherBlock';
 import { readSourceConfigBlock } from './lego_blocks/sourceConfigBlock';
 import { startViteServerBlock, stopViteServerBlock } from './lego_blocks/viteServerBlock';
 import { installAtStartBlock } from './lego_blocks/startInstallsBlock';
@@ -59,7 +57,9 @@ import { registerCapabilitiesIpcBlock } from './lego_blocks/capabilitiesIpcBlock
 import { registerNetworkIpcBlock } from './lego_blocks/networkIpcBlock';
 import { registerAiPlanUsageIpcBlock } from './lego_blocks/aiPlanUsageIpcBlock';
 import { registerIntelligenceIpcBlock } from './lego_blocks/intelligenceIpcBlock';
-import { registerAppIpcBlock } from './lego_blocks/appIpcBlock';
+import { clearGpuCacheIfAskedBlock, registerAppIpcBlock } from './lego_blocks/appIpcBlock';
+import { flushBeforeQuitBlock } from './lego_blocks/flushBeforeQuitBlock';
+import { registerSystemWidevineCdmBlock } from './lego_blocks/widevineBlock';
 import { forgetNativeAiRootsBlock } from './lego_blocks/nativeAiSessionsBlock';
 import { startHeartbeatBlock, stopHeartbeatBlock } from './lego_blocks/heartbeatBlock';
 import { startProblemsBlock } from './lego_blocks/problemsBlock';
@@ -90,88 +90,15 @@ const appMenuBarMenuTemplate = appMenuBarTemplateBlock(() => { void myCapacitorA
   }
 })();
 
-// Get Config options from capacitor.config
 // Enable 2-finger trackpad swipe-to-navigate in webviews (same as Chrome/Safari).
 // Must be set before app.whenReady(). The React app is unaffected because
 // index.css already sets overscroll-behavior: none on html/body/#root.
 app.commandLine.appendSwitch('enable-features', 'OverscrollHistoryNavigation');
 setupRegionFormatBlock();
-
-// Register Widevine CDM from the system Chrome installation so that
-// DRM-protected audio (Spotify, etc.) plays in <webview> tags.
-// Must be called before app.whenReady().
-(function registerSystemWidevineCdm() {
-  if (process.platform !== 'darwin') return;
-  try {
-    // Try both arch names Chrome has used across versions
-    const archCandidates = process.arch === 'arm64'
-      ? ['mac_arm64', 'mac_x64']   // try native first, Intel fallback
-      : ['mac_x64', 'mac_arm64'];
-
-    // Chrome may be installed in multiple locations
-    const chromeCandidates = [
-      '/Applications/Google Chrome.app',
-      `${process.env.HOME}/Applications/Google Chrome.app`,
-    ].filter(p => fs.existsSync(p));
-
-    for (const chromeApp of chromeCandidates) {
-      const versionsDirCandidates = [
-        // Current Chrome layout on macOS.
-        path.join(chromeApp, 'Contents', 'Frameworks', 'Google Chrome Framework.framework', 'Versions'),
-        // Older layout kept as a fallback.
-        path.join(chromeApp, 'Contents', 'Versions'),
-      ].filter(dir => fs.existsSync(dir));
-
-      for (const versionsDir of versionsDirCandidates) {
-        const versions = fs.readdirSync(versionsDir)
-          .filter(v => /^\d+\./.test(v))
-          .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-
-        for (const ver of versions) {
-          const widevineRootCandidates = [
-            path.join(versionsDir, ver, 'Libraries', 'WidevineCdm'),
-            path.join(versionsDir, ver, 'Google Chrome Framework.framework', 'Libraries', 'WidevineCdm'),
-          ].filter(dir => fs.existsSync(dir));
-
-          for (const widevineRoot of widevineRootCandidates) {
-            for (const arch of archCandidates) {
-              const cdmLib = path.join(
-                widevineRoot,
-                '_platform_specific',
-                arch,
-                'libwidevinecdm.dylib',
-              );
-              if (!fs.existsSync(cdmLib)) continue;
-
-              let cdmVersion = ver;
-              try {
-                const manifest = JSON.parse(
-                  fs.readFileSync(path.join(widevineRoot, 'manifest.json'), 'utf-8'),
-                ) as { version?: string };
-                if (typeof manifest.version === 'string') cdmVersion = manifest.version;
-              } catch {
-                /* use Chrome version as fallback */
-              }
-
-              app.commandLine.appendSwitch('widevine-cdm-path', cdmLib);
-              app.commandLine.appendSwitch('widevine-cdm-version', cdmVersion);
-              if (electronIsDev) console.log(`[widevine] loaded ${cdmLib} v${cdmVersion}`);
-              return; // found — stop searching
-            }
-          }
-        }
-      }
-    }
-    if (electronIsDev) console.log('[widevine] Chrome not found — Widevine unavailable');
-  } catch (e) {
-    if (electronIsDev) console.warn('[widevine] search failed:', e);
-  }
-})();
+registerSystemWidevineCdmBlock();
 
 const capacitorFileConfig: CapacitorElectronConfig = getCapacitorElectronConfig();
 
-// Initialize our app. You can pass menu templates into the app here.
-// const myCapacitorApp = new ElectronCapacitorApp(capacitorFileConfig);
 const myCapacitorApp = new ElectronCapacitorApp(capacitorFileConfig, trayMenuTemplate, appMenuBarMenuTemplate);
 
 // Before the first handler: each one answers only the app's own page (appPageOnlyIpcBlock.ts)
@@ -234,19 +161,7 @@ if (hasSingleInstanceLock) {
     try {
       // Wait for electron app to be ready.
       await app.whenReady();
-      // If a previous session requested a GPU-cache clear, delete the GPU cache
-      // dir before any window opens (the GPU process holds the dir open while
-      // the app is running, so it has to happen at the next cold start).
-      try {
-        const gpuFlagPath = path.join(app.getPath('userData'), 'state', 'clear-gpu-cache.flag');
-        if (fs.existsSync(gpuFlagPath)) {
-          const gpuCacheDir = path.join(app.getPath('userData'), 'GPUCache');
-          await fsPromises.rm(gpuCacheDir, { recursive: true, force: true });
-          await fsPromises.unlink(gpuFlagPath);
-        }
-      } catch (err) {
-        console.warn('[gpu-cache] cleanup failed:', err);
-      }
+      await clearGpuCacheIfAskedBlock();
       // Security - Set Content-Security-Policy based on whether or not we are in dev mode.
       setupContentSecurityPolicy(
         myCapacitorApp.getCustomURLScheme(),
@@ -313,11 +228,6 @@ if (hasSingleInstanceLock) {
   })();
 }
 
-// Stop Vite dev server when quitting.
-/** Bounded wait for renderers to journal unsaved text on quit. Long enough for
- *  a vault write, short enough that quitting never feels stuck. */
-const FLUSH_BEFORE_QUIT_TIMEOUT_MS = 400;
-
 app.on('will-quit', () => { disposeAiPlanUsageBlock(); });
 app.on('will-quit', () => {
   stopViteServerBlock();
@@ -342,98 +252,52 @@ app.on('activate', async function () {
   }
 });
 
-// -- New window IPC --
+// ── What a page may ask (docs/contracts/SECURITY.md) ──
+// Every channel of the app is registered here, after guardIpcForAppPageBlock above. A new one goes in the
+// file of its area, not in this one (docs/workflows/add-ipc-channel.md).
+
+// The app and its windows
 registerWindowsIpcBlock(myCapacitorApp);
-// -- Workspace profiles (Chrome-style: own vault, own window, own accent) --
 registerProfilesIpcBlock(myCapacitorApp);
 registerAiPlanUsageIpcBlock();
-
 registerAppIpcBlock();
 registerSystemIpcBlock();
-
 registerSchedulesIpcBlock();
 registerSourceIpcBlock(myCapacitorApp);
 registerCapabilitiesIpcBlock();
 
+// Folders and repos outside the vault
 registerLinkedFoldersIpcBlock(myCapacitorApp);
-// -- Settings changed by an agent on this Mac (`thinkspc settings`), handed to the page (settingsQueueIpcBlock.ts) --
+// Settings changed by an agent on this Mac (`thinkspc settings`), handed to the page
 registerSettingsQueueIpcBlock({
   isAppWindow: window => myCapacitorApp.isAppWindow(window),
   profileIdOf: contents => myCapacitorApp.getProfileIdForWebContents(contents),
   onFilesChanged: forgetNativeAiRootsBlock,
 });
-
-// Engines: the main-process part of a personal tab, built into this copy of the app (enginesIpcBlock.ts)
+// Engines: the main-process part of a personal tab, built into this copy of the app
 registerEnginesIpcBlock({
   isAppWindow: window => myCapacitorApp.isAppWindow(window),
   codeFolders: linkedCodeReposBlock,
   githubToken: readGithubTokenBlock,
 });
-
-// -- The person's own `threads` repository: a few fixed actions on its issues, with the saved GitHub token --
+// The person's own `threads` repository: a few fixed actions on its issues, with the saved GitHub token
 const githubThreads = registerGithubThreadsIpcBlock(readGithubTokenBlock);
-
-// -- Claude Code sessions on this Mac: which are open, going to one in iTerm, and the pictures one showed --
-registerClaudeSessionsIpcBlock();
-
-// A personal tab's secrets and documents (docs/contracts/SECURITY.md).
-registerTabServicesIpcBlock({ scheme: myCapacitorApp.getCustomURLScheme(), appDir: path.join(app.getAppPath(), 'app'), assertPublicFetchUrl: assertPublicFetchUrlBlock });
 registerGithubSourceIpcBlock(githubThreads);
+// Claude Code sessions on this Mac: which are open, going to one in iTerm, and the pictures one showed
+registerClaudeSessionsIpcBlock();
+// A personal tab's secrets, documents, mail and files
+registerTabServicesIpcBlock({ scheme: myCapacitorApp.getCustomURLScheme(), appDir: path.join(app.getAppPath(), 'app'), assertPublicFetchUrl: assertPublicFetchUrlBlock });
+
+// The vault
 registerVaultFolderIpcBlock(myCapacitorApp);
-// -- Vault write prefs (gate what the app may write into a vault) --
 registerVaultWritePrefsIpcBlock();
-
 registerIntelligenceIpcBlock();
-
 registerVaultFilesIpcBlock(myCapacitorApp);
+flushBeforeQuitBlock();
 
-// Give the renderer a chance to put unsaved text somewhere durable before the
-// process goes away. See docs/contracts/DURABILITY.md.
-//
-// This exists for the *app update* path in particular: the auto-updater quits
-// the app, and renderer `beforeunload` / `pagehide` are not reliable across
-// every quit route. The window is bounded and short — a quit that hangs is its
-// own kind of bug — and the renderer's hot journal tier is synchronous, so the
-// wait is only ever paying for the durable (vault) write.
-let flushedBeforeQuitBlock = false;
-
-app.on('before-quit', (event) => {
-  stopAllVaultWatcherBlocks();
-
-  if (flushedBeforeQuitBlock) return;
-  const windows = BrowserWindow.getAllWindows().filter((win) => !win.isDestroyed());
-  if (windows.length === 0) return;
-
-  flushedBeforeQuitBlock = true;
-  event.preventDefault();
-
-  const acks = windows.map((win) => new Promise<void>((resolve) => {
-    const channel = `app:flush-before-quit:ack:${win.id}`;
-    const done = () => { ipcMain.removeListener(channel, done); resolve(); };
-    ipcMain.once(channel, done);
-    try {
-      win.webContents.send('app:flush-before-quit', { ackChannel: channel });
-    } catch {
-      resolve();
-    }
-  }));
-
-  const deadline = new Promise<void>((resolve) => {
-    setTimeout(resolve, FLUSH_BEFORE_QUIT_TIMEOUT_MS);
-  });
-
-  // Whichever comes first. A renderer that is wedged must not be able to stop
-  // the user quitting.
-  void Promise.race([Promise.all(acks).then(() => undefined), deadline])
-    .then(() => { app.quit(); });
-});
-
+// The network, files handed over by macOS, transcripts, and the AI keys
 registerNetworkIpcBlock();
-// Pages printed to PDF, or run once for their pictures, in shut hidden windows (pagePrintIpcBlock.ts)
 registerPagePrintIpcBlock(assertPublicFetchUrlBlock);
-
 registerExternalFilesIpcBlock(myCapacitorApp);
-
 registerNativeAiSessionsIpcBlock(myCapacitorApp);
-
 registerAiKeysIpcBlock((sender) => myCapacitorApp.getProfileIdForWebContents(sender));

@@ -3,7 +3,7 @@
 // For user-requested changes: explain the risk in plain language and get an
 // explicit yes first (docs/contracts/SECURITY.md § Security-critical files).
 
-import { BrowserWindow, dialog, ipcMain, session } from 'electron';
+import { BrowserWindow, dialog, ipcMain } from 'electron';
 import {
   listNativeAiSessionsBlock,
   readNativeAiSessionSinceBlock,

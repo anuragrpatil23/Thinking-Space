@@ -47,7 +47,7 @@ it('the guard stands in front of every channel', () => {
   const index = readFileSync(join(MAIN, 'index.ts'), 'utf8')
   const guard = index.indexOf('\nguardIpcForAppPageBlock(ipcMain, ')
   expect(guard).toBeGreaterThan(0)
-  expect(index.search(/^(?:const \w+ = )?register\w+\(/m)).toBeGreaterThan(guard)
+  expect(index.search(/^(?:const \w+ = )?register\w+IpcBlock\(/m)).toBeGreaterThan(guard)
   for (const channel of channels) {
     // In another file, registering at import would come before the guard: imports run first
     if (channel.file === 'index.ts') expect(channel.at, channel.name).toBeGreaterThan(guard)
