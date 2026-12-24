@@ -1,4 +1,5 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { replaceMadeFileBlock } from '@/services/lego_blocks/integrations/replaceMadeFileBlock'
 import {
   buildMindmapSceneFromMarkdownBlock,
   serializeMindmapSceneToMarkdownBlock,
@@ -119,7 +120,7 @@ export async function saveMindmapSceneOrch(params: {
 
   const fs = getVaultFS()
   const writeStarted = nowMs()
-  await fs.write(outputPath, preview.sceneMarkdown)
+  await replaceMadeFileBlock(fs, outputPath, preview.sceneMarkdown)
   const writeMs = nowMs() - writeStarted
 
   return {
@@ -151,7 +152,7 @@ export async function saveMindmapSceneFromContentOrch(params: {
 
   const fs = getVaultFS()
   const writeStarted = nowMs()
-  await fs.write(outputPath, preview.sceneMarkdown)
+  await replaceMadeFileBlock(fs, outputPath, preview.sceneMarkdown)
   const writeMs = nowMs() - writeStarted
 
   return {
