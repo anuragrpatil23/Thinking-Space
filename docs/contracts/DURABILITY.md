@@ -46,7 +46,7 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 - Every path that clears or replaces `content` goes through one function: flush both tiers, only then transition. It requires durability, not publication.
 - If the flush or save fails, the transition is cancelled, not the text.
 - A toggle must not be destructive: a change of note kind keeps both documents.
-- Flush on unmount, `beforeunload` and `pagehide`.
+- Flush on unmount and `onLeavingAppBlock`.
 - On quit main broadcasts a flush and waits, bounded. A window answers once, when every write landed (`beforeQuitBlock`).
 
 ## Drafts
@@ -77,6 +77,11 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 - The decisions live in `noteComposerBlock`, tested, not inline.
 
 ## Why, and the details
+
+### Leaving the app
+
+`onLeavingAppBlock` is `beforeunload`, `pagehide`, the page hidden, and on the phone the app no longer being the active one: iOS
+tells the page nothing more before it ends an app that is in the back (2026-12-24).
 
 ### Writing on the phone
 

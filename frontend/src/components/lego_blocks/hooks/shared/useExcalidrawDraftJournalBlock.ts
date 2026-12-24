@@ -26,6 +26,7 @@ import {
   createDraftIdBlock,
   type NoteDraftEntryBlock,
 } from '@/services/lego_blocks/units/noteDraftJournalBlock'
+import { onLeavingAppBlock } from '@/services/lego_blocks/units/leavingAppBlock'
 import {
   resolveDraftBlock,
   writeDurableDraftBlock,
@@ -134,15 +135,14 @@ export function useExcalidrawDraftJournalBlock(
 
   useEffect(() => {
     const onExit = () => { flushSync() }
-    window.addEventListener('beforeunload', onExit)
-    window.addEventListener('pagehide', onExit)
+    // Only a change that is still waiting for its timer: what was drawn before is written.
+    const off = onLeavingAppBlock(() => { if (timerRef.current !== null) flushSync() })
     const api = (window as unknown as {
       electronAPI?: { onFlushBeforeQuit?: (handler: (done: () => void) => void) => () => void }
     }).electronAPI
     const offQuit = api?.onFlushBeforeQuit?.((done) => { flushSync(); done() })
     return () => {
-      window.removeEventListener('beforeunload', onExit)
-      window.removeEventListener('pagehide', onExit)
+      off()
       offQuit?.()
       onExit()
     }

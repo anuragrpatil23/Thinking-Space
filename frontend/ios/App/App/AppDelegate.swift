@@ -44,7 +44,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.windowScene = windowScene
     }
 
-    func sceneWillResignActive(_ scene: UIScene) {}
+    /// The last moment that surely comes: from the app switcher the app may be ended without another. The page
+    /// then keeps what was typed (leavingAppBlock.ts).
+    func sceneWillResignActive(_ scene: UIScene) {
+        (window?.rootViewController as? RootShellViewController)?.runInPage("window.dispatchEvent(new Event('ltm-app-inactive'))")
+    }
 
     func sceneDidEnterBackground(_ scene: UIScene) {
         if let vc = window?.rootViewController as? RootShellViewController {

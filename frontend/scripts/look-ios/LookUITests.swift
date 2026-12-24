@@ -116,6 +116,14 @@ final class LookUITests: XCTestCase {
             app.typeText(given[1])
             if after > 0 { Thread.sleep(forTimeInterval: after) }
             app.terminate(); app.launch(); pause(3)
+        // away:0,words: types them, goes to the home screen at once, and ends the app there that many seconds later.
+        case "away":
+            let given = rest.split(separator: ",", maxSplits: 1).map(String.init)
+            guard given.count == 2, let after = Double(given[0]) else { throw Failed(says: "away:SECONDS,words") }
+            app.typeText(given[1])
+            XCUIDevice.shared.press(.home)
+            if after > 0 { Thread.sleep(forTimeInterval: after) }
+            app.terminate(); app.launch(); pause(3)
         // As iOS does it: ended while it is behind something else, not in front of the person.
         case "ended": XCUIDevice.shared.press(.home); pause(2); app.terminate(); app.launch(); pause(3)
         case "go": _ = try ask(["go": rest], within: 10)
