@@ -1,4 +1,5 @@
-import { defineConfig } from 'vite'
+import { realpathSync } from 'node:fs'
+import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import { appIdentityPlugin } from './appIdentityPlugin'
@@ -96,6 +97,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // In a worktree node_modules is a link to the main checkout's, outside this one: without its real place here the fonts are refused (403).
+    fs: { allow: [searchForWorkspaceRoot(__dirname), realpathSync(path.resolve(__dirname, 'node_modules'))] },
   },
   build: {
     // Skip gzip size computation — saves ~3s per build and removes the size wall in output

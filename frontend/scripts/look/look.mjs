@@ -3,7 +3,7 @@
 // comparison of two sets of them. How a change is looked at before it ships (never a development
 // Electron, never the live vault: docs/workflows/verify-a-change.md).
 //
-//   npm run look -- [page ...] [--vault small|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad] [--landscape] [--audit] [--keyboard] [--keys] [--empty] [--samples] [--references] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
+//   npm run look -- [page ...] [--vault small|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad] [--landscape] [--width PIXELS] [--motion] [--audit] [--keyboard] [--keys] [--empty] [--samples] [--references] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
@@ -14,6 +14,8 @@
 // --mac gives the shell the Mac app's colours (its frame and panels). The system's blur behind the
 // frame does not exist in a browser, so a flat grey stands in for it: judge the wash, not the blur.
 //
+// --width is the window's width (1440 without it): look at 1130 and 1600 too. --motion leaves the app's transitions and
+// animations on, which are off otherwise so that two runs compare: for judging or timing a movement.
 // --pad is --phone for an upright iPad (820x1180). --audit lists what a thumb runs into on each page
 // (touchAudit.mjs). --keyboard draws the on-screen keyboard while a field has the focus. --empty opens a folder with nothing in it.
 // --keys goes through each page with Tab and lists what a person without a mouse cannot see, name or reach (keyAudit.mjs).
@@ -29,6 +31,7 @@
 /* global window, indexedDB, localStorage, Image, OffscreenCanvas, document, atob -- used inside page.evaluate, which runs in the browser */
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright-core'
@@ -44,8 +47,13 @@ import { keyAudit } from './keyAudit.mjs'
 import { addedFiles, appAddress, assertAppAt, routeSteps, takeStep } from './steps.mjs'
 
 const FRONTEND = resolve(new URL('../..', import.meta.url).pathname)
-const OWN_PORT = 5195
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+function widthOf(said) {
+  const width = Number(said)
+  if (!Number.isInteger(width) || width < 200) throw new Error(`--width takes a number of pixels, such as 1130 (not "${said}")`)
+  return width
+}
 
 function parseArgs(argv) {
   const opts = { pages: [], vault: 'small', dark: false, url: null, out: null, wait: 4 }
@@ -59,6 +67,8 @@ function parseArgs(argv) {
     else if (a === '--pad') opts.pad = true
     else if (a === '--keyboard') opts.keyboard = true
     else if (a === '--landscape') opts.landscape = true
+    else if (a === '--width') opts.width = widthOf(argv[++i])
+    else if (a === '--motion') opts.motion = true
     else if (a === '--audit') opts.audit = true
     else if (a === '--keys') opts.keys = true
     else if (a === '--empty') opts.empty = true
@@ -86,16 +96,22 @@ function parseArgs(argv) {
   return opts
 }
 
+/** A port nobody is on: on a fixed one, two runs in two worktrees met, and the second pictured the first one's code. */
+const freePort = () => new Promise((res, rej) => {
+  const probe = createServer().once('error', rej).listen(0, () => { const { port } = probe.address(); probe.close(() => res(port)) })
+})
+
 async function startDevServer(references = false) {
-  const server = spawn('npx', ['vite', '--port', String(OWN_PORT), '--strictPort'], { cwd: FRONTEND, stdio: 'ignore', detached: true, env: { ...process.env, TS_VITE_CACHE_DIR: '.cache/vite-look', ...(references ? { SHOW_REFERENCE_TABS: '1' } : {}) } })
-  const url = `http://localhost:${OWN_PORT}/thinking-space`
+  const port = await freePort()
+  const server = spawn('npx', ['vite', '--port', String(port), '--strictPort'], { cwd: FRONTEND, stdio: 'ignore', detached: true, env: { ...process.env, TS_VITE_CACHE_DIR: '.cache/vite-look', ...(references ? { SHOW_REFERENCE_TABS: '1' } : {}) } })
+  const url = `http://localhost:${port}/thinking-space`
   const started = Date.now()
   for (let i = 0; i < 120; i++) {
     try { if ((await fetch(`${url}/`)).ok) { console.log(`dev server: up in ${Date.now() - started} ms`); return { url, stop: () => { try { process.kill(-server.pid) } catch { /* gone */ } } } } } catch { /* not up yet */ }
     await sleep(250)
   }
   try { process.kill(-server.pid) } catch { /* gone */ }
-  throw new Error(`The dev server did not come up on port ${OWN_PORT} (is something else on it?)`)
+  throw new Error(`The dev server did not come up on port ${port}.`)
 }
 
 /** Write the vault into the page's private folder and hand it to the app as its picked folder. */
@@ -152,7 +168,8 @@ async function openSession(opts) {
       ? { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }
       : { viewport: { width: 1440, height: 900 } }
   if (opts.landscape) device.viewport = { width: device.viewport.height, height: device.viewport.width }
-  const context = await browser.newContext({ ...device, colorScheme: opts.dark ? 'dark' : 'light', reducedMotion: 'reduce' })
+  if (opts.width) device.viewport = { ...device.viewport, width: opts.width }
+  const context = await browser.newContext({ ...device, colorScheme: opts.dark ? 'dark' : 'light', reducedMotion: opts.motion ? 'no-preference' : 'reduce' })
   if (opts.phone || opts.pad) {
     await context.addInitScript((pad) => {
       window.__ltmLookIosSurface = true // uiLayoutOrch.ts: lay out as the iPhone app, dev server only
@@ -170,9 +187,10 @@ async function openSession(opts) {
       else document.addEventListener('DOMContentLoaded', safe, { once: true })
     }, !!opts.pad)
   }
-  await context.addInitScript(() => {
+  await context.addInitScript((motion) => {
     let seed = 42
     Math.random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
+    if (motion) return
     // A fade caught half-way (the explorer's + and ⋯ appear on a transition) is not a change.
     const still = () => {
       const style = document.createElement('style')
@@ -181,14 +199,19 @@ async function openSession(opts) {
     }
     if (document.head) still()
     else document.addEventListener('DOMContentLoaded', still, { once: true })
-  })
+  }, !!opts.motion)
   if (opts.keyboard) await context.addInitScript(standInKeyboard)
   if (opts.initScript) await context.addInitScript(opts.initScript)
   const page = await context.newPage()
   if (!opts.realClock) await page.clock.setFixedTime(new Date('2026-12-18T09:00:00'))
   const errors = []
   page.on('pageerror', (e) => errors.push(`${page.url()}: ${String(e).slice(0, 200)}`))
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(`${page.url()}: ${m.text().slice(0, 200)}`) })
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return
+    // The browser says "Failed to load resource" without saying which: that is only in the message's place.
+    const asked = m.text().startsWith('Failed to load resource') ? ` ${m.location().url}` : ''
+    errors.push(`${page.url()}: ${m.text().slice(0, 200)}${asked.slice(0, 300)}`)
+  })
   // Every address each opened page asked for; a page's own list starts again when it is loaded anew.
   let asked = []
   const twice = new Set()
@@ -262,7 +285,7 @@ async function shoot(opts) {
         }, opts.dark || opts.theme === 'ink')
         await page.waitForTimeout(300)
       }
-      await page.screenshot({ path: join(out, `${name}.png`), animations: 'disabled', caret: 'hide' })
+      await page.screenshot({ path: join(out, `${name}.png`), animations: opts.motion ? 'allow' : 'disabled', caret: 'hide' })
       console.log(`  ${name}.png`)
       if (opts.audit) {
         for (const [kind, lines] of Object.entries(await touchAudit(page))) if (lines.length) console.log(`    ${kind} (${lines.length}):\n      ${lines.slice(0, 25).join('\n      ')}`)
