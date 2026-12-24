@@ -1,0 +1,58 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, describe, expect, it } from 'vitest'
+// @ts-expect-error a script without types
+import { lowerLimits, overLimits } from '../scripts/look-app/holdPlaces.mjs'
+// @ts-expect-error a script without types
+import { usedTabData } from '../scripts/look-app/usedTabData.mjs'
+
+const measured = { made: 10, grows: 0.2, keeps: 3, graphics: 100, moves: [] as string[], makers: ['9 MB readAll < TabOrch', '0 MB small'], growers: ['14 MB remember < onReturn'] }
+const limits = { 'any other place': { made: 40, grows: 3, keeps: 12, graphics: 160 }, '/note': { made: 20, grows: 2, keeps: 5, graphics: 150, moves: ['cm-blink'] } }
+
+describe('a place and its limit', () => {
+  it('says the place, the number, the limit and who did it', () => {
+    expect(overLimits('/note', measured, limits)).toEqual([])
+    const [made, ...more] = overLimits('/note', { ...measured, made: 266 }, limits)
+    expect(more).toEqual([])
+    expect(made).toMatch(/^\/note: 266 MB made on opening; the limit is 20\n\s+most of it: 9 MB readAll < TabOrch$/)
+    expect(overLimits('/note', { ...measured, grows: 15 }, limits)[0]).toContain('14 MB remember < onReturn')
+  })
+
+  it('holds a new tab without a line of its own', () => {
+    expect(overLimits('/tab/new', { ...measured, made: 39 }, limits)).toEqual([])
+    expect(overLimits('/tab/new', { ...measured, made: 41, moves: ['spin on div.x'] }, limits)).toHaveLength(2)
+  })
+
+  it('names what still moves, but not what may', () => {
+    expect(overLimits('/note', { ...measured, moves: ['cm-blink2 on div.caret'] }, limits)).toEqual([])
+    expect(overLimits('/note', { ...measured, moves: ['cm-blink2 on div.caret', 'spin on div.x'] }, limits)).toEqual(['/note: still runs after a minute untouched: spin on div.x'])
+  })
+
+  it('goes down when the place became lighter, never up, and not after a lucky run', () => {
+    expect(lowerLimits(limits, { '/note': { ...measured, made: 2, graphics: 99 } })['/note']).toEqual({ ...limits['/note'], made: 7 })
+    expect(lowerLimits(limits, { '/note': { ...measured, made: 300, grows: 9, keeps: 90, graphics: 900 }, '/tab/new': measured })).toEqual(limits)
+  })
+})
+
+describe('made-up data of a tab in use', () => {
+  const root = mkdtempSync(join(tmpdir(), 'tabs-'))
+  afterAll(() => { rmSync(root, { recursive: true, force: true }) })
+
+  it('is as much as the tab says it keeps, whatever else its file brings in', async () => {
+    mkdirSync(join(root, 'my-tabs', 'pots'), { recursive: true })
+    writeFileSync(join(root, 'my-tabs', 'pots', 'potsBlock.ts'), `
+      import { useThing } from '@/kit/UIKit'
+      import { defineTabCollectionOrch, defineTabLogOrch, tabField } from '@/kit/DataKit'
+      const other = useThing().deep.call(3)
+      export const pots = defineTabCollectionOrch({ tab: 'pots', name: 'pots', fields: { size: tabField.number(), glaze: tabField.choice(['matt', 'clear']), other } })
+      export const firings = defineTabLogOrch({ tab: 'pots', name: 'firings', key: 'code', columns: { code: tabField.text(), day: tabField.date() } })`)
+    const files: Array<{ path: string; text: string }> = await usedTabData(root)
+    const notes = files.filter(({ path }) => /^personal-tabs\/pots\/pots\/[\w-]+\.md$/.test(path))
+    expect(notes).toHaveLength(200)
+    expect(notes[1].text).toMatch(/size: 37\nglaze: "clear"\ntab_record: pots\/pots\n/)
+    const log = files.find(({ path }) => path === 'personal-tabs/pots/firings.csv')!.text.trim().split('\n')
+    expect(log[0]).toBe('code,day')
+    expect(new Set(log).size).toBe(1001)
+  })
+})

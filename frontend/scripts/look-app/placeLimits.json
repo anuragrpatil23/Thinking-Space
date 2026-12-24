@@ -1,8 +1,83 @@
 {
  "any other place": {
-  "made": 9999,
-  "grows": 9999,
-  "keeps": 9999,
-  "graphics": 9999
+  "made": 40,
+  "grows": 3,
+  "keeps": 12,
+  "graphics": 160
+ },
+ "/": {
+  "made": 20,
+  "grows": 2,
+  "keeps": 10,
+  "graphics": 190
+ },
+ "/thinking-space": {
+  "made": 6,
+  "grows": 2,
+  "keeps": 5,
+  "graphics": 143
+ },
+ "/reading": {
+  "made": 17,
+  "grows": 2,
+  "keeps": 5,
+  "graphics": 158
+ },
+ "/new-thought": {
+  "made": 10,
+  "grows": 2,
+  "keeps": 8,
+  "graphics": 130,
+  "moves": [
+   "cm-blink"
+  ]
+ },
+ "/thinking-space?file=Every%20shape.md": {
+  "made": 19,
+  "grows": 2,
+  "keeps": 14,
+  "graphics": 167
+ },
+ "/feed": {
+  "made": 6,
+  "grows": 2,
+  "keeps": 4,
+  "graphics": 140
+ },
+ "/settings": {
+  "made": 6,
+  "grows": 2,
+  "keeps": 6,
+  "graphics": 161
+ },
+ "/ai/schedules": {
+  "made": 9,
+  "grows": 2,
+  "keeps": 7,
+  "graphics": 145
+ },
+ "/vault-graph": {
+  "made": 44,
+  "grows": 3,
+  "keeps": 13,
+  "graphics": 264
+ },
+ "/ai-activity": {
+  "made": 15,
+  "grows": 2,
+  "keeps": 9,
+  "graphics": 152
+ },
+ "/worked-on": {
+  "made": 6,
+  "grows": 2,
+  "keeps": 5,
+  "graphics": 140
+ },
+ "/board": {
+  "made": 9,
+  "grows": 2,
+  "keeps": 8,
+  "graphics": 142
  }
 }

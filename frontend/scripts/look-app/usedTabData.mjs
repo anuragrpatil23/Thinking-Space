@@ -10,12 +10,13 @@ const ROWS = 1000
 const DEFINES = /\bdefineTab(?:Collection|Things|Log)Orch\(/
 const WORDS = 'moon crater orbit dust tide rover signal harbour window garden letter paper engine valley river stone'.split(' ')
 const DAY = 86_400_000
+const KINDS = ['text', 'number', 'boolean', 'date', 'list', 'choice']
 
 /** What an import gives here: the calls that say what a tab keeps are noted, everything else does nothing. */
 const STAND_IN = `
 const nothing = new Proxy(function () {}, { get: (_t, key) => (key === Symbol.toPrimitive ? () => '' : key === Symbol.iterator ? function* () {} : key === 'then' ? undefined : nothing), apply: () => nothing, construct: () => nothing })
 const kind = (kind) => (first, second) => ({ kind, choices: kind === 'choice' ? first : undefined, fallback: second })
-const tabField = Object.fromEntries(['text', 'number', 'boolean', 'date', 'list', 'choice'].map((each) => [each, kind(each)]))
+const tabField = Object.fromEntries(${JSON.stringify(KINDS)}.map((each) => [each, kind(each)]))
 const note = (layout) => (def) => { globalThis.__tabData.push({ layout, ...def }); return def }
 const known = { tabField, defineTabCollectionOrch: note('file'), defineTabThingsOrch: note('folder'), defineTabLogOrch: note('log') }
 export default nothing
@@ -44,17 +45,18 @@ const value = ({ kind, choices, fallback }, n, now) => ({
   text: () => words(n, 3), number: () => (n * 37) % 500, boolean: () => n % 3 === 0, list: () => [WORDS[n % 16], WORDS[(n + 5) % 16]],
   date: () => new Date(now - (n % 180) * DAY).toISOString().slice(0, 10), choice: () => (Array.isArray(choices) ? choices[n % choices.length] : fallback),
 }[kind]())
+const isField = (each) => KINDS.includes(each?.kind)
 
 function filesOf({ layout, tab, name, fields, columns, folder, path }, now) {
   if (layout === 'log') {
-    const kinds = Object.entries(columns ?? {}).filter(([, each]) => each?.kind)
+    const kinds = Object.entries(columns ?? {}).filter(([, each]) => isField(each))
     const cell = (each) => `"${String(Array.isArray(each) ? each.join('; ') : each).replaceAll('"', '""')}"`
     return [{ path: path ?? `personal-tabs/${tab}/${name}.csv`, text: `${kinds.map(([key]) => key).join(',')}\n${Array.from({ length: ROWS }, (_, n) => kinds.map(([, kind], i) => cell(i ? value(kind, n, now) : kind.kind === 'text' ? `row ${n}` : value(kind, n, now))).join(',')).join('\n')}\n` }]
   }
   return Array.from({ length: NOTES }, (_, n) => {
     const id = `${WORDS[n % 16]}-${String(n).padStart(4, '0')}`
     const at = new Date(now - n * DAY / 2).toISOString()
-    const own = Object.entries(fields ?? {}).filter(([, each]) => each?.kind).map(([key, kind]) => `${key}: ${JSON.stringify(value(kind, n, now) ?? '')}`)
+    const own = Object.entries(fields ?? {}).filter(([, each]) => isField(each)).map(([key, kind]) => `${key}: ${JSON.stringify(value(kind, n, now) ?? '')}`)
     const root = folder ?? `personal-tabs/${tab}/${name}`
     return { path: layout === 'folder' ? `${root}/${id}/${id}.md` : `${root}/${id}.md`, text: `---\ntitle: ${words(n, 2)} ${n}\n${own.join('\n')}\ntab_record: ${tab}/${name}\nid: ${id}\ncreated: ${at}\nupdated: ${at}\n---\n\n${words(n, 60 + (n % 200))}\n` }
   })
