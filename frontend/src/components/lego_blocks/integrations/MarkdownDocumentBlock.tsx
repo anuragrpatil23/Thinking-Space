@@ -506,6 +506,7 @@ function MarkdownTextDocumentRuntimeBlock({
         className,
       )}
       data-prevent-sheet-escape={isEditing ? 'true' : undefined}
+      data-ltm-corner-paper={htmlRunsToEdges ? undefined : 'note' /* themes/page-corners.css */}
     >
       <div className="relative min-h-0 flex-1">
         {hideTopBarInView && !headerPeek.peeking && (

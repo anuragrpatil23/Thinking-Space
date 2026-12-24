@@ -19,6 +19,7 @@
 // hook and the activity panel never duplicate the vault walk.
 
 import type { VaultFS, VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
+import { walkedNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
 import { walkVaultFoldersBlock } from '@/services/lego_blocks/integrations/walkVaultFoldersBlock'
 import {
   parseVaultSessionsBlock,
@@ -249,7 +250,7 @@ interface LoadOptions {
   force?: boolean
 }
 
-async function performLoad(fs: VaultFS): Promise<LoadResult> {
+async function performLoad(fs: VaultFS, walked: VaultEntry[] | null = null): Promise<LoadResult> {
   // ── 1. Discover the universe of session files across both source families ──
   // On non-Electron clients (iPhone/web) the native IPC isn't present, so
   // `listNativeAiSessions()` returns []. We still want the cached native
@@ -261,7 +262,8 @@ async function performLoad(fs: VaultFS): Promise<LoadResult> {
   const sourcePrefixes = readVaultSessionPrefixesBlock()
   // Only the session folders, not the whole vault (Settings ▸ AI Activity ▸ Session sources)
   const [vaultSessions, nativeEntries, historyText] = await Promise.all([
-    walkVaultFoldersBlock(fs, sourcePrefixes, ['.md']),
+    walked?.filter(entry => sourcePrefixes.some(prefix => entry.path.startsWith(prefix)))
+      ?? walkVaultFoldersBlock(fs, sourcePrefixes, ['.md']),
     listNativeAiSessions(),
     readClaudeHistory(),
   ])
@@ -525,6 +527,15 @@ function findUuidByPrefix(sessions: ParsedSession[], short: string): string | nu
   return null
 }
 
+/** The next quiet moment, or a second from now. */
+function startCalmed(): Promise<void> {
+  return new Promise(resolve => {
+    // WebKit (iOS) has no requestIdleCallback.
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(() => resolve(), { timeout: 1000 })
+    else setTimeout(resolve, 300)
+  })
+}
+
 /**
  * Load all session activity from the vault, using both an in-memory snapshot
  * and the on-disk JSON cache. Safe to call from many hooks at once — concurrent
@@ -550,7 +561,12 @@ export async function loadAiActivity(
 
   const hadSnapshot = _snapshot != null
 
-  const promise = performLoad(fs).then(result => {
+  // Something from the last visit is shown at once (below): then the real load waits until the start
+  // has calmed down, and takes its files from the list the start's sync makes.
+  const lastVisit = !force && !hadSnapshot
+    ? readPersistedAiActivitySnapshotBlock(CACHE_VERSION, vaultRootKey()).catch(() => null)
+    : null
+  const promise = (async () => performLoad(fs, await lastVisit ? await startCalmed().then(walkedNotesBlock) : null))().then(result => {
     setWakingTimesBlock(wakingTimesBlock(writingSpansBlock(result.sessions)))
     _snapshot = { result, ts: Date.now() }
     _inflight = null
@@ -566,14 +582,11 @@ export async function loadAiActivity(
 
   // Cold start (nothing in memory yet, e.g. a fresh WKWebView after iOS killed
   // the app): paint immediately from the device-persisted snapshot while the
-  // full load above runs in the background. The `ts: 0` marks the seed stale,
+  // full load above follows in the background. The `ts: 0` marks the seed stale,
   // so the next call still awaits the real load; subscribers are notified when
   // it lands.
-  if (!force && !hadSnapshot) {
-    const persisted = await readPersistedAiActivitySnapshotBlock(
-      CACHE_VERSION,
-      vaultRootKey(),
-    ).catch(() => null)
+  if (lastVisit) {
+    const persisted = await lastVisit
     if (persisted && !_snapshot) {
       const seeded: LoadResult = { sessions: persisted, reparsed: 0 }
       setWakingTimesBlock(wakingTimesBlock(writingSpansBlock(persisted)))

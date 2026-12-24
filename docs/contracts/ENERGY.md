@@ -17,6 +17,7 @@ Each line is a rule. What was measured, tried and fixed: [ENERGY-WHY.md](../hist
 - "Gated on mount" is not gated: it says where a timer runs, not whether anyone looks.
 - A blurred window that is still visible never fires `visibilitychange`: only `focus` says that the person is back.
 - Decoration that never ends is stepped and comes to rest (`useSteppedMotionBlock`); what cannot be seen does not move.
+- Nothing that moves, a caret included, lies inside a rounded clip, a blend, a backdrop blur or a group that fades as one: each costs some 200 MB of graphics memory ([weak-computers.md](../reference/blocks/weak-computers.md)).
 - A subtree that animates without end has its own compositing layer.
 - One cheap animating element costs a whole frame: whatever else is on screen.
 - A world-sized masked layer is expensive; what replaces it must be smaller at every zoom.
@@ -49,8 +50,6 @@ Each line is a rule. What was measured, tried and fixed: [ENERGY-WHY.md](../hist
 - A new `.swift` file needs four entries in `project.pbxproj`, and a native change a real `cap sync` and build.
 
 ## Why, and the details
-
-- **Decoration that never ends is stepped and comes to rest; what cannot be seen does not move.** Use `useSteppedMotionBlock` for it, and hold the animations of anything hidden or see-through (`themes/motion.css`). Measured 2026-12-23: Home untouched took over half a processor and one unseen spinner a tenth of one from every place; at rest Home now takes none. The aurora bullet above looked at the graphics process alone: the page did work for those four layers at every refresh. Reasons: [weak-computers.md](../reference/blocks/weak-computers.md).
 
 - **No unconditional periodic timers.** A repeating `setInterval` is the single most reliable way to keep a CPU out of its deep idle states, so every interval must be gated on something. `startStallDetector` (`mainThreadStallBlock`) ran at 100ms forever from App mount and merely *reset* its heartbeat on `visibilitychange`; it now **stops** the interval while hidden and restarts on return (fixed 2026-07-25). When adding a timer: gate it on `document.visibilityState === 'visible'` AND on the feature actually being on screen, and prefer event/observer-driven updates over polling.
 

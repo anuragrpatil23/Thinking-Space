@@ -6,7 +6,7 @@ import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlo
 
 // The bottom right corner of a surface that zooms: its map, and under it −, the size and +. One place
 // and one look for boards, Home's canvas and drawings. Where the content opens so that nothing lies
-// under it: zoomCornerFitBlock.
+// under it: zoomCornerFitBlock. Solid, not glass: a blur over a canvas that moves costs 200 MB (weak-computers.md).
 
 const keepToItself = (event: SyntheticEvent) => event.stopPropagation()
 
@@ -36,8 +36,8 @@ export function ZoomCornerBlock({ scale, onZoomIn, onZoomOut, onReset, resetLabe
       onDoubleClick={keepToItself}
       className={cn('pointer-events-none absolute bottom-4 right-4 z-30 flex select-none flex-col items-end gap-2 [&>*]:pointer-events-auto', className)}
     >
-      {map && <div className="overflow-hidden rounded-lg border border-border bg-card/95 p-1.5 shadow-sm backdrop-blur">{map}</div>}
-      <div className="flex items-center gap-1 rounded-full border border-border bg-card/90 px-1.5 py-1 text-label text-muted-foreground shadow-sm backdrop-blur">
+      {map && <div className="overflow-hidden rounded-lg border border-border bg-card p-1.5 shadow-sm">{map}</div>}
+      <div className="flex items-center gap-1 rounded-full border border-border bg-card px-1.5 py-1 text-label text-muted-foreground shadow-sm">
         {before && <>{before}{line}</>}
         {/* A hair of room: after a few steps the scale lands beside its bound, not on it. */}
         <IconButtonBlock size="sm" icon={Minus} label="Zoom out" disabled={scale <= minScale + 0.001} onClick={onZoomOut} />

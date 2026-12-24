@@ -59,7 +59,7 @@ export default function NoteFindBarBlock({
     <div
       role="search"
       className={cn(
-        'group flex h-9 items-center gap-2 rounded-full border border-border/50 bg-background/95 pl-3 pr-1.5 text-body shadow-lg shadow-black/10 backdrop-blur-md transition-shadow',
+        'group flex h-9 items-center gap-2 rounded-full border border-border/50 bg-background pl-3 pr-1.5 text-body shadow-lg shadow-black/10 transition-shadow',
         'focus-within:border-warning-vivid/40 focus-within:ring-2 focus-within:ring-warning-vivid/15',
         className,
       )}

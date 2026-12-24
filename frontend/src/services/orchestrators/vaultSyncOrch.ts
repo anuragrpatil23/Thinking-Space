@@ -49,7 +49,7 @@ import {
   type VaultSyncOptions,
 } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
 import { extractLinksFromContentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
-import { keepWalkedNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
+import { expectWalkedNotesBlock, keepWalkedNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
 import { startActivity } from '@/services/lego_blocks/units/backgroundActivityBlock'
 import {
   getSyncExcludedPathPrefixes,
@@ -556,6 +556,7 @@ export function smartSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<Syn
     }),
   }
   waitingSmartSync = waiting
+  expectWalkedNotesBlock(waiting.sync)
   return waiting.sync
 }
 

@@ -3,6 +3,7 @@
 // Platform-specific implementations let the same scanner code run
 // on the web (a folder picked in the browser), Capacitor (mobile) or Electron (desktop).
 
+import { fewAtOnceBlock } from '@/services/lego_blocks/units/fewAtOnceBlock'
 import { readVaultFileNativeBlock, walkVaultNativeBlock } from '@/services/lego_blocks/integrations/vaultWalkPluginBlock'
 import { Capacitor } from '@capacitor/core'
 import { EXCLUDED_DIRS } from '@/services/lego_blocks/units/vaultConstantsBlock'
@@ -1024,6 +1025,7 @@ export class BrowserVaultFS implements VaultFS {
     const extSet = new Set(extensions)
     const entries: VaultEntry[] = []
     const excludedPrefixes = getSyncExcludedPathPrefixes()
+    const inTurn = fewAtOnceBlock(16)
 
     const walk = async (dir: FileSystemDirectoryHandle, prefix: string) => {
       // Collect all entries first (async iterator must be consumed sequentially)
@@ -1046,11 +1048,9 @@ export class BrowserVaultFS implements VaultFS {
           const ext = '.' + name.split('.').pop()?.toLowerCase()
           if (!extSet.has(ext || '')) continue
           promises.push(
-            (handle as FileSystemFileHandle).getFile().then(file => {
+            inTurn(() => (handle as FileSystemFileHandle).getFile()).then(file => {
               entries.push({
-                path: relPath,
-                size: file.size,
-                mtime: file.lastModified / 1000,
+                path: relPath, size: file.size, mtime: file.lastModified / 1000,
                 ctime: file.lastModified / 1000, // File System Access API doesn't expose ctime
               })
             }),

@@ -344,12 +344,14 @@ export default function MoonSceneBlock({ x, y, showQuote = true }: { x: number; 
                 position: 'absolute',
                 left: 44,
                 top: -34,
-                animation: 'moon-think-bubble 18s ease-in-out infinite',
-                opacity: 0,
               }}
             >
+              {/* The bubble and its dots fade each by itself: a group fading as one is drawn into
+                  a picture of its own first, and the whole of Home with it (weak-computers.md). */}
               <div style={{ position: 'relative' }}>
-                <PixelSprite rows={THINK_BUBBLE} px={4} />
+                <div style={{ animation: 'moon-think-bubble 18s ease-in-out infinite', opacity: 0 }}>
+                  <PixelSprite rows={THINK_BUBBLE} px={4} />
+                </div>
                 {[0, 1, 2].map(i => (
                   <div
                     key={i}
@@ -357,7 +359,7 @@ export default function MoonSceneBlock({ x, y, showQuote = true }: { x: number; 
                       position: 'absolute',
                       left: 12 + i * 8,
                       top: 8,
-                      animation: `moon-think-dot 18s ease-in-out ${i * 0.9}s infinite`,
+                      animation: `moon-think-dot-${i + 1} 18s ease-in-out infinite`,
                       opacity: 0,
                     }}
                   >

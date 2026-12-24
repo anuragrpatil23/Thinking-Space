@@ -136,7 +136,7 @@ Never put white text on a plain step: it turns pale in dark mode.
 **The six other surfaces:** `sheet` (a white page, near black in dark),
 `ground` (what sheets lie on), `band` (an opaque row strip that covers what
 scrolls under it), `raised` (the picked part of a switch), `glass` (a floating
-toolbar, as `bg-glass/85` with a blur) and `ink` with `text-ink-foreground`
+toolbar, solid: a blur over a page that moves costs 200 MB, [weak-computers.md](../reference/blocks/weak-computers.md)) and `ink` with `text-ink-foreground`
 (dark in both modes: tooltips, consoles). On `ink`, `foreground` and
 `muted-foreground` are wrong: they follow the theme and the surface does not.
 

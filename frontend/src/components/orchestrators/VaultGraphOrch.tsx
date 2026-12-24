@@ -461,7 +461,7 @@ export default function VaultGraphOrch() {
         {/* Toast for a session/day click that mapped to no graph notes. */}
         {notice && (
           <div className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2">
-            <div className="flex items-center gap-2 rounded-panel border border-border bg-background/95 px-3 py-1.5 text-xs text-muted-foreground shadow-md backdrop-blur">
+            <div className="flex items-center gap-2 rounded-panel border border-border bg-background px-3 py-1.5 text-xs text-muted-foreground shadow-md">
               <Info className="h-3.5 w-3.5 shrink-0 text-muted-foreground/80" aria-hidden="true" />
               {notice}
             </div>

@@ -3,6 +3,7 @@
 @import "./themes/selection.css";
 @import "./themes/popover.css";
 @import "./themes/motion.css";
+@import "./themes/page-corners.css";
 @import "./themes/controls.css";
 @import "./themes/focus.css";
 @import "./themes/touch.css";
@@ -436,9 +437,8 @@
 
   /* The inner board (nav rail + content stage) reads as one rounded panel
    * whose corners all match the window's corner radius. Left corners belong
-   * to the rail when it's shown, otherwise to the stage (which is then the
-   * first child of the body stage); right corners always belong to the
-   * stage. */
+   * to the rail when it's shown, otherwise to the stage (its ground is then the first child of
+   * the body stage); right corners always to the stage. Unclipped: themes/page-corners.css. */
   .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-nav-surface[data-ltm-nav-region='rail'] {
     border-top-left-radius: var(--ltm-board-corner-radius);
     border-bottom-left-radius: var(--ltm-board-corner-radius);
@@ -449,7 +449,7 @@
     border-bottom-right-radius: var(--ltm-board-corner-radius);
   }
 
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-body-stage > .ltm-shell-content-stage:first-child {
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground:first-child > .ltm-shell-content-stage {
     border-top-left-radius: var(--ltm-board-corner-radius);
     border-bottom-left-radius: var(--ltm-board-corner-radius);
   }

@@ -15,7 +15,7 @@ export default function ReaderBackChipBlock({ label, onBack, onDismiss, raised =
   return (
     <div
       className={cn(
-        'absolute left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full border border-border/60 bg-glass/90 p-1 text-xs shadow-float backdrop-blur-xl',
+        'absolute left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full border border-border/60 bg-glass p-1 text-xs shadow-float',
         raised ? 'bottom-20' : 'bottom-5',
       )}
     >

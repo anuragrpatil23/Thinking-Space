@@ -76,6 +76,8 @@ const NO_SHEETS: CanvasNoteSheet[] = []
 const DEFAULT_WORLD_WIDTH = 4500
 const DEFAULT_WORLD_HEIGHT = 3000
 
+const PAGE_CORNERS = 'var(--ltm-page-corners, 0)'
+
 export default function CanvasSurfaceOrch({
   surfaceId,
   storage,
@@ -404,7 +406,6 @@ export default function CanvasSurfaceOrch({
         // search bar (200) are z-ordered against each other, not against the
         // app — without this they drew over the right-hand sheets (89).
         isolation: 'isolate',
-        background: theme.outerBg,
         ['--canvas-edge-blend' as string]: theme.edgeBlend,
       }}
     >
@@ -440,14 +441,22 @@ export default function CanvasSurfaceOrch({
           position: absolute;
           pointer-events: none;
           opacity: 0;
-          transition: opacity 420ms ease-out;
           z-index: 5;
           mix-blend-mode: var(--canvas-edge-blend, screen);
           filter: blur(4px);
+          border-radius: var(--ltm-page-corners, 0);
+          /* Gone once faded out: see-through, a blended glow still has the whole canvas drawn into
+             a picture of its own for as long as anything on it moves (weak-computers.md). */
+          display: none;
+          transition: opacity 420ms ease-out, display 420ms allow-discrete;
         }
         [data-canvas-edge][data-active="true"] {
+          display: block;
           opacity: 1;
           transition: opacity 90ms ease-out;
+        }
+        @starting-style {
+          [data-canvas-edge][data-active="true"] { opacity: 0; }
         }
 
         [data-canvas-edge="top"], [data-canvas-edge="bottom"] {
@@ -503,12 +512,15 @@ export default function CanvasSurfaceOrch({
           to   { background-position: 0% 220%; }
         }
       `}</style>
-      <div style={{ position: 'absolute', inset: 0 }} aria-hidden>
+      {/* The canvas's ground takes the page's round corners by itself: a round clip on the canvas
+          would cost what themes/page-corners.css says. */}
+      <div style={{ position: 'absolute', inset: 0, borderRadius: PAGE_CORNERS, background: theme.outerBg }} aria-hidden>
         {theme.showNebula && (
           <div
             style={{
               position: 'absolute',
               inset: 0,
+              borderRadius: PAGE_CORNERS,
               backgroundImage: theme.nebulaGradient,
             }}
           />
@@ -519,6 +531,7 @@ export default function CanvasSurfaceOrch({
             style={{
               position: 'absolute',
               inset: 0,
+              borderRadius: PAGE_CORNERS,
               background: theme.vignetteGradient,
             }}
           />
