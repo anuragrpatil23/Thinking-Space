@@ -3,7 +3,6 @@ import { getParentPath } from '@/components/lego_blocks/units/VaultExplorerUtils
 import { collectRefreshPaths, type ExplorerActionResult, type ExplorerMenuAtBlock, type ExplorerPathKind, type PendingRenameState } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import { hapticBlock } from '@/services/lego_blocks/units/hapticBlock'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import { hapticBlock } from '@/services/lego_blocks/units/hapticBlock'
 
 /** The menu of a row of the file list: opened by a right click or a finger held on it, and what happens after one of its actions. */
 export function useExplorerMenuBlock({ selectRow, setPendingRename, setExpandedPaths, loadPath, refreshRoot }: {
