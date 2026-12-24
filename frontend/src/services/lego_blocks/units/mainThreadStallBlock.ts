@@ -1,8 +1,9 @@
 /**
- * Main-thread stall detector. Schedules a fast-cadence heartbeat; when the
- * actual gap between ticks exceeds `stallMs`, we infer the main thread is
- * pinned and emit a synthetic "Working…" activity. When ticks recover to
- * normal cadence for `recoverMs`, we end it.
+ * Main-thread stall detector. Where the browser tells of long tasks itself
+ * (Electron, Chrome) it listens, and no timer runs. Elsewhere (Safari, the
+ * phone) a fast heartbeat stands in: a gap between ticks above `stallMs` means
+ * the main thread was pinned. Either way a synthetic "Working…" activity shows,
+ * and ends once the thread was free for `recoverMs`.
  *
  * This is the safety net for background paths that aren't explicitly
  * instrumented via backgroundActivityBlock.
@@ -58,37 +59,56 @@ export function startStallDetector(options: StallDetectorOptions = {}): () => vo
     console.info(`[stall] main thread busy ~${Math.round(lastStallSeenAt - stallStartedAt + longestGapMs)}ms, worst freeze ${Math.round(longestGapMs)}ms, during: ${suspects || 'nothing labelled'}${reason ? ` (${reason})` : ''}`)
   }
 
+  /** The thread was held for `heldMs`, until `now`. */
+  const noteFreeze = (now: number, heldMs: number) => {
+    lastStallSeenAt = now
+    if (!stallHandle) {
+      stallStartedAt = now - heldMs
+      longestGapMs = 0
+      suspects = inFlightLabelsBlock()
+      // Ambient: spins the refresh pill like a sync rather than raising
+      // the banner — a stall is worth seeing, not worth interrupting.
+      stallHandle = startActivity({
+        kind: 'stall',
+        channel: 'ambient',
+        label,
+        detail: suspects ? `Main thread is busy · ${suspects}` : 'Main thread is busy',
+      })
+    } else {
+      const more = inFlightLabelsBlock()
+      if (more && !suspects.includes(more)) suspects = suspects ? `${suspects}, ${more}` : more
+    }
+    longestGapMs = Math.max(longestGapMs, heldMs)
+  }
+
+  if (typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes?.includes('longtask')) {
+    let recovery: number | undefined
+    const observer = new PerformanceObserver((list) => {
+      const freezes = list.getEntries().filter(entry => entry.duration > stallMs)
+      if (freezes.length === 0 || document.visibilityState !== 'visible') return
+      for (const { startTime, duration } of freezes) noteFreeze(startTime + duration, duration)
+      window.clearTimeout(recovery)
+      recovery = window.setTimeout(() => endStall(''), recoverMs)
+    })
+    observer.observe({ type: 'longtask' })
+    const onVisibility = () => { window.clearTimeout(recovery); endStall(document.visibilityState === 'visible' ? 'cut short: app shown' : 'cut short: app hidden') }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(recovery)
+      document.removeEventListener('visibilitychange', onVisibility)
+      endStall('')
+    }
+  }
+
   const tick = () => {
     if (disposed) return
     const now = performance.now()
     const gap = now - lastTick
     lastTick = now
-
     // Subtract the scheduled cadence to get the actual overrun.
-    const overrun = gap - tickIntervalMs
-
-    if (overrun > stallMs) {
-      lastStallSeenAt = now
-      if (!stallHandle) {
-        stallStartedAt = now - gap
-        longestGapMs = 0
-        suspects = inFlightLabelsBlock()
-        // Ambient: spins the refresh pill like a sync rather than raising
-        // the banner — a stall is worth seeing, not worth interrupting.
-        stallHandle = startActivity({
-          kind: 'stall',
-          channel: 'ambient',
-          label,
-          detail: suspects ? `Main thread is busy · ${suspects}` : 'Main thread is busy',
-        })
-      } else {
-        const more = inFlightLabelsBlock()
-        if (more && !suspects.includes(more)) suspects = suspects ? `${suspects}, ${more}` : more
-      }
-      longestGapMs = Math.max(longestGapMs, gap)
-    } else if (stallHandle && now - lastStallSeenAt > recoverMs) {
-      endStall('')
-    }
+    if (gap - tickIntervalMs > stallMs) noteFreeze(now, gap)
+    else if (stallHandle && now - lastStallSeenAt > recoverMs) endStall('')
   }
 
   // STOPPED WHILE HIDDEN, not just reset. This is a 10 Hz heartbeat that exists
