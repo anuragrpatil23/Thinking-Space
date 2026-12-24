@@ -68,12 +68,17 @@ A page with nothing else to show gets Home's Clawd, small and still, standing on
 
 A wait under 0.2 s shows nothing but keeps its room (`ltm-waiting-soon`, no timer). The words say what is being done or what to do next, never only "Loading". The mark turns only while something small is really being done, and stands still with reduced motion. The bar is the accent the person chose (`ltm-bar-fill`, its lightness held so that it shows on every ground); green when all is done and red when it stopped, each with its mark and a word in `detail`, since an accent can be green or red too. A bar is for a wait: a share that is a figure is a chart and stays one.
 
+`ErrorStateBlock`, `BannerBlock`, a failed `StateLineBlock` and `showTabErrorNoticeBlock` put a system's words into a person's, so a screen never translates a second time. After fifteen seconds `LoadingStateBlock` says that the wait is long (`.ltm-waiting-long`, no timer). A folder that cannot be read at all is one banner over the app (`App.tsx`, from the sync's last error).
+
 ## Motion
 
-Things open once, in 140 to 190ms, with opacity, `scale` and `translate` only
-(`themes/motion.css`), and not at all with reduced motion. A dialog grows from where it
+Things open once, in 140 to 220ms, with opacity, `scale` and `translate` only
+(`themes/motion.css`), and not at all with reduced motion: no transition runs
+then either, from one rule there, so a piece needs no `motion-reduce:` of its own. What closes is gone at once. A dialog grows from where it
 was asked for (`ltm-opens` with `useOpensFromBlock`), a menu from the corner it hangs
-on (`ltm-popover` does it), a side panel from its edge. Under them lies `ltm-scrim`, a
+on (`ltm-popover` does it), a side panel from its edge (`animate-slide-in`). A sidebar beside the
+page steps in while the page takes its new width at once (`SIDEBAR_COMES_IN_CLASS_BLOCK`): with the width itself in motion every
+line of a note broke anew on several frames (2026-12-24). Under them lies `ltm-scrim`, a
 plain dim: blurring the whole window is redone for every change beneath it. Nothing
 loops, and nothing moves in a list or a table because of data.
 

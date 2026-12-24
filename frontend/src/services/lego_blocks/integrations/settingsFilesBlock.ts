@@ -8,7 +8,7 @@ import { checkHexColourBlock, checkSettingValueBlock, sameSettingValueBlock, tex
 import { localModelControlPathBlock, readLocalModelControlBlock, writeLocalModelControlBlock, type LocalModelControlBlock } from '../../../../electron/src/lego_blocks/localModelControlCoreBlock'
 import { readVaultWritePrefsFileBlock, vaultPrefKeyBlock, writeVaultWritePrefFileBlock } from '../../../../electron/src/lego_blocks/vaultWritePrefsCoreBlock'
 import { cleanPersonalTabNameBlock } from '../units/personalTabNamesBlock'
-import { explainProjectKeyIssueBlock, normalizeProjectRootBlock, normalizeProjectsFileBlock, relativizeProjectRootBlock, type ProjectBlock } from '../units/projectBlock'
+import { explainProjectKeyIssueBlock, normalizeProjectRootBlock, normalizeProjectsFileBlock, projectsFileToWriteBlock, relativizeProjectRootBlock, type ProjectBlock } from '../units/projectBlock'
 import { PROJECT_KINDS_BLOCK } from '../units/projectKindBlock'
 import { renderProjectsMarkdownBlock } from '../units/projectRegistryBlock'
 import { generateFeedIdBlock, generateGroupIdBlock, normalizeRssFeedPreferencesBlock } from '../units/rssFeedBlock'
@@ -357,8 +357,7 @@ export function createSettingsFilesBlock({ home, userData, vaultRoot }: Settings
     return kept.projects
   }
   async function saveProjects(next: ProjectBlock[]) {
-    const version = 3
-    await writeJson(projectsFile, { version, projects: next })
+    await writeJson(projectsFile, projectsFileToWriteBlock(readJson(projectsFile), next))
     await atomicWriteFileBlock(vaultFile('.thinking-space/projects.md'), renderProjectsMarkdownBlock(next))
   }
   const projectCalled = (name: string) => projects().find(project => project.key === name || project.uuid === name)

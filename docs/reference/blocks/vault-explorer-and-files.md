@@ -22,7 +22,7 @@ Paths are under `frontend/src/`.
 - **The browser folder is kept apart.** A browser hands over a folder only from a click, or from a permission given earlier. So `initBrowserVaultFS` tries quietly, and may prompt only when the caller says a click is behind it (`{ prompt: true }`).
 - **Every path is checked before use** (`assertValidVaultPathBlock`), on every platform. In Electron this is a courtesy that gives an early, clear error: the real boundary is the guard in the main process ([SECURITY.md](../../contracts/SECURITY.md)). Never drop the second because the first exists.
 - **Some paths are not in the vault.** Linked code folders and linked documents are read through the same interface, and a write to one is refused. A folder that lives on GitHub reads through `githubRepoSourceBlock` on every platform. So "the read worked" does not mean "I may write".
-- **Every write says so** (`notifyFileChanged` in `units/crossWindowSyncBlock.ts`). That does two jobs: other windows re-read the file, and the disk watcher learns this write was ours. A write that skips it comes back looking like a change made by someone else.
+- **Every write says so.** On the desktop it is noted as our own (`recordSelfWriteBlock`), for listeners to the disk watcher; that watcher tells every window of the vault, so an open note in another window reads again within about a second. A browser has no watcher: there a tab tells the others what it saved (`units/savedInOtherTabBlock.ts`), and `subscribeExternalVaultChangesBlock` hears it. A new way to write in `BrowserVaultFS` must tell them too.
 
 ### What iPhone and iPad do differently
 

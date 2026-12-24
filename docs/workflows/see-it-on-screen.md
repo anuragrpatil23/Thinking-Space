@@ -16,7 +16,9 @@ npm run look -- compare /tmp/before /tmp/after              # exits 1 and writes
 
 `npm run look -- explorer` times the file list on folders of 500, 2,000 and 5,000 notes: how long
 one takes to open, the page elements and memory it leaves, and frame times while scrolling it. Run
-it before and after any change to the explorer.
+it before and after any change to the explorer. It and `switch` take `--throttle 4` too, for an old computer.
+Its opening times grow with the folder because the browser is slow to list its private folder, and a dev build to make rows.
+The real app opens 500 notes in 16 ms and 5,000 in 34 (61 and 111 slowed four times, 2026-12-24): compare runs, not sizes.
 
 `npm run look -- typing` times 60 keys, one by one, at the end and in the middle of a short note and of one of
 5,000 lines (about a minute): the time from a key to the frame that shows it, the work done for it (all, and how much of it was script, style and layout), and long tasks.

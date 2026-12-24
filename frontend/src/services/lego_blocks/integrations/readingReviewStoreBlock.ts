@@ -58,6 +58,6 @@ export async function appendReadingReviewEventBlock(
     }
   }
   const path = `${READING_REVIEW_DIR_BLOCK}/${readingReviewDayKeyBlock(event.at)}.${install}.jsonl`
-  const existing = parseReadingReviewLogBlock((await readIfThereBlock(fs, path)) ?? '')
-  await fs.write(path, serializeReadingReviewLogBlock([...existing, event]))
+  const existing = (await readIfThereBlock(fs, path)) ?? ''
+  await fs.write(path, `${existing}${existing && !existing.endsWith('\n') ? '\n' : ''}${serializeReadingReviewLogBlock([event])}`)
 }

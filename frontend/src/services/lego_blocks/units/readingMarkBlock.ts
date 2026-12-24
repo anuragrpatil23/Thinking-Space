@@ -70,6 +70,8 @@ export interface ReadingMarkFileBlock {
   v: 1
   source: ReadingMarkSourceBlock
   marks: Record<string, ReadingMarkBlock>
+  /** Marks of a kind this version does not know. Never shown, always written back. */
+  unread?: Record<string, unknown>
 }
 
 /** Which of an install's two files a mark belongs in. */
@@ -194,10 +196,12 @@ export function parseReadingMarkFileBlock(raw: string): ReadingMarkFileBlock | n
   const source = file.source as Partial<ReadingMarkSourceBlock> | undefined
   if (!source || typeof source.id !== 'string' || typeof source.kind !== 'string') return null
   const marks: Record<string, ReadingMarkBlock> = {}
+  const unread: Record<string, unknown> = {}
   if (file.marks && typeof file.marks === 'object' && !Array.isArray(file.marks)) {
     for (const [id, value] of Object.entries(file.marks as Record<string, unknown>)) {
       const mark = parseMarkBlock(value)
       if (mark) marks[id] = mark
+      else unread[id] = value
     }
   }
   return {
@@ -209,14 +213,15 @@ export function parseReadingMarkFileBlock(raw: string): ReadingMarkFileBlock | n
       ...(typeof source.title === 'string' && source.title ? { title: source.title } : {}),
     },
     marks,
+    ...(Object.keys(unread).length > 0 ? { unread } : {}),
   }
 }
 
 /** One mark per line, ids in order: the vault is a git repository, and a diff
  *  of this file should show the marks that changed and nothing else. */
 export function serializeReadingMarkFileBlock(file: ReadingMarkFileBlock): string {
-  const ids = Object.keys(file.marks).sort()
-  const lines = ids.map((id) => `${JSON.stringify(id)}:${JSON.stringify(file.marks[id])}`)
+  const marks: Record<string, unknown> = { ...file.unread, ...file.marks }
+  const lines = Object.keys(marks).sort().map((id) => `${JSON.stringify(id)}:${JSON.stringify(marks[id])}`)
   return `{"v":1,"source":${JSON.stringify(file.source)},"marks":{\n${lines.join(',\n')}\n}}\n`
 }
 

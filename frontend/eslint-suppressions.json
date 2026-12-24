@@ -14,11 +14,6 @@
       "count": 1
     }
   },
-  "electron/src/rt/electron-rt.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    }
-  },
   "scripts/agent/capabilityRunner.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1

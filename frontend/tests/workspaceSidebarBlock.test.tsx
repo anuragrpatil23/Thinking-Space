@@ -126,6 +126,17 @@ describe('folding groups and dragged rows', () => {
   })
 })
 
+describe('a section whose things are still being read', () => {
+  it.each([false, true])('says so under its heading, and not that there are none (phone list: %s)', (phoneListMode) => {
+    const section = { id: 'projects', label: 'Projects', empty: 'No projects yet', items: [] }
+    const { rerender } = render(<WorkspaceSidebarBlock title="So Far" phoneListMode={phoneListMode} sections={[{ ...section, waiting: 'Reading your projects' }]} />)
+    expect(screen.getByText('Reading your projects')).toBeTruthy()
+    expect(screen.queryByText('No projects yet')).toBeNull()
+    rerender(<WorkspaceSidebarBlock title="So Far" phoneListMode={phoneListMode} sections={[section]} />)
+    expect(screen.getByText('No projects yet')).toBeTruthy()
+  })
+})
+
 describe('useConfirmDialogBlock', () => {
   it('answers yes from the button, no from Cancel, and no to a question that is replaced', async () => {
     const { result } = renderHook(() => useConfirmDialogBlock())

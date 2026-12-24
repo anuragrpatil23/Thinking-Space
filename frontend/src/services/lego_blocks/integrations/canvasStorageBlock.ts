@@ -44,19 +44,19 @@ export function createCanvasStorageAdapter(config: CanvasStorageConfig): CanvasS
     return next
   }
 
-  async function onDisk(): Promise<CanvasTile[] | null> {
+  async function onDisk(): Promise<CanvasFile | null> {
     const raw = await readIfThereBlock(getVaultFS(), config.path)
     if (raw === null || raw.trim() === '') return null
     const parsed = JSON.parse(raw) as CanvasFile
     if (parsed?.version !== config.version || !Array.isArray(parsed.tiles)) {
       throw new Error(`"${config.path}" is not a board this version of the app can read.`)
     }
-    return parsed.tiles
+    return parsed
   }
 
   return {
     read: () => inTurn(async () => {
-      const tiles = await onDisk()
+      const tiles = (await onDisk())?.tiles ?? null
       known = tiles ?? []
       const unsaved = kept()
       return unsaved ? mergeCanvasTilesBlock({ ...unsaved, disk: known }) : tiles
@@ -68,8 +68,9 @@ export function createCanvasStorageAdapter(config: CanvasStorageConfig): CanvasS
       const fs = getVaultFS()
       await fs.mkdir(config.dir)
       const payload: CanvasFile = {
+        ...disk,
         version: config.version,
-        tiles: disk ? mergeCanvasTilesBlock({ known, mine: tiles, disk }) : tiles,
+        tiles: disk ? mergeCanvasTilesBlock({ known, mine: tiles, disk: disk.tiles }) : tiles,
       }
       await fs.write(config.path, JSON.stringify(payload, null, 2))
       known = tiles

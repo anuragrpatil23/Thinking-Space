@@ -29,7 +29,10 @@ Part of the [key blocks reference](README.md). **Open when:** touching highlight
   - **Reading tab** (`/reading`, `ReadingOrch`): Review and Highlights, in the
     F9 / si-research sidebar layout. AI Textbooks is a view inside it but keeps
     its own address, `/textbooks`, because the private TextbooksOrch navigates
-    by that address; the route hands it to `ReadingOrch` as `children`. The
+    by that address; the route hands it to `ReadingOrch` as `children`. On a
+    phone it opens on its rows with their counts, like every other place; an
+    address with a query (`?view=`, `?book=`) names a page, so it opens that
+    page (`opensOnPage` in `useWorkspaceShellBlock`). The
     native iOS rail row is `/reading` with `/textbooks` as an active path
     (`RailView.swift`) and is no longer an optional tab.
   - Selection on iOS: `useTextSelectionBlock` captures rects and text when the

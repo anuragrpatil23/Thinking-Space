@@ -1,3 +1,4 @@
+import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { formatTabCountBlock, formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { Fragment, Suspense, lazy, useMemo, useState } from 'react'
@@ -478,7 +479,7 @@ export default function AiActivityDayTableBlock({
                         stacked ? 'col-start-1 row-start-1 min-w-0 text-body font-medium' : 'px-3 py-1.5'
                       }
                     >
-                      <span className="flex items-center gap-1.5" style={{ color: color.stroke }}>
+                      <span className="flex items-center gap-1.5">
                         {/* Agents' rows get a hollow dot and a quiet label — the
                             same mark wherever agent time is drawn. */}
                         <span
@@ -489,9 +490,7 @@ export default function AiActivityDayTableBlock({
                               : { background: color.stroke }
                           }
                         />
-                        <span className="truncate" title={projectLabelBlock(c.project)}>
-                          {projectLabelBlock(c.project)}
-                        </span>
+                        <ProjectColorNameBlock project={c.project} className="truncate" title={projectLabelBlock(c.project)}>{projectLabelBlock(c.project)}</ProjectColorNameBlock>
                         {c.actor === 'agent' && (
                           // The agent's own name where the session has one;
                           // the bare word otherwise.

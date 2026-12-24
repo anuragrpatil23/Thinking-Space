@@ -1,3 +1,4 @@
+import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { useMemo } from 'react'
 import { cn } from '@/lib/utils'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
@@ -73,7 +74,7 @@ export default function AiActivityDrillProjectTotalsBlock({
             title={`${label} · ${sessions} session${sessions === 1 ? '' : 's'} · ${fmtDurationMsBlock(ms)}`}
           >
             <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: color.stroke }} />
-            <span className={cn('max-w-[12rem] truncate', active && 'font-semibold')} style={{ color: color.stroke }}>{label}</span>
+            <ProjectColorNameBlock project={project} className={cn('max-w-[12rem] truncate', active && 'font-semibold')}>{label}</ProjectColorNameBlock>
             <span className="tabular-nums text-foreground/70">{fmtDurationMsBlock(ms)}</span>
           </button>
         )

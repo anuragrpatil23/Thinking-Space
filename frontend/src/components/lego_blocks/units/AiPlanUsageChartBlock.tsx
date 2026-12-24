@@ -1,3 +1,4 @@
+import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { memo, useEffect, useMemo, useState } from 'react'
 import {
@@ -252,12 +253,9 @@ function AiPlanUsageChartBlock({
                               {unattributed ? 'Not from a session here' : projectLabelBlock(key)}
                               {isAgent && <span className="text-muted-foreground/70"> · agents</span>}
                             </span>
-                            <span
-                              className="ml-auto tabular-nums"
-                              style={unattributed ? undefined : { color: stroke }}
-                            >
-                              {formatPlanUsagePctBlock(row.value as number)}
-                            </span>
+                            {unattributed
+                              ? <span className="ml-auto tabular-nums">{formatPlanUsagePctBlock(row.value as number)}</span>
+                              : <ProjectColorNameBlock project={key} className="ml-auto tabular-nums">{formatPlanUsagePctBlock(row.value as number)}</ProjectColorNameBlock>}
                           </div>
                         )
                       })}

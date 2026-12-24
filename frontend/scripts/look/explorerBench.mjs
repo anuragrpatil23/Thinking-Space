@@ -2,7 +2,7 @@
 // 500, 2,000 and 5,000 notes, scrolling through it, and what it leaves on the page. The numbers a
 // change to the explorer is judged by (docs/workflows/verify-a-change.md).
 //
-//   npm run look -- explorer [--url URL] [--out DIR]
+//   npm run look -- explorer [--url URL] [--out DIR] [--throttle 4]   (four times slower, as an old computer is)
 //
 // With --out it also saves pictures of the 5,000 folder (top, middle, a note picked in the middle),
 // so `npm run look -- compare` can show a change to the explorer moved no pixel.
@@ -13,6 +13,8 @@ import { join } from 'node:path'
 /* global document, requestAnimationFrame, performance, getComputedStyle -- used inside page.evaluate */
 
 const SIZES = [500, 2000, 5000]
+/** A quick flick: 120 frames of it are the whole list of 500, and as far into a longer one. */
+const STEP_PX = 120
 
 async function heapMb(cdp) {
   await cdp.send('HeapProfiler.collectGarbage')
@@ -41,9 +43,9 @@ function openFolder(page, label) {
   }, label)
 }
 
-/** Scroll the file list top to bottom in even steps; frame times while it moves. */
+/** Scroll the file list the same way down whatever its length, STEP_PX a frame; frame times while it moves. */
 function scrollThrough(page, label) {
-  return page.evaluate(async (label) => {
+  return page.evaluate(async ({ label, STEP_PX }) => {
     const row = [...document.querySelectorAll('*')].find((el) => el.childElementCount === 0 && el.textContent?.trim() === label)
     let box = row?.parentElement
     while (box && !(box.scrollHeight > box.clientHeight + 10 && /(auto|scroll)/.test(getComputedStyle(box).overflowY))) box = box.parentElement
@@ -53,7 +55,7 @@ function scrollThrough(page, label) {
     const times = []
     let prev = await frame()
     for (let i = 1; i <= steps; i++) {
-      box.scrollTop = (box.scrollHeight - box.clientHeight) * (i / steps)
+      box.scrollTop = i * STEP_PX
       const t = await frame()
       times.push(t - prev)
       prev = t
@@ -62,7 +64,7 @@ function scrollThrough(page, label) {
     times.sort((a, b) => a - b)
     const p = (q) => Math.round(times[Math.min(times.length - 1, Math.floor(q * times.length))])
     return { median: p(0.5), p95: p(0.95), worst: Math.round(times.at(-1)), slow: times.filter((t) => t > 50).length, steps }
-  }, label)
+  }, { label, STEP_PX })
 }
 
 
@@ -102,6 +104,7 @@ export async function benchExplorer(opts, { openSession }) {
     const cdp = await page.context().newCDPSession(page)
     await page.goto(`${base}/thinking-space`)
     await page.waitForTimeout(opts.wait * 1000)
+    if (opts.throttle) await cdp.send('Emulation.setCPUThrottlingRate', { rate: opts.throttle })
     await openFolder(page, 'Big folders')
     const baseNodes = await page.evaluate(() => document.getElementsByTagName('*').length)
     const baseHeap = await heapMb(cdp)

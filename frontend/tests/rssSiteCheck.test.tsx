@@ -34,7 +34,13 @@ const CHECK = { 'CF-Mitigated': ['challenge'] }
 const page = () => document.querySelector('webview') as (HTMLElement & { getWebContentsId?: () => number }) | null
 const line = () => screen.queryByText(/asked for a check that does not finish here|asks for a check that only finishes in your browser/)
 /** The story stands as text, with nothing said about its page: the bar has the ways to it. */
-const asText = () => document.querySelector('article') !== null && page() === null && line() === null && screen.queryByRole('button', { name: 'Open in the browser' }) !== null
+const asText = () => document.querySelector('article') !== null && page() === null && line() === null && screen.queryByRole('button', { name: 'More for this article' }) !== null
+
+/** Opens the "…" over the story and says what is in it. */
+const more = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'More for this article' }))
+  return [...document.querySelectorAll('.context-menu-item')].map(row => row.textContent)
+}
 
 /** The site answers the page now open, the way Electron tells it. */
 async function answer(next: Record<string, string[]>, code = 403) {
@@ -162,7 +168,8 @@ describe('a story whose page is a check', () => {
   it('opens in the browser when asked', () => {
     rememberSiteCheckBlock(SITE)
     show(item('a'))
-    fireEvent.click(screen.getByRole('button', { name: 'Open in the browser' }))
+    more()
+    fireEvent.click(screen.getByText('Open in the browser'))
     expect(openExternal).toHaveBeenCalledWith(`${SITE}/a`)
   })
 
@@ -217,16 +224,15 @@ describe("the page's own buttons", () => {
   it('stand in the bar over the story with its address, which stays when it turns to text', async () => {
     show(item('a'))
     expect(screen.getByTitle(`${SITE}/a`).textContent).toBe('news.check.example/a')
-    fireEvent.click(screen.getByRole('button', { name: 'Open in the browser' }))
+    expect(more()).toEqual(['Reload the page', 'Copy link', 'Open in the browser', 'Move to vault folder…'])
+    fireEvent.click(screen.getByText('Open in the browser'))
     expect(openExternal).toHaveBeenCalledWith(`${SITE}/a`)
-    expect(screen.getByRole('button', { name: 'Reload the page' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Back in the page' })).toBeNull() // nowhere to go back to
     expect(document.querySelector('.ts-doc-header')).toBeNull()
     fireEvent.keyDown(window, { key: 'r' })
-    expect(screen.queryByRole('button', { name: 'Reload the page' })).toBeNull()
+    expect(more()).toEqual(['Copy link', 'Open in the browser', 'Move to vault folder…']) // no page to load again
     expect(screen.getByRole('button', { name: 'Close (Esc)' })).toBeTruthy()
     expect(screen.getByTitle(`${SITE}/a`)).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: 'Open in the browser' })).toHaveLength(1)
   })
 
   it('follow the page to where a click in it went, and offer the way back', async () => {
@@ -236,7 +242,8 @@ describe("the page's own buttons", () => {
     webview.canGoBack = () => true
     await act(async () => { webview.dispatchEvent(new Event('did-navigate')) })
     expect(screen.getByTitle('https://www.elsewhere.example/b/').textContent).toBe('elsewhere.example/b')
-    fireEvent.click(screen.getByRole('button', { name: 'Open in the browser' }))
+    more()
+    fireEvent.click(screen.getByText('Open in the browser'))
     expect(openExternal).toHaveBeenCalledWith('https://www.elsewhere.example/b/')
     expect(screen.getByRole('button', { name: 'Back in the page' })).toBeTruthy()
   })

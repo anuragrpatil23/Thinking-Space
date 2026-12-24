@@ -50,7 +50,8 @@ never regress, see the contracts in `CLAUDE.md`.
 | [ios-phone-pages.md](ios-phone-pages.md) | touching how a page looks or scrolls on the iPhone: list pages, the large title, room for the dock, Home's tiles |
 | [training-picture.md](training-picture.md) | touching the picture of a real training run: its loop, Play, the numbers inside the model |
 | [vault-explorer-and-files.md](vault-explorer-and-files.md) | touching the explorer tree, reading or writing vault files on any platform, renaming, moving or deleting, or `_map.md` |
-| [vault-sync-search-and-graph.md](vault-sync-search-and-graph.md) | touching the YAML note block, the Dexie cache, vault sync, vault search, find-in-note, the vault graph, or linked code folders |
+| [vault-sync-search-and-graph.md](vault-sync-search-and-graph.md) | touching the YAML note block, the Dexie cache, vault sync, vault search, find-in-note, or the vault graph |
+| [linked-code-folders.md](linked-code-folders.md) | touching code folders linked from a disk or from GitHub |
 | [where-the-kit-came-from.md](where-the-kit-came-from.md) | wanting to know which file a kit piece is in, and which workspace it began in |
 
 Other deep references sit beside this folder: the `thinkspc` CLI and the ship ritual ([docs index](../../README.md)).

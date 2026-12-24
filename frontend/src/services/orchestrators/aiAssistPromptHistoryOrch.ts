@@ -28,13 +28,9 @@ async function readPromptHistoryFromVaultBlock(): Promise<AiAssistPromptHistoryE
   if (!hasActiveVaultRootBlock()) return []
   const raw = await readIfThereBlock(getVaultFS(), AI_ASSIST_PROMPT_HISTORY_FILE_PATH_BLOCK)
   if (!raw?.trim()) return []
-  try {
-    const parsed = JSON.parse(raw)
-    return normalizeAiAssistPromptHistoryBlock(parsed)
-  } catch (error) {
-    console.warn('[aiAssistPromptHistoryOrch] Failed to parse prompt history:', error)
-    return []
-  }
+  const parsed: unknown = JSON.parse(raw)
+  if (!Array.isArray(parsed)) throw new Error('it is not a list of prompts')
+  return normalizeAiAssistPromptHistoryBlock(parsed)
 }
 
 async function writePromptHistoryToVaultBlock(entries: AiAssistPromptHistoryEntryBlock[]): Promise<void> {

@@ -51,7 +51,7 @@ import {
 import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
-import { LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_FILE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
@@ -69,7 +69,6 @@ import { useUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useUs
 import { useShownUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useShownUserProfileBlock'
 import { useTimeOfDayBlock } from '@/components/lego_blocks/hooks/shared/useTimeOfDayBlock'
 import { sessionProjectsBlock, sessionProjectsLabelBlock } from '@/services/lego_blocks/units/sessionProjectsBlock'
-import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { writeSortOrdersBlock } from '@/services/lego_blocks/units/notebookOrderBlock'
 import { writeNotebookSidecarBlock } from '@/services/lego_blocks/units/notebookSidecarBlock'
 import { getAbsolutePathForClipboardOrch } from '@/services/orchestrators/fileSystemOrch'
@@ -1609,9 +1608,8 @@ function VaultExplorerBlockInner({
   const rootNode = getNode('')
 
   const treeContent = useMemo(() => {
-    if (rootNode.loading && !rootNode.loaded) {
-      return <LoadingStateBlock bare rows={8} label="Reading your vault" />
-    }
+    if (rootNode.loading && !rootNode.loaded) return <LoadingStateBlock bare rows={8} label="Reading your vault" />
+    if (rootNode.error) return <ErrorStateBlock compact title="Your folder could not be read" description={rootNode.error} onRetry={() => { void loadPath('', true) }} />
 
     if (filterActive && !searchRanking) {
       return <StateLineBlock kind="waiting">Searching</StateLineBlock>
@@ -1626,7 +1624,7 @@ function VaultExplorerBlockInner({
     }
 
     return rows
-  }, [filterActive, renderPath, rootNode.loaded, rootNode.loading, searchRanking])
+  }, [filterActive, loadPath, renderPath, rootNode.error, rootNode.loaded, rootNode.loading, searchRanking])
   const { treeProps, wantedPath } = useFileTreeKeysBlock({ rows: treeContent, selectedPaths: [selectedFilePath, selectedFolderPath], onToggle: toggleFolder, onRename: beginInlineRename })
 
   const notebookContent = useMemo(() => {
@@ -1803,9 +1801,7 @@ function VaultExplorerBlockInner({
                     projectLabel={sessionProjectsLabelBlock(touched)}
                     /* The AI Activity panel's colour for the project, so the
                        same project reads the same everywhere. */
-                    projectColor={touched[0]
-                      ? getProjectColor(touched[0].name, document.documentElement.classList.contains('dark')).stroke
-                      : null}
+                    project={touched[0]?.name}
                     projectDetail={touched.length > 0 ? touched.map((p) => `${p.name} (${p.count})`).join(', ') : null}
                     telemetry={sessionTelemetry}
                     selected={telemetrySession}

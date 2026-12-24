@@ -32,7 +32,7 @@ import { planUsageProviderIdsBlock, type PlanUsageMoveBlock } from '@/services/l
 import { useAiPlanUsageBlock } from '@/components/lego_blocks/hooks/shared/useAiPlanUsageBlock'
 import { usePlanUsageMovesBlock } from '@/components/lego_blocks/hooks/units/usePlanUsageMovesBlock'
 import { baseSessionIdBlock } from '@/services/orchestrators/aiLimitShareOrch'
-import type { AiLimitsProviderIdBlock } from '@/services/lego_blocks/units/aiLimitsModelBlock'
+import { visibleProvidersBlock, type AiLimitsProviderIdBlock } from '@/services/lego_blocks/units/aiLimitsModelBlock'
 // Code-split boundaries: these two pull recharts; keep it out of the startup bundle.
 const AiActivityTrendSectionBlock = lazy(() => import('@/components/lego_blocks/integrations/AiActivityTrendSectionBlock'))
 import AiActivityDayTableBlock from '@/components/lego_blocks/units/AiActivityDayTableBlock'
@@ -56,7 +56,7 @@ import {
   dayAfterRolloverBlock,
 } from '@/services/lego_blocks/units/aiActivityRangeBlock'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
-import { BannerBlock, EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { BannerBlock, EmptyStateBlock, ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 /** Which view produced the current drill selection. The detail (table + summary,
@@ -95,10 +95,6 @@ export interface AiActivityGraphControls {
   onSelectionChange?: (chains: ActivityChain[], meta: { label: string; active: boolean }) => void
   /** Fires when a session row is clicked. Drives the graph session-zoom. */
   onSelectChain?: (chain: ActivityChain) => void
-  /** Compact control mode (vault graph): render only what's needed to drive the
-   *  graph — the heatmap + its day drill — and drop the Trend/Totals analysis
-   *  sections so the card stays a small corner widget instead of a full panel. */
-  compact?: boolean
   /** Whether to open with today's cell drilled (default true). The graph passes
    *  false so it starts as a plain graph with nothing selected — the user drives
    *  it by clicking a day/session rather than landing on an auto-selection. */
@@ -123,7 +119,6 @@ export interface AiActivityGraphControls {
 export default function AiActivityPanelBlock({
   onSelectionChange,
   onSelectChain,
-  compact = false,
   initialDrillToday = true,
   deselectNonce,
   enableGraphPeek = false,
@@ -304,9 +299,16 @@ export default function AiActivityPanelBlock({
 
   // Nothing in these days: one moment says so, in place of a strip, a grid and a table with nothing
   // in them. Plan usage has its own readings and stays when it has some.
-  const empty = !activity.loading && !activity.error && activity.chains.length === 0
+  const empty = !activity.loading && activity.chains.length === 0
+  /** Nothing to draw yet: the charts keep their room and are not shown, or they would look finished and empty. */
+  const waiting = activity.loading && activity.chains.length === 0
   // No session at all, ever: then the filters have nothing to choose from either.
-  const nothingYet = empty && activity.allSessions.length === 0
+  const nothingYet = empty && !activity.error && activity.allSessions.length === 0
+  // Plan usage would only say the same once more: no meter now, and nothing used in these days.
+  const planUsageSilent = useMemo(() => {
+    if (visibleProvidersBlock(planUsage.providers).some(p => p.id === planUsageProvider)) return false
+    return !planUsageMoves.some(m => m.provider === planUsageProvider && m.pct > 0 && planUsageDates.includes(wakingDayBlock(m.t * 1000)))
+  }, [planUsage.providers, planUsageMoves, planUsageProvider, planUsageDates])
   const [loggingSession, setLoggingSession] = useState(false)
 
   // Whether an instant falls in the drilled day or range — for counting touches.
@@ -565,11 +567,7 @@ export default function AiActivityPanelBlock({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {/* A page host names the panel in its own title bar. */}
         {!onPage && (
-        <>
           <h3 className="w-full text-base font-semibold text-foreground sm:w-auto sm:flex-1">AI activity</h3>
-          {/* Under the title and the chips, so it has the card's whole width; on a phone the chips come last. */}
-          <p className="mb-2 w-full text-xs text-muted-foreground sm:order-last sm:mb-0">AI sessions, messages and projects over time</p>
-        </>
         )}
         {/* Three words in the corner say what is in effect — whose, source, then range
             — and each opens its own short list. */}
@@ -624,12 +622,16 @@ export default function AiActivityPanelBlock({
           of one block's ink to the top of the next. The three margins differ
           (52 here, 54 on the sections wrapper, 44 on the strip section's body)
           only because each block carries different padding of its own. */}
-      <div className={onPage ? 'mt-5' : 'mt-[52px]'}>
+      <div className={cn('relative', onPage ? 'mt-5' : 'mt-[52px]')}>
+      {waiting && <div className="absolute inset-x-0 top-0"><LoadingStateBlock bare rows={8} label="Reading the sessions" /></div>}
+      <div className={cn(waiting && 'invisible')}>
       {/* 5px, not the day view's 12: each chip carries 7px of its own padding
           and border before its dot, so this is what puts the dots on the line
           the date numeral and day row start on, and the durations on the line
           the timeline ends on. */}
-      {empty ? (
+      {empty && activity.error ? (
+        <ErrorStateBlock fill title="The sessions could not be read" description={activity.error} onRetry={activity.refresh} />
+      ) : empty ? (
         <EmptyStateBlock
           fill
           icon={APP_ICONS.session}
@@ -676,7 +678,7 @@ export default function AiActivityPanelBlock({
         </div>
       )}
 
-      {activity.error && (
+      {activity.error && !empty && (
         <div className="mt-3"><BannerBlock tone="bad">{activity.error}</BannerBlock></div>
       )}
 
@@ -686,9 +688,7 @@ export default function AiActivityPanelBlock({
           only surface the range summary + table. */}
       <div
         className={
-          compact
-            ? 'mt-4'
-            : cn(onPage ? 'mt-8' : stripRange ? 'mt-[54px]' : 'mt-10', onPage ? 'space-y-10' : 'space-y-14')
+          cn(onPage ? 'mt-8' : stripRange ? 'mt-[54px]' : 'mt-10', onPage ? 'space-y-10' : 'space-y-14')
         }
       >
         {!empty && <PanelSection touch={phonePage}
@@ -778,7 +778,7 @@ export default function AiActivityPanelBlock({
           {drillSource === 'trend' && drillActive && renderDrillDetail(false)}
         </PanelSection>}
 
-        {planUsageProvider && (
+        {planUsageProvider && !(empty && planUsageSilent) && (
           <PanelSection touch={phonePage}
             title="Plan usage"
             // More air under the heading than Trend takes: the first thing
@@ -824,6 +824,7 @@ export default function AiActivityPanelBlock({
           </Suspense>
           {drillSource === 'totals' && drillActive && renderDrillDetail(false)}
         </PanelSection>}
+      </div>
       </div>
       </div>
     </div>

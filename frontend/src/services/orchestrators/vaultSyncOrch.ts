@@ -39,6 +39,7 @@ import {
   SEARCHABLE_ASSET_EXTENSIONS,
   toVaultFileRecords,
   syncEntries,
+  findNoteCopiesBlock,
   reconcileMovesByUuid,
   buildParentKeyToPathIndex,
   healWikiLinksForNote,
@@ -168,9 +169,9 @@ function asUnprocessed(records: VaultFileRecord[], paths: Set<string>): VaultFil
 }
 
 /** Give processed files their real (mtime, size) in the index. */
-async function markProcessed(entries: VaultEntry[]): Promise<void> {
+async function markProcessed(entries: VaultEntry[], copyOf: ReadonlyMap<string, string>): Promise<void> {
   await applyFileIndexChanges({
-    files: { put: toVaultFileRecords(entries), remove: [] },
+    files: { put: toVaultFileRecords(entries, copyOf), remove: [] },
     assets: { put: [], remove: [] },
   })
 }
@@ -330,28 +331,13 @@ async function runIncrementalSync(
     await bulkDeleteLinksForFiles(cachedButExcluded)
   }
 
-  // Hybrid reconciliation (uuid-keyed for YAML files, path-keyed otherwise).
-  // For each suspected delete, check if its uuid showed up at a new path —
-  // if so it's a rename/move, not a delete. Renames don't bump mtime, so the
-  // moved file's new path is usually filtered out of `updatedEntries` and
-  // would have been silently dropped from the cache by the old path-based
-  // logic. The hybrid path treats those as moves and preserves identity.
-  const hybridEnabled = getCapabilityFeatureFlags().hybrid_sync_reconciliation_enabled
-  const movedPathsToReparse = new Set<string>()
-  const deletedPaths: string[] = []
-  if (hybridEnabled && suspectedDeletes.length > 0) {
-    const reconciled = await reconcileMovesByUuid({
-      fs: vaultFs,
-      allEntries,
-      cachedPaths,
-      suspectedDeletes,
-      maxFileSizeBytes: resolveMaxSyncFileSizeBytes(options),
-    })
-    for (const p of reconciled.movedNewPaths) movedPathsToReparse.add(p)
-    for (const p of reconciled.trueDeletes) deletedPaths.push(p)
-  } else {
-    deletedPaths.push(...suspectedDeletes)
-  }
+  // A note moved outside the app keeps its row and the links to it.
+  const { movedNewPaths, trueDeletes: deletedPaths, deletedUuids, read: alreadyRead } = await reconcileMovesByUuid({
+    fs: vaultFs,
+    newEntries: allEntries.filter(entry => !indexed.has(entry.path)),
+    gonePaths: suspectedDeletes,
+    maxFileSizeBytes: resolveMaxSyncFileSizeBytes(options),
+  })
 
   if (deletedPaths.length > 0) {
     await bulkDeleteNodesByPaths(deletedPaths)
@@ -359,20 +345,17 @@ async function runIncrementalSync(
   }
   const deletedCount = deletedPaths.length
 
-  // Force-include moved paths even when mtime didn't change — their content
-  // is the same but the cache entry's filePath has been updated and the link
-  // index needs to be rebuilt from the new path.
-  const updatedEntriesIncludingMoves = movedPathsToReparse.size === 0
-    ? updatedEntries
-    : (() => {
-        const seen = new Set(updatedEntries.map(e => e.path))
-        const extra = allEntries.filter(e => movedPathsToReparse.has(e.path) && !seen.has(e.path))
-        return extra.length === 0 ? updatedEntries : [...updatedEntries, ...extra]
-      })()
+  // Whose copy a file is stays known; the copy of a note that is gone takes its row.
+  allRecords.forEach((record, i) => {
+    const copyOf = indexed.get(record.path)?.copyOf
+    if (copyOf === undefined) return
+    record.copyOf = copyOf
+    if (deletedUuids.has(copyOf) && !updatedEntries.includes(allEntries[i])) updatedEntries.push(allEntries[i])
+  })
 
   const candidatePaths = allEntries.map(e => e.path)
   setCachedFilePaths(new Set(candidatePaths))
-  await replaceVaultFileIndex(asUnprocessed(allRecords, new Set(updatedEntriesIncludingMoves.map(e => e.path))))
+  await replaceVaultFileIndex(asUnprocessed(allRecords, new Set(updatedEntries.map(e => e.path))))
   setVaultIndexTrustMarker(true)
 
   // Build a path -> cached updated_at map so syncEntries can skip files whose
@@ -380,22 +363,22 @@ async function runIncrementalSync(
   // iCloud-backed vaults). Not for a moved file, whose links must be rebuilt at the
   // new path, nor for one a sync began and did not finish: its note can be in the
   // cache without its links.
-  const cachedNodes = await getNodesByPaths(updatedEntriesIncludingMoves
+  const cachedNodes = await getNodesByPaths(updatedEntries
     .map(entry => entry.path)
-    .filter(path => !movedPathsToReparse.has(path) && indexed.get(path)?.size !== UNPROCESSED_FILE_SIZE))
+    .filter(path => !movedNewPaths.has(path) && indexed.get(path)?.size !== UNPROCESSED_FILE_SIZE))
   const cachedUpdatedAtByPath = new Map<string, string>()
   for (const [path, node] of cachedNodes) {
     if (node.updatedAt) cachedUpdatedAtByPath.set(path, node.updatedAt)
   }
 
-  const movedCount = movedPathsToReparse.size
+  const movedCount = movedNewPaths.size
   activity.update({
-    total: updatedEntriesIncludingMoves.length,
+    total: updatedEntries.length,
     completed: 0,
-    detail: updatedEntriesIncludingMoves.length === 0
+    detail: updatedEntries.length === 0
       ? 'Up to date'
       : [
-          `${updatedEntriesIncludingMoves.length} changed`,
+          `${updatedEntries.length} changed`,
           movedCount ? `${movedCount} moved` : null,
           deletedCount ? `${deletedCount} removed` : null,
         ].filter(Boolean).join(', '),
@@ -405,7 +388,8 @@ async function runIncrementalSync(
   // defeat the purpose of incremental sync.
   const result = await syncEntries({
     fs: vaultFs,
-    entries: updatedEntriesIncludingMoves,
+    entries: updatedEntries,
+    alreadyRead,
     options,
     candidatePaths,
     linksStartEmpty: false,
@@ -442,6 +426,7 @@ export async function syncSingleFile(
   const maxFileSizeBytes = resolveMaxSyncFileSizeBytes(options)
   let stat: VaultStat | null = null
   let processed = false
+  let copyOf: ReadonlyMap<string, string> | undefined
 
   try {
     stat = await vaultFs.stat(filePath)
@@ -463,7 +448,8 @@ export async function syncSingleFile(
     }
 
     const record = frontmatterToRecord(note.frontmatter, filePath, note.body)
-    await upsertNode(record)
+    copyOf = await findNoteCopiesBlock(vaultFs, [record])
+    if (copyOf.size === 0) await upsertNode(record)
 
     // Update link index for this file — use cached paths if available
     const candidatePaths = getCachedFilePathsArray() ?? [...await getAllFilePaths()]
@@ -490,6 +476,7 @@ export async function syncSingleFile(
         mtime: normalizeEpochSeconds(stat.mtime),
         size: processed ? stat.size : UNPROCESSED_FILE_SIZE,
         ctime: normalizeEpochSeconds(stat.ctime ?? 0),
+        ...(copyOf?.has(filePath) && { copyOf: copyOf.get(filePath) }),
       }).catch(() => {})
     }
     notifyVaultIndexChangedBlock()

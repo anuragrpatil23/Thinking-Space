@@ -119,7 +119,7 @@ export class MarkdownDocumentConflictError extends Error {
 export function documentErrorWordsBlock(error: unknown): string {
   const message = error instanceof Error ? error.message : ''
   if ((error instanceof Error && error.name === 'NotFoundError') || /ENOENT|no such file|does(n't| not) exist|could not be found/i.test(message)) {
-    return 'This file is not in your folder. It may have been moved, renamed or deleted.'
+    return 'This file is not in your folder. It may have been moved, renamed or deleted, or its disk is not connected.'
   }
   return message || 'This file could not be opened.'
 }

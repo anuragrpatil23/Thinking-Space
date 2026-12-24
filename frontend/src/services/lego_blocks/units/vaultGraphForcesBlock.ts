@@ -104,6 +104,23 @@ export function* settleVaultGraphBlock({ nodes, links }: VaultGraphLayoutAsk): G
   }
 }
 
+/** Runs the rounds in pieces of `pieceMs`, answering in between, and waits while it is held. `onRound` says false to end it. */
+export function settleInPiecesBlock(ask: VaultGraphLayoutAsk, pieceMs: number, onRound: (round: number) => boolean) {
+  let held = false
+  let goOn = () => {}
+  void (async () => {
+    let since = performance.now()
+    for (const round of settleVaultGraphBlock(ask)) {
+      if (!onRound(round)) return
+      if (performance.now() - since < pieceMs) continue
+      await new Promise(resolve => setTimeout(resolve, 0))
+      while (held) await new Promise<void>(resolve => { goOn = resolve })
+      since = performance.now()
+    }
+  })()
+  return (hold: boolean) => { held = hold; if (!hold) goOn() }
+}
+
 /** The places as x, y, x, y…, in the order of the notes: small to hand from a worker to the page. */
 export function layoutPlacesBlock(nodes: VaultGraphLayoutNode[]): Float32Array {
   const places = new Float32Array(nodes.length * 2)

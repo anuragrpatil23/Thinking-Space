@@ -1,9 +1,11 @@
 // Subscribe to vault file changes this app did not make — an agent saving a
 // note, Obsidian, iCloud bringing in another device's edit. Rides the watcher
 // App starts for vault live refresh (chokidar in main, ref-counted per root),
-// so this adds a listener, not a watcher. Electron only; elsewhere a no-op.
+// so this adds a listener, not a watcher. In a browser it hears only what another
+// tab of the app saved; on the phone nothing.
 
-import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
+import { isCapacitorNative, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
+import { onSavedInOtherTabBlock } from '@/services/lego_blocks/units/savedInOtherTabBlock'
 import { wasRecentSelfWriteBlock } from '@/services/lego_blocks/units/selfWriteTrackerBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 
@@ -39,5 +41,8 @@ export function subscribeVaultChangesBlock(handler: (change: VaultExternalChange
 }
 
 export function subscribeExternalVaultChangesBlock(handler: (change: VaultExternalChange) => void): () => void {
+  if (!isElectron() && !isCapacitorNative() && typeof BroadcastChannel !== 'undefined') {
+    return onSavedInOtherTabBlock(path => handler({ kind: 'change', path, relPath: path }))
+  }
   return subscribeVaultChangesBlock((change) => { if (!wasRecentSelfWriteBlock(change.path)) handler(change) })
 }

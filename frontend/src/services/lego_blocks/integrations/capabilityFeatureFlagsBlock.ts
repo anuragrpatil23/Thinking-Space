@@ -3,13 +3,11 @@ import { getJsonStorageItem, setJsonStorageItem, STORAGE_KEYS } from '@/services
 export interface CapabilityFeatureFlags {
   agent_capabilities_enabled: boolean
   yaml_fields_auto_heal_enabled: boolean
-  hybrid_sync_reconciliation_enabled: boolean
 }
 
 const DEFAULT_FLAGS: CapabilityFeatureFlags = {
   agent_capabilities_enabled: false,
   yaml_fields_auto_heal_enabled: false,
-  hybrid_sync_reconciliation_enabled: false,
 }
 
 // Module-level cache — this is called from render paths (App.tsx) and per
@@ -44,10 +42,6 @@ function readCapabilityFeatureFlags(): CapabilityFeatureFlags {
       stored.yaml_fields_auto_heal_enabled
       ?? stored.wiki_links_auto_heal_enabled
       ?? DEFAULT_FLAGS.yaml_fields_auto_heal_enabled
-    ),
-    hybrid_sync_reconciliation_enabled: Boolean(
-      stored.hybrid_sync_reconciliation_enabled
-      ?? DEFAULT_FLAGS.hybrid_sync_reconciliation_enabled
     ),
   }
 }

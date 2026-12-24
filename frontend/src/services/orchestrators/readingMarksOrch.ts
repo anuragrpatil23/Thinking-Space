@@ -156,6 +156,7 @@ function flushOrch(state: SessionStateOrch): Promise<void> {
         }
         const file = state.own[kind]
         file.source = state.source
+        file.unread = onDisk?.unread
         const written = { ...file.marks }
         state.dirty.delete(kind)
         try {

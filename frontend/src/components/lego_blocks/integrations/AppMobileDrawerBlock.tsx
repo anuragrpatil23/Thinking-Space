@@ -42,7 +42,7 @@ export default function AppMobileDrawerBlock({
     {compactNav && drawerOpen && !iPhoneMode && (
       <>
         <div
-          className="ltm-mobile-drawer-overlay ltm-shell-motion-overlay fixed inset-0 z-40 bg-background/65 backdrop-blur-sm"
+          className="ltm-scrim fixed inset-0 z-40"
           onClick={() => setDrawerOpen(false)}
         />
         <aside

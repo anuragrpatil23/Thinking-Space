@@ -1,4 +1,5 @@
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { writeKeepingUnknownBlock } from '@/services/lego_blocks/integrations/writeKeepingUnknownBlock'
 import {
   STORAGE_KEYS,
   getJsonStorageItem,
@@ -57,7 +58,7 @@ async function prefsToChangeOrch(): Promise<WebSitePreferencesBlock> {
 async function savePrefsOrch(prefs: WebSitePreferencesBlock): Promise<void> {
   const fs = getVaultFS()
   await ensureWebDirOrch()
-  await fs.write(WEB_FILE, JSON.stringify(prefs, null, 2))
+  await writeKeepingUnknownBlock(fs, WEB_FILE, normalizeWebSitePreferencesBlock, prefs)
 }
 
 export async function addWebSiteOrch(name: string, url: string, groupId: string | null): Promise<WebSiteBlock> {

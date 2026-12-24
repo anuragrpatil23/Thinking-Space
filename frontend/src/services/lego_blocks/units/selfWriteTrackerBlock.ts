@@ -2,7 +2,7 @@
 // watcher can tell them from changes made outside it.
 //
 // Ask with the same form of path the write was recorded under. The app records
-// vault-relative paths (`notifyFileChanged`); the watcher reports absolute ones,
+// vault-relative paths (`fsBlock`); the watcher reports absolute ones,
 // and asking with those never matches. `vaultExternalChangeBlock` does that today.
 //
 // The index sync does not ask: a save that came back through the watcher is how

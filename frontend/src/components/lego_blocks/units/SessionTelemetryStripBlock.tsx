@@ -4,6 +4,7 @@
 // inline list of sessions to choose from. Clicking the strip itself toggles
 // the "only touched files" filter, as before.
 
+import { ProjectColorMarkBlock, ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { Check, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type {
@@ -27,8 +28,8 @@ export interface SessionTelemetryStripBlockProps {
   projectLabel?: string | null
   /** Full breakdown for the tooltip, e.g. "sfresearch (8), sfai (1)". */
   projectDetail?: string | null
-  /** The project's AI Activity colour, for the dot and its name. */
-  projectColor?: string | null
+  /** The project whose colour the dot and the name take, where the line is named after it. */
+  project?: string | null
 }
 
 function formatAgo(ms: number, nowMs: number): string {
@@ -74,7 +75,7 @@ export default function SessionTelemetryStripBlock({
   onSelectSession,
   projectLabel = null,
   projectDetail = null,
-  projectColor = null,
+  project = null,
 }: SessionTelemetryStripBlockProps) {
   const { sessions } = telemetry
   const multiple = sessions.length > 1
@@ -87,6 +88,7 @@ export default function SessionTelemetryStripBlock({
   const label = projectLabel && (!multiple || selected) && baseLabel === 'This session'
     ? projectLabel
     : baseLabel
+  const isProject = project !== null && label === projectLabel
   const scopeTitle = selected
     ? `AI session: ${selected.topic}`
     : sessions.map(s => `• ${s.topic}`).join('\n')
@@ -117,19 +119,12 @@ export default function SessionTelemetryStripBlock({
         >
           {filterOn
             ? <Check aria-hidden="true" className="h-3 w-3 shrink-0 text-success" strokeWidth={2.5} />
-            : (
-              <span
-                aria-hidden="true"
-                className={cn('h-1.5 w-1.5 shrink-0 rounded-full', !(projectColor && label === projectLabel) && 'bg-success-vivid')}
-                style={projectColor && label === projectLabel ? { background: projectColor } : undefined}
-              />
-            )}
-          <span
-            className="min-w-0 truncate"
-            style={projectColor && label === projectLabel ? { color: projectColor } : undefined}
-          >
-            {label}:
-          </span>
+            : isProject && project
+              ? <ProjectColorMarkBlock project={project} className="h-1.5 w-1.5 rounded-full" />
+              : <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-success-vivid" />}
+          {isProject && project
+            ? <ProjectColorNameBlock project={project} className="min-w-0 truncate">{label}:</ProjectColorNameBlock>
+            : <span className="min-w-0 truncate">{label}:</span>}
           <Counts view={view} />
           {filterOn && (
             <span className="ml-auto shrink-0 pl-2 font-medium text-success">Show all</span>

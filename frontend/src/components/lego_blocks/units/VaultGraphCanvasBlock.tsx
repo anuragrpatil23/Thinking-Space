@@ -16,6 +16,8 @@
 
 import { fitGraphToIdsBlock } from '@/components/lego_blocks/units/vaultGraphFitBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
+import { placeRegionLabelsBlock, rectsOverlap, wrapLabelLines, type LabelRect } from '@/components/lego_blocks/units/canvasLabelBlock'
+import { restingGraphBlock } from '@/components/lego_blocks/units/restingGraphBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
@@ -92,6 +94,7 @@ const REGION_MAX_COUNT = 14
 const REGION_LABEL_ZOOM_FADE_START = 1.4
 
 interface ClusterRegionDef {
+  key: string
   label: string
   members: VaultGraphNode[]
   /** Dominant project among members — tints the glow with the legend color. */
@@ -100,6 +103,7 @@ interface ClusterRegionDef {
 
 /** Per-frame resolved geometry of a drawn region (visible members only). */
 interface ClusterRegionFrame {
+  key: string
   cx: number
   cy: number
   r: number
@@ -112,20 +116,20 @@ interface ClusterRegionFrame {
  *  "sfai / AI Synthesis" — so templated folders read against the project they
  *  belong to; a note-in-project-root cluster is labeled by the project alone. */
 function buildClusterRegionDefs(nodes: VaultGraphNode[]): ClusterRegionDef[] {
-  const byRegion = new Map<string, { members: VaultGraphNode[]; folder: string }>()
+  const byRegion = new Map<string, { key: string; members: VaultGraphNode[]; folder: string }>()
   for (const node of nodes) {
     const { key, folder } = regionGroupOf(node)
     if (!key) continue // loose root files are not a neighborhood
     const region = byRegion.get(key)
     if (region) region.members.push(node)
-    else byRegion.set(key, { members: [node], folder })
+    else byRegion.set(key, { key, members: [node], folder })
   }
   const picked = [...byRegion.values()]
     .filter(r => r.members.length >= REGION_MIN_MEMBERS)
     .sort((a, b) => b.members.length - a.members.length)
     .slice(0, REGION_MAX_COUNT)
 
-  return picked.map(({ members, folder }) => {
+  return picked.map(({ key, members, folder }) => {
     const projectCounts = new Map<string, number>()
     for (const m of members) projectCounts.set(m.project, (projectCounts.get(m.project) ?? 0) + 1)
     let project = members[0].project
@@ -144,7 +148,7 @@ function buildClusterRegionDefs(nodes: VaultGraphNode[]): ClusterRegionDef[] {
       folder && folder.toLowerCase() !== projectLabel.toLowerCase()
         ? `${projectLabel} / ${folder}`
         : projectLabel
-    return { label, members, project }
+    return { key, label, members, project }
   })
 }
 
@@ -159,44 +163,6 @@ interface GraphLinkResolved {
 
 function endpointId(end: LinkEndpoint): string {
   return typeof end === 'object' && end !== null ? end.id : String(end ?? '')
-}
-
-interface LabelRect {
-  x0: number
-  y0: number
-  x1: number
-  y1: number
-}
-
-function rectsOverlap(a: LabelRect, b: LabelRect): boolean {
-  return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0
-}
-
-/** Region labels widen out of hand ("F9 / THOUGHTS, PREDICTIONS, LAUNCHES AND
- *  POSTMORTEM") and smear across neighbors. Greedy word-wrap to a max width
- *  (caller passes it in world units); a single over-long word stays on its own
- *  line rather than getting chopped. Assumes ctx.font / letterSpacing are set. */
-function wrapLabelLines(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-): { lines: string[]; width: number } {
-  const words = text.split(' ').filter(Boolean)
-  const lines: string[] = []
-  let current = ''
-  for (const word of words) {
-    const candidate = current ? `${current} ${word}` : word
-    if (current && ctx.measureText(candidate).width > maxWidth) {
-      lines.push(current)
-      current = word
-    } else {
-      current = candidate
-    }
-  }
-  if (current) lines.push(current)
-  let width = 0
-  for (const line of lines) width = Math.max(width, ctx.measureText(line).width)
-  return { lines: lines.length ? lines : [text], width }
 }
 
 /** Longest a region label line may run before wrapping, in screen px (converted
@@ -252,10 +218,13 @@ export default function VaultGraphCanvasBlock({
   // force-graph instance — untyped ref because the lib loads dynamically.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const graphRef = useRef<any>(null)
-  // Kept mounted behind other places: force-graph's frame loop stops while hidden (ENERGY.md).
+  const restRef = useRef<ReturnType<typeof restingGraphBlock> | null>(null)
+  const layoutRef = useRef<{ stop: () => void; hold: (hold: boolean) => void } | null>(null)
+  // Kept mounted behind other places: nothing is laid out or drawn while hidden (ENERGY.md).
   const routeActiveRef = useRouteActivityListenerBlock(active => {
-    if (active) graphRef.current?.resumeAnimation()
-    else graphRef.current?.pauseAnimation()
+    layoutRef.current?.hold(!active)
+    if (active) restRef.current?.wake()
+    else restRef.current?.sleep()
   })
   // Where each note settled, so a rebuild (fresh data while the graph stays mounted) keeps them.
   const placedRef = useRef(new Map<string, { x: number; y: number }>())
@@ -337,8 +306,6 @@ export default function VaultGraphCanvasBlock({
     let dimRaf = 0
     let wheelHandler: ((e: WheelEvent) => void) | null = null
 
-    let stopLayout: (() => void) | null = null
-
     // In the graph route chunk, never the startup bundle.
     void Promise.all([import('force-graph'), import('@/services/lego_blocks/integrations/vaultGraphLayoutBlock')]).then(
       ([{ default: ForceGraph }, { layoutVaultGraphBlock }]) => {
@@ -360,6 +327,7 @@ export default function VaultGraphCanvasBlock({
       function pokeRedraw() {
         // Re-setting an accessor marks the scene dirty without touching data.
         graph.nodeVisibility(graph.nodeVisibility())
+        restRef.current?.wake()
       }
 
       // Ease the focus dim toward `target` (0 idle / 1 focused), redrawing
@@ -442,7 +410,7 @@ export default function VaultGraphCanvasBlock({
           ctx.arc(cx, cy, r, 0, 2 * Math.PI)
           ctx.fillStyle = sheen
           ctx.fill()
-          frameRegions.push({ cx, cy, r, label: region.label, project: region.project })
+          frameRegions.push({ key: region.key, cx, cy, r, label: region.label, project: region.project })
         }
       }
 
@@ -506,7 +474,10 @@ export default function VaultGraphCanvasBlock({
         // Region names first: they claim their rects so node labels route
         // around them. Small caps with light tracking, fading out as you zoom
         // in and note labels take over — map-style, not UI-style.
-        if (frameRegions.length > 0 && view.dimEase < 0.95) {
+        // A crowded spot has one name; the folder of the note under the pointer is named by itself.
+        const focused = view.focusId === null || view.dimEase < 0.5 ? undefined : nodes.find(n => n.id === view.focusId)
+        const own = focused && frameRegions.find(({ key }) => key === regionGroupOf(focused).key)
+        if (frameRegions.length > 0 && (own || view.dimEase < 0.5)) {
           const zoomFade =
             scale <= REGION_LABEL_ZOOM_FADE_START
               ? 1
@@ -515,7 +486,7 @@ export default function VaultGraphCanvasBlock({
           const regionAlpha =
             (view.isDark ? 0.72 : 0.55) *
             zoomFade *
-            (1 - view.dimEase) *
+            Math.abs(1 - 2 * view.dimEase) *
             (view.emphasis.mode === 'none' ? 1 : 0.45)
           if (regionAlpha > 0.04) {
             const trackedCtx = ctx as CanvasRenderingContext2D & { letterSpacing?: string }
@@ -524,20 +495,10 @@ export default function VaultGraphCanvasBlock({
             const fontSize = 11.5 / scale
             const lineHeight = fontSize * 1.18
             const maxWidth = REGION_LABEL_MAX_WIDTH_PX / scale
-            for (const region of frameRegions) {
-              ctx.font = `600 ${fontSize}px ui-sans-serif, system-ui, sans-serif`
-              const { lines, width } = wrapLabelLines(ctx, region.label.toUpperCase(), maxWidth)
-              const blockH = lines.length * lineHeight
-              const x = region.cx
-              // Stack sits above the blob; the last line lands just over its rim.
-              const topY = region.cy - region.r - 3 / scale - blockH
-              const pad = 3 / scale
-              const rect: LabelRect = {
-                x0: x - width / 2 - pad,
-                y0: topY - pad,
-                x1: x + width / 2 + pad,
-                y1: topY + blockH + pad,
-              }
+            ctx.font = `600 ${fontSize}px ui-sans-serif, system-ui, sans-serif`
+            const measure = (text: string) => wrapLabelLines(ctx, text.toUpperCase(), maxWidth)
+            const names = own ? [own] : frameRegions
+            for (const { lines, x, rect } of placeRegionLabelsBlock(names.map(({ label, cx, cy, r }) => ({ label, x: cx, bottom: cy - r - 3 / scale })), measure, lineHeight, 3 / scale)) {
               if (rect.x1 < tl.x || rect.x0 > br.x || rect.y1 < tl.y || rect.y0 > br.y) continue
               placedRects.push(rect)
               ctx.textAlign = 'center'
@@ -547,11 +508,11 @@ export default function VaultGraphCanvasBlock({
               ctx.lineWidth = 3 / scale
               ctx.lineJoin = 'round'
               ctx.fillStyle = graphColoursBlock(view.isDark).labelRegion
-              for (let i = 0; i < lines.length; i += 1) {
-                const ly = topY + i * lineHeight
-                ctx.strokeText(lines[i], x, ly)
-                ctx.fillText(lines[i], x, ly)
-              }
+              lines.forEach((line, at) => {
+                const y = rect.y0 + 3 / scale + at * lineHeight
+                ctx.strokeText(line, x, y)
+                ctx.fillText(line, x, y)
+              })
               ctx.globalAlpha = 1
             }
             if (canTrack) trackedCtx.letterSpacing = '0px'
@@ -814,6 +775,7 @@ export default function VaultGraphCanvasBlock({
         // A person's first notes: capped, or one dot fills the page.
         else if (graph.graphData().nodes.length < 10) fitGraphToIdsBlock(graph, container, new Set(graph.graphData().nodes.map(node => String(node.id))), ms)
         else graph.zoomToFit(ms, 48)
+        restRef.current?.wake()
       }
 
       // ── Interaction model: match the rest of the app's canvases ──
@@ -859,7 +821,7 @@ export default function VaultGraphCanvasBlock({
         setTimeout(() => { if (!disposed) frame(0) }, 0)
       } else {
         let shown = false
-        stopLayout = layoutVaultGraphBlock(data.nodes, data.links, (places, settled) => {
+        layoutRef.current = layoutVaultGraphBlock(data.nodes, data.links, (places, settled) => {
           data.nodes.forEach((node, i) => {
             node.x = places[i * 2]
             node.y = places[i * 2 + 1]
@@ -878,20 +840,25 @@ export default function VaultGraphCanvasBlock({
       }
 
       graphRef.current = graph
-      if (!routeActiveRef.current) graph.pauseAnimation()
+      restRef.current = restingGraphBlock(graph, container, () => routeActiveRef.current)
+      if (!routeActiveRef.current) layoutRef.current?.hold(true)
     })
 
     const resizeObserver = new ResizeObserver(() => {
       const el = containerRef.current
       if (el && graphRef.current) {
         graphRef.current.width(el.clientWidth).height(el.clientHeight)
+        restRef.current?.wake()
       }
     })
     resizeObserver.observe(container)
 
     return () => {
       disposed = true
-      stopLayout?.()
+      layoutRef.current?.stop()
+      layoutRef.current = null
+      restRef.current?.end()
+      restRef.current = null
       cancelAnimationFrame(dimRaf)
       resizeObserver.disconnect()
       if (wheelHandler) container.removeEventListener('wheel', wheelHandler)
@@ -908,6 +875,7 @@ export default function VaultGraphCanvasBlock({
   useEffect(() => {
     const graph = graphRef.current
     if (graph) graph.nodeVisibility(graph.nodeVisibility())
+    restRef.current?.wake()
   }, [scrubMs, hiddenProjects, projectColors, playing, emphasis, isDark])
 
   // Session-lens zoom: fit the camera to the selected node subset. Keyed on the
@@ -919,6 +887,7 @@ export default function VaultGraphCanvasBlock({
     const el = containerRef.current
     if (!graph || !el) return
     fitGraphToIdsBlock(graph, el, zoomTo.ids, 600)
+    restRef.current?.wake()
   }, [zoomTo])
 
   // Frontmatter summary for the corner card (hovered or selected note) — read

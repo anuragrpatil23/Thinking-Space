@@ -1,3 +1,4 @@
+import { writeKeepingUnknownBlock } from '@/services/lego_blocks/integrations/writeKeepingUnknownBlock'
 import { isCertainlyMissingBlock, readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { getRssRetentionDaysBlock } from '@/services/lego_blocks/units/rssRetentionBlock'
 import { markPurgedBlock, purgeDueBlock } from '@/services/lego_blocks/units/rssPurgeDueBlock'
@@ -491,7 +492,7 @@ export async function readRssFeedPreferencesOrch(): Promise<RssFeedPreferencesBl
 }
 
 /** Throws when the file is there and cannot be read: a change to nothing would replace every feed in it. */
-async function prefsToChangeOrch(): Promise<RssFeedPreferencesBlock> {
+export async function prefsToChangeOrch(): Promise<RssFeedPreferencesBlock> {
   const fs = getVaultFS()
   const raw = await readIfThereBlock(fs, RSS_FILE)
   if (raw !== null) return normalizeRssFeedPreferencesBlock(JSON.parse(raw))
@@ -509,9 +510,8 @@ async function prefsToChangeOrch(): Promise<RssFeedPreferencesBlock> {
 }
 
 async function writeRssFeedPreferencesOrch(prefs: RssFeedPreferencesBlock): Promise<void> {
-  const fs = getVaultFS()
   await ensureRssDirOrch()
-  await fs.write(RSS_FILE, JSON.stringify(prefs, null, 2))
+  await writeKeepingUnknownBlock(getVaultFS(), RSS_FILE, normalizeRssFeedPreferencesBlock, prefs, raw => (Array.isArray(raw) ? { feeds: raw } : raw))
 }
 
 export async function readRssFeedConfigsOrch(): Promise<RssFeedConfigBlock[]> {
