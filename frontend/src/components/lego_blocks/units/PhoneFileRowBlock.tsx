@@ -19,11 +19,11 @@ const INDENT_PX = 20
 interface RowPropsBlock {
   path: string
   /** What a push to the left shows: Move and Delete. */
-  actions: SwipeActionBlock[]
-  onHold: (at: { x: number; y: number }) => void
-  rowRef: Ref<HTMLButtonElement>
+  actions?: SwipeActionBlock[]
+  onHold?: (at: { x: number; y: number }) => void
+  rowRef?: Ref<HTMLButtonElement>
   /** The name being typed, in place of the name. */
-  rename: ReactNode
+  rename?: ReactNode
 }
 
 export function PhoneFileRowBlock({ path, line, where, tokens, onOpen, actions, onHold, rowRef, rename }: RowPropsBlock & {

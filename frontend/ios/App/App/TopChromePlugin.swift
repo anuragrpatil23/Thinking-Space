@@ -52,6 +52,7 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
         let topBarCollapsed = call.getBool("topBarCollapsed")
         let topBarDark = call.getBool("topBarDark")
         let topScrimHidden = call.getBool("topScrimHidden")
+        let keyboardDone = call.getBool("keyboardDone")
         let topScrimColor = call.getString("topScrimColor")
         let bottomBarCollapsed = call.getBool("bottomBarCollapsed")
         let showSearch = call.getBool("showSearch")
@@ -89,6 +90,9 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
             }
             if let topBarDark {
                 state.isTopBarDark = topBarDark
+            }
+            if let keyboardDone {
+                state.showsKeyboardDone = keyboardDone
             }
             if let topScrimHidden {
                 state.isTopScrimHidden = topScrimHidden

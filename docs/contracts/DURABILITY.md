@@ -98,6 +98,13 @@ The editor takes over a changed text only once typing rests. A key that comes
 from an editor still behind the page is replayed onto the page's text, never
 put in its place. Nothing is saved before the file has been read.
 
+### Words that were never a file
+
+On the phone the app starts on Home, and after a crash too. But the newest words of this sitting whose note was never
+written open in New Note, in it (`unwrittenDraftBlock`, 2026-12-25). A file that is there is never touched, also one that
+comes meanwhile: that draft is offered. The same words are not opened at two starts in a row, or a note that ends the app
+would trap it.
+
 ### Restoring a draft
 
 Two other texts are at stake: the one on screen and the one in the draft's file.

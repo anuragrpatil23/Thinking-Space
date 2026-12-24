@@ -281,7 +281,7 @@ class LTMBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
         guard let template = class_getInstanceMethod(UIResponder.self, selector) else { return }
 
         let ourAccessory: @convention(block) (AnyObject) -> UIView? = { _ in
-            LTMKeyboardAccessoryBar.shared
+            LTMKeyboardAccessoryBar.isShown ? LTMKeyboardAccessoryBar.shared : nil
         }
         let imp = imp_implementationWithBlock(ourAccessory)
 
@@ -859,6 +859,8 @@ public class InlineWebViewPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDeleg
 /// runtime override that vends it (`installKeyboardAccessoryBar`) has no
 /// per-webview state to carry.
 final class LTMKeyboardAccessoryBar: UIToolbar {
+    /// Not while the page has its own way to put the keyboard away (TopChromeState.showsKeyboardDone).
+    static var isShown = true
     static let shared: LTMKeyboardAccessoryBar = {
         let bar = LTMKeyboardAccessoryBar()
         bar.configure()

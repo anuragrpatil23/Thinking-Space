@@ -9,6 +9,8 @@ import { WorkspaceShellBlock } from '@/components/lego_blocks/integrations/Works
 import { WorkspaceSidebarBlock } from '@/components/lego_blocks/units/ui/WorkspaceSidebarBlock'
 import ReadingMarkCardBlock, { readingMarkWhereBlock } from '@/components/lego_blocks/units/ReadingMarkCardBlock'
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
+import { useReadingStartBlock } from '@/components/lego_blocks/hooks/shared/useReadingStartBlock'
+import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import { readingSidebarChromeBlock } from '@/services/lego_blocks/units/readingSidebarChromeBlock'
 import { PageBarBlock } from '@/components/lego_blocks/units/ui/PageBarBlock'
@@ -89,6 +91,39 @@ export default function ReadingOrch(props: ReadingPropsOrch) {
   return <ReadingViewsOrch {...props} />
 }
 
+/* The marks, and today's review of them. */
+function useReadingLoadedOrch() {
+  const [library, setLibrary] = useState<ReadingLibraryOrch | null>(null)
+  const [review, setReview] = useState<ReadingReviewOrch | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  /* How many of today's cards have been answered in this sitting. */
+  const [answered, setAnswered] = useState(0)
+
+  /* Loaded when the tab is opened, and again when it comes back to the front.
+     Nothing here runs on a timer (docs/contracts/ENERGY.md). */
+  const loadOrch = useCallback(async () => {
+    try {
+      const loaded = await loadReadingLibraryOrch()
+      setLibrary(loaded)
+      setReview(await loadReadingReviewOrch(loaded))
+      setAnswered(0)
+      setError(null)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause))
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadOrch()
+    const handleVisibilityOrch = () => {
+      if (document.visibilityState === 'visible') void loadOrch()
+    }
+    document.addEventListener('visibilitychange', handleVisibilityOrch)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityOrch)
+  }, [loadOrch])
+  return { library, review, error, answered, setAnswered }
+}
+
 function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingPropsOrch) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -115,41 +150,20 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
     if (shell.phoneListMode && location.search) shell.select(() => {})
   }, [location.search, place, shell])
 
-  const [library, setLibrary] = useState<ReadingLibraryOrch | null>(null)
-  const [review, setReview] = useState<ReadingReviewOrch | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  /* How many of today's cards have been answered in this sitting. */
-  const [answered, setAnswered] = useState(0)
+  const { library, review, error, answered, setAnswered } = useReadingLoadedOrch()
   const [saveError, setSaveError] = useState<string | null>(null)
 
-  /* Loaded when the tab is opened, and again when it comes back to the front.
-     Nothing here runs on a timer (docs/contracts/ENERGY.md). */
-  const loadOrch = useCallback(async () => {
-    try {
-      const loaded = await loadReadingLibraryOrch()
-      setLibrary(loaded)
-      setReview(await loadReadingReviewOrch(loaded))
-      setAnswered(0)
-      setError(null)
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
-    }
-  }, [])
-
-  useEffect(() => {
-    void loadOrch()
-    const handleVisibilityOrch = () => {
-      if (document.visibilityState === 'visible') void loadOrch()
-    }
-    document.addEventListener('visibilitychange', handleVisibilityOrch)
-    return () => document.removeEventListener('visibilitychange', handleVisibilityOrch)
-  }, [loadOrch])
-
+  const { layout } = useUILayoutBlock()
+  const { continueReading, hasTextbooks } = useReadingStartBlock({
+    onIos: layout.surface === 'capacitor-ios',
+    onOpen: path => navigate(`/thinking-space?file=${encodeURIComponent(path)}`),
+  })
+  const listTextbooks = textbooksAvailable && hasTextbooks === true
   const items = useMemo<{ id: string; label: string; icon: LucideIcon; count?: number }[]>(() => [
-    ...(textbooksAvailable ? [{ id: 'textbooks', label: 'AI Textbooks', icon: LibraryBig }] : []),
+    ...(listTextbooks ? [{ id: 'textbooks', label: 'AI Textbooks', icon: LibraryBig }] : []),
     { id: 'review', label: 'Review', icon: BookOpenCheck, count: review ? Math.max(0, review.items.length - answered) : undefined },
     { id: 'highlights', label: 'Highlights', icon: Highlighter, count: library?.total },
-  ], [answered, library?.total, review, textbooksAvailable])
+  ], [answered, library?.total, listTextbooks, review])
 
   const { select } = shell
   const selectViewOrch = useCallback((id: string) => select(() => {
@@ -169,7 +183,10 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
     void recordReadingReviewOrch(current.key, grade).catch((cause) => {
       setSaveError(cause instanceof Error ? cause.message : String(cause))
     })
-  }, [current])
+  }, [current, setAnswered])
+
+  // On the iPad an empty shelf is not what the tab opens on; on the iPhone the list is up, and nothing opens by itself.
+  if (view === 'textbooks' && hasTextbooks === false && layout.mode !== 'phone') return <Navigate to={`/reading?${VIEW_PARAM_ORCH}=review`} replace />
 
   return (
     <WorkspaceShellBlock
@@ -179,9 +196,10 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
           title="Reading"
           ariaLabel="Reading"
           phoneListMode={shell.phoneListMode}
-          sections={[{
+          sections={[...continueReading, {
             id: 'views',
             label: 'Reading',
+            phoneLabel: continueReading.length > 0 ? 'From your reading' : undefined,
             items: items.map(({ count, ...item }) => ({ ...item, trailing: count || undefined, active: item.id === view, onSelect: () => selectViewOrch(item.id) })),
           }]}
         />

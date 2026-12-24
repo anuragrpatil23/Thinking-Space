@@ -2,13 +2,15 @@
 // pages; everything typed, ranked and shown lives here, so a keystroke draws
 // this and not the whole shell.
 import { startAtContentBlock } from '@/components/lego_blocks/units/windowPartsBlock'
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { NavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
-import { UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK } from '@/components/lego_blocks/units/universalSearchPresetBlock'
+import { UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK, UNIVERSAL_SEARCH_PHONE_SHEET_PRESET_BLOCK } from '@/components/lego_blocks/units/universalSearchPresetBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import { useKeyboardWithoutDoneBlock } from '@/components/lego_blocks/hooks/shared/useKeyboardWithoutDoneBlock'
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
 import { useVaultSearchBlock } from '@/components/lego_blocks/hooks/units/useVaultSearchBlock'
 import { useTabFindBlock } from '@/components/lego_blocks/hooks/useTabFindBlock'
@@ -44,8 +46,8 @@ const TAB_THING_LIMIT = 20
 const RECENT_FILES = 30
 // Notes you visited lately (any tab), listed first when ⌘K opens empty.
 const RECENT_VISITS = 8
-// On a phone, before anything is typed: what fits over the keyboard. Its pages are in the drawer.
-const PHONE_RECENT = 4
+// On a phone, before anything is typed: a screen of it, the keyboard down. Its pages are in the drawer.
+const PHONE_RECENT = 12
 
 /** A palette command as a search doc: label is its name, keywords its tags. */
 function commandItemSearchDocBlock(item: CommandItem): VaultSearchDoc {
@@ -192,6 +194,16 @@ function PaletteRow({ item }: { item: CommandItem }) {
   )
 }
 
+/** On a phone the search is the next screen, as every sheet there. A finger that moves the results puts the keyboard away. */
+function PhoneSearchSheet({ inputRef, children }: { inputRef: RefObject<HTMLInputElement>; children: ReactNode }) {
+  useKeyboardWithoutDoneBlock(true)
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Quick search" tabIndex={-1} data-ltm-sheet="" className="fixed inset-0 flex flex-col bg-background outline-none">
+      <div className="flex min-h-0 flex-1 flex-col px-3 pt-2" onTouchMove={(event) => { if (event.target !== inputRef.current) inputRef.current?.blur() }}>{children}</div>
+    </div>
+  )
+}
+
 export default memo(function CommandPaletteOrch(props: CommandPaletteOrchProps) {
   const { open, openCount, onClose, resolveRoute, topPadding, bottomPadding, phone, asSheet } = props
   useNativeChromeImmersionBlock(open && asSheet)
@@ -230,6 +242,39 @@ export default memo(function CommandPaletteOrch(props: CommandPaletteOrchProps) 
 
   if (!open) return null
 
+  const search = (
+    <UniversalSearchBlock
+      className={phone ? 'flex min-h-0 flex-1 flex-col' : 'flex min-h-0 flex-col'}
+      {...(phone ? UNIVERSAL_SEARCH_PHONE_SHEET_PRESET_BLOCK : UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK)} {...(!query.trim() && { emptyMessage: 'Type a name, or a word in it.' })}
+      items={paletteItems}
+      preRanked
+      query={query}
+      onQueryChange={setQuery}
+      onSelect={runItem}
+      getItemKey={item => `${item.group}:${item.to}`}
+      getItemLabel={item => item.label}
+      getItemDescription={item => item.description}
+      placeholder={phone ? 'Find a page or a file' : 'Find a page, a file or anything in your tabs'}
+      open
+      onEscapeKeyDown={onClose}
+      inputRef={inputRef}
+      fieldEnd={phone && <Button variant="link" className="min-h-11 shrink-0 px-2 text-lead" onClick={onClose}>Cancel</Button>}
+      itemClassName={(item) => {
+        const active = isNavItemActiveBlock(pathname, item)
+        // The page you are on is marked, not filled: a solid block of the text
+        // colour is the main button's look (UI-STYLES), and read as a black flash.
+        return active ? 'rounded-control font-semibold' : 'rounded-control hover:bg-muted'
+      }}
+      renderItem={item => <PaletteRow item={item} />}
+    />
+  )
+
+  if (phone) return (
+    <OverlaySurfaceBlock layer={60} onClose={onClose} focusIn="always">
+      <PhoneSearchSheet inputRef={inputRef}>{search}</PhoneSearchSheet>
+    </OverlaySurfaceBlock>
+  )
+
   return (
     <OverlaySurfaceBlock layer={60} onClose={onClose} focusIn="always" inPlace>
       <div
@@ -243,7 +288,7 @@ export default memo(function CommandPaletteOrch(props: CommandPaletteOrchProps) 
         onClick={onClose}
       >
         <div
-          className={`outline-none ltm-cmd-card ltm-shell-command-card ltm-shell-command-surface ltm-shell-motion-modal flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl ${phone ? 'max-h-[min(55vh,100%)]' : 'max-h-full'}`}
+          className="outline-none ltm-cmd-card ltm-shell-command-card ltm-shell-command-surface ltm-shell-motion-modal flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-2xl"
           role="dialog"
           aria-modal="true"
           aria-label="Quick search"
@@ -252,32 +297,10 @@ export default memo(function CommandPaletteOrch(props: CommandPaletteOrchProps) 
         >
           {/* The list gives way to a short window and scrolls; the field and the hint stay. */}
           <div className="flex min-h-0 flex-col p-3">
-            <UniversalSearchBlock
-              className="flex min-h-0 flex-col"
-              {...UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK} {...(!query.trim() && { emptyMessage: 'Type a name, or a word in it.' })}
-              items={paletteItems}
-              preRanked
-              query={query}
-              onQueryChange={setQuery}
-              onSelect={runItem}
-              getItemKey={item => `${item.group}:${item.to}`}
-              getItemLabel={item => item.label}
-              getItemDescription={item => item.description}
-              placeholder={phone ? 'Find a page or a file' : 'Find a page, a file or anything in your tabs'}
-              open
-              onEscapeKeyDown={onClose}
-              inputRef={inputRef}
-              itemClassName={(item) => {
-                const active = isNavItemActiveBlock(pathname, item)
-                // The page you are on is marked, not filled: a solid block of the text
-                // colour is the main button's look (UI-STYLES), and read as a black flash.
-                return active ? 'rounded-control font-semibold' : 'rounded-control hover:bg-muted'
-              }}
-              renderItem={item => <PaletteRow item={item} />}
-            />
+            {search}
           </div>
           <div className="ltm-shell-segment-footer shrink-0 px-3 py-2 text-caption text-muted-foreground">
-            {phone ? 'Tap outside to close' : 'Return opens · Esc closes'}
+            Return opens · Esc closes
           </div>
         </div>
       </div>

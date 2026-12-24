@@ -7,6 +7,8 @@ export const STORAGE_KEYS = {
   vaultPlace: 'ltm-vault-place',
   /** The note on screen when the app was left, on iOS (leftPlaceBlock). */
   leftPlace: 'ltm-left-place',
+  /** The unwritten draft New Note was opened with at a start (unwrittenDraftBlock): its text, not twice in a row. */
+  draftBroughtBack: 'ltm-draft-brought-back',
   appShellTabs: 'ltm-app-shell-tabs',
   appShellActiveTabId: 'ltm-app-shell-active-tab-id',
   /** Tabs switched off from syncing while closed, on this device (backgroundSyncBlock). */

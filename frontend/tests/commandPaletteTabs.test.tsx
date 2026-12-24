@@ -75,8 +75,17 @@ it('reads again each time it is opened', async () => {
   await waitFor(() => expect(loads.plants).toHaveBeenCalledTimes(2))
 })
 
-it('on a phone shows the four files you had last before anything is typed, and no pages', async () => {
+it('on a phone shows the files you had last before anything is typed, and no pages', async () => {
   render(show(1, true, () => ['/', '/thinking-space?file=garden%2Ffern.md']))
   await screen.findByText('day 2')
-  expect(screen.getAllByRole('option').map(row => row.textContent)).toEqual(['ferngardenRecent', 'day 0log', 'day 1log', 'day 2log'])
+  expect(screen.getAllByRole('option').map(row => row.textContent)).toEqual(['ferngardenRecent', ...Array.from({ length: 9 }, (_, n) => `day ${n}log`)])
+})
+
+it('on a phone it is the whole screen, with a Cancel; elsewhere Escape is its way out', async () => {
+  const { rerender } = render(show(1, true))
+  expect(screen.getByRole('dialog', { name: 'Quick search' }).hasAttribute('data-ltm-sheet')).toBe(true)
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+  rerender(show(1))
+  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+  expect(screen.getByRole('dialog', { name: 'Quick search' }).hasAttribute('data-ltm-sheet')).toBe(false)
 })

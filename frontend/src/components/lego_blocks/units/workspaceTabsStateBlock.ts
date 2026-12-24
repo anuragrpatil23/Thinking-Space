@@ -13,6 +13,7 @@ import {
   readScopedAppShellTabsBlock,
   sameTabIdSequence,
 } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import type { WindowContextBlock } from '@/services/lego_blocks/units/windowContextBlock'
 import { currentAddressBlock } from '@/services/lego_blocks/units/movedAddressesBlock'
 import { personalTabRouteBlock } from './personalTabManifestBlock'
@@ -193,7 +194,11 @@ export function openWorkspaceTabsBlock(
   const workspaceTabs = savedTabs.length > 0
     ? savedTabs
     : [{ id: createWorkspaceTabId(), route: normalizeTabRoute(initialRoute) }]
-  const activeWorkspaceTabId = readScopedAppShellActiveTabIdBlock(windowContext)
+  const savedActiveId = readScopedAppShellActiveTabIdBlock(windowContext)
+  // The phone starts on Home. The tab that is there already comes to the front: the one that was in front would become
+  // a second Home, and its own page be gone.
+  const startsAt = workspaceTabs.find(tab => tab.route === normalizeTabRoute(initialRoute))
+  const activeWorkspaceTabId = isCapacitorNative() && startsAt ? startsAt.id : savedActiveId
   return {
     workspaceTabs,
     activeWorkspaceTabId,

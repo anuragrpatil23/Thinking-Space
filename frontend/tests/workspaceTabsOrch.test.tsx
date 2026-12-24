@@ -2,9 +2,12 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { useWorkspaceTabsOrch } from '@/components/orchestrators/useWorkspaceTabsOrch'
 import { readScopedAppShellActiveTabIdBlock, readScopedAppShellTabsBlock } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { getWindowContextBlock } from '@/services/lego_blocks/units/windowContextBlock'
+
+vi.mock('@/services/lego_blocks/integrations/fsBlock', async load => ({ ...await load<object>(), isCapacitorNative: vi.fn(() => false) }))
 
 // The tab strip of a window: what opens, closes and follows the address, and what is there after a restart.
 
@@ -80,4 +83,17 @@ it('the one place for a new note opens in its own tab, and is gone back to when 
   expect(result.current.path).toBe('/settings')
   act(() => result.current.tabs.openPlaceInTab('/new-thought'))
   expect([result.current.path, routes(result)]).toEqual(['/new-thought', ['/settings', '/new-thought']])
+})
+
+it('the phone, started on Home, brings the Home tab to the front: the note keeps its own tab and name, and is gone back to in it', () => {
+  vi.mocked(isCapacitorNative).mockReturnValue(true)
+  open('/')
+  openInNewTab('/settings')
+  act(() => { vi.advanceTimersByTime(500) })
+  cleanup()
+  const again = open('/')
+  expect([again.current.path, routes(again), again.current.tabs.activeWorkspaceTabLabel]).toEqual(['/', ['/', '/settings'], 'Home'])
+  act(() => again.current.tabs.goBackTo('/settings'))
+  expect([again.current.path, routes(again), again.current.tabs.activeWorkspaceTabLabel]).toEqual(['/settings', ['/', '/settings'], 'Settings'])
+  vi.mocked(isCapacitorNative).mockReturnValue(false)
 })

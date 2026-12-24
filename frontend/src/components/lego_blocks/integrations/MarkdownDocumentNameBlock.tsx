@@ -38,9 +38,18 @@ export default function MarkdownDocumentNameBlock({
   const shownName = onIos ? shownFileNameBlock(filename) : filename
   const side = useRef<HTMLDivElement>(null)
   const isSaidBelow = useNameSaidBelowBlock(side, shownName, isIosPhone && !isEditing)
+  const isNameAway = isSaidBelow && !isLinkedDocument && !isExternalDocument
   return (
-    <div ref={side} data-one-line className="min-w-0 flex-1">
-      <div className={cn('flex w-full min-w-0 items-center gap-2', !isIosPhone && 'min-h-9', isSaidBelow && !isLinkedDocument && !isExternalDocument && 'sr-only')}>
+    <div ref={side} data-one-line className={cn('min-w-0 flex-1', isNameAway && 'grid items-center [&>*]:[grid-area:1/1]')}>
+      {/* The name's line keeps its height while the name is away: at a large text size the two lines are taller than
+          the buttons beside them, and the note under the header would move as the name comes and goes. */}
+      {isNameAway && breadcrumb && (
+        <div aria-hidden="true" data-name-room className="invisible">
+          <div className="font-medium">{'\u00A0'}</div>
+          <div className="mt-0.5 text-label leading-4">{'\u00A0'}</div>
+        </div>
+      )}
+      <div className={cn('flex w-full min-w-0 items-center gap-2', !isIosPhone && 'min-h-9', isNameAway && 'sr-only')}>
         {!isIosPhone && <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />}
         {isEditing && canRenameInHeader && isHeaderRenameActive ? (
           <InputBlock bare

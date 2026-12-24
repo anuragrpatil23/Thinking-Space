@@ -53,6 +53,8 @@ export interface TopChromeStateBlock {
    *  scrolls beneath it; over an opaque page it has nothing to refract and
    *  reads as a grey smudge with a feathered edge (New Note, 2026-08-02). */
   topScrimHidden?: boolean
+  /** False while the page has its own way to put the keyboard away, such as Search's Cancel: no blue ✓ over what stands above the keys. */
+  keyboardDone?: boolean
   /** The theme's page colour, `#rrggbb` (useThemeSurfaceColorBlock): the top veil's base, so it
    *  lands on the page in every theme instead of the blur's own grey. '' = none (the bare blur). */
   topScrimColor?: string
@@ -80,7 +82,8 @@ export type TopChromeEventName =
   | 'topChromeNavDidFinish'
 
 interface TopChromePluginBlock {
-  setState(options: Omit<TopChromeStateBlock, 'tabs' | 'personalTabs'> & { tabsPayload?: string; personalTabsPayload?: string }): Promise<void>
+  /** What is left out stays as it was last told. */
+  setState(options: Partial<Omit<TopChromeStateBlock, 'tabs' | 'personalTabs'>> & { tabsPayload?: string; personalTabsPayload?: string }): Promise<void>
   show(): Promise<void>
   hide(): Promise<void>
   addListener(
@@ -104,6 +107,11 @@ export async function setTopChromeStateBlock(options: TopChromeStateBlock): Prom
     tabsPayload: JSON.stringify(tabs ?? []),
     ...(personalTabs ? { personalTabsPayload: JSON.stringify(personalTabs) } : {}),
   })
+}
+
+/** Only this one word: the rest of the chrome stays as it was last told. */
+export async function setKeyboardDoneShownBlock(shown: boolean): Promise<void> {
+  await TopChrome.setState({ keyboardDone: shown })
 }
 
 export async function showTopChromeBlock(): Promise<void> {

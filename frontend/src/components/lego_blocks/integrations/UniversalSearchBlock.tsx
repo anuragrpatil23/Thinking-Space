@@ -41,6 +41,8 @@ export interface UniversalSearchBlockProps<T> {
   inputRef?: Ref<HTMLInputElement>
   disabled?: boolean
   className?: string
+  /** Beside the field, on its line: a full-screen search's Cancel. */
+  fieldEnd?: ReactNode
   inputWrapperClassName?: string
   inputClassName?: string
   dropdownClassName?: string
@@ -57,14 +59,16 @@ function resolveItemClassName<T>(item: T, state: ItemState, className: ItemClass
 }
 
 /** The field, with its magnifier. */
-function SearchField({ inputRef, query, placeholder, disabled, inputWrapperClassName, inputClassName, combobox, onType, onFocus, onKeyDown }: Pick<UniversalSearchBlockProps<never>, 'inputRef' | 'query' | 'placeholder' | 'disabled' | 'inputWrapperClassName' | 'inputClassName'> & {
+function SearchField({ end, inputRef, query, placeholder, disabled, inputWrapperClassName, inputClassName, combobox, onType, onFocus, onKeyDown }: Pick<UniversalSearchBlockProps<never>, 'inputRef' | 'query' | 'placeholder' | 'disabled' | 'inputWrapperClassName' | 'inputClassName'> & {
+  /** Beside it, on its line. */
+  end?: ReactNode
   /** What a screen reader is told of the list under it. */
   combobox: InputHTMLAttributes<HTMLInputElement> | false
   onType: (value: string) => void
   onFocus: () => void
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void
 }) {
-  return (
+  const field = (
     <div className={cn('relative', inputWrapperClassName)}>
       <APP_ICONS.search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <InputBlock
@@ -87,6 +91,7 @@ function SearchField({ inputRef, query, placeholder, disabled, inputWrapperClass
       />
     </div>
   )
+  return end ? <div className="flex shrink-0 items-center gap-1">{field}{end}</div> : field
 }
 
 type RowPropsBlock<T> = Pick<UniversalSearchBlockProps<T>, 'getItemLabel' | 'getItemDescription' | 'itemClassName' | 'renderItem'>
@@ -190,6 +195,7 @@ export default function UniversalSearchBlock<T>({
   inputRef,
   disabled = false,
   className,
+  fieldEnd,
   inputWrapperClassName,
   inputClassName,
   dropdownClassName,
@@ -264,6 +270,7 @@ export default function UniversalSearchBlock<T>({
   return (
     <div className={cn('relative', className)}>
       <SearchField
+        end={fieldEnd}
         inputRef={inputRef}
         query={query}
         placeholder={placeholder}

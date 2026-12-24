@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
-import { FileText } from 'lucide-react'
 import { usePhoneFilesStageBlock } from '@/components/lego_blocks/hooks/shared/usePhoneFilesStageBlock'
 import { useExplorerFileActionsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFileActionsBlock'
 import { useExplorerPaneBlock } from '@/components/lego_blocks/hooks/shared/useExplorerPaneBlock'
@@ -7,6 +6,7 @@ import { useExplorerWidthBlock } from '@/components/lego_blocks/hooks/shared/use
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useSessionTelemetryBlock } from '@/components/lego_blocks/hooks/units/useSessionTelemetryBlock'
 import ExplorerDrawerBlock from '@/components/lego_blocks/integrations/ExplorerDrawerBlock'
+import EmptyFilesStageBlock from '@/components/lego_blocks/integrations/EmptyFilesStageBlock'
 import PhoneExplorerBlock from '@/components/lego_blocks/integrations/PhoneExplorerBlock'
 import MarkdownDocumentBlock from '@/components/lego_blocks/integrations/MarkdownDocumentLazyBlock'
 import type { PathGraphTarget } from '@/components/lego_blocks/integrations/PathGraphSlideOverBlock'
@@ -16,7 +16,6 @@ import { SIDEBAR_AWAY_CLASS_BLOCK, SIDEBAR_COMES_IN_CLASS_BLOCK } from '@/compon
 import ExplorerResizeEdgeBlock from '@/components/lego_blocks/units/ExplorerResizeEdgeBlock'
 import ExplorerVaultFooterBlock from '@/components/lego_blocks/units/ExplorerVaultFooterBlock'
 import NoteColumnBlock from '@/components/lego_blocks/units/NoteColumnBlock'
-import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import NotebookViewOrch from '@/components/orchestrators/NotebookViewOrch'
 import { cn } from '@/lib/utils'
 import { getNodeByPath } from '@/services/lego_blocks/integrations/dbBlock'
@@ -167,7 +166,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
           )}
         >
           {stageEmpty ? (
-            <EmptyStateBlock fill icon={FileText} title="Open a file to start" description="Pick one from the list, or press + above the list to write a new note." />
+            <EmptyFilesStageBlock onIos={layout.surface === 'capacitor-ios'} onOpenFile={openInPlace} />
           ) : (
             <div className="h-full min-h-0">
               {ruledNotebook ? (
