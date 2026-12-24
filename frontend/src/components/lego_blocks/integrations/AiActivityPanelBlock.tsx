@@ -56,7 +56,7 @@ import {
   dayAfterRolloverBlock,
 } from '@/services/lego_blocks/units/aiActivityRangeBlock'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
-import { BannerBlock, EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { BannerBlock, EmptyStateBlock, ErrorStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 /** Which view produced the current drill selection. The detail (table + summary,
@@ -299,9 +299,9 @@ export default function AiActivityPanelBlock({
 
   // Nothing in these days: one moment says so, in place of a strip, a grid and a table with nothing
   // in them. Plan usage has its own readings and stays when it has some.
-  const empty = !activity.loading && !activity.error && activity.chains.length === 0
+  const empty = !activity.loading && activity.chains.length === 0
   // No session at all, ever: then the filters have nothing to choose from either.
-  const nothingYet = empty && activity.allSessions.length === 0
+  const nothingYet = empty && !activity.error && activity.allSessions.length === 0
   // Plan usage would only say the same once more: no meter now, and nothing used in these days.
   const planUsageSilent = useMemo(() => {
     if (visibleProvidersBlock(planUsage.providers).some(p => p.id === planUsageProvider)) return false
@@ -625,7 +625,9 @@ export default function AiActivityPanelBlock({
           and border before its dot, so this is what puts the dots on the line
           the date numeral and day row start on, and the durations on the line
           the timeline ends on. */}
-      {empty ? (
+      {empty && activity.error ? (
+        <ErrorStateBlock fill title="The sessions could not be read" description={activity.error} onRetry={activity.refresh} />
+      ) : empty ? (
         <EmptyStateBlock
           fill
           icon={APP_ICONS.session}
@@ -672,7 +674,7 @@ export default function AiActivityPanelBlock({
         </div>
       )}
 
-      {activity.error && (
+      {activity.error && !empty && (
         <div className="mt-3"><BannerBlock tone="bad">{activity.error}</BannerBlock></div>
       )}
 

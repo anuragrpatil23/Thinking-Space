@@ -102,7 +102,7 @@ type ProjectsReadStateBlock =
   | { status: 'missing' }
   | { status: 'unreadable' }
 
-async function readProjectsStateBlock(): Promise<ProjectsReadStateBlock> {
+export async function readProjectsStateBlock(): Promise<ProjectsReadStateBlock> {
   try {
     const fs = getVaultFS()
     const raw = await readIfThereBlock(fs, PROJECTS_FILE_PATH_BLOCK)
