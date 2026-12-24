@@ -205,7 +205,8 @@ export class NodeVaultFS implements VaultFS {
   private assertInsideVault(relPath: string): string {
     const candidate = path.resolve(this.vaultRoot, relPath || '.')
     const relative = path.relative(this.vaultRoot, candidate)
-    if (relative.startsWith('..') || path.isAbsolute(relative)) {
+    // The app's own test (vaultPathGuardBlock): `..notes.md` is a name inside the vault, `../notes.md` is not
+    if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
       throw new Error(`Path traversal detected: ${relPath}`)
     }
     return candidate
