@@ -14,10 +14,12 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 
 - Write to a dot-prefixed temp in the same directory, `fsync` it, rename it over the target, then `fsync` the directory where that is allowed (`atomicWriteBlock.ts`).
 - Every file the app writes goes that way, never through a rename by hand: `atomicWriteFileSyncBlock` where code cannot wait. A small JSON file is read with `readJsonToChangeSyncBlock` before a change. A new store is one line in `tests/writersCutOff.test.ts`.
+- A log that is only added to uses `appendLinesSyncBlock`: a line cut in half must not take the next one with it.
 - Preserve the target's mode, and write through symlinks, never replacing them.
 - Sweep stale temps per directory, on the first write into it, never as a startup walk; leave the temp of a process that still runs.
 - Every backend needs its own answer: Electron, Capacitor, OPFS. On the phone the old file is moved aside, never deleted first.
 - No write before a good read (`readIfThereBlock`): "does not exist" or a failed read is not an empty file; null means certainly not there.
+- A name for a new, renamed or moved file is free only when `isCertainlyMissingBlock` says so; `create` refuses otherwise.
 - Writing a file others write too: apply this window's changes to the file as it is now. A tab's files are held while they are changed, and read once more before the write (`tabWritesBlock.ts`).
 - One writer per note, one write after another. After a write, compare what is there now with what was written.
 - Never write a file anew from a model that holds less than the file does: change the original, only where a person changed something, and say before saving what cannot be kept.

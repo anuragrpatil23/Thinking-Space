@@ -16,6 +16,7 @@ import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { appendLinesSyncBlock } from './appendLinesBlock';
 import { resolveChildCwdBlock } from './childProcessCwdBlock';
 import { mergeClaudeLimitPayloadsBlock } from './claudeLimitsMergeBlock';
 import { readClaudeUsageCommandBlock, resolveClaudeCodeBinaryBlock } from './claudeUsageCommandBlock';
@@ -577,8 +578,7 @@ function appendCodexUsageSampleBlock(rateLimits: Record<string, unknown>, nowMs:
 
     const month = new Date(nowMs).toISOString().slice(0, 7);
     const dir = path.join(AI_USAGE_LOG_DIR_BLOCK, 'codex');
-    fs.mkdirSync(dir, { recursive: true });
-    fs.appendFileSync(path.join(dir, `${month}.jsonl`), `${JSON.stringify(row)}\n`);
+    appendLinesSyncBlock(path.join(dir, `${month}.jsonl`), [JSON.stringify(row)]);
     lastCodexSampleMsBlock = nowMs;
   } catch (error) {
     logPlanUsageBlock(

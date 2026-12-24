@@ -11,6 +11,13 @@ Each line is a rule. The whole of a heading, with its tables: up to "Fields, foc
 
 - As simple as can be without losing anything a person can do. When two things say the same, one goes.
 
+## Plain elements
+
+What a bare `button`, `img`, `iframe` or `video` looks like before a class is `frontend/src/themes/elements.css`:
+a button is `inline-flex` and answers at once, a picture has the small corner. Every rule there names only an element, so any class
+wins. Never import someone else's whole theme: until 2026-12-24 one written for Obsidian (330 KB) reached in by
+accident, eased every plain button for a third of a second and hid the lines between table rows.
+
 ## The names
 
 - Colours, font sizes and shadows come from the names (tables below), never a fixed grey, pixel size or one-off. A missing step goes into `tailwind.config.js`, `cn()` and the table.

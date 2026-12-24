@@ -1,5 +1,6 @@
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
+import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { linkPreviewExcerptBlock, type LinkPreviewExcerptBlock } from '@/services/lego_blocks/units/linkPreviewExcerptBlock'
 import {
   applyFolderMapBlock,
@@ -939,8 +940,7 @@ export async function renameVaultPathOrch(path: string, nextName: string): Promi
   const targetPath = joinRel(parent, normalizeNewName(nextName))
   if (targetPath === currentPath) return currentPath
 
-  const fs = getVaultFS()
-  if (await fs.exists(targetPath)) {
+  if (!(await isCertainlyMissingBlock(getVaultFS(), targetPath))) {
     throw new Error(`A file or folder already exists at "${targetPath}"`)
   }
 
@@ -980,8 +980,7 @@ export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: st
   const targetPath = joinRel(targetFolder, name)
   if (targetPath === currentPath) return currentPath
 
-  const fs = getVaultFS()
-  if (await fs.exists(targetPath)) {
+  if (!(await isCertainlyMissingBlock(getVaultFS(), targetPath))) {
     throw new Error(`A file or folder already exists at "${targetPath}"`)
   }
 
