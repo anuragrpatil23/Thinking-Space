@@ -184,7 +184,7 @@ describe('a setting in a file', () => {
   })
 
   it.each<[string, unknown]>([
-    ['appearance.selectionColour', '#112233'], ['home.dailyTiles', true], ['home.animations', false], ['activity.calendar', 'dates'], ['activity.resetDays', [1, 4]],
+    ['appearance.selectionColour', '#112233'], ['home.animations', false], ['activity.calendar', 'dates'], ['activity.resetDays', [1, 4]],
     ['activity.agentOpenings', ['You are']], ['activity.leftOut', ['a/b']], ['advanced.readTimes', ['03:00', '14:30']], ['accounts.githubRepos', [{ owner: 'a', repo: 'b', branch: 'main' }]],
     ['files.folderColours', [{ folderPath: 'areas/health', color: '#112233', includeDescendants: true }]],
     ['you.name', 'Robin'], ['you.symbol', 'R'], ['you.memories', ['Likes tea']], ['feed.tags', ['work']], ['activity.screenTime', true], ['activity.dailySummaries', false],

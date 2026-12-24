@@ -174,7 +174,6 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'writing', label: 'Keep my spacing', words: 'show every space line break preserve spaces new lines whitespace soft' },
   { page: 'writing', label: 'Keep the screen on', words: 'awake dim sleep reading display' },
   { page: 'home', label: 'Home opens on', words: 'home page dashboard canvas start' },
-  { page: 'home', label: 'Daily insight and memorization tiles', words: 'home dashboard highlights insights memorized' },
   { page: 'home', label: 'Play little animations', words: 'moon scene idle animation rotation sprites astronaut clawd' },
   { page: 'home', label: 'Messages', words: 'moon scene scheduled speech bubble message' },
   { page: 'home', label: 'Web card sites', words: 'web bookmarks websites sites groups login' },

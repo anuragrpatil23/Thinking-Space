@@ -79,11 +79,6 @@ export interface VaultUiPreferencesBlock {
   /** When on (default), idle sprites occasionally play a random animation
    *  from the library (skate, wizard, float, ...) between scheduled messages. */
   moonSceneIdleAnimationsEnabled: boolean
-  /** Show "Insights today" / "Memorized today" tiles + most-recent highlight
-   *  rows on the home dashboard. Defaults to off — those tiles depend on a
-   *  particular note structure (daily insight files / memorization sessions)
-   *  most users won't have. */
-  showDailyHighlights: boolean
   aiActivityPrefs: AiActivityRoamingPrefsBlock
   /** The GitHub repos read as linked code folders, so a repo found on the desktop shows up on the iPad. Null until
    *  some device has written a list. Never holds the access token. */
@@ -159,7 +154,6 @@ export const DEFAULT_VAULT_UI_PREFERENCES_BLOCK: VaultUiPreferencesBlock = {
   schedulerTasks: [],
   moonSceneMessages: [],
   moonSceneIdleAnimationsEnabled: true,
-  showDailyHighlights: false,
   aiActivityPrefs: {
     setMode: null,
     calendarMode: null,
@@ -182,7 +176,6 @@ export function createDefaultVaultUiPreferencesBlock(): VaultUiPreferencesBlock 
     schedulerTasks: [],
     moonSceneMessages: [],
     moonSceneIdleAnimationsEnabled: true,
-    showDailyHighlights: false,
     aiActivityPrefs: createDefaultAiActivityRoamingPrefsBlock(),
     githubSourceRepos: null,
   }
@@ -341,9 +334,6 @@ export function normalizeVaultUiPreferencesBlock(value: unknown): VaultUiPrefere
     moonSceneIdleAnimationsEnabled: typeof record.moonSceneIdleAnimationsEnabled === 'boolean'
       ? record.moonSceneIdleAnimationsEnabled
       : true,
-    showDailyHighlights: typeof record.showDailyHighlights === 'boolean'
-      ? record.showDailyHighlights
-      : DEFAULT_VAULT_UI_PREFERENCES_BLOCK.showDailyHighlights,
     aiActivityPrefs: normalizeAiActivityRoamingPrefsBlock(record.aiActivityPrefs),
     githubSourceRepos: normalizeGithubSourceReposPreferenceBlock(record.githubSourceRepos),
   }

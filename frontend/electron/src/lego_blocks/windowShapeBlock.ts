@@ -1,9 +1,11 @@
 // Where a window of the app stands, how large it is, and its frame: size and place, the Mac's
 // glass and buttons, the icon. What it may load and do is in setup.ts and windowGuardBlock.ts.
 
-import { nativeImage, screen, type BrowserWindow, type Rectangle } from 'electron';
+import { nativeImage, screen, type BrowserWindow, type NativeImage, type Rectangle } from 'electron';
 import { resolveAppIconPathBlock } from './appIconPathBlock';
 
+/** 128 points, the largest the Dock shows an icon, on a Retina screen. */
+const DOCK_ICON_PX = 256;
 const MAC_TRAFFIC_LIGHT_POSITION = { x: 14, y: 14 };
 export const DEFAULT_WINDOW_WIDTH = 1400;
 export const DEFAULT_WINDOW_HEIGHT = 900;
@@ -117,6 +119,12 @@ export function keepRoundedWindowBlock(targetWindow: BrowserWindow): void {
   if (process.platform === 'darwin' && targetWindow.isSimpleFullScreen()) {
     targetWindow.setSimpleFullScreen(false);
   }
+}
+
+/** The icon for the Dock, as large as the Dock and the app switcher can show it. macOS keeps what it is
+ *  given for as long as the app runs: the whole 1024-pixel picture is some 30 MB there. */
+export function dockIconBlock(icon: NativeImage): NativeImage {
+  return icon.resize({ width: DOCK_ICON_PX, height: DOCK_ICON_PX, quality: 'best' });
 }
 
 export function createAppIconBlock() {

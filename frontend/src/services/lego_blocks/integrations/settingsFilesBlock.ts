@@ -181,7 +181,6 @@ export function createSettingsFilesBlock({ home, userData, vaultRoot }: Settings
     inUi('files.folderColours', 'explorer', 'Folder colours',
       tidiedList('a JSON list of {"folderPath":"areas/health","color":"#rrggbb","includeDescendants":true}', 'Rule', normalizeExplorerFolderColorPreferencesBlock),
       now => now.explorerFolderColorRules, (value: unknown) => ({ explorerFolderColorRules: value })),
-    inUi('home.dailyTiles', 'home', 'Daily insight and memorization tiles', onOff, now => now.showDailyHighlights, (value: boolean) => ({ showDailyHighlights: value })),
     inUi('home.animations', 'home', 'Play little animations', onOff, now => now.moonSceneIdleAnimationsEnabled, (value: boolean) => ({ moonSceneIdleAnimationsEnabled: value })),
     inUi('home.messages', 'home', 'Messages',
       tidiedList('a JSON list of {"speaker":"astronaut|clawd","text","startTime":"HH:MM","endTime":"HH:MM","animation","enabled"}', 'Message', normalizeMoonSceneMessagesPreferenceBlock),
