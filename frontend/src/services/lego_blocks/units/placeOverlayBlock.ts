@@ -3,6 +3,8 @@
 // geometry (Radix's tooltip uses the same copy); this says what the room is.
 import { autoUpdate, computePosition, flip, hide, offset, shift, size, type Placement } from '@floating-ui/dom'
 
+import { isNativeChromeImmersedBlock } from '@/services/lego_blocks/units/nativeChromeImmersionBlock'
+
 export type OverlayRectBlock = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>
 /** A control, a box on the window, or a point (where the right-click was). */
 export type OverlayAnchorBlock = Element | OverlayRectBlock | { x: number; y: number }
@@ -20,17 +22,25 @@ export interface OverlayPlaceBlock {
 /** Kept clear at the window's edges. */
 export const OVERLAY_MARGIN = 8
 
-/* App.tsx keeps these on the page's root. Read from its own style, which costs no layout. */
-const inset = (name: string) => parseFloat(document.documentElement.style.getPropertyValue(`--ltm-${name}`)) || 0
+/* On the page's root, written there by App.tsx and, for the safe areas on an iPhone and iPad, by the shell itself
+   (tellSafeArea), under the name base.css takes --ltm-safe-* from. Read from its own style, which costs no layout. */
+const inset = (name: string) => {
+  const written = (property: string) => parseFloat(document.documentElement.style.getPropertyValue(property))
+  return written(`--ltm-${name}`) || written(`--${name.replace('safe-', 'safe-area-inset-')}`) || 0
+}
 
-/** Kept clear at each edge: the margin, the safe areas and the on-screen keyboard. Radix's own placing takes it as it is. */
+/** The iPhone's dock, which floats over the page's end (resolvedBottomChromeHeight, TopChromeView.swift) and covered the last rows of a menu. */
+const PHONE_DOCK = 64
+const dock = () => (document.documentElement.getAttribute('data-ltm-ios-phone') === 'true' && !isNativeChromeImmersedBlock() ? PHONE_DOCK + OVERLAY_MARGIN : 0)
+
+/** Kept clear at each edge: the margin, the safe areas, the iPhone's dock and the on-screen keyboard. Radix's own placing takes it as it is. */
 export function overlayInsetsBlock() {
   const edge = (name: string) => Math.max(OVERLAY_MARGIN, inset(name))
   return {
     left: edge('safe-left'),
     top: edge('safe-top'),
     right: edge('safe-right'),
-    bottom: Math.max(edge('safe-bottom'), inset('keyboard-inset') + OVERLAY_MARGIN),
+    bottom: Math.max(edge('safe-bottom') + dock(), inset('keyboard-inset') + OVERLAY_MARGIN),
   }
 }
 

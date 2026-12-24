@@ -14,6 +14,7 @@ import type { ExplorerFileInPlanBlock } from '@/components/lego_blocks/units/exp
 import { SELECTED_FILE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { getFileIcon, PINNED_MAP_TOOLTIP } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import { cn } from '@/lib/utils'
+import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 
 export function explorerFileRowBlock({ from, folder, row, depth, activeGuideFolder, pickingGuides }: {
   from: ExplorerRowsFromBlock
@@ -99,7 +100,7 @@ export function explorerFileRowBlock({ from, folder, row, depth, activeGuideFold
           row.pinned && !isSelected ? 'text-warning-vivid/70' : explorerFileIconColorBlock(row.name, isSelected),
         )} />
       )}
-      <HighlightedNameBlock className="truncate" text={row.name} tokens={filterActive ? searchTokens : []} />
+      <HighlightedNameBlock className="truncate" text={from.hideEndings ? shownFileNameBlock(row.name) : row.name} tokens={filterActive ? searchTokens : []} />
       {touch && (
         <span
           aria-hidden="true"

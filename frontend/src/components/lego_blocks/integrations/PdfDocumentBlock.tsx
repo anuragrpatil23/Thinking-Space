@@ -1,3 +1,5 @@
+import { useReaderTapControlsBlock } from '@/components/lego_blocks/hooks/shared/useReaderTapControlsBlock'
+import type { ReaderFullPageBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Document } from 'react-pdf'
 import { useDocumentFindBlock } from '@/components/lego_blocks/hooks/shared/useDocumentFindBlock'
@@ -66,6 +68,8 @@ interface PdfDocumentBlockProps {
   /** Scroll direction as a reader chrome signal: true once the reader scrolls
    *  down, false on scroll-up or back at the top — the markdown header rule. */
   onChromeHiddenChange?: (hidden: boolean) => void
+  /** On the iPhone and iPad it opens as a full page, with one bar a finger's tap brings. */
+  fullPage?: ReaderFullPageBlock
 }
 
 /* The PDF reader: the pages, and what each part of reading them is told.
@@ -79,6 +83,7 @@ export default function PdfDocumentBlock({
   toolbarHost = null, toolbarIsPill = false,
   topInset = 0,
   onChromeHiddenChange,
+  fullPage,
 }: PdfDocumentBlockProps) {
   const surfaceRef = useRef<HTMLDivElement | null>(null)
   const viewportRef = useRef<HTMLDivElement | null>(null)
@@ -164,11 +169,15 @@ export default function PdfDocumentBlock({
      never first require a scroll-up. Only the page scrubber along the bottom
      comes and goes. */
   const [paper, setPaper] = useReaderPaperBlock()
-  const { focusMode, toggleFocusMode } = useReaderFocusModeBlock({ paper })
+  const { focusMode, toggleFocusMode, leaveFocusMode } = useReaderFocusModeBlock({ paper, opensFull: !!fullPage, showing })
+  const isFull = focusMode && !!fullPage
+  const barsRef = useRef(marking.bars)
+  barsRef.current = marking.bars
+  const { controlsShown, hear } = useReaderTapControlsBlock({ on: isFull, isBusy: () => Boolean(barsRef.current.selection || barsRef.current.activeMark) })
   const docked = toolbarHost !== null && !focusMode
   const { chromeVisible: scrubberVisible, toggleChrome: toggleScrubber } = useReaderChromeVisibilityBlock({
     scrollRef: viewportRef,
-    enabled: focusMode && readable,
+    enabled: focusMode && readable && !isFull,
   })
 
   const find = useDocumentFindBlock(showing && doc !== null && pdf.error === null, path)
@@ -231,6 +240,7 @@ export default function PdfDocumentBlock({
 
       <PdfToolbarBlock
         host={docked ? toolbarHost : null} onNight={paper === 'night' && (!docked || toolbarIsPill)}
+        fullPage={isFull ? { ...fullPage, shown: controlsShown || !readable, onLeave: leaveFocusMode } : null}
         focusMode={focusMode}
         onToggleFocus={toggleFocusMode}
         path={path}
@@ -259,7 +269,7 @@ export default function PdfDocumentBlock({
           /* Clears the floating pill at the top of the scroll; after the first
              screen the pages run under it. The scroll padding does the same
              for page jumps. */
-          !docked && 'pt-14 scroll-pt-14',
+          !docked && !isFull && 'pt-14 scroll-pt-14',
         )}
         style={{
           touchAction: 'pan-x pan-y',
@@ -268,7 +278,8 @@ export default function PdfDocumentBlock({
         /* A tap on the page brings the scrubber back, the way every native
            reader behaves. Only while immersive — on desktop a click in the
            page is a selection gesture, not a chrome gesture. */
-        onClick={focusMode ? toggleScrubber : undefined}
+        onPointerDownCapture={(event) => hear(event.nativeEvent)}
+        onClick={isFull ? (event) => hear(event.nativeEvent) : focusMode ? toggleScrubber : undefined}
       >
         {pdf.loading && <LoadingStateBlock shape="pane" label="Opening the PDF" />}
         {!pdf.loading && pdf.error && <DocumentFailedBlock what="This PDF" message={pdf.error} />}
@@ -372,7 +383,7 @@ export default function PdfDocumentBlock({
       )}
 
       {focusMode && readable && (
-        <PdfPageScrubberBlock pageNumber={pageNumber} numPages={numPages} visible={scrubberVisible} onSeek={goToPage} />
+        <PdfPageScrubberBlock pageNumber={pageNumber} numPages={numPages} visible={isFull ? controlsShown : scrubberVisible} onSeek={goToPage} />
       )}
     </div>
   )

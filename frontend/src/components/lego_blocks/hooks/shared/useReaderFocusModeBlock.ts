@@ -17,14 +17,17 @@ import { pageTopChangedBlock } from '@/services/lego_blocks/units/pageTopColorBl
  * `paper`: the reader's own page colour (Night, Sepia …), whatever the app's theme. In focus mode
  * the reader runs under the clock, so the iOS shell is told to look again when it changes; else
  * iPadOS drew its fade behind the clock in the old colour, light over a black page.
+ *
+ * `opensFull`: it starts as a full page (a book on the iPhone and iPad). `showing`: false while the
+ * reader is behind another file or page, where it must not keep the app's bars away.
  */
-export function useReaderFocusModeBlock({ paper, escapeIsTaken = false }: { paper?: string; escapeIsTaken?: boolean } = {}): {
+export function useReaderFocusModeBlock({ paper, escapeIsTaken = false, opensFull = false, showing = true }: { paper?: string; escapeIsTaken?: boolean; opensFull?: boolean; showing?: boolean } = {}): {
   focusMode: boolean
   toggleFocusMode: () => void
   leaveFocusMode: () => void
 } {
-  const [focusMode, setFocusMode] = useState(false)
-  useNativeChromeImmersionBlock(focusMode)
+  const [focusMode, setFocusMode] = useState(opensFull)
+  useNativeChromeImmersionBlock(focusMode && showing)
 
   useEffect(() => {
     if (focusMode) pageTopChangedBlock()

@@ -62,14 +62,15 @@ html[data-ltm-ios-phone='true'] .context-menu-item {
   border-radius: 8px;
 }
 
-/* The iPad, and any other screen that is touched: the same 44pt rows and type. */
+/* The iPad, and any other screen that is touched: the same 44pt rows and type. The class stands twice
+   to win over the row's own small type (text-label), which kept the iPad's menus at the Mac's size. */
 @media (pointer: coarse) {
-  .context-menu-surface {
+  .context-menu-surface.context-menu-surface {
     min-width: 250px;
     padding: 6px;
   }
 
-  .context-menu-item {
+  .context-menu-item.context-menu-item {
     min-height: 2.75rem;
     padding-inline: 0.875rem;
     font-size: theme('fontSize.section');
@@ -77,7 +78,7 @@ html[data-ltm-ios-phone='true'] .context-menu-item {
     border-radius: 8px;
   }
 
-  .context-menu-note {
+  .context-menu-note.context-menu-note {
     padding-inline: 0.875rem;
     padding-bottom: 0.5rem;
     font-size: theme('fontSize.body');

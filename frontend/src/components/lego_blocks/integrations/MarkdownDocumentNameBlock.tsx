@@ -1,6 +1,8 @@
 import { FileText } from 'lucide-react'
 import { openFileInNewTabOrch } from '@/services/orchestrators/fileSystemOrch'
+import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { cn } from '@/lib/utils'
+import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
 import type { MarkdownDocumentHeaderProps } from './MarkdownDocumentHeaderBlock'
@@ -29,8 +31,9 @@ export default function MarkdownDocumentNameBlock({
   showCloseButton,
   startHeaderRename,
 }: MarkdownDocumentHeaderProps) {
-  // On the phone the name goes without its icon and its .md.
-  const shownName = isIosPhone ? filename.replace(/\.md$/i, '') : filename
+  // On the iPhone and iPad the name goes without its .md; on the phone without its icon too.
+  const onIos = useUILayoutBlock().layout.surface === 'capacitor-ios'
+  const shownName = onIos ? shownFileNameBlock(filename) : filename
   return (
     <div className="min-w-0 flex-1">
       <div className={cn('flex w-full min-w-0 items-center gap-2', !isIosPhone && 'min-h-9')}>
@@ -53,7 +56,7 @@ export default function MarkdownDocumentNameBlock({
               }
               if (event.key === 'Escape') {
                 event.preventDefault()
-                setFilenameDraft(filename)
+                setFilenameDraft(shownName)
                 setRenameError(null)
                 setIsHeaderRenameActive(false)
               }
@@ -69,7 +72,7 @@ export default function MarkdownDocumentNameBlock({
             className="min-w-0 flex-1 truncate text-left font-medium"
             title="Rename file"
           >
-            {filename}
+            {shownName}
           </button>
         ) : showCloseButton && onClose && !isExternalDocument ? (
           // In a sheet, the name is the way out to the vault: it opens the

@@ -7,6 +7,7 @@ import { getVaultFS, type VaultEntry } from '@/services/lego_blocks/integrations
 import { getAllFilePaths, getVaultFileIndexRecords, type VaultFileRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { rewriteMovedPathReferencesOrch } from './movedPathReferencesOrch'
 import { getStoredVaultRoot } from '../lego_blocks/units/storageKeyBlock'
+import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { isCapacitorNative, isElectron } from '../lego_blocks/integrations/fsBlock'
 
 export interface FolderEntries {
@@ -136,6 +137,29 @@ function resolveAbsoluteVaultRoot(rawRoot: string | null): string | null {
 }
 
 /** Rename, move, delete and copy run in the desktop app. Elsewhere they went to the Python backend, removed 2026-12-18. */
+/** Whether a file here can be renamed, moved and duplicated. Where it cannot (the web app), nothing offers it: each would only throw. */
+export function canChangeVaultPathsOrch(): boolean {
+  return isElectron() || Boolean(getVaultFS().rename)
+}
+
+/** Whether it can be deleted: on the iPhone and iPad only where the system has a Trash to put it in. */
+export function canDeleteVaultPathsOrch(): boolean {
+  return isElectron() || Boolean(getVaultFS().trash)
+}
+
+/** Nothing else has this name, not even with other capitals: the Mac the vault also lives on takes the two for one. */
+async function refuseTakenName(targetPath: string, sourcePath: string | null): Promise<void> {
+  const { parent, name } = splitParent(targetPath)
+  const same = (one: string) => one.normalize('NFC').toLowerCase()
+  const { files, folders } = await getVaultFS().list(parent)
+  const taken = [...files, ...folders].find(one => same(one) === same(name) && joinRel(parent, one) !== sourcePath)
+  if (taken) throw new Error(`A file or folder already exists at "${joinRel(parent, taken)}"`)
+}
+
+const tellLinksFailed = (from: string, to: string) => (error: unknown) => {
+  tellFailureBlock(`${from} is now ${to}, but the notes that link to it could not all be changed.`, error, 'Files')
+}
+
 function desktopOnlyBlock(action: string): never {
   throw new Error(`${action} works in the desktop app.`)
 }
@@ -384,7 +408,12 @@ export async function renameVaultPathOrch(path: string, nextName: string): Promi
     return targetPath
   }
 
-  desktopOnlyBlock('Rename')
+  const fs = getVaultFS()
+  if (!fs.rename) desktopOnlyBlock('Rename')
+  await refuseTakenName(targetPath, currentPath)
+  await fs.rename(currentPath, targetPath)
+  void rewriteMovedPathReferencesOrch(currentPath, targetPath).catch(tellLinksFailed(currentPath, targetPath))
+  return targetPath
 }
 
 export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: string): Promise<string> {
@@ -418,7 +447,13 @@ export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: st
     return targetPath
   }
 
-  desktopOnlyBlock('Move')
+  const fs = getVaultFS()
+  if (!fs.rename) desktopOnlyBlock('Move')
+  await refuseTakenName(targetPath, currentPath)
+  await fs.rename(currentPath, targetPath)
+  // Not waited for: a note iCloud has yet to bring would hold the list, and the file is safely there.
+  void rewriteMovedPathReferencesOrch(currentPath, targetPath).catch(tellLinksFailed(currentPath, targetPath))
+  return targetPath
 }
 
 export async function deleteVaultPathOrch(path: string): Promise<void> {
@@ -435,6 +470,16 @@ export async function deleteVaultPathOrch(path: string): Promise<void> {
   desktopOnlyBlock('Delete')
 }
 
+/** The iPhone and iPad: into the system's Trash. Gives the way back, or null when the system gave none. */
+export async function trashVaultPathOrch(path: string): Promise<(() => Promise<void>) | null> {
+  const targetPath = normalizeVaultRelPathBlock(path)
+  if (!targetPath) throw new Error('Cannot delete vault root')
+  const fs = getVaultFS()
+  if (!fs.trash) throw new Error('This device has no Trash for this folder, so nothing was deleted.')
+  const trashedAt = await fs.trash(targetPath)
+  return trashedAt && fs.untrash ? () => fs.untrash!(targetPath, trashedAt) : null
+}
+
 export async function copyVaultPathOrch(sourcePath: string, targetPath: string): Promise<void> {
   const fromPath = normalizeVaultRelPathBlock(sourcePath)
   const toPath = normalizeVaultRelPathBlock(targetPath)
@@ -447,7 +492,10 @@ export async function copyVaultPathOrch(sourcePath: string, targetPath: string):
     return
   }
 
-  desktopOnlyBlock('Copy')
+  const fs = getVaultFS()
+  if (!fs.copy) desktopOnlyBlock('Copy')
+  await refuseTakenName(toPath, null)
+  await fs.copy(fromPath, toPath)
 }
 
 export async function duplicateFileOrch(filePath: string): Promise<string> {

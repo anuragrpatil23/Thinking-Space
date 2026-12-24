@@ -80,8 +80,8 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
   // This window's vault root (per-profile). Read once: a profile or vault switch reloads the window.
   const [vaultRoot] = useState(() => getStorageItem(STORAGE_KEYS.vaultRoot))
   const footer = useMemo(() => (
-    onPhone ? null : <ExplorerVaultFooterBlock vaultRoot={vaultRoot} onCollapse={() => explorerRef.current?.collapseAll()} />
-  ), [onPhone, vaultRoot])
+    layout.surface === 'capacitor-ios' ? null : <ExplorerVaultFooterBlock vaultRoot={vaultRoot} onCollapse={() => explorerRef.current?.collapseAll()} />
+  ), [layout.surface, vaultRoot])
 
   // Kept as an element, so folding or dragging the pane does not draw the tree again.
   const explorerPane = useMemo(() => (

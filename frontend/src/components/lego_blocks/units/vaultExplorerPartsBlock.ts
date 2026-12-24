@@ -98,6 +98,8 @@ export interface VaultExplorerBlockProps {
   onOpenInNewWindow?: (path: string) => ExplorerActionResult
   onDuplicateFile?: (path: string) => ExplorerActionResult
   onRenamePath?: (path: string, kind: ExplorerPathKind, nextName: string) => ExplorerActionResult
+  /** Asks for a folder and moves it there: for a finger, which has no row to drag it to in a closed folder. */
+  onMoveTo?: (path: string, kind: ExplorerPathKind) => ExplorerActionResult
   onDeleteFile?: (path: string) => ExplorerActionResult
   onDeleteFolder?: (path: string) => ExplorerActionResult
   onOpenInFinder?: (path: string) => ExplorerActionResult

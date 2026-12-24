@@ -24,7 +24,7 @@
 //
 // A page is a route, as in the address bar after /thinking-space/: "" (Home), thinking-space,
 // or route@Label to click the element reading Label once it has loaded (settings@About; chain more @Labels, and
-// drop:, type:, see: and hold: from steps.mjs); settings, ai-activity, si-research … Without --url it starts its own dev server on a spare port
+// drop:, type:, see:, hold: and tap: from steps.mjs); settings, ai-activity, si-research … Without --url it starts its own dev server on a spare port
 // and stops it after. The vault is written into the headless browser's own private folder (OPFS)
 // and handed to the app exactly as a folder picked by hand is, so the app runs its normal web path.
 // Chrome runs headless with a throwaway profile: nothing opens on the screen and nothing is shared
@@ -276,12 +276,12 @@ async function openSession(opts) {
 }
 
 /** A finger held on the element reading `label`, or on a place, for longer than a press and hold takes. */
-async function holdHere(page, label) {
+async function holdHere(page, label, ms = 800) {
   const at = /^(\d+),(\d+)$/.exec(label)
   const box = at ? { x: Number(at[1]), y: Number(at[2]), width: 0, height: 0 } : await page.getByText(label, { exact: true }).first().boundingBox({ timeout: 8000 })
   const touch = await page.context().newCDPSession(page)
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] })
-  await page.waitForTimeout(800)
+  await page.waitForTimeout(ms)
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
 }
 
@@ -318,7 +318,7 @@ async function shoot(opts) {
       await settled(page, opts.wait)
       try {
         for (const step of steps) {
-          await takeStep(page, step, { hold: holdHere })
+          await takeStep(page, step, { hold: holdHere, tap: (at, label) => holdHere(at, label, 60) })
           await settled(page, opts.wait)
         }
       } catch (error) {

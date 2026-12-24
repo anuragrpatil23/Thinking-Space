@@ -10,6 +10,7 @@ import type { EditorTypographyProfileBlock } from '@/components/lego_blocks/unit
 import { useDocumentRenameBlock } from '@/components/lego_blocks/hooks/shared/useDocumentRenameBlock'
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
 import { isUrlShortcutPathBlock } from '@/services/lego_blocks/units/urlShortcutBlock'
+import { canChangeVaultPathsOrch } from '@/services/orchestrators/fileSystemOrch'
 import { useDocumentHeaderHidingBlock } from '@/components/lego_blocks/hooks/shared/useDocumentHeaderHidingBlock'
 import { useHoldToEditBlock } from '@/components/lego_blocks/hooks/shared/useHoldToEditBlock'
 import { useDocumentMetaBlock } from '@/components/lego_blocks/hooks/shared/useDocumentMetaBlock'
@@ -186,7 +187,7 @@ function MarkdownTextDocumentRuntimeBlock({
   const showMiniNavRail = layout.mode === 'desktop' && !isMobileNativeSurface && !isHtmlDoc
   const miniNavAiTouch = useNoteAiTouchBlock(path, showMiniNavRail)
   const properties = useDocumentPropertiesBlock({ content, draft, isEditing, setDraft: file.setDraft })
-  const canRenameInHeader = !kind.isExternalDocument && !isLinkedDocument && !!(onOpenPathForEdit || onOpenPath)
+  const canRenameInHeader = canChangeVaultPathsOrch() && !kind.isExternalDocument && !isLinkedDocument && !!(onOpenPathForEdit || onOpenPath)
   const rename = useDocumentRenameBlock({ path, filename: kind.filename, isEditing, canRenameInHeader, saveAll: editing.saveAll, onOpenPath, onOpenPathForEdit })
   // Fences an optional module draws (markdownFenceRendererBlock); a module loading redraws them.
   useEffect(() => { ensureMarkdownFenceRenderersBlock() }, [])

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 /** What the shell sets on the page around it: no pinch zoom on an iPhone, and a see-through page in the desktop window. */
-export function useShellDocumentBlock({ iPhoneHandsetMode, iPadNarrowMode, isElectronDesktopSurface }: { iPhoneHandsetMode: boolean; iPadNarrowMode: boolean; isElectronDesktopSurface: boolean }) {
+export function useShellDocumentBlock({ isIos, iPhoneHandsetMode, iPadNarrowMode, isElectronDesktopSurface }: { isIos: boolean; iPhoneHandsetMode: boolean; iPadNarrowMode: boolean; isElectronDesktopSurface: boolean }) {
   useEffect(() => {
     if (typeof document === 'undefined') return
     const viewportMeta = document.querySelector('meta[name="viewport"]')
@@ -26,6 +26,11 @@ export function useShellDocumentBlock({ iPhoneHandsetMode, iPadNarrowMode, isEle
   useEffect(() => {
     document.documentElement.toggleAttribute('data-ltm-pad-narrow', iPadNarrowMode)
   }, [iPadNarrowMode])
+
+  // The iPhone and the iPad: a menu asks for it (ContextMenuBlock).
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-ltm-ios', isIos)
+  }, [isIos])
 
   useEffect(() => {
     if (typeof document === 'undefined') return

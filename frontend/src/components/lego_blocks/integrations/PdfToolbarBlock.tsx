@@ -1,4 +1,4 @@
-import { useMemo, type RefObject } from 'react'
+import { useMemo, type ComponentProps, type RefObject } from 'react'
 import { ChevronLeft, ChevronRight, Minus, Plus, Undo2 } from 'lucide-react'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import type { usePdfMarkingBlock } from '@/components/lego_blocks/hooks/shared/usePdfMarkingBlock'
@@ -68,12 +68,13 @@ function ChapterMenuBlock({ starts, pageNumber, numPages, onJump }: {
 }
 
 export function PdfToolbarBlock({
-  host, onNight, focusMode, onToggleFocus, path, scrollRef, pageNumber, numPages, chapterStarts, goToPage, jumpToPage, zoom, marking, paper, onPaper, onFind,
+  host, onNight, fullPage, focusMode, onToggleFocus, path, scrollRef, pageNumber, numPages, chapterStarts, goToPage, jumpToPage, zoom, marking, paper, onPaper, onFind,
 }: {
   /** The document header to dock into; null floats the controls over the page. */
   host: HTMLElement | null
   /** They float over a dark page. */
   onNight: boolean
+  fullPage: ComponentProps<typeof ReaderToolbarBlock>['fullPage']
   focusMode: boolean
   onToggleFocus: () => void
   path: string
@@ -93,8 +94,8 @@ export function PdfToolbarBlock({
   onFind: (() => void) | null
 }) {
   const { layout } = useUILayoutBlock()
-  /* The phone pinches to zoom; the steps would push the row past the screen. */
-  const zoomSteps = !(layout.surface === 'capacitor-ios' && layout.mode === 'phone')
+  /* A finger pinches to zoom; the steps would push the phone's row past the screen, and the file's name out of a full page's bar. */
+  const zoomSteps = !fullPage && !(layout.surface === 'capacitor-ios' && layout.mode === 'phone')
 
   return (
     <ReaderToolbarBlock
@@ -102,6 +103,7 @@ export function PdfToolbarBlock({
       safeTop={focusMode && !isElectron() ? 'var(--ltm-safe-top, 0px)' : undefined}
       dockedClassName="[@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-1"
       onNight={onNight}
+      fullPage={fullPage}
       end={<ReaderFocusButtonBlock focusMode={focusMode} onToggle={onToggleFocus} />}
     >
       <Button type="button" square disabled={pageNumber <= 1} onClick={() => goToPage(pageNumber - 1)} title="Previous page">

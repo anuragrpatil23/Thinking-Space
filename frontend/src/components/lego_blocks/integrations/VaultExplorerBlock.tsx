@@ -22,6 +22,7 @@ import ExplorerGridBlock from '@/components/lego_blocks/integrations/ExplorerGri
 import { useExplorerFolderLabelsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFolderLabelsBlock'
 import SearchResultSummaryBlock from '@/components/lego_blocks/units/SearchResultSummaryBlock'
 import { WindowedRowsBlock } from '@/components/lego_blocks/units/WindowedRowsBlock'
+import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
 import { getParentPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 import type { VaultExplorerBlockProps, VaultExplorerHandle } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
@@ -71,7 +72,8 @@ function VaultExplorerBlockInner({
   const numbersShown = useExplorerNumbersShownBlock()
   const { query, setQuery, normalizedQuery, filterActive, searchRanking, searchTokens, searchCollapsed, foldSearchBranch, isInMatchedFolder, searchListing, pathMatchesSearch } = useExplorerSearchBlock(listenToGlobalSyncRefresh)
 
-  const { pendingRename, setPendingRename, inlineRename, setInlineRename, renameJustOpenedRef, bindRowRef, beginInlineRename, cancelInlineRename, commitInlineRename } = useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePath })
+  const onIos = useUILayoutBlock().layout.surface === 'capacitor-ios'
+  const { pendingRename, setPendingRename, inlineRename, setInlineRename, renameJustOpenedRef, bindRowRef, beginInlineRename, cancelInlineRename, commitInlineRename } = useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePath, hideEndings: onIos })
 
   const treeScrollRef = useRef<HTMLDivElement | null>(null)
   useRevealOpenedFileBlock({ openedPath: selectedPath, selectedFilePath, onOpened: path => selectRow(path, 'file'), nodes, expandedPaths, setExpandedPaths, treeRef: treeScrollRef })
@@ -149,7 +151,7 @@ function VaultExplorerBlockInner({
 
   const { available: folderLabelsAvailable, folderLabel } = useExplorerFolderLabelsBlock(hideFolderLabels)
   const renderPath = useExplorerRowsBlock({
-    getNode, isExpanded, viewMode, numbersShown, folderLabel, selectedFilePath, selectedFolderPath, pickingFolder,
+    getNode, isExpanded, viewMode, numbersShown, hideEndings: onIos, folderLabel, selectedFilePath, selectedFolderPath, pickingFolder,
     filterActive, searchTokens, searchCollapsed, isInMatchedFolder, searchListing, telemetryFilterOn, activeTelemetry, describeTelemetryTouch,
     canDragFiles, canDragFolders, canDropOnRows, dropOverPath, setDropOverPath, handleDragOverTarget, handleDropOnTarget,
     inlineRename, setInlineRename, renameJustOpenedRef, bindRowRef, commitInlineRename, cancelInlineRename, setPendingRename,
@@ -222,6 +224,8 @@ function VaultExplorerBlockInner({
             {...viewProps}
             {...{ largeGreeting, helloNonce, sessionTelemetry, telemetrySession, telemetryFilterOn, telemetryListOpen, toggleTelemetryFilter, toggleTelemetryList, selectTelemetrySession, calmSessionLine, calmSearchFolded }}
             onToggleSearch={toggleSearch}
+            onIos={onIos}
+            onCollapseAll={onIos && expandedPaths.length > 1 ? collapseAll : undefined}
           />
         )}
 
@@ -310,7 +314,7 @@ function VaultExplorerBlockInner({
       </div>
       {contextMenu && (
         <ContextMenuBlock
-          entries={explorerRowMenuEntriesBlock(contextMenu, { ...actions, runContextAction, beginInlineRename })}
+          entries={explorerRowMenuEntriesBlock(contextMenu, { ...actions, runContextAction, beginInlineRename }, onIos)}
           position={{ x: contextMenu.x, y: contextMenu.y }}
           onClose={() => setContextMenu(null)}
         />
