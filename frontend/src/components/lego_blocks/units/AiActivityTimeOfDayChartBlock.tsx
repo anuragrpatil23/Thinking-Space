@@ -6,6 +6,7 @@ import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParse
 import {
   type TimeOfDaySegmentBlock,
   packTimeOfDayRowBlock,
+  segmentMinutesBlock,
   timeOfDaySegmentsBlock,
   timeOfDayTotalsBlock,
 } from '@/services/lego_blocks/units/aiActivityTimeOfDayBlock'
@@ -119,7 +120,7 @@ function Segment({ seg, fill, focus, isFocusDay, onMouseMove }: {
   isFocusDay: boolean
   onMouseMove: (event: ReactMouseEvent) => void
 }) {
-  const tick = seg.endMin - seg.startMin < 1
+  const tick = segmentMinutesBlock(seg) < 1
   // Hovering a block lifts it and spotlights its project on
   // every day, so the project's pattern across the range shows.
   const isFocused = focus != null && isFocusDay && focus.startIso === seg.startIso
@@ -145,7 +146,7 @@ function Segment({ seg, fill, focus, isFocusDay, onMouseMove }: {
 function SegmentTimes({ seg, color }: { seg: TimeOfDaySegmentBlock; color: string | null }) {
   // Start and end just outside the block's edges, centred on the row —
   // inside, a narrow block had no room and the two collided.
-  const hasSpan = seg.endMin - seg.startMin >= 1
+  const hasSpan = segmentMinutesBlock(seg) >= 1
   const label = (min: number, iso: string, edge: 'start' | 'end') => (
     <span
       className="pointer-events-none absolute z-10 whitespace-nowrap rounded-sm bg-background/90 px-1 text-micro tabular-nums leading-[12px]"
@@ -224,8 +225,8 @@ function HoverCard({ hover, segments, dayMin, colorBy, colours: { keyOf, colorFo
           <div className="leading-snug text-foreground">{hover.seg.topic}</div>
           <div className="mt-0.5 tabular-nums text-muted-foreground">
             {formatTabTimeBlock(hover.seg.startIso)}
-            {hover.seg.endMin - hover.seg.startMin >= 1
-              ? `–${formatTabTimeBlock(hover.seg.endIso)} · ${fmtMin(hover.seg.endMin - hover.seg.startMin)}`
+            {segmentMinutesBlock(hover.seg) >= 1
+              ? `–${formatTabTimeBlock(hover.seg.endIso)} · ${fmtMin(segmentMinutesBlock(hover.seg))}`
               : ' · no end time recorded'}
           </div>
         </div>

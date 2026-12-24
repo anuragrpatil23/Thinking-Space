@@ -1,6 +1,7 @@
 import { grownSizeBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
 import { formatTabCountBlock, formatTabHourBlock, formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { clockHoursSinceBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -166,8 +167,8 @@ function Waits({ placed, dayStartMs, startHour, endHour, pxPerHour, isDark }: {
     <>
       {placed.flatMap(({ key, pill, row }) =>
         pill.waits.map((w, i) => {
-          const sH = Math.max((w.startMs - dayStartMs) / 3_600_000, startHour)
-          const eH = Math.min((w.endMs - dayStartMs) / 3_600_000, endHour)
+          const sH = Math.max(clockHoursSinceBlock(w.startMs, dayStartMs), startHour)
+          const eH = Math.min(clockHoursSinceBlock(w.endMs, dayStartMs), endHour)
           if (eH <= sH) return null
           const color = getProjectColor(pill.project, isDark)
           return (
@@ -298,7 +299,7 @@ export default function AiActivityDayTimelineBlock({
   // a minute only while visible and in range (ENERGY: no unconditional
   // timers); any other day holds no interval at all.
   const [nowMs, setNowMs] = useState(() => Date.now())
-  const nowHour = (nowMs - dayStartMs) / 3_600_000
+  const nowHour = clockHoursSinceBlock(nowMs, dayStartMs)
   const nowOnStrip = wakingDayBlock(nowMs) === dateIso
   useVisibleIntervalBlock(() => setNowMs(Date.now()), nowOnStrip ? 60_000 : null)
 
@@ -408,7 +409,7 @@ export default function AiActivityDayTimelineBlock({
 
           {/* Touches: the person approving a prompt inside agent work. */}
           {(touchIsos ?? []).map((iso, i) => {
-            const h = (Date.parse(iso) - dayStartMs) / 3_600_000
+            const h = clockHoursSinceBlock(Date.parse(iso), dayStartMs)
             if (h < startHour || h > endHour) return null
             return (
               <div
