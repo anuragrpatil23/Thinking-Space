@@ -2,11 +2,12 @@
 // An app that ends between a move and the mending of the links finishes at the next start
 // (docs/contracts/DURABILITY.md): no note is left pointing nowhere with nobody told.
 import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
 import { beforeEach, expect, it, vi } from 'vitest'
 
 import { bulkUpsertLinks, clearAllLinks, replaceVaultAssetIndex, replaceVaultFileIndex } from '@/services/lego_blocks/integrations/dbBlock'
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
-import { resetHeldMovesBlock, unfinishedMovesBlock } from '@/services/lego_blocks/units/movedLinksJournalBlock'
+import { resetHeldMovesBlock, unfinishedMovesBlock } from '@/services/lego_blocks/integrations/movedLinksJournalBlock'
 import { resetTabWriteTurnsBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 import { finishMovedLinksOrch, moveWithLinksOrch } from '@/services/orchestrators/movedPathReferencesOrch'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
@@ -25,8 +26,22 @@ const START = {
 }
 let vault = createMemoryVaultFsBlock()
 const files = () => Object.fromEntries([...vault.files].sort())
-const nothing = async () => {}
 const never = () => new Promise<never>(() => {})
+
+const JOURNAL = 'ThinkingSpaceMovedLinks'
+/** Everything the journal holds, its marks for single notes too. */
+async function leftWrittenDown(): Promise<number> {
+  const journal = await new Dexie(JOURNAL).open()
+  const counts = await Promise.all(journal.tables.map(table => table.count()))
+  journal.close()
+  return counts.reduce((sum, one) => sum + one, localStorage.length)
+}
+async function emptyJournal() {
+  await unfinishedMovesBlock() // made, if it was not
+  const journal = await new Dexie(JOURNAL).open()
+  await Promise.all(journal.tables.map(table => table.clear()))
+  journal.close()
+}
 
 /** What the index is told by a sync: the files as they are, and no link to a place that is gone. */
 async function syncIndex() {
@@ -67,6 +82,7 @@ async function cutOffAtWrite(at: number, from: string, to: string) {
 beforeEach(async () => {
   told.length = 0
   localStorage.clear()
+  await emptyJournal()
   resetHeldMovesBlock()
   resetTabWriteTurnsBlock()
   vault = createMemoryVaultFsBlock(START)
@@ -92,14 +108,14 @@ const MOVED = {
 it('nothing is left written down after a move that was finished', async () => {
   await (await moveWithLinksOrch('old', 'x/y/new', async () => relocate('old', 'x/y/new'))).mended
   expect(files()).toEqual(MOVED)
-  expect(localStorage.length).toBe(0)
+  expect(await leftWrittenDown()).toBe(0)
 })
 
 it.each([1, 2, 3])('ended before note %i was written, the next start mends the rest, and a second one changes nothing', async (at) => {
   await cutOffAtWrite(at, 'old', 'x/y/new')
   await restart()
   expect(files()).toEqual(MOVED)
-  expect(localStorage.length).toBe(0)
+  expect(await leftWrittenDown()).toBe(0)
   await restart()
   expect(files()).toEqual(MOVED)
   expect(told).toEqual([])
@@ -112,17 +128,19 @@ it('ended after the last note was written and before that was noted, it does no 
   vault.files.set('top.md', 'Top\n')
   await syncIndex()
   await bulkUpsertLinks([{ sourceFilePath: 'deep/old/inside.md', targetFilePath: 'deep/top.md', rawText: '', linkType: 'markdown' }])
-  const remove = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw new Error('ended') })
-  await (await moveWithLinksOrch('deep/old', 'new', async () => relocate('deep/old', 'new'))).mended.catch(nothing)
-  remove.mockRestore()
+  const write = vault.fs.write.bind(vault.fs)
+  await new Promise<void>((written) => {
+    vault.fs.write = async (path, data) => { await write(path, data); written(); return never() }
+    void moveWithLinksOrch('deep/old', 'new', async () => relocate('deep/old', 'new'))
+  })
   const mended = vault.files.get('new/inside.md')
   expect(mended).toBe('Up to [t](../deep/top.md)\n')
   // `../deep/top.md` read from deep/old is deep/deep/top.md, which is there by now
   vault.files.set('deep/deep/top.md', 'Another\n')
-  expect(unfinishedMovesBlock()).toHaveLength(1)
+  expect(await unfinishedMovesBlock()).toHaveLength(1)
   await restart()
   expect(vault.files.get('new/inside.md')).toBe(mended)
-  expect(localStorage.length).toBe(0)
+  expect(await leftWrittenDown()).toBe(0)
 })
 
 it('moved on in the app before the first was finished: every link leads to where it is now', async () => {
@@ -133,16 +151,16 @@ it('moved on in the app before the first was finished: every link leads to where
   setVaultFSInstance(vault.fs)
   await (await moveWithLinksOrch('mid', 'x/y/new', async () => relocate('mid', 'x/y/new'))).mended
   expect(files()).toEqual(MOVED)
-  expect(localStorage.length).toBe(0)
+  expect(await leftWrittenDown()).toBe(0)
 })
 
 it('both moves cut off, the next start goes through them in order', async () => {
   await cutOffAtWrite(1, 'old', 'mid')
   await moveWithLinksOrch('mid', 'x/y/new', async () => relocate('mid', 'x/y/new')) // waits behind the first
-  expect(unfinishedMovesBlock()).toHaveLength(2)
+  expect(await unfinishedMovesBlock()).toHaveLength(2)
   await restart()
   expect(files()).toEqual(MOVED)
-  expect(localStorage.length).toBe(0)
+  expect(await leftWrittenDown()).toBe(0)
 })
 
 it('moved while its links are being mended, no old file comes back', async () => {
@@ -160,10 +178,10 @@ it('moved while its links are being mended, no old file comes back', async () =>
 
 it('ended before the file moved, or put back by hand: nothing is changed', async () => {
   void moveWithLinksOrch('old', 'new', never)
-  await vi.waitFor(() => expect(unfinishedMovesBlock()).toHaveLength(1))
+  await vi.waitFor(async () => expect(await unfinishedMovesBlock()).toHaveLength(1))
   await restart()
   expect(files()).toEqual(START)
-  expect(localStorage.length).toBe(0)
+  expect(await leftWrittenDown()).toBe(0)
   expect(told).toEqual([])
 })
 
@@ -174,7 +192,7 @@ it('moved elsewhere by another app since, it says so and changes nothing', async
   await restart()
   expect(files()).toEqual(before)
   expect(told.join()).toContain('old became new')
-  expect(localStorage.length).toBe(0)
+  expect(await leftWrittenDown()).toBe(0)
 })
 
 it('a new file with the old name: which one a link means is not guessed', async () => {
@@ -195,7 +213,7 @@ it('with the vault away it waits for the next start', async () => {
   vault.fs.list = async () => { throw new Error('The disk is not there') }
   setVaultFSInstance(vault.fs)
   await finishMovedLinksOrch()
-  expect(unfinishedMovesBlock()).toHaveLength(1)
+  expect(await unfinishedMovesBlock()).toHaveLength(1)
   vault = createMemoryVaultFsBlock(whole)
   await restart()
   expect(files()).toEqual(MOVED)
@@ -208,10 +226,10 @@ it('a note that could not be written is tried again at the next start, and led t
   expect(told).toHaveLength(1)
   await (await moveWithLinksOrch('mid', 'x/y/new', async () => relocate('mid', 'x/y/new'))).mended
   expect(vault.files.get('a.md')).toBe(START['a.md'])
-  expect(unfinishedMovesBlock().map(move => move.notes)).toEqual([['a.md'], []]) // the second stays, for the way on
+  expect((await unfinishedMovesBlock()).map(move => move.notes)).toEqual([['a.md'], []]) // the second stays, for the way on
   await restart()
   expect(files()).toEqual(MOVED)
-  expect(localStorage.length).toBe(0)
+  expect(await leftWrittenDown()).toBe(0)
   expect(told).toHaveLength(1) // said once, when it happened
 })
 
@@ -220,22 +238,54 @@ it('what it still owed goes, without a word, when the file itself is gone', asyn
   await (await moveWithLinksOrch('old/plan.md', 'old/next.md', async () => relocate('old/plan.md', 'old/next.md'))).mended
   vault.files.delete('old/next.md')
   await restart()
-  expect(localStorage.length).toBe(0)
+  expect(await leftWrittenDown()).toBe(0)
   expect(told).toHaveLength(1)
 })
 
 it('a move another window is at is left to it', async () => {
   void moveWithLinksOrch('old', 'new', never)
-  await vi.waitFor(() => expect(unfinishedMovesBlock()).toHaveLength(1))
+  await vi.waitFor(async () => expect(await unfinishedMovesBlock()).toHaveLength(1))
   await finishMovedLinksOrch()
-  expect(unfinishedMovesBlock()).toHaveLength(1)
+  expect(await unfinishedMovesBlock()).toHaveLength(1)
 })
 
 it('a move that is refused leaves nothing behind, and a full storage stops no move', async () => {
   await expect(moveWithLinksOrch('old', 'new', async () => { throw new Error('no room') })).rejects.toThrow('no room')
-  expect(localStorage.length).toBe(0)
-  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full') })
+  expect(await leftWrittenDown()).toBe(0)
+  const put = IDBObjectStore.prototype.put
+  const full = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...args) {
+    if (this.transaction.db.name === JOURNAL) throw new Error('full')
+    return put.apply(this, args)
+  })
   await (await moveWithLinksOrch('old', 'x/y/new', async () => relocate('old', 'x/y/new'))).mended
   full.mockRestore()
   expect(files()).toEqual(MOVED)
+})
+
+it('the move is written down before the file moves, with every note it touches', async () => {
+  let known: unknown = null
+  await (await moveWithLinksOrch('old', 'x/y/new', async () => { known = await unfinishedMovesBlock(); relocate('old', 'x/y/new') })).mended
+  expect(known).toMatchObject([{ from: 'old', to: 'x/y/new', notes: ['a.md', 'b.md', 'old/inside.md'], isLate: false }])
+})
+
+it('nothing of it rests on localStorage, which reaches the disk up to half a minute late', async () => {
+  const put = vi.spyOn(Storage.prototype, 'setItem')
+  await cutOffAtWrite(2, 'old', 'x/y/new')
+  expect(put).not.toHaveBeenCalled()
+  put.mockRestore()
+  localStorage.clear()
+  await restart()
+  expect(files()).toEqual(MOVED)
+})
+
+it('what an app from before left in localStorage is finished too', async () => {
+  relocate('old', 'x/y/new')
+  localStorage.setItem('thinkingspace:movedLinks:000001-a', JSON.stringify({ root: null, from: 'old', to: 'x/y/new', notes: ['a.md', 'b.md', 'old/inside.md'] }))
+  localStorage.setItem('thinkingspace:movedLinks:000002-b', '{"root":')
+  // Mended before the app ended: its text is another by now
+  vault.files.set('x/y/new/inside.md', MOVED['x/y/new/inside.md'])
+  localStorage.setItem('thinkingspace:movedLinksNote:000001-a:old/inside.md', 'the text before')
+  await restart()
+  expect(files()).toEqual(MOVED)
+  expect(await leftWrittenDown()).toBe(0)
 })

@@ -15,15 +15,16 @@ import { normalizeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlo
 import {
   forgetMoveBlock,
   forgetSettledMovesBlock,
-  settleMoveBlock,
   holdMoveBlock,
   isMendedAlreadyBlock,
   isMoveHeldBlock,
   markBeforeMendingBlock,
+  settleMoveBlock,
+  takeOverOldMovesBlock,
   unfinishedMovesBlock,
   writeDownMoveBlock,
   type MovedLinksBlock,
-} from '@/services/lego_blocks/units/movedLinksJournalBlock'
+} from '@/services/lego_blocks/integrations/movedLinksJournalBlock'
 import { inTurnBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { syncSingleFile } from './vaultSyncOrch'
@@ -64,8 +65,6 @@ async function notesTouchedByMove(path: string): Promise<{ notes: string[]; insi
   return { notes: [...new Set([...backlinks.map(link => link.sourceFilePath), ...inside])], inside }
 }
 
-const movesAfter = (id: string) => unfinishedMovesBlock().filter(move => move.id > id)
-
 /** The last moves this window finished: the index hears of a moved file only from the next sync. */
 let lastFinished: { from: string; to: string }[] = []
 
@@ -81,7 +80,7 @@ const afterLastMoves = (path: string) => lastFinished.reduce((place, { from, to 
 /** Where the file is by now, when what it is in was moved again since the move `id`. */
 async function placeNow(fs: VaultFS, path: string, id: string): Promise<string> {
   let place = path
-  for (const { from, to } of movesAfter(id)) {
+  for (const { from, to } of await unfinishedMovesBlock(id)) {
     const onward = remapPathAfterMoveBlock(place, from, to)
     if (onward !== place && await isCertainlyMissingBlock(fs, place)) place = onward
   }
@@ -110,7 +109,7 @@ export async function rewriteMovedPathReferencesOrch(
   if (!from || !to || from === to) return { updatedFiles: 0 }
 
   // What the index says may be from before the move or after it, and after later ones
-  const later = movesAfter(id).reverse()
+  const later = (await unfinishedMovesBlock(id)).reverse()
   const before = (path: string) => remapPathAfterMoveBlock(later.reduce((now, move) => remapPathAfterMoveBlock(now, move.to, move.from), path), to, from)
   const { notes, inside } = await notesTouchedByMove(from)
   const affected = [...new Set([...writtenDown, ...notes.map(before)])]
@@ -132,10 +131,10 @@ export async function rewriteMovedPathReferencesOrch(
       const moved = remapPathAfterMoveBlock(filePath, from, to)
       try {
         const { place, content } = await readWhereItIs(fs, moved, id)
-        if (moved !== filePath && isMendedAlreadyBlock(id, filePath, content)) return
+        if (moved !== filePath && await isMendedAlreadyBlock(id, filePath, content)) return
         const rewritten = rewriteMovedPathsInMarkdownBlock(content, filePath, from, to, candidatePathsBeforeMove, filesBeforeMove)
         if (rewritten === content) return
-        if (id && moved !== filePath) markBeforeMendingBlock(id, filePath, content)
+        if (id && moved !== filePath) await markBeforeMendingBlock(id, filePath, content)
         await fs.write(place, rewritten, { expected: content })
         updatedFiles += 1
       } catch (error) {
@@ -156,7 +155,7 @@ export async function rewriteMovedPathReferencesOrch(
     }
   }
   // The notes are done; what follows is the index, which can be made again
-  if (id) settleMoveBlock(id, missed)
+  if (id) await settleMoveBlock(id, missed)
   if (!isLate) lastFinished = [...lastFinished.slice(-19), { from, to }]
 
   await updateLinkTargets(from, to)
@@ -183,11 +182,11 @@ async function lookFor(fs: VaultFS, path: string): Promise<FoundBlock> {
 
 /** The moves an ended app left, the oldest first, up to `until`. What cannot be told now stays for the next start. */
 async function finishCutOffMoves(until = '\uffff'): Promise<void> {
-  forgetSettledMovesBlock()
+  await forgetSettledMovesBlock()
   const fs = getVaultFS()
   /** The notes of the moves already finished here: the index may have lost their links to a place that is gone. */
   let carried: string[] = []
-  for (const { id, from, to, notes, isLate } of unfinishedMovesBlock()) {
+  for (const { id, from, to, notes, isLate } of await unfinishedMovesBlock()) {
     if (id >= until) return
     if (isLate && notes.length === 0 && carried.length === 0) continue
     if (await isMoveHeldBlock(id)) continue
@@ -202,7 +201,7 @@ async function finishCutOffMoves(until = '\uffff'): Promise<void> {
       continue
     }
     // Only the old one is there: it never moved, or was moved back. Otherwise nobody can say which one a link means.
-    forgetMoveBlock(id)
+    await forgetMoveBlock(id)
     if (old === now && !(isLate && now === 'gone')) tellFailureBlock(`${from} became ${to}, and before the notes that link to it were changed, one of the two changed again. Some notes may link to the wrong name.`, null, 'Files')
   }
 }
@@ -212,7 +211,8 @@ const inTurnWithOthers = <T>(work: () => Promise<T>) => inTurnBlock('links that 
 
 /** At the start, once the index is in step with the vault: mends what an app that ended after a move had not. */
 export async function finishMovedLinksOrch(): Promise<void> {
-  if (unfinishedMovesBlock().length > 0) await inTurnWithOthers(() => finishCutOffMoves())
+  await takeOverOldMovesBlock()
+  if ((await unfinishedMovesBlock()).length > 0) await inTurnWithOthers(() => finishCutOffMoves())
 }
 
 /** Moves with `move`, and has the links follow, also when the app ends in between. `mended` is for who wants to wait for them. */
@@ -226,13 +226,13 @@ export async function moveWithLinksOrch(sourcePath: string, targetPath: string, 
   } catch (error) {
     console.warn('[files] the index could not say which notes link here', error)
   }
-  writeDownMoveBlock({ id, from, to, notes })
+  await writeDownMoveBlock({ id, from, to, notes })
   await forgetReusedPlaces(getVaultFS()) // before the move: after it, this place is gone too
   try {
     await move()
   } catch (error) {
     // Kept only when it may have moved all the same
-    if (await isCertainlyMissingBlock(getVaultFS(), targetPath)) forgetMoveBlock(id)
+    if (await isCertainlyMissingBlock(getVaultFS(), targetPath)) await forgetMoveBlock(id)
     letGo()
     throw error
   }
