@@ -91,7 +91,7 @@
  "src/components/orchestrators/VaultGraphOrch.tsx › VaultGraphOrch": 230,
  "src/components/orchestrators/VaultSetupOrch.tsx › VaultSetup": 209,
  "src/components/orchestrators/useNoteComposerOrch.ts › useNoteComposerOrch": 216,
- "src/components/orchestrators/useWorkspaceTabsOrch.ts › useWorkspaceTabsOrch": 334,
+ "src/components/orchestrators/useWorkspaceTabsOrch.ts › useWorkspaceTabsOrch": 191,
  "src/personal_extension/reference-tabs/starter-reading-list/ReadingListTabOrch.tsx › ReadingListTabOrch": 175,
  "src/services/lego_blocks/integrations/aiActivityCacheBlock.ts › performLoad": 268,
  "src/services/lego_blocks/integrations/drawingComponentToolsBlock.ts › createDrawingComponentToolsBlock": 214,
