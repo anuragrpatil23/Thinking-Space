@@ -37,7 +37,17 @@ export function nameWindowBlock(name: string): void {
   document.querySelector(`[${START}]`)?.setAttribute('aria-label', name)
 }
 
+function clearStarts(except?: HTMLElement): void {
+  for (const element of document.querySelectorAll<HTMLElement>(`[${START}]`)) {
+    if (element === except) continue
+    element.blur()
+    for (const name of [START, 'tabindex', 'aria-label']) element.removeAttribute(name)
+  }
+}
+
+/** One place to start from at a time: an older one would keep the name of what was open then. */
 function startAt(element: HTMLElement): void {
+  clearStarts(element)
   element.setAttribute(START, '')
   element.tabIndex = -1
   element.setAttribute('aria-label', pageName)
@@ -47,12 +57,7 @@ function startAt(element: HTMLElement): void {
 // Only until the mouse is used: a press in a page must land where it always did, since the arrow
 // keys scroll what was pressed last.
 if (typeof window !== 'undefined') {
-  window.addEventListener('pointerdown', () => {
-    for (const element of document.querySelectorAll<HTMLElement>(`[${START}]`)) {
-      element.blur()
-      for (const name of [START, 'tabindex', 'aria-label']) element.removeAttribute(name)
-    }
-  }, { capture: true, passive: true })
+  window.addEventListener('pointerdown', () => clearStarts(), { capture: true, passive: true })
 }
 
 /** Fingers only: an iPad with a keyboard is not, once its Tab is used. */
