@@ -577,6 +577,20 @@ export async function getVaultFileIndexRecords(): Promise<VaultFileRecord[]> {
   return db.files.toArray()
 }
 
+/** The path of every file in the index, notes and others, without making a record of each. */
+export async function getVaultIndexPaths(): Promise<string[]> {
+  const [notes, others] = await Promise.all([getVaultFileIndexPaths(), getDb().assets.toCollection().primaryKeys()])
+  return [...notes, ...others as string[]]
+}
+
+/** The index's records of these files, notes and others; one that is not in it is left out. */
+export async function getVaultIndexRecordsByPaths(paths: string[]): Promise<VaultFileRecord[]> {
+  if (paths.length === 0) return []
+  const db = getDb()
+  const found = await Promise.all([db.files.bulkGet(paths), db.assets.bulkGet(paths)])
+  return found.flat().filter((record): record is VaultFileRecord => record !== undefined)
+}
+
 /**
  * Batch fetch index records for specific paths. Returns a Map keyed by path;
  * missing paths simply aren't in the result. Used by incremental sync to
