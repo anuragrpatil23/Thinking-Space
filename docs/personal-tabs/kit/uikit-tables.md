@@ -81,6 +81,8 @@ Posts with who, when and what: messages, a discussion, what AI sessions said to 
 
 ### What the chart can do
 
+A chart names itself to a screen reader from its series' labels and its first and last point, so give each series a `label` that says what it is. The arrow keys move along it and Enter does what a click does (`onPick`). A ring is one picture with every slice in its name: what `onPick` opens from it must be in a list beside it too.
+
 On `ChartBlock`, beyond `kind`, `data`, `xKey` and `series`:
 
 | To… | Use |

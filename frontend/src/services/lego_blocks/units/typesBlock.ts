@@ -56,82 +56,6 @@ export interface SectionMonthData {
   total_modified: number
 }
 
-// ── Git Insights ──
-
-export interface Pulse {
-  days: number
-  commits: number
-  authors: number
-  files_changed: number
-  additions: number
-  deletions: number
-}
-
-export interface Contributor {
-  name: string
-  commits: number
-}
-
-export interface WeeklyCommit {
-  week_start: string
-  count: number
-}
-
-export interface CodeFrequency {
-  week_start: string
-  additions: number
-  deletions: number
-}
-
-export interface HeatmapDay {
-  date: string
-  count: number
-}
-
-export interface GitInsightsData {
-  range_days: number
-  summary: {
-    total_commits: number
-    unique_files: number
-    additions: number
-    deletions: number
-    net_change: number
-  }
-  pulse: Pulse
-  contributors: Contributor[]
-  weekly_commits: WeeklyCommit[]
-  code_frequency: CodeFrequency[]
-  event_breakdown: {
-    A: number
-    M: number
-    D: number
-    R: number
-  }
-  top_files: Array<{
-    file: string
-    edits: number
-    additions: number
-    deletions: number
-  }>
-  time_distribution: {
-    by_day: number[]
-    by_hour: number[]
-    most_active_day: number
-    most_active_hour: number
-    time_buckets: {
-      night: number[]
-      morning: number[]
-      afternoon: number[]
-      evening: number[]
-    }
-  }
-  heatmap: {
-    start_date: string
-    end_date: string
-    daily: HeatmapDay[]
-  }
-}
-
 // ── Transcript Cleaner ──
 
 export interface TranscriptOptions {
@@ -166,20 +90,3 @@ export interface FormatResult {
   output_path: string
   message: string
 }
-
-// ── Excalidraw Plugin ──
-
-export interface ExcalidrawPluginStatus {
-  plugin_id: string
-  source_repo: string
-  plugin_dir: string
-  installed: boolean
-  enabled: boolean
-  installed_version: string | null
-  latest_version: string | null
-  release_url: string | null
-  release_published_at: string | null
-  update_available: boolean
-  status_error: string | null
-}
-

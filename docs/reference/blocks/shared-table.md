@@ -67,10 +67,6 @@ Kept under `ltm-table-layouts` on this device (`useTableLayoutBlock.ts`), by `la
 
 Hidden headings (`headings={false}`, and a `compact` table's) are out of the table's layout, so its widths come from `<col>`, and it holds them: a column without one takes the rest.
 
-## Row lines
-
-`src/themes/obsidian-cupertino.css` sets `border-collapse: separate` on every table, which hides a row's border. `themes/table.css` takes that back for this table only.
-
 ## Measuring
 
 `node frontend/scripts/table-speed/run.mjs <dev server> 1000 20000 100000`. Tests count drawn cells and never time (`frontend/tests/tableCells.test.tsx`).

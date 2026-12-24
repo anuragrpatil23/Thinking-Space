@@ -6,7 +6,7 @@
 // `refreshWhen` asks for one probe each time it turns true (a menu opening), so
 // a surface opened while idle shows the engine as it is now, not as last seen.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   getEngineStateBlock,
   isEngineSupervisedBlock,
@@ -62,11 +62,13 @@ export function useAiEngineStatusBlock(refreshWhen = false): AiEngineStatusBlock
     if (refreshWhen) void refreshEngineStateBlock().catch(() => undefined)
   }, [refreshWhen])
 
-  return {
+  const supervised = isEngineSupervisedBlock()
+  // The same object while nothing changed: the top bar is memoised on it (switching-places.md)
+  return useMemo(() => ({
     engine,
     running: depth.inFlight,
     queued: depth.queued,
-    supervised: isEngineSupervisedBlock(),
+    supervised,
     recentTokensPerSecond: tps,
-  }
+  }), [engine, depth, supervised, tps])
 }

@@ -13,7 +13,7 @@ import { basename, join, resolve } from 'node:path'
 
 const SEE_MS = 30_000
 /** What takes a click, so that "Songs" is the sidebar's row and not a heading that says the same. */
-const PRESSED = 'a, button, summary, label, [role="button"], [role="link"], [role="tab"], [role="option"], [role="menuitem"], [role="radio"], [role="row"]'
+const PRESSED = 'a, button, summary, label, [role="button"], [role="link"], [role="tab"], [role="option"], [role="treeitem"], [role="menuitem"], [role="radio"], [role="row"]'
 
 /** Files as bytes: the hidden app's walls keep it from opening anything outside its own room. */
 export function filesAt(path) {

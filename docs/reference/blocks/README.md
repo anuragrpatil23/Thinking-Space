@@ -46,6 +46,8 @@ never regress, see the contracts in `CLAUDE.md`.
 | [themes.md](themes.md) | making or changing a theme, choosing which surface colour to use, or touching the colours of charts, the heatmap or the graph |
 | [ui-pieces.md](ui-pieces.md) | touching what is selected, a hover label, a button, corners, a label or chip, tabs, a card, a field, or focus |
 | [ui-words-and-waiting.md](ui-words-and-waiting.md) | touching how a table or list looks, a message, a date or count on screen, an empty or loading state, motion, headings or icons |
+| [ios-chrome.md](ios-chrome.md) | touching the native top or bottom bar, the tab switcher, the drawer, the edge swipe or the keyboard's bar on the iPhone or iPad |
+| [ios-phone-pages.md](ios-phone-pages.md) | touching how a page looks or scrolls on the iPhone: list pages, the large title, room for the dock, Home's tiles |
 | [training-picture.md](training-picture.md) | touching the picture of a real training run: its loop, Play, the numbers inside the model |
 | [vault-explorer-and-files.md](vault-explorer-and-files.md) | touching the explorer tree, reading or writing vault files on any platform, renaming, moving or deleting, or `_map.md` |
 | [vault-sync-search-and-graph.md](vault-sync-search-and-graph.md) | touching the YAML note block, the Dexie cache, vault sync, vault search, find-in-note, the vault graph, or linked code folders |

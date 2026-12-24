@@ -16,7 +16,6 @@ export {
   pdfDraftsFromReadingMarksBlock as pdfDraftsFromReadingMarksOrch,
   pdfInkMarkBlock as pdfInkMarkOrch,
   pdfTextMarkBlock as pdfTextMarkOrch,
-  resolveReadingMarkRgbBlock as resolveReadingMarkRgbOrch,
 } from '@/services/lego_blocks/units/pdfReadingMarkBlock'
 export { mintReadingMarkIdBlock as mintReadingMarkIdOrch }
 export type { ReadingMarksSessionOrch, PdfMarkImporterOrch }

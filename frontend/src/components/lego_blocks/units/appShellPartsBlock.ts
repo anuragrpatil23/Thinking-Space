@@ -69,11 +69,6 @@ export function formatRuntimeErrorDebugDetailsBlock(report: RuntimeErrorReportBl
     .join('\n')
 }
 
-export function formatSyncTimestamp(value: number | null): string {
-  if (!value) return 'none yet'
-  return new Date(value).toLocaleString()
-}
-
 /** Whether a personal tab sits near the top of the rail, right after New Note (`order` below 0). */
 export const isFrontTabBlock = (tab: PersonalTabManifestBlock): boolean => (tab.order ?? 100) < 0
 
@@ -125,6 +120,7 @@ export const VAULT_GRAPH_NAV_ITEM: NavItem = {
   label: 'Thinking Space Graph',
   railLabel: 'Graph',
   icon: APP_ICONS.graph,
+  railIconClassName: 'h-[18px] w-[18px]',
 }
 
 export function escapeCssAttrValueBlock(value: string): string {

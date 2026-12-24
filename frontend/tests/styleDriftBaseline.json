@@ -3,7 +3,7 @@
   "handMadeButton": 1
  },
  "components/lego_blocks/integrations/AppDesktopRailBlock.tsx": {
-  "handMadeButton": 2
+  "handMadeButton": 1
  },
  "components/lego_blocks/integrations/ExcalidrawPenPaletteBlock.tsx": {
   "handMadeButton": 4

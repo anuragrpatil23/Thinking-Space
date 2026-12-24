@@ -3,11 +3,9 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react'
 import {
   ensureMarkdownFenceRenderersBlock,
@@ -42,28 +40,28 @@ import { useMarkdownHeaderMenuEntriesBlock } from '@/components/lego_blocks/hook
 import type { EditorTypographyProfileBlock } from '@/components/lego_blocks/units/iaTypographyProfileBlock'
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
 import { buildObsidianOpenUrl } from '@/services/lego_blocks/integrations/obsidianLinkBlock'
+import { useDocumentRenameBlock } from '@/components/lego_blocks/hooks/shared/useDocumentRenameBlock'
 import {
   getOpenInSystemLabelOrch,
   openVaultPathInSystemOrch,
-  renameVaultPathOrch,
 } from '@/services/orchestrators/fileSystemOrch'
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
 import { isUrlShortcutPathBlock } from '@/services/lego_blocks/units/urlShortcutBlock'
 import { textReadingSourceOrch } from '@/services/orchestrators/readingMarksOrch'
+import { useDocumentHeaderHidingBlock } from '@/components/lego_blocks/hooks/shared/useDocumentHeaderHidingBlock'
+import { useHoldToEditBlock } from '@/components/lego_blocks/hooks/shared/useHoldToEditBlock'
+import { useDocumentMetaBlock } from '@/components/lego_blocks/hooks/shared/useDocumentMetaBlock'
+import { useDocumentReadingTextBlock } from '@/components/lego_blocks/hooks/shared/useDocumentReadingTextBlock'
+import { useDocumentPropertiesBlock } from '@/components/lego_blocks/hooks/shared/useDocumentPropertiesBlock'
 import { useHeaderPeekBlock } from '@/components/lego_blocks/hooks/shared/useHeaderPeekBlock'
 import { isEpubDocumentPathBlock } from '@/services/lego_blocks/units/epubReaderBlock'
 import GoogleDocDocumentBlock from '@/components/lego_blocks/integrations/GoogleDocDocumentBlock'
 import HtmlDocumentBlock from '@/components/lego_blocks/integrations/HtmlDocumentBlock'
 import MarkdownMiniNavBlock from '@/components/lego_blocks/integrations/MarkdownMiniNavBlock'
-import {
-  preloadMarkdownRichEditorBlock,
-  type MarkdownRichEditorBlockHandle,
-} from '@/components/lego_blocks/integrations/MarkdownRichEditorLazyBlock'
+import { preloadMarkdownRichEditorBlock } from '@/components/lego_blocks/integrations/MarkdownRichEditorLazyBlock'
 import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadableLazyBlock'
 import { editorLanguageKindBlock } from '@/components/lego_blocks/units/editorLanguageKindBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
-import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
-import { resolveFrontmatterDatesBlock } from '@/services/lego_blocks/units/frontmatterDatesBlock'
 import { DocumentFailedBlock, DocumentOpeningBlock, DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
@@ -73,38 +71,18 @@ import {
   readMarkdownEditorSettingsBlock,
   type MarkdownEditorSettingsBlock,
 } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
-import { STORAGE_KEYS, getStorageItem } from '@/services/orchestrators/storageOrch'
 import {
   addGlobalSyncRefreshListenerBlock,
-  dispatchGlobalSyncRefreshBlock,
 } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
-import { type StewardMetadataSuggestion } from '@/services/orchestrators/stewardMetadataOrch'
 import {
-  DEFERRED_RENDER_CHARS,
-  buildFrontmatterMetaState,
-  formatUnixTimestampForMeta,
-  formatBytes,
-  frontmatterSourceBlock,
-  frontmatterObjectToBlock,
   parseFrontmatterObject,
   scheduleDeferredWork,
   splitFrontmatter,
-  stripFrontmatter,
-  type MarkdownMeta,
-  yamlTextToFrontmatterBlock,
   yieldToNextFrame,
 } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
-import { readMemorizedSessions } from '@/services/lego_blocks/units/memorizedSessionsBlock'
 import NoteFindBarBlock from '@/components/lego_blocks/units/NoteFindBarBlock'
-import { useNoteFindInViewBlock } from '@/components/lego_blocks/hooks/units/useNoteFindInViewBlock'
-import {
-  getSearchHighlightWordsBlock,
-  literalFindQueryBlock,
-  onSearchHighlightWordsBlock,
-  setSearchHighlightQueryBlock,
-  wordsFindQueryBlock,
-} from '@/services/lego_blocks/units/searchHighlightTermsBlock'
+import { useNoteFindBarBlock } from '@/components/lego_blocks/hooks/shared/useNoteFindBarBlock'
 import { useSessionTelemetryBlock } from '@/components/lego_blocks/hooks/units/useSessionTelemetryBlock'
 import { isTableDocumentPathBlock } from '@/services/lego_blocks/units/tableDocumentPathBlock'
 import { isPdfDocumentPathBlock } from '@/services/lego_blocks/units/pdfDocumentPathBlock'
@@ -126,15 +104,6 @@ import {
   excalidrawMarkerActionBlock,
   markExcalidrawCrashStageBlock,
 } from '@/services/lego_blocks/units/excalidrawCrashMarkerBlock'
-import {
-  parseMarkdownTableOfContentsBlock,
-  type MarkdownTableOfContentsItemBlock,
-} from '@/services/lego_blocks/units/markdownTableOfContentsBlock'
-import {
-  buildMarkdownSectionRowsBlock,
-  shouldNumberMarkdownHeadingsBlock,
-  tagMarkdownHeadingElementsBlock,
-} from '@/services/lego_blocks/units/markdownSectionOutlineBlock'
 import { UnsupportedFileDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/UnsupportedFileDocumentRuntimeBlock'
 import { ImageDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/ImageDocumentRuntimeBlock'
 import { ReaderDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/ReaderDocumentRuntimeBlock'
@@ -194,7 +163,7 @@ function MarkdownTextDocumentRuntimeBlock({
   showCloseButton = false,
   besideSidebar = false,
   className,
-  topBarHidden: topBarHiddenProp,
+  topBarHidden = false,
 }: MarkdownDocumentBlockProps) {
   const { layout } = useUILayoutBlock()
   const { resolvedColorMode } = useUIThemeBlock()
@@ -213,14 +182,9 @@ function MarkdownTextDocumentRuntimeBlock({
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [autoSaving, setAutoSaving] = useState(false)
-  const [manualSaveFeedbackVisible, setManualSaveFeedbackVisible] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [navigationError, setNavigationError] = useState<string | null>(null)
   const [conflict, setConflict] = useState<MarkdownDocumentConflictError | null>(null)
-  const [showMeta, setShowMeta] = useState(false)
-  const [topBarHiddenInViewMode] = useState<boolean>(
-    () => getStorageItem(STORAGE_KEYS.markdownDocumentTopBarHidden) === '1',
-  )
   const [showAiPanel, setShowAiPanel] = useState(false)
   const [viewMindmapPanelOpen, setViewMindmapPanelOpen] = useState(false)
   const [readingToolsHost, setReadingToolsHost] = useState<HTMLElement | null>(null) // the header's place for Contents and Mindmap
@@ -232,28 +196,10 @@ function MarkdownTextDocumentRuntimeBlock({
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null)
   const [saveConfirmToken, setSaveConfirmToken] = useState(0)
   const excalidrawSaveOkRef = useRef(false)
-  const [meta, setMeta] = useState<MarkdownMeta | null>(null)
-  const [viewMarkdown, setViewMarkdown] = useState('')
-  const [pendingFullRender, setPendingFullRender] = useState(false)
-  const [filenameDraft, setFilenameDraft] = useState('')
-  const [isHeaderRenameActive, setIsHeaderRenameActive] = useState(false)
-  const [renaming, setRenaming] = useState(false)
-  const [renameError, setRenameError] = useState<string | null>(null)
+  const { meta, showMeta, setShowMeta } = useDocumentMetaBlock({ content, baseCtime, baseMtime, sizeBytes })
   const isExcalidrawDoc = isExcalidrawPathBlock(path)
-  const chromeContainerRef = useRef<HTMLDivElement | null>(null)
   const readingSurfaceRef = useRef<HTMLDivElement | null>(null)
   const contentScrollRef = useRef<HTMLDivElement | null>(null)
-  const viewerStripRef = useRef<HTMLDivElement | null>(null)
-  // Find-in-note: null = follow the vault search words; a string = typed into
-  // the bar after ⌘F (this note only).
-  const [findText, setFindText] = useState<string | null>(null)
-  const [findFocusKey, setFindFocusKey] = useState(0)
-  const searchWords = useSyncExternalStore(onSearchHighlightWordsBlock, getSearchHighlightWordsBlock)
-  const lastScrollTopRef = useRef(0)
-  const scrollRunRef = useRef(0)
-  const [isHeaderHidden, setIsHeaderHidden] = useState(false)
-  const [headerHeight, setHeaderHeight] = useState(0)
-  const headerRenameInputRef = useRef<HTMLInputElement | null>(null)
   // iPhone: this pane is card-white, so the shell's reserved status-bar inset
   // shows as a grey band above it. Ask for a paper-colored inset while we're
   // the active pane — and release it on unmount/deactivate, since document
@@ -262,7 +208,6 @@ function MarkdownTextDocumentRuntimeBlock({
     if (!isIosPhone || !active) return
     return claimPageTopInsetBlock('paper')
   }, [isIosPhone, active])
-  const manualSaveFeedbackTimeoutRef = useRef<number | null>(null)
   const excalidrawSceneRef = useRef<ParsedExcalidrawScene | null>(null)
   const excalidrawApiRef = useRef<ExcalidrawCanvasApiBlock | null>(null)
   const ignoreInitialExcalidrawChangeRef = useRef(true)
@@ -492,25 +437,6 @@ function MarkdownTextDocumentRuntimeBlock({
     markExcalidrawCrashStageBlock(path, 'editor_mounting')
   }, [isExcalidrawDoc, mode, path])
 
-  const triggerManualSaveFeedback = useCallback(() => {
-    if (manualSaveFeedbackTimeoutRef.current !== null) {
-      window.clearTimeout(manualSaveFeedbackTimeoutRef.current)
-    }
-    setManualSaveFeedbackVisible(true)
-    manualSaveFeedbackTimeoutRef.current = window.setTimeout(() => {
-      setManualSaveFeedbackVisible(false)
-      manualSaveFeedbackTimeoutRef.current = null
-    }, 1600)
-  }, [])
-
-  useEffect(() => {
-    return () => {
-      if (manualSaveFeedbackTimeoutRef.current !== null) {
-        window.clearTimeout(manualSaveFeedbackTimeoutRef.current)
-      }
-    }
-  }, [])
-
   useEffect(() => {
     return () => {
       if (excalidrawCrashMarkerClearTimeoutRef.current !== null) {
@@ -549,6 +475,11 @@ function MarkdownTextDocumentRuntimeBlock({
   ), [])
 
   const isEditing = mode === 'edit'
+  // HTML in a linked code folder is source to read, so it never runs as a page.
+  const isHtmlDoc = isHtmlDocumentPathBlock(path) && !isLinkedCodeDocumentPathBlock(path)
+  const { displayContent, viewMarkdown, pendingFullRender, scrollViewToHeading } = useDocumentReadingTextBlock({
+    path, content, isEditing, isExcalidrawDoc, isHtmlDoc, contentScrollRef,
+  })
 
   // Reading holds the display awake. Scoped to the *active*
   // document in *view* mode: editing already produces a steady stream of taps
@@ -623,65 +554,11 @@ function MarkdownTextDocumentRuntimeBlock({
   // the discoverable primary. Excalidraw/HTML docs keep explicit edit only.
   const livePreviewTextDoc = editorSettings.livePreviewSyntaxHiding && !isExcalidrawDoc && !isHtmlDocumentPathBlock(path)
   const longPressToEditActive = livePreviewTextDoc
+  const { pendingEditCaretHintRef, clearLongPressTimer, handleViewPointerDown, handleViewPointerMove } = useHoldToEditBlock({
+    enabled: longPressToEditActive && !loading && !error,
+    startEditing: () => startEditing(),
+  })
 
-  const pendingEditCaretHintRef = useRef<{ before: string; after: string } | null>(null)
-  const longPressTimerRef = useRef<number | null>(null)
-  const longPressStartRef = useRef<{ x: number; y: number } | null>(null)
-
-  const clearLongPressTimer = () => {
-    if (longPressTimerRef.current !== null) {
-      window.clearTimeout(longPressTimerRef.current)
-      longPressTimerRef.current = null
-    }
-    longPressStartRef.current = null
-  }
-
-  const captureCaretHintAtPoint = (ownerDocument: Document, x: number, y: number) => {
-    pendingEditCaretHintRef.current = null
-    const doc = ownerDocument as Document & {
-      caretRangeFromPoint?: (px: number, py: number) => Range | null
-    }
-    const range = doc.caretRangeFromPoint?.(x, y)
-    const node = range?.startContainer
-    if (range && node && node.nodeType === Node.TEXT_NODE) {
-      const text = node.textContent ?? ''
-      const offset = range.startOffset
-      pendingEditCaretHintRef.current = {
-        before: text.slice(Math.max(0, offset - 24), offset),
-        after: text.slice(offset, offset + 32),
-      }
-    }
-  }
-
-  const handleViewPointerDown = (event: React.PointerEvent<HTMLElement>) => {
-    if (!longPressToEditActive || loading || !!error) return
-    // Primary button / touch / pen only — never right-click or secondary.
-    if (event.button !== 0) return
-    const target = event.target as HTMLElement
-    if (target.closest('a,button,input,textarea,select,summary,[role="button"],img,video,audio')) return
-    const ownerDocument = event.currentTarget.ownerDocument
-    const { clientX, clientY } = event
-    longPressStartRef.current = { x: clientX, y: clientY }
-    longPressTimerRef.current = window.setTimeout(() => {
-      longPressTimerRef.current = null
-      // If the hold turned into a text selection, respect that — don't hijack.
-      const selection = ownerDocument.getSelection?.()
-      if (selection && !selection.isCollapsed) { longPressStartRef.current = null; return }
-      captureCaretHintAtPoint(ownerDocument, clientX, clientY)
-      startEditing()
-    }, 450)
-  }
-
-  const handleViewPointerMove = (event: React.PointerEvent<HTMLElement>) => {
-    const start = longPressStartRef.current
-    if (!start) return
-    // Any real movement means scrolling or selecting, not a long-press.
-    if (Math.abs(event.clientX - start.x) > 10 || Math.abs(event.clientY - start.y) > 10) {
-      clearLongPressTimer()
-    }
-  }
-  // HTML in a linked code folder is source to read, so it never runs as a page.
-  const isHtmlDoc = isHtmlDocumentPathBlock(path) && !isLinkedCodeDocumentPathBlock(path)
   // Code files (.ts/.py/.json/…) are read/edited as code, never as markdown —
   // the prose renderer wraps comments/imports as paragraphs. In view mode they
   // get a read-only syntax-highlighted CM6 surface instead of ReactMarkdown.
@@ -707,107 +584,18 @@ function MarkdownTextDocumentRuntimeBlock({
     && !isHtmlDoc
     && /\.md$/i.test(path)
     && !/\.excalidraw\.md$/i.test(path)
-  const effectiveTopBarHidden = topBarHiddenProp !== undefined ? topBarHiddenProp : topBarHiddenInViewMode
-  const hideTopBarInView = !isEditing && effectiveTopBarHidden
+  const hideTopBarInView = !isEditing && topBarHidden
   const headerPeek = useHeaderPeekBlock(hideTopBarInView)
+  const { chromeContainerRef, headerHeight, isHeaderHidden, setIsHeaderHidden, hideHeaderOnScroll } = useDocumentHeaderHidingBlock({
+    hideTopBarInView, showMeta, isEditing, isIosPhone,
+  })
 
-  // Find-in-note — one bar, both modes, two sources. The vault search words
-  // (explorer filter, ⌘K) light up on their own; ⌘F opens the bar to type,
-  // which overrides them for this note. Reading mode paints with
-  // useNoteFindInViewBlock, edit mode with the editor's findMatchLayerBlock;
-  // both use the same matcher, so they light the same text.
-  // Highlights belong to the note, not to focus: a background tab keeps its
-  // matches (and your place among them) so switching back doesn't re-scan and
-  // jump. Only the bar and the keys follow the active note.
   const findCapable = !isExcalidrawDoc && !isHtmlDoc && !isCodeDoc
-  const findEligible = active && findCapable
-  useEffect(() => { setFindText(null) }, [searchWords])
-  const findQuery = useMemo(
-    () => (findText !== null ? literalFindQueryBlock(findText) : wordsFindQueryBlock(searchWords)),
-    [findText, searchWords],
-  )
-  const findBarOpen = findEligible && (findText !== null || searchWords.length > 0)
-  const openFind = useCallback(() => {
-    setFindText(prev => prev ?? searchWords.join(' '))
-    setFindFocusKey(key => key + 1)
-  }, [searchWords])
-  const closeFind = useCallback(() => {
-    setFindText(null)
-    if (searchWords.length > 0) setSearchHighlightQueryBlock(null)
-  }, [searchWords])
-  const bodyEditorRef = useRef<MarkdownRichEditorBlockHandle | null>(null)
-  // The bar floats just under the sticky chrome (header + the reading view's
-  // Contents strip), so it never sits on the toolbar or across the strip's rule.
-  const [viewerStripHeight, setViewerStripHeight] = useState(0)
-  useEffect(() => {
-    const el = viewerStripRef.current
-    if (!el || isEditing) {
-      setViewerStripHeight(0)
-      return
-    }
-    const measure = () => setViewerStripHeight(el.offsetHeight)
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [isEditing, loading, findBarOpen])
-  const findBarTop = (isHeaderHidden ? 0 : headerHeight) + viewerStripHeight + 10
-  const [editFindMatches, setEditFindMatches] = useState<{ count: number; current: number } | null>(null)
-  // The editor reports on every edit while find is on; only re-render the
-  // note when the count or position actually moved.
-  const reportEditFindMatches = useCallback((next: { count: number; current: number }) => {
-    setEditFindMatches(prev => (prev && prev.count === next.count && prev.current === next.current ? prev : next))
-  }, [])
-  useEffect(() => { if (!findQuery) setEditFindMatches(null) }, [findQuery])
-  const viewFind = useNoteFindInViewBlock(findCapable && !isEditing, findQuery)
-  /* The prose element, for the highlight layer. Find-in-view takes the same
-     element through a callback ref, so one stable callback feeds both. */
-  const readingTextRef = useRef<HTMLElement | null>(null)
-  const viewFindRef = viewFind.ref
-  const setReadingTextElement = useCallback((element: HTMLElement | null) => {
-    readingTextRef.current = element
-    viewFindRef(element)
-  }, [viewFindRef])
-  const findMatches = isEditing ? editFindMatches : viewFind.matches
-  const stepViewFind = viewFind.step
-  const stepFind = useCallback((direction: 1 | -1) => {
-    if (isEditing) bodyEditorRef.current?.stepFind(direction)
-    else stepViewFind(direction)
-  }, [isEditing, stepViewFind])
-  // Reading mode: ⌘F / ⌘G / ⇧⌘G here (edit mode: the editor's own keymap).
-  useEffect(() => {
-    if (!findEligible || isEditing) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.altKey) return
-      const key = event.key.toLowerCase()
-      if (key === 'f') {
-        event.preventDefault()
-        openFind()
-      } else if (key === 'g' && findBarOpen) {
-        event.preventDefault()
-        stepFind(event.shiftKey ? -1 : 1)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [findBarOpen, findEligible, isEditing, openFind, stepFind])
+  const {
+    searchWords, findText, setFindText, findFocusKey, findQuery, findBarOpen, findBarTop, findMatches, openFind, closeFind,
+    stepFind, bodyEditorRef, viewerStripRef, readingTextRef, setReadingTextElement, reportEditFindMatches,
+  } = useNoteFindBarBlock({ active, findCapable, isEditing, loading, headerRoom: isHeaderHidden ? 0 : headerHeight })
 
-  useEffect(() => {
-    const el = chromeContainerRef.current
-    if (!el) {
-      setHeaderHeight(0)
-      return
-    }
-    if (hideTopBarInView) {
-      setHeaderHeight(0)
-      return
-    }
-    const measure = () => setHeaderHeight(el.offsetHeight)
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [hideTopBarInView, showMeta, isEditing, isIosPhone])
   const hasTextChanges = isEditing && content !== null && draft !== content
   const hasChanges = isExcalidrawDoc ? (isEditing && hasExcalidrawChanges) : hasTextChanges
 
@@ -849,264 +637,20 @@ function MarkdownTextDocumentRuntimeBlock({
     const session = sessionTelemetry.sessions.find(s => s.files.has(rel) || s.files.has(path))
     return { kind, topic: session?.topic ?? '' }
   }, [path, sessionTelemetry])
-  const displayContent = useMemo(
-    () => {
-      if (content === null) return ''
-      const stripped = stripFrontmatter(content)
-      // A note drawn on in New Note keeps its canvas as a fenced JSON block;
-      // the reader shows the prose and never that raw payload.
-      return parseNoteCanvasBlock(stripped).bodyWithoutCanvas
-    },
-    [content],
-  )
-  const { frontmatter: draftFrontmatter, body: displayDraft } = useMemo(
-    () => splitFrontmatter(draft),
-    [draft],
-  )
-  const viewerTableOfContents = useMemo(
-    () => (isHtmlDoc ? [] : parseMarkdownTableOfContentsBlock(displayContent)),
-    [displayContent, isHtmlDoc],
-  )
-  const viewerSectionRows = useMemo(
-    () => buildMarkdownSectionRowsBlock(viewerTableOfContents),
-    [viewerTableOfContents],
-  )
-  const numberViewerHeadings = useMemo(
-    () => shouldNumberMarkdownHeadingsBlock(viewerSectionRows),
-    [viewerSectionRows],
-  )
-  // After every render, not on a dependency list: the markdown re-renders for
-  // reasons of its own (a new renderer, a new text) and may then hand back
-  // fresh heading elements.
-  useLayoutEffect(() => {
-    const root = contentScrollRef.current?.querySelector('[data-markdown-nav-root]')
-    if (root) tagMarkdownHeadingElementsBlock(root, viewerSectionRows, numberViewerHeadings)
-  })
-  // Both of these parse YAML, and `draft` changes on every keystroke: keyed on
-  // the properties alone, typing in the body runs neither.
-  const propertiesText = isEditing ? draft : (content ?? '')
-  const frontmatterMetaSource = useMemo(() => frontmatterSourceBlock(propertiesText), [propertiesText])
-  const frontmatterMeta = useMemo(
-    () => buildFrontmatterMetaState(frontmatterMetaSource),
-    [frontmatterMetaSource],
-  )
-  const memorizedSessions = useMemo(
-    () => readMemorizedSessions(frontmatterMetaSource),
-    [frontmatterMetaSource],
-  )
+  const {
+    draftFrontmatter, displayDraft, frontmatterMeta, memorizedSessions, setDraftFrontmatterYaml, handleApplyStewardSuggestion,
+  } = useDocumentPropertiesBlock({ content, draft, isEditing, setDraft })
   const excalidrawEditorContent = useMemo(
     () => (draft || content || ''),
     [content, draft],
   )
-  const setDraftFrontmatterYaml = useCallback((nextYamlText: string) => {
-    setDraft((current) => {
-      const { body } = splitFrontmatter(current)
-      const nextFrontmatter = yamlTextToFrontmatterBlock(nextYamlText)
-      return `${nextFrontmatter}${body}`
-    })
-  }, [])
-
-  useEffect(() => {
-    setFilenameDraft(filename)
-    setRenameError(null)
-    setRenaming(false)
-    setIsHeaderRenameActive(false)
-  }, [filename])
-
-  useEffect(() => {
-    if (isEditing) return
-    setIsHeaderRenameActive(false)
-  }, [isEditing])
-
-  useEffect(() => {
-    if (!isHeaderRenameActive) return
-    const input = headerRenameInputRef.current
-    if (!input) return
-    input.focus()
-    input.select()
-  }, [isHeaderRenameActive])
-  const applyStewardSuggestionToDraft = useCallback((suggestion: StewardMetadataSuggestion) => {
-    setDraft((current) => {
-      const { frontmatter, body } = splitFrontmatter(current)
-      const next = parseFrontmatterObject(frontmatter)
-      const now = new Date().toISOString()
-      const summary = suggestion.summary.trim()
-      const suggestionParent = suggestion.suggestedIdeaKey || suggestion.suggestedEpicKey
-      const tags = suggestion.tags.map(tag => tag.trim()).filter(Boolean)
-
-      next.tags = tags
-      next.ai_summary = summary
-      next.ai_generated = true
-      next.last_ai_update = now
-      next.updated_at = now
-      const existingDescription = typeof next.description === 'string' ? next.description.trim() : ''
-      if (!existingDescription && summary) next.description = summary
-
-      const rawAiSuggestions = next.ai_suggestions
-      const aiSuggestions = (
-        rawAiSuggestions && typeof rawAiSuggestions === 'object' && !Array.isArray(rawAiSuggestions)
-          ? { ...(rawAiSuggestions as Record<string, unknown>) }
-          : {}
-      )
-      const related = Array.isArray(aiSuggestions.related)
-        ? [...aiSuggestions.related]
-        : []
-      const relatedMap = new Map<string, { key: string; reason: string; score: number }>()
-      for (const entry of related) {
-        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue
-        const key = typeof (entry as Record<string, unknown>).key === 'string'
-          ? String((entry as Record<string, unknown>).key).trim()
-          : ''
-        if (!key) continue
-        const reason = typeof (entry as Record<string, unknown>).reason === 'string'
-          ? String((entry as Record<string, unknown>).reason)
-          : 'Suggested related context'
-        const scoreRaw = (entry as Record<string, unknown>).score
-        const score = typeof scoreRaw === 'number' ? scoreRaw : 0.5
-        relatedMap.set(key, { key, reason, score })
-      }
-      if (suggestion.suggestedEpicKey) {
-        relatedMap.set(suggestion.suggestedEpicKey, {
-          key: suggestion.suggestedEpicKey,
-          reason: 'Suggested epic context',
-          score: 0.6,
-        })
-      }
-      if (suggestion.suggestedIdeaKey) {
-        relatedMap.set(suggestion.suggestedIdeaKey, {
-          key: suggestion.suggestedIdeaKey,
-          reason: 'Suggested idea context',
-          score: 0.8,
-        })
-      }
-
-      aiSuggestions.related = [...relatedMap.values()]
-      if (suggestionParent) {
-        aiSuggestions.suggested_move = { parent: suggestionParent }
-      } else {
-        delete aiSuggestions.suggested_move
-      }
-      next.ai_suggestions = aiSuggestions
-
-      return `${frontmatterObjectToBlock(next)}${body}`
-    })
-  }, [])
-  const handleApplyStewardSuggestion = useCallback(async (suggestion: StewardMetadataSuggestion) => {
-    if (frontmatterMeta.parseError) {
-      throw new Error('Fix YAML parse errors before accepting this purpose proposal.')
-    }
-    applyStewardSuggestionToDraft(suggestion)
-  }, [applyStewardSuggestionToDraft, frontmatterMeta.parseError])
+  const {
+    filenameDraft, setFilenameDraft, isHeaderRenameActive, setIsHeaderRenameActive,
+    renaming, renameError, setRenameError, headerRenameInputRef, commitHeaderRename, startHeaderRename,
+  } = useDocumentRenameBlock({ path, filename, isEditing, canRenameInHeader, saveAll, onOpenPath, onOpenPathForEdit })
   // Fences an optional module draws (markdownFenceRendererBlock); a module loading redraws them.
   useEffect(() => { ensureMarkdownFenceRenderersBlock() }, [])
   const { markdownRemarkPlugins, markdownRehypePlugins, renderedViewMarkdown, shouldRelaxWhitespacePreservation, linkPreview, markdownComponents } = useMarkdownViewRenderingBlock({ editorSettings, openLinkedPath, path, setNavigationError, viewMarkdown })
-
-  const scrollViewToHeading = useCallback(async (heading: MarkdownTableOfContentsItemBlock) => {
-    if (pendingFullRender) {
-      setViewMarkdown(displayContent)
-      setPendingFullRender(false)
-      await yieldToNextFrame()
-      await yieldToNextFrame()
-    }
-
-    const container = contentScrollRef.current
-    const headingElements = container
-      ? Array.from(container.querySelectorAll<HTMLElement>('[data-markdown-heading-id]'))
-      : Array.from(document.querySelectorAll<HTMLElement>('[data-markdown-heading-id]'))
-    const target = headingElements.find((element) => element.dataset.markdownHeadingId === heading.id)
-    if (!target) return
-    // Land the heading ~1/3 down the viewport (near-center, slightly high) to
-    // match the mini-nav rail's landing so the two outline panels behave alike.
-    if (container) {
-      const containerRect = container.getBoundingClientRect()
-      const targetRect = target.getBoundingClientRect()
-      const offsetTop = targetRect.top - containerRect.top + container.scrollTop
-      const max = Math.max(container.scrollHeight - container.clientHeight, 0)
-      const top = Math.max(0, Math.min(max, offsetTop - container.clientHeight / 3))
-      container.scrollTo({ top, behavior: 'smooth' })
-    } else {
-      const top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - window.innerHeight / 3)
-      window.scrollTo({ top, behavior: 'smooth' })
-    }
-  }, [displayContent, pendingFullRender])
-
-  useEffect(() => {
-    if (!hasChanges || !manualSaveFeedbackVisible) return
-    setManualSaveFeedbackVisible(false)
-  }, [hasChanges, manualSaveFeedbackVisible])
-
-  useEffect(() => {
-    if (content === null) {
-      setMeta(null)
-      return
-    }
-
-    // Prefer YAML frontmatter dates (e.g. obsidian `created_at`/`updated_at`) over
-    // fs stats — on iCloud/cloud-mirrored vaults birthtime and mtime are often equal.
-    const resolved = resolveFrontmatterDatesBlock(content, {
-      ctimeSeconds: baseCtime,
-      mtimeSeconds: baseMtime,
-    })
-    const createdLabel = resolved.created ? resolved.created.toLocaleString() : formatUnixTimestampForMeta(baseCtime)
-    const updatedLabel = resolved.updated ? resolved.updated.toLocaleString() : formatUnixTimestampForMeta(baseMtime)
-
-    setMeta({
-      lines: null,
-      words: null,
-      headings: null,
-      size: formatBytes(sizeBytes),
-      createdAt: createdLabel,
-      updatedAt: updatedLabel,
-    })
-
-    if (!showMeta) return
-
-    let cancelled = false
-    const cancelDeferred = scheduleDeferredWork(() => {
-      if (cancelled) return
-      setMeta({
-        lines: content.split('\n').length,
-        words: content.split(/\s+/).filter(Boolean).length,
-        headings: (content.match(/^#{1,6}\s/gm) || []).length,
-        size: formatBytes(sizeBytes),
-        createdAt: createdLabel,
-        updatedAt: updatedLabel,
-      })
-    })
-
-    return () => {
-      cancelled = true
-      cancelDeferred()
-    }
-  }, [baseCtime, baseMtime, content, showMeta, sizeBytes])
-
-  useEffect(() => {
-    if (content === null || isEditing || isExcalidrawDoc || isHtmlDoc) {
-      setPendingFullRender(false)
-      setViewMarkdown(displayContent)
-      return
-    }
-
-    if (displayContent.length <= DEFERRED_RENDER_CHARS) {
-      setPendingFullRender(false)
-      setViewMarkdown(displayContent)
-      return
-    }
-
-    let cancelled = false
-    setViewMarkdown(displayContent.slice(0, DEFERRED_RENDER_CHARS))
-    setPendingFullRender(true)
-    const cancelDeferred = scheduleDeferredWork(() => {
-      if (cancelled) return
-      setViewMarkdown(displayContent)
-      setPendingFullRender(false)
-    })
-
-    return () => {
-      cancelled = true
-      cancelDeferred()
-    }
-  }, [content, displayContent, isEditing, isExcalidrawDoc, isHtmlDoc, path])
 
   const handleExcalidrawSceneChange = useCallback((scene: ParsedExcalidrawScene) => {
     if (!isIosSurface) {
@@ -1318,9 +862,8 @@ function MarkdownTextDocumentRuntimeBlock({
     if (baseMtime === null) return
     if (!isExcalidrawDoc) {
       setSaving(true)
-      const didSave = await saveAll()
+      await saveAll()
       setSaving(false)
-      if (didSave) triggerManualSaveFeedback()
       return
     }
     if (!hasChanges) return
@@ -1434,46 +977,9 @@ function MarkdownTextDocumentRuntimeBlock({
     } finally {
       setSaving(false)
     }
-    if (didSave) {
-      excalidrawSaveOkRef.current = true
-      triggerManualSaveFeedback()
-    }
+    if (didSave) excalidrawSaveOkRef.current = true
   }
   handleSaveRef.current = handleSave
-
-  const commitHeaderRename = useCallback(async () => {
-    if (!isEditing || !canRenameInHeader || renaming) return
-    const nextName = filenameDraft.trim()
-    if (!nextName || nextName === filename) {
-      setFilenameDraft(filename)
-      setIsHeaderRenameActive(false)
-      return
-    }
-
-    setRenaming(true)
-    setRenameError(null)
-    try {
-      if (!(await saveAll())) throw new Error('Not renamed: this note could not be saved first.')
-      const nextPath = await renameVaultPathOrch(path, nextName)
-      setFilenameDraft(nextPath.split('/').pop() || nextPath)
-      setIsHeaderRenameActive(false)
-      dispatchGlobalSyncRefreshBlock({ source: 'unknown', requestedAt: Date.now(), vaultSyncAttempted: false, vaultSyncSucceeded: false })
-      if (onOpenPathForEdit) onOpenPathForEdit(nextPath)
-      else if (onOpenPath) onOpenPath(nextPath)
-    } catch (err) {
-      setFilenameDraft(filename)
-      setRenameError(err instanceof Error ? err.message : 'Failed to rename file')
-    } finally {
-      setRenaming(false)
-    }
-  }, [canRenameInHeader, filename, filenameDraft, isEditing, onOpenPath, onOpenPathForEdit, path, renaming, saveAll])
-
-  const startHeaderRename = useCallback(() => {
-    if (!isEditing || !canRenameInHeader || renaming) return
-    setFilenameDraft(filename)
-    setRenameError(null)
-    setIsHeaderRenameActive(true)
-  }, [canRenameInHeader, filename, isEditing, renaming])
 
   useEffect(() => {
     if (!isEditing || isExcalidrawDoc || loading || error || baseMtime === null) return
@@ -1578,24 +1084,7 @@ function MarkdownTextDocumentRuntimeBlock({
         )}
         <div
           ref={contentScrollRef}
-          onScroll={(e) => {
-            // Direction with hysteresis, as the PDF reader does it: hide after a
-            // deliberate 24px run down, reveal after 12px up. A per-event flip
-            // toggled on trackpad jitter and momentum tails.
-            const top = (e.target as HTMLDivElement).scrollTop
-            const delta = top - lastScrollTopRef.current
-            lastScrollTopRef.current = top
-            if (delta === 0) return
-            if (top <= 4) {
-              scrollRunRef.current = 0
-              setIsHeaderHidden(false)
-              return
-            }
-            const run = scrollRunRef.current
-            scrollRunRef.current = Math.sign(delta) === Math.sign(run) ? run + delta : delta
-            if (scrollRunRef.current >= 24) setIsHeaderHidden(true)
-            else if (scrollRunRef.current <= -12) setIsHeaderHidden(false)
-          }}
+          onScroll={hideHeaderOnScroll}
           className={cn(
             'relative h-full min-h-0 p-0',
             // overflow-x must be pinned: overflow-y-auto alone computes

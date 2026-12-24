@@ -4,6 +4,7 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import ExplorerFolderIconBlock from '@/components/lego_blocks/units/ExplorerFolderIconBlock'
 import ExplorerNumberBlock from '@/components/lego_blocks/units/ExplorerNumberBlock'
 import { guideDepthsBlock, guidedFoldersBlock, numberedFolderBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
+import { useFileTreeKeysBlock } from '@/components/lego_blocks/hooks/shared/useFileTreeKeysBlock'
 import { useRevealOpenedFileBlock } from '@/components/lego_blocks/hooks/shared/useRevealOpenedFileBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -1268,6 +1269,10 @@ function VaultExplorerBlockInner({
             <button
               key={`folder-${folderPath}`}
               type="button"
+              role="treeitem"
+              tabIndex={-1}
+              aria-level={depth + 1}
+              aria-expanded={expanded}
               draggable={canDragFolders}
               onDragStart={event => {
                 if (!canDragFolders) return
@@ -1282,13 +1287,6 @@ function VaultExplorerBlockInner({
               onDrop={canDropOnRows ? (event => {
                 void handleDropOnTarget(event, folderPath)
               }) : undefined}
-              onKeyDown={event => {
-                if (event.key === 'Enter' && selectedFolderPath === folderPath) {
-                  event.preventDefault()
-                  event.stopPropagation()
-                  beginInlineRename(folderPath, 'folder')
-                }
-              }}
               onContextMenu={event => openContextMenu(event, folderPath, 'folder')}
               onPointerDown={event => handleRowPointerDown(event, folderPath, 'folder')}
               onPointerMove={handleRowPointerMove}
@@ -1486,6 +1484,10 @@ function VaultExplorerBlockInner({
               key={`file-${filePath}`}
               title={row.pinned ? PINNED_MAP_TOOLTIP : undefined}
               type="button"
+              role="treeitem"
+              tabIndex={-1}
+              aria-level={depth + 1}
+              aria-selected={isSelected}
               draggable={canDragFiles}
               onDragStart={event => {
                 if (!canDragFiles) return
@@ -1500,13 +1502,6 @@ function VaultExplorerBlockInner({
               onDrop={canDropOnRows ? (event => {
                 void handleDropOnTarget(event, getParentPath(filePath), filePath)
               }) : undefined}
-              onKeyDown={event => {
-                if (event.key === 'Enter' && isSelected) {
-                  event.preventDefault()
-                  event.stopPropagation()
-                  beginInlineRename(filePath, 'file')
-                }
-              }}
               onContextMenu={event => openContextMenu(event, filePath, 'file')}
               onPointerDown={event => handleRowPointerDown(event, filePath, 'file')}
               onPointerMove={handleRowPointerMove}
@@ -1632,6 +1627,7 @@ function VaultExplorerBlockInner({
 
     return rows
   }, [filterActive, renderPath, rootNode.loaded, rootNode.loading, searchRanking])
+  const { treeProps, wantedPath } = useFileTreeKeysBlock({ rows: treeContent, selectedPaths: [selectedFilePath, selectedFolderPath], onToggle: toggleFolder, onRename: beginInlineRename })
 
   const notebookContent = useMemo(() => {
     if (viewMode !== 'grid') return null
@@ -2083,8 +2079,8 @@ function VaultExplorerBlockInner({
         {viewMode === 'grid'
           ? notebookContent
           : (
-            <div className={cn(viewMode === 'compact' && 'ltm-explorer-compact')}>
-              {Array.isArray(treeContent) ? <WindowedRowsBlock rows={treeContent} keepPaths={[selectedFilePath, selectedFolderPath, inlineRename?.path, pendingRename?.path, dropOverPath]} /> : treeContent}
+            <div {...(Array.isArray(treeContent) && treeProps)} className={cn(viewMode === 'compact' && 'ltm-explorer-compact')}>
+              {Array.isArray(treeContent) ? <WindowedRowsBlock rows={treeContent} keepPaths={[selectedFilePath, selectedFolderPath, inlineRename?.path, pendingRename?.path, dropOverPath, wantedPath]} /> : treeContent}
             </div>
           )}
       </div>

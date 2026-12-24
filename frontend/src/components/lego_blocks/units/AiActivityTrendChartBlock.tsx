@@ -213,6 +213,7 @@ export default function AiActivityTrendChartBlock({
         >
           <ComposedChart
             data={dataWithAnchor}
+            aria-label="AI activity by day. The arrow keys move along it."
             margin={{ top: 8, right: CHART_GUTTER_PX, bottom: 0, left: 0 }}
             onClick={evt => {
               if (!onSelectDate) return

@@ -155,7 +155,7 @@ function markerIndentInList(lines: string[], start: number, end: number): string
   return ' '.repeat(Math.min(leadingSpaces(lines[prevIndex]), leadingSpaces(next)))
 }
 
-type HastNodeBlock = { type: string; tagName?: string; value?: string; children?: HastNodeBlock[] }
+type HastNodeBlock = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNodeBlock[] }
 const BLOCK_TAGS = new Set(['p', 'ul', 'ol', 'pre', 'blockquote', 'table', 'div', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
 const isBlockNode = (node: HastNodeBlock | undefined) => node?.type === 'element' && BLOCK_TAGS.has(node.tagName ?? '')
 /** Containers whose only text children are the "\n" between their rows/items. */
@@ -182,6 +182,20 @@ export function rehypeTrimBlockWhitespaceBlock() {
       ))
     }
     node.children.forEach(visit)
+  }
+  return (tree: HastNodeBlock) => visit(tree)
+}
+
+/** Rehype plugin: a task's box is called by the task's own words. Without them a screen reader says only "tick box". */
+export function rehypeNameTaskBoxesBlock() {
+  const wordsOf = (node: HastNodeBlock): string => (node.type === 'text' ? node.value ?? '' : node.tagName === 'ul' || node.tagName === 'ol' ? '' : (node.children ?? []).map(wordsOf).join(''))
+  const visit = (node: HastNodeBlock) => {
+    if (node.tagName === 'li') {
+      const inside = (node.children ?? []).flatMap(child => (child.tagName === 'p' ? child.children ?? [] : [child]))
+      const box = inside.find(child => child.tagName === 'input')
+      if (box) box.properties = { ...box.properties, ariaLabel: wordsOf(node).replace(/\s+/g, ' ').trim() || 'Task' }
+    }
+    node.children?.forEach(visit)
   }
   return (tree: HastNodeBlock) => visit(tree)
 }

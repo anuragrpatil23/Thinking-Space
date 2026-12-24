@@ -8,8 +8,7 @@
  *
  * Logs nothing while disabled — safe to leave call sites in production paths.
  *
- * Three primitives:
- *   - perfMark(label): start a timer.
+ * Two primitives:
  *   - perfReport(label, lines): pretty-print a measurement block.
  *   - measureSettleMs(start): resolves when the DOM + Web Animations API
  *     have been quiet for `quietFrames` consecutive rAF frames, so callers
@@ -43,25 +42,11 @@ function readEnabled(): boolean {
 // Cached at module load so call sites don't pay for every check, but allow
 // runtime opt-in via the window flag (re-checked each call so DevTools toggle
 // works without a reload).
-let cachedEnabled = readEnabled()
+const cachedEnabled = readEnabled()
 
 export function perfTraceEnabled(): boolean {
   if (typeof window !== 'undefined' && window.__thinkspc_perfTrace === true) return true
   return cachedEnabled
-}
-
-/** Force-refresh the cached flag — call after toggling localStorage at runtime. */
-export function refreshPerfTraceEnabled(): void {
-  cachedEnabled = readEnabled()
-}
-
-export interface PerfMark {
-  label: string
-  startedAt: number
-}
-
-export function perfMark(label: string): PerfMark {
-  return { label, startedAt: performance.now() }
 }
 
 /** Pretty-print a labeled block of measurements. Right-aligns the durations. */

@@ -14,6 +14,15 @@
 const ATTRIBUTE = 'data-keyboard-nav'
 const MOVING_KEYS = new Set(['Tab', 'F6'])
 
+/** For a list whose arrow keys move the focus from row to row: without the ring nobody would see where it is. */
+export function showKeyboardFocusBlock(): void {
+  document.documentElement.setAttribute(ATTRIBUTE, '')
+}
+
+export function isMovingByKeyboardBlock(): boolean {
+  return document.documentElement.hasAttribute(ATTRIBUTE)
+}
+
 export function installKeyboardNavBlock(): void {
   const root = document.documentElement
   window.addEventListener('keydown', (event) => {

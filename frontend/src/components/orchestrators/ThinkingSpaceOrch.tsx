@@ -763,10 +763,6 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
     }
   }, [layout.keyboardVisible])
 
-  useEffect(() => {
-    setStorageItem(STORAGE_KEYS.thinkingSpaceExplorerCollapsed, explorerCollapsed ? '1' : '0')
-  }, [explorerCollapsed])
-
   /* Collapsing the nav is a reading posture: the document header goes with it,
      and comes back with the nav. The eye toggle still overrides either way, but
      only until the nav is toggled again — the nav sets the default afresh rather

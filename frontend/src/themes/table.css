@@ -1,10 +1,6 @@
 /* The shared table (units/ui/DataTableBlock.tsx): what a class name cannot say. Every theme
    and accent is checked in tests/themeContrast.test.ts. */
 
-/* A line between rows is a row's border, and shows only where cells share theirs; the imported
-   obsidian-cupertino.css sets every table's apart. */
-:root table[data-shared-table] { border-collapse: collapse; }
-
 /* A pinned cell lies over its row's line, so in a table with one every cell draws the line itself. */
 table[data-pins] { --row-line: hsl(var(--border) / 0.7); }
 table[data-pins] > tbody > tr.border-t { border-top-width: 0; }
