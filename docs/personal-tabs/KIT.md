@@ -14,7 +14,7 @@ A tab imports from the five, `react`, `lucide-react` (icons) and its own folder.
 | Kit | For | Page |
 |---|---|---|
 | **UIKit** | what is on screen | [the tab itself](kit/uikit-tab.md), [pages and panels](kit/uikit-pages.md), [buttons and typing](kit/uikit-buttons.md), [asking and floating](kit/uikit-asking.md), [labels, colours and icons](kit/uikit-labels.md), [loading, empty, failed and done](kit/uikit-states.md), [numbers and days in words](kit/uikit-words.md) |
-| | tables, lists, days, numbers, charts | [uikit-tables.md](kit/uikit-tables.md); when a table must do more than show, sort and open its rows: [uikit-table-more.md](kit/uikit-table-more.md); results, with how sure they are: [uikit-results.md](kit/uikit-results.md) |
+| | tables, lists, days, numbers, charts | [uikit-tables.md](kit/uikit-tables.md); when a table must do more than show, sort and open its rows: [uikit-table-more.md](kit/uikit-table-more.md); [charts](kit/uikit-charts.md); results, with how sure they are: [uikit-results.md](kit/uikit-results.md) |
 | | boards: cards in columns, or a canvas | [uikit-boards.md](kit/uikit-boards.md) |
 | **DataKit** | what the tab keeps: records, logs, settings, files, SQL, finding notes | [datakit.md](kit/datakit.md) |
 | **DocumentKit** | notes, handwriting, PDFs, spreadsheets, zips | [documentkit.md](kit/documentkit.md) |
@@ -131,12 +131,12 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show things by date | `CalendarMonthBlock` |
 | show what happened, in order | `TimelineBlock` |
 | show when things happened, month by month | `MonthStripBlock` |
-| put the page's answer in a few numbers | `SummaryPanelBlock` in the page's `aside` |
+| put the answer in a few numbers | `SummaryPanelBlock` in the page's `aside` |
 | show facts about one thing | `SummaryPanelBlock`; one: `WorkspaceFactRowBlock` |
 | show one important number | a `StatCellBlock`; with facts under it, `SummaryPanelBlock` and its `value` |
-| show two to four figures across the top of a page | `StatCellBlock`s in a `StatStripBlock` |
-| show a number over time | `ChartBlock` (`kind="line"`) |
-| show bars against a line, a target range, "today", a bar per gain or loss | `ChartBlock`: a series' `draw`, `colorOf`, `valueLabel`; `marks` |
+| show 2 to 4 figures across a page | `StatCellBlock`s in a `StatStripBlock` |
+| show a number over time | `ChartBlock` |
+| show bars against a line, a target range, "today", gains and losses | `ChartBlock`: a series' `draw`, `colorOf`, `valueLabel`; `marks`, `edge`, `strip` |
 | show results: runs, intervals, a baseline, a fit, a log scale | `ScienceChartBlock` ([its page](kit/uikit-results.md)) |
 | show shares of one whole | `DonutChartBlock` |
 | name what a chart draws, in a heading of your own | `ChartLegendBlock` |

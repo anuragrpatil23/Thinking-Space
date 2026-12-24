@@ -74,33 +74,7 @@ Posts with who, when and what: messages, a discussion, what AI sessions said to 
 | `SummaryPanelBlock` | The page's answer in a few numbers (in `aside`), or the facts about one thing. `label`, optional large `value` and `note`, then `rows` (`SummaryRowBlock[]`: `label, value, sub, tone, divided`). A row with an empty value is left out. | More than about six rows. |
 | `StatStripBlock` + `StatCellBlock` | Two to four numbers across the top of a page: one panel, a part for each. A cell takes `label`, `value`, `beside` ("below its high"), `sub`, `tone`, or `children` in place of the number. A `StatCellBlock` also stands alone beside the thing it is about. | More than four: then none reads as important. Facts about one thing: `SummaryPanelBlock`. |
 | `StatBlock`, `StatRowBlock` | The older headline numbers, each on a card of its own (`trend` is a `StatTrendBlock`). They keep working. | Anything new: `StatStripBlock`. |
-| `ChartBlock` | A number over time (`line`), amounts across a few things or per period (`bar`), one total over time (`area`). Up to six series (`ChartSeriesBlock[]`; more if each has its own `color`), one scale. `band` shades a range to stay out of ("under 80%"), `yDomain` fixes the scale (0 to 100 for a percentage), `gaps` leaves a missing point as a break instead of joining across it. Show the same numbers as a table too. Everything else is in [What the chart can do](#what-the-chart-can-do). | One number, or two measures in different units (two charts). |
+| `ChartBlock` | A number over time (`line`), amounts across a few things or per period (`bar`), one total over time (`area`). Up to six series (`ChartSeriesBlock[]`; more if each has its own `color`), one scale. `band` shades a range to stay out of ("under 80%"), `yDomain` fixes the scale (0 to 100 for a percentage), `gaps` leaves a missing point as a break instead of joining across it. Show the same numbers as a table too. Everything else is in [What the chart can do](uikit-charts.md). | One number, or two measures in different units (two charts). |
 | `ChartLegendBlock` | The key to a `bare` chart, in your own heading. `items` (`ChartLegendItemBlock[]`: `label`, `color`, `mark`: `dot`, `square`, `diamond`, `line`, `dashed`, `dotted`). | A chart with its own legend. |
 | `DonutChartBlock` | Shares of one whole, its point written in the hole (`children`). `slices` (`DonutSliceBlock[]`: `key, label, value, color, opacity`), `labelOf` names the large ones (one that would print over a larger one is left out), `onPick`, `inner` / `outer`, size by `className`. Put a list with every figure beside it. | Change over time; parts of nearly equal size (bars). |
 | `SparklineBlock` | A trend beside a number (`zero`: a gain or loss; `onPoint`: one pointed at): a `StatCellBlock`'s `beside` (not its `children`), or a table cell. | Reading exact values. |
-
-### What the chart can do
-
-A chart names itself to a screen reader from its series' labels and its first and last point, so give each series a `label` that says what it is. The arrow keys move along it and Enter does what a click does (`onPick`). A ring is one picture with every slice in its name: what `onPick` opens must be in a list beside it too.
-
-On `ChartBlock`, beyond `kind`, `data`, `xKey` and `series`:
-
-| To… | Use |
-|---|---|
-| mix bars, lines and points | `draw` on a series |
-| show what is expected or compared against | `dash` (`dashed`, `dotted`), a thinner `width`, `opacity` |
-| show something that holds until it changes | `shape: 'step'` |
-| colour each bar by what it is, or light the one picked | `colorOf`, `opacityOf` |
-| write the amounts on the bars | `valueLabel` |
-| pile parts into one bar | the same `stack` name on each, `round` on the top and bottom ones |
-| mark a day, an average, a target range or an act | `marks` (`ChartMarkBlock[]`: `kind` `line`, `area` or `dot`) |
-| place points by value, so a gap in time looks like one | `x={{ scale: 'time' }}` (or `'number'`) |
-| shorten the axis words | `y={{ format }}`, `formatXTitle` for the tooltip |
-| name many bars | `x={{ tilt: true }}` writes every label on a slant; `x={{ hide: true }}` when a chart right below has the same ones |
-| write a stack's total over it | a mark `{ kind: 'dot', x, y: total, size: 0, label }`, never a label on its top part, which goes astray where that part is empty |
-| fill parts of one sum as areas | `solid` on each series, their amounts added up beforehand, the largest first |
-| say more on hover, empty points too | `tooltip` |
-| go somewhere on a click | `onPick` |
-| draw it in a panel of your own | `bare`, with a `ChartLegendBlock`; `height="fill"` |
-
-A colour is one value or a `ChartColorBlock` with one for each mode.

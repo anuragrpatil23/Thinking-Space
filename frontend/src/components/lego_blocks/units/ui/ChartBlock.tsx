@@ -69,15 +69,53 @@ export type ChartMarkBlock =
   | ChartMarkLookBlock & { kind: 'line'; x?: string | number; y?: number }
   | ChartMarkLookBlock & { kind: 'area'; x?: [string | number, string | number]; y?: [number, number]; /** Draws its edge too. */ edge?: boolean; edgeOpacity?: number; /** Off the scale: stretch the scale to show it, or cut it off there. */ overflow?: 'extend' | 'hide' }
   /** Its `label` stands over it; with `size: 0` only the words do (a stack's total). */
-  | ChartMarkLookBlock & { kind: 'dot'; x: string | number; y: number; size?: number }
+  | ChartMarkLookBlock & { kind: 'dot'; x: string | number; y: number; size?: number; /** A ring, not a full dot. */ hollow?: boolean }
+
+/** Words at the chart's right edge, level with an amount: the figure now, a target, a high. */
+export interface ChartEdgeBlock {
+  key?: string
+  y: number
+  /** The amount, as written. */
+  label: string
+  /** What it is, beside or under the amount; left out on a narrow chart. */
+  note?: string
+  color?: ChartColorBlock
+  /** The one that matters most: its amount on a ground of its colour. */
+  filled?: boolean
+  /** A fine line to it from this place on the bottom axis (the day of the high). */
+  from?: string | number
+}
+
+/** A row of small marks under the plot, each on its day: reports, meetings, anything that happened. */
+export interface ChartStripBlock {
+  /** One word at the left. */
+  label: string
+  items: ChartStripItemBlock[]
+}
+
+export interface ChartStripItemBlock {
+  x: string | number
+  /** One letter. */
+  mark: string
+  /** A few characters under it ("+16%"); left out when they would touch. */
+  note?: string
+  color?: ChartColorBlock
+  /** What it is, for a screen reader. */
+  name: string
+  /** What pointing at it says, in the kit's tooltip card. */
+  tip?: ReactNode
+}
 
 export interface ChartXAxisBlock {
   /** `names`: one place per row, evenly spaced (days in a row, tickers). `number` / `time`: placed by value, so gaps in time show as gaps. */
   scale?: 'names' | 'number' | 'time'
   domain?: [number, number]
   ticks?: number[]
-  /** With `names`: write every label (0), every second one (1), and so on. Left out, as many as fit. */
-  skip?: number
+  /**
+   * With `names`: write every label (0), every second one (1), and so on. Left out, as many as fit. `even`: as
+   * many as fit from the first on, evenly apart, for labels where the first of a year names it.
+   */
+  skip?: number | 'even'
   /** The least room between two labels. */
   minGap?: number
   /** Writes every label, on a slant: many bars with names. */
@@ -132,6 +170,9 @@ export interface ChartBlockProps<T extends object = ChartRowBlock> {
    */
   band?: { from: number; to: number; label: string }
   marks?: ChartMarkBlock[]
+  /** Words at the right edge. The first keep their place; one that would touch another makes way. */
+  edge?: ChartEdgeBlock[]
+  strip?: ChartStripBlock
   /** A fixed scale (a percentage from 0 to 100) instead of one fitted to the data. */
   yDomain?: [number, number]
   x?: ChartXAxisBlock

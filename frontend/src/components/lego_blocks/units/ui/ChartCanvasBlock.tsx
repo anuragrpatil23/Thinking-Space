@@ -1,5 +1,5 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
-import { useId, useRef, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import {
   Area,
   Bar,
@@ -21,6 +21,7 @@ import {
 } from 'recharts'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { ChartLegendBlock, type ChartBlockProps, type ChartColorBlock, type ChartMarkBlock, type ChartRowBlock, type ChartSeriesBlock } from '@/components/lego_blocks/units/ui/ChartBlock'
+import { CHART_NARROW_BLOCK, CHART_STRIP_HEIGHT_BLOCK, chartEdgeWidthBlock, ChartEdgeWordsBlock, ChartHeldCardBlock, ChartStripMarksBlock, type ChartHeldBlock } from '@/components/lego_blocks/units/ui/ChartEdgeWordsBlock'
 import { cn } from '@/lib/utils'
 
 // The drawing half of ChartBlock, in its own file so the charting library is
@@ -98,7 +99,7 @@ function drawMark(mark: ChartMarkBlock, index: number, { isDark, tick }: ChartLo
   const label = mark.label ? { value: mark.label, position: overPlot(mark) ? 'top' as const : LABEL_AT[mark.labelAt ?? 'top-left'], fontSize: tick.fontSize, fill: color } : undefined
   if (mark.kind === 'line') return <ReferenceLine key={key} x={mark.x} y={mark.y} stroke={color} strokeOpacity={mark.opacity} strokeDasharray={strokeDasharray} label={label} />
   // On the card's own ground: a line of the grid stops at the number and does not cross it.
-  if (mark.kind === 'dot') return <ReferenceDot key={key} x={mark.x} y={mark.y} r={mark.size ?? 5} fill={color} stroke={CARD} strokeWidth={mark.size === 0 ? 0 : 1.5} label={mark.label ? { value: mark.label, position: 'top' as const, fontSize: tick.fontSize, fontWeight: 600, fill: 'hsl(var(--foreground))', stroke: CARD, strokeWidth: 5, strokeLinejoin: 'round' as const, paintOrder: 'stroke' } : undefined} />
+  if (mark.kind === 'dot') return <ReferenceDot key={key} x={mark.x} y={mark.y} r={mark.size ?? 5} fill={mark.hollow ? CARD : color} stroke={mark.hollow ? color : CARD} strokeWidth={mark.size === 0 ? 0 : 1.5} label={mark.label ? { value: mark.label, position: 'top' as const, fontSize: tick.fontSize, fontWeight: 600, fill: 'hsl(var(--foreground))', stroke: CARD, strokeWidth: 5, strokeLinejoin: 'round' as const, paintOrder: 'stroke' } : undefined} />
   return (
     <ReferenceArea
       key={key}
@@ -191,7 +192,7 @@ function drawXAxis({ xKey, x = {}, formatX, bare }: Pick<ChartBlockProps, 'xKey'
       tickLine={false}
       axisLine={bare ? false : { stroke: faint }}
       minTickGap={x.minGap ?? 24}
-      interval={x.tilt ? 0 : x.skip}
+      interval={x.tilt ? 0 : x.skip === 'even' ? 'equidistantPreserveStart' : x.skip}
       {...(x.tilt ? { angle: -42, height: 84, tickMargin: 6 } : {})}
       ticks={x.ticks}
       {...(x.labelGap ? { tickMargin: x.labelGap, height: x.labelGap + 18 } : {})}
@@ -263,6 +264,8 @@ export default function ChartCanvasBlock({
   formatXTitle = formatX,
   band,
   marks = [],
+  edge,
+  strip,
   yDomain,
   x = {},
   y = {},
@@ -277,6 +280,8 @@ export default function ChartCanvasBlock({
   const { hostRef, isDark } = useDarkModeClassBlock<HTMLDivElement>()
   /** The row the tooltip is about: what Enter opens, as a click does. */
   const rowNow = useRef<ChartRowBlock | null>(null)
+  const [isNarrow, setNarrow] = useState(false)
+  const [held, setHeld] = useState<ChartHeldBlock | null>(null)
   const gradientId = useId().replace(/:/g, '')
   const shown = chartShownSeriesBlock(series, isDark)
   const drawOf = (item: ChartSeriesBlock) => item.draw ?? kind
@@ -289,8 +294,8 @@ export default function ChartCanvasBlock({
   const body = (
     <>
       {shown.some(({ item }) => item.fade) && drawFades(shown, gradientId)}
-      {grid && <CartesianGrid vertical={false} stroke={faint} />}
-      {drawXAxis({ xKey, x, formatX, bare }, look)}
+      {grid && <CartesianGrid vertical={false} stroke={faint} syncWithTicks={!!edge} />}
+      {drawXAxis({ xKey, x: strip ? { ...x, labelGap: CHART_STRIP_HEIGHT_BLOCK + 4 } : x, formatX, bare }, look)}
       {drawYAxis({ y, yDomain, formatValue }, anyBars, look)}
       {band && <ReferenceArea y1={band.from} y2={band.to} fill={tint} stroke="none" ifOverflow="extendDomain" label={{ value: band.label, position: 'insideBottomLeft', fontSize: 11, fill: INK }} />}
       {marks.map((mark, index) => drawMark(mark, index, look))}
@@ -306,14 +311,16 @@ export default function ChartCanvasBlock({
         }}
       />
       {shown.map(one => drawSeries(one, { kind, data, isDark, gaps, maxBarWidth: bars.maxWidth, gradientId }))}
+      {edge && <ChartEdgeWordsBlock items={edge} isNarrow={isNarrow} isDark={isDark} fontSize={look.tick.fontSize} />}
+      {strip && <ChartStripMarksBlock strip={strip} isDark={isDark} fontSize={look.tick.fontSize} onHold={setHeld} />}
     </>
   )
 
-  const labelled = shown.some(({ item }) => item.valueLabel) || marks.some(mark => mark.label && (mark.kind === 'dot' || overPlot(mark)))
+  const labelled = !!edge || shown.some(({ item }) => item.valueLabel) || marks.some(mark => mark.label && (mark.kind === 'dot' || overPlot(mark)))
   const common = {
     data,
     'aria-label': data.length > 0 ? chartNameBlock(kind, shown.map(({ item }) => item.label), formatXTitle(data[0][xKey] ?? ''), formatXTitle(data[data.length - 1][xKey] ?? ''), !!onPick) : undefined,
-    margin: { top: labelled ? 18 : 8, right: 8, bottom: x.hide ? 8 : 0, left: 0 },
+    margin: { top: labelled ? 18 : 8, right: edge ? chartEdgeWidthBlock(isNarrow) : 8, bottom: x.hide ? 8 : 0, left: 0 },
     barCategoryGap: bars.spacing ?? '28%',
     barGap: bars.gap ?? 2,
     // A loss hangs below zero in a stack; it does not eat into the gains.
@@ -337,11 +344,12 @@ export default function ChartCanvasBlock({
     >
       {!bare && shown.length > 1 && <ChartLegendBlock className="mb-2" items={shown.map(({ item, color }) => ({ label: item.label, color }))} />}
       {/* Filling: placed by its edges, since a height in percent is nothing inside a box sized by its neighbours. */}
-      <div className={cn(fill && 'relative min-h-0 flex-1 [&>*]:!absolute [&>*]:inset-0')} style={fill ? undefined : { height }}>
-        <ResponsiveContainer width="100%" height="100%">
+      <div className={cn('relative', fill && 'min-h-0 flex-1 [&>*]:!absolute [&>*]:inset-0')} style={fill ? undefined : { height }}>
+        <ResponsiveContainer width="100%" height="100%" onResize={edge && (width => setNarrow(width < CHART_NARROW_BLOCK))}>
           {/* Bars alone get the column tint under the pointer; anything with a line gets a hairline. */}
           {allBars ? <BarChart {...common}>{body}</BarChart> : <ComposedChart {...common}>{body}</ComposedChart>}
         </ResponsiveContainer>
+        {held?.item.tip && <ChartHeldCardBlock held={held}><ChartTooltipCard own={held.item.tip} title="" entries={[]} shown={shown} isDark={isDark} formatValue={formatValue} /></ChartHeldCardBlock>}
       </div>
     </div>
   )
