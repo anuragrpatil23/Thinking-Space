@@ -96,13 +96,6 @@ export const CHART_UNKNOWN_BLOCK: RgbBlock = [217, 119, 87]
 /** Background activity (commits, pings): a dusty mauve, for the same reason. */
 export const CHART_NOISE_BLOCK: RgbBlock = [190, 130, 160]
 
-/** The lines of the dashboard's three counts. */
-export const CHART_COUNTS_BLOCK = {
-  sky: CHART_SERIES_BLOCK[0],
-  amber: AMBER,
-  violet: CHART_SERIES_BLOCK[2],
-} as const
-
 /** What a project is for (projectKindBlock), by day and at night. */
 export const CHART_KINDS_BLOCK = {
   thinking: { light: [59, 130, 246], dark: [96, 165, 250] },
