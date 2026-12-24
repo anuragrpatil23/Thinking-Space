@@ -47,7 +47,7 @@ The type everything shares is `ParsedSession`, in `services/lego_blocks/units/ai
 | Put all sources together | `services/lego_blocks/integrations/aiActivityCacheBlock.ts` | `loadAiActivity` is the only way in. Also adds sessions rebuilt from Claude's prompt log, when the transcript is gone, and drops duplicates |
 | Project names | `units/aiActivityMappingBlock.ts`, the project registry | Applied when read, never stored. A rename or a merge needs no new parse |
 | Sittings → chains | `buildChains` in `aiActivityParserBlock.ts` | Groups by project and time, never by topic. Change it only against `tests/aiActivityBuildChains.test.ts` |
-| Filters and totals for the screen | `components/lego_blocks/hooks/shared/useAiActivityBlock.ts` | Source, whose time, range, then per day and per project |
+| Filters and totals for the screen | `components/lego_blocks/hooks/shared/useAiActivityBlock.ts` | Source, whose time, range (`useAiActivityFiltersBlock`), over the sessions `useAiActivitySessionsBlock` keeps current; then per day and per project (`aiActivityFiguresBlock`, pure) |
 | A title and summary per sitting | `services/orchestrators/aiActivitySessionDigestOrch.ts` | The only layer that gives a transcript to a model |
 | A title per chain | `services/orchestrators/aiActivityChainDigestOrch.ts` | Made from the digests. One sitting passes straight through. Not filed as a chain |
 | A summary per project and range | `services/orchestrators/aiActivityRangeSummaryOrch.ts` | Made from the chains. Behind "What you worked on" |
@@ -88,12 +88,12 @@ All in `components/lego_blocks/`.
 | The days picked and the sittings in them; what docks below a view for them; Plan usage in the panel | `hooks/shared/useAiActivityDrillBlock.ts`; `integrations/AiActivityDrillDetailBlock.tsx`; `integrations/AiActivityPlanUsageBlock.tsx` |
 | Its three filters: whose time, which source, which days | `integrations/AiActivityFilterMenusBlock.tsx` |
 | The calendar and day strip | `units/AiActivityHeatmapBlock.tsx`; one day `AiActivityHeatmapDayBlock.tsx`, its rings `WorkMixRingsBlock.tsx`, the line below `AiActivityHeatmapReadoutBlock.tsx`; which days, how strong and how large: `services/lego_blocks/units/aiActivityHeatmapBlock.ts` |
-| One day on a clock, and time per project under it | `units/AiActivityDayTimelineBlock.tsx`, `units/AiActivityDrillProjectTotalsBlock.tsx` |
+| One day on a clock, and time per project under it | `units/AiActivityDayTimelineBlock.tsx` (its pills and rows: `services/lego_blocks/units/aiActivityDayTimelineBlock.ts`), `units/AiActivityDrillProjectTotalsBlock.tsx` |
 | The table of sittings. Each row asks for its own title, through `useChainDigestBlock` | `integrations/AiActivityDayTableBlock.tsx`; one row `AiActivitySittingRowBlock.tsx`, what a press opens below it `AiActivitySittingDetailBlock.tsx` |
 | Trend, Totals | `integrations/AiActivityTrendSectionBlock.tsx`, `units/AiActivityAggregateBlock.tsx` (its table `AiActivityPeriodTableBlock.tsx`, its graph `AiActivityPeriodGraphBlock.tsx`) |
 | Plan limits | `integrations/AiPlanUsageSectionBlock.tsx`, explained in [ai-plan-usage.md](ai-plan-usage.md) |
 | The transcript of a row | `integrations/ChainTranscriptSlideOverBlock.tsx` |
 | The phone Home tile | `integrations/AiActivityHomeTileBlock.tsx` |
-| "What you worked on" | `integrations/ThisWeekDigestBlock.tsx`, rows in `ProjectWorkRowBlock.tsx`. A project, its lines and its day squares count time by one rule (`mergedDurationMsBlock`: the sittings, overlaps once) and days by `wakingDayBlock`, so no line is longer than its project; lines that ran side by side can add up to more |
+| "What you worked on" | `integrations/ThisWeekDigestBlock.tsx`, its weeks and sets in `weekDigestWindowsBlock`, rows in `ProjectWorkRowBlock.tsx`. A project, its lines and its day squares count time by one rule (`mergedDurationMsBlock`: the sittings, overlaps once) and days by `wakingDayBlock`, so no line is longer than its project; lines that ran side by side can add up to more |
 | What is unfiled, and what was suggested for it | `services/orchestrators/assignmentQueueOrch.ts`; `thinkspc ai_activity.assignment.queue` shows it. The owner's private tab (So Far) only counts it |
 | Undertakings | `services/orchestrators/aiActivityUndertakingOrch.ts`; screens in the same private tab |

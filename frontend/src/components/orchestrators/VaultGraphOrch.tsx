@@ -11,11 +11,10 @@ import { VaultGraphFolderMenuBlock } from '@/components/lego_blocks/units/VaultG
 import VaultGraphTimelineBlock from '@/components/lego_blocks/units/VaultGraphTimelineBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { useMarkdownViewer } from '@/components/lego_blocks/hooks/useMarkdownViewer'
+import { useVaultGraphLensBlock } from '@/components/lego_blocks/hooks/shared/useVaultGraphLensBlock'
+import { useVaultGraphReplayBlock } from '@/components/lego_blocks/hooks/shared/useVaultGraphReplayBlock'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
-import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
-import { selectGraphNodesForChainsBlock } from '@/services/lego_blocks/integrations/vaultGraphBlock'
-import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
   loadVaultGraph,
   type VaultGraphData,
@@ -32,53 +31,15 @@ const AiActivityPanelBlock = lazy(
   () => import('@/components/lego_blocks/integrations/AiActivityPanelBlock'),
 )
 
-// 2) Local constants and types
-/** Full-range replay duration — slow enough to watch clusters form. */
-const REPLAY_DURATION_MS = 25_000
-const NO_EMPHASIS: VaultGraphEmphasis = { mode: 'none' }
-
-/** A day/session lens produced by the AI-activity card: the node ids to light,
- *  where it came from, and whether it's exact or a time-window guess. */
-interface GraphCardSelection {
-  ids: Set<string>
-  approximate: boolean
-  label: string
-  kind: 'day' | 'session'
-}
-
-// 3) Orchestrator component
-export default function VaultGraphOrch() {
-  // 4) State and data hooks
-  const [data, setData] = useState<VaultGraphData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [scrubMs, setScrubMs] = useState<number | null>(null)
-  const [playing, setPlaying] = useState(false)
-  // The folders ticked in the menu: only they are shown. None ticked = everything.
-  const [focusedProjects, setFocusedProjects] = useState<ReadonlySet<string>>(new Set())
-  const [unabsorbedLens, setUnabsorbedLens] = useState(false)
-  // On a phone the card would lie over the whole graph, so there it opens from its pill.
-  const [cardOpen, setCardOpen] = useState(() => window.innerWidth >= 768)
-  // Active day/session lens from the AI-activity card, plus a zoom request the
-  // canvas consumes (session clicks re-frame the camera on the touched notes).
-  const [cardSelection, setCardSelection] = useState<GraphCardSelection | null>(null)
-  const [zoomReq, setZoomReq] = useState<{ ids: ReadonlySet<string>; nonce: number } | null>(null)
-  // Transient toast when a day/session click maps to no graph notes (e.g. the
-  // session worked outside the vault), so a dead click isn't silent.
-  const [notice, setNotice] = useState<string | null>(null)
-  // Bumped whenever the graph deselects, so the AI-activity card drops its
-  // session-row highlight in step with the graph.
-  const [deselectNonce, setDeselectNonce] = useState(0)
-  const zoomNonce = useRef(0)
-  const { hostRef, isDark } = useDarkModeClassBlock<HTMLDivElement>()
-  const { openFile } = useMarkdownViewer()
-  const navigate = useNavigate()
-  const rafRef = useRef(0)
-
-  // 5) Derived data/selectors
-  const empty = data?.nodes.length === 0
-  const effectiveScrubMs = scrubMs ?? data?.maxBirthMs ?? Date.now()
-
+// 2) What is counted
+/** What of the graph is in sight and how much of it there is, for the line above it and the timeline below. */
+function useGraphCounts({ data, focusedProjects, isDark, emphasis, scrubMs }: {
+  data: VaultGraphData | null
+  focusedProjects: ReadonlySet<string>
+  isDark: boolean
+  emphasis: VaultGraphEmphasis
+  scrubMs: number
+}) {
   // The canvas still filters by a hidden set; every folder not ticked is hidden
   // (none, when none is ticked).
   const hiddenProjects = useMemo<ReadonlySet<string>>(() => {
@@ -89,17 +50,6 @@ export default function VaultGraphOrch() {
     }
     return hidden
   }, [focusedProjects, data])
-
-  // Precedence: the card lens (day/session) is the most explicit gesture, then
-  // the standing unabsorbed toggle. The setters below clear the other so only
-  // one is ever live — last gesture wins.
-  const emphasis: VaultGraphEmphasis = useMemo(() => {
-    // An empty node set must never become a lens — it would dim the whole graph
-    // to nothing. A day/session that maps to no notes just shows the graph as-is.
-    if (cardSelection && cardSelection.ids.size > 0) return { mode: 'nodes', ids: cardSelection.ids }
-    if (unabsorbedLens) return { mode: 'unabsorbed' }
-    return NO_EMPHASIS
-  }, [cardSelection, unabsorbedLens])
 
   const projectColors = useMemo(() => {
     const map = new Map<string, string>()
@@ -135,11 +85,11 @@ export default function VaultGraphOrch() {
     let hi = visibleBirths.length
     while (lo < hi) {
       const mid = (lo + hi) >> 1
-      if (visibleBirths[mid] <= effectiveScrubMs) lo = mid + 1
+      if (visibleBirths[mid] <= scrubMs) lo = mid + 1
       else hi = mid
     }
     return lo
-  }, [visibleBirths, effectiveScrubMs])
+  }, [visibleBirths, scrubMs])
 
   const projectCounts = useMemo(() => {
     const counts = new Map<string, number>()
@@ -149,6 +99,29 @@ export default function VaultGraphOrch() {
     }
     return counts
   }, [data])
+
+  return { hiddenProjects, projectColors, projectCounts, visibleBirths, bornCount, unabsorbedCount, emphasisCount }
+}
+
+// 3) Orchestrator component
+export default function VaultGraphOrch() {
+  // 4) State and data hooks
+  const [data, setData] = useState<VaultGraphData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  // The folders ticked in the menu: only they are shown. None ticked = everything.
+  const [focusedProjects, setFocusedProjects] = useState<ReadonlySet<string>>(new Set())
+  const { scrubMs, playing, setScrubMs, stop, handleTogglePlay, handleScrub } = useVaultGraphReplayBlock(data)
+  const { emphasis, cardSelection, unabsorbedLens, zoomReq, notice, deselectNonce, handleCardSelection, handleCardSelectChain, handleClearCardSelection, toggleUnabsorbed, dropCardLens } = useVaultGraphLensBlock(data)
+  // On a phone the card would lie over the whole graph, so there it opens from its pill.
+  const [cardOpen, setCardOpen] = useState(() => window.innerWidth >= 768)
+  const { hostRef, isDark } = useDarkModeClassBlock<HTMLDivElement>()
+  const { openFile } = useMarkdownViewer()
+  const navigate = useNavigate()
+
+  // 5) Derived data/selectors
+  const empty = data?.nodes.length === 0
+  const { hiddenProjects, projectColors, projectCounts, visibleBirths, bornCount, unabsorbedCount, emphasisCount } = useGraphCounts({ data, focusedProjects, isDark, emphasis, scrubMs })
 
   // 6) Side effects
   const fetchData = useCallback((force: boolean) => {
@@ -164,7 +137,7 @@ export default function VaultGraphOrch() {
         setError(err instanceof Error ? err.message : 'Failed to build the vault graph.')
         setLoading(false)
       })
-  }, [])
+  }, [setScrubMs])
 
   useEffect(() => {
     fetchData(false)
@@ -176,7 +149,7 @@ export default function VaultGraphOrch() {
   const refreshWhenShownRef = useRef(false)
   // Kept mounted behind other places: a replay stops when you leave.
   const routeActiveRef = useRouteActivityListenerBlock(active => {
-    if (!active) { setPlaying(false); return }
+    if (!active) { stop(); return }
     // The first note may have been written since: an empty graph is read again, not taken from the cache.
     if (empty) { refreshWhenShownRef.current = false; fetchData(true); return }
     if (refreshWhenShownRef.current) {
@@ -191,116 +164,7 @@ export default function VaultGraphOrch() {
     else refreshWhenShownRef.current = true
   }), [fetchData, routeActiveRef])
 
-  // Auto-dismiss the "no notes touched" toast a few seconds after it appears.
-  useEffect(() => {
-    if (!notice) return
-    const timer = setTimeout(() => setNotice(null), 3600)
-    return () => clearTimeout(timer)
-  }, [notice])
-
-
-  useEffect(() => {
-    if (!playing || !data) return
-    const range = Math.max(1, data.maxBirthMs - data.minBirthMs)
-    let last = performance.now()
-    const step = (now: number) => {
-      const dt = now - last
-      last = now
-      setScrubMs(prev => {
-        const current = prev ?? data.minBirthMs
-        const next = current + (range * dt) / REPLAY_DURATION_MS
-        if (next >= data.maxBirthMs) {
-          setPlaying(false)
-          return data.maxBirthMs
-        }
-        return next
-      })
-      rafRef.current = requestAnimationFrame(step)
-    }
-    rafRef.current = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(rafRef.current)
-  }, [playing, data])
-
   // 7) Action handlers
-  const handleTogglePlay = useCallback(() => {
-    if (!data) return
-    setPlaying(prev => {
-      if (prev) return false
-      // Replay from the beginning when the playhead already sits at the end.
-      setScrubMs(current =>
-        current === null || current >= data.maxBirthMs ? data.minBirthMs : current,
-      )
-      return true
-    })
-  }, [data])
-
-  const handleScrub = useCallback((ms: number) => {
-    setPlaying(false)
-    setScrubMs(ms)
-  }, [])
-
-  // Day drill → highlight the notes that day's sessions touched (no camera
-  // move). Passing an empty/inactive drill clears a day lens but leaves a
-  // session lens alone (a session click doesn't change the drilled day).
-  const handleCardSelection = useCallback(
-    (chains: ActivityChain[], meta: { label: string; active: boolean }) => {
-      // Clear a stale day lens when the drill goes inactive or maps to nothing;
-      // leave a session lens alone (a session click doesn't change the day).
-      const clearDayLens = () => setCardSelection(prev => (prev?.kind === 'day' ? null : prev))
-      if (!data || !meta.active || chains.length === 0) {
-        clearDayLens()
-        return
-      }
-      const sel = selectGraphNodesForChainsBlock(chains, data.nodes, getStoredVaultRoot() ?? '')
-      if (sel.ids.size === 0) {
-        clearDayLens()
-        return
-      }
-      setUnabsorbedLens(false)
-      setCardSelection({ ids: sel.ids, approximate: sel.approximate, label: meta.label, kind: 'day' })
-    },
-    [data],
-  )
-
-  // Session click → highlight the exact notes it touched and zoom to them. When
-  // it touched no vault notes (worked in a code repo, or a GC'd chat with no
-  // time-window match), surface a toast instead of a silent dead click.
-  const handleCardSelectChain = useCallback(
-    (chain: ActivityChain) => {
-      if (!data) return
-      const sel = selectGraphNodesForChainsBlock([chain], data.nodes, getStoredVaultRoot() ?? '')
-      if (sel.ids.size === 0) {
-        const hadProvenance = (chain.touchedPaths?.length ?? 0) > 0
-        setNotice(
-          hadProvenance
-            ? 'This session worked outside the vault — no vault notes touched'
-            : 'No vault notes matched this session',
-        )
-        return
-      }
-      setNotice(null)
-      setUnabsorbedLens(false)
-      setCardSelection({
-        ids: sel.ids,
-        approximate: sel.approximate,
-        label: chain.topic,
-        kind: 'session',
-      })
-      zoomNonce.current += 1
-      setZoomReq({ ids: sel.ids, nonce: zoomNonce.current })
-    },
-    [data],
-  )
-
-  // Clicking empty canvas clears the active session/day lens (and the stray
-  // toast), so a blank-area click deselects the session. Bumping the nonce tells
-  // the card to drop its session-row highlight too.
-  const handleClearCardSelection = useCallback(() => {
-    setCardSelection(null)
-    setNotice(null)
-    setDeselectNonce(n => n + 1)
-  }, [])
-
   // Only modifier clicks reach here (plain clicks select in-canvas): ⌘ opens the
   // note in the shared markdown side panel, ⌥ jumps to it in the explorer.
   const handleNodeClick = useCallback(
@@ -379,10 +243,7 @@ export default function VaultGraphOrch() {
               variant="outline"
               size="sm"
               on={unabsorbedLens}
-              onClick={() => {
-                setCardSelection(null)
-                setUnabsorbedLens(prev => !prev)
-              }}
+              onClick={toggleUnabsorbed}
               title="Notes AI built that no human edit has touched since"
             >
               <Flame />
@@ -398,7 +259,7 @@ export default function VaultGraphOrch() {
             onClick={() =>
               setCardOpen(prev => {
                 // Closing the control retires the lens it produced.
-                if (prev) setCardSelection(null)
+                if (prev) dropCardLens()
                 return !prev
               })
             }
@@ -441,7 +302,7 @@ export default function VaultGraphOrch() {
         {data && !empty && !error && (
           <VaultGraphCanvasBlock
             data={data}
-            scrubMs={effectiveScrubMs}
+            scrubMs={scrubMs}
             hiddenProjects={hiddenProjects}
             projectColors={projectColors}
             isDark={isDark}
@@ -463,7 +324,7 @@ export default function VaultGraphOrch() {
             minMs={data.minBirthMs}
             maxMs={data.maxBirthMs}
             birthsMs={visibleBirths}
-            scrubMs={effectiveScrubMs}
+            scrubMs={scrubMs}
             playing={playing}
             onScrub={handleScrub}
             onTogglePlay={handleTogglePlay}
