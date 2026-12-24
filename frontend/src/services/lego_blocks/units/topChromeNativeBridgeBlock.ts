@@ -109,13 +109,24 @@ interface TopChromePluginBlock {
 
 const TopChrome = registerPlugin<TopChromePluginBlock>('TopChrome')
 
+/** The person's tabs as last told. Their icons are pictures: with every step of a sync's count they were most of what crossed. */
+let personalTabsTold = ''
+
 export async function setTopChromeStateBlock(options: TopChromeStateBlock): Promise<void> {
   const { tabs, personalTabs, ...rest } = options
-  await TopChrome.setState({
-    ...rest,
-    tabsPayload: JSON.stringify(tabs ?? []),
-    ...(personalTabs ? { personalTabsPayload: JSON.stringify(personalTabs) } : {}),
-  })
+  const personalTabsPayload = personalTabs ? JSON.stringify(personalTabs) : personalTabsTold
+  const isNews = personalTabsPayload !== personalTabsTold
+  personalTabsTold = personalTabsPayload
+  try {
+    await TopChrome.setState({
+      ...rest,
+      tabsPayload: JSON.stringify(tabs ?? []),
+      ...(isNews ? { personalTabsPayload } : {}),
+    })
+  } catch (error) {
+    if (isNews) personalTabsTold = '' // it may not have come: told again with the next word
+    throw error
+  }
 }
 
 /** Only this one word: the rest of the chrome stays as it was last told. */
