@@ -1,4 +1,4 @@
-import { forwardRef, memo, useMemo, type CSSProperties, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
+import { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef, type CSSProperties, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { Link, useLocation, type LinkProps } from 'react-router-dom'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
 import { isNavItemActiveBlock } from '@/services/lego_blocks/units/navItemActiveBlock'
@@ -18,8 +18,12 @@ import { RailLabelBlock, railItemShapeBlock } from '@/components/lego_blocks/uni
 const RailLinkBlock = forwardRef<HTMLAnchorElement, LinkProps & { item: Pick<NavItem, 'to' | 'label' | 'activePaths'>; isPlain?: boolean }>(
   function RailLinkBlock({ item, isPlain = false, className, ...props }, ref) {
     const active = isNavItemActiveBlock(useLocation().pathname, item)
+    const link = useRef<HTMLAnchorElement | null>(null)
+    useImperativeHandle(ref, () => link.current as HTMLAnchorElement)
+    // With more places than the rail has room for, the open one is brought into sight: its white tile, cut off, looked like an empty shape
+    useEffect(() => { if (active) link.current?.scrollIntoView?.({ block: 'nearest' }) }, [active])
     const look = active ? 'ltm-tile bg-tile text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-    return <Link ref={ref} {...props} aria-label={item.label} aria-current={active ? 'page' : undefined} className={isPlain ? className : `${className} ${look}`} />
+    return <Link ref={link} {...props} aria-label={item.label} aria-current={active ? 'page' : undefined} className={isPlain ? className : `${className} ${look}`} />
   },
 )
 
