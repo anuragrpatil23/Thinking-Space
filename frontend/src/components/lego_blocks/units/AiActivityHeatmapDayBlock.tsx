@@ -61,6 +61,7 @@ export default memo(function AiActivityHeatmapDayBlock({ cell, look, inRange, is
     alpha: ramp.from + cell.intensity * ramp.span,
   }
   // The number takes the ink that reads on that colour. The rings' disc never gets strong enough to need it.
+  // By night black itself: a theme's own dark, a navy or a brown, is not dark enough on a middle colour.
   const isPageInk = !tint || darkInkReadsBetterBlock(tint.colour, tint.alpha, isDark) !== isDark
 
   return (
@@ -75,7 +76,7 @@ export default memo(function AiActivityHeatmapDayBlock({ cell, look, inRange, is
         workMix ? 'rounded-full' : strip ? 'ltm-touch-reach after:!-inset-x-1 rounded-xl' : 'rounded-[3px]',
         dayNumbers && 'font-medium tabular-nums',
         dayNumbers && (strip ? 'text-body' : 'text-micro'),
-        dayNumbers && (isPageInk ? (tint ? 'text-foreground' : 'text-foreground/75') : 'text-background/95'),
+        dayNumbers && (isPageInk ? (tint ? 'text-foreground' : 'text-foreground/75') : isDark ? 'text-black' : 'text-background/95'),
         // Hover only says "this one", quietly: a neutral grey beside the days'
         // colours, held off the day where a strip has room for the air. The
         // grid keeps a flush dark ring; an offset hairline would vanish there.

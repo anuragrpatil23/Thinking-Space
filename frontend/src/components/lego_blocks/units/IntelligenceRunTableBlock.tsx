@@ -25,7 +25,7 @@ export function RunTableBlock({
   return (
     <section>
       <HeadingBlock level={level} className="px-1" trailing={right}>{title}</HeadingBlock>
-      <div className={cn(grid, 'border-b border-border/50 px-1 pb-1 text-micro text-muted-foreground/80')}>
+      <div className={cn(grid, 'border-b border-border/50 px-1 pb-1 text-micro text-muted-foreground')}>
         {head.map((label, i) => (
           <span key={i} className={cn('truncate', i >= 3 && 'text-right')}>{label}</span>
         ))}

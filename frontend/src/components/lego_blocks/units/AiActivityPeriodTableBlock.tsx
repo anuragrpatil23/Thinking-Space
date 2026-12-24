@@ -265,7 +265,7 @@ function PeriodRow({ row, withTokens, isCurrent, isExpanded, barShare, barColor,
       <td className="whitespace-nowrap px-3 py-1.5 text-foreground/85">
         <HoldActionsBlock of={row.label} className="-my-1 mr-1 align-middle" />
         <span {...PRESS_BY_KEYS_BLOCK} aria-expanded={isExpanded}>{row.label}</span>
-        {isCurrent && <span className="ml-1.5 text-micro text-foreground/60">Now</span>}
+        {isCurrent && <span className="ml-1.5 text-micro text-muted-foreground">Now</span>}
       </td>
       <td className="px-2 py-1.5">
         <div className="h-[6px] w-full overflow-hidden rounded-full bg-muted/30">
@@ -326,7 +326,7 @@ function PeriodDigest({ digest, isDark, onDrill }: {
   onDrill?: () => void
 }) {
   if (digest.length === 0) {
-    return <span className="text-caption text-muted-foreground/70">No project activity in this period.</span>
+    return <span className="text-caption text-muted-foreground">No project activity in this period.</span>
   }
   return (
     <div className="space-y-2">
@@ -345,7 +345,7 @@ function PeriodDigest({ digest, isDark, onDrill }: {
               <span className="tabular-nums text-foreground/70">
                 {fmtDurationMsBlock(d.durationMs)}
               </span>
-              <span className="tabular-nums text-muted-foreground/60">
+              <span className="tabular-nums text-muted-foreground">
                 {formatTabCountBlock(d.chains, 'chain')} ·{' '}
                 {formatTabCountBlock(d.msgs, 'message')}
               </span>

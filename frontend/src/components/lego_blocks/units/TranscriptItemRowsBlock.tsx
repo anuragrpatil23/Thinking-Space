@@ -15,7 +15,7 @@ function PasteChip({ n, lines, body, forceOpen }: { n: number; lines: number; bo
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="text-muted-foreground/80 underline-offset-2 hover:text-foreground hover:underline"
+        className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
         title={shown ? 'Hide pasted text' : 'Show pasted text'}
       >
         [Pasted text #{n} +{lines} line{lines === 1 ? '' : 's'}]
@@ -47,7 +47,7 @@ function PromptRow({ item, id, hit, query, nested }: ItemRowProps<'user'> & { qu
         hit && hitRing,
       )}
     >
-      <span className="w-2 shrink-0 select-none text-muted-foreground/70">&gt;</span>
+      <span className="w-2 shrink-0 select-none text-muted-foreground">&gt;</span>
       <div className="min-w-0 flex-1 space-y-1" style={{ overflowWrap: 'anywhere' }}>
         {item.segments.map((seg, i) =>
           seg.kind === 'text'
@@ -64,7 +64,7 @@ function PromptRow({ item, id, hit, query, nested }: ItemRowProps<'user'> & { qu
       <span className="flex shrink-0 items-baseline gap-2 text-caption">
         {!nested && <UsageLabel usage={item.usage} />}
         {item.ts !== null && (
-          <span className="tabular-nums text-muted-foreground/60" title={new Date(item.ts).toLocaleString()}>
+          <span className="tabular-nums text-muted-foreground" title={new Date(item.ts).toLocaleString()}>
             {fmtTime(item.ts)}
           </span>
         )}
@@ -83,7 +83,7 @@ function ReplyRow({ item, id, hit }: ItemRowProps<'assistant'>) {
       {item.ts !== null && (
         // Replies stream for minutes; the time is there when you look for it.
         <span
-          className="pointer-events-none absolute right-1 top-0 text-caption tabular-nums text-muted-foreground/50 opacity-0 transition-opacity group-hover/reply:opacity-100"
+          className="pointer-events-none absolute right-1 top-0 text-caption tabular-nums text-muted-foreground opacity-0 transition-opacity group-hover/reply:opacity-100"
         >
           {fmtTime(item.ts)}
         </span>
@@ -119,14 +119,14 @@ export function TranscriptItemRowBlock({ item, id, hit, query, nested }: {
   if (item.kind === 'assistant') return <ReplyRow item={item} id={id} hit={hit} />
   if (item.kind === 'command') {
     return (
-      <div id={id} className="flex text-muted-foreground/80">
+      <div id={id} className="flex text-muted-foreground">
         <span className="w-4 shrink-0 select-none">&gt;</span>
         <span>{item.name}{item.args ? ` ${item.args}` : ''}</span>
       </div>
     )
   }
   return (
-    <div id={id} className="text-muted-foreground/70">
+    <div id={id} className="text-muted-foreground">
       <span className="select-none text-warning/80">✻ </span>
       Conversation compacted
     </div>

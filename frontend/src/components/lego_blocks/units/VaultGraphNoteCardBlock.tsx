@@ -53,7 +53,7 @@ export default function VaultGraphNoteCardBlock({ node, isPicked, colour, isDark
   return (
     <div className="pointer-events-none absolute bottom-3 left-3 max-w-xs rounded-lg border border-border bg-background px-3 py-2 shadow-sm">
       <p className="text-reading font-medium leading-snug">{node.title}</p>
-      <p className="mt-0.5 break-all font-mono text-micro leading-tight text-muted-foreground/70">
+      <p className="mt-0.5 break-all font-mono text-micro leading-tight text-muted-foreground">
         {node.id}
       </p>
       {summary && (
@@ -82,7 +82,7 @@ export default function VaultGraphNoteCardBlock({ node, isPicked, colour, isDark
         )}
       </div>
       {isPicked && (
-        <p className="mt-1.5 border-t border-border/60 pt-1.5 font-mono text-micro leading-tight text-muted-foreground/70">
+        <p className="mt-1.5 border-t border-border/60 pt-1.5 font-mono text-micro leading-tight text-muted-foreground">
           ⌘ click → side panel · ⌥ click → explorer
         </p>
       )}

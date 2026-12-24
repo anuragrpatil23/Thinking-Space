@@ -188,7 +188,7 @@ export function SyncPanelBlock({ anchor, onClose, label = 'Sync', tone, headline
                   <li key={g.key} className="py-2 first:pt-0.5">
                     <p className="flex items-baseline justify-between gap-2">
                       <span className="text-body font-semibold text-foreground">{g.label}</span>
-                      <span className="shrink-0 text-caption tabular-nums text-muted-foreground/70">{syncWhenBlock(g.at)}</span>
+                      <span className="shrink-0 text-caption tabular-nums text-muted-foreground">{syncWhenBlock(g.at)}</span>
                     </p>
                     <dl className="mt-0.5 space-y-0.5">
                       {g.lines.map(l => (

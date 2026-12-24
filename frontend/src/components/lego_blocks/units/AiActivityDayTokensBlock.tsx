@@ -14,7 +14,7 @@ export default function AiActivityDayTokensBlock({ totals, chainCount, folded }:
         fresh
       </span>
       <span
-        className="text-muted-foreground/70"
+        className="text-muted-foreground"
         title="Cache reads + cache writes — high volume, low cost."
       >
         +{formatTokens(totals.totalCachedTokens)} cached
@@ -26,13 +26,13 @@ export default function AiActivityDayTokensBlock({ totals, chainCount, folded }:
         at list
       </span>
       {totals.chainsWithTokens < chainCount && (
-        <span className="text-muted-foreground/60">
+        <span className="text-muted-foreground">
           (across {totals.chainsWithTokens} of {chainCount} chains)
         </span>
       )}
       {totals.unpricedSessions > 0 && (
         <span
-          className="text-muted-foreground/60"
+          className="text-muted-foreground"
           title="No published rate for these models, so their tokens are counted but their cost is not. The total is a floor."
         >
           ({totals.unpricedSessions} unpriced)

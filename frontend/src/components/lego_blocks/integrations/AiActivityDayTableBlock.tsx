@@ -184,7 +184,7 @@ function TableHeading({ title, heading, summary, copied }: Pick<AiActivityDayTab
           {heading ?? title}
         </h4>
         {summary && (
-          <p className="text-caption text-muted-foreground/80">{summary}</p>
+          <p className="text-caption text-muted-foreground">{summary}</p>
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
@@ -275,7 +275,7 @@ function DayDivider({ date, anchorDateIso, stacked }: { date: string; anchorDate
       <td colSpan={5} className={cn('px-3 py-1 text-caption text-muted-foreground', stacked &&'block')}>
         {fmtDividerDate(date)}
         {anchorDateIso && date > anchorDateIso && (
-          <span className="ml-1.5 text-muted-foreground/60">· overnight tail</span>
+          <span className="ml-1.5 text-muted-foreground">· overnight tail</span>
         )}
       </td>
     </tr>

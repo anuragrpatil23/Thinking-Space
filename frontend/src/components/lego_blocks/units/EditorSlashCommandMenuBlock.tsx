@@ -75,7 +75,7 @@ export default function EditorSlashCommandMenuBlock({
           <div key={section.group}>
             <div
               className={cn(
-                'px-3 pb-1 text-caption font-semibold text-muted-foreground/70',
+                'px-3 pb-1 text-caption font-semibold text-muted-foreground',
                 sectionIndex === 0 ? 'pt-1' : 'pt-2.5',
               )}
             >
@@ -115,7 +115,7 @@ export default function EditorSlashCommandMenuBlock({
                     <span
                       className={cn(
                         'shrink-0 font-mono text-caption tabular-nums',
-                        isActive ? 'text-accent-foreground/60' : 'text-muted-foreground/60',
+                        isActive ? 'text-accent-foreground/60' : 'text-muted-foreground',
                       )}
                     >
                       {command.syntax}

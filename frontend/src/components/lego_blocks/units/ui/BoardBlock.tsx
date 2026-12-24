@@ -91,7 +91,7 @@ export function BoardBlock<T>({
                   <IconButtonBlock size="sm" icon={Plus} label={`Add to ${column.title}`} className="-my-1" onClick={() => onAdd(column.id)} />
                 )}
               </header>
-              {cards.length === 0 && <p className="px-1.5 pb-2 pt-1 text-label text-muted-foreground/80">{emptyText}</p>}
+              {cards.length === 0 && <p className="px-1.5 pb-2 pt-1 text-label text-muted-foreground">{emptyText}</p>}
               {cards.map((item) => {
                 const key = itemKey(item)
                 const moves = columns.filter(target => target.id !== column.id).map(target => ({

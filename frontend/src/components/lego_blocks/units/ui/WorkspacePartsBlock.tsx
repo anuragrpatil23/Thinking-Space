@@ -118,7 +118,7 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
               FOCUS_RING_CLASS_BLOCK,
               value === option.value
                 ? SELECTED_CLASS_BLOCK
-                : 'text-muted-foreground hover:text-foreground active:bg-foreground/[0.06]',
+                : 'text-foreground/70 hover:text-foreground active:bg-foreground/[0.06]',
             )}
           >
             {Icon && <Icon className="h-3.5 w-3.5" />}

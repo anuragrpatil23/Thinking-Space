@@ -172,7 +172,7 @@ export default function MonthCalendar({
         {weekdayLabels.map((label, i) => (
           <div
             key={i}
-            className={`text-center font-medium text-muted-foreground/70 ${
+            className={`text-center font-medium text-muted-foreground ${
               compact ? 'text-micro py-0.5' : 'text-label leading-4 py-1'
             }`}
           >

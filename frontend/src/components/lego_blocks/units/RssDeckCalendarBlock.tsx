@@ -25,7 +25,7 @@ export function RssDeckCalendarBlock({ calendar: { year, monthIndex, weeks, shif
 
       <div className="grid grid-cols-7 gap-1 text-center">
         {WEEKDAY_LABELS.map(label => (
-          <div key={label} className="pb-1 text-micro font-medium text-muted-foreground/70">
+          <div key={label} className="pb-1 text-micro font-medium text-muted-foreground">
             {label}
           </div>
         ))}
@@ -56,7 +56,7 @@ export function RssDeckCalendarBlock({ calendar: { year, monthIndex, weeks, shif
                   the number that moves, so it carries the emphasis. */}
               <span className={cn(
                 'text-micro leading-tight',
-                isActive ? 'text-white/80' : 'text-muted-foreground/70',
+                isActive ? 'text-white/80' : 'text-muted-foreground',
               )}>
                 {hasArticles ? `${cell.unread}/${cell.total}` : '\u00A0'}
               </span>

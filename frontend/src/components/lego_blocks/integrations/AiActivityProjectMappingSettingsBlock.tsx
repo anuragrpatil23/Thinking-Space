@@ -352,7 +352,7 @@ function ProjectRow({
           <div className="flex items-baseline gap-2">
             <span className="truncate text-reading leading-5 font-medium text-foreground">{label}</span>
             {label !== canonical && (
-              <span className="truncate font-mono text-caption text-muted-foreground/60" title="Filed under">
+              <span className="truncate font-mono text-caption text-muted-foreground" title="Filed under">
                 {canonical}
               </span>
             )}
@@ -367,7 +367,7 @@ function ProjectRow({
           </Button>
         )}
         {isDefined ? (
-          <span className="shrink-0 text-label leading-4 text-muted-foreground/70">In Projects</span>
+          <span className="shrink-0 text-label leading-4 text-muted-foreground">In Projects</span>
         ) : isBucket ? null : (
           <Button variant="outline" size="sm" onClick={onAdopt} busy={busy}>
             Add
@@ -381,11 +381,11 @@ function ProjectRow({
 
       {details && (
         <div className="space-y-0.5 pl-8">
-          <div className="text-caption text-muted-foreground/70">
+          <div className="text-caption text-muted-foreground">
             {attributionTextBlock(details.source, details.via)}
           </div>
           {visibleDirs.map(dir => (
-            <div key={dir} className="truncate font-mono text-caption text-muted-foreground/60" title={dir}>
+            <div key={dir} className="truncate font-mono text-caption text-muted-foreground" title={dir}>
               {dir}
             </div>
           ))}

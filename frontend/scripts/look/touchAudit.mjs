@@ -98,6 +98,7 @@ export function auditPage(go) {
     }
     return layers.reverse().reduce((under, top) => over(top, under), [255, 255, 255, 1])
   }
+  const faintBy = new Map()
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   while (walker.nextNode()) {
     const el = walker.currentNode.parentElement
@@ -118,9 +119,17 @@ export function auditPage(go) {
       const ink = over(colour(style.color), ground)
       const [a, b] = [light(ink), light(ground)].sort((p, q) => q - p)
       const ratio = (a + 0.05) / (b + 0.05)
-      if (ratio < 4.5 && !(size >= 24 && ratio >= 3)) add('faint', `${ratio.toFixed(1)} "${words.slice(0, 40)}"`)
+      if (ratio < 4.5 && !(size >= 24 && ratio >= 3)) {
+        // One line for each style: a row of hours is one thing to mend, not twenty-four.
+        const style = (el.getAttribute('class') || el.parentElement?.getAttribute('class') || el.tagName).slice(0, 90)
+        const alike = faintBy.get(style)
+        if (!alike) faintBy.set(style, { ratio, words: words.slice(0, 40), count: 1 })
+        else { alike.count += 1; alike.ratio = Math.min(alike.ratio, ratio) }
+      }
     }
   }
+
+  for (const [style, { ratio, words, count }] of faintBy) add('faint', `${ratio.toFixed(1)} "${words}"${count > 1 ? ` and ${count - 1} more` : ''} .${style}`)
 
   const scrolls = (el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 2 && seen(el)
   for (const el of document.querySelectorAll('body *')) {

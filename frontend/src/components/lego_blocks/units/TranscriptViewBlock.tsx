@@ -56,7 +56,7 @@ function DiffBlock({ lines, more }: { lines: string[]; more?: number }) {
   return (
     <div className="mt-1 overflow-x-auto rounded border border-border/40 bg-background/60 py-1 text-caption leading-[1.55]">
       {lines.map((l, i) => {
-        if (l === '@@') return <div key={i} className="px-2 text-muted-foreground/40">⋯</div>
+        if (l === '@@') return <div key={i} className="px-2 text-muted-foreground">⋯</div>
         const sign = l[0]
         return (
           <div
@@ -65,14 +65,14 @@ function DiffBlock({ lines, more }: { lines: string[]; more?: number }) {
               'whitespace-pre px-2',
               sign === '+' && 'bg-success-vivid/10 text-success-strong',
               sign === '-' && 'bg-destructive-vivid/10 text-destructive/85',
-              sign !== '+' && sign !== '-' && 'text-muted-foreground/70',
+              sign !== '+' && sign !== '-' && 'text-muted-foreground',
             )}
           >
             {l || ' '}
           </div>
         )
       })}
-      {more ? <div className="px-2 pt-0.5 text-muted-foreground/50">… {plural(more, 'more line')}</div> : null}
+      {more ? <div className="px-2 pt-0.5 text-muted-foreground">… {plural(more, 'more line')}</div> : null}
     </div>
   )
 }
@@ -177,7 +177,7 @@ function PeerRow({
   }, [asPrompt, open, onToggle, shownRef])
 
   const time = item.ts !== null && (
-    <span className="shrink-0 tabular-nums text-caption text-muted-foreground/60" title={new Date(item.ts).toLocaleString()}>
+    <span className="shrink-0 tabular-nums text-caption text-muted-foreground" title={new Date(item.ts).toLocaleString()}>
       {fmtTime(item.ts)}
     </span>
   )
@@ -215,7 +215,7 @@ function PeerRow({
       >
         <span className="w-2 shrink-0 select-none" style={{ color: `hsl(${hue} 50% 50%)` }}>⇢</span>
         <PeerBadge from={item.from} notice={item.notice} />
-        <span className="min-w-0 flex-1 truncate text-muted-foreground/70 group-hover:text-foreground/80">
+        <span className="min-w-0 flex-1 truncate text-muted-foreground group-hover:text-foreground/80">
           {first}
         </span>
         {time}
@@ -251,7 +251,7 @@ function OpenButton({ rel, opener }: { rel: string; opener: TranscriptFileOpener
     <button
       type="button"
       onClick={e => { e.stopPropagation(); opener.open(rel) }}
-      className="shrink-0 rounded px-1 text-muted-foreground/60 hover:bg-foreground/[0.06] hover:text-foreground"
+      className="shrink-0 rounded px-1 text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
       title="Open in Thinking Space"
     >
       open ↗
@@ -315,7 +315,7 @@ function ToolRow({ tool, id, flash, hit, query, opener, loadSubagent }: ToolRowP
         {rel && <OpenButton rel={rel} opener={opener!} />}
       </div>
       {tool.result && (
-        <div className="flex min-w-0 pl-4 text-muted-foreground/80">
+        <div className="flex min-w-0 pl-4 text-muted-foreground">
           <span className="w-6 shrink-0 select-none">⎿</span>
           {tool.diff?.length ? (
             <button
@@ -325,7 +325,7 @@ function ToolRow({ tool, id, flash, hit, query, opener, loadSubagent }: ToolRowP
               title={showDiff ? 'Hide the diff' : 'Show the diff'}
             >
               <DiffCount added={tool.added} removed={tool.removed} />
-              <span className="text-muted-foreground/50"> {showDiff ? '▾' : '▸'} diff</span>
+              <span className="text-muted-foreground"> {showDiff ? '▾' : '▸'} diff</span>
             </button>
           ) : canDrill ? (
             <button
@@ -334,7 +334,7 @@ function ToolRow({ tool, id, flash, hit, query, opener, loadSubagent }: ToolRowP
               className="min-w-0 truncate text-left hover:text-foreground"
             >
               {tool.result}
-              <span className="text-muted-foreground/50">
+              <span className="text-muted-foreground">
                 {' '}{agent.state === 'open' ? '▾' : '▸'} {agent.state === 'loading' ? 'loading…' : 'steps'}
               </span>
             </button>
@@ -363,7 +363,7 @@ function ToolRow({ tool, id, flash, hit, query, opener, loadSubagent }: ToolRowP
               nested
             />
           ) : (
-            <div className="text-muted-foreground/60">No steps recorded.</div>
+            <div className="text-muted-foreground">No steps recorded.</div>
           )}
         </div>
       )}
@@ -398,18 +398,18 @@ export function TranscriptFileRowBlock({
             'w-3 shrink-0 select-none',
             f.change === 'created' && 'text-success/90',
             f.change === 'edited' && 'text-warning/90',
-            f.change === 'read' && 'text-muted-foreground/50',
+            f.change === 'read' && 'text-muted-foreground',
           )}
         >
           {f.change === 'created' ? 'A' : f.change === 'edited' ? 'M' : '·'}
         </span>
-        {badge && <span className="shrink-0 text-muted-foreground/50">{badge}</span>}
+        {badge && <span className="shrink-0 text-muted-foreground">{badge}</span>}
         {/* rtl keeps the filename visible when the path truncates */}
         <span className="min-w-0 flex-1 truncate text-foreground/80" style={{ direction: 'rtl', textAlign: 'left' }}>
           <bdi>{f.path}</bdi>
         </span>
         {f.change !== 'read' && f.ops > 1 && (
-          <span className="shrink-0 text-muted-foreground/60">×{f.ops}</span>
+          <span className="shrink-0 text-muted-foreground">×{f.ops}</span>
         )}
         <DiffCount added={f.added} removed={f.removed} />
       </button>
@@ -470,7 +470,7 @@ function FilesSummary({
         <div className="mt-2">
           {/* With one file the row already says all of this. */}
           {changed.length > 1 && (
-            <div className="mb-1 flex items-baseline gap-2 text-caption text-muted-foreground/80">
+            <div className="mb-1 flex items-baseline gap-2 text-caption text-muted-foreground">
               <span>
                 {created ? `${created} created` : ''}
                 {created && changed.length - created ? ' · ' : ''}
@@ -487,7 +487,7 @@ function FilesSummary({
           <button
             type="button"
             onClick={() => setShowReads(s => !s)}
-            className="text-muted-foreground/80 hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground"
           >
             {showReads ? '▾' : '▸'} read {plural(reads.length, 'file')}
           </button>
@@ -495,7 +495,7 @@ function FilesSummary({
         </div>
       )}
       {changed.length === 0 && reads.length === 0 && (
-        <div className="mt-1 text-muted-foreground/60">No files touched.</div>
+        <div className="mt-1 text-muted-foreground">No files touched.</div>
       )}
     </div>
   )
@@ -518,7 +518,7 @@ function ToolFold({ tools, id, open, hit, onOpen, toolRow }: {
           <button
             type="button"
             onClick={() => onOpen(false)}
-            className="text-caption text-muted-foreground/60 hover:text-foreground"
+            className="text-caption text-muted-foreground hover:text-foreground"
           >
             ▾ collapse
           </button>
@@ -537,10 +537,10 @@ function ToolFold({ tools, id, open, hit, onOpen, toolRow }: {
       className="group flex w-full min-w-0 text-left"
     >
       <Dot tone={errors ? 'error' : 'muted'} />
-      <span className="min-w-0 flex-1 text-muted-foreground/80 group-hover:text-foreground">
+      <span className="min-w-0 flex-1 text-muted-foreground group-hover:text-foreground">
         {toolFoldLabel(tools.map(t => t.tool))}
         {errors ? <span className="text-destructive/70"> · {plural(errors, 'error')}</span> : null}
-        <span className="text-muted-foreground/40"> (expand)</span>
+        <span className="text-muted-foreground"> (expand)</span>
       </span>
     </button>
   )
@@ -592,7 +592,7 @@ export default function TranscriptViewBlock({
         {rows.map(row => {
           if (row.kind === 'gap') {
             return (
-              <div key={row.key} className="flex items-center gap-2 py-1 text-caption text-muted-foreground/60">
+              <div key={row.key} className="flex items-center gap-2 py-1 text-caption text-muted-foreground">
                 <span className="h-px flex-1 bg-border/40" />
                 <span>{fmtGap(row.ms)}</span>
                 <span className="h-px flex-1 bg-border/40" />

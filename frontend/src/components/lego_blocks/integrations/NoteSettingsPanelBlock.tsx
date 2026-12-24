@@ -45,7 +45,7 @@ function splitFolderBlock(path: string): { leaf: string; parent: string } {
   return at < 0 ? { leaf: path, parent: '' } : { leaf: path.slice(at + 1), parent: path.slice(0, at) }
 }
 
-const SECTION_LABEL_CLASS = 'px-3 pb-1.5 pt-4 text-label leading-4 font-medium text-muted-foreground/70'
+const SECTION_LABEL_CLASS = 'px-3 pb-1.5 pt-4 text-label leading-4 font-medium text-muted-foreground'
 
 export function NoteSettingsPanelBlock(props: NoteSettingsPanelBlockProps) {
   const [view, setView] = useState<'note' | 'folder'>('note')
@@ -129,7 +129,7 @@ function NoteViewBlock(props: NoteSettingsPanelBlockProps & { onOpenFolder: () =
               textSize,
             )}
           />
-          <span className={cn('shrink-0 pl-1 text-muted-foreground/50', textSize)}>.md</span>
+          <span className={cn('shrink-0 pl-1 text-muted-foreground', textSize)}>.md</span>
         </RowBlock>
       )}
 
@@ -149,7 +149,7 @@ function NoteViewBlock(props: NoteSettingsPanelBlockProps & { onOpenFolder: () =
           {props.folder ? (
             <span className={cn('flex min-w-0 items-baseline gap-2', textSize)}>
               <span className="shrink-0 text-foreground">{leaf}</span>
-              {parent && <span className="truncate text-body text-muted-foreground/60">{parent}</span>}
+              {parent && <span className="truncate text-body text-muted-foreground">{parent}</span>}
             </span>
           ) : (
             <span className={cn('text-muted-foreground', textSize)}>Choose a folder…</span>
@@ -250,7 +250,7 @@ function FolderPickerViewBlock({
                 >
                   <Folder className="ltm-explorer-glyph ltm-explorer-folder-icon h-4 w-4 shrink-0 text-tone-blue-vivid" />
                   <span className="shrink-0">{leaf}</span>
-                  {parent && <span className="min-w-0 truncate text-body text-muted-foreground/60">{parent}</span>}
+                  {parent && <span className="min-w-0 truncate text-body text-muted-foreground">{parent}</span>}
                   {current && <Check className="ml-auto h-4 w-4 shrink-0 text-foreground/80" />}
                 </button>
               )

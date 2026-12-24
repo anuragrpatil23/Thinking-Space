@@ -30,7 +30,7 @@ export default function TranscriptSearchBarBlock({ inputRef, query, onQuery, onS
           {hits.count ? `${hits.cursor || '–'}/${hits.count}` : 'no matches'}
         </span>
       )}
-      <span className="hidden shrink-0 text-muted-foreground/50 sm:inline">
+      <span className="hidden shrink-0 text-muted-foreground sm:inline">
         / search · n/N next · j/k prompts
       </span>
     </div>

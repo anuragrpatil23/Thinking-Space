@@ -34,7 +34,7 @@ export function TextInPlaceBlock({ value, draft, onDraft, onCommit, label, place
   return (
     // The words themselves are the button; no kit button reads as text.
     <button type="button" title="Click to write" onPointerEnter={preloadInlineEditorBlock} onFocus={preloadInlineEditorBlock} onClick={() => onDraft(value)} className={cn(box, 'cursor-text outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring')}>
-      {value ? <LightMarkdownTextBlock text={value} /> : <span className="text-muted-foreground/70">{placeholder}</span>}
+      {value ? <LightMarkdownTextBlock text={value} /> : <span className="text-muted-foreground">{placeholder}</span>}
     </button>
   )
 }

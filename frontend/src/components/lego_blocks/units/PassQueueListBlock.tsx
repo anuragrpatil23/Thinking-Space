@@ -10,17 +10,17 @@ const TONE_BLOCK: Record<PassItemStateBlock, string> = {
   failed: 'text-destructive',
   retrying: 'text-warning',
   fetched: 'text-success',
-  waiting: 'text-muted-foreground/70',
+  waiting: 'text-muted-foreground',
   'no-new': 'text-muted-foreground',
-  'not-covered': 'text-muted-foreground/70',
-  skipped: 'text-muted-foreground/70',
+  'not-covered': 'text-muted-foreground',
+  skipped: 'text-muted-foreground',
 }
 
 /** One pass's queue: each company (or article), where it stands, and what came of it. */
 export function PassQueueListBlock({ items }: { items: PassItemBlock[] }) {
   // Articles need the width for their headline; companies fit three to a row
   const wide = items.some(item => item.label)
-  if (items.length === 0) return <p className="mt-1.5 text-caption text-muted-foreground/70">Nothing in this pass.</p>
+  if (items.length === 0) return <p className="mt-1.5 text-caption text-muted-foreground">Nothing in this pass.</p>
   const sorted = [...items].sort((a, b) => ORDER_BLOCK.indexOf(a.state) - ORDER_BLOCK.indexOf(b.state))
   return (
     <div className={cn('mt-2 grid max-h-64 gap-x-6 gap-y-1 overflow-y-auto rounded-lg bg-muted/50 px-3 py-2', wide ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}>
