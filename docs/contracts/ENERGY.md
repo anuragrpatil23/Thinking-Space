@@ -1,39 +1,52 @@
-# Energy Contract (Enforced, learned 2026-07-25; Mac scope added 2026-08-11)
+# Energy Contract (Enforced)
 
-Battery is a first-class constraint on iPad — the app is a reading tool, so long sessions on a device that is not plugged in are the normal case, not the edge case.
+Battery is a first-class constraint: a long reading session on a device that is not plugged in is the normal case.
 
-**Mac bar (added 2026-08-11):** the app must stay smooth on a base MacBook Air in Low Power Mode on efficiency cores. Measurable form:
-- **Idle** (app open, no interaction, 60s): < 1% total CPU across all processes; no periodic wakeup that isn't tied to visible on-screen state.
-- **Reading / panning on E-cores only:** sustained 60fps, < 15% CPU.
-- **Resident:** < 600 MB total, GPU process < 250 MB.
+Each line is a rule. What was measured, tried and fixed: [ENERGY-WHY.md](../history/ENERGY-WHY.md).
 
-**This contract covers the main process too, not just the renderer.** It was written renderer-first and that gap hid the single largest energy cost in the app: `vaultWatcherBlock` set `usePolling: true` with `interval: 2000, depth: 99` for iCloud vaults, so a 20k-file vault was ~10k `stat` syscalls/second plus a full JS diff, forever. Measured 2026-08-11 on a live instance: **main process 67–84% CPU while completely idle**, `/usr/bin/sample` showing libuv workers in `scandir`/`stat` and the main thread in `node::fs::AfterStat`.
+## The bar
 
-  **FIXED 2026-08-11 (`c3471e6`) — main process now measures flat 0.0% at idle, across a restart and a full startup sync.** Two causes, and the second is the one worth remembering:
-  1. *The premise was never tested.* Polling existed on the belief that iCloud does not emit FSEvents for external writes. Tested against the real 20,842-file vault: an unrelated Node process creating, appending to, and deleting a file produced clean `add`/`change`/`unlink` events with polling **off**, at 0.1% of one core. A comment justifying 80% CPU was simply wrong, and nobody had checked it.
-  2. *A self-sustaining loop.* `.thinking-space/` was not ignored, and `home-snapshot.json` is regenerated after every sync — so sync wrote the snapshot, the watcher reported it, the renderer synced, repeat. Self-write suppression should have broken this, but its window is 3s (`selfWriteTrackerBlock.WINDOW_MS`) while polled events arrived at 2.3s+, so it missed intermittently. The file was being rewritten every ~2s, 37KB, into an iCloud-synced folder, with the app idle.
+- Smooth on a base MacBook Air in Low Power Mode, on its efficiency cores; main counts as much as the renderer.
+- Idle for 60 s: under 1% of a processor over all processes, and no periodic wakeup that is not tied to something visible.
+- Reading or panning: steady 60 fps, under 15%. Resident: under 600 MB in all, the graphics process under 250 MB.
 
-  **Do not reintroduce polling here.** The case FSEvents may still miss is a change syncing *down* from another device; that is covered by the focus/visibilitychange reconciliation in `vaultLiveRefreshOrch` — a full vault walk costs ~0.13s warm, affordable on focus and ruinous at 2s intervals.
+## Timers and frames
 
-  **Method note, since it cost most of a day:** always confirm which PID is which. An early reading reported "renderer 36.5%, GPU 21%" with the labels swapped; the truth was GPU 35.7% / renderer 21.2%, which points at compositing rather than JS and changes the entire diagnosis. `ps ax -o pid,command | grep -i "Thinking Space"` before believing any per-process number.
+- No unconditional periodic timer. Gate it on the page being visible and the feature being on screen; prefer events and observers.
+- In a component use `useVisibleIntervalBlock`, never a hand-made `setInterval`.
+- "Gated on mount" is not gated: it says where a timer runs, not whether anyone looks.
+- A blurred window that is still visible never fires `visibilitychange`: only `focus` says that the person is back.
+- Decoration that never ends is stepped and comes to rest (`useSteppedMotionBlock`); what cannot be seen does not move.
+- A subtree that animates without end has its own compositing layer.
+- One cheap animating element costs a whole frame: whatever else is on screen.
+- A world-sized masked layer is expensive; what replaces it must be smaller at every zoom.
 
-- **An animating element is only expensive if something is actually driving frames — measure before believing a CSS-cost argument.** This bullet used to assert that the four `[data-canvas-edge]` aurora layers (blurred, `mix-blend-mode`, animating `background-position` — a paint property, non-composited in every engine — forever, at `opacity: 0`) were a significant idle cost. **Measured 2026-08-12: they are not.** With the moon scene panned off screen the GPU process sat at 1.8% while all four aurora layers were mounted and "animating". Chromium skips them entirely at `opacity: 0`. The reasoning was sound and the conclusion was wrong; the aurora stays.
+## Files and disk
 
-  What *is* true is the inverse, and it is the more useful rule: **one cheap animating element can be expensive because it forces a compositor frame, and the frame's cost is whatever else is on screen.** The moon scene is the only thing driving continuous frames on the home canvas, and removing it from view took GPU from 35.7% to 1.8%.
+- Do not reintroduce polling in the vault's watcher. What syncs down from another device is found on focus.
+- What the app writes must not wake its own watcher into another sync.
+- A vault sync that finds nothing writes nothing; the home snapshot at most every ten minutes.
+- A built-in launchd agent is installed only while it has work.
 
-- **Give a continuously-animating subtree its own compositing layer.** `MoonSceneBlock` runs ~18 infinite animations with no `will-change`, so they repainted into the shared 4500×4500 canvas world layer — a 520×240 pixel-art scene dirtying a 20-megapixel surface 60 times a second, with each sprite a 1px div carrying up to 100 `box-shadow` entries (`PixelSprite`/`spriteShadow`) to re-rasterize. One line of `will-change: transform` on the scene root confines the invalidation and took **GPU 35.7% → 24.9%** (`a898c92`), with no visual change. Note it did *not* fix it: ~23 points remain, and the leading suspect is layer squashing forcing those box-shadow sprites to re-raster as a group. Promoting the animated *children* individually is not the answer — Chromium already auto-composites running transform/opacity animations; the unpromoted root was the part it does not handle.
-- **Measure canvas changes with the frame recorder, not with your eyes or your model of CSS.** Three canvas "optimizations" shipped in a single day on reasoning alone; two regressed and were caught only by a human noticing dropped frames. `frameTimingBlock` + the Frame Timing section in the debug panel's Performance tab record rAF deltas while you drive the canvas (also `window.__thinkspc_frames.start('label')`). It only runs while recording, so it does not violate the contract it defends. **Record the same interaction at both zoom extremes** — that is where every regression here has hidden.
+## Models
 
-- **A world-sized masked layer is expensive, but "always viewport-sized" is not the fix — measure both zoom extremes.** `CanvasBloomBlock` is `worldWidth × worldHeight` (4500 × 4500 = 20MP, 81MP at 2× retina) carrying a tiled gradient plus a gradient mask, repositioned via `left`/`top`, so every pan frame invalidates layout and re-masks an area that is transparent by construction outside the ~340px glow. **Attempted and reverted 2026-08-11** (`8b96d75`, reverted in `be043d5`; work preserved on `perf/canvas-paint`): making it viewport-sized with `background-position` anchoring and a `clip-path` reproducing the old bounds. GPU process RSS correlated down ~1.0 GB → ~412 MB, but it **dropped frames when fully zoomed out** — at min scale the world-sized element is only ~1125px across, so a fixed viewport-sized element with a per-frame `clip-path` is *larger and more expensive* than what it replaced. The element's cost scales with zoom; any replacement must be measured at both extremes, not just zoomed in. A `min(world, viewport)` sizing is the obvious next attempt.
+- Automatic runs of many minutes need wall power (`powerStateBlock`).
+- That gate sees automatic runs only, never a person's `refresh: true`.
+- Blocked is not failed: what is stored still shows, and the screen says why.
+- An unreadable power state permits. The probe is cached and no timer keeps it warm.
 
-  **RESOLVED 2026-08-12 (`cdd48ee`).** `CanvasBloomBlock` is deleted; `CanvasGridBlock` inverts the shape. The clip container keeps the board's geometry but paints nothing, and the only painted element is a fixed 880×880 pool following the pointer by `transform` alone — rasterized once, never resized, and **smaller than the old element at every zoom**, which is the property the two failed attempts lacked. The pool's translate snaps to whole multiples of `dotSpacing`, so the lattice stays anchored and `background-position` (a paint property) is never touched; the reveal centre is off by ≤ half a spacing, invisible under a radial falloff. Pointer movement writes through a ref and never re-renders React.
-- **A vault sync that finds nothing must write nothing.** Sync runs on every window focus and every watcher event, so its no-change path is the hot path. Two things broke that, found 2026-10-03 from macOS "disk writes" reports against the main process (`/Library/Logs/DiagnosticReports/*.diag` — **137 GB written in one idle night** into a 31 MB IndexedDB store, LevelDB file counter past 15 million):
-  1. `replaceVaultFileIndex` did `clear()` + `bulkAdd()` of every file record on every sync. "One transaction" is cheap in Dexie terms and ruinous on disk: ~50 MB of LevelDB compaction per call on a 13.5k-file vault, changed or not. It now diffs against the stored records and writes only added/changed/removed rows (`tests/vaultFileIndexDiff.test.ts` asserts zero object-store writes for an unchanged walk).
-  2. `smartSync` regenerated `home-snapshot.json` (~115 KB, into iCloud) after every sync. A no-change sync now refreshes it at most every 10 minutes, and so does an update of a few files: writing it walks the vault.
+## The display
 
-  What triggered a sync every ~12s overnight was **not** identified — `vaultLiveRefreshOrch` now logs `sync trigger=<focus|visibility|fs> <kind> <path>` per sync so the next occurrence names itself. When checking disk cost, read the store's own `LOG` (`~/Library/Application Support/thinking-space/IndexedDB/*.leveldb/LOG`): compaction lines are a direct count of rewrites.
+- Reading holds the display awake; nothing else does. One lease (`useScreenWakeLockBlock`), drawings included; do not add a second place for it.
+- The web's wake lock is taken again on `visibilitychange`.
 
-- **A built-in launchd agent is only installed when it has work.** Each one relaunches the app binary (Electron-as-Node) on a timer forever, app open or not. `schedulerBuiltinNeedBlock` gates `catchup-check` on an enabled calendar schedule, and both `telegram-poll` and `heartbeat-check` (whose only output is a Telegram alert) on Telegram credentials in `~/.thinking-space/secrets.json`; `schedulerProvisionBlock` removes the plist when the need goes away. Beyond the wasted launches, on a build signed **without a Team ID** macOS kills some of those launches at exec (`CODESIGNING` / "Launch Constraint Violation"), which the user sees as "Thinking Space quit unexpectedly" while the app is open and fine — seen on two machines 2026-10-01..03; the exact rule macOS applies was not established.
+## Measuring
+
+- Measure before believing an argument about cost, and before optimizing: with the frame recorder, at both zoom extremes, not with your eyes.
+- Confirm which process id is which before believing a number for one.
+- A new `.swift` file needs four entries in `project.pbxproj`, and a native change a real `cap sync` and build.
+
+## Why, and the details
 
 - **Decoration that never ends is stepped and comes to rest; what cannot be seen does not move.** Use `useSteppedMotionBlock` for it, and hold the animations of anything hidden or see-through (`themes/motion.css`). Measured 2026-12-23: Home untouched took over half a processor and one unseen spinner a tenth of one from every place; at rest Home now takes none. The aurora bullet above looked at the graphics process alone: the page did work for those four layers at every refresh. Reasons: [weak-computers.md](../reference/blocks/weak-computers.md).
 
@@ -45,9 +58,6 @@ Battery is a first-class constraint on iPad — the app is a reading tool, so lo
 
   The two webview probes gate in place rather than through the hook, because their callbacks are defined inside effects that also wire `did-finish-load` listeners. `useSessionTelemetryBlock` keeps a `focus` listener *alongside* the hook: **in Electron a blurred-but-visible window never fires `visibilitychange`**, so `focus` is the only event that catches "user came back to the window."
 - **Reading holds the display awake; nothing else does.** WKWebView does NOT expose the Screen Wake Lock web API, so iOS goes through native `UIApplication.isIdleTimerDisabled` (`IdleTimerPlugin.swift`, registered in `AppDelegate.capacitorDidLoad`). Renderer surface is `screenWakeLockBlock.ts` (unit): **counter-based leases** mirroring `nativeChromeImmersionBlock` so overlapping readers compose, native on iOS / `navigator.wakeLock` elsewhere / silent no-op if neither (never surface an error for a comfort feature). Consumed via `useScreenWakeLockBlock(active)` in `MarkdownDocumentBlock`, scoped to `active && (!isEditing || isExcalidrawDoc) && !loading && !error` — editing already generates taps that satisfy the idle timer, **except on an Excalidraw canvas** (extended 2026-08-25), which is a reading surface in both modes: you hold a diagram or a page of handwritten notes on screen and think, and a hovering Apple Pencil is not a touch. Widening the condition was the whole change — the canvas already renders inside `MarkdownDocumentBlock`, so it inherits the same active/visible scoping and the same Settings toggle; do not add a second lease site for it. Setting: Settings ▸ Reading and writing, `getReadingKeepScreenAwake()`, **default ON** (safe because iOS drops the flag itself the moment the app backgrounds, so a stuck lease cannot drain the battery in the background). The **web** wake lock is dropped on hide and NOT auto-restored by the browser, so `screenWakeLockBlock` re-acquires on `visibilitychange` — without that, one app-switch silently kills the lock for the rest of the session.
-- **Adding a new `.swift` file requires 4 manual `project.pbxproj` edits** (PBXBuildFile, PBXFileReference, group children, Sources build phase). The Xcode project is NOT a `PBXFileSystemSynchronizedRootGroup`, so a new file silently does not compile if you skip this. `IdleTimerPlugin.swift` mirrors `VaultWalkPlugin.swift`'s entries.
-- **Wake-lock and any native plugin change need a real `cap sync` + xcodebuild** — `./scripts/checkpoint-ship-ios.sh`. A web-only bundle push will not pick it up.
-- Suspected-but-unmeasured energy costs (do NOT "optimize" before instrumenting): the ~853 MB idle footprint (memory pressure costs energy directly), and 11 `backdrop-filter` rules (each a live GPU blur pass that recomposites every scroll frame at 2× retina — the steady-state cost while reading, i.e. exactly when the wake lock now holds the screen on). Measure with `xcrun xctrace record --template 'Energy Log'` before changing either.
 
 - **Automatic multi-minute model runs require wall power.** A session digest is a local-model run that routinely takes 400–600s (visible in the debug console's AI runs tab), and opening the AI Activity panel over a wide range asks for one per session — so a single panel mount can turn into hours of GPU on a laptop that is unplugged. The gate lives in `powerStateBlock` (renderer integration; main-process probe in `electron/src/lego_blocks/powerStateBlock.ts`) and is applied at three call sites, all of which take the same `{ refresh }` option: `ensureSessionDigestOrch`, the chain stitch in `ensureChainDigestOrch`, and `ensureRangeSummaryOrch`.
 
