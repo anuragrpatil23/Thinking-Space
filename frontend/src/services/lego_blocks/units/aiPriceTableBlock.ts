@@ -15,7 +15,7 @@
 //    together they meant `claude-opus-5` — which matched neither the
 //    current-Opus pattern nor anything else specific — silently landed on
 //    retired Opus 3 rates and reported 3x the real cost, for two model
-//    generations, with no error anywhere. docs/contracts/DERIVATION.md:61: a
+//    generations, with no error anywhere. docs/contracts/DERIVATION.md: a
 //    derived layer must fail loudly, never return a plausible-looking lesser
 //    result unmarked. "Unpriced" is a worse-looking answer and a truer one.
 

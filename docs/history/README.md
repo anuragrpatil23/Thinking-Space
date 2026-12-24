@@ -8,6 +8,8 @@ What was built and removed, phase by phase, is in [DEVELOPMENT.md](../../DEVELOP
 
 | File | A record of |
 |---|---|
+| [DURABILITY-WHY.md](DURABILITY-WHY.md) | how each rule about saving and deleting was learned: what was lost, measured and fixed (from August 2026) |
+| [DERIVATION-WHY.md](DERIVATION-WHY.md) | how each rule about AI-activity records was learned (from July 2026) |
 | [EPIC-3-LOCAL-EXTENSION-PLATFORM.md](EPIC-3-LOCAL-EXTENSION-PLATFORM.md) | the vault extension platform's design (February 2026) |
 | [EPIC-7-SETTINGS-REWORK.md](EPIC-7-SETTINGS-REWORK.md) | a plan for the settings schema, primitives and panes (September 2026; no code written then) |
 | [CAPABILITY_ROLLOUT_MATRIX.md](CAPABILITY_ROLLOUT_MATRIX.md) | which capabilities were rolled out (February 2026) |
