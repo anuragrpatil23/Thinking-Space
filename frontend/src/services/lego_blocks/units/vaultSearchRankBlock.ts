@@ -17,6 +17,7 @@
 
 import { tokenizeFullTextBlock } from './fullTextTokenizeBlock'
 import { recencyRankBoostBlock } from './fuzzySearchBlock'
+import { isImageDocumentPathBlock } from './imageDocumentPathBlock'
 import { foldSearchTextBlock } from './vaultSearchWordsBlock'
 
 export type VaultSearchReason = 'name' | 'title' | 'tags' | 'folder' | 'content'
@@ -61,6 +62,9 @@ const FIELD_WEIGHT: Record<VaultSearchReason, number> = {
   folder: 0.35,
   content: 0.2,
 }
+
+/** What a new file (8) and a short name (10) can add: a picture never comes before a note that matches as well. */
+const PICTURE_STANDS_BACK = 18
 
 const BOUNDARY = /[\s/_.\-()[\]]/
 
@@ -182,6 +186,7 @@ function scoreDoc(
   score -= Math.min(10, doc.name.length * 0.05)
   score -= doc.folder ? doc.folder.split('/').length * 0.5 : 0
   if (doc.generated) score -= 35
+  if (doc.kind === 'file' && isImageDocumentPathBlock(doc.path)) score -= PICTURE_STANDS_BACK
   score += recencyRankBoostBlock(doc.mtime)
 
   let reason: VaultSearchReason = 'name'

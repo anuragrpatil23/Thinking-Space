@@ -6,6 +6,8 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { NavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import HighlightedNameBlock from '@/components/lego_blocks/units/HighlightedNameBlock'
+import { explorerFileIconColorBlock, fileKindIconBlock } from '@/components/lego_blocks/units/explorerFileIconBlock'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
 import { UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK, UNIVERSAL_SEARCH_PHONE_SHEET_PRESET_BLOCK } from '@/components/lego_blocks/units/universalSearchPresetBlock'
@@ -13,14 +15,18 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import { useKeyboardWithoutDoneBlock } from '@/components/lego_blocks/hooks/shared/useKeyboardWithoutDoneBlock'
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
 import { useVaultSearchBlock } from '@/components/lego_blocks/hooks/units/useVaultSearchBlock'
+import { useSearchLinesBlock } from '@/components/lego_blocks/hooks/units/useSearchLinesBlock'
 import { useTabFindBlock } from '@/components/lego_blocks/hooks/useTabFindBlock'
+import { cn } from '@/lib/utils'
 import { isPersonalTabRouteBlock, personalTabPlaceRouteBlock, personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { isTabFindRecordBlock, rankTabFindBlock } from '@/services/lego_blocks/units/tabFindBlock'
 import { foldSearchTextBlock } from '@/services/lego_blocks/units/vaultSearchWordsBlock'
 import { listRecentVaultFilesOrch } from '@/services/orchestrators/vaultSearchOrch'
 import { isNavItemActiveBlock } from '@/services/lego_blocks/units/navItemActiveBlock'
 import { setSearchHighlightQueryBlock } from '@/services/lego_blocks/units/searchHighlightTermsBlock'
-import { rankVaultSearchBlock, type VaultSearchDoc, type VaultSearchHit } from '@/services/lego_blocks/units/vaultSearchRankBlock'
+import type { SearchLineBlock } from '@/services/lego_blocks/units/searchLineBlock'
+import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
+import { rankVaultSearchBlock, vaultSearchTokensBlock, type VaultSearchDoc, type VaultSearchHit } from '@/services/lego_blocks/units/vaultSearchRankBlock'
 import { normalizeTabRoute, parseTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 
 export interface CommandItem {
@@ -30,8 +36,13 @@ export interface CommandItem {
   activePaths?: string[]
   keywords?: string
   description?: string
-  /** Its icon on the rail; a file has none of its own and gets the note's. */
+  /** Its icon on the rail, or the one of its kind of file. */
   icon?: NavIcon
+  iconClassName?: string
+  /** A file's own path. */
+  path?: string
+  /** Found by the words inside it. */
+  isInText?: boolean
   /** Said at the end of the row: the tab that holds it. */
   from?: string
 }
@@ -68,10 +79,15 @@ function fileCommandItemBlock(hit: Pick<VaultSearchHit, 'path'> & Partial<VaultS
   const cut = hit.path.lastIndexOf('/')
   const folder = cut > 0 ? hit.path.slice(0, cut) : ''
   const where = folder || 'Vault root'
+  const name = hit.path.slice(cut + 1)
   return {
     to: buildThinkingSpaceFileRoute(hit.path),
-    label: hit.path.slice(cut + 1).replace(/\.md$/i, ''),
+    label: shownFileNameBlock(name),
     description: hit.reason === 'content' ? `${where} · matched inside the note` : where,
+    icon: fileKindIconBlock(name),
+    iconClassName: explorerFileIconColorBlock(name, false),
+    path: hit.path,
+    isInText: hit.reason === 'content',
     group: 'Files',
   }
 }
@@ -175,17 +191,21 @@ function usePaletteItems({ open, openCount, commands, currentRoute, getRecentVis
   }, [commandByKey, commands, commandDocs, fileRanking, phone, query, recentFileItems, recentVisitItems, tabThings])
 }
 
-function PaletteRow({ item }: { item: CommandItem }) {
+const NO_WORDS: readonly string[] = []
+
+function PaletteRow({ item, tokens, line }: { item: CommandItem; tokens: readonly string[]; line: SearchLineBlock | undefined }) {
   const Icon = item.icon ?? APP_ICONS.note
+  const folder = item.path?.split('/').slice(-2, -1)[0] ?? ''
   const end = item.from ?? (item.group === 'Recent' ? 'Recent' : null)
   return (
     <div className="ltm-motion-fast ltm-touch-row flex w-full items-center rounded-control px-0 py-0 text-left text-reading leading-5 transition-colors">
-      <Icon className="mr-3 h-4 w-4 shrink-0 text-muted-foreground" />
+      <Icon className={cn('mr-3 h-4 w-4 shrink-0', item.iconClassName ?? 'text-muted-foreground')} />
       <div className="min-w-0 flex-1">
-        <div className="truncate" title={item.label}>{item.label}</div>
+        <div className="truncate" title={item.label}><HighlightedNameBlock text={item.label} tokens={item.path ? tokens : NO_WORDS} /></div>
         {item.description && (
-          <div className="mt-0.5 truncate text-caption text-muted-foreground">
-            {item.description}
+          <div className="mt-0.5 truncate text-caption text-muted-foreground" title={line && item.path}>
+            {/* The folder it is in, short, so that the words have the room. */}
+            {line ? <>{folder && `${folder} · `}<HighlightedNameBlock text={line.text} tokens={line.words} /></> : item.description}
           </div>
         )}
       </div>
@@ -220,6 +240,8 @@ export default memo(function CommandPaletteOrch(props: CommandPaletteOrchProps) 
   }
 
   const paletteItems = usePaletteItems(props, query)
+  const lines = useSearchLinesBlock(useMemo(() => paletteItems.filter(item => item.isInText && item.path).map(item => item.path!), [paletteItems]), query, asSheet)
+  const tokens = useMemo(() => vaultSearchTokensBlock(query), [query])
 
   const runItem = useCallback((item: CommandItem) => {
     // A file opened from a search shows where the words are inside it.
@@ -265,7 +287,7 @@ export default memo(function CommandPaletteOrch(props: CommandPaletteOrchProps) 
         // colour is the main button's look (UI-STYLES), and read as a black flash.
         return active ? 'rounded-control font-semibold' : 'rounded-control hover:bg-muted'
       }}
-      renderItem={item => <PaletteRow item={item} />}
+      renderItem={item => <PaletteRow item={item} tokens={tokens} line={item.isInText && item.path ? lines.get(item.path) : undefined} />}
     />
   )
 
