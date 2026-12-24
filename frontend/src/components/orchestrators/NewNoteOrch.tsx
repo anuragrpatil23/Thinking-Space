@@ -417,7 +417,8 @@ export default function NewNoteOrch() {
       ref={typing.editorRef}
       onReady={typing.onEditorReady}
       value={composer.editorBody}
-      onChange={(next, before) => composer.setEditorBody(next, before?.())}
+      valueTurn={composer.contentTurn}
+      onChange={composer.setEditorBody}
       onSaveRequest={() => {
         void composer.requestSave().then(() => setSaveConfirmToken(Date.now()))
       }}

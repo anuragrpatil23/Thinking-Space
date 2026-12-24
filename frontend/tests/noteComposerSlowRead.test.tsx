@@ -82,7 +82,8 @@ describe('typing before the note has been read', () => {
     expect(page.result.current.editorBody).toBe('Written this morning.\nWrite')
     page.adopt()
     page.type(' on')
-    expect(page.result.current.editorBody).toBe('Written this morning.\nWrite on')
+    // The page hears of a key when typing rests.
+    await waitFor(() => expect(page.result.current.editorBody).toBe('Written this morning.\nWrite on'))
   })
 
   it('keeps the words when there is no file yet', async () => {
