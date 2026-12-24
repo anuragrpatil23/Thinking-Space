@@ -38,6 +38,9 @@
  "components/lego_blocks/integrations/RssFeedItemRowBlock.tsx": {
   "handMadeLabel": 1
  },
+ "components/lego_blocks/integrations/RssFeedPanelBlock.tsx": {
+  "handMadeButton": 3
+ },
  "components/lego_blocks/integrations/RssPhoneListBlock.tsx": {
   "handMadeButton": 1,
   "handMadeLabel": 1
@@ -50,9 +53,6 @@
  },
  "components/lego_blocks/integrations/RssReelCardBlock.tsx": {
   "handMadeButton": 1
- },
- "components/lego_blocks/integrations/RssReelsActionsBlock.tsx": {
-  "handMadeButton": 3
  },
  "components/lego_blocks/integrations/WorkspaceProfilesSettingsBlock.tsx": {
   "handMadeButton": 2

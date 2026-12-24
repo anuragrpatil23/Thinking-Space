@@ -1,3 +1,5 @@
+import { assignOutlineLabelsBlock } from '@/services/lego_blocks/units/outlineCounterBlock'
+
 export type RuledNotebookBlockKind =
   | 'heading'
   | 'paragraph'
@@ -131,4 +133,37 @@ export function paginateBlocksByHeightBlock(
   }
 
   return pages
+}
+
+export interface RuledNotebookContentsItemBlock {
+  id: string
+  title: string
+  level: number
+  pageIndex: number
+  /** Its number in the outline. */
+  label: string
+}
+
+/** The headings, and the page each one is on. */
+export function ruledNotebookContentsBlock(pages: RuledNotebookPageBlock[]): RuledNotebookContentsItemBlock[] {
+  const items = pages.flatMap((page, pageIndex) => page.blocks.flatMap((block, at) => {
+    const match = block.kind === 'heading' ? block.source.match(/^\s*(#{1,6})\s+(.+?)\s*#*\s*$/m) : null
+    const title = match?.[2].trim()
+    if (!match || !title) return []
+    const level = match[1].length
+    return [{ id: `${pageIndex}-${at}-${level}-${title.toLowerCase()}`, title, level, pageIndex }]
+  }))
+  const labels = assignOutlineLabelsBlock(items.map((item) => item.level))
+  return items.map((item, at) => ({ ...item, label: labels[at] }))
+}
+
+/** Page 1 (index 0) is the cover, a right page. */
+export function ruledNotebookSideBlock(pageIndex: number): 'right' | 'left' {
+  return pageIndex % 2 === 0 ? 'right' : 'left'
+}
+
+/** Forward from a right page and back from a left one turn the same sheet over
+ *  its spine. Any other step slides to the next sheet. */
+export function ruledNotebookTurnBlock(from: number, direction: 'forward' | 'backward'): 'page-over' | 'page-slide' {
+  return (direction === 'forward') === (ruledNotebookSideBlock(from) === 'right') ? 'page-over' : 'page-slide'
 }

@@ -8,6 +8,6 @@
 - Node attribution prefers file-edit provenance (`touchedPaths` from Edit/Write tool_use calls);
   the time-window heuristic is the fallback and is marked `approximate` — keep that distinction.
 - Graph data assembly lives in `vaultGraphBlock.ts` / `vaultGraphOrch.ts`; the force-graph
-  vendor may only be imported dynamically inside `VaultGraphCanvasBlock`.
+  vendor may only be imported dynamically inside `useVaultGraphDrawingBlock`.
 
 **Before calling it done:** run the checks in [verify-a-change.md](verify-a-change.md).

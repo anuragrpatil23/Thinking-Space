@@ -75,6 +75,17 @@ describe('aiActivityCacheStoreBlock', () => {
     expect(writes).toEqual(['.thinking-space/ai-activity-cache/v22.2026-10.json'])
   })
 
+  it('knows after a start what each month read says: writes nothing that is the same, and a change of one letter', async () => {
+    await writeAiActivityCacheStoreBlock(fs, cacheOf([s('a', '2026-09-03', { topic: 'tea → milk' }), s('b', '2026-10-01', { topic: 'one' })]), '/vault')
+    resetAiActivityCacheStoreBlock()
+    const { sessions } = (await readAiActivityCacheStoreBlock(fs, 22, '/vault', true))!
+    writes.length = 0
+    await writeAiActivityCacheStoreBlock(fs, { version: 22, updatedAt: 500, sessions }, '/vault')
+    expect(writes).toEqual([])
+    await writeAiActivityCacheStoreBlock(fs, { version: 22, updatedAt: 600, sessions: { ...sessions, b: { ...sessions.b, topic: 'two' } } }, '/vault')
+    expect(writes).toEqual(['.thinking-space/ai-activity-cache/v22.2026-10.json'])
+  })
+
   it('migrates from the legacy single file and leaves it in place', async () => {
     files.set('.thinking-space/ai-activity-cache.json', { text: JSON.stringify(cacheOf([s('old', '2025-01-02')])), mtime: 1 })
     const legacy = await readAiActivityCacheStoreBlock(fs, 22, '/vault', true)

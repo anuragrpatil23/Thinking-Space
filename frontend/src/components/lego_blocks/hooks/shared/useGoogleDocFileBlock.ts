@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSaveOnLeaveBlock } from '@/components/lego_blocks/hooks/shared/useSaveOnLeaveBlock'
 import { normalizeDescriptorBlock } from '@/services/lego_blocks/integrations/googleDocDocumentCodecBlock'
 import type { GoogleDocDocumentModelBlock } from '@/services/lego_blocks/units/googleDocDocumentSchemaBlock'
 import {
@@ -23,6 +24,8 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
   const [isEditing, setIsEditing] = useState(initialMode === 'edit')
   const [document, setDocument] = useState<GoogleDocDocumentModelBlock | null>(null)
   const [draft, setDraft] = useState<GoogleDocDocumentModelBlock | null>(null)
+  const draftRef = useRef(draft)
+  draftRef.current = draft
   const [baseMtime, setBaseMtime] = useState<number | null>(null)
   const [baseHash, setBaseHash] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -92,11 +95,14 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
       })
       const refreshed = await readGoogleDocDocument(path)
       setDocument(refreshed.document)
-      setDraft(refreshed.document)
       setBaseMtime(refreshed.mtime)
       setBaseHash(refreshed.hash)
       onSaved?.(result)
-      setIsEditing(false)
+      // Typed in during the save: still editing.
+      if (draftRef.current === draft) {
+        setDraft(refreshed.document)
+        setIsEditing(false)
+      }
       return true
     } catch (err) {
       if (err instanceof GoogleDocDocumentConflictError) {
@@ -110,6 +116,11 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
       setSaving(false)
     }
   }, [baseHash, baseMtime, draft, onSaved, path])
+
+  const unsaved = isEditing && hasChanges
+  useSaveOnLeaveBlock(unsaved, save, () => (
+    `The settings of ${path.split('/').pop() || path}, as they were when they could not be saved:\n\n\`\`\`json\n${JSON.stringify(draft?.descriptor, null, 2)}\n\`\`\`\n`
+  ))
 
   /** After a conflict: what the other one wrote. */
   const takeLatest = () => {
@@ -128,6 +139,8 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
     /** Changes what the file says about the Google Doc. */
     describe,
     save,
+    /** False: some of what was changed is not in the file. */
+    saveFirst: async () => !unsaved || save(),
     startEditing: () => {
       setIsEditing(true)
       forgetProblem()

@@ -448,3 +448,12 @@ export async function flipEpubPageBlock(params: {
   await motion.finished.catch(() => undefined)
   if (activeFlipCleanupBlock === cleanupBlock) finishActiveEpubFlipBlock()
 }
+
+/* The leaf's per-turn page copies are left off the phone, whose WebContent
+   memory limit is the tightest (docs/contracts/IOS-MEMORY.md); an iPad has
+   the room, and its pages turn like the desktop's. */
+export function isTouchPhoneBlock(): boolean {
+  if (typeof window === 'undefined') return false
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false
+  return coarse && Math.min(window.screen.width, window.screen.height) < 600
+}

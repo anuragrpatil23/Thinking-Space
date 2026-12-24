@@ -141,15 +141,18 @@
     max-width: 100%;
   }
 
+  /* The two that are always there give their last frame back (`backwards`, not `both`): an ended
+     animation that holds a transform keeps its element a picture of its own, and the Mac then keeps
+     the page as a second one, up to 60 MB (weak-computers.md). */
   .ltm-shell-motion-chrome {
     animation: ltm-shell-chrome-enter var(--ltm-shell-motion-chrome-duration, 220ms) var(--ltm-shell-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
-    animation-fill-mode: both;
+    animation-fill-mode: backwards;
     transform-origin: top center;
   }
 
   .ltm-shell-motion-capsule {
     animation: ltm-shell-capsule-enter var(--ltm-shell-motion-capsule-duration, 100ms) var(--ltm-shell-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
-    animation-fill-mode: both;
+    animation-fill-mode: backwards;
     transform-origin: top center;
   }
 

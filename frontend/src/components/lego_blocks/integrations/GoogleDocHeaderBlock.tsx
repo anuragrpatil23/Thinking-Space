@@ -104,9 +104,9 @@ export function GoogleDocHeaderBlock({ path, file, outside, openUrl, isPhone, se
             <span className="hidden sm:inline">{systemLabel ?? 'System'}</span>
           </Button>
 
-          {onClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} saveFirst={async () => !isEditing || !file.hasChanges || await file.save()} />}
+          {onClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} saveFirst={file.saveFirst} />}
           {onClose && (
-            <IconButtonBlock size="sm" icon={X} label="Close" onClick={onClose} />
+            <IconButtonBlock size="sm" icon={X} label="Close" onClick={() => { void file.saveFirst().then((saved) => { if (saved) onClose() }) }} />
           )}
         </div>
       </div>
