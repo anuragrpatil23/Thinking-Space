@@ -121,10 +121,16 @@ describe('a card\'s corner on a phone', () => {
     layoutOf.isPhone = true
     render(table())
     const card = () => document.querySelectorAll('[data-table-card]')[3].textContent
-    expect(card()).toContain('3Harvest')
+    expect(card()).toContain('Harvest3')
     cleanup()
     render(table({ columns: COLUMNS.map(column => (column.key === 'kg' ? { ...column, phoneCorner: true } : column)) }))
     expect(card()).not.toContain('Harvest')
+  })
+
+  it('adds nothing to a cell the tab drew itself', () => {
+    layoutOf.isPhone = true
+    render(table({ columns: COLUMNS.map(column => (column.key === 'kg' ? { ...column, cell: (bed: Bed) => <b>{bed.kg} kg</b> } : column)) }))
+    expect(document.querySelectorAll('[data-table-card]')[3].textContent).not.toContain('Harvest')
   })
 })
 

@@ -17,7 +17,7 @@ const FACTS = 6
 export interface TableCardPlacesBlock<T> {
   name: DataTableColumnBlock<T>
   corner: DataTableColumnBlock<T> | null
-  /** What the corner is, under it. None for a corner the tab chose: it says itself what it is. */
+  /** What the corner is, for before a bare figure (`isBare`). None for a corner the tab chose: it says itself what it is. */
   cornerLabel: string | null
   facts: Array<{ column: DataTableColumnBlock<T>; label: string | null }>
   /** Columns there was no room for. */
@@ -42,6 +42,9 @@ export function tableCardPlacesBlock<T>(columns: Array<DataTableColumnBlock<T>>,
     left: Math.max(0, rest.length - FACTS),
   }
 }
+
+/** Words or a figure and nothing more. What a tab draws itself (two lines, a gain with its colour) has its own way of saying what it is. */
+const isBare = (drawn: ReactNode): boolean => typeof drawn === 'string' || typeof drawn === 'number'
 
 /** As DataTableRowSpecBlock: one object for the whole table, so that scrolling draws no card again. */
 export interface DataTableCardSpecBlock<T> {
@@ -89,6 +92,7 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
     return <span key={column.key} className={className} onClick={own ? (event) => { event.stopPropagation(); own() } : undefined}>{words}</span>
   }
   const corner = places.corner && drawn(places.corner)
+  const cornerLabel = isBare(corner) ? places.cornerLabel : null
   const facts = places.facts.flatMap(({ column, label }) => {
     const words = drawn(column)
     return words === null ? [] : [pressed(column, 'ltm-table-fact min-w-0 max-w-full truncate', <>{label && `${label} `}<span className={cn(label && 'tabular-nums text-foreground')}>{words}</span></>)]
@@ -127,7 +131,9 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
       <td className="px-4 py-3 align-top" style={depth > 0 ? { paddingLeft: 16 + depth * 14, boxShadow: `inset ${2 + (depth - 1) * 14}px 0 0 hsl(var(--border) / 0.5)` } : undefined}>
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1 break-words text-body font-semibold">{pressed(places.name, '', drawn(places.name) ?? '—')}</div>
-          {corner !== null && places.corner && pressed(places.corner, 'max-w-[45%] shrink-0 text-right text-body tabular-nums', <>{corner}{places.cornerLabel && <span className="block truncate text-caption font-normal text-muted-foreground">{places.cornerLabel}</span>}</>)}
+          {corner !== null && places.corner && pressed(places.corner, cn('shrink-0 text-right text-body tabular-nums', cornerLabel && 'flex max-w-[45%] items-baseline gap-1.5'), cornerLabel
+            ? <><span className="min-w-0 truncate text-label text-muted-foreground">{cornerLabel}</span><span className="shrink-0">{corner}</span></>
+            : corner)}
           {actions.length > 0 && <div className="-my-1.5 -mr-2 shrink-0" onClick={event => event.stopPropagation()}><OverflowMenuButtonBlock entries={actions} /></div>}
         </div>
         {(facts.length > 0 || places.left > 0) && (
