@@ -12,7 +12,6 @@
  "src/components/lego_blocks/hooks/shared/useNativeTopChromeBlock.ts › useNativeTopChromeBlock": 213,
  "src/components/lego_blocks/hooks/shared/usePdfReadingPositionBlock.ts › usePdfReadingPositionBlock": 193,
  "src/components/lego_blocks/hooks/shared/usePictureZoomBlock.ts › usePictureZoomBlock": 245,
- "src/components/lego_blocks/hooks/shared/useReadingAttentionBlock.ts › useReadingAttentionBlock": 360,
  "src/components/lego_blocks/hooks/shared/useTopBarLayoutBlock.ts › useTopBarLayoutBlock": 186,
  "src/components/lego_blocks/hooks/units/usePenInkCaptureBlock.ts › usePenInkCaptureBlock": 205,
  "src/components/lego_blocks/hooks/units/useTableCellsBlock.ts › useTableCellsBlock": 249,
