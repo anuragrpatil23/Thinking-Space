@@ -175,6 +175,30 @@ const checks = {
       fail(open.join('; '))
     }
   },
+  /** What an engine is handed (engineVaultFileBlock.ts), in the real main process: which vault is open is told by real windows. */
+  async engine() {
+    writeFileSync(join(room.vault, 'Engine plan.txt'), 'old')
+    const seen = await live.app.evaluate(async ({ app: main, BrowserWindow, session }) => {
+      const load = process.mainModule.require
+      const blocks = `${main.getAppPath()}/build/src/lego_blocks`
+      const { engineVaultFileBlock: file } = load(`${blocks}/engineVaultFileBlock.js`)
+      const { createProfileBlock, deleteProfileBlock, getProfileAppPartitionBlock } = load(`${blocks}/profileRegistryBlock.js`)
+      const said = async (work) => { try { return await work() } catch (error) { return String(error.message) } }
+      const read = () => said(async () => Buffer.from(await file('Engine plan.txt').read()).toString())
+      const { copy } = await file('Engine plan.txt').write(Buffer.from('new'), { keepCopy: true })
+      const seen = { copy, one: await read(), outside: await said(() => file('../home/secret').read()) }
+      const second = createProfileBlock({ name: 'Second', vaultRoot: `${main.getPath('userData')}/second` })
+      const window = new BrowserWindow({ show: false, webPreferences: { session: session.fromPartition(getProfileAppPartitionBlock(second.id)) } })
+      seen.two = await read()
+      window.destroy()
+      deleteProfileBlock(second.id)
+      return { ...seen, after: await read() }
+    })
+    if (seen.one !== 'new' || seen.after !== 'new' || readFileSync(join(room.vault, 'Engine plan.txt'), 'utf8') !== 'new') fail(`the file was not written and read (${JSON.stringify(seen)})`)
+    if (readFileSync(join(room.vault, seen.copy), 'utf8') !== 'old') fail('the old file was not kept')
+    if (!seen.outside.includes('without ".."')) fail(`a path outside the vault was not refused (${seen.outside})`)
+    if (!seen.two.includes('more than one profile')) fail(`with two profiles open the vault was guessed (${seen.two})`)
+  },
   async pdf() {
     const made = await live.page.evaluate(() => window.electronAPI.exportedPagePdf('<!doctype html><h1>A page to print</h1><p>Some words.</p>'))
     const bytes = Buffer.from(made.bytesBase64, 'base64')
