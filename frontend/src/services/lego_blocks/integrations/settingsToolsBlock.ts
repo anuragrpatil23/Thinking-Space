@@ -6,7 +6,8 @@ import { readSettingWordsBlock, sameSettingValueBlock, saySettingKindBlock, show
 import { REREAD_SETTINGS_BLOCK, createSettingsQueueBlock, settingsQueueRootBlock } from '../../../../electron/src/lego_blocks/settingsQueueCoreBlock'
 import type { SettingAnswerBlock, SettingsToolResult, SettingsToolsBlock } from '../units/settingsCapabilityBlock'
 import { HELD_SETTINGS_BLOCK, soundsLikeSecretBlock, type HeldSettingBlock } from '../units/settingsNotForAgentsBlock'
-import { createSettingsFilesBlock, type FileSettingBlock } from './settingsFilesBlock'
+import type { FileSettingBlock } from './settingFileBlock'
+import { createSettingsFilesBlock } from './settingsFilesBlock'
 
 // `thinkspc settings list | get | set`, for an agent working for the person on
 // this Mac. Two kinds of setting:

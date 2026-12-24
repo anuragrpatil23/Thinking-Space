@@ -39,7 +39,7 @@
    `label` (that is how a result finds and lights its row) and the other words someone
    might type for it, the old name included. `tests/settingsPages.test.ts` fails when a label has no row.
 6. An agent must be able to change it too ([who-may-change-a-setting.md](../contracts/security/who-may-change-a-setting.md)). Kept by the page: an entry in `pageSettingsCatalogBlock.ts` and its read and
-   write in `pageSettingsOrch.ts`. Kept in a file: an entry in `settingsFilesBlock.ts`. A secret:
+   write in `pageSettingsOrch.ts`. Kept in a file: an entry in `vaultSettingsBlock.ts` or `macSettingsBlock.ts`. A secret:
    a line in `settingsNotForAgentsBlock.ts`. Use the row's own `page` and `label`;
    `tests/settingsCommand.test.ts` fails when a row has none of these.
 7. Anything reading other apps' data or leaving the vault must default **off**.

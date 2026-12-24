@@ -8,7 +8,7 @@ export type {
   TabCommandPartBlock,
   TabCommandResultBlock,
 } from '@/services/lego_blocks/units/tabCommandBlock'
-export type { FileSettingBlock } from '@/services/lego_blocks/integrations/settingsFilesBlock'
+export type { FileSettingBlock } from '@/services/lego_blocks/integrations/settingFileBlock'
 export { wordListKindBlock, type SettingKindBlock } from '../../electron/src/lego_blocks/settingValueBlock'
 export { matchProjectRootBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 export { readRoundsBlock, startsTurnBlock, topicNumbersInBlock } from '@/services/lego_blocks/units/sessionRoundsBlock'

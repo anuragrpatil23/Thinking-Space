@@ -1,5 +1,5 @@
 import { flagWordsBlock } from './commandLineWordsBlock'
-import type { FileSettingBlock } from '../integrations/settingsFilesBlock'
+import type { FileSettingBlock } from '../integrations/settingFileBlock'
 
 // Commands a personal tab brings to `thinkspc`, from the `command.ts` in its own
 // folder (docs/personal-tabs/COMMANDS.md). The app knows none of them by name:

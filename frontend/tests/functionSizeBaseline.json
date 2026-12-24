@@ -110,7 +110,6 @@
  "src/services/lego_blocks/integrations/mindmapBuilderBlock.ts › buildScene": 175,
  "src/services/lego_blocks/integrations/modelDiagramMountBlock.ts › mountModelDiagram": 312,
  "src/services/lego_blocks/integrations/modelDiagramRendererBlock.ts › createModelDiagramRendererBlock": 349,
- "src/services/lego_blocks/integrations/settingsFilesBlock.ts › createSettingsFilesBlock": 438,
  "src/services/lego_blocks/integrations/settingsToolsBlock.ts › createSettingsToolsBlock": 155,
  "src/services/lego_blocks/integrations/vaultNoteIndexerBlock.ts › syncEntries": 209,
  "src/services/lego_blocks/units/drawingKitBlock.ts › createDrawingBlock": 257,
