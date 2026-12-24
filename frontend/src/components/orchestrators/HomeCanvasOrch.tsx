@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Lightbulb, ListChecks } from 'lucide-react'
 import CanvasSurfaceOrch, { type CanvasNoteSheet } from '@/components/orchestrators/CanvasSurfaceOrch'
-import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
 import HomeAnchorTileBlock from '@/components/lego_blocks/integrations/HomeAnchorTileBlock'
 import MoonSceneBlock from '@/components/lego_blocks/units/MoonSceneBlock'
+import { HOME_SEED_TILES_BLOCK } from '@/services/lego_blocks/units/homeSeedTilesBlock'
 import { homeCanvasStorage } from '@/services/lego_blocks/integrations/homeCanvasStorageBlock'
 import { readBoardInboxBlock, removeBoardInboxNotesBlock } from '@/services/lego_blocks/integrations/boardInboxBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
@@ -28,44 +28,6 @@ const ANCHOR_CENTER_X = 4500 / 2
 // +200 vs the original 3000/2 center: extra sky above the moon scene.
 const ANCHOR_CENTER_Y = 3000 / 2 + 200
 
-const byFinger = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true
-
-const SEED_TILES: CanvasTile[] = [
-  {
-    id: 'seed-1',
-    type: 'post-it',
-    x: 480,
-    y: 780,
-    w: 280,
-    h: 280,
-    text: byFinger ? 'press and hold empty space to make a new one' : 'double-click empty space to make a new one',
-    color: 'yellow',
-    locked: true,
-  },
-  {
-    id: 'seed-2',
-    type: 'post-it',
-    x: 2080,
-    y: 780,
-    w: 280,
-    h: 320,
-    text: `${byFinger ? 'press and hold' : 'right-click'} and "Add from Thinking Space" to pull a note onto the board`,
-    color: 'pink',
-    locked: true,
-  },
-  {
-    id: 'seed-3',
-    type: 'post-it',
-    x: 200,
-    y: 1660,
-    w: 280,
-    h: 280,
-    text: '',
-    color: 'blue',
-    locked: true,
-  },
-]
-
 export default function HomeCanvasOrch() {
   // The AI-Activity tile grows when its drill-down opens; the panels below
   // cascade off it and the world height stretches to fit. Reported bottom
@@ -84,7 +46,7 @@ export default function HomeCanvasOrch() {
       storage={homeCanvasStorage}
       inbox={BOARD_INBOX_BLOCK}
       noteSheets={NOTE_SHEETS}
-      seedTiles={SEED_TILES}
+      seedTiles={HOME_SEED_TILES_BLOCK}
       worldHeight={worldHeight}
       initialFocus={{
         worldX: ANCHOR_CENTER_X,

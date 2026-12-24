@@ -1,6 +1,6 @@
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import Starfield from '@/components/lego_blocks/units/StarfieldBlock'
-import MoonSceneBlock from '@/components/lego_blocks/units/MoonSceneBlock'
+import { memo, useCallback, useEffect, useRef, type ReactNode } from 'react'
+import MoonSceneFitBlock from '@/components/lego_blocks/units/MoonSceneFitBlock'
+import SkyBackdropBlock from '@/components/lego_blocks/units/SkyBackdropBlock'
 import HomeWelcomeBlock from '@/components/lego_blocks/integrations/HomeWelcomeBlock'
 import AiActivityPanelUnmemoBlock from '@/components/lego_blocks/integrations/AiActivityPanelBlock'
 import { HOME_TILE_SHADOW_BLOCK } from '@/components/lego_blocks/units/HomeTileBlock'
@@ -38,54 +38,6 @@ const AiActivityPanelBlock = memo(AiActivityPanelUnmemoBlock)
  *
  * Frame split: Electron gets the spatial canvas; everything else gets this.
  */
-// The moon scene (astronaut + Clawd) is authored at a fixed 520×240 for canvas
-// world-space. In the flat frame we drop it into normal flow and scale it down
-// to fit narrow (iPhone) widths, centered, purely decorative. Its canvas-space
-// floating quote is disabled here (the wrapper clips at sprite bounds, so it
-// would poke under the status bar) — HomeWelcomeBlock renders the daily quote
-// in-flow instead.
-const SCENE_W = 520
-const SCENE_H = 240
-function AnimatedScene() {
-  const ref = useRef<HTMLDivElement | null>(null)
-  const [scale, setScale] = useState(1)
-  useEffect(() => {
-    const el = ref.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const update = () => setScale(Math.min(1, el.clientWidth / SCENE_W))
-    update()
-    const ro = new ResizeObserver(update)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-  return (
-    <div
-      ref={ref}
-      aria-hidden
-      style={{
-        width: '100%',
-        height: SCENE_H * scale,
-        overflow: 'hidden',
-        display: 'flex',
-        justifyContent: 'center',
-      }}
-    >
-      <div
-        style={{
-          position: 'relative',
-          width: SCENE_W,
-          height: SCENE_H,
-          flex: '0 0 auto',
-          transform: `scale(${scale})`,
-          transformOrigin: 'top center',
-        }}
-      >
-        <MoonSceneBlock x={0} y={0} showQuote={false} />
-      </div>
-    </div>
-  )
-}
-
 function FlatPanel({
   theme,
   tile = false,
@@ -300,21 +252,7 @@ export default function HomeFlatOrch() {
 
   return (
     <div className={`relative isolate ltm-page ltm-page-edge-bleed${scopeDark ? ' dark' : ''}`}>
-      <div className="ltm-page-fixed-bg-anchor">
-        <div className="ltm-page-fixed-bg-canvas" style={{ background: theme.outerBg }}>
-          {theme.showNebula && (
-            <div className="absolute inset-0" style={{ backgroundImage: theme.nebulaGradient }} />
-          )}
-          {/* Pass the theme's star color, same as CanvasSurfaceOrch. Without
-              it the field falls back to Starfield's charcoal default, which on
-              the cream paper backdrop read as hard black specks bleeding
-              through the panels above (2026-08-02). */}
-          {theme.showStars && <Starfield starColor={theme.starColor} />}
-          {theme.vignetteGradient && (
-            <div className="absolute inset-0" style={{ background: theme.vignetteGradient }} />
-          )}
-        </div>
-      </div>
+      <SkyBackdropBlock theme={theme} />
 
       {phone ? (
         // Phone: one pinned stage, driven by the scroll. The page is two
@@ -341,7 +279,7 @@ export default function HomeFlatOrch() {
                 <div className="flex h-full flex-col justify-center">
                   <header ref={welcomeGroupRef} className="mx-auto w-full max-w-3xl">
                     <div ref={sceneRef} className="ltm-home-scene">
-                      <AnimatedScene />
+                      <MoonSceneFitBlock />
                     </div>
                     <div className="mt-8">
                       <HomeWelcomeBlock theme={theme} showQuote airy stage />
@@ -377,7 +315,7 @@ export default function HomeFlatOrch() {
       ) : (
       <div className="relative z-10 ltm-page-shell ltm-shell-medium pt-10 pb-6 sm:pt-16 sm:pb-10 md:pt-24 md:pb-16">
         <header className="mx-auto max-w-3xl">
-          <AnimatedScene />
+          <MoonSceneFitBlock />
           <div className="mt-6">
             <HomeWelcomeBlock theme={theme} showQuote />
           </div>

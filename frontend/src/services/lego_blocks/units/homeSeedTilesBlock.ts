@@ -1,0 +1,45 @@
+import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
+
+const byFinger = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true
+
+/** What a new Home board starts with. The board writes them to its file by itself, so a file alone does not say
+ *  that somebody used the board. */
+export const HOME_SEED_TILES_BLOCK: CanvasTile[] = [
+  {
+    id: 'seed-1',
+    type: 'post-it',
+    x: 480,
+    y: 780,
+    w: 280,
+    h: 280,
+    text: byFinger ? 'press and hold empty space to make a new one' : 'double-click empty space to make a new one',
+    color: 'yellow',
+    locked: true,
+  },
+  {
+    id: 'seed-2',
+    type: 'post-it',
+    x: 2080,
+    y: 780,
+    w: 280,
+    h: 320,
+    text: `${byFinger ? 'press and hold' : 'right-click'} and "Add from Thinking Space" to pull a note onto the board`,
+    color: 'pink',
+    locked: true,
+  },
+  {
+    id: 'seed-3',
+    type: 'post-it',
+    x: 200,
+    y: 1660,
+    w: 280,
+    h: 280,
+    text: '',
+    color: 'blue',
+    locked: true,
+  },
+]
+
+/** Nothing on the board but what it started with, as it was. */
+export const isUntouchedBoardBlock = (tiles: CanvasTile[]): boolean => tiles.every(tile =>
+  HOME_SEED_TILES_BLOCK.some(seed => seed.id === tile.id && 'text' in tile && 'text' in seed && seed.text === tile.text && seed.x === tile.x && seed.y === tile.y))
