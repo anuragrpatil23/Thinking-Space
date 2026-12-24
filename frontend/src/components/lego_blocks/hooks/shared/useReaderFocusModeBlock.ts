@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNativeChromeImmersionBlock } from './useNativeChromeImmersionBlock'
-import { dispatchTopChromeAppearanceBlock } from '@/services/lego_blocks/units/topChromeAppearanceBlock'
+import { pageTopChangedBlock } from '@/services/lego_blocks/units/pageTopColorBlock'
 
 /**
  * Focus mode for a reader (PDF, EPUB, a note): the reader takes the whole window as
@@ -14,12 +14,11 @@ import { dispatchTopChromeAppearanceBlock } from '@/services/lego_blocks/units/t
  * `escapeIsTaken`: something nearer has Escape first, such as a note being
  * written, which it ends; the next Escape leaves the full screen.
  *
- * `darkPage`: the reader's look is dark (Night) whatever the app's theme. In
- * focus mode the reader runs under the status bar, so iOS is told the top of
- * the screen is dark; otherwise, with the app in light, iPadOS drew its
- * status-bar fade light over a black page (2026-12-18).
+ * `paper`: the reader's own page colour (Night, Sepia …), whatever the app's theme. In focus mode
+ * the reader runs under the clock, so the iOS shell is told to look again when it changes; else
+ * iPadOS drew its fade behind the clock in the old colour, light over a black page.
  */
-export function useReaderFocusModeBlock({ darkPage = false, escapeIsTaken = false }: { darkPage?: boolean; escapeIsTaken?: boolean } = {}): {
+export function useReaderFocusModeBlock({ paper, escapeIsTaken = false }: { paper?: string; escapeIsTaken?: boolean } = {}): {
   focusMode: boolean
   toggleFocusMode: () => void
   leaveFocusMode: () => void
@@ -28,10 +27,8 @@ export function useReaderFocusModeBlock({ darkPage = false, escapeIsTaken = fals
   useNativeChromeImmersionBlock(focusMode)
 
   useEffect(() => {
-    if (!focusMode || !darkPage) return
-    dispatchTopChromeAppearanceBlock({ dark: true })
-    return () => dispatchTopChromeAppearanceBlock({ dark: false })
-  }, [focusMode, darkPage])
+    if (focusMode) pageTopChangedBlock()
+  }, [focusMode, paper])
 
   useEffect(() => {
     if (!focusMode || escapeIsTaken) return

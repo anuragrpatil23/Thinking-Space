@@ -22,7 +22,7 @@ export function PreviewMenuBlock({ preview, entries, onClose, label }: {
   return (
     <OverlaySurfaceBlock layer={60} onClose={onClose}>
     <div
-      className="fixed inset-0 flex flex-col justify-center gap-3 ltm-scrim px-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] pt-[calc(var(--ltm-safe-top,0px)+1rem)]"
+      className="fixed inset-0 flex flex-col justify-center gap-3 ltm-scrim px-4 pb-[calc(var(--ltm-safe-bottom,0px)+1rem)] pt-[calc(var(--ltm-safe-top,0px)+1rem)]"
       onClick={onClose}
     >
       <div

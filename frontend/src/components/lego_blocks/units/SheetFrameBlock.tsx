@@ -116,7 +116,7 @@ export function SheetFrameBlock({
         data-ltm-sheet=""
         style={{ width: `min(96vw, ${sheet.width}px)` }}
         className={cn(
-          'fixed inset-y-0 right-0 z-[121] flex flex-col overflow-hidden pb-[var(--ltm-keyboard-inset,0px)] outline-none [-webkit-app-region:no-drag] border-l border-black/[0.06] bg-card pt-[max(env(safe-area-inset-top),3.5rem)] shadow-modal animate-slide-in dark:border-white/[0.06] sm:pt-[var(--ltm-safe-top,0px)]',
+          'fixed inset-y-0 right-0 z-[121] flex flex-col overflow-hidden pb-[var(--ltm-keyboard-inset,0px)] outline-none [-webkit-app-region:no-drag] border-l border-black/[0.06] bg-card pt-[max(var(--ltm-safe-top,0px),3.5rem)] shadow-modal animate-slide-in dark:border-white/[0.06] sm:pt-[var(--ltm-safe-top,0px)]',
           sheet.resizing && 'select-none',
           className,
         )}

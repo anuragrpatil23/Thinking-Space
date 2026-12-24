@@ -314,9 +314,9 @@
 
   @media (max-width: 1023px) {
     .ltm-shell-stage {
-      padding-left: max(var(--ltm-shell-inset), env(safe-area-inset-left, 0px));
-      padding-right: max(var(--ltm-shell-inset), env(safe-area-inset-right, 0px));
-      padding-bottom: max(var(--ltm-shell-inset), env(safe-area-inset-bottom, 0px));
+      padding-left: max(var(--ltm-shell-inset), var(--ltm-safe-left,0px));
+      padding-right: max(var(--ltm-shell-inset), var(--ltm-safe-right,0px));
+      padding-bottom: max(var(--ltm-shell-inset), var(--ltm-safe-bottom,0px));
     }
 
     .ltm-shell-main-stage {

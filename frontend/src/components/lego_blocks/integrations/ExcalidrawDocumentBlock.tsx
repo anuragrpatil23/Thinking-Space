@@ -201,8 +201,8 @@ function DrawingCanvasBlock({
       ref={containerRef}
       className={cn('ltm-drawing relative h-full min-h-0 overflow-hidden', className)}
       style={{
-        '--sat': 'env(safe-area-inset-top, 0px)',
-        '--sal': 'env(safe-area-inset-left, 0px)',
+        '--sat': 'var(--ltm-safe-top,0px)',
+        '--sal': 'var(--ltm-safe-left,0px)',
       } as React.CSSProperties}
     >
       {/* Its zoom, "?" and, in reading, its menu button are drawn by ExcalidrawViewToolsBlock instead. */}

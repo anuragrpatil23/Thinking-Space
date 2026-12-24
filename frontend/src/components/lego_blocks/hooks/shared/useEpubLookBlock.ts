@@ -22,5 +22,5 @@ export function useEpubLookBlock() {
      what is drawn. */
   const { hostRef: themeScopeRef, isDark } = useDarkModeClassBlock<HTMLDivElement>()
   const look: PdfPaperThemeBlock = isDark && paperTheme === 'original' ? 'night' : paperTheme
-  return { prefs, applyPrefs, paperTheme, setPaperTheme, look, themeScopeRef }
+  return { prefs, applyPrefs, paperTheme, setPaperTheme, look, isDark, themeScopeRef }
 }

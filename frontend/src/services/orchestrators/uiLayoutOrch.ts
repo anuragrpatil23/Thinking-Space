@@ -118,10 +118,10 @@ function readSafeAreaInsetsFromWindow(windowRef: UILayoutWindowLike | null): UIS
     'visibility: hidden',
     'pointer-events: none',
     'inset: 0',
-    'padding-top: env(safe-area-inset-top)',
-    'padding-right: env(safe-area-inset-right)',
-    'padding-bottom: env(safe-area-inset-bottom)',
-    'padding-left: env(safe-area-inset-left)',
+    'padding-top: var(--safe-area-inset-top, env(safe-area-inset-top))',
+    'padding-right: var(--safe-area-inset-right, env(safe-area-inset-right))',
+    'padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom))',
+    'padding-left: var(--safe-area-inset-left, env(safe-area-inset-left))',
   ].join(';')
 
   try {
@@ -211,6 +211,7 @@ export function subscribeUILayoutOrch(
   emit()
   windowRef.addEventListener('resize', scheduleEmit)
   windowRef.addEventListener('orientationchange', scheduleEmit)
+  windowRef.addEventListener('ltm-safe-area', scheduleEmit) // the iOS shell, when the insets change
   windowRef.addEventListener('focusin', scheduleEmit)
   windowRef.addEventListener('focusout', scheduleEmit)
   windowRef.visualViewport?.addEventListener('resize', scheduleEmit)
@@ -222,6 +223,7 @@ export function subscribeUILayoutOrch(
     }
     windowRef.removeEventListener('resize', scheduleEmit)
     windowRef.removeEventListener('orientationchange', scheduleEmit)
+    windowRef.removeEventListener('ltm-safe-area', scheduleEmit)
     windowRef.removeEventListener('focusin', scheduleEmit)
     windowRef.removeEventListener('focusout', scheduleEmit)
     windowRef.visualViewport?.removeEventListener('resize', scheduleEmit)

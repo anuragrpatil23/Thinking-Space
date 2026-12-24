@@ -1,25 +1,48 @@
-# Look at it in the iPhone Simulator
+# Use the real iPhone or iPad app in the Simulator
 
-**Only when the person asks for it, or a fault shows nowhere else.** Never a step of every change or of a ship: it takes long and costs much of their plan.
+**Only when the person asks for it.** It is no part of a ship, of `npm run check` or of any other guide's steps: it takes minutes and starts a whole device on their Mac. A change to a page on the phone is looked at with `npm run look -- --phone` or `--pad` ([see-it-on-screen.md](see-it-on-screen.md)).
 
-**Use when:** a change shows only in the real iPhone app: the native dock and top veil, the on-screen keyboard, the drawer. For the layout of a page, `npm run look -- --phone` is enough ([see-it-on-screen.md](see-it-on-screen.md)).
-
-Build it for the Simulator from your own checkout, with no signing and no ship:
+**Use when:** they asked, and it shows only in the real app: the native bars and drawer, the clock's strip, the on-screen keyboard, gestures, turning the device.
 
 ```bash
 cd frontend
-VITE_LTM_LOOK_START=1 npm run build:ios          # the web build, synced into ios/
-xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator \
-  -destination 'id=<device id>' -derivedDataPath <scratch>/dd CODE_SIGNING_ALLOWED=NO build
-xcrun simctl boot <device id>; xcrun simctl install <device id> <scratch>/dd/Build/Products/Debug-iphonesimulator/App.app
+npm run look:ios -- --build "settings@Appearance@edge"          # build, then an iPhone on iOS 27
+npm run look:ios -- --ipad --dark --sheet "thinking-space?file=Every%20shape.md@Full screen@scroll:down"
 ```
 
-Give it a made-up vault, never the real one or iCloud. Write the files of `frontend/scripts/look/fixtureVault.mjs`
-into the app's own Documents (`xcrun simctl get_app_container <device> com.anurag.thinking-space data`),
-for example as `Documents/LookVault`. Then, with the app stopped, set two keys in its web storage
-(`Library/WebKit/<bundle id>/WebsiteData/Default/*/*/LocalStorage/localstorage.sqlite3`, table
-`ItemTable`, values UTF-16LE): `ltm-vault-root` = `LookVault`, a path relative to Documents. Then set
-`ltm-look-start-route` to the page to open, such as `/thinking-space?file=Every%20shape.md` or `/settings?tab=ai` (as in the routes: the web's `/thinking-space` prefix is not part of it). Only a
-build made with `VITE_LTM_LOOK_START=1` reads that key (`main.tsx`). Such a build also runs `ltm-look-steps`, a JSON list of what a finger would do (`wait`, `scroll` the shell's main, `go` to an address as a tile does, `click` the button of that name), and writes what the shell looked like after each to `ltm-look-result` (`lookStepsBlock.ts`): read it from the same database once the app is stopped. Launch with `xcrun simctl launch`
-and photograph with `xcrun simctl io <device> screenshot`. The build rewrites
-`ios/App/CapApp-SPM/Package.swift` and `src/data/aiModelPrices.json`: restore them before you commit.
+It builds the app without signing, starts the Simulator with no window, gives it the made-up vault of `npm run look` (and a made-up book), and drives it from outside as a finger does. Never the real vault, never iCloud, never the person's device. The Simulator is off again afterwards; `--keep` leaves it on for the next run. One at a time on a Mac: it refuses to start beside another. All options stand at the top of `frontend/scripts/look-ios/look-ios.mjs`.
+
+It says **only what is wrong**, a line for each. Open a picture when a line, or a sheet (`--sheet`, eight small pictures on one), shows something odd; not all of them.
+
+| It says | It means |
+|---|---|
+| the strip behind the clock is N lighter or darker | iOS's own fade has another colour than the page |
+| "Title" stands at N, under the clock | the page is too high though nothing is scrolled |
+| "Title" moved by itself | the page shifted with no finger on it |
+| the page keeps A clear of the clock, the system says B | a safe area went stale |
+| the whole window is moved; wider than the screen; pushed sideways | what must stand still was scrolled |
+| pastEdge, underKeyboard | words cut off, a field behind the keyboard |
+| small, tinyText, faint (only with `--all`) | the audit of `npm run look -- --audit`, for what is on the screen |
+
+## Steps
+
+A page is a route, then steps, each after an `@`. A picture is kept after each.
+
+| Step | What the finger does |
+|---|---|
+| `Label` | taps what reads Label |
+| `tap:x,y` `hold:Label` `double:Label` | in points, or as a share of the screen (`tap:0.5,0.3`) |
+| `scroll:down` `flick:down` | slow and lifted at rest; quick and let go. Also up, left, right, and how far: `scroll:down 0.3` |
+| `drag:x,y>x,y` `pinch:0.5` `edge` | `edge` is the swipe from the left side |
+| `type:words` `Dismiss keyboard` | types; the second is the blue tick |
+| `see:words` `gone:words` `wait:2` | waits |
+| `turn:landscape` `leave:2` `again` | turns it; goes to the home screen and back; ends the app and starts it |
+| `go:/route` `set:key=value` | the address, or a setting in the web storage, without a finger |
+| `names` | writes what is on the screen, by name, to `frontend/.cache/look-ios/look.log` |
+
+## How it is made
+
+- `frontend/scripts/look-ios/LookUITests.swift` is a UI test in a small project of its own, never a part of the app's. It finds the installed app by its bundle id.
+- `lookAskBlock.ts` is the page's half: it answers through two files in the app's own Documents, and only a build made with `VITE_LTM_LOOK_START=1` has it, which no ship sets.
+- `--build` writes over `frontend/ios/App/CapApp-SPM/Package.swift` and `frontend/src/data/aiModelPrices.json`, and puts them back. `--build-shell` builds only the Swift part.
+- An unsigned build has no Keychain, so a red mark on the menu button is expected.

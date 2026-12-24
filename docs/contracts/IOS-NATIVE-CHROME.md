@@ -6,6 +6,8 @@ Each line is a rule, and the design is locked. The whole of each: the bars, the 
 
 - The top veil is static glass: never Liquid Glass, never linked to scrolling. It never takes touches; a control in `TopChromeView` needs its own hit-testing island.
 - The veil and the iPad bar carry the page's colour over one plain material (`topScrimColor`). Do not take it out again without asking Anurag.
+- What stands behind the web page has the colour the page has at its top (`showPageColor`), never a fixed one: iOS draws its own fade behind the clock in it, bars or no bars. A page that runs up to the clock is read as drawn (`pageTopColorBlock`); a reader that changes its paper there calls `pageTopChangedBlock`.
+- The shell writes the safe areas into the page (`tellSafeArea`). CSS uses `--ltm-safe-*`, never `env(safe-area-inset-*)` and never a copy in pixels.
 - A native material can never blur web content. Do not bring back any of the four compensations that were tried.
 - Bottom chrome collapses Safari-style into one small centred chip; no half-pill fragments.
 - The iPad top bar is one row with a centred tab pill, 64pt high: keep its three places in sync. Sync is in ⋯.

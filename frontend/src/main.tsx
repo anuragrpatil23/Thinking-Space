@@ -42,14 +42,11 @@ purgeStaticWebSecretsBlock()
 const isLocalApp = isElectron() || isCapacitorNative()
 const useHashRouter = isLocalApp || import.meta.env.VITE_HASH_ROUTER === 'true'
 const Router = useHashRouter ? HashRouter : BrowserRouter
-// A Simulator build made to be looked at (VITE_LTM_LOOK_START=1, which no ship sets) opens the
-// page named in localStorage, so a script can photograph any screen without tapping to it
-// (docs/workflows/look-in-the-iphone-simulator.md).
+// A Simulator build made to be looked at (VITE_LTM_LOOK_START=1, which no ship sets) listens to
+// `npm run look:ios`: which page to open, with which settings, and where things stand on it
+// (lookAskBlock.ts, docs/workflows/look-in-the-iphone-simulator.md).
 if (import.meta.env.VITE_LTM_LOOK_START === '1' && useHashRouter) {
-  const start = localStorage.getItem('ltm-look-start-route')
-  if (start?.startsWith('/')) window.history.replaceState(null, '', `#${start}`)
-  // …and runs the steps a finger would take (lookStepsBlock.ts).
-  void import('@/components/lego_blocks/units/lookStepsBlock').then(m => m.runLookStepsBlock())
+  void import('@/components/lego_blocks/units/lookAskBlock').then(m => m.listenForLookBlock())
 }
 const webBasename = '/thinking-space'
 // Navigation commits right away instead of as a React transition. As a

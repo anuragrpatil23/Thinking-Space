@@ -34,7 +34,7 @@ export default function PdfPageScrubberBlock({
   return (
     <div
       className={cn(
-        'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]',
+        'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-4 pb-[max(1rem,var(--ltm-safe-bottom,0px))]',
         'transition-opacity duration-200 ease-out',
         shown ? 'opacity-100' : 'opacity-0',
         className,

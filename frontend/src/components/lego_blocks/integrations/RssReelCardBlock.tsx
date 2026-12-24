@@ -80,7 +80,7 @@ export default function RssReelCardBlock({
 
       {/* Content */}
       <div className={cn(
-        'relative flex min-h-0 flex-1 flex-col justify-start overflow-hidden pl-5 pr-20 text-white pb-[calc(env(safe-area-inset-bottom,0px)+5rem)]',
+        'relative flex min-h-0 flex-1 flex-col justify-start overflow-hidden pl-5 pr-20 text-white pb-[calc(var(--ltm-safe-bottom,0px)+5rem)]',
         // Under a photo the story starts where the photo fades out
         showImage ? 'pt-[calc(var(--ltm-reel-photo)-2.5rem)]' : 'pt-[var(--ltm-reels-top,1.5rem)]',
       )}>

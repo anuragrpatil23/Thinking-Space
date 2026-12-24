@@ -66,12 +66,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 // Main.storyboard must reference "RootShellViewController" as the custom class.
  
 class LTMBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
-    private let shellBackgroundColor = UIColor(
-        red: 242.0 / 255.0,
-        green: 242.0 / 255.0,
-        blue: 247.0 / 255.0,
-        alpha: 1.0
-    )
+    /// What stands behind the page until the web says its colour, light or dark with the shell.
+    private let shellBackgroundColor = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 20.0 / 255.0, green: 22.0 / 255.0, blue: 26.0 / 255.0, alpha: 1.0)
+            : UIColor(red: 242.0 / 255.0, green: 242.0 / 255.0, blue: 247.0 / 255.0, alpha: 1.0)
+    }
 
     private var inlineWebViewPlugin: InlineWebViewPlugin?
     private var scrollObserver: NSKeyValueObservation?
@@ -103,6 +103,7 @@ class LTMBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
     override open func capacitorDidLoad() {
         super.capacitorDidLoad()
         configureShellSurface()
+        installSafeAreaScript()
         
         // Ensure WebView fills entire screen including safe areas
         if let webView = webView ?? bridge?.webView {
@@ -129,6 +130,7 @@ class LTMBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
         // WKContentView only exists once the web view has laid out, so this
         // cannot move up into capacitorDidLoad.
         installKeyboardAccessoryBar()
+        tellSafeArea(force: true)
 
         // Set up native scroll detection on iPhone/iPad after view appears
         if nativeChromeIdiom && scrollObserver == nil {
@@ -138,59 +140,55 @@ class LTMBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
             if let webView = webView ?? bridge?.webView {
                 webView.configuration.userContentController.add(self, name: "chromeScroll")
                 print("[Chrome] ✅ Registered chromeScroll message handler")
-                
-                // Remove bottom safe area padding from web content since we handle it natively
-                removeBottomSafeAreaPadding(from: webView)
             }
         }
     }
     
-    private func removeBottomSafeAreaPadding(from webView: WKWebView) {
-        let removeBottomPaddingJS = """
-        (function() {
-            // Override any bottom safe area padding since native chrome handles it
-            const style = document.createElement('style');
-            style.id = 'native-chrome-override';
-            style.textContent = `
-                :root {
-                    --safe-area-inset-bottom: 0px !important;
-                }
-                body {
-                    padding-bottom: 0px !important;
-                    margin-bottom: 0px !important;
-                }
-                html {
-                    padding-bottom: 0px !important;
-                    margin-bottom: 0px !important;
-                }
-            `;
-            
-            // Wait for document to be ready
-            if (document.head) {
-                const existing = document.getElementById('native-chrome-override');
-                if (existing) existing.remove();
-                document.head.appendChild(style);
-                console.log('[Chrome] 🎨 Removed bottom safe area padding from web content');
-            } else {
-                document.addEventListener('DOMContentLoaded', function() {
-                    const existing = document.getElementById('native-chrome-override');
-                    if (existing) existing.remove();
-                    document.head.appendChild(style);
-                    console.log('[Chrome] 🎨 Removed bottom safe area padding from web content (deferred)');
-                });
-            }
-        })();
-        """
-        
-        webView.evaluateJavaScript(removeBottomPaddingJS) { result, error in
-            if let error = error {
-                print("[Chrome] ⚠️ Failed to inject bottom padding removal JS: \(error)")
-            } else {
-                print("[Chrome] ✅ Bottom padding removal JavaScript injected")
-            }
+    // MARK: - The safe areas, told to the page
+    //
+    // `env(safe-area-inset-*)` cannot be relied on in this shell: WebKit gives a page that loads
+    // early in the app's life, or again after its process was ended, 0 at the top and never corrects
+    // it, and the page then stands under the clock (2026-12-24). So the window's own insets are
+    // written into the page's `--safe-area-inset-*` (base.css): when a page starts to load, before it
+    // draws, and whenever they change. The window's and not this view's: a page that slides in from
+    // the side is outside the screen for a moment, and nothing about the clock has changed.
+
+    private static let safeAreaMessage = "ltmSafeArea"
+    private var toldSafeArea: UIEdgeInsets?
+
+    private func installSafeAreaScript() {
+        guard let controller = (webView ?? bridge?.webView)?.configuration.userContentController else { return }
+        controller.add(SafeAreaAsker(self), name: Self.safeAreaMessage)
+        controller.addUserScript(WKUserScript(
+            source: "window.webkit.messageHandlers.\(Self.safeAreaMessage).postMessage(null)",
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        ))
+    }
+
+    func tellSafeArea(force: Bool = false) {
+        guard let webView = webView ?? bridge?.webView, let insets = view.window?.safeAreaInsets else { return }
+        if !force, toldSafeArea == insets { return }
+        toldSafeArea = insets
+        let sides: [(String, CGFloat)] = [("top", insets.top), ("right", insets.right), ("bottom", insets.bottom), ("left", insets.left)]
+        let set = sides.map { "s.setProperty('--safe-area-inset-\($0.0)','\(Double($0.1))px');" }.joined()
+        webView.evaluateJavaScript("(()=>{const s=document.documentElement.style;\(set)window.dispatchEvent(new Event('ltm-safe-area'))})()")
+    }
+
+    override open func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        tellSafeArea()
+    }
+
+    /// The content controller keeps its handlers alive; this one does not keep the view controller.
+    private final class SafeAreaAsker: NSObject, WKScriptMessageHandler {
+        weak var owner: LTMBridgeViewController?
+        init(_ owner: LTMBridgeViewController) { self.owner = owner }
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            owner?.tellSafeArea(force: true)
         }
     }
-    
+
     override open func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         
@@ -198,7 +196,7 @@ class LTMBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
         if let webView = webView ?? bridge?.webView {
             webView.frame = view.bounds
         }
-        
+        tellSafeArea()
     }
     
     // WKScriptMessageHandler
@@ -276,12 +274,22 @@ class LTMBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
         contentView.reloadInputViews()
     }
 
+    /// The colour behind the web page, always the one the page has at its top (`topScrimColor` from
+    /// the web; nil on Home, whose picture runs up there). iOS fades whatever scrolls under the clock
+    /// into the scroll view's background, bars or no bars: when this was one fixed light grey, a dark
+    /// page had a light strip at the top (2026-12-24).
+    func showPageColor(_ color: UIColor?) {
+        let color = color ?? shellBackgroundColor
+        view.backgroundColor = color
+        guard let webView = webView ?? bridge?.webView else { return }
+        webView.backgroundColor = color
+        webView.scrollView.backgroundColor = color
+    }
+
     private func configureShellSurface() {
-        view.backgroundColor = shellBackgroundColor
         guard let nativeWebView = webView ?? bridge?.webView else { return }
         nativeWebView.isOpaque = false
-        nativeWebView.backgroundColor = shellBackgroundColor
-        nativeWebView.scrollView.backgroundColor = shellBackgroundColor
+        showPageColor(chromeState?.topScrimColor.map { UIColor($0) })
 
         if #available(iOS 11.0, *) {
             nativeWebView.scrollView.contentInsetAdjustmentBehavior = nativeChromeIdiom
