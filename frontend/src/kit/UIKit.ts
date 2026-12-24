@@ -147,6 +147,8 @@ export {
   toTabDayBlock,
   parseTabDayBlock,
 } from '@/services/lego_blocks/units/tabFormatBlock'
+export { chartStepBlock } from '@/services/lego_blocks/units/chartScaleBlock'
+export { gridPictureScaleBlock } from '@/services/lego_blocks/units/gridPictureScaleBlock'
 export { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 
 // ═════ tables, lists, days and charts (docs/personal-tabs/kit/uikit-tables.md) ═════
