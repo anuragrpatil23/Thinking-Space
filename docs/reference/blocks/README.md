@@ -32,6 +32,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [science-chart.md](science-chart.md) | The chart to work with (`ScienceChartBlock`): its layers, its statistics, its colours, what draws again on what |
 | [shared-table.md](shared-table.md) | The shared table: what draws again on what, selecting cells, sorting, stored values, the remembered layout |
 | [epub-reader.md](epub-reader.md) | touching EPUB page turns, live slots, or the vendored reader |
+| [files-beside-a-page.md](files-beside-a-page.md) | touching how a vault HTML page loads a file that lies beside it, or why one loads on one device and not on another |
 | [feed-and-sync-engine.md](feed-and-sync-engine.md) | touching the Feed's reading notes and day log, where they are kept, or the engine that fetches things on a schedule |
 | [home-widgets.md](home-widgets.md) | adding a widget, or touching what a card on Home's canvas can hold |
 | [intelligence.md](intelligence.md) | adding or changing an internal AI task, the local engine, its cache, or the incognito Claude CLI provider |

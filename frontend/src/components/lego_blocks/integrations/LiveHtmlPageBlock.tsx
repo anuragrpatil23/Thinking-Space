@@ -14,6 +14,7 @@ import {
   type DrawingThemeBlock,
 } from '@/services/lego_blocks/units/drawingHandshakeBlock'
 import { useDrawingWeightsBlock } from '@/components/lego_blocks/hooks/integrations/useDrawingWeightsBlock'
+import { useFrameSiblingFilesBlock } from '@/components/lego_blocks/hooks/integrations/useFrameSiblingFilesBlock'
 import { usePageTopicRequestBlock } from '@/components/lego_blocks/hooks/integrations/usePageTopicRequestBlock'
 import DrawingWeightsAskBlock from '@/components/lego_blocks/units/DrawingWeightsAskBlock'
 import { DrawingDetailsPaneBlock } from '@/components/lego_blocks/units/DrawingDetailsPaneBlock'
@@ -25,7 +26,8 @@ import { PanelRight } from 'lucide-react'
 //
 // In the desktop app it loads in a <webview> from its own served folder, or
 // from a data: address when it has none (a linked page). Elsewhere it runs in a
-// sandboxed frame with no allow-same-origin. Both rules are in SECURITY.md.
+// sandboxed frame with no allow-same-origin, and its relative `fetch` is answered
+// by message (useFrameSiblingFilesBlock). The rules are in SECURITY.md.
 //
 // A page that offers the drawing handshake (drawingHandshakeBlock) is also
 // given the app's theme and a step, and says which step it is on. What it says
@@ -97,11 +99,11 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onOpenTo
 
   const dataUrl = useMemo(() => (electron && pageUrl === null && html ? encodeHtmlAsDataUrl(html) + startHash : null), [electron, pageUrl, html, startHash])
   const webviewSrc = pageUrl ? pageUrl + startHash : dataUrl
-  const frameUrl = useMemo(() => (!electron && html ? URL.createObjectURL(new Blob([speaks ? withDrawingFrameBridgeBlock(html) : html], { type: 'text/html;charset=utf-8' })) : null), [electron, html, speaks])
+  const { frame, frameHtml } = useFrameSiblingFilesBlock({ path: electron ? null : path, html })
+  const frameUrl = useMemo(() => (!electron && frameHtml ? URL.createObjectURL(new Blob([speaks ? withDrawingFrameBridgeBlock(frameHtml) : frameHtml], { type: 'text/html;charset=utf-8' })) : null), [electron, frameHtml, speaks])
   useEffect(() => () => { if (frameUrl) URL.revokeObjectURL(frameUrl) }, [frameUrl])
 
   const [webview, setWebview] = useState<LiveHtmlWebviewBlock | null>(null)
-  const frame = useRef<HTMLIFrameElement | null>(null)
   const told = useRef(drawing?.onMoment)
   told.current = drawing?.onMoment
   const lastStep = useRef<number | null | undefined>(start.current.step)
@@ -162,7 +164,7 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onOpenTo
     }
     addEventListener('message', onMessage)
     return () => removeEventListener('message', onMessage)
-  }, [speaks, electron])
+  }, [speaks, electron, frame])
 
   // ---- the app asks: a theme from the list, a whole step, and nothing else
   const theme = drawing?.theme, step = drawing?.step
@@ -190,7 +192,7 @@ export default function LiveHtmlPageBlock({ html, path, title, drawing, onOpenTo
     if (!speaks) return
     if (electron) { if (webview) sendToGuest(webview) }
     else frame.current?.contentWindow?.postMessage({ tag: DRAWING_FRAME_MESSAGE_BLOCK, theme, step: step !== lastStep.current ? step : null }, '*')
-  }, [speaks, electron, webview, theme, step, sendToGuest])
+  }, [speaks, electron, webview, theme, step, sendToGuest, frame])
 
   // a drawing that names a model's weights: the app asks the person, and only after a yes gives the page float tensors
   const weights = useDrawingWeightsBlock({ html: html ?? "", pagePath: path, address: webviewSrc ? webviewSrc.split("#")[0] : null, webview: webview as never, enabled: electron && !!drawing })

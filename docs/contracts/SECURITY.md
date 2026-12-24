@@ -75,6 +75,7 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 | `electron/src/lego_blocks/scheduleConsentBlock.ts`, `scheduleSaveIpcBlock.ts` | which commands run on a schedule |
 | `electron/src/lego_blocks/publicFetchUrlBlock.ts`, `netFetchBytesBlock.ts` | which addresses main fetches for a page |
 | `electron/src/lego_blocks/vaultHtmlPageBlock.ts` | what an untrusted vault HTML page can read — its own folder, nothing above |
+| `src/services/lego_blocks/units/frameSiblingFilesBlock.ts`, `src/services/lego_blocks/integrations/frameSiblingReaderBlock.ts`, `src/components/lego_blocks/hooks/integrations/useFrameSiblingFilesBlock.ts` | the same on the web, iPhone and iPad: which files a page in a frame may ask for, what it is given, and who is answered |
 | `electron/src/lego_blocks/cspWhitelistBlock.ts` | outbound origins = exfiltration targets |
 | `electron/src/lego_blocks/aiKeysCoreBlock.ts`, `aiKeysStoreBlock.ts`, `aiKeysIpcBlock.ts` | the AI keys: where they are kept, the only addresses they go to, and what the renderer may ask |
 | `electron/src/lego_blocks/encryptedStoreBlock.ts` | the file every secret is kept in: encrypted, for this user only, never over one that cannot be read or unlocked |
