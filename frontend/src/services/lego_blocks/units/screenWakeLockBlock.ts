@@ -102,7 +102,3 @@ export function acquireScreenWakeLockBlock(): () => void {
     if (leaseCount === 0) void applyWakeStateBlock(false)
   }
 }
-
-export function isScreenWakeLockHeldBlock(): boolean {
-  return leaseCount > 0
-}

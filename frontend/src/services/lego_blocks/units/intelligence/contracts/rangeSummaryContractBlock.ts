@@ -255,5 +255,3 @@ export const rangeSummaryContract = defineContractBlock({
     return `${input.projectId}#${input.rangeStartDate}#${input.rangeEndDate}#${keyParts}`
   },
 })
-
-export { SYSTEM_PROMPT as RANGE_SUMMARY_SYSTEM_PROMPT }

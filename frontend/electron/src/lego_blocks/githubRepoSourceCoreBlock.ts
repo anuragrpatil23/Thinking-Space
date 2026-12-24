@@ -435,5 +435,3 @@ export function createGithubRepoSourceBlock(deps: GithubSourceDepsBlock) {
     },
   }
 }
-
-export type GithubRepoSourceBlock = ReturnType<typeof createGithubRepoSourceBlock>

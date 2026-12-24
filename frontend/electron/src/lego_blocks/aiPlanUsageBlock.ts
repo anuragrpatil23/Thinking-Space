@@ -515,20 +515,6 @@ export function disconnectClaudeStatusLineForAppBlock(): ClaudeStatusLineDisconn
   return result;
 }
 
-/**
- * Per-session snapshots the status line writes, one file per Claude Code
- * session.
- *
- * The shared bridge file is last-writer-wins, which is fine for rate limits
- * (account-wide) and useless for everything else in the payload — cost, context
- * window, session name, lines changed are all session-scoped, so from a shared
- * file they belong to whichever session rendered most recently. Keyed by
- * session id they become readable per session.
- */
-// Addresses live in their own unit: the vault mirror copies out of these same
-// directories, and two definitions of one path drift silently.
-export { AI_SESSIONS_DIR_BLOCK, AI_USAGE_LOG_DIR_BLOCK } from './aiUsagePathsBlock';
-
 /** A snapshot older than this is from a session nobody is coming back to. */
 const SESSION_SNAPSHOT_RETENTION_MS_BLOCK = 30 * 24 * 60 * 60 * 1000;
 

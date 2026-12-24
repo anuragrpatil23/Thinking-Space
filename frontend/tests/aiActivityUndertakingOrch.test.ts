@@ -90,8 +90,7 @@ let registry: Array<{ project: string; paths: string[] }> = []
 vi.mock('@/services/lego_blocks/integrations/projectRegistryLoaderBlock', () => ({
   loadProjectRegistryBlock: async () => {},
 }))
-// Only the caches are stubbed: `relativizeRegistryEntriesBlock` is pure and
-// shared with discovery, so the real one is what these tests should exercise.
+// Only the caches are stubbed: the rest is pure, so the real code is what these tests exercise.
 vi.mock('@/services/lego_blocks/units/projectRegistryBlock', async importActual => ({
   ...(await importActual<typeof import('@/services/lego_blocks/units/projectRegistryBlock')>()),
   readCachedProjectRegistryBlock: () => registry,
