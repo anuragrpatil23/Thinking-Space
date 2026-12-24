@@ -176,7 +176,9 @@ function useEditorLook(path: string, typographyProfile: EditorTypographyProfileB
   const focusProfile = typographyProfile === 'focus' && editorLanguage.kind === 'markdown'
   const proseEditing = editorLanguage.kind === 'markdown'
     && readMarkdownEditorSettingsBlock().livePreviewSyntaxHiding
-  return { editorLanguage, isMarkdown: editorLanguage.kind === 'markdown', focusProfile, proseEditing, isIphoneRuntime }
+  // On the iPhone and iPad a note is written in the face it is read in; the Mac's writing page has its own.
+  const readingFace = layout.surface === 'capacitor-ios' || (layout.mode === 'phone' && layout.surface !== 'electron')
+  return { editorLanguage, isMarkdown: editorLanguage.kind === 'markdown', focusProfile, readingFace, proseEditing, isIphoneRuntime }
 }
 
 /** The AI panel's own open state, unless its host holds it. */
