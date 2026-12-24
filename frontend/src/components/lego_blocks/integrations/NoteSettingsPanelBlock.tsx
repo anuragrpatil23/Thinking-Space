@@ -45,7 +45,7 @@ function splitFolderBlock(path: string): { leaf: string; parent: string } {
   return at < 0 ? { leaf: path, parent: '' } : { leaf: path.slice(at + 1), parent: path.slice(0, at) }
 }
 
-const SECTION_LABEL_CLASS = 'px-3 pb-1.5 pt-4 text-xs font-medium text-muted-foreground/70'
+const SECTION_LABEL_CLASS = 'px-3 pb-1.5 pt-4 text-label leading-4 font-medium text-muted-foreground/70'
 
 export function NoteSettingsPanelBlock(props: NoteSettingsPanelBlockProps) {
   const [view, setView] = useState<'note' | 'folder'>('note')
@@ -85,7 +85,7 @@ export function NoteSettingsPanelBlock(props: NoteSettingsPanelBlockProps) {
 function RowBlock({ label, touch, children }: { label: string; touch?: boolean; children: ReactNode }) {
   return (
     <div className={cn('flex items-center gap-4 rounded-lg px-3', touch ? 'min-h-14' : 'min-h-12')}>
-      <span className={cn('w-16 shrink-0 text-muted-foreground', touch ? 'text-base' : 'text-sm')}>{label}</span>
+      <span className={cn('w-16 shrink-0 text-muted-foreground', touch ? 'text-lead leading-6' : 'text-reading leading-5')}>{label}</span>
       <div className="flex min-w-0 flex-1 items-center">{children}</div>
     </div>
   )
@@ -94,7 +94,7 @@ function RowBlock({ label, touch, children }: { label: string; touch?: boolean; 
 function NoteViewBlock(props: NoteSettingsPanelBlockProps & { onOpenFolder: () => void }) {
   useEffect(() => { preloadInlineEditorBlock() }, [])
   // 16px on touch: iOS zooms the page into any focused field smaller than that.
-  const textSize = props.touch ? 'text-base' : 'text-sm'
+  const textSize = props.touch ? 'text-lead leading-6' : 'text-reading leading-5'
   const { leaf, parent } = splitFolderBlock(props.folder)
   // Hover/focus tint instead of a box: the value reads as text until you
   // reach for it, which is what makes the rows an inspector and not a form.
@@ -202,7 +202,7 @@ function FolderPickerViewBlock({
     <div className="ltm-panel-push flex max-h-[min(56rem,78vh)] flex-col">
       <div className="flex shrink-0 items-center gap-1.5 px-4 pt-4">
         <IconButtonBlock icon={ChevronLeft} label="Back to note settings" size="lg" onClick={onBack} />
-        <span className="text-sm font-medium text-foreground">Choose a folder</span>
+        <span className="text-reading leading-5 font-medium text-foreground">Choose a folder</span>
       </div>
 
       <div className="shrink-0 px-5 pb-2 pt-3">
@@ -244,7 +244,7 @@ function FolderPickerViewBlock({
                   // icon style follow the vault explorer (see FolderTreePickerBlock).
                   data-path={path}
                   className={cn(
-                    'ltm-explorer-row ltm-explorer-folder-row flex h-10 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm text-foreground/90 transition-colors hover:bg-muted/70',
+                    'ltm-explorer-row ltm-explorer-folder-row flex h-10 w-full items-center gap-2.5 rounded-md px-3 text-left text-reading leading-5 text-foreground/90 transition-colors hover:bg-muted/70',
                     current && 'bg-border/80 text-foreground hover:bg-border/80',
                   )}
                 >

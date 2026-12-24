@@ -124,7 +124,7 @@ export function WorkspaceSegmentedBlock<T extends string>({ options, value, onCh
             title={option.title ?? option.label}
             className={cn(
               'ltm-touch-reach inline-flex items-center justify-center gap-1 rounded-[5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-              size === 'sm' ? 'px-2.5 py-0.5 text-xs' : size === 'md' ? 'h-8 rounded-sm px-3 text-body' : 'h-10 rounded-sm px-4 text-title',
+              size === 'sm' ? 'px-2.5 py-0.5 text-label leading-4' : size === 'md' ? 'h-8 rounded-sm px-3 text-body' : 'h-10 rounded-sm px-4 text-title',
               // On the iPhone the toolbar size is a touch control: as tall as iOS's own segmented control (32pt).
               size === 'sm' && PHONE_SEGMENT_CLASS_BLOCK,
               FOCUS_RING_CLASS_BLOCK,
@@ -157,7 +157,7 @@ export function WorkspaceFactRowBlock({ label, value, sub, tone, divided, dense 
       <span className={cn('text-muted-foreground', dense && 'shrink-0')}>{label}</span>
       <span className={cn('text-right', dense && 'min-w-0 break-words')}>
         <span className={cn(!dense && 'font-medium', tone === 'up' && 'text-success', tone === 'down' && 'text-destructive')}>{value}</span>
-        {sub && <span className="block text-xs text-muted-foreground">{sub}</span>}
+        {sub && <span className="block text-label leading-4 text-muted-foreground">{sub}</span>}
       </span>
     </div>
   )

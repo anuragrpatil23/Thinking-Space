@@ -74,7 +74,7 @@ export default function MonthStripBlock({ title, note, items, className, startAt
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <p className="font-semibold">{title}</p>
         <div className="flex items-center gap-3">
-          {note && <p className="text-xs text-muted-foreground">{note}</p>}
+          {note && <p className="text-label leading-4 text-muted-foreground">{note}</p>}
           {years.length > 1 && (
             <WorkspaceSegmentedBlock ariaLabel="Year" value={year} onChange={setPickedYear} options={years.map((y) => ({ value: y, label: y }))} />
           )}

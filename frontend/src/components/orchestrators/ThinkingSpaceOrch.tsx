@@ -157,7 +157,7 @@ function VaultFooterBar({ vaultRoot, onCollapse }: { vaultRoot: string | null; o
             type="button"
             onClick={onCollapse}
             aria-label={`${name} — collapse all folders`}
-            className="flex h-10 w-full shrink-0 items-center border-t border-border/50 px-4 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+            className="flex h-10 w-full shrink-0 items-center border-t border-border/50 px-4 text-left text-label leading-4 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
           >
             <span className="truncate font-normal">{name}</span>
           </button>
@@ -1151,7 +1151,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
             onTouchCancel={handleExplorerDrawerTouchEnd}
           >
             <div className="ltm-shell-segment-header ltm-thinking-space-explorer-chrome flex h-11 shrink-0 items-center justify-between px-2">
-              <span className="px-2 text-xs font-semibold text-muted-foreground">
+              <span className="px-2 text-label leading-4 font-semibold text-muted-foreground">
                 Explorer
               </span>
               <Button
@@ -1240,7 +1240,7 @@ function LinkUrlPromptOverlay({
         </>
       )}
     >
-      <div className="flex h-9 w-full items-center rounded-md border border-input bg-muted/40 px-3 text-sm focus-within:border-ring">
+      <div className="flex h-9 w-full items-center rounded-md border border-input bg-muted/40 px-3 text-reading leading-5 focus-within:border-ring">
         <InlineEditorBlock
           className="min-w-0 flex-1 overflow-hidden"
           value={value}

@@ -284,7 +284,7 @@ export default function NewNoteOrch() {
       )}
       {showMetaPanel && (
         <PopoverBlock {...hangFrom(metaTriggerRef)} onClose={() => setShowMetaPanel(false)} label="Metadata" width="24rem" className="space-y-2 rounded-xl p-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label leading-4 text-muted-foreground">
             <span><strong className="text-foreground/70">{composer.contentMeta.lines}</strong> lines</span>
             <span><strong className="text-foreground/70">{composer.contentMeta.words}</strong> words</span>
             <span><strong className="text-foreground/70">{composer.contentMeta.headings}</strong> headings</span>
@@ -295,7 +295,7 @@ export default function NewNoteOrch() {
             value={composer.frontmatterPreview}
             readOnly
             spellCheck={false}
-            className="min-h-[8rem] w-full bg-muted/20 px-2.5 py-2 font-mono text-xs"
+            className="min-h-[8rem] w-full bg-muted/20 px-2.5 py-2 font-mono text-label leading-4"
             aria-label="YAML metadata preview"
           />
           <div className="text-caption text-muted-foreground">
@@ -337,7 +337,7 @@ export default function NewNoteOrch() {
           setOverflowMenuOpen(false)
         }}
         className={cn(
-          'ltm-motion-fast inline-flex w-full items-center justify-start gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground',
+          'ltm-motion-fast inline-flex w-full items-center justify-start gap-2.5 rounded-lg px-3 py-2 text-reading leading-5 font-medium transition-colors hover:bg-muted hover:text-foreground',
           composer.tags.length > 0 ? 'text-foreground' : 'text-muted-foreground',
         )}
       >
@@ -352,7 +352,7 @@ export default function NewNoteOrch() {
           setShowMetaPanel(open => !open)
           setOverflowMenuOpen(false)
         }}
-        className="ltm-motion-fast inline-flex w-full items-center justify-start gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="ltm-motion-fast inline-flex w-full items-center justify-start gap-2.5 rounded-lg px-3 py-2 text-reading leading-5 font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
         <Info className="h-3.5 w-3.5 shrink-0" />
         Metadata
@@ -624,7 +624,7 @@ export default function NewNoteOrch() {
               // string. Padding between them opened a gap that made `sfdl/` look
               // like a label sitting beside the path rather than the head of it.
               className={cn(
-                'ltm-touch-reach ltm-motion-fast inline-flex shrink-0 items-center rounded-md py-1 pl-2 pr-0 text-sm transition-colors hover:bg-muted hover:text-foreground',
+                'ltm-touch-reach ltm-motion-fast inline-flex shrink-0 items-center rounded-md py-1 pl-2 pr-0 text-reading leading-5 transition-colors hover:bg-muted hover:text-foreground',
                 projectMenuOpen ? 'bg-muted text-foreground' : 'text-muted-foreground',
               )}
             >
@@ -665,7 +665,7 @@ export default function NewNoteOrch() {
               ? 'h-10 rounded-lg px-2.5 text-title font-medium text-foreground'
               // Butts straight against the project button to its left, which
               // owns the leading padding and the separator slash.
-              : 'py-1 pl-0 pr-2.5 text-sm',
+              : 'py-1 pl-0 pr-2.5 text-reading leading-5',
             composerPanelOpen && 'bg-muted text-foreground',
           )}
         >
@@ -798,7 +798,7 @@ export default function NewNoteOrch() {
         style={{ paddingBottom: `${sheetBottomPadPx}px` }}
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border/60 bg-background px-4 py-3">
-          <span className="text-sm font-medium">Note settings</span>
+          <span className="text-reading leading-5 font-medium">Note settings</span>
           <IconButtonBlock size="sm" icon={X} label="Close note settings" onClick={() => setComposerPanelOpen(false)} />
         </div>
         {noteConfigBlock}

@@ -94,7 +94,7 @@ export default function RssFeedPanelHeaderBlock({
         />
       )}
       {(!native || focusedFeedId) && (
-        <span className={cn('min-w-0 truncate', native ? 'pl-1.5 text-body font-semibold' : 'flex-1 text-xs font-medium')}>{title}</span>
+        <span className={cn('min-w-0 truncate', native ? 'pl-1.5 text-body font-semibold' : 'flex-1 text-label leading-4 font-medium')}>{title}</span>
       )}
       {native && <span className="flex-1" />}
       {!deleteMode && onToggleUnreadOnly && (

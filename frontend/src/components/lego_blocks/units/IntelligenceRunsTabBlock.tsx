@@ -460,7 +460,7 @@ export default function IntelligenceRunsTabBlock() {
   const foldedQueue = queueOpen ? [] : queued.slice(QUEUE_VISIBLE)
 
   return (
-    <div className="space-y-5 p-3 text-xs">
+    <div className="space-y-5 p-3 text-label leading-4">
       <div className="px-1"><AiEngineStatusDetailsBlock status={engineStatus} now={now} /></div>
 
       {!busy && (

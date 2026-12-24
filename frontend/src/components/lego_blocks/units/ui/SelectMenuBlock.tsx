@@ -177,7 +177,7 @@ export function SelectMenuBlock({ select, options, keys, onMark, onClose }: Sele
               value={typed}
               onChange={(event) => { event.stopPropagation(); moved.current = true; setTyped(event.target.value); if (list.current) list.current.scrollTop = 0 }}
               onKeyDown={onKey}
-              className="w-0 min-w-0 flex-1 bg-transparent text-xs leading-4 text-foreground caret-ring outline-none placeholder:text-muted-foreground/70"
+              className="w-0 min-w-0 flex-1 bg-transparent text-label leading-4 text-foreground caret-ring outline-none placeholder:text-muted-foreground/70"
             />
           </div>
         )}
@@ -214,7 +214,7 @@ export function SelectMenuBlock({ select, options, keys, onMark, onClose }: Sele
               </button>
             </div>
           ))}
-          {found.length === 0 && <p className="px-2.5 py-1 text-xs leading-4 text-muted-foreground">{typed ? 'Nothing has that name.' : 'Nothing to choose.'}</p>}
+          {found.length === 0 && <p className="px-2.5 py-1 text-label leading-4 text-muted-foreground">{typed ? 'Nothing has that name.' : 'Nothing to choose.'}</p>}
         </div>
       </div>
     </PopoverBlock>

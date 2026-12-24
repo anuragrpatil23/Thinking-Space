@@ -157,7 +157,7 @@ export default function TodayFileActivityOrch({
       <div className="flex items-start justify-between gap-3">
         <div>
           <HeadingBlock level="section" className="mb-0">What you did today</HeadingBlock>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-label leading-4 text-muted-foreground">
             {formatLongDate(today)} · file activity in your vault.
           </p>
         </div>
@@ -165,7 +165,7 @@ export default function TodayFileActivityOrch({
 
       {/* Metric strip — flat label/number pairs on the beige surface, no inner
           card boxes. Mirrors the AI Activity totals strip styling. */}
-      <div className="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-2 text-sm">
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-2 text-reading leading-5">
         <FlatMetric label="Total files" value={total} />
         <FlatMetric label="Created" value={data?.created_count ?? 0} valueClassName="text-success" />
         <FlatMetric label="Modified" value={data?.modified_count ?? 0} valueClassName="text-tone-blue" />
@@ -235,8 +235,8 @@ export default function TodayFileActivityOrch({
                 <div className="space-y-3">
                   {section.created.length > 0 && (
                     <div>
-                      <div className="mb-1 text-xs font-medium text-muted-foreground">Created</div>
-                      <div className="space-y-0.5 text-sm">
+                      <div className="mb-1 text-label leading-4 font-medium text-muted-foreground">Created</div>
+                      <div className="space-y-0.5 text-reading leading-5">
                         {section.created.map(f => (
                           <div key={`c:${f.path}`} className="flex min-w-0 items-center justify-between gap-2">
                             <div className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -245,7 +245,7 @@ export default function TodayFileActivityOrch({
                                 {fileName(f.path)}
                               </ClickablePath>
                             </div>
-                            <span className="text-xs text-muted-foreground shrink-0">
+                            <span className="text-label leading-4 text-muted-foreground shrink-0">
                               {formatBytes(f.size_bytes)}
                             </span>
                           </div>
@@ -255,8 +255,8 @@ export default function TodayFileActivityOrch({
                   )}
                   {section.modified.length > 0 && (
                     <div>
-                      <div className="mb-1 text-xs font-medium text-muted-foreground">Modified</div>
-                      <div className="space-y-0.5 text-sm">
+                      <div className="mb-1 text-label leading-4 font-medium text-muted-foreground">Modified</div>
+                      <div className="space-y-0.5 text-reading leading-5">
                         {section.modified.map(f => (
                           <div key={`m:${f.path}`} className="flex min-w-0 items-center justify-between gap-2">
                             <div className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -265,7 +265,7 @@ export default function TodayFileActivityOrch({
                                 {fileName(f.path)}
                               </ClickablePath>
                             </div>
-                            <span className="text-xs text-muted-foreground shrink-0">
+                            <span className="text-label leading-4 text-muted-foreground shrink-0">
                               {formatBytes(f.size_bytes)}
                             </span>
                           </div>
@@ -298,8 +298,8 @@ function FlatMetric({
 }) {
   return (
     <span className="inline-flex items-baseline gap-1.5">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className={`text-base font-semibold tabular-nums text-foreground/85 ${valueClassName ?? ''}`}>
+      <span className="text-label leading-4 text-muted-foreground">{label}</span>
+      <span className={`text-lead leading-6 font-semibold tabular-nums text-foreground/85 ${valueClassName ?? ''}`}>
         {value}
       </span>
     </span>
@@ -322,11 +322,11 @@ function HighlightRow({ icon, label, primary, secondary, href, loading, emptyTex
       <div className="mt-0.5 shrink-0">{icon}</div>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <div className="text-xs font-medium text-muted-foreground">
+          <div className="text-label leading-4 font-medium text-muted-foreground">
             {label}
           </div>
           {secondary && (
-            <div className="text-xs text-muted-foreground shrink-0">{secondary}</div>
+            <div className="text-label leading-4 text-muted-foreground shrink-0">{secondary}</div>
           )}
         </div>
         {loading ? (
@@ -335,15 +335,15 @@ function HighlightRow({ icon, label, primary, secondary, href, loading, emptyTex
           href ? (
             <ClickablePath
               path={href}
-              className="mt-1 block truncate text-sm text-foreground/90"
+              className="mt-1 block truncate text-reading leading-5 text-foreground/90"
             >
               {primary}
             </ClickablePath>
           ) : (
-            <div className="mt-1 truncate text-sm text-foreground/90">{primary}</div>
+            <div className="mt-1 truncate text-reading leading-5 text-foreground/90">{primary}</div>
           )
         ) : (
-          <div className="mt-1 text-sm text-muted-foreground">{emptyText}</div>
+          <div className="mt-1 text-reading leading-5 text-muted-foreground">{emptyText}</div>
         )}
       </div>
     </div>

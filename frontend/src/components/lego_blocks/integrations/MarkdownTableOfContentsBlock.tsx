@@ -72,7 +72,7 @@ export default function MarkdownTableOfContentsBlock({
           <div className="shrink-0 border-b border-border/50 px-3 py-2.5">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-foreground">Table of contents</div>
+                <div className="text-reading leading-5 font-semibold text-foreground">Table of contents</div>
                 <div className="truncate text-caption text-muted-foreground">
                   {items.length > 0
                     ? `${headingCountLabel}${activeItem ? ` • current: ${activeItem.title}` : ''}`
@@ -90,7 +90,7 @@ export default function MarkdownTableOfContentsBlock({
               className={cn(compact ? 'max-h-[55vh]' : 'max-h-[24rem]')}
             />
           ) : (
-            <div className="px-3 py-4 text-sm text-muted-foreground">
+            <div className="px-3 py-4 text-reading leading-5 text-muted-foreground">
               No headings yet. Add `#`, `##`, or deeper heading levels and they will appear here.
             </div>
           )}

@@ -29,7 +29,7 @@ export default function TagChipListBlock({
 }: TagChipListBlockProps) {
   if (tags.length === 0) {
     return emptyMessage ? (
-      <span className={cn('text-xs text-muted-foreground', emptyClassName)}>{emptyMessage}</span>
+      <span className={cn('text-label leading-4 text-muted-foreground', emptyClassName)}>{emptyMessage}</span>
     ) : null
   }
 

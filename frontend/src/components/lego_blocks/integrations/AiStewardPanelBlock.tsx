@@ -204,7 +204,7 @@ export default function AiStewardPanelBlock({
   return (
     <div className={cn('space-y-2', className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-medium text-foreground">
+        <div className="text-reading leading-5 font-medium text-foreground">
           AI Steward
         </div>
         <Button
@@ -220,7 +220,7 @@ export default function AiStewardPanelBlock({
           Purpose for This File
         </Button>
       </div>
-      <div className="text-xs text-muted-foreground">
+      <div className="text-label leading-4 text-muted-foreground">
         Steward generates metadata proposal for the file based on its understanding.
       </div>
 
@@ -235,7 +235,7 @@ export default function AiStewardPanelBlock({
       {proposal && (
         <div className="space-y-2 rounded-control bg-muted/60 px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-muted-foreground">
+            <div className="text-label leading-4 font-semibold text-muted-foreground">
               Purpose proposal
             </div>
             <div className="flex items-center gap-2">
@@ -301,7 +301,7 @@ export default function AiStewardPanelBlock({
             </>
           ) : (
             <>
-              <p className="text-xs text-foreground">{proposal.suggestion.summary}</p>
+              <p className="text-label leading-4 text-foreground">{proposal.suggestion.summary}</p>
 
               {(proposal.suggestion.tags?.length ?? 0) > 0 && (
                 <div className="flex flex-wrap gap-1">

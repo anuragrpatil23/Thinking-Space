@@ -720,7 +720,7 @@ export default function RuledNotebookDocumentBlock({
             <h2 className="truncate pt-1 text-title font-semibold text-foreground">{pageTitle}</h2>
           </div>
           <div className="flex items-center gap-2">
-            <span className="hidden text-xs text-muted-foreground sm:inline">
+            <span className="hidden text-label leading-4 text-muted-foreground sm:inline">
               {pageIndex + 1} / {Math.max(pages.length, 1)}
             </span>
             <Button
@@ -781,7 +781,7 @@ export default function RuledNotebookDocumentBlock({
           />
           <aside className="ltm-ruled-notebook-toc-panel" role="dialog" aria-label="Contents">
             <div className="ltm-ruled-notebook-toc-header">
-              <span className="text-xs font-semibold text-muted-foreground">Contents</span>
+              <span className="text-label leading-4 font-semibold text-muted-foreground">Contents</span>
               <Button square onClick={() => setTocOpen(false)} title="Close contents">
                 <X />
               </Button>
@@ -820,7 +820,7 @@ export default function RuledNotebookDocumentBlock({
               <ChevronLeft />
               Previous
             </Button>
-            <div className="text-center text-xs text-muted-foreground">
+            <div className="text-center text-label leading-4 text-muted-foreground">
               {currentSide === 'right' ? 'Right page' : 'Left page'}
             </div>
             <Button variant="outline" onClick={() => handleMovePage('forward')} disabled={!hasNext}>

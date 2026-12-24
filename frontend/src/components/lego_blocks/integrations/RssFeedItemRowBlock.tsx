@@ -62,7 +62,7 @@ function FeedItemRowImpl({
       className={cn(
         // No focus ring: the selection colour already marks the row, and keyboard reading is the main way through
         // No colour transition: the selection must land the moment a key is pressed
-        'flex w-full items-start gap-2 border-b border-border/40 px-3 py-3 text-left text-xs outline-none focus-visible:outline-none focus-visible:ring-0',
+        'flex w-full items-start gap-2 border-b border-border/40 px-3 py-3 text-left text-label leading-4 outline-none focus-visible:outline-none focus-visible:ring-0',
         deleteMode && isPendingDelete && 'border-destructive-vivid/30 bg-destructive-vivid/10 hover:bg-destructive-vivid/15',
         deleteMode && !isPendingDelete && 'opacity-40',
         !deleteMode && isSelected && SELECTED_ITEM_CLASS_BLOCK,
@@ -79,7 +79,7 @@ function FeedItemRowImpl({
         ) : (
           <>
             <span className={cn(
-              'text-nano font-medium leading-none tabular-nums',
+              'text-micro font-medium leading-none tabular-nums',
               'text-muted-foreground/50',
             )}>
               {idx + 1}
@@ -105,7 +105,7 @@ function FeedItemRowImpl({
             'mt-0.5 line-clamp-3 text-caption leading-snug',
             'text-muted-foreground',
           )}>
-            <span className={cn('mr-1 rounded px-1 py-px text-nano font-semibold bg-tone-violet-vivid/15 text-tone-violet')} title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI</span>
+            <span className={cn('mr-1 rounded px-1 py-px text-micro font-semibold bg-tone-violet-vivid/15 text-tone-violet')} title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI</span>
             {item.aiSummary.text.replace(/\n/g, ' ')}
           </div>
         ) : item.description && !isPendingDelete && (

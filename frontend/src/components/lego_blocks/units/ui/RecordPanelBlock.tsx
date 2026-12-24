@@ -27,7 +27,7 @@ export function RecordPanelTextBlock({ text }: { text: string }) {
 
 /** The one thing to take away, first and in the letter face. */
 export function RecordPanelLeadBlock({ text }: { text: string }) {
-  return <div className="text-base font-medium leading-relaxed first-letter:uppercase"><MarkdownTextBlock text={text} /></div>
+  return <div className="text-lead font-medium leading-relaxed first-letter:uppercase"><MarkdownTextBlock text={text} /></div>
 }
 
 export function RecordPanelSectionBlock({ title, children }: { title: string; children: ReactNode }) {
@@ -159,7 +159,7 @@ export default function RecordPanelBlock({ panelKey, viewKey, fill, kind, title,
         {/* The open title folds away (height and fade together) once the body scrolls. */}
         <div className={cn('grid transition-[grid-template-rows,opacity,margin] duration-200 ease-out', folded ? 'mt-0 grid-rows-[0fr] opacity-0' : 'mt-2 grid-rows-[1fr] opacity-100')}>
           <div className="min-h-0 overflow-hidden">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-label leading-4 text-muted-foreground">
               <span aria-hidden className={cn('h-2.5 w-2.5 rounded-[3px] ring-1 ring-foreground/15', fillClass(fill))} />
               <span>{kind}</span>
               {state}

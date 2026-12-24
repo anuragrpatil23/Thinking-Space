@@ -32,7 +32,7 @@ export default function SidebarGroupHeaderBlock({
       type="button"
       onClick={onToggle}
       className={cn(
-        'flex w-full items-center gap-1.5 border-b border-border/30 bg-muted/30 px-3 py-2.5 text-left text-xs hover:bg-muted/50',
+        'flex w-full items-center gap-1.5 border-b border-border/30 bg-muted/30 px-3 py-2.5 text-left text-label leading-4 hover:bg-muted/50',
         className,
       )}
       style={depth > 0 ? { paddingLeft: `${12 + depth * 12}px` } : undefined}

@@ -177,23 +177,23 @@ export default function VaultSetup({ onComplete: finish }: Props) {
           <FolderOpen className="h-8 w-8 text-primary" />
         </div>
         <h1 className="text-3xl font-semibold tracking-tight">Choose your folder</h1>
-        <p className="mt-3 text-base text-muted-foreground">
+        <p className="mt-3 text-lead leading-6 text-muted-foreground">
           {isNativeApp
             ? 'Everything you write is kept in it as ordinary files. Pick the folder your notes are in, or make a new, empty one.'
             : 'Everything you write is kept in it as ordinary files. Pick the folder your notes are in, or a new, empty one.'}
         </p>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-2 text-reading leading-5 text-muted-foreground">
           To have your notes on your other devices too, pick one that iCloud, Dropbox or a similar service keeps in sync.
         </p>
 
         <div className="mt-6 space-y-3 text-left">
           <div className="space-y-1.5">
-            <label id="ltm-vault-setup-profile-name-label" onClick={() => profileNameEditorRef.current?.focus()} className="text-xs font-medium text-muted-foreground">
+            <label id="ltm-vault-setup-profile-name-label" onClick={() => profileNameEditorRef.current?.focus()} className="text-label leading-4 font-medium text-muted-foreground">
               Your name
             </label>
             <div
               onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); profileNameEditorRef.current?.focus() } }}
-              className="flex h-10 w-full items-center rounded-md border border-input bg-background px-3 text-sm text-foreground focus-within:border-ring"
+              className="flex h-10 w-full items-center rounded-md border border-input bg-background px-3 text-reading leading-5 text-foreground focus-within:border-ring"
             >
               <InlineEditorBlock
                 ref={profileNameEditorRef}
@@ -208,13 +208,13 @@ export default function VaultSetup({ onComplete: finish }: Props) {
           </div>
 
           <div className="space-y-1.5">
-            <label id="ltm-vault-setup-profile-symbol-label" onClick={() => profileSymbolEditorRef.current?.focus()} className="text-xs font-medium text-muted-foreground">
+            <label id="ltm-vault-setup-profile-symbol-label" onClick={() => profileSymbolEditorRef.current?.focus()} className="text-label leading-4 font-medium text-muted-foreground">
               Profile symbol
             </label>
             <div className="flex items-center gap-2">
               <div
                 onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); profileSymbolEditorRef.current?.focus() } }}
-                className="flex h-10 w-full items-center rounded-md border border-input bg-background px-3 text-sm text-foreground focus-within:border-ring"
+                className="flex h-10 w-full items-center rounded-md border border-input bg-background px-3 text-reading leading-5 text-foreground focus-within:border-ring"
               >
                 <InlineEditorBlock
                   ref={profileSymbolEditorRef}
@@ -226,11 +226,11 @@ export default function VaultSetup({ onComplete: finish }: Props) {
                   ariaLabelledBy="ltm-vault-setup-profile-symbol-label"
                 />
               </div>
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border/70 bg-muted/25 text-sm font-semibold text-foreground">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border/70 bg-muted/25 text-reading leading-5 font-semibold text-foreground">
                 {profilePreviewSymbol || <User className="h-4 w-4" aria-hidden />}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-label leading-4 text-muted-foreground">
               A letter or an emoji that stands for you, beside your comments. You can change both later in Settings. A folder you have used before keeps the ones it has.
             </p>
           </div>
@@ -275,7 +275,7 @@ export default function VaultSetup({ onComplete: finish }: Props) {
           )}
 
           {isStaticWebBuild && !hasBrowserFS && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-reading leading-5 text-muted-foreground">
               Opening a folder from the web needs Chrome, Edge or Arc on a computer. On iPhone or iPad, use the
               Thinking Space app.
             </p>
@@ -284,15 +284,15 @@ export default function VaultSetup({ onComplete: finish }: Props) {
         </div>
 
         {error && (
-          <p className="mt-4 text-sm text-destructive">{error}</p>
+          <p className="mt-4 text-reading leading-5 text-destructive">{error}</p>
         )}
 
         <div className="mt-8 rounded-md border border-border/60 bg-muted/20 px-3 py-3 text-left sm:px-4">
           <details>
-            <summary className="text-sm font-medium text-foreground">
+            <summary className="text-reading leading-5 font-medium text-foreground">
               Learn more
             </summary>
-            <div className="mt-2 space-y-3 text-sm leading-relaxed text-muted-foreground">
+            <div className="mt-2 space-y-3 text-reading leading-relaxed text-muted-foreground">
               <p>
                 Thinking Space makes it easy to think and act on things that you care about. Everything you write
                 stays an ordinary file in your folder, so your other apps can open it, and so can an AI you choose.

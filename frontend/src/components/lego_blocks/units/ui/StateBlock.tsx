@@ -56,7 +56,7 @@ export function EmptyStateBlock({
         </div>
       ) : <ClawdMomentBlock kind={done ? 'done' : 'thinking'} icon={Icon} />)}
       <div className={cn(!compact && !picture && '-mt-1')}>
-        <p className={picture ? 'mt-2 text-heading font-bold tracking-tight text-foreground' : 'text-sm font-medium text-foreground'}>{title}</p>
+        <p className={picture ? 'mt-2 text-heading font-bold tracking-tight text-foreground' : 'text-reading leading-5 font-medium text-foreground'}>{title}</p>
         {description && <p className="mx-auto mt-1 max-w-[42ch] text-body leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {action && (
@@ -188,7 +188,7 @@ export function ErrorStateBlock({
     <div role="alert" className={cn('flex flex-col items-center px-6 text-center', fill ? 'h-full min-h-0 flex-1 justify-center' : 'rounded-panel border border-destructive-vivid/30 bg-destructive-vivid/[0.04]', compact ? 'gap-2 py-5' : 'gap-3 py-10')}>
       <APP_ICONS.error className="h-6 w-6 text-destructive" />
       <div>
-        <p className="text-sm font-medium text-foreground">{title}</p>
+        <p className="text-reading leading-5 font-medium text-foreground">{title}</p>
         {description && <p title={typeof description === 'string' && errorWordsBlock(description) !== description ? description : undefined} className="mx-auto mt-1 max-w-[52ch] text-body leading-relaxed text-muted-foreground">{inWords(description)}</p>}
       </div>
       {onRetry && (

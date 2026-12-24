@@ -184,7 +184,7 @@ function TocEntry({
         type="button"
         ref={(node) => registerEntryButton(entry.path, node)}
         className={cn(
-          'group flex w-full items-center gap-1 rounded-md px-1.5 py-1.5 text-left text-xs transition-colors',
+          'group flex w-full items-center gap-1 rounded-md px-1.5 py-1.5 text-left text-label leading-4 transition-colors',
           isActive
             ? SELECTED_FILE_CLASS_BLOCK
             : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -274,7 +274,7 @@ function GridThumbnail({
         const body = lines.slice(1, 6).join('\n')
         setThumbnail(
           <div className="pointer-events-none flex h-full w-full flex-col overflow-hidden bg-paper p-2">
-            <div className="mb-0.5 truncate text-mini font-bold leading-[9px] text-foreground">
+            <div className="mb-0.5 truncate text-micro font-bold leading-[9px] text-foreground">
               {title}
             </div>
             <div className="flex-1 overflow-hidden text-[5px] leading-[7px] text-muted-foreground">

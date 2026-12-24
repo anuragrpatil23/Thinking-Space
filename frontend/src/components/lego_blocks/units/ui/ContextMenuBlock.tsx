@@ -58,7 +58,7 @@ const TAP_MOVES_MS = 250
 const isSeparatorBlock = (entry?: ContextMenuEntryBlock) => Boolean(entry && 'kind' in entry && entry.kind === 'separator')
 
 /** A menu's row, for the other list that opens like one (SelectMenuBlock). */
-export const MENU_ROW_CLASS_BLOCK = 'context-menu-item flex w-full appearance-none items-center rounded-[5px] px-2.5 py-1 text-left text-xs leading-4 select-none outline-none'
+export const MENU_ROW_CLASS_BLOCK = 'context-menu-item flex w-full appearance-none items-center rounded-[5px] px-2.5 py-1 text-left text-label leading-4 select-none outline-none'
 
 /** The tick before the chosen one, in a column every row keeps. */
 export function MenuTickBlock({ on }: { on?: boolean }) {
@@ -156,7 +156,7 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
             return <Button square size="sm" role="menuitem" aria-label={name} disabled={!onClick} onClick={onClick}><Icon /></Button>
           }
           return (
-            <div key={key} role="group" aria-label={label} className="flex items-center py-0.5 pl-2.5 pr-1 text-xs leading-4">
+            <div key={key} role="group" aria-label={label} className="flex items-center py-0.5 pl-2.5 pr-1 text-label leading-4">
               {hasChecks && <MenuTickBlock />}
               <span className="mr-auto pr-6">{label}</span>
               {step(`${label}: less`, Minus, onLess)}

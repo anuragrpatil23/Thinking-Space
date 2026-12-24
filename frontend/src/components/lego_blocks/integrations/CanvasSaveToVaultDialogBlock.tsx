@@ -66,7 +66,7 @@ export default function CanvasSaveToVaultDialogBlock({ text, onSave, onClose }: 
                 key={path}
                 type="button"
                 onClick={() => setFolder(path)}
-                className={cn('truncate rounded-md px-2 py-1 text-left font-mono text-xs hover:bg-muted', path === folder && 'bg-muted')}
+                className={cn('truncate rounded-md px-2 py-1 text-left font-mono text-label leading-4 hover:bg-muted', path === folder && 'bg-muted')}
                 title={path}
               >
                 {path}
@@ -80,7 +80,7 @@ export default function CanvasSaveToVaultDialogBlock({ text, onSave, onClose }: 
 
       <label className="flex flex-col gap-1">
         <span className="text-caption font-semibold text-muted-foreground">File name</span>
-        <div className="flex h-9 w-full items-center rounded-lg border border-input bg-background px-2.5 font-mono text-sm text-foreground focus-within:border-foreground/30">
+        <div className="flex h-9 w-full items-center rounded-lg border border-input bg-background px-2.5 font-mono text-reading leading-5 text-foreground focus-within:border-foreground/30">
           <InlineEditorBlock
             className="min-w-0 flex-1 overflow-hidden"
             value={filename}

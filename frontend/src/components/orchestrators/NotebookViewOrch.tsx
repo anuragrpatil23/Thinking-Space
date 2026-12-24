@@ -246,8 +246,8 @@ export default function NotebookViewOrch({
                 ? <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 : <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               }
-              <span className="text-sm font-semibold text-foreground">{entry.name}</span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-reading leading-5 font-semibold text-foreground">{entry.name}</span>
+              <span className="text-label leading-4 text-muted-foreground">
                 {childFileCount} {childFileCount === 1 ? 'page' : 'pages'}
               </span>
             </button>
@@ -294,7 +294,7 @@ export default function NotebookViewOrch({
       <div className="flex shrink-0 items-center gap-2 border-b border-border/60 px-4 py-2.5">
         <BookOpen className="h-4 w-4 text-muted-foreground" />
         <h2 className="min-w-0 truncate text-title font-semibold">{folderName}</h2>
-        <span className="shrink-0 text-xs text-muted-foreground">
+        <span className="shrink-0 text-label leading-4 text-muted-foreground">
           {totalPages} {totalPages === 1 ? 'page' : 'pages'}
         </span>
         <div className="ml-auto flex items-center gap-1">

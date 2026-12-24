@@ -273,7 +273,7 @@ function ThemeDigestRowBlock({ entry, active, onOpen, onKeyDown }: { entry: RssT
       onClick={() => onOpen(entry)}
       onKeyDown={onKeyDown}
       className={cn(
-        'flex w-full items-start gap-2 border-b border-border/40 px-3 py-3 text-left text-xs outline-none',
+        'flex w-full items-start gap-2 border-b border-border/40 px-3 py-3 text-left text-label leading-4 outline-none',
         active ? SELECTED_ITEM_CLASS_BLOCK : 'hover:bg-muted/40',
       )}
     >

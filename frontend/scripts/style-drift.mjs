@@ -43,7 +43,11 @@ export const KINDS = {
   },
   pixelFontSize: {
     pattern: /\btext-\[\d+(?:\.\d+)?px\]/g,
-    instead: 'text-nano, micro, caption, label, body, reading, title, lead, section, heading, page, display, hero',
+    instead: 'text-micro, caption, label, body, reading, title, lead, section, heading, page, display, hero',
+  },
+  secondSizeName: {
+    pattern: /(?<![\w.-])text-(?:xs|sm|base|mini|nano)(?=[\s'"`])/g,
+    instead: 'text-label (xs), text-reading (sm), text-lead (base), text-micro (mini, nano); with leading-4, 5 or 6 where the line height matters',
   },
   hex: {
     pattern: /-\[#[0-9a-fA-F]{3,8}\]/g,
@@ -154,6 +158,8 @@ export function countStyleDrift(root = SRC) {
     const palette = isPaletteFile(file, text)
     for (const [kind, { pattern, count }] of Object.entries(KINDS)) {
       if (palette && COLOUR_KINDS.includes(kind)) continue
+      // Nothing is drawn in services: a size there is another website's class name being read.
+      if (kind === 'secondSizeName' && file.includes('/services/')) continue
       if (kind === 'handMadeLabel' && file.endsWith(LABEL_PIECE)) continue
       const found = count ? count(text) : text.match(pattern)?.length ?? 0
       if (found) entry[kind] = found

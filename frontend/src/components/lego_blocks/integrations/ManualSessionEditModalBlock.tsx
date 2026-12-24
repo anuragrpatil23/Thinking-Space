@@ -74,7 +74,7 @@ function ProjectCombobox({
         onChange={e => { onChange(e.target.value); setOpen(true) }}
         onFocus={() => setOpen(true)}
         onBlur={() => window.setTimeout(() => setOpen(false), 120)}
-        className="w-full px-2 py-1.5 text-xs"
+        className="w-full px-2 py-1.5 text-label leading-4"
       />
       {open && (matches.length > 0 || (trimmed && !exactExists)) && (
         <PopoverBlock anchor={inputRef} onClose={() => setOpen(false)} role="listbox" label="Projects" focusIn="never" width={inputRef.current?.offsetWidth} maxHeight={208} className="rounded-md py-1">
@@ -83,7 +83,7 @@ function ProjectCombobox({
               key={p}
               type="button"
               onMouseDown={e => { e.preventDefault(); onChange(p); setOpen(false) }}
-              className="flex w-full items-center px-2.5 py-1 text-left text-xs text-foreground/85 hover:bg-foreground/[0.06]"
+              className="flex w-full items-center px-2.5 py-1 text-left text-label leading-4 text-foreground/85 hover:bg-foreground/[0.06]"
             >
               {p}
             </button>
@@ -92,7 +92,7 @@ function ProjectCombobox({
             <button
               type="button"
               onMouseDown={e => { e.preventDefault(); onChange(trimmed); setOpen(false) }}
-              className="flex w-full items-center gap-1.5 border-t border-border/30 px-2.5 py-1 text-left text-xs text-foreground/85 hover:bg-foreground/[0.06]"
+              className="flex w-full items-center gap-1.5 border-t border-border/30 px-2.5 py-1 text-left text-label leading-4 text-foreground/85 hover:bg-foreground/[0.06]"
             >
               <Plus className="h-3 w-3 text-muted-foreground" />
               Create “{trimmed}”
@@ -201,7 +201,7 @@ export default function ManualSessionEditModalBlock({
         </>
       )}
     >
-    <div className="space-y-3 text-xs">
+    <div className="space-y-3 text-label leading-4">
       <label className="flex flex-col gap-1">
         <span className="text-caption text-muted-foreground">Project / activity</span>
         <ProjectCombobox value={project} onChange={setProject} projects={knownProjects} />
@@ -215,7 +215,7 @@ export default function ManualSessionEditModalBlock({
           onChange={setTopic}
           markdown={false}
           ariaLabel="What did you do?"
-          className="overflow-hidden rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus-within:border-border"
+          className="overflow-hidden rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-label leading-4 text-foreground focus-within:border-border"
         />
       </label>
 
@@ -226,7 +226,7 @@ export default function ManualSessionEditModalBlock({
             type="date"
             value={date}
             onChange={e => setDate(e.target.value)}
-            className="px-2 py-1.5 text-xs"
+            className="px-2 py-1.5 text-label leading-4"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -235,7 +235,7 @@ export default function ManualSessionEditModalBlock({
             type="time"
             value={startTime}
             onChange={e => setStartTime(e.target.value)}
-            className="px-2 py-1.5 text-xs"
+            className="px-2 py-1.5 text-label leading-4"
           />
         </label>
       </div>
@@ -246,7 +246,7 @@ export default function ManualSessionEditModalBlock({
           <InputBlock
             type="number" min={0} step={1} value={hours}
             onChange={e => setHours(e.target.value)}
-            className="w-20 px-2 py-1.5 text-xs tabular-nums"
+            className="w-20 px-2 py-1.5 text-label leading-4 tabular-nums"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -254,7 +254,7 @@ export default function ManualSessionEditModalBlock({
           <InputBlock
             type="number" min={0} max={59} step={5} value={minutes}
             onChange={e => setMinutes(e.target.value)}
-            className="w-20 px-2 py-1.5 text-xs tabular-nums"
+            className="w-20 px-2 py-1.5 text-label leading-4 tabular-nums"
           />
         </label>
         <div className="ml-auto flex items-baseline gap-1.5 pb-1.5 text-caption">
@@ -270,7 +270,7 @@ export default function ManualSessionEditModalBlock({
         >Note (optional)</span>
         <div
           onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); noteRef.current?.focus() } }}
-          className="cursor-text rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-xs text-foreground focus-within:border-border"
+          className="cursor-text rounded-md border border-border/50 bg-background/60 px-2 py-1.5 text-label leading-4 text-foreground focus-within:border-border"
         >
           <InlineEditorBlock
             ref={noteRef}

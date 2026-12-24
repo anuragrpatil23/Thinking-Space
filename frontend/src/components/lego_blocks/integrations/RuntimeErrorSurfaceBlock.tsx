@@ -51,7 +51,7 @@ function RuntimeErrorDetailsBlock({
   const hasStack = !!(report.stack || report.componentStack)
 
   return (
-    <div className="relative overflow-hidden rounded-control border border-border/60 bg-background text-sm">
+    <div className="relative overflow-hidden rounded-control border border-border/60 bg-background text-reading leading-5">
       <span className="pointer-events-none absolute inset-y-0 left-0 w-0.5 bg-warning-vivid" aria-hidden />
       <div className="flex items-start gap-3 px-3.5 py-3">
         <div className="min-w-0 flex-1">
@@ -124,10 +124,10 @@ export default function RuntimeErrorSurfaceBlock({
               <p className="text-caption font-semibold text-warning">
                 Runtime failure
               </p>
-              <h2 className="mt-0.5 text-base font-semibold text-foreground">
+              <h2 className="mt-0.5 text-lead leading-6 font-semibold text-foreground">
                 The app hit an unrecoverable error
               </h2>
-              <p className="mt-1 break-words text-sm text-muted-foreground">{message}</p>
+              <p className="mt-1 break-words text-reading leading-5 text-muted-foreground">{message}</p>
             </div>
           </div>
 

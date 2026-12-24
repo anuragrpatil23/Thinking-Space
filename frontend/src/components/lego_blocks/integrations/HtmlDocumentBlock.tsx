@@ -183,7 +183,7 @@ export default function HtmlDocumentBlock({
           <div className="ml-auto flex items-center gap-0.5">
             <IconButtonBlock icon={APP_ICONS.search} label="Find in page" size="sm" onClick={() => setFindOpen(true)} />
             <IconButtonBlock icon={Minus} label="Zoom out" size="sm" disabled={zoom <= ZOOM_STEPS[0]} onClick={() => stepZoom(-1)} />
-            <span className="min-w-[2.75rem] text-center text-xs font-semibold tabular-nums text-muted-foreground">
+            <span className="min-w-[2.75rem] text-center text-label leading-4 font-semibold tabular-nums text-muted-foreground">
               {Math.round(zoom * 100)}%
             </span>
             <IconButtonBlock icon={Plus} label="Zoom in" size="sm" disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]} onClick={() => stepZoom(1)} />

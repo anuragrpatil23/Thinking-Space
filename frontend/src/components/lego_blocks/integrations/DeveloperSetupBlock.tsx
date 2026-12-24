@@ -42,7 +42,7 @@ function StepRow({
       <div className="flex flex-col items-center pt-0.5">
         <div
           className={[
-            'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+            'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-label leading-4 font-semibold',
             done
               ? 'bg-success-vivid text-white'
               : 'bg-muted text-muted-foreground',
@@ -53,7 +53,7 @@ function StepRow({
         {children && <div className="mt-1 w-px flex-1 bg-border/50" />}
       </div>
       <div className="min-w-0 flex-1 pb-5">
-        <p className={['text-sm font-medium leading-6', done ? 'text-muted-foreground' : 'text-foreground'].join(' ')}>
+        <p className={['text-reading font-medium leading-6', done ? 'text-muted-foreground' : 'text-foreground'].join(' ')}>
           {label}
         </p>
         {children && <div className="mt-2">{children}</div>}
@@ -116,7 +116,7 @@ export default function DeveloperSetupBlock() {
 
   if (!isElectron()) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-reading leading-5 text-muted-foreground">
         Developer features are only available in the desktop app.
       </p>
     )
@@ -158,8 +158,8 @@ export default function DeveloperSetupBlock() {
           <div className="space-y-3">
             <label className={cn(panelClassBlock(), 'flex items-center justify-between gap-4 px-3 py-2.5')}>
               <div className="space-y-0.5">
-                <div className="text-sm font-medium">Edit Mode</div>
-                <div className="text-xs text-muted-foreground">
+                <div className="text-reading leading-5 font-medium">Edit Mode</div>
+                <div className="text-label leading-4 text-muted-foreground">
                   The app loads from your source files instead of the built-in copy.
                   Turn this on, then restart the app once.
                 </div>
@@ -184,23 +184,23 @@ export default function DeveloperSetupBlock() {
 
         {/* Step 3: Use it */}
         <div className="flex gap-4">
-          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground mt-0.5">
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-label leading-4 font-semibold text-muted-foreground mt-0.5">
             3
           </div>
           <div className="min-w-0 flex-1">
-            <p className={['text-sm font-medium leading-6', !fullyReady ? 'text-muted-foreground' : 'text-foreground'].join(' ')}>
+            <p className={['text-reading font-medium leading-6', !fullyReady ? 'text-muted-foreground' : 'text-foreground'].join(' ')}>
               Open your terminal and ask Claude to make changes
             </p>
             {fullyReady && (
               <WorkspacePanelBlock className="mt-2 space-y-2.5 px-3 py-3">
                 <StateLineBlock inline kind="done">Ready, Edit Mode is on.</StateLineBlock>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-label leading-4 text-muted-foreground">
                       In your own terminal, from the source folder shown below, run:
                     </p>
                     <code className="block rounded-control bg-muted/60 px-2 py-1.5 font-mono text-label text-foreground">
                       claude
                     </code>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-label leading-4 text-muted-foreground">
                       Tell Claude what you want to change. If the change is on an app screen, you should
                       usually see it live in this window.
                     </p>
@@ -210,7 +210,7 @@ export default function DeveloperSetupBlock() {
                   <p>2. Make sure Claude edited the same folder shown in <strong>Source files location</strong> below.</p>
                   <p>3. Changes to the app screens usually show up live. Some deeper desktop changes still need a restart.</p>
                 </WorkspacePanelBlock>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-label leading-4 text-muted-foreground">
                   Once you&apos;re happy, use <strong className="text-foreground">Build a permanent version</strong> below
                   to bake your changes into a production app.
                 </p>
@@ -226,11 +226,11 @@ export default function DeveloperSetupBlock() {
           Source files location
         </summary>
         <div className="space-y-2 border-t border-border/60 px-3.5 py-3">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-label leading-4 text-muted-foreground">
             Point this at your own copy of the Thinking Space code (a GitHub fork you or your AI
             assistant cloned). Your changes stay version-controlled and survive app updates.
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-label leading-4 text-muted-foreground">
             Claude must edit this exact folder for live changes to appear.
           </p>
           <div className="flex gap-2">
@@ -244,7 +244,7 @@ export default function DeveloperSetupBlock() {
             </Button>
           </div>
           {config.sourcePath && envStatus && (
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex items-center gap-2 text-label leading-4">
               {envStatus.isGitRepo ? (
                 <>
                   <span className="text-success">git repo</span>
@@ -257,7 +257,7 @@ export default function DeveloperSetupBlock() {
               )}
             </div>
           )}
-          {pathError && <p className="text-xs text-destructive">{pathError}</p>}
+          {pathError && <p className="text-label leading-4 text-destructive">{pathError}</p>}
         </div>
       </details>
 
@@ -271,13 +271,13 @@ export default function DeveloperSetupBlock() {
           Build a permanent version
         </summary>
         <div className="space-y-3 border-t border-border/60 px-3.5 py-3">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-label leading-4 text-muted-foreground">
             Compiles your source files into a full production app — the same as a clean install,
             with your changes baked in. Takes about 2 minutes. When done, click{' '}
             <strong className="text-foreground">Apply & Relaunch</strong> and the new version
             replaces this one automatically.
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-label leading-4 text-muted-foreground">
             After this, Edit Mode is no longer needed. Turn it off and the app runs entirely from
             the built bundle.
           </p>

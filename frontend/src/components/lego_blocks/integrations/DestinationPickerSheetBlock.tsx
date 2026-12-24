@@ -167,7 +167,7 @@ export default function DestinationPickerSheetBlock({
         <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
           {searching ? (
             matches.length === 0 ? (
-              <div className="px-4 py-10 text-center text-sm text-muted-foreground">
+              <div className="px-4 py-10 text-center text-reading leading-5 text-muted-foreground">
                 No folder matches “{query.trim()}”.
               </div>
             ) : (

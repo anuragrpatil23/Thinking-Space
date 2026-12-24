@@ -355,7 +355,7 @@ export default function CascadingFolderPicker({
       </div>
 
       <div className="space-y-1.5 border-t border-border/40 pt-3">
-        <label className="text-xs text-muted-foreground">Add new folder segment</label>
+        <label className="text-label leading-4 text-muted-foreground">Add new folder segment</label>
         <FieldActionBlock
           value={customDraft}
           onChange={setCustomDraft}
@@ -373,8 +373,8 @@ export default function CascadingFolderPicker({
 
       {destinationPath && (
         <div className="space-y-1.5 border-t border-border/40 pt-3">
-          <label className="text-xs text-muted-foreground">{previewLabel}</label>
-          <p className="text-xs text-muted-foreground/80 break-all">
+          <label className="text-label leading-4 text-muted-foreground">{previewLabel}</label>
+          <p className="text-label leading-4 text-muted-foreground/80 break-all">
             {destinationPath}
           </p>
           {requiredSuffixPath && (
@@ -392,7 +392,7 @@ export default function CascadingFolderPicker({
 
       {recents.length > 0 && (
         <div className="space-y-1.5 border-t border-border/40 pt-3">
-          <label className="text-xs text-muted-foreground">Recent</label>
+          <label className="text-label leading-4 text-muted-foreground">Recent</label>
           <div className="-mx-2 flex flex-col">
             {recents.slice(0, maxRecents).map((segments, index) => (
               <button

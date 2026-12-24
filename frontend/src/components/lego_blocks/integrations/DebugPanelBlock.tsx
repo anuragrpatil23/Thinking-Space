@@ -196,7 +196,7 @@ function ReadingTraceTabBlock({
     return 'text-muted-foreground'
   }
   return (
-    <div className="space-y-3 p-3 text-xs">
+    <div className="space-y-3 p-3 text-label leading-4">
       <div className="rounded-control bg-muted/60 px-3 py-2">
         <div className="mb-1 font-medium text-foreground/80">Measuring now</div>
         {live ? (
@@ -284,9 +284,9 @@ function fmtGpuStatus(value: string | undefined): string {
 function MetricRow({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="flex items-baseline justify-between py-1.5">
-      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-label leading-4 text-muted-foreground">{label}</span>
       <div className="text-right">
-        <span className="font-mono text-xs text-foreground/90">{value}</span>
+        <span className="font-mono text-label leading-4 text-foreground/90">{value}</span>
         {sub && <span className="ml-1.5 font-mono text-micro text-muted-foreground/60">{sub}</span>}
       </div>
     </div>
@@ -519,7 +519,7 @@ function PerformanceTab() {
             {hostMetrics.topProcesses.map((processMetric) => (
               <div key={`${processMetric.pid}-${processMetric.type}`} className="flex items-start justify-between gap-3 py-1.5">
                 <div className="min-w-0">
-                  <p className="truncate text-xs text-foreground/90">
+                  <p className="truncate text-label leading-4 text-foreground/90">
                     {processMetric.name || processMetric.serviceName || processMetric.type}
                   </p>
                   <p className="font-mono text-micro text-muted-foreground/60">
@@ -528,7 +528,7 @@ function PerformanceTab() {
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="font-mono text-xs text-foreground/90">{fmtPercent(processMetric.cpuPercent)}</p>
+                  <p className="font-mono text-label leading-4 text-foreground/90">{fmtPercent(processMetric.cpuPercent)}</p>
                   <p className="font-mono text-micro text-muted-foreground/60">{fmtBytes(processMetric.workingSetBytes)}</p>
                 </div>
               </div>
@@ -539,7 +539,7 @@ function PerformanceTab() {
 
       {hostMetricsError && (
         <MetricSection title="Host metrics">
-          <div className="py-2 text-xs text-muted-foreground/50">{hostMetricsError}</div>
+          <div className="py-2 text-label leading-4 text-muted-foreground/50">{hostMetricsError}</div>
         </MetricSection>
       )}
 
@@ -554,7 +554,7 @@ function PerformanceTab() {
         </MetricSection>
       ) : (
         <MetricSection title="Memory">
-          <div className="py-2 text-xs text-muted-foreground/50">Not available in this environment</div>
+          <div className="py-2 text-label leading-4 text-muted-foreground/50">Not available in this environment</div>
         </MetricSection>
       )}
 
@@ -669,7 +669,7 @@ export default memo(function DebugPanelBlock({ entries, isOpen, onClose, onClear
         {/* Header */}
         <div className="flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-3">
           <Bug className="h-4 w-4 text-muted-foreground" />
-          <span className="flex-1 text-sm font-semibold text-foreground">Debug Console</span>
+          <span className="flex-1 text-reading leading-5 font-semibold text-foreground">Debug Console</span>
           {!isOwnSurface && (
             <>
               <IconButtonBlock

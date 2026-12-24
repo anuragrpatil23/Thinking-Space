@@ -50,7 +50,7 @@ export default function PdfPageScrubberBlock({
         )}
         onClick={(event) => event.stopPropagation()}
       >
-        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+        <span className="shrink-0 text-label leading-4 tabular-nums text-muted-foreground">
           {pageNumber} / {numPages}
         </span>
         <InputBlock

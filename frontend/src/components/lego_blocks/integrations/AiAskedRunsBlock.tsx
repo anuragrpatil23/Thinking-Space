@@ -41,7 +41,7 @@ export default function AiAskedRunsBlock() {
   const shown = all ? events : events.slice(0, SHOWN)
 
   return (
-    <div className="space-y-5 p-3 pt-0 text-xs">
+    <div className="space-y-5 p-3 pt-0 text-label leading-4">
       <section>
         <HeadingBlock level="group" className="px-1" trailing={events.length > 0 && <Button variant="outline" size="sm" onClick={() => { clearAiTelemetryEventsBlock(); setEvents([]) }}>Clear</Button>}>You asked</HeadingBlock>
         {events.length === 0 && <StateLineBlock kind="empty" className="px-1">Nothing yet. Writing help and suggested properties show here.</StateLineBlock>}

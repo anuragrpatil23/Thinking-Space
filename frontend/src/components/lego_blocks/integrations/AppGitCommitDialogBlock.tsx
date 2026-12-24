@@ -57,7 +57,7 @@ export default function AppGitCommitDialogBlock({
           onChange={(event) => setGitCommitMessageDraft(event.target.value)}
           disabled={gitActionRunning === 'commit'}
           placeholder="Commit message"
-          className="h-10 w-full px-3 text-sm"
+          className="h-10 w-full px-3 text-reading leading-5"
         />
       </DialogBlock>
     )}

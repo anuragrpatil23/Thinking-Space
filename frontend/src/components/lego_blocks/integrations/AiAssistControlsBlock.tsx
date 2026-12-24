@@ -73,14 +73,14 @@ export default function AiAssistControlsBlock({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center text-sm font-medium text-foreground">AI assist</span>
+        <span className="inline-flex items-center text-reading leading-5 font-medium text-foreground">AI assist</span>
         {statusPill && (
           <ChipBadgeBlock tone={statusPill.tone === 'success' ? 'good' : statusPill.tone === 'error' ? 'bad' : 'neutral'}>{statusPill.text}</ChipBadgeBlock>
         )}
       </div>
 
       <div className="space-y-2">
-        <label className="text-xs font-medium text-muted-foreground">
+        <label className="text-label leading-4 font-medium text-muted-foreground">
           Prompt
         </label>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -124,7 +124,7 @@ export default function AiAssistControlsBlock({
       </div>
 
       <div className="space-y-2">
-        <label className="text-xs font-medium text-muted-foreground">Presets</label>
+        <label className="text-label leading-4 font-medium text-muted-foreground">Presets</label>
         <div className="flex flex-wrap items-center gap-2">
           <WorkspaceSegmentedBlock
             ariaLabel="Preset"
@@ -148,7 +148,7 @@ export default function AiAssistControlsBlock({
 
       {showThinkToggle && (
         <label className="flex items-center justify-between rounded-control bg-muted/60 px-3 py-2">
-          <div className="text-xs text-muted-foreground">Think before answering</div>
+          <div className="text-label leading-4 text-muted-foreground">Think before answering</div>
           <Switch
             checked={!!thinkEnabled}
             onCheckedChange={(checked) => onThinkEnabledChange?.(checked)}
@@ -159,7 +159,7 @@ export default function AiAssistControlsBlock({
 
       {inlineReviewActionsSlot}
 
-      <div className="text-xs text-muted-foreground">
+      <div className="text-label leading-4 text-muted-foreground">
         {helperText}
       </div>
     </div>

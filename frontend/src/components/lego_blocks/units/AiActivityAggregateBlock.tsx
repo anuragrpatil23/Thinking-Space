@@ -501,7 +501,7 @@ export default function AiActivityAggregateBlock({
                     if (entries.length === 0) return null
                     const total = entries.reduce((a, e) => a + (e.value as number), 0)
                     return (
-                      <div className="rounded-lg border border-border/60 bg-background/95 px-3 py-2 text-xs shadow-lg backdrop-blur">
+                      <div className="rounded-lg border border-border/60 bg-background/95 px-3 py-2 text-label leading-4 shadow-lg backdrop-blur">
                         <div className="flex items-baseline gap-3 text-foreground/70">
                           {String(label)}
                           <span className="ml-auto tabular-nums text-foreground/85">
@@ -590,7 +590,7 @@ export default function AiActivityAggregateBlock({
           {/* min-width keeps the fixed columns from collapsing/clipping in a
               narrow container (e.g. the docked graph panel) — it scrolls
               horizontally instead; at full width w-full just fills. */}
-          <table className="w-full min-w-[440px] text-xs" style={{ tableLayout: 'fixed' }}>
+          <table className="w-full min-w-[440px] text-label leading-4" style={{ tableLayout: 'fixed' }}>
             <colgroup>
               <col style={{ width: '130px' }} />
               <col />

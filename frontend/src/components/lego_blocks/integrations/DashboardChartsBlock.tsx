@@ -116,7 +116,7 @@ export default function DashboardChartsBlock({
       <div className="flex items-center justify-between gap-3">
         <div>
           <HeadingBlock level="section" className="mb-0">Activity</HeadingBlock>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-label leading-4 text-muted-foreground">
             Files changed, insights captured, and memorization sessions over time.
           </p>
         </div>
@@ -205,7 +205,7 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
             <span className={cn('rounded-control p-1.5 ring-1', accent.chipActive)}>
               <Icon className="h-3.5 w-3.5" />
             </span>
-            <span className="text-xs font-medium text-muted-foreground">
+            <span className="text-label leading-4 font-medium text-muted-foreground">
               {spec.label}
             </span>
           </div>
@@ -264,7 +264,7 @@ function ChartCard({ spec, days, total, loading }: ChartCardProps) {
                     <div className="ltm-popover rounded-control px-3 py-2 text-label">
                       <div className="text-foreground/70">{formatTooltipDate(point.date)}</div>
                       <div className="mt-0.5 flex items-baseline gap-1.5">
-                        <span className="text-base font-semibold tabular-nums" style={{ color: rgbBlock(accent.colour) }}>
+                        <span className="text-lead leading-6 font-semibold tabular-nums" style={{ color: rgbBlock(accent.colour) }}>
                           {point.value}
                         </span>
                         <span className="text-caption text-muted-foreground">

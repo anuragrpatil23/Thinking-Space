@@ -87,7 +87,7 @@ export default function ExcalidrawPenPaletteBlock({
               aria-label={`Pen ${penNumber}: ${preset.label}`}
             >
               <span
-                className="flex h-5 w-5 items-center justify-center rounded-full border border-border/50 text-nano font-bold"
+                className="flex h-5 w-5 items-center justify-center rounded-full border border-border/50 text-micro font-bold"
                 style={{
                   backgroundColor: swatchColor,
                   color: isLightColor(swatchColor) ? '#374151' : '#ffffff',
@@ -160,7 +160,7 @@ export default function ExcalidrawPenPaletteBlock({
 
             {/* Settings panel — opens to the left of the card, anchored at bottom */}
             {showDefaultsMenu && (
-              <div className="absolute bottom-0 right-full mr-2 w-48 rounded-lg border border-border/70 bg-background/95 p-2 text-xs shadow-sm backdrop-blur">
+              <div className="absolute bottom-0 right-full mr-2 w-48 rounded-lg border border-border/70 bg-background/95 p-2 text-label leading-4 shadow-sm backdrop-blur">
                 <div className="mb-1.5 font-medium text-foreground">Pen settings</div>
 
                 <div className="mb-2">

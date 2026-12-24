@@ -55,7 +55,7 @@ export default function ExcalidrawImmersiveEditBlock({
         }}
       >
         <div className="min-w-0 flex flex-1 items-center gap-2">
-          <span className="truncate text-sm font-medium text-foreground" title={filename}>
+          <span className="truncate text-reading leading-5 font-medium text-foreground" title={filename}>
             {filename}
           </span>
         </div>

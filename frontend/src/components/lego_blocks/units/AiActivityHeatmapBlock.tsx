@@ -1273,7 +1273,7 @@ export default function AiActivityHeatmapBlock({
         </div>
         </div>
       )}
-      <div className="min-h-[1.5rem] text-xs">
+      <div className="min-h-[1.5rem] text-label leading-4">
         {hovered ? (
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-muted-foreground">
             {/* The date the readout is about, set as a numeral rather than a

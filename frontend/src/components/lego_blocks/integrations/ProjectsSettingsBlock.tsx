@@ -106,7 +106,7 @@ function groupProjectsBlock(projects: ProjectBlock[]): Array<[string, ProjectBlo
 
 const FIELD_CLASS = cn(FIELD_FRAME_CLASS_BLOCK, 'h-9 px-2')
 const AREA_CLASS = cn(FIELD_FRAME_CLASS_BLOCK, 'px-2 py-2')
-const MONO_AREA_CLASS = cn(FIELD_FRAME_CLASS_BLOCK, 'px-2 py-2 font-mono text-xs')
+const MONO_AREA_CLASS = cn(FIELD_FRAME_CLASS_BLOCK, 'px-2 py-2 font-mono text-label leading-4')
 const HINT_CLASS = 'text-caption text-muted-foreground'
 const LABEL_CLASS = 'text-caption font-medium text-muted-foreground'
 
@@ -129,7 +129,7 @@ function ProjectTextFieldBlock({ label, value, onChange, placeholder, mono, aria
       )}
       <div
         onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editorRef.current?.focus() } }}
-        className={cn(FIELD_CLASS, 'flex items-center', mono && 'font-mono text-xs')}
+        className={cn(FIELD_CLASS, 'flex items-center', mono && 'font-mono text-label leading-4')}
       >
         <InlineEditorBlock
           ref={editorRef}

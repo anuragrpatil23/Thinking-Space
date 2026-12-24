@@ -567,7 +567,7 @@ export default function AiActivityPanelBlock({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {/* A page host names the panel in its own title bar. */}
         {!onPage && (
-          <h3 className="w-full text-base font-semibold text-foreground sm:w-auto sm:flex-1">AI activity</h3>
+          <h3 className="w-full text-lead leading-6 font-semibold text-foreground sm:w-auto sm:flex-1">AI activity</h3>
         )}
         {/* Three words in the corner say what is in effect — whose, source, then range
             — and each opens its own short list. */}
@@ -872,7 +872,7 @@ function PanelSection({
           aria-expanded={open}
         >
           {typeof title === 'string' ? (
-            <span className="text-sm font-semibold tracking-tight">{title}</span>
+            <span className="text-reading leading-5 font-semibold tracking-tight">{title}</span>
           ) : (
             title
           )}

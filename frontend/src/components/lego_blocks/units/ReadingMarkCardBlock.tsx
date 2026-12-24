@@ -99,7 +99,7 @@ export default function ReadingMarkCardBlock({ mark, inkWith, size = 'row', clas
           </p>
         )}
         {mark.note && (
-          <p className={cn('mt-2 whitespace-pre-wrap text-muted-foreground', large ? 'text-base' : 'text-body')}>
+          <p className={cn('mt-2 whitespace-pre-wrap text-muted-foreground', large ? 'text-lead leading-6' : 'text-body')}>
             {mark.note}
           </p>
         )}

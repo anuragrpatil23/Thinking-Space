@@ -33,7 +33,7 @@ export default function ExplorerNumberBlock({ value, kind, selected = false }: {
         className={cn(
           'relative font-bold leading-none tracking-[-0.02em] tabular-nums',
           /* Centred on the folder's front panel, which sits lower when open. */
-          isFile ? 'text-mini' : kind === 'folder-open' ? 'top-[2.5px] text-mini' : 'top-px text-mini',
+          isFile ? 'text-micro' : kind === 'folder-open' ? 'top-[2.5px] text-micro' : 'top-px text-micro',
           /* 4.5:1 on its disc in every theme (tests/themeContrast.test.ts). */
           !isFile ? 'text-[color:var(--explorer-number-digit)]' : selected ? 'text-selected-accent-digit' : 'text-foreground/80',
         )}

@@ -350,14 +350,14 @@ function ProjectRow({
         )}
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2">
-            <span className="truncate text-sm font-medium text-foreground">{label}</span>
+            <span className="truncate text-reading leading-5 font-medium text-foreground">{label}</span>
             {label !== canonical && (
               <span className="truncate font-mono text-caption text-muted-foreground/60" title="Filed under">
                 {canonical}
               </span>
             )}
           </div>
-          <div className="truncate text-xs text-muted-foreground">{meta}</div>
+          <div className="truncate text-label leading-4 text-muted-foreground">{meta}</div>
         </div>
         {/* An override wins over the project's own color, so it must always be
             clearable — otherwise a stale one is invisible and permanent. */}
@@ -367,7 +367,7 @@ function ProjectRow({
           </Button>
         )}
         {isDefined ? (
-          <span className="shrink-0 text-xs text-muted-foreground/70">In Projects</span>
+          <span className="shrink-0 text-label leading-4 text-muted-foreground/70">In Projects</span>
         ) : isBucket ? null : (
           <Button variant="outline" size="sm" onClick={onAdopt} busy={busy}>
             Add
@@ -457,7 +457,7 @@ function RuleRow({ rule, onChange, onRemove }: RuleRowProps) {
         placeholder={rule.mode === 'exact' ? 'detected name' : 'name or path fragment'}
         ariaLabel="Match"
       />
-      <span className="text-xs text-muted-foreground">→</span>
+      <span className="text-label leading-4 text-muted-foreground">→</span>
       <RuleTextFieldBlock
         value={rule.output}
         onChange={next => onChange({ output: next })}

@@ -25,7 +25,7 @@ const SIZE_CLASS: Record<ControlSizeBlock, string> = {
 
 /** What a field's frame looks like at rest, hovered, invalid and disabled. */
 const FIELD_LOOK =
-  'min-w-0 rounded-control border border-input bg-control text-foreground caret-ring placeholder:text-muted-foreground/70 transition-[border-color,box-shadow] duration-150 hover:border-foreground/20 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive-vivid/60 aria-[invalid=true]:hover:border-destructive-vivid/60 [@media(pointer:coarse)]:text-base'
+  'min-w-0 rounded-control border border-input bg-control text-foreground caret-ring placeholder:text-muted-foreground/70 transition-[border-color,box-shadow] duration-150 hover:border-foreground/20 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive-vivid/60 aria-[invalid=true]:hover:border-destructive-vivid/60 [@media(pointer:coarse)]:text-lead [@media(pointer:coarse)]:leading-6'
 
 /** Focus on the field itself. */
 export const FIELD_FOCUS_CLASS_BLOCK = 'outline-none focus:border-ring/70 focus:ring-[3px] focus:ring-ring/20 focus:hover:border-ring/70'
@@ -37,7 +37,7 @@ export const FIELD_FRAME_CLASS_BLOCK = `${FIELD_LOOK} w-full focus-within:border
 export const fieldClassBlock = (size: ControlSizeBlock = 'md'): string => cn(FIELD_LOOK, FIELD_FOCUS_CLASS_BLOCK, SIZE_CLASS[size])
 
 /** An input with no frame of its own, inside one that is (FIELD_FRAME_CLASS_BLOCK) or in a title. */
-const BARE_CLASS = 'min-w-0 border-0 bg-transparent p-0 text-inherit caret-ring outline-none placeholder:text-muted-foreground/70 disabled:cursor-not-allowed [@media(pointer:coarse)]:text-base'
+const BARE_CLASS = 'min-w-0 border-0 bg-transparent p-0 text-inherit caret-ring outline-none placeholder:text-muted-foreground/70 disabled:cursor-not-allowed [@media(pointer:coarse)]:text-lead [@media(pointer:coarse)]:leading-6'
 
 const DRAWN_CLASS: Partial<Record<string, string>> = {
   checkbox: 'ltm-check',

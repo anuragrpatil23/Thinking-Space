@@ -88,7 +88,7 @@ export default function ImageDocumentBlock({ path, className }: ImageDocumentBlo
       </div>
 
       {convertedFromHeic && (
-        <div className="mt-2 text-xs text-muted-foreground">
+        <div className="mt-2 text-label leading-4 text-muted-foreground">
           HEIC/HEIF converted to PNG for preview.
         </div>
       )}

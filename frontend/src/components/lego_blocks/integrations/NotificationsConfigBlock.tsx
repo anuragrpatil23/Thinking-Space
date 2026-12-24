@@ -18,7 +18,7 @@ import { WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/Workspace
 import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
-const FIELD_LABEL = 'text-xs font-medium text-muted-foreground mb-1'
+const FIELD_LABEL = 'text-label leading-4 font-medium text-muted-foreground mb-1'
 const INPUT_BASE = 'w-full px-2.5'
 
 export default function NotificationsConfigBlock() {
@@ -74,7 +74,7 @@ export default function NotificationsConfigBlock() {
   return (
     <WorkspacePanelBlock className="space-y-3 p-4">
       <HeadingBlock level="group">Failure notifications (ntfy.sh)</HeadingBlock>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-label leading-4 text-muted-foreground">
         Get a push notification on your phone when a scheduled run fails. Install{' '}
         <a href="https://ntfy.sh" target="_blank" rel="noreferrer" className="underline">
           ntfy
@@ -108,7 +108,7 @@ export default function NotificationsConfigBlock() {
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-4">
-        <label className="flex items-center gap-1.5 text-sm">
+        <label className="flex items-center gap-1.5 text-reading leading-5">
           <Switch
             checked={cfg.ntfy.onFailure}
             onCheckedChange={(v) => save({ ntfy: { ...cfg.ntfy, onFailure: v } })}
@@ -116,7 +116,7 @@ export default function NotificationsConfigBlock() {
           />
           Notify on failure
         </label>
-        <label className="flex items-center gap-1.5 text-sm">
+        <label className="flex items-center gap-1.5 text-reading leading-5">
           <Switch
             checked={cfg.ntfy.onSuccess}
             onCheckedChange={(v) => save({ ntfy: { ...cfg.ntfy, onSuccess: v } })}

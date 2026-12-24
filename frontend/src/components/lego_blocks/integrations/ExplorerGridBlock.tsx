@@ -110,7 +110,7 @@ export default function ExplorerGridBlock({
 
   if (filteredNotebookEntries.length === 0) {
     return (
-      <div className="px-3 py-4 text-sm text-muted-foreground">
+      <div className="px-3 py-4 text-reading leading-5 text-muted-foreground">
         {normalizedQuery
           ? 'No matching files in the expanded folders.'
           : 'Expand one or more folders to use grid view.'}

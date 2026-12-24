@@ -786,7 +786,7 @@ export default function RssFeedPanelBlock({
             <button
               type="button"
               onClick={() => toggleFeedExpanded(RSS_UNREAD_INBOX_ID_BLOCK)}
-              className="flex w-full items-center gap-1.5 border-b border-border/30 bg-primary/5 px-3 py-3 text-left text-xs hover:bg-primary/10"
+              className="flex w-full items-center gap-1.5 border-b border-border/30 bg-primary/5 px-3 py-3 text-left text-label leading-4 hover:bg-primary/10"
             >
               {unreadInboxExpanded
                 ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />

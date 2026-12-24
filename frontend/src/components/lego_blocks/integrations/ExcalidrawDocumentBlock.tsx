@@ -1435,7 +1435,7 @@ export default function ExcalidrawDocumentBlock({
       )}
 
       {editable && isLargeScene && !isIosSurface && (
-        <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-lg border border-border/70 bg-background/90 px-2 py-1 text-xs text-muted-foreground shadow-sm backdrop-blur">
+        <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-lg border border-border/70 bg-background/90 px-2 py-1 text-label leading-4 text-muted-foreground shadow-sm backdrop-blur">
           Large scene mode: {parsedScene?.elements.length ?? 0} elements · parse {Math.round(parseDurationMsRef.current)}ms · analyze {Math.round(sceneAnalysis.durationMs)}ms
         </div>
       )}

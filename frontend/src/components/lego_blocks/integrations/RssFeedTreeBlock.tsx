@@ -221,7 +221,7 @@ export function RssFeedSectionBlock({
         type="button"
         onClick={() => !deleteMode && toggleCollapsed(feed.feedId)}
         onDoubleClick={() => !deleteMode && setFocusedFeedId(feed.feedId)}
-        className="flex w-full items-center gap-1.5 border-b border-border/30 px-3 py-3 text-left text-xs hover:bg-muted/50"
+        className="flex w-full items-center gap-1.5 border-b border-border/30 px-3 py-3 text-left text-label leading-4 hover:bg-muted/50"
         style={depth > 0 ? { paddingLeft: `${12 + depth * 12}px` } : undefined}
       >
         {collapsed

@@ -64,7 +64,7 @@ export default function ProjectDestinationListBlock({
 
   const rowClass = (active: boolean) => cn(
     'ltm-motion-fast flex w-full items-baseline gap-2 rounded-lg px-2.5 text-left transition-colors',
-    touch ? 'min-h-[44px] py-2 text-sm' : 'py-1.5 text-body',
+    touch ? 'min-h-[44px] py-2 text-reading leading-5' : 'py-1.5 text-body',
     active ? cn(SELECTED_ITEM_CLASS_BLOCK, 'font-semibold text-foreground') : 'hover:bg-muted',
   )
 
@@ -80,7 +80,7 @@ export default function ProjectDestinationListBlock({
             aria-label="Search projects"
             className={cn(
               'w-full pl-8 pr-2.5',
-              touch ? 'h-10 text-sm' : 'h-8 text-xs',
+              touch ? 'h-10 text-reading leading-5' : 'h-8 text-label leading-4',
             )}
           />
         </div>

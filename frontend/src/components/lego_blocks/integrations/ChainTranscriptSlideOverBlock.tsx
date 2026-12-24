@@ -334,7 +334,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/40 px-5 py-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 truncate text-sm font-semibold text-foreground">
+            <div className="flex items-center gap-2 truncate text-reading leading-5 font-semibold text-foreground">
               <span className="truncate">
                 {chain.project} · {chain.sessions.length} session{chain.sessions.length === 1 ? '' : 's'}
               </span>
@@ -471,7 +471,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
                       </span>
                       <StatusPill status={part.status} />
                     </div>
-                    <div className="mt-0.5 text-sm font-medium text-foreground">
+                    <div className="mt-0.5 text-reading leading-5 font-medium text-foreground">
                       {part.session.topic || '(no topic)'}
                     </div>
                     <div className="mt-0.5 text-caption text-muted-foreground">

@@ -41,7 +41,7 @@ export function DrawingDetailsPaneBlock({ details, moments, now, thing, onStep, 
     <ResizablePaneBlock paneId="drawing-details" label="Details of the drawing" defaultWidth={380}>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <div className="flex items-start justify-between gap-2">
-          <p className="text-xs text-muted-foreground">{meta}</p>
+          <p className="text-label leading-4 text-muted-foreground">{meta}</p>
           <IconButtonBlock icon={X} label="Close the details" size="sm" onClick={onClose} />
         </div>
         {title && <h2 className="mt-1 text-lead font-semibold leading-snug first-letter:uppercase">{title}</h2>}

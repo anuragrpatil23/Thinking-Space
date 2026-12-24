@@ -287,7 +287,7 @@ export default function AiActivityTimeOfDayChartBlock({
                   const hasSpan = seg.endMin - seg.startMin >= 1
                   const label = (min: number, iso: string, edge: 'start' | 'end') => (
                     <span
-                      className="pointer-events-none absolute z-10 whitespace-nowrap rounded-sm bg-background/90 px-1 text-nano tabular-nums leading-[12px]"
+                      className="pointer-events-none absolute z-10 whitespace-nowrap rounded-sm bg-background/90 px-1 text-micro tabular-nums leading-[12px]"
                       style={{
                         top: '50%',
                         left: `${(min / DAY_MIN) * 100}%`,
@@ -353,7 +353,7 @@ export default function AiActivityTimeOfDayChartBlock({
       )}
       {hover && (
         <div
-          className="ltm-popover pointer-events-none absolute z-20 w-64 rounded-lg px-3 py-2 text-xs"
+          className="ltm-popover pointer-events-none absolute z-20 w-64 rounded-lg px-3 py-2 text-label leading-4"
           style={{
             top: hover.y + 14,
             // Flip to the left of the cursor in the right third, so it never runs off the card.

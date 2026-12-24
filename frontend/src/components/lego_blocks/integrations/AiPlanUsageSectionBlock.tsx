@@ -148,7 +148,7 @@ export default function AiPlanUsageSectionBlock({
       {hasHistory && (
         <div className="space-y-3">
           <div className="px-3">
-            <p className="text-xs text-muted-foreground">
+            <p className="text-label leading-4 text-muted-foreground">
               Weekly limit used each day
               {filterProject ? ` · ${projectLabelBlock(filterProject)}` : ''}
               {filterProject && hasBars && (
@@ -167,7 +167,7 @@ export default function AiPlanUsageSectionBlock({
               />
             </Suspense>
           ) : (
-            <p className="py-6 text-center text-xs text-muted-foreground">
+            <p className="py-6 text-center text-label leading-4 text-muted-foreground">
               No {PROVIDER_LABEL_BLOCK[provider]} weekly usage recorded
               {filterProject ? ` for ${projectLabelBlock(filterProject)}` : ''} in this range
             </p>

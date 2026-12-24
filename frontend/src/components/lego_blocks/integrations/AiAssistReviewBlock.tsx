@@ -23,7 +23,7 @@ export default function AiAssistReviewBlock({ suggestion, onApply, onDiscard, on
 
   return (
     <div className="space-y-2">
-      <div className="text-xs text-muted-foreground">
+      <div className="text-label leading-4 text-muted-foreground">
         {[suggestion.provider, suggestion.model].filter(Boolean).join(' • ')}
         {suggestion.latency_ms != null && ` • ${suggestion.latency_ms} ms`}
         {suggestion.total_tokens != null && ` • tokens ${suggestion.total_tokens}`}
@@ -39,7 +39,7 @@ export default function AiAssistReviewBlock({ suggestion, onApply, onDiscard, on
           {editMode ? 'Done editing' : 'Edit'}
         </Button>
         {editMode && (
-          <span className="text-xs text-muted-foreground">Editing suggestion block (diff updates live)</span>
+          <span className="text-label leading-4 text-muted-foreground">Editing suggestion block (diff updates live)</span>
         )}
         {!editMode && onStartInlineApply && (
           <Button

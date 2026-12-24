@@ -227,7 +227,7 @@ function AiPlanUsageChartBlock({
                 if (rows.length === 0) return null
                 const total = rows.reduce((n, r) => n + (r.value as number), 0)
                 return (
-                  <div className="rounded-lg border border-border/60 bg-background/95 px-3 py-2 text-xs shadow-lg backdrop-blur">
+                  <div className="rounded-lg border border-border/60 bg-background/95 px-3 py-2 text-label leading-4 shadow-lg backdrop-blur">
                     <div className="flex items-baseline gap-3 text-foreground/70">
                       <span>{formatTooltipDate(String(label))}</span>
                       <span className="ml-auto tabular-nums text-foreground/85">

@@ -56,7 +56,7 @@ export default function AppMobileDrawerBlock({
             <Link
               to="/"
               onClick={() => setDrawerOpen(false)}
-              className="inline-flex items-center gap-2 text-sm font-semibold tracking-tight"
+              className="inline-flex items-center gap-2 text-reading leading-5 font-semibold tracking-tight"
             >
               <span className="inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-full">
                 <AppBrandGlyph />
@@ -83,7 +83,7 @@ export default function AppMobileDrawerBlock({
                       key={item.to}
                       to={resolveWorkspaceNavigationRoute(item.to)}
                       onClick={() => setDrawerOpen(false)}
-                      className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
+                      className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-reading leading-5 transition-colors ${
                         active ? 'ltm-tile bg-tile font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                       }`}
                     >
@@ -102,7 +102,7 @@ export default function AppMobileDrawerBlock({
                     <Link
                       to={VAULT_GRAPH_NAV_ITEM.to}
                       onClick={() => setDrawerOpen(false)}
-                      className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
+                      className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-reading leading-5 transition-colors ${
                         active ? 'ltm-tile bg-tile font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                       }`}
                     >
@@ -125,7 +125,7 @@ export default function AppMobileDrawerBlock({
                       key={item.to}
                       to={item.to}
                       onClick={() => setDrawerOpen(false)}
-                      className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
+                      className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-reading leading-5 transition-colors ${
                         active ? 'ltm-tile bg-tile font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                       }`}
                     >
@@ -144,7 +144,7 @@ export default function AppMobileDrawerBlock({
                   setDrawerOpen(false)
                   openCommandPalette()
                 }}
-                className="ltm-shell-action ltm-motion-fast ltm-touch-row inline-flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                className="ltm-shell-action ltm-motion-fast ltm-touch-row inline-flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-reading leading-5 text-muted-foreground transition-colors hover:text-foreground"
                 aria-label="Open quick search"
               >
                 <APP_ICONS.search className="h-4 w-4" />
@@ -153,7 +153,7 @@ export default function AppMobileDrawerBlock({
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="ltm-shell-action ltm-motion-fast ltm-touch-row inline-flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                className="ltm-shell-action ltm-motion-fast ltm-touch-row inline-flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-reading leading-5 text-muted-foreground transition-colors hover:text-foreground"
                 aria-label="Collapse drawer"
               >
                 <X className="h-4 w-4" />

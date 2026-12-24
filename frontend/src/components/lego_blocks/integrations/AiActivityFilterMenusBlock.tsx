@@ -32,7 +32,7 @@ const SOURCE_LABELS: Record<AiSourceFilter, string> = {
 // The header's filters are small chips that open a plain list menu, the same surface the range menu
 // has. They are set once and left, so they get a word each and nothing more: lines of options open in
 // the corner, and a captioned card for two choices, were tried and were too much.
-const FILTER_MENU_CLASS = 'rounded-lg p-1 text-xs'
+const FILTER_MENU_CLASS = 'rounded-lg p-1 text-label leading-4'
 /** Under its button, lined up with the right edge; with the left one on a phone. */
 const filterMenuAlign = () => (window.innerWidth < 640 ? 'start' : 'end')
 const FILTER_ITEM_CLASS = 'block w-full rounded-md px-2 py-1 text-left transition-colors [@media(pointer:coarse)]:min-h-11'

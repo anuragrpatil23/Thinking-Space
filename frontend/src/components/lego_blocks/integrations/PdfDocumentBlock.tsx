@@ -1759,7 +1759,7 @@ export default function PdfDocumentBlock({
                 setError(readerProblemTextBlock(docError, 'pdf'))
               }}
               loading={(
-                <div className="flex min-h-[160px] items-center justify-center text-sm text-muted-foreground">
+                <div className="flex min-h-[160px] items-center justify-center text-reading leading-5 text-muted-foreground">
                   Rendering PDF…
                 </div>
               )}

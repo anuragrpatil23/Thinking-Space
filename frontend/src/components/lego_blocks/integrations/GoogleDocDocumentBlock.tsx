@@ -58,7 +58,7 @@ function GoogleDocTextFieldBlock({ value, onChange, placeholder, inputMode }: {
 }) {
   useEffect(() => { preloadInlineEditorBlock() }, [])
   return (
-    <div className="flex h-9 w-full items-center rounded-md border border-border bg-background px-2 text-sm text-foreground focus-within:border-ring">
+    <div className="flex h-9 w-full items-center rounded-md border border-border bg-background px-2 text-reading leading-5 text-foreground focus-within:border-ring">
       <InlineEditorBlock
         className="min-w-0 flex-1 overflow-hidden"
         value={value}
@@ -331,7 +331,7 @@ function GoogleDocDocumentBlock({
               <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
               <span className="truncate font-medium">{filename}</span>
             </div>
-            {breadcrumb && <div className="mt-0.5 truncate text-xs text-muted-foreground">{breadcrumb}</div>}
+            {breadcrumb && <div className="mt-0.5 truncate text-label leading-4 text-muted-foreground">{breadcrumb}</div>}
           </div>
 
           <div className={cn(
@@ -451,7 +451,7 @@ function GoogleDocDocumentBlock({
                   value={pickerQuery}
                   onChange={(event) => setPickerQuery(event.target.value)}
                   placeholder="Search Google Docs"
-                  className="h-8 w-full px-2 text-xs"
+                  className="h-8 w-full px-2 text-label leading-4"
                 />
                 <div className="max-h-44 overflow-auto rounded-md border border-border/60 bg-background/70">
                   {pickerLoading && (
@@ -465,7 +465,7 @@ function GoogleDocDocumentBlock({
                       key={item.id}
                       type="button"
                       onClick={() => handlePickGoogleDoc(item)}
-                      className="flex w-full items-center justify-between gap-3 border-b border-border/40 px-2.5 py-2 text-left text-xs last:border-b-0 hover:bg-muted/60"
+                      className="flex w-full items-center justify-between gap-3 border-b border-border/40 px-2.5 py-2 text-left text-label leading-4 last:border-b-0 hover:bg-muted/60"
                     >
                       <span className="min-w-0 truncate">{item.name}</span>
                       <span className="shrink-0 text-micro text-muted-foreground">{item.id.slice(0, 8)}</span>
@@ -486,7 +486,7 @@ function GoogleDocDocumentBlock({
 
           {(!isGoogleDriveVault || showAdvancedFields) && (
             <>
-              <label className="space-y-1 text-xs text-muted-foreground">
+              <label className="space-y-1 text-label leading-4 text-muted-foreground">
                 <span className="font-medium text-foreground">Google file ID</span>
                 <GoogleDocTextFieldBlock
                   value={draft.descriptor.fileId ?? ''}
@@ -502,7 +502,7 @@ function GoogleDocDocumentBlock({
                   placeholder="1AbCdEf..."
                 />
               </label>
-              <label className="space-y-1 text-xs text-muted-foreground">
+              <label className="space-y-1 text-label leading-4 text-muted-foreground">
                 <span className="font-medium text-foreground">Open URL (optional)</span>
                 <GoogleDocTextFieldBlock
                   value={draft.descriptor.openUrl ?? ''}
@@ -520,7 +520,7 @@ function GoogleDocDocumentBlock({
                   inputMode="url"
                 />
               </label>
-              <label className="space-y-1 text-xs text-muted-foreground">
+              <label className="space-y-1 text-label leading-4 text-muted-foreground">
                 <span className="font-medium text-foreground">Embed view URL (optional)</span>
                 <GoogleDocTextFieldBlock
                   value={draft.descriptor.embedViewUrl ?? ''}
@@ -537,7 +537,7 @@ function GoogleDocDocumentBlock({
                   inputMode="url"
                 />
               </label>
-              <label className="space-y-1 text-xs text-muted-foreground">
+              <label className="space-y-1 text-label leading-4 text-muted-foreground">
                 <span className="font-medium text-foreground">Embed edit URL (optional)</span>
                 <GoogleDocTextFieldBlock
                   value={draft.descriptor.embedEditUrl ?? ''}
@@ -559,7 +559,7 @@ function GoogleDocDocumentBlock({
 
           {isGoogleDriveVault && !showAdvancedFields && (
             <div className={cn(
-              'text-xs text-muted-foreground',
+              'text-label leading-4 text-muted-foreground',
               isIosPhone ? 'col-span-1' : 'col-span-2',
             )}>
               Google Drive vault detected. Manual IDs/URLs are hidden by default.

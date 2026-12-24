@@ -191,7 +191,7 @@ export function ReaderDocumentRuntimeBlock({
                   : <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />}
                 <span className="truncate font-medium">{filename}</span>
               </div>
-              {breadcrumb && <div className="mt-0.5 truncate text-xs text-muted-foreground">{breadcrumb}</div>}
+              {breadcrumb && <div className="mt-0.5 truncate text-label leading-4 text-muted-foreground">{breadcrumb}</div>}
             </div>
             <div className="flex shrink-0 items-center gap-1">
               {/* One overflow menu, exactly as the markdown header does it. A row

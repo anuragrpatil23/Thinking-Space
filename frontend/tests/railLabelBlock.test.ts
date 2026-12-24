@@ -4,7 +4,7 @@ import { railLabelLinesBlock } from '@/components/lego_blocks/units/RailLabelBlo
 describe('a name under a rail icon', () => {
   it('stays on one line when it fits', () => {
     expect(railLabelLinesBlock('Reading')).toEqual(['Reading'])
-    expect(railLabelLinesBlock('New note')).toEqual(['New note'])
+    expect(railLabelLinesBlock('New note')).toEqual(['New', 'note'])
   })
   it('splits where it splits by itself, never inside a word', () => {
     expect(railLabelLinesBlock('si-research')).toEqual(['si', 'research'])

@@ -61,7 +61,7 @@ export function DialogBlock({
         onSubmit={onSubmit ? (event: FormEvent) => { event.preventDefault(); onSubmit() } : undefined}
       >
         <div className="max-h-[40vh] shrink-0 overflow-y-auto overscroll-contain break-words px-5 pt-5">
-          <h2 className="text-base font-semibold tracking-tight text-foreground">{title}</h2>
+          <h2 className="text-lead leading-6 font-semibold tracking-tight text-foreground">{title}</h2>
           {description && <p className="mt-1.5 text-body leading-relaxed text-muted-foreground">{description}</p>}
         </div>
         {children && <div className="flex min-h-0 flex-col gap-4 overflow-auto overscroll-contain px-5 pt-4">{children}</div>}

@@ -153,7 +153,7 @@ export default function MarkdownDocumentEditPaneBlock({
       </div>
 
       {autoSaving && !saving && (
-        <div className="text-xs text-muted-foreground">Auto-saving…</div>
+        <div className="text-label leading-4 text-muted-foreground">Auto-saving…</div>
       )}
 
       <DocumentProblemBlock message={saveError} onLoadLatest={conflict ? useLatestConflictVersion : undefined} />

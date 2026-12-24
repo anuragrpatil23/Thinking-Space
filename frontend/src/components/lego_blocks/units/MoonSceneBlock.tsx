@@ -224,7 +224,7 @@ export default function MoonSceneBlock({ x, y, showQuote = true }: { x: number; 
       >
         <div
           style={{
-            fontSize: 9,
+            fontSize: 10,
             letterSpacing: '0.24em',
             textTransform: 'uppercase',
             color: darkBackdrop ? '#7dd3fc' : '#0369a1',
@@ -251,7 +251,7 @@ export default function MoonSceneBlock({ x, y, showQuote = true }: { x: number; 
           <div
             style={{
               marginTop: 3,
-              fontSize: 9,
+              fontSize: 10,
               letterSpacing: '0.1em',
               color: darkBackdrop ? '#94a3b8' : '#64748b',
             }}

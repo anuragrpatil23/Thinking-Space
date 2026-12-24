@@ -49,7 +49,7 @@ export default memo(function AiRunsPanelBlock({ isOpen, onClose }: AiRunsPanelBl
       >
         <div className="flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-3">
           <Sparkles className="h-4 w-4 text-muted-foreground" />
-          <span className="flex-1 text-sm font-semibold text-foreground">AI engine and runs</span>
+          <span className="flex-1 text-reading leading-5 font-semibold text-foreground">AI engine and runs</span>
           <IconButtonBlock size="sm" icon={X} label="Close AI engine and runs" onClick={onClose} />
         </div>
         {/* Mounted only while open: the list subscribes to the queue and ticks

@@ -49,9 +49,9 @@ function StatusRow({
       </span>
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-foreground">{label}</span>
+          <span className="text-reading leading-5 text-foreground">{label}</span>
           {detail && (
-            <span className="text-xs text-muted-foreground">{detail}</span>
+            <span className="text-label leading-4 text-muted-foreground">{detail}</span>
           )}
         </div>
         {action && <div>{action}</div>}
@@ -139,7 +139,7 @@ export default function SourceEnvCheckBlock({ onStatusChange }: SourceEnvCheckBl
   return (
     <WorkspacePanelBlock className="space-y-1 px-3 py-2">
       <div className="flex items-center justify-between pb-1">
-        <p className="text-xs font-medium text-muted-foreground">Environment</p>
+        <p className="text-label leading-4 font-medium text-muted-foreground">Environment</p>
         <Button variant="outline" size="sm" onClick={() => void check()} busy={checking}>Check again</Button>
       </div>
 
@@ -246,7 +246,7 @@ export default function SourceEnvCheckBlock({ onStatusChange }: SourceEnvCheckBl
 
           {/* All-good summary */}
           {status.nodeMeetsMinimum && status.npmVersion && status.depsInstalled && (
-            <div className="pt-2 text-xs space-y-1">
+            <div className="pt-2 text-label leading-4 space-y-1">
               <p className="text-success">
                 Live editing is ready.
               </p>

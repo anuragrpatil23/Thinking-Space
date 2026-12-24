@@ -125,8 +125,9 @@ export default {
          sizes the app used most, so moving text-[11px] to text-caption keeps
          the look. Size only: line height stays as each place sets it. */
       fontSize: {
-        mini: "7px",
-        nano: "9px",
+        /* Older names of micro, kept for tabs that use them. */
+        mini: "10px",
+        nano: "10px",
         micro: "10px",
         /* The iPhone raises these three to 13px (index.css). */
         caption: "var(--type-caption, 11px)",

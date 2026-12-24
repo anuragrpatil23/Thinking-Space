@@ -48,7 +48,7 @@ function IconSwatchPickerBlock({
             type="button"
             aria-label={icon ? `Avatar ${icon}` : 'Use name initial'}
             onClick={() => onChange(icon || null)}
-            className={`inline-flex h-7 w-7 items-center justify-center rounded-full border text-sm transition-transform ${selected ? 'scale-110 border-foreground bg-accent' : 'border-border hover:scale-105'}`}
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-full border text-reading leading-5 transition-transform ${selected ? 'scale-110 border-foreground bg-accent' : 'border-border hover:scale-105'}`}
           >
             <ProfileAvatarIconBlock
               icon={icon}

@@ -708,9 +708,9 @@ function TableDocumentBlock({
                 <span className="truncate font-medium">{filename}</span>
               )}
             </div>
-            {breadcrumb && <div className="mt-0.5 truncate text-xs text-muted-foreground">{breadcrumb}</div>}
-            {renameError && <div className="mt-1 truncate text-xs text-destructive">{renameError}</div>}
-            {openInSystemError && <div className="mt-1 truncate text-xs text-destructive">{openInSystemError}</div>}
+            {breadcrumb && <div className="mt-0.5 truncate text-label leading-4 text-muted-foreground">{breadcrumb}</div>}
+            {renameError && <div className="mt-1 truncate text-label leading-4 text-destructive">{renameError}</div>}
+            {openInSystemError && <div className="mt-1 truncate text-label leading-4 text-destructive">{openInSystemError}</div>}
           </div>
           {/* On a phone the name comes first: while editing, Cancel and Save are all that stays. */}
           <div className="flex shrink-0 items-center gap-2">
@@ -826,7 +826,7 @@ function TableDocumentBlock({
             </NativeSelectBlock>
           </div>
           {!canPersistCellFormatting && (
-            <div className="mt-2 text-xs text-muted-foreground">
+            <div className="mt-2 text-label leading-4 text-muted-foreground">
               Cell formatting is saved to XLSX files. CSV/TSV do not support persistent cell styles in Excel.
             </div>
           )}
@@ -874,7 +874,7 @@ function TableDocumentBlock({
                   value={googlePickerQuery}
                   onChange={(event) => setGooglePickerQuery(event.target.value)}
                   placeholder="Search Google Sheets"
-                  className="h-8 w-full px-2 text-xs"
+                  className="h-8 w-full px-2 text-label leading-4"
                 />
                 <div className="max-h-44 overflow-auto rounded-md border border-border/60 bg-background/70">
                   {googlePickerLoading && (
@@ -888,7 +888,7 @@ function TableDocumentBlock({
                       key={item.id}
                       type="button"
                       onClick={() => handlePickGoogleSheet(item)}
-                      className="flex w-full items-center justify-between gap-3 border-b border-border/40 px-2.5 py-2 text-left text-xs last:border-b-0 hover:bg-muted/60"
+                      className="flex w-full items-center justify-between gap-3 border-b border-border/40 px-2.5 py-2 text-left text-label leading-4 last:border-b-0 hover:bg-muted/60"
                     >
                       <span className="min-w-0 truncate">{item.name}</span>
                       <span className="shrink-0 text-micro text-muted-foreground">{item.id.slice(0, 8)}</span>
@@ -910,7 +910,7 @@ function TableDocumentBlock({
           {(!isGoogleDriveVault || showGoogleAdvancedFields) && (
             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
               <InlineEditorBlock
-                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-xs focus-within:border-ring"
+                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-label leading-4 focus-within:border-ring"
                 placeholder="Spreadsheet ID"
                 ariaLabel="Spreadsheet ID"
                 markdown={false}
@@ -918,7 +918,7 @@ function TableDocumentBlock({
                 onChange={(next) => updateGoogleMetadata('spreadsheetId', next)}
               />
               <InlineEditorBlock
-                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-xs focus-within:border-ring"
+                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-label leading-4 focus-within:border-ring"
                 placeholder="Open URL (optional)"
                 ariaLabel="Open URL (optional)"
                 markdown={false}
@@ -927,7 +927,7 @@ function TableDocumentBlock({
                 onChange={(next) => updateGoogleMetadata('openUrl', next)}
               />
               <InlineEditorBlock
-                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-xs focus-within:border-ring"
+                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-label leading-4 focus-within:border-ring"
                 placeholder="Sheet name"
                 ariaLabel="Sheet name"
                 markdown={false}
@@ -935,7 +935,7 @@ function TableDocumentBlock({
                 onChange={(next) => updateGoogleMetadata('sheetName', next)}
               />
               <InlineEditorBlock
-                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-xs focus-within:border-ring"
+                className="overflow-hidden rounded border border-border/70 bg-background px-2 py-1.5 text-label leading-4 focus-within:border-ring"
                 placeholder="Range (optional, e.g. Sheet1!A1:Z200)"
                 ariaLabel="Range (optional, e.g. Sheet1!A1:Z200)"
                 markdown={false}
@@ -946,7 +946,7 @@ function TableDocumentBlock({
           )}
 
           {isGoogleDriveVault && !showGoogleAdvancedFields && (
-            <div className="mb-2 text-xs text-muted-foreground">
+            <div className="mb-2 text-label leading-4 text-muted-foreground">
               Google Drive vault detected. Advanced metadata fields are hidden by default.
             </div>
           )}
@@ -1003,7 +1003,7 @@ function TableDocumentBlock({
       {menu.place && menu.entries.length > 0 && <ContextMenuBlock entries={menu.entries} position={menu.place} onClose={menu.close} />}
 
       {(saveError || successMessage || conflict) && (
-        <div className="border-t border-border/50 px-5 py-2.5 text-sm">
+        <div className="border-t border-border/50 px-5 py-2.5 text-reading leading-5">
           <DocumentProblemBlock message={saveError} onLoadLatest={conflict ? loadLatestConflictVersion : undefined} />
           {successMessage && <StateLineBlock kind="done" inline>{successMessage}</StateLineBlock>}
         </div>

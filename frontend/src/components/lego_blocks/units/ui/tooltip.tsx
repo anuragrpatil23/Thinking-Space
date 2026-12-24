@@ -93,7 +93,7 @@ const TooltipContent = React.forwardRef<
       sideOffset={sideOffset}
       className={cn(
         // Above any sheet or dialog the thing it names is in
-        'pointer-events-none z-[160] max-w-[min(24rem,var(--radix-tooltip-content-available-width))] overflow-hidden break-words rounded-control bg-foreground px-2.5 py-1 text-xs font-medium text-background shadow-md',
+        'pointer-events-none z-[160] max-w-[min(24rem,var(--radix-tooltip-content-available-width))] overflow-hidden break-words rounded-control bg-foreground px-2.5 py-1 text-label leading-4 font-medium text-background shadow-md',
         className,
       )}
       {...props}

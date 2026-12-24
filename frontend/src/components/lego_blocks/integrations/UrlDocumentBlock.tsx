@@ -493,7 +493,7 @@ function UrlDocumentBlock({
             <IconButtonBlock icon={ChevronLeft} label="Go back" disabled={!canGoBack} onClick={handleGoBack} />
           )}
           <Globe className="h-3.5 w-3.5 shrink-0 text-tone-blue-vivid" />
-          <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{shownUrl}</span>
+          <span className="min-w-0 flex-1 truncate text-label leading-4 text-muted-foreground">{shownUrl}</span>
           <IconButtonBlock icon={APP_ICONS.refresh} label="Reload" onClick={handleReload} />
           <IconButtonBlock icon={Link2} label="Copy link" done={linkCopied ? 'Copied' : null} onClick={() => { void copyLink() }} />
           <IconButtonBlock icon={APP_ICONS.openOutside} label="Open in external browser" onClick={openExternal} />
@@ -510,8 +510,8 @@ function UrlDocumentBlock({
         {pageLoadError && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-background p-6">
             <div className="w-full max-w-sm text-center">
-              <div className="text-sm font-medium text-foreground">This page did not load</div>
-              <p className="mt-1.5 text-xs text-muted-foreground">{pageLoadError}</p>
+              <div className="text-reading leading-5 font-medium text-foreground">This page did not load</div>
+              <p className="mt-1.5 text-label leading-4 text-muted-foreground">{pageLoadError}</p>
               <div className="mt-4 flex justify-center gap-2">
                 <Button type="button" onClick={handleReload} variant="outline" size="sm">Try again</Button>
                 <Button type="button" onClick={openExternal} variant="outline" size="sm">Open in browser</Button>

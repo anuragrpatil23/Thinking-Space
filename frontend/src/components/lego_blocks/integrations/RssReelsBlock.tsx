@@ -633,7 +633,7 @@ export default function RssReelsBlock({
                     {/* Unread over total, same pair as the date bar. Unread is
                         the number that moves, so it carries the emphasis. */}
                     <span className={cn(
-                      'text-nano leading-tight',
+                      'text-micro leading-tight',
                       isActive ? 'text-white/80' : 'text-muted-foreground/70',
                     )}>
                       {hasArticles ? `${cell.unread}/${cell.total}` : '\u00A0'}

@@ -95,15 +95,15 @@ export default function AppRebuildBlock() {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <p className="text-sm font-medium">Rebuild App</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-reading leading-5 font-medium">Rebuild App</p>
+        <p className="text-label leading-4 text-muted-foreground">
           Runs the full build pipeline from the configured source path, then swaps the running
           app bundle and relaunches. macOS only.
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-label leading-4 text-muted-foreground">
           This uses the normal frontend build, then also syncs Capacitor, rebuilds Electron, and packages a new app.
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-label leading-4 text-muted-foreground">
           Node.js 22 or newer is required for this full app build.
         </p>
       </div>
@@ -148,7 +148,7 @@ export default function AppRebuildBlock() {
       {isDone && builtAppPath && (
         <WorkspacePanelBlock className="space-y-2 p-3">
           <StateLineBlock inline kind="done">The new version is built.</StateLineBlock>
-          <p className="text-xs text-muted-foreground font-mono truncate">{builtAppPath}</p>
+          <p className="text-label leading-4 text-muted-foreground font-mono truncate">{builtAppPath}</p>
           <div className="flex items-center gap-2">
             <Button
               onClick={handleApply}
@@ -156,7 +156,7 @@ export default function AppRebuildBlock() {
             >
               Apply & Relaunch
             </Button>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-label leading-4 text-muted-foreground">
               Replaces the current app bundle and restarts.
             </p>
           </div>
@@ -169,7 +169,7 @@ export default function AppRebuildBlock() {
       {isError && (
         <div className="space-y-1">
           <StateLineBlock inline kind="failed">The build failed. The log above says why.</StateLineBlock>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-label leading-4 text-muted-foreground">
             If the log mentions Capacitor or a Node.js version problem, update Node.js and try again.
           </p>
         </div>

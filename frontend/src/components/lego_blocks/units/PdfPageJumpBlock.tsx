@@ -44,7 +44,7 @@ export default function PdfPageJumpBlock({
   const width = `${Math.max(String(numPages || pageNumber).length, 1) + 0.5}ch`
 
   return (
-    <span className="flex shrink-0 items-center gap-1 whitespace-nowrap px-1 text-xs tabular-nums text-muted-foreground">
+    <span className="flex shrink-0 items-center gap-1 whitespace-nowrap px-1 text-label leading-4 tabular-nums text-muted-foreground">
       <InputBlock bare
         type="text"
         inputMode="numeric"
@@ -53,7 +53,7 @@ export default function PdfPageJumpBlock({
         value={shown}
         style={{ width }}
         // Under 16px a touch browser zooms the page on focus.
-        className="rounded-control bg-transparent py-1 text-center text-foreground transition-colors hover:bg-muted focus:bg-muted [@media(pointer:coarse)]:text-base"
+        className="rounded-control bg-transparent py-1 text-center text-foreground transition-colors hover:bg-muted focus:bg-muted [@media(pointer:coarse)]:text-lead [@media(pointer:coarse)]:leading-6"
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => setDraft(event.target.value.replace(/[^0-9]/g, ''))}
         onBlur={commitBlock}

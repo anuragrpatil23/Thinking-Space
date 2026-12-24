@@ -90,10 +90,10 @@ export default function TikzDiagramBlock({ source, className }: TikzDiagramBlock
   return (
     <div className={className ?? 'ltm-tikz-block my-4 flex justify-center overflow-x-auto'}>
       {status === 'loading' && (
-        <div className="text-sm text-muted-foreground">Rendering TikZ…</div>
+        <div className="text-reading leading-5 text-muted-foreground">Rendering TikZ…</div>
       )}
       {status === 'error' && (
-        <pre className="text-sm text-destructive whitespace-pre-wrap">
+        <pre className="text-reading leading-5 text-destructive whitespace-pre-wrap">
 {`TikZ render failed: ${errorMessage ?? 'unknown error'}
 
 ${source}`}

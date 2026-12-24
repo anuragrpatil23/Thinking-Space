@@ -503,7 +503,7 @@ export default function RssArticleViewBlock({
         return (
           <div className="shrink-0 border-b border-border/50 bg-tone-violet-vivid/5 px-4 py-2 text-body leading-snug text-foreground/80">
             <div className={cn('flex gap-2', aiOpen && more ? 'items-start' : 'items-center')}>
-              <span className="shrink-0 rounded bg-tone-violet-vivid/15 px-1 py-px text-nano font-semibold text-tone-violet" title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI read</span>
+              <span className="shrink-0 rounded bg-tone-violet-vivid/15 px-1 py-px text-micro font-semibold text-tone-violet" title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI read</span>
               {!(aiOpen && more) && <span className={cn('min-w-0 flex-1', !aiOpen && 'truncate')}>{points[0]}</span>}
               {aiOpen && more && <span className="min-w-0 flex-1 text-muted-foreground">{points.length} points</span>}
               {more && (
@@ -570,7 +570,7 @@ export default function RssArticleViewBlock({
           {/* Dialog header */}
           <div className="flex shrink-0 items-center gap-2 border-b border-border/50 px-4 py-3">
             <FolderInput className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">
+            <span className="min-w-0 flex-1 truncate text-reading leading-5 font-medium">
               Move to Vault Folder
             </span>
             <IconButtonBlock icon={X} label="Close" onClick={() => setShowMoveDialog(false)} />
@@ -578,7 +578,7 @@ export default function RssArticleViewBlock({
 
           {/* Article preview */}
           <div className="shrink-0 border-b border-border/30 bg-muted/30 px-4 py-2">
-            <div className="truncate text-xs font-medium">{item.title || '(Untitled)'}</div>
+            <div className="truncate text-label leading-4 font-medium">{item.title || '(Untitled)'}</div>
             <div className="truncate text-caption text-muted-foreground">{item.link}</div>
           </div>
 
@@ -597,7 +597,7 @@ export default function RssArticleViewBlock({
 
           {/* Error */}
           {moveError && (
-            <div className="shrink-0 px-4 py-2 text-xs text-destructive">{moveError}</div>
+            <div className="shrink-0 px-4 py-2 text-label leading-4 text-destructive">{moveError}</div>
           )}
 
           {/* Actions */}

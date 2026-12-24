@@ -214,7 +214,7 @@ export default function UniversalSearchBlock<T>({
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => selectItem(item)}
                     className={cn(
-                      'w-full px-3 py-2 text-left text-sm transition-colors',
+                      'w-full px-3 py-2 text-left text-reading leading-5 transition-colors',
                       state.highlighted || state.selected ? 'bg-accent' : 'hover:bg-accent',
                       resolveItemClassName(item, state, itemClassName),
                     )}
@@ -234,7 +234,7 @@ export default function UniversalSearchBlock<T>({
               })}
             </div>
           ) : (
-            <div className={cn('px-3 py-3 text-sm text-muted-foreground', emptyClassName)}>
+            <div className={cn('px-3 py-3 text-reading leading-5 text-muted-foreground', emptyClassName)}>
               {emptyMessage}
             </div>
           )}

@@ -124,7 +124,7 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
   if (variant === 'quiet') {
     return (
       <div
-        className={cn('cursor-text overflow-y-auto [@media(pointer:coarse)]:text-base', disabled && 'cursor-not-allowed opacity-50', className)}
+        className={cn('cursor-text overflow-y-auto [@media(pointer:coarse)]:text-lead [@media(pointer:coarse)]:leading-6', disabled && 'cursor-not-allowed opacity-50', className)}
         style={style}
         // Below the last line still puts the caret in the text.
         onMouseDown={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); box.current?.focus() } }}
@@ -151,7 +151,7 @@ export const ComposerBlock = forwardRef<ComposerBlockHandle, ComposerBlockProps>
       }}
     >
       <div
-        className={cn('overflow-y-auto px-3.5 pt-3 leading-relaxed [@media(pointer:coarse)]:text-base', row ? 'pb-1' : 'pb-3', textSize === 'reading' ? 'text-reading' : 'text-body')}
+        className={cn('overflow-y-auto px-3.5 pt-3 leading-relaxed [@media(pointer:coarse)]:text-lead [@media(pointer:coarse)]:leading-6', row ? 'pb-1' : 'pb-3', textSize === 'reading' ? 'text-reading' : 'text-body')}
         style={{ minHeight: `calc(${rows} * 1.625em + ${row ? '1rem' : '1.5rem'})`, maxHeight }}
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) {
@@ -255,7 +255,7 @@ export function FieldActionBlock({ value, onChange, onAction, actionLabel, actio
       onMouseDown={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); editor.current?.focus() } }}
       className={cn(
         'flex w-full min-w-0 cursor-text items-center gap-1 rounded-control border border-input bg-control pl-2.5 pr-1 transition-[border-color,box-shadow] duration-150 hover:border-foreground/20',
-        'focus-within:border-ring/70 focus-within:ring-[3px] focus-within:ring-ring/20 focus-within:hover:border-ring/70 [@media(pointer:coarse)]:text-base',
+        'focus-within:border-ring/70 focus-within:ring-[3px] focus-within:ring-ring/20 focus-within:hover:border-ring/70 [@media(pointer:coarse)]:text-lead [@media(pointer:coarse)]:leading-6',
         controlSize === 'sm' ? 'h-7 text-label' : 'h-8 text-body',
         disabled && 'cursor-not-allowed opacity-50',
         className,

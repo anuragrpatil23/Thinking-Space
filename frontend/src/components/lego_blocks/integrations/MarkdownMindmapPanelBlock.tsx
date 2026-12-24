@@ -199,7 +199,7 @@ export default function MarkdownMindmapPanelBlock({
     <>
       <div className="space-y-3 border-b border-border/30 bg-muted/[0.08] px-5 py-4 sm:px-6">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="text-sm font-medium text-foreground">Mindmap Preview</div>
+          <div className="text-reading leading-5 font-medium text-foreground">Mindmap Preview</div>
         </div>
 
         <div className="grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
@@ -217,7 +217,7 @@ export default function MarkdownMindmapPanelBlock({
             markdown={false}
             placeholder="Mindmap output path"
             ariaLabel="Mindmap output path"
-            className="flex h-8 w-full min-w-0 items-center overflow-hidden rounded-md border border-border/60 bg-background px-3 text-xs text-foreground focus-within:border-ring"
+            className="flex h-8 w-full min-w-0 items-center overflow-hidden rounded-md border border-border/60 bg-background px-3 text-label leading-4 text-foreground focus-within:border-ring"
           />
           <Button
             type="button"
@@ -230,7 +230,7 @@ export default function MarkdownMindmapPanelBlock({
         {mindmapSettingsOpen && (
           <div className="space-y-3 rounded-md border border-border/60 bg-background/70 p-3">
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              <label className="space-y-1 text-xs">
+              <label className="space-y-1 text-label leading-4">
                 <span className="font-medium text-foreground">Growth mode</span>
                 <NativeSelectBlock
                   className="h-8 w-full px-2"
@@ -248,7 +248,7 @@ export default function MarkdownMindmapPanelBlock({
                   <option value="down-facing">Down-facing</option>
                 </NativeSelectBlock>
               </label>
-              <label className="space-y-1 text-xs">
+              <label className="space-y-1 text-label leading-4">
                 <span className="font-medium text-foreground">Connector type</span>
                 <NativeSelectBlock
                   className="h-8 w-full px-2"
@@ -263,7 +263,7 @@ export default function MarkdownMindmapPanelBlock({
                   <option value="elbow">Elbow</option>
                 </NativeSelectBlock>
               </label>
-              <label className="space-y-1 text-xs">
+              <label className="space-y-1 text-label leading-4">
                 <span className="font-medium text-foreground">Font scale</span>
                 <NativeSelectBlock
                   className="h-8 w-full px-2"
@@ -277,7 +277,7 @@ export default function MarkdownMindmapPanelBlock({
                   <option value="fibonacci">Fibonacci</option>
                 </NativeSelectBlock>
               </label>
-              <label className="space-y-1 text-xs">
+              <label className="space-y-1 text-label leading-4">
                 <span className="font-medium text-foreground">Font family</span>
                 <NativeSelectBlock
                   className="h-8 w-full px-2"
@@ -293,7 +293,7 @@ export default function MarkdownMindmapPanelBlock({
                   <option value="virgil">Virgil</option>
                 </NativeSelectBlock>
               </label>
-              <label className="space-y-1 text-xs">
+              <label className="space-y-1 text-label leading-4">
                 <span className="font-medium text-foreground">Max heading depth</span>
                 <InputBlock
                   type="number"
@@ -307,7 +307,7 @@ export default function MarkdownMindmapPanelBlock({
                   className="h-8 w-full px-2"
                 />
               </label>
-              <label className="space-y-1 text-xs">
+              <label className="space-y-1 text-label leading-4">
                 <span className="font-medium text-foreground">Wrap width (px)</span>
                 <InputBlock
                   type="number"
@@ -323,7 +323,7 @@ export default function MarkdownMindmapPanelBlock({
               </label>
             </div>
             <div className="grid gap-2 md:grid-cols-2">
-              <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground">
+              <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-label leading-4 text-foreground">
                 Include full section text
                 <InputBlock
                   type="checkbox"
@@ -332,7 +332,7 @@ export default function MarkdownMindmapPanelBlock({
                   className="h-3.5 w-3.5"
                 />
               </label>
-              <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground">
+              <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-label leading-4 text-foreground">
                 Fill sweep
                 <InputBlock
                   type="checkbox"
@@ -341,7 +341,7 @@ export default function MarkdownMindmapPanelBlock({
                   className="h-3.5 w-3.5"
                 />
               </label>
-              <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground">
+              <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-label leading-4 text-foreground">
                 Center text
                 <InputBlock
                   type="checkbox"
@@ -350,7 +350,7 @@ export default function MarkdownMindmapPanelBlock({
                   className="h-3.5 w-3.5"
                 />
               </label>
-              <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground">
+              <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-label leading-4 text-foreground">
                 Multicolor branches
                 <InputBlock
                   type="checkbox"
@@ -359,7 +359,7 @@ export default function MarkdownMindmapPanelBlock({
                   className="h-3.5 w-3.5"
                 />
               </label>
-              <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground">
+              <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-label leading-4 text-foreground">
                 Box nodes
                 <InputBlock
                   type="checkbox"
@@ -368,7 +368,7 @@ export default function MarkdownMindmapPanelBlock({
                   className="h-3.5 w-3.5"
                 />
               </label>
-              <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-xs text-foreground">
+              <label className="flex items-center justify-between rounded-md border border-border/60 bg-background px-2.5 py-2 text-label leading-4 text-foreground">
                 Rounded corners
                 <InputBlock
                   type="checkbox"
@@ -382,7 +382,7 @@ export default function MarkdownMindmapPanelBlock({
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs text-muted-foreground">
+          <div className="text-label leading-4 text-muted-foreground">
             {mindmapStatsLine ?? 'Build a preview, then pop out for a larger view.'}
           </div>
           <Button
@@ -417,8 +417,8 @@ export default function MarkdownMindmapPanelBlock({
           <div className="relative flex h-full flex-col overflow-hidden rounded-xl border border-border/70 bg-background shadow-2xl">
             <div className="flex items-center justify-between gap-3 border-b border-border/60 px-3 py-2">
               <div className="min-w-0">
-                <div className="truncate text-sm font-medium text-foreground">Mindmap Preview (Pop-out)</div>
-                <div className="truncate text-xs text-muted-foreground">{mindmapStatsLine ?? 'Previewing current markdown content'}</div>
+                <div className="truncate text-reading leading-5 font-medium text-foreground">Mindmap Preview (Pop-out)</div>
+                <div className="truncate text-label leading-4 text-muted-foreground">{mindmapStatsLine ?? 'Previewing current markdown content'}</div>
               </div>
               <Button
                 type="button"

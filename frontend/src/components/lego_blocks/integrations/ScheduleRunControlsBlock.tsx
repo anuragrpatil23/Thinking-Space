@@ -261,10 +261,10 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <ChipBadgeBlock tone={pill.tone}>{pill.text}</ChipBadgeBlock>
-            {status.pid && <span className="text-xs text-muted-foreground">pid {status.pid}</span>}
+            {status.pid && <span className="text-label leading-4 text-muted-foreground">pid {status.pid}</span>}
           </div>
           <div className="flex items-center gap-2">
-            <label className="flex items-center gap-1.5 text-xs">
+            <label className="flex items-center gap-1.5 text-label leading-4">
               <Switch checked={enabled} onCheckedChange={handleToggle} disabled={feedback.state === 'running'} />
               Enabled
             </label>
@@ -284,7 +284,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
         </div>
         {feedback.message && <StateLineBlock inline kind={feedback.state === 'error' ? 'failed' : 'done'} className="mt-2">{feedback.message}</StateLineBlock>}
         {isTelegramConvSpec && convStatus.hasConversation && (
-          <div className="mt-2 text-xs text-muted-foreground">
+          <div className="mt-2 text-label leading-4 text-muted-foreground">
             <span className="font-mono">{convStatus.conv?.convId}</span>
             {' · '}
             {convStatus.inboundCount} repl{convStatus.inboundCount === 1 ? 'y' : 'ies'}
@@ -350,7 +350,7 @@ export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
                   <button
                     type="button"
                     onClick={() => handleOpenTranscript(t.filename)}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs hover:bg-accent/40"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-label leading-4 hover:bg-accent/40"
                   >
                     {isOpen
                       ? <ChevronDown className="h-3 w-3 shrink-0" />

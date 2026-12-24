@@ -133,7 +133,7 @@ export default function MonthCalendar({
     )
   }
 
-  const selectCls = `rounded-control bg-transparent font-semibold text-foreground transition-colors hover:bg-muted/70 active:bg-muted ${compact ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-1 text-sm'}`
+  const selectCls = `rounded-control bg-transparent font-semibold text-foreground transition-colors hover:bg-muted/70 active:bg-muted ${compact ? 'px-1.5 py-0.5 text-label leading-4' : 'px-2 py-1 text-reading leading-5'}`
 
   return (
     <div className="space-y-1.5">
@@ -173,7 +173,7 @@ export default function MonthCalendar({
           <div
             key={i}
             className={`text-center font-medium text-muted-foreground/70 ${
-              compact ? 'text-micro py-0.5' : 'text-xs py-1'
+              compact ? 'text-micro py-0.5' : 'text-label leading-4 py-1'
             }`}
           >
             {label}
@@ -245,7 +245,7 @@ export default function MonthCalendar({
               style={{ background: bg }}
             >
               <span
-                className={`text-xs tabular-nums ${
+                className={`text-label leading-4 tabular-nums ${
                   isToday ? 'font-bold text-primary' : 'text-foreground/70'
                 }`}
               >

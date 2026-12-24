@@ -69,7 +69,7 @@ export default function TrainingInputDetailBlock({ run, focus, step, onPosition,
   return (
     <div className="font-sans text-reading leading-relaxed text-foreground">
       {q
-        ? <p className="text-base font-medium"><span className="text-muted-foreground">Answer: </span><span className="font-mono">{answer}</span></p>
+        ? <p className="text-lead leading-6 font-medium"><span className="text-muted-foreground">Answer: </span><span className="font-mono">{answer}</span></p>
         : <p className="text-muted-foreground">The run did not save which question this position belongs to.</p>}
 
       {q && w && (

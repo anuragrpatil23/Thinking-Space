@@ -155,7 +155,7 @@
     @apply text-lg font-semibold mt-4 mb-2 text-foreground;
   }
   .prose h4 {
-    @apply text-base font-semibold mt-3 mb-1 text-foreground;
+    @apply text-lead leading-6 font-semibold mt-3 mb-1 text-foreground;
   }
   /* Outline number beside a heading in the reading view. Generated content,
      so it is never selected or copied with the heading and the markdown on
@@ -187,7 +187,7 @@
     @apply border-l-2 border-border pl-4 italic text-muted-foreground my-3;
   }
   .prose code {
-    @apply bg-muted px-1.5 py-0.5 rounded text-sm font-mono;
+    @apply bg-muted px-1.5 py-0.5 rounded text-reading leading-5 font-mono;
   }
   .prose pre {
     @apply bg-muted rounded-lg p-4 overflow-x-auto my-3;
@@ -319,7 +319,7 @@
     @apply italic;
   }
   .prose table:where(:not([data-shared-table])) {
-    @apply w-full border-collapse my-3 text-sm;
+    @apply w-full border-collapse my-3 text-reading leading-5;
   }
   .prose th:where(:not([data-shared-table] th)) {
     @apply text-left font-semibold border-b border-border pb-1.5 pr-3;

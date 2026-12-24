@@ -256,7 +256,7 @@ export default function MarkdownDocumentHeaderBlock({
                   }
                 }}
                 disabled={renaming || saving}
-                className="h-8 min-w-0 flex-1 border-0 bg-transparent px-0 text-sm font-medium"
+                className="h-8 min-w-0 flex-1 border-0 bg-transparent px-0 text-reading leading-5 font-medium"
                 aria-label="File name"
               />
             ) : isEditing && canRenameInHeader ? (
@@ -290,10 +290,10 @@ export default function MarkdownDocumentHeaderBlock({
             )}
           </div>
           {breadcrumb && (
-            <div className="mt-0.5 truncate text-xs text-muted-foreground" title={isExternalDocument ? breadcrumb : undefined}>{breadcrumb}</div>
+            <div className="mt-0.5 truncate text-label leading-4 text-muted-foreground" title={isExternalDocument ? breadcrumb : undefined}>{breadcrumb}</div>
           )}
           {renameError && (
-            <div className="mt-1 truncate text-xs text-destructive">{renameError}</div>
+            <div className="mt-1 truncate text-label leading-4 text-destructive">{renameError}</div>
           )}
         </div>
 
@@ -439,7 +439,7 @@ export default function MarkdownDocumentHeaderBlock({
 
       {showMeta && meta && (
         <div className={cn(
-          'space-y-2 border-b border-border/30 bg-muted/30 py-4 text-xs text-muted-foreground',
+          'space-y-2 border-b border-border/30 bg-muted/30 py-4 text-label leading-4 text-muted-foreground',
           isIosPhone ? 'px-5' : 'px-7',
         )}>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">

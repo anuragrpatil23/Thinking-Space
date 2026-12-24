@@ -67,7 +67,7 @@ function useWindowedVisible(
 function PagePlaceholder({ pageNumber, name }: { pageNumber: number; name: string }) {
   return (
     <div
-      className="flex items-center justify-center text-sm text-muted-foreground"
+      className="flex items-center justify-center text-reading leading-5 text-muted-foreground"
       style={{ height: PLACEHOLDER_HEIGHT }}
     >
       <span>Page {pageNumber} — {name}</span>
@@ -91,7 +91,7 @@ function NotebookPageBlock({
           <span className="text-caption font-medium text-muted-foreground/70">
             {pageNumber}
           </span>
-          <span className="truncate text-xs font-medium text-muted-foreground">
+          <span className="truncate text-label leading-4 font-medium text-muted-foreground">
             {entry.name}
           </span>
         </div>

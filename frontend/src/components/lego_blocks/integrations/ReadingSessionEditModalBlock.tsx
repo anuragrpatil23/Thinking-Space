@@ -158,7 +158,7 @@ export default function ReadingSessionEditModalBlock({
         </>
       )}
     >
-    <div className="space-y-3 text-xs">
+    <div className="space-y-3 text-label leading-4">
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1">
           <span className="text-caption text-muted-foreground">Start</span>
@@ -166,7 +166,7 @@ export default function ReadingSessionEditModalBlock({
             type="datetime-local"
             value={startStr}
             onChange={e => setStartStr(e.target.value)}
-            className="px-2 py-1.5 text-xs"
+            className="px-2 py-1.5 text-label leading-4"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -175,7 +175,7 @@ export default function ReadingSessionEditModalBlock({
             type="datetime-local"
             value={endStr}
             onChange={e => setEndStr(e.target.value)}
-            className="px-2 py-1.5 text-xs"
+            className="px-2 py-1.5 text-label leading-4"
           />
         </label>
       </div>
@@ -188,7 +188,7 @@ export default function ReadingSessionEditModalBlock({
           step={1}
           value={pages}
           onChange={e => setPages(e.target.value)}
-          className="w-24 px-2 py-1.5 text-xs tabular-nums"
+          className="w-24 px-2 py-1.5 text-label leading-4 tabular-nums"
         />
       </label>
 

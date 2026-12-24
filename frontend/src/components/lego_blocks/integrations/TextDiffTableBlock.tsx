@@ -65,7 +65,7 @@ export default function TextDiffTableBlock({
 
   return (
     <div className="space-y-2">
-      <div className="text-xs text-muted-foreground">
+      <div className="text-label leading-4 text-muted-foreground">
         {title}
         :
         {' '}
@@ -79,9 +79,9 @@ export default function TextDiffTableBlock({
 
       <div className="max-h-56 overflow-auto rounded-md border border-border/50 bg-background/70">
         {diff.rows.length === 0 ? (
-          <div className="px-3 py-2 text-xs text-muted-foreground">{emptyMessage}</div>
+          <div className="px-3 py-2 text-label leading-4 text-muted-foreground">{emptyMessage}</div>
         ) : (
-          <table className="w-full border-collapse text-xs">
+          <table className="w-full border-collapse text-label leading-4">
             <thead>
               <tr className="border-b border-border/60 bg-muted/30 text-left text-muted-foreground">
                 <th className="w-14 px-2 py-1.5 font-medium">Line</th>

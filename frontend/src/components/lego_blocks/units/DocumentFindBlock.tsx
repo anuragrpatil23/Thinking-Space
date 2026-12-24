@@ -77,7 +77,7 @@ export default function DocumentFindBlock({ control, source, top }: {
         className="pointer-events-auto max-w-full"
       />
       {nothingToRead && (
-        <p role="status" className="ltm-popover pointer-events-auto max-w-72 rounded-control px-3 py-2 text-xs text-muted-foreground">
+        <p role="status" className="ltm-popover pointer-events-auto max-w-72 rounded-control px-3 py-2 text-label leading-4 text-muted-foreground">
           There are no words to find in this document. Its pages are pictures, as in a scan.
         </p>
       )}

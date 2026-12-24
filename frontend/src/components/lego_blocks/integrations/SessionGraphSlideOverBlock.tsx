@@ -127,7 +127,7 @@ export default function SessionGraphSlideOverBlock({ chain, onClose }: SessionGr
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/40 px-5 py-3">
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-foreground">
+            <div className="truncate text-reading leading-5 font-semibold text-foreground">
               {projectLabelBlock(chain.project)} · in graph
             </div>
             <div className="truncate text-caption text-muted-foreground">

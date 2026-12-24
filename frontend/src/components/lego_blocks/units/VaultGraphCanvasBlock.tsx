@@ -944,14 +944,14 @@ export default function VaultGraphCanvasBlock({
       {/* Detail card: metadata for the hovered or selected note, off the canvas. */}
       {detailNode && (
         <div className="pointer-events-none absolute bottom-3 left-3 max-w-xs rounded-lg border border-border bg-background px-3 py-2 shadow-sm">
-          <p className="text-sm font-medium leading-snug">{detailNode.title}</p>
+          <p className="text-reading font-medium leading-snug">{detailNode.title}</p>
           <p className="mt-0.5 break-all font-mono text-micro leading-tight text-muted-foreground/70">
             {detailNode.id}
           </p>
           {hoverSummary && (
-            <p className="mt-1 text-xs leading-snug text-muted-foreground">{hoverSummary}</p>
+            <p className="mt-1 text-label leading-snug text-muted-foreground">{hoverSummary}</p>
           )}
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-label leading-4 text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <span
                 aria-hidden="true"

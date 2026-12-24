@@ -360,7 +360,7 @@ export default function VaultGraphOrch() {
       {/* Header: identity, live counts, lenses, project legend */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-2">
         <div className="flex items-baseline gap-3">
-          <h1 className="text-sm font-semibold">Thinking Space Graph</h1>
+          <h1 className="text-reading leading-5 font-semibold">Thinking Space Graph</h1>
           {data && !empty && (
             <span className="text-label tabular-nums text-muted-foreground">
               {emphasisCount !== null
@@ -461,7 +461,7 @@ export default function VaultGraphOrch() {
         {/* Toast for a session/day click that mapped to no graph notes. */}
         {notice && (
           <div className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2">
-            <div className="flex items-center gap-2 rounded-panel border border-border bg-background px-3 py-1.5 text-xs text-muted-foreground shadow-md">
+            <div className="flex items-center gap-2 rounded-panel border border-border bg-background px-3 py-1.5 text-label leading-4 text-muted-foreground shadow-md">
               <Info className="h-3.5 w-3.5 shrink-0 text-muted-foreground/80" aria-hidden="true" />
               {notice}
             </div>

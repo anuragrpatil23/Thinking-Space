@@ -245,7 +245,7 @@ function VaultExplorerBlockInner({
     const rows = renderPath('', 0)
     if (rows.length === 0) {
       return (
-        <div className="px-3 py-4 text-sm text-muted-foreground">{filterActive ? 'No matching files or folders.' : 'Nothing here yet. Press + above to write your first note.'}
+        <div className="px-3 py-4 text-reading leading-5 text-muted-foreground">{filterActive ? 'No matching files or folders.' : 'Nothing here yet. Press + above to write your first note.'}
         </div>
       )
     }
@@ -286,7 +286,7 @@ function VaultExplorerBlockInner({
       )}>
         {hasTitle && !calmHeader && (
           <div className="mb-2 flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-muted-foreground">
+            <div className="text-label leading-4 font-semibold text-muted-foreground">
               {title}
             </div>
           </div>

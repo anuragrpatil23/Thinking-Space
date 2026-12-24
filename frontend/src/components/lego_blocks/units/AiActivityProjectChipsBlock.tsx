@@ -39,7 +39,7 @@ export default function AiActivityProjectChipsBlock({
 
   if (visible.length === 0) {
     return (
-      <div className="text-xs text-muted-foreground">
+      <div className="text-label leading-4 text-muted-foreground">
         No projects in these days.
       </div>
     )

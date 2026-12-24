@@ -87,7 +87,7 @@ export default function NoteFindBarBlock({
       <span
         aria-live="polite"
         className={cn(
-          'w-[4.5rem] shrink-0 truncate text-right text-xs tabular-nums',
+          'w-[4.5rem] shrink-0 truncate text-right text-label leading-4 tabular-nums',
           count === 0 ? 'text-muted-foreground/60' : 'text-muted-foreground',
         )}
       >

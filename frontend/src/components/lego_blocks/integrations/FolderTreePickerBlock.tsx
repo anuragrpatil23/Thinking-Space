@@ -245,7 +245,7 @@ export default function FolderTreePickerBlock({
           onChange={(event) => setFilter(event.target.value)}
           placeholder="Filter folders"
           aria-label="Filter folders"
-          className="h-9 w-full pl-8 pr-2.5 text-sm"
+          className="h-9 w-full pl-8 pr-2.5 text-reading leading-5"
         />
       </div>
       )}
@@ -280,7 +280,7 @@ export default function FolderTreePickerBlock({
               data-path={row.path}
               data-selected={isSelected ? 'true' : undefined}
               className={cn(
-                'ltm-explorer-row ltm-explorer-folder-row flex w-full items-center gap-1 rounded-md pr-2 text-sm text-foreground/90 transition-colors hover:bg-muted/70',
+                'ltm-explorer-row ltm-explorer-folder-row flex w-full items-center gap-1 rounded-md pr-2 text-reading leading-5 text-foreground/90 transition-colors hover:bg-muted/70',
                 isSelected
                   ? 'bg-border/80 text-foreground hover:bg-border/80'
                   : (isExpanded || isAncestor) && 'bg-muted/50',
@@ -340,7 +340,7 @@ export default function FolderTreePickerBlock({
                 type="button"
                 onClick={() => handleSelect(row.path)}
                 title={row.path}
-                className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-left text-sm"
+                className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-left text-reading leading-5"
               >
                 {isExpanded
                   ? <FolderOpen className="h-3.5 w-3.5 shrink-0 opacity-70" />

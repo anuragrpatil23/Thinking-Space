@@ -165,7 +165,7 @@ export function SaveStatusBlock({
       aria-label={label ? (clickable ? `${label} — save now` : label) : undefined}
       title={title ? (clickable ? `${title}\nClick to save now (⌘S)` : title) : undefined}
       className={cn(
-        'grid select-none justify-items-end whitespace-nowrap text-xs transition-colors duration-300',
+        'grid select-none justify-items-end whitespace-nowrap text-label leading-4 transition-colors duration-300',
         // The box reserves the widest label, so tinting *it* lit up empty
         // space beside short labels; the tint and the focus ring live on the
         // visible row instead (below), and the browser's own ring is off.

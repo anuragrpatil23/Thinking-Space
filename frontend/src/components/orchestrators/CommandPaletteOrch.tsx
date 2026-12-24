@@ -252,7 +252,7 @@ export default memo(function CommandPaletteOrch({
                 const Icon = item.icon ?? APP_ICONS.note
                 const end = item.from ?? (item.group === 'Recent' ? 'Recent' : null)
                 return (
-                  <div className="ltm-motion-fast ltm-touch-row flex w-full items-center rounded-control px-0 py-0 text-left text-sm transition-colors">
+                  <div className="ltm-motion-fast ltm-touch-row flex w-full items-center rounded-control px-0 py-0 text-left text-reading leading-5 transition-colors">
                     <Icon className="mr-3 h-4 w-4 shrink-0 text-muted-foreground" />
                     <div className="min-w-0 flex-1">
                       <div className="truncate" title={item.label}>{item.label}</div>

@@ -157,7 +157,7 @@ export default function ReadingMarkActionBarBlock({
       {noteOpen && (
         <div className="border-t border-border/60 p-2.5">
           {quote && (
-            <p className="mb-2 line-clamp-2 border-l-2 border-border pl-2 text-xs text-muted-foreground">
+            <p className="mb-2 line-clamp-2 border-l-2 border-border pl-2 text-label leading-4 text-muted-foreground">
               {quote}
             </p>
           )}

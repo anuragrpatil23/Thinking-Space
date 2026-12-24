@@ -9,7 +9,7 @@ import type { DrawingWeightsAskItemBlock } from '@/components/lego_blocks/hooks/
 export default function DrawingWeightsAskBlock({ asks, onAnswer }: { asks: DrawingWeightsAskItemBlock[]; onAnswer: (ask: DrawingWeightsAskItemBlock, yes: boolean) => void }) {
   if (!asks.length) return null
   return (
-    <div className="flex flex-col gap-2 border-b border-border bg-card px-4 py-2 text-sm text-foreground" role="region" aria-label="This drawing asks for a model">
+    <div className="flex flex-col gap-2 border-b border-border bg-card px-4 py-2 text-reading leading-5 text-foreground" role="region" aria-label="This drawing asks for a model">
       {asks.map((a) => (
         <div key={a.name} className="flex flex-wrap items-center gap-3">
           <span className="min-w-0 flex-1">

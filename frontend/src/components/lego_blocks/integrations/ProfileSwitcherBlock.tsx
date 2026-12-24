@@ -115,7 +115,7 @@ export function ProfileSwitcherBlock() {
           gap={10}
           width={240}
           layer={80}
-          className="rounded-xl p-1.5 text-sm"
+          className="rounded-xl p-1.5 text-reading leading-5"
         >
           <p className="px-2 pb-1 pt-1.5 text-caption font-semibold text-muted-foreground">
             Profiles

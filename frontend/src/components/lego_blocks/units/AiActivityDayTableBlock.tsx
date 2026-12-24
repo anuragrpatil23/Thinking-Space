@@ -276,7 +276,7 @@ export default function AiActivityDayTableBlock({
       onClick={() => manualSessionsEnabled && setManualModal({ mode: 'create' })}
       disabled={!manualSessionsEnabled}
       className={cn(
-        'inline-flex w-full items-center gap-1.5 px-3 py-2 [@media(pointer:coarse)]:min-h-11 text-left text-xs transition-colors',
+        'inline-flex w-full items-center gap-1.5 px-3 py-2 [@media(pointer:coarse)]:min-h-11 text-left text-label leading-4 transition-colors',
         'outline-none focus-visible:bg-foreground/[0.04]',
         manualSessionsEnabled
           ? 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground'
@@ -300,7 +300,7 @@ export default function AiActivityDayTableBlock({
         <div>
           <h4
             className={cn(
-              'text-sm text-foreground',
+              'text-reading leading-5 text-foreground',
               // A host-supplied heading is a caption under the host's own
               // title, so it does not get a title's weight.
               heading ? 'font-normal' : 'font-semibold',
@@ -323,7 +323,7 @@ export default function AiActivityDayTableBlock({
         </div>
       </div>
       {sorted.length === 0 ? (
-        <div className="overflow-hidden rounded-lg border border-border/40 bg-card/40 text-xs text-muted-foreground">
+        <div className="overflow-hidden rounded-lg border border-border/40 bg-card/40 text-label leading-4 text-muted-foreground">
           <div className="py-1.5">
             <StateLineBlock kind={loading ? 'waiting' : 'empty'}>{loading ? 'Reading the sessions' : 'No sessions on this day.'}</StateLineBlock>
           </div>
@@ -343,7 +343,7 @@ export default function AiActivityDayTableBlock({
               the table past its container — long topics wrap inside the row
               instead of running off the right edge. */}
           <table
-            className={cn('w-full text-xs', stacked && 'block')}
+            className={cn('w-full text-label leading-4', stacked && 'block')}
             style={stacked ? undefined : { tableLayout: 'fixed', minWidth: 600 }}
           >
             {/* Explicit column widths so the Topic column takes the remaining

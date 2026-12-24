@@ -163,7 +163,7 @@ export default function MoodPickerBlock({
           }}
           placeholder="How do you feel?"
           aria-label="Search feelings"
-          className="h-8 w-full pl-8 pr-2.5 text-xs"
+          className="h-8 w-full pl-8 pr-2.5 text-label leading-4"
         />
         </div>
       </div>
@@ -220,7 +220,7 @@ export default function MoodPickerBlock({
       {/* --- the list --- */}
       <div className="min-h-0 flex-1 overflow-auto px-1.5 pb-1.5">
         {visible.length === 0 ? (
-          <div className="px-2 py-8 text-center text-xs text-muted-foreground">
+          <div className="px-2 py-8 text-center text-label leading-4 text-muted-foreground">
             Nothing matches “{query.trim()}”.
           </div>
         ) : visible.map((item) => {
@@ -260,7 +260,7 @@ export default function MoodPickerBlock({
                   justPicked === item.label && 'ltm-bubble-pop',
                 )}
               />
-              <span className="truncate text-xs font-medium text-foreground">{item.label}</span>
+              <span className="truncate text-label leading-4 font-medium text-foreground">{item.label}</span>
               {/* The definition is the reason this is a list rather than a grid
                   of identical circles — dimmed so it reads as support, never
                   competing with the word itself. */}

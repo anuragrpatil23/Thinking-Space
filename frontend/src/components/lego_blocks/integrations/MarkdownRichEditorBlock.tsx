@@ -1418,7 +1418,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
             onClick={onClick}
             title={label}
             aria-label={label}
-            className={cn('inline-flex w-full items-center justify-start gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground', isOpen && 'bg-muted text-foreground')}
+            className={cn('inline-flex w-full items-center justify-start gap-2.5 rounded-lg px-3 py-2 text-reading leading-5 font-medium text-muted-foreground hover:bg-muted hover:text-foreground', isOpen && 'bg-muted text-foreground')}
           >
             <Icon className="h-3.5 w-3.5 shrink-0" />
             {name}
@@ -1484,25 +1484,25 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
                   value={selectedProvider}
                   onChange={event => setSelectedProvider(event.target.value as AiProvider)}
                   disabled={aiSelectionLoading || aiAssistDisabled}
-                  className="h-6 max-w-[12rem] text-xs [field-sizing:content] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:text-base"
+                  className="h-6 max-w-[12rem] text-label leading-4 [field-sizing:content] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:text-lead [@media(pointer:coarse)]:leading-6"
                 >
                   {providerOptions.map(({ provider, label, available }) => <option key={provider} value={provider} disabled={!available}>{label}</option>)}
                 </NativeSelectBlock>
-                <span className="text-xs text-foreground">/</span>
-                <span className="max-w-[12rem] truncate text-xs text-foreground">{selectedModel}</span>
+                <span className="text-label leading-4 text-foreground">/</span>
+                <span className="max-w-[12rem] truncate text-label leading-4 text-foreground">{selectedModel}</span>
               </div>
             ) : (
-              <span className="text-xs text-foreground">No AI provider</span>
+              <span className="text-label leading-4 text-foreground">No AI provider</span>
             )}
             <span className={cn(
-              'text-xs',
+              'text-label leading-4',
               aiStateBusy ? 'text-warning' : 'text-muted-foreground',
             )}>
               {`State: ${aiStateLabel}`}
             </span>
             {showThinkToggle && (
               <label className="ml-auto inline-flex items-center gap-1.5">
-                <span className="text-xs text-muted-foreground">Think</span>
+                <span className="text-label leading-4 text-muted-foreground">Think</span>
                 <Switch
                   checked={!!thinkEnabled}
                   onCheckedChange={(checked) => setThinkEnabled(checked)}
@@ -1532,14 +1532,14 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
             <>
               <div className="h-px bg-border/50" />
               <div className="flex items-center justify-between gap-3">
-                <div className="text-sm font-medium text-foreground">
+                <div className="text-reading leading-5 font-medium text-foreground">
                   AI suggested related thoughts
                 </div>
                 <Button type="button" variant="outline" onClick={() => setRelatedThoughtsOpen((prev) => !prev)}>
                   {relatedThoughtsOpen ? 'Hide related thoughts' : 'Show related thoughts'}
                 </Button>
               </div>
-              <div className="text-xs text-muted-foreground">
+              <div className="text-label leading-4 text-muted-foreground">
                 Notes that share words with what you are writing.
               </div>
               {relatedThoughtsOpen && (
@@ -1580,7 +1580,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
             helperText={aiAssistHelperText}
             inlineReviewActionsSlot={inlineDiffRender ? (
               <div className="rounded-md border border-border/60 bg-background px-3 py-2">
-                <div className="text-xs text-muted-foreground">
+                <div className="text-label leading-4 text-muted-foreground">
                   Inline review active in editor:
                   {' '}
                   <span className="text-foreground">pending {inlineDiffRender.summary.pending}</span>

@@ -7,7 +7,7 @@ export const railItemShapeBlock = (labelsShown: boolean): string => (labelsShown
  * A name as at most two lines, split where it splits by itself ("si-research" is "si" over
  * "research", "New note" is "New" over "note"), never inside a word. One line when it fits.
  */
-export function railLabelLinesBlock(text: string, fits = 9): string[] {
+export function railLabelLinesBlock(text: string, fits = 7): string[] {
   const clean = text.trim()
   if (clean.length <= fits) return [clean]
   const parts = clean.split(/[\s_-]+/).filter(Boolean)
@@ -25,7 +25,7 @@ export function railLabelLinesBlock(text: string, fits = 9): string[] {
 /** The name under a rail icon: one or two lines, never wider than the rail; a word too long ends in "…". */
 export function RailLabelBlock({ text }: { text: string }) {
   return (
-    <span className="flex w-full flex-col items-center text-center text-nano leading-tight">
+    <span className="flex w-full flex-col items-center text-center text-micro leading-tight">
       {railLabelLinesBlock(text).map((line, index) => <span key={index} className="block w-full truncate">{line}</span>)}
     </span>
   )

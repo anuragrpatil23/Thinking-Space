@@ -237,7 +237,7 @@ function buildSpec(s: FormState, originalCreatedAt?: string): ScheduleSpecBlock 
   }
 }
 
-const FIELD_LABEL = 'text-xs font-medium text-muted-foreground mb-1'
+const FIELD_LABEL = 'text-label leading-4 font-medium text-muted-foreground mb-1'
 const INPUT_BASE = 'w-full px-2.5'
 
 /** A several-line box in INPUT_BASE's frame. Enter is a new line. */
@@ -384,7 +384,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
 
   return (
     <div className="space-y-6">
-      <p className="text-xs text-muted-foreground">
+      <p className="text-label leading-4 text-muted-foreground">
         Label: <code className="font-mono">{previewLabel}</code>
       </p>
 
@@ -425,7 +425,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
             rows={2}
           />
         </div>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-reading leading-5">
           <Switch
             checked={state.enabled}
             onCheckedChange={(checked) => setState((s) => ({ ...s, enabled: checked }))}
@@ -437,7 +437,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
       {/* ── Schedule trigger ── */}
       <section className={cn(panelClassBlock(), 'space-y-3 p-4')}>
         <HeadingBlock level="group">Schedule</HeadingBlock>
-        <div className="flex flex-wrap gap-4 text-sm">
+        <div className="flex flex-wrap gap-4 text-reading leading-5">
           <label className="flex items-center gap-1.5">
             <InputBlock
               type="radio"
@@ -542,7 +542,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
           </div>
         ) : (
           <div className="space-y-3">
-            <p className="text-xs text-muted-foreground">
+            <p className="text-label leading-4 text-muted-foreground">
               Window jobs spawn the command at start time and SIGTERM it at stop time.
               Suitable for long-running processes that should only run during a daily window.
             </p>
@@ -598,7 +598,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
       {/* ── Execution ── */}
       <section className={cn(panelClassBlock(), 'space-y-3 p-4')}>
         <HeadingBlock level="group">Execution</HeadingBlock>
-        <div className="flex gap-4 text-sm">
+        <div className="flex gap-4 text-reading leading-5">
           <label className="flex items-center gap-1.5">
             <InputBlock
               type="radio"
@@ -631,7 +631,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
             <div>
               <div className={FIELD_LABEL}>Arguments (one per line)</div>
               <ScheduleTextAreaBlock
-                className="font-mono text-xs"
+                className="font-mono text-label leading-4"
                 value={state.shellArgsText}
                 onChange={(next) => setState((s) => ({ ...s, shellArgsText: next }))}
                 ariaLabel="Arguments (one per line)"
@@ -715,7 +715,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
                 />
               </div>
             </div>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex items-center gap-2 text-reading leading-5">
               <Switch
                 checked={state.ccSkipPermissions}
                 onCheckedChange={(checked) => setState((s) => ({ ...s, ccSkipPermissions: checked }))}
