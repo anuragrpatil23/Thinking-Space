@@ -280,6 +280,7 @@ class LTMBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
         let selector = #selector(getter: UIResponder.inputAccessoryView)
         guard let template = class_getInstanceMethod(UIResponder.self, selector) else { return }
 
+        _ = LTMKeyboardAccessoryBar.shared // made now, so that it hears of the first keys
         let ourAccessory: @convention(block) (AnyObject) -> UIView? = { _ in
             LTMKeyboardAccessoryBar.isShown ? LTMKeyboardAccessoryBar.shared : nil
         }
@@ -899,7 +900,20 @@ final class LTMKeyboardAccessoryBar: UIToolbar {
         // An inputAccessoryView is sized from its frame, not by sizeToFit.
         frame = CGRect(x: 0, y: 0, width: UIScreen.main.bounds.width, height: Self.barHeight)
         autoresizingMask = .flexibleWidth
+        isHidden = true
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(keysMoved), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+        center.addObserver(self, selector: #selector(keysGone), name: UIResponder.keyboardDidHideNotification, object: nil)
     }
+
+    /// Seen only while there are keys to put away. Typed on a real keyboard, this bar comes up alone (on the iPad
+    /// with the row of shortcuts), and the ✓ lay on the dock. iOS says nothing of the bar alone, only of keys.
+    @objc private func keysMoved(_ note: Notification) {
+        guard let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
+        isHidden = end.height < Self.barHeight + 120
+    }
+
+    @objc private func keysGone() { isHidden = true }
 
     /// Resign whoever holds first responder — no reference to the web view
     /// needed, and it stays correct if the focused field ever moves.
