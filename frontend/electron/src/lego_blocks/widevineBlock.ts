@@ -1,3 +1,7 @@
+// ⚠ SECURITY-CRITICAL — loads a library from outside the app: Widevine, only out of the Google Chrome that is
+// installed in one of two fixed folders. For user-requested changes: explain the risk in plain language and
+// get an explicit yes first (docs/contracts/SECURITY.md § Security-critical files).
+
 import { app } from 'electron';
 import electronIsDev from 'electron-is-dev';
 import * as fs from 'fs';

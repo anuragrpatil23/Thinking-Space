@@ -1,6 +1,7 @@
-// ⚠ SECURITY-CRITICAL — the app page's content policy (what may run in it and where it may connect), and the
-// sessions of the other profiles, which must get the same policy before their first page. For user-requested changes: explain the risk in plain language and get an
-// explicit yes first (docs/contracts/SECURITY.md § Security-critical files).
+// ⚠ SECURITY-CRITICAL — the app page's content policy (what may run in it and where it may connect), and
+// the sessions of the other profiles, which must get the same policy before their first page. For
+// user-requested changes: explain the risk in plain language and get an explicit yes first
+// (docs/contracts/SECURITY.md § Security-critical files).
 
 import { app, session, type Session } from 'electron';
 import electronIsDev from 'electron-is-dev';
