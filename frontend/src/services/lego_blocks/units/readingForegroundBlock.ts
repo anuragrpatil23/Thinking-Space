@@ -8,7 +8,7 @@
 // mounted reader sees every one of them.
 //
 // That is not hypothetical. MarkdownViewerOrch is a global provider mounted in
-// main.tsx and opened from the backlog, the vault graph, ClickablePathBlock and
+// main.tsx and opened from the backlog, the vault graph and
 // the todo panel. It renders as a fixed overlay above whatever route is
 // showing, and the workspace document underneath still has `active` true — it
 // has no idea it was covered. Without an arbiter, opening a wikilink over an
