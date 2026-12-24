@@ -46,6 +46,7 @@ import {
   type VaultSyncOptions,
 } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
 import { extractLinksFromContentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
+import { walkVaultFoldersBlock } from '@/services/lego_blocks/integrations/walkVaultFoldersBlock'
 import { keepWalkedNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
 import { startActivity } from '@/services/lego_blocks/units/backgroundActivityBlock'
 import {
@@ -78,11 +79,26 @@ export function isVaultIndexTrusted(): boolean {
 // the last visit left it.
 let listedThisVisit = false
 
-/** Every note as the index has it, or null before this visit's first sync has listed the vault. */
+/**
+ * Every note in the vault, or null before this visit's first sync has listed it. From the index, but
+ * for the folders kept out of it: those are looked through. Only the desktop does that; on the phone
+ * and in the browser no walk goes into them either.
+ */
 export async function listSyncedNotesOrch(): Promise<VaultEntry[] | null> {
   if (!listedThisVisit || !isVaultIndexTrusted()) return null
-  const records = await getVaultFileIndexRecords()
-  return records.map(({ path, mtime, size, ctime = mtime }) => ({ path, mtime, size, ctime }))
+  const fs = getVaultFS()
+  const excluded = getSyncExcludedPathPrefixes()
+  const [records, kept] = await Promise.all([
+    getVaultFileIndexRecords(),
+    fs.walkFolder ? walkVaultFoldersBlock(fs, excluded.map(folder => `${folder}/`)) : [],
+  ])
+  const notes = records.filter(({ path }) => !isPathSyncExcluded(path, excluded))
+  return [...notes.map(({ path, mtime, size, ctime = mtime }) => ({ path, mtime, size, ctime })), ...kept]
+}
+
+/** The path of every note, those in folders kept out of the index too. */
+export async function listAllNotePathsOrch(): Promise<string[]> {
+  return ((await listSyncedNotesOrch()) ?? await getVaultFS().walkVault(['.md'])).map(note => note.path)
 }
 
 function setVaultIndexTrustMarker(trusted: boolean): void {
