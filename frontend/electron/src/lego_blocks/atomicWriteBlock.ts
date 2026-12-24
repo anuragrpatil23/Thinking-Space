@@ -15,6 +15,7 @@
  * same directory as its target, never in os.tmpdir().
  */
 
+import * as fs from 'fs';
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 
@@ -126,7 +127,7 @@ async function writeAtomicBlock(
   targetFullPath: string,
   data: string | Uint8Array,
   encoding: BufferEncoding | null,
-  newFileMode?: number,
+  givenMode?: number,
 ): Promise<void> {
   const resolvedTarget = await resolveWriteTargetBlock(targetFullPath);
   const dir = path.dirname(resolvedTarget);
@@ -139,12 +140,12 @@ async function writeAtomicBlock(
     await sweepAtomicTempsBlock(dir);
   }
 
-  const mode = await existingModeBlock(resolvedTarget);
+  const mode = givenMode ?? await existingModeBlock(resolvedTarget);
   const tempPath = atomicTempPathBlock(resolvedTarget);
 
   let handle: fsPromises.FileHandle | null = null;
   try {
-    handle = await fsPromises.open(tempPath, 'wx', newFileMode);
+    handle = await fsPromises.open(tempPath, 'wx', givenMode);
     if (typeof data === 'string') {
       await handle.writeFile(data, encoding ?? 'utf-8');
     } else {
@@ -169,23 +170,68 @@ async function writeAtomicBlock(
 }
 
 /** Atomically write text. Replaces `fsPromises.writeFile(full, data, 'utf-8')`.
- *  `newFileMode` is for a file that is not there yet: it has it from its first
- *  moment, where a chmod afterwards could find the file already taken away. */
+ *  With a `mode` the file has it from its first moment, also one that had
+ *  another; without, a file that is there keeps its own. */
 export async function atomicWriteFileBlock(
   targetFullPath: string,
   data: string,
   encoding: BufferEncoding = 'utf-8',
-  newFileMode?: number,
+  mode?: number,
 ): Promise<void> {
-  await writeAtomicBlock(targetFullPath, data, encoding, newFileMode);
+  await writeAtomicBlock(targetFullPath, data, encoding, mode);
 }
 
 /** Atomically write bytes. Replaces `fsPromises.writeFile(full, bytes)`. */
 export async function atomicWriteBytesBlock(
   targetFullPath: string,
   data: Uint8Array,
+  mode?: number,
 ): Promise<void> {
-  await writeAtomicBlock(targetFullPath, data, null);
+  await writeAtomicBlock(targetFullPath, data, null, mode);
+}
+
+/** The same write, step for step, for code that cannot wait: small files only
+ *  (settings, a schedule, a script), since nothing else runs meanwhile. */
+export function atomicWriteFileSyncBlock(targetFullPath: string, data: string | Uint8Array, mode?: number): void {
+  let target = targetFullPath;
+  try {
+    if (fs.lstatSync(target).isSymbolicLink()) target = fs.realpathSync(target);
+  } catch {
+    // Not there yet.
+  }
+  const dir = path.dirname(target);
+  fs.mkdirSync(dir, { recursive: true });
+  if (!sweptDirsBlock.has(dir)) {
+    sweptDirsBlock.add(dir);
+    void sweepAtomicTempsBlock(dir);
+  }
+  let finalMode = mode;
+  try {
+    finalMode ??= fs.statSync(target).mode & 0o777;
+  } catch {
+    // A new file, with the mode a new file gets.
+  }
+  const tempPath = atomicTempPathBlock(target);
+  let fd: number | null = null;
+  try {
+    fd = fs.openSync(tempPath, 'wx', mode);
+    fs.writeFileSync(fd, data);
+    fs.fsyncSync(fd);
+    fs.closeSync(fd);
+    fd = null;
+    if (finalMode !== undefined) fs.chmodSync(tempPath, finalMode);
+    fs.renameSync(tempPath, target);
+  } catch (err) {
+    try { if (fd !== null) fs.closeSync(fd); } catch { /* closed already */ }
+    try { fs.unlinkSync(tempPath); } catch { /* was never made */ }
+    throw err;
+  }
+  try {
+    const folder = fs.openSync(dir, 'r');
+    try { fs.fsyncSync(folder); } finally { fs.closeSync(folder); }
+  } catch {
+    // As in syncDirectoryBlock: not every filesystem allows it.
+  }
 }
 
 /** The temp's name carries the process that made it. While that one runs (the

@@ -123,6 +123,25 @@ export function formatPlanUsagePctBlock(pct: number): string {
   return `${Math.round(pct)}%`
 }
 
+/** About how wide a character of a week's label is, at the chart's 10 px. */
+const WEEK_LABEL_CHAR_PX = 6
+
+/**
+ * What to print over each week's band, so that no label runs into the next one's or into the axis:
+ * the words when every band has room for them, else the figure alone, and nothing over a band too
+ * narrow for that. One wording for the whole chart. `pct` is null for a week with nothing to say.
+ */
+export function planUsageWeekLabelsBlock(bands: ReadonlyArray<{ pct: number | null; widthPx: number }>): Array<string | null> {
+  const fits = (label: string, widthPx: number) => label.length * WEEK_LABEL_CHAR_PX <= widthPx
+  const words = (pct: number) => `${formatPlanUsagePctBlock(pct)} this week`
+  const roomForWords = bands.every(({ pct, widthPx }) => pct === null || fits(words(pct), widthPx))
+  return bands.map(({ pct, widthPx }) => {
+    if (pct === null) return null
+    const label = roomForWords ? words(pct) : formatPlanUsagePctBlock(pct)
+    return fits(label, widthPx) ? label : null
+  })
+}
+
 /** One weekly window of a provider, and how much of its limit was used in it. */
 export interface PlanUsageWeekBlock {
   /** Epoch seconds the window opened (its reset, less seven days). */

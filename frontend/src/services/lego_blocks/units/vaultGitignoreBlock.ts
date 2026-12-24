@@ -7,6 +7,7 @@
 
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 
 const GITIGNORE_PATH = '.gitignore'
 const BEGIN_MARKER = '# BEGIN Thinking Space managed exclusions'
@@ -119,14 +120,8 @@ export async function setManagedVaultGitignorePrefixes(
   }))
   const normalized = dedupePrefixes([...APP_MANAGED_GITIGNORE_BASELINE, ...prefixes.filter((_, i) => !own[i])])
 
-  let existing = ''
-  try {
-    if (await fs.exists(GITIGNORE_PATH)) {
-      existing = await fs.read(GITIGNORE_PATH)
-    }
-  } catch {
-    existing = ''
-  }
+  // Throws when it is there and cannot be read: the person's own lines are in it.
+  const existing = await readIfThereBlock(fs, GITIGNORE_PATH) ?? ''
 
   const stripped = stripExistingManagedBlock(existing)
   const managedBlock = buildManagedBlock(normalized)

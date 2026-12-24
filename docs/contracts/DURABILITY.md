@@ -13,6 +13,7 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 ## Writing a file
 
 - Write to a dot-prefixed temp in the same directory, `fsync` it, rename it over the target, then `fsync` the directory where that is allowed (`atomicWriteBlock.ts`).
+- Every file the app writes goes that way, never through a rename by hand: `atomicWriteFileSyncBlock` where code cannot wait. A small JSON file is read with `readJsonToChangeSyncBlock` before a change. A new store is one line in `tests/writersCutOff.test.ts`.
 - Preserve the target's mode, and write through symlinks, never replacing them.
 - Sweep stale temps per directory, on the first write into it, never as a startup walk; leave the temp of a process that still runs.
 - Every backend needs its own answer: Electron, Capacitor, OPFS. On the phone the old file is moved aside, never deleted first.

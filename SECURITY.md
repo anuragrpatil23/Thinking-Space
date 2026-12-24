@@ -47,9 +47,9 @@ network, credentials) live behind vetted IPC handlers in the main process.
   set of authorized roots (the folder you picked / persisted) and rejects path
   traversal. The app will not read or write outside the vault you selected.
 - **What is explicitly out of scope of the trust boundary:** content you place
-  in your own vault. Extensions you install under `.extensions/`, notes, and
-  local files are run/opened with your privileges by your action — treat vault
-  contents you didn't author with the same caution as any file you'd open.
+  in your own vault. Notes and local files are run/opened with your privileges
+  by your action — treat vault contents you didn't author with the same caution
+  as any file you'd open.
 - **Secrets** (e.g. Webull API keys) are stored via the OS keychain through
   Electron `safeStorage`, not in plaintext. AI provider tokens are read from the
   standard CLI locations you already authorized (`~/.claude`, `~/.codex`).
@@ -75,10 +75,6 @@ These are contracts, not aspirations — see `CLAUDE.md` / `docs/contracts/SECUR
 - **Webviews are sandboxed:** third-party pages run in a separate session with a
   minimal permission allowlist (media/clipboard/fullscreen); camera, microphone,
   and geolocation are denied.
-- **Extensions run sandboxed:** local extension code executes in a restricted
-  `vm` context (no `require`/`process`/`child_process`, code-generation
-  disabled, size and time limits) and can only reach capabilities its declared
-  permissions grant.
 
 ## Release integrity
 

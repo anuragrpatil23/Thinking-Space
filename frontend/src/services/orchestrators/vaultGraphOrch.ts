@@ -10,7 +10,6 @@
 import { getVaultFS, type VaultEntry, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { getAllLinks } from '@/services/lego_blocks/integrations/dbBlock'
 import { listSyncedNotesOrch } from '@/services/orchestrators/vaultSyncOrch'
-import { getSyncExcludedPathPrefixes, isPathSyncExcluded } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 import { loadAiActivity } from '@/services/lego_blocks/integrations/aiActivityCacheBlock'
 import { loadGitFileBirthsBlock } from '@/services/lego_blocks/units/gitFileBirthBlock'
 import {
@@ -79,10 +78,7 @@ async function loadCodeLinks(
 async function listGraphFiles(fs: VaultFS, force: boolean): Promise<VaultEntry[]> {
   const notes = force ? null : await listSyncedNotesOrch().catch(() => null)
   if (notes) return [...notes, ...await fs.walkVault(CODE_GRAPH_NODE_EXTENSIONS)]
-  const excluded = getSyncExcludedPathPrefixes()
-  // A note in a folder kept out of the index has no links there and is not in the list above either.
-  return (await fs.walkVault(['.md', ...CODE_GRAPH_NODE_EXTENSIONS]))
-    .filter(entry => !entry.path.endsWith('.md') || !isPathSyncExcluded(entry.path, excluded))
+  return fs.walkVault(['.md', ...CODE_GRAPH_NODE_EXTENSIONS])
 }
 
 async function performLoad(force: boolean): Promise<VaultGraphData> {

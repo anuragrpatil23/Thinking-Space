@@ -182,20 +182,6 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock, SystemApiB
     }
     apiBaseUrl?: string
   }): Promise<unknown>
-  extensionRuntimeInvoke(payload: {
-    vaultRoot: string
-    extensionId: string
-    extensionRegistryKey: string
-    extensionPermissions: string[]
-    runtimeEntry: string
-    runtimeHandler: string
-    actionId: string
-    input: Record<string, unknown>
-    context?: Record<string, unknown>
-    actor?: { kind: 'human' | 'agent' | 'system'; id?: string }
-    requestId?: string
-    dryRun?: boolean
-  }): Promise<unknown>
   selectVaultFolder(): Promise<string | null>
   tabSecretStatus?(tab: string, name: string): Promise<{ saved: boolean; hint: string; host: string }>
   tabSecretSave?(tab: string, name: string, value: string, host: string): Promise<{ saved: boolean; hint: string; host: string }>

@@ -8,16 +8,12 @@
 // request; it never gets the value. A request names the place the secret goes
 // with the text `{{secret}}` in a header or in the address's query.
 //
-// Same shape as githubTokenStoreBlock.ts: one encrypted JSON envelope in
-// userData, written atomically with mode 0600, unreadable ciphertext treated
-// as empty so the next save replaces it.
+// The file itself, and what happens when it cannot be read: encryptedStoreBlock.ts.
 
-import { app, safeStorage } from 'electron';
-import * as fsPromises from 'fs/promises';
 import * as https from 'https';
-import * as path from 'path';
+import { createEncryptedStoreBlock } from './encryptedStoreBlock';
 
-const STORE_RELATIVE_PATH = path.join('secure-storage', 'tab-secrets.v1.json');
+const store = createEncryptedStoreBlock<{ secrets: Record<string, StoredTabSecret> }>('tab-secrets.v1.json', 'keys saved for your tabs');
 const SECRET_PLACEHOLDER = '{{secret}}';
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -46,8 +42,6 @@ export interface TabSecretRequestBlock {
   body?: unknown;
 }
 
-const storePath = () => path.join(app.getPath('userData'), STORE_RELATIVE_PATH);
-
 /** A tab id or a secret's name: lowercase words joined by dashes. */
 export function isTabSecretIdBlock(value: unknown): value is string {
   return typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(value);
@@ -71,44 +65,19 @@ function secretKey(tab: unknown, name: unknown): string {
   return `${tab}/${name}`;
 }
 
-async function readAll(): Promise<Record<string, StoredTabSecret>> {
-  if (!safeStorage.isEncryptionAvailable()) return {};
-  let raw: string;
-  try {
-    raw = await fsPromises.readFile(storePath(), 'utf-8');
-  } catch {
-    return {};
-  }
-  try {
-    const envelope = JSON.parse(raw) as { version?: unknown; ciphertextBase64?: unknown };
-    if (envelope.version !== 1 || typeof envelope.ciphertextBase64 !== 'string') return {};
-    const state = JSON.parse(safeStorage.decryptString(Buffer.from(envelope.ciphertextBase64, 'base64'))) as { secrets?: unknown };
-    const out: Record<string, StoredTabSecret> = {};
-    if (!state.secrets || typeof state.secrets !== 'object') return out;
-    for (const [key, entry] of Object.entries(state.secrets as Record<string, Partial<StoredTabSecret>>)) {
-      if (isTabSecretValueBlock(entry?.value) && isTabSecretHostBlock(entry?.host)) {
-        out[key] = { value: entry.value, host: entry.host, updatedAt: String(entry.updatedAt ?? '') };
-      }
+function usableSecrets(state: { secrets?: unknown } | null): Record<string, StoredTabSecret> {
+  const out: Record<string, StoredTabSecret> = {};
+  if (!state?.secrets || typeof state.secrets !== 'object') return out;
+  for (const [key, entry] of Object.entries(state.secrets as Record<string, Partial<StoredTabSecret>>)) {
+    if (isTabSecretValueBlock(entry?.value) && isTabSecretHostBlock(entry?.host)) {
+      out[key] = { value: entry.value, host: entry.host, updatedAt: String(entry.updatedAt ?? '') };
     }
-    return out;
-  } catch (error) {
-    console.warn('[tab-secrets] secure store unreadable, resetting on next save:', error instanceof Error ? error.message : 'unknown');
-    return {};
   }
-}
-
-async function writeAll(secrets: Record<string, StoredTabSecret>): Promise<void> {
-  if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure storage is unavailable on this device/runtime.');
-  const ciphertextBase64 = safeStorage.encryptString(JSON.stringify({ secrets })).toString('base64');
-  const file = storePath();
-  await fsPromises.mkdir(path.dirname(file), { recursive: true });
-  const temp = `${file}.${process.pid}.tmp`;
-  await fsPromises.writeFile(temp, JSON.stringify({ version: 1, ciphertextBase64 }), { encoding: 'utf-8', mode: 0o600 });
-  await fsPromises.rename(temp, file);
+  return out;
 }
 
 export async function readTabSecretStatusBlock(tab: unknown, name: unknown): Promise<TabSecretStatusBlock> {
-  const entry = (await readAll())[secretKey(tab, name)];
+  const entry = usableSecrets(await store.read())[secretKey(tab, name)];
   if (!entry) return { saved: false, hint: '', host: '' };
   return { saved: true, hint: entry.value.length >= 12 ? `…${entry.value.slice(-4)}` : '', host: entry.host };
 }
@@ -119,19 +88,16 @@ export async function saveTabSecretBlock(tab: unknown, name: unknown, value: unk
   const cleanHost = typeof host === 'string' ? host.trim().toLowerCase() : '';
   if (!isTabSecretValueBlock(trimmed)) throw new Error('That does not look like a key or token.');
   if (!isTabSecretHostBlock(cleanHost)) throw new Error('A secret needs the one site it is for, such as api.example.com.');
-  const all = await readAll();
-  all[key] = { value: trimmed, host: cleanHost, updatedAt: new Date().toISOString() };
-  await writeAll(all);
+  await store.change(now => ({ secrets: { ...usableSecrets(now), [key]: { value: trimmed, host: cleanHost, updatedAt: new Date().toISOString() } } }));
   return readTabSecretStatusBlock(tab, name);
 }
 
 export async function clearTabSecretBlock(tab: unknown, name: unknown): Promise<TabSecretStatusBlock> {
   const key = secretKey(tab, name);
-  const all = await readAll();
-  if (all[key]) {
-    delete all[key];
-    await writeAll(all);
-  }
+  await store.change((now) => {
+    const { [key]: gone, ...rest } = usableSecrets(now);
+    return gone ? { secrets: rest } : null;
+  });
   return { saved: false, hint: '', host: '' };
 }
 
@@ -183,7 +149,7 @@ export async function requestWithTabSecretBlock(
   input: TabSecretRequestBlock,
   assertPublicUrl: (url: string) => string,
 ): Promise<{ status: number; body: string }> {
-  const entry = (await readAll())[secretKey(input.tab, input.name)];
+  const entry = usableSecrets(await store.read())[secretKey(input.tab, input.name)];
   if (!entry) throw new Error('No secret is saved under that name.');
   const checked = checkTabSecretRequestBlock(input, entry.host);
   assertPublicUrl(checked.url.toString());
