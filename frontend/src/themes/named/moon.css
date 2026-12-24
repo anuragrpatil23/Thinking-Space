@@ -49,6 +49,9 @@
   /* Dark in both modes: tooltips, consoles */
   --ink: 228 42% 18%;
   --ink-foreground: 225 38% 96%;
+  /* How deep a project's name is by day, and how light by night (tones.css) */
+  --project-name-day: 0.49;
+  --project-name-night: 0.77;
   /* The main action, focus, what is on */
   --primary: 211 79% 43%;
   --primary-foreground: 0 0% 100%;
@@ -142,6 +145,9 @@
   /* Dark in both modes: tooltips, consoles */
   --ink: 226 40% 27.3%;
   --ink-foreground: 225 38% 96%;
+  /* How deep a project's name is by day, and how light by night (tones.css) */
+  --project-name-day: 0.49;
+  --project-name-night: 0.77;
   /* The main action, focus, what is on */
   --primary: 200 100% 68%;
   --primary-foreground: 221 57% 10%;

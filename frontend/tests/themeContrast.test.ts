@@ -554,8 +554,8 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     const shownAs = (vars: Vars, stroke: string, isNight: boolean): Rgb[] => {
       const [shade, end, bound, when] = isNight ? ['dark', 'white', 'max', 'night'] : ['light', 'black', 'min', 'day']
       const [, share] = new RegExp(`--project-${shade}\\) (\\d+)%, ${end}`).exec(css)!
-      const [, usual] = new RegExp(`oklch\\(from var\\(--project-${shade}\\) ${bound}\\(l, var\\(--project-name-${when}, ([\\d.]+)\\)\\) c h\\)`).exec(css)!
-      const limit = vars.get(`--project-name-${when}`) ?? usual
+      expect(css).toContain(`oklch(from var(--project-${shade}) ${bound}(l, var(--project-name-${when})) c h)`)
+      const limit = vars.get(`--project-name-${when}`)
       const own = stroke.match(/\d+/g)!.map(part => Number(part) / 255) as Rgb
       return [...relit(own, l => (isNight ? Math.max(l, Number(limit)) : Math.min(l, Number(limit)))), over(own, Number(share) / 100, isNight ? [1, 1, 1] : [0, 0, 0])]
     }
@@ -577,8 +577,7 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
       }
     }
     check(page, dark, ['--background', '--card', '--ground', '--paper', '--popover'])
-    const inWindow = dark ? [] : declared([`[data-ltm-theme='${theme}']:not(.dark) .ltm-window-part`])
-    check(new Map([...windowVars(page, theme, dark), ...inWindow]), dark || DARK_WINDOW_THEMES_BLOCK.has(theme as UIThemeId), ['--sidebar']) // no name stands on the frame
+    check(windowVars(page, theme, dark), dark || DARK_WINDOW_THEMES_BLOCK.has(theme as UIThemeId), ['--sidebar']) // no name stands on the frame
     setCachedProjectKeysBlock([])
     expect(low).toEqual([])
   })
