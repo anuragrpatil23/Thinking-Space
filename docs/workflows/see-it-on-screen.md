@@ -99,6 +99,7 @@ npm run look:app -- --pages kept        # main or preload changed, the pages did
 npm run look:app -- note quit           # only these checks
 npm run look:app -- --out /tmp/shots    # where the pictures go
 npm run look:app -- weigh places        # the app as a weak computer has it: start, page, places, use or rest
+npm run look:app -- weigh start --vault real --profile   # memory with years of notes and AI sessions, and who asked for it; keeps 4 GB in .cache/look-app
 npm run look:app -- weigh rest --sessions 30   # what it does while nobody touches it, by name: timers, frames, files, requests
 ```
 

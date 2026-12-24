@@ -83,7 +83,10 @@ for (const kind of ['setTimeout', 'setInterval']) {
   for (const name of ['request', 'fetch']) { const realCall = electron.net[name]; electron.net[name] = (...args) => { plus(counts.net, `main ${String(args[0]?.url ?? args[0]).slice(0, 120)}`); return realCall.apply(electron.net, args) } }
 }
 const handle = ipcMain.handle.bind(ipcMain)
-ipcMain.handle = (channel, listener) => handle(channel, (...args) => { const name = channel === 'vault:walk' ? `${channel} ${args[2]} ${args[3] ?? ''}`.trim().slice(0, 60) : channel; counts.ipc[name] = (counts.ipc[name] ?? 0) + 1; return listener(...args) })
+/** When the first piece of a transcript was asked for and the last one given, in ms since the process began. */
+const PIECES = 'nativeAiSessions:readPiece'
+const timed = async (read) => { const now = () => Math.round(Date.now() - counts.startedAt); counts.pieces ??= { from: now(), to: 0 }; const piece = await read(); counts.pieces.to = now(); return piece }
+ipcMain.handle = (channel, listener) => handle(channel, (...args) => { const name = channel === 'vault:walk' ? `${channel} ${args[2]} ${args[3] ?? ''}`.trim().slice(0, 60) : channel; counts.ipc[name] = (counts.ipc[name] ?? 0) + 1; if (channel === PIECES) return timed(() => listener(...args)); return listener(...args) })
 const programMs = Number(process.env.LOOK_APP_PROGRAM_MS ?? 0)
 const diskMs = Number(process.env.LOOK_APP_DISK_MS ?? 0)
 if (diskMs) {

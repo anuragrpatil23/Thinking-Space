@@ -3,7 +3,7 @@
 // programs main starts as slow as an old machine's. It says how long the start takes, how typing and
 // scrolling feel, what memory every process holds and what the app does when nobody touches it.
 //
-//   npm run look:app -- weigh [start | page | places | use | rest]... [--throttle 4] [--disk MS] [--program MS] [--rounds 4] [--places /,/settings] [--idle SECONDS] [--sessions N] [--out-file FILE] [--pages kept]
+//   npm run look:app -- weigh [start | page | places | use | rest]... [--throttle 4] [--disk MS] [--program MS] [--rounds 4] [--places /,/settings] [--idle SECONDS] [--sessions N] [--vault real] [--out-file FILE] [--pages kept]
 //
 //   start  the first start ever and an everyday one   page  a slow processor: load, scroll, type
 //   places what each place costs when nobody touches it: memory, and processor time in three seconds, what is moving
@@ -13,6 +13,9 @@
 //          what was asked of main, which files main touched and what went to the network. --sessions 14: as many
 //          Claude Code sessions at work meanwhile, their made-up transcripts (24 MB each) growing every second
 //
+//   --vault real   on a vault and transcripts of the size a real one reached (realVault.mjs; 4 GB in .cache/look-app while kept):
+//          `start` then also says each process's peak, and with --profile who asked for the memory
+//
 // The first run prepares a room (a minute and a half: the search index is written a minute after a
 // start); later runs begin there. Parts can run side by side, but take times from a run alone. Compare the counts between runs (requests of main, reads, programs): times move on a busy machine.
 /* global window, document, location, performance, requestAnimationFrame, PerformanceObserver, Event -- used in the page */
@@ -21,6 +24,8 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CACHE, FRONTEND, makeRoom } from './copy.mjs'
+import { touchBusy, writeRealVault } from './realVault.mjs'
+import { watchMaking, watchMemory } from './watchMemory.mjs'
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 const run = (file, args) => { try { return execFileSync(file, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) } catch (error) { return String(error.stdout ?? '') } }
@@ -117,15 +122,17 @@ function hidePage() {
 }
 
 /** A room where the app has been before: the notes are in the cache and the search index is written. */
-async function prepare(folder) {
-  const room = makeRoom({ size: 'lived' })
+async function prepare(folder, isReal) {
+  const room = makeRoom({ size: isReal ? 'small' : 'lived' })
   try {
+    if (isReal) writeRealVault(room)
     const { app } = await room.open()
     await app.firstWindow()
     const index = join(room.vault, '.thinking-space', 'search-index', 'manifest.json')
-    for (let i = 0; i < 240 && !existsSync(index); i++) await sleep(1000)
-    if (!existsSync(index)) throw new Error('the search index was not written in four minutes')
-    await sleep(3000)
+    const most = isReal ? 1200 : 240
+    for (let i = 0; i < most && !existsSync(index); i++) await sleep(1000)
+    if (!existsSync(index)) throw new Error(`the search index was not written in ${most / 60} minutes`)
+    await sleep(isReal ? 60_000 : 3000)
     await app.close().catch(() => undefined)
     await sleep(500)
     room.killAll()
@@ -176,27 +183,34 @@ function moving() {
 
 const PARTS = ['start', 'page', 'places', 'use', 'rest']
 
-export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, rounds = 4, idleSeconds, profile = false, places = null, outFile = null, sessions = 0 }) {
+export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, rounds = 4, idleSeconds, profile = false, places = null, outFile = null, sessions = 0, vault = 'lived' }) {
   const wanted = (part) => !parts.length || parts.includes(part)
   const unknown = parts.filter((part) => !PARTS.includes(part))
   if (unknown.length) throw new Error(`No such part: ${unknown.join(', ')}. There are: ${PARTS.join(', ')}`)
   const restSeconds = idleSeconds ?? 120
   idleSeconds ??= 15
   const slowness = { LOOK_APP_DISK_MS: String(disk), LOOK_APP_PROGRAM_MS: String(program) }
-  const lived = join(CACHE, `lived-${createHash('sha1').update(readFileSync(join(FRONTEND, 'scripts', 'look', 'fixtureVault.mjs'))).digest('hex').slice(0, 10)}`)
-  if (!existsSync(lived)) await prepare(lived)
+  const isReal = vault === 'real'
+  const maker = isReal ? join(FRONTEND, 'scripts', 'look-app', 'realVault.mjs') : join(FRONTEND, 'scripts', 'look', 'fixtureVault.mjs')
+  const lived = join(CACHE, `${vault}-${createHash('sha1').update(readFileSync(maker)).digest('hex').slice(0, 10)}`)
+  if (!existsSync(lived)) await prepare(lived, isReal)
   const room = makeRoom({ from: lived, env: slowness })
   // Three daily schedules, as a person may have: main asks launchd and pmset about them at the start.
   const schedules = join(room.home, 'Library', 'Application Support', 'thinking-space', 'state', 'schedules')
   mkdirSync(schedules, { recursive: true })
   for (const n of [1, 2, 3]) writeFileSync(join(schedules, `look-${n}.json`), JSON.stringify({ key: `look-${n}`, label: `look.job-${n}`, title: `Job ${n}`, enabled: true, managedBy: 'thinking-space', schedule: { kind: 'calendar', entries: [{ hour: 6 + n, minute: 0 }] }, execution: { kind: 'shell', command: '/bin/echo', args: [] } }))
+  if (isReal) touchBusy(room)
   const stopSessions = sessions ? busySessions(room, sessions) : () => undefined
-  const report = { throttle, disk, program, sessions }
+  const report = { throttle, disk, program, sessions, vault }
   const say = (name, value) => { report[name] = value; console.log(`${name}: ${JSON.stringify(value)}`) }
   try {
+    let memory = null
+    let making = null
     const open = async () => {
       const { app } = await room.open()
+      if (isReal && (wanted('start') || wanted('use'))) memory = watchMemory(app, room)
       const page = await app.firstWindow()
+      if (memory && profile) making = await watchMaking(await page.context().newCDPSession(page), { onlyHeld: !wanted('start') })
       page.setDefaultTimeout(60_000)
       await page.locator('a[href*="/settings"]').first().waitFor()
       return { app, page }
@@ -224,6 +238,13 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
     say('start, main (ms since the process began)', await counted(app).then(({ at, programs, programsBeforeWindow }) => ({ ...at, programs, programsBeforeWindow })))
     say('start, first words drawn (ms after the page began)', await page.evaluate(() => Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? -1)))
     say('start, quiet after ms', await quiet(app, page))
+    if (memory) {
+      await sleep(Math.max(0, 40_000 - await page.evaluate(() => performance.now())))
+      say('memory through the first 40 s', await memory.stop())
+      say('transcripts read (ms since the process began)', (await counted(app)).pieces ?? 'none')
+      say('longest tasks of the page (ms)', await page.evaluate(() => new Promise((done) => { new PerformanceObserver((list) => done(list.getEntries().map((each) => Math.round(each.duration)).sort((a, b) => b - a).slice(0, 5))).observe({ type: 'longtask', buffered: true }); setTimeout(() => done([]), 1000) })))
+      if (making) console.log(`who asked for it:\n  ${(await making()).join('\n  ')}`)
+    }
     say('start, asked of main', (await counted(app)).ipc)
     say('start, files main read', (await counted(app)).disk)
     say('memory after the start', await processes(app, room))
@@ -342,6 +363,9 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
     if (!wanted('use')) return
 
     // 5. An hour's worth of use, squeezed: every place, several notes, over and over.
+    await cdp.send('HeapProfiler.collectGarbage')
+    await sleep(3000)
+    say('memory before use, collected', await processes(app, room))
     for (let i = 0; i < rounds; i++) {
       for (let n = 0; n < 6; n++) { const at = i * 6 + n; await go(fileRoute(`Areas/${1 + (at % 10)} ${['Understanding', 'Pictures', 'Books', 'Letters', 'Research', 'Engineering', 'Journal', 'Travel', 'Music', 'Garden'][at % 10]}/${['Understanding', 'Pictures', 'Books', 'Letters', 'Research', 'Engineering', 'Journal', 'Travel', 'Music', 'Garden'][at % 10]} note ${1 + (at % 4)}.md`), 500) }
       await go(fileRoute('Files/A page.pdf'))
@@ -349,6 +373,7 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
       for (const place of ['/', '/thinking-organizer', '/reading', '/feed', '/vault-graph', '/settings', '/new-thought', '/']) await go(place)
     }
     await quiet(app, page)
+    if (memory && !wanted('start')) say('memory through all of it', await memory.stop())
     say(`memory after ${rounds} rounds of use`, await processes(app, room))
     say('memory after use, total MB', total(report[`memory after ${rounds} rounds of use`]))
     say('the page after use', Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.filter(({ name }) => ['JSHeapUsedSize', 'Nodes', 'JSEventListeners'].includes(name)).map(({ name, value }) => [name, name === 'JSHeapUsedSize' ? Math.round(value / 1e6) : value])))
@@ -358,6 +383,7 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
     await cdp.send('HeapProfiler.collectGarbage')
     await sleep(3000)
     say('memory after use, collected', await processes(app, room))
+    if (making && !wanted('start')) console.log(`who made what is still held:\n  ${(await making()).join('\n  ')}`)
 
     // 6. Nobody touches it: a minute in front, a minute hidden.
     await sleep(3000)
