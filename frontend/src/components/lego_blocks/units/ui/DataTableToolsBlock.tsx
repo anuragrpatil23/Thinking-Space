@@ -6,7 +6,7 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
-import { DataTableViewsBlock as ViewChoices } from '@/components/lego_blocks/units/ui/DataTableViewsBlock'
+import { DataTableViewsBlock as ViewChoices, type TableKeptViewsBlock } from '@/components/lego_blocks/units/ui/DataTableViewsBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import type { DataTableActionBlock, DataTableColumnBlock, DataTableViewsBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
@@ -21,13 +21,13 @@ export interface TableLookChoiceBlock { key: string; label: string; icon: Lucide
 
 /**
  * What stands over the shared table's card: two tabs that are part of it. The
- * left one says which rows: the page's one action and its views. The right one
+ * left one says which rows: the page's one action, its views and those the person kept. The right one
  * is how to see them: how many rows (or what the selected cells come to) and
  * how many columns, always together, then Filter, Group, Find, the looks (table, the page's
  * own, chart) and a menu; of all these only what the table has. Where it is
  * narrow, useTableBarRoomBlock says what gives way.
  */
-export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding, columns, onColumns, isColumnsOpen, filters, onFilter, isFilterOpen, group, onGroup, isGroupOpen, looks, look, onLook, isBare, views, action, menu }: {
+export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding, columns, onColumns, isColumnsOpen, filters, onFilter, isFilterOpen, group, onGroup, isGroupOpen, looks, look, onLook, isBare, views, kept, action, menu }: {
   count: ReactNode
   find: string
   onFind?: (words: string) => void
@@ -52,11 +52,12 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
   /** The table has no card for the tab to be part of. */
   isBare: boolean
   views?: DataTableViewsBlock
+  kept: TableKeptViewsBlock
   action?: DataTableActionBlock
   menu?: ContextMenuEntryBlock[]
 }) {
   const hasTab = Boolean(onFind || onColumns || onFilter || onGroup || looks || menu)
-  const hasLeft = Boolean(views || action)
+  const hasLeft = Boolean(views || kept.kept.length > 0 || action)
   const bar = useRef<HTMLDivElement>(null)
   useTableBarRoomBlock(bar, isFinding)
   const more = useRef<HTMLButtonElement>(null)
@@ -86,7 +87,7 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
               <span className={cn(action.icon && 'ltm-table-action-word')}>{action.label}</span>
             </Button>
           )}
-          {views && <ViewChoices views={views} />}
+          {(views || kept.kept.length > 0) && <ViewChoices views={views} own={kept} />}
         </div>
       )}
       {hasTab && (

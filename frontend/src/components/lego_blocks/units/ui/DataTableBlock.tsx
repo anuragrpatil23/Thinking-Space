@@ -13,6 +13,7 @@ import DataTableHeadingMenuBlock, { DataTableColumnsMenuBlock, tableSortWordsBlo
 import { DataTableRowBlock, type DataTableRowSpecBlock } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
 import { DataTableSelectionBlock,  type TableBlockPlaceBlock } from '@/components/lego_blocks/units/ui/DataTableSelectionBlock'
 import { DataTableSumBlock } from '@/components/lego_blocks/units/ui/DataTableSumBlock'
+import { DataTableViewNameBlock } from '@/components/lego_blocks/units/ui/DataTableViewNameBlock'
 import { DataTableLookBlock, DataTableToolsBlock } from '@/components/lego_blocks/units/ui/DataTableToolsBlock'
 import type { DataTableActionBlock, DataTableColumnBlock, DataTableEditBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock, DataTableSideBlock, DataTableViewsBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { useWheelScrollCaptureBlock } from '@/components/lego_blocks/hooks/shared/useWheelScrollCaptureBlock'
@@ -24,6 +25,7 @@ import { useTableChartBlock } from '@/components/lego_blocks/hooks/units/useTabl
 import { useTableEditsBlock } from '@/components/lego_blocks/hooks/units/useTableEditsBlock'
 import { useTableFiltersBlock } from '@/components/lego_blocks/hooks/units/useTableFiltersBlock'
 import { useTableGroupsBlock } from '@/components/lego_blocks/hooks/units/useTableGroupsBlock'
+import { useTableKeptViewsBlock } from '@/components/lego_blocks/hooks/units/useTableKeptViewsBlock'
 import { useTableLayoutBlock } from '@/components/lego_blocks/hooks/units/useTableLayoutBlock'
 import { useStayingHeadBlock } from '@/components/lego_blocks/hooks/units/useStayingHeadBlock'
 import { useTableRoomBlock } from '@/components/lego_blocks/hooks/units/useTableRoomBlock'
@@ -346,6 +348,7 @@ export function DataTableBlock<T>({
     isTotalRow,
   })
   const { sorted, filterColumns, reads } = view
+  const keptViews = useTableKeptViewsBlock({ enabled: layoutId !== false && filterable, view, views, layout, change, sort })
   // Every row, folded away or not; one that only says what others come to is none.
   const rowTotal = useMemo(() => (isTotalRow && !countsTotalRows ? view.all.filter(row => !isTotalRow(row)).length : view.all.length), [view.all, isTotalRow, countsTotalRows])
 
@@ -592,9 +595,11 @@ export function DataTableBlock<T>({
   }, [markEdges])
 
   const [isFinding, setIsFinding] = useState(false)
-  const [menu, setMenu] = useState<{ kind: 'heading' | 'columns' | 'filter' | 'group'; key: string; anchor: Element } | null>(null)
+  const [menu, setMenu] = useState<{ kind: 'heading' | 'columns' | 'filter' | 'group' | 'name'; key: string; anchor: Element } | null>(null)
   const [cellMenu, setCellMenu] = useState<{ x: number; y: number; line: number; column: number } | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
+  // A menu closes once something in it is picked: not when that was to ask for a name in its place.
+  const closePicked = useCallback(() => setMenu(now => (now?.kind === 'name' ? now : null)), [])
   const menuAnchor = useMemo(() => ({ current: menu?.anchor as HTMLElement | null }), [menu?.anchor])
   const closeCellMenu = useCallback(() => setCellMenu(null), [])
   const menuColumn = menu?.kind === 'heading' ? shown.find(column => column.key === menu.key) : undefined
@@ -603,7 +608,7 @@ export function DataTableBlock<T>({
   const menuPart = menu?.kind === 'heading' || menu?.kind === 'filter' ? tableFilters.partOf(menu.key) : undefined
 
   const isEmpty = rows.length === 0 && Boolean(empty)
-  const hasLeft = Boolean(views || action)
+  const hasLeft = Boolean(views || action || keptViews.kept.length > 0)
   if (isEmpty && !hasLeft && !ownEntries) return <>{empty}</>
 
   const width = isCards ? 1 : shown.length + (rowActions ? 1 : 0)
@@ -753,6 +758,7 @@ export function DataTableBlock<T>({
   const groupEntries: ContextMenuEntryBlock[] = [...grouping.entries(pickGroup), ...(grouped && grouping.folds ? [
     { key: '#line', kind: 'separator' as const }, { key: '#fold', label: 'Fold all', onClick: () => foldAll(false) }, { key: '#unfold', label: 'Unfold all', onClick: () => foldAll(true) },
   ] : [])]
+  if (hasTools && keptViews.canKeep && menu) groupEntries.push({ key: '#line-keep', kind: 'separator' }, { key: '#keep', label: 'Keep as a view…', onClick: () => setMenu({ kind: 'name', key: '', anchor: menu.anchor }) })
   const hasTab = hasTools || hasFilter || isAway || view.words !== '' || menuEntries.length > 0
   const rowsSaid = <><b className="font-semibold text-foreground">{(isNarrowed ? (countsTotalRows ? view.matched : view.counted).length : rowTotal).toLocaleString()}</b>{isNarrowed && ` of ${rowTotal.toLocaleString()}`}<span className="ltm-table-count-word"> {rowWord ?? 'rows'}</span></>
   const noneSaid = `No ${rowWord ?? 'rows'} match${narrowed.length > 0 ? ' these filters' : ` “${view.words.trim()}”`}.`
@@ -798,6 +804,7 @@ export function DataTableBlock<T>({
           onLook={showAs}
           isBare={bare}
           views={views && { ...views, onChange: (value) => { view.setPicked(null); chartSide.allRows(); views.onChange(value) } }}
+          kept={keptViews}
           action={action}
           menu={menuEntries.length > 0 ? menuEntries : undefined}
         />
@@ -831,11 +838,12 @@ export function DataTableBlock<T>({
           onSort={setSort}
           groups={isCards && grouping.hasChoices ? groupEntries : undefined}
           group={grouping.now}
-          onClose={closeMenu}
+          onClose={closePicked}
           asSheet={isPhone}
         />
       )}
-      {menu?.kind === 'group' && <ContextMenuBlock entries={groupEntries} position={menuAnchor} align="end" onClose={closeMenu} />}
+      {menu?.kind === 'group' && <ContextMenuBlock entries={groupEntries} position={menuAnchor} align="end" onClose={closePicked} />}
+      {menu?.kind === 'name' && <DataTableViewNameBlock anchor={menu.anchor} name={filtersSaid.map(one => one.words).join(', ').slice(0, 40) || grouping.now || ''} action="Keep" onName={keptViews.keep} onClose={closeMenu} />}
       {menu?.kind === 'columns' && (
         <DataTableColumnsMenuBlock
           anchor={menu.anchor}
@@ -858,6 +866,7 @@ export function DataTableBlock<T>({
           onOpen={hasFilter ? (key, anchor) => setMenu({ kind: 'filter', key, anchor }) : undefined}
           onClear={(key) => { if (key === PICKED) view.setPicked(null); else tableFilters.clear(key) }}
           onClearAll={view.clear}
+          onKeep={hasTools && keptViews.canKeep ? anchor => setMenu({ kind: 'name', key: '', anchor }) : undefined}
         />
       )}
       {ownLook && !isEmpty && (view.matched.length > 0 ? ownLook.draw(childrenOf ? view.matched : sorted) : <p className="px-3.5 py-6 text-body text-muted-foreground">{noneSaid}</p>)}

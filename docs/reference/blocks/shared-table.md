@@ -20,6 +20,8 @@ A plain list of rows is never turned into a list of lines (`tableLinesBlock.ts`)
 
 `useTableGroupsBlock.ts` is the one place that says what the rows are divided by: the page's groups, a column the person picked (`tableGroupingBlock.ts`), or nothing. Whether a column has few values is judged on its first 2,000 rows, so that 100,000 cost nothing until one is picked. A group's id has the choice in it, so what is folded by business is not folded by year. A tree is made one list for it: a row under a parent of another kind would else stand in the wrong group.
 
+A kept view (`tableKeptViewsBlock.ts`) is on when what shows is just what it says, compared by content: there is no second state that could disagree. It sets the order and groups as the person would, and `useTableKeptViewsBlock.ts` remembers those of before for the way back.
+
 A look of the page's own (`looks`) is drawn in place of the rows, which are hidden, as behind the chart. Only the table and the chart turn over; a page's look changes at once. Which look it is in is kept with the layout.
 
 ## Rows under rows
@@ -69,7 +71,7 @@ The charting library (recharts 3) leaves empty parts out of a series' labels and
 
 ## Layout
 
-Kept under `ltm-table-layouts` on this device (`useTableLayoutBlock.ts`), by `layoutId` or by the tab's address and the column keys. The last 200 tables are kept. While an edge is dragged the columns are moved in the page itself, and the width is written down when it is let go.
+Kept under `ltm-table-layouts` on this device (`useTableLayoutBlock.ts`), by `layoutId` or by the tab's address and the column keys. The last 200 tables are kept, and any with views the person named. While an edge is dragged the columns are moved in the page itself, and the width is written down when it is let go.
 
 ## Room
 
