@@ -1,7 +1,7 @@
 import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { formatTabHourBlock, formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import {
   type TimeOfDaySegmentBlock,
@@ -79,6 +79,176 @@ interface Props {
   onSelectDate?: (date: string | null) => void
 }
 
+interface Hover {
+  x: number
+  y: number
+  width: number
+  day: string
+  seg: TimeOfDaySegmentBlock | null
+}
+
+const fmtMin = (min: number) => fmtDurationMsBlock(min * 60_000)
+
+/** What a block is counted as and wears: its project, or the kind of work that project is. */
+function chartColours({ colorBy, kindByProject, isDark }: Pick<Props, 'colorBy' | 'kindByProject'> & { isDark: boolean }) {
+  // Fixed kind colours, the same ones the day strip's rings wear.
+  const kindStroke = (kind: ProjectKindBlock) => projectKindStrokeBlock(kind || 'other', isDark)
+  const keyOf = (project: string) => (colorBy === 'kind' ? kindByProject[project] || 'other' : project)
+  const colorForKey = (key: string) =>
+    colorBy === 'kind' ? kindStroke(key as ProjectKindBlock) : getProjectColor(key, isDark).stroke
+  // Blocks use the pastel fill Plan usage and the day strip use; the saturated
+  // stroke stays for legend dots and hover text, where it has to read as type.
+  const fillFor = (project: string) => {
+    if (colorBy === 'kind') {
+      // Same pastel weight as the project fills in Plan usage and the day strip.
+      const stroke = kindStroke(kindByProject[project] || 'other')
+      return stroke.replace(/^rgb\((.*)\)$/, 'rgba($1,0.35)')
+    }
+    return getProjectColor(project, isDark).fill
+  }
+  const labelForKey = (key: string) =>
+    colorBy === 'kind' ? projectKindLabelBlock(key as ProjectKindBlock) : projectLabelBlock(key)
+  return { keyOf, colorForKey, fillFor, labelForKey }
+}
+
+/** One session's block. `focus` is the one under the pointer, on any day. */
+function Segment({ seg, fill, focus, isFocusDay, onMouseMove }: {
+  seg: TimeOfDaySegmentBlock
+  fill: string
+  focus: TimeOfDaySegmentBlock | null
+  isFocusDay: boolean
+  onMouseMove: (event: ReactMouseEvent) => void
+}) {
+  const tick = seg.endMin - seg.startMin < 1
+  // Hovering a block lifts it and spotlights its project on
+  // every day, so the project's pattern across the range shows.
+  const isFocused = focus != null && isFocusDay && focus.startIso === seg.startIso
+  const sameProject = focus != null && focus.project === seg.project
+  return (
+    <span
+      onMouseMove={onMouseMove}
+      className="absolute inset-y-0 rounded-[2px] transition-[transform,opacity,box-shadow] duration-150 motion-reduce:transition-none"
+      style={{
+        left: `${(seg.startMin / DAY_MIN) * 100}%`,
+        width: tick ? 2 : `max(3px, ${((seg.endMin - seg.startMin) / DAY_MIN) * 100}%)`,
+        background: fill,
+        opacity: focus && !sameProject ? 0.3 : tick ? 0.7 : 1,
+        transform: isFocused ? 'translateY(-3px)' : undefined,
+        boxShadow: isFocused ? '0 3px 8px rgba(15,23,42,0.18)' : undefined,
+        zIndex: isFocused ? 2 : sameProject ? 1 : undefined,
+      }}
+    />
+  )
+}
+
+/** The times of the block under the pointer. `color` is its kind's; null where the project's own names it. */
+function SegmentTimes({ seg, color }: { seg: TimeOfDaySegmentBlock; color: string | null }) {
+  // Start and end just outside the block's edges, centred on the row —
+  // inside, a narrow block had no room and the two collided.
+  const hasSpan = seg.endMin - seg.startMin >= 1
+  const label = (min: number, iso: string, edge: 'start' | 'end') => (
+    <span
+      className="pointer-events-none absolute z-10 whitespace-nowrap rounded-sm bg-background/90 px-1 text-micro tabular-nums leading-[12px]"
+      style={{
+        top: '50%',
+        left: `${(min / DAY_MIN) * 100}%`,
+        transform:
+          edge === 'start'
+            ? 'translate(calc(-100% - 4px), calc(-50% - 3px))'
+            : 'translate(4px, calc(-50% - 3px))',
+        // Same colour as the block (project or kind), so a green
+        // kind block never wears a pink project label.
+        color: color ?? undefined,
+      }}
+    >
+      {color !== null ? formatTabTimeBlock(iso, true) : <ProjectColorNameBlock project={seg.project}>{formatTabTimeBlock(iso, true)}</ProjectColorNameBlock>}
+    </span>
+  )
+  return (
+    <>
+      {label(seg.startMin, seg.startIso, 'start')}
+      {hasSpan && label(seg.endMin, seg.endIso, 'end')}
+    </>
+  )
+}
+
+function HourAxis({ color }: { color: string }) {
+  return (
+    <div className="mt-1.5 flex items-center gap-3">
+      <span className="w-12 shrink-0" />
+      <span className="relative h-3 flex-1">
+        {HOUR_TICKS.map(h => (
+          <span
+            key={h}
+            className="absolute -translate-x-1/2 text-micro tabular-nums"
+            style={{ left: `${(h / 24) * 100}%`, color }}
+          >
+            {formatTabHourBlock(h)}
+          </span>
+        ))}
+      </span>
+      {/* Matches the row ends: same gap and width as the totals column. */}
+      <span className="ml-2 w-14 shrink-0" />
+    </div>
+  )
+}
+
+function HoverCard({ hover, segments, dayMin, colorBy, colours: { keyOf, colorForKey, labelForKey } }: {
+  hover: Hover
+  /** The day's, and its minutes in all. */
+  segments: TimeOfDaySegmentBlock[]
+  dayMin: number
+  colorBy: Props['colorBy']
+  colours: ReturnType<typeof chartColours>
+}) {
+  const breakdown = [...timeOfDayTotalsBlock(new Map([[hover.day, segments]]), keyOf).byKey.entries()]
+    .filter(([, min]) => min >= 1)
+    .sort((a, b) => b[1] - a[1])
+  return (
+    <div
+      className="ltm-popover pointer-events-none absolute z-20 w-64 rounded-lg px-3 py-2 text-label leading-4"
+      style={{
+        top: hover.y + 14,
+        // Flip to the left of the cursor in the right third, so it never runs off the card.
+        left: hover.x > hover.width * 0.66 ? hover.x - 256 - 8 : hover.x + 8,
+      }}
+    >
+      <div className="flex items-baseline gap-3 text-foreground/70">
+        <span>{fmtWeekday(hover.day)}</span>
+        <span className="ml-auto tabular-nums text-foreground/85">
+          {fmtMin(dayMin)}
+        </span>
+      </div>
+      {hover.seg && (
+        <div className="mt-1.5 border-b border-border/50 pb-1.5">
+          <div className="leading-snug text-foreground">{hover.seg.topic}</div>
+          <div className="mt-0.5 tabular-nums text-muted-foreground">
+            {formatTabTimeBlock(hover.seg.startIso)}
+            {hover.seg.endMin - hover.seg.startMin >= 1
+              ? `–${formatTabTimeBlock(hover.seg.endIso)} · ${fmtMin(hover.seg.endMin - hover.seg.startMin)}`
+              : ' · no end time recorded'}
+          </div>
+        </div>
+      )}
+      <div className="mt-1 space-y-0.5">
+        {breakdown.map(([key, min]) => {
+          const stroke = colorForKey(key)
+          const active = hover.seg && keyOf(hover.seg.project) === key
+          return (
+            <div key={key} className="flex items-baseline gap-2">
+              <span className="h-2 w-2 rounded-full" style={{ background: stroke }} />
+              <span className={active ? 'font-medium text-foreground' : 'text-foreground/80'}>{labelForKey(key)}</span>
+              {colorBy === 'kind'
+                ? <span className="ml-auto tabular-nums" style={{ color: stroke }}>{fmtMin(min)}</span>
+                : <ProjectColorNameBlock project={key} className="ml-auto tabular-nums">{fmtMin(min)}</ProjectColorNameBlock>}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export default function AiActivityTimeOfDayChartBlock({
   days,
   chains,
@@ -139,26 +309,12 @@ export default function AiActivityTimeOfDayChartBlock({
   const crossesMonth =
     sortedDays.length > 0 && sortedDays[0].slice(0, 7) !== sortedDays[sortedDays.length - 1].slice(0, 7)
 
-  // Fixed kind colours, the same ones the day strip's rings wear.
-  const kindStroke = (kind: ProjectKindBlock) => projectKindStrokeBlock(kind || 'other', isDark)
-  const keyOf = (project: string) => (colorBy === 'kind' ? kindByProject[project] || 'other' : project)
-  const colorForKey = (key: string) =>
-    colorBy === 'kind' ? kindStroke(key as ProjectKindBlock) : getProjectColor(key, isDark).stroke
-  // Blocks use the pastel fill Plan usage and the day strip use; the saturated
-  // stroke stays for legend dots and hover text, where it has to read as type.
-  const fillFor = (project: string) => {
-    if (colorBy === 'kind') {
-      // Same pastel weight as the project fills in Plan usage and the day strip.
-      const stroke = kindStroke(kindByProject[project] || 'other')
-      return stroke.replace(/^rgb\((.*)\)$/, 'rgba($1,0.35)')
-    }
-    return getProjectColor(project, isDark).fill
-  }
+  const colours = useMemo(() => chartColours({ colorBy, kindByProject, isDark }), [colorBy, kindByProject, isDark])
+  const { keyOf, colorForKey, labelForKey } = colours
 
   const totals = useMemo(
     () => timeOfDayTotalsBlock(segmentsByDay, keyOf),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyOf is derived from these
-    [segmentsByDay, colorBy, kindByProject],
+    [segmentsByDay, keyOf],
   )
   // Legend = what each colour took across the visible days, biggest first.
   // Every kind (there are few); by project only the top few, then "+N more" —
@@ -172,28 +328,15 @@ export default function AiActivityTimeOfDayChartBlock({
   )
   const legend = colorBy === 'kind' ? legendAll : legendAll.slice(0, LEGEND_TOP_PROJECTS)
   const legendMore = legendAll.length - legend.length
-  const labelForKey = (key: string) =>
-    colorBy === 'kind' ? projectKindLabelBlock(key as ProjectKindBlock) : projectLabelBlock(key)
-  const fmtMin = (min: number) => fmtDurationMsBlock(min * 60_000)
 
   // Hover card — the same card Plan usage shows (date + total, then a row per
   // project or kind in its colour). Hovering a block adds that session on top.
   // Replaces native `title` tooltips: slow, unstyled, one line.
-  const [hover, setHover] = useState<{
-    x: number
-    y: number
-    width: number
-    day: string
-    seg: TimeOfDaySegmentBlock | null
-  } | null>(null)
-  const hoverAt = (e: React.MouseEvent) => {
+  const [hover, setHover] = useState<Hover | null>(null)
+  const hoverAt = (e: ReactMouseEvent) => {
     const rect = hostRef.current?.getBoundingClientRect()
     return rect ? { x: e.clientX - rect.left, y: e.clientY - rect.top, width: rect.width } : null
   }
-  const dayBreakdown = (day: string) =>
-    [...timeOfDayTotalsBlock(new Map([[day, segmentsByDay.get(day) ?? []]]), keyOf).byKey.entries()]
-      .filter(([, min]) => min >= 1)
-      .sort((a, b) => b[1] - a[1])
 
   return (
     <div
@@ -252,64 +395,21 @@ export default function AiActivityTimeOfDayChartBlock({
                     style={{ left: `${(h / 24) * 100}%` }}
                   />
                 ))}
-                {drawn.map((seg, j) => {
-                  const tick = seg.endMin - seg.startMin < 1
-                  // Hovering a block lifts it and spotlights its project on
-                  // every day, so the project's pattern across the range shows.
-                  const focus = hover?.seg ?? null
-                  const isFocused = focus != null && hover?.day === day && focus.startIso === seg.startIso
-                  const sameProject = focus != null && focus.project === seg.project
-                  return (
-                    <span
-                      key={`${seg.startIso}-${j}`}
-                      onMouseMove={e => {
-                        e.stopPropagation()
-                        const at = hoverAt(e)
-                        if (at) setHover({ ...at, day, seg })
-                      }}
-                      className="absolute inset-y-0 rounded-[2px] transition-[transform,opacity,box-shadow] duration-150 motion-reduce:transition-none"
-                      style={{
-                        left: `${(seg.startMin / DAY_MIN) * 100}%`,
-                        width: tick ? 2 : `max(3px, ${((seg.endMin - seg.startMin) / DAY_MIN) * 100}%)`,
-                        background: fillFor(seg.project),
-                        opacity: focus && !sameProject ? 0.3 : tick ? 0.7 : 1,
-                        transform: isFocused ? 'translateY(-3px)' : undefined,
-                        boxShadow: isFocused ? '0 3px 8px rgba(15,23,42,0.18)' : undefined,
-                        zIndex: isFocused ? 2 : sameProject ? 1 : undefined,
-                      }}
-                    />
-                  )
-                })}
-                {hover?.seg && hover.day === day && (() => {
-                  // Start and end just outside the block's edges, centred on the row —
-                  // inside, a narrow block had no room and the two collided.
-                  const seg = hover.seg
-                  const hasSpan = seg.endMin - seg.startMin >= 1
-                  const label = (min: number, iso: string, edge: 'start' | 'end') => (
-                    <span
-                      className="pointer-events-none absolute z-10 whitespace-nowrap rounded-sm bg-background/90 px-1 text-micro tabular-nums leading-[12px]"
-                      style={{
-                        top: '50%',
-                        left: `${(min / DAY_MIN) * 100}%`,
-                        transform:
-                          edge === 'start'
-                            ? 'translate(calc(-100% - 4px), calc(-50% - 3px))'
-                            : 'translate(4px, calc(-50% - 3px))',
-                        // Same colour as the block (project or kind), so a green
-                        // kind block never wears a pink project label.
-                        color: colorBy === 'kind' ? colorForKey(keyOf(seg.project)) : undefined,
-                      }}
-                    >
-                      {colorBy === 'kind' ? formatTabTimeBlock(iso, true) : <ProjectColorNameBlock project={seg.project}>{formatTabTimeBlock(iso, true)}</ProjectColorNameBlock>}
-                    </span>
-                  )
-                  return (
-                    <>
-                      {label(seg.startMin, seg.startIso, 'start')}
-                      {hasSpan && label(seg.endMin, seg.endIso, 'end')}
-                    </>
-                  )
-                })()}
+                {drawn.map((seg, j) => (
+                  <Segment
+                    key={`${seg.startIso}-${j}`}
+                    seg={seg}
+                    fill={colours.fillFor(seg.project)}
+                    focus={hover?.seg ?? null}
+                    isFocusDay={hover?.day === day}
+                    onMouseMove={e => {
+                      e.stopPropagation()
+                      const at = hoverAt(e)
+                      if (at) setHover({ ...at, day, seg })
+                    }}
+                  />
+                ))}
+                {hover?.seg && hover.day === day && <SegmentTimes seg={hover.seg} color={colorBy === 'kind' ? colorForKey(keyOf(hover.seg.project)) : null} />}
               </span>
               {/* Left-aligned: the total reads as the end of its row, next to the plot,
                   not as a column pinned to the card edge. */}
@@ -321,22 +421,7 @@ export default function AiActivityTimeOfDayChartBlock({
         })}
       </div>
 
-      <div className="mt-1.5 flex items-center gap-3">
-        <span className="w-12 shrink-0" />
-        <span className="relative h-3 flex-1">
-          {HOUR_TICKS.map(h => (
-            <span
-              key={h}
-              className="absolute -translate-x-1/2 text-micro tabular-nums"
-              style={{ left: `${(h / 24) * 100}%`, color: chart.axis }}
-            >
-              {formatTabHourBlock(h)}
-            </span>
-          ))}
-        </span>
-        {/* Matches the row ends: same gap and width as the totals column. */}
-        <span className="ml-2 w-14 shrink-0" />
-      </div>
+      <HourAxis color={chart.axis} />
 
       {legend.length > 0 && (
         <div data-activity-names={colorBy === 'project' ? '' : undefined} className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-caption"
@@ -351,49 +436,7 @@ export default function AiActivityTimeOfDayChartBlock({
           {legendMore > 0 && <span className="text-muted-foreground/60">+{legendMore} more</span>}
         </div>
       )}
-      {hover && (
-        <div
-          className="ltm-popover pointer-events-none absolute z-20 w-64 rounded-lg px-3 py-2 text-label leading-4"
-          style={{
-            top: hover.y + 14,
-            // Flip to the left of the cursor in the right third, so it never runs off the card.
-            left: hover.x > hover.width * 0.66 ? hover.x - 256 - 8 : hover.x + 8,
-          }}
-        >
-          <div className="flex items-baseline gap-3 text-foreground/70">
-            <span>{fmtWeekday(hover.day)}</span>
-            <span className="ml-auto tabular-nums text-foreground/85">
-              {fmtMin(totals.byDay.get(hover.day) ?? 0)}
-            </span>
-          </div>
-          {hover.seg && (
-            <div className="mt-1.5 border-b border-border/50 pb-1.5">
-              <div className="leading-snug text-foreground">{hover.seg.topic}</div>
-              <div className="mt-0.5 tabular-nums text-muted-foreground">
-                {formatTabTimeBlock(hover.seg.startIso)}
-                {hover.seg.endMin - hover.seg.startMin >= 1
-                  ? `–${formatTabTimeBlock(hover.seg.endIso)} · ${fmtMin(hover.seg.endMin - hover.seg.startMin)}`
-                  : ' · no end time recorded'}
-              </div>
-            </div>
-          )}
-          <div className="mt-1 space-y-0.5">
-            {dayBreakdown(hover.day).map(([key, min]) => {
-              const stroke = colorForKey(key)
-              const active = hover.seg && keyOf(hover.seg.project) === key
-              return (
-                <div key={key} className="flex items-baseline gap-2">
-                  <span className="h-2 w-2 rounded-full" style={{ background: stroke }} />
-                  <span className={active ? 'font-medium text-foreground' : 'text-foreground/80'}>{labelForKey(key)}</span>
-                  {colorBy === 'kind'
-                    ? <span className="ml-auto tabular-nums" style={{ color: stroke }}>{fmtMin(min)}</span>
-                    : <ProjectColorNameBlock project={key} className="ml-auto tabular-nums">{fmtMin(min)}</ProjectColorNameBlock>}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
+      {hover && <HoverCard hover={hover} segments={segmentsByDay.get(hover.day) ?? []} dayMin={totals.byDay.get(hover.day) ?? 0} colorBy={colorBy} colours={colours} />}
     </div>
   )
 }

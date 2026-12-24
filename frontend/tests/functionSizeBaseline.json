@@ -69,7 +69,7 @@
  "src/components/lego_blocks/integrations/VaultExplorerBlock.tsx › VaultExplorerBlockInner": 394,
  "src/components/lego_blocks/units/AiActivityDayTimelineBlock.tsx › AiActivityDayTimelineBlock": 153,
  "src/components/lego_blocks/units/AiActivityHeatmapBlock.tsx › AiActivityHeatmapBlock": 173,
- "src/components/lego_blocks/units/AiActivityTimeOfDayChartBlock.tsx › AiActivityTimeOfDayChartBlock": 318,
+ "src/components/lego_blocks/units/AiActivityTimeOfDayChartBlock.tsx › AiActivityTimeOfDayChartBlock": 191,
  "src/components/lego_blocks/units/AiActivityTrendChartBlock.tsx › AiActivityTrendChartBlock": 278,
  "src/components/lego_blocks/units/AiPlanUsageChartBlock.tsx › AiPlanUsageChartBlock": 229,
  "src/components/lego_blocks/units/AppTabsBlock.tsx › AppTabsBlock": 203,
