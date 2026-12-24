@@ -230,9 +230,7 @@ export default function ChartCanvasBlock({
       {marks.map(drawMark)}
       <Tooltip
         cursor={allBars ? { fill: faint } : { stroke: INK, strokeWidth: 1, strokeDasharray: '3 3' }}
-        isAnimationActive={false}
-        // Words of its own speak for the whole row, so also for one this line has no amount on.
-        filterNull={!tooltip}
+        isAnimationActive={false} filterNull={!tooltip} // words of its own speak for the whole row, so also for one this line has no amount on
         content={({ active, payload, label }) => {
           rowNow.current = active && payload?.length ? payload[0].payload as ChartRowBlock : null
           if (!active || !payload?.length) return null

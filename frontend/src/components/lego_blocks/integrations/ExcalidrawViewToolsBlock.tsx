@@ -97,7 +97,7 @@ export function ExcalidrawViewToolsBlock({ api, bounds, size, container, editabl
   return (
     <>
       {compact
-        ? map && <div className="absolute right-3 z-30 rounded-lg border border-border bg-card/95 p-1 shadow-sm" style={{ bottom: `calc(var(--ltm-safe-bottom, 0px) + ${editable ? '5rem' : '0.5rem'})` /* over Excalidraw's bar, not on its undo and redo */ }}>{map}</div>
+        ? map && <div className="absolute right-3 z-30 w-[6.75rem] rounded-lg border border-border bg-card/95 p-1 shadow-sm" style={{ bottom: `calc(var(--ltm-safe-bottom, 0px) + ${editable ? '5rem' : '0.5rem'})` /* over Excalidraw's bar, not on its undo and redo */ }}>{map}</div>
         : <ZoomCornerBlock scale={zoom} minScale={MIN_ZOOM} maxScale={MAX_ZOOM} onZoomOut={() => zoomTo(zoom - ZOOM_STEP)} onZoomIn={() => zoomTo(zoom + ZOOM_STEP)} onReset={() => zoomTo(1)} map={map} className={editable && isNarrow ? 'bottom-20' : undefined} />}
       {!editable && toolsHost && createPortal(
         <IconButtonBlock size="sm" side="bottom" icon={Search} label="Find in the drawing" onClick={find} />,

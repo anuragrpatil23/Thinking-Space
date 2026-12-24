@@ -12,7 +12,7 @@ import { resolveViewportWorldSize } from '@/services/lego_blocks/integrations/ex
 const MINIMAP_BOX_WIDTH = 100
 const MINIMAP_BOX_HEIGHT = 72
 // eslint-disable-next-line react-refresh/only-export-components -- its own size, for the corner it stands in
-export const MINIMAP_SIZE = { w: MINIMAP_BOX_WIDTH, h: MINIMAP_BOX_HEIGHT }
+export const MINIMAP_SIZE = { w: 128, h: 92 }
 
 interface MiniMapRect {
   x: number
@@ -121,7 +121,7 @@ export default function ExcalidrawMiniMapBlock({
 
   return (
     <div
-      className={cn(dragging && 'cursor-grabbing')}
+      className={cn('w-full', dragging && 'cursor-grabbing')}
       role="button"
       aria-label="Mini map — click or drag to move the viewport"
     >
@@ -129,7 +129,7 @@ export default function ExcalidrawMiniMapBlock({
         ref={svgRef}
         data-navmap-track
         viewBox={`0 0 ${MINIMAP_BOX_WIDTH} ${MINIMAP_BOX_HEIGHT}`}
-        className="h-16 w-24 touch-none"
+        className="block h-auto w-full touch-none"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}

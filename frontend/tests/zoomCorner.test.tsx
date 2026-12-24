@@ -8,11 +8,11 @@ import { fitClearOfCornerBlock, placeClearOfCornerBlock } from '@/services/lego_
 const view = { w: 1100, h: 800 }
 const corner = { map: { w: 120, h: 120 }, controls: 230 }
 const placed = (content: { w: number; h: number }, place = { scale: 1, x: 100, y: 8 }) => placeClearOfCornerBlock({ view, content, corner, margin: 32, place, minScale: 0.7 })
-/** What stands in the corner: the map over the row of controls. */
+/** What stands in the corner: the map over the row of controls, as wide as it. */
 const covered = (content: { w: number; h: number }, at: { scale: number; x: number; y: number }) => {
   const right = at.x + content.w * at.scale
   const bottom = at.y + content.h * at.scale
-  return (right > view.w - 16 - 132 && bottom > view.h - 16 - 42 - 8 - 132) || (right > view.w - 16 - 230 && bottom > view.h - 16 - 42)
+  return right > view.w - 16 - 230 && bottom > view.h - 16 - 42 - 8 - 132
 }
 
 describe('nothing opens under the zoom corner', () => {
@@ -22,7 +22,7 @@ describe('nothing opens under the zoom corner', () => {
   })
 
   it('moves one that would lie under it, before making it smaller', () => {
-    const content = { w: 860, h: 640 }
+    const content = { w: 800, h: 640 }
     const at = placed(content, { scale: 1, x: 120, y: 8 })
     expect(at.scale).toBe(1)
     expect(at.x).toBeLessThan(120)
