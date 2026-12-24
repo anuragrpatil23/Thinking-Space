@@ -2,6 +2,10 @@
 
 Last updated: 2026-02-19
 
+**Removed 2026-12-24.** No screen led to it, and it kept a channel in the main process that ran
+code from the vault. What one person needs is a [personal tab](../personal-tabs/README.md). The
+code is in the git history before that date.
+
 ## Pillar Impact
 - Thinking space for individuals: users add custom workflows without editing shipped app code.
 - Humans + AI together: in-app builder generates extension artifacts from natural-language intent.

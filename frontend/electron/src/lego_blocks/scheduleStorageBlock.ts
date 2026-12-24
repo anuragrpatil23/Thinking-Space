@@ -1,6 +1,7 @@
 import { app } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
+import { atomicWriteFileSyncBlock } from './atomicWriteBlock';
 
 export type ScheduleSessionModeBlock = 'new' | 'continue' | 'resume';
 
@@ -181,11 +182,7 @@ export function readScheduleBlock(key: string): ScheduleSpecBlock | null {
 export function writeScheduleBlock(spec: ScheduleSpecBlock): ScheduleSpecBlock {
   const sanitized = sanitizeScheduleSpecBlock({ ...spec, updatedAt: new Date().toISOString() });
   if (!sanitized) throw new Error('Invalid schedule spec');
-  const filePath = getScheduleFilePathBlock(sanitized.key);
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  const tempPath = `${filePath}.${process.pid}.tmp`;
-  fs.writeFileSync(tempPath, JSON.stringify(sanitized, null, 2), { encoding: 'utf-8', mode: 0o600 });
-  fs.renameSync(tempPath, filePath);
+  atomicWriteFileSyncBlock(getScheduleFilePathBlock(sanitized.key), JSON.stringify(sanitized, null, 2), 0o600);
   return sanitized;
 }
 

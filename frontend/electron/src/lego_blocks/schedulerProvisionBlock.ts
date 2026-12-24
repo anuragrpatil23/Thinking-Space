@@ -13,6 +13,7 @@
 import { app } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
+import { atomicWriteFileSyncBlock } from './atomicWriteBlock';
 import {
   buildBuiltinPlistBlock,
   buildWindowStopPlistBlock,
@@ -114,9 +115,7 @@ function copyIfChanged(
   let dstContent: string | null = null;
   try { dstContent = fs.readFileSync(dst, 'utf-8'); } catch { /* missing */ }
   if (dstContent === srcContent) return { path: dst, changed: false };
-  const tmp = `${dst}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, srcContent, { encoding: 'utf-8', mode: 0o755 });
-  fs.renameSync(tmp, dst);
+  atomicWriteFileSyncBlock(dst, srcContent, 0o755);
   return { path: dst, changed: true };
 }
 

@@ -25,7 +25,7 @@ const MODEL = `(?:${PROVIDERS})(?:/\\S(?:.{0,198}\\S)?)?`;
 const modelSays = `an AI, or an AI and its model: ${PROVIDERS.split('|').join(', ')}, or claude/<model>`;
 const areaModel = textKindBlock(`same, or ${modelSays}`, 230, new RegExp(`^(?:same|${MODEL})$`));
 const address = (item: string) => {
-  if (!/^\/[\w./-]{0,200}$/.test(item)) throw new Error('A place on the side rail is written as its address, such as /tools.');
+  if (!/^\/[\w./-]{0,200}$/.test(item)) throw new Error('A place on the side rail is written as its address, such as /reading.');
   return item;
 };
 const reopen = 'open the note again';

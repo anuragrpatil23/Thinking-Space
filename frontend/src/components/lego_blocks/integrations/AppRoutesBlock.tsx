@@ -6,8 +6,6 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { UnknownAddressBlock } from '@/components/lego_blocks/units/UnknownAddressBlock'
 import Home from '@/pages/Home'
 import HomeCanvas from '@/pages/HomeCanvas'
-import ToolsShellBlock from '@/components/lego_blocks/integrations/ToolsShellBlock'
-import ToolsLandingBlock from '@/components/lego_blocks/units/ui/ToolsLandingBlock'
 import PersonalTabHostBlock from '@/components/lego_blocks/integrations/PersonalTabHostBlock'
 import { personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
@@ -91,15 +89,14 @@ export default function AppRoutesBlock({
           elsewhere. /home-canvas stays reachable on every platform. */}
       <Route path="/" element={homeIsCanvas ? <HomeCanvasPage /> : <HomePage />} />
       <Route path="/home-canvas" element={<HomeCanvasPage />} />
-      {/* The AI Chat and Web pages were removed; old links land on Home. */}
+      {/* The AI Chat, Web and Tools pages were removed; old links land on Home. */}
       <Route path="/ai" element={<Navigate to="/" replace />} />
       <Route path="/ai/chat" element={<Navigate to="/" replace />} />
       <Route path="/web" element={<Navigate to="/" replace />} />
+      <Route path="/tools" element={<Navigate to="/" replace />} />
       <Route path="/ai/schedules/*" element={<Schedules />} />
       <Route path="/chat" element={<Navigate to="/" replace />} />
       <Route path="/thinking-space" element={<ThinkingSpace />} />
-      {/* Vault Graph is a top-level rail destination — standalone,
-          outside the Tools shell so it carries no tools subtab bar. */}
       <Route path="/vault-graph" element={<VaultGraph />} />
       <Route path="/feed" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><FeedPage /></div>} />
       <Route path="/reading" element={<div className="ltm-page absolute inset-0 !min-h-0 overflow-hidden"><ReadingPage textbooksAvailable={Boolean(PrivateTextbooksBlock)} /></div>} />
@@ -110,9 +107,6 @@ export default function AppRoutesBlock({
       <Route path="/ai-activity" element={<HomeSection section="ai-activity" />} />
       <Route path="/worked-on" element={<HomeSection section="worked-on" />} />
       <Route path="/board" element={<HomeSection section="board" />} />
-      <Route element={<ToolsShellBlock />}>
-        <Route path="/tools" element={<ToolsLandingBlock />} />
-      </Route>
       <Route
         path="/settings"
         element={

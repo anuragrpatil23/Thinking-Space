@@ -24,5 +24,7 @@
     }
   },
   "include": ["src"],
+  // `mac/` in a private folder: scripts for one Mac and Claude Code add-ons, with types of their own.
+  "exclude": ["**/node_modules", "src/personal_extension/*/mac"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

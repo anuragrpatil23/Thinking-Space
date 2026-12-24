@@ -95,7 +95,7 @@ import { useVaultUiPreferencesBlock } from '@/components/lego_blocks/hooks/share
 import { useDrawerGesturesBlock } from '@/components/lego_blocks/hooks/shared/useDrawerGesturesBlock'
 import { useSchedulerBlock } from '@/components/lego_blocks/hooks/shared/useSchedulerBlock'
 import { useAppShortcutsBlock } from '@/components/lego_blocks/hooks/shared/useAppShortcutsBlock'
-import { type NavItem, sameRuntimeErrorReport, TOOLS_NAV_ACTIVE_PATHS, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM, railLabelOfBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { type NavItem, sameRuntimeErrorReport, VAULT_GRAPH_NAV_ITEM, railLabelOfBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
 
 // Not in the startup bundle: read from disk the first time the menu opens (STARTUP-PERFORMANCE.md).
 const AppSyncPanelBlock = lazy(() => import('@/components/lego_blocks/integrations/AppSyncPanelBlock'))
@@ -133,7 +133,7 @@ function App() {
   // Counts every ask to open ⌘K; asking while it is open clears what was typed.
   const [commandPaletteOpenCount, setCommandPaletteOpenCount] = useState(0)
   const [refreshRunning, setRefreshRunning] = useState(false)
-  const { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, toolsSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState } = useSidebarChromeStatesBlock()
+  const { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, schedulesSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState } = useSidebarChromeStatesBlock()
   const [syncPanelOpen, setSyncPanelOpen] = useState(false)
   const [schedulerSettings, setSchedulerSettings] = useState<SchedulerSettingsBlock>(
     () => readSchedulerSettingsBlock(),
@@ -169,8 +169,8 @@ function App() {
   const showGoogleWorkspaceChromeControls = location.pathname === '/thinking-space'
     && thinkingSpaceGoogleWorkspaceChromeState.enabled
   const showWorkspaceTabSidebarChromeControl = isPersonalTabRouteBlock(location.pathname) && workspaceTabSidebarChromeState.enabled
-  const showToolsSidebarChromeControl = toolsSidebarChromeState.enabled
-    && (TOOLS_NAV_ACTIVE_PATHS.includes(location.pathname) || location.pathname.startsWith('/ai/schedules/'))
+  const showSchedulesSidebarChromeControl = schedulesSidebarChromeState.enabled
+    && (location.pathname === '/ai/schedules' || location.pathname.startsWith('/ai/schedules/'))
   const showSettingsSidebarChromeControl = location.pathname === '/settings' && settingsSidebarChromeState.enabled
   // Reading and AI Textbooks share one side menu, so they share its button.
   const showReadingSidebarChromeControl = readingSidebarChromeState.enabled && (location.pathname === '/reading' || location.pathname === '/textbooks')
@@ -178,7 +178,7 @@ function App() {
   // Suppress the global nav-drawer swipe so they don't conflict.
   const tabOwnsSidebarSwipe = showGoogleWorkspaceChromeControls
     || showWorkspaceTabSidebarChromeControl
-    || showToolsSidebarChromeControl
+    || showSchedulesSidebarChromeControl
     || showSettingsSidebarChromeControl
   const isElectronDesktopSurface = layout.surface === 'electron' && layout.mode === 'desktop'
   const isMacDesktopSurface = isElectronDesktopSurface
@@ -187,8 +187,8 @@ function App() {
   // Modifier glyph for rail tooltip shortcut hints (⌘N on mac, Ctrl+N elsewhere).
   const isMacPlatform = typeof navigator !== 'undefined'
     && /(Mac|iPhone|iPad|iPod)/i.test(navigator.platform || navigator.userAgent || '')
-  const shortcutHint = (digit: number) => (isMacPlatform ? ` (⌘${digit})` : ` (Ctrl+${digit})`)
-  const { navRailPrefs, railMenu, setRailMenu, railEditMode, setRailEditMode, railDraggedIdRef, suppressRailExitClickRef, startRailLongPress, cancelRailLongPress, allowHomeRailDrop, dropHomeRailAt, clearRailDraggedId, renderHomeRailItem } = useNavRailEditBlock({ location, shortcutHint })
+  const shortcutHint = useCallback((digit: number) => (isMacPlatform ? ` (⌘${digit})` : ` (Ctrl+${digit})`), [isMacPlatform])
+  const { navRailPrefs, railMenu, setRailMenu, railEditMode, setRailEditMode, railDraggedIdRef, suppressRailExitClickRef, startRailLongPress, cancelRailLongPress, allowHomeRailDrop, dropHomeRailAt, clearRailDraggedId } = useNavRailEditBlock()
   // Keep the explorer collapse button in the same left-cluster position as every
   // other surface's chrome button (was previously right-aligned off Electron
   // desktop, which made it jump position on web/PWA). Capacitor still uses its
@@ -200,8 +200,8 @@ function App() {
     && thinkingSpaceGoogleWorkspaceChromeState.showHeaderToggle
   const allPrimaryNavItems = usePrimaryNavItemsBlock()
   const primaryNavItems = useMemo(() => applyNavRailPrefsBlock(allPrimaryNavItems, navRailPrefs), [allPrimaryNavItems, navRailPrefs])
-  const toolsNavItems = useMemo(
-    () => applyNavRailPrefsBlock([TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM], navRailPrefs),
+  const lowerNavItems = useMemo(
+    () => applyNavRailPrefsBlock([VAULT_GRAPH_NAV_ITEM], navRailPrefs),
     [navRailPrefs],
   )
   const utilityNavItems = useMemo<NavItem[]>(
@@ -211,7 +211,8 @@ function App() {
 
   const baseCommandItems = useMemo<CommandItem[]>(() => ([
     { to: '/', label: 'Home', icon: APP_ICONS.home, group: 'Core', keywords: 'dashboard start' },
-    ...primaryNavItems.map(item => ({
+    // What the rail hides too: a page switched off there still opens from here.
+    ...applyNavRailPrefsBlock([...allPrimaryNavItems, VAULT_GRAPH_NAV_ITEM], { ...navRailPrefs, hidden: [] }).map(item => ({
       to: item.to,
       label: item.label,
       icon: item.icon,
@@ -226,24 +227,16 @@ function App() {
       group: 'Workspace' as const,
       activePaths: item.activePaths,
     })),
-    {
-      to: TOOLS_NAV_ITEM.to,
-      label: TOOLS_NAV_ITEM.label,
-      icon: TOOLS_NAV_ITEM.icon,
-      group: 'Tools' as const,
-      activePaths: TOOLS_NAV_ITEM.activePaths,
-    },
-    // Schedules left the Tools list; ⌘K is its door.
-    { to: '/ai/schedules', label: 'Schedules', icon: CalendarClock, group: 'Tools' as const, keywords: 'ai scheduled jobs automation' },
-  ] satisfies CommandItem[]).filter(item => !isRouteHiddenBlock(item.to)), [primaryNavItems, utilityNavItems])
+    // Schedules is not on the rail; ⌘K is its door.
+    { to: '/ai/schedules', label: 'Schedules', icon: CalendarClock, group: 'Workspace' as const, keywords: 'ai scheduled jobs automation' },
+  ] satisfies CommandItem[]).filter(item => !isRouteHiddenBlock(item.to)), [allPrimaryNavItems, navRailPrefs, utilityNavItems])
 
   const routeLabelByPath = useMemo(() => {
     const entries = new Map<string, string>()
     entries.set('/', 'Home')
     entries.set('/home-canvas', 'Home')
     // Also what the rail hides and an item's other addresses: a page is named wherever it was opened from.
-    for (const item of [...allPrimaryNavItems, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM]) for (const path of [...(item.activePaths ?? []), item.to]) entries.set(path, item.label)
-    entries.set('/tools', 'Tools')
+    for (const item of [...allPrimaryNavItems, VAULT_GRAPH_NAV_ITEM]) for (const path of [...(item.activePaths ?? []), item.to]) entries.set(path, item.label)
     entries.set('/feed', 'Feed')
     baseCommandItems.forEach((item) => {
       entries.set(item.to, item.label)
@@ -310,7 +303,7 @@ function App() {
   // A phone shows one tab at a time, so its pill names the place on screen (getPlaceLabelBlock).
   // Each place by its rail name, the hidden ones too (a place the rail hides can still be open).
   const placeLabelByPath = useMemo(() => (() => {
-    const items = [...allPrimaryNavItems, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM]
+    const items = [...allPrimaryNavItems, VAULT_GRAPH_NAV_ITEM]
     return new Map([...routeLabelByPath, ...items.flatMap(item => [...(item.activePaths ?? []), item.to].map(path => [path, railLabelOfBlock(item)] as const))])
   })(), [allPrimaryNavItems, routeLabelByPath])
   const shellTabLabel = layout.mode === 'phone' ? getPlaceLabelBlock(currentRoute, placeLabelByPath) : activeWorkspaceTabLabel
@@ -342,7 +335,7 @@ function App() {
   const iPhoneHandsetMode = phoneMode && (iPhoneMode || iPhoneUserAgent)
   const isCapacitorSurface = layout.surface === 'capacitor-ios' || layout.surface === 'capacitor-android'
   const showCapacitorTopChromeMenu = compactNav && !drawerOpen && isCapacitorSurface && !useNativeTopChrome
-  const { topChromeLeftContentRef, syncToolsRef, topChromeMenuRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, phoneMode, readingSidebarChromeState, settingsSidebarChromeState, showCapacitorTopChromeMenu, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showToolsSidebarChromeControl, showWorkspaceTabSidebarChromeControl, thinkingSpaceGoogleWorkspaceChromeState, toolsSidebarChromeState, useNativeTopChrome, workspaceTabSidebarChromeState })
+  const { topChromeLeftContentRef, syncToolsRef, topChromeMenuRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, phoneMode, readingSidebarChromeState, settingsSidebarChromeState, showCapacitorTopChromeMenu, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showSchedulesSidebarChromeControl, showWorkspaceTabSidebarChromeControl, thinkingSpaceGoogleWorkspaceChromeState, schedulesSidebarChromeState, useNativeTopChrome, workspaceTabSidebarChromeState })
   const topInset = shell.topInset
   const rightInset = shell.rightInset
   const bottomInset = shell.bottomInset
@@ -440,6 +433,11 @@ function App() {
     setCommandPaletteOpen(false)
   }, [])
 
+
+  // The closed panels stay mounted, so they get the same functions every time (memo: a switch of place skips them)
+  const closeDebugPanel = useCallback(() => setDebugPanelOpen(false), [setDebugPanelOpen])
+  const clearDebugLog = useCallback(() => { setDebugLogEntries([]); setDebugUnreadCount(0) }, [setDebugLogEntries, setDebugUnreadCount])
+  const closeAiRuns = useCallback(() => setAiRunsOpen(false), [])
 
   const handleRequestVaultSwitch = useCallback(() => {
     setDrawerOpen(false)
@@ -597,7 +595,7 @@ function App() {
     primaryNavItems,
     resolveWorkspaceNavigationRoute,
     setCommandPaletteOpen,
-    toolsNavItems,
+    lowerNavItems,
   })
 
   const {
@@ -746,20 +744,18 @@ function App() {
               clearRailDraggedId={clearRailDraggedId}
               compactNav={compactNav}
               dropHomeRailAt={dropHomeRailAt}
-              location={location}
               navRailPrefs={navRailPrefs}
               primaryNavItems={primaryNavItems}
               railDraggedIdRef={railDraggedIdRef}
               railEditMode={railEditMode}
               railMenu={railMenu}
-              renderHomeRailItem={renderHomeRailItem}
               resolveWorkspaceNavigationRoute={resolveWorkspaceNavigationRoute}
               setRailEditMode={setRailEditMode}
               setRailMenu={setRailMenu}
               shortcutHint={shortcutHint}
               startRailLongPress={startRailLongPress}
               suppressRailExitClickRef={suppressRailExitClickRef}
-              toolsNavItems={toolsNavItems}
+              lowerNavItems={lowerNavItems}
               utilityNavItems={utilityNavItems}
             />
           {/* What tabs keep up to date while they are closed */}
@@ -916,10 +912,10 @@ function App() {
         <DebugPanelBlock
           entries={debugLogEntries}
           isOpen={debugPanelOpen}
-          onClose={() => setDebugPanelOpen(false)}
-          onClear={() => { setDebugLogEntries([]); setDebugUnreadCount(0) }}
+          onClose={closeDebugPanel}
+          onClear={clearDebugLog}
         />
-        <AiRunsPanelBlock isOpen={aiRunsOpen} onClose={() => setAiRunsOpen(false)} />
+        <AiRunsPanelBlock isOpen={aiRunsOpen} onClose={closeAiRuns} />
         {debugToast && (
           <div
             className="pointer-events-none fixed right-4 z-[100]"

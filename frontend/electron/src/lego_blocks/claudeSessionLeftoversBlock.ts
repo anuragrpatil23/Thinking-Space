@@ -52,8 +52,8 @@ const isNoRepository = (error: unknown): boolean => /not a git repository/i.test
 const unsavedIn = (repository: string, git: RunGitBlock): Promise<number | null> =>
   git(repository, ['status', '--porcelain', '--no-renames', '-z']).then(countOf, () => null);
 
-/** `startedBy`: the session that started it, whose branch bears its name. */
-export async function claudeSessionFilesLeftBlock(folder: string, startedBy: string | null, git: RunGitBlock): Promise<Pick<ClaudeSessionLeftoversBlock, 'unsavedFiles' | 'unmergedCommits'>> {
+/** `startedBy`: the session that started it, whose branch bears its name. `onProblem`: git failed at the commits, which is not the same as having no main branch. */
+export async function claudeSessionFilesLeftBlock(folder: string, startedBy: string | null, git: RunGitBlock, onProblem: () => void = () => undefined): Promise<Pick<ClaudeSessionLeftoversBlock, 'unsavedFiles' | 'unmergedCommits'>> {
   let repositories: string[];
   try {
     repositories = await repositoriesOf(folder, git);
@@ -62,7 +62,7 @@ export async function claudeSessionFilesLeftBlock(folder: string, startedBy: str
   }
   const each = await Promise.all(repositories.map(async repository => ({
     unsaved: await unsavedIn(repository, git),
-    unmerged: await unmergedIn(repository, git, startedBy).catch(() => null),
+    unmerged: await unmergedIn(repository, git, startedBy).catch(() => { onProblem(); return null; }),
   })));
   return { unsavedFiles: sum(each.map(({ unsaved }) => unsaved)), unmergedCommits: sum(each.map(({ unmerged }) => unmerged)) };
 }

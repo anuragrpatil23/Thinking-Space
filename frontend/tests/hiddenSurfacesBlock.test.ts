@@ -13,7 +13,7 @@ describe('what a build leaves out', () => {
   })
 
   it('leaves everyone\'s pages alone', () => {
-    for (const route of ['/thinking-space', '/thinking-organizer', '/tools', '/vault-graph']) expect(isRouteHiddenBlock(route, false)).toBe(false)
+    for (const route of ['/thinking-space', '/thinking-organizer', '/vault-graph']) expect(isRouteHiddenBlock(route, false)).toBe(false)
     expect(isSettingsTabHiddenBlock('theme')).toBe(false)
   })
 })

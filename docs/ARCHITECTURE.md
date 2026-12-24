@@ -20,8 +20,8 @@ required backend and no native database.
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │ Electron main (frontend/electron/src/)          TRUSTED          │
-│   index.ts — IPC handlers, window lifecycle, CSP                 │
-│   lego_blocks/ — fs, PTY, watchers, schedulers, credentials      │
+│   index.ts — startup, window lifecycle, CSP, older IPC handlers  │
+│   lego_blocks/ — *IpcBlock handlers, fs, watchers, credentials   │
 │   vaultPathGuardBlock — every vault IPC validates paths here     │
 └────────────┬────────────────────────────────────────────────────┘
              │ contextBridge (preload.ts — sandboxed, single file)
@@ -41,7 +41,7 @@ Sidecar runtimes (same codebase, different entry points):
 Key consequences:
 
 - **The renderer is untrusted.** It runs user-authored markdown and embedded webviews. Every
-  IPC handler in `electron/src/index.ts` must validate its inputs. Vault-scoped handlers go
+  IPC handler (`electron/src/index.ts`, `electron/src/lego_blocks/*IpcBlock.ts`) must validate its inputs. Vault-scoped handlers go
   through `vaultPathGuardBlock.ts` (see Security below).
 - **The preload is sandboxed.** `frontend/electron/src/preload.ts` must remain a single
   self-contained file whose only `require()` is `electron`. Adding a Node builtin or relative
@@ -126,12 +126,6 @@ Typed operation registry (`capabilityRegistryBlock.ts`, 55+ ops) routed through
 and the `thinkspc` CLI. Contract: [ADR-005](ADR-005-Agent-Capabilities.md);
 workspace schema: [ADR-006](ADR-006-Agent-Workspace-Schema.md). Feature-flagged
 (`agent_capabilities_enabled`, default off).
-
-### Extension platform (EPIC-3)
-Local-only, declarative extensions: manifest validation (`extensionManifestBlock`), action
-schema (`extensionActionBlock`), loader/UI/builder orchestrators (`extensionLoaderOrch`,
-`extensionUiOrch`, `extensionBuilderOrch`), sandboxed runtime invoke in main
-(`extensionRuntimeSandboxBlock`). Feature-flagged off by default.
 
 ### Live Source Mode
 A person's own tabs live in their own repository at `my-tabs/`, inside a plain clone of the official

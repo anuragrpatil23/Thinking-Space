@@ -32,8 +32,9 @@ const source = createGithubRepoSourceBlock({
   whenShown: () => () => {},
 });
 
+/** A public repo needs no token: one that cannot be read now is asked for again the next time, and Settings says why. */
 async function ready(): Promise<void> {
-  if (token === undefined) token = await readGithubTokenBlock();
+  if (token === undefined) token = await readGithubTokenBlock().catch(() => undefined);
 }
 
 /** The repo a renderer named, checked, as the id the source knows it by. */
@@ -53,8 +54,8 @@ const relPathOf = (value: unknown): string => {
 
 export const githubLinkedSourceMainBlock = {
   async tokenStatus() {
-    await ready();
-    return githubTokenHintBlock(token ?? null);
+    if (token === undefined) token = await readGithubTokenBlock();
+    return githubTokenHintBlock(token);
   },
   /** Keeps a new token only after GitHub accepts it; a refused one leaves the saved token as it was. */
   async tokenSave(input: unknown) {

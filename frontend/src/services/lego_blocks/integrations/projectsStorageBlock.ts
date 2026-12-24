@@ -1,4 +1,5 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import {
   PROJECTS_SCHEMA_VERSION_BLOCK,
   createProjectUuidBlock,
@@ -104,8 +105,8 @@ type ProjectsReadStateBlock =
 async function readProjectsStateBlock(): Promise<ProjectsReadStateBlock> {
   try {
     const fs = getVaultFS()
-    if (!(await fs.exists(PROJECTS_FILE_PATH_BLOCK))) return { status: 'missing' }
-    const raw = await fs.read(PROJECTS_FILE_PATH_BLOCK)
+    const raw = await readIfThereBlock(fs, PROJECTS_FILE_PATH_BLOCK)
+    if (raw === null) return { status: 'missing' }
     const parsed = JSON.parse(raw) as unknown
     const file = normalizeProjectsFileBlock(parsed)
     if (!file) return { status: 'unreadable' }

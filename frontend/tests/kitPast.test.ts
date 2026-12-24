@@ -53,7 +53,7 @@ describe('imports past the kit', () => {
     expect(takenPastKit(root, src)).toHaveLength(1)
   })
 
-  it('passes at the saved count, fails above and below it, and never saves a higher one', () => {
+  it('fails above the saved count, saves a lower one by itself, and never a higher one', () => {
     const baseline = join(src, 'baseline.json')
     // Against the app's own src: only the workspace is made up.
     const run = (...args: string[]) => {
@@ -75,8 +75,9 @@ describe('imports past the kit', () => {
     rmSync(join(root, 'a.ts'))
     rmSync(join(root, 'b.ts'))
     put('personal/mine/c.ts', 'export const c = 1\n')
-    expect(run('--check')).toContain('down from 1')
-    expect(run('--write')).toBe('')
     expect(run('--check')).toBe('')
+    expect(JSON.parse(readFileSync(baseline, 'utf-8'))).toEqual({ pastTheKit: 0 })
+    put('personal/mine/d.ts', "import { x } from '@/services/xBlock'\n")
+    expect(run('--check')).toContain('1 imports go past the kit, and 0 may.')
   })
 })

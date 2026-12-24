@@ -3,7 +3,7 @@ import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlo
 import { Link, type Location } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { isNavItemActiveBlock } from '@/services/lego_blocks/units/navItemActiveBlock'
-import { type NavItem, TOOLS_NAV_ITEM, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
+import { type NavItem, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { AppBrandGlyph } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
@@ -95,22 +95,6 @@ export default function AppMobileDrawerBlock({
               </div>
 
               <div className="mt-5 space-y-1 border-t border-border/60 pt-3">
-                {(() => {
-                  const Icon = TOOLS_NAV_ITEM.icon
-                  const active = isNavItemActiveBlock(location.pathname, TOOLS_NAV_ITEM)
-                  return (
-                    <Link
-                      to={TOOLS_NAV_ITEM.to}
-                      onClick={() => setDrawerOpen(false)}
-                      className={`ltm-motion-fast ltm-touch-row flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                        active ? 'ltm-tile bg-tile font-semibold text-foreground shadow-picked-row' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                      <span className="truncate">{TOOLS_NAV_ITEM.label}</span>
-                    </Link>
-                  )
-                })()}
                 {(() => {
                   const Icon = VAULT_GRAPH_NAV_ITEM.icon
                   const active = isNavItemActiveBlock(location.pathname, VAULT_GRAPH_NAV_ITEM)

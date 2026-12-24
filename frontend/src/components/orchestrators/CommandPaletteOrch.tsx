@@ -22,7 +22,7 @@ import { normalizeTabRoute, parseTabRoute } from '@/services/lego_blocks/integra
 export interface CommandItem {
   to: string
   label: string
-  group: 'Recent' | 'Core' | 'Workspace' | 'Tools' | 'Files' | 'In a tab'
+  group: 'Recent' | 'Core' | 'Workspace' | 'Files' | 'In a tab'
   activePaths?: string[]
   keywords?: string
   description?: string

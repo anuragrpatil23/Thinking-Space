@@ -74,15 +74,6 @@ export function formatSyncTimestamp(value: number | null): string {
   return new Date(value).toLocaleString()
 }
 
-// Schedules is reached from ⌘K, not the Tools list, but it still lights the
-
-// Tools rail item so the rail never shows nothing selected.
-
-export const TOOLS_NAV_ACTIVE_PATHS: readonly string[] = [
-  '/tools',
-  '/ai/schedules',
-]
-
 /** Whether a personal tab sits near the top of the rail, right after New Note (`order` below 0). */
 export const isFrontTabBlock = (tab: PersonalTabManifestBlock): boolean => (tab.order ?? 100) < 0
 
@@ -128,31 +119,14 @@ export const NATIVE_OPTIONAL_NAV_ITEM_IDS = PRIMARY_NAV_ITEMS
   .filter(to => OWNER_ONLY_ROUTES_BLOCK.has(to))
   .join(',')
 
-export const TOOLS_NAV_ITEM: NavItem = {
-  to: '/tools',
-  label: 'Tools',
-  icon: APP_ICONS.tools,
-  activePaths: TOOLS_NAV_ACTIVE_PATHS as string[],
-}
-
-// Vault Graph is a primary destination (a place you explore), not a quick
-
-// utility — so it sits on the main rail right after Tools rather than inside it.
-
+// A place you explore: on the rail in a group of its own, under the tabs.
 export const VAULT_GRAPH_NAV_ITEM: NavItem = {
   to: '/vault-graph',
   label: 'Thinking Space Graph',
   railLabel: 'Graph',
   icon: APP_ICONS.graph,
+  railIconClassName: 'h-[18px] w-[18px]',
 }
-
-// Custom Shapes glyph for Tools — lucide's Shapes layout (triangle top,
-
-// square bottom-left, circle bottom-right) and stroke weight, but with a
-
-// true equilateral triangle (side 7.8, height 7.8 × √3⁄2 ≈ 6.75), which the
-
-// stock glyph doesn't have.
 
 export function escapeCssAttrValueBlock(value: string): string {
   return value

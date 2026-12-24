@@ -37,27 +37,6 @@ export function NewNoteNavIcon({ className = 'h-4 w-4' }: { className?: string }
 export const OrganizerNavIcon = phosphorNavIcon(PhosphorTreeView)
 export const SearchNavIcon = phosphorNavIcon(PhosphorMagnifyingGlass)
 
-export const ToolsNavIcon = ToolsShapesNavIcon
-
-export function ToolsShapesNavIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="-1 -1 26 26"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinejoin="round"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <path d="M12 3.2 L15.9 9.95 L8.1 9.95 Z" />
-      <rect x="3" y="14" width="7" height="7" rx="1" />
-      <circle cx="17.5" cy="17.5" r="3.5" />
-    </svg>
-  )
-}
-
 /** A tab's `iconText` (`f9`), drawn where the others have a glyph. */
 export function TextNavIcon({ text, className = 'h-4 w-4' }: { text: string; className?: string }) {
   return (
