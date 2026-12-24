@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils'
 import { useNavigate } from 'react-router-dom'
 import AiActivityPanelBlock from '@/components/lego_blocks/integrations/AiActivityPanelBlock'
 import ThisWeekDigestBlock from '@/components/lego_blocks/integrations/ThisWeekDigestBlock'
@@ -31,11 +32,14 @@ export default function HomeSectionPageOrch({ section }: { section: HomeSectionB
   return (
     <div className="flex h-full min-h-0 w-full">
       <div className="w-full flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-background pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]">
-        <PhoneLargeTitleBlock title={HOME_SECTION_PAGES_BLOCK[section].title} />
-        <div className="px-4 pt-3">
-          {section === 'ai-activity' && <AiActivityPanelBlock surface="page" enableManualSessions />}
-          {section === 'worked-on' && <ThisWeekDigestBlock surface="page" />}
-          {section === 'board' && <HomeBoardFeedBlock surface="page" />}
+        {/* A list in the middle of a wide window; the charts of AI activity use all of it. */}
+        <div className={cn('mx-auto w-full', section !== 'ai-activity' && 'max-w-[1080px]')}>
+          <PhoneLargeTitleBlock title={HOME_SECTION_PAGES_BLOCK[section].title} />
+          <div className="px-4 pt-3">
+            {section === 'ai-activity' && <AiActivityPanelBlock surface="page" enableManualSessions />}
+            {section === 'worked-on' && <ThisWeekDigestBlock surface="page" />}
+            {section === 'board' && <HomeBoardFeedBlock surface="page" />}
+          </div>
         </div>
       </div>
     </div>

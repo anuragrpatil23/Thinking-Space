@@ -15,6 +15,12 @@ import { dateCellStyleBlock } from '@/components/lego_blocks/units/ui/markdownTa
 import { NoteTableBlock } from '@/components/lego_blocks/units/ui/NoteTableBlock'
 import { MarkdownWikilinkImageBlock } from '@/components/lego_blocks/integrations/MarkdownWikilinkImageBlock'
 
+/** A paragraph that is one picture and nothing else, which may be wider than the words. */
+function isPictureAloneBlock(node: unknown): boolean {
+  const inside = ((node as { children?: { tagName?: string; value?: string }[] } | undefined)?.children ?? []).filter(child => child.value?.trim() !== '')
+  return inside.length === 1 && inside[0].tagName === 'img'
+}
+
 /**
  * How a markdown document is rendered for reading: the remark and rehype plugins,
  * the link preview, and the elements links, paragraphs and images become. Moved out of
@@ -199,12 +205,12 @@ export function useMarkdownViewRenderingBlock({
           </a>
         )
       },
-      p: ({ node: _node, children, ...props }: MarkdownParagraphProps) => {
+      p: ({ node, children, ...props }: MarkdownParagraphProps) => {
         const text = extractTextFromNode(children).replace(/\u00a0/g, ' ').trim()
         if (isBlankLineMarkerText(text)) {
           return <div className="ltm-markdown-blank-line" aria-hidden="true" />
         }
-        return <p {...props}>{children}</p>
+        return <p {...props} data-picture={isPictureAloneBlock(node) ? '' : undefined}>{children}</p>
       },
       table: NoteTableBlock,
       td: ({ node: _node, style, children, ...props }: ComponentPropsWithoutRef<'td'> & { node?: unknown }) => <td {...props} style={{ ...style, ...dateCellStyleBlock(children) }}>{children}</td>,

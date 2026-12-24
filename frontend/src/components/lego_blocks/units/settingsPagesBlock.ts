@@ -167,6 +167,8 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'appearance', label: 'Dates and numbers', words: 'region locale format india date number' },
   { page: 'writing', label: 'Font', words: 'document font family sans serif mono typewriter typeface' },
   { page: 'writing', label: 'Text size', words: 'font size bigger smaller px zoom' },
+  { page: 'writing', label: 'Note width', words: 'column middle centre center margins wide narrow line length window' },
+  { page: 'writing', label: 'Widest text', words: 'note width column px margins line length' },
   { page: 'writing', label: 'Show formatting as you type', words: 'live preview markdown editor syntax hiding raw' },
   { page: 'writing', label: 'Keep my spacing', words: 'show every space line break preserve spaces new lines whitespace soft' },
   { page: 'writing', label: 'Keep the screen on', words: 'awake dim sleep reading display' },

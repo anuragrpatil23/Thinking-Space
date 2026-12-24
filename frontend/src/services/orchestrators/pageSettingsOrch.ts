@@ -112,6 +112,8 @@ export const PAGE_SETTING_ACCESS_ORCH: Record<string, PageSettingAccess> = {
   'appearance.region': access(readRegionFormatBlock, setRegionFormatBlock),
   'writing.font': writing('documentFontFamily'),
   'writing.textSize': writing('documentFontSizePx'),
+  'writing.noteInMiddle': writing('noteInMiddle'),
+  'writing.noteWidth': writing('noteWidthPx'),
   'writing.livePreview': writing('livePreviewSyntaxHiding'),
   'writing.keepSpacing': access(
     () => { const now = readMarkdownEditorSettingsBlock(); return now.preserveSpacesInViewMode || now.preserveNewlinesInViewMode },
