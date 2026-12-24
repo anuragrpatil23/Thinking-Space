@@ -101,7 +101,7 @@ async function performLoad(force: boolean): Promise<VaultGraphData> {
   const [noteLinks, codeLinks, activity, births] = await Promise.all([
     getAllLinks(),
     loadCodeLinks(fs, codeEntries),
-    loadAiActivity(fs).catch(() => ({ sessions: [], reparsed: 0 })),
+    loadAiActivity(fs).catch(() => null),
     isElectron() && vaultRoot
       ? // No pathspec: births for every file, code included.
         loadGitFileBirthsBlock(vaultRoot, []).catch(() => new Map<string, number>())
@@ -132,13 +132,13 @@ async function performLoad(force: boolean): Promise<VaultGraphData> {
   }
   const projectRoots = [...rootToKey.keys()]
 
-  return buildVaultGraphBlock({
+  const graph = buildVaultGraphBlock({
     // Nodes: all markdown, plus the capped/most-recent code set (uncapped code
     // entries would appear as permanently link-less nodes).
     entries: [...entries.filter(e => e.path.endsWith('.md')), ...codeEntries],
     links: [...noteLinks, ...codeLinks],
     births,
-    sessions: activity.sessions,
+    sessions: activity?.sessions ?? [],
     vaultFolderName,
     nowMs: Date.now(),
     nodeExtensions: ['.md', ...CODE_GRAPH_NODE_EXTENSIONS],
@@ -149,6 +149,7 @@ async function performLoad(force: boolean): Promise<VaultGraphData> {
       return rootToKey.get(projectPrefixOfBlock(path, projectRoots)) ?? mapped
     },
   })
+  return activity ? graph : { ...graph, sessionsUnread: true }
 }
 
 export async function loadVaultGraph(options: { force?: boolean } = {}): Promise<VaultGraphData> {
@@ -164,7 +165,8 @@ export async function loadVaultGraph(options: { force?: boolean } = {}): Promise
 
   const promise = performLoad(force)
     .then(data => {
-      built.set(data)
+      // One without its sessions is made again at the next visit
+      if (!data.sessionsUnread) built.set(data)
       _inflight = null
       return data
     })
