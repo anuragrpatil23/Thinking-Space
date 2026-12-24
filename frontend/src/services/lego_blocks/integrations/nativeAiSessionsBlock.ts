@@ -10,6 +10,7 @@ import {
   type NativeSource,
 } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import type { TranscriptPieceBlock } from '../../../../electron/src/lego_blocks/transcriptPieceBlock'
 
 interface NativeListEntry {
   source: NativeSource
@@ -31,7 +32,7 @@ interface NativeApi {
   nativeAiSessionsList?: () => Promise<NativeListEntry[]>
   nativeAiSessionRead?: (source: NativeSource, relPath: string) => Promise<string>
   nativeAiSessionReadSince?: (source: NativeSource, relPath: string, sinceMs: number) => Promise<string>
-  nativeAiSessionReadPiece?: (source: NativeSource, relPath: string, offset: number) => Promise<{ text: string; next: number | null }>
+  nativeAiSessionReadPiece?: (source: NativeSource, relPath: string, offset: number) => Promise<TranscriptPieceBlock>
   nativeAiSessionReadBetween?: (source: NativeSource, relPath: string, startMs: number, endMs: number) => Promise<string>
   nativeAiSessionsGetRoots?: () => Promise<NativeAiSessionRoots>
   nativeAiSessionsSetRoots?: (
@@ -114,8 +115,6 @@ export interface TranscriptFollowerBlock {
   read: (entry: NativeListEntry) => Promise<ParsedSession[]>
 }
 
-const isJson = (text: string): boolean => { try { JSON.parse(text); return true } catch { return false } }
-
 /**
  * Follows a transcript that grows: the first read takes its lines from `sinceMs` on (16 MB back at most), or
  * the whole of it when that is null, every later one only what was written since. Thirty busy sessions were
@@ -140,34 +139,18 @@ export function followTranscriptBlock(
 
   /** False when what stands at `offset` is not the start of a line: another file now. */
   const readOn = async (size: number): Promise<boolean> => {
-    let isCutLine = false
-    let offset = at.offset
-    if (offset === null) {
-      offset = sinceMs === null ? 0 : Math.max(0, size - MAX_FOLLOW_BYTES)
-      isCutLine = offset > 0
-    } else if (size < offset) return false
-    const isGoingOn = offset > 0
-    const take = (line: string) => {
-      at.isInWindow ||= Date.parse(LINE_TIME.exec(line.slice(0, 4000))?.[1] ?? '') >= (sinceMs ?? 0)
-      if (at.isInWindow) at.parse.line(line)
-    }
-    for (let isMore = true; isMore;) {
-      const { text, next }: { text: string; next: number | null } = await readPiece(source, relPath, offset)
-      if (isGoingOn && !isCutLine && text && !/^\n?\{/.test(text)) return false
-      const lines = text.split('\n')
-      const last = lines.pop() ?? ''
-      if (isCutLine) lines.shift()
-      isCutLine = false
-      for (const line of lines) take(line)
-      isMore = next !== null
-      if (next !== null) offset = next
-      else {
-        // A line still being written is taken whole the next time; a finished one can lack its line end.
-        const isDone = last === '' || isJson(last)
-        if (isDone && last) take(last)
-        offset += new TextEncoder().encode(isDone ? text : text.slice(0, text.length - last.length)).length
+    const isGoingOn = at.offset !== null && at.offset > 0
+    if (at.offset !== null && size < at.offset) return false
+    let next: number | null = at.offset ?? (sinceMs === null ? 0 : Math.max(0, size - MAX_FOLLOW_BYTES))
+    while (next !== null) {
+      const piece: TranscriptPieceBlock = await readPiece(source, relPath, next)
+      if (isGoingOn && piece.isCut) return false
+      for (const line of piece.text.split('\n')) {
+        at.isInWindow ||= Date.parse(LINE_TIME.exec(line)?.[1] ?? '') >= (sinceMs ?? 0)
+        if (at.isInWindow) at.parse.line(line)
       }
-      at.offset = offset
+      at.offset = piece.end
+      next = piece.next
     }
     return true
   }
@@ -226,7 +209,7 @@ export async function loadAndParseNativeAiSession(
       const parse = startNativeAiSessionParseBlock({ source: entry.source, relPath: entry.relPath, mtime: entry.mtime, spawnKickoffPatterns })
       let offset: number | null = 0
       while (offset !== null) {
-        const piece: { text: string; next: number | null } = await api.nativeAiSessionReadPiece(entry.source, entry.relPath, offset)
+        const piece: TranscriptPieceBlock = await api.nativeAiSessionReadPiece(entry.source, entry.relPath, offset)
         for (const raw of piece.text.split('\n')) parse.line(raw)
         offset = piece.next
       }
