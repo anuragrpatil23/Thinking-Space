@@ -65,7 +65,7 @@ Posts with who, when and what: messages, a discussion, what AI sessions said to 
 |---|---|---|
 | `CalendarMonthBlock` | The date is the point: appointments, due dates. Hold the month with `useState(monthOfTabDayBlock())`. | A history: that is `TimelineBlock`. |
 | `TimelineBlock` | What happened, day by day, read as a story. Takes `TimelineItemBlock[]`. | Numbers to compare. |
-| `MonthStripBlock` | When things happened: a column per month, each thing a small mark, empty months left as quiet slots. Takes `title`, `note`, `items` (`MonthStripItemBlock[]`: `key, day, title, mark, onOpen`). Hides itself when nothing has a day. | Exact values: that is a table or a chart. |
+| `MonthStripBlock` | When things happened: a column per month, each thing a small mark, empty months left as quiet slots. Takes `title`, `note`, `items` (`MonthStripItemBlock[]`: `key, day, title, mark, onOpen`). Hides itself when nothing has a day. As tall as its fullest month; with `className="flex-1"` in a page's `lead` it stretches to the cards beside it. | Exact values: that is a table or a chart. |
 
 ## Numbers and charts
 

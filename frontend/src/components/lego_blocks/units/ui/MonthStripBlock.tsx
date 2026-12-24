@@ -9,6 +9,7 @@ import { WorkspacePanelBlock, WorkspaceSegmentedBlock } from '@/components/lego_
 // Noticed and Gaps views.
 // One calendar year at a time (Jan–Dec), with a year toggle once there is more
 // than one; it opens on the latest year with anything in it.
+// As tall as its fullest month; taller only where it is told to stretch beside something (`flex-1` in a page's `lead`).
 
 const MONTHS_BLOCK = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const MONTH_MIN_WIDTH_BLOCK = 64
@@ -79,7 +80,7 @@ export default function MonthStripBlock({ title, note, items, className, startAt
           )}
         </div>
       </div>
-      <div ref={strip} className="flex min-h-[200px] flex-1 overflow-x-auto overflow-y-hidden [scrollbar-width:thin]">
+      <div ref={strip} className="flex flex-1 overflow-x-auto overflow-y-hidden [scrollbar-width:thin]">
         <div className="flex w-full items-stretch" style={{ minWidth: months.length * MONTH_MIN_WIDTH_BLOCK }}>
           {months.map((month, index) => (
             <div key={month.key} className={index > 0 ? 'flex flex-1 flex-col border-l-[0.5px] border-border/60' : 'flex flex-1 flex-col'}>
