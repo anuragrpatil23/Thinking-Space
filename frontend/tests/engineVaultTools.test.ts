@@ -58,10 +58,12 @@ let vault = ''
 const at = (rel: string) => join(vault, rel)
 const put = (rel: string, words = 'old') => { fs.mkdirSync(join(at(rel), '..'), { recursive: true }); fs.writeFileSync(at(rel), words); return at(rel) }
 const on = (rel: string) => fs.readFileSync(at(rel), 'utf-8')
-/** Every file below a folder, with its words: what must not have changed. */
-const all = (folder: string) => (fs.readdirSync(folder, { recursive: true }) as string[]).sort().flatMap((name) => {
-  const full = join(folder, name)
-  return fs.lstatSync(full).isFile() ? [[name, fs.readFileSync(full, 'utf-8')]] : [[name]]
+/** Every file below a folder, with its words: what must not have changed. Not `readdir`'s own `recursive`,
+ *  which sometimes ends Node itself at a link that goes in a circle. */
+const all = (folder: string): string[][] => fs.readdirSync(folder, { withFileTypes: true }).flatMap((each) => {
+  const full = join(folder, each.name)
+  if (each.isDirectory()) return [[full], ...all(full)]
+  return each.isFile() ? [[full, fs.readFileSync(full, 'utf-8')]] : [[full]]
 })
 /** Refused for reading and for writing, and nothing on the disk is other than it was. */
 async function refuses(rel: unknown, words?: RegExp) {
