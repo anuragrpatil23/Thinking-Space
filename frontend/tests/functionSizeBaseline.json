@@ -104,7 +104,6 @@
  "src/components/lego_blocks/units/epubPageFlipBlock.ts › flipEpubPageBlock": 358,
  "src/components/lego_blocks/units/pdfSidewaysPullBlock.ts › createPdfSidewaysPullBlock": 160,
  "src/components/lego_blocks/units/ui/ChartCanvasBlock.tsx › ChartCanvasBlock": 220,
- "src/components/lego_blocks/units/ui/DataTableBlock.tsx › DataTableBlock": 903,
  "src/components/lego_blocks/units/ui/DataTableChartBlock.tsx › DataTableChartBlock": 241,
  "src/components/lego_blocks/units/ui/DataTableHeadBlock.tsx › DataTableHeadBlock": 167,
  "src/components/lego_blocks/units/ui/FreeformCanvasBlock.tsx › FreeformCanvasBlock": 524,
