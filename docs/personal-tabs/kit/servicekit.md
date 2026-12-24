@@ -4,7 +4,7 @@ Everything a tab gets from outside this device. Asking an AI is [AIKit](aikit.md
 
 Everything on this page comes from ServiceKit: `import { defineTabSyncOrch } from '@/kit/ServiceKit'`. The other kits, and which piece answers which need: [the map](../KIT.md).
 
-On this page: [Data the tab fetches by itself](#data-the-tab-fetches-by-itself), [The web, once](#the-web-once), [Keys and sign-ins](#keys-and-sign-ins), [Mail](#mail), [The tab's own engine](#the-tabs-own-engine).
+On this page: [Data the tab fetches by itself](#data-the-tab-fetches-by-itself), [The web, once](#the-web-once), [Keys and sign-ins](#keys-and-sign-ins), [Mail](#mail), [When something fails](#when-something-fails), [The tab's own engine](#the-tabs-own-engine).
 
 ## Data the tab fetches by itself
 
@@ -116,6 +116,12 @@ cannot keep the key, return nothing. The tab's settings page can say the sign-in
 | `fetchTabMailOrch` | `await fetchTabMailOrch(tabId, { search, since, unreadOnly, extensions, withText, limit, skipIds })` (a `TabMailQueryBlock`) → a `TabMailFetchBlock`: `{ messages, more, tooLarge }`, each a `TabMailMessageBlock` `{ id, date, from, subject, labels, read, attachments: [{ name, type, bytes }], text?, htmlText? }`. `withText` gives both the plain part (`text`) and the HTML part as text (`htmlText`): some senders print a figure only in the HTML. `skipIds` leaves out messages the tab already holds, before downloading. Read-only: fetching never marks mail read. `search` is Gmail's search syntax on Gmail. Oldest first, at most 200 MB a fetch: when `more`, fetch again. Nothing is written: save attachments with `saveTabFilesOrch`. |
 | `listTabMailLabelsOrch` | `await listTabMailLabelsOrch(tabId)` → the labels the person made (folders elsewhere), sorted, without INBOX and system ones. Ask at each fetch to search every label under a parent, so a new label needs no change. |
 | `markTabMailOrch` | `await markTabMailOrch(tabId, ids, { read?, label?, unlabel? })` → `{ marked, missing }`. Marks messages a fetch gave read or unread, and adds a label of the person's own (Gmail; made if missing). `unlabel` swaps: with `label`, it takes that other label off once the new one is on; alone it is refused. Never deletes, moves or sends; system labels are refused. Call it from a button the person presses, not from what fetches. |
+
+## When something fails
+
+| Piece | What it does |
+|---|---|
+| `tellFailureBlock` | Tells the person that something they did or count on did not go through, wherever they are in the app: `tellFailureBlock('The note could not be saved.', error, 'My tab')`. Plain words, and what to do if there is something; the error itself goes to the debug panel. For work with no screen of its own (a sync, a second write after the first). Where the failure has a place on the page, show it there (`ErrorStateBlock`). |
 
 ## The tab's own engine
 

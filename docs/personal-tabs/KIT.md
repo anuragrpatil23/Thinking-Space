@@ -193,6 +193,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | read a web address | `fetchTabWebJsonOrch` / `fetchTabWebTextOrch` |
 | download a file (a zip, a spreadsheet, a PDF) and read it | `fetchTabWebBytesOrch`, then from DocumentKit `readTabZipOrch` / `readTabSheetOrch` / `readTabPdfTextOrch` with its `bytes` |
 | read a site that may want a key or say no (an account, a private repository, a limit) | `readTabSiteOrch` + `useTabSecretBlock` + `SecretFieldBlock`; `requestWithTabSecretOrch` to send something to it |
+| say that work with no screen of its own failed | `tellFailureBlock` |
 | ask for a key, a password or a sign-in | `accounts` in `tab.tsx`, drawn with `ConnectionRowBlock` |
 | fetch mail and its attachments, mark it read or label it | `TabMailAccountRowBlock` + `TabMailLabelFieldBlock` + `fetchTabMailOrch` + `markTabMailOrch` |
 
