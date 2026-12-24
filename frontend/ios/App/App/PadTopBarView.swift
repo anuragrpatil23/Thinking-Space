@@ -191,6 +191,7 @@ struct PadTopBarView: View {
 
         return NativeTabSwitcherSheetView(
             state: state,
+            pictures: state.tabPictures,
             compact: true,
             onSelectTab: { tabId in
                 tabSwitcherPresented = false

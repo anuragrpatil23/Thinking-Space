@@ -154,6 +154,21 @@ final class RailState: ObservableObject {
         RailTab(id: "/settings",           title: "Settings",           icon: .system("gearshape"),                    activePaths: []),
     ]
 
+    /// The icon of a tab's place (`place` of TopChromeTabItem): the rail's own, or one for the kind of file.
+    static func icon(ofPlace place: String?) -> RailIcon {
+        switch place {
+        case "file:pdf", "file:epub": return .system("book.closed")
+        case "file:drawing": return .system("scribble.variable")
+        case "file:image": return .system("photo")
+        case "/ai-activity", "/worked-on": return .system("chart.bar")
+        case "/board": return .system("square.grid.2x2")
+        default: break
+        }
+        guard let place, !place.hasPrefix("file:") else { return .system("doc.text") }
+        return visibleTabs(optionalIds: optionalTabIds, personal: storedPersonalTabs())
+            .first(where: { $0.id == place || $0.activePaths.contains(place) })?.icon ?? .system("doc.text")
+    }
+
     /// Resolve the selected tab from a current path. Used when React pushes
     /// route changes to Swift so the rail highlight stays in sync.
     func selectTab(forPath path: String) {
@@ -273,48 +288,8 @@ private struct RailRow: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    @ViewBuilder
     private var iconView: some View {
-        switch tab.icon {
-        case .system(let name):
-            Image(systemName: name)
-                .font(.system(size: 18, weight: .regular))
-                .foregroundColor(isSelected ? .primary : mutedIconColor)
-        case .template(let name):
-            // The bundled lucide/phosphor vector, tinted to match SF Symbol
-            // rows: near-black when selected, muted grey otherwise.
-            Image(name)
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 21, height: 21)
-                .foregroundColor(isSelected ? .primary : mutedIconColor)
-        case .text(let value):
-            // Electron renders the same value at text-[12px] font-medium
-            // tracking-tight (TextNavIcon).
-            Text(value)
-                .font(.system(size: 13, weight: .medium))
-                .kerning(-0.2)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(width: 21, height: 21)
-                .foregroundColor(isSelected ? .primary : mutedIconColor)
-        case .drawn(let png):
-            Image(uiImage: UIImage(data: png) ?? UIImage())
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 21, height: 21)
-                .foregroundColor(isSelected ? .primary : mutedIconColor)
-        case .asset(let name):
-            // Render the asset like a mini app icon: full bleed with the
-            // standard ~22% continuous-corner radius iOS uses for icons.
-            Image(name)
-                .resizable()
-                .scaledToFill()
-                .frame(width: 24, height: 24)
-                .clipShape(RoundedRectangle(cornerRadius: 5.5, style: .continuous))
-        }
+        RailIconView(icon: tab.icon, tint: isSelected ? .primary : mutedIconColor)
     }
 }
 
@@ -325,5 +300,55 @@ private struct PressSaying: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.onChange(of: configuration.isPressed) { pressed = $0 }
+    }
+}
+
+/// A place's icon as the rail draws it; the tab cards draw the same one, larger and smaller.
+struct RailIconView: View {
+    let icon: RailIcon
+    let tint: Color
+    var scale: CGFloat = 1
+
+    var body: some View {
+        switch icon {
+        case .system(let name):
+            Image(systemName: name)
+                .font(.system(size: 18 * scale, weight: .regular))
+                .foregroundColor(tint)
+        case .template(let name):
+            // The bundled lucide/phosphor vector, tinted to match SF Symbol
+            // rows: near-black when selected, muted grey otherwise.
+            Image(name)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 21 * scale, height: 21 * scale)
+                .foregroundColor(tint)
+        case .text(let value):
+            // Electron renders the same value at text-[12px] font-medium
+            // tracking-tight (TextNavIcon).
+            Text(value)
+                .font(.system(size: 13 * scale, weight: .medium))
+                .kerning(-0.2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(width: 21 * scale, height: 21 * scale)
+                .foregroundColor(tint)
+        case .drawn(let png):
+            Image(uiImage: UIImage(data: png) ?? UIImage())
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 21 * scale, height: 21 * scale)
+                .foregroundColor(tint)
+        case .asset(let name):
+            // Render the asset like a mini app icon: full bleed with the
+            // standard ~22% continuous-corner radius iOS uses for icons.
+            Image(name)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 24 * scale, height: 24 * scale)
+                .clipShape(RoundedRectangle(cornerRadius: 5.5 * scale, style: .continuous))
+        }
     }
 }

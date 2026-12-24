@@ -536,6 +536,7 @@ public class FolderPickerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
 
         let accessing = url.startAccessingSecurityScopedResource()
         let name = VaultFolder.choose(url)
+        TabPictures.clear()
 
         pendingCall?.resolve([
             "url": url.path,

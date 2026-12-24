@@ -97,10 +97,13 @@ final class LookUITests: XCTestCase {
         case "scroll": try drag(rest, speed: 500, hold: 0.25)
         // Quick, and let go: the page runs on, and bounces at its end.
         case "flick": try drag(rest, speed: 3000, hold: 0)
+        // drag:x,y>x,y,3000: with a speed (points a second) the finger is let go while it moves.
         case "drag":
             let ends = rest.split(separator: ">").map(String.init)
             guard ends.count == 2 else { throw Failed(says: "drag:x,y>x,y") }
-            spot(try point(ends[0])).press(forDuration: 0.05, thenDragTo: spot(try point(ends[1])), withVelocity: 700, thenHoldForDuration: 0.1)
+            let to = ends[1].split(separator: ",").map(String.init)
+            let speed = to.count == 3 ? Double(to[2]) : nil
+            spot(try point(ends[0])).press(forDuration: speed == nil ? 0.05 : 0.02, thenDragTo: spot(try point(to.prefix(2).joined(separator: ","))), withVelocity: XCUIGestureVelocity(speed ?? 700), thenHoldForDuration: speed == nil ? 0.1 : 0)
         case "edge": spot(CGVector(dx: 1, dy: 0.5)).press(forDuration: 0.02, thenDragTo: spot(CGVector(dx: 0.8, dy: 0.5)), withVelocity: 1200, thenHoldForDuration: 0)
         case "pinch":
             let scale = CGFloat(Double(rest) ?? 0.6)

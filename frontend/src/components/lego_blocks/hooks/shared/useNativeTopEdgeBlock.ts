@@ -28,7 +28,7 @@ export function useNativeTopEdgeBlock({ enabled, isNewThoughtRoute, pageBehindBa
   // (Home's time-of-day night backdrop via topChromeAppearanceBlock). Forwarded
   // to the iOS shell, which flips ONE root trait override — status glyphs,
   // top scrim, drawer, and bottom chrome all adapt from that single switch.
-  const { resolvedColorMode } = useUIThemeBlock()
+  const { resolvedColorMode, themeId } = useUIThemeBlock()
   const [pageReportedDarkSurface, setPageReportedDarkSurface] = useState(() => getTopChromeAppearanceBlock().dark)
   useEffect(() => {
     const handler = (event: Event) => {
@@ -73,5 +73,5 @@ export function useNativeTopEdgeBlock({ enabled, isNewThoughtRoute, pageBehindBa
   const nativeTopBarDark = nativeChromeImmersed && pageTopColor
     ? isDarkColorBlock(pageTopColor)
     : (pageReportedDarkSurface && (pageBehindBar || nativeChromeImmersed)) || resolvedColorMode === 'dark'
-  return { nativeChromeImmersed, nativeTopBarDark, pageTopInsetMode, topScrimColor, topScrimHidden }
+  return { pageLook: `${themeId} ${resolvedColorMode}`, nativeChromeImmersed, nativeTopBarDark, pageTopInsetMode, topScrimColor, topScrimHidden }
 }

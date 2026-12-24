@@ -5,6 +5,8 @@ export interface NativeTopChromeTabBridgeItem {
   id: string
   label: string
   active: boolean
+  /** What its card draws an icon for: the page's address, or `file:pdf` and the like (tabPlaceBlock). */
+  place: string
 }
 
 /** One personal tab's row in the native rail. */
@@ -58,6 +60,8 @@ export interface TopChromeStateBlock {
   /** The theme's page colour, `#rrggbb` (useThemeSurfaceColorBlock): the top veil's base, so it
    *  lands on the page in every theme instead of the blur's own grey. '' = none (the bare blur). */
   topScrimColor?: string
+  /** Theme and light or dark, as drawn: a tab card shows only a picture taken in this look. */
+  pageLook?: string
 }
 
 export type TopChromeEventPayload = {
@@ -96,6 +100,8 @@ interface TopChromePluginBlock {
   popNavigation(): Promise<void>
   didCommitNavigation(options: { path: string }): Promise<void>
   setNavigationStack(options: { stack: string[] }): Promise<void>
+  leavingTab(options: { tabId: string; covered: boolean }): Promise<{ at: number }>
+  forgetTabPicture(options: { tabId: string }): Promise<void>
 }
 
 const TopChrome = registerPlugin<TopChromePluginBlock>('TopChrome')
@@ -127,6 +133,15 @@ export async function addTopChromeListenerBlock(
   handler: (payload: TopChromeEventPayload) => void,
 ): Promise<PluginListenerHandle> {
   return TopChrome.addListener(eventName, handler)
+}
+
+/** Said before the next tab is drawn: the shell takes the card's picture of this one. Answers when it did (`Date.now()`), or 0 when it had it already. */
+export async function leavingNativeTabBlock(tabId: string, covered: boolean): Promise<number> {
+  return (await TopChrome.leavingTab({ tabId, covered })).at
+}
+
+export async function forgetNativeTabPictureBlock(tabId: string): Promise<void> {
+  await TopChrome.forgetTabPicture({ tabId })
 }
 
 // MARK: - Native push navigation bridge (iPhone shell)

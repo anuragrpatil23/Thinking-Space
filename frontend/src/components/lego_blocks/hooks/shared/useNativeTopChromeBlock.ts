@@ -69,6 +69,7 @@ export function useNativeTopChromeBlock({
   topBarDark,
   topScrimHidden,
   topScrimColor,
+  pageLook,
   bottomBarCollapsed,
   showSearch,
   canToggleSidebar,
@@ -107,17 +108,7 @@ export function useNativeTopChromeBlock({
       onSelectTab,
       onCloseTab,
     }
-  }, [
-    onCloseTab,
-    onCreateTap,
-    onMenuTap,
-    onNavItemTap,
-    onExpandBottomTap,
-    onRefreshTap,
-    onSearchTap,
-    onSelectTab,
-    onSidebarToggleTap,
-  ])
+  })
 
   // Serialize tabs to a stable string so the dependency array uses a primitive
   // instead of an object reference that changes every render.
@@ -139,6 +130,7 @@ export function useNativeTopChromeBlock({
       topBarDark,
       topScrimHidden,
       topScrimColor,
+      pageLook,
       bottomBarCollapsed,
       showSearch,
       canToggleSidebar,
@@ -157,7 +149,7 @@ export function useNativeTopChromeBlock({
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- tabsJson and personalTabsJson are stable serializations of the lists
   }, [
-    enabled, title, visible, activeNavItemId, topBarCollapsed, topBarDark, topScrimHidden, topScrimColor, bottomBarCollapsed,
+    enabled, title, visible, activeNavItemId, topBarCollapsed, topBarDark, topScrimHidden, topScrimColor, pageLook, bottomBarCollapsed,
     showSearch, 
     canToggleSidebar, sidebarToggleActive, sidebarToggleLabel,
     tabsJson,

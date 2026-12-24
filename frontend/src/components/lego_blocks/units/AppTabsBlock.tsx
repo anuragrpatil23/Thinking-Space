@@ -7,6 +7,8 @@ import { SELECTED_TAB_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/sele
 export interface AppWorkspaceTabBlockModel {
   id: string
   label: string
+  /** tabPlaceBlock */
+  place: string
 }
 
 interface AppTabsBlockProps {
