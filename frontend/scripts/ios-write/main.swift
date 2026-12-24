@@ -94,6 +94,30 @@ check(["way out/b.md", "way out/new.md", "link.md", "way out"].allSatisfy { path
     && text(outside.appendingPathComponent("b.md")) == "theirs" && (try! fm.contentsOfDirectory(atPath: outside.path)) == ["b.md"], "a link that leads out: refused, and nothing written there")
 check(isRefused { try VaultFolder.refuseLinks(outside.appendingPathComponent("b.md"), in: root) }, "a file that coordination says has moved out: refused")
 
+// /private/tmp and /tmp are one folder, and so are /private/var and /var on the phone: whichever of the two the
+// picker, the page and file coordination say, for a file that is there and for one that is not yet.
+let long = root.path.hasPrefix("/private/")
+let other = URL(fileURLWithPath: long ? String(root.path.dropFirst("/private".count)) : "/private" + root.path, isDirectory: true)
+for (picked, says) in [(root, "as picked"), (other, "in the other spelling")] {
+    note = fresh()
+    for name in ["new.md", "new folder/deeper/new.md", "Cafe\u{301}/e\u{301}.md", "Caf\u{e9}/\u{e9} 2.md"] {
+        let said = [VaultFileWrite.Base.nothing, .text("one")].enumerated().map { turn, base in
+            refusal { try VaultFileWrite.write(Data((turn == 0 ? "one" : "two").utf8), to: name, in: VaultFolder.root(root.path, chosen: picked), over: base, within: 5) } }
+        check(said == ["written", "written"] && text(root.appendingPathComponent(name)) == "two", "\(says): \(name), new and then changed")
+    }
+    check(!isRefused { for name in ["new.md", "none.md", "none/none.md"] { try VaultFolder.refuseLinks(picked.appendingPathComponent(name), in: root); try VaultFolder.refuseLinks(root.appendingPathComponent(name), in: picked) } }, "\(says): what coordination names is inside")
+    try! fm.createSymbolicLink(at: root.appendingPathComponent("way out"), withDestinationURL: outside)
+    check(["way out/b.md", "way out/none.md", "way out", "../outside/b.md", "../outside/none.md", "new folder/../../outside/none.md"].allSatisfy { path in isRefused { try VaultFileWrite.write(Data("x".utf8), to: path, in: picked, over: .anything, within: 1) } }
+        && ["../outside/b.md", "../outside/none.md", "new folder/../../outside/none.md"].allSatisfy { path in isRefused { try VaultFolder.refuseLinks(picked.appendingPathComponent(path), in: root) } }
+        && (try! fm.contentsOfDirectory(atPath: outside.path)) == ["b.md"], "\(says): a link that leads out and .. are refused, there or not")
+}
+let accented = root.appendingPathComponent("Cafe\u{301} vault", isDirectory: true); try! fm.createDirectory(at: accented, withIntermediateDirectories: true)
+check(rooted(root.path + "/Caf\u{e9} vault", accented) != nil, "a chosen folder with an accent, spelled either way")
+// This Mac's disk takes both capitals for one name; the phone's does not, and there it is a second file.
+put(root.appendingPathComponent("Deep.md"), "theirs")
+check(write("x", root.appendingPathComponent("deep.md"), .nothing) == "exists" && text(root.appendingPathComponent("Deep.md")) == "theirs", "other capitals: the file that is there is not written over")
+check([nil, root.path].contains(rooted(root.path.uppercased(), root)), "the folder in other capitals: the chosen one or none")
+
 for size in [2_000, 300_000, 3_000_000] {
     note = fresh(); var now = String(repeating: "a", count: size); put(note, now)
     var took: [Double] = []
