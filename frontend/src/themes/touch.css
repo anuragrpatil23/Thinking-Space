@@ -60,3 +60,9 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
 [data-ltm-sheet] {
   padding-right: var(--ltm-safe-right, 0px);
 }
+
+/* An upright iPad mini: in the reader's bar the paper's tone is its mark and the lines between go, so that every tool is in view. */
+@media (min-width: 640px) and (max-width: 800px) {
+  html[data-ltm-ios] :is([data-reader-part='word'], [data-reader-part='line']) { display: none; }
+  html[data-ltm-ios] [data-reader-part='mark'] { display: block; }
+}

@@ -93,7 +93,7 @@ export function ReaderToolbarBlock({ host, safeTop = '0px', dockedClassName, onN
 }
 
 export function ReaderToolbarDividerBlock() {
-  return <div className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
+  return <div data-reader-part="line" className="mx-1.5 h-4 w-px shrink-0 bg-border/60 max-sm:hidden" />
 }
 
 /** Paper tone, by name alone. A sheet in the tone read as an empty box on
@@ -113,9 +113,9 @@ export function ReaderPaperMenuBlock({
       title="Paper tone"
       label={(
         <>
-          <span className="sm:max-[800px]:[html[data-ltm-ios]_&]:hidden">{PDF_PAPER_THEME_LABELS_BLOCK[shown]}</span>
-          {/* An upright iPad mini has no room for the word beside the Pencil's tools. */}
-          <Contrast className="hidden sm:max-[800px]:[html[data-ltm-ios]_&]:block" strokeWidth={1.75} />
+          <span data-reader-part="word">{PDF_PAPER_THEME_LABELS_BLOCK[shown]}</span>
+          {/* An upright iPad mini has no room for the word beside the Pencil's tools (themes/touch.css). */}
+          <Contrast data-reader-part="mark" className="hidden" strokeWidth={1.75} />
         </>
       )}
       entries={PDF_PAPER_THEMES_BLOCK.map((theme) => ({
