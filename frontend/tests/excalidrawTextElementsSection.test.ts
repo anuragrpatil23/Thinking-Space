@@ -29,3 +29,18 @@ describe('saving a drawing with a Text Elements section', () => {
     )
   })
 })
+
+it("keeps Obsidian's lists of the pictures and links under the texts", () => {
+  const lists = '## Element Links\nr1: [[A note]]\n\n## Embedded Files\n1234abcd: [[cat.png]]\n\n'
+  const saved = serializeExcalidrawScene(drawing(`Old label ^abc123\n\n${lists}`, '\n'), scene)
+  expect(saved).toContain(`\n${lists}%%\n## Drawing`)
+  expect(saved).not.toContain('Old label')
+  expect(serializeExcalidrawScene(saved, scene)).toBe(saved)
+})
+
+it('opens a drawing with Windows line ends, and saves it with them', () => {
+  const file = drawing('Old label ^abc123\n\n', '\n')
+  const windows = file.replace(/\n/g, '\r\n')
+  expect(parseExcalidrawScene(windows)?.elements).toHaveLength(1)
+  expect(serializeExcalidrawScene(windows, scene)).toBe(serializeExcalidrawScene(file, scene).replace(/\n/g, '\r\n'))
+})

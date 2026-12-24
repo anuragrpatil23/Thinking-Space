@@ -8,6 +8,7 @@ import {
 } from '@/services/lego_blocks/integrations/dbBlock'
 import { getVaultFS, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { rewriteMovedPathsInMarkdownBlock } from '@/services/lego_blocks/integrations/movedPathLinksBlock'
+import { moveNotesOnHomeBoardBlock } from '@/services/lego_blocks/integrations/homeCanvasStorageBlock'
 import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { setCachedFilePaths } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
@@ -28,6 +29,7 @@ import {
 import { saveOpenFilesBlock, tellFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { inTurnBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
+import { moveReadingMarkSourcesOrch } from './readingMarksOrch'
 import { moveReadingPositionsOrch } from './pdfReadingPositionSyncOrch'
 import { syncSingleFile } from './vaultSyncOrch'
 
@@ -156,6 +158,9 @@ export async function rewriteMovedPathReferencesOrch(
       tellFailureBlock(`${from} is now ${to}, but these notes still link to the old name: ${said.slice(0, 5).join(', ')}${more}. They are tried again when they can be read.`, reason, 'Files')
     }
   }
+  await moveNotesOnHomeBoardBlock(from, to).catch((error: unknown) => {
+    if (!isLate) tellFailureBlock(`${from} is now ${to}, but its card on Home still says the old name.`, error, 'Files')
+  })
   // The notes are done; what follows is the index, which can be made again
   if (id) await settleMoveBlock(id, missed)
   if (!isLate) lastFinished = [...lastFinished.slice(-19), { from, to }]
@@ -240,6 +245,7 @@ export async function moveWithLinksOrch(sourcePath: string, targetPath: string, 
     throw error
   }
   void moveReadingPositionsOrch(from, to).catch(error => console.warn('[files] the reading places did not follow', error))
+  void moveReadingMarkSourcesOrch(from, to).catch(error => console.warn('[files] the highlights did not follow', error))
   tellFileMovedBlock(from, to, edited)
   const mended = inTurnWithOthers(async () => {
     // One cut off before this comes first: this one may have moved the same file on

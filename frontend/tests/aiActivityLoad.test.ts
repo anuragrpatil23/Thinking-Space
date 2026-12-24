@@ -17,7 +17,7 @@ vi.mock('@/services/lego_blocks/integrations/aiActivitySnapshotStoreBlock', () =
 vi.mock('@/services/lego_blocks/integrations/memorizedReadingBlock', () => ({ loadMemorizedSessions: async () => { throw new Error('no index') } }))
 vi.mock('@/services/lego_blocks/integrations/thinkingspaceReadingBlock', () => ({ loadThinkingspaceReadingSessions: async () => [] }))
 vi.mock('@/services/lego_blocks/integrations/manualSessionBlock', () => ({ loadManualSessions: async () => from.manual }))
-const { loadAiActivity } = await import('@/services/lego_blocks/integrations/aiActivityCacheBlock')
+const { clearAiActivitySnapshot, loadAiActivity } = await import('@/services/lego_blocks/integrations/aiActivityCacheBlock')
 
 const ID = (c: string) => `${c.repeat(8)}-1111-4111-8111-111111111111`
 const row = (path: string, sessionId: string, over: Partial<ParsedSession> = {}) => ({ path, sessionId, source: 'claude-code', mtime: 5, startedIso: '2026-01-02T00:00:00Z', endedIso: '2026-01-02T01:00:00Z', userMsgCount: 1, limitReadings: [], aiTitle: null, spendSeries: [], openingPrompt: null, ...over }) as unknown as ParsedSession
@@ -64,4 +64,22 @@ it('one session is one record: the transcript over its copy in the vault, anythi
   from.manual = [row('manual/1', 'm1', { source: 'manual' as never })]
   expect((await load()).sort()).toEqual([`${folder}own.md`, 'history/f', 'manual/1', 'native/claude/a.jsonl'])
   expect(kept()).toContain('history/a')
+})
+
+it('a load under way when the sources change is not what is shown after it', async () => {
+  const path = 'native/claude/old.jsonl'
+  from.parsed = { 'old.jsonl': [row(path, ID('a'))], 'new.jsonl': [row('native/claude/new.jsonl', ID('b'))] }
+  from.entries = [native('old.jsonl')]
+  clearAiActivitySnapshot()
+  let go = () => {}
+  const held = new Promise<void>(resolve => { go = resolve })
+  const slow = { ...(fs as object), walkFolder: async () => { await held; return [] } } as never
+  const under = loadAiActivity(slow)
+  await new Promise(resolve => setTimeout(resolve, 20)) // it has listed the old folder
+  clearAiActivitySnapshot()
+  from.entries = [native('new.jsonl')]
+  go()
+  const paths = (result: { sessions: ParsedSession[] }) => result.sessions.map(session => session.path)
+  expect(paths(await under)).toEqual(['native/claude/new.jsonl'])
+  expect(paths(await loadAiActivity(fs))).toEqual(['native/claude/new.jsonl'])
 })

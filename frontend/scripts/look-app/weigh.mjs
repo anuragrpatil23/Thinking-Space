@@ -19,7 +19,7 @@
 //
 // The first run prepares a room (a minute and a half: the search index is written a minute after a
 // start); later runs begin there. Parts can run side by side, but take times from a run alone. Compare the counts between runs (requests of main, reads, programs): times move on a busy machine.
-/* global window, document, location, performance, requestAnimationFrame, PerformanceObserver, Event -- used in the page */
+/* global window, document, localStorage, location, performance, requestAnimationFrame, PerformanceObserver, Event -- used in the page */
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -123,17 +123,22 @@ function hidePage() {
   document.dispatchEvent(new Event('visibilitychange'))
 }
 
-/** A room where the app has been before: the notes are in the cache and the search index is written. */
+/** Under which the app says that it has read every note once more (readNotesOnceOrch). It has a new one when all are to be
+ *  read again, and then the kept room is of before: a reading in it would go on beside everything that is weighed. */
+const readOnceKey = () => /NOTES_READ_ONCE_KEY = '([^']+)'/.exec(readFileSync(join(FRONTEND, 'src', 'services', 'orchestrators', 'vaultSyncOrch.ts'), 'utf8'))[1]
+
+/** A room where the app has been before: the notes are in the cache, read once more, and the search index is written. */
 async function prepare(folder, isReal) {
   const room = makeRoom({ size: isReal ? 'small' : 'lived' })
   try {
     if (isReal) writeRealVault(room)
     const { app } = await room.open()
-    await app.firstWindow()
+    const page = await app.firstWindow()
     const index = join(room.vault, '.thinking-space', 'search-index', 'manifest.json')
     const most = isReal ? 1200 : 240
     for (let i = 0; i < most && !existsSync(index); i++) await sleep(1000)
     if (!existsSync(index)) throw new Error(`the search index was not written in ${most / 60} minutes`)
+    await page.waitForFunction((key) => localStorage.getItem(key) === 'done', readOnceKey(), { timeout: most * 1000, polling: 1000 })
     await sleep(isReal ? 60_000 : 3000)
     await app.close().catch(() => undefined)
     await sleep(500)
@@ -201,7 +206,7 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
   // Parsing every transcript anew is above it still, for some seconds after a new CACHE_VERSION.
   const checkPeak = () => { if (!anew && pagePeak > MOST_AT_START_MB) throw new Error(`The page held ${pagePeak} MB during the start; ${MOST_AT_START_MB} is the most it may. --profile says who asked for it.`) }
   const maker = isReal ? join(FRONTEND, 'scripts', 'look-app', 'realVault.mjs') : join(FRONTEND, 'scripts', 'look', 'fixtureVault.mjs')
-  const lived = join(CACHE, `${vault}-${createHash('sha1').update(readFileSync(maker)).digest('hex').slice(0, 10)}`)
+  const lived = join(CACHE, `${vault}-${createHash('sha1').update(readFileSync(maker)).update(readOnceKey()).digest('hex').slice(0, 10)}`)
   if (!existsSync(lived)) await prepare(lived, isReal)
   if (wanted('places')) await holdPlaces({ from: lived, places, outFile: parts.length === 1 ? outFile : null })
   if (parts.length === 1 && parts[0] === 'places') return

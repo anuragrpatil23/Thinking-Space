@@ -158,12 +158,16 @@ export async function resolveDraftBlock(id: string): Promise<void> {
   await clearDurableDraftBlock(id)
 }
 
-/** Every draft known to either tier, hot winning on id collision because it is
- *  written more often and is therefore never staler than its durable twin. */
+/** Every draft known to either tier, the later one where both have it. Hot is
+ *  written more often, but one too large for localStorage is only in the vault,
+ *  and hot then still holds an earlier one. */
 export async function readAllDraftsBlock(): Promise<NoteDraftEntryBlock[]> {
   const durable = await listDurableDraftsBlock()
   const byId = new Map<string, NoteDraftEntryBlock>()
   for (const entry of durable) byId.set(entry.id, entry)
-  for (const entry of readHotDraftsBlock()) byId.set(entry.id, entry)
+  for (const entry of readHotDraftsBlock()) {
+    const twin = byId.get(entry.id)
+    if (!twin || entry.updatedAt >= twin.updatedAt) byId.set(entry.id, entry)
+  }
   return [...byId.values()]
 }

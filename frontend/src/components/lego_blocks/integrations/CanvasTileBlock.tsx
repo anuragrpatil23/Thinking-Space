@@ -6,7 +6,7 @@ import MarkdownDocumentBlock from '@/components/lego_blocks/integrations/Markdow
 import CanvasWebWidgetBlock from './CanvasWebWidgetBlock'
 import WidgetCardBlock from '@/components/lego_blocks/units/WidgetCardBlock'
 import { widgetBlock } from '@/components/lego_blocks/units/widgetsBlock'
-import { POST_IT_PALETTE } from '@/components/lego_blocks/units/postItPaletteBlock'
+import { postItLookBlock } from '@/components/lego_blocks/units/postItPaletteBlock'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { ComposerBlock, type ComposerBlockHandle } from '@/components/lego_blocks/units/ui/ComposerBlock'
 
@@ -118,7 +118,7 @@ function CanvasTileBlockImpl({
   const isPostIt = tile.type === 'post-it'
   // Notes saved from a post-it keep its colour as the corner mark.
   const markColor = tile.type === 'post-it' || tile.type === 'note' ? tile.color : undefined
-  const palette = markColor ? POST_IT_PALETTE[markColor] : null
+  const palette = markColor ? postItLookBlock(markColor) : null
   const postItFontSizePx = (() => {
     if (!isPostIt) return 13
     if (typeof tile.fontSize === 'number') return tile.fontSize
@@ -186,7 +186,7 @@ function CanvasTileBlockImpl({
             style={{
               color:
                 isPostIt && tile.textColor
-                  ? POST_IT_PALETTE[tile.textColor].cornerMark
+                  ? postItLookBlock(tile.textColor).cornerMark
                   : theme.tileText,
               fontSize: postItFontSizePx,
               lineHeight: 1.5,
@@ -205,7 +205,7 @@ function CanvasTileBlockImpl({
               height: '100%',
               color: tile.text
                 ? isPostIt && tile.textColor
-                  ? POST_IT_PALETTE[tile.textColor].cornerMark
+                  ? postItLookBlock(tile.textColor).cornerMark
                   : theme.tileText
                 : theme.tileTextMuted,
               fontSize: postItFontSizePx,

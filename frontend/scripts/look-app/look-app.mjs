@@ -13,11 +13,12 @@
 //
 // Nothing real is touched: sandbox.mjs is the walls, entry.cjs what stands in for the system. The
 // walls are tried before every start; one that is open means the app is not started.
-/* global window, document, location, localStorage, indexedDB -- used inside evaluate, which runs in the page or in main */
+/* global window, document, getComputedStyle, location, localStorage, indexedDB -- used inside evaluate, which runs in the page or in main */
 import { createServer } from 'node:http'
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { madeUpEpub, madeUpPdf } from './madeUpBooks.mjs'
 import { buildApp, makeRoom, patience, usePacked } from './copy.mjs'
 import { pictureOf, shootPages } from './pages.mjs'
 import { addedFiles } from '../look/steps.mjs'
@@ -209,6 +210,53 @@ const checks = {
     const bytes = Buffer.from(made.bytesBase64, 'base64')
     if (bytes.subarray(0, 5).toString() !== '%PDF-' || bytes.length < 2000) fail(`no PDF came back (${bytes.length} bytes)`)
     writeFileSync(join(out, 'export.pdf'), bytes)
+  },
+  /** A PDF, a large one and a book that something else writes again while they are open: the new one, at the same place. */
+  async replaced() {
+    const { page } = live
+    const place = (key, path) => page.evaluate(([key, path]) => JSON.parse(localStorage.getItem(key) ?? '{}')[path], [key, path])
+    for (const [name, padding] of [['Small', 0], ['Large', 26_000_000]]) {
+      const path = `Files/${name}.pdf`
+      writeFileSync(join(room.vault, path), madeUpPdf('one', 30, padding))
+      await go(page, fileRoute(path))
+      const pane = page.locator('[data-page="1"]:visible').first()
+      await pane.locator('canvas').waitFor()
+      await pane.hover()
+      await page.mouse.wheel(0, 9000)
+      const before = await until('the place in the PDF', () => place('thinkspc:pdf-reading-positions', path))
+      if (before.page < 5) fail(`the PDF was not scrolled (page ${before.page})`)
+      const shown = page.locator(`[data-page="${before.page}"]:visible`)
+      await shown.locator('.textLayer').getByText(`Edition one page ${before.page}`, { exact: true }).waitFor({ state: 'attached' })
+      await picture(`replaced-${name}-1`)
+      await shown.locator('canvas').evaluate((canvas) => { canvas.dataset.kept = 'yes' })
+      utimesSync(join(room.vault, path), new Date(), new Date())
+      await sleep(1500)
+      if (!(await shown.locator('canvas[data-kept]').count())) fail(`${path} was opened again though it was only touched`)
+      writeFileSync(join(room.vault, path), madeUpPdf('two, later', 30, padding))
+      await shown.locator('.textLayer').getByText(`Edition two, later page ${before.page}`, { exact: true }).waitFor({ state: 'attached' })
+      await sleep(600)
+      const off = await shown.evaluate((el) => { let up = el.parentElement; while (!/auto|scroll/.test(getComputedStyle(up).overflowY)) up = up.parentElement; const [a, b] = [el.getBoundingClientRect(), up.getBoundingClientRect()]; return (b.top + (parseFloat(getComputedStyle(up).scrollPaddingTop) || 0) - a.top) / a.height })
+      await picture(`replaced-${name}-2`)
+      if (Math.abs(off - before.offset) > 0.02) fail(`${path} came back at ${off.toFixed(3)} of page ${before.page}, and was left at ${before.offset}`)
+    }
+    const path = 'Files/Made up.epub'
+    writeFileSync(join(room.vault, path), await madeUpEpub('one', 12))
+    await go(page, fileRoute(path))
+    const inBook = (words) => until(`"${words}" in the book`, async () => {
+      for (const frame of page.frames()) if ((await frame.evaluate(() => document.body?.innerText ?? '').catch(() => '')).includes(words)) return true
+      return false
+    })
+    await inBook('Edition one chapter 1')
+    for (let turn = 0; turn < 4; turn += 1) { await page.keyboard.press('ArrowRight'); await sleep(900) }
+    const before = await until('the place in the book', () => place('thinkspc:epub-reading-positions', path))
+    let chapter = 0
+    for (const frame of page.frames()) chapter = Number((await frame.evaluate(() => document.body?.innerText ?? '').catch(() => '')).match(/Edition one chapter (\d+)/)?.[1] ?? chapter)
+    await picture('replaced-book-1')
+    writeFileSync(join(room.vault, path), await madeUpEpub('two, later', 12))
+    await inBook(`Edition two, later chapter ${chapter}`)
+    await sleep(600)
+    await picture('replaced-book-2')
+    if (chapter < 2) fail(`the book was not turned (${before.fraction})`)
   },
   /** The one reading of all notes (readNotesOnceOrch.ts): begins after the first sync, goes on after a quit, ends, and never begins again. */
   async once() {

@@ -1,4 +1,4 @@
-// What every kit function that writes for a tab shares: one queue for a file, whichever
+// What every kit function that writes for a tab shares, and the feeds: one queue for a file, whichever
 // function or window of the app writes it, and one place that says a tab's data changed.
 
 const writeChains = new Map<string, Promise<unknown>>()

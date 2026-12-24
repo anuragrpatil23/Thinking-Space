@@ -52,19 +52,18 @@ async function notesPathBlock(): Promise<string | null> {
   return folder ? feedNotesPathBlock(folder) : null
 }
 
-async function readFileBlock(path: string): Promise<string | null> {
-  return getVaultFS().read(path).catch(() => null)
-}
-
-/** Read the notes file (once per session unless `force`). */
+/** Read the notes file (once per session unless `force`). One that could not be read keeps what is shown, and is read again when next asked for. */
 export function loadFeedNotesOrch(force = false): Promise<void> {
   if (!loading || force) {
     loading = (async () => {
       const path = await notesPathBlock()
-      const content = path ? await readFileBlock(path) : null
+      const content = path ? await readIfThereBlock(getVaultFS(), path) : null
       notes = content ? parseFeedNotesBlock(content) : []
       notifyBlock()
-    })()
+    })().catch((error) => {
+      loading = null
+      console.warn('[feed] the reading notes could not be read', error)
+    })
   }
   return loading
 }

@@ -69,11 +69,11 @@ describe('inkFencedBlock', () => {
     expect(md).toBe('# Title\n\nBody\n')
   })
 
-  it('ignores a malformed ink payload (returns body without strokes)', () => {
+  it('leaves a malformed ink payload in the body, so that no new stroke replaces it', () => {
     const md = '# Title\n\nBody\n\n```ink\n{not json\n```\n'
     const { body, strokes } = splitInkFencedBlock(md)
     expect(strokes).toHaveLength(0)
-    expect(body).toBe('# Title\n\nBody')
+    expect(body).toBe(md)
   })
 
   it('does not strip a mid-document ```ink``` block', () => {
@@ -82,5 +82,29 @@ describe('inkFencedBlock', () => {
     expect(strokes).toHaveLength(0)
     expect(body).toContain('```ink')
     expect(body).toContain('Trailing prose.')
+  })
+
+  it('words added after the ink stay, and so does the ink, stroke after stroke', () => {
+    const draw = (text: string, id: string) => {
+      const { body, strokes } = splitInkFencedBlock(text)
+      return joinInkFencedBlock(body, [...strokes, stroke(id, 'A line')])
+    }
+    const added = `${draw('A line\n', 's_1')}\nAdded by an agent.\n`
+    const note = draw(draw(added, 's_2'), 's_3')
+    expect(splitInkFencedBlock(note).body).toBe('A line\n\nAdded by an agent.')
+    expect(splitInkFencedBlock(note).strokes.map(({ id }) => id)).toEqual(['s_1', 's_2', 's_3'])
+    // As the version before this one left it: a second block after the words
+    const two = `${added}\n${joinInkFencedBlock('', [stroke('s_9', 'A line')])}`
+    expect(splitInkFencedBlock(two).strokes.map(({ id }) => id)).toEqual(['s_1', 's_9'])
+    expect(splitInkFencedBlock(two).body).toContain('Added by an agent.')
+    expect(splitInkFencedBlock(two.replace(/\n/g, '\r\n')).strokes).toHaveLength(2)
+  })
+
+  it('ink that cannot be read, or is of a later version, is never written over', () => {
+    for (const ink of ['{ half a fi', '{"version":3,"strokes":[]}']) {
+      const { body, strokes } = splitInkFencedBlock(`Words\n\n\`\`\`ink\n${ink}\n\`\`\`\n`)
+      expect(strokes).toEqual([])
+      expect(joinInkFencedBlock(body, [stroke('new', 'Words')])).toContain(ink)
+    }
   })
 })

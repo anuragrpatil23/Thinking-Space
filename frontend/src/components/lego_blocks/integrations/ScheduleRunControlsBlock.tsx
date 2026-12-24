@@ -22,12 +22,19 @@ interface Props {
   spec: ScheduleSpecBlock
   /** Called when something changes that the parent should re-fetch (toggle, fire result, etc.). */
   onChanged?: () => void
+  /** The schedule as the switch saved it. */
+  onSaved?: (spec: ScheduleSpecBlock) => void
 }
 
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
   return `${(n / 1024 / 1024).toFixed(2)} MB`
+}
+
+/** To the second, on this Mac's clock: what comes with a line is UTC. */
+function formatLogTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString(appLocaleBlock(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
 function formatTimestamp(iso: string): string {
@@ -134,7 +141,7 @@ function LiveLog({ run }: { run: ScheduleRunBlock }) {
         {liveLog.length === 0
           ? <span className="text-muted-foreground">(no output yet)</span>
           : liveLog.map((chunk, i) => {
-              const hhmmss = chunk.timestamp.slice(11, 19)
+              const hhmmss = formatLogTime(chunk.timestamp)
               return (
                 <div key={i} className="whitespace-pre-wrap break-words">
                   <span className="select-none pr-2 text-muted-foreground">{hhmmss}</span>
@@ -196,8 +203,8 @@ function RunHistory({ history }: { history: ScheduleRunBlock['history'] }) {
   )
 }
 
-export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
-  const run = useScheduleRunBlock(spec, onChanged)
+export default function ScheduleRunControlsBlock({ spec, onChanged, onSaved }: Props) {
+  const run = useScheduleRunBlock(spec, onChanged, onSaved)
   return (
     <div className="space-y-3">
       <RunStatusBar run={run} />

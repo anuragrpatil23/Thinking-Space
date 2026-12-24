@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook } from '@testing-library/react'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
@@ -128,4 +128,15 @@ it('a new window opened at Home stays on Home, whatever the other windows have s
     return { path: location.pathname, tabs: useWorkspaceTabsOrch({ windowContext: newWindow, location, currentRoute: location.pathname, routeLabelByPath: LABELS }) }
   }, { wrapper: ({ children }) => <MemoryRouter initialEntries={['/']}>{children}</MemoryRouter> })
   expect([result.current.path, result.current.tabs.workspaceTabs.map(tab => tab.route)]).toEqual(['/', ['/']])
+})
+
+it('a folder renamed in another window is followed by the tabs that show a note in it', async () => {
+  const result = open('/settings')
+  openInNewTab('/thinking-space?file=plans%2Fmoon%20base.md')
+  openInNewTab('/feed')
+  vi.useRealTimers()
+  const otherWindow = new BroadcastChannel('thinkspc:file-moved')
+  otherWindow.postMessage({ from: 'plans', to: 'archive/plans' })
+  await waitFor(() => expect(result.current.tabs.workspaceTabs[1].route).toContain('archive%2Fplans%2Fmoon'))
+  otherWindow.close()
 })

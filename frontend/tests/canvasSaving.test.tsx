@@ -118,6 +118,20 @@ describe('the home board', () => {
     expect(texts()).toEqual(['mine', 'early'])
   })
 
+  it('stays empty when everything on it was removed: the starter tiles do not come back', async () => {
+    start(tile('a', 'mine'))
+    const first = openBoard()
+    await pass(1000)
+    act(() => first.result.current.removeTile('a'))
+    await pass(1000)
+    first.unmount()
+    await pass(100)
+    const again = openBoard()
+    await pass(1000)
+    expect(again.result.current.tiles).toEqual([])
+    expect(texts()).toEqual([])
+  })
+
   it('tries a failed write again', async () => {
     start(tile('a', 'mine'))
     const { result } = openBoard()
@@ -163,5 +177,50 @@ describe('the home board', () => {
     await pass(1000)
     expect(texts()).toEqual(['mine, and more', 'b from elsewhere'])
     expect(Object.keys({ ...localStorage })).toEqual([])
+  })
+
+  it('keeps the words typed in another window when a card is only moved here', async () => {
+    start(tile('a', 'a'))
+    const one = openBoard(adapter())
+    const two = openBoard(adapter())
+    await pass(1000)
+    act(() => one.result.current.updateTileText('a', 'a, and an hour of thought'))
+    await pass(1000)
+    act(() => two.result.current.moveTile('a', 40, 60))
+    await pass(1000)
+    expect(JSON.parse(vault.files.get(PATH)!).tiles[0]).toMatchObject({ text: 'a, and an hour of thought', x: 40, y: 60 })
+  })
+
+  it('keeps both changes when two windows write in the same moment', async () => {
+    start(tile('a', 'a'), tile('b', 'b'))
+    const one = openBoard(adapter())
+    const two = openBoard(adapter())
+    await pass(1000)
+    const { read } = vault.fs
+    const slow = [50, 60]
+    vault.fs.read = async (path) => {
+      const text = await read(path)
+      const wait = slow.shift()
+      if (wait) await new Promise(resolve => setTimeout(resolve, wait))
+      return text
+    }
+    act(() => one.result.current.updateTileText('a', 'a from one'))
+    act(() => two.result.current.updateTileText('b', 'b from two'))
+    await pass(3000)
+    expect(texts()).toEqual(['a from one', 'b from two'])
+  })
+
+  it('shows what an agent or another window wrote, once the person comes back to it', async () => {
+    start(tile('a', 'a'), tile('b', 'b'))
+    const { result } = openBoard()
+    await pass(1000)
+    vault.files.set(PATH, file(tile('a', 'a from an agent'), tile('c', 'new')))
+    act(() => result.current.moveTile('b', 5, 5))
+    act(() => { window.dispatchEvent(new Event('focus')) })
+    await pass(1000)
+    const shown = () => result.current.tiles.map(entry => (entry as { text: string }).text)
+    // The card moved here stays, though it was removed there.
+    expect(shown()).toEqual(['a from an agent', 'b', 'new'])
+    expect(texts()).toEqual(shown())
   })
 })

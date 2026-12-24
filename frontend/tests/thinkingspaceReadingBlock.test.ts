@@ -325,3 +325,15 @@ describe('thinkingspaceReadingBlock', () => {
     })
   })
 })
+
+it('a past day that could not be read once is read the next time, not taken for a day without reading', async () => {
+  files.clear(); dirs.clear(); resetReadingDayCacheBlock()
+  const start = localNoon(2026, 3, 4)
+  dirs.add(DIR)
+  files.set(`${DIR}/${readingDayKeyBlock(start)}.abc123.jsonl`, `${JSON.stringify(span(start))}\n`)
+  let isBusy = true
+  const fs = { ...fakeVaultFS, read: async (path: string) => { if (isBusy) throw new Error('EAGAIN'); return fakeVaultFS.read(path) } } as unknown as VaultFS
+  expect(await loadThinkingspaceReadingSessions(fs)).toEqual([])
+  isBusy = false
+  expect(await loadThinkingspaceReadingSessions(fs)).toHaveLength(1)
+})

@@ -49,10 +49,10 @@ export interface TableChartBarBlock {
   id: string
   /** Its value of each X column. */
   parts: string[]
-  /** By measure, then by colour. */
-  values: number[][]
+  /** By measure, then by colour. Null: an average of nothing, which is not 0. */
+  values: Array<Array<number | null>>
   /** By measure, over the colours that are shown. */
-  totals: number[]
+  totals: Array<number | null>
 }
 
 export interface TableChartDataBlock {
@@ -132,9 +132,10 @@ export function tableChartDataBlock<T>({ rows, x, y, split, how, off = new Set()
     let count = 0
     for (let at = 0; at < width; at += 1) if (wants(at)) { sum += bar.sum[measure * width + at]; count += bar.count[measure * width + at] }
     const isAverage = averages(measure)
-    return tidyTableSumBlock(isAverage ? (count ? sum / count : 0) : sum, { decimals: decimals[measure], isAverage, isMoney: isMoney[measure] })
+    if (isAverage && count === 0) return null
+    return tidyTableSumBlock(isAverage ? sum / count : sum, { decimals: decimals[measure], isAverage, isMoney: isMoney[measure] })
   }
-  const all = [...bars.values()].map(bar => ({ bar, size: amount(bar, 0, () => true) }))
+  const all = [...bars.values()].map(bar => ({ bar, size: amount(bar, 0, () => true) ?? 0 }))
   // Which stay when there are too many: the largest, or the latest months.
   const most = isTime ? MOST_MONTHS : MOST_BARS
   const byTime = (a: string, b: string) => (a === b ? 0 : a === '' ? 1 : b === '' ? -1 : a < b ? -1 : 1)
@@ -209,6 +210,9 @@ export function firstTableChartBlock<T>(rows: readonly T[], fields: Array<TableC
   const split = others.find(field => field !== x && !field.isDate && repeats(field, COLOURS))
   return { x: x ? [x.key] : [], y: [(measures.find(measure => measure.of) ?? measures[0]).key], split: split?.key ?? null, how: 'sum', kind: 'stack' }
 }
+
+/** A bar's total in words; a dash for an average of nothing. */
+export const sayTableChartTotalBlock = (measure: Pick<TableChartMeasureBlock<never>, 'say'>, total: number | null): string => (total === null ? '–' : measure.say(total))
 
 /** A field's value as the chart names it. */
 export function tableChartNameBlock<T>(field: TableChartFieldBlock<T>, value: string): string {

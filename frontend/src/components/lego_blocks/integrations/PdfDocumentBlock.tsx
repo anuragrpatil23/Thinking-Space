@@ -145,12 +145,12 @@ export default function PdfDocumentBlock({
   })
 
   usePdfReadingPositionBlock({
-    path, enabled: countsAsReading, numPages, viewportRef, surfaceRef, pageRefs, metricsByPage: metrics.metricsByPage, displayedScale,
+    path, version: pdf.version, enabled: countsAsReading, numPages, viewportRef, surfaceRef, pageRefs, metricsByPage: metrics.metricsByPage, displayedScale,
   })
   const { travelTo, rememberPlace, backPage, goBack, forgetBack } = usePdfPlaceBlock({
     path, numPages, viewportRef, pageRefs, setPageNumber, viewportWidth, viewportHeight, displayedScale,
   })
-  const goToPage = usePdfPageJumpsBlock({ path, numPages, pageRefs, setPageNumber, askedPage, travelTo })
+  const goToPage = usePdfPageJumpsBlock({ path, numPages, pageRefs, setPageNumber, askedPage, travelTo, pageNumberRef, previewVersion: countsAsReading ? 0 : pdf.version })
   /* A jump the reader asked for by number or chapter: one wrong tap in a long
      book must not cost the place, so it leaves the way back. */
   const jumpToPage = useCallback((page: number) => {

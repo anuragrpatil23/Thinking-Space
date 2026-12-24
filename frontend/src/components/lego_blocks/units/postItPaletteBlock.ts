@@ -15,6 +15,9 @@ export interface PostItPaletteEntry {
   shadowFocused: string
 }
 
+/** The look of a colour. A board can name one this app does not have (an agent's, a newer app's): that is drawn as the first. */
+export const postItLookBlock = (color: string): PostItPaletteEntry => (POST_IT_COLORS as string[]).includes(color) ? POST_IT_PALETTE[color as PostItColor] : POST_IT_PALETTE[DEFAULT_POST_IT_COLOR]
+
 export const POST_IT_PALETTE: Record<PostItColor, PostItPaletteEntry> = {
   yellow: {
     background: '#FEF3B0',

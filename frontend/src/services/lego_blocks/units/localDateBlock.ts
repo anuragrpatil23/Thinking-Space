@@ -14,6 +14,13 @@ export function isoDayLocalBlock(value: Date | string | number): string {
   return `${y}-${m}-${day}`
 }
 
+/** Hours on the clock from a local midnight to an instant, on past 24 for the day after. Where a thing stands
+ *  among hour labels; how long it took is the plain difference. The two part on the days the clocks change. */
+export function clockHoursSinceBlock(ms: number, midnightMs: number): number {
+  const moved = new Date(midnightMs).getTimezoneOffset() - new Date(ms).getTimezoneOffset()
+  return (ms - midnightMs + moved * 60_000) / 3_600_000
+}
+
 /** `on Jun 12`, or `across Jun 10 → Jun 12`, from days as `YYYY-MM-DD`. */
 export function daysInWordsBlock(startIso: string, endIso: string): string {
   const words = (iso: string) => { const [, month, day] = iso.split('-').map(Number); return month && day ? `${MONTH_SHORT_BLOCK[month - 1]} ${day}` : iso }

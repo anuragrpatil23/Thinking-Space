@@ -294,3 +294,16 @@ describe('a note asked for in a folder', () => {
     expect(vault.files.get(NOTE)).toContain('about the beans')
   })
 })
+
+it('adds only what is new when the list on screen grows', async () => {
+  const { result } = await open()
+  act(() => result.current.setNoteKind('todo'))
+  await settle(500)
+  act(() => result.current.setEditorBody('buy milk'))
+  await act(async () => { await result.current.requestSave() })
+  act(() => result.current.setEditorBody(`${result.current.editorBody}\nbuy eggs`))
+  await act(async () => { await result.current.requestSave() })
+  const list = vault.files.get('todos/2026-12-17.md')!
+  expect(list.split('buy milk')).toHaveLength(2)
+  expect(list.split('buy eggs')).toHaveLength(2)
+})

@@ -4,10 +4,10 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const env = vi.hoisted(() => ({ isWindowActive: true, isPhone: false, log: [] as string[], fail: (_message: string) => {} }))
+const env = vi.hoisted(() => ({ isWindowActive: true, isInFront: true, isPhone: false, log: [] as string[], fail: (_message: string) => {} }))
 const say = vi.hoisted(() => (name: string) => (...args: unknown[]) => { env.log.push([name, ...args.filter(arg => typeof arg === 'string')].join(' ')); return Promise.resolve(true) })
 vi.mock('@/components/lego_blocks/hooks/shared/useWindowActivityBlock', () => ({ useWindowActivityBlock: () => env.isWindowActive }))
-vi.mock('@/components/lego_blocks/hooks/shared/useRouteActivityBlock', () => ({ useRouteActivityBlock: () => true }))
+vi.mock('@/components/lego_blocks/hooks/shared/useRouteActivityBlock', () => ({ useRouteActivityBlock: () => env.isInFront }))
 vi.mock('@/components/lego_blocks/units/UIThemeBlock', () => ({ useUIThemeBlock: () => ({ resolvedColorMode: 'dark' }) }))
 vi.mock('@/services/lego_blocks/integrations/fsBlock', async original => ({ ...await original<object>(), isCapacitorNative: () => env.isPhone }))
 vi.mock('@/services/orchestrators/urlShortcutOrch', () => ({
@@ -22,6 +22,7 @@ vi.mock('@/services/lego_blocks/units/inlineWebViewBlock', () => ({
 }))
 
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
+import { openOverlayBlock } from '@/services/lego_blocks/units/overlayStackBlock'
 import { SWIPE_NAVIGATE_EVENT_BLOCK } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
 
 const A = 'https://a.example/one'
@@ -41,7 +42,7 @@ const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', {
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-  Object.assign(env, { isWindowActive: true, isPhone: false, log: [] })
+  Object.assign(env, { isWindowActive: true, isInFront: true, isPhone: false, log: [] })
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   ;(window as { electronAPI?: unknown }).electronAPI = { isElectron: true }
 })
@@ -73,6 +74,7 @@ describe('on the desktop', () => {
     first.reload = () => { throw new Error('must be attached and dom-ready') }
     fireEvent.click(button('Reload'))
     expect(guest()).not.toBe(first)
+    expect(guest()!.getAttribute('src')).toBe(A)
     expect(button('Go back').disabled).toBe(true)
   })
 
@@ -85,7 +87,33 @@ describe('on the desktop', () => {
     act(() => { vi.advanceTimersByTime(1) })
     expect(guest()).toBeNull()
     fireEvent.click(button('Load it again'))
-    expect(guest()).toBeTruthy()
+    expect(guest()!.getAttribute('src')).toBe(A)
+    goes('https://a.example/two', true)
+    expect(screen.getByText('https://a.example/two')).toBeTruthy()
+  })
+
+  it('loads by itself when the person comes back after three hours, or first looks at a page opened behind', () => {
+    env.isWindowActive = false
+    const { rerender } = render(<UrlDocumentBlock url={A} />)
+    expect(guest()).toBeNull()
+    for (const className of ['x', 'y']) {
+      env.isWindowActive = true
+      rerender(<UrlDocumentBlock url={A} className={className} />)
+      expect(guest()!.getAttribute('src')).toBe(A)
+      env.isWindowActive = false
+      rerender(<UrlDocumentBlock url={A} className={`${className}-away`} />)
+      act(() => { vi.advanceTimersByTime(3 * 60 * 60 * 1000) })
+      expect(guest()).toBeNull()
+    }
+  })
+
+  it('says so when a page made anew does not come either', () => {
+    render(<UrlDocumentBlock url={A} />)
+    goes(A, true)
+    guest()!.reload = () => { throw new Error('must be attached and dom-ready') }
+    fireEvent.click(button('Reload'))
+    act(() => { guest()!.dispatchEvent(Object.assign(new Event('did-fail-load'), { errorCode: -105, errorDescription: 'ERR_NAME_NOT_RESOLVED', isMainFrame: true })) })
+    expect(screen.getByText('This page could not be loaded')).toBeTruthy()
   })
 
   it('takes a swipe back only when the page can go back', () => {
@@ -149,8 +177,43 @@ describe('elsewhere', () => {
     rerender(<UrlDocumentBlock url={A} pageColorScheme="light" suspended />)
     rerender(<UrlDocumentBlock url={A} pageColorScheme="light" />)
     unmount()
-    // Putting it away also closes it, so it is opened anew after; the `resume` in the code is never reached.
-    expect(env.log).toEqual([`open ${A} dark`, 'theme dark', 'theme light', 'suspend', 'close', `open ${A} light`, 'theme light', 'close'])
+    expect(env.log).toEqual([`open ${A} dark`, 'theme dark', 'theme light', 'close', `open ${A} light`, 'theme light', 'close'])
+  })
+
+  it('leaves the phone when another place comes to the front, and is there again on the way back', () => {
+    delete (window as { electronAPI?: unknown }).electronAPI
+    env.isPhone = true
+    const { rerender } = render(<UrlDocumentBlock url={A} />)
+    env.log = []
+    env.isInFront = false
+    rerender(<UrlDocumentBlock url={A} className="x" />)
+    expect(env.log).toEqual(['close'])
+    env.isInFront = true
+    rerender(<UrlDocumentBlock url={A} />)
+    expect(env.log[1]).toBe(`open ${A} dark`)
+  })
+
+  it('goes out of the way of a sheet, and of a menu that lies over it, and comes back as it was', () => {
+    delete (window as { electronAPI?: unknown }).electronAPI
+    env.isPhone = true
+    vi.stubGlobal('requestAnimationFrame', (run: () => void) => { run(); return 0 })
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 400, 700))
+    render(<UrlDocumentBlock url={A} />)
+    env.log = []
+    const over = (modal: boolean, box: DOMRect) => {
+      const scope = document.createElement('div')
+      scope.getBoundingClientRect = () => box
+      let close = () => {}
+      act(() => { close = openOverlayBlock({ scope: () => scope, layer: 100, modal, onEscape: () => {} }) })
+      act(() => close())
+    }
+    over(true, new DOMRect(0, 0, 400, 800))
+    expect(env.log).toEqual(['suspend', 'resume'])
+    over(false, new DOMRect(200, 60, 180, 300))
+    expect(env.log).toEqual(['suspend', 'resume', 'suspend', 'resume'])
+    over(false, new DOMRect(200, 0, 180, 90))
+    expect(env.log).toHaveLength(4)
+    vi.restoreAllMocks()
   })
 
   it('says on the phone that a page did not come, and asks for it again', () => {
