@@ -432,14 +432,17 @@ export async function getAllFilePaths(): Promise<Set<string>> {
  * when nothing had changed, and sync runs on every focus and every watcher
  * event. Measured 2026-10-03: 137 GB written overnight into a 31 MB store.
  * Reading the table to diff costs no writes at all.
+ *
+ * `asRead` is the table as the caller has just read it. When the walk says the same, as it nearly
+ * always does, the table is not read a second time; when it does not, the table is read again to write from.
  */
-export async function replaceVaultFileIndex(records: VaultFileRecord[]): Promise<void> {
-  await replaceFileRecordTable(getDb().files, records)
+export async function replaceVaultFileIndex(records: VaultFileRecord[], asRead?: ReadonlyMap<string, VaultFileRecord>): Promise<void> {
+  await replaceFileRecordTable(getDb().files, records, asRead)
 }
 
 /** Same diff-then-write replace as the markdown index, for non-markdown files. */
-export async function replaceVaultAssetIndex(records: VaultFileRecord[]): Promise<void> {
-  await replaceFileRecordTable(getDb().assets, records)
+export async function replaceVaultAssetIndex(records: VaultFileRecord[], asRead?: ReadonlyMap<string, VaultFileRecord>): Promise<void> {
+  await replaceFileRecordTable(getDb().assets, records, asRead)
 }
 
 export async function getVaultAssetIndexRecords(): Promise<VaultFileRecord[]> {
@@ -490,7 +493,16 @@ export async function getNodeSearchSummaries(): Promise<NodeSearchSummary[]> {
   return out
 }
 
-async function replaceFileRecordTable(table: Table<VaultFileRecord>, records: VaultFileRecord[]): Promise<void> {
+function isSameFileRecord(before: VaultFileRecord | undefined, now: VaultFileRecord): boolean {
+  return before !== undefined && before.mtime === now.mtime && before.size === now.size && before.ctime === now.ctime
+}
+
+async function replaceFileRecordTable(
+  table: Table<VaultFileRecord>,
+  records: VaultFileRecord[],
+  asRead?: ReadonlyMap<string, VaultFileRecord>,
+): Promise<void> {
+  if (asRead?.size === records.length && records.every(rec => isSameFileRecord(asRead.get(rec.path), rec))) return
   const db = getDb()
   await db.transaction('rw', table, async () => {
     const existing = new Map<string, VaultFileRecord>()
@@ -498,8 +510,7 @@ async function replaceFileRecordTable(table: Table<VaultFileRecord>, records: Va
 
     const toPut: VaultFileRecord[] = []
     for (const rec of records) {
-      const prev = existing.get(rec.path)
-      if (!prev || prev.mtime !== rec.mtime || prev.size !== rec.size || prev.ctime !== rec.ctime) toPut.push(rec)
+      if (!isSameFileRecord(existing.get(rec.path), rec)) toPut.push(rec)
       existing.delete(rec.path)
     }
     // Whatever is left in `existing` was not in this walk.
