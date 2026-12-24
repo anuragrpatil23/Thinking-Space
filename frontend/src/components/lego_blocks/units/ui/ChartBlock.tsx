@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ComponentType, type PointerEvent, type ReactNode } from 'react'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 
@@ -280,13 +280,15 @@ export function DonutChartBlock<S extends DonutSliceBlock = DonutSliceBlock>({ c
 
 /**
  * A tiny line with no axes, for a trend next to a number (inside a StatBlock
- * or a table cell). It says "going up" or "going down", not how much.
+ * or a table cell). It says "going up" or "going down", not how much; with
+ * `onPoint`, the number beside it can say the figure under the pointer.
  */
 export function SparklineBlock({
   values,
   width = 88,
   height = 24,
   zero = false,
+  onPoint,
   className,
 }: {
   /** Oldest first. Gaps (`null`) are skipped. */
@@ -295,8 +297,11 @@ export function SparklineBlock({
   zero?: boolean
   width?: number
   height?: number
+  /** Which of `values` the pointer is nearest to (never a gap), marked on the line; null when it leaves. */
+  onPoint?: (index: number | null) => void
   className?: string
 }) {
+  const [pointed, setPointed] = useState<number | null>(null)
   const points = values.map((value, index) => ({ value, index })).filter((point): point is { value: number; index: number } => typeof point.value === 'number')
   if (points.length < 2) return <span className={className} style={{ display: 'inline-block', width, height }} />
   const low = Math.min(...points.map(point => point.value), zero ? 0 : Infinity)
@@ -306,9 +311,20 @@ export function SparklineBlock({
   const x = (index: number) => 2 + (index / last) * (width - 4)
   const y = (value: number) => height - 3 - ((value - low) / span) * (height - 6)
   const path = points.map((point, order) => `${order === 0 ? 'M' : 'L'}${x(point.index).toFixed(1)},${y(point.value).toFixed(1)}`).join(' ')
-  const end = points[points.length - 1]
+  const end = points.find(point => point.index === pointed) ?? points[points.length - 1]
+  const point = (index: number | null) => {
+    if (index === pointed) return
+    setPointed(index)
+    onPoint?.(index)
+  }
+  const follow = (event: PointerEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect()
+    const at = (event.clientX - box.left) * (width / (box.width || width))
+    point(points.reduce((best, next) => (Math.abs(x(next.index) - at) < Math.abs(x(best.index) - at) ? next : best)).index)
+  }
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className={cn('text-foreground/70', className)}>
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className={cn('text-foreground/70', className)}
+      {...(onPoint && { onPointerDown: follow, onPointerMove: follow, onPointerLeave: () => point(null) })}>
       {zero && <path d={`M0 ${y(0)}H${width}`} stroke="currentColor" strokeOpacity={0.25} strokeDasharray="2 2" />}
       <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
       <circle cx={x(end.index)} cy={y(end.value)} r={2} fill="currentColor" />
