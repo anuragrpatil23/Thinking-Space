@@ -71,7 +71,7 @@ Guarded by `tests/overlays.test.tsx` (every side, every corner, too tall, too wi
 
 ## Where it is not followed, and why
 
-- **The web build** shows the browser's own right-click menu: it is a web page there. The Mac app has its own (`electron/src/setup.ts`).
+- **The web build** shows the browser's own right-click menu: it is a web page there. The Mac app has its own (`electron/src/lego_blocks/contextMenusBlock.ts`).
 - **The Home moon world and the canvas boards** draw their own scene; the rules above apply to their controls, not to the scene.
 
 ## Adding to it

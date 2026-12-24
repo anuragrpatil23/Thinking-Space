@@ -142,7 +142,7 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 | File | Boundary |
 |---|---|
 | `electron/src/preload.ts` | the only renderer↔main bridge; must import nothing but `electron` |
-| `electron/src/setup.ts` | window sandbox flags, CSP, webview permissions |
+| `electron/src/setup.ts` | the app's windows and their sandbox flags |
 | `electron/src/index.ts` | what runs at the start, and the list of every channel, behind the guard; the handlers are in the `*IpcBlock.ts` files below, and all validate untrusted renderer input |
 | `electron/src/lego_blocks/vaultFilesIpcBlock.ts` | what a page may read and change in a vault |
 | `electron/src/lego_blocks/vaultFolderIpcBlock.ts` | which folder is a window's vault: picked or confirmed in a dialog main shows |
@@ -162,6 +162,7 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 | `electron/src/lego_blocks/appIpcBlock.ts` | the app's version, the debug panel and the restart that clears the GPU cache |
 | `electron/src/lego_blocks/flushBeforeQuitBlock.ts` | the one answer main waits for when the app quits |
 | `electron/src/lego_blocks/contentPolicyBlock.ts` | what may run in the app page and where it may connect, for every profile |
+| `electron/src/lego_blocks/widevineBlock.ts` | the one library loaded from outside the app, out of the installed Chrome |
 | `electron/src/lego_blocks/vaultPathGuardBlock.ts` | the vault boundary — full-disk access if weakened |
 | `electron/src/lego_blocks/appPageOnlyIpcBlock.ts`, `windowGuardBlock.ts` | which page the bridge answers, what the app's windows may load and open, what a webview is given |
 | `electron/src/lego_blocks/vaultGitBlock.ts`, `openVaultPathBlock.ts` | what a page can make git and the system run |

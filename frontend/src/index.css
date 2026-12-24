@@ -404,7 +404,7 @@
   }
 
   /* On the Electron desktop surface the BrowserWindow carries native sidebar
-   * vibrancy (see electron/src/setup.ts getWindowChromeOptions). Only the
+   * vibrancy (see electron/src/lego_blocks/windowShapeBlock.ts). Only the
    * shell root — the outer chrome, gaps, and top bar — stays translucent so
    * the native blur shows there. Work surfaces (nav rail, panels, content
    * stage) go near-opaque: their default translucent tokens visually pass in

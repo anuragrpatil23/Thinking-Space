@@ -13,6 +13,5 @@
  "src/services/lego_blocks/units/rssFeedBlock.ts": 1182,
  "src/services/orchestrators/capabilityRouterOrch.ts": 1496,
  "src/services/orchestrators/fileSystemOrch.ts": 1156,
- "src/services/orchestrators/rssFeedOrch.ts": 1003,
- "electron/src/setup.ts": 1001
+ "src/services/orchestrators/rssFeedOrch.ts": 1003
 }

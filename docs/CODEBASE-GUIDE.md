@@ -123,7 +123,9 @@ A personal tab takes its helpers from the kit, not from these paths.
   `sourceIpcBlock` (Live Source and the rebuild), `profilesIpcBlock`, `windowsIpcBlock`, `networkIpcBlock`.
   Vault-scoped handlers must use `vaultPathGuardBlock` (see Security in ARCHITECTURE.md).
 - **`preload.ts`** — the contextBridge. Sandboxed: single file, only `require('electron')`.
-- **`setup.ts`** — BrowserWindow creation (multi-window), security flags.
+- **`setup.ts`** — the app's windows: creating them (multi-window), their security flags, whose profile each
+  is. Beside it: `contentPolicyBlock` (what the page may run and reach), `webviewRulesBlock` (what a web page
+  in the app may do), `windowGuardBlock` (where a window may go), `contextMenusBlock`, `windowShapeBlock`.
 - **`lego_blocks/`** — one block per concern; the names say it all: `vaultPathGuardBlock`,
   `vaultWatcherBlock`, `scheduleRunnerBlock`/`launchdPlistBlock`/`schedulerProvisionBlock`, `aiCredentialBlock`, `aiKeysCoreBlock`/`aiKeysStoreBlock`/`aiKeysIpcBlock`,
   `nativeAiSessionsBlock`, `claudeCliBlock`, `intelligenceCacheStoreBlock`,
