@@ -10,6 +10,7 @@
 // headless composer is the precondition for ever rendering this surface with
 // something other than React (a native iOS view, for instance).
 
+import { joinEditsBlock } from '@/services/lego_blocks/units/joinEditsBlock'
 import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
 
 /** Ambient save state for the editing badge — mirrors the explorer's pattern,
@@ -499,8 +500,9 @@ function changedSpan(from: string, to: string): { start: number; end: number; te
  *
  *  Both edits are replayed onto `submitted` when they touch disjoint spans
  *  (frontmatter/date header up top vs. typing in the body — the normal case).
- *  When they overlap, the user's text wins: the overwritten disk version is
- *  kept as a revision by the next save, the typed text is kept nowhere else. */
+ *  Otherwise line by line, and where both changed the same lines both stay
+ *  (`joinEditsBlock`): one stretch from the first change to the last also spans
+ *  what lies between two changes, and all of the other text was dropped. */
 export function rebaseBufferOntoWriteBlock(options: {
   submitted: string
   onDisk: string
@@ -513,6 +515,10 @@ export function rebaseBufferOntoWriteBlock(options: {
   if (onDisk.endsWith(submitted)) return onDisk.slice(0, onDisk.length - submitted.length) + current
   const disk = changedSpan(submitted, onDisk)
   const user = changedSpan(submitted, current)
+  // Letter by letter only within whole lines: where one took out a line end beside the other's change, the two would run into one word.
+  const between = submitted.slice(Math.min(disk.end, user.end), Math.max(disk.start, user.start))
+  const removed = submitted.slice(disk.start, disk.end) + submitted.slice(user.start, user.end)
+  if (removed.includes('\n') && !between.includes('\n')) return joinEditsBlock(submitted, onDisk, current)
   if (disk.end <= user.start) {
     return submitted.slice(0, disk.start) + disk.text
       + submitted.slice(disk.end, user.start) + user.text + submitted.slice(user.end)
@@ -521,5 +527,5 @@ export function rebaseBufferOntoWriteBlock(options: {
     return submitted.slice(0, user.start) + user.text
       + submitted.slice(user.end, disk.start) + disk.text + submitted.slice(disk.end)
   }
-  return current
+  return joinEditsBlock(submitted, onDisk, current)
 }
