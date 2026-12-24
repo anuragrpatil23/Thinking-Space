@@ -37,7 +37,7 @@ import { isTableDocumentPathBlock } from '@/services/lego_blocks/units/tableDocu
 import { isPdfDocumentPathBlock } from '@/services/lego_blocks/units/pdfDocumentPathBlock'
 import { isGoogleDocDocumentPathBlock } from '@/services/lego_blocks/units/googleDocDocumentPathBlock'
 import { isImageDocumentPathBlock } from '@/services/lego_blocks/units/imageDocumentPathBlock'
-import { claimPageTopInsetBlock } from '@/services/lego_blocks/units/pageTopInsetBlock'
+import { usePaperTopInsetBlock } from '@/components/lego_blocks/hooks/shared/usePaperTopInsetBlock'
 import { UnsupportedFileDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/UnsupportedFileDocumentRuntimeBlock'
 import { ImageDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/ImageDocumentRuntimeBlock'
 import { ReaderDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/ReaderDocumentRuntimeBlock'
@@ -143,14 +143,7 @@ function MarkdownTextDocumentRuntimeBlock({
   const [saveConfirmToken, setSaveConfirmToken] = useState(0)
   const surfaceRef = useRef<HTMLDivElement | null>(null)
   const contentScrollRef = useRef<HTMLDivElement | null>(null)
-  // iPhone: this pane is card-white, so the shell's reserved status-bar inset
-  // shows as a grey band above it. Ask for a paper-colored inset while we're
-  // the active pane — and release it on unmount/deactivate, since document
-  // panes stay mounted behind `hidden` when you switch files.
-  useEffect(() => {
-    if (!isIosPhone || !active) return
-    return claimPageTopInsetBlock('paper')
-  }, [isIosPhone, active])
+  usePaperTopInsetBlock(isIosPhone && active)
 
   const editing = useDocumentEditingBlock({
     path, kind, active, initialMode, isIosSurface, onSaved, onClose,

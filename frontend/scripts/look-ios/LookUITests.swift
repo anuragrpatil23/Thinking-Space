@@ -50,6 +50,8 @@ final class LookUITests: XCTestCase {
         var step = "open"
         do {
             if app.state != .runningForeground { app.activate() }
+            // A sheet of the shell's own stays open over the next page.
+            if app.sheets.firstMatch.exists || app.popovers.firstMatch.exists || app.buttons["Done"].exists { app.terminate(); app.launch() }
             var state = try ask(["set": plan.settings, "route": page.route, "fresh": true], within: 60)
             state = try ask(["settle": true], within: 30)
             pause(0.8)

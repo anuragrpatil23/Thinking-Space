@@ -186,6 +186,8 @@ class LTMBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
         init(_ owner: LTMBridgeViewController) { self.owner = owner }
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             owner?.tellSafeArea(force: true)
+            // A page that starts again knows nothing of an article laid over the one before.
+            owner?.dismissInlineWebView()
         }
     }
 

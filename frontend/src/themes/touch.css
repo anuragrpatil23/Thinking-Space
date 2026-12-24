@@ -60,3 +60,10 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
 [data-ltm-sheet] {
   padding-right: var(--ltm-safe-right, 0px);
 }
+
+/* A note being written is one sheet to the bottom of the screen. In dark the editor's own ground is
+   darker than the paper around it and ends with the words, which on an upright iPad drew a line
+   across the page. */
+.ltm-app-shell[data-ltm-surface='capacitor-ios'] .ts-md-viewer-root :is(.ltm-markdown-rich-editor, .ltm-markdown-rich-editor-surface, .cm-theme-light, .cm-theme-dark) {
+  background: none;
+}

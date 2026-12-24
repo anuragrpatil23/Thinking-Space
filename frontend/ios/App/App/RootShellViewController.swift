@@ -226,6 +226,9 @@ final class RootShellViewController: UIViewController {
                 guard let self else { return }
                 UIView.animate(withDuration: 0.24) {
                     self.view.overrideUserInterfaceStyle = dark ? .dark : .light
+                    // The window too: what is presented over the shell (the tab cards, menus, alerts)
+                    // takes its look from there and not from this view.
+                    self.view.window?.overrideUserInterfaceStyle = dark ? .dark : .light
                     self.setNeedsStatusBarAppearanceUpdate()
                 }
             }
@@ -263,6 +266,11 @@ final class RootShellViewController: UIViewController {
                     self.railHeaderState.title = match.title
                 }
             }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        view.window?.overrideUserInterfaceStyle = chromeState.isTopBarDark ? .dark : .light
     }
 
     override func viewDidLayoutSubviews() {
@@ -364,6 +372,7 @@ final class RootShellViewController: UIViewController {
 
         railHostingVC.didMove(toParent: self)
         leftDrawerContainerView.isUserInteractionEnabled = false  // closed by default
+        leftDrawerContainerView.accessibilityElementsHidden = true  // under the page: VoiceOver must not read it
 
         // --- Main shell container wrapping the React phone shell ---
         view.addSubview(mainShellContainerView)
@@ -550,7 +559,9 @@ final class RootShellViewController: UIViewController {
         guard shouldUseNativeTopChrome else { return }
         updateBottomChromeSizeConstraint()
 
-        let shouldShowBottomBar = chromeState.isVisible && !chromeState.isBottomBarHidden
+        // The web hides the dock while the keyboard is up. The iPad's bar is at the top, out of the
+        // keyboard's way: hidden with it, it left an empty band above the page.
+        let shouldShowBottomBar = chromeState.isVisible && (isPadChrome || !chromeState.isBottomBarHidden)
         // Slide off toward the edge the bar lives on: up on iPad (top bar),
         // down on iPhone (bottom dock).
         let hiddenMagnitude = max(bottomChromeContainerView.bounds.height, 96) + 12
@@ -605,6 +616,7 @@ final class RootShellViewController: UIViewController {
         isDrawerOpen = true
 
         leftDrawerContainerView.isUserInteractionEnabled = true
+        leftDrawerContainerView.accessibilityElementsHidden = false
         drawerTapShieldView.isHidden = false
         view.bringSubviewToFront(drawerTapShieldView)
         view.bringSubviewToFront(bottomChromeContainerView)
@@ -640,6 +652,7 @@ final class RootShellViewController: UIViewController {
         let completion: (Bool) -> Void = { _ in
             self.mainShellContainerView.isUserInteractionEnabled = true
             self.leftDrawerContainerView.isUserInteractionEnabled = false
+            self.leftDrawerContainerView.accessibilityElementsHidden = true
             self.drawerTapShieldView.isHidden = true
             self.layoutDrawerTapShield()
         }

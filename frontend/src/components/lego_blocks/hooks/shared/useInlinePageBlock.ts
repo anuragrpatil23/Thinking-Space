@@ -10,6 +10,15 @@ import {
   type InlineWebViewTheme,
 } from '@/services/lego_blocks/units/inlineWebViewBlock'
 
+/** Once nothing around `el` moves any more: a page slides in from the side, and a place taken on the way is the wrong one. */
+async function atRestBlock(el: Element): Promise<void> {
+  const moving = document.getAnimations().filter((animation) => {
+    const effect = animation.effect
+    return effect instanceof KeyframeEffect && effect.target?.contains(el) && effect.getComputedTiming().endTime !== Infinity
+  })
+  await Promise.allSettled(moving.map((animation) => animation.finished))
+}
+
 export function useInlinePageBlock({ enabled, url, suspended, theme }: {
   enabled: boolean
   url: string | null
@@ -45,24 +54,28 @@ export function useInlinePageBlock({ enabled, url, suspended, theme }: {
 
     const getRect = () => el.getBoundingClientRect()
 
-    if (mountedRef.current) {
-      // Webview was suspended — restore it at the correct frame (no reload).
-      void resumeInlineWebViewBlock(getRect()).then((resumed) => {
-        // If resume failed (webview was destroyed externally), fall back to open.
-        if (!resumed) void openInlineWebViewBlock(url, getRect(), themeRef.current)
-      })
-    } else {
-      // First open — create and load.
-      void openInlineWebViewBlock(url, getRect(), themeRef.current)
-      mountedRef.current = true
-    }
-
     const observer = new ResizeObserver(() => {
-      void updateInlineWebViewFrameBlock(getRect())
+      if (mountedRef.current) void updateInlineWebViewFrameBlock(getRect())
     })
-    observer.observe(el)
+    let gone = false
+    void atRestBlock(el).then(() => {
+      if (gone) return
+      if (mountedRef.current) {
+        // Webview was suspended — restore it at the correct frame (no reload).
+        void resumeInlineWebViewBlock(getRect()).then((resumed) => {
+          // If resume failed (webview was destroyed externally), fall back to open.
+          if (!resumed && !gone) void openInlineWebViewBlock(url, getRect(), themeRef.current)
+        })
+      } else {
+        // First open — create and load.
+        void openInlineWebViewBlock(url, getRect(), themeRef.current)
+        mountedRef.current = true
+      }
+      observer.observe(el)
+    })
 
     return () => {
+      gone = true
       observer.disconnect()
       // Component unmounting — truly destroy the webview.
       void closeInlineWebViewBlock()
