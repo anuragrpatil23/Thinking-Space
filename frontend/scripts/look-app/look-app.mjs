@@ -29,7 +29,7 @@ const keepPages = option('--pages') === 'kept'
 const out = resolve(option('--out') ?? join(tmpdir(), 'thinking-space-look-app'))
 if (args[0] === 'weigh') {
   const number = (name) => { const text = option(name); return text === null ? undefined : Number(text) }
-  const asked = { throttle: number('--throttle'), disk: number('--disk'), program: number('--program'), rounds: number('--rounds'), places: option('--places')?.split(','), idleSeconds: number('--idle'), outFile: option('--out-file') ?? undefined }
+  const asked = { throttle: number('--throttle'), disk: number('--disk'), program: number('--program'), rounds: number('--rounds'), places: option('--places')?.split(','), idleSeconds: number('--idle'), sessions: number('--sessions'), outFile: option('--out-file') ?? undefined }
   const at = args.indexOf('--profile')
   if (at > 0) { args.splice(at, 1); asked.profile = true }
   asked.parts = args.slice(1)
