@@ -100,7 +100,8 @@ const nameKeyBlock = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g,
 export function mergeRssTopicsBlock(state: RssTopicsDayBlock, batch: RssFeedItemBlock[], answers: FeedTopicsOutputBlock): RssTopicsDayBlock {
   const topics = state.topics.map(t => ({ ...t, members: [...t.members] }))
   const byName = new Map(topics.map(t => [nameKeyBlock(t.name), t]))
-  const answered = new Set<string>()
+  // What another window sorted while the model answered stays where it is
+  const answered = new Set(topics.flatMap(t => t.members))
   for (const { n, kind, name } of answers) {
     const item = batch[n - 1]
     if (!item || answered.has(item.id)) continue
