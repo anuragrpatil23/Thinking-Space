@@ -1,6 +1,6 @@
 import type { Extension } from '@codemirror/state'
 import type { Language } from '@codemirror/language'
-import { insertNewlineContinueMarkupCommand, markdown } from '@codemirror/lang-markdown'
+import { insertNewlineContinueMarkupCommand, markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { Prec } from '@codemirror/state'
 import { keymap } from '@codemirror/view'
 import {
@@ -79,10 +79,13 @@ export interface EditorLanguageBlock {
  *  and on the second one puts a blank line in the list instead. */
 const CONTINUE_LIST_BLOCK = Prec.high(keymap.of([{ key: 'Enter', run: insertNewlineContinueMarkupCommand({ nonTightLists: false }) }]))
 
+/** Struck words, tables and bare addresses are read as the reading view reads them; H~2~O, x^2^ and :smile: are not, there either. */
+const NOT_IN_NOTES_BLOCK = { remove: ['Subscript', 'Superscript', 'Emoji'] }
+
 function grammarForBlock(id: string, ext: string): Extension {
   switch (id) {
     case 'markdown':
-      return [CONTINUE_LIST_BLOCK, markdown({ codeLanguages: resolveFencedCodeLanguageBlock })]
+      return [CONTINUE_LIST_BLOCK, markdown({ base: markdownLanguage, extensions: NOT_IN_NOTES_BLOCK, codeLanguages: resolveFencedCodeLanguageBlock })]
     case 'javascript':
       return javascript({ jsx: ext === 'jsx' })
     case 'typescript':
