@@ -2,6 +2,7 @@
 // the top bar, the rail, a page's own side menu, and the page. F6 goes to the next, Shift-F6 back.
 // A page that opens takes the focus itself, unseen, so that Tab starts in it and a screen reader
 // says where it is.
+import { isMovingByKeyboardBlock } from '@/services/lego_blocks/units/keyboardNavBlock'
 import { overlayStopsBlock } from '@/services/lego_blocks/units/overlayStackBlock'
 
 /** What lies on the window around the page carries this class already (themes.md). */
@@ -54,7 +55,8 @@ if (typeof window !== 'undefined') {
   }, { capture: true, passive: true })
 }
 
-const isTouch = (): boolean => window.matchMedia?.('(pointer: coarse)').matches ?? false
+/** Fingers only: an iPad with a keyboard is not, once its Tab is used. */
+const isTouch = (): boolean => !isMovingByKeyboardBlock() && (window.matchMedia?.('(pointer: coarse)').matches ?? false)
 
 /** A page has opened. It takes the focus from the rail or from what is gone, never from a field of its own, the tab strip or a sheet. */
 export function startAtPageBlock(): void {
