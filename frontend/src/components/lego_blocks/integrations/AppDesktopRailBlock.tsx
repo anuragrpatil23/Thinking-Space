@@ -184,7 +184,8 @@ export default memo(function AppDesktopRailBlock({
   return (
     <>
     {!compactNav && (
-      <aside
+      <nav
+        aria-label="Places"
         className={`ltm-shell-sidebar ltm-window-part ltm-shell-nav-surface ltm-sidebar-collapsed hidden w-16 shrink-0 lg:block ${railEditMode ? 'ltm-rail-edit-mode' : ''}`}
         data-ltm-nav-region="rail"
         onClick={() => {
@@ -239,7 +240,7 @@ export default memo(function AppDesktopRailBlock({
         </div>
         </div>
         </TooltipProvider>
-      </aside>
+      </nav>
     )}
     </>
   )
