@@ -1,13 +1,13 @@
 // What VoiceOver has nothing to say about, on the page as it stands (`npm run look -- PAGE --phone --names`):
 // a control without a name, a thing that is pressed and is no control, a page without a heading, a control
-// in what is hidden from it, a picture without words. What it does read is written beside the picture, as a tree.
+// in what is hidden from it, a picture without words, two words read as one. What it does read is written beside the picture, as a tree.
 
-/* global document, getComputedStyle, HTMLElement -- runs in the browser */
+/* global document, getComputedStyle, HTMLElement, NodeFilter -- runs in the browser */
 
 /** Runs in the page and needs nothing around it, so that the look build of the iPhone app can run it too. */
 export function auditNames() {
   const CONTROL = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [contenteditable=true], [role=button], [role=link], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=option], [role=treeitem], [role=slider], [role=combobox], [role=textbox], [role=gridcell]'
-  const found = { noName: [], notAControl: [], heading: [], hiddenControl: [], behind: [], picture: [] }
+  const found = { noName: [], notAControl: [], heading: [], hiddenControl: [], behind: [], picture: [], glued: [] }
   const add = (kind, line) => { if (!found[kind].includes(line)) found[kind].push(line) }
   const drawn = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getClientRects().length > 0
   const read = (el) => drawn(el) && !el.closest('[inert],[aria-hidden="true"]')
@@ -49,6 +49,23 @@ export function auditNames() {
   }
   const modal = [...document.querySelectorAll('[aria-modal="true"]')].filter(read).at(-1)
   if (modal) for (const el of document.querySelectorAll(CONTROL)) if (read(el) && !modal.contains(el)) add('behind', what(el))
+  // "This week30h": two pieces with only a margin between them are read as one word.
+  for (const el of document.querySelectorAll('h1, h2, h3, h4, h5, h6, button, a[href], [role=button], [role=tab], [role=option], [role=treeitem], td, th, label')) {
+    if (!read(el) || el.hasAttribute('aria-label')) continue
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (node) => (node.data.trim() && read(node.parentElement) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) })
+    let last = null
+    for (let node = walk.nextNode(); node; last = node, node = walk.nextNode()) {
+      if (!last || !/[\p{L}\p{N}%]$/u.test(last.data) || !/^[\p{L}\p{N}]/u.test(node.data)) continue
+      const between = document.createRange()
+      between.setStart(last, last.data.length); between.setEnd(node, 0)
+      const inline = (one, top) => { for (let at = one.parentElement; at && at !== top; at = at.parentElement) if (getComputedStyle(at).display !== 'inline') return false; return true }
+      const top = between.commonAncestorContainer
+      if (between.toString() === '' && inline(last, top) && inline(node, top) && getComputedStyle(top).display.includes('flex') === false && !between.cloneContents().querySelector('br')) {
+        const gap = node.parentElement.getBoundingClientRect().left - last.parentElement.getBoundingClientRect().right
+        add('glued', `"${last.data.slice(-20)}|${node.data.slice(0, 20)}" in ${what(el)}${gap > 1 ? '' : ' (no gap seen)'}`)
+      }
+    }
+  }
   for (const el of document.querySelectorAll('img')) if (read(el) && !el.hasAttribute('alt') && !el.closest('[aria-label]')) add('picture', what(el))
   return found
 }
