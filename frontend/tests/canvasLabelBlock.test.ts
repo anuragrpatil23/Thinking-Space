@@ -1,20 +1,35 @@
 import { expect, it } from 'vitest'
-import { crowdNameBlock, placeRegionLabelsBlock, rectsOverlap } from '@/components/lego_blocks/units/canvasLabelBlock'
+import { placeNamesBlock, rectsOverlap, type LabelRect } from '@/components/lego_blocks/units/canvasLabelBlock'
 
 const measure = (text: string) => ({ lines: [text], width: text.length * 8 })
-const place = (regions: Array<[string, number, number]>) => placeRegionLabelsBlock(regions.map(([label, x, bottom]) => ({ label, x, bottom })), measure, 14, 3)
+const spot = (x: number, top: number) => ({ left: x - 20, right: x + 20, top, bottom: top + 40 })
+const place = (names: Parameters<typeof placeNamesBlock>[0], dots: Array<[number, number]> = []) =>
+  placeNamesBlock(names, measure, 14, 3, (r: LabelRect) => dots.filter(([x, y]) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1).length)
 
-it('folders on one spot of the graph share one name, and one that stands apart keeps its own', () => {
-  const placed = place([['Areas / Garden', 0, 0], ['Journal / March', 900, 0], ['Areas / Bread', 10, 6], ['Areas / Tides', -8, -5]])
-  expect(placed.map(({ lines }) => lines[0])).toEqual(['Areas, 3 folders', 'Journal / March'])
-  expect(placed[0].rect.y1).toBe(-2)
+it('a name stands once, just above the first of its clusters', () => {
+  const placed = place([{ name: 'Areas', spots: [spot(0, 0), spot(300, 0)] }])
+  expect(placed).toHaveLength(1)
+  expect(placed[0]).toMatchObject({ x: 0, rect: { y1: 0 } })
 })
 
-it('never leaves two names over each other, also when a shared name reaches a third', () => {
-  const placed = place(Array.from({ length: 14 }, (_, at) => [`${at % 2 ? 'Areas' : 'Journal'} / ${at}`, at * 45, (at % 3) * 9]))
+it('goes to another of its clusters when dots or another name are in the way, then below one', () => {
+  expect(place([{ name: 'Areas', spots: [spot(0, 0), spot(300, 0)] }], [[0, -8]])[0].x).toBe(300)
+  expect(place([{ name: 'Areas', spots: [spot(0, 0)] }], [[0, -8]])[0].rect.y0).toBe(40)
+  const [areas, journal] = place([{ name: 'Areas', spots: [spot(0, 0)] }, { name: 'Journal', spots: [spot(10, 2), spot(300, 0)] }])
+  expect([areas.x, journal.x]).toEqual([0, 300])
+})
+
+it('stands beside its cluster when there is no room above or below', () => {
+  const [name] = place([{ name: 'Areas', spots: [spot(0, 0)] }], [[0, -8], [0, 50]])
+  expect(name.rect).toMatchObject({ x0: 20, y0: 10, y1: 30 })
+})
+
+it('with dots everywhere it takes the fewest', () => {
+  expect(place([{ name: 'Areas', spots: [spot(0, 0)] }], [[0, -8], [4, -8], [0, 50], [30, 20], [40, 20], [-30, 20], [-40, 20]])[0].rect.y0).toBe(40)
+})
+
+it('gives way when it would cross another name at every spot', () => {
+  const placed = place(Array.from({ length: 14 }, (_, at) => ({ name: `Project ${at}`, spots: [spot(at * 15, (at % 3) * 9)] })))
+  expect(placed.length).toBeLessThan(14)
   placed.forEach((one, i) => placed.slice(i + 1).forEach(other => expect(rectsOverlap(one.rect, other.rect)).toBe(false)))
-})
-
-it('folders of different projects go by the largest', () => {
-  expect(crowdNameBlock(['Areas / Garden', 'Journal / March', 'Letters'])).toBe('Areas / Garden and 2 more')
 })
