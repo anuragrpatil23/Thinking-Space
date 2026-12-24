@@ -58,7 +58,7 @@ export async function loadStartHomeSnapshot(fs: VaultFS, today: string): Promise
   if (hasRecentNotesBlock()) return null
   startSnapshot ??= loadHomeSnapshot(fs)
   const snapshot = await startSnapshot
-  return isHomeSnapshotFreshForToday(snapshot, today) && !hasRecentNotesBlock() ? snapshot : null
+  return snapshot?.generated_for_date === today && !hasRecentNotesBlock() ? snapshot : null
 }
 
 export async function writeHomeSnapshot(

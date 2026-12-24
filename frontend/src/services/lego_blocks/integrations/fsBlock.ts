@@ -1050,9 +1050,7 @@ export class BrowserVaultFS implements VaultFS {
           promises.push(
             inTurn(() => (handle as FileSystemFileHandle).getFile()).then(file => {
               entries.push({
-                path: relPath,
-                size: file.size,
-                mtime: file.lastModified / 1000,
+                path: relPath, size: file.size, mtime: file.lastModified / 1000,
                 ctime: file.lastModified / 1000, // File System Access API doesn't expose ctime
               })
             }),
