@@ -7,6 +7,8 @@ import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvas
 export interface CanvasStorageAdapter {
   /** Null when there is no board yet. Throws when there is one that cannot be read. */
   read(): Promise<CanvasTile[] | null>
+  /** The same for who only shows the board: a board open beside it is no less a change to what it had read. */
+  look(): Promise<CanvasTile[] | null>
   /** Throws when it did not land. */
   write(tiles: CanvasTile[]): Promise<void>
   /** What stands in the file now, and what the board here was a change to until now: `mergeCanvasTilesBlock` puts them
@@ -42,6 +44,11 @@ export function createCanvasStorageAdapter(config: CanvasStorageConfig): CanvasS
   const keep = (text: string) => { try { localStorage.setItem(keptKey, text) } catch { /* full: the write itself still counts */ } }
   const kept = (): { known: CanvasTile[]; mine: CanvasTile[] } | null => {
     try { return JSON.parse(localStorage.getItem(keptKey) ?? 'null') } catch { return null }
+  }
+
+  const withUnsaved = (tiles: CanvasTile[] | null) => {
+    const unsaved = kept()
+    return unsaved ? mergeCanvasTilesBlock({ ...unsaved, disk: tiles ?? [] }) : tiles
   }
 
   /** Reads and writes one after another, so a read never misses a write asked for before it. */
@@ -86,9 +93,9 @@ export function createCanvasStorageAdapter(config: CanvasStorageConfig): CanvasS
     read: () => inTurn(async () => {
       const tiles = (await onDisk())?.tiles ?? null
       known = tiles ?? []
-      const unsaved = kept()
-      return unsaved ? mergeCanvasTilesBlock({ ...unsaved, disk: known }) : tiles
+      return withUnsaved(tiles)
     }),
+    look: () => inTurn(async () => withUnsaved((await onDisk())?.tiles ?? null)),
     write: (tiles) => inTurn(async () => {
       const unsaved = JSON.stringify({ known, mine: tiles })
       keep(unsaved)
