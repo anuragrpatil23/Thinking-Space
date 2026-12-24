@@ -63,7 +63,7 @@ export default function DebugToastBlock({ entry, onDismiss, onOpenPanel }: Debug
 
   return (
     <div
-      className={`ltm-animate-slide-up pointer-events-auto relative flex w-[380px] max-w-[calc(100vw-2rem)] items-start gap-3 overflow-hidden rounded-xl border border-border/70 bg-background/95 px-3.5 py-3 pl-4 shadow-lg shadow-black/5 ring-1 ring-black/5 backdrop-blur-xl before:absolute before:inset-y-0 before:left-0 before:w-1 ${cfg.accentClass}`}
+      className={`ltm-animate-slide-up pointer-events-auto relative flex w-[380px] max-w-[calc(100vw-2rem)] items-start gap-3 overflow-hidden rounded-xl border border-border/70 bg-background px-3.5 py-3 pl-4 shadow-lg shadow-black/5 ring-1 ring-black/5 before:absolute before:inset-y-0 before:left-0 before:w-1 ${cfg.accentClass}`}
     >
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${cfg.iconClass}`} />
       <div className="min-w-0 flex-1">

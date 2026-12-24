@@ -64,7 +64,7 @@ export default function EditorSlashCommandMenuBlock({
       <div
         className={cn(
           'pointer-events-auto max-h-[19rem] w-[19.5rem] overflow-y-auto overscroll-contain',
-          'rounded-xl border border-border/60 bg-background/95 shadow-2xl backdrop-blur-xl',
+          'rounded-xl border border-border/60 bg-background shadow-2xl',
           'ring-1 ring-black/[0.04] dark:ring-white/[0.06]',
           'py-1.5',
         )}

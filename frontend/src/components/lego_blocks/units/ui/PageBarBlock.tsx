@@ -121,7 +121,7 @@ export function PageBarBlock({ title, ground = 'bg-ground', className, children 
       {/* A box of its own, as tall as all it holds: the bar stays only as long as the box it is in, and a page's own can be one window tall. */}
       <div className={className}>
       <div ref={holder} className="ltm-page-bar-holder">
-        <div ref={bar} className={cn('ltm-page-bar', ground)} data-shown={shown ? '' : undefined} data-centred={isPhone ? '' : undefined}>
+        <div ref={bar} data-ltm-corner-paper="bar" className={cn('ltm-page-bar', ground)} data-shown={shown ? '' : undefined} data-centred={isPhone ? '' : undefined}>
           {needed && <button type="button" onClick={toTop} title="To the top" className="ltm-page-bar-title text-section font-semibold text-foreground">
             <span key={words} className="ltm-page-bar-words">{words}</span>
           </button>}

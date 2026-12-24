@@ -32,7 +32,7 @@ export function InspectorPanelBlock({
   children?: ReactNode
 }) {
   return (
-    <aside aria-label={title} className="h-full w-[360px] max-w-[85vw] shrink-0 overflow-y-auto border-l-[0.5px] border-black/10 bg-sheet p-4 dark:border-white/10">
+    <aside aria-label={title} data-ltm-corner-paper="page" className="h-full w-[360px] max-w-[85vw] shrink-0 overflow-y-auto border-l-[0.5px] border-black/10 bg-sheet p-4 dark:border-white/10">
       <div className="flex items-start justify-between gap-2">
         <p className="text-label leading-4 text-muted-foreground">{meta}</p>
         <IconButtonBlock size="sm" icon={APP_ICONS.close} label="Close" className="-mr-1.5 -mt-1.5" onClick={onClose} />

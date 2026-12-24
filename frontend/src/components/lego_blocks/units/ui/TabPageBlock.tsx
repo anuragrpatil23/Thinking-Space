@@ -93,7 +93,7 @@ export function TabPageBlock({
       )}
     </PageBarBlock>
   )
-  return onSheet ? <WorkspacePaneFillBlock className="block overflow-y-auto px-8 py-5">{page}</WorkspacePaneFillBlock> : page
+  return onSheet ? <WorkspacePaneFillBlock><div className="min-w-0 flex-1 overflow-y-auto px-8 py-5">{page}</div></WorkspacePaneFillBlock> : page
 }
 
 /** A titled part of a page: its title, then its content. Do not nest them. */

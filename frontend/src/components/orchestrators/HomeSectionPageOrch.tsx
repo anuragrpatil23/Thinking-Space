@@ -34,8 +34,8 @@ export default function HomeSectionPageOrch({ section }: { section: HomeSectionB
   useNativeBackHandlerBlock({ active: true, onBack: () => navigate('/') })
 
   return (
-    <div className="flex h-full min-h-0 w-full">
-      <div className="w-full flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-background pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]">
+    <div data-ltm-corner-paper="page" className="flex h-full min-h-0 w-full bg-background">
+      <div className="w-full flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]">
         {/* A list in the middle of a wide window; the charts of AI activity use all of it. */}
         <div className={cn('mx-auto w-full', section !== 'ai-activity' && 'max-w-[1080px]')}>
           <PageBarBlock title={title} ground="bg-background">

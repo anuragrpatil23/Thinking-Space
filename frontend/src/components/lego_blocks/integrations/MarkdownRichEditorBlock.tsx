@@ -1733,7 +1733,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
 
       {wikilinkPickerOpen && (
         <div className="pointer-events-none absolute inset-x-3 top-2 z-40">
-          <div className="pointer-events-auto ml-auto w-full max-w-xl rounded-lg border border-border/60 bg-background/95 p-2 shadow-2xl backdrop-blur">
+          <div className="pointer-events-auto ml-auto w-full max-w-xl rounded-lg border border-border/60 bg-background p-2 shadow-2xl">
             <UniversalSearchBlock<WikilinkSuggestionBlock>
               {...UNIVERSAL_SEARCH_DROPDOWN_PRESET_BLOCK}
               items={wikilinkSuggestions}

@@ -64,7 +64,7 @@ export default function ExcalidrawPenPaletteBlock({
       }}
     >
       {/* Main palette card — relative so popups can anchor to it */}
-      <div className="relative flex flex-col items-center gap-1 rounded-xl border border-border/70 bg-background/90 p-1 shadow-sm backdrop-blur">
+      <div className="relative flex flex-col items-center gap-1 rounded-xl border border-border/70 bg-background p-1 shadow-sm">
         {presets.map((preset, index) => {
           const isActive = activePresetId === preset.id
           const penNumber = index + 1
@@ -130,7 +130,7 @@ export default function ExcalidrawPenPaletteBlock({
 
             {/* Width picker — opens to the left of the card */}
             {showWidthPicker && (
-              <div className="absolute right-full top-1/2 mr-2 flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-lg border border-border/70 bg-background/95 p-1 shadow-sm backdrop-blur">
+              <div className="absolute right-full top-1/2 mr-2 flex -translate-y-1/2 flex-col items-center gap-0.5 rounded-lg border border-border/70 bg-background p-1 shadow-sm">
                 {STROKE_WIDTH_OPTIONS.map((w) => {
                   const isCurrentWidth = isSameStrokeWidth(currentStrokeWidth, w)
                   return (
@@ -160,7 +160,7 @@ export default function ExcalidrawPenPaletteBlock({
 
             {/* Settings panel — opens to the left of the card, anchored at bottom */}
             {showDefaultsMenu && (
-              <div className="absolute bottom-0 right-full mr-2 w-48 rounded-lg border border-border/70 bg-background/95 p-2 text-label leading-4 shadow-sm backdrop-blur">
+              <div className="absolute bottom-0 right-full mr-2 w-48 rounded-lg border border-border/70 bg-background p-2 text-label leading-4 shadow-sm">
                 <div className="mb-1.5 font-medium text-foreground">Pen settings</div>
 
                 <div className="mb-2">
