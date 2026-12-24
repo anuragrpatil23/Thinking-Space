@@ -62,6 +62,7 @@ export function AiActivityActorMenuBlock({
         size="sm" clear
         menu
         onClick={() => setOpen(o => !o)}
+        aria-label={`Whose time: ${label}`}
         title="Whose time to show: sessions you worked in, or work other sessions handed to agents"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -142,6 +143,7 @@ export function AiActivitySourceMenuBlock({
         size="sm" clear
         menu
         onClick={() => setOpen(o => !o)}
+        aria-label={`Which sessions: ${readingLabel ?? SOURCE_LABELS[value]}`}
         title="Which sessions to show"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -286,7 +288,7 @@ export function AiActivityQuickRangeMenuBlock({
         size="sm" clear
         menu
         onClick={() => setOpen(o => !o)}
-        title="Range — rolling, this week, last week, this month, custom"
+        aria-label={`Range: ${label}`} title="Range — rolling, this week, last week, this month, custom"
         aria-haspopup="menu"
         aria-expanded={open}
         className="tabular-nums"

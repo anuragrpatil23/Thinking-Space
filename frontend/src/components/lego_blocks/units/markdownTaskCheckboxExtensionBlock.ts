@@ -40,7 +40,8 @@ class TaskCheckboxWidgetBlock extends WidgetType {
     input.type = 'checkbox'
     input.checked = this.checked
     input.className = 'ltm-cm-task-checkbox'
-    input.setAttribute('aria-label', this.checked ? 'Mark task not done' : 'Mark task done')
+    // As in the note that is read: its state is said by the box, its words come after it.
+    input.setAttribute('aria-label', 'Task')
     // mousedown would move the editor selection onto the line (revealing raw
     // syntax and swallowing the click) — claim it first.
     const box = document.createElement('span')
