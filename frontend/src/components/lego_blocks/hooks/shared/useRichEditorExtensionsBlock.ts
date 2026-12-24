@@ -18,6 +18,8 @@ export interface RichEditorLookBlock {
   isMarkdown: boolean
   /** The writing surface: its own type and measure. */
   focusProfile: boolean
+  /** The writing surface in the document's own face, not the typewriter's. */
+  readingFace: boolean
   proseEditing: boolean
   isIphoneRuntime: boolean
 }
@@ -38,7 +40,7 @@ export function useRichEditorExtensionsBlock({ look, compactMobile, placeholder,
   wikilink: ReturnType<typeof useWikilinkPickerBlock>
   find: Extension | null | undefined
 }) {
-  const { editorLanguage, isMarkdown, focusProfile, proseEditing, isIphoneRuntime } = look
+  const { editorLanguage, isMarkdown, focusProfile, readingFace, proseEditing, isIphoneRuntime } = look
   const { render: inlineDiffRender, decorations: inlineDiffDecorations } = review
   const currentPathRef = useRef(currentPath)
   useEffect(() => { currentPathRef.current = currentPath }, [currentPath])
@@ -53,7 +55,7 @@ export function useRichEditorExtensionsBlock({ look, compactMobile, placeholder,
   const extensions = useMemo(() => {
     const uiTheme = richEditorThemeBlock({ compactMobile, focusProfile, isIphoneRuntime, proseEditing })
     // After uiTheme, so the profile's measure, font and padding win and the rest stays.
-    const focusTheme = focusProfile ? [createFocusTypographyThemeBlock({ compact: compactMobile })] : []
+    const focusTheme = focusProfile ? [createFocusTypographyThemeBlock({ compact: compactMobile, readingFace })] : []
 
     const nextExtensions: Extension[] = [
       editorLanguage.extension,
@@ -102,7 +104,7 @@ export function useRichEditorExtensionsBlock({ look, compactMobile, placeholder,
     // keyboard inset moves several times per keyboard animation, so wiring it
     // in here stalled the first tap and leaked stylesheets for the rest of the
     // session. It rides `FOCUS_KEYBOARD_INSET_VAR_BLOCK` on the root instead.
-  }, [compactMobile, editorLanguage, isIphoneRuntime, proseEditing, focusProfile, inlineDiffDecorations, inlineDiffRender, placeholder, find, isMarkdown, slash.keys, slash.listener, wikilink.listener, setContextMenu, onCursorLine])
+  }, [compactMobile, editorLanguage, isIphoneRuntime, proseEditing, focusProfile, readingFace, inlineDiffDecorations, inlineDiffRender, placeholder, find, isMarkdown, slash.keys, slash.listener, wikilink.listener, setContextMenu, onCursorLine])
 
   const basicSetup = useMemo(() => editorBasicSetupBlock({ isIphoneRuntime, proseEditing }), [isIphoneRuntime, proseEditing])
 
