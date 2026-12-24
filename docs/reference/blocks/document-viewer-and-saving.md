@@ -81,3 +81,11 @@ The three save functions are in `services/orchestrators/` (`markdownDocumentsOrc
 - **They go through `preloadableLazyBlock`, not plain `lazy`.** Plain `lazy` shows its fallback for a frame even when the code is already here, so pressing the pencil flashed an empty editor. A preloaded one appears in the same frame. EPUB is the exception: it has no preload.
 - Two small units exist so the viewer can ask a question without loading the library that usually answers it: `excalidrawSceneReadBlock` reads a drawing's file, and `editorLanguageKindBlock` says whether a file is code.
 - `tests/documentViewerImports.test.ts` walks the static imports from `MarkdownDocumentBlock` and fails, naming the chain, when a heavy library is reachable again. Fix the import, not the list in the test. The wider rule is in [STARTUP-PERFORMANCE.md](../../contracts/STARTUP-PERFORMANCE.md).
+
+## The zoom corner, and the header on the phone
+
+- **Zoom and the map stand bottom right on every surface that zooms** (2026-12-24): `ZoomCornerBlock` (`units/ui`), used by the boards (`FreeformCanvasOrch`), Home's canvas (`CanvasSurfaceOrch`) and drawings (`ExcalidrawViewToolsBlock`). Each had its own, at three places and in three looks, over the content.
+- **What opens, opens clear of it.** `zoomCornerFitBlock` says where: a board moves aside first, then gets smaller, to 70% at most; one too large for that opens at full size, since it is moved about anyway. A drawing opens whole and never larger than it was drawn, unless its file says where it was left. Home opens on its middle column and has a small map instead of a different fit.
+- **Excalidraw's own zoom, "?" and, in reading, its menu button are hidden by a style.** Find and Help stand among the header's icons in their place. In editing its menu stays with its tools: resetting the drawing and its background can only be reached there.
+- **The fit of a drawing is held until a hand is on it**, not set once: Excalidraw puts its own beginning in place some time after it says it is ready, and undid it.
+- **On the phone a note's header is the name, edit and "…".** The rest is in the menu. Contents, the pacer and the drawing's tools keep their state where they are drawn, so their buttons stay mounted out of sight and the menu presses them.

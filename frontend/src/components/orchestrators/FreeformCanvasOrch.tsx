@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { Button } from '@/components/lego_blocks/units/ui/button'
+import { ZoomCornerBlock } from '@/components/lego_blocks/units/ui/ZoomCornerBlock'
+import { placeClearOfCornerBlock, ZOOM_CORNER_MAP_PX } from '@/services/lego_blocks/units/zoomCornerFitBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { cn } from '@/lib/utils'
-import { Grip, Minimize2, Minus, Plus } from 'lucide-react'
+import { Grip, Minimize2 } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { BOARD_CENTRE_EVENT_BLOCK } from '@/components/lego_blocks/units/ui/boardCentreBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
@@ -40,6 +41,9 @@ const FILL_START_X = 32
 const FILL_START_Y = 8
 // In a side panel the board opens as wide as the panel, unless that makes it too small to read.
 const PANEL_MARGIN = 24
+// How wide the corner's row of controls is here, and how small the board may open to stand beside it.
+const CORNER_CONTROLS_PX = 230
+const BESIDE_CORNER_MIN_SCALE = 0.7
 const PANEL_MIN_SCALE = 0.6
 
 type MapBoxBlock = { x: number; y: number; w: number; h: number; color: string }
@@ -57,8 +61,6 @@ function worldOfBlock(content: HTMLElement): WorldBlock {
   return { side, ox: (side - w) / 2, oy: (side - h) / 2 }
 }
 
-const MAP_MAX_W = 160
-const MAP_MAX_H = 160
 
 // The coloured notes on the board, as boxes in board coordinates, for the map.
 function readMapBoxesBlock(content: HTMLElement, scale: number): MapBoxBlock[] {
@@ -196,10 +198,10 @@ export default function FreeformCanvasOrch({
     glide.current = null
   }, [])
   useEffect(() => stopGlide, [stopGlide])
-  const [board, setBoard] = useState({ side: 0, ox: 0, oy: 0, viewW: 0, viewH: 0, contentW: 0 })
+  const [board, setBoard] = useState({ side: 0, ox: 0, oy: 0, viewW: 0, viewH: 0, contentW: 0, contentH: 0 })
   // The view the canvas opens on: the board's top left in line with the text
   // above, at full size, wherever the board sits in the square.
-  const startFor = useCallback((world: WorldBlock, viewW: number, contentW: number): ViewBlock => {
+  const startFor = useCallback((world: WorldBlock, viewW: number, viewH: number, contentW: number, contentH: number): ViewBlock => {
     if (inPanel && contentW > 0) {
       const fit = Math.min(1, (viewW - 2 * PANEL_MARGIN) / contentW)
       const scale = fit < PANEL_MIN_SCALE ? 1 : fit
@@ -208,7 +210,15 @@ export default function FreeformCanvasOrch({
     const s0 = fill
       ? { x: Math.max(FILL_START_X, Math.round((viewW - contentW) / 2)), y: FILL_START_Y }
       : startViewBlock()
-    return { scale: 1, x: s0.x - world.ox, y: s0.y - world.oy }
+    const place = placeClearOfCornerBlock({
+      view: { w: viewW, h: viewH },
+      content: { w: contentW, h: contentH },
+      corner: { map: { w: ZOOM_CORNER_MAP_PX, h: ZOOM_CORNER_MAP_PX }, controls: CORNER_CONTROLS_PX },
+      margin: FILL_START_X,
+      place: { scale: 1, ...s0 },
+      minScale: BESIDE_CORNER_MIN_SCALE,
+    })
+    return { scale: place.scale, x: place.x - world.ox * place.scale, y: place.y - world.oy * place.scale }
   }, [fill, inPanel])
   const widthToFit = useCallback((content: HTMLElement): number => {
     if (!inPanel) return content.offsetWidth
@@ -241,7 +251,7 @@ export default function FreeformCanvasOrch({
     const measure = () => {
       const world = worldOfBlock(content)
       viewSizeRef.current = { w: viewport.clientWidth, h: viewport.clientHeight }
-      setBoard({ ...world, viewW: viewport.clientWidth, viewH: viewport.clientHeight, contentW: widthToFit(content) })
+      setBoard({ ...world, viewW: viewport.clientWidth, viewH: viewport.clientHeight, contentW: widthToFit(content), contentH: content.offsetHeight })
       if (content.offsetWidth !== lastContent.w || content.offsetHeight !== lastContent.h) {
         const first = lastContent.w < 0
         lastContent = { w: content.offsetWidth, h: content.offsetHeight }
@@ -254,9 +264,9 @@ export default function FreeformCanvasOrch({
       }
       if (!placed.current && content.offsetWidth > 0) {
         placed.current = true
-        setView(startFor(world, viewport.clientWidth, widthToFit(content)), true)
+        setView(startFor(world, viewport.clientWidth, viewport.clientHeight, widthToFit(content), content.offsetHeight), true)
       } else if (inPanel && placed.current && !movedByHand.current) {
-        setView(startFor(world, viewport.clientWidth, widthToFit(content)), true)
+        setView(startFor(world, viewport.clientWidth, viewport.clientHeight, widthToFit(content), content.offsetHeight), true)
       } else if (placed.current) {
         // The board grew or shrank (positions loaded in), so its place in the
         // square moved; move the view with it so the board stays put on screen.
@@ -489,9 +499,9 @@ export default function FreeformCanvasOrch({
   }
 
   // The map: the whole board shrunk into the corner, the visible area outlined.
-  const start = startFor(board, board.viewW, board.contentW)
-  const mapHasRoom = !inPanel || (board.viewW - board.contentW * start.scale) / 2 > MAP_MAX_W + 32
-  const mapScale = board.side && mapHasRoom ? Math.min(MAP_MAX_W, MAP_MAX_H) / board.side : 0
+  const start = startFor(board, board.viewW, board.viewH, board.contentW, board.contentH)
+  const mapHasRoom = !inPanel || (board.viewW - board.contentW * start.scale) / 2 > ZOOM_CORNER_MAP_PX + 32
+  const mapScale = board.side && mapHasRoom ? ZOOM_CORNER_MAP_PX / board.side : 0
   const mapDrag = useRef<number | null>(null)
   const moveToMapPoint = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!mapScale) return
@@ -587,16 +597,19 @@ export default function FreeformCanvasOrch({
         </div>
       </div>
 
-      {mapScale > 0 && mapView && (
-        <div
-          style={{ width: board.side * mapScale + 12, height: board.side * mapScale + 12 }}
-          onPointerDown={(e) => e.stopPropagation()}
-          className="absolute bottom-16 right-4 overflow-hidden rounded-lg border border-border bg-card/95 p-1.5 shadow-sm backdrop-blur"
-        >
+      <ZoomCornerBlock
+        scale={view.scale}
+        onZoomOut={() => zoomButton(1 / 1.2)}
+        onZoomIn={() => zoomButton(1.2)}
+        onReset={() => { setView(start); movedByHand.current = false }}
+        resetLabel={start.scale === 1 ? 'Back to full size' : inPanel ? 'Back to the whole width' : 'Back to the whole board'}
+        before={<IconButtonBlock size="sm" icon={Grip} label={dotsOn ? 'Dots off' : 'Dots on'} on={dotsOn} onClick={toggleDots} />}
+        after={!inPanel && <IconButtonBlock size="sm" icon={expanded ? Minimize2 : APP_ICONS.expand} label={expanded ? 'Exit full screen (Esc)' : 'Full screen'} onClick={() => setExpanded((v) => !v)} />}
+        map={mapScale > 0 && mapView && (
           <div
             role="presentation"
             title="The whole board. Click or drag to move."
-            onPointerDown={(e) => { e.stopPropagation(); mapDrag.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); moveToMapPoint(e) }}
+            onPointerDown={(e) => { mapDrag.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); moveToMapPoint(e) }}
             onPointerMove={(e) => { if (mapDrag.current === e.pointerId) moveToMapPoint(e) }}
             onPointerUp={() => { mapDrag.current = null }}
             onPointerCancel={() => { mapDrag.current = null }}
@@ -604,28 +617,10 @@ export default function FreeformCanvasOrch({
             style={{ width: board.side * mapScale, height: board.side * mapScale }}
           >
             {mapBoxEls}
-            <div
-              className="absolute rounded-[2px] border border-foreground/65 bg-foreground/5"
-              style={{
-                left: mapView.left,
-                top: mapView.top,
-                width: mapView.width,
-                height: mapView.height,
-              }}
-            />
+            <div className="absolute rounded-[2px] border border-foreground/65 bg-foreground/5" style={mapView} />
           </div>
-        </div>
-      )}
-
-      <div onPointerDown={(e) => e.stopPropagation()} className="absolute bottom-4 right-4 flex items-center gap-1 rounded-full border border-border bg-card/90 px-1.5 py-1 text-label text-muted-foreground shadow-sm backdrop-blur">
-        <IconButtonBlock size="sm" icon={Grip} label={dotsOn ? 'Dots off' : 'Dots on'} on={dotsOn} onClick={toggleDots} />
-        <span className="mx-0.5 h-4 w-px bg-border" />
-        <IconButtonBlock size="sm" icon={Minus} label="Zoom out" onClick={() => zoomButton(1 / 1.2)} />
-        <Button type="button" variant="outline" size="sm" className="min-w-[4rem] tabular-nums" onClick={() => { setView(start); movedByHand.current = false }} title={start.scale === 1 ? 'Back to full size' : 'Back to the whole width'}>{Math.round(view.scale * 100)}%</Button>
-        <IconButtonBlock size="sm" icon={Plus} label="Zoom in" onClick={() => zoomButton(1.2)} />
-        {!inPanel && <span className="mx-0.5 h-4 w-px bg-border" />}
-        {!inPanel && <IconButtonBlock size="sm" icon={expanded ? Minimize2 : APP_ICONS.expand} label={expanded ? 'Exit full screen (Esc)' : 'Full screen'} onClick={() => setExpanded((v) => !v)} />}
-      </div>
+        )}
+      />
     </div>
   )
 }

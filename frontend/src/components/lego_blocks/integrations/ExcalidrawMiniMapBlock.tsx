@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import {
   computeMiniMapProjection,
@@ -9,8 +9,6 @@ import { resolveViewportWorldSize } from '@/services/lego_blocks/integrations/ex
 
 export const MINIMAP_BOX_WIDTH = 100
 export const MINIMAP_BOX_HEIGHT = 72
-
-const IDLE_FADE_DELAY_MS = 1500
 
 interface MiniMapRect {
   x: number
@@ -27,7 +25,6 @@ interface ExcalidrawMiniMapBlockProps {
   scrollState: { scrollX: number; scrollY: number; zoom: number }
   excalidrawApi: ExcalidrawCanvasApiBlock | null
   containerSize: { width: number; height: number }
-  isIosSurface: boolean
 }
 
 export type { MiniMapRect }
@@ -38,30 +35,9 @@ export default function ExcalidrawMiniMapBlock({
   scrollState,
   excalidrawApi,
   containerSize,
-  isIosSurface,
 }: ExcalidrawMiniMapBlockProps) {
   const svgRef = useRef<SVGSVGElement | null>(null)
   const [dragging, setDragging] = useState(false)
-  const [hovering, setHovering] = useState(false)
-  const [panActive, setPanActive] = useState(false)
-  const panIdleTimerRef = useRef<number | null>(null)
-  const mountedAtRef = useRef(Date.now())
-
-  // Pulse to full opacity while the canvas viewport is moving, then fade.
-  useEffect(() => {
-    if (Date.now() - mountedAtRef.current < 250) return
-    setPanActive(true)
-    if (panIdleTimerRef.current !== null) window.clearTimeout(panIdleTimerRef.current)
-    panIdleTimerRef.current = window.setTimeout(() => {
-      panIdleTimerRef.current = null
-      setPanActive(false)
-    }, IDLE_FADE_DELAY_MS)
-  }, [scrollState.scrollX, scrollState.scrollY, scrollState.zoom])
-
-  useEffect(() => () => {
-    if (panIdleTimerRef.current !== null) window.clearTimeout(panIdleTimerRef.current)
-  }, [])
-
   const projection = computeMiniMapProjection(bounds, MINIMAP_BOX_WIDTH, MINIMAP_BOX_HEIGHT)
 
   const panToPointer = useCallback((clientX: number, clientY: number) => {
@@ -120,18 +96,9 @@ export default function ExcalidrawMiniMapBlock({
   const vw = Math.max(Math.min(vxRaw + vwRaw, MINIMAP_BOX_WIDTH) - vx, 0)
   const vh = Math.max(Math.min(vyRaw + vhRaw, MINIMAP_BOX_HEIGHT) - vy, 0)
 
-  const engaged = hovering || dragging || panActive
-
   return (
     <div
-      className={cn(
-        'absolute right-3 z-30 rounded-lg border border-border/60 bg-background/90 p-1 shadow-sm backdrop-blur transition-opacity duration-300',
-        engaged ? 'opacity-100' : 'opacity-40',
-        dragging ? 'cursor-grabbing' : '',
-      )}
-      style={{ bottom: isIosSurface ? 'calc(var(--ltm-safe-bottom, 0px) + 0.5rem)' : '0.75rem' }}
-      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovering(true) }}
-      onPointerLeave={() => setHovering(false)}
+      className={cn(dragging && 'cursor-grabbing')}
       role="button"
       aria-label="Mini map — click or drag to move the viewport"
     >

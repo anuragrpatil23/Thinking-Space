@@ -88,6 +88,7 @@ import ExcalidrawMiniMapBlock, {
   MINIMAP_BOX_WIDTH,
   type MiniMapRect,
 } from '@/components/lego_blocks/integrations/ExcalidrawMiniMapBlock'
+import { ExcalidrawViewToolsBlock } from '@/components/lego_blocks/integrations/ExcalidrawViewToolsBlock'
 import { DocumentFailedBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
@@ -123,9 +124,12 @@ interface ExcalidrawDocumentBlockProps {
    *  reading attention can record *where* on the canvas it went. Called with
    *  null on unmount. See canvasAttentionBlock. */
   onViewportSamplerChange?: (sampler: ExcalidrawViewportSamplersBlock | null) => void
+  /** Where Find and Help stand while the drawing is read: the header's row. */
+  toolsHost?: HTMLElement | null
   className?: string
 }
 
+const MINIMAP_SIZE = { w: MINIMAP_BOX_WIDTH, h: MINIMAP_BOX_HEIGHT }
 const IOS_MINIMAP_POINTER_UPDATE_INTERVAL_MS = 120
 const IOS_MINIMAP_POINTER_SETTLE_DELAY_MS = 220
 const IOS_MINIMAP_ZOOM_DELTA_EPSILON = 0.0005
@@ -141,6 +145,7 @@ export default function ExcalidrawDocumentBlock({
   filePath,
   onOpenPath,
   onViewportSamplerChange,
+  toolsHost,
   className,
 }: ExcalidrawDocumentBlockProps) {
   const { layout } = useUILayoutBlock()
@@ -341,6 +346,8 @@ export default function ExcalidrawDocumentBlock({
     pendingScrollRef.current = next
     return true
   }, [useLightweightMiniMapMode])
+
+  const showOnMiniMap = useCallback((view: { scrollX: number; scrollY: number; zoom: number }) => { pendingScrollRef.current = view; setScrollState(view) }, [])
 
   const scheduleMiniMapPointerStateFlush = useCallback(() => {
     if (useLightweightMiniMapMode) {
@@ -1120,16 +1127,6 @@ export default function ExcalidrawDocumentBlock({
         autoCenterRequestedRef.current = false
         hasAutoCenteredRef.current = true
       }
-    } else if (!hasAutoCenteredRef.current) {
-      const elements = excalidrawApi.getSceneElementsBlock()
-      if (elements.length > 0) {
-        try {
-          excalidrawApi.fitViewportToContentBlock(elements)
-          hasAutoCenteredRef.current = true
-        } catch {
-          // Keep readonly rendering intact even if viewport fitting fails.
-        }
-      }
     }
 
     const unsubscribe = trackViewport
@@ -1333,13 +1330,15 @@ export default function ExcalidrawDocumentBlock({
   return (
     <div
       ref={containerRef}
-      className={cn('relative h-full min-h-0 overflow-hidden', className)}
+      className={cn('ltm-drawing relative h-full min-h-0 overflow-hidden', className)}
       style={{
         '--sat': 'env(safe-area-inset-top, 0px)',
         '--sal': 'env(safe-area-inset-left, 0px)',
       } as React.CSSProperties}
     >
       {/* Hide Excalidraw's element properties panel (.App-menu__left) when toggled off */}
+      {/* Its zoom, "?" and, in reading, its menu button are drawn by ExcalidrawViewToolsBlock instead. */}
+      <style>{`.excalidraw .zoom-actions,.excalidraw .help-icon${editable ? '' : ',.excalidraw .main-menu-trigger,.excalidraw .App-bottom-bar'}{display:none!important}.ltm-drawing:has(.excalidraw .sidebar)>[data-zoom-corner]{right:calc(var(--right-sidebar-width,302px) + 1rem)}`}</style>
       {editable && !showPropertiesPanel && (
         <style>{'.excalidraw .App-menu__left{display:none!important}'}</style>
       )}
@@ -1441,16 +1440,15 @@ export default function ExcalidrawDocumentBlock({
         </div>
       )}
 
-      {showMiniMap && miniMapBounds && (
-        <ExcalidrawMiniMapBlock
-          bounds={miniMapBounds}
-          rects={miniMapRects}
-          scrollState={scrollState}
-          excalidrawApi={excalidrawApi}
-          containerSize={containerSize}
-          isIosSurface={isIosSurface}
-        />
-      )}
+      <ExcalidrawViewToolsBlock
+        api={excalidrawApi} bounds={miniMapBounds} size={containerSize} container={containerRef}
+        editable={editable} compact={isCompactLayout} toolsHost={toolsHost}
+        minFitZoom={isCompactLayout ? COMPACT_VIEW_MIN_ZOOM : 0.1} keepsOwnView={typeof parsedScene?.appState?.scrollX === 'number'}
+        mapSize={MINIMAP_SIZE} onFit={showOnMiniMap}
+        map={showMiniMap && miniMapBounds && (
+          <ExcalidrawMiniMapBlock bounds={miniMapBounds} rects={miniMapRects} scrollState={scrollState} excalidrawApi={excalidrawApi} containerSize={containerSize} />
+        )}
+      />
     </div>
   )
 }

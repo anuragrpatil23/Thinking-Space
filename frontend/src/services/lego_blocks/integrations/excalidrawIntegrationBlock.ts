@@ -21,6 +21,8 @@ export interface ExcalidrawCanvasApiBlock {
   updateViewportBlock(next: Partial<ExcalidrawViewportStateBlock>): void
   fitViewportToContentBlock(elements: readonly unknown[]): void
   onViewportChangeBlock(listener: (viewport: ExcalidrawViewportStateBlock) => void): (() => void) | null
+  /** After every change, the scene's own arrival among them. */
+  onChangeBlock(listener: () => void): (() => void) | null
 }
 
 interface RawExcalidrawApi {
@@ -39,6 +41,7 @@ interface RawExcalidrawApi {
       maxZoom: number
     },
   ) => void
+  onChange?: (listener: () => void) => (() => void) | undefined
   onScrollChange?: (
     listener: (scrollX: number, scrollY: number, zoom: { value: number }) => void,
   ) => (() => void) | undefined
@@ -125,6 +128,7 @@ export function createExcalidrawCanvasApiBlock(rawApi: unknown): ExcalidrawCanva
         maxZoom: 4,
       })
     },
+    onChangeBlock: (listener) => rawApi.onChange?.(() => listener()) ?? null,
     onViewportChangeBlock: (listener) => {
       if (typeof rawApi.onScrollChange !== 'function') return null
       return rawApi.onScrollChange((scrollX, scrollY, zoom) => {
