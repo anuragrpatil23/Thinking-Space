@@ -73,7 +73,6 @@ import {
   readMarkdownEditorSettingsBlock,
   type MarkdownEditorSettingsBlock,
 } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
-import { STORAGE_KEYS, getStorageItem } from '@/services/orchestrators/storageOrch'
 import {
   addGlobalSyncRefreshListenerBlock,
   dispatchGlobalSyncRefreshBlock,
@@ -194,7 +193,7 @@ function MarkdownTextDocumentRuntimeBlock({
   showCloseButton = false,
   besideSidebar = false,
   className,
-  topBarHidden: topBarHiddenProp,
+  topBarHidden = false,
 }: MarkdownDocumentBlockProps) {
   const { layout } = useUILayoutBlock()
   const { resolvedColorMode } = useUIThemeBlock()
@@ -218,9 +217,6 @@ function MarkdownTextDocumentRuntimeBlock({
   const [navigationError, setNavigationError] = useState<string | null>(null)
   const [conflict, setConflict] = useState<MarkdownDocumentConflictError | null>(null)
   const [showMeta, setShowMeta] = useState(false)
-  const [topBarHiddenInViewMode] = useState<boolean>(
-    () => getStorageItem(STORAGE_KEYS.markdownDocumentTopBarHidden) === '1',
-  )
   const [showAiPanel, setShowAiPanel] = useState(false)
   const [viewMindmapPanelOpen, setViewMindmapPanelOpen] = useState(false)
   const [readingToolsHost, setReadingToolsHost] = useState<HTMLElement | null>(null) // the header's place for Contents and Mindmap
@@ -707,8 +703,7 @@ function MarkdownTextDocumentRuntimeBlock({
     && !isHtmlDoc
     && /\.md$/i.test(path)
     && !/\.excalidraw\.md$/i.test(path)
-  const effectiveTopBarHidden = topBarHiddenProp !== undefined ? topBarHiddenProp : topBarHiddenInViewMode
-  const hideTopBarInView = !isEditing && effectiveTopBarHidden
+  const hideTopBarInView = !isEditing && topBarHidden
   const headerPeek = useHeaderPeekBlock(hideTopBarInView)
 
   // Find-in-note — one bar, both modes, two sources. The vault search words
