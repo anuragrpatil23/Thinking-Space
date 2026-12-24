@@ -269,3 +269,28 @@ describe('New note', () => {
     expect(result.current.error).toContain('nothing was cleared')
   })
 })
+
+describe('a note asked for in a folder', () => {
+  it('goes there and is alone in it; the next one goes where notes usually go', async () => {
+    const { result } = await open({ 'Projects/Garden/2026-12-17.md': fileText('of today') })
+    act(() => result.current.setEditorBody('about the beans'))
+    await settle()
+    await act(async () => { await result.current.startNewNote('Projects/Garden') })
+    await settle()
+    expect(result.current.editorBody).toBe('')
+    expect(notes()).toEqual(['Projects/Garden/2026-12-17.md', NOTE]) // nothing typed, no file
+    act(() => result.current.setEditorBody('the pond'))
+    await settle()
+    const made = result.current.targetPath!
+    expect(made).toMatch(/^Projects\/Garden\/2026-12-17.+\.md$/)
+    expect(vault.files.get(made)).toContain('the pond')
+
+    await act(async () => { await result.current.startNewNote() }) // the page's own button: beside this one
+    expect(result.current.destinationPath).toBe('Projects/Garden')
+    await act(async () => { await result.current.startNewNote('Projects/Pond') })
+    await act(async () => { await result.current.startNewNote(null) }) // the dock's +
+    await settle()
+    expect(result.current.destinationPath).toBe('thoughts')
+    expect(vault.files.get(NOTE)).toContain('about the beans')
+  })
+})

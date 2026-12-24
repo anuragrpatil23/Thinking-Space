@@ -9,6 +9,7 @@ const phone = vi.hoisted(() => ({
   trash: new Map<string, string>(),
   refuse: null as null | string,
   neverComes: new Set<string>(),
+  arrives: new Map<string, () => void>(),
   cannotWrite: new Set<string>(),
   told: [] as string[],
 }))
@@ -31,7 +32,7 @@ vi.mock('@capacitor/filesystem', () => ({
 // VaultWalkPlugin.swift, as it answers: a taken name is refused, and nothing is replaced.
 vi.mock('@capacitor/core', () => ({
   registerPlugin: () => ({
-    read: ({ path }: { path: string }) => (phone.neverComes.has(path) ? new Promise(() => {}) : Promise.resolve({ data: phone.files.get(path)! })),
+    read: ({ path }: { path: string }) => (phone.neverComes.has(path) ? new Promise((resolve) => { phone.arrives.set(path, () => resolve({ data: phone.files.get(path)! })) }) : Promise.resolve({ data: phone.files.get(path)! })),
     move: async ({ path, newPath }: { path: string; newPath: string }) => {
       if (phone.refuse) throw new Error(phone.refuse)
       if (phone.files.has(newPath)) throw Object.assign(new Error('taken'), { code: 'EXISTS' })
@@ -81,7 +82,7 @@ beforeEach(() => {
   vi.useRealTimers()
   vault.now = new Vault(ROOT)
   phone.files = new Map([['a.md', 'A'], ['b.md', 'B'], ['one.md', 'see [[a]]'], ['two.md', 'and [[a]]'], ['in/x.md', 'X']])
-  phone.trash.clear(); phone.neverComes.clear(); phone.cannotWrite.clear()
+  phone.trash.clear(); phone.neverComes.clear(); phone.arrives.clear(); localStorage.clear(); phone.cannotWrite.clear()
   phone.refuse = null; phone.told = []
 })
 
@@ -126,7 +127,26 @@ describe('rename and move', () => {
     expect(phone.told[0]).toContain('one.md')
     expect(phone.told[0]).toContain('two.md')
     expect(all()).toEqual({ 'new.md': 'A', 'b.md': 'B', 'one.md': 'see [[a]]', 'two.md': 'and [[a]]', 'in/x.md': 'X' })
+    phone.neverComes.clear()
+    phone.arrives.get('one.md')!()
+    await vi.advanceTimersByTimeAsync(2_000)
   })
+})
+
+it('a linking note iCloud brings later is mended when it is here', async () => {
+  vi.useFakeTimers()
+  phone.neverComes.add('one.md')
+  await renameVaultPathOrch('a.md', 'new.md')
+  await vi.advanceTimersByTimeAsync(11_000)
+  expect(phone.told).toHaveLength(1)
+  expect(phone.files.get('two.md')).toBe('and [[new]]')
+  expect(localStorage.length).toBe(1) // still owed, also after a start
+  phone.neverComes.clear()
+  phone.arrives.get('one.md')!()
+  await vi.advanceTimersByTimeAsync(2_000)
+  expect(phone.files.get('one.md')).toBe('see [[new]]')
+  expect(localStorage.length).toBe(0)
+  expect(phone.told).toHaveLength(1)
 })
 
 it('a duplicate stands beside the first', async () => {

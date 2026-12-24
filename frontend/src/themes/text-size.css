@@ -44,6 +44,8 @@ html:is([data-ltm-text='large'], [data-ltm-text='largest']) {
     &:is(.h-9) { height: auto; min-height: 2.25rem; }
     &:is(.h-10) { height: auto; min-height: 2.5rem; }
     &:is(.h-11) { height: auto; min-height: 2.75rem; }
+    /* One that is made 44pt high for a finger stays so: these rules would win over its own. */
+    &[class*='min-h-11'] { min-height: 2.75rem; }
   }
 }
 

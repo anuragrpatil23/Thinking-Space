@@ -4,6 +4,8 @@ import { useLatestNotesBlock } from '@/components/lego_blocks/hooks/shared/useLa
 import { useMoreOnScrollBlock } from '@/components/lego_blocks/hooks/shared/useMoreOnScrollBlock'
 import { usePhoneFileGroupsBlock, usePhoneFolderFactsBlock } from '@/components/lego_blocks/hooks/shared/usePhoneFileListBlock'
 import type { PhoneFilesPlaceBlock } from '@/components/lego_blocks/hooks/shared/usePhoneFilesPlaceBlock'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { onVaultIndexChangedBlock } from '@/services/lego_blocks/units/vaultIndexChangedBlock'
 import { usePhoneRowActionsBlock } from '@/components/lego_blocks/hooks/shared/usePhoneRowActionsBlock'
 import PhoneFilesHeaderBlock from '@/components/lego_blocks/integrations/PhoneFilesHeaderBlock'
 import PhoneFilesSearchBlock from '@/components/lego_blocks/integrations/PhoneFilesSearchBlock'
@@ -72,6 +74,10 @@ export default function PhoneFilesBlock({ place, actions, loadEntries, onOpenFil
     }
   }, [folder, folders, getNode, loadPath, openSet])
 
+  // A note written from here, or one that a sync brought: the index knows, and the folder is listed again
+  const inFront = useRouteActivityListenerBlock((active) => { if (active) void loadPath(folder, true) })
+  useEffect(() => onVaultIndexChangedBlock(() => { if (inFront.current) void loadPath(folder, true) }), [folder, inFront, loadPath])
+
   const { rowProps, menu, runContextAction } = usePhoneRowActionsBlock({ actions, nodes, loadPath, reread: () => { void loadPath(folder, true) }, setUnfolded })
 
   /* Each folder keeps where it was scrolled to, for the way back. */
@@ -94,7 +100,6 @@ export default function PhoneFilesBlock({ place, actions, loadEntries, onOpenFil
   const { count, endRef } = useMoreOnScrollBlock(folder, FILES_AT_ONCE)
   const drawn = useMemo(() => firstOfGroups(groups ?? [], count), [count, groups])
   const fileCount = node.files.length
-  const { onCreateFile } = actions
   const isTop = folder === ''
   const title = isTop ? TOP : getLeafName(folder)
   const isSearching = !isTop && query.trim() !== ''
@@ -112,7 +117,7 @@ export default function PhoneFilesBlock({ place, actions, loadEntries, onOpenFil
         title={title}
         cameFrom={cameFrom === null ? null : getLeafName(cameFrom) || TOP}
         onBack={() => { void place.back() }}
-        onNewNote={onCreateFile && (() => { void runContextAction(() => onCreateFile(folder), { refreshPath: folder }) })}
+        onNewNote={() => { void place.writeHere() }}
         entries={phoneFilesMenuEntriesBlock({ folder, actions, run: runContextAction, onFoldAll: unfolded.length > 0 ? () => setUnfolded(() => []) : undefined, setWholeTree: place.setWholeTree })}
         search={isTop || isEmpty ? null : { query, onChange: setQuery }}
       />
