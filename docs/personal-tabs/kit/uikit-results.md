@@ -52,7 +52,7 @@ Each upright bar is a whole, in grey, and its parts stand inside it: a share is 
 
 - **Parts** go from the bottom up. Those with the same `group` are one colour, the strong shade first: what the group is about ("says so"), then the other ("does not"). At most three colours. `isQuiet` is grey; `isLeftOut` is striped and stands at the top.
 - **The grey left over** is what no part has: say what it is with `rest`.
-- **Under each bar** stands the share of the strong part in its group, and fainter where it is of fewer than 20. For other shares: `shares` (`name`, `part`, `of` which parts; left out, of the whole).
+- **Under each bar** stands the share of the strong part in its group, and fainter where it is of fewer than 20. For other shares: `shares` (`ScienceShareBlock`: `name`, `part`, `of` which parts; left out, of the whole).
 - **`group`** on a bar puts it with others under one heading; **`panel`** is the same bars in another setting, in a row under the first on the same scale. `isBaseline` stands a little apart.
 
 Where the wholes differ in size a person can turn them all to one height ("Share"). Too many bars for the width go on to a next line.

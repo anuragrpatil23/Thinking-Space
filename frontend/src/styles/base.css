@@ -21,6 +21,8 @@
   /* Names that always follow another one of the theme's. */
   :root,
   .dark {
+    /* A book's Night page (EpubDocumentBlock's `night`), and what stands behind a PDF read at night. */
+    --night-page: #0e0f12;
     --card-foreground: var(--foreground);
     --secondary: var(--muted);
     --secondary-foreground: var(--foreground);
