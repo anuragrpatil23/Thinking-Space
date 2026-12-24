@@ -2,6 +2,7 @@
 // Rename, move, duplicate and delete on the iPhone and iPad, on a made-up vault that fails in the middle.
 // Whatever fails, no file is gone or written over, and the person hears what was left. docs/contracts/DURABILITY.md.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { canDeleteVaultPathsOrch, duplicateFileOrch, moveVaultPathOrch, renameVaultPathOrch, trashVaultPathOrch } from '@/services/orchestrators/fileSystemOrch'
 
 const phone = vi.hoisted(() => ({
   files: new Map<string, string>(),
@@ -73,7 +74,6 @@ vi.mock('@/services/lego_blocks/integrations/dbBlock', () => ({
   updateLinkSourcePaths: async () => {},
   updateLinkTargets: async () => {},
 }))
-const { canDeleteVaultPathsOrch, duplicateFileOrch, moveVaultPathOrch, renameVaultPathOrch, trashVaultPathOrch } = await import('@/services/orchestrators/fileSystemOrch')
 
 const all = () => Object.fromEntries([...phone.files].sort())
 const settle = async () => { for (let i = 0; i < 40; i++) await Promise.resolve() }

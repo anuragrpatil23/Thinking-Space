@@ -57,7 +57,7 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 
 ## Crashes
 
-- Record intent before file operations (a move: `moveWithLinksOrch`). Write, verify by read-back, then clear the origin; never delete first.
+- Record intent before file operations (a move: `moveWithLinksOrch`). Write, verify by reading, then clear the origin; no delete first.
 - A crash during cleanup must never delete: the journal outranks the litter sweep, always.
 
 ## Deleting
