@@ -342,12 +342,13 @@ export function CheckboxBlock({
   disabled?: boolean
   className?: string
 }) {
+  const words = useId()
   const box = (
     <button
       type="button"
       role="checkbox"
       aria-checked={checked}
-      aria-label={label ? undefined : ariaLabel}
+      aria-label={label ? undefined : ariaLabel} aria-labelledby={label ? words : undefined}
       disabled={disabled}
       onClick={(event) => {
         event.stopPropagation()
@@ -365,7 +366,7 @@ export function CheckboxBlock({
   return (
     <span className={cn('inline-flex items-center gap-2.5 text-body text-foreground', className)}>
       {box}
-      <span onClick={() => !disabled && onChange(!checked)}>{label}</span>
+      <span id={words} onClick={() => !disabled && onChange(!checked)}>{label}</span>
     </span>
   )
 }

@@ -71,6 +71,9 @@
 .ltm-science .science-press { cursor: pointer; outline: none; }
 .ltm-science .science-press > .science-wash { fill: transparent; }
 .ltm-science .science-press:is(:hover, :focus-visible) > .science-wash { fill: color-mix(in srgb, var(--science-ink) 5%, transparent); }
+/* The keyboard's place: a ring, since the wash is what the pointer has too, and is hardly seen. */
+:root[data-keyboard-nav] .ltm-science .science-hit:focus-visible,
+:root[data-keyboard-nav] .ltm-science .science-press:focus-visible > .science-wash { stroke: hsl(var(--ring)); stroke-width: 2; }
 .ltm-science .science-open { transform-box: fill-box; transform-origin: left; animation: ltm-science-open 620ms cubic-bezier(0.25, 0.7, 0.2, 1); }
 @keyframes ltm-science-open { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .ltm-science .science-open { animation: none; } .ltm-science * { transition: none !important; } }
