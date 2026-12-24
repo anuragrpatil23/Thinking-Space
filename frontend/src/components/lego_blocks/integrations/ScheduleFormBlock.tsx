@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -41,6 +41,8 @@ const WEEKDAY_OPTIONS: Array<{ value: number; label: string }> = [
   { value: 6, label: 'Sat' },
   { value: 7, label: 'Sun' },
 ]
+
+const dayName = (day: number) => WEEKDAY_OPTIONS.find(({ value }) => value === (day || 7))?.label ?? ''
 
 const FIELD_LABEL = 'text-label leading-4 font-medium text-muted-foreground mb-1'
 const INPUT_BASE = 'w-full px-2.5'
@@ -212,6 +214,9 @@ function CalendarFields({ state, setState }: FieldsProps) {
               }))
             }}
           />
+          {state.calendarWeekdays.length === 0 && entry.weekdays && (
+            <span className="text-label text-muted-foreground">{entry.weekdays.map(dayName).join(', ')}</span>
+          )}
           {state.calendarEntries.length > 1 && (
             <Button
               square
@@ -510,7 +515,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
   const [loading, setLoading] = useState(mode === 'edit')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [originalCreatedAt, setOriginalCreatedAt] = useState<string | undefined>()
+  const [original, setOriginal] = useState<ScheduleSpecBlock | undefined>()
 
   useEffect(() => {
     if (mode !== 'edit' || !editKey) return
@@ -523,7 +528,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
           setError(`Schedule "${editKey}" not found`)
         } else {
           setState(scheduleFormOfBlock(spec))
-          setOriginalCreatedAt(spec.createdAt)
+          setOriginal(spec)
           onLoaded?.(spec)
         }
       })
@@ -532,7 +537,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
     return () => { cancelled = true }
   }, [mode, editKey])
 
-  const previewLabel = useMemo(() => state.key.trim() ? `${SCHEDULE_LABEL_PREFIX_BLOCK}${state.key.trim()}` : `${SCHEDULE_LABEL_PREFIX_BLOCK}…`, [state.key])
+  const previewLabel = original?.label ?? `${SCHEDULE_LABEL_PREFIX_BLOCK}${state.key.trim() || '…'}`
 
   const handleSave = useCallback(async () => {
     const problem = scheduleFormProblemBlock(state)
@@ -543,8 +548,9 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
     setError(null)
     setBusy(true)
     try {
-      const spec = scheduleOfFormBlock(state, originalCreatedAt)
+      const spec = scheduleOfFormBlock(state, original)
       const saved = await saveScheduleBlock(spec)
+      if (mode === 'edit') setOriginal(saved)
       onSaved?.(saved)
       if (mode === 'create') {
         navigate(`/ai/schedules/${saved.key}`)
@@ -554,7 +560,7 @@ export default function ScheduleFormBlock({ mode, editKey, onSaved, onLoaded }: 
     } finally {
       setBusy(false)
     }
-  }, [state, originalCreatedAt, mode, navigate, onSaved])
+  }, [state, original, mode, navigate, onSaved])
 
   if (loading) {
     return (
