@@ -12,6 +12,8 @@ const DAY_FILE_CHARS = 2 * 1024 * 1024;
 const DIFFERENT_ERRORS = 500;
 const REPORTS_A_RUN = 10;
 const RUN_FILE = 'last-run.json';
+/** How the last run ended, when nothing was wrong (problemsBlock.ts). It stands in the file and is not counted. */
+const NO_ERROR_LINE = /^\S+ {2}\S+ {2}main {2}The last run .* Not an error\./;
 /** Only these names are ever read again or removed. */
 const OWN = /^(?:errors-(\d{4}-\d\d-\d\d)|crash-(\d{4}-\d\d-\d\d)-\d{6}-(?:page|helper|app|stopped)(?:-\d+)?)\.txt(?:\.\d+\.tmp)?$/;
 
@@ -218,12 +220,14 @@ export function createProblemStoreBlock({ folder, version, now = () => new Date(
       try {
         // A day's crashes stand before its errors: they are what the person was told of
         const order = ({ name, day: on }: { name: string; day: string }) => `${on} ${name.startsWith('errors-') ? '0' : sortKey(name)}`;
-        return ownFiles(folder).filter(({ name }) => name.endsWith('.txt')).sort((a, b) => (order(a) < order(b) ? 1 : -1)).slice(0, most).map(({ name, day: on }) => {
+        return ownFiles(folder).filter(({ name }) => name.endsWith('.txt')).sort((a, b) => (order(a) < order(b) ? 1 : -1)).slice(0, most).flatMap(({ name, day: on }): ProblemBlock[] => {
           const crash = /^crash-\d{4}-\d\d-\d\d-(\d\d)(\d\d)(\d\d)-([a-z]+)/.exec(name);
           const whole = readOwn(fileOf(name), DAY_FILE_CHARS);
-          if (crash) return { name, kind: crash[4] as CrashKindBlock, at: `${on}T${crash[1]}:${crash[2]}:${crash[3]}`, title: whole.split('\n')[0], text: whole.slice(0, 12_000) };
-          const lines = whole.split('\n').filter(line => /^\d\d:/.test(line));
-          return { name, kind: 'errors' as const, at: `${on}T${lines[lines.length - 1]?.slice(0, 8) ?? '00:00:00'}`, title: `${lines.length} ${lines.length === 1 ? 'error' : 'errors'}`, text: whole.slice(-12_000) };
+          if (crash) return [{ name, kind: crash[4] as CrashKindBlock, at: `${on}T${crash[1]}:${crash[2]}:${crash[3]}`, title: whole.split('\n')[0], text: whole.slice(0, 12_000) }];
+          const lines = whole.split('\n').filter(line => /^\d\d:/.test(line) && !NO_ERROR_LINE.test(line));
+          // A day on which the app was only replaced or the Mac restarted had no errors
+          if (lines.length === 0) return [];
+          return [{ name, kind: 'errors' as const, at: `${on}T${lines[lines.length - 1]?.slice(0, 8) ?? '00:00:00'}`, title: `${lines.length} ${lines.length === 1 ? 'error' : 'errors'}`, text: whole.slice(-12_000) }];
         });
       } catch { return []; }
     },

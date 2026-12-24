@@ -22,6 +22,10 @@ Desktop only. The web app, iPhone and iPad keep no log.
 - **One error comes twice.** The console says "Uncaught TypeError: …" without where it was; the page
   then tells the same error with its stack, as a debug line of its console. Said within a second by the
   two, it counts once. The debug line goes round the app's own console filter (`rawConsoleDebugBlock`).
+- **How the last run ended is written, not counted**, when nothing was wrong (the app was replaced, the
+  Mac restarted). A day that holds nothing else is left out of Settings.
+- **Excalidraw's spare fonts are taken out of the build** (`drawingFontsPlugin.ts`). It names a foreign
+  site for each of its 230 font files; the app refuses it, and one drawing wrote 230 errors.
 - **A repeated error is a count.** The day's file is written whole from memory, a second after
   something new, then less and less often (up to a minute) while only counts go up. There is no
   repeating timer. After 500 different errors in a day the rest are counted, not written.

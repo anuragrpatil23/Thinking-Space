@@ -173,6 +173,17 @@ describe('the files', () => {
     expect(store.latest(1)[0]).toMatchObject({ kind: 'page', title: 'Again', at: '2026-12-23T14:00:00' })
   })
 
+  it('does not count how the last run ended, and a day with nothing else had no errors', () => {
+    const store = open()
+    store.note({ from: 'main', message: 'The last run was stopped and the app replaced by another build. Not an error.' })
+    store.writeDay()
+    expect(store.latest(5)).toEqual([])
+    expect(today()).toContain('Not an error.')
+    store.note({ from: 'page', page: '/', message: 'Could not read x. Not an error.' })
+    store.writeDay()
+    expect(store.latest(5)).toMatchObject([{ kind: 'errors', title: '1 error' }])
+  })
+
   it('clears what is older than 14 days, then the oldest over 10 MB, and nothing it did not make', () => {
     mkdirSync(folder)
     const put = (name: string, size = 1) => writeFileSync(join(folder, name), 'x'.repeat(size))

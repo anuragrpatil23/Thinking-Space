@@ -3,6 +3,7 @@ import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import { appIdentityPlugin } from './appIdentityPlugin'
+import { drawingFontsPlugin } from './drawingFontsPlugin'
 import { viteCacheDir } from './viteCacheDir'
 import { modelDiagramEnginePlugin } from './modelDiagramEnginePlugin'
 
@@ -67,6 +68,7 @@ export default defineConfig({
       },
     },
     modelDiagramEnginePlugin(),
+    drawingFontsPlugin(),
     // The kit's files (src/kit, and its first address) only hand pieces on. Said so, the build takes from it what a file uses and no more. Without
     // this a tab's `tab.tsx`, which is read at startup for its name and icon, brings every piece of the kit along.
     {
