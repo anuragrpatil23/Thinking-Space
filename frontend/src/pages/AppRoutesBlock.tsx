@@ -4,6 +4,7 @@ import KeptPlacesBlock from '@/components/lego_blocks/units/KeptPlacesBlock'
 import { KEPT_PLACES_BUDGET_BLOCK, keptPlaceKeyBlock } from '@/services/lego_blocks/units/keptPlacesBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
 import { UnknownAddressBlock } from '@/components/lego_blocks/units/UnknownAddressBlock'
 import Home from '@/pages/Home'
 import HomeCanvas from '@/pages/HomeCanvas'
@@ -93,7 +94,7 @@ export default function AppRoutesBlock({
       {/* Home is the canvas or the dashboard as Settings → Home says;
           "Automatic" gives the canvas in the Mac app and the dashboard
           elsewhere. /home-canvas stays reachable on every platform. */}
-      <Route path="/" element={homeIsCanvas ? <HomeCanvasPage /> : <HomePage />} />
+      <Route path="/" element={<>{homeIsCanvas ? <HomeCanvasPage /> : <HomePage />}<TabNoticeHostBlock /></>} />
       <Route path="/home-canvas" element={<HomeCanvasPage />} />
       {/* The AI Chat, Web and Tools pages were removed; old links land on Home. */}
       <Route path="/ai" element={<Navigate to="/" replace />} />
