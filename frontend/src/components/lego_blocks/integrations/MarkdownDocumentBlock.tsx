@@ -53,7 +53,6 @@ import {
   readMarkdownEditorSettingsBlock,
   type MarkdownEditorSettingsBlock,
 } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
-import { STORAGE_KEYS, getStorageItem } from '@/services/orchestrators/storageOrch'
 import {
   parseFrontmatterObject,
   scheduleDeferredWork,
@@ -136,7 +135,7 @@ function MarkdownTextDocumentRuntimeBlock({
   showCloseButton = false,
   besideSidebar = false,
   className,
-  topBarHidden: topBarHiddenProp,
+  topBarHidden = false,
 }: MarkdownDocumentBlockProps) {
   const { layout } = useUILayoutBlock()
   const { resolvedColorMode } = useUIThemeBlock()
@@ -151,9 +150,6 @@ function MarkdownTextDocumentRuntimeBlock({
     loading, error, saving, autoSaving, setAutoSaving, saveError, setSaveError, conflict, setConflict, lastSavedAt,
   } = file
   const [navigationError, setNavigationError] = useState<string | null>(null)
-  const [topBarHiddenInViewMode] = useState<boolean>(
-    () => getStorageItem(STORAGE_KEYS.markdownDocumentTopBarHidden) === '1',
-  )
   const [showAiPanel, setShowAiPanel] = useState(false)
   const [viewMindmapPanelOpen, setViewMindmapPanelOpen] = useState(false)
   const [readingToolsHost, setReadingToolsHost] = useState<HTMLElement | null>(null) // the header's place for Contents and Mindmap
@@ -339,8 +335,7 @@ function MarkdownTextDocumentRuntimeBlock({
     && !isHtmlDoc
     && /\.md$/i.test(path)
     && !/\.excalidraw\.md$/i.test(path)
-  const effectiveTopBarHidden = topBarHiddenProp !== undefined ? topBarHiddenProp : topBarHiddenInViewMode
-  const hideTopBarInView = !isEditing && effectiveTopBarHidden
+  const hideTopBarInView = !isEditing && topBarHidden
   const headerPeek = useHeaderPeekBlock(hideTopBarInView)
   const { chromeContainerRef, headerHeight, isHeaderHidden, setIsHeaderHidden, hideHeaderOnScroll } = useDocumentHeaderHidingBlock({
     hideTopBarInView, showMeta, isEditing, isIosPhone,

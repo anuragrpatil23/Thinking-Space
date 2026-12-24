@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode, type Ref } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { useUniversalSearchBlock } from '@/components/lego_blocks/hooks/shared/useUniversalSearchBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { cn } from '@/lib/utils'
+import { formatTabCountBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 
 type ItemState = {
   highlighted: boolean
@@ -90,6 +91,9 @@ export default function UniversalSearchBlock<T>({
   itemClassName,
   renderItem,
 }: UniversalSearchBlockProps<T>) {
+  const listId = useId()
+  const listRef = useRef<HTMLDivElement | null>(null)
+  const isMovingByKeyRef = useRef(false)
   const [internalOpen, setInternalOpen] = useState(false)
   const isOpen = typeof open === 'boolean' ? open : internalOpen
 
@@ -121,12 +125,21 @@ export default function UniversalSearchBlock<T>({
   })
   const { filteredItems, highlightIndex, setHighlightIndex, selectItem } = search
 
+  const isListShown = showDropdown && !disabled && isOpen && filteredItems.length > 0
+
   useEffect(() => {
     if (disabled) {
       setOpen(false)
       return
     }
   }, [disabled])
+
+  // Only for the arrow keys: a row under the mouse stays where it is.
+  useEffect(() => {
+    if (!isMovingByKeyRef.current) return
+    isMovingByKeyRef.current = false
+    listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' })
+  }, [highlightIndex])
 
   useEffect(() => {
     if (!isOpen) setHighlightIndex(-1)
@@ -139,6 +152,14 @@ export default function UniversalSearchBlock<T>({
         <InputBlock
           ref={inputRef}
           type="text"
+          aria-label={placeholder}
+          {...(showDropdown && {
+            role: 'combobox',
+            'aria-autocomplete': 'list',
+            'aria-expanded': isListShown,
+            'aria-controls': isListShown ? listId : undefined,
+            'aria-activedescendant': isListShown && highlightIndex >= 0 ? `${listId}-${highlightIndex}` : undefined,
+          })}
           disabled={disabled}
           value={query}
           onChange={(event) => {
@@ -159,7 +180,7 @@ export default function UniversalSearchBlock<T>({
               return
             }
             if (!isOpen) return
-            search.handleKeyboardNav(event)
+            isMovingByKeyRef.current = search.handleKeyboardNav(event)
           }}
           placeholder={placeholder}
           controlSize="lg"
@@ -174,7 +195,7 @@ export default function UniversalSearchBlock<T>({
       {showDropdown && !disabled && isOpen && (filteredItems.length > 0 || showEmptyStateWhenOpen) && (
         <div className={cn('ltm-popover absolute z-50 mt-1 w-full overflow-hidden rounded-lg', dropdownClassName)}>
           {filteredItems.length > 0 ? (
-            <div className={cn('max-h-64 overflow-auto', listClassName)}>
+            <div ref={listRef} id={listId} role="listbox" aria-label={placeholder} className={cn('max-h-64 overflow-auto', listClassName)}>
               {filteredItems.map((item, index) => {
                 const key = getItemKey(item)
                 const state: ItemState = {
@@ -184,7 +205,11 @@ export default function UniversalSearchBlock<T>({
                 return (
                   <button
                     key={key}
+                    id={`${listId}-${index}`}
                     type="button"
+                    role="option"
+                    aria-selected={state.highlighted}
+                    tabIndex={-1}
                     onMouseEnter={() => setHighlightIndex(index)}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => selectItem(item)}
@@ -214,6 +239,10 @@ export default function UniversalSearchBlock<T>({
             </div>
           )}
         </div>
+      )}
+
+      {showDropdown && isOpen && query.trim() && (
+        <span role="status" className="sr-only">{filteredItems.length > 0 ? formatTabCountBlock(filteredItems.length, 'result') : emptyMessage}</span>
       )}
 
       {showDropdown && dismissOnOutsideClick && isOpen && (

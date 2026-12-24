@@ -1,7 +1,7 @@
 // Note composer orchestrator — the headless half of New Note.
 //
 // Owns every piece of composer state that used to live inline in
-// `pages/NewThought.tsx`: destination selection, filename/title, todo mode,
+// the New Note page: destination selection, filename/title, todo mode,
 // note settings, content + canvas fence round-tripping, destination-note
 // load, and save. Extracted 2026-07-31.
 //
@@ -88,7 +88,7 @@ import {
   shouldRequestSaveBlock,
   originCleanupActionBlock,
   noteEditorBodyBlock,
-  applyEditorBodyBlock,
+  typeOntoContentBlock,
   writeJsonStorageBlock,
   type DestinationShortcutBlock,
   type NoteContentMetaBlock,
@@ -165,6 +165,8 @@ export interface NoteComposerOrch {
   // --- status ---
   saving: boolean
   loadingTargetContent: boolean
+  /** Its file has been read. Before that, the file's text would land over what is typed. */
+  readyForTyping: boolean
   error: string | null
   message: string | null
   savedPath: string | null
@@ -191,7 +193,7 @@ export interface NoteComposerOrch {
   setNoteKind: (kind: NoteKindBlock) => void
   setMakeThisTodo: (checked: boolean) => void
   setContent: (value: string) => void
-  setEditorBody: (nextBody: string) => void
+  setEditorBody: (nextBody: string, before?: string) => void
   setMessage: (value: string | null) => void
   selectShortcut: (shortcutId: string) => void
   changeFolder: (change: CascadingFolderPickerChange) => Promise<void>
@@ -389,12 +391,16 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     [content],
   )
 
-  const setEditorBody = useCallback((nextBody: string) => {
-    setContent(applyEditorBodyBlock(renderedContentRef.current, nextBody, {
-      parse: parseNoteCanvasBlock,
-      append: appendCanvasFence,
-    }))
+  /** The text and its refs at once: a key typed before the next render goes onto this text. */
+  const putContent = useCallback((next: string) => {
+    renderedContentRef.current = next
+    contentRef.current = next
+    setContent(next)
   }, [])
+
+  const setEditorBody = useCallback((nextBody: string, before?: string) => {
+    putContent(typeOntoContentBlock(renderedContentRef.current, nextBody, before, { parse: parseNoteCanvasBlock, append: appendCanvasFence }))
+  }, [putContent])
 
   const triggerSaveFeedback = useCallback(() => {
     if (saveFeedbackTimeoutRef.current !== null) {
@@ -570,12 +576,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
    *  effect finds no draft to carry across (`computeDraftRemainderBlock`
    *  deliberately preserves typing when you re-target a note; here that would
    *  paste the old note into the new one). */
-  /** First filename in `folderPath` that nothing occupies: `base`, then
-   *  `base-2`, `base-3`. Extracted from `startNewNote` because the move needs
-   *  exactly the same search — and because "no append, ever" means a move into
-   *  a folder that already holds today's note must land beside it, not inside it. */
-  const findFreeFilename = findFreeNoteFilenameBlock
-
   const startNewNote = useCallback(async () => {
     if (!destinationPath.trim()) {
       setError('Pick a destination folder first.')
@@ -600,15 +600,13 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     }
     setStartingNewNote(true)
     try {
-      const chosen = await findFreeFilename(destinationPath, todayFilenameBlock())
+      const chosen = await findFreeNoteFilenameBlock(destinationPath, todayFilenameBlock())
       if (!chosen) {
         setError(`Could not find a free file name in ${destinationPath}.`)
         return
       }
 
-      setContent('')
-      contentRef.current = ''
-      renderedContentRef.current = ''
+      putContent('')
       loadedBaseContentRef.current = ''
       setUseCustomTitleState(false)
       setTitle('')
@@ -631,7 +629,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     } finally {
       setStartingNewNote(false)
     }
-  }, [destinationPath, findFreeFilename])
+  }, [destinationPath, putContent])
 
   const setNoteKind = useCallback((kind: NoteKindBlock) => {
     setNoteKindState(kind)
@@ -850,7 +848,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
 
       const destinationSegmentsNext = withSuffixBlock(pending.segments, activeShortcut.pathSegments)
       const destinationFolder = destinationSegmentsNext.join('/')
-      const chosen = await findFreeFilename(destinationFolder, normalizedFilename)
+      const chosen = await findFreeNoteFilenameBlock(destinationFolder, normalizedFilename)
       if (!chosen) {
         setError(`Could not find a free file name in ${destinationFolder}.`)
         return
@@ -906,11 +904,10 @@ export function useNoteComposerOrch(): NoteComposerOrch {
       applyBaseSegments(pending.segments, false)
       setFilenameState(chosen)
       setFilenameTouched(true)
-      contentRef.current = refreshed.content
+      putContent(refreshed.content)
       loadedBaseContentRef.current = refreshed.content
       sessionOriginContentRef.current = refreshed.content
       createdTargetRef.current = true
-      setContent(refreshed.content)
       setLoadedTargetPath(created.output_path)
       setTargetFileState(fileStateBlock(created.output_path, refreshed))
       setSavedPath(created.output_path)
@@ -930,7 +927,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     emotions,
     ensureBufferDurable,
     makeThisTodo,
-    findFreeFilename,
     journal,
     movingNote,
     noteKind,
@@ -940,7 +936,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     targetPath,
     title,
     triggerSaveFeedback,
-    useCustomTitle,
+    useCustomTitle, putContent,
   ])
 
   moveNoteToRef.current = moveNoteTo
@@ -959,9 +955,8 @@ export function useNoteComposerOrch(): NoteComposerOrch {
           loadedPath: loadedTargetPath,
           fileState: targetFileStateRef.current,
         }
-        contentRef.current = stashedTodoRef.current
+        putContent(stashedTodoRef.current)
         loadedBaseContentRef.current = ''
-        setContent(stashedTodoRef.current)
       }
       setLoadingTargetContent(false)
       setLoadedTargetPath(null)
@@ -975,9 +970,8 @@ export function useNoteComposerOrch(): NoteComposerOrch {
       const stash = stashedProseRef.current
       stashedProseRef.current = null
       stashedTodoRef.current = contentRef.current
-      contentRef.current = stash.content
+      putContent(stash.content)
       loadedBaseContentRef.current = stash.base
-      setContent(stash.content)
       setLoadedTargetPath(stash.loadedPath)
       setTargetFileState(stash.fileState)
       return
@@ -991,7 +985,9 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     }
     if (targetPath === loadedTargetPath) return
 
-    const preservedDraft = computeDraftRemainderBlock(contentRef.current, loadedBaseContentRef.current)
+    // What was typed, asked for when the file is there and not before: reading it can take seconds
+    // (iCloud), and typing goes on meanwhile.
+    const typed = () => computeDraftRemainderBlock(contentRef.current, loadedBaseContentRef.current)
 
     const requestId = loadTargetRequestRef.current + 1
     loadTargetRequestRef.current = requestId
@@ -1012,8 +1008,8 @@ export function useNoteComposerOrch(): NoteComposerOrch {
           // ends up empty.
           createdTargetRef.current = true
           sessionOriginContentRef.current = ''
+          putContent(typed())
           loadedBaseContentRef.current = ''
-          setContent(preservedDraft)
           setLoadedTargetPath(targetPath)
           setTargetFileState(fileStateBlock(targetPath, null))
           return
@@ -1022,8 +1018,8 @@ export function useNoteComposerOrch(): NoteComposerOrch {
         if (cancelled || requestId !== loadTargetRequestRef.current) return
         createdTargetRef.current = false
         sessionOriginContentRef.current = existing.content
+        putContent(mergeDraftBlock(existing.content, typed()))
         loadedBaseContentRef.current = existing.content
-        setContent(mergeDraftBlock(existing.content, preservedDraft))
         setLoadedTargetPath(targetPath)
         setTargetFileState(fileStateBlock(targetPath, existing))
       } catch (err) {
@@ -1043,7 +1039,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     })()
 
     return () => { cancelled = true }
-  }, [loadedTargetPath, makeThisTodo, targetPath])
+  }, [loadedTargetPath, makeThisTodo, putContent, targetPath])
 
   // --- derived content -------------------------------------------------------
 
@@ -1159,8 +1155,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
         current: contentRef.current,
       })
       loadedBaseContentRef.current = refreshed.content
-      contentRef.current = nextBuffer
-      setContent(nextBuffer)
+      putContent(nextBuffer)
       setLoadedTargetPath(outputPath)
       setTargetFileState(fileStateBlock(outputPath, refreshed))
       setSavedPath(outputPath)
@@ -1195,7 +1190,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
       const failure = err instanceof Error ? err.message : ''
       if (!makeThisTodo && targetPath && !targetFileState?.exists && failure.startsWith('File already exists')) {
         const taken = normalizedFilename
-        const chosen = await findFreeFilename(destinationPath, taken).catch(() => null)
+        const chosen = await findFreeNoteFilenameBlock(destinationPath, taken).catch(() => null)
         if (chosen && chosen !== taken) {
           setFilenameState(chosen)
           setFilenameTouched(true)
@@ -1216,8 +1211,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
           current: contentRef.current,
         })
         loadedBaseContentRef.current = err.currentContent
-        contentRef.current = nextBuffer
-        setContent(nextBuffer)
+        putContent(nextBuffer)
         setLoadedTargetPath(targetPath)
         setTargetFileState(fileStateBlock(targetPath, { mtime: err.currentMtime, hash: err.currentHash }))
       }
@@ -1256,7 +1250,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     title,
     todoDateStr,
     triggerSaveFeedback,
-    useCustomTitle,
+    useCustomTitle, putContent,
   ])
 
   /** Explicit save — the Cmd+S / Ctrl+S path.
@@ -1371,14 +1365,13 @@ export function useNoteComposerOrch(): NoteComposerOrch {
         // Back to a note that was never written: the next keystroke creates
         // the file again, with fresh generated frontmatter.
         loadedBaseContentRef.current = ''
-        contentRef.current = ''
-        setContent('')
+        putContent('')
         setTargetFileState(fileStateBlock(path, null))
         setSavedPath(null)
       })()
     }, AUTO_SAVE_DEBOUNCE_MS)
     return () => window.clearTimeout(timer)
-  }, [content, journal, makeThisTodo, reapHuskAtPath, saving, targetFileState, targetPath])
+  }, [content, journal, makeThisTodo, reapHuskAtPath, saving, targetFileState, targetPath, putContent])
 
   // The hook has saved what was on screen and joined the draft with its file.
   const adoptRestoredNote = (entry: NoteDraftEntryBlock, note: RestoredNoteBlock) => {
@@ -1394,8 +1387,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     createdTargetRef.current = note.onDisk === null
     sessionOriginContentRef.current = base
     loadedBaseContentRef.current = base
-    contentRef.current = note.content
-    setContent(note.content)
+    putContent(note.content)
     journal.adopt(entry.id)
     recovery.forgetDraft(entry.id)
     if (note.content === base) {
@@ -1502,6 +1494,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
 
     saving,
     loadingTargetContent,
+    readyForTyping: makeThisTodo || (targetPath !== null && targetPath === loadedTargetPath),
     error,
     lastSavedAt,
     saveError,

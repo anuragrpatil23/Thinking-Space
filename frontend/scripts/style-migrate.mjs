@@ -33,7 +33,7 @@ const ROOT = resolve(ROOT_ARG ?? join(HERE, '..', 'src'))
 // The private folders are their own repositories: run on them by passing their path.
 const PRIVATE = /(^|\/)personal_extension\/(thinkingspace-personal|my-tabs)\//
 
-// Colour on purpose: tag and chip palettes, charts (UI-STYLES.md "Exceptions").
+// Colour on purpose: tag and chip palettes, charts (UI-STYLES.md, "Palette files").
 const SKIP_FILES = TONES
   ? /(^|\/)(tagBlock|chipColorBlock|boardPaletteBlock)\.ts$|\.test\.|(^|\/)vendor\//
   : /(^|\/)(tagBlock|chipColorBlock)\.ts$|[Cc]hart[^/]*\.(t|j)sx?$|\.test\.|(^|\/)vendor\//

@@ -97,9 +97,6 @@ input.ltm-radio {
   box-shadow: 0 1px 1px hsl(0 0% 0% / 0.04);
   cursor: default;
   transition: background-color 120ms, border-color 120ms, filter 120ms;
-  /* The Cupertino theme masks checkboxes to its own glyph. */
-  -webkit-mask: none;
-  mask: none;
 }
 input.ltm-check { border-radius: 4px; }
 input.ltm-radio { border-radius: 9999px; }

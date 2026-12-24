@@ -31,10 +31,6 @@ export function nextOverlayLayerBlock(usual: number): number {
   return stack.reduce((layer, entry) => Math.max(layer, entry.layer + 1), usual)
 }
 
-export function isTopOverlayBlock(entry: OverlayEntryBlock): boolean {
-  return stack[stack.length - 1] === entry
-}
-
 /** What Tab stops at inside, in order. */
 export function overlayStopsBlock(scope: Element): HTMLElement[] {
   return [...scope.querySelectorAll<HTMLElement>(STOPS)].filter((element) =>

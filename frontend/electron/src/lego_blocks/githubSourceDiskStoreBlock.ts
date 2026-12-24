@@ -1,5 +1,6 @@
 import { promises as fs } from 'fs';
 import path from 'path';
+import { atomicWriteBytesBlock } from './atomicWriteBlock';
 import { githubCacheEvictionsBlock, type GithubSourceStoreBlock, type GithubTreeRowBlock } from './githubRepoSourceCoreBlock';
 
 // What the desktop has downloaded from linked GitHub repos: a folder in the
@@ -18,12 +19,8 @@ export function createGithubSourceDiskStoreBlock(root: string, maxBytes?: number
   const treeFile = (id: string) => (ID.test(id) && !id.includes('..') ? path.join(trees, `${id}.json`) : null);
   const blobFile = (sha: string) => (SHA.test(sha) ? path.join(blobs, sha) : null);
 
-  const write = async (file: string, data: string | Uint8Array) => {
-    await fs.mkdir(path.dirname(file), { recursive: true });
-    const temp = `${file}.${process.pid}.tmp`;
-    await fs.writeFile(temp, data, { mode: 0o600 });
-    await fs.rename(temp, file);
-  };
+  const write = (file: string, data: string | Uint8Array) =>
+    atomicWriteBytesBlock(file, typeof data === 'string' ? Buffer.from(data) : data, 0o600);
 
   const store: GithubSourceStoreBlock = {
     async getTree(id) {

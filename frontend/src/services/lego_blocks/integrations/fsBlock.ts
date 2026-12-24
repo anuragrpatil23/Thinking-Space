@@ -8,7 +8,7 @@ import { Capacitor } from '@capacitor/core'
 import { EXCLUDED_DIRS } from '@/services/lego_blocks/units/vaultConstantsBlock'
 import {
   getSyncExcludedPathPrefixes,
-  isPathSyncExcluded,
+  isFolderSyncSkippedBlock, isPathSyncExcluded,
 } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 import { getStoredVaultRoot, setStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { notifyFileChanged } from '@/services/lego_blocks/units/crossWindowSyncBlock'
@@ -18,6 +18,7 @@ import type { WebPageApiBlock } from '@/services/lego_blocks/units/webPageApiBlo
 import type { GithubThreadsApiBlock } from '@/services/lego_blocks/units/githubThreadsTypesBlock'
 import type { ClaudeSessionsApiBlock } from '@/services/lego_blocks/units/openClaudeSessionTypesBlock'
 import { replacePhoneFileBlock } from '@/services/lego_blocks/integrations/phoneFileReplaceBlock'
+import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { atomicTempPathBlock } from '@/services/lego_blocks/units/atomicWriteNamingBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedDocumentPathBlock, parseLinkedDocumentPathBlock, plainLinkedErrorBlock, type LinkedDocumentKindBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
@@ -181,20 +182,6 @@ interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock, SystemApiB
       dryRun?: boolean
     }
     apiBaseUrl?: string
-  }): Promise<unknown>
-  extensionRuntimeInvoke(payload: {
-    vaultRoot: string
-    extensionId: string
-    extensionRegistryKey: string
-    extensionPermissions: string[]
-    runtimeEntry: string
-    runtimeHandler: string
-    actionId: string
-    input: Record<string, unknown>
-    context?: Record<string, unknown>
-    actor?: { kind: 'human' | 'agent' | 'system'; id?: string }
-    requestId?: string
-    dryRun?: boolean
   }): Promise<unknown>
   selectVaultFolder(): Promise<string | null>
   tabSecretStatus?(tab: string, name: string): Promise<{ saved: boolean; hint: string; host: string }>
@@ -537,7 +524,7 @@ export class ElectronVaultFS implements VaultFS {
   }
 
   async create(path: string, data: string): Promise<void> {
-    if (await this.exists(path)) throw new Error(`File already exists: ${path}`)
+    if (!(await isCertainlyMissingBlock(this, path))) throw new Error(`File already exists: ${path}`)
     await this.write(path, data)
   }
 
@@ -793,7 +780,7 @@ export class CapacitorVaultFS implements VaultFS {
       for (const item of result.files) {
         if (item.name.startsWith('.') || EXCLUDED_DIRS.has(item.name)) continue
         const relPath = relPrefix ? `${relPrefix}/${item.name}` : item.name
-        if (excludedPrefixes.length > 0 && isPathSyncExcluded(relPath, excludedPrefixes)) continue
+        if (excludedPrefixes.length > 0 && (item.type === 'directory' ? isFolderSyncSkippedBlock : isPathSyncExcluded)(relPath, excludedPrefixes)) continue
         // readdir returns a `uri` for each item that's already properly encoded
         const itemUri: string | undefined = (item as any).uri
 
@@ -1018,7 +1005,7 @@ export class BrowserVaultFS implements VaultFS {
   }
 
   async create(filePath: string, data: string): Promise<void> {
-    if (await this.exists(filePath)) throw new Error(`File already exists: ${filePath}`)
+    if (!(await isCertainlyMissingBlock(this, filePath))) throw new Error(`File already exists: ${filePath}`)
     await this.write(filePath, data)
   }
 
@@ -1045,7 +1032,7 @@ export class BrowserVaultFS implements VaultFS {
       for await (const [name, handle] of (dir as any).entries()) {
         if (name.startsWith('.') || EXCLUDED_DIRS.has(name)) continue
         const relPath = prefix ? `${prefix}/${name}` : name
-        if (excludedPrefixes.length > 0 && isPathSyncExcluded(relPath, excludedPrefixes)) continue
+        if (excludedPrefixes.length > 0 && (handle.kind === 'directory' ? isFolderSyncSkippedBlock : isPathSyncExcluded)(relPath, excludedPrefixes)) continue
         items.push([name, handle])
       }
 
@@ -1127,8 +1114,7 @@ export class BrowserVaultFS implements VaultFS {
   }
 
   async process(filePath: string, fn: (data: string) => string): Promise<void> {
-    const content = await this.read(filePath)
-    await this.write(filePath, fn(content))
+    await this.write(filePath, fn(await this.read(filePath)))
   }
 }
 

@@ -45,7 +45,7 @@ function Garden(extra: Partial<Parameters<typeof DataTableBlock<Plant>>[0]>) {
     />
   )
 }
-const box = () => screen.getByRole('group', { name: /^Table\./ })
+const box = () => screen.getByRole('group', { name: /^Table:/ })
 const cell = (line: number, column: number) => document.querySelector(`tr[data-line="${line}"] > td[data-col="${column}"]`)!
 const pick = (line: number, column: number) => { fireEvent.pointerDown(cell(line, column), { button: 0 }); fireEvent.pointerUp(cell(line, column)) }
 const paste = (text: string) => fireEvent.paste(box(), { clipboardData: { getData: () => text } })

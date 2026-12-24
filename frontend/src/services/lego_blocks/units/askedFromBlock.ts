@@ -12,7 +12,7 @@ if (typeof document !== 'undefined') {
 export function askedFromBlock(): { x: number; y: number } | null {
   if (press && performance.now() - press.at < PRESS_COUNTS_FOR_MS) return { x: press.x, y: press.y }
   const control = document.activeElement
-  if (!control || control === document.body) return null
+  if (!control || control === document.body || control.hasAttribute('data-focus-start')) return null
   const box = control.getBoundingClientRect()
   return box.width > 0 ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null
 }

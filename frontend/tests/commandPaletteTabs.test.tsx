@@ -36,7 +36,7 @@ const show = (openCount: number) => (
     <Where />
   </MemoryRouter>
 )
-const type = (value: string) => fireEvent.change(screen.getByRole('textbox'), { target: { value } })
+const type = (value: string) => fireEvent.change(screen.getByRole('combobox'), { target: { value } })
 
 beforeEach(() => {
   vi.clearAllMocks()

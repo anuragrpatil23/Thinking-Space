@@ -44,10 +44,6 @@ function defaultScheduledTaskBlock(action: ScheduledTaskActionBlock): ScheduledT
   }
 }
 
-const DEFAULT_SCHEDULER_SETTINGS_BLOCK: SchedulerSettingsBlock = {
-  tasks: SCHEDULED_TASK_ACTION_OPTIONS_BLOCK.map((option) => defaultScheduledTaskBlock(option.id)),
-}
-
 function sanitizeTimeOfDayBlock(value: unknown): string {
   if (typeof value !== 'string') return '03:00'
   const trimmed = value.trim()
@@ -138,10 +134,6 @@ export function sanitizeSchedulerSettingsBlock(
   ))
 
   return { tasks }
-}
-
-export function getDefaultSchedulerSettingsBlock(): SchedulerSettingsBlock {
-  return sanitizeSchedulerSettingsBlock(DEFAULT_SCHEDULER_SETTINGS_BLOCK)
 }
 
 export function readSchedulerSettingsBlock(): SchedulerSettingsBlock {
@@ -242,9 +234,4 @@ export function getNextScheduledTaskRunAtBlock(
   // All today's runs have passed — next is the first run tomorrow
   const tomorrowRuns = getTodayRunTimestampsBlock(task, nowMs + 86_400_000)
   return tomorrowRuns.length > 0 ? tomorrowRuns[0] : null
-}
-
-/** @deprecated Use timesOfDay-based scheduling. Kept for callers that still reference it. */
-export function getScheduledTaskIntervalMsBlock(_task: ScheduledTaskBlock): number {
-  return 86_400_000 // 24h fallback
 }

@@ -127,12 +127,6 @@ and the `thinkspc` CLI. Contract: [ADR-005](ADR-005-Agent-Capabilities.md);
 workspace schema: [ADR-006](ADR-006-Agent-Workspace-Schema.md). Feature-flagged
 (`agent_capabilities_enabled`, default off).
 
-### Extension platform (EPIC-3)
-Local-only, declarative extensions: manifest validation (`extensionManifestBlock`), action
-schema (`extensionActionBlock`), loader/UI/builder orchestrators (`extensionLoaderOrch`,
-`extensionUiOrch`, `extensionBuilderOrch`), sandboxed runtime invoke in main
-(`extensionRuntimeSandboxBlock`). Feature-flagged off by default.
-
 ### Live Source Mode
 A person's own tabs live in their own repository at `my-tabs/`, inside a plain clone of the official
 repository (a fork only to change the app for everyone), set as `sourcePath`

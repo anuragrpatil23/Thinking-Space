@@ -38,6 +38,21 @@ const frontmatter = [
   '',
 ].join('\n')
 
+describe('the blank line after the frontmatter', () => {
+  it('is not shown, so a new note does not move at its first save', () => {
+    expect(editorBody(`${frontmatter}\nhello`)).toBe('hello')
+    expect(applyEditorBodyBlock(`${frontmatter}\nhello`, 'hello you', canvasOps)).toBe(`${frontmatter}\nhello you`)
+  })
+
+  it('never takes an empty line typed at the top', () => {
+    for (const file of [`${frontmatter}hello`, `${frontmatter}\nhello`, 'hello']) {
+      const once = applyEditorBodyBlock(file, '\nhello', canvasOps)
+      expect(editorBody(once)).toBe('\nhello')
+      expect(editorBody(applyEditorBodyBlock(once, '\n\nhello', canvasOps))).toBe('\n\nhello')
+    }
+  })
+})
+
 describe('editor body round trip preserves content exactly', () => {
   const cases: Array<[string, string]> = [
     ['plain prose', 'Just some words.\n'],

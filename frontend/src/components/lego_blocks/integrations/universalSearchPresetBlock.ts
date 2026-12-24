@@ -44,11 +44,3 @@ export const UNIVERSAL_SEARCH_INLINE_FILTER_PRESET_BLOCK: UniversalSearchPresetK
   closeOnSelect: false,
   inputClassName: 'h-8 pl-8 pr-2 text-label',
 }
-
-export const UNIVERSAL_SEARCH_PILL_FILTER_PRESET_BLOCK: UniversalSearchPresetKeysBlock<unknown> = {
-  limit: 80,
-  showDropdown: false,
-  dismissOnOutsideClick: false,
-  closeOnSelect: false,
-  inputClassName: 'h-9 w-56 rounded-full pl-10 pr-4',
-}

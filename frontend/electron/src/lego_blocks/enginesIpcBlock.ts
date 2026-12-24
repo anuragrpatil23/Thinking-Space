@@ -5,6 +5,7 @@
 import { app, BrowserWindow, dialog, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
+import { atomicWriteFileSyncBlock } from './atomicWriteBlock';
 import { createEnginesBlock, parseEngineIndexBlock } from './enginesBlock';
 import { createEngineToolsBlock } from './engineToolsBlock';
 
@@ -31,8 +32,7 @@ export function registerEnginesIpcBlock(services: Parameters<typeof createEngine
     tools: entry => createEngineToolsBlock(entry, services),
     agreed: readAgreed(agreedFile),
     keepAgreed: (agreed) => {
-      fs.writeFileSync(`${agreedFile}.tmp`, JSON.stringify(agreed, null, 2), { mode: 0o600 });
-      fs.renameSync(`${agreedFile}.tmp`, agreedFile);
+      atomicWriteFileSyncBlock(agreedFile, JSON.stringify(agreed, null, 2), 0o600);
     },
     ask: async (entry) => {
       const { response } = await dialog.showMessageBox({

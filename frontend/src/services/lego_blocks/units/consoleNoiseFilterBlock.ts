@@ -56,16 +56,6 @@ export function setConsoleWarningsVisible(visible: boolean): void {
   }
 }
 
-export function subscribeConsoleWarningsVisible(listener: (visible: boolean) => void): () => void {
-  const handler = () => listener(readFlag())
-  window.addEventListener(STORAGE_EVENT, handler)
-  window.addEventListener('storage', handler)
-  return () => {
-    window.removeEventListener(STORAGE_EVENT, handler)
-    window.removeEventListener('storage', handler)
-  }
-}
-
 export function installConsoleNoiseFilterBlock(): void {
   if (installed) return
   installed = true

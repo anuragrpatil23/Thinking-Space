@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 import { classifyMarkdownLinkTargetBlock, linkOpenPlaceBlock } from '@/services/lego_blocks/units/markdownLinkTargetBlock'
 import { useLinkPreviewBlock } from '@/components/lego_blocks/hooks/useLinkPreviewBlock'
 import { type MarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
-import { extractTextFromNode, isBlankLineMarkerText, preserveExtraBlankLinesInMarkdown, rehypeTrimBlockWhitespaceBlock } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
+import { extractTextFromNode, isBlankLineMarkerText, preserveExtraBlankLinesInMarkdown, rehypeNameTaskBoxesBlock, rehypeTrimBlockWhitespaceBlock } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import { NoteTableBlock } from '@/components/lego_blocks/units/ui/NoteTableBlock'
 import { MarkdownWikilinkImageBlock } from '@/components/lego_blocks/integrations/MarkdownWikilinkImageBlock'
 
@@ -41,7 +41,7 @@ export function useMarkdownViewRenderingBlock({
     [],
   )
   const markdownRehypePlugins = useMemo(
-    () => [rehypeTrimBlockWhitespaceBlock, ...markdownMathRehypePluginsBlock, ...markdownCodeHighlightRehypePluginsBlock],
+    () => [rehypeTrimBlockWhitespaceBlock, rehypeNameTaskBoxesBlock, ...markdownMathRehypePluginsBlock, ...markdownCodeHighlightRehypePluginsBlock],
     [],
   )
   const renderedViewMarkdown = useMemo(

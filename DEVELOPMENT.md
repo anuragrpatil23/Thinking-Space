@@ -140,8 +140,6 @@ Workspace bootstrap/import tool:
 Operational controls:
 - Frontend feature flags:
   - `agent_capabilities_enabled` (default: `false`)
-  - `extension_host_enabled` (default: `false`)
-  - `extension_builder_enabled` (default: `false`)
 
 ## Agent Operations Pattern
 
@@ -193,8 +191,8 @@ Completed: global AI settings and telemetry, per-tab provider/model overrides, n
 ### Agent Capability Transport — Done
 Completed: 55-capability registry with typed I/O contracts, capability router with policy/audit/dry-run, frontend CLI runner + `./thinkspc` shell wrapper, FastAPI thin proxy, feature flags, rate limiting, bearer token controls, agent workspace with task lifecycle + run logging + handoffs + audit trail.
 
-### EPIC-3: Local-Only Extension Platform — Done
-Completed: extension manifest parser/validator + compatibility contract, extension loader/registry lifecycle orchestration, declarative action schema + slot routing, runtime extension UI slot integration, Electron JS/TS runtime sandbox with capability-bridge permission checks + audit propagation, in-app extension builder flow with permission approval gate.
+### EPIC-3: Local-Only Extension Platform — Removed
+Built in February 2026, removed 2026-12-24 (renderer blocks, the builder, the main-process sandbox and its `extension-runtime:invoke` channel, two feature flags). No screen led to it, and the channel ran code from the vault's `.extensions` folder. A `.extensions` folder in a vault is left in place; nothing reads it. What one person needs is a personal tab. Design record: [docs/history/EPIC-3-LOCAL-EXTENSION-PLATFORM.md](docs/history/EPIC-3-LOCAL-EXTENSION-PLATFORM.md).
 
 ### Embedded Terminal — Removed
 Built in v2.0, removed 2026-12-10 (page, xterm.js renderer, node-pty manager, `terminal:*` IPC, packaging entries). Users run agents in their own terminal.
@@ -206,7 +204,7 @@ Completed: `sourceConfigBlock.ts` (reads/writes `userData/state/source-config.js
 Emptied 2026-12-10 and being retired. Its rail icon is hidden for every profile (once; Settings → Navigation can show it again) and the page stays routable until it is removed. The password manager went the same day, all of its code; the encrypted vault file `.thinking-space/password-manager/vault.ltm-passwords.json` in the notes vault is left in place. AI Chat and Web are reached from ⌘K. The pages for Insights, Excalidraw++, AI Capabilities, AI Steward queue, AI Integrity Fix and Heading Assignments are gone; the services of the first five remain because `thinkspc` uses them. The Heading Assignments services, which nothing used, were removed on 2026-12-11.
 
 ### Personal Tabs — Done
-Added 2026-12-10: a tab for one person is a folder found on disk with its own rail icon, built from the same frame and pieces as F9. Not the EPIC-3 vault extension platform. The four sample tabs (`starter-tabs/`) show in the dev server; in the installed app, Settings → Developer → "Show sample tabs" turns them on. Since 2026-12-22 those are code to copy only (`reference-tabs/`), and what a person can try is a gallery of three whole tabs in Settings → Your tabs → Example tabs ([docs/personal-tabs/EXAMPLES.md](docs/personal-tabs/EXAMPLES.md)). See [docs/personal-tabs/README.md](docs/personal-tabs/README.md).
+Added 2026-12-10: a tab for one person is a folder found on disk with its own rail icon, built from the same frame and pieces as F9. The four sample tabs (`starter-tabs/`) show in the dev server; in the installed app, Settings → Developer → "Show sample tabs" turns them on. Since 2026-12-22 those are code to copy only (`reference-tabs/`), and what a person can try is a gallery of three whole tabs in Settings → Your tabs → Example tabs ([docs/personal-tabs/EXAMPLES.md](docs/personal-tabs/EXAMPLES.md)). See [docs/personal-tabs/README.md](docs/personal-tabs/README.md).
 
 ## Milestone Releases
 
@@ -224,7 +222,6 @@ Added 2026-12-10: a tab for one person is a folder found on disk with its own ra
 - Thought edit completion without overwrite/data loss regressions
 - Reparent operations update YAML files correctly with no orphan metadata
 - Related retrieval latency target for personal vault scale: sub-150ms typical
-- Zero remote execution required for extension workflows in first platform release
 - IndexedDB rebuilds correctly from YAML files (cache integrity)
 
 ## Risks and Mitigations
@@ -232,8 +229,6 @@ Added 2026-12-10: a tab for one person is a folder found on disk with its own ra
 - **YAML frontmatter parse errors** — strict validation in `yamlNoteBlock`, graceful fallback for malformed files
 - **IndexedDB cache divergence** — IndexedDB is pure cache, can be rebuilt anytime; incremental sync on file changes
 - **Large vault performance** — incremental sync, file watcher events, IndexedDB caching
-- **Unsafe extension behaviors** — explicit permission model + local-only policy + restricted capability surface + feature-flagged rollout
-- **Cross-platform runtime mismatch** — declarative-first extension contract, avoid arbitrary remote code execution
 - **Context bloat for multi-agent work** — organizer tool-native operations + capability audit logs + required in-tool plan/handoff records
 
 ## Multi-Agent Collaboration

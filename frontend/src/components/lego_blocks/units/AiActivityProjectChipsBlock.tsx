@@ -42,7 +42,7 @@ export default function AiActivityProjectChipsBlock({
   if (visible.length === 0) {
     return (
       <div className="text-xs text-muted-foreground">
-        {loading ? 'Loading sessions…' : 'No AI sessions in these days. Your sessions with Claude Code or Codex show up here.'}
+        {loading ? 'Loading sessions…' : 'No projects in these days.'}
       </div>
     )
   }
@@ -58,7 +58,7 @@ export default function AiActivityProjectChipsBlock({
             type="button"
             onClick={() => onSelect(active ? null : p.name)}
             className={cn(
-              'flex items-center gap-1.5 rounded border border-transparent px-1.5 py-0.5 text-left text-caption transition-colors',
+              'flex items-center gap-1.5 rounded border border-transparent px-1.5 py-0.5 text-left text-caption transition-colors [@media(pointer:coarse)]:min-h-11',
               'hover:border-border/40 hover:bg-card/40',
               active && 'border-border/60 bg-card/60',
             )}

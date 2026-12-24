@@ -17,7 +17,7 @@ import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego
 export function useEditorTextBlock({ fileText, valueTurn, onFileTextChange, editorViewRef, followsTyping }: {
   fileText: string
   valueTurn: number | undefined
-  onFileTextChange: (next: string) => void
+  onFileTextChange: (next: string, before?: () => string) => void
   editorViewRef: RefObject<EditorView | null>
   /** An open panel works on the text and needs it at every key. */
   followsTyping: boolean
@@ -51,10 +51,12 @@ export function useEditorTextBlock({ fileText, valueTurn, onFileTextChange, edit
     if (valueTurn !== undefined) putIntoEditor(editorViewRef.current, editorLineEndingsBlock(textRef.current))
   }, [editorViewRef, putIntoEditor, valueTurn])
 
-  /** CodeMirror's text after a key. */
-  const takeTyped = useCallback((next: string) => {
+  /** CodeMirror's text after a key, and what it showed before: that may be behind the page (typeOntoContentBlock). */
+  const takeTyped = useCallback((next: string, before?: () => string) => {
     textRef.current = restoreLineEndingsBlock(textRef.current, next)
-    latest.current.onFileTextChange(textRef.current)
+    // An editor that holds the text is not behind the page.
+    if (latest.current.ownsText || !before) latest.current.onFileTextChange(textRef.current)
+    else latest.current.onFileTextChange(textRef.current, before)
     if (latest.current.ownsText && latest.current.followsTyping) drawAgain(count => count + 1)
   }, [])
 

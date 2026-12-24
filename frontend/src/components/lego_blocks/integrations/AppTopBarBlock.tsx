@@ -1,4 +1,4 @@
-import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
+import { memo, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Menu } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -12,6 +12,73 @@ import { type AiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/
 import { type EngineToneBlock } from '@/services/lego_blocks/units/intelligence/engineStatusBlock'
 import { type WorkspaceTabHistoryBlockApi } from '@/components/lego_blocks/hooks/useWorkspaceTabHistoryBlock'
 
+interface TopBarToolsPropsBlock {
+  aiEngineNeedsAttention: boolean
+  aiEngineStatus: AiEngineStatusBlock
+  aiEngineTone: EngineToneBlock
+  debugUnreadCount: number
+  handleGlobalRefresh: () => void
+  isMacPlatform: boolean
+  needsVaultSetup: boolean
+  openCommandPalette: () => void
+  refreshRunning: boolean
+  setSyncPanelOpen: Dispatch<SetStateAction<boolean>>
+  syncToggleButtonRef: MutableRefObject<HTMLButtonElement | null>
+  syncToolsRef: MutableRefObject<HTMLDivElement | null>
+}
+
+/** Search, refresh and the ⋯ menu's button. Memoised: a switch of place draws the bar, and these stay as they are. */
+const TopBarToolsBlock = memo(function TopBarToolsBlock({
+  aiEngineNeedsAttention,
+  aiEngineStatus,
+  aiEngineTone,
+  debugUnreadCount,
+  handleGlobalRefresh,
+  isMacPlatform,
+  needsVaultSetup,
+  openCommandPalette,
+  refreshRunning,
+  setSyncPanelOpen,
+  syncToggleButtonRef,
+  syncToolsRef,
+}: TopBarToolsPropsBlock) {
+  return (
+    <div ref={syncToolsRef} className="inline-flex items-center gap-2">
+      <Button type="button" square onClick={openCommandPalette} aria-label="Open quick search" title={`Search (${isMacPlatform ? '\u2318K' : 'Ctrl+K'})`}>
+        <APP_ICONS.search />
+      </Button>
+
+      <SyncRefreshButtonBlock
+        onClick={handleGlobalRefresh}
+        disabled={refreshRunning || needsVaultSetup}
+        busy={refreshRunning}
+        className="inline-flex h-8 shrink-0 items-center justify-center rounded-press text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+        ariaLabel="Refresh current workspace"
+        title={`Refresh current workspace (${isMacPlatform ? '⌘R' : 'Ctrl+R'})`}
+      />
+
+      <Button
+        type="button"
+        square
+        ref={syncToggleButtonRef}
+        onClick={() => setSyncPanelOpen(prev => !prev)}
+        aria-label="Menu"
+        title="Menu"
+      >
+        <APP_ICONS.more />
+        {debugUnreadCount > 0 && (
+          <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-destructive-vivid" />
+        )}
+        {aiEngineNeedsAttention && (
+          <span
+            className={`absolute -left-0.5 -top-0.5 h-2 w-2 rounded-full ${ENGINE_DOT_CLASS[aiEngineTone]}`}
+            title={`AI engine: ${describeEngineStateBlock(aiEngineStatus.engine).label}`}
+          />
+        )}
+      </Button>
+    </div>
+  )
+})
 
 /** The shell's top bar off iPhone and iPad (back and forward, tabs, side-panel buttons, sync), moved out of App.tsx unchanged (2026-12-18). */
 export default function AppTopBarBlock({
@@ -54,37 +121,25 @@ export default function AppTopBarBlock({
   topChromeRightWidth,
   useNativeTopChrome,
   workspaceTabItems,
-}: {
+}: TopBarToolsPropsBlock & {
   activeWorkspaceTabId: string
-  aiEngineNeedsAttention: boolean
-  aiEngineStatus: AiEngineStatusBlock
-  aiEngineTone: EngineToneBlock
   capacitorMenuSidebarChromeButtons: SidebarChromeButtonConfig[]
-  debugUnreadCount: number
   googleWorkspaceChromeLeftOffsetPx: number
   handleCloseWorkspaceTab: (tabId: string) => void
   handleCreateWorkspaceTab: () => void
-  handleGlobalRefresh: () => void
   handleSelectWorkspaceTab: (tabId: string) => void
   headerToggleShortcutHint: string
   iPhoneMode: boolean
   inlineSidebarChromeButtons: SidebarChromeButtonConfig[]
-  isMacPlatform: boolean
   leftAlignedSidebarChromeButtons: SidebarChromeButtonConfig[]
   navigationHistory: WorkspaceTabHistoryBlockApi
-  needsVaultSetup: boolean
   /** It lies on the window's frame (the Mac app, a wide browser window), not on the page. */
   onFrame: boolean
-  openCommandPalette: () => void
   phoneMode: boolean
-  refreshRunning: boolean
   setDrawerOpen: Dispatch<SetStateAction<boolean>>
-  setSyncPanelOpen: Dispatch<SetStateAction<boolean>>
   showCapacitorTopChromeMenu: boolean
   sidebarToggleLeftMarginPx: number
   sidebarToggleShortcutHint: string
-  syncToggleButtonRef: MutableRefObject<HTMLButtonElement | null>
-  syncToolsRef: MutableRefObject<HTMLDivElement | null>
   topChromeBalancedWidth: number
   topChromeLeftContentRef: MutableRefObject<HTMLDivElement | null>
   topChromeLeftWidth: number
@@ -219,40 +274,20 @@ export default function AppTopBarBlock({
           width: `${phoneMode ? topChromeRightWidth : topChromeBalancedWidth}px`,
         }}
       >
-        <div ref={syncToolsRef} className="inline-flex items-center gap-2">
-          <Button type="button" square onClick={openCommandPalette} aria-label="Open quick search" title={`Search (${isMacPlatform ? '\u2318K' : 'Ctrl+K'})`}>
-            <APP_ICONS.search />
-          </Button>
-
-          <SyncRefreshButtonBlock
-            onClick={handleGlobalRefresh}
-            disabled={refreshRunning || needsVaultSetup}
-            busy={refreshRunning}
-            className="inline-flex h-8 shrink-0 items-center justify-center rounded-press text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
-            ariaLabel="Refresh current workspace"
-            title={`Refresh current workspace (${isMacPlatform ? '⌘R' : 'Ctrl+R'})`}
-          />
-
-          <Button
-            type="button"
-            square
-            ref={syncToggleButtonRef}
-            onClick={() => setSyncPanelOpen(prev => !prev)}
-            aria-label="Menu"
-            title="Menu"
-          >
-            <APP_ICONS.more />
-            {debugUnreadCount > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-destructive-vivid" />
-            )}
-            {aiEngineNeedsAttention && (
-              <span
-                className={`absolute -left-0.5 -top-0.5 h-2 w-2 rounded-full ${ENGINE_DOT_CLASS[aiEngineTone]}`}
-                title={`AI engine: ${describeEngineStateBlock(aiEngineStatus.engine).label}`}
-              />
-            )}
-          </Button>
-        </div>
+        <TopBarToolsBlock
+          aiEngineNeedsAttention={aiEngineNeedsAttention}
+          aiEngineStatus={aiEngineStatus}
+          aiEngineTone={aiEngineTone}
+          debugUnreadCount={debugUnreadCount}
+          handleGlobalRefresh={handleGlobalRefresh}
+          isMacPlatform={isMacPlatform}
+          needsVaultSetup={needsVaultSetup}
+          openCommandPalette={openCommandPalette}
+          refreshRunning={refreshRunning}
+          setSyncPanelOpen={setSyncPanelOpen}
+          syncToggleButtonRef={syncToggleButtonRef}
+          syncToolsRef={syncToolsRef}
+        />
       </div>
     </header>
     )}

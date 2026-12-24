@@ -33,7 +33,6 @@ import {
   getNodeByUuid,
   getRootNodes,
   getAllNodes,
-  getNodesByType,
   deleteNode as deleteNodeFromDb,
   searchNodes,
   type NodeRecord,
@@ -431,13 +430,6 @@ export async function readYamlFrontmatterByPath(
  */
 export async function listAllYamlNodes(): Promise<NodeRecord[]> {
   return getAllNodes()
-}
-
-/**
- * Get nodes by type from IndexedDB cache.
- */
-export async function listYamlNodesByType(type: NodeType): Promise<NodeRecord[]> {
-  return getNodesByType(type)
 }
 
 /**

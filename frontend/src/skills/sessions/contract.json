@@ -1,0 +1,8 @@
+{
+  "name": "sessions",
+  "title": "Sessions: hand work to another Claude Code session",
+  "summary": "Start a Claude Code session in an iTerm tab with a brief, talk to it, and close it when its work is accepted.",
+  "version": 1,
+  "folder": "sessions",
+  "rules": []
+}

@@ -1,5 +1,5 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
-import { useId, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import {
   Area,
   Bar,
@@ -76,6 +76,13 @@ export function chartBarLabelYBlock(value: number, y: number, height: number): n
   return value < 0 ? Math.max(y, y + height) + 12 : Math.min(y, y + height) - 5
 }
 
+const KIND = { bar: 'Bar chart', line: 'Line chart', area: 'Area chart' } as const
+
+/** What a screen reader says of a chart: its kind, what it draws, from where to where, and what the keys do. */
+export function chartNameBlock(kind: keyof typeof KIND, labels: string[], from: string, to: string, opens = false): string {
+  return `${KIND[kind]}: ${labels.join(', ')}. ${from === to ? from : `${from} to ${to}`}. The arrow keys move along it${opens ? ', Enter opens' : ''}.`
+}
+
 export default function ChartCanvasBlock({
   kind,
   data,
@@ -99,6 +106,8 @@ export default function ChartCanvasBlock({
   small = false,
 }: ChartBlockProps) {
   const { hostRef, isDark } = useDarkModeClassBlock<HTMLDivElement>()
+  /** The row the tooltip is about: what Enter opens, as a click does. */
+  const rowNow = useRef<ChartRowBlock | null>(null)
   const gradientId = useId().replace(/:/g, '')
   const shown = chartShownSeriesBlock(series, isDark)
   const drawOf = (item: ChartSeriesBlock) => item.draw ?? kind
@@ -225,11 +234,12 @@ export default function ChartCanvasBlock({
         cursor={allBars ? { fill: faint } : { stroke: INK, strokeWidth: 1, strokeDasharray: '3 3' }}
         isAnimationActive={false}
         content={({ active, payload, label }) => {
+          rowNow.current = active && payload?.length ? payload[0].payload as ChartRowBlock : null
           if (!active || !payload?.length) return null
           const own = tooltip?.(payload[0].payload as ChartRowBlock)
           if (tooltip && !own) return null
           return (
-            <div className="rounded-control border border-border/70 bg-card px-2.5 py-2 text-label text-foreground shadow-lg">
+            <div role="status" className="rounded-control border border-border/70 bg-card px-2.5 py-2 text-label text-foreground shadow-lg">
               {own ?? (
                 <>
                   <div className="mb-1 font-medium">{formatXTitle(label as string | number)}</div>
@@ -259,6 +269,7 @@ export default function ChartCanvasBlock({
   const labelled = shown.some(({ item }) => item.valueLabel) || marks.some(mark => mark.label && (mark.kind === 'dot' || overPlot(mark)))
   const common = {
     data,
+    'aria-label': data.length > 0 ? chartNameBlock(kind, shown.map(({ item }) => item.label), formatXTitle(data[0][xKey] ?? ''), formatXTitle(data[data.length - 1][xKey] ?? ''), !!onPick) : undefined,
     margin: { top: labelled ? 18 : 8, right: 8, bottom: x.hide ? 8 : 0, left: 0 },
     barCategoryGap: bars.spacing ?? '28%',
     barGap: bars.gap ?? 2,
@@ -272,7 +283,15 @@ export default function ChartCanvasBlock({
   }
   const fill = height === 'fill'
   return (
-    <div ref={hostRef} className={cn(fill && 'flex min-h-0 flex-1 flex-col')}>
+    <div
+      ref={hostRef}
+      onKeyDown={onPick && ((event) => {
+        if (event.key !== 'Enter' || !rowNow.current) return
+        event.preventDefault()
+        onPick(rowNow.current)
+      })}
+      className={cn(fill && 'flex min-h-0 flex-1 flex-col')}
+    >
       {!bare && shown.length > 1 && <ChartLegendBlock className="mb-2" items={shown.map(({ item, color }) => ({ label: item.label, color }))} />}
       {/* Filling: placed by its edges, since a height in percent is nothing inside a box sized by its neighbours. */}
       <div className={cn(fill && 'relative min-h-0 flex-1 [&>*]:!absolute [&>*]:inset-0')} style={fill ? undefined : { height }}>

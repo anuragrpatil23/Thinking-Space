@@ -1,5 +1,5 @@
 /* Focus, and what makes a control a control rather than text on a web page
-   (docs/contracts/UI-STYLES.md, "Focus, fields and pressed"). */
+   (docs/contracts/UI-STYLES.md, "Fields, focus and pressed"). */
 
 /* The browser's own focus outline, under the same rule as the focus-visible:
    classes: only while moving around with the keyboard (keyboardNavBlock.ts).
@@ -16,6 +16,11 @@
 :where(:root[data-keyboard-nav]) :where(:focus-visible) {
   outline: 2px solid var(--accent-line);
   outline-offset: 2px;
+}
+
+/* A page that has just opened has the focus itself (windowPartsBlock.ts): nothing to see. */
+[data-focus-start]:focus {
+  outline: none;
 }
 
 /* Controls are not text. A double-click on a button, a tab or a menu row

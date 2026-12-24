@@ -160,14 +160,3 @@ export function writeCachedUserProfileBlock(profile: UserProfileBlock): UserProf
 export function getUserCommentAuthorBlock(): string {
   return readCachedUserProfileBlock().name
 }
-
-export function isCurrentUserAuthorBlock(author: string | undefined): boolean {
-  const normalizedAuthor = (author ?? '').trim().toLowerCase()
-  if (!normalizedAuthor) return false
-  return normalizedAuthor === readCachedUserProfileBlock().name.trim().toLowerCase()
-}
-
-export function getCommentAuthorSymbolBlock(author: string | undefined): string | null {
-  if (!isCurrentUserAuthorBlock(author)) return null
-  return readCachedUserProfileBlock().symbol
-}

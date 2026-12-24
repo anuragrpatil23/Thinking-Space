@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
+import { atomicWriteFileSyncBlock } from './atomicWriteBlock';
 import { resolveInsideVaultBlock } from './vaultPathGuardBlock';
 import { resolveWriteAiRawEnabledBlock } from './vaultWritePrefsPersistenceBlock';
 import { AI_SESSIONS_DIR_BLOCK, AI_USAGE_LOG_DIR_BLOCK } from './aiUsagePathsBlock';
@@ -69,8 +70,7 @@ function machineInstallIdBlock(): string {
   const minted = Array.from({ length: 6 }, () =>
     Math.floor(Math.random() * 16).toString(16)).join('');
   try {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, `${minted}\n`);
+    atomicWriteFileSyncBlock(file, `${minted}\n`);
   } catch {
     // Unwritable home is survivable: the id is only a filename suffix, and an
     // unstable one costs an extra file per run rather than any lost data.
@@ -81,10 +81,7 @@ function machineInstallIdBlock(): string {
 /** Copy through a temp file so a reader — or an iCloud sync racing us — never
  *  sees a half-written mirror. Mirrors the status line's own write discipline. */
 function copyAtomicBlock(source: string, target: string): void {
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  const tmp = `${target}.tmp`;
-  fs.copyFileSync(source, tmp);
-  fs.renameSync(tmp, target);
+  atomicWriteFileSyncBlock(target, fs.readFileSync(source));
 }
 
 /**

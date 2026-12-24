@@ -168,6 +168,16 @@ describe('tab log', () => {
     expect(rows.map(row => row.day)).toEqual(['2026-12-01', '2026-12-02'])
   })
 
+  it('keeps a list item that holds a semicolon whole', async () => {
+    const shopping = defineTabLogOrch({ tab: 'home', name: 'shopping', columns: { items: tabField.list() } })
+    const { id } = await appendTabLogRowOrch(shopping, { items: ['milk; two', 'bread, brown'] })
+    await appendTabLogRowOrch(shopping, { items: ['tea', 'rice'] })
+    expect((await loadTabLogOrch(shopping)).rows.map(row => row.items)).toEqual([['milk; two', 'bread, brown'], ['tea', 'rice']])
+    expect(vault.files.get(shopping.path)).toMatch(/,tea; rice$/m)
+    await updateTabLogRowOrch(shopping, id, { items: ['milk'] })
+    expect((await loadTabLogOrch(shopping)).rows[0].items).toEqual(['milk'])
+  })
+
   it('reports a log it cannot read and leaves it alone', async () => {
     vault.files.set('personal-tabs/health/weight.csv', 'day,kg\n2026-12-01,70\n')
     const loaded = await loadTabLogOrch(weights)

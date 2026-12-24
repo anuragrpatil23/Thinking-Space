@@ -88,7 +88,8 @@ import {
   type InlineTextDiffRenderedHunkBlock,
   type InlineTextDiffSessionBlock,
 } from '@/services/lego_blocks/units/inlineTextDiffBlock'
-import { buildWordDiffOpsBlock, type WordDiffOpBlock } from '@/services/lego_blocks/units/lineDiffBlock'
+import { appendInlineDiffWordPreviewBlock } from '@/components/lego_blocks/units/inlineDiffWordPreviewBlock'
+import { buildWordDiffOpsBlock } from '@/services/lego_blocks/units/lineDiffBlock'
 import { BannerBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import { openSlashQueryBlock, pastedPictureBlock, slashCommandQueryBlock, wikilinkQueryBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
@@ -99,7 +100,7 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 
 interface MarkdownRichEditorBlockProps {
   value: string
-  onChange: (next: string) => void
+  onChange: (next: string, before?: () => string) => void // `before`: what the editor showed until now, which may be behind `value`
   /** Give this when `onChange` does not come back as `value` at every key. The editor then keeps its own
    *  text, and takes `value` in only when this number changes; in between `value` may lag behind the typing.
    *  Without it, `value` is the text, always. */
@@ -193,6 +194,8 @@ interface MarkdownRichEditorBlockProps {
    *  editor root, never as part of the CM6 extension set — see
    *  `FOCUS_KEYBOARD_INSET_VAR_BLOCK`. */
   focusKeyboardInsetPx?: number
+  /** The editor is there and can take the focus: its code comes later than the page. */
+  onReady?: () => void
 }
 
 export interface MarkdownRichEditorBlockHandle {
@@ -200,7 +203,8 @@ export interface MarkdownRichEditorBlockHandle {
   stepFind: (direction: 1 | -1) => void
   undo: () => void
   redo: () => void
-  focus: () => void
+  /** `atEnd`: after the text, unless the caret has been put somewhere already. */
+  focus: (atEnd?: boolean) => void
 }
 
 /** The slash menu's keyboard surface, reached from the CM6 keymap through a
@@ -218,32 +222,6 @@ interface InlineDiffWidgetActionsBlock {
   onReject: (hunkId: string) => void
   onReset: (hunkId: string) => void
   onUpdateAfterLines: (hunkId: string, nextAfterLines: string[]) => void
-}
-
-function appendInlineDiffWordPreviewBlock(
-  container: HTMLElement,
-  ops: WordDiffOpBlock[],
-  side: 'before' | 'after',
-): void {
-  const visible = ops.filter((op) => (
-    op.kind === 'equal'
-    || (side === 'before' && op.kind === 'removed')
-    || (side === 'after' && op.kind === 'added')
-  ))
-  if (visible.length === 0) {
-    container.textContent = '\u00a0'
-    return
-  }
-  for (const op of visible) {
-    const span = document.createElement('span')
-    span.textContent = op.text
-    if (side === 'before' && op.kind === 'removed') {
-      span.className = 'ts-ai-inline-diff-word-removed'
-    } else if (side === 'after' && op.kind === 'added') {
-      span.className = 'ts-ai-inline-diff-word-added'
-    }
-    container.append(span)
-  }
 }
 
 function hunkLabelBlock(hunk: InlineTextDiffRenderedHunkBlock): string {
@@ -418,6 +396,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   onRelatedThoughtOpenPathInNewTab,
   typographyProfile = 'default',
   focusKeyboardInsetPx = 0,
+  onReady,
 }, ref) {
   const { layout } = useUILayoutBlock()
   const { resolvedColorMode } = useUIThemeBlock()
@@ -711,7 +690,11 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     },
     undo: undoEditor,
     redo: redoEditor,
-    focus: () => editorViewRef.current?.focus(),
+    focus: (atEnd) => {
+      const view = editorViewRef.current
+      if (atEnd && view?.state.selection.main.head === 0) view.dispatch({ selection: { anchor: view.state.doc.length }, scrollIntoView: true })
+      view?.focus()
+    },
   }))
 
   const applyWikilinkSuggestion = useCallback((suggestion: WikilinkSuggestionBlock) => {
@@ -1360,8 +1343,8 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     view.focus()
   }, [])
 
-  const handleEditorChange = useCallback((next: string) => {
-    takeTyped(next)
+  const handleEditorChange = useCallback((next: string, update: { startState: EditorState }) => {
+    takeTyped(next, () => update.startState.doc.toString())
     if (assistSuggestion || assistError) clearAssistState()
   }, [assistError, assistSuggestion, clearAssistState, takeTyped])
 
@@ -1675,6 +1658,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
               }
             }
             setCurrentCursorLine(view.state.doc.lineAt(view.state.selection.main.head).number)
+            onReady?.()
           }}
           onChange={handleEditorChange}
         />

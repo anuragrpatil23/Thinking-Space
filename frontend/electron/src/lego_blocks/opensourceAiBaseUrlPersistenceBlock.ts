@@ -1,6 +1,7 @@
 import { app } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
+import { atomicWriteFileSyncBlock } from './atomicWriteBlock';
 
 // The Open Source AI base URL, as the CSP needs it. The address itself is kept with
 // its key (aiKeysCoreBlock.ts), and main notes it here when it is saved
@@ -43,14 +44,6 @@ export function readPersistedOpensourceAiBaseUrlBlock(): string | null {
 
 export function writePersistedOpensourceAiBaseUrlBlock(baseUrl: string | null): void {
   const normalized = normalizeOpensourceAiBaseUrlValueBlock(baseUrl);
-  const filePath = getPersistedOpensourceAiBaseUrlPathBlock();
-  const directoryPath = path.dirname(filePath);
-  fs.mkdirSync(directoryPath, { recursive: true });
   const payload: PersistedOpensourceAiBaseUrlPayloadBlock = { baseUrl: normalized };
-  const tempPath = `${filePath}.${process.pid}.tmp`;
-  fs.writeFileSync(tempPath, JSON.stringify(payload, null, 2), {
-    encoding: 'utf-8',
-    mode: 0o600,
-  });
-  fs.renameSync(tempPath, filePath);
+  atomicWriteFileSyncBlock(getPersistedOpensourceAiBaseUrlPathBlock(), JSON.stringify(payload, null, 2), 0o600);
 }
