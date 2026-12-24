@@ -49,7 +49,7 @@ export function WorkspaceShellBlock({
   const { phoneListMode, phoneDetailMode, collapsed } = shell
   // On the iPhone the page runs up to the clock, whose strip is the app's own ground: one colour, no seam.
   const ground = paneGround ?? (phoneDetailMode ? 'bg-background' : 'bg-ground')
-  const width = isSidebarWide ? 'w-[300px]' : 'w-[220px]'
+  const width = isSidebarWide ? 'w-[var(--sidebar-width-wide,300px)]' : 'w-[var(--sidebar-width,220px)]'
   return (
     <div ref={shellRef} className="ltm-workspace-shell flex h-full min-h-0 w-full">
       {/* On iPhone, the desktop collapse state is ignored — list/detail mode

@@ -8,6 +8,36 @@ html[data-ltm-ios-phone='true'] {
   --type-xs: 13px;
 }
 
+/* The iPad is held at an arm's length, not at a phone's: the Mac's sizes go up by two points, nothing a person reads
+   is under 13, and a list beside a page is as wide as its words ask. An iPad window of a phone's width is the phone
+   (appSurfaceBlock.ts). `--grow-*` is the system's text size (text-size.css), which this then answers by itself. */
+html[data-ltm-ios]:not([data-ltm-ios-phone='true']) {
+  --type-micro: calc(11px * var(--grow-small, 1));
+  --type-caption: calc(13px * var(--grow-small, 1));
+  --type-label: calc(13px * var(--grow-small, 1));
+  --type-xs: calc(13px * var(--grow-small, 1));
+  --type-body: calc(15px * var(--grow-text, 1));
+  --type-reading: calc(16px * var(--grow-text, 1));
+  --type-title: calc(17px * var(--grow-text, 1));
+  --type-lead: calc(17px * var(--grow-text, 1));
+  --type-section: calc(18px * var(--grow-text, 1));
+  --type-heading: calc(22px * var(--grow-title, 1));
+  --type-page: calc(26px * var(--grow-title, 1));
+  --type-display: calc(28px * var(--grow-title, 1));
+  --grow-line: calc(1.12 * var(--grow-text, 1));
+  --sidebar-width: 240px;
+  --sidebar-width-wide: 300px;
+
+  .rounded-press { --type-body: calc(15px * var(--grow-small, 1)); }
+  .ltm-app-shell .ltm-explorer-row { font-size: var(--type-body); }
+}
+@media (min-width: 1024px) {
+  html[data-ltm-ios]:not([data-ltm-ios-phone='true']) {
+    --sidebar-width: 280px;
+    --sidebar-width-wide: 340px;
+  }
+}
+
 /* A finger gets 44 points in height on a control that keeps its own, smaller look (a segment, a
    switch, a chip). Upwards and downwards only: sideways it would take its neighbour's touches. */
 @media (pointer: coarse) {
