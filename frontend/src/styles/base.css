@@ -110,6 +110,12 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* A drawing that is scaled asks for its text at every size on screen, and the browser keeps each: some 0.8 MB
+     of the system font's tables per size. This way it keeps the drawing's own sizes and scales the letters. */
+  svg text {
+    text-rendering: geometricPrecision;
+  }
+
   /* Find-in-note matches in reading mode (CSS Custom Highlight API — see
      useNoteFindInViewBlock). Edit mode paints the same tokens as a layer. */
   ::highlight(ltm-find) {

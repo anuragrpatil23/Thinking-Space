@@ -63,24 +63,26 @@ function extensionVariants(path: string): string[] {
   ]
 }
 
-function addLookupKey(map: Map<string, Set<string>>, key: string, path: string): void {
+/** The paths a name can mean. Nearly every name means one, so that one stands by itself: a Set for each of a
+ *  large vault's names is some 10 MB. */
+type CandidateLookup = Map<string, string | Set<string>>
+
+function addLookupKey(map: CandidateLookup, key: string, path: string): void {
   const normalizedKey = normalizeLinkPathBlock(key).toLowerCase()
   if (!normalizedKey) return
   const existing = map.get(normalizedKey)
-  if (existing) {
-    existing.add(path)
-    return
-  }
-  map.set(normalizedKey, new Set([path]))
+  if (existing === undefined) map.set(normalizedKey, path)
+  else if (typeof existing !== 'string') existing.add(path)
+  else if (existing !== path) map.set(normalizedKey, new Set([existing, path]))
 }
 
 // Memoize the lookup by array identity. Sync runs and the wikilink path
 // cache pass the same candidatePaths array for every link in a pass, so
 // without this the full map (4 keys per vault file) was rebuilt per link —
 // O(files × links) work that dominated full-sync time on large vaults.
-const candidateLookupCache = new WeakMap<string[], Map<string, Set<string>>>()
+const candidateLookupCache = new WeakMap<string[], CandidateLookup>()
 
-function buildCandidateLookup(candidatePaths: string[]): Map<string, Set<string>> {
+function buildCandidateLookup(candidatePaths: string[]): CandidateLookup {
   const cached = candidateLookupCache.get(candidatePaths)
   if (cached) return cached
   const map = buildCandidateLookupUncached(candidatePaths)
@@ -88,8 +90,8 @@ function buildCandidateLookup(candidatePaths: string[]): Map<string, Set<string>
   return map
 }
 
-function buildCandidateLookupUncached(candidatePaths: string[]): Map<string, Set<string>> {
-  const map = new Map<string, Set<string>>()
+function buildCandidateLookupUncached(candidatePaths: string[]): CandidateLookup {
+  const map: CandidateLookup = new Map()
   for (const rawPath of candidatePaths) {
     const path = normalizeLinkPathBlock(rawPath)
     if (!path) continue
@@ -340,8 +342,8 @@ export function resolveWikilinkPathBlock(
 
   for (const query of pathQueries) {
     const matched = lookup.get(query)
-    if (!matched || matched.size === 0) continue
-    const selected = chooseBestCandidate([...matched], input.currentPath)
+    if (!matched) continue
+    const selected = typeof matched === 'string' ? matched : chooseBestCandidate([...matched], input.currentPath)
     return {
       path: selected || null,
       heading: parsed.heading,

@@ -13,7 +13,7 @@ export function rectsOverlap(a: LabelRect, b: LabelRect): boolean {
 
 /** Region labels widen out of hand ("F9 / THOUGHTS, PREDICTIONS, LAUNCHES AND
  *  POSTMORTEM") and smear across neighbors. Greedy word-wrap to a max width
- *  (caller passes it in world units); a single over-long word stays on its own
+ *  (in the units of the font that is set); a single over-long word stays on its own
  *  line rather than getting chopped. Assumes ctx.font / letterSpacing are set. */
 export function wrapLabelLines(
   ctx: CanvasRenderingContext2D,

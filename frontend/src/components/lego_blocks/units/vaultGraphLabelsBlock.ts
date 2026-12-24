@@ -16,8 +16,7 @@ const IDLE_LABEL_ZOOM_FULL = 1.6
 const MAX_HOVER_LABELS = 24
 /** Region labels start fading past this zoom; nodes' own labels take over. */
 const REGION_LABEL_ZOOM_FADE_START = 1.4
-/** Longest a region label line may run before wrapping, in screen px (converted
- *  to world units per-frame so wrapping is stable across zoom). */
+/** Longest a region label line may run before wrapping, in screen px. */
 const REGION_LABEL_MAX_WIDTH_PX = 200
 
 /** One frame: what is drawn on, how, and the part of the graph that is in sight, in its own units. */
@@ -41,35 +40,41 @@ function isOnScreen({ from, to, scale }: GraphLabelFrameBlock, n: VaultGraphNode
   return (n.x ?? 0) > from.x - margin && (n.x ?? 0) < to.x + margin && (n.y ?? 0) > from.y - margin && (n.y ?? 0) < to.y + margin
 }
 
-/** Text with a halo, so that it reads on whatever is under it. */
-function inkBlock({ ctx, view, scale }: GraphLabelFrameBlock, alpha: number, fill: string): void {
+/** Text with a halo, so that it reads on whatever is under it; x and y in the graph's units, the text in screen
+ *  pixels. The font never follows the zoom: the browser keeps each new size of the system font, some 0.8 MB of it. */
+function writeBlock({ ctx, view, scale }: GraphLabelFrameBlock, lines: string[], x: number, y: number, lineHeight: number, alpha: number, fill: string): void {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(1 / scale, 1 / scale)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'top'
   ctx.globalAlpha = alpha
   ctx.strokeStyle = graphColoursBlock(view.isDark).labelHalo
-  ctx.lineWidth = 3 / scale
+  ctx.lineWidth = 3
   ctx.lineJoin = 'round'
   ctx.fillStyle = fill
+  lines.forEach((line, at) => {
+    ctx.strokeText(line, 0, at * lineHeight)
+    ctx.fillText(line, 0, at * lineHeight)
+  })
+  ctx.restore()
 }
 
 /** `isFocus`: the note under the pointer, whose name is drawn whatever is there. */
 function placeNodeLabel(frame: GraphLabelFrameBlock, placed: LabelRect[], node: VaultGraphNode, alpha: number, isFocus = false): void {
   const { ctx, view, scale } = frame
-  const fontSize = (isFocus ? 12.5 : 11) / scale
+  const fontSize = isFocus ? 12.5 : 11
   ctx.font = `${isFocus ? '600 ' : ''}${fontSize}px ui-sans-serif, system-ui, sans-serif`
   const text = truncateTitle(node.title)
-  const width = ctx.measureText(text).width
+  const width = ctx.measureText(text).width / scale
   const x = node.x ?? 0
   const y = (node.y ?? 0) + nodeRadiusBlock(node) + 2 / scale
   const pad = 3 / scale
-  const rect: LabelRect = { x0: x - width / 2 - pad, y0: y - pad, x1: x + width / 2 + pad, y1: y + fontSize + pad }
+  const rect: LabelRect = { x0: x - width / 2 - pad, y0: y - pad, x1: x + width / 2 + pad, y1: y + fontSize / scale + pad }
   if (!isFocus && placed.some(other => rectsOverlap(rect, other))) return
   placed.push(rect)
   const colours = graphColoursBlock(view.isDark)
-  inkBlock(frame, alpha, isFocus ? colours.labelFocus : colours.label)
-  ctx.strokeText(text, x, y)
-  ctx.fillText(text, x, y)
-  ctx.globalAlpha = 1
+  writeBlock(frame, [text], x, y, fontSize, alpha, isFocus ? colours.labelFocus : colours.label)
 }
 
 /**
@@ -89,12 +94,14 @@ function drawRegionNames(frame: GraphLabelFrameBlock, placed: LabelRect[], regio
 
   const trackedCtx = ctx as CanvasRenderingContext2D & { letterSpacing?: string }
   const canTrack = 'letterSpacing' in trackedCtx
-  if (canTrack) trackedCtx.letterSpacing = `${(1.5 / scale).toFixed(2)}px`
-  const fontSize = 11.5 / scale
+  if (canTrack) trackedCtx.letterSpacing = '1.5px'
+  const fontSize = 11.5
   const lineHeight = fontSize * 1.18
-  const maxWidth = REGION_LABEL_MAX_WIDTH_PX / scale
   ctx.font = `600 ${fontSize}px ui-sans-serif, system-ui, sans-serif`
-  const measure = (text: string) => wrapLabelLines(ctx, text.toUpperCase(), maxWidth)
+  const measure = (text: string) => {
+    const { lines, width } = wrapLabelLines(ctx, text.toUpperCase(), REGION_LABEL_MAX_WIDTH_PX)
+    return { lines, width: width / scale }
+  }
   const seen = regions.filter(({ cx, top, bottom }) => cx > from.x && cx < to.x && bottom > from.y && top < to.y)
   const dots = nodes.filter(n => nodeShownBlock(view, n) && isOnScreen(frame, n))
   const dotsUnder = (rect: LabelRect) => dots.filter(n => {
@@ -102,16 +109,10 @@ function drawRegionNames(frame: GraphLabelFrameBlock, placed: LabelRect[], regio
     return (n.x ?? 0) + reach > rect.x0 && (n.x ?? 0) - reach < rect.x1 && (n.y ?? 0) + reach > rect.y0 && (n.y ?? 0) - reach < rect.y1
   }).length
   const names = own ? [{ name: own.label, spots: [spotOfRegionBlock(own)] }] : projectNamesBlock(seen)
-  for (const { lines, x, rect } of placeNamesBlock(names, measure, lineHeight, 3 / scale, dotsUnder)) {
+  for (const { lines, x, rect } of placeNamesBlock(names, measure, lineHeight / scale, 3 / scale, dotsUnder)) {
     if (rect.x1 < from.x || rect.x0 > to.x || rect.y1 < from.y || rect.y0 > to.y) continue
     placed.push(rect)
-    inkBlock(frame, alpha, graphColoursBlock(view.isDark).labelRegion)
-    lines.forEach((line, at) => {
-      const y = rect.y0 + 3 / scale + at * lineHeight
-      ctx.strokeText(line, x, y)
-      ctx.fillText(line, x, y)
-    })
-    ctx.globalAlpha = 1
+    writeBlock(frame, lines, x, rect.y0 + 3 / scale, lineHeight, alpha, graphColoursBlock(view.isDark).labelRegion)
   }
   if (canTrack) trackedCtx.letterSpacing = '0px'
 }
