@@ -1,7 +1,6 @@
 {
  "src/App.tsx › App": 402,
  "src/components/lego_blocks/hooks/shared/useCanvasTilesBlock.ts › useCanvasTilesBlock": 220,
- "src/components/lego_blocks/hooks/shared/useDocumentLoadBlock.ts › useDocumentLoadBlock": 152,
  "src/components/lego_blocks/hooks/shared/useDrawingSaveBlock.ts › useDrawingSaveBlock": 253,
  "src/components/lego_blocks/hooks/shared/useMarkdownViewRenderingBlock.tsx › useMarkdownViewRenderingBlock": 215,
  "src/components/lego_blocks/hooks/shared/useNativeChromeBridgeBlock.ts › useNativeChromeBridgeBlock": 316,
@@ -65,8 +64,8 @@
  "src/components/orchestrators/ThinkingSpaceOrch.tsx › ThinkingSpaceOrch": 170,
  "src/components/orchestrators/VaultGraphOrch.tsx › VaultGraphOrch": 230,
  "src/components/orchestrators/VaultSetupOrch.tsx › VaultSetup": 206,
- "src/components/orchestrators/useNoteComposerOrch.ts › useNoteComposerOrch": 213,
- "src/components/orchestrators/useWorkspaceTabsOrch.ts › useWorkspaceTabsOrch": 191,
+ "src/components/orchestrators/useNoteComposerOrch.ts › useNoteComposerOrch": 207,
+ "src/components/orchestrators/useWorkspaceTabsOrch.ts › useWorkspaceTabsOrch": 190,
  "src/personal_extension/reference-tabs/starter-reading-list/ReadingListTabOrch.tsx › ReadingListTabOrch": 175,
  "src/services/lego_blocks/integrations/mindmapBuilderBlock.ts › buildScene": 175,
  "src/services/lego_blocks/integrations/modelDiagramRendererBlock.ts › createModelDiagramRendererBlock": 156,
