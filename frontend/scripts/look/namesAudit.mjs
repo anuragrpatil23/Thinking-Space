@@ -1,13 +1,13 @@
 // What VoiceOver has nothing to say about, on the page as it stands (`npm run look -- PAGE --phone --names`):
 // a control without a name, a thing that is pressed and is no control, a page without a heading, a control
-// in what is hidden from it, a picture without words, two words read as one. What it does read is written beside the picture, as a tree.
+// in what is hidden from it, a picture without words, two words read as one, a mark that says something only to the pointer. What it does read is written beside the picture, as a tree.
 
 /* global document, getComputedStyle, HTMLElement, NodeFilter -- runs in the browser */
 
 /** Runs in the page and needs nothing around it, so that the look build of the iPhone app can run it too. */
 export function auditNames() {
   const CONTROL = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [contenteditable=true], [role=button], [role=link], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=option], [role=treeitem], [role=slider], [role=combobox], [role=textbox], [role=gridcell]'
-  const found = { noName: [], notAControl: [], heading: [], hiddenControl: [], behind: [], picture: [], glued: [] }
+  const found = { noName: [], notAControl: [], heading: [], hiddenControl: [], behind: [], picture: [], glued: [], silent: [] }
   const add = (kind, line) => { if (!found[kind].includes(line)) found[kind].push(line) }
   const drawn = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getClientRects().length > 0
   const read = (el) => drawn(el) && !el.closest('[inert],[aria-hidden="true"]')
@@ -67,6 +67,10 @@ export function auditNames() {
         add('glued', `"${last.data.slice(-20)}|${node.data.slice(0, 20)}" in ${what(el)}${gap > 1 ? '' : ' (no gap seen)'}`)
       }
     }
+  }
+  // A dot or a square whose only words come under the pointer: Chrome gives VoiceOver nothing of its `title`.
+  for (const el of document.querySelectorAll('span[title], div[title], i[title]')) {
+    if (read(el) && !el.textContent.trim() && !el.children.length && !el.closest('[role=img], [aria-label]:not([role=dialog], [role=region], nav, section, main, aside)')) add('silent', `"${el.title.slice(0, 60)}" .${el.className.toString().slice(0, 60)}`)
   }
   for (const el of document.querySelectorAll('img')) if (read(el) && !el.hasAttribute('alt') && !el.closest('[aria-label]')) add('picture', what(el))
   return found

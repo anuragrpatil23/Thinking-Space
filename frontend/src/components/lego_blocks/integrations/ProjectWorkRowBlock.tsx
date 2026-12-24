@@ -150,7 +150,7 @@ export default function ProjectWorkRowBlock({
               <span role="img" aria-label="Summarizing" title="Summarizing now" className="flex" style={{ color }}><SpinnerBlock className="h-2.5 w-2.5" /></span>
             ) : hasArcs ? (
               <span
-                title="Summary available"
+                role="img" aria-label="Summary available" title="Summary available"
                 className="h-2 w-2 shrink-0 rounded-full"
                 style={{ background: color }}
               />
@@ -158,7 +158,7 @@ export default function ProjectWorkRowBlock({
               // Hollow = no summary yet (or only the rules-based fallback):
               // the lines below are session titles, not themes.
               <span
-                title={loading ? 'Waiting to be summarized' : 'No summary — showing session titles'}
+                role="img" aria-label={loading ? 'Waiting to be summarized' : 'No summary — showing session titles'} title={loading ? 'Waiting to be summarized' : 'No summary — showing session titles'}
                 className="h-2 w-2 shrink-0 rounded-full border-[1.5px]"
                 style={{ borderColor: color }}
               />
