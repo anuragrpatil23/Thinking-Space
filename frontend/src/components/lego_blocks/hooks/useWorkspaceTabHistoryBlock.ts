@@ -14,9 +14,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { normalizeTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+import { isAtTabStartBlock, tabStartOfBlock } from '@/services/lego_blocks/units/tabStartBlock'
+import { placeTitleOfBlock } from '@/services/lego_blocks/units/placeTitleBlock'
 import { markHistoryArrivalBlock } from '@/components/lego_blocks/hooks/useScrollMemoryBlock'
 import {
   emptyNavigationHistoryBlock,
+  listBackPlacesBlock,
   canStepNavigationBlock,
   noteRecentVisitBlock,
   recordNavigationVisitBlock,
@@ -32,11 +35,23 @@ export interface WorkspaceTabHistoryInputsBlock {
   pendingNavigationRef: React.MutableRefObject<{ tabId: string; route: string } | null>
 }
 
+/** Where Back can go from here, for its menu. */
+export interface BackPlacesBlock {
+  /** The start of the personal tab on screen; null at the start, and on a page that keeps no place. */
+  start: string | null
+  /** The nearest first. `title` is what the page called itself, if it said. */
+  places: Array<{ route: string; steps: number; title: string | null }>
+}
+
 export interface WorkspaceTabHistoryBlockApi {
   canGoBack: boolean
   canGoForward: boolean
   goBack: () => void
+  /** Several steps at once, as pressing Back that often. */
+  goBackBy: (steps: number) => void
   goForward: () => void
+  /** Asked when the menu opens, so nothing is drawn again as places come and go. */
+  getBackPlaces: () => BackPlacesBlock
   /** Places visited in any tab, most recent first, each once (⌘K's Recent). */
   getRecentVisits: () => string[]
 }
@@ -122,6 +137,7 @@ export function useWorkspaceTabHistoryBlock(inputs: WorkspaceTabHistoryInputsBlo
     navigate(result.route)
   }, [activeTabId, navigate, publishFlags])
 
+  const goBackBy = useCallback((steps: number) => step(-steps), [step])
   const goBack = useCallback(() => step(-1), [step])
   const goForward = useCallback(() => step(1), [step])
 
@@ -162,7 +178,16 @@ export function useWorkspaceTabHistoryBlock(inputs: WorkspaceTabHistoryInputsBlo
     }
   }, [goBack, goForward])
 
+  const getBackPlaces = useCallback((): BackPlacesBlock => {
+    const start = tabStartOfBlock(currentRoute)
+    const history = historiesRef.current.get(activeTabId) ?? emptyNavigationHistoryBlock()
+    return {
+      start: start !== null && !isAtTabStartBlock(currentRoute, start) ? start : null,
+      places: listBackPlacesBlock(history).map(place => ({ ...place, title: placeTitleOfBlock(place.route) })),
+    }
+  }, [activeTabId, currentRoute])
+
   const getRecentVisits = useCallback(() => recentVisitsRef.current, [])
 
-  return { canGoBack: flags.canGoBack, canGoForward: flags.canGoForward, goBack, goForward, getRecentVisits }
+  return { canGoBack: flags.canGoBack, canGoForward: flags.canGoForward, goBack, goBackBy, goForward, getBackPlaces, getRecentVisits }
 }

@@ -1,7 +1,11 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useInRouterContext, useLocation } from 'react-router-dom'
 import { PAGE_BAR_HEIGHT_BLOCK, PageBarContext, headingWordsBlock, scrollerOfBlock, watchPassedBlock, type PageBarPlaces } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
+import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { notePlaceTitleBlock } from '@/services/lego_blocks/units/placeTitleBlock'
+import { normalizeTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { cn } from '@/lib/utils'
 import '@/themes/page-bar.css'
 
@@ -19,6 +23,14 @@ export function PageBarRowBlock({ children }: { children: ReactNode }) {
   return row ? createPortal(children, row) : null
 }
 
+/** Says what the place on screen is called, for the menu on Back. A piece of its own: it follows the address, and the page need not be drawn again for that. */
+function PlaceTitleBlock({ title }: { title: string }) {
+  const { pathname, search, hash } = useLocation()
+  const shown = useRouteActivityBlock()
+  useEffect(() => { if (shown) notePlaceTitleBlock(normalizeTabRoute(`${pathname}${search}${hash}`), title) }, [shown, pathname, search, hash, title])
+  return null
+}
+
 /**
  * Around a page's content, its title included, inside what scrolls. A `TabPageBlock` has it already. The title is a
  * `HeadingBlock level="page"` and the sections are `level="section"`; a heading of another kind takes
@@ -33,6 +45,7 @@ export function PageBarBlock({ title, ground = 'bg-ground', className, children 
   children: ReactNode
 }) {
   const { isPhone } = useTabLayoutBlock()
+  const hasAddress = useInRouterContext()
   const holder = useRef<HTMLDivElement>(null)
   const bar = useRef<HTMLDivElement>(null)
   const kinds = useRef(new Map<Element, 'title' | 'section'>())
@@ -118,6 +131,7 @@ export function PageBarBlock({ title, ground = 'bg-ground', className, children 
   const toTop = () => scroller.current?.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   return (
     <PageBarContext.Provider value={places}>
+      {hasAddress && <PlaceTitleBlock title={title} />}
       {/* A box of its own, as tall as all it holds: the bar stays only as long as the box it is in, and a page's own can be one window tall. */}
       <div className={className}>
       <div ref={holder} className="ltm-page-bar-holder">
