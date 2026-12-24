@@ -4,8 +4,11 @@
 // stopped changing (settled), the longest task that blocked the page, and the work done: files
 // read, folders listed, React commits and code chunks fetched. The counts are what to compare
 // between runs; times on a busy machine move about.
+// `-- switch "tab/x@Label@Label"` also times each step inside that place, on the visit and on the return.
 
 /* global window, document, performance, requestAnimationFrame, PerformanceObserver, MutationObserver, FileSystemFileHandle, FileSystemDirectoryHandle, PopStateEvent */
+
+import { routeSteps, takeStep } from './steps.mjs'
 
 const QUIET_MS = 1500
 const LIMIT_MS = 20000
@@ -79,19 +82,21 @@ export function installSwitchProbe() {
   if (document.documentElement) watch()
 }
 
-/** Click a rail link and wait until the screen is quiet; returns what the switch cost. */
-async function timeSwitch(page, href) {
-  await page.evaluate((h) => {
+/** Click a rail link, or take one step inside the place, and wait until the screen is quiet; returns what it cost. */
+async function timeSwitch(page, href, step) {
+  await page.evaluate(({ h, step }) => {
     const p = window.__switchProbe
     p.byName = {}; p.byRegion = {}; p.hiddenNames = {}; p.roots = {}; p.why = []; p.mark = { rendered: p.rendered, reads: p.reads, lists: p.lists, commits: p.commits, chunks: p.chunks, tasks: p.longTasks.length }
     const link = document.querySelector(`[data-ltm-nav-region="rail"] a[href="${h}"]`)
-    p.clickAt = performance.now()
     p.firstFrame = null
-    requestAnimationFrame(() => { requestAnimationFrame(() => { p.firstFrame = performance.now() }) })
+    const start = () => { p.clickAt = performance.now(); requestAnimationFrame(() => { requestAnimationFrame(() => { p.firstFrame = performance.now() }) }) }
+    if (step) return window.addEventListener(step.startsWith('type:') ? 'keydown' : 'click', start, { capture: true, once: true }) // the runner looks for the label first: not the app's time
+    start()
     // At phone size there is no rail: go by address, as the drawer's links do.
     if (link) link.click()
     else { window.history.pushState({}, '', h); window.dispatchEvent(new PopStateEvent('popstate')) }
-  }, href)
+  }, { h: href, step })
+  if (step) await takeStep(page, step)
   const started = Date.now()
   for (;;) {
     await page.waitForTimeout(100)
@@ -140,7 +145,8 @@ export async function benchSwitches(opts, { openSession }) {
     const railHrefs = await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-ltm-nav-region="rail"] a[href]')].map((a) => a.getAttribute('href')))])
     const root = new URL(base).pathname
     const hrefs = railHrefs.length ? railHrefs : ['thinking-space', 'webull', 'thinking-organizer', 'reading', 'si-research', 'vault-graph', 'settings', ''].map((p) => `${root}/${p}`)
-    const wanted = opts.pages.filter((p) => p !== '' && p !== 'thinking-space' && p !== 'settings')
+    const asked = opts.pages.map(routeSteps)
+    const wanted = asked.map((p) => p.path).filter((p) => p !== '' && p !== 'thinking-space' && p !== 'settings')
     const places = wanted.length ? hrefs.filter((h) => wanted.some((w) => h.includes(w))) : hrefs
     console.log(`places: ${places.join(' ')}`)
     const rows = []
@@ -160,6 +166,10 @@ export async function benchSwitches(opts, { openSession }) {
         }
         rows.push({ round, href, ...r })
         if (opts.shots) await page.screenshot({ path: `${opts.shots}/${round}${href.replace(/[^a-z0-9]+/gi, '_')}.png` })
+        for (const step of asked.find((p) => p.steps.length && href.includes(p.path))?.steps ?? []) {
+          rows.push({ round, href: `  ${step}`, ...await timeSwitch(page, href, step) })
+          if (opts.shots) await page.screenshot({ path: `${opts.shots}/${round}${`${href}_${step}`.replace(/[^a-z0-9]+/gi, '_')}.png` })
+        }
       }
     }
     const cols = ['firstFrame', 'settled', 'longest', 'blocked', 'rendered', 'reads', 'lists', 'commits', 'chunks']
