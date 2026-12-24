@@ -1,4 +1,6 @@
+import { useRef } from 'react'
 import { FileText } from 'lucide-react'
+import { useNameSaidBelowBlock } from '@/components/lego_blocks/hooks/shared/useNameSaidBelowBlock'
 import { openFileInNewTabOrch } from '@/services/orchestrators/fileSystemOrch'
 import { cn } from '@/lib/utils'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
@@ -31,9 +33,11 @@ export default function MarkdownDocumentNameBlock({
 }: MarkdownDocumentHeaderProps) {
   // On the phone the name goes without its icon and its .md.
   const shownName = isIosPhone ? filename.replace(/\.md$/i, '') : filename
+  const side = useRef<HTMLDivElement>(null)
+  const isSaidBelow = useNameSaidBelowBlock(side, shownName, isIosPhone && !isEditing)
   return (
-    <div data-one-line className="min-w-0 flex-1">
-      <div className={cn('flex w-full min-w-0 items-center gap-2', !isIosPhone && 'min-h-9')}>
+    <div ref={side} data-one-line className="min-w-0 flex-1">
+      <div className={cn('flex w-full min-w-0 items-center gap-2', !isIosPhone && 'min-h-9', isSaidBelow && !isLinkedDocument && !isExternalDocument && 'sr-only')}>
         {!isIosPhone && <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />}
         {isEditing && canRenameInHeader && isHeaderRenameActive ? (
           <InputBlock bare

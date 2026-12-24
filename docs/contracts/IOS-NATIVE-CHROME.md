@@ -34,6 +34,7 @@ Each line is a rule, and the design is locked. The whole of each: the bars, the 
 - A desktop sidebar used as a phone page draws `PhoneListBlock` rows, inputs `h-11 text-base`, no active-row highlight and no sidebar toggle.
 - The large title is web (`PhoneLargeTitleBlock`), a fragment whose parent is the scroller, never a `UINavigationBar`.
 - A centred title bar has flanks of a fixed width.
+- Two headings on the iPhone: a place of its own has the large title; a page stepped into from a list has one small centred title, by itself (`PageBarBlock` inside `WorkspaceShellBlock`). A note's name is not said twice (`useNameSaidBelowBlock`).
 - Home on iPhone is tiles, not documents: each opens a full-screen page. Its transition is scroll-driven CSS, never React state for each frame.
 - The explorer's header is one row of icons. The reels deck runs under the clock and gives the edge back when it leaves.
 - Electron's corner treatments do not cross to the iPhone.
