@@ -1,3 +1,4 @@
+import { isRangeSettledBlock } from '@/services/lego_blocks/units/aiActivityLivenessBlock'
 import {
   buildFallbackBodyBlock,
   computeRangeContentFingerprintBlock,
@@ -124,6 +125,9 @@ function targetTierRank(provider: AiActivityRangeSummaryProvider): number {
   return 1 // 'off' → fallback tier
 }
 
+/** From here on a model wrote it: `local-two-stage` and `claude-cli`. */
+const MODEL_TIER_RANK = 2
+
 export async function ensureRangeSummaryOrch(
   input: EnsureRangeSummaryInput,
 ): Promise<ProjectRangeSummary> {
@@ -155,11 +159,6 @@ export async function ensureRangeSummaryOrch(
       input.rangeEndDate,
     )
     if (existing) {
-      // Claude-precedence read: reuse the stored body when its chain set
-      // matches AND its tier is at least what the current selection would
-      // produce. This means a Claude body survives a later switch to
-      // local/off — we never stomp a higher tier with a lower one just
-      // because the setting changed. Manual refresh bypasses this.
       const storedTier = rangeSummaryTierRankBlock(existing.provider)
       const targetTier = targetTierRank(provider)
       const contentMatches =
@@ -174,13 +173,18 @@ export async function ensureRangeSummaryOrch(
       const digestMatches =
         existing.digestFingerprint === undefined ||
         existing.digestFingerprint === digestFingerprint
-      if (contentMatches && digestMatches && storedTier >= targetTier) return existing
-      // Backward-compat: pre-fingerprint records still match on the full
-      // inputHash path, so a same-provider reload doesn't force a regen.
-      if (!existing.contentFingerprint && existing.inputHash === inputHash) {
-        return existing
-      }
+      const isCurrent = existing.contentFingerprint
+        ? contentMatches && digestMatches
+        : existing.inputHash === inputHash // written before fingerprints
+      // What a model wrote stays until a person asks for another, whatever came
+      // since and whichever provider is chosen now (docs/contracts/DERIVATION.md).
+      // One range was written anew seven times in 90 minutes (2026-12-24).
+      if (storedTier >= MODEL_TIER_RANK) return isCurrent ? existing : { ...existing, isStale: true }
+      // A list of titles, which no model wrote, gives way to the first real one.
+      if (isCurrent && storedTier >= targetTier) return existing
     }
+    // Written once, so not in the middle of the work: titles until then, not stored.
+    if (!isRangeSettledBlock(input.chains)) return buildFallbackSummary(input)
   }
 
   // POWER GATE — same rule as the digests underneath (see
@@ -197,6 +201,11 @@ export async function ensureRangeSummaryOrch(
   }
 
   const generated = await generateForProvider(provider, input)
+  if (input.refresh && provider !== 'off' && rangeSummaryTierRankBlock(generated.provider) < MODEL_TIER_RANK) {
+    // The model could not write it: a list of titles does not take the place of a real summary.
+    const before = await getProjectRangeSummaryBlock(input.projectId, input.rangeStartDate, input.rangeEndDate)
+    if (before && rangeSummaryTierRankBlock(before.provider) >= MODEL_TIER_RANK) return { ...before, isStale: true }
+  }
   const persisted: ProjectRangeSummary = {
     ...generated,
     inputHash,

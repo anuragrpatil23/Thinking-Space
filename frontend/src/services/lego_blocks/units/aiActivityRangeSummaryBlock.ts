@@ -5,8 +5,9 @@ import { humanDurationMin1Block } from '@/services/lego_blocks/units/localDateBl
 // (title + summary + duration) across a date window into the numbered-bullet
 // "arcs + tail" body the UI renders.
 //
-// One record per (projectId, rangeStartDate, rangeEndDate). Regenerated when
-// the underlying chain set changes (see computeRangeInputHashBlock). Reader
+// One record per (projectId, rangeStartDate, rangeEndDate). Written by itself
+// once, after the range was quiet for half an hour; a model's text is replaced
+// only when a person asks (docs/contracts/DERIVATION.md). Reader
 // surfaces the recorded provider so the UI can indicate whether it came from
 // the local pipeline, `claude -p`, or the deterministic fallback.
 
@@ -85,6 +86,8 @@ export interface ProjectRangeSummary {
   digestFingerprint?: string
   /** ISO timestamp the summary was produced. */
   generatedAt: string
+  /** Said when it is read, never stored: the sessions under it have changed since. */
+  isStale?: boolean
 }
 
 /** Higher wins. Selected-provider precedence check uses these ranks: a

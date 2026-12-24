@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { ensureChainDigestOrch } from '@/services/orchestrators/aiActivityChainDigestOrch'
-import { isSettledBlock } from '@/services/lego_blocks/units/aiActivityLivenessBlock'
+import { isRangeSettledBlock, isSettledBlock } from '@/services/lego_blocks/units/aiActivityLivenessBlock'
 import { ensureRangeSummaryOrch } from '@/services/orchestrators/aiActivityRangeSummaryOrch'
 import type { AiActivityRangeSummaryProvider } from '@/services/lego_blocks/units/storageKeyBlock'
 import type { ProjectRangeSummary } from '@/services/lego_blocks/units/aiActivityRangeSummaryBlock'
@@ -111,7 +111,9 @@ export function useProjectRangeSummaryBlock({
     [chains, projectId, projectLabel, rangeStartDate, rangeEndDate],
   )
 
-  // Load-or-generate whenever the effective input changes.
+  // Load-or-generate whenever the effective input changes, or the range has become quiet enough to
+  // be written: asked on each drawing (the activity loading again draws it), so it needs no timer.
+  const isQuiet = isRangeSettledBlock(chains)
   useEffect(() => {
     let cancelled = false
     void (async () => {
@@ -169,7 +171,7 @@ export function useProjectRangeSummaryBlock({
     })()
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inputKey])
+  }, [inputKey, isQuiet])
 
   return { summary, loading, error, run }
 }
