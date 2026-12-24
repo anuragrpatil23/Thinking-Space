@@ -91,7 +91,7 @@ export default function MarkdownDocumentViewPaneBlock({
       <div
         // Contents and Mindmap stand in the header's row. This strip takes no
         // room: the contents hang off it, and while the header is away it
-        // holds the two as a floating pill. Only with the top bar hidden for
+        // holds the two as a floating pill, which its contents then hang off (`relative`). Only with the top bar hidden for
         // good does the pill keep its own room, so it never covers the title.
         ref={viewerStripRef}
         className={cn(
@@ -106,7 +106,7 @@ export default function MarkdownDocumentViewPaneBlock({
           transform: isHeaderHidden ? `translateY(-${headerHeight}px)` : undefined,
         }}
       >
-        <div className={cn('flex min-w-0 items-center gap-1', showPill && 'rounded-press border border-border/60 bg-glass px-1.5 py-1 shadow-float', showPill && !hideTopBarInView && 'mt-2')}>
+        <div className={cn('flex min-w-0 items-center gap-1', showPill && 'relative rounded-press border border-border/60 bg-glass px-1.5 py-1 shadow-float', showPill && !hideTopBarInView && 'mt-2')}>
           <MarkdownSectionContentsBlock
             content={displayContent}
             container={contentScrollRef.current}
