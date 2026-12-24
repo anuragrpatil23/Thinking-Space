@@ -9,7 +9,8 @@ const ELSEWHERE = 'input, textarea, select, [contenteditable="true"], [role="dia
 /**
  * The page's editor takes typing at once: when the page opens, when it is shown again (places stay
  * mounted, KeptLayerBlock), and when `takeTyping` asks. It waits only for the editor's code
- * (`onEditorReady`). `ready` is when the note's file has been read: the caret then goes after its text.
+ * (`onEditorReady`). Not `enabled`, only `takeTyping` gives it: under a finger the keyboard comes when a note was
+ * asked for, not each time the page is shown. `ready` is when the note's file has been read: the caret then goes after its text.
  */
 export function useTypingOnOpenBlock<T extends TypingEditorBlock>({ ready, enabled }: { ready: boolean; enabled: boolean }): {
   editorRef: RefObject<T>
@@ -19,6 +20,8 @@ export function useTypingOnOpenBlock<T extends TypingEditorBlock>({ ready, enabl
   const editorRef = useRef<T>(null)
   const editorThere = useRef(false)
   const wanted = useRef(true)
+  /** Asked for by `takeTyping`, whatever `enabled` says; it waits for the page to be shown. */
+  const asked = useRef(false)
   /** What holds the focus since it was given: the editor. */
   const took = useRef<Element | null>(null)
   const enabledRef = useRef(enabled)
@@ -27,12 +30,14 @@ export function useTypingOnOpenBlock<T extends TypingEditorBlock>({ ready, enabl
   const attemptRef = useRef(() => {})
   const active = useRouteActivityListenerBlock((shown) => {
     wanted.current = shown
+    if (!shown) asked.current = false
     // The layer is told before it is switched on again (`inert`), and nothing in it can take the focus until then.
     if (shown) requestAnimationFrame(() => attemptRef.current())
   })
   attemptRef.current = () => {
-    if (!wanted.current || !active.current || !enabledRef.current || !editorThere.current) return
+    if (!(asked.current || (wanted.current && enabledRef.current)) || !active.current || !editorThere.current) return
     wanted.current = false
+    asked.current = false
     if (document.activeElement?.closest(ELSEWHERE)) return
     editorRef.current?.focus(true)
     took.current = document.activeElement
@@ -48,7 +53,7 @@ export function useTypingOnOpenBlock<T extends TypingEditorBlock>({ ready, enabl
     attemptRef.current()
   }, [])
   const takeTyping = useCallback(() => {
-    wanted.current = true
+    asked.current = true
     // Once what asked has been drawn.
     requestAnimationFrame(() => attemptRef.current())
   }, [])

@@ -30,6 +30,7 @@ import { useTabSwitchTimingBlock } from '@/components/lego_blocks/hooks/shared/u
 import { useTopBarLayoutBlock } from '@/components/lego_blocks/hooks/shared/useTopBarLayoutBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useVaultBackgroundWorkBlock, useVaultSettingsInStepBlock } from '@/components/lego_blocks/hooks/shared/useVaultBackgroundWorkBlock'
+import { useNewNoteTabBlock } from '@/components/lego_blocks/hooks/shared/useNewNoteTabBlock'
 import { useVaultSetupGateBlock } from '@/components/lego_blocks/hooks/shared/useVaultSetupGateBlock'
 import { useVaultUiPreferencesBlock } from '@/components/lego_blocks/hooks/shared/useVaultUiPreferencesBlock'
 import { useAmbientSyncActivityBlock } from '@/components/lego_blocks/hooks/useAmbientSyncActivityBlock'
@@ -130,6 +131,7 @@ function App() {
     pendingWorkspaceTabNavigationRef,
     tabSwitchPerfRef,
     handleCreateWorkspaceTab,
+    openPlaceInTab,
     handleSelectWorkspaceTab,
     handleCloseWorkspaceTab,
   } = useWorkspaceTabsOrch({
@@ -203,14 +205,10 @@ function App() {
 
   const { gitActionRunning, lastGitCommitAt, lastGitPushAt, lastGitActionSummary, gitCommitDialogOpen, setGitCommitDialogOpen, gitCommitMessageDraft, setGitCommitMessageDraft, gitCommitMessageInputRef, openGitCommitDialog, runGitAction, handleNativeGitPush } = useGitActionsBlock({ needsVaultSetup, gitSyncToolsSupported })
 
-  const openNativeCreateSurface = useCallback(() => {
-    handleCreateWorkspaceTab()
-    // iPhone dock: the + means "create note". iPad pill: the + sits beside
-    // the tabs (Safari semantics) — plain new tab, which lands on Home.
-    if (iPhoneMode) {
-      navigate('/new-thought')
-    }
-  }, [handleCreateWorkspaceTab, iPhoneMode, navigate])
+  // iPhone dock: the + means "create note". iPad pill: the + sits beside the tabs (Safari
+  // semantics), a plain new tab, which lands on Home.
+  const openNewNote = useNewNoteTabBlock(openPlaceInTab)
+  const openNativeCreateSurface = iPhoneMode ? openNewNote : handleCreateWorkspaceTab
 
   useTabSwitchTimingBlock(location.pathname, tabSwitchPerfRef)
 
@@ -233,8 +231,9 @@ function App() {
   useEffect(() => onAppRequestBlock((request) => {
     if (request === 'ai-runs') setAiRunsOpen(true)
     else if (request === 'debug-console') openDebugPanel()
+    else if (request === 'new-note') { if (iPhoneMode) openNewNote(); else navigate('/new-thought') }
     else void runSyncAction('sync')
-  }), [openDebugPanel, runSyncAction])
+  }), [iPhoneMode, navigate, openDebugPanel, openNewNote, runSyncAction])
 
   const drawerSwipeAway = useDrawerGesturesBlock({ commandPaletteOpen, compactNav, currentRoute, drawerOpen, iPhoneMode, keyboardVisible, setCommandPaletteOpen, setDrawerOpen, tabOwnsSidebarSwipe, useNativeTopChrome })
 

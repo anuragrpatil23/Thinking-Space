@@ -51,12 +51,14 @@ export function useWorkspaceTabNavigationBlock({ workspaceTabs, activeWorkspaceT
     }
   }, [dispatch, pendingRef])
 
-  const handleCreateWorkspaceTab = useCallback(() => {
-    const tab: AppWorkspaceTab = { id: createWorkspaceTabId(), route: '/' }
-    pendingRef.current = { tabId: tab.id, route: normalizeTabRoute(tab.route) }
+  // The place is part of opening the tab: gone to afterwards, the resolver above takes it for astray and goes back.
+  const createTabAt = useCallback((route: string) => {
+    const tab: AppWorkspaceTab = { id: createWorkspaceTabId(), route }
+    pendingRef.current = { tabId: tab.id, route: normalizeTabRoute(route) }
     dispatch({ type: 'appendTab', tab })
-    navigate(tab.route)
+    navigate(route)
   }, [dispatch, navigate, pendingRef])
+  const handleCreateWorkspaceTab = useCallback(() => createTabAt('/'), [createTabAt])
 
   const handleSelectWorkspaceTab = useCallback((tabId: string) => {
     if (tabId === activeWorkspaceTabId) return
@@ -84,6 +86,14 @@ export function useWorkspaceTabNavigationBlock({ workspaceTabs, activeWorkspaceT
     }
   }, [activeWorkspaceTabId, currentRoute, dispatch, navigate, pendingRef, workspaceTabs])
 
+  /** The tab that shows this place, brought to the front, or a new one: for a place there is only one of. */
+  const openPlaceInTab = useCallback((route: string) => {
+    if (currentRoute === route) return
+    const there = workspaceTabs.find(tab => tab.route === route && tab.id !== activeWorkspaceTabId)
+    if (there) handleSelectWorkspaceTab(there.id)
+    else createTabAt(route)
+  }, [activeWorkspaceTabId, createTabAt, currentRoute, handleSelectWorkspaceTab, workspaceTabs])
+
   const handleCloseWorkspaceTab = useCallback((tabId: string) => {
     if (workspaceTabs.length <= 1) return
     if (pendingRef.current?.tabId === tabId) {
@@ -106,5 +116,5 @@ export function useWorkspaceTabNavigationBlock({ workspaceTabs, activeWorkspaceT
     }
   }, [activeWorkspaceTabId, currentRoute, dispatch, navigate, pendingRef, workspaceTabs])
 
-  return { tabSwitchPerfRef, handleCreateWorkspaceTab, handleSelectWorkspaceTab, handleCloseWorkspaceTab }
+  return { tabSwitchPerfRef, openPlaceInTab, handleCreateWorkspaceTab, handleSelectWorkspaceTab, handleCloseWorkspaceTab }
 }

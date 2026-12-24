@@ -56,4 +56,16 @@ describe('useTypingOnOpenBlock', () => {
     act(() => page.onEditorReady())
     expect(focus).not.toHaveBeenCalled()
   })
+
+  it('gives it on a phone when a note was asked for, once the page is shown', () => {
+    const { rerender } = render(at({ active: false, enabled: false }))
+    act(() => page.onEditorReady())
+    act(() => page.takeTyping())
+    expect(focus).not.toHaveBeenCalled()
+    rerender(at({ enabled: false }))
+    expect(focus).toHaveBeenCalledTimes(1)
+    rerender(at({ active: false, enabled: false }))
+    rerender(at({ enabled: false }))
+    expect(focus).toHaveBeenCalledTimes(1)
+  })
 })
