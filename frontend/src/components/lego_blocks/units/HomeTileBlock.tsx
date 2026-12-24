@@ -35,7 +35,7 @@ export default function HomeTileBlock({
           repeated mark on the screen, and a card this size already reads as
           something to tap. */}
       <span className="flex h-4 items-center justify-between gap-2">
-        <span className="truncate text-caption font-medium text-muted-foreground/60">
+        <span className="truncate text-caption font-medium text-muted-foreground">
           {label}
         </span>
         {accessory}

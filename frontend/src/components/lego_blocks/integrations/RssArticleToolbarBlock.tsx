@@ -92,7 +92,7 @@ export default function RssArticleToolbarBlock({ item, marks, presetTags, tagCol
           >
             <ChevronLeft />
           </Button>
-          <span className="select-none px-0.5 text-micro tabular-nums text-muted-foreground/70">
+          <span className="select-none px-0.5 text-micro tabular-nums text-muted-foreground">
             {nav.position}/{nav.total}
           </span>
           <Button

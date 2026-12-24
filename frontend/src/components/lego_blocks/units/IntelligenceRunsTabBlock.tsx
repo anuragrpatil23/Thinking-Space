@@ -79,7 +79,7 @@ function RunningJobs({ jobs, expandedKey, setExpandedKey, now }: LiveRunsProps<R
                     request that hangs during construction is still
                     cancellable. */}
                 {!job.request ? (
-                  <div className="text-micro text-muted-foreground/70">
+                  <div className="text-micro text-muted-foreground">
                     Building the prompt…
                   </div>
                 ) : (
@@ -114,7 +114,7 @@ function QueuedJobs({ jobs, expandedKey, setExpandedKey, now }: LiveRunsProps<Qu
             <RunRowBlock
               grid={QUEUE_GRID}
               cells={[
-                <span className="text-micro text-muted-foreground/60">{i + 1}</span>,
+                <span className="text-micro text-muted-foreground">{i + 1}</span>,
                 <span className="text-foreground/80">{subjectBlock(job)}</span>,
                 job.priority === 'interactive'
                   ? <span className="text-link">runs next</span>
@@ -127,10 +127,10 @@ function QueuedJobs({ jobs, expandedKey, setExpandedKey, now }: LiveRunsProps<Qu
             />
             {open && (
               <div className="space-y-2 px-1 pb-2.5 pl-6">
-                <div className="text-micro text-muted-foreground/70">
+                <div className="text-micro text-muted-foreground">
                   {job.providerId ?? 'provider unknown'} · queued {fmtClock(job.queuedAt)}
                 </div>
-                <div className="break-all font-mono text-micro text-muted-foreground/60">
+                <div className="break-all font-mono text-micro text-muted-foreground">
                   {job.key}
                 </div>
                 {/* Deliberately labelled input, not prompt: a queued job

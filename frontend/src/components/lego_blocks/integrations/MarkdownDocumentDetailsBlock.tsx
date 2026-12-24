@@ -103,7 +103,7 @@ export default function MarkdownDocumentDetailsBlock({
                   {frontmatterMeta.entries.map((entry) => (
                     <div key={entry.key} className="contents [&>*]:border-b-[0.5px] [&>*]:border-border/40 [&>*]:py-1 last:[&>*]:border-b-0">
                       <dt className="text-muted-foreground">{entry.key}</dt>
-                      <dd className="break-words text-foreground/90">{entry.value || <span className="text-muted-foreground/60">empty</span>}</dd>
+                      <dd className="break-words text-foreground/90">{entry.value || <span className="text-muted-foreground">empty</span>}</dd>
                     </div>
                   ))}
                 </dl>

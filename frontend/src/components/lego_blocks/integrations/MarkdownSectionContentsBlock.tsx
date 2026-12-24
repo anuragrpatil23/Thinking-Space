@@ -236,7 +236,7 @@ export default function MarkdownSectionContentsBlock({
                 style={{ paddingLeft: 8 + (row.isTitle ? 0 : Math.max(0, Math.min(row.level - baseLevel, 4)) * 12) }}
               >
                 {row.label && (
-                  <span className={cn('min-w-[1.1em] shrink-0 text-right font-mono text-micro', active ? 'text-primary' : 'text-muted-foreground/70')}>
+                  <span className={cn('min-w-[1.1em] shrink-0 text-right font-mono text-micro', active ? 'text-primary' : 'text-muted-foreground')}>
                     {row.label}
                   </span>
                 )}

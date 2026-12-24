@@ -109,6 +109,7 @@ export default function AppTopBarBlock({
   setDrawerOpen,
   setSyncPanelOpen,
   showCapacitorTopChromeMenu,
+  showNavigationButton,
   sidebarToggleLeftMarginPx,
   sidebarToggleShortcutHint,
   syncToggleButtonRef,
@@ -142,6 +143,8 @@ export default function AppTopBarBlock({
   placeLabelByPath: Map<string, string>
   setDrawerOpen: Dispatch<SetStateAction<boolean>>
   showCapacitorTopChromeMenu: boolean
+  /** The window is too narrow for the side rail, which this button opens as a drawer. */
+  showNavigationButton: boolean
   sidebarToggleLeftMarginPx: number
   sidebarToggleShortcutHint: string
   topChromeBalancedWidth: number
@@ -199,8 +202,22 @@ export default function AppTopBarBlock({
           </div>
         )}
 
+        {showNavigationButton && (
+          <Button
+            type="button"
+            square
+            onClick={() => setDrawerOpen(true)}
+            className="ltm-sidebar-chrome-toggle border border-border/60 bg-background/85"
+            style={{ marginLeft: `${googleWorkspaceChromeLeftOffsetPx}px` }}
+            aria-label="Open navigation"
+            title="Open navigation"
+          >
+            <Menu />
+          </Button>
+        )}
+
         {!phoneMode && (
-          <div className="inline-flex items-center" style={{ marginLeft: `${googleWorkspaceChromeLeftOffsetPx}px` }}>
+          <div className="inline-flex items-center" style={{ marginLeft: `${showNavigationButton ? 8 : googleWorkspaceChromeLeftOffsetPx}px` }}>
             <NavigationHistoryButtonsBlock
               canGoBack={navigationHistory.canGoBack}
               canGoForward={navigationHistory.canGoForward}
@@ -212,28 +229,7 @@ export default function AppTopBarBlock({
           </div>
         )}
 
-        {inlineSidebarChromeButtons.map(cfg => cfg.show && (
-          <div
-            key={cfg.id}
-            className="inline-flex items-center gap-2"
-            style={{ marginLeft: `${sidebarToggleLeftMarginPx}px` }}
-          >
-            <SidebarChromeButtonBlock
-              block={cfg.block}
-              collapsed={cfg.collapsed}
-              headerVisible={cfg.headerVisible}
-              showHeaderToggle={cfg.showHeaderToggle}
-              toggleLabels={cfg.toggleLabels}
-              toggleShortcutHint={sidebarToggleShortcutHint}
-              headerToggleShortcutHint={headerToggleShortcutHint}
-              headerToggleLabels={cfg.headerToggleLabels}
-              variant={cfg.variant}
-              wrap={false}
-            />
-          </div>
-        ))}
-
-        {leftAlignedSidebarChromeButtons.map(cfg => cfg.show && (
+        {[...inlineSidebarChromeButtons, ...leftAlignedSidebarChromeButtons].map(cfg => cfg.show && (
           <div
             key={cfg.id}
             className="inline-flex items-center gap-2"

@@ -453,7 +453,7 @@ export default function AiActivityHeatmapBlock({
             isDark={isDark}
           />
         ) : (
-          <span className="text-muted-foreground/60">
+          <span className="text-muted-foreground">
             {setMode && !workMixMode && 'Numbers are day-of-month · thin lines mark 3-day set boundaries · ringed cells are today’s set'}
           </span>
         )}

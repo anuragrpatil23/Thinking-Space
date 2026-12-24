@@ -83,7 +83,7 @@ export function NavRailSettingsBlock() {
                         event.preventDefault()
                         moveNavRailItemBlock(order, id, direction)
                       }}
-                      className="rounded-sm p-1 text-muted-foreground/60 [@media(pointer:coarse)]:hidden"
+                      className="rounded-sm p-1 text-muted-foreground [@media(pointer:coarse)]:hidden"
                     >
                       <GripVertical className="h-4 w-4" aria-hidden />
                     </button>

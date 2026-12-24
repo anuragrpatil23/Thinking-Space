@@ -402,7 +402,7 @@ function GridView({
               <span className="truncate text-caption font-semibold text-muted-foreground">
                 {entry.name}
               </span>
-              <span className="text-micro text-muted-foreground/60">{childCount}</span>
+              <span className="text-micro text-muted-foreground">{childCount}</span>
             </button>
           </div>,
         )

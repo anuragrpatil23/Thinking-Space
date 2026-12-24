@@ -59,11 +59,11 @@ function RuntimeErrorDetailsBlock({
             <span className="text-caption font-semibold text-warning">
               {report.title}
             </span>
-            <span className="font-mono text-micro tabular-nums text-muted-foreground/70">
+            <span className="font-mono text-micro tabular-nums text-muted-foreground">
               {formatCapturedAt(report.capturedAt)}
             </span>
             {report.location && (
-              <span className="truncate font-mono text-micro text-muted-foreground/70">
+              <span className="truncate font-mono text-micro text-muted-foreground">
                 · {report.location}
               </span>
             )}

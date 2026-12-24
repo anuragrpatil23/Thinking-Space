@@ -28,7 +28,7 @@ function Choice({ on, mark, drawing, whyNot, isLine, onClick, children }: { on: 
       aria-disabled={whyNot ? true : undefined}
       title={whyNot ?? undefined}
       onClick={() => { if (!whyNot) onClick() }}
-      className={cn('flex min-h-7 items-center gap-1.5 rounded-control px-2 py-0.5 text-left text-body', isLine ? 'ltm-touch-reach min-h-8 shrink-0 whitespace-nowrap' : 'w-full', FOCUS_RING_CLASS_BLOCK, on ? 'ltm-on font-medium' : whyNot ? 'cursor-default text-muted-foreground/70' : 'text-foreground hover:bg-muted')}
+      className={cn('flex min-h-7 items-center gap-1.5 rounded-control px-2 py-0.5 text-left text-body', isLine ? 'ltm-touch-reach min-h-8 shrink-0 whitespace-nowrap' : 'w-full', FOCUS_RING_CLASS_BLOCK, on ? 'ltm-on font-medium' : whyNot ? 'cursor-default text-muted-foreground' : 'text-foreground hover:bg-muted')}
     >
       <span className={cn('flex shrink-0 justify-center tabular-nums', !isLine && (drawing ? 'w-[18px]' : 'w-4'))}>{drawing ?? (on ? mark ?? <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={2.4} /> : null)}</span>
       <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>

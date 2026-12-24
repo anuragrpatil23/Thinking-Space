@@ -86,7 +86,7 @@ export default function ChainFilesSummaryBlock({
           {files.length ? ` · ${files.length} file${files.length === 1 ? '' : 's'} changed` : ''}
         </span>
         {tokens > 0 && (
-          <span className="ml-auto tabular-nums text-muted-foreground/60" title={`${tokens.toLocaleString()} tokens`}>
+          <span className="ml-auto tabular-nums text-muted-foreground" title={`${tokens.toLocaleString()} tokens`}>
             {usd !== null ? `${formatUsd(usd)}${partial ? '+' : ''}` : `${formatTokens(tokens)} tok`}
           </span>
         )}

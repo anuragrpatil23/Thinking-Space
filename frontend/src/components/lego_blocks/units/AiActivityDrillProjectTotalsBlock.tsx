@@ -81,7 +81,7 @@ export default function AiActivityDrillProjectTotalsBlock({
       })}
       {totals.length > 1 && (
         <span className="ml-auto inline-flex items-center gap-1.5 px-1 py-0.5 text-caption">
-          <span className="text-muted-foreground/70">total</span>
+          <span className="text-muted-foreground">total</span>
           <span className="font-medium tabular-nums text-foreground/70">{fmtDurationMsBlock(totalMs)}</span>
         </span>
       )}

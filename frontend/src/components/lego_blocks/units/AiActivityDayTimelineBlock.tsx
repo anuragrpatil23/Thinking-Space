@@ -214,7 +214,7 @@ function HourLabels({ ticks, startHour, pxPerHour, marginTop }: { ticks: number[
                 : i === ticks.length - 1
                   ? '-translate-x-full'
                   : '-translate-x-1/2',
-              isMidnight ? 'font-semibold text-foreground/70' : 'text-muted-foreground/70',
+              isMidnight ? 'font-semibold text-foreground/70' : 'text-muted-foreground',
             )}
             style={{ left: x }}
           >

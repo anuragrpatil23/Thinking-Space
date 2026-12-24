@@ -34,7 +34,7 @@ export default function SearchResultSummaryBlock({ ranking }: { ranking: VaultSe
           ? `Best ${hits.length.toLocaleString()} of ${total.toLocaleString()}`
           : [notes > 0 && plural(notes, 'note'), folders > 0 && plural(folders, 'folder')].filter(Boolean).join(' · ')}
       </span>
-      <span className="shrink-0 text-muted-foreground/80">
+      <span className="shrink-0 text-muted-foreground">
         {[byName > 0 && `${byName.toLocaleString()} by name`, inText > 0 && `${inText.toLocaleString()} in text`]
           .filter(Boolean)
           .join(' · ')}

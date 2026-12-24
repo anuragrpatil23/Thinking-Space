@@ -165,7 +165,7 @@ export function NoteMetadataButtonBlock({ counts, yaml, open, onOpenChange, phon
             <span><strong className="text-foreground/70">{counts.headings}</strong> headings</span>
             <span>{counts.size}</span>
           </div>
-          <div className="text-caption font-semibold text-muted-foreground/70">YAML metadata</div>
+          <div className="text-caption font-semibold text-muted-foreground">YAML metadata</div>
           <TextAreaBlock
             value={yaml}
             readOnly

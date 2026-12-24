@@ -154,11 +154,11 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
   const [saveError, setSaveError] = useState<string | null>(null)
 
   const { layout } = useUILayoutBlock()
-  const { continueReading, hasTextbooks } = useReadingStartBlock({
-    onIos: layout.surface === 'capacitor-ios',
-    onOpen: path => navigate(`/thinking-space?file=${encodeURIComponent(path)}`),
-  })
-  const listTextbooks = textbooksAvailable && hasTextbooks === true
+  const onIos = layout.surface === 'capacitor-ios'
+  const openFile = (path: string) => navigate(`/thinking-space?file=${encodeURIComponent(path)}`)
+  const { continueReading, hasTextbooks } = useReadingStartBlock({ onIos, onOpen: openFile })
+  // Until it is known, the phone's list waits; beside a page the row stands, so that nothing moves for who has some.
+  const listTextbooks = textbooksAvailable && (hasTextbooks ?? !onIos)
   const items = useMemo<{ id: string; label: string; icon: LucideIcon; count?: number }[]>(() => [
     ...(listTextbooks ? [{ id: 'textbooks', label: 'AI Textbooks', icon: LibraryBig }] : []),
     { id: 'review', label: 'Review', icon: BookOpenCheck, count: review ? Math.max(0, review.items.length - answered) : undefined },
@@ -185,7 +185,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
     })
   }, [current, setAnswered])
 
-  // On the iPad an empty shelf is not what the tab opens on; on the iPhone the list is up, and nothing opens by itself.
+  // Beside a list an empty shelf is not what the tab opens on; on the iPhone the list is up, and nothing opens by itself.
   if (view === 'textbooks' && hasTextbooks === false && layout.mode !== 'phone') return <Navigate to={`/reading?${VIEW_PARAM_ORCH}=review`} replace />
 
   return (

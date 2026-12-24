@@ -270,14 +270,14 @@ function GraphLegend({ graph, metric, isDark }: { graph: ReturnType<typeof graph
           >
             <span className="h-1.5 w-1.5 rounded-full" style={{ background: color.stroke }} />
             {projectLabelBlock(s.project)}
-            <span className="tabular-nums text-muted-foreground/70">
+            <span className="tabular-nums text-muted-foreground">
               {fmtMetricValue(metric, s.total)}
             </span>
           </span>
         )
       })}
       {graph.hiddenCount > 0 && (
-        <span className="inline-flex items-center gap-1.5 text-micro text-muted-foreground/60">
+        <span className="inline-flex items-center gap-1.5 text-micro text-muted-foreground">
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: chartPartsBlock(isDark).rest }} />
           other · {graph.hiddenCount} more project{graph.hiddenCount === 1 ? '' : 's'}
         </span>

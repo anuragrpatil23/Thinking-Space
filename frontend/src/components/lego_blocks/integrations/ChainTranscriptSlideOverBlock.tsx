@@ -148,7 +148,7 @@ export default function ChainTranscriptSlideOverBlock({ chain, onClose }: ChainT
             <div className="truncate text-caption text-muted-foreground">
               {chain.topic || '(no topic)'}
             </div>
-            <div className="truncate text-caption text-muted-foreground/80">
+            <div className="truncate text-caption text-muted-foreground">
               {fmtChainWhen(chain.startedIso, chain.endedIso)}
             </div>
           </div>

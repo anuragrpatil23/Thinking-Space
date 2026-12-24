@@ -137,7 +137,7 @@ function LogEntry({ entry }: { entry: DebugLogEntryBlock }) {
                 {entry.source}
               </span>
             )}
-            <span className="ml-auto font-mono text-micro tabular-nums text-muted-foreground/60">
+            <span className="ml-auto font-mono text-micro tabular-nums text-muted-foreground">
               {formatTime(entry.timestamp)}
             </span>
           </div>
@@ -206,7 +206,7 @@ function ReadingTraceTabBlock({
             {JSON.stringify(live, null, 2)}
           </pre>
         ) : (
-          <p className="text-muted-foreground/60">
+          <p className="text-muted-foreground">
             Nothing. Open a document in the workspace and this fills in within a
             second of any scroll or tap — if it stays empty, the sitting never started.
           </p>
@@ -215,12 +215,12 @@ function ReadingTraceTabBlock({
       <div className="rounded-control bg-muted/60 px-3 py-2">
         <div className="mb-1 font-medium text-foreground/80">Recent outcomes</div>
         {trace.length === 0 ? (
-          <p className="text-muted-foreground/60">No reading events yet this session.</p>
+          <p className="text-muted-foreground">No reading events yet this session.</p>
         ) : (
           <div className="space-y-1">
             {trace.slice().reverse().map((e, i) => (
               <div key={`${e.at}-${i}`} className="flex gap-2">
-                <span className="shrink-0 tabular-nums text-muted-foreground/50">
+                <span className="shrink-0 tabular-nums text-muted-foreground">
                   {e.at.slice(11, 19)}
                 </span>
                 <span className={`shrink-0 font-medium ${color(e.outcome)}`}>{e.outcome}</span>
@@ -289,7 +289,7 @@ function MetricRow({ label, value, sub }: { label: string; value: string; sub?: 
       <span className="text-label leading-4 text-muted-foreground">{label}</span>
       <div className="text-right">
         <span className="font-mono text-label leading-4 text-foreground/90">{value}</span>
-        {sub && <span className="ml-1.5 font-mono text-micro text-muted-foreground/60">{sub}</span>}
+        {sub && <span className="ml-1.5 font-mono text-micro text-muted-foreground">{sub}</span>}
       </div>
     </div>
   )
@@ -298,7 +298,7 @@ function MetricRow({ label, value, sub }: { label: string; value: string; sub?: 
 function MetricSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-control bg-muted/60 px-3 py-2">
-      <p className="mb-1 text-caption font-semibold text-muted-foreground/50">{title}</p>
+      <p className="mb-1 text-caption font-semibold text-muted-foreground">{title}</p>
       <div className="divide-y divide-border/30">{children}</div>
     </div>
   )
@@ -325,7 +325,7 @@ function UsageBar({
         <div className={`absolute left-0 top-0 h-full rounded-full opacity-30 ${usedColor}`} style={{ width: `${totalPct}%` }} />
         <div className={`absolute left-0 top-0 h-full rounded-full ${usedColor}`} style={{ width: `${usedPct}%` }} />
       </div>
-      <div className="flex justify-between text-micro text-muted-foreground/60">
+      <div className="flex justify-between text-micro text-muted-foreground">
         <span>{usedLabel}</span>
         <span>{usedPct}% of {totalLabel}</span>
       </div>
@@ -519,7 +519,7 @@ function PerformanceTab() {
 
       {hostMetricsError && (
         <MetricSection title="Host metrics">
-          <div className="py-2 text-label leading-4 text-muted-foreground/50">{hostMetricsError}</div>
+          <div className="py-2 text-label leading-4 text-muted-foreground">{hostMetricsError}</div>
         </MetricSection>
       )}
 
@@ -534,7 +534,7 @@ function PerformanceTab() {
         </MetricSection>
       ) : (
         <MetricSection title="The page’s JavaScript">
-          <div className="py-2 text-label leading-4 text-muted-foreground/50">Not available in this environment</div>
+          <div className="py-2 text-label leading-4 text-muted-foreground">Not available in this environment</div>
         </MetricSection>
       )}
 
@@ -558,7 +558,7 @@ function PerformanceTab() {
         </MetricSection>
       )}
 
-      <p className="text-right text-micro text-muted-foreground/40">Refreshes every {REFRESH_MS / 1000} seconds</p>
+      <p className="text-right text-micro text-muted-foreground">Refreshes every {REFRESH_MS / 1000} seconds</p>
     </div>
   )
 }
@@ -702,7 +702,7 @@ export default memo(function DebugPanelBlock({ entries, isOpen, onClose, onClear
 
             {/* Footer — auto-scroll toggle */}
             <div className="flex shrink-0 items-center justify-between border-t border-border/40 px-4 py-2">
-              <span className="text-caption text-muted-foreground/60">
+              <span className="text-caption text-muted-foreground">
                 {filtered.length} entr{filtered.length === 1 ? 'y' : 'ies'}
               </span>
               <ChipBlock

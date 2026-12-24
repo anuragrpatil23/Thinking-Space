@@ -14,7 +14,8 @@ export function deriveAppSurfaceBlock(
     phoneMode,
     isElectronDesktopSurface,
     isMacPlatform,
-    isMacDesktopSurface: isElectronDesktopSurface && isMacPlatform,
+    /** The Mac app, however narrow its window: the system's three round buttons lie on its top left corner. */
+    isMacDesktopSurface: layout.surface === 'electron' && isMacPlatform,
     iPhoneMode,
     /** An iPhone in the hand, the app there or the website in its browser. */
     iPhoneHandsetMode: phoneMode && (iPhoneMode || /iPhone/i.test(userAgent)),
