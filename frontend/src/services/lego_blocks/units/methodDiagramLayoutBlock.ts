@@ -5,7 +5,8 @@
 // part looks like is methodDiagramPartsBlock's. Parts run left to right in the
 // order they are listed, wrap to a new row when a row is full, and are joined
 // to the parts they read. Pure.
-import { methodLimitedBlock, type MethodPartBlock, type MethodSpec, type MethodValues } from './methodDiagramFormatBlock'
+import type { MethodPartBlock, MethodSpec, MethodValues } from './methodDiagramFormatBlock'
+import { methodLimitedBlock } from './methodDiagramLimitBlock'
 import type { ModelDiagramCardItemBlock, ModelDiagramColBlock, ModelDiagramFrameBlock, ModelDiagramSceneBlock, ModelDiagramStopBlock, ModelDiagramVec3Block } from './modelDiagramSceneBlock'
 import { methodEquationBlock } from './methodDiagramEquationBlock'
 import { methodFieldBlock, type MethodInnerBlock, type MethodPartContextBlock, type MethodShapeBlock, type MethodSourceBlock } from './methodDiagramPartsBlock'
