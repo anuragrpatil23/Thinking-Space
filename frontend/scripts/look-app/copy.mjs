@@ -48,6 +48,15 @@ export function buildApp({ keepPages }) {
   console.log(`built in ${Math.round((Date.now() - started) / 1000)} s`)
 }
 
+/** A start that takes too long fails its own call and, inside playwright, three promises nobody waits for: those would
+ *  end the whole run without a word about where it was. Anything else nobody waits for still ends it. */
+let isCatching = false
+function catchSecondErrors() {
+  if (isCatching) return
+  isCatching = true
+  process.on('unhandledRejection', (error) => { if (error?.name !== 'TimeoutError') throw error })
+}
+
 /** The name of the app in front. */
 const front = () => { try { return /"([^"]+)"/.exec(run('/usr/bin/lsappinfo', ['info', run('/usr/bin/lsappinfo', ['front']).toString().trim()]).toString())?.[1] ?? '' } catch { return '' } }
 
@@ -113,11 +122,12 @@ export function makeRoom({ files = [], size = 'small', env: more = {}, from = nu
   return {
     room, vault, home,
     /** `flags`: Chromium's own switches, to try what one of them would change. */
-    async open(flags = []) {
+    async open(flags = [], timeout = 20_000) {
+      catchSecondErrors()
       const app = await _electron.launch({
         executablePath: starter,
         args: [appDir, '--no-sandbox', '--use-mock-keychain', '--mute-audio', '--disable-background-networking', '--disable-component-update', ...flags],
-        env, cwd: room, timeout: 20_000,
+        env, cwd: room, timeout,
       })
       started.add(app.process().pid)
       const log = []

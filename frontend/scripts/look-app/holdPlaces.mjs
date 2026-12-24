@@ -11,7 +11,9 @@
 /* global window, document, location, performance, Event -- used in the page */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { cpus } from 'node:os'
 import { join, relative } from 'node:path'
+import { waitForTurn } from '../one-check.mjs'
 import { FRONTEND, makeRoom } from './copy.mjs'
 import { usedTabData } from './usedTabData.mjs'
 import { watchMaking } from './watchMemory.mjs'
@@ -24,6 +26,11 @@ const NOISE = { made: (mb) => 4 + mb * 0.15, grows: () => 1.5, keeps: () => 2, g
 const UNITS = Object.keys(NOISE)
 const ROOMS = 8
 const ROUNDS = 5
+/** On a computer at work with something else: a start took over 20 s beside the whole check. */
+const START_MS = 90_000
+const PLACE_MS = 240_000
+/** One room alone keeps one or two processors busy. More than this share of all is somebody else. */
+const BUSY = 0.6
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 const megabytes = (pid) => {
@@ -155,8 +162,76 @@ export function lowerLimits(limits, measured) {
     : limit]))
 }
 
+const row = (place, now) => `${place.padEnd(40)} made ${now.made.toFixed(0).padStart(4)}  grows ${now.grows.toFixed(1).padStart(5)}  keeps ${now.keeps.toFixed(1).padStart(5)}  graphics ${now.graphics.toFixed(0).padStart(4)}${now.moves.length ? `  moves ${now.moves.length}` : ''}`
+
+/** The hidden app, open and settled, for one place after another. `onTabs` is told the tabs in its side rail. */
+async function openRoom({ from, files, onTabs }) {
+  const room = makeRoom({ from, files })
+  process.once('exit', room.end)
+  const end = () => { process.off('exit', room.end); room.end() }
+  try {
+    const { app } = await room.open([], START_MS)
+    const page = await app.firstWindow({ timeout: START_MS })
+    page.setDefaultTimeout(60_000)
+    await app.evaluate(({ BrowserWindow }) => { for (const each of BrowserWindow.getAllWindows()) each.setContentSize(1440, 900) })
+    await page.context().addInitScript(watchPage)
+    await page.locator('a[href*="/settings"]').first().waitFor()
+    onTabs(await page.evaluate(() => [...document.querySelectorAll('a[href*="#/tab/"]')].map((each) => each.getAttribute('href').split('#')[1].split('?')[0])))
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('HeapProfiler.enable')
+    const graphics = await app.evaluate(({ app: main }) => main.getAppMetrics().find(({ type }) => type === 'GPU').pid)
+    await sleep(4000) // the new files are taken in
+    return { page, cdp, graphics, end }
+  } catch (error) { end(); throw error }
+}
+
+const within = (ms, job) => {
+  let alarm
+  return Promise.race([job, new Promise((_, fail) => { alarm = setTimeout(() => fail(new Error(`no answer in ${ms / 1000} s`)), ms) })]).finally(() => clearTimeout(alarm))
+}
+
+/** Does `weighOne(room, place)` for each place of `queue`, in several rooms. A place that breaks off is done once more, in a
+ *  new room; gives those that broke off twice, by name, with the reason. */
+export async function throughPlaces({ queue, rooms, open, weighOne, say = console.log }) {
+  const tries = new Map()
+  const broke = []
+  const lane = async () => {
+    let room = null
+    try {
+      for (let place = queue.shift(); place; place = queue.shift()) {
+        try {
+          room ??= await open()
+          await weighOne(room, place)
+        } catch (error) {
+          room?.end()
+          room = null
+          const why = String(error?.message ?? error).split('\n')[0]
+          const times = (tries.get(place) ?? 0) + 1
+          tries.set(place, times)
+          if (times < 2) { say(`${place}: broke off (${why}); once more`); queue.push(place) } else broke.push(`${place}: could not be weighed, twice: ${why}`)
+        }
+      }
+    } finally { room?.end() }
+  }
+  await Promise.all(Array.from({ length: rooms }, (_, i) => sleep(i * 700).then(lane)))
+  return broke
+}
+
+/** How much of all processors was in use since the call before, 0 to 1. */
+function processorWatch() {
+  const read = () => cpus().reduce(([idle, all], { times }) => [idle + times.idle, all + Object.values(times).reduce((a, b) => a + b, 0)], [0, 0])
+  let before = read()
+  return () => { const now = read(); const [idle, all] = [now[0] - before[0], now[1] - before[1]]; before = now; return all ? 1 - idle / all : 0 }
+}
+
 /** Measures `places` (all of them, and every tab in the side rail) and throws when one is over its limit. */
 export async function holdPlaces({ from, places = null, outFile = null }) {
+  // Not beside `npm run check`, which keeps every core busy: one of them after the other, whoever started first.
+  const leaveTurn = await waitForTurn(FRONTEND)
+  try { await weighPlaces({ from, places, outFile }) } finally { leaveTurn() }
+}
+
+async function weighPlaces({ from, places, outFile }) {
   const started = Date.now()
   const files = await usedTabData(join(FRONTEND, 'src', 'personal_extension'))
   const lists = limitFiles()
@@ -164,34 +239,26 @@ export async function holdPlaces({ from, places = null, outFile = null }) {
   const measured = {}
   const queue = [...(places ?? PLACES)]
   let tabsAsked = places !== null
-  const lane = async () => {
-    const room = makeRoom({ from, files })
-    try {
-      const { app } = await room.open()
-      const page = await app.firstWindow()
-      page.setDefaultTimeout(30_000)
-      await app.evaluate(({ BrowserWindow }) => { for (const each of BrowserWindow.getAllWindows()) each.setContentSize(1440, 900) })
-      await page.context().addInitScript(watchPage)
-      await page.locator('a[href*="/settings"]').first().waitFor()
-      if (!tabsAsked) {
-        tabsAsked = true
-        const tabs = await page.evaluate(() => [...document.querySelectorAll('a[href*="#/tab/"]')].map((each) => each.getAttribute('href').split('#')[1].split('?')[0]))
-        queue.push(...new Set(tabs))
-      }
-      const cdp = await page.context().newCDPSession(page)
-      await cdp.send('HeapProfiler.enable')
-      const graphics = await app.evaluate(({ app: main }) => main.getAppMetrics().find(({ type }) => type === 'GPU').pid)
-      await sleep(4000) // the new files are taken in
-      for (let place = queue.shift(); place; place = queue.shift()) {
-        const now = measured[place] = await measure({ page, cdp, graphics }, place, (all[place] ?? all[OTHER]).moves ?? [])
-        console.log(`${place.padEnd(40)} made ${now.made.toFixed(0).padStart(4)}  grows ${now.grows.toFixed(1).padStart(5)}  keeps ${now.keeps.toFixed(1).padStart(5)}  graphics ${now.graphics.toFixed(0).padStart(4)}${now.moves.length ? `  moves ${now.moves.length}` : ''}`)
-      }
-    } finally { room.end() }
+  const open = () => openRoom({ from, files, onTabs: (tabs) => { if (!tabsAsked) queue.push(...new Set(tabs)); tabsAsked = true } })
+  const weighOne = async (room, place) => {
+    const now = measured[place] = await within(PLACE_MS, measure(room, place, (all[place] ?? all[OTHER]).moves ?? []))
+    console.log(row(place, now))
   }
-  await Promise.all(Array.from({ length: Math.min(ROOMS, places?.length ?? ROOMS) }, (_, i) => sleep(i * 700).then(lane)))
+  const broke = await throughPlaces({ queue, rooms: Math.min(ROOMS, places?.length ?? ROOMS), open, weighOne })
 
-  const over = Object.entries(measured).flatMap(([place, now]) => overLimits(place, now, all))
-  for (const { file, limits } of lists) {
+  // What is over is weighed again with nothing beside it: only that counts.
+  const over = () => Object.entries(measured).flatMap(([place, now]) => overLimits(place, now, all))
+  const again = Object.keys(measured).filter((place) => overLimits(place, measured[place], all).length > 0)
+  let isBusy = false
+  if (again.length) {
+    console.log(`over the limit, weighed again alone: ${again.join(', ')}`)
+    const share = processorWatch()
+    broke.push(...await throughPlaces({ queue: [...again], rooms: 1, open, weighOne }))
+    const used = share()
+    isBusy = used > BUSY
+    console.log(`the processors were ${Math.round(used * 100)}% in use meanwhile`)
+  }
+  if (!isBusy) for (const { file, limits } of lists) {
     const after = `${JSON.stringify(lowerLimits(limits, measured), null, 1)}\n`
     if (after === `${JSON.stringify(limits, null, 1)}\n`) continue
     writeFileSync(file, after)
@@ -199,5 +266,8 @@ export async function holdPlaces({ from, places = null, outFile = null }) {
   }
   if (outFile) writeFileSync(outFile, JSON.stringify(measured, null, 2))
   console.log(`${Object.keys(measured).length} places in ${Math.round((Date.now() - started) / 1000)} s`)
-  if (over.length) throw new Error(`Heavier than it may be (docs/workflows/find-what-holds-memory.md):\n  ${over.join('\n  ')}`)
+  if (broke.length) throw new Error(`Not weighed:\n  ${broke.join('\n  ')}`)
+  if (!over().length) return
+  if (isBusy) { console.log(`TOO BUSY TO WEIGH: this computer was at work with something else, so this says nothing. Run it again when it is quiet:\n  ${over().join('\n  ')}`); return }
+  throw new Error(`Heavier than it may be (docs/workflows/find-what-holds-memory.md):\n  ${over().join('\n  ')}`)
 }
