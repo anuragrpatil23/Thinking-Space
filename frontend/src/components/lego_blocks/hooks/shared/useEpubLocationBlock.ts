@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import type { EpubReadingPlaceBlock } from '@/components/lego_blocks/hooks/shared/useEpubReadingPositionBlock'
-import { epubSinglePageSideBlock, type EpubPageFlipRendererBlock } from '@/components/lego_blocks/units/epubPageFlipBlock'
+import type { EpubPageFlipRendererBlock } from '@/components/lego_blocks/units/epubPageFlipBlock'
+import { epubSinglePageSideBlock } from '@/components/lego_blocks/units/epubSpineBlock'
 import { readEpubReadingPositionBlock } from '@/services/lego_blocks/units/epubReaderBlock'
 import type { FoliateRelocateDetail, View } from '@/vendor/foliate-js/view.js'
 
