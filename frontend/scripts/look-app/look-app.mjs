@@ -8,6 +8,7 @@
 //   npm run look:app -- note quit        only these checks
 //   npm run look:app -- --out DIR        where the pictures go
 //   npm run look:app -- tab/<id>@Label   pictures of these pages instead (pages.mjs); --dark, --add-files FILE.json
+//   npm run look:app -- --packed X.app   a built app instead of the source, an Intel one too (docs/workflows/make-a-release.md)
 //   npm run look:app -- weigh            the app as a weak computer has it: start, typing, memory, idle (weigh.mjs)
 //
 // Nothing real is touched: sandbox.mjs is the walls, entry.cjs what stands in for the system. The
@@ -17,16 +18,19 @@ import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { buildApp, makeRoom } from './copy.mjs'
+import { buildApp, makeRoom, patience, usePacked } from './copy.mjs'
 import { pictureOf, shootPages } from './pages.mjs'
 import { addedFiles } from '../look/steps.mjs'
 import { weigh } from './weigh.mjs'
 
-const LIMIT_MS = 150_000
 const args = process.argv.slice(2)
 const option = (name) => { const at = args.indexOf(name); return at < 0 ? null : args.splice(at, 2)[1] }
 const keepPages = option('--pages') === 'kept'
 const out = resolve(option('--out') ?? join(tmpdir(), 'thinking-space-look-app'))
+const builtApp = option('--packed')
+if (builtApp) usePacked(resolve(builtApp))
+const slower = patience()
+const LIMIT_MS = 150_000 * slower
 if (args[0] === 'weigh') {
   const number = (name) => { const text = option(name); return text === null ? undefined : Number(text) }
   const asked = { throttle: number('--throttle'), disk: number('--disk'), program: number('--program'), rounds: number('--rounds'), places: option('--places')?.split(','), idleSeconds: number('--idle'), sessions: number('--sessions'), outFile: option('--out-file') ?? undefined, vault: option('--vault') ?? undefined }
@@ -49,7 +53,7 @@ const only = args.filter((each) => !pages.includes(each))
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 const fail = (message) => { throw new Error(message) }
 async function until(what, look, ms = 8000) {
-  const end = Date.now() + ms
+  const end = Date.now() + ms * slower
   for (;;) {
     const seen = await look()
     if (seen) return seen
@@ -76,7 +80,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { end(); pr
 async function open() {
   const { app, log } = await room.open()
   const page = await app.firstWindow()
-  page.setDefaultTimeout(8000)
+  page.setDefaultTimeout(8000 * slower)
   // The side rail is there once the app has its folder; before that it may ask for one.
   await page.locator('a[href*="/settings"]').first().waitFor()
   live = { app, page, log }
@@ -93,7 +97,7 @@ async function quit() {
   // Main holds a quit open for 0.4 s at most, for unsaved words. What comes after is Electron
   // waiting for this script's debugger to let go, which no person ever meets: not the app's time.
   await until('the app quitting', () => log.join('').includes('look-app: quitting'), 2000)
-  await Promise.race([gone, sleep(1500)])
+  await Promise.race([gone, sleep(1500 * slower)])
   room.killAll()
   live = null
 }

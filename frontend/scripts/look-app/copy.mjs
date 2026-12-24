@@ -3,7 +3,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { _electron } from 'playwright-core'
 import { proveWalls, sandboxProfile } from './sandbox.mjs'
 import { makeFixtureVault } from '../look/fixtureVault.mjs'
@@ -14,8 +14,48 @@ export const CACHE = join(FRONTEND, '.cache', 'look-app')
 const run = (file, args, options = {}) => execFileSync(file, args, { stdio: 'pipe', ...options })
 const clone = (from, to) => run('/bin/cp', ['-cR', from, to])
 
+/** `name`: Electron looks for its helpers by this name, and falls back to "Electron Helper", which only a bare Electron has. */
+function hideFromDock(bundle, name = 'Look') {
+  const plist = join(bundle, 'Contents', 'Info.plist')
+  for (const [key, type, value] of [['LSUIElement', '-bool', 'YES'], ['CFBundleIdentifier', '-string', 'local.thinking-space.look-app'], ['CFBundleName', '-string', name], ['CFBundleDisplayName', '-string', name]]) run('/usr/bin/plutil', ['-replace', key, type, value, plist])
+  spawnSync('/usr/bin/plutil', ['-remove', 'CFBundleURLTypes', plist])
+  spawnSync('/usr/bin/plutil', ['-remove', 'CFBundleDocumentTypes', plist])
+  run('/usr/bin/codesign', ['--force', '--sign', '-', bundle])
+}
+
+/** A built app to try instead of the source (`--packed`): its own Electron, for the processor it was built for, and the
+ *  code packed in it. Nothing of it is changed: this works on a copy. */
+let packed = null
+export const usePacked = (app) => { packed = realpathSync(app) }
+/** How much longer everything may take: an Intel app on Apple Silicon is translated as it runs (Rosetta). Else 1. */
+export function patience() {
+  if (!packed) return 1
+  const archs = run('/usr/bin/lipo', ['-archs', packedCopy().binary]).toString().split(/\s+/)
+  return archs.includes(process.arch === 'x64' ? 'x86_64' : process.arch) ? 1 : 4
+}
+
+/** The built app's bundle, made to open a folder as Electron does: its packed code out, Electron's own opener in. */
+function packedCopy() {
+  const bundle = join(CACHE, 'Look-packed.app')
+  const inside = join(bundle, 'Contents', 'Resources')
+  if (!packedCopy.isMade) {
+    mkdirSync(CACHE, { recursive: true })
+    for (const old of [bundle, join(CACHE, 'packed')]) rmSync(old, { recursive: true, force: true })
+    run('/bin/cp', ['-R', packed, bundle])
+    const load = createRequire(createRequire(join(ELECTRON, 'package.json')).resolve('app-builder-lib'))
+    load('@electron/asar').extractAll(join(inside, 'app.asar'), join(CACHE, 'packed'))
+    for (const name of ['app.asar', 'app.asar.unpacked']) rmSync(join(inside, name), { recursive: true, force: true })
+    cpSync(join(realpathSync(join(ELECTRON, 'node_modules', 'electron', 'dist')), 'Electron.app/Contents/Resources/default_app.asar'), join(inside, 'default_app.asar'))
+    hideFromDock(bundle, basename(packed, '.app'))
+    packedCopy.isMade = true
+  }
+  const name = run('/usr/bin/plutil', ['-extract', 'CFBundleExecutable', 'raw', join(bundle, 'Contents', 'Info.plist')]).toString().trim()
+  return { bundle, binary: join(bundle, 'Contents', 'MacOS', name) }
+}
+
 /** Electron, copied once per version and told it is no app of the Dock. node_modules is never touched. */
 export function electronCopy() {
+  if (packed) return packedCopy()
   const dist = realpathSync(join(ELECTRON, 'node_modules', 'electron', 'dist'))
   const version = readFileSync(join(dist, 'version'), 'utf8').trim()
   const bundle = join(CACHE, `Look-${version}.app`)
@@ -24,17 +64,14 @@ export function electronCopy() {
   mkdirSync(CACHE, { recursive: true })
   const half = `${bundle}.${process.pid}`
   clone(join(dist, 'Electron.app'), half)
-  const plist = join(half, 'Contents', 'Info.plist')
-  for (const [key, type, value] of [['LSUIElement', '-bool', 'YES'], ['CFBundleIdentifier', '-string', 'local.thinking-space.look-app'], ['CFBundleName', '-string', 'Look'], ['CFBundleDisplayName', '-string', 'Look']]) run('/usr/bin/plutil', ['-replace', key, type, value, plist])
-  spawnSync('/usr/bin/plutil', ['-remove', 'CFBundleURLTypes', plist])
-  spawnSync('/usr/bin/plutil', ['-remove', 'CFBundleDocumentTypes', plist])
-  run('/usr/bin/codesign', ['--force', '--sign', '-', half])
+  hideFromDock(half)
   renameSync(half, bundle)
   return { bundle, binary }
 }
 
 /** Main and preload as they are now, and the pages unless `--pages kept` says the last ones will do. */
 export function buildApp({ keepPages }) {
+  if (packed) return
   const started = Date.now()
   mkdirSync(CACHE, { recursive: true })
   rmSync(join(CACHE, 'build'), { recursive: true, force: true })
@@ -66,6 +103,7 @@ function placeOf(from) {
  *  `from`: a folder `keep` filled, to start where that room ended instead of with a bare vault. */
 export function makeRoom({ files = [], size = 'small', env: more = {}, from = null } = {}) {
   const { bundle, binary } = electronCopy()
+  if (packed) console.log(`the built app: ${packed} (${run('/usr/bin/lipo', ['-archs', binary]).toString().trim()})`)
   const room = placeOf(from)
   chmodSync(room, 0o700)
   const home = join(room, 'home')
@@ -76,13 +114,15 @@ export function makeRoom({ files = [], size = 'small', env: more = {}, from = nu
   const { version } = JSON.parse(readFileSync(join(ELECTRON, 'package.json'), 'utf8'))
   writeFileSync(join(appDir, 'package.json'), JSON.stringify({ name: 'thinking-space', version, main: 'entry.cjs' }))
   cpSync(join(FRONTEND, 'scripts', 'look-app', 'entry.cjs'), join(appDir, 'entry.cjs'))
-  clone(join(CACHE, 'build'), join(appDir, 'build'))
-  clone(join(CACHE, 'pages'), join(appDir, 'app'))
-  clone(join(ELECTRON, 'assets'), join(appDir, 'assets'))
+  if (!packed) {
+    clone(join(CACHE, 'build'), join(appDir, 'build'))
+    clone(join(CACHE, 'pages'), join(appDir, 'app'))
+    clone(join(ELECTRON, 'assets'), join(appDir, 'assets'))
+  } else for (const name of ['build', 'app', 'assets', 'node_modules']) clone(join(CACHE, 'packed', name), join(appDir, name))
   // Where main looks for the scheduler and the command line tool it installs (into the room's home).
   clone(join(ELECTRON, 'resources'), join(appDir, 'resources'))
   const modules = realpathSync(join(ELECTRON, 'node_modules'))
-  symlinkSync(modules, join(appDir, 'node_modules'))
+  if (!packed) symlinkSync(modules, join(appDir, 'node_modules'))
   if (from) {
     // What an earlier room left: files keep their times, so the app finds its index in step.
     run('/bin/cp', ['-cRp', `${join(from, 'home')}/.`, home])
@@ -117,7 +157,7 @@ export function makeRoom({ files = [], size = 'small', env: more = {}, from = nu
       const app = await _electron.launch({
         executablePath: starter,
         args: [appDir, '--no-sandbox', '--use-mock-keychain', '--mute-audio', '--disable-background-networking', '--disable-component-update', ...flags],
-        env, cwd: room, timeout: 20_000,
+        env, cwd: room, timeout: 20_000 * patience(),
       })
       started.add(app.process().pid)
       const log = []
