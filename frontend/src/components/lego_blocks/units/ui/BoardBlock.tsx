@@ -18,7 +18,8 @@ export interface BoardColumnBlock {
  * so nothing depends on dragging.
  *
  * The board does not keep the order within a column: cards show in the order
- * given. Use it for three to five stages; more will not fit a screen.
+ * given. Use it for three to five stages; more will not fit a screen. A column is
+ * 272 px, and narrows to 192 before the board scrolls sideways.
  */
 export function BoardBlock<T>({
   columns,
@@ -73,7 +74,7 @@ export function BoardBlock<T>({
             }}
             className={cn(
               'flex flex-col gap-2 rounded-panel bg-border/50 p-2 transition-colors',
-              isPhone ? 'w-full' : 'w-[272px] shrink-0',
+              isPhone ? 'w-full' : 'min-w-48 shrink grow-0 basis-[272px]',
               over === column.id && 'bg-muted-foreground/25',
             )}
           >

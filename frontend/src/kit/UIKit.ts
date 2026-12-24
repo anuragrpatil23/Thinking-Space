@@ -136,6 +136,7 @@ export {
   formatTabTimeBlock,
   formatTabHourBlock,
   formatTabDayFromNowBlock,
+  formatTabDayInSentenceBlock,
   formatTabTimeAgoBlock,
   formatTabDurationBlock,
   formatTabNumberBlock,

@@ -5,9 +5,11 @@ import { setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatB
 import {
   formatTabCountBlock,
   formatTabDayFromNowBlock,
+  formatTabDayInSentenceBlock,
   formatTabDayTimeBlock,
   formatTabFullTimeBlock,
   formatTabHourBlock,
+  formatTabMoneyBlock,
   formatTabNumberBlock,
   formatTabTimeAgoBlock,
   formatTabTimeBlock,
@@ -33,6 +35,7 @@ describe('tab formatting', () => {
     expect(formatTabDayFromNowBlock('2026-12-13', now)).toBe('in 3 days')
     expect(formatTabDayFromNowBlock('2026-12-04', now)).toBe('6 days ago')
     expect(formatTabDayFromNowBlock(null, now)).toBe('')
+    expect(['2026-12-10', '2026-12-09', '2026-12-13', '2026-10-02'].map(day => formatTabDayInSentenceBlock(day, now))).toEqual(['today', 'yesterday', 'in 3 days', 'Oct 2'])
   })
 
   it('says how long ago a time was', () => {
@@ -47,6 +50,9 @@ describe('tab formatting', () => {
 
   it('writes nothing as a dash and keeps decimals even when asked', () => {
     expect(formatTabNumberBlock(null)).toBe('—')
+    expect(formatTabMoneyBlock(1050, 'USD')).toBe('$1,050.00')
+    expect(formatTabMoneyBlock(1050, 'EUR', 0)).toBe('€1,050')
+    expect(formatTabMoneyBlock(1050, 'JPY')).toBe('¥1,050')
     expect(formatTabNumberBlock(Number.NaN)).toBe('—')
     expect(formatTabNumberBlock(72, 1, 1)).toMatch(/^72[.,]0$/)
     expect(formatTabCountBlock(1, 'book')).toBe('1 book')

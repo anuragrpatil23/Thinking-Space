@@ -57,7 +57,7 @@ Every page is a `TabPageBlock`: a title, one line under it, and then, top to bot
 | `description` | What the page is for, in one plain line ("Every book, and where each one stands."). For a thing, its most identifying detail (the author, the room). |
 | `meta` | One small fact on the right: how many, how fresh ("11 books", "Watered 2 days ago"). |
 | `actions` | Everything the page can do. The everyday verb is the one `primary`. |
-| `aside` | The page's answer in a few numbers: one or two `SummaryPanelBlock`s. On a thing's page, the facts about it. |
+| `aside` | The page's answer in a few numbers: one or two `SummaryPanelBlock`s. On a thing's page, the facts about it. On a phone and in a narrow window it comes before the content; what must stand above it there is the page's `lead`. |
 | the content | Most important first. Pick from the table below. |
 
 How the things are shown, on a view's page. Take the first row that fits:
@@ -118,44 +118,25 @@ Hand the whole list to `actions`. The kit decides what shows as a button and wha
 
 ## 7. Build it
 
-Copy the nearest starter ([STARTERS.md](STARTERS.md)), rename, then change it. Every piece comes from [KIT.md](KIT.md).
+[FIRST-TAB.md](FIRST-TAB.md) has the steps. How a tab is divided:
 
 - One `TabWorkspaceBlock`, in the `…TabOrch.tsx` file, which holds the data hook, what is selected, and any add/edit panel. Nothing else.
 - Each view and the thing's page is its own `…PageBlock.tsx`, each one `TabPageBlock`.
 - Wrap whatever shows loaded data in `DataStateBlock`: loading, empty, failed and unreadable files in one go.
-- No backgrounds, borders, shadows or colours of your own. Anything that needs a surface goes on a `WorkspacePanelBlock`. `npm run tabs:check` fails on hand-built panels.
+- No backgrounds, borders, shadows or colours of your own. Anything that needs a surface goes on a `WorkspacePanelBlock`.
 
 ## 8. Look at it
 
-Run the dev server, open the tab from the side rail, take a screenshot, and go down this list. Fix and look again, up to three rounds. If something still fails after three, say which and why.
+Go down the list in [FIRST-TAB.md](FIRST-TAB.md), "What must be true", against pictures of the tab, empty and with five or more realistic things. Then, where they apply:
 
-With no data:
-
-- [ ] The tab has its own icon in the rail, and its name in the top bar.
-- [ ] The first view explains itself: title, a line of description, an empty state with one button.
-- [ ] That button and the page's primary action do the same thing.
-
-Add five or more realistic things (real names, varied dates; not "test 1"), then:
-
-- [ ] The sidebar lists the views, then the things in groups with counts. Selecting a thing opens its page and highlights it.
-- [ ] The first view answers its question without scrolling: the summary column says it in numbers.
-- [ ] The everyday verb is reachable in one click or none.
-- [ ] No page has more than one filled (primary) button, and it is the everyday verb. A page where each row has that verb has none. On an empty page "Add …" is filled twice, above and in the middle: it is one action.
-- [ ] Nothing shows a raw stored value: no `2026-12-10`, no `to-read`, no `null`, no `undefined`.
+- [ ] The filled button is the everyday verb. A page where each row has that verb has none. On an empty page "Add …" is filled twice, above and in the middle: it is one action.
 - [ ] Numbers in a column line up on the right with the same decimals.
 - [ ] Every row, card and mark that looks clickable is, and goes to the same page for the same thing.
-- [ ] Something missing is said in words, not left blank.
 - [ ] Removing or setting aside shows a notice with Undo, and Undo brings it back.
 - [ ] If there is a canvas board: it moves and zooms, the small map shows where you are, a box's title selects it, and the inspector opens beside the board without covering it.
-- [ ] Selected things are the raised surface the kit gives them; the only solid block of colour is the primary button.
-- [ ] Put it beside a starter: same sidebar, same title size, same panels, same margins. If it differs, something was built by hand.
-
-Then the edges:
-
+- [ ] Beside a starter: same sidebar, same title size, same panels, same margins. If it differs, something was built by hand.
 - [ ] A long name (60 characters) does not break the sidebar or the title.
-- [ ] Fold the sidebar with the top bar's button: the page takes the width and nothing overlaps.
-- [ ] Narrow the window (about 900 px): the summary column moves above the content; tables keep their main columns.
-- [ ] Switch the app to dark mode: nothing is unreadable, no white boxes.
+- [ ] With the sidebar folded, and in a window of 900 px (`--width 900`), nothing overlaps; tables keep their main columns.
 - [ ] If a reference was given: the things, their fields and the everyday verb match it. Its look is not supposed to match.
 
 ## 9. Things that are always wrong

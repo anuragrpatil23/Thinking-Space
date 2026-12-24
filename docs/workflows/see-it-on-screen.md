@@ -49,7 +49,7 @@ app out as the iPhone app does: list/detail pages, large titles, no web top bar.
 areas (59 top, 34 bottom). The native dock, the top veil and the keyboard are not drawn, so judge those
 on a phone. `--samples` turns on the example tabs (`tab/example-interviews` and the rest), which every
 build hides until someone tries one in Settings; `--references` those and the tabs to copy from
-(`tab/starter-plants`). `--add-files FILE.json` adds made-up files (`{ "path": "text" }`, or `{ "path": { "base64": "…" } }` for a PDF) on top of the fixture,
+(`tab/starter-plants`). `--add-files FILE.json` adds made-up files (`{ "path": "text" }`, or `{ "path": { "base64": "…" } }` for a PDF or a photo) on top of the fixture,
 such as a private tab's folder, which the public fixture must not name.
 
 Options: `--vault small|full|big` (`big` adds folders of 500, 2,000 and 5,000 notes), `--dark`, `--phone`,
@@ -70,9 +70,9 @@ A page is its address, then steps after `@`, in both tools: `tab/choir@Songs@Add
 
 | Step | Does |
 |---|---|
-| `Songs`, `Edit file`, `Every shape.md` | clicks what reads exactly that: a button or a field by its name (an icon's too), then a row, tab or link, then any other text. So `Songs` is the sidebar's row, not a heading that says the same |
+| `Songs`, `Edit file`, `Every shape.md` | clicks what reads exactly that: a button or a field by its name (an icon's too), then a row, tab or link, then any other text; in the open dialog, panel or menu first, then behind it. So `Songs` is the sidebar's row, not a heading that says the same |
 | `drop:made-up` | gives the page a file, or every file in a folder, as if dropped or chosen: to the last place for files on screen |
-| `type:some words` | types into the field that has the focus |
+| `type:some words` | types into the field that has the focus, or the open dialog's first when none in it has |
 | `see:7 meter readings` | waits up to 30 seconds until the words are there; the page fails when they never come |
 | `hold:Garden plan.md`, `hold:200,460` | holds a finger on that text or place, for a menu (`look` only) |
 
@@ -107,7 +107,7 @@ npm run look:app -- weigh rest --sessions 30   # what it does while nobody touch
 It starts the real main process and preload with the built pages, on a made-up vault, and shows
 nothing: no Dock icon, no window, no sound. The checks: `opens`, `note` (save, quit, open again),
 `window` (a second one), `web` (a web card, an HTML drawing), `refuses` (a path outside the vault,
-another site in the app's window, another site on the bridge), `pdf`, `settings`, `problems` (the error
+another site in the app's window, another site on the bridge), `engine` (what an engine may do with a file in the vault), `pdf`, `settings`, `problems` (the error
 log, a killed page, a killed app), `quit` (in the middle of typing). It ends every process it started, also when a check fails, and stops 150
 seconds after the build. It is not part of `npm run check`. To check something new,
 add a function to `checks` in `frontend/scripts/look-app/look-app.mjs`.

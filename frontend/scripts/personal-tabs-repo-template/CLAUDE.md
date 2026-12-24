@@ -8,7 +8,7 @@ tabs for Thinking Space. It sits inside the app's source at
 
 | You are asked to… | Do |
 |---|---|
-| build a new tab, or change one | follow the app's guide, step by step: `.claude/skills/build-personal-tab/SKILL.md` (from the app's folder) |
+| build a new tab, or change one | follow the app's guide, step by step: `docs/personal-tabs/FIRST-TAB.md` (from the app's folder) |
 | do a job this person asks for again and again | look in [docs/workflows/README.md](docs/workflows/README.md) first |
 | understand why a tab is shaped the way it is | [docs/reference/README.md](docs/reference/README.md) |
 | know what was decided before | [docs/history/README.md](docs/history/README.md) |

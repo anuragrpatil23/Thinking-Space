@@ -19,10 +19,11 @@ they choose. Do not pass a locale of your own; a format the region does not give
 | `formatTabHourBlock` | An hour under a chart: "9p", or "21" where the region counts to 24 |
 | `appLocaleBlock` | The region in Settings, for a date no formatter here writes: `date.toLocaleString(appLocaleBlock(), { weekday: 'long', hour: 'numeric' })` |
 | `formatTabDayFromNowBlock` | "Today", "Yesterday", "in 3 days", then the day |
+| `formatTabDayInSentenceBlock` | the same after other words: "Watered yesterday", "Watered Dec 10" |
 | `formatTabTimeAgoBlock` | "just now", "12 min ago", "3 h ago" (for `created` / `updated`) |
 | `formatTabDurationBlock` | how long something took, from milliseconds: "45m", "2h 15m" |
 | `formatTabNumberBlock` | "1,240.5"; `(value, 1, 1)` keeps one decimal so a column lines up |
-| `formatTabMoneyBlock` | "$1,240.50" |
+| `formatTabMoneyBlock` | "$1,240.50"; `(1050, 'EUR')` → "€1,050.00", `(1050, 'EUR', 0)` → "€1,050". Dollars unless told: which currency is the person's is a setting of the tab |
 | `formatTabPercentBlock` | 0.42 → "42%" |
 | `formatTabCountBlock` | "1 book", "3 books" |
 | `toTabDayBlock` | Today (or a `Date`) as the `YYYY-MM-DD` a `date` field stores |

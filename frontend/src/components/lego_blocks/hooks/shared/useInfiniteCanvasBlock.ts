@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-
-export interface CanvasTransform {
-  x: number
-  y: number
-  scale: number
-}
+import { useCanvasPointersBlock } from '@/components/lego_blocks/hooks/shared/useCanvasPointersBlock'
+import { useCanvasViewportBlock } from '@/components/lego_blocks/hooks/shared/useCanvasViewportBlock'
+import { useCanvasWheelBlock } from '@/components/lego_blocks/hooks/shared/useCanvasWheelBlock'
+import { keptInReachBlock, zoomedAroundBlock, type CanvasViewBlock, type PointBlock } from '@/components/lego_blocks/units/canvasViewBlock'
 
 export type CanvasEdge = 'top' | 'right' | 'bottom' | 'left'
 
@@ -38,7 +36,7 @@ export interface UseInfiniteCanvasOptions {
 }
 
 export interface UseInfiniteCanvasResult {
-  transform: CanvasTransform
+  transform: CanvasViewBlock
   containerRef: React.RefObject<HTMLDivElement>
   resetZoom: () => void
   /** Multiply the current scale by `factor`, anchored at the viewport centre
@@ -68,7 +66,7 @@ export function useInfiniteCanvasBlock(
   const clampMinScaleToFit = opts.clampMinScaleToFit ?? false
 
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const [transform, setTransform] = useState<CanvasTransform>(() => ({
+  const [transform, setTransform] = useState<CanvasViewBlock>(() => ({
     x: -worldWidth / 2 + (typeof window !== 'undefined' ? window.innerWidth / 2 : 0),
     y: -worldHeight / 2 + (typeof window !== 'undefined' ? window.innerHeight / 2 : 0),
     scale: initialScale,
@@ -80,15 +78,7 @@ export function useInfiniteCanvasBlock(
   const onEdgeHitRef = useRef(opts.onEdgeHit)
   onEdgeHitRef.current = opts.onEdgeHit
 
-  // Cached container rect + viewport size. Reading getBoundingClientRect /
-  // clientWidth on every wheel event forces a synchronous layout flush, which
-  // murders pan/zoom smoothness at trackpad's 120Hz event rate. We update
-  // this cache only on mount and resize via ResizeObserver.
-  // The ref holds left/top for hit-testing in wheel handler (no re-render
-  // needed); state holds width/height so consumers can use them in render
-  // without re-querying the DOM.
-  const viewportRef = useRef({ left: 0, top: 0, width: 0, height: 0 })
-  const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 })
+  const { viewportRef, viewportSize } = useCanvasViewportBlock(containerRef)
 
   // When clampMinScaleToFit is on, the floor for zoom-out is the scale at
   // which the entire world fits inside the current viewport — keeps the user
@@ -101,65 +91,10 @@ export function useInfiniteCanvasBlock(
     return Math.max(baseMinScale, fitScale)
   })()
 
-  useEffect(() => {
-    const el = containerRef.current
-    if (!el) return
-    // Block iOS Safari's native two-finger scroll / pinch-zoom on the canvas
-    // so our pointer-based pan + pinch get the gesture instead. `touch-action:
-    // none` opts the whole subtree out of browser-default touch gestures —
-    // children (tiles, buttons, scrollers) can opt back in with their own
-    // touch-action where needed.
-    el.style.touchAction = 'none'
-    const measure = () => {
-      const r = el.getBoundingClientRect()
-      viewportRef.current = { left: r.left, top: r.top, width: r.width, height: r.height }
-      setViewportSize(prev =>
-        prev.width === r.width && prev.height === r.height ? prev : { width: r.width, height: r.height },
-      )
-    }
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    window.addEventListener('resize', measure)
-    window.addEventListener('scroll', measure, true)
-    return () => {
-      ro.disconnect()
-      window.removeEventListener('resize', measure)
-      window.removeEventListener('scroll', measure, true)
-    }
-  }, [])
-
-  // Clamp the pan so panning can't run off into infinity. Two modes:
-  //   - Default (Home): allow half a viewport of overscroll past each edge.
-  //     A whole viewport left a screen of empty sky around the board when
-  //     zoomed out; half still lets a tile at the edge be pulled to the middle.
-  //   - clampMinScaleToFit (F9): tight clamp — the board edges meet the
-  //     viewport edges, never crossing them. Combined with the fit floor on
-  //     `minScale` above, this guarantees the board always fills the viewport
-  //     and you can never see "sky" outside it.
-  // Reads cached viewport dims — does NOT force layout.
+  // Reads the cached size of the screen: does not make the page lay itself out.
   const clampTransform = useCallback(
-    (t: CanvasTransform): CanvasTransform => {
-      const { width: viewW, height: viewH } = viewportRef.current
-      const boardW = worldWidth * t.scale
-      const boardH = worldHeight * t.scale
-      let x: number
-      let y: number
-      if (clampMinScaleToFit) {
-        const minX = viewW - boardW
-        const minY = viewH - boardH
-        // When the board is smaller than the viewport on an axis (shouldn't
-        // happen with the fit-floor on minScale, but guard anyway), pin the
-        // board centered instead of pinning to the left edge.
-        x = boardW <= viewW ? (viewW - boardW) / 2 : Math.min(0, Math.max(minX, t.x))
-        y = boardH <= viewH ? (viewH - boardH) / 2 : Math.min(0, Math.max(minY, t.y))
-      } else {
-        x = Math.min(viewW / 2, Math.max(viewW / 2 - boardW, t.x))
-        y = Math.min(viewH / 2, Math.max(viewH / 2 - boardH, t.y))
-      }
-      return { ...t, x, y }
-    },
-    [worldWidth, worldHeight, clampMinScaleToFit],
+    (t: CanvasViewBlock) => keptInReachBlock(t, viewportRef.current, { width: worldWidth, height: worldHeight }, clampMinScaleToFit),
+    [viewportRef, worldWidth, worldHeight, clampMinScaleToFit],
   )
 
   // When the effective min scale rises (e.g. viewport just laid out, or the
@@ -168,14 +103,7 @@ export function useInfiniteCanvasBlock(
   useEffect(() => {
     setTransform(prev => {
       if (prev.scale >= minScale) return prev
-      const factor = minScale / prev.scale
-      const cx = viewportSize.width / 2
-      const cy = viewportSize.height / 2
-      return clampTransform({
-        scale: minScale,
-        x: cx - (cx - prev.x) * factor,
-        y: cy - (cy - prev.y) * factor,
-      })
+      return clampTransform(zoomedAroundBlock(prev, minScale, viewportSize.width / 2, viewportSize.height / 2))
     })
   }, [minScale, viewportSize.width, viewportSize.height, clampTransform])
 
@@ -198,217 +126,28 @@ export function useInfiniteCanvasBlock(
     initialFocusAppliedRef.current = true
   }, [viewportSize, initialFocusOpt, worldWidth, worldHeight, minScale, maxScale, clampTransform])
 
-  const handleWheel = useCallback(
-    (e: WheelEvent) => {
-      // An overlay that scrolls on its own (a dialog's folder list) opts out
-      // with `data-canvas-own-scroll`. A React onWheel stopPropagation cannot
-      // do it: this native listener runs first and has already cancelled the
-      // scroll by the time React sees the event.
-      if (e.target instanceof Element && e.target.closest('[data-canvas-own-scroll]')) {
-        // A pinch over it zooms nothing, not the whole page.
-        if (e.ctrlKey || e.metaKey) e.preventDefault()
-        return
-      }
-      e.preventDefault()
-      const v = viewportRef.current
-      if (v.width === 0) return
-      const cx = e.clientX - v.left
-      const cy = e.clientY - v.top
-      const prev = transformRef.current
+  /** Move it to where a hand wants it, as far as it may go, and say which edge stopped it. */
+  const moveTo = useCallback((wanted: CanvasViewBlock) => {
+    const kept = clampTransform(wanted)
+    setTransform(kept)
+    const onEdgeHit = onEdgeHitRef.current
+    if (!onEdgeHit) return
+    // Further right than wanted: the hand had pulled it past the board's right edge. The other three alike.
+    if (kept.x > wanted.x) onEdgeHit('right')
+    else if (kept.x < wanted.x) onEdgeHit('left')
+    if (kept.y > wanted.y) onEdgeHit('bottom')
+    else if (kept.y < wanted.y) onEdgeHit('top')
+  }, [clampTransform])
 
-      if (e.ctrlKey || e.metaKey) {
-        const factor = Math.exp(-e.deltaY * 0.01)
-        const newScale = Math.min(maxScale, Math.max(minScale, prev.scale * factor))
-        const realFactor = newScale / prev.scale
-        setTransform(clampTransform({
-          scale: newScale,
-          x: cx - (cx - prev.x) * realFactor,
-          y: cy - (cy - prev.y) * realFactor,
-        }))
-      } else {
-        const desired = {
-          ...prev,
-          x: prev.x - e.deltaX,
-          y: prev.y - e.deltaY,
-        }
-        const clamped = clampTransform(desired)
-        setTransform(clamped)
-        const cb = onEdgeHitRef.current
-        if (cb) {
-          // Detect which edge the clamp truncated against. clamped.x > desired.x
-          // means the clamp lifted x back up — desired had pushed below the lower
-          // bound (-boardW), i.e. the user tried to pan further right than the
-          // board's right edge. Symmetric for the other three.
-          if (clamped.x > desired.x) cb('right')
-          else if (clamped.x < desired.x) cb('left')
-          if (clamped.y > desired.y) cb('bottom')
-          else if (clamped.y < desired.y) cb('top')
-        }
-      }
-    },
-    [maxScale, minScale, clampTransform],
-  )
+  /** Zoom `from` around a point of the screen, within the limits, and move it by `moved` with it. */
+  const zoomTo = useCallback((from: CanvasViewBlock, scale: number, around: PointBlock, moved: PointBlock = { x: 0, y: 0 }) => {
+    const zoomed = zoomedAroundBlock(from, Math.min(maxScale, Math.max(minScale, scale)), around.x, around.y)
+    setTransform(clampTransform({ ...zoomed, x: zoomed.x + moved.x, y: zoomed.y + moved.y }))
+  }, [minScale, maxScale, clampTransform])
 
-  useEffect(() => {
-    const el = containerRef.current
-    if (!el) return
-    el.addEventListener('wheel', handleWheel, { passive: false })
-    return () => el.removeEventListener('wheel', handleWheel)
-  }, [handleWheel])
-
-  // Multi-pointer gesture state. One pointer = pan; two pointers = pinch
-  // (zoom around the midpoint while panning by the midpoint delta). Touch +
-  // mouse + pen all unify under PointerEvent so we don't have to maintain
-  // separate iOS / Android / desktop paths.
-  useEffect(() => {
-    const el = containerRef.current
-    if (!el) return
-
-    const pointers = new Map<number, { x: number; y: number }>()
-    let mode: 'idle' | 'pan-pending' | 'pan' | 'pinch' = 'idle'
-    let panStart = { x: 0, y: 0 }
-    let panStartTransform: CanvasTransform = transformRef.current
-    let pinchStartDist = 0
-    let pinchStartMid = { x: 0, y: 0 }
-    let pinchStartTransform: CanvasTransform = transformRef.current
-
-    const midOf = (pts: Array<{ x: number; y: number }>) => ({
-      x: (pts[0].x + pts[1].x) / 2,
-      y: (pts[0].y + pts[1].y) / 2,
-    })
-    const distOf = (pts: Array<{ x: number; y: number }>) => {
-      const dx = pts[0].x - pts[1].x
-      const dy = pts[0].y - pts[1].y
-      return Math.hypot(dx, dy)
-    }
-    const viewportLocal = (x: number, y: number) => {
-      const v = viewportRef.current
-      return { x: x - v.left, y: y - v.top }
-    }
-
-    const startPinch = () => {
-      const pts = [...pointers.values()]
-      if (pts.length < 2) return
-      pinchStartDist = distOf(pts) || 1
-      pinchStartMid = viewportLocal(midOf(pts).x, midOf(pts).y)
-      pinchStartTransform = transformRef.current
-      mode = 'pinch'
-    }
-
-    const onDown = (e: PointerEvent) => {
-      const target = e.target as HTMLElement | null
-      if (!target?.closest('[data-canvas-backdrop="true"]')) return
-      if (
-        target.closest(
-          '[data-canvas-tile="true"], [data-canvas-anchor-element="true"], button, input, textarea, select, [contenteditable="true"]',
-        )
-      ) {
-        return
-      }
-      const isTouch = e.pointerType === 'touch'
-      // Mouse / pen still pans with a single button press — that's the
-      // ergonomic desktop pattern. Touch requires TWO fingers for any canvas
-      // gesture (pan + pinch), so a single tap can scroll a tile or open
-      // something without accidentally dragging the world. Tracking starts on
-      // the second touch finger; the first one only registers as "fingers
-      // down: 1" without entering pan mode.
-      if (e.pointerType === 'mouse' && e.button !== 0) return
-
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
-
-      if (!isTouch && pointers.size === 1) {
-        // Don't capture or preventDefault yet: doing so on pointerdown
-        // retargets the eventual click/dblclick to the container, which
-        // silently kills the backdrop's double-click-to-create-post-it and
-        // mousedown-to-unfocus handlers. Pan only begins (and captures the
-        // pointer) once the mouse actually moves past a small threshold.
-        panStart = { x: e.clientX, y: e.clientY }
-        panStartTransform = transformRef.current
-        mode = 'pan-pending'
-      } else if (isTouch && pointers.size === 2) {
-        for (const id of pointers.keys()) {
-          try { el.setPointerCapture(id) } catch { /* not supported */ }
-        }
-        e.preventDefault()
-        // Two-finger gesture combines pan (midpoint translation) + pinch
-        // (distance ratio → scale). Single mode handles both.
-        startPinch()
-      }
-    }
-
-    const onMove = (e: PointerEvent) => {
-      if (!pointers.has(e.pointerId)) return
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
-
-      if (mode === 'pan-pending' && pointers.size === 1) {
-        const moved = Math.hypot(e.clientX - panStart.x, e.clientY - panStart.y)
-        if (moved < 4) return
-        try { el.setPointerCapture(e.pointerId) } catch { /* not supported */ }
-        mode = 'pan'
-      }
-
-      if (mode === 'pan' && pointers.size === 1) {
-        e.preventDefault()
-        const desired = {
-          ...panStartTransform,
-          x: panStartTransform.x + e.clientX - panStart.x,
-          y: panStartTransform.y + e.clientY - panStart.y,
-        }
-        const clamped = clampTransform(desired)
-        setTransform(clamped)
-        const cb = onEdgeHitRef.current
-        if (cb) {
-          if (clamped.x > desired.x) cb('right')
-          else if (clamped.x < desired.x) cb('left')
-          if (clamped.y > desired.y) cb('bottom')
-          else if (clamped.y < desired.y) cb('top')
-        }
-      } else if (mode === 'pinch' && pointers.size >= 2) {
-        e.preventDefault()
-        const pts = [...pointers.values()].slice(0, 2)
-        const newDist = distOf(pts) || 1
-        const newMidGlobal = midOf(pts)
-        const newMid = viewportLocal(newMidGlobal.x, newMidGlobal.y)
-        const ratio = newDist / pinchStartDist
-        const targetScale = Math.min(maxScale, Math.max(minScale, pinchStartTransform.scale * ratio))
-        const realFactor = targetScale / pinchStartTransform.scale
-        // Zoom anchored at the original midpoint (in viewport coords) PLUS pan
-        // by however far the midpoint itself has moved across the screen.
-        const x = pinchStartMid.x - (pinchStartMid.x - pinchStartTransform.x) * realFactor + (newMid.x - pinchStartMid.x)
-        const y = pinchStartMid.y - (pinchStartMid.y - pinchStartTransform.y) * realFactor + (newMid.y - pinchStartMid.y)
-        setTransform(clampTransform({ x, y, scale: targetScale }))
-      }
-    }
-
-    const onUp = (e: PointerEvent) => {
-      if (!pointers.has(e.pointerId)) return
-      const wasTouch = e.pointerType === 'touch'
-      pointers.delete(e.pointerId)
-      try { el.releasePointerCapture(e.pointerId) } catch { /* ignore */ }
-      if (wasTouch) {
-        // Touch policy: ANY gesture requires two fingers. Dropping below 2
-        // touches exits the gesture entirely — we do NOT fall back to a
-        // one-finger pan (which would feel like the canvas is grabbing
-        // single taps).
-        if (pointers.size < 2) mode = 'idle'
-      } else if (pointers.size === 0) {
-        mode = 'idle'
-      }
-    }
-
-    el.addEventListener('pointerdown', onDown)
-    el.addEventListener('pointermove', onMove, { passive: false })
-    el.addEventListener('pointerup', onUp)
-    el.addEventListener('pointercancel', onUp)
-    el.addEventListener('pointerleave', onUp)
-    return () => {
-      el.removeEventListener('pointerdown', onDown)
-      el.removeEventListener('pointermove', onMove)
-      el.removeEventListener('pointerup', onUp)
-      el.removeEventListener('pointercancel', onUp)
-      el.removeEventListener('pointerleave', onUp)
-    }
-  }, [clampTransform, minScale, maxScale])
+  const hands = { containerRef, viewportRef, transformRef, moveTo, zoomTo }
+  useCanvasWheelBlock(hands)
+  useCanvasPointersBlock(hands)
 
   const resetZoom = useCallback(() => {
     setTransform(clampTransform({
@@ -420,19 +159,11 @@ export function useInfiniteCanvasBlock(
 
   const zoomBy = useCallback((factor: number) => {
     const { width: viewW, height: viewH } = viewportRef.current
-    const cx = viewW / 2
-    const cy = viewH / 2
     setTransform(prev => {
       const scale = Math.min(maxScale, Math.max(minScale, prev.scale * factor))
-      const realFactor = scale / prev.scale
-      if (realFactor === 1) return prev
-      return clampTransform({
-        scale,
-        x: cx - (cx - prev.x) * realFactor,
-        y: cy - (cy - prev.y) * realFactor,
-      })
+      return scale === prev.scale ? prev : clampTransform(zoomedAroundBlock(prev, scale, viewW / 2, viewH / 2))
     })
-  }, [minScale, maxScale, clampTransform])
+  }, [viewportRef, minScale, maxScale, clampTransform])
 
   const centerOnWorld = useCallback((worldX: number, worldY: number) => {
     const { width: viewW, height: viewH } = viewportRef.current
@@ -441,7 +172,7 @@ export function useInfiniteCanvasBlock(
       x: viewW / 2 - worldX * prev.scale,
       y: viewH / 2 - worldY * prev.scale,
     }))
-  }, [clampTransform])
+  }, [viewportRef, clampTransform])
 
   return {
     transform,

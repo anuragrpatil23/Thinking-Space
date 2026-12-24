@@ -117,6 +117,7 @@ Read the file before touching that area. Each one exists because something alrea
 | Diagram formats | One description of the model, run and method files (`diagram-formats.schema.json`); a format change is a change to it first, then the writer and the parser; copies by script, never by hand. | [docs/contracts/DIAGRAM-FORMATS.md](docs/contracts/DIAGRAM-FORMATS.md) |
 | UI styles | Screens use the named colours, font sizes and shadows, never fixed greys, pixel sizes or one-off values; the style-drift count per file only goes down; a named thing gets its icon from the icon store (`APP_ICONS`), and any other icon is still free. | [docs/contracts/UI-STYLES.md](docs/contracts/UI-STYLES.md) |
 | Apple HIG | Behave like a Mac and iPhone app: the arrow over controls, focus rings for the keyboard only, the shared fields, 44pt touch targets, HIG sizes and type; keep the app's own look and never Apple's marks. | [docs/contracts/APPLE-HIG.md](docs/contracts/APPLE-HIG.md) |
+| Platforms | Inside the app a vault path has `/` on every computer, turned once where it enters the page; one watch for the whole vault, never one a folder; a program of macOS's has an answer for where it is missing. | [docs/contracts/PLATFORMS.md](docs/contracts/PLATFORMS.md) |
 | iOS native chrome | Locked chrome/sync-indicator/settings-roaming design; do not resurrect rejected variants. | [docs/contracts/IOS-NATIVE-CHROME.md](docs/contracts/IOS-NATIVE-CHROME.md) |
 
 ## Where Things Live

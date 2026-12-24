@@ -5,7 +5,7 @@ import {
   ConfirmDialogBlock, EmptyStateBlock, ErrorStateBlock, IconButtonBlock, InfoCardBlock, InitialMarkBlock,
   ListGroupBlock, ListRowBlock, LoadingStateBlock, SearchFieldBlock, SwitchFieldBlock, TabPageBlock,
   TabSectionBlock, SummaryPanelBlock, TabWorkspaceBlock, WorkspacePanelBlock, TextAreaFieldBlock, TimelineBlock,
-  formatTabDayFromNowBlock, monthOfTabDayBlock, showTabNoticeBlock, toTabDayBlock, useTabPlaceBlock,
+  formatTabDayFromNowBlock, formatTabDayInSentenceBlock, monthOfTabDayBlock, showTabNoticeBlock, toTabDayBlock, useTabPlaceBlock,
   useTabTaskBlock, type WorkspaceNavSectionBlock, APP_ICONS, StateLineBlock,
 } from '@/kit/UIKit'
 import { searchTabVaultOrch } from '@/kit/DataKit'
@@ -185,7 +185,7 @@ function ShowView() {
           itemKey={entry => entry.id}
           dayOf={entry => entry.water}
           itemLabel={entry => entry.name}
-          onItemClick={entry => showTabNoticeBlock({ text: `${entry.name}: water ${formatTabDayFromNowBlock(entry.water).toLowerCase()}` })}
+          onItemClick={entry => showTabNoticeBlock({ text: `${entry.name}: water ${formatTabDayInSentenceBlock(entry.water)}` })}
           onDayClick={day => showTabNoticeBlock({ text: `Would add something on ${day}` })}
         />
       </Part>

@@ -1,20 +1,12 @@
-// F9's Feed, the list by day: days, then sources (or themes), one row per story,
-// and the sources menu in its bar. The iPhone's; the desktop draws
-// the same days with RssReadingListBlock.
+// The sources menu in the Feed's bar, and what a theme's digest is when it is opened from a list. The lists by day
+// are RssReadingListBlock (desktop) and RssPhoneListBlock (iPhone).
 
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ChevronRight, Layers } from 'lucide-react'
-import RssFeedItemRowBlock from './RssFeedItemRowBlock'
-import type { RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
-import { rssRowIdBlock } from '@/services/lego_blocks/units/rssRowsBlock'
-import { rssStoriesGoingBlock } from '@/services/lego_blocks/units/rssRemovalBlock'
-import { rssDayLabelBlock, rssOutletNameBlock, rssStoryOthersLabelBlock, type RssDayInboxBlock, type RssThemeDigestBlock } from '@/services/lego_blocks/units/rssStoryBlock'
+import { useEffect, useRef, useState } from 'react'
+import type { RssThemeDigestBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { cn } from '@/lib/utils'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
-import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 /** A theme's digest as opened from the list: its key, the label the list shows, the digest. */
 export interface RssThemeDigestEntryBlock {
@@ -37,7 +29,7 @@ export function RssSourceFilterBlock({ options, chosen, onChange, chip = false }
   useEffect(() => {
     if (!open) return
     const close = (event: MouseEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false) }
-    const escape = (event: globalThis.KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
     document.addEventListener('mousedown', close)
     document.addEventListener('keydown', escape)
     return () => {
@@ -82,210 +74,5 @@ export function RssSourceFilterBlock({ options, chosen, onChange, chip = false }
         </div>
       )}
     </div>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Day inbox — native: days, then sources, one row per story
-// ---------------------------------------------------------------------------
-
-export function RssDayListBlock({
-  days,
-  dayTotals,
-  foldedDays,
-  toggleDayFolded,
-  foldedSources,
-  toggleSourceFolded,
-  onSourceFilter,
-  selectedItemId,
-  pendingDeleteIds,
-  handleItemClick,
-  onItemKeyDown,
-  registerItemButton,
-  tagColors,
-  onOpenDigest,
-  onDigestKeyDown,
-  activeDigestKey,
-}: {
-  days: RssDayInboxBlock[]
-  /** The day's whole counts when Unread hides some rows */
-  dayTotals: Map<string, { stories: number; unread: number }> | null
-  foldedDays: Set<string>
-  toggleDayFolded: (day: string) => void
-  foldedSources: Set<string>
-  toggleSourceFolded: (key: string) => void
-  onSourceFilter: (feedIds: string[]) => void
-  selectedItemId: string | null
-  /** Set while read articles are being removed: the ones picked */
-  pendingDeleteIds: Set<string> | null
-  handleItemClick: (item: RssFeedItemBlock, rowId: string) => void
-  onItemKeyDown: (rowId: string, event: KeyboardEvent<HTMLButtonElement>) => void
-  registerItemButton: (rowId: string, node: HTMLButtonElement | null) => void
-  tagColors: Record<string, string>
-  onOpenDigest?: (entry: RssThemeDigestEntryBlock) => void
-  onDigestKeyDown?: (groupKey: string, event: KeyboardEvent<HTMLButtonElement>) => void
-  activeDigestKey: string | null
-}) {
-  const now = new Date()
-  if (days.length === 0) {
-    return <StateLineBlock kind="empty" className="justify-center py-8">No stories here.</StateLineBlock>
-  }
-  return (
-    <>
-      {days.map(day => {
-        const folded = foldedDays.has(day.day)
-        let idx = 0
-        return (
-          <section key={day.day}>
-            <button
-              type="button"
-              aria-expanded={!folded}
-              onClick={() => toggleDayFolded(day.day)}
-              className="sticky top-0 z-10 flex h-9 w-full items-center gap-2 border-b-[0.5px] border-border/60 bg-background px-3 text-left"
-            >
-              <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform', !folded && 'rotate-90')} />
-              <span className="min-w-0 flex-1 truncate text-body font-semibold">{rssDayLabelBlock(day.day, now)}</span>
-              <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
-                {(() => {
-                  const total = dayTotals?.get(day.day)
-                  const stories = total?.stories ?? day.storyCount
-                  const unread = total?.unread ?? day.unreadCount
-                  return `${unread > 0 ? `${unread} unread · ` : ''}${stories} ${stories === 1 ? 'story' : 'stories'}`
-                })()}
-              </span>
-            </button>
-            {!folded && day.sources.map(source => {
-              const key = `${day.day}|${source.feedId}`
-              const sourceFolded = foldedSources.has(key)
-              const going = pendingDeleteIds ? rssStoriesGoingBlock(source.stories, pendingDeleteIds) : 0
-              const unread = source.stories.filter(story => !story.read).length
-              if (sourceFolded) idx += source.stories.length
-              return (
-              <div key={source.feedId}>
-                {/* Stays under the day's header while its stories scroll, until the
-                    next source (or theme) takes its place: it is sticky inside its own block */}
-                <div className="group sticky top-9 z-[9] flex items-center gap-1.5 bg-paper px-3 pb-1 pt-2.5">
-                  <button
-                    type="button"
-                    aria-expanded={!sourceFolded}
-                    onClick={() => toggleSourceFolded(key)}
-                    className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-label font-semibold text-muted-foreground hover:text-foreground/90"
-                  >
-                    <ChevronRight className={cn('h-3 w-3 shrink-0 transition-transform', !sourceFolded && 'rotate-90')} />
-                    <span className="truncate">{source.feedTitle}</span>
-                    <span className="shrink-0 font-normal normal-case tracking-normal text-muted-foreground/70">
-                      {source.stories.length === 0 && source.digest
-                        ? `${source.digest.sources.length} ${source.digest.sources.length === 1 ? 'source' : 'sources'}`
-                        : unread > 0 ? `${unread} of ${source.stories.length}` : source.stories.length}
-                    </span>
-                    {going > 0 && <span className="shrink-0 normal-case tracking-normal text-destructive">{going} will go</span>}
-                  </button>
-                  {/* A theme is not a source: "only this" filters by outlet */}
-                  {!source.feedId.startsWith('theme:') && <Button
-                    variant="link"
-                    size="sm"
-                    onClick={() => onSourceFilter([source.feedId])}
-                    className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
-                    title="Show only this source, on every day"
-                  >
-                    only this
-                  </Button>}
-                </div>
-                {!sourceFolded && source.stories.map(story => {
-                  const rowId = rssRowIdBlock(`day:${day.day}`, story.lead.item.id)
-                  const others = rssStoryOthersLabelBlock(story)
-                  const row = (
-                    <RssFeedItemRowBlock
-                      key={rowId}
-                      item={story.lead.item}
-                      readOverride={story.read}
-                      rowId={rowId}
-                      idx={idx}
-                      alsoInLabel={others?.label}
-                      alsoInTitle={others?.title}
-                      isSelected={selectedItemId === story.lead.item.id}
-                      isPendingDelete={pendingDeleteIds?.has(story.lead.item.id) ?? false}
-                      deleteMode={pendingDeleteIds !== null}
-                      handleItemClick={handleItemClick}
-                      onItemKeyDown={onItemKeyDown}
-                      registerItemButton={registerItemButton}
-                      tagColors={tagColors}
-                    />
-                  )
-                  idx += 1
-                  return row
-                })}
-                {/* After the theme's own articles: what the other sources had on it */}
-                {!sourceFolded && source.digest && (onOpenDigest
-                  ? <ThemeDigestRowBlock entry={{ key: `${day.day}|${source.feedId}`, theme: source.feedTitle, digest: source.digest }} active={activeDigestKey === `${day.day}|${source.feedId}`} onOpen={onOpenDigest} onKeyDown={onDigestKeyDown ? (e) => onDigestKeyDown(`${day.day}|${source.feedId}`, e) : undefined} />
-                  : <ThemeDigestBlock digest={source.digest} />)}
-              </div>
-              )
-            })}
-          </section>
-        )
-      })}
-    </>
-  )
-}
-
-
-/**
- * A theme's digest from the sources outside the reading list: which of its
- * topics other outlets also carried, and the AI's paragraph on what else
- * happened in the theme. Read after the theme's own articles.
- */
-function ThemeDigestBlock({ digest }: { digest: RssThemeDigestBlock }) {
-  if (!digest.note && digest.cited.length === 0) return null
-  return (
-    <div className="mx-3 mb-3 mt-1 rounded-control bg-muted/60 px-3 py-2.5 text-body leading-snug">
-      <p className="text-label font-medium text-muted-foreground">
-        From other sources · {digest.sources.length} {digest.sources.length === 1 ? 'outlet' : 'outlets'}
-      </p>
-      {digest.cited.length > 0 && (
-        <ul className="mt-1.5 space-y-1">
-          {digest.cited.map(c => (
-            <li key={c.topic} className="flex gap-2">
-              <span className="min-w-0 flex-1 text-foreground/90">{c.topic}</span>
-              <span className="max-w-[55%] shrink-0 truncate text-right text-muted-foreground" title={c.sources.map(rssOutletNameBlock).join(', ')}>
-                also {c.sources.map(rssOutletNameBlock).join(', ')}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {digest.note && <p className="mt-2 leading-relaxed text-foreground/80">{digest.note}</p>}
-    </div>
-  )
-}
-
-/**
- * A theme's digest as a row of the list, read last in its theme like one more
- * article: what the other sources had, opened beside the list in full.
- */
-function ThemeDigestRowBlock({ entry, active, onOpen, onKeyDown }: { entry: RssThemeDigestEntryBlock; active: boolean; onOpen: (entry: RssThemeDigestEntryBlock) => void; onKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void }) {
-  const { digest } = entry
-  if (!digest.note && digest.cited.length === 0) return null
-  const lead = digest.note ?? `Also covered: ${digest.cited.map(c => `${c.topic} (${c.sources.map(rssOutletNameBlock).join(', ')})`).join('; ')}`
-  return (
-    <button
-      type="button"
-      aria-current={active || undefined}
-      onClick={() => onOpen(entry)}
-      onKeyDown={onKeyDown}
-      className={cn(
-        'flex w-full items-start gap-2 border-b border-border/40 px-3 py-3 text-left text-label leading-4 outline-none',
-        active ? SELECTED_ITEM_CLASS_BLOCK : 'hover:bg-muted/40',
-      )}
-    >
-      <Layers className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', 'text-tone-violet-vivid')} />
-      <div className="min-w-0 flex-1">
-        <div className="font-medium leading-snug">From other sources</div>
-        <div className={cn('mt-0.5 line-clamp-3 text-caption leading-snug', 'text-muted-foreground')}>{lead}</div>
-        <div className={cn('mt-0.5 truncate text-micro leading-tight', 'text-muted-foreground/70')} title={digest.sources.map(rssOutletNameBlock).join(', ')}>
-          {digest.sources.length} {digest.sources.length === 1 ? 'outlet' : 'outlets'} · {digest.sources.map(rssOutletNameBlock).join(', ')}
-        </div>
-      </div>
-    </button>
   )
 }

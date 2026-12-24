@@ -91,6 +91,7 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - No circles: two files that need each other to load share something that belongs in a third.
 - No file that only hands on another. The kit is the exception, and so is a file in `services/` that hands on one beside the main process (`electron/src/`), because both sides use the same code.
 - `frontend/tests/layers.test.ts`, part of `npm run check`, compares the app with `frontend/tests/layersBaseline.json`, the places where this is not true yet. That list gets shorter, never longer; the check takes off what was mended. `npm run layers` says what to do about each.
+- The owner's private repository is held to the same, with its own list, `tests/layersBaseline.json` in that folder, which `npm run check` reads when it is there (`node scripts/layers.mjs --root <folder> --baseline <file>`). A file of the app that it imports counts with the layer it has in the app, and the files at the top of that folder may hand on: the app looks them up by name.
 
 ## File Size
 

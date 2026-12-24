@@ -48,6 +48,11 @@ export function formatTabDayFromNowBlock(day: string | null | undefined, now: Da
   return formatTabDayBlock(day, now)
 }
 
+/** The same inside a sentence: "Watered yesterday", "Watered Dec 10". `toLowerCase()` would write "dec 10". */
+export function formatTabDayInSentenceBlock(day: string | null | undefined, now: Date = new Date()): string {
+  return formatTabDayFromNowBlock(day, now).replace(/^(Today|Tomorrow|Yesterday)$/, word => word.toLowerCase())
+}
+
 /** An ISO time ("2026-12-10T09:30:00Z") as "just now", "12 min ago", "3 h ago", then the day. */
 export function formatTabTimeAgoBlock(iso: string | null | undefined, now: Date = new Date()): string {
   const time = iso ? Date.parse(iso) : Number.NaN
@@ -68,10 +73,10 @@ export function formatTabNumberBlock(value: number | null | undefined, maxDecima
   return value.toLocaleString(appLocaleBlock(), { maximumFractionDigits: Math.max(maxDecimals, minDecimals), minimumFractionDigits: minDecimals })
 }
 
-/** "$1,240.50"; "—" for nothing. */
-export function formatTabMoneyBlock(value: number | null | undefined, currency = 'USD'): string {
+/** "$1,240.50"; "—" for nothing. `decimals` 0 leaves the cents out: (1050, 'EUR', 0) is "€1,050". */
+export function formatTabMoneyBlock(value: number | null | undefined, currency = 'USD', decimals?: number): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
-  return value.toLocaleString(appLocaleBlock(), { style: 'currency', currency })
+  return value.toLocaleString(appLocaleBlock(), { style: 'currency', currency, minimumFractionDigits: decimals, maximumFractionDigits: decimals })
 }
 
 /** 0.42 as "42%"; "—" for nothing. */

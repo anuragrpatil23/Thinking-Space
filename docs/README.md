@@ -52,11 +52,13 @@ Status (what is in progress or next) is in none of them. The person's own instru
 | [contracts/UI-STYLES.md](contracts/UI-STYLES.md) | named colours, font sizes and shadows; the style-drift check |
 | [contracts/APPLE-HIG.md](contracts/APPLE-HIG.md) | behaving like a Mac and iPhone app: pointer, focus, fields, sizes, menus and sheets, and the kit piece for each |
 | [contracts/IOS-NATIVE-CHROME.md](contracts/IOS-NATIVE-CHROME.md) | native iPhone chrome, sync indicator, settings roaming |
+| [contracts/PLATFORMS.md](contracts/PLATFORMS.md) | before main walks, watches or names files, or runs a program: what differs on Windows |
 
 ## Personal tabs (a workspace built for one person)
 
 | Doc | Read when |
 |---|---|
+| [personal-tabs/FIRST-TAB.md](personal-tabs/FIRST-TAB.md) | **building one: start here**, from what the person said to a tab that works |
 | [personal-tabs/README.md](personal-tabs/README.md) | what a personal tab is, where it lives, when to offer one |
 | [personal-tabs/KIT.md](personal-tabs/KIT.md) | choosing a building block; adding one to the kit. Each kit's own page is in [personal-tabs/kit/](personal-tabs/kit/) |
 | [personal-tabs/DESIGN.md](personal-tabs/DESIGN.md) | deciding what goes on a tab; the checklist before calling it done |
@@ -66,8 +68,6 @@ Status (what is in progress or next) is in none of them. The person's own instru
 | [personal-tabs/COMMANDS.md](personal-tabs/COMMANDS.md) | a tab that brings commands of its own to `thinkspc` |
 | [personal-tabs/ENGINES.md](personal-tabs/ENGINES.md) | the rare tab that needs code in the main process, and the person's yes |
 | [personal-tabs/TESTS.md](personal-tabs/TESTS.md) | testing a tab; real documents through `TAB_FIXTURES_DIR` |
-
-The step-by-step version is the skill `.claude/skills/build-personal-tab/SKILL.md`.
 
 ## Reference (how a particular part works)
 

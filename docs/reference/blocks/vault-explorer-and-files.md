@@ -64,13 +64,14 @@ A person can give a folder an order and a reason for each file, by writing a not
 
 `components/lego_blocks/integrations/VaultExplorerBlock.tsx`, given its data and its actions by `components/orchestrators/ThinkingSpaceOrch.tsx`.
 
-The block holds what is open and picked, and puts its parts together. Each part has one job:
+The block puts its parts together. Each has one job:
 
 | To change | Open |
 |---|---|
 | a row's look, and what pressing it does; which rows there are | `units/explorerFolderRowBlock.tsx`, `explorerFileRowBlock.tsx`; `hooks/shared/useExplorerRowsBlock.tsx` |
+| what is open and selected, remembered per `persistenceKey` | `hooks/shared/useExplorerPlaceBlock.ts` |
 | which folders are read, and when again | `hooks/shared/useExplorerFoldersBlock.ts` |
-| renaming; dragging; the filter; one AI session's files | `hooks/shared/useExplorerRenameBlock.ts`, `useExplorerDropBlock.ts`, `useExplorerSearchBlock.ts`, `useExplorerTelemetryBlock.ts` |
+| renaming; dragging; the filter; one AI session's files | `hooks/shared/useExplorerRenameBlock.ts`, `useExplorerDropBlock.ts`, `useExplorerSearchBlock.ts` (the field: `useExplorerSearchFoldBlock.ts`), `useExplorerTelemetryBlock.ts` |
 | when a row's menu opens, and what follows an action; what it offers | `hooks/shared/useExplorerMenuBlock.ts`; `units/explorerRowMenuBlock.ts` |
 | the header on the desktop and iPad; on the iPhone; how the greeting answers scrolling | `integrations/ExplorerCalmHeaderBlock.tsx`; `integrations/ExplorerToolbarBlock.tsx`; `hooks/shared/useExplorerGreetingBlock.ts` |
 | the grid view; the path bar; the file's tags | `integrations/ExplorerGridBlock.tsx`; `units/ExplorerPathBarBlock.tsx`; `units/ExplorerFileInfoBlock.tsx` |
@@ -87,7 +88,7 @@ The block holds what is open and picked, and puts its parts together. Each part 
 
 What a person does to the rows is held by `tests/vaultExplorerActions.test.tsx`, the keys by `tests/fileTreeKeys.test.tsx`.
 
-- **Folders load when opened.** `nodes` holds only folders seen so far; the open paths, the selection and the view are kept in localStorage under `persistenceKey`. Anything that needs the whole vault must ask the index, not `nodes`.
+- **Folders load when opened.** `nodes` holds only folders seen so far. Anything that needs the whole vault must ask the index, not `nodes`.
 - **Only the rows near the view are drawn** (`WindowedRowsBlock`) once the tree has 400 rows or more. The tree is one flat list of sibling rows; it is cut into blocks of 100, and blocks more than 1,200 px from the view become an empty spacer of the same height (measured once drawn). There is no wrapper, so selection boxes still join across neighbouring rows. The selected row, the one being renamed or dropped on, always keep their block, so `rowRefs` finds them. Anything that walks rows in the DOM sees only the drawn ones. On a folder of 5,000 notes: open 779 → 105 ms, slow scroll frames 46 of 120 → none.
 - **A reload keeps the old rows on screen** until the new ones arrive. A refresh reloads the folders already loaded, in place. `refreshRoot` is the other thing: it folds the whole tree.
 - **A file made outside the app re-lists only its parent folder**, and only if that folder is loaded. Edits to content are ignored, since they change no row. Bursts are collected for 250 ms, because agents write several files at once.

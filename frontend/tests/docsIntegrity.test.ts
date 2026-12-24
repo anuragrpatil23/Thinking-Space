@@ -106,13 +106,14 @@ describe('docs integrity', () => {
     expect(unlisted).toEqual([])
   })
 
-  it('keeps every workflow, blocks and kit page small enough to load on its own', () => {
+  it('keeps every workflow, blocks and personal-tabs page small enough to load on its own', () => {
     // An agent opens one of these for one job. Past this size, split it by area or by job.
     const tooBig = DOCS
-      .filter(path => path.startsWith('docs/workflows/') || path.startsWith('docs/reference/blocks/')
-        || path === 'docs/personal-tabs/KIT.md' || path.startsWith('docs/personal-tabs/kit/'))
+      .filter(path => path.startsWith('docs/workflows/') || path.startsWith('docs/reference/blocks/') || path.startsWith('docs/personal-tabs/'))
       .filter(path => read(path).length > 16_000)
     expect(tooBig).toEqual([])
+    // The one page a newcomer reads for a first tab, in place of sixteen: what does not fit belongs on another
+    expect(read('docs/personal-tabs/FIRST-TAB.md').length).toBeLessThanOrEqual(8_000)
   })
 
   // A contract is read before every job in its area. Its rules come first, one line each; the why goes under

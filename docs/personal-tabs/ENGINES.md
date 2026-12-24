@@ -71,6 +71,23 @@ Always `import type` from the engine: the page never loads its code.
 | `dataDir(name)` | `~/.thinking-space/<name>`, for files that do not belong in the vault. |
 | `codeFolders()` | The linked code folders whose origin is a GitHub repo: `{ id, path, repo }`. |
 | `githubToken()` | The token saved in Settings, or null. |
+| `vaultFile(path)` | One file in the open vault, by its path in it: `{ read(), write(bytes, { keepCopy }) }`. More below. |
+| `documentPasswords()` | The passwords saved in this tab (`useTabDocumentPasswordsBlock`), read only: `{ labels(), valueOf(label) }`. |
+
+**A file in the vault.**
+
+```ts
+const { copy } = await tools.vaultFile('Money/plan.xlsx').write(bytes, { keepCopy: true })
+// copy: 'Money/backups/plan 2026-12-24 15.30.12.xlsx'
+```
+
+- A write replaces the file whole or leaves the old one as it was, and makes a missing folder. `keepCopy` first puts the old one in `backups/` beside it, never over another copy; without an old file there is no `copy`. Copies pile up: nothing removes them.
+- `read()` of a file that is not there fails with `code` `'ENOENT'`. Any other failure means it may be there: never write a new file because of one.
+- It refuses what leads out of the vault (also through a link), hidden files and folders, and more than 200 MB. Still name the files your engine works on: a page that can choose the path can choose any note.
+- Ask for it anew in each call. It works on the vault that is open at that moment, and refuses when that has changed.
+- **Known limit:** an engine is not told which window called it. With windows of two profiles open, and so two vaults, it refuses until one is closed.
+
+**Document passwords.** The page sends a label, the engine looks up the value: `await tools.documentPasswords().valueOf(label)`, null when none is saved under it. They are this tab's only. An engine that is not a personal tab's (the private folder's own `engines/`) gets an error, not an empty list. On a computer without secure storage there are none.
 
 ## Rules
 
@@ -87,4 +104,4 @@ Always `import type` from the engine: the page never loads its code.
 
 `npm run check` type-checks and bundles engines, but does not run them with Electron. Test the parts that can be wrong (what it refuses, what it reads out of an answer) in the tab's `tests/`.
 
-The code: `enginesBlock.ts` (who may call what), `enginesIpcBlock.ts` (the door and the question), `engineToolsBlock.ts`, all in `frontend/electron/src/lego_blocks/`. The rules that must not regress: [network-and-programs.md](../contracts/security/network-and-programs.md), "Engines".
+The code: `enginesBlock.ts` (who may call what), `enginesIpcBlock.ts` (the door and the question), `engineToolsBlock.ts` and `engineVaultFileBlock.ts` (what it is handed), all in `frontend/electron/src/lego_blocks/`. The rules that must not regress: [network-and-programs.md](../contracts/security/network-and-programs.md), "Engines".

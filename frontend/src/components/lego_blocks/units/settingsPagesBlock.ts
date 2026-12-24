@@ -75,7 +75,7 @@ export const SETTINGS_PAGE_GROUPS_BLOCK: SettingsPageGroupBlock[] = [
     heading: 'This device',
     pages: [
       { id: 'space_profiles', label: 'Thinking Space profiles', icon: AppWindow, tone: 'fuchsia', description: 'Each profile has its own folder, window, search and sign-ins.', device: true },
-      { id: 'folder', label: 'Folder and sync', icon: HardDrive, tone: 'indigo', device: true },
+      { id: 'folder', label: 'Folder and sync', icon: HardDrive, tone: 'indigo' },
       { id: 'advanced', label: 'Advanced', icon: Wrench, tone: 'slate' },
       { id: 'about', label: 'About', icon: Info, tone: 'slate' },
     ],
@@ -222,6 +222,7 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'accounts', label: 'Bring AI sign-ins from your Mac', words: 'desktop login transfer code paste import iphone ipad' },
   { page: 'space_profiles', label: 'Add profile', words: 'thinking space profiles workspace windows spaces work chrome open in new window' },
   { page: 'folder', label: 'Folder', words: 'thinking space folder vault switch select change choose' },
+  { page: 'folder', label: 'Folders left out of search', words: 'exclude ignore skip index folder code backup venv node_modules slow large' },
   { page: 'folder', label: 'Read the folder again', words: 'sync vault now refresh index' },
   { page: 'advanced', label: 'Rebuild the search index', words: 'clear cache index reset rebuild indexeddb resync missing results' },
   { page: 'advanced', label: 'Fix drawing glitches', words: 'clear gpu cache render graphics shader blank' },

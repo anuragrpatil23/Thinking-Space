@@ -83,6 +83,6 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 | `electron/src/lego_blocks/settingsQueueIpcBlock.ts` | how a setting changed by an agent reaches the page; a page can only take one, never make one |
 | `electron/src/lego_blocks/claudeSessionTabsBlock.ts`, `claudeSessionStartBlock.ts`, `claudeSessionEndBlock.ts`, `leftTerminalTabsBlock.ts`, `claudeSessionItermBlock.ts` | what the app may do in the person's terminal: which tab is shown, opened or closed, what a new session is told, which one is ended |
 | `scripts/agent/sessionsTools.ts` | what `thinkspc sessions` may do there with the rights of the shell that called it, typing included; the app must never load it |
-| `electron/src/lego_blocks/enginesBlock.ts`, `enginesIpcBlock.ts`, `engineToolsBlock.ts` | what outside code runs in the main process, who may call it, and what it is handed |
+| `electron/src/lego_blocks/enginesBlock.ts`, `enginesIpcBlock.ts`, `engineToolsBlock.ts`, `engineVaultFileBlock.ts` | what outside code runs in the main process, who may call it, and what it is handed: a file in the vault and its tab's passwords too |
 | `electron/src/lego_blocks/tabMailBlock.ts`, `tabMailLoginStoreBlock.ts` | a tab's mail login, and what may be done in the mailbox |
 | `docs/contracts/SECURITY.md`, `docs/contracts/security/*.md` | the rules themselves (these carry no header) |

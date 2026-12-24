@@ -11,16 +11,13 @@ interface RemovalStateBlock {
 
 /**
  * "Remove read articles": picking, then confirming. `scope` says what the list
- * is narrowed to (source, side, day). Another scope is another list, so a
+ * is narrowed to and how it is shown (source, side, day, view). Another scope is another list, so a
  * change of it ends the removal, from the same render on, with nothing removed.
  */
-export function useRssRemovalBlock(scope: string, onEnd: () => void) {
+export function useRssRemovalBlock(scope: string) {
   const [state, setState] = useState<RemovalStateBlock | null>(null)
   const active = state !== null && state.scope === scope
-  const end = useCallback(() => {
-    setState(null)
-    onEnd()
-  }, [onEnd])
+  const end = useCallback(() => setState(null), [])
   useEffect(() => {
     if (state && state.scope !== scope) end()
   }, [state, scope, end])

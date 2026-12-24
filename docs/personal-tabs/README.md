@@ -4,11 +4,12 @@ The Thinking Space platform makes it easy to think and act on things that you ca
 
 A personal tab is a workspace built for one person and one thing they do: a reading list, a weight log, a plant-watering schedule. It has its own icon in the side rail and its own sidebar, and it is in ⌘K. Its code lives in the person's own git repository; its data lives in their vault as plain files.
 
-This folder is everything an agent needs to build one.
+This folder is everything an agent needs to build one. **To build one, start with [FIRST-TAB.md](FIRST-TAB.md)**: for most first tabs it is the only page you need, and it says when to open another.
 
 | Read | For |
 |---|---|
-| this file | what a tab is, where it lives, setting it up, when to offer one |
+| [FIRST-TAB.md](FIRST-TAB.md) | the steps, from what the person said to a tab that works |
+| this file | what a tab is, where it lives, when to offer one, what one cannot do |
 | [KIT.md](KIT.md) | which building block to pick: the map, with a page for each kit in [kit/](kit/) |
 | [DESIGN.md](DESIGN.md) | how to decide what goes on the page, and the checks before calling it done |
 | [DATA.md](DATA.md) | how a tab keeps what the person gives it, and which structure to pick |
@@ -17,8 +18,6 @@ This folder is everything an agent needs to build one.
 | [COMMANDS.md](COMMANDS.md) | the rare tab whose work sessions also do from a terminal: its own `thinkspc` commands |
 | [ENGINES.md](ENGINES.md) | the rare tab that needs more than a page can do: its own code in the app's main process, with the person's yes |
 | [TESTS.md](TESTS.md) | how a tab tests its own code, against real documents kept out of every repository |
-
-To build one, follow the skill: `.claude/skills/build-personal-tab/SKILL.md`. It is the step-by-step version of these files. An agent that cannot load skills reads that file directly.
 
 ## When to offer one
 
@@ -63,43 +62,7 @@ The app's owner has no `my-tabs/`: their private repository, `thinkingspace-pers
 
 A tab's data is not in this folder. It is in the vault: under `personal-tabs/<id>/`, or in a folder the person already keeps for that part of their life ([DATA.md](DATA.md)).
 
-## Setting up, once per computer
-
-A tab is compiled into the app, so the computer needs the app's source.
-
-1. **The app's source.** If Settings → Advanced already names a source folder, use it. Otherwise follow [set-up-a-persons-copy.md](../workflows/set-up-a-persons-copy.md), steps 0 to 3. For tabs alone a fork is not needed: a plain clone of the official repository works, and updating is `git pull`.
-2. **The tabs repository.** Follow [set-up-personal-tabs-repo.md](../workflows/set-up-personal-tabs-repo.md): it gets or creates the repository and gives it its structure (`npm run tabs:init`). In short: does `frontend/src/personal_extension/my-tabs/.git` exist? If so, it is there; run `npm run tabs:init` if it has no `CLAUDE.md`, then skip to building.
-   - The person gave a repository address:
-     ```bash
-     git clone <address> frontend/src/personal_extension/my-tabs
-     ```
-   - They have none. Ask before creating one (it is a new repository on their account), then:
-     ```bash
-     gh repo create thinking-space-tabs --private --clone
-     mv thinking-space-tabs frontend/src/personal_extension/my-tabs
-     ```
-     If `gh` is not signed in, do step 1 of that guide first.
-3. Confirm the app's repository does not see it: `git status` in the app's folder must not list `my-tabs`.
-
-## Building, checking, saving
-
-```bash
-cd frontend
-npm run tabs:check        # the tab follows the rules (seconds; run after every edit)
-npm run typecheck:src     # it compiles
-cd .. && ./build.sh dev   # see it: http://localhost:5173 → the tab's icon in the side rail
-```
-
-Save the tab in **its own** repository, never the app's:
-
-```bash
-cd frontend/src/personal_extension/my-tabs
-git add -A && git commit -m "Reading list: add a board view" && git push
-```
-
-To put it in the installed app, rebuild from the app's folder once the person has seen it working: `./scripts/checkpoint-ship.sh` ([CHECKPOINT-RITUAL.md](../reference/CHECKPOINT-RITUAL.md)).
-
-On another computer: clone the same tabs repository into the same place. The data is already there, because it is in the vault.
+A tab is compiled into the app, so the computer needs the app's source. If Settings → Advanced already names a source folder, use it; otherwise follow [set-up-a-persons-copy.md](../workflows/set-up-a-persons-copy.md), steps 0 to 3. A plain clone of the official repository is enough, and updating is `git pull`. The tabs' own repository: [set-up-personal-tabs-repo.md](../workflows/set-up-personal-tabs-repo.md).
 
 If a tab does not appear in the rail, its `tab.tsx` could not be used: Settings → Advanced names it and says why (`npm run tabs:check` says the same, with what to do).
 

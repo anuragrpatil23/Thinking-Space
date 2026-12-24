@@ -71,7 +71,7 @@ git clone https://github.com/anuragrpatil23/Thinking-Space.git
 cd Thinking-Space && ./build.sh install
 ```
 
-Then the tab itself: follow `.claude/skills/build-personal-tab/SKILL.md`. It makes the private
+Then the tab itself: follow [personal-tabs/FIRST-TAB.md](../personal-tabs/FIRST-TAB.md). It makes the private
 `my-tabs` repository (this is what the GitHub account is for) and the tab inside it.
 
 **Then give the copy its own bundle id, once, before the first build:**

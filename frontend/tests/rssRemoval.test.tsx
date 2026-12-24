@@ -60,6 +60,7 @@ beforeEach(() => {
   store.remove.mockClear()
   Element.prototype.scrollIntoView = () => {}
   Element.prototype.scrollTo = () => {}
+  globalThis.IntersectionObserver ??= class { observe() {} disconnect() {} } as unknown as typeof IntersectionObserver
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver
   store.state = {
     feeds, preferences: { schemaVersion: 2, feeds: feeds.map(f => ({ id: f.feedId, title: f.feedTitle, url: '', inMergedViews: 'show' })), groups: [], presetTags: [], tagColors: {} },
@@ -81,13 +82,11 @@ describe('what may be removed', () => {
 })
 
 it('another scope (source, side or day) ends a removal in the same render', () => {
-  const ended = vi.fn()
-  const { result, rerender } = renderHook(({ scope }) => useRssRemovalBlock(scope, ended), { initialProps: { scope: 'day|readable' } })
+  const { result, rerender } = renderHook(({ scope }) => useRssRemovalBlock(scope), { initialProps: { scope: 'day|readable' } })
   act(() => result.current.start())
   expect(result.current.active).toBe(true)
   rerender({ scope: 'day|other' })
   expect(result.current.active).toBe(false)
-  expect(ended).toHaveBeenCalledTimes(1)
   rerender({ scope: 'day|readable' })
   expect(result.current.active).toBe(false)
 })
@@ -156,10 +155,31 @@ describe('removing read articles', () => {
     expect((button(/^Remove$/) as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('the iPhone panel follows the same rule and marks the rows', async () => {
+  it('the iPhone panel follows the same rule', async () => {
     localStorage.setItem('ltm-rss-source-filter', '["alpha"]')
-    show({ appearance: 'native' }); await start()
-    expect(screen.getByText(/1 article selected/)).toBeTruthy()
-    fireEvent.click(button('1')); expect(removed()).toEqual([IDS.alpha])
+    show({ appearance: 'native' })
+    fireEvent.click(button('Filter and view')); fireEvent.click(await screen.findByText('Remove read articles'))
+    await screen.findByText('1 will go')
+    fireEvent.click(button('Remove')); expect(removed()).toEqual([IDS.alpha])
+  })
+
+  it('on the iPhone the list stands where the cards were; the cards are back after', async () => {
+    localStorage.setItem('ltm-rss-phone-view', 'timeline')
+    show({ appearance: 'native' })
+    fireEvent.click(button('Filter and view')); fireEvent.click(await screen.findByText('Remove read articles'))
+    await screen.findAllByText(/will go/)
+    fireEvent.click(button('Cancel'))
+    await waitFor(() => expect(screen.queryAllByRole('article').length).toBeGreaterThan(0))
+  })
+
+  it('on the iPhone another view chosen meanwhile ends it: no picking without its answers', async () => {
+    show({ appearance: 'native' })
+    fireEvent.click(button('Filter and view')); fireEvent.click(await screen.findByText('Remove read articles'))
+    await screen.findAllByText(/will go/)
+    fireEvent.click(button('Filter and view')); fireEvent.click(await screen.findByText('Cards'))
+    await waitFor(() => expect(screen.queryAllByRole('article').length).toBeGreaterThan(0))
+    fireEvent.click(button('Filter and view')); fireEvent.click(await screen.findByText('List'))
+    expect(screen.queryByText(/will go/)).toBeNull()
+    expect(store.remove).not.toHaveBeenCalled()
   })
 })

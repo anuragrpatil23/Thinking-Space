@@ -4,6 +4,8 @@ import { useRevealOpenedFileBlock } from '@/components/lego_blocks/hooks/shared/
 import { useExplorerSearchBlock } from '@/components/lego_blocks/hooks/shared/useExplorerSearchBlock'
 import { useExplorerTelemetryBlock } from '@/components/lego_blocks/hooks/shared/useExplorerTelemetryBlock'
 import { useExplorerFoldersBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFoldersBlock'
+import { useExplorerPlaceBlock } from '@/components/lego_blocks/hooks/shared/useExplorerPlaceBlock'
+import { useExplorerSearchFoldBlock } from '@/components/lego_blocks/hooks/shared/useExplorerSearchFoldBlock'
 import { useExplorerRenameBlock } from '@/components/lego_blocks/hooks/shared/useExplorerRenameBlock'
 import { useExplorerMenuBlock } from '@/components/lego_blocks/hooks/shared/useExplorerMenuBlock'
 import { useExplorerDropBlock } from '@/components/lego_blocks/hooks/shared/useExplorerDropBlock'
@@ -13,32 +15,19 @@ import { explorerRowMenuEntriesBlock } from '@/components/lego_blocks/units/expl
 import ExplorerCalmHeaderBlock from '@/components/lego_blocks/integrations/ExplorerCalmHeaderBlock'
 import ExplorerToolbarBlock from '@/components/lego_blocks/integrations/ExplorerToolbarBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
-import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
+import ExplorerSearchFieldBlock from '@/components/lego_blocks/integrations/ExplorerSearchFieldBlock'
 import ExplorerFileInfoBlock from '@/components/lego_blocks/units/ExplorerFileInfoBlock'
 import ExplorerPathBarBlock from '@/components/lego_blocks/units/ExplorerPathBarBlock'
 import ExplorerGridBlock from '@/components/lego_blocks/integrations/ExplorerGridBlock'
-import { UNIVERSAL_SEARCH_INLINE_FILTER_PRESET_BLOCK } from '@/components/lego_blocks/units/universalSearchPresetBlock'
 import { useExplorerFolderLabelsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFolderLabelsBlock'
 import SearchResultSummaryBlock from '@/components/lego_blocks/units/SearchResultSummaryBlock'
 import { WindowedRowsBlock } from '@/components/lego_blocks/units/WindowedRowsBlock'
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
-import {
-  EXPLORER_PERSISTENCE_PREFIX,
-  getParentPath,
-  normalizePersistedExpandedPaths,
-  type PersistedExplorerState,
-  readPersistedExplorerState,
-} from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
-import {
-  normalizeExplorerViewMode,
-  type ExplorerPathKind,
-  type ExplorerViewModeBlock,
-  type VaultExplorerBlockProps,
-  type VaultExplorerHandle,
-} from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
+import { getParentPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
+import type { VaultExplorerBlockProps, VaultExplorerHandle } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import { ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
-import ContextMenuBlock, {  } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
 
 function VaultExplorerBlockInner({
@@ -65,66 +54,23 @@ function VaultExplorerBlockInner({
   ...handlers
 }: VaultExplorerBlockProps, ref: Ref<VaultExplorerHandle>) {
   const { nodes, getNode, loadPath, forgetFolders, loadedPaths } = useExplorerFoldersBlock(loadEntries, listenToGlobalSyncRefresh)
-  const storageKey = `${EXPLORER_PERSISTENCE_PREFIX}:${persistenceKey}`
-
-  const initialPersistedState = useMemo(
-    () => readPersistedExplorerState(storageKey),
-    [storageKey],
-  )
-  const [expandedPaths, setExpandedPaths] = useState<string[]>(
-    () => normalizePersistedExpandedPaths(initialPersistedState?.expandedPaths),
-  )
-  const [selectedFolderPath, setSelectedFolderPath] = useState<string | null>(
-    () => (typeof initialPersistedState?.selectedFolderPath === 'string'
-      ? initialPersistedState.selectedFolderPath
-      : null),
-  )
-  const [selectedFilePath, setSelectedFilePath] = useState<string | null>(
-    () => (typeof initialPersistedState?.selectedFilePath === 'string'
-      ? initialPersistedState.selectedFilePath
-      : null),
-  )
+  const readRoot = useCallback(() => {
+    forgetFolders()
+    void loadPath('', true)
+  }, [forgetFolders, loadPath])
+  const {
+    expandedPaths, setExpandedPaths, selectedFolderPath, setSelectedFolderPath, selectedFilePath, setSelectedFilePath,
+    viewMode, setViewMode, hideFolderLabels, setHideFolderLabels, selectRow, closeAll,
+  } = useExplorerPlaceBlock(persistenceKey, readRoot)
   /* From clicking a folder until a file opens: two guides show which rows
      belong together (explorerGuidesBlock). */
   const [pickingFolder, setPickingFolder] = useState(false)
   useEffect(() => { setPickingFolder(false) }, [selectedFilePath])
-  const [viewMode, setViewMode] = useState<ExplorerViewModeBlock>(
-    () => normalizeExplorerViewMode(initialPersistedState?.viewMode),
-  )
-  const [hideFolderLabels, setHideFolderLabels] = useState<boolean>(
-    () => initialPersistedState?.hideFolderLabels === true,
-  )
-  // In compact view the filter collapses to a toolbar button; this reveals it.
-  const [compactSearchOpen, setCompactSearchOpen] = useState(false)
-  const calmSearchInputRef = useRef<HTMLInputElement | null>(null)
 
   const [showInfoPanel, setShowInfoPanel] = useState(false)
   const numbersShown = useExplorerNumbersShownBlock()
   const { query, setQuery, normalizedQuery, filterActive, searchRanking, searchTokens, searchCollapsed, foldSearchBranch, isInMatchedFolder, searchListing, pathMatchesSearch } = useExplorerSearchBlock(listenToGlobalSyncRefresh)
 
-  useEffect(() => {
-    const persisted = readPersistedExplorerState(storageKey)
-    setExpandedPaths(normalizePersistedExpandedPaths(persisted?.expandedPaths))
-    setSelectedFolderPath(
-      typeof persisted?.selectedFolderPath === 'string' ? persisted.selectedFolderPath : null,
-    )
-    setSelectedFilePath(
-      typeof persisted?.selectedFilePath === 'string' ? persisted.selectedFilePath : null,
-    )
-    setViewMode(normalizeExplorerViewMode(persisted?.viewMode))
-    setHideFolderLabels(persisted?.hideFolderLabels === true)
-    forgetFolders()
-    void loadPath('', true)
-  }, [forgetFolders, loadPath, storageKey])
-
-  const selectRow = useCallback((path: string, kind: ExplorerPathKind) => {
-    if (kind === 'file') {
-      setSelectedFilePath(path)
-      setSelectedFolderPath(getParentPath(path))
-    } else {
-      setSelectedFolderPath(path)
-    }
-  }, [])
   const { pendingRename, setPendingRename, inlineRename, setInlineRename, renameJustOpenedRef, bindRowRef, beginInlineRename, cancelInlineRename, commitInlineRename } = useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePath })
 
   const treeScrollRef = useRef<HTMLDivElement | null>(null)
@@ -140,22 +86,6 @@ function VaultExplorerBlockInner({
     }
   }, [expandedPaths, getNode, loadPath])
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    try {
-      const payload: PersistedExplorerState = {
-        expandedPaths: normalizePersistedExpandedPaths(expandedPaths),
-        selectedFolderPath,
-        selectedFilePath,
-        viewMode,
-        hideFolderLabels,
-      }
-      window.localStorage.setItem(storageKey, JSON.stringify(payload))
-    } catch {
-      // Ignore persistence failures; explorer should still work in-memory.
-    }
-  }, [expandedPaths, hideFolderLabels, selectedFilePath, selectedFolderPath, storageKey, viewMode])
-
   const { telemetrySession, activeTelemetry, telemetryFilterOn, telemetryListOpen, toggleTelemetryFilter, toggleTelemetryList, selectTelemetrySession, describeTelemetryTouch } = useExplorerTelemetryBlock(sessionTelemetry, setExpandedPaths)
 
   const activeFilePath = selectedFilePath ?? selectedPath ?? null
@@ -169,11 +99,12 @@ function VaultExplorerBlockInner({
   const largeTitle = phoneLargeTitle.trim()
   const hasLargeTitle = largeTitle.length > 0
   const calmHeader = calmHeaderProp && !collapseSearchToButton && !hasLargeTitle
+  const calmSessionLine = calmHeader && !!sessionTelemetry && sessionTelemetry.all.files.size > 0
+  const { searchOpen, searchInputRef, toggleSearch, foldSearch } = useExplorerSearchFoldBlock({ calmHeader, query, setQuery })
   /* With the session line showing, the header would be three rows before the
      files; search is the one used least from here, so it folds into a ⌕ in
      the greeting row and opens in place when asked. */
-  const calmSessionLine = calmHeader && !!sessionTelemetry && sessionTelemetry.all.files.size > 0
-  const calmSearchFolded = calmSessionLine && !compactSearchOpen && !query
+  const calmSearchFolded = calmSessionLine && !searchOpen && !query
 
   const toggleFolder = useCallback(
     (path: string) => {
@@ -190,27 +121,21 @@ function VaultExplorerBlockInner({
         void loadPath(path)
       }
     },
-    [filterActive, foldSearchBranch, getNode, isInMatchedFolder, loadPath],
+    [filterActive, foldSearchBranch, getNode, isInMatchedFolder, loadPath, setExpandedPaths],
   )
-
-  const refreshRoot = useCallback(() => {
-    forgetFolders()
-    setExpandedPaths([''])
-    setSelectedFolderPath(null)
-    setSelectedFilePath(null)
-    setPendingRename(null)
-    void loadPath('', true)
-  }, [forgetFolders, loadPath, setPendingRename])
 
   // Collapse every folder back to the root and clear selection. Keeps loaded
   // nodes cached (unlike refreshRoot) so re-expanding is instant — it's a view
   // reset, not a reload. Wired to the vault footer.
   const collapseAll = useCallback(() => {
-    setExpandedPaths([''])
-    setSelectedFolderPath(null)
-    setSelectedFilePath(null)
+    closeAll()
     setPendingRename(null)
-  }, [setPendingRename])
+  }, [closeAll, setPendingRename])
+
+  const refreshRoot = useCallback(() => {
+    collapseAll()
+    readRoot()
+  }, [collapseAll, readRoot])
 
   useImperativeHandle(ref, () => ({ collapseAll }), [collapseAll])
 
@@ -218,7 +143,7 @@ function VaultExplorerBlockInner({
 
   const canDragFiles = draggableFiles || !!onMovePath
   const canDragFolders = draggableFolders
-  const { canDropOnRows, dropOverPath, setDropOverPath, handleDragOverTarget, handleDropOnTarget } = useExplorerDropBlock({ onDropNode, onMovePath, loadPath, loadedPaths, setExpandedPaths, setSelectedFilePath, setSelectedFolderPath })
+  const { canDropOnRows, dropOverPath, setDropOverPath, handleDragOverTarget, handleDropOnTarget, groundDrop } = useExplorerDropBlock({ onDropNode, onMovePath, loadPath, loadedPaths, setExpandedPaths, setSelectedFilePath, setSelectedFolderPath })
 
   const isExpanded = useCallback((path: string) => expandedPaths.includes(path), [expandedPaths])
 
@@ -296,60 +221,26 @@ function VaultExplorerBlockInner({
           <ExplorerCalmHeaderBlock
             {...viewProps}
             {...{ largeGreeting, helloNonce, sessionTelemetry, telemetrySession, telemetryFilterOn, telemetryListOpen, toggleTelemetryFilter, toggleTelemetryList, selectTelemetrySession, calmSessionLine, calmSearchFolded }}
-            onToggleSearch={() => {
-              if (!calmSearchFolded) {
-                setQuery('')
-                setCompactSearchOpen(false)
-                return
-              }
-              setCompactSearchOpen(true)
-              window.requestAnimationFrame(() => calmSearchInputRef.current?.focus())
-            }}
+            onToggleSearch={toggleSearch}
           />
         )}
 
-        {((calmHeader && !calmSearchFolded) || (!calmHeader && ((viewMode !== 'compact' && !collapseSearchToButton) || compactSearchOpen || query))) && (
-          <div data-ltm-page-search
-            className="flex w-full items-center"
-            /* A search opened from the ⌕ folds back once it is left empty. */
-            onBlur={calmSessionLine ? () => { if (!query) setCompactSearchOpen(false) } : undefined}
-            onKeyDown={calmSessionLine ? (event) => {
-              if (event.key === 'Escape') {
-                setQuery('')
-                setCompactSearchOpen(false)
-              }
-            } : undefined}
-          >
-            <UniversalSearchBlock
-              inputRef={calmHeader ? calmSearchInputRef : undefined}
-              {...UNIVERSAL_SEARCH_INLINE_FILTER_PRESET_BLOCK}
-              {...(calmHeader ? {
-                /* A soft filled pill rather than an outlined form field: it
-                   reads as part of the panel until you use it. */
-                inputClassName: 'h-9 rounded-lg border border-transparent bg-muted/60 pl-9 pr-3 text-body text-foreground outline-none ring-0 transition-colors placeholder:text-muted-foreground/70 hover:bg-muted focus:border-border focus:bg-background focus:ring-0 focus:ring-offset-0',
-              } : {})}
-              items={[]}
-              query={query}
-              onQueryChange={setQuery}
-              onSelect={() => {}}
-              getItemKey={(value) => value}
-              getItemLabel={(value) => value}
-              placeholder={calmHeader ? 'Search files' : 'Filter files…'}
-              className="w-full"
-            />
-          </div>
+        {((calmHeader && !calmSearchFolded) || (!calmHeader && ((viewMode !== 'compact' && !collapseSearchToButton) || searchOpen || query))) && (
+          <ExplorerSearchFieldBlock
+            calm={calmHeader}
+            inputRef={searchInputRef}
+            query={query}
+            onQueryChange={setQuery}
+            onFold={calmSessionLine ? foldSearch : undefined}
+          />
         )}
         {filterActive && <SearchResultSummaryBlock ranking={searchRanking} />}
 
         {!calmHeader && (
           <ExplorerToolbarBlock
             {...viewProps}
-            {...{ query, collapseSearchToButton, compactSearchOpen }}
-            onToggleSearch={() => setCompactSearchOpen(prev => {
-              const next = !prev
-              if (!next) setQuery('')
-              return next
-            })}
+            {...{ query, collapseSearchToButton, compactSearchOpen: searchOpen }}
+            onToggleSearch={toggleSearch}
           />
         )}
 
@@ -402,15 +293,7 @@ function VaultExplorerBlockInner({
           canDropOnRows && dropOverPath === '' && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/5',
         )}
         {...(calmHeader && treeScrollProps)}
-        onDragOver={canDropOnRows ? (event) => {
-          void handleDragOverTarget(event, '')
-        } : undefined}
-        onDragLeave={canDropOnRows ? (() => {
-          setDropOverPath(prev => prev === '' ? null : prev)
-        }) : undefined}
-        onDrop={canDropOnRows ? (event) => {
-          void handleDropOnTarget(event, '')
-        } : undefined}
+        {...groundDrop}
       >
         {viewMode === 'grid'
           ? (

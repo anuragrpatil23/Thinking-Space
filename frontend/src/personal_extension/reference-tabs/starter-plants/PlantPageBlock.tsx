@@ -3,16 +3,17 @@ import { ArchiveRestore, Camera, Droplets, FileText, Pencil, Plus } from 'lucide
 import {
   BannerBlock, Button, ComposerBlock, DataTableBlock, TabPictureBlock, DateFieldBlock, EmptyStateBlock, LoadingStateBlock, MonthStripBlock, SummaryPanelBlock, TabPageBlock,
   TabSectionBlock, TimelineBlock, WorkspacePanelBlock, formatTabCountBlock, formatTabDayBlock,
-  formatTabDayFromNowBlock, toTabDayBlock, APP_ICONS, StateLineBlock,
+  formatTabDayFromNowBlock, formatTabDayInSentenceBlock, toTabDayBlock, APP_ICONS, StateLineBlock,
 } from '@/kit/UIKit'
 import { useTabJournalBlock, useTabLogBlock } from '@/kit/DataKit'
 import { useOpenVaultFileBlock } from '@/kit/DocumentKit'
+import HowOftenChartBlock from './HowOftenChartBlock'
 import PhotoDialogBlock from './PhotoDialogBlock'
 import { TAB, careOf, daysBetween, daysOf, nextWaterDay, photoPathOf, wateringOf, type Plant } from './plantsBlock'
 
 // One plant's own page. Everything in its folder has a home here: its photo and
-// facts beside the page, its watering days as a strip of months and as a table
-// where a wrong one is put right, its care journal as a timeline that is only ever added to.
+// facts beside the page, its watering days as a strip of months, a chart of the days
+// between them and a table where a wrong one is put right, its care journal as a timeline that is only ever added to.
 
 export default function PlantPageBlock({
   plant,
@@ -57,6 +58,7 @@ function PlantPage({ plant, onWatered, onSetAside, onEdit, onPhoto }: { plant: P
   const days = daysOf(watering.rows)
   const last = days[days.length - 1] ?? null
   const next = nextWaterDay(plant, last)
+  const nextInWords = formatTabDayFromNowBlock(next)
   const wateredToday = last === today
 
   // The sidebar and Today follow every change made here, an Undo included.
@@ -86,7 +88,7 @@ function PlantPage({ plant, onWatered, onSetAside, onEdit, onPhoto }: { plant: P
     <TabPageBlock
       title={plant.title}
       description={plant.room || 'No room yet'}
-      meta={last ? `Watered ${formatTabDayFromNowBlock(last).toLowerCase()}` : 'Never watered'}
+      meta={last ? `Watered ${formatTabDayInSentenceBlock(last)}` : 'Never watered'}
       actions={[
         { key: 'water', label: wateredToday ? 'Watered today' : 'Water it', icon: Droplets, primary: true, disabled: wateredToday || plant.setAside, onClick: () => void watering.append({ day: today }) },
         { key: 'photo', label: plant.photo ? 'Change photo' : 'Add photo', icon: Camera, onClick: () => setChoosingPhoto(true) },
@@ -101,8 +103,8 @@ function PlantPage({ plant, onWatered, onSetAside, onEdit, onPhoto }: { plant: P
         {photo && <TabPictureBlock tab={TAB} path={photo} title={plant.title} maxHeight={420} />}
         <SummaryPanelBlock
           label="Next water"
-          value={plant.setAside ? 'Set aside' : next <= today ? 'Today' : formatTabDayFromNowBlock(next)}
-          note={plant.setAside ? 'Kept with all its history' : !last ? 'Never watered yet' : next < today ? `${formatTabCountBlock(daysBetween(next, today), 'day')} late` : formatTabDayBlock(next)}
+          value={plant.setAside ? 'Set aside' : next <= today ? 'Today' : nextInWords}
+          note={plant.setAside ? 'Kept with all its history' : !last ? 'Never watered yet' : next < today ? `${formatTabCountBlock(daysBetween(next, today), 'day')} late` : nextInWords === formatTabDayBlock(next) ? undefined : formatTabDayBlock(next)}
           rows={[
             { label: 'Every', value: formatTabCountBlock(plant.every_days ?? 7, 'day') },
             { label: 'Last watered', value: last ? formatTabDayBlock(last) : 'Never' },
@@ -124,6 +126,8 @@ function PlantPage({ plant, onWatered, onSetAside, onEdit, onPhoto }: { plant: P
           mark: <span className="block h-2.5 w-2.5 rounded-full bg-info-vivid" />,
         }))}
       />
+
+      <HowOftenChartBlock days={days} every={plant.every_days ?? 7} />
 
       <TabSectionBlock title="Care journal">
         {/* Entries are only ever added to: a change of mind is a new entry. The day is there for one written late. */}

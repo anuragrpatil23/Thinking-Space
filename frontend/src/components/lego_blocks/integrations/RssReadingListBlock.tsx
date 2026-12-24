@@ -1,6 +1,6 @@
 // F9's Feed on the desktop: the column of sources, and the day's stories in
 // groups (by source, or by theme). The iPhone draws the same data with
-// RssDayListBlock.
+// RssPhoneListBlock.
 
 import { memo, useEffect, useRef, type KeyboardEvent } from 'react'
 import { Bookmark, Check, ChevronRight, Circle, Layers, Star } from 'lucide-react'

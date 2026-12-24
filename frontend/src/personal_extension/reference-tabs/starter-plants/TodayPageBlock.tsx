@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Droplets, Plus, Sprout, Undo2 } from 'lucide-react'
 import {
   Button, DataStateBlock, EmptyStateBlock, ListGroupBlock, ListRowBlock, SummaryPanelBlock, TabPageBlock, WorkspacePanelBlock,
-  formatTabCountBlock, formatTabDayFromNowBlock, toTabDayBlock, useTabTaskBlock,
+  formatTabCountBlock, formatTabDayFromNowBlock, formatTabDayInSentenceBlock, toTabDayBlock, useTabTaskBlock,
 } from '@/kit/UIKit'
 import { useTabLogBlock, type UseTabThingsBlock } from '@/kit/DataKit'
 import PlantMarkBlock from './PlantMarkBlock'
@@ -60,7 +60,7 @@ export default function TodayPageBlock({ garden, lastWatered, isReading, onOpenP
             {due.map(plant => <DueRow key={plant.id} plant={plant} last={lastWatered[plant.id] ?? null} late={daysBetween(nextOf(plant), today)} onOpen={() => onOpenPlant(plant.id)} onWater={() => onWater(plant)} />)}
           </ListGroupBlock>
         ) : (
-          <WorkspacePanelBlock className="p-4"><EmptyStateBlock compact done icon={Droplets} title="Everything is watered" description={later[0] ? `Next is ${later[0].title}, ${formatTabDayFromNowBlock(nextOf(later[0])).toLowerCase()}.` : 'Nothing else is waiting.'} /></WorkspacePanelBlock>
+          <WorkspacePanelBlock className="p-4"><EmptyStateBlock compact done icon={Droplets} title="Everything is watered" description={later[0] ? `Next is ${later[0].title}, ${formatTabDayInSentenceBlock(nextOf(later[0]))}.` : 'Nothing else is waiting.'} /></WorkspacePanelBlock>
         )}
         {done.length > 0 && (
           <ListGroupBlock heading="Watered today">

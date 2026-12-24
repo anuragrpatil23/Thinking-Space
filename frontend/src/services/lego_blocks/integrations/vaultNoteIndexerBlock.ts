@@ -151,6 +151,20 @@ function unansweredLast(fs: VaultFS, entries: VaultEntry[]): VaultEntry[] {
   return [...entries.filter(entry => !unanswered.has(entry.path)), ...entries.filter(entry => unanswered.has(entry.path))]
 }
 
+const RECENT_SECONDS = 90 * 24 * 60 * 60
+
+/**
+ * The order notes are read in: those touched in the last three months, then the older ones, then what lies in a backup
+ * folder. Every name is in the index before the first is read, so what waits is what is inside an old note: its links,
+ * its tags. Within a turn the note made first comes first: of two with one key or uuid the first read keeps it, and
+ * that is the original and not its copy.
+ */
+export function inTurnsBlock(entries: VaultEntry[], now = Date.now() / 1000): VaultEntry[] {
+  const turnOf = ({ path, mtime }: VaultEntry) => isInBackupFolderBlock(path) ? 2 : now - normalizeEpochSeconds(mtime) < RECENT_SECONDS ? 0 : 1
+  const turns = entries.map(entry => ({ entry, turn: turnOf(entry), made: normalizeEpochSeconds(entry.ctime) }))
+  return turns.sort((a, b) => a.turn - b.turn || a.made - b.made).map(({ entry }) => entry)
+}
+
 // ── Indexing ──
 
 /** Which notes get a row: all but the files the app writes for itself (AI activity), unless one has a uuid. There can be
@@ -209,7 +223,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
     fs, candidatePaths, linksStartEmpty, autoHealEnabled,
     parentKeyToPath, onProgress, skipIfUpdatedAtMatches, onProcessed, findNewer,
   } = params
-  const entries = unansweredLast(fs, params.entries)
+  const entries = unansweredLast(fs, inTurnsBlock(params.entries))
   const maxFileSizeBytes = resolveMaxSyncFileSizeBytes(params.options)
   const result: SyncResult = {
     totalFiles: entries.length,

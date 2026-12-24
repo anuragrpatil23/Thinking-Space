@@ -1,13 +1,17 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { EventEmitter } from 'node:events'
+import fs, { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { dropFolderAttributeEventsBlock, startVaultWatcherBlock, stopAllVaultWatcherBlocks } from '../electron/src/lego_blocks/vaultWatcherBlock'
+import { watchWholeFolderBlock } from '../electron/src/lego_blocks/wholeFolderWatchBlock'
 
 // The real watcher on a real folder. Only macOS tells of a folder's own attributes,
 // which iCloud changes on every folder above a file it has uploaded.
-describe.runIf(process.platform === 'darwin')('the vault watcher', () => {
+// `whole` is what Windows gets: one watch over the vault. It says the same things.
+describe.runIf(process.platform === 'darwin').each([{ how: 'the vault watcher', isWatchedWhole: false }, { how: 'the whole-vault watch', isWatchedWhole: true }])('$how', ({ isWatchedWhole }) => {
   let place = ''
   let vault = ''
   const told: string[] = []
@@ -21,7 +25,7 @@ describe.runIf(process.platform === 'darwin')('the vault watcher', () => {
     vault = join(place, 'vault')
     for (const file of ['vault/garden/plants/fern.md', 'vault/swap/before.md', 'vault/again/before.md', 'vault/plan/a.md', 'shed/tools/spade.md', 'other/after.md', 'code/readme.md', 'code/deep/note.md']) write(file)
     symlinkSync(join(place, 'code'), join(vault, 'linked'))
-    startVaultWatcherBlock(vault, { onEvent: (root, { kind, path }) => told.push(`${kind} ${path.slice(root.length + 1)}`) })
+    startVaultWatcherBlock(vault, { isWatchedWhole, onEvent: (root, { kind, path }) => told.push(`${kind} ${path.slice(root.length + 1)}`) })
     let turn = 0
     await vi.waitFor(() => { write(`vault/ready-${turn++}.md`); expect(told.some(line => line.includes('ready-'))).toBe(true) }, { timeout: 20_000, interval: 500 })
   }, 40_000)
@@ -56,7 +60,7 @@ describe.runIf(process.platform === 'darwin')('the vault watcher', () => {
 
   it('tells of a renamed folder under both names', async () => {
     move('vault/plan', 'vault/plans')
-    await hears('unlinkDir plan', 'unlink plan/a.md', 'addDir plans', 'add plans/a.md')
+    await hears('unlinkDir plan', ...(isWatchedWhole ? [] : ['unlink plan/a.md']), 'addDir plans', 'add plans/a.md')
   }, 40_000)
 
   it('tells of a folder removed and made again under the same name', async () => {
@@ -88,4 +92,45 @@ it('reads a folder again when macOS says it lost events under it', () => {
   expect(handleEvent).not.toHaveBeenCalled()
   tell(0x1)
   expect(handleEvent).toHaveBeenCalledTimes(1)
+})
+
+// Windows itself is not here, so what only it does is made up: a path at a time, and events it dropped.
+describe('the whole-vault watch as Windows feeds it', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'whole-')))
+  afterAll(() => rmSync(root, { recursive: true, force: true }))
+  const begin = () => {
+    let happens: (event: string, name: string | null) => void = () => undefined
+    const watch = vi.spyOn(fs, 'watch').mockImplementation(((_: unknown, __: unknown, heard: typeof happens) => { happens = heard; return Object.assign(new EventEmitter(), { close: () => undefined }) }) as never)
+    syncBuiltinESMExports() // the code under test has `fs` as a module of names
+    const told: string[] = []
+    const watcher = watchWholeFolderBlock(root, { isLeftOut: path => path.includes('node_modules'), tell: (kind, path) => told.push(`${kind} ${path.slice(root.length + 1)}`) })
+    return { told, watch, happens: (event: string, name: string | null) => happens(event, name), end: () => { watcher.close(); watch.mockRestore(); syncBuiltinESMExports() } }
+  }
+
+  it('opens one watch, however many folders there are', async () => {
+    for (let i = 0; i < 60; i++) mkdirSync(join(root, `many/${i}/deep`), { recursive: true })
+    const { watch, end } = begin()
+    await new Promise(done => setTimeout(done, 200)) // only to show that no other is opened
+    expect(watch).toHaveBeenCalledTimes(1)
+    end()
+  })
+
+  it('tells a file once, however often it is named, and nothing of a folder left out', async () => {
+    const { told, happens, end } = begin()
+    writeFileSync(join(root, 'note.md'), 'a')
+    mkdirSync(join(root, 'node_modules'), { recursive: true })
+    for (let i = 0; i < 20; i++) happens('change', 'note.md')
+    happens('rename', 'node_modules')
+    await vi.waitFor(() => expect(told).toEqual(['change note.md']))
+    end()
+  })
+
+  it('says the vault itself changed when events were dropped, or too many wait', async () => {
+    const { told, happens, end } = begin()
+    happens('change', null)
+    expect(told).toEqual(['addDir '])
+    for (let i = 0; i < 2001; i++) happens('rename', `new-${i}.md`)
+    expect(told).toEqual(['addDir ', 'addDir '])
+    end()
+  })
 })

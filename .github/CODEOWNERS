@@ -35,6 +35,7 @@
 /frontend/electron/src/lego_blocks/enginesBlock.ts                   @anuragrpatil23
 /frontend/electron/src/lego_blocks/enginesIpcBlock.ts                @anuragrpatil23
 /frontend/electron/src/lego_blocks/engineToolsBlock.ts               @anuragrpatil23
+/frontend/electron/src/lego_blocks/engineVaultFileBlock.ts           @anuragrpatil23
 /frontend/scripts/bundle-engines.mjs                                 @anuragrpatil23
 /frontend/scripts/compile-electron.mjs                               @anuragrpatil23
 /scripts/checkpoint-ship.sh                                          @anuragrpatil23
