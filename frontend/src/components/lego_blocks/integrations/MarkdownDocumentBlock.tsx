@@ -52,6 +52,7 @@ import { useDocumentHeaderHidingBlock } from '@/components/lego_blocks/hooks/sha
 import { useHoldToEditBlock } from '@/components/lego_blocks/hooks/shared/useHoldToEditBlock'
 import { useDocumentMetaBlock } from '@/components/lego_blocks/hooks/shared/useDocumentMetaBlock'
 import { useDocumentReadingTextBlock } from '@/components/lego_blocks/hooks/shared/useDocumentReadingTextBlock'
+import { useDocumentPropertiesBlock } from '@/components/lego_blocks/hooks/shared/useDocumentPropertiesBlock'
 import { useHeaderPeekBlock } from '@/components/lego_blocks/hooks/shared/useHeaderPeekBlock'
 import { isEpubDocumentPathBlock } from '@/services/lego_blocks/units/epubReaderBlock'
 import GoogleDocDocumentBlock from '@/components/lego_blocks/integrations/GoogleDocDocumentBlock'
@@ -75,18 +76,12 @@ import {
   addGlobalSyncRefreshListenerBlock,
 } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
-import { type StewardMetadataSuggestion } from '@/services/orchestrators/stewardMetadataOrch'
 import {
-  buildFrontmatterMetaState,
-  frontmatterSourceBlock,
-  frontmatterObjectToBlock,
   parseFrontmatterObject,
   scheduleDeferredWork,
   splitFrontmatter,
-  yamlTextToFrontmatterBlock,
   yieldToNextFrame,
 } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
-import { readMemorizedSessions } from '@/services/lego_blocks/units/memorizedSessionsBlock'
 import NoteFindBarBlock from '@/components/lego_blocks/units/NoteFindBarBlock'
 import { useNoteFindBarBlock } from '@/components/lego_blocks/hooks/shared/useNoteFindBarBlock'
 import { useSessionTelemetryBlock } from '@/components/lego_blocks/hooks/units/useSessionTelemetryBlock'
@@ -647,110 +642,17 @@ function MarkdownTextDocumentRuntimeBlock({
     const session = sessionTelemetry.sessions.find(s => s.files.has(rel) || s.files.has(path))
     return { kind, topic: session?.topic ?? '' }
   }, [path, sessionTelemetry])
-  const { frontmatter: draftFrontmatter, body: displayDraft } = useMemo(
-    () => splitFrontmatter(draft),
-    [draft],
-  )
-  // Both of these parse YAML, and `draft` changes on every keystroke: keyed on
-  // the properties alone, typing in the body runs neither.
-  const propertiesText = isEditing ? draft : (content ?? '')
-  const frontmatterMetaSource = useMemo(() => frontmatterSourceBlock(propertiesText), [propertiesText])
-  const frontmatterMeta = useMemo(
-    () => buildFrontmatterMetaState(frontmatterMetaSource),
-    [frontmatterMetaSource],
-  )
-  const memorizedSessions = useMemo(
-    () => readMemorizedSessions(frontmatterMetaSource),
-    [frontmatterMetaSource],
-  )
+  const {
+    draftFrontmatter, displayDraft, frontmatterMeta, memorizedSessions, setDraftFrontmatterYaml, handleApplyStewardSuggestion,
+  } = useDocumentPropertiesBlock({ content, draft, isEditing, setDraft })
   const excalidrawEditorContent = useMemo(
     () => (draft || content || ''),
     [content, draft],
   )
-  const setDraftFrontmatterYaml = useCallback((nextYamlText: string) => {
-    setDraft((current) => {
-      const { body } = splitFrontmatter(current)
-      const nextFrontmatter = yamlTextToFrontmatterBlock(nextYamlText)
-      return `${nextFrontmatter}${body}`
-    })
-  }, [])
-
   const {
     filenameDraft, setFilenameDraft, isHeaderRenameActive, setIsHeaderRenameActive,
     renaming, renameError, setRenameError, headerRenameInputRef, commitHeaderRename, startHeaderRename,
   } = useDocumentRenameBlock({ path, filename, isEditing, canRenameInHeader, saveAll, onOpenPath, onOpenPathForEdit })
-  const applyStewardSuggestionToDraft = useCallback((suggestion: StewardMetadataSuggestion) => {
-    setDraft((current) => {
-      const { frontmatter, body } = splitFrontmatter(current)
-      const next = parseFrontmatterObject(frontmatter)
-      const now = new Date().toISOString()
-      const summary = suggestion.summary.trim()
-      const suggestionParent = suggestion.suggestedIdeaKey || suggestion.suggestedEpicKey
-      const tags = suggestion.tags.map(tag => tag.trim()).filter(Boolean)
-
-      next.tags = tags
-      next.ai_summary = summary
-      next.ai_generated = true
-      next.last_ai_update = now
-      next.updated_at = now
-      const existingDescription = typeof next.description === 'string' ? next.description.trim() : ''
-      if (!existingDescription && summary) next.description = summary
-
-      const rawAiSuggestions = next.ai_suggestions
-      const aiSuggestions = (
-        rawAiSuggestions && typeof rawAiSuggestions === 'object' && !Array.isArray(rawAiSuggestions)
-          ? { ...(rawAiSuggestions as Record<string, unknown>) }
-          : {}
-      )
-      const related = Array.isArray(aiSuggestions.related)
-        ? [...aiSuggestions.related]
-        : []
-      const relatedMap = new Map<string, { key: string; reason: string; score: number }>()
-      for (const entry of related) {
-        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue
-        const key = typeof (entry as Record<string, unknown>).key === 'string'
-          ? String((entry as Record<string, unknown>).key).trim()
-          : ''
-        if (!key) continue
-        const reason = typeof (entry as Record<string, unknown>).reason === 'string'
-          ? String((entry as Record<string, unknown>).reason)
-          : 'Suggested related context'
-        const scoreRaw = (entry as Record<string, unknown>).score
-        const score = typeof scoreRaw === 'number' ? scoreRaw : 0.5
-        relatedMap.set(key, { key, reason, score })
-      }
-      if (suggestion.suggestedEpicKey) {
-        relatedMap.set(suggestion.suggestedEpicKey, {
-          key: suggestion.suggestedEpicKey,
-          reason: 'Suggested epic context',
-          score: 0.6,
-        })
-      }
-      if (suggestion.suggestedIdeaKey) {
-        relatedMap.set(suggestion.suggestedIdeaKey, {
-          key: suggestion.suggestedIdeaKey,
-          reason: 'Suggested idea context',
-          score: 0.8,
-        })
-      }
-
-      aiSuggestions.related = [...relatedMap.values()]
-      if (suggestionParent) {
-        aiSuggestions.suggested_move = { parent: suggestionParent }
-      } else {
-        delete aiSuggestions.suggested_move
-      }
-      next.ai_suggestions = aiSuggestions
-
-      return `${frontmatterObjectToBlock(next)}${body}`
-    })
-  }, [])
-  const handleApplyStewardSuggestion = useCallback(async (suggestion: StewardMetadataSuggestion) => {
-    if (frontmatterMeta.parseError) {
-      throw new Error('Fix YAML parse errors before accepting this purpose proposal.')
-    }
-    applyStewardSuggestionToDraft(suggestion)
-  }, [applyStewardSuggestionToDraft, frontmatterMeta.parseError])
   // Fences an optional module draws (markdownFenceRendererBlock); a module loading redraws them.
   useEffect(() => { ensureMarkdownFenceRenderersBlock() }, [])
   const { markdownRemarkPlugins, markdownRehypePlugins, renderedViewMarkdown, shouldRelaxWhitespacePreservation, linkPreview, markdownComponents } = useMarkdownViewRenderingBlock({ editorSettings, openLinkedPath, path, setNavigationError, viewMarkdown })
