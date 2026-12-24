@@ -46,7 +46,7 @@
 
 /* Inside a white tile it is day, also at night: the names below mean what they mean in
    light mode, so a count, a dot or an icon in a selected row reads without
-   knowing that it lies on one. The tones are in index.css, with `:root`. */
+   knowing that it lies on one. The tones are in styles/base.css, with `:root`. */
 .dark[data-selection='white'] .ltm-tile {
   --bar-darkest: 0;
   --bar-lightest: 0.56;

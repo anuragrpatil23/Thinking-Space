@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { addRecent } from '@/services/lego_blocks/units/recentFoldersBlock'
+import { addRecentFolderBlock } from '@/services/lego_blocks/units/recentFoldersBlock'
 import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
 import {
   BROWSED_DESTINATIONS_KEY_BLOCK,

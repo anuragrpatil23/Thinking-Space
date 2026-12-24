@@ -9,7 +9,7 @@ The rules are in [UI-STYLES.md](../../contracts/UI-STYLES.md). This is which nam
 - `frontend/src/themes/named/<id>.css` holds everything a theme decides: every name below, by day (`[data-ltm-theme='kraft']:not(.dark)`) and at night (`.dark[data-ltm-theme='kraft']`). The two rules never apply together, so a name one of them leaves out has no value at all, and `tests/themeNames.test.ts` fails. Before 2026-12-22 a theme named what it liked and the rest fell back to Classic: Kraft's page, fills and lines were neutral greys and nothing said so.
 - The night rule also matches `[data-ltm-theme='kraft'] .dark`: a piece of the page that is dark by itself (Home's sky at night) gets the theme's night, whole.
 - Ink is dark in both modes (`ALWAYS_DARK_THEMES_BLOCK` in `uiThemeBlock.ts`), so it has one rule, plus one for its slate text inside the shell. `resolvedColorMode` (`useUIThemeBlock`) says `dark` in Ink whatever the person chose, so what cannot read the CSS (the editor, drawings, web pages, code) follows it; never work it out from `colorModeId`. Moon has a second rule too, for its dark window by day (below).
-- Names that always follow another (`card-foreground`, `secondary`, `accent-foreground`, `input`) are worked out once in `index.css`. So are the tones of a category (`themes/tones.css`): a tag keeps its hue in every theme.
+- Names that always follow another (`card-foreground`, `secondary`, `accent-foreground`, `input`) are worked out once in `styles/base.css`. So are the tones of a category (`themes/tones.css`): a tag keeps its hue in every theme.
 
 **To make a theme:** copy `named/kraft.css` to `named/<id>.css`, change its selectors and values, add its `@import` beside the others in `index.css`, and add its id, name and one line about it to `uiThemeBlock.ts`. Then `npx vitest run tests/themeNames.test.ts tests/themeContrast.test.ts tests/chartPalette.test.ts`, and look at it: `npm run look -- thinking-space settings ai-activity --theme <id>`, again with `--dark`, and with `--mac`.
 
@@ -50,7 +50,7 @@ Ink is one family of slate: frame, top bar, sidebar, page and note. Its note is 
 
 ## See-through panels, and the Mac
 
-- Classic's panels let the window behind them through, the others are solid: `see-through` is 1 or 0. How much is the place's business, not the theme's: `.ltm-app-shell` in `index.css` sets it for the browser and the Mac rule sets it again (less, since a light blur washes a panel out). `themes/window.css` makes from it `panel-fill`, `panel-sunken-fill`, `page-fill` and `sidebar-fill`, and the shell's rules paint with those.
+- Classic's panels let the window behind them through, the others are solid: `see-through` is 1 or 0. How much is the place's business, not the theme's: `.ltm-app-shell` in `styles/shell.css` sets it for the browser and the Mac rule sets it again (less, since a light blur washes a panel out). `themes/window.css` makes from it `panel-fill`, `panel-sunken-fill`, `page-fill` and `sidebar-fill`, and the shell's rules paint with those.
 - So a theme never names `data-ltm-surface='electron'`. It used to have to: the Mac rule set the same names with the same weight and came later, so a theme that did not name it showed grey on a Mac and nowhere else.
 - The frame on a Mac cannot be seen headless. `npm run look -- … --mac` paints the Mac app's colours over a flat grey: enough to judge the wash, not the blur.
 

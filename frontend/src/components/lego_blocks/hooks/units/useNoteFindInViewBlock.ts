@@ -1,6 +1,6 @@
 // Find-in-note matches in a rendered (view-mode) note, painted with the CSS
 // Custom Highlight API: ranges registered with the browser and styled by
-// `::highlight(ltm-find…)` in index.css. Nothing in the rendered DOM changes —
+// `::highlight(ltm-find…)` in styles/base.css. Nothing in the rendered DOM changes —
 // no wrapper spans, no React re-render, no reflow — the same "paint, don't
 // touch" rule as the editor's findMatchLayerBlock. Where the API is missing,
 // matches are still counted and stepped through; they just aren't tinted.
