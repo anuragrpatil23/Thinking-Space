@@ -67,7 +67,7 @@ export interface SyncDatasetBlock<T extends SyncThingBlock<F>, F extends object 
    * just now (it may do what needs them, like a sign-in). `signal` ends when the item should.
    */
   sync(thing: T | null, ctx: { root: string; signal: AbortSignal; byHand: boolean }): Promise<SyncResultBlock<F>>
-  /** The dataset has nothing more waiting: write whatever it batched */
+  /** The dataset has nothing more waiting: write whatever it batched. Throws when that fails, and keeps the batch for its next flush */
   flush?(root: string): Promise<void>
 }
 
@@ -495,7 +495,9 @@ export function createSyncEngineOrch<T extends SyncThingBlock<F>, F extends obje
         }
       }
       // The dataset's last item of the run: let it write what it batched
-      if (dataset.flush && (left.get(dataset.id) ?? 0) <= 0) await dataset.flush(root!).catch(() => undefined)
+      if (dataset.flush && (left.get(dataset.id) ?? 0) <= 0) {
+        await dataset.flush(root!).catch((err: unknown) => parkBlock(lane, `${dataset.label}: what was fetched could not be saved. ${errorTextBlock(err)}`))
+      }
       if (unsaved.size > 0 && deps.now().getTime() - lastLedgerWrite > LEDGER_WRITE_EVERY_MS) await writeLedgersBlock()
     }
     return stopping ? 0 : pause

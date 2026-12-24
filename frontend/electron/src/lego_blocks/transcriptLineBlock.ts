@@ -8,7 +8,7 @@ type Line = Record<string, unknown>;
 const QUOTE = 0x22;
 const BACKSLASH = 0x5c;
 const TYPE = Buffer.from('"type":"');
-/** The only kinds of line the session parse (`nativeAiSessionParserBlock`) reads. One it is to read from now on has to be added here. */
+/** The only kinds of line the session parse (`claudeTranscriptLineBlock`) reads. One it is to read from now on has to be added here. */
 const KINDS = ['user"', 'assistant"', 'ai-title"', 'agent-name"', 'custom-title"'].map((kind) => Buffer.from(kind));
 /** What stands before the bytes of a picture or a file, which are never somebody's words. */
 const DATA = Buffer.from('"data":');

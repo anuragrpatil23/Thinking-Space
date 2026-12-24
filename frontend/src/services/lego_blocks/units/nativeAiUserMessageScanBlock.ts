@@ -1,7 +1,7 @@
 import { SPAWNED_BY_TAG_RE } from '@/services/lego_blocks/units/sessionAuthorshipBlock'
 
 // What a transcript's user messages say about a sitting: how many there were, and which one names its topic.
-// Read by nativeAiSessionParserBlock as it walks a transcript; moved out of it to keep that file in bounds.
+// Asked by nativeAiSessionParserBlock for each sitting.
 
 /** True if a user message body is just /clear, /export, etc. (slash command). */
 function isSlashCommand(body: string): { is: boolean; name?: string } {
