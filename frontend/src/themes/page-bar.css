@@ -3,7 +3,7 @@
 /* A page stepped into on the iPhone: the small centred title is all the title there is, and has its own room. */
 .ltm-page-bar-holder[data-stepped-into] { height: 44px; margin-bottom: 12px; }
 .ltm-page-bar-holder[data-stepped-into] .ltm-page-bar:not([data-over-page]) { border-bottom-color: transparent; }
-[data-title-in-bar] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[data-title-in-bar] { position: absolute; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The line the large title stood on goes with it, unless something stands beside it, which keeps its side. */
 div:has(> [data-title-in-bar]) { justify-content: flex-end; }
 div:has(> [data-title-in-bar]:only-child) { margin: 0; padding: 0; }
