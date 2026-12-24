@@ -42,6 +42,7 @@ import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/sh
 import { buildObsidianOpenUrl } from '@/services/lego_blocks/integrations/obsidianLinkBlock'
 import { useDocumentLoadBlock } from '@/components/lego_blocks/hooks/shared/useDocumentLoadBlock'
 import { useOpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileBlock'
+import { useDrawingCrashMarkerBlock } from '@/components/lego_blocks/hooks/shared/useDrawingCrashMarkerBlock'
 import { useDocumentRenameBlock } from '@/components/lego_blocks/hooks/shared/useDocumentRenameBlock'
 import {
   getOpenInSystemLabelOrch,
@@ -98,11 +99,6 @@ import {
   useReadingAttentionBlock,
   type CanvasSamplersBlock,
 } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
-import {
-  clearExcalidrawCrashMarkerBlock,
-  excalidrawMarkerActionBlock,
-  markExcalidrawCrashStageBlock,
-} from '@/services/lego_blocks/units/excalidrawCrashMarkerBlock'
 import { UnsupportedFileDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/UnsupportedFileDocumentRuntimeBlock'
 import { ImageDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/ImageDocumentRuntimeBlock'
 import { ReaderDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/ReaderDocumentRuntimeBlock'
@@ -214,8 +210,6 @@ function MarkdownTextDocumentRuntimeBlock({
   // overlay owns the screen (it's a web-layer div — the native bar would
   // cover its header otherwise).
   useNativeChromeImmersionBlock(excalidrawImmersive)
-  const excalidrawCrashMarkerClearTimeoutRef = useRef<number | null>(null)
-  const preserveExcalidrawCrashMarkerOnUnmountRef = useRef(false)
   const handleSaveRef = useRef<(trigger?: ExcalidrawSaveTriggerBlock) => Promise<void>>(async () => {})
   /** Elements in the drawing as it stands on disk, for the shrink guard.
    *
@@ -227,12 +221,6 @@ function MarkdownTextDocumentRuntimeBlock({
    *  count only makes the guard more or less strict, and a genuine external
    *  edit is caught by the mtime/hash conflict check regardless. */
   const excalidrawBaselineCountRef = useRef<number | null>(null)
-  /** Has the Excalidraw API attached for the document currently open?
-   *
-   *  The crash marker's whole meaning depends on this: a teardown after a
-   *  successful attach is a normal close, a teardown before one is a mount that
-   *  never finished. */
-  const excalidrawApiEverAttachedRef = useRef(false)
   /** Text characters in the drawing as it stands on disk. Counted alongside the
    *  element count and carried forward the same way. */
   const excalidrawBaselineTextCharsRef = useRef<number | null>(null)
@@ -290,22 +278,7 @@ function MarkdownTextDocumentRuntimeBlock({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [excalidrawImmersive])
 
-  useEffect(() => {
-    if (mode !== 'edit' || !isExcalidrawDoc) return
-    markExcalidrawCrashStageBlock(path, 'editor_mounting')
-  }, [isExcalidrawDoc, mode, path])
-
-  useEffect(() => {
-    return () => {
-      if (excalidrawCrashMarkerClearTimeoutRef.current !== null) {
-        window.clearTimeout(excalidrawCrashMarkerClearTimeoutRef.current)
-        excalidrawCrashMarkerClearTimeoutRef.current = null
-      }
-      if (!preserveExcalidrawCrashMarkerOnUnmountRef.current) {
-        clearExcalidrawCrashMarkerBlock()
-      }
-    }
-  }, [])
+  const { noteEditRequested, noteCanvasApi, settleCrashMarker, leaveCrashMarker } = useDrawingCrashMarkerBlock({ path, isExcalidrawDoc, isEditing })
 
   const filename = path.split('/').pop() || path
   // A file from outside the vault shows its real folder, not vault crumbs, and
@@ -517,7 +490,6 @@ function MarkdownTextDocumentRuntimeBlock({
   useEffect(() => {
     excalidrawBaselineCountRef.current = null
     excalidrawBaselineTextCharsRef.current = null
-    excalidrawApiEverAttachedRef.current = false
   }, [path])
 
   const annotationRecoveryBlock = useAnnotationRecoveryBlock({
@@ -538,53 +510,12 @@ function MarkdownTextDocumentRuntimeBlock({
 
   const handleExcalidrawApiChange = useCallback((api: ExcalidrawCanvasApiBlock | null) => {
     excalidrawApiRef.current = api
-    if (!isExcalidrawDoc) return
-    preserveExcalidrawCrashMarkerOnUnmountRef.current = true
-    if (excalidrawCrashMarkerClearTimeoutRef.current !== null) {
-      window.clearTimeout(excalidrawCrashMarkerClearTimeoutRef.current)
-      excalidrawCrashMarkerClearTimeoutRef.current = null
-    }
-    if (!api) {
-      // A null arrives from two very different events, and this used to treat
-      // them as one: the editor mounting before its API exists, and the editor
-      // *unmounting* because the document was closed. `ExcalidrawDocumentBlock`
-      // fires `onApiChange(null)` from an effect cleanup, so every clean exit
-      // planted a fresh `editor_mounting` marker that nothing ever cleared —
-      // and the next launch reported a crash that never happened.
-      //
-      // Whether the API ever attached is what separates them. Attached then
-      // gone means the editor stabilised and is now closing normally; never
-      // attached means we really are mid-mount, which is the state worth
-      // recording. Confirmed against a session on 2026-08-22 that reported a
-      // crash with no jetsam kill and a cleanly saved file.
-      const decision = excalidrawMarkerActionBlock({
-        hasApi: false,
-        everAttached: excalidrawApiEverAttachedRef.current,
-      })
-      if (decision.action === 'clear') {
-        excalidrawApiEverAttachedRef.current = false
-        preserveExcalidrawCrashMarkerOnUnmountRef.current = false
-        clearExcalidrawCrashMarkerBlock()
-        return
-      }
-      markExcalidrawCrashStageBlock(path, decision.stage)
-      return
-    }
-    excalidrawApiEverAttachedRef.current = true
-    markExcalidrawCrashStageBlock(path, 'api_attached')
-    excalidrawCrashMarkerClearTimeoutRef.current = window.setTimeout(() => {
-      preserveExcalidrawCrashMarkerOnUnmountRef.current = false
-      clearExcalidrawCrashMarkerBlock()
-      excalidrawCrashMarkerClearTimeoutRef.current = null
-    }, 2500)
-  }, [isExcalidrawDoc, path])
+    noteCanvasApi(api !== null)
+  }, [noteCanvasApi])
 
   const startEditing = () => {
     if (loading || error || isLinkedDocument) return
-    if (isExcalidrawDoc) {
-      preserveExcalidrawCrashMarkerOnUnmountRef.current = true
-      markExcalidrawCrashStageBlock(path, 'edit_requested')
-    }
+    noteEditRequested()
     setViewMindmapPanelOpen(false)
     setMode('edit')
     setDraft(isExcalidrawDoc ? '' : (content ?? ''))
@@ -618,12 +549,7 @@ function MarkdownTextDocumentRuntimeBlock({
   })
 
   const leaveEditing = () => {
-    if (excalidrawCrashMarkerClearTimeoutRef.current !== null) {
-      window.clearTimeout(excalidrawCrashMarkerClearTimeoutRef.current)
-      excalidrawCrashMarkerClearTimeoutRef.current = null
-    }
-    preserveExcalidrawCrashMarkerOnUnmountRef.current = false
-    clearExcalidrawCrashMarkerBlock()
+    leaveCrashMarker()
     setMode('view')
     setSaveError(null)
     setConflict(null)
@@ -639,8 +565,7 @@ function MarkdownTextDocumentRuntimeBlock({
   const useLatestConflictVersion = () => {
     if (!conflict) return
     setTextAside()
-    preserveExcalidrawCrashMarkerOnUnmountRef.current = false
-    clearExcalidrawCrashMarkerBlock()
+    settleCrashMarker()
     setContent(conflict.currentContent)
     setDraft(isExcalidrawDoc ? '' : conflict.currentContent)
     setBaseMtime(conflict.currentMtime)
@@ -804,8 +729,7 @@ function MarkdownTextDocumentRuntimeBlock({
       const more = drawnSince()
       setHasExcalidrawChanges(more)
       excalidrawSceneRef.current = null
-      preserveExcalidrawCrashMarkerOnUnmountRef.current = false
-      clearExcalidrawCrashMarkerBlock()
+      settleCrashMarker()
       ignoreInitialExcalidrawChangeRef.current = !more
       onSaved?.(result)
       setLastSavedAt(Date.now())
