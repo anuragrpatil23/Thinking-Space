@@ -8,6 +8,7 @@ import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILay
 import { useMarkdownHeaderMenuEntriesBlock } from '@/components/lego_blocks/hooks/useMarkdownHeaderMenuEntriesBlock'
 import type { EditorTypographyProfileBlock } from '@/components/lego_blocks/units/iaTypographyProfileBlock'
 import { useDocumentRenameBlock } from '@/components/lego_blocks/hooks/shared/useDocumentRenameBlock'
+import FindBarRoomBlock from '@/components/lego_blocks/units/FindBarRoomBlock'
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
 import { isUrlShortcutPathBlock } from '@/services/lego_blocks/units/urlShortcutBlock'
 import { canChangeVaultPathsOrch } from '@/services/orchestrators/fileSystemOrch'
@@ -207,9 +208,7 @@ function MarkdownTextDocumentRuntimeBlock({
   })
   const headerMenuEntries = useMarkdownHeaderMenuEntriesBlock({ path, isIosPhone, setNavigationError })
 
-  if (!active) {
-    return <div className={cn('h-full min-h-0 bg-paper', className)} aria-hidden="true" />
-  }
+  if (!active) return <div className={cn('h-full min-h-0 bg-paper', className)} aria-hidden="true" />
 
   const stateRoom = cn(!isEditing && !isExcalidrawDoc && !isHtmlDoc && 'px-6 py-5')
   const isReady = !loading && !error && content !== null
@@ -244,6 +243,7 @@ function MarkdownTextDocumentRuntimeBlock({
         setReadingToolsHost={setReadingToolsHost} mindmapOpen={viewMindmapPanelOpen} setMindmapOpen={setViewMindmapPanelOpen}
         onClose={onClose} showCloseButton={showCloseButton} onOpenAsNotebook={onOpenAsNotebook}
       />
+      {isIosSurface && find.findBarOpen && <FindBarRoomBlock scrollRef={contentScrollRef} />}
       {loading && <div className={stateRoom}><LoadingStateBlock shape="text" label="Opening the note" /></div>}
       {error && <div className={stateRoom}><DocumentFailedBlock message={error} /></div>}
       {linkPreview.card}
