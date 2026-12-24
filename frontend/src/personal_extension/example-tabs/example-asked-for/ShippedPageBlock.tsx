@@ -2,7 +2,7 @@ import { Check } from 'lucide-react'
 import {
   APP_ICONS, Button, ChipBadgeBlock, EmptyStateBlock, InitialMarkBlock, ListAndReadingBlock,
   ReadingListGroupBlock, ReadingListRowBlock, TextAreaFieldBlock, WorkspacePanelBlock, copyTabTextOrch,
-  formatTabCountBlock, formatTabDayBlock, formatTabDayFromNowBlock, showTabNoticeBlock, toTabDayBlock,
+  formatTabCountBlock, formatTabDayBlock, formatTabDayInSentenceBlock, showTabNoticeBlock, toTabDayBlock,
   useTabTaskBlock, HeadingBlock,
 } from '@/kit/UIKit'
 import { updateTabLogRowOrch, useTabDraftBlock } from '@/kit/DataKit'
@@ -108,7 +108,7 @@ function LetterBlock({ asking, request, voice, onNext }: { asking: Asking; reque
           {voice.told
             ? (
               <div className="flex items-center gap-2 text-body text-success">
-                <Check className="h-4 w-4" aria-hidden />Told {formatTabDayFromNowBlock(voice.told).toLowerCase()}
+                <Check className="h-4 w-4" aria-hidden />Told {formatTabDayInSentenceBlock(voice.told)}
                 <Button type="button" variant="outline" className="ml-auto" onClick={() => void asking.save.voices.update(voice.id, { told: null })}>Not told after all</Button>
               </div>
             )

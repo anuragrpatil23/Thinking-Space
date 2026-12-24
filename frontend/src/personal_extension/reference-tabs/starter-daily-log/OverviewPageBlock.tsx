@@ -3,7 +3,7 @@ import { Plus, Target } from 'lucide-react'
 import {
   ChartBlock, DataStateBlock, DateFieldBlock, EmptyStateBlock, FieldRowBlock, FormActionsBlock, FormBlock,
   NumberFieldBlock, ProgressBarBlock, SummaryPanelBlock, TabPageBlock, TabSectionBlock, TextFieldBlock,
-  WorkspacePanelBlock, WorkspaceSegmentedBlock, formatTabDayBlock, formatTabDayFromNowBlock, formatTabNumberBlock,
+  WorkspacePanelBlock, WorkspaceSegmentedBlock, formatTabDayBlock, formatTabDayInSentenceBlock, formatTabNumberBlock,
   toTabDayBlock,
 } from '@/kit/UIKit'
 import type { UseTabLogBlock } from '@/kit/DataKit'
@@ -70,7 +70,7 @@ export default function OverviewPageBlock({
     <TabPageBlock
       title="Overview"
       description="One number a day, and how it is going."
-      meta={latest ? `Last entry ${formatTabDayFromNowBlock(latest.day).toLowerCase()}` : undefined}
+      meta={latest ? `Last entry ${formatTabDayInSentenceBlock(latest.day)}` : undefined}
       actions={[{ key: 'goal', label: goalKg === null ? 'Set a goal' : 'Change goal', icon: Target, onClick: onSetGoal }]}
       aside={entries.length > 0 ? (
         <>

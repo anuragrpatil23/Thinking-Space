@@ -5,6 +5,7 @@ import { setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatB
 import {
   formatTabCountBlock,
   formatTabDayFromNowBlock,
+  formatTabDayInSentenceBlock,
   formatTabDayTimeBlock,
   formatTabFullTimeBlock,
   formatTabHourBlock,
@@ -33,6 +34,7 @@ describe('tab formatting', () => {
     expect(formatTabDayFromNowBlock('2026-12-13', now)).toBe('in 3 days')
     expect(formatTabDayFromNowBlock('2026-12-04', now)).toBe('6 days ago')
     expect(formatTabDayFromNowBlock(null, now)).toBe('')
+    expect(['2026-12-10', '2026-12-09', '2026-12-13', '2026-10-02'].map(day => formatTabDayInSentenceBlock(day, now))).toEqual(['today', 'yesterday', 'in 3 days', 'Oct 2'])
   })
 
   it('says how long ago a time was', () => {

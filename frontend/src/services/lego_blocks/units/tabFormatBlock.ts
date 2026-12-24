@@ -48,6 +48,11 @@ export function formatTabDayFromNowBlock(day: string | null | undefined, now: Da
   return formatTabDayBlock(day, now)
 }
 
+/** The same inside a sentence: "Watered yesterday", "Watered Dec 10". `toLowerCase()` would write "dec 10". */
+export function formatTabDayInSentenceBlock(day: string | null | undefined, now: Date = new Date()): string {
+  return formatTabDayFromNowBlock(day, now).replace(/^(Today|Tomorrow|Yesterday)$/, word => word.toLowerCase())
+}
+
 /** An ISO time ("2026-12-10T09:30:00Z") as "just now", "12 min ago", "3 h ago", then the day. */
 export function formatTabTimeAgoBlock(iso: string | null | undefined, now: Date = new Date()): string {
   const time = iso ? Date.parse(iso) : Number.NaN
