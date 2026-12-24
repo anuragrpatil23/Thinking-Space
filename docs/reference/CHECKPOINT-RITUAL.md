@@ -15,7 +15,7 @@ At a major checkpoint, once told to ship:
 
 **A copy with its own name** ([APP-IDENTITY.md](APP-IDENTITY.md)): both ships read `app-identity.json` from the private repository. The Mac ship installs `/Applications/<name>.app` and, after a rename, replaces the app under its old name (found by bundle id, copied to `~/.thinking-space/backup/` first). Both refuse to install when the built app's bundle id is not the one this Mac has shipped, and the Mac ship also when the data folder or Keychain name would move. Ship from a checkout that has the private repository: without it the name goes back to Thinking Space.
 
-DMG creation stays a separate deliberate release step; checkpoints install the app directly.
+DMG creation stays a separate deliberate release step ([make-a-release.md](../workflows/make-a-release.md)); checkpoints install the app directly.
 
 ## iOS Provisioning Expiry (Free Provisioning)
 

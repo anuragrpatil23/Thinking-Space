@@ -42,7 +42,7 @@ const TELEGRAM_REPLY_CLAUDE_TIMEOUT_MS = 5 * 60 * 1000;
 const MAX_TRANSCRIPT_BYTES = 5 * 1024 * 1024;
 const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
 const HEARTBEAT_STALE_MS = 36 * 60 * 60 * 1000;
-const DEFAULT_CLAUDE_BINARY = '/opt/homebrew/bin/claude';
+const DEFAULT_CLAUDE_BINARY = ['/opt/homebrew/bin/claude', join(HOME, '.local/bin/claude'), '/usr/local/bin/claude'].find((file) => existsSync(file)) ?? '/opt/homebrew/bin/claude'; // the last is Homebrew's on an Intel Mac
 // Catch-up only fires a scheduled slot if it's at least this old. Gives
 // launchd time to do its normal on-time fire without us racing it.
 const CATCHUP_MIN_AGE_MS = 2 * 60 * 1000;

@@ -76,7 +76,7 @@ Anything more is a tab you can build. If you run several AI agents, for example,
 
 ## Set up your own copy
 
-You need a Mac and a coding agent, such as Claude Code. Paste this to it:
+You need a Mac with macOS 12 (Monterey) or later, and a coding agent, such as Claude Code. Paste this to it:
 
 > Clone https://github.com/anuragrpatil23/Thinking-Space (a plain clone, not a fork) and read CLAUDE.md. I don't code. Set up my own copy of the app, then build me a personal tab for …
 
@@ -92,9 +92,12 @@ The steps your agent follows are in [Set up a person's own copy](docs/workflows/
 
 ## Download
 
-- macOS (Apple Silicon): [Thinking Space 2.10.0 arm64 DMG](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.10.0/Thinking.Space-2.10.0-arm64.dmg)
-- macOS (Intel): [Thinking Space 2.10.0 x64 DMG](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.10.0/Thinking.Space-2.10.0-x64.dmg)
+**On a Mac, the app needs macOS 12 (Monterey) or later.** To see your version, open Apple menu > About This Mac. If it is below 12, check in Software Update whether Apple offers a newer macOS for that Mac; if not, sorry, the app cannot run there.
+
+- macOS 12 or later (Apple Silicon): [Thinking Space 2.10.0 arm64 DMG](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.10.0/Thinking.Space-2.10.0-arm64.dmg)
+- macOS 12 or later (Intel): [Thinking Space 2.10.0 x64 DMG](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.10.0/Thinking.Space-2.10.0-x64.dmg)
 - Windows (x64): [Thinking Space 2.10.0 x64 Setup](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.10.0/Thinking.Space.Setup.2.10.0-x64.exe)
+- The first time you open a Mac download, macOS stops it: open System Settings, Privacy & Security, and click Open Anyway.
 - iPhone and iPad: not in the App Store yet. [Build it from your own copy](docs/workflows/build-ios.md) with Xcode, on a Mac.
 - Everything else: [GitHub Releases](https://github.com/anuragrpatil23/Thinking-Space/releases)
 
@@ -103,7 +106,7 @@ The download is the app as it comes. To add tabs or change it, [set up your own 
 <details>
 <summary>Setting it up by hand</summary>
 
-You need [Node.js](https://nodejs.org/) 22 or newer.
+You need [Node.js](https://nodejs.org/) 22 or newer. The Mac app needs macOS 12 (Monterey) or later.
 
 ```bash
 git clone https://github.com/anuragrpatil23/Thinking-Space.git
