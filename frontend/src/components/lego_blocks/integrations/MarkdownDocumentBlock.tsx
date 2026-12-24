@@ -12,7 +12,7 @@ import {
 } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import {
-  MarkdownDocumentConflictError, documentErrorWordsBlock,
+  MarkdownDocumentConflictError,
   readMarkdownDocument,
   saveMarkdownDocument,
 } from '@/services/orchestrators/markdownDocumentsOrch'
@@ -40,6 +40,8 @@ import { useMarkdownHeaderMenuEntriesBlock } from '@/components/lego_blocks/hook
 import type { EditorTypographyProfileBlock } from '@/components/lego_blocks/units/iaTypographyProfileBlock'
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
 import { buildObsidianOpenUrl } from '@/services/lego_blocks/integrations/obsidianLinkBlock'
+import { useDocumentLoadBlock } from '@/components/lego_blocks/hooks/shared/useDocumentLoadBlock'
+import { useOpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileBlock'
 import { useDocumentRenameBlock } from '@/components/lego_blocks/hooks/shared/useDocumentRenameBlock'
 import {
   getOpenInSystemLabelOrch,
@@ -72,10 +74,6 @@ import {
   type MarkdownEditorSettingsBlock,
 } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
 import { STORAGE_KEYS, getStorageItem } from '@/services/orchestrators/storageOrch'
-import {
-  addGlobalSyncRefreshListenerBlock,
-} from '@/services/lego_blocks/units/globalSyncRefreshBlock'
-import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
 import {
   parseFrontmatterObject,
   scheduleDeferredWork,
@@ -172,20 +170,12 @@ function MarkdownTextDocumentRuntimeBlock({
   const isElectronSurface = layout.surface === 'electron'
   const isIosPhone = isIosSurface && layout.mode === 'phone'
   const [mode, setMode] = useState<MarkdownViewerMode>(initialMode)
-  const [content, setContent] = useState<string | null>(null)
-  const [draft, setDraft] = useState('')
-  const [baseMtime, setBaseMtime] = useState<number | null>(null)
-  const [baseCtime, setBaseCtime] = useState<number | null>(null)
-  const [baseHash, setBaseHash] = useState<string | null>(null)
-
-  const [sizeBytes, setSizeBytes] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  const [autoSaving, setAutoSaving] = useState(false)
-  const [saveError, setSaveError] = useState<string | null>(null)
+  const file = useOpenFileBlock()
+  const {
+    content, setContent, draft, setDraft, baseMtime, setBaseMtime, baseCtime, setBaseCtime, baseHash, setBaseHash, sizeBytes, setSizeBytes,
+    loading, error, saving, setSaving, autoSaving, setAutoSaving, saveError, setSaveError, conflict, setConflict, lastSavedAt, setLastSavedAt,
+  } = file
   const [navigationError, setNavigationError] = useState<string | null>(null)
-  const [conflict, setConflict] = useState<MarkdownDocumentConflictError | null>(null)
   const [topBarHiddenInViewMode] = useState<boolean>(
     () => getStorageItem(STORAGE_KEYS.markdownDocumentTopBarHidden) === '1',
   )
@@ -195,9 +185,6 @@ function MarkdownTextDocumentRuntimeBlock({
   const [editorSettings] = useState<MarkdownEditorSettingsBlock>(
     () => readMarkdownEditorSettingsBlock(),
   )
-  // Auto-save is the only mode (manual removed 2026-10-28). This is just the
-  // hover time for the status line.
-  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null)
   const [saveConfirmToken, setSaveConfirmToken] = useState(0)
   const excalidrawSaveOkRef = useRef(false)
   const { meta, showMeta, setShowMeta } = useDocumentMetaBlock({ content, baseCtime, baseMtime, sizeBytes })
@@ -278,154 +265,21 @@ function MarkdownTextDocumentRuntimeBlock({
     },
   })
 
-  const loadDocument = useCallback(async (seedDraft = false) => {
-    setLoading(true)
-    setError(null)
-    setSaveError(null)
-    setNavigationError(null)
-    setConflict(null)
-    setHasExcalidrawChanges(false)
-    setExcalidrawImmersive(false)
-    excalidrawSceneRef.current = null
-    excalidrawApiRef.current = null
-    ignoreInitialExcalidrawChangeRef.current = true
-    try {
-      const data = await readMarkdownDocument(path, { includeHash: false })
-      setContent(data.content)
-      setDraft(seedDraft && !isExcalidrawDoc ? data.content : '')
-      setBaseMtime(data.mtime)
-      setBaseCtime(data.ctime)
-      setBaseHash(data.hash)
-      setSizeBytes(data.size)
-    } catch (err) {
-      setError(documentErrorWordsBlock(err))
-      setContent(null)
-      setDraft('')
-      setBaseMtime(null)
-      setBaseCtime(null)
-      setBaseHash(null)
-      setSizeBytes(0)
-    } finally {
-      setLoading(false)
-    }
-  }, [isExcalidrawDoc, path])
+  const isEditing = mode === 'edit'
+  const hasTextChanges = isEditing && content !== null && draft !== content
+  const hasChanges = isExcalidrawDoc ? (isEditing && hasExcalidrawChanges) : hasTextChanges
 
-  useEffect(() => {
-    setMode(initialMode)
-    void loadDocument(initialMode === 'edit')
-  }, [initialMode, loadDocument, path])
-
-  const externalReloadStateRef = useRef({
-    isEditing: false,
-    hasChanges: false,
-    baseMtime: null as number | null,
-    baseHash: null as string | null,
-    draft: '',
-    content: null as string | null,
-    loading: false,
-    saving: false,
-    autoSaving: false,
-    hasConflict: false,
-    isExcalidrawDoc: false,
+  useDocumentLoadBlock({
+    path, initialMode, setMode, isEditing, hasChanges, isExcalidrawDoc, file,
+    onLoad: () => {
+      setNavigationError(null)
+      setHasExcalidrawChanges(false)
+      setExcalidrawImmersive(false)
+      excalidrawSceneRef.current = null
+      excalidrawApiRef.current = null
+      ignoreInitialExcalidrawChangeRef.current = true
+    },
   })
-
-  useEffect(() => {
-    return addGlobalSyncRefreshListenerBlock(() => {
-      const snap = externalReloadStateRef.current
-      if (snap.loading || snap.saving || snap.autoSaving || snap.hasConflict) return
-
-      if (!snap.isEditing) {
-        void loadDocument(false)
-        return
-      }
-
-      if (!snap.hasChanges) {
-        void loadDocument(true)
-        return
-      }
-
-      if (snap.isExcalidrawDoc) return
-      if (snap.baseMtime === null) return
-
-      void (async () => {
-        try {
-          const current = await readMarkdownDocument(path)
-          if (current.content === snap.content || current.hash === snap.baseHash) return
-          setConflict(new MarkdownDocumentConflictError(
-            'This file changed on disk while you were editing.',
-            {
-              currentMtime: current.mtime,
-              currentHash: current.hash,
-              currentContent: current.content,
-            },
-          ))
-          setSaveError('This file changed on disk while you were editing.')
-        } catch {
-          // ignore — surface on next save attempt
-        }
-      })()
-    })
-  }, [loadDocument, path])
-
-  // An edit made outside the app (an agent, Obsidian, iCloud) shows up without
-  // a manual refresh. Unlike the refresh button this swaps content in place —
-  // no loading state, so the reader keeps their scroll position. Unsaved work
-  // is never overwritten: a dirty editor gets the conflict banner instead, and
-  // an Excalidraw canvas being edited is left alone (the save path's
-  // mtime/hash check still catches the change).
-  useEffect(() => {
-    let timer: number | null = null
-    const samePath = (candidate: string) => candidate.replace(/\\/g, '/').replace(/^\.?\//, '')
-    const target = samePath(path)
-    const reloadInPlace = async () => {
-      const snap = externalReloadStateRef.current
-      if (snap.loading || snap.saving || snap.autoSaving || snap.hasConflict) return
-      if (snap.isEditing && snap.isExcalidrawDoc) return
-      try {
-        const current = await readMarkdownDocument(path)
-        if (current.content === snap.content || current.hash === snap.baseHash) return
-        const now = externalReloadStateRef.current
-        if (now.saving || now.autoSaving) return
-        if (now.isEditing && now.hasChanges) {
-          setConflict(new MarkdownDocumentConflictError(
-            'This file changed on disk while you were editing.',
-            {
-              currentMtime: current.mtime,
-              currentHash: current.hash,
-              currentContent: current.content,
-            },
-          ))
-          setSaveError('This file changed on disk while you were editing.')
-          return
-        }
-        const previous = now.content
-        setContent(current.content)
-        // Only follow the disk if the editor still holds what we last loaded —
-        // a keystroke that landed during the read wins.
-        if (now.isEditing) setDraft(draft => (draft === previous ? current.content : draft))
-        setBaseMtime(current.mtime)
-        setBaseCtime(current.ctime)
-        setBaseHash(current.hash)
-        setSizeBytes(current.size)
-      } catch {
-        // Gone or unreadable mid-write — the next event (or refresh) retries.
-      }
-    }
-    const unsubscribe = subscribeExternalVaultChangesBlock(change => {
-      if (change.kind !== 'change' && change.kind !== 'add') return
-      if (change.relPath === null || samePath(change.relPath) !== target) return
-      // Writers often save in a couple of steps; read once they settle.
-      if (timer !== null) window.clearTimeout(timer)
-      timer = window.setTimeout(() => {
-        timer = null
-        void reloadInPlace()
-      }, 300)
-    })
-    return () => {
-      unsubscribe()
-      if (timer !== null) window.clearTimeout(timer)
-    }
-  }, [path])
 
   useEffect(() => {
     if (!excalidrawImmersive) return
@@ -478,7 +332,6 @@ function MarkdownTextDocumentRuntimeBlock({
       .toLowerCase()
   ), [])
 
-  const isEditing = mode === 'edit'
   // HTML in a linked code folder is source to read, so it never runs as a page.
   const isHtmlDoc = isHtmlDocumentPathBlock(path) && !isLinkedCodeDocumentPathBlock(path)
   const { displayContent, viewMarkdown, pendingFullRender, scrollViewToHeading } = useDocumentReadingTextBlock({
@@ -601,22 +454,7 @@ function MarkdownTextDocumentRuntimeBlock({
     stepFind, bodyEditorRef, viewerStripRef, readingTextRef, setReadingTextElement, reportEditFindMatches,
   } = useNoteFindBarBlock({ active, findCapable, isEditing, loading, headerRoom: isHeaderHidden ? 0 : headerHeight })
 
-  const hasTextChanges = isEditing && content !== null && draft !== content
-  const hasChanges = isExcalidrawDoc ? (isEditing && hasExcalidrawChanges) : hasTextChanges
 
-  externalReloadStateRef.current = {
-    isEditing,
-    hasChanges,
-    baseMtime,
-    baseHash,
-    draft,
-    content,
-    loading,
-    saving,
-    autoSaving,
-    hasConflict: conflict !== null,
-    isExcalidrawDoc,
-  }
   const saveStatus: SaveStatusKindBlock = !isEditing
     ? 'idle'
     : (saving || autoSaving)
@@ -1011,6 +849,7 @@ function MarkdownTextDocumentRuntimeBlock({
     saveOnce,
     saving,
     autoSaving,
+    setAutoSaving,
   ])
 
   useEffect(() => {

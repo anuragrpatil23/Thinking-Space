@@ -175,6 +175,12 @@ it('one changed by something else is not written over, nor taken off the screen'
   await pass(5000)
   expect(saved()).toEqual(['one', 'elsewhere'])
   expect(drafts()).toContain('two')
+  // Nothing is tried while the person has not chosen.
+  let looks = 0
+  const { stat } = vault.fs
+  vault.fs.stat = async (path) => { if (path === PATH) looks += 1; return stat.call(vault.fs, path) }
+  await pass(6000)
+  expect(looks).toBe(0)
   act(() => { fireEvent.click(screen.getByText('Load latest file version')) })
   await pass(3000)
   expect(saved()).toEqual(['one', 'elsewhere'])
