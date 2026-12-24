@@ -1,6 +1,5 @@
 {
-  "src/components/lego_blocks/integrations/TableDocumentBlock.tsx": 1044,
-  "src/index.css": 2586,
-  "electron/src/setup.ts": 1001,
-  "scripts/agent/capabilityRunner.ts": 1962
+ "src/index.css": 2586,
+ "electron/src/setup.ts": 1001,
+ "scripts/agent/capabilityRunner.ts": 1962
 }

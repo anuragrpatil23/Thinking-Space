@@ -1,5 +1,4 @@
 {
- "src/components/lego_blocks/integrations/TableDocumentBlock.tsx › TableDocumentBlock": 913,
  "src/components/lego_blocks/units/ui/DataTableBlock.tsx › DataTableBlock": 903,
  "src/components/orchestrators/NewNoteOrch.tsx › NewNoteOrch": 843,
  "src/App.tsx › App": 842,
@@ -12,7 +11,7 @@
  "src/components/orchestrators/CanvasSurfaceOrch.tsx › CanvasSurfaceOrch": 626,
  "src/components/lego_blocks/integrations/RssReelsBlock.tsx › RssReelsBlock": 622,
  "src/components/lego_blocks/hooks/shared/useEpubReadingMarksBlock.ts › useEpubReadingMarksBlock": 604,
- "src/components/lego_blocks/integrations/GoogleDocDocumentBlock.tsx › GoogleDocDocumentBlock": 546,
+ "src/components/lego_blocks/integrations/GoogleDocDocumentBlock.tsx › GoogleDocDocumentBlock": 399,
  "src/components/lego_blocks/integrations/RssArticleViewBlock.tsx › RssArticleViewBlock": 540,
  "src/components/orchestrators/FreeformCanvasOrch.tsx › FreeformCanvasOrch": 524,
  "src/components/lego_blocks/units/CanvasTileToolbarBlock.tsx › CanvasTileToolbarBlock": 515,

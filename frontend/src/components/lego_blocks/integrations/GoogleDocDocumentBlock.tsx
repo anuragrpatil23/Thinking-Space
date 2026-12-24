@@ -3,10 +3,12 @@ import { InlineEditorBlock, preloadInlineEditorBlock } from '@/components/lego_b
 import { FileText, FolderOpen, Save, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { DocumentFailedBlock, DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
-import { EmptyStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { EmptyStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/DocumentExplorerButtonBlock'
 import { cn } from '@/lib/utils'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
+import { useOpenOutsideBlock } from '@/components/lego_blocks/hooks/shared/useOpenOutsideBlock'
+import { GoogleDrivePickerBlock } from '@/components/lego_blocks/integrations/GoogleDrivePickerBlock'
 import GoogleWorkspaceViewerBlock from '@/components/lego_blocks/integrations/GoogleWorkspaceViewerBlock'
 import {
   normalizeDescriptorBlock,
@@ -19,22 +21,7 @@ import {
   readGoogleDocDocument,
   saveGoogleDocDocument,
 } from '@/services/orchestrators/googleDocDocumentsOrch'
-import {
-  getOpenInSystemLabelOrch,
-  openExternalUrlOrch,
-  openVaultPathWithDefaultAppOrch,
-  openVaultPathInSystemOrch,
-} from '@/services/orchestrators/fileSystemOrch'
-import {
-  readGoogleDriveAuthOrch,
-  type GoogleDriveAuthStateOrch,
-} from '@/services/orchestrators/googleDriveAuthOrch'
-import {
-  listGoogleDriveDocumentsOrch,
-  type GoogleDriveFilePickerItemOrch,
-} from '@/services/orchestrators/googleDrivePickerOrch'
 import { isGoogleDriveVaultOrch } from '@/services/orchestrators/googleDriveVaultOrch'
-import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 
@@ -90,16 +77,9 @@ function GoogleDocDocumentBlock({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const [openInSystemError, setOpenInSystemError] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
   const [showAdvancedFields, setShowAdvancedFields] = useState(false)
   const [conflict, setConflict] = useState<GoogleDocDocumentConflictError | null>(null)
-  const [googleAuth, setGoogleAuth] = useState<GoogleDriveAuthStateOrch | null>(() => readGoogleDriveAuthOrch())
-  const [pickerOpen, setPickerOpen] = useState(false)
-  const [pickerQuery, setPickerQuery] = useState('')
-  const [pickerItems, setPickerItems] = useState<GoogleDriveFilePickerItemOrch[]>([])
-  const [pickerLoading, setPickerLoading] = useState(false)
-  const [pickerError, setPickerError] = useState<string | null>(null)
 
   const loadDocument = useCallback(async () => {
     setLoading(true)
@@ -155,32 +135,16 @@ function GoogleDocDocumentBlock({
   )
   const filename = path.split('/').pop() || path
   const breadcrumb = path.split('/').slice(0, -1).join(' / ')
-  const openInSystemLabel = getOpenInSystemLabelOrch()
+  const outside = useOpenOutsideBlock(path)
+  const openInSystemLabel = outside.systemLabel
   const canOpenInSystem = openInSystemLabel !== null
   const openInSystemButtonLabel = openInSystemLabel ?? 'System'
   const canOpenGoogleDocs = Boolean(openUrl) || canOpenInSystem
   const isGoogleDriveVault = useMemo(() => isGoogleDriveVaultOrch(), [])
-  const hasGoogleConnection = Boolean(googleAuth?.accessToken)
 
   useEffect(() => {
-    if (!isEditing) {
-      setPickerOpen(false)
-      setPickerQuery('')
-      setPickerError(null)
-      setShowAdvancedFields(false)
-    }
-  }, [isEditing])
-
-  useEffect(() => {
-    if (!showSettings) {
-      setPickerOpen(false)
-      setPickerQuery('')
-      setPickerError(null)
-      setShowAdvancedFields(false)
-      return
-    }
-    setGoogleAuth(readGoogleDriveAuthOrch())
-  }, [showSettings])
+    if (!isEditing || !showSettings) setShowAdvancedFields(false)
+  }, [isEditing, showSettings])
 
   const updateDescriptor = useCallback((updater: (current: GoogleDocDocumentModelBlock) => GoogleDocDocumentModelBlock) => {
     setDraft((current) => {
@@ -232,77 +196,6 @@ function GoogleDocDocumentBlock({
       setSaving(false)
     }
   }, [baseHash, baseMtime, draft, onSaved, path])
-
-  const handleOpenInSystem = useCallback(() => {
-    if (!canOpenInSystem) return
-    setOpenInSystemError(null)
-    void openVaultPathInSystemOrch(path).catch((err) => {
-      setOpenInSystemError(err instanceof Error ? err.message : 'Failed to open file in system file manager')
-    })
-  }, [canOpenInSystem, path])
-
-  const handleOpenGoogleDocs = useCallback(() => {
-    setOpenInSystemError(null)
-    if (openUrl) {
-      void openExternalUrlOrch(openUrl).catch((err) => {
-        setOpenInSystemError(err instanceof Error ? err.message : 'Failed to open Google Docs')
-      })
-      return
-    }
-    if (!canOpenInSystem) return
-    void openVaultPathInSystemOrch(path).catch((err) => {
-      setOpenInSystemError(err instanceof Error ? err.message : 'Failed to open file in system file manager')
-    })
-  }, [canOpenInSystem, openUrl, path])
-
-  const handleOpenDocxInWord = useCallback(() => {
-    setOpenInSystemError(null)
-    void openVaultPathWithDefaultAppOrch(path).catch((err) => {
-      setOpenInSystemError(err instanceof Error ? err.message : 'Failed to open DOCX in Word')
-    })
-  }, [path])
-
-  const loadGoogleDocsPicker = useCallback(async (query: string) => {
-    setPickerLoading(true)
-    setPickerError(null)
-    try {
-      const items = await listGoogleDriveDocumentsOrch({
-        query,
-        pageSize: isIosPhone ? 15 : 24,
-      })
-      setPickerItems(items)
-    } catch (err) {
-      setPickerItems([])
-      setPickerError(err instanceof Error ? err.message : 'Failed to load Google Drive documents')
-    } finally {
-      setPickerLoading(false)
-    }
-  }, [isIosPhone])
-
-  useEffect(() => {
-    if (!pickerOpen || !showSettings || !isEditing || !hasGoogleConnection) return
-    const handle = window.setTimeout(() => {
-      void loadGoogleDocsPicker(pickerQuery.trim())
-    }, 220)
-    return () => {
-      window.clearTimeout(handle)
-    }
-  }, [hasGoogleConnection, isEditing, loadGoogleDocsPicker, pickerOpen, pickerQuery, showSettings])
-
-  const handlePickGoogleDoc = useCallback((item: GoogleDriveFilePickerItemOrch) => {
-    updateDescriptor((current) => ({
-      ...current,
-      descriptor: normalizeDescriptorBlock({
-        ...current.descriptor,
-        fileId: item.id,
-        title: item.name,
-        openUrl: item.webViewLink || `https://docs.google.com/document/d/${encodeURIComponent(item.id)}/edit`,
-      }),
-    }))
-    setPickerOpen(false)
-    setPickerQuery('')
-    setPickerError(null)
-  }, [updateDescriptor])
 
   const useLatestConflictVersion = useCallback(() => {
     if (!conflict) return
@@ -385,7 +278,7 @@ function GoogleDocDocumentBlock({
 
             <Button size="sm" variant="outline"
               type="button"
-              onClick={handleOpenGoogleDocs}
+              onClick={() => (openUrl ? outside.openAddress(openUrl, 'Failed to open Google Docs') : outside.showInSystem())}
               disabled={!canOpenGoogleDocs}
               title={openUrl
                 ? 'Open in Google Docs'
@@ -399,7 +292,7 @@ function GoogleDocDocumentBlock({
 
             <Button size="sm" variant="outline"
               type="button"
-              onClick={handleOpenInSystem}
+              onClick={outside.showInSystem}
               disabled={!canOpenInSystem}
               title={canOpenInSystem ? `Open file in ${openInSystemButtonLabel}` : 'Open in system file manager is unavailable on web'}
             >
@@ -420,69 +313,16 @@ function GoogleDocDocumentBlock({
           'grid gap-2 border-b border-border/40 bg-muted/25',
           isIosPhone ? 'grid-cols-1 px-4 py-3' : 'grid-cols-2 px-6 py-4',
         )}>
-          <div className={cn(
-            'space-y-2 rounded-md border border-border/60 bg-background/65 p-2.5',
-            isIosPhone ? 'col-span-1' : 'col-span-2',
-          )}>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                onClick={() => setPickerOpen((value) => !value)}
-                disabled={!hasGoogleConnection}
-                variant="outline" size="sm"
-              >
-                {pickerOpen ? 'Hide Drive Docs' : 'Pick from Drive'}
-              </Button>
-              {isGoogleDriveVault && (
-                <Button
-                  type="button"
-                  onClick={() => setShowAdvancedFields((value) => !value)}
-                  variant="outline" size="sm"
-                >
-                  {showAdvancedFields ? 'Hide Advanced' : 'Show Advanced'}
-                </Button>
-              )}
-            </div>
-
-            {pickerOpen && hasGoogleConnection && (
-              <div className="space-y-2">
-                <InputBlock
-                  type="text"
-                  value={pickerQuery}
-                  onChange={(event) => setPickerQuery(event.target.value)}
-                  placeholder="Search Google Docs"
-                  className="h-8 w-full px-2 text-label leading-4"
-                />
-                <div className="max-h-44 overflow-auto rounded-md border border-border/60 bg-background/70">
-                  {pickerLoading && (
-                    <StateLineBlock kind="waiting">Asking Google for your docs</StateLineBlock>
-                  )}
-                  {!pickerLoading && pickerItems.length === 0 && (
-                    <StateLineBlock kind="empty">No Google Docs with that name.</StateLineBlock>
-                  )}
-                  {!pickerLoading && pickerItems.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handlePickGoogleDoc(item)}
-                      className="flex w-full items-center justify-between gap-3 border-b border-border/40 px-2.5 py-2 text-left text-label leading-4 last:border-b-0 hover:bg-muted/60"
-                    >
-                      <span className="min-w-0 truncate">{item.name}</span>
-                      <span className="shrink-0 text-micro text-muted-foreground">{item.id.slice(0, 8)}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {pickerError && <StateLineBlock kind="failed" inline>{pickerError}</StateLineBlock>}
-
-            {!hasGoogleConnection && (
-              <div className="text-caption text-muted-foreground">
-                Connect Google in Settings {'>'} Connections only if you want Drive picker. Opening/editing docs does not require OAuth setup here.
-              </div>
-            )}
-          </div>
+          <GoogleDrivePickerBlock
+            kind="doc"
+            pageSize={isIosPhone ? 15 : 24}
+            className={isIosPhone ? 'col-span-1' : 'col-span-2'}
+            manual={isGoogleDriveVault ? { shown: showAdvancedFields, onToggle: () => setShowAdvancedFields((shown) => !shown) } : undefined}
+            onPick={({ id, title, openUrl }) => updateDescriptor((current) => ({
+              ...current,
+              descriptor: normalizeDescriptorBlock({ ...current.descriptor, fileId: id, title, openUrl }),
+            }))}
+          />
 
           {(!isGoogleDriveVault || showAdvancedFields) && (
             <>
@@ -568,7 +408,7 @@ function GoogleDocDocumentBlock({
         </div>
       )}
 
-      <DocumentProblemBlock message={openInSystemError} className="mx-6 mt-3" />
+      <DocumentProblemBlock message={outside.problem} className="mx-6 mt-3" />
 
       <DocumentProblemBlock message={saveError} onLoadLatest={conflict ? useLatestConflictVersion : undefined} className="mx-6 mt-3" />
 
@@ -592,7 +432,7 @@ function GoogleDocDocumentBlock({
             icon={FileText}
             title="Word documents open in Word"
             description={canOpenInSystem ? 'Thinking Space cannot show this kind of file yet.' : 'Thinking Space cannot show this kind of file yet. The desktop app can open it in Word for you.'}
-            action={canOpenInSystem ? { label: 'Open in Word', onClick: handleOpenDocxInWord, icon: APP_ICONS.openOutside } : undefined}
+            action={canOpenInSystem ? { label: 'Open in Word', onClick: () => outside.openInApp('Failed to open DOCX in Word'), icon: APP_ICONS.openOutside } : undefined}
           />
         )}
 
