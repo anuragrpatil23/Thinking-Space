@@ -1,4 +1,4 @@
-import { Columns2, Laptop as LaptopIcon, Plus } from 'lucide-react'
+import { Columns2, Plus, Scale } from 'lucide-react'
 import {
   Button, DataStateBlock, DataTableBlock, EmptyStateBlock, SliderFieldBlock, SummaryPanelBlock, TabPageBlock, TabPictureBlock,
   TabSectionBlock, TableCellBlock, WorkspacePanelBlock, formatTabCountBlock, type DataTableColumnBlock,
@@ -71,7 +71,7 @@ export default function BestPageBlock({ shop, ranking, secondCounts, onWeigh, on
         onRetry={shop.reload}
         unreadable={shop.unreadable}
         isEmpty={shop.things.length === 0}
-        empty={<EmptyStateBlock icon={LaptopIcon} title="No laptops yet" description={`Add the ones you are thinking about. With a ${FIRST.label.toLowerCase()} and a ${SECOND.label.toLowerCase()} for each, the best one for you stands here.`} action={addAction} />}
+        empty={<EmptyStateBlock icon={Scale} title="No laptops yet" description={`Add the ones you are thinking about. With a ${FIRST.label.toLowerCase()} and a ${SECOND.label.toLowerCase()} for each, the best one for you stands here.`} action={addAction} />}
       >
         {!next && answer}
         <TabSectionBlock title={next ? 'All of them, best first' : 'All of them'}>

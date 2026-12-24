@@ -103,10 +103,15 @@ export default function LaptopsTabOrch() {
           laptop={editing === 'new' ? null : editing}
           onClose={() => setEditing(null)}
           onSave={async (values) => {
-            const added = editing === 'new' ? await shop.add(values) : await shop.update(editing.id, values)
-            if (editing === 'new' && !added) return
+            if (editing !== 'new') {
+              await shop.update(editing.id, values)
+              setEditing(null)
+              return
+            }
+            const added = await shop.add(values)
+            if (!added) return
             setEditing(null)
-            if (editing === 'new' && added) open(added.id)
+            open(added.id)
           }}
         />
       )}
