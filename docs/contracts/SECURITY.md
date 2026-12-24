@@ -152,6 +152,7 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 | `electron/src/lego_blocks/schedulesIpcBlock.ts` | what runs on a schedule and after the daily pass |
 | `electron/src/lego_blocks/sourceIpcBlock.ts` | the folder with the app's code, where `npm install` and the build run, and which app is installed |
 | `electron/src/lego_blocks/nativeAiSessionsIpcBlock.ts` | the Claude Code and Codex transcripts, and the folders they are read from |
+| `electron/src/lego_blocks/profilesIpcBlock.ts` | the workspace profiles: which vault a window gets |
 | `electron/src/lego_blocks/vaultPathGuardBlock.ts` | the vault boundary — full-disk access if weakened |
 | `electron/src/lego_blocks/appPageOnlyIpcBlock.ts`, `windowGuardBlock.ts` | which page the bridge answers, what the app's windows may load and open, what a webview is given |
 | `electron/src/lego_blocks/vaultGitBlock.ts`, `openVaultPathBlock.ts` | what a page can make git and the system run |
