@@ -15,7 +15,7 @@
 // after you lift the pen. That is a stronger guarantee than checking an
 // `isDrawing` flag, because it cannot be wrong about what a stroke is.
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import {
   computeExcalidrawDeltaBlock,
@@ -85,13 +85,16 @@ export function useExcalidrawDraftJournalBlock(
     targetPath: string,
     elements: readonly ExcalidrawElementLikeBlock[],
   ) => {
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current)
-      timerRef.current = null
-    }
     // A new document is a new draft: reusing the id would let one drawing's
-    // annotations be offered as another's.
-    if (targetPathRef.current !== targetPath) draftIdRef.current = createDraftIdBlock()
+    // annotations be offered as another's. The same document, saved a moment
+    // ago, keeps its timer: a stroke drawn during that save is waiting on it.
+    if (targetPathRef.current !== targetPath) {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current)
+        timerRef.current = null
+      }
+      draftIdRef.current = createDraftIdBlock()
+    }
     targetPathRef.current = targetPath
     baselineRef.current = elements
   }, [])
@@ -145,5 +148,10 @@ export function useExcalidrawDraftJournalBlock(
     }
   }, [flushSync])
 
-  return { setBaseline, noteSceneChanged, flushSync, resolve }
+  // One object for as long as the drawing is open. The page points the journal at the file from an
+  // effect that depends on it: a new object each time ran that again, and cancelled the first stroke's timer.
+  return useMemo(
+    () => ({ setBaseline, noteSceneChanged, flushSync, resolve }),
+    [flushSync, noteSceneChanged, resolve, setBaseline],
+  )
 }
