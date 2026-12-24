@@ -4,17 +4,19 @@
 //   how it looks                                richEditorThemeBlock
 //   the `/` menu, the `[[` list                 useEditorSlashMenuBlock, useWikilinkPickerBlock
 //   an AI suggestion reviewed in the text       useInlineDiffReviewBlock, inlineDiffWidgetBlock
+//   find; undo, format, jump; live preview     useEditorFindBlock, useEditorActionsBlock, richEditorExtensionsBlock
 //   the AI panel, the bars, the right-click menu  Editor…Block.tsx
 // The rules: docs/contracts/EDITOR.md.
 
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { redo, undo } from '@codemirror/commands'
 import { EditorState, Prec, type Extension } from '@codemirror/state'
 import { EditorView, keymap, placeholder as cmPlaceholder } from '@codemirror/view'
 import CodeMirror from '@uiw/react-codemirror'
 
 import { useAiAssistRuntimeBlock } from '@/components/lego_blocks/hooks/integrations/useAiAssistRuntimeBlock'
+import { useEditorActionsBlock } from '@/components/lego_blocks/hooks/shared/useEditorActionsBlock'
+import { useEditorFindBlock } from '@/components/lego_blocks/hooks/shared/useEditorFindBlock'
 import { useEditorSlashMenuBlock } from '@/components/lego_blocks/hooks/shared/useEditorSlashMenuBlock'
 import { useEditorTextBlock } from '@/components/lego_blocks/hooks/shared/useEditorTextBlock'
 import { useInlineDiffReviewBlock } from '@/components/lego_blocks/hooks/shared/useInlineDiffReviewBlock'
@@ -30,32 +32,19 @@ import MarkdownMindmapPanelBlock from '@/components/lego_blocks/integrations/Mar
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import { editorBasicSetupBlock } from '@/components/lego_blocks/units/editorBasicSetupBlock'
 import { isIphoneEditorRuntimeBlock } from '@/components/lego_blocks/units/editorCaretThemeBlock'
-import type { EditorPatchFactoryBlock } from '@/components/lego_blocks/units/editorCommandsBlock'
 import { placeOfCursorHintBlock, type EditorCursorHintBlock } from '@/components/lego_blocks/units/editorCursorHintBlock'
 import { resolveEditorLanguageBlock } from '@/components/lego_blocks/units/editorLanguageBlock'
-import { pastedPictureBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
 import EditorSlashCommandMenuBlock from '@/components/lego_blocks/units/EditorSlashCommandMenuBlock'
-import {
-  applyFindQueryBlock,
-  createFindMatchLayerBlock,
-  findMatchField,
-  focusFindMatchBlock,
-  stepFindMatchBlock,
-} from '@/components/lego_blocks/units/findMatchLayerBlock'
+import { stepFindMatchBlock } from '@/components/lego_blocks/units/findMatchLayerBlock'
 import {
   createFocusTypographyThemeBlock,
   FOCUS_KEYBOARD_INSET_VAR_BLOCK,
   type EditorTypographyProfileBlock,
 } from '@/components/lego_blocks/units/iaTypographyProfileBlock'
 import { keepPlaceOnNewValueBlock } from '@/components/lego_blocks/units/keepPlaceOnNewValueBlock'
-import { findEditorLinkAtColumnBlock } from '@/components/lego_blocks/units/markdownEditorLinkClickBlock'
-import { createMarkdownInlineImageExtensionBlock } from '@/components/lego_blocks/units/markdownInlineImageExtensionBlock'
-import { createMarkdownSyntaxHidingExtensionBlock } from '@/components/lego_blocks/units/markdownSyntaxHidingExtensionBlock'
-import { createMarkdownTaskCheckboxExtensionBlock } from '@/components/lego_blocks/units/markdownTaskCheckboxExtensionBlock'
-import { pastePictureBlock } from '@/components/lego_blocks/units/pastePictureBlock'
+import { editorPointerAndPasteBlock, markdownLivePreviewBlock } from '@/components/lego_blocks/units/richEditorExtensionsBlock'
 import { richEditorThemeBlock } from '@/components/lego_blocks/units/richEditorThemeBlock'
 import { createSelectionMatchLayerBlock } from '@/components/lego_blocks/units/selectionMatchLayerBlock'
-import { smallestChangeBlock } from '@/components/lego_blocks/units/smallestChangeBlock'
 import { cn } from '@/lib/utils'
 import type { AiSettingsScope } from '@/services/lego_blocks/integrations/aiSettingsBlock'
 import { readMarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
@@ -223,11 +212,6 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     [layout.mode, layout.surface],
   )
   const editorViewRef = useRef<EditorView | null>(null)
-  const findEnabled = findQuery !== undefined
-  const onFindMatchesRef = useRef(onFindMatches)
-  onFindMatchesRef.current = onFindMatches
-  const onFindRequestRef = useRef(onFindRequest)
-  onFindRequestRef.current = onFindRequest
   const currentPathRef = useRef(currentPath)
   useEffect(() => { currentPathRef.current = currentPath }, [currentPath])
   // Read through a ref so the keymap extension never has to be rebuilt (which
@@ -284,27 +268,14 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     onAiPanelOpenChange?.(open)
   }, [controlledAiPanelOpen, onAiPanelOpenChange])
 
-  const undoEditor = () => {
-    const view = editorViewRef.current
-    if (!view) return
-    undo(view)
-    view.focus()
-  }
-
-  const redoEditor = () => {
-    const view = editorViewRef.current
-    if (!view) return
-    redo(view)
-    view.focus()
-  }
-
+  const { undoEdit, redoEdit, applyPatch, jumpToHeadingLine } = useEditorActionsBlock(editorViewRef)
   useImperativeHandle(ref, () => ({
     stepFind: (direction: 1 | -1) => {
       const view = editorViewRef.current
       if (view) stepFindMatchBlock(view, direction)
     },
-    undo: undoEditor,
-    redo: redoEditor,
+    undo: undoEdit,
+    redo: redoEdit,
     focus: (atEnd) => {
       const view = editorViewRef.current
       if (atEnd && view?.state.selection.main.head === 0) view.dispatch({ selection: { anchor: view.state.doc.length }, scrollIntoView: true })
@@ -312,27 +283,11 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     },
   }))
 
-  const applyPatch = useCallback((patchFactory: EditorPatchFactoryBlock) => {
-    const view = editorViewRef.current
-    if (!view) return
-    const state = view.state
-    const { from, to } = state.selection.main
-    const source = state.doc.toString()
-    const patch = patchFactory(source, from, to)
-    view.dispatch({
-      // Only what differs: replacing the whole text would scroll the note and close its folds
-      changes: smallestChangeBlock(source, patch.value),
-      selection: {
-        anchor: patch.start,
-        head: patch.end,
-      },
-    })
-    view.focus()
-  }, [])
-
   const isMarkdown = editorLanguage.kind === 'markdown'
   const slash = useEditorSlashMenuBlock({ enabled: isMarkdown, editorViewRef, editorRootRef, applyPatch })
   const wikilink = useWikilinkPickerBlock({ enabled: isMarkdown, currentPath, editorViewRef })
+
+  const find = useEditorFindBlock({ findQuery, onFindMatches, onFindRequest, editorViewRef })
 
   const extensions = useMemo(() => {
     const uiTheme = richEditorThemeBlock({ compactMobile, focusProfile, isIphoneRuntime, proseEditing })
@@ -357,43 +312,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
       }),
       slash.listener,
       wikilink.listener,
-      EditorView.domEventHandlers({
-        mousedown(event, view) {
-          // ⌘/Ctrl-click follows links (view-mode parity); plain click keeps
-          // placing the cursor. Claiming the event also suppresses CM's
-          // add-multicursor default for that click.
-          if (!(event.metaKey || event.ctrlKey)) return false
-          const pos = view.posAtCoords({ x: event.clientX, y: event.clientY })
-          if (pos == null) return false
-          const line = view.state.doc.lineAt(pos)
-          const hit = findEditorLinkAtColumnBlock(line.text, pos - line.from)
-          if (!hit) return false
-          event.preventDefault()
-          if (hit.kind === 'external') {
-            if (window.electronAPI?.openExternal) void window.electronAPI.openExternal(hit.target)
-            else window.open(hit.target, '_blank', 'noopener')
-          } else {
-            onOpenWikilinkRef.current?.(hit.target, event.shiftKey)
-          }
-          return true
-        },
-        paste(event, view) {
-          const picture = pastedPictureBlock(event.clipboardData)
-          if (!picture) return false
-          event.preventDefault()
-          void pastePictureBlock(picture, view, currentPathRef.current)
-          return true
-        },
-        contextmenu(event, view) {
-          event.preventDefault()
-          setContextMenu({
-            x: event.clientX,
-            y: event.clientY,
-            hasSelection: !view.state.selection.main.empty,
-          })
-          return true
-        },
-      }),
+      editorPointerAndPasteBlock({ currentPathRef, onOpenWikilinkRef, onContextMenu: setContextMenu }),
       slash.keys,
       Prec.highest(keymap.of([
         {
@@ -410,45 +329,9 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
         },
       ])),
       EditorView.contentAttributes.of({ 'aria-label': 'Note text' }),
-      // Live-preview decorations — markdown files only; code files get their
-      // grammar without markdown rendering on top. Flags are read per
-      // decoration pass, so the Settings toggle applies without a remount.
-      ...(isMarkdown
-        ? [
-            createMarkdownInlineImageExtensionBlock({
-              getCurrentPath: () => currentPathRef.current ?? null,
-            }),
-            createMarkdownSyntaxHidingExtensionBlock({
-              // The focus profile always decorates: its whole point is dimmed
-              // markers, which the global live-preview toggle must not switch off.
-              isEnabled: () => focusProfile || readMarkdownEditorSettingsBlock().livePreviewSyntaxHiding,
-              markerMode: () => (focusProfile ? 'dim' : 'hide'),
-            }),
-            createMarkdownTaskCheckboxExtensionBlock({
-              isEnabled: () => readMarkdownEditorSettingsBlock().livePreviewSyntaxHiding,
-            }),
-          ]
-        : []),
+      ...(isMarkdown ? [markdownLivePreviewBlock({ focusProfile, currentPathRef })] : []),
       ...focusTheme,
-      ...(findEnabled ? [
-        createFindMatchLayerBlock(),
-        EditorView.updateListener.of((update) => {
-          const before = update.startState.field(findMatchField, false)
-          const after = update.state.field(findMatchField, false)
-          if (!after || before === after) return
-          onFindMatchesRef.current?.({ count: after.matches.length, current: after.current })
-          // The note's text arrived after the query did: bring the first match in.
-          if (before && before.matches.length === 0 && after.matches.length > 0) {
-            requestAnimationFrame(() => focusFindMatchBlock(update.view, 0))
-          }
-        }),
-        // Above CodeMirror's own search keymap: ⌘F opens the note's find bar.
-        Prec.high(keymap.of([
-          { key: 'Mod-f', run: () => { onFindRequestRef.current?.(); return Boolean(onFindRequestRef.current) } },
-          { key: 'Mod-g', run: (view) => stepFindMatchBlock(view, 1) },
-          { key: 'Shift-Mod-g', run: (view) => stepFindMatchBlock(view, -1) },
-        ])),
-      ] : []),
+      ...(find ? [find] : []),
     ]
     return nextExtensions
     // `focusKeyboardInsetPx` is deliberately NOT a dependency: every identity
@@ -458,35 +341,7 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     // keyboard inset moves several times per keyboard animation, so wiring it
     // in here stalled the first tap and leaked stylesheets for the rest of the
     // session. It rides `FOCUS_KEYBOARD_INSET_VAR_BLOCK` on the root instead.
-  }, [compactMobile, editorLanguage, isIphoneRuntime, proseEditing, focusProfile, inlineDiffDecorations, inlineDiffRender, placeholder, findEnabled, isMarkdown, slash.keys, slash.listener, wikilink.listener])
-
-  // Light up the note's find query. The view may mount a frame after this
-  // effect; applying is idempotent, so try again then.
-  useEffect(() => {
-    if (!findEnabled) return undefined
-    const apply = () => {
-      const view = editorViewRef.current
-      if (view) applyFindQueryBlock(view, findQuery ?? null)
-    }
-    apply()
-    const frame = requestAnimationFrame(apply)
-    return () => cancelAnimationFrame(frame)
-  }, [findEnabled, findQuery])
-
-  const jumpToHeadingLine = useCallback((lineNumber: number) => {
-    const view = editorViewRef.current
-    if (!view) return
-    const boundedLine = Math.max(1, Math.min(lineNumber, view.state.doc.lines))
-    const line = view.state.doc.line(boundedLine)
-    view.dispatch({
-      selection: {
-        anchor: line.from,
-        head: line.from,
-      },
-      effects: EditorView.scrollIntoView(line.from, { y: 'center' }),
-    })
-    view.focus()
-  }, [])
+  }, [compactMobile, editorLanguage, isIphoneRuntime, proseEditing, focusProfile, inlineDiffDecorations, inlineDiffRender, placeholder, find, isMarkdown, slash.keys, slash.listener, wikilink.listener])
 
   const { clearAssistState } = assist
   const hasAssistResult = Boolean(assist.assistSuggestion || assist.assistError)
@@ -535,8 +390,8 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
           className={toolbarClassName}
           applyPatch={applyPatch}
           onSelectHeading={jumpToHeadingLine}
-          onUndo={undoEditor}
-          onRedo={redoEditor}
+          onUndo={undoEdit}
+          onRedo={redoEdit}
           {...panels}
         />
       )}

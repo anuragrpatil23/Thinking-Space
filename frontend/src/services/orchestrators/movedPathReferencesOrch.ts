@@ -1,5 +1,7 @@
 import {
   getBacklinksForPathPrefix,
+  getLinkingNotesUnderPath,
+  getVaultAssetIndexRecords,
   getVaultFileIndexPaths,
   updateLinkSourcePaths,
   updateLinkTargets,
@@ -24,9 +26,9 @@ export async function rewriteMovedPathReferencesOrch(
     return { updatedFiles: 0 }
   }
 
-  // Query the link index to find only files that reference the moved path
-  const backlinks = await getBacklinksForPathPrefix(normalizedSourcePath)
-  const affectedFiles = [...new Set(backlinks.map(l => l.sourceFilePath))]
+  // The notes that link to what moved, and those that moved: their `../` links lead from elsewhere now
+  const [backlinks, moved] = await Promise.all([getBacklinksForPathPrefix(normalizedSourcePath), getLinkingNotesUnderPath(normalizedSourcePath)])
+  const affectedFiles = [...new Set([...backlinks.map(l => l.sourceFilePath), ...moved])]
 
   if (affectedFiles.length === 0) {
     // Still update the link index paths even if no content rewriting needed
@@ -38,6 +40,8 @@ export async function rewriteMovedPathReferencesOrch(
   // Build candidate paths for link resolution (need pre-move paths)
   const notePaths = await getVaultFileIndexPaths()
   const candidatePathsBeforeMove = [...new Set(notePaths.map(path => remapPathAfterMoveBlock(path, normalizedTargetPath, normalizedSourcePath)))]
+  const assets = moved.length > 0 ? await getVaultAssetIndexRecords() : []
+  const filesBeforeMove = new Set([...candidatePathsBeforeMove, ...assets.map(({ path }) => remapPathAfterMoveBlock(path, normalizedTargetPath, normalizedSourcePath))])
 
   const fs = getVaultFS()
   let updatedFiles = 0
@@ -48,7 +52,7 @@ export async function rewriteMovedPathReferencesOrch(
     const isNow = remapPathAfterMoveBlock(filePath, normalizedSourcePath, normalizedTargetPath)
     try {
       const content = await fs.read(isNow)
-      const rewritten = rewriteMovedPathsInMarkdownBlock(content, filePath, normalizedSourcePath, normalizedTargetPath, candidatePathsBeforeMove)
+      const rewritten = rewriteMovedPathsInMarkdownBlock(content, filePath, normalizedSourcePath, normalizedTargetPath, candidatePathsBeforeMove, filesBeforeMove)
       if (rewritten === content) continue
       await fs.write(isNow, rewritten)
       updatedFiles += 1

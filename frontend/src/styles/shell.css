@@ -1,0 +1,404 @@
+/* The app's frame on each kind of device: its surfaces, their insets, and the rail. */
+
+@layer components {
+  .ltm-app-shell {
+    @apply h-dvh min-h-dvh flex w-full max-w-full flex-col overflow-hidden bg-background;
+    position: relative;
+    --ltm-safe-top: var(--safe-area-inset-top);
+    --ltm-safe-right: var(--safe-area-inset-right);
+    --ltm-safe-bottom: var(--safe-area-inset-bottom);
+    --ltm-safe-left: var(--safe-area-inset-left);
+    --ltm-shell-inset: clamp(0.16rem, 0.46vw, 0.38rem);
+    --ltm-shell-gap: clamp(0.5rem, 0.9vw, 0.85rem);
+    --ltm-shell-surface-radius: calc(var(--radius) + 0.45rem);
+    --ltm-shell-main-panel-radius: calc(var(--radius) + 0.45rem);
+    /* The shell's surfaces as painted. The colours are the theme's; how far a panel lets what is
+       behind it through is the place's (here, and the Mac rule below), and only for a theme
+       that asks for it (`--see-through`: 1 or 0). A theme never names these. */
+    --panel-through: 0.38;
+    --panel-sunken-through: 0.5;
+    --page-through: 0.26;
+    --ltm-shell-surface-shadow: 0 16px 40px -28px rgb(0 0 0 / 0.5);
+    --ltm-shell-surface-blur: 0px;
+    --ltm-shell-section-highlight: rgb(255 255 255 / 0.12);
+    --ltm-anim-baseline: cubic-bezier(0.22, 1, 0.36, 1);
+    --ltm-anim-fast: 100ms;
+    --ltm-anim-moderate: 160ms;
+    --ltm-anim-slow: 260ms;
+    --ltm-shell-motion-ease: var(--ltm-anim-baseline);
+    --ltm-shell-motion-chrome-duration: var(--ltm-anim-moderate);
+    --ltm-shell-motion-overlay-duration: var(--ltm-anim-fast);
+    --ltm-shell-motion-drawer-duration: var(--ltm-anim-moderate);
+    --ltm-shell-motion-modal-duration: var(--ltm-anim-moderate);
+    --ltm-shell-motion-capsule-duration: var(--ltm-anim-fast);
+    --ltm-shell-motion-tab-duration: var(--ltm-anim-fast);
+  }
+
+  /* On the Electron desktop surface the BrowserWindow carries native sidebar
+   * vibrancy (see electron/src/lego_blocks/windowShapeBlock.ts). Only the
+   * shell root — the outer chrome, gaps, and top bar — stays translucent so
+   * the native blur shows there. Work surfaces (nav rail, panels, content
+   * stage) go near-opaque: their default translucent tokens visually pass in
+   * dark mode (dark-on-dark reads solid) but wash out badly over a light
+   * blur, so both modes get explicit high-alpha backings here. */
+  .ltm-app-shell[data-ltm-surface='electron'] {
+    background-color: hsl(var(--frame) / var(--frame-wash));
+    --panel-through: 0.06;
+    --panel-sunken-through: 0.1;
+    --page-through: 0.03;
+    /* Concentric corners: a panel corner nested `gap` inside the window
+     * corner looks right when its radius is the window radius minus that
+     * gap. The frameless window's radius was measured from a screenshot
+     * circle-fit at ~11px (Tahoe gives roundedCorners windows the classic
+     * small radius, not the large Liquid Glass one — remeasure if a macOS
+     * update changes it). Only the two window-adjacent bottom corners get
+     * this; all other panel corners keep the base design radius. */
+    --ltm-window-corner-radius: 11px;
+    --ltm-shell-window-corner-panel-radius: max(
+      calc(var(--ltm-window-corner-radius) - var(--ltm-shell-inset)),
+      3px
+    );
+    /* Inner-board corner radius. Decoupled from the window radius so the board
+     * can carry a softer, more generous round than the native window corner.
+     * The top corners float in flat window space and carry this freely; the
+     * two bottom corners sit at the window's own corners, so a value well
+     * above --ltm-window-corner-radius will bulge slightly past them. */
+    --ltm-board-corner-radius: 13px;
+  }
+
+  /* The inner board (nav rail + content stage) reads as one rounded panel
+   * whose corners all match the window's corner radius. Left corners belong
+   * to the rail when it's shown, otherwise to the stage (its ground is then the first child of
+   * the body stage); right corners always to the stage. Unclipped: themes/page-corners.css. */
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-nav-surface[data-ltm-nav-region='rail'] {
+    border-top-left-radius: var(--ltm-board-corner-radius);
+    border-bottom-left-radius: var(--ltm-board-corner-radius);
+  }
+
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-content-stage {
+    border-top-right-radius: var(--ltm-board-corner-radius);
+    border-bottom-right-radius: var(--ltm-board-corner-radius);
+  }
+
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground:first-child > .ltm-shell-content-stage {
+    border-top-left-radius: var(--ltm-board-corner-radius);
+    border-bottom-left-radius: var(--ltm-board-corner-radius);
+  }
+
+  /* Keep the container's own rounding (background + box-shadow) in step with
+   * its children. */
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-body-stage {
+    border-radius: var(--ltm-board-corner-radius);
+  }
+
+  /* Toolbar controls on the vibrant top chrome sit fully flush with the
+   * material — no fill, no outline, Finder-style; the hover tint below is
+   * the only interactive affordance. Scoped to the Electron surface —
+   * web/PWA keeps the solid capsules. */
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-shell-field-surface {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-shell-field-surface:hover {
+    background: hsl(var(--foreground) / 0.12);
+  }
+
+  /* The sidebar-toggle button matches the panel surface below it, so it reads
+   * as an extension of the panel rather than a separate chip on the blur. */
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-sidebar-chrome-toggle {
+    background: var(--page-fill);
+    border-color: transparent;
+  }
+
+  /* Dark mode elevation. The base --ltm-shell-surface-shadow is a black drop
+   * shadow tuned for light chrome — too faint dark-on-dark, so the board
+   * loses the lift it has in light mode. Same shadow-only language, just
+   * deeper and higher-alpha so it still reads against the dark vibrancy.
+   * No light rim: a 1px white ring reads as a hard border, not elevation. */
+  .dark .ltm-app-shell[data-ltm-surface='electron'] {
+    --ltm-shell-surface-shadow:
+      0 16px 44px -18px rgb(0 0 0 / 0.9),
+      0 4px 18px -6px rgb(0 0 0 / 0.75);
+  }
+
+  .dark .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-sidebar-chrome-toggle {
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.25),
+      0 2px 4px -2px rgb(0 0 0 / 0.3);
+  }
+
+  .ltm-app-shell[data-ltm-surface='electron'][data-ltm-mode='desktop'] {
+    --ltm-shell-surface-radius: calc(var(--radius) + 0.72rem);
+    --ltm-shell-main-panel-radius: calc(var(--radius) + 0.72rem);
+    border-radius: clamp(0.95rem, 1.4vw, 1.35rem);
+    overflow: hidden;
+    box-shadow: 0 18px 42px -24px rgb(0 0 0 / 0.58);
+  }
+
+  .ltm-app-shell[data-ltm-surface='browser'][data-ltm-mode='desktop'] {
+    background-color: hsl(var(--frame));
+    --ltm-shell-main-panel-radius: calc(var(--radius) + 0.38rem);
+  }
+
+  .ltm-app-shell[data-ltm-mode='tablet'] {
+    --ltm-shell-main-panel-radius: calc(var(--radius) + 0.58rem);
+  }
+
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='tablet'] {
+    --ltm-shell-main-panel-radius: clamp(0.95rem, 2.1vw, 1.28rem);
+  }
+
+  .ltm-app-shell[data-ltm-surface='capacitor-android'][data-ltm-mode='tablet'] {
+    --ltm-shell-main-panel-radius: clamp(0.9rem, 1.9vw, 1.12rem);
+  }
+
+  .ltm-app-shell[data-ltm-mode='phone'] {
+    --ltm-shell-main-panel-radius: calc(var(--radius) + 0.66rem);
+  }
+
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] {
+    --ltm-shell-inset: clamp(0.08rem, 0.35vw, 0.24rem);
+    --ltm-shell-gap: clamp(0.3rem, 0.62vw, 0.52rem);
+    --ltm-shell-main-panel-radius: clamp(1.05rem, 4.2vw, 1.48rem);
+  }
+
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] :is(
+    .ltm-page-shell,
+    .ltm-shell-medium,
+    .container
+  ) {
+    width: 100%;
+    max-width: 100% !important;
+  }
+
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-shell-content-stage {
+    border-radius: 0;
+  }
+
+  .ltm-app-shell[data-ltm-surface='capacitor-android'][data-ltm-mode='phone'] {
+    --ltm-shell-main-panel-radius: clamp(0.9rem, 3.2vw, 1.18rem);
+  }
+
+  .ltm-shell-layer-base {
+    @apply min-h-0 min-w-0 flex flex-1 w-full max-w-full;
+  }
+
+  .ltm-shell-stage {
+    @apply flex min-h-0 min-w-0 flex-1;
+    gap: var(--ltm-shell-gap);
+    padding: var(--ltm-shell-inset);
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .ltm-shell-main-stage {
+    @apply min-h-0 min-w-0 flex flex-1 flex-col;
+    gap: var(--ltm-shell-gap);
+  }
+
+  .ltm-shell-body-stage {
+    @apply min-h-0 min-w-0 flex flex-1;
+    gap: var(--ltm-shell-gap);
+  }
+
+  .ltm-shell-top-chrome {
+    @apply flex shrink-0 items-center justify-center;
+    min-width: 0;
+    padding-inline: clamp(0.08rem, 0.55vw, 0.35rem);
+  }
+
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome {
+    -webkit-app-region: drag;
+  }
+
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome button,
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome a,
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome input,
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome select,
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome textarea {
+    -webkit-app-region: no-drag;
+  }
+
+  /* The tab strip used to be blanket no-drag at every nesting level, which
+   * left almost no draggable surface in the top chrome. We now restrict
+   * no-drag to:
+   *   - .ltm-tab-item: the actual tab buttons need clicks/closes.
+   *   - .ltm-tab-scroll-track: the scrollable element. In overflow mode it
+   *     receives wheel events for horizontal scrolling; -webkit-app-region:
+   *     drag can swallow those, so we keep this one no-drag.
+   * Everything else (shell, rail, scroll-inner, slot, separator, outer
+   * .ltm-shell-tabs container) inherits drag from the top chrome. The
+   * global button/a/input rule above keeps interactive children clickable
+   * regardless. */
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-tab-item,
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-top-chrome .ltm-tab-scroll-track {
+    -webkit-app-region: no-drag;
+  }
+
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-tab-scroll-track {
+    scroll-snap-type: none;
+  }
+
+  .ltm-shell-tabs.ltm-shell-top-tab-capsule {
+    width: 100%;
+    min-width: 0;
+    max-width: 960px;
+    margin-inline: auto;
+  }
+
+  .ltm-shell-content-stage {
+    @apply min-h-0 min-w-0 flex-1 overflow-hidden;
+    border: 1px solid var(--edge);
+    border-radius: var(--ltm-shell-main-panel-radius);
+    background: var(--page-fill);
+    box-shadow: var(--ltm-shell-surface-shadow);
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .ltm-shell-nav-surface,
+  .ltm-shell-drawer-surface,
+  .ltm-shell-command-surface,
+  .ltm-shell-fab-surface {
+    background: var(--panel-fill);
+    border: 1px solid var(--edge);
+    box-shadow: var(--ltm-shell-surface-shadow);
+  }
+
+  .ltm-shell-nav-surface {
+    border-radius: var(--ltm-shell-surface-radius);
+    overflow: hidden;
+  }
+
+  /* Whole-window wash: a much lighter breath of the profile pastel over the
+     shell root, so the window itself carries the identity, not just the rail.
+     On Electron this mixes into the translucent vibrancy tint (native blur
+     shows through, now hued); elsewhere it's a faint gradient overlay. */
+  html[data-ltm-profile-accent='true'] .ltm-app-shell {
+    background-image: linear-gradient(
+      to bottom right,
+      color-mix(in srgb, var(--ltm-profile-accent) 10%, transparent),
+      color-mix(in srgb, var(--ltm-profile-accent) 4%, transparent)
+    );
+  }
+
+  html[data-ltm-profile-accent='true'] .ltm-app-shell[data-ltm-surface='electron'] {
+    background-color: color-mix(in srgb, var(--ltm-profile-accent) 16%, hsl(var(--frame) / var(--frame-wash)));
+  }
+
+  /* iOS-style rail edit mode: press-and-hold entered, icons jiggle while
+     reorderable/hideable. Slight per-item phase offsets so the rail doesn't
+     wobble in lockstep — same trick as the iOS springboard. */
+  @keyframes ltm-rail-jiggle {
+    0% { transform: rotate(-2.6deg); }
+    50% { transform: rotate(2.6deg); }
+    100% { transform: rotate(-2.6deg); }
+  }
+
+  .ltm-rail-edit-mode .ltm-rail-manageable {
+    animation: ltm-rail-jiggle 0.3s ease-in-out infinite;
+    cursor: grab;
+    /* Breathing room so the corner × badges don't collide with neighbors. */
+    margin-top: 0.55rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .ltm-rail-edit-mode .ltm-rail-manageable:nth-child(2n) {
+    animation-duration: 0.34s;
+    animation-delay: 0.06s;
+  }
+
+  .ltm-rail-edit-mode .ltm-rail-manageable:nth-child(3n) {
+    animation-duration: 0.28s;
+    animation-delay: 0.1s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ltm-rail-edit-mode .ltm-rail-manageable {
+      animation: none;
+      outline: 1px dashed hsl(var(--muted-foreground) / 0.5);
+      outline-offset: 2px;
+    }
+  }
+
+  /* Workspace-profile accent: windows of a non-default profile wash their
+     whole nav rail in the profile's pastel, Chrome-profile style. The html-
+     prefixed selector out-specifies the rail's later `background:` shorthand
+     (which would otherwise reset background-image on desktop). Set via
+     --ltm-profile-accent by useWorkspaceProfileBlock. */
+  html[data-ltm-profile-accent='true'] .ltm-shell-nav-surface,
+  html[data-ltm-profile-accent='true'] .ltm-shell-drawer-surface {
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--ltm-profile-accent) 52%, transparent),
+      color-mix(in srgb, var(--ltm-profile-accent) 30%, transparent)
+    );
+  }
+
+  /* In dark mode the pastel accent at those weights washes the rail nearly
+     white. Tint a dark base with the accent instead of laying a translucent
+     pastel over it, so the rail keeps the profile hue but stays dark. */
+  html.dark[data-ltm-profile-accent='true'] .ltm-shell-nav-surface,
+  html.dark[data-ltm-profile-accent='true'] .ltm-shell-drawer-surface {
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--ltm-profile-accent) 30%, hsl(var(--background))),
+      color-mix(in srgb, var(--ltm-profile-accent) 16%, hsl(var(--background)))
+    );
+  }
+
+  @media (min-width: 1024px) {
+    .ltm-shell-main-stage {
+      gap: clamp(0.04rem, 0.18vw, 0.16rem);
+    }
+
+    .ltm-shell-body-stage {
+      gap: 0;
+      border-radius: var(--ltm-shell-surface-radius);
+      background: var(--panel-fill);
+      box-shadow: var(--ltm-shell-surface-shadow), -3px -3px 10px -2px rgb(0 0 0 / 0.03), -3px 0 10px -2px rgb(0 0 0 / 0.03), 3px 0 10px -2px rgb(0 0 0 / 0.03);
+      padding: 0;
+    }
+
+    .ltm-shell-sidebar[data-ltm-nav-region='rail'] {
+      margin: 0;
+      align-self: stretch;
+    }
+
+    .ltm-shell-nav-surface[data-ltm-nav-region='rail'] {
+      border-top-left-radius: calc(var(--ltm-shell-surface-radius) - 0.22rem);
+      border-bottom-left-radius: calc(var(--ltm-shell-surface-radius) - 0.22rem);
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+      border: 0;
+      border-right: 1px solid var(--divider-soft);
+      background: var(--sidebar-fill);
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      overflow: hidden;
+      margin-right: 0;
+    }
+
+    .ltm-shell-content-stage {
+      border: 0;
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+      border-top-right-radius: calc(var(--ltm-shell-main-panel-radius) - 0.22rem);
+      border-bottom-right-radius: calc(var(--ltm-shell-main-panel-radius) - 0.22rem);
+      background: var(--page-fill);
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .ltm-shell-content-stage::before {
+      content: none;
+    }
+  }
+}

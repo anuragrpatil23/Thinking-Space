@@ -29,7 +29,7 @@ export function registerAiKeysIpcBlock(profileOf: (sender: WebContents) => strin
   /** By the caller's own id, which a page makes up at random. */
   const running = new Map<string, AbortController>();
 
-  // The local server's address joins the CSP at the next start (setup.ts).
+  // The local server's address joins the CSP at the next start (contentPolicyBlock.ts).
   const noteLocalAddress = (status: AiKeysStatusBlock): AiKeysStatusBlock => {
     try {
       if (status.local.baseUrl) writePersistedOpensourceAiBaseUrlBlock(status.local.baseUrl);

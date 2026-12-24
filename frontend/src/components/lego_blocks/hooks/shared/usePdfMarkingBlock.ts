@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react'
+import { useCallback, useEffect, useState, type MutableRefObject } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { ReaderMarksBlock } from '@/components/lego_blocks/integrations/ReaderMarkBarsBlock'
 import { READING_HIGHLIGHT_COLORS_BLOCK } from '@/components/lego_blocks/hooks/shared/useReadingMarkColorBlock'
 import { useReaderMarkStyleBlock } from '@/components/lego_blocks/hooks/shared/useReaderChoicesBlock'
+import { usePdfHandwritingBlock } from '@/components/lego_blocks/hooks/shared/usePdfHandwritingBlock'
 import { usePdfReadingMarksBlock, type PdfReadingMarksStateBlock } from '@/components/lego_blocks/hooks/shared/usePdfReadingMarksBlock'
 import { captureSelectionBlock, useTextSelectionBlock } from '@/components/lego_blocks/hooks/units/useTextSelectionBlock'
 import type PdfPageCanvasBlock from '@/components/lego_blocks/units/PdfPageCanvasBlock'
@@ -11,13 +12,12 @@ import {
   type PdfPageGeometryBlock,
   type PointBlock,
 } from '@/services/lego_blocks/units/pdfAnnotationGeometryBlock'
-import { growPdfInkGroupBlock, startPdfInkGroupBlock, type PdfInkGroupBlock } from '@/services/lego_blocks/units/pdfInkGroupBlock'
 import {
   resolvePdfMarkColorBlock,
   resolvePdfStrokeThicknessBlock,
   type PdfMarkStyleBlock,
 } from '@/services/lego_blocks/units/pdfMarkStyleBlock'
-import { erasePdfMarksAtOrch, hitTestPdfMarksOrch, pdfInkMarkOrch, pdfTextMarkOrch } from '@/services/orchestrators/pdfReadingMarksOrch'
+import { erasePdfMarksAtOrch, hitTestPdfMarksOrch, pdfTextMarkOrch } from '@/services/orchestrators/pdfReadingMarksOrch'
 
 const ERASER_RADIUS_CSS_PX_BLOCK = 9
 /* A finger is a blunt instrument: this much forgiveness, whatever the zoom. */
@@ -26,6 +26,27 @@ const TAP_RADIUS_CSS_PX_BLOCK = 10
 type PagePropsBlock = Pick<Parameters<typeof PdfPageCanvasBlock>[0],
   'penTool' | 'onCommitHighlight' | 'onErase' | 'eraserRadius' | 'annotations' | 'inkColor' | 'highlightColor'
   | 'inkThickness' | 'onCommitInk' | 'beforeRender' | 'onTapPage'>
+
+/* The mark whose action bar is open, and where it was tapped. */
+function useActiveMarkBlock(viewportRef: MutableRefObject<HTMLElement | null>) {
+  const [activeMark, setActiveMark] = useState<{ id: string; x: number; y: number } | null>(null)
+  const closeActiveMark = useCallback(() => setActiveMark(null), [])
+
+  /* The bar is pinned to the screen, not the page, so it would be left
+     pointing at nothing once the page moved under it. Typing a note is the
+     exception: the keyboard arriving scrolls the page by itself. */
+  useEffect(() => {
+    const viewport = viewportRef.current
+    if (!activeMark || !viewport) return
+    const onScroll = () => {
+      if (!(document.activeElement instanceof HTMLTextAreaElement)) setActiveMark(null)
+    }
+    viewport.addEventListener('scroll', onScroll, { passive: true })
+    return () => viewport.removeEventListener('scroll', onScroll)
+  }, [activeMark, viewportRef])
+
+  return { activeMark, setActiveMark, closeActiveMark }
+}
 
 /* Marking a PDF: what the Pencil draws, highlights and rubs out, what is
    highlighted from a selection, and the mark that was tapped. Where marks are
@@ -59,44 +80,18 @@ export function usePdfMarkingBlock({ doc, path, enabled, readable, fileSizeBytes
     marks, annotations, addMark, updateMark, removeMark, undoLastMark, canUndo, saveState, readMarks, source, beforePageRender,
   } = usePdfReadingMarksBlock({ doc, path, enabled, fileSizeBytes })
 
-  /* The mark whose action bar is open, and where it was tapped. */
-  const [activeMark, setActiveMark] = useState<{ id: string; x: number; y: number } | null>(null)
-  const closeActiveMark = useCallback(() => setActiveMark(null), [])
+  const { activeMark, setActiveMark, closeActiveMark } = useActiveMarkBlock(viewportRef)
   const activeEntry = activeMark ? marks.find((entry) => entry.id === activeMark.id) ?? null : null
-
-  /* The handwriting the next stroke may still belong to. */
-  const inkGroupRef = useRef<{ id: string; group: PdfInkGroupBlock } | null>(null)
 
   const { rect, rects, text, range, clearSelection, holdSelection } = useTextSelectionBlock({
     containerRef: viewportRef,
     enabled: enabled && readable,
   })
 
-  const onCommitInk = useCallback((page: number, points: PointBlock[], quote: string) => {
-    const stroke = startPdfInkGroupBlock(page, points, quote, Date.now())
-    const markOf = (group: PdfInkGroupBlock) => pdfInkMarkOrch({
-      page,
-      strokes: group.strokes,
-      quote: group.quote,
-      color: style.penColorKey,
-      width: inkThickness,
-      pageHeight: geometryOf(page).naturalHeight,
-      numPages,
-      now: group.at,
-    })
-
-    const last = inkGroupRef.current
-    const grown = last && growPdfInkGroupBlock(last.group, stroke)
-    /* Not onto a word that was undone or deleted meanwhile: the stroke would go with it. */
-    if (last && grown && readMarks().some((entry) => entry.id === last.id)) {
-      inkGroupRef.current = { id: last.id, group: grown }
-      const mark = markOf(grown)
-      updateMark(last.id, { strokes: mark.strokes, quote: mark.quote })
-      return
-    }
-    const id = addMark(markOf(stroke))
-    inkGroupRef.current = id ? { id, group: stroke } : null
-  }, [addMark, geometryOf, inkThickness, numPages, readMarks, style.penColorKey, updateMark])
+  const pageHeightOf = useCallback((page: number) => geometryOf(page).naturalHeight, [geometryOf])
+  const { onCommitInk, endWord } = usePdfHandwritingBlock({
+    color: style.penColorKey, width: inkThickness, pageHeightOf, numPages, store: { addMark, updateMark, readMarks },
+  })
 
   /** Marks the words under these screen rects, all on this one page. */
   const highlightOnPage = useCallback((page: number, element: HTMLElement, words: readonly DOMRect[], quote: () => string, color: string) => {
@@ -143,26 +138,13 @@ export function usePdfMarkingBlock({ doc, path, enabled, readable, fileSizeBytes
       else removeMark(erasure.id)
     }
     /* The next stroke must not join a word that has just been rubbed at. */
-    inkGroupRef.current = null
-  }, [geometryOf, readMarks, removeMark, updateMark])
+    endWord()
+  }, [endWord, geometryOf, readMarks, removeMark, updateMark])
 
   const onTapPage = useCallback((page: number, point: PointBlock, client: PointBlock) => {
     const id = hitTestPdfMarksOrch(annotations, page, point, TAP_RADIUS_CSS_PX_BLOCK / geometryOf(page).scale)
     setActiveMark(id ? { id, x: client.x, y: client.y } : null)
-  }, [annotations, geometryOf])
-
-  /* The bar is pinned to the screen, not the page, so it would be left
-     pointing at nothing once the page moved under it. Typing a note is the
-     exception: the keyboard arriving scrolls the page by itself. */
-  useEffect(() => {
-    const viewport = viewportRef.current
-    if (!activeMark || !viewport) return
-    const onScroll = () => {
-      if (!(document.activeElement instanceof HTMLTextAreaElement)) setActiveMark(null)
-    }
-    viewport.addEventListener('scroll', onScroll, { passive: true })
-    return () => viewport.removeEventListener('scroll', onScroll)
-  }, [activeMark, viewportRef])
+  }, [annotations, geometryOf, setActiveMark])
 
   return {
     style,
@@ -188,7 +170,7 @@ export function usePdfMarkingBlock({ doc, path, enabled, readable, fileSizeBytes
       updateMark,
       removeMark: (id) => {
         removeMark(id)
-        setActiveMark(null)
+        closeActiveMark()
       },
       closeActiveMark,
     },

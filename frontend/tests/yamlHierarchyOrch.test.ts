@@ -1,6 +1,8 @@
+import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ListedFiles, VaultEntry, VaultFS, VaultStat } from '@/services/lego_blocks/integrations/fsBlock'
 import { generateKey, parseNote } from '@/services/lego_blocks/units/yamlNoteBlock'
+import '@/services/orchestrators/yamlHierarchyOrch'
 import { parseOrganizerBodySections } from '@/services/lego_blocks/integrations/organizerBodyBlock'
 
 class FakeVaultFS implements VaultFS {

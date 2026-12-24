@@ -44,7 +44,7 @@ it('beside an inspector the corners are the inspector\'s', () => {
 })
 
 it('every mark has its rule, and what reaches a corner by itself has its mark', () => {
-  const marks = { 'components/lego_blocks/units/ui/PageBarBlock.tsx': 'bar', 'components/orchestrators/HomeSectionPageOrch.tsx': 'page', 'components/lego_blocks/units/ui/WorkspacePaneFillBlock.tsx': 'page', 'components/lego_blocks/integrations/MarkdownDocumentBlock.tsx': 'note', 'components/orchestrators/NewNoteOrch.tsx': 'editor' }
+  const marks = { 'components/lego_blocks/units/ui/PageBarBlock.tsx': 'bar', 'components/orchestrators/HomeSectionPageOrch.tsx': 'page', 'components/lego_blocks/units/ui/WorkspacePaneFillBlock.tsx': 'page', 'components/lego_blocks/integrations/DocumentPaneFrameBlock.tsx': 'note', 'components/orchestrators/NewNoteOrch.tsx': 'editor' }
   for (const [file, mark] of Object.entries(marks)) expect(read(file), file).toMatch(new RegExp(`data-ltm-corner-paper=[^>\\n]*${mark}['"]`))
   expect([...new Set([...css.matchAll(/\[data-ltm-corner-paper='(\w+)'\]/g)].map(found => found[1]))].sort()).toEqual(['bar', 'editor', 'none', 'note', 'page'])
   expect(css, 'a spacing class may change without anybody thinking of the corners').not.toMatch(/\.p[xytrbl]?-\d/)
@@ -65,9 +65,8 @@ it('nothing that floats over a reader, a note or the graph is glass', () => {
 })
 
 it('the canvas rounds its own ground, and its glows are gone while none shows', () => {
-  const canvas = read('components/orchestrators/CanvasSurfaceOrch.tsx')
-  expect(canvas).toMatch(/borderRadius: PAGE_CORNERS, background: theme\.outerBg/)
-  expect(canvas).toMatch(/\[data-canvas-edge\] \{[^}]*display: none;/)
+  expect(read('components/lego_blocks/units/CanvasSkyBlock.tsx')).toMatch(/borderRadius: PAGE_CORNERS, background: theme\.outerBg/)
+  expect(read('components/lego_blocks/units/CanvasEdgeGlowBlock.tsx')).toMatch(/\[data-canvas-edge\] \{[^}]*display: none;/)
   expect(read('components/lego_blocks/units/ui/ZoomCornerBlock.tsx')).not.toMatch(/backdrop-blur|backdropFilter/i)
 })
 

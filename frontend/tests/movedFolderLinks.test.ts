@@ -4,7 +4,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, expect, it, vi } from 'vitest'
 
-import { bulkUpsertLinks, clearAllLinks, replaceVaultFileIndex } from '@/services/lego_blocks/integrations/dbBlock'
+import { bulkUpsertLinks, clearAllLinks, replaceVaultAssetIndex, replaceVaultFileIndex } from '@/services/lego_blocks/integrations/dbBlock'
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import { rewriteMovedPathReferencesOrch } from '@/services/orchestrators/movedPathReferencesOrch'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
@@ -23,7 +23,7 @@ beforeEach(async () => {
   setVaultFSInstance(vault.fs)
   await replaceVaultFileIndex([...vault.files.keys()].map(path => ({ path, size: 1, mtime: 1 })))
   await clearAllLinks()
-  await bulkUpsertLinks(['a.md', 'b.md', 'c.md', 'notes/old/inside.md'].map(sourceFilePath => ({ sourceFilePath, targetFilePath: 'notes/old/plan.md', rawTarget: 'notes/old/plan', linkType: 'wikilink' })) as never)
+  await bulkUpsertLinks(['a.md', 'b.md', 'c.md', 'notes/old/inside.md'].map(sourceFilePath => ({ sourceFilePath, targetFilePath: 'notes/old/plan.md', rawText: '[[notes/old/plan]]', linkType: 'wikilink' as const })))
 })
 const text = (path: string) => vault.files.get(path)
 
@@ -41,4 +41,16 @@ it('one that cannot be read or written stops no other, and is named', async () =
   expect(text('c.md')).toBe('See [[notes/new/plan]]\n')
   expect([text('a.md'), text('b.md')]).toEqual([LINK, LINK])
   expect(told.join()).toMatch(/a\.md.*b\.md/)
+})
+
+it('a note that moves alone still leads to what stayed where it was', async () => {
+  const own = '---\nsource: ./plan.md\n---\n[p](plan.md#next) ![](../pics/a%20b.png) [[../c]] [top](/a.md) [w](https://a.b/plan.md) [none](nothing.md) [[plan]]\n'
+  vault = createMemoryVaultFsBlock({ 'c.md': 'C\n', 'a.md': 'A\n', 'notes/plan.md': 'The plan\n', 'pics/a b.png': '', 'archive/2026/mine.md': own })
+  setVaultFSInstance(vault.fs)
+  await replaceVaultFileIndex(['c.md', 'a.md', 'notes/plan.md', 'notes/mine.md'].map(path => ({ path, size: 1, mtime: 1 })))
+  await replaceVaultAssetIndex([{ path: 'pics/a b.png', size: 1, mtime: 1 }])
+  await clearAllLinks()
+  await bulkUpsertLinks([{ sourceFilePath: 'notes/mine.md', targetFilePath: 'notes/plan.md', linkType: 'markdown', rawText: '' }])
+  await rewriteMovedPathReferencesOrch('notes/mine.md', 'archive/2026/mine.md')
+  expect(text('archive/2026/mine.md')).toBe('---\nsource: ../../notes/plan.md\n---\n[p](../../notes/plan.md#next) ![](../../pics/a%20b.png) [[../../c]] [top](/a.md) [w](https://a.b/plan.md) [none](nothing.md) [[plan]]\n')
 })

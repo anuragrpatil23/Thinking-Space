@@ -273,7 +273,7 @@ export default function FolderTreePickerBlock({
             // Explorer rows, not a look-alike (2026-10-29): the same classes and
             // `data-path` the vault explorer uses, so the app-wide folder colour
             // rules and the filled/outline icon preference (App.tsx,
-            // index.css) apply here untouched, along with its indent, tints and
+            // styles/explorer.css) apply here untouched, along with its indent, tints and
             // selection colour.
             <div
               key={row.path}

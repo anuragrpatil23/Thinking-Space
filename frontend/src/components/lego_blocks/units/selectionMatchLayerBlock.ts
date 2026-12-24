@@ -73,7 +73,7 @@ export function createSelectionMatchLayerBlock(): Extension {
       // accent as the selection, at roughly half the alpha. CodeMirror's default
       // `#99ff7780` was a saturated lime that had no relationship to anything
       // else on screen and drew the eye harder than the selection it was
-      // echoing. Tokens live in index.css so both tints follow the accent the
+      // echoing. Tokens live in styles/reading.css so both tints follow the accent the
       // user picked in Settings.
       //
       // Fill only. This carried a hairline underline on the theory that a wash

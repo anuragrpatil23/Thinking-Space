@@ -53,6 +53,16 @@ function sortRssDeckEntriesBlock(entries: RssUnreadInboxEntryBlock[]): RssUnread
   return keyed.map(k => k.entry)
 }
 
+/** The next unread article after this card, or the first one anywhere if there
+ *  is none ahead: in a deck of everything most cards are already read, and the
+ *  reader needs a way past them that is not 40 swipes. */
+export function rssNextUnreadIndexBlock(entries: RssUnreadInboxEntryBlock[], from: number): number | null {
+  const ahead = entries.findIndex((entry, index) => index > from && !entry.item.read)
+  if (ahead >= 0) return ahead
+  const anywhere = entries.findIndex(entry => !entry.item.read)
+  return anywhere >= 0 ? anywhere : null
+}
+
 /** Unread and total per day, over whatever the deck currently holds. Both
  *  numbers come from the same list, so `unread <= total` always holds and the
  *  pair can be shown as one fraction without lying. */

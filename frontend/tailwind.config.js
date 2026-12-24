@@ -6,7 +6,7 @@ import plugin from 'tailwindcss/plugin'
 const KEYS = ':where(:root[data-keyboard-nav])'
 const TEXT_FIELD = ':where(input, textarea, select, [contenteditable])'
 
-/* A tone's four steps (index.css): bg-info-vivid, text-tone-violet, ... */
+/* A tone's four steps (themes/tones.css): bg-info-vivid, text-tone-violet, ... */
 const tone = (name) => ({
   DEFAULT: `hsl(var(--${name}) / <alpha-value>)`,
   strong: `hsl(var(--${name}-strong) / <alpha-value>)`,
@@ -129,7 +129,7 @@ export default {
         mini: "10px",
         nano: "10px",
         micro: "10px",
-        /* The iPhone raises these three to 13px (index.css). */
+        /* The iPhone raises these three to 13px (themes/touch.css). */
         caption: "var(--type-caption, 11px)",
         label: "var(--type-label, 12px)",
         xs: ["var(--type-xs, 0.75rem)", { lineHeight: "1rem" }],

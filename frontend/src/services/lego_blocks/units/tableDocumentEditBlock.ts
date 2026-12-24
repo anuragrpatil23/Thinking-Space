@@ -117,6 +117,39 @@ export function newSheetNameBlock({ sheets }: TableDocumentModelBlock): string {
   return `Sheet${number}`
 }
 
+/** With one more, empty sheet, and that one open. */
+export function withNewSheetBlock(document: TableDocumentModelBlock): TableDocumentModelBlock {
+  const id = `sheet-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+  const sheet: TableSheetBlock = { id, name: newSheetNameBlock(document), rows: [createEmptyTableRowBlock(1)] }
+  return { ...document, sheets: [...document.sheets, sheet], activeSheetId: id }
+}
+
+/** With empty rows below and empty columns to the right. */
+export function withRowsAndColumnsBlock(rows: TableSheetBlock['rows'], newRows: number, newColumns: number, columnCount: number): TableSheetBlock['rows'] {
+  const before = ensureTableRectBlock(rows, Math.max(1, rows.length), columnCount)
+  return ensureTableRectBlock(before, before.length + newRows, columnCount + newColumns)
+}
+
+export function withoutColumnBlock(rows: TableSheetBlock['rows'], col: number, columnCount: number): TableSheetBlock['rows'] {
+  return ensureTableRectBlock(rows, Math.max(1, rows.length), columnCount).map(row => row.filter((_, at) => at !== col))
+}
+
+/** A rectangle of cells, both corners in it. */
+export interface TableRangeBlock {
+  start: { row: number; col: number }
+  end: { row: number; col: number }
+}
+
+export function withFormatBlock(
+  rows: TableSheetBlock['rows'],
+  { start, end }: TableRangeBlock,
+  updater: (format: TableCellFormatBlock | undefined) => TableCellFormatBlock | undefined,
+): TableSheetBlock['rows'] {
+  return ensureTableRectBlock(rows, end.row + 1, end.col + 1).map((cells, row) => (row < start.row || row > end.row ? cells : cells.map((cell, col) => (
+    col < start.col || col > end.col ? cell : { ...cell, format: sanitizeFormatBlock(updater(cell.format)) }
+  ))))
+}
+
 /** What was saved, with the sheet open that was open. A sheet made here gets its number from the file. */
 export function withOpenSheetBlock(saved: TableDocumentModelBlock, draft: TableDocumentModelBlock): TableDocumentModelBlock {
   const name = draft.sheets.find(({ id }) => id === draft.activeSheetId)?.name

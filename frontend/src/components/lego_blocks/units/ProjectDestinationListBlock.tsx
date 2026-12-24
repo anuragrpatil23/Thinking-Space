@@ -16,7 +16,7 @@ import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
-import type { ProjectDestinationBlock } from '@/services/lego_blocks/units/noteComposerBlock'
+import type { ProjectDestinationBlock } from '@/services/lego_blocks/units/noteDestinationsBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
 /** Past this many projects the list gets a search field. Below it, scanning is

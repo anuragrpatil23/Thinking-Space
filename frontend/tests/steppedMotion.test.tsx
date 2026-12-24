@@ -100,7 +100,7 @@ it('Reduce Motion ends every transition with no time at all, for 1ms on every el
 it('the canvas’s edge glows run only while one shows', () => {
   const read = (file: string) => readFileSync(resolve(__dirname, '../src', file), 'utf8')
   expect(read('themes/motion.css')).toMatch(/\[data-canvas-edge\]\[data-active='false'\] \{ animation-play-state: paused !important; \}/)
-  const edges = read('components/orchestrators/CanvasSurfaceOrch.tsx').match(/<div [^>]*data-canvas-edge="[^>]*>/g) ?? []
+  const edges = read('components/lego_blocks/units/CanvasEdgeGlowBlock.tsx').match(/<div [^>]*data-canvas-edge="[^>]*>/g) ?? []
   expect(edges).toHaveLength(4)
   for (const edge of edges) expect(edge).toContain('data-active="false"')
 })

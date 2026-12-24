@@ -7,7 +7,7 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - Use lego blocks: small reusable primitives for UI, hooks, and services.
 - Use orchestrators: page/feature containers that compose primitives and own flow/state wiring.
 - Keep primitives generic and prop-driven; avoid feature-specific branching inside shared components.
-- Keep data loading, derived selectors, and orchestration handlers in orchestrators.
+- Keep data loading, derived selectors and handlers out of what draws: in an orchestrator, or in a hook that owns that one job with its state.
 - If logic or UI is duplicated twice, extract or extend a shared primitive before adding a third copy.
 - Do not add one-off editors, viewers, or modals when a shared component can be extended safely.
 - Caution: keep orchestrators thin. If an orchestrator starts accumulating reusable domain logic, parsing, or complex transformation code, extract that into lego blocks (components/services/hooks) immediately.
@@ -24,8 +24,8 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 
 ## Frontend Architecture Contract
 
-- Small reusable UI primitives must live in `frontend/src/components/lego_blocks/units/*`.
-- Composite UI lego blocks that compose units must live in `frontend/src/components/lego_blocks/integrations/*`.
+- Small reusable UI pieces live in `frontend/src/components/lego_blocks/units/*`. A unit may use other units, hooks and any service; it is a unit because no larger screen piece is inside it.
+- A UI piece that has an integration inside it lives in `frontend/src/components/lego_blocks/integrations/*`.
 - Component-layer hooks must live in `frontend/src/components/lego_blocks/hooks/*`.
 - Page/feature orchestration must live in `frontend/src/components/orchestrators/*`.
 - Code for one person never goes in this repository's shared folders. It is a personal tab, or it is in the owner's private repository, which mirrors these same layers.
@@ -35,12 +35,12 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - If logic has only one consumer, keep it local.
 - If logic is reusable, extract to a domain-specific `*Block`/`use*Block` (for example `MarkdownDocumentContentBlock`) instead of helper-style naming.
 - Naming is mandatory:
-  - Reusable component files use `*Block` suffix.
+  - Reusable component files use `*Block` suffix. The three first ones in `units/ui/` (`button`, `switch`, `tooltip`) keep their names.
   - Hook files start with `use`.
-  - Orchestrator files use `*Orch` suffix.
+  - Orchestrator files use `*Orch` suffix. One without a look of its own is a hook, `use*Orch`.
 - Shared UI primitives stay in `frontend/src/components/lego_blocks/units/ui/*`.
-- Do not add one-off feature components in `pages/` when a lego block or orchestrator extension is the correct pattern.
-- If an exception is unavoidable, document it in `CLAUDE.md` and in this file in the same change.
+- `frontend/src/pages/` is the top layer: which address opens what (`AppRoutesBlock.tsx`), which pages load later (`appPagesBlock.ts`), and thin pages that mount an orchestrator. No feature logic there.
+- If an exception is unavoidable, document it in this file in the same change.
 - Caution: keep UI orchestrators thin. Extract reusable logic and heavy transformations into lego blocks/hooks/services before orchestrator complexity grows.
 
 ## Workspace Tabs and the Kit
@@ -65,13 +65,14 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
   It imports only the kit, `react`, `lucide-react` and its own files, and keeps data only
   through the kit's data hooks. `npm run tabs:check` (`frontend/scripts/personal-tabs-check.mjs`)
   enforces this.
+- What an agent copies has to be model code: in the tabs to copy from, a form's fields are one state (`const [draft, setDraft]`, `set({ name })`), slow work goes through `useTabTaskBlock`, and a page of separate parts is separate components, each with its own state.
 - Inside a tab's folder the same naming holds: the frame is `…TabOrch.tsx`, everything else
   `…Block.ts(x)` or `use….ts`.
 
 ## Service Architecture Contract
 
-- Low-level reusable service primitives must live in `frontend/src/services/lego_blocks/units/*`.
-- Composite reusable service lego blocks must live in `frontend/src/services/lego_blocks/integrations/*`.
+- What works things out from what it is given (parsing, rules, formats, this device's settings) is a unit: `frontend/src/services/lego_blocks/units/*`.
+- What reads or writes the vault (`getVaultFS()` in `fsBlock.ts`), the cache or another integration is an integration: `frontend/src/services/lego_blocks/integrations/*`.
 - Workflow service composition must live in `frontend/src/services/orchestrators/*`.
 - Naming is mandatory:
   - Service primitive and integration files use `*Block` suffix.
@@ -119,4 +120,5 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 1. Did I place reusable logic in `lego_blocks/{units,integrations,hooks}` and flow wiring in `orchestrators`?
 2. Did I keep naming consistent with `*Block` and `*Orch`?
 3. Did I avoid page-local one-off variants of existing shared components?
-4. Did I update docs (`CLAUDE.md` and the relevant `docs/` file) if architecture knowledge changed?
+4. Did I update the doc of the area in the same change (`docs/reference/blocks/`, `docs/CODEBASE-GUIDE.md`)?
+5. Do `npm run layers` and `npm run size` name nothing I added?

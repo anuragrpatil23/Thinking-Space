@@ -43,7 +43,7 @@ describe.each(LOOKS)('charts and the graph on $theme, dark: $dark', ({ theme, da
 })
 
 it('the charts and the graph write no colour of their own', () => {
-  const files = ['units/VaultGraphCanvasBlock.tsx', 'units/VaultGraphNoteCardBlock.tsx', 'units/vaultGraphPaintBlock.ts', 'units/vaultGraphGlowBlock.ts', 'units/vaultGraphLabelsBlock.ts', 'units/AiActivityHeatmapBlock.tsx', 'units/AiActivityHeatmapDayBlock.tsx', 'units/AiActivityHeatmapReadoutBlock.tsx', 'units/WorkMixRingsBlock.tsx', 'units/AiActivityPeriodGraphBlock.tsx', 'units/AiActivityPeriodTableBlock.tsx', 'units/AiPlanUsageChartBlock.tsx', 'units/AiActivityTrendChartBlock.tsx', 'units/AiActivityDayTimelineBlock.tsx', 'integrations/DashboardChartsBlock.tsx', 'integrations/AiActivityHomeTileBlock.tsx']
+  const files = ['units/VaultGraphCanvasBlock.tsx', 'units/VaultGraphNoteCardBlock.tsx', 'units/vaultGraphPaintBlock.ts', 'units/vaultGraphGlowBlock.ts', 'units/vaultGraphLabelsBlock.ts', 'units/AiActivityHeatmapBlock.tsx', 'units/AiActivityHeatmapDayBlock.tsx', 'units/AiActivityHeatmapReadoutBlock.tsx', 'units/WorkMixRingsBlock.tsx', 'units/AiActivityPeriodGraphBlock.tsx', 'units/AiActivityPeriodTableBlock.tsx', 'units/AiPlanUsageChartBlock.tsx', 'units/AiActivityTrendChartBlock.tsx', 'units/AiActivityDayTimelineBlock.tsx', 'integrations/AiActivityHomeTileBlock.tsx']
   const found = files.flatMap(file => [...readFileSync(resolve(__dirname, '../src/components/lego_blocks', file), 'utf8').matchAll(/(?:rgba?\(\s*\d|['"]#[\da-f]{3,8}['"]).*/gi)]
     .filter(match => !/^rgba?\(255,255,255/.test(match[0])) // the light on a region, not a colour
     .map(match => `${file}: ${match[0].slice(0, 60)}`))

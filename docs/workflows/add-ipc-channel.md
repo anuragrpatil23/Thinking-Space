@@ -19,7 +19,7 @@ Between them is one line in `electron/src/preload.ts`.
 
 ## Before you write
 
-- **Ask first.** `preload.ts` is on the list of [security-critical files](../contracts/SECURITY.md#security-critical-files): say in plain words what the new call lets the page do, what could go wrong and for whom, and get a yes. So are most `…IpcBlock.ts` files: the header says so. Do not put an unrelated channel in one. Of SECURITY.md, read that section and the one of your area (the table at its top), not the whole file.
+- **Ask first.** `preload.ts` is on the list of [security-critical files](../contracts/SECURITY.md#security-critical-files): say in plain words what the new call lets the page do, what could go wrong and for whom, and get a yes. So are most `…IpcBlock.ts` files: the header says so. Do not put an unrelated channel in one. Read SECURITY.md and the file of your area, which its table names.
 - **Find its area.** `grep -rnE "ipcMain\.(handle|on)\(" electron/src` lists every channel there is. It may exist already.
 
 ## The steps

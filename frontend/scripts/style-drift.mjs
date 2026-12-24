@@ -1,6 +1,6 @@
 // Counts styling that bypasses the app's named styles, file by file.
 //
-// The app has named colours, sizes and shadows (index.css variables, read
+// The app has named colours, sizes and shadows (variables in styles/base.css, read
 // through tailwind.config.js), but most screens were styled one value at a
 // time: a fixed grey here, a 12.5px there. That is why screens feel slightly
 // unrelated, and why a theme only reaches part of the app.
@@ -51,7 +51,7 @@ export const KINDS = {
   },
   hex: {
     pattern: /-\[#[0-9a-fA-F]{3,8}\]/g,
-    instead: 'a named colour; a real exception goes in a variable in index.css',
+    instead: 'a named colour; a real exception goes in a variable in styles/base.css',
   },
   oneOffShadow: {
     pattern: /\bshadow-\[[^\]\s'"`]+\]/g,

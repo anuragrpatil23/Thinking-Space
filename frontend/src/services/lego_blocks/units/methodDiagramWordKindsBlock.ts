@@ -1,7 +1,8 @@
 // The eleven kinds of part a method drawn on words has, each as one registry entry: what it gives and reads,
 // its size, its drawing, its card and its numbers. The four kinds laid out on the words (text, chances, pick,
 // mark) share one drawing, so a word is in the same place in every one. Pure.
-import { methodLimitedBlock, type MethodGivesBlock, type MethodPartBlock, type MethodUpdateValuesBlock } from './methodDiagramFormatBlock'
+import type { MethodGivesBlock, MethodPartBlock, MethodUpdateValuesBlock } from './methodDiagramFormatBlock'
+import { methodLimitedBlock } from './methodDiagramLimitBlock'
 import type { ModelDiagramCardItemBlock, ModelDiagramColBlock, ModelDiagramSceneBlock, ModelDiagramVec3Block } from './modelDiagramSceneBlock'
 import {
   methodChanceBlock, methodChanceInSumBlock, methodExactBlock, methodLimitsBlock, methodLogFloorBlock, methodMarkBlock, methodNumberBlock, methodPairBlock, methodPartToolsBlock, methodRangeBlock,

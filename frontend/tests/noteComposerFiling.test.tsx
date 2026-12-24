@@ -146,6 +146,14 @@ describe('saving', () => {
     expect(vault.files.get(NOTE)).toBe(fileText('theirs\n'))
     expect(vault.files.get('thoughts/2026-12-17-2.md')).toContain('mine')
     expect(result.current.saveState).toBe('saved')
+    // Still said after the saves that followed, until the note is left.
+    act(() => result.current.setEditorBody('mine and more'))
+    await settle()
+    expect(vault.files.get('thoughts/2026-12-17-2.md')).toContain('mine and more')
+    expect(result.current.message).toContain('already taken')
+    expect(result.current.messageStays).toBe(true)
+    await act(async () => { await result.current.startNewNote() })
+    expect(result.current.message).toBeNull()
   })
 
   it('joins what is typed onto a file that something else changed', async () => {

@@ -1,0 +1,39 @@
+import { useMemo } from 'react'
+import type { TableColumnsBlock } from '@/components/lego_blocks/hooks/units/useTableColumnsBlock'
+import type { DataTableAskedBlock } from '@/components/lego_blocks/units/ui/dataTableAskedBlock'
+import { tableCardPlacesBlock, type DataTableCardSpecBlock } from '@/components/lego_blocks/units/ui/DataTableCardsBlock'
+import type { DataTableRowSpecBlock } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
+import { tableColumnNameBlock, type TableColumnReadBlock } from '@/services/lego_blocks/units/tableValuesBlock'
+import { cn } from '@/lib/utils'
+
+/**
+ * The one object every row of the shared table hangs on, as a row or as a
+ * phone's card. It is new only when the page passes something new; nothing the
+ * table itself keeps may go in here, or each scroll and menu draws every row
+ * again (docs/reference/blocks/shared-table.md).
+ */
+export function useTableRowSpecBlock<T>({ asked, columns, grouped, pinCount, reads, foldRow, onLook }: {
+  asked: DataTableAskedBlock<T>
+  columns: TableColumnsBlock<T>
+  grouped: boolean
+  pinCount: number
+  reads: ReadonlyArray<TableColumnReadBlock<T>>
+  foldRow: (key: string) => void
+  onLook: (line: number, anchor: Element) => void
+}) {
+  const { rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, onRowContextMenu, foldsBy, opensFrom, compact, inText } = asked
+  const { shown, isPhone } = columns
+  // A phone's table is squeezed, not wide: its first column, the name, takes what the others leave.
+  const isSqueezed = isPhone && asked.headings && !asked.tableWidth && !asked.naturalWidth
+  const padX = compact ? 'px-1.5 first:pl-2 last:pr-2' : isSqueezed ? 'px-2 first:pl-3.5 last:pr-3.5' : 'px-3.5'
+  const pad = cn(padX, compact ? (!isPhone ? 'h-7' : onRowClick ? 'h-11' : 'h-8') : asked.dense ? 'py-1.5' : 'h-10 py-[9px]')
+  const opensAt = columns.hasCells ? Math.max(0, shown.findIndex(column => column.key === opensFrom)) : -1
+  const row = useMemo((): DataTableRowSpecBlock<T> => ({
+    columns: shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, onRowContextMenu, onFold: foldRow, foldsBy, opensAt, pad, pins: pinCount, grouped, isCompact: compact, inText,
+  }), [shown, rowTitle, rowTone, rowNote, rowPanel, rowClassName, rowAlign, rowActions, onRowClick, rowOpens, onRowContextMenu, foldRow, foldsBy, opensAt, pad, pinCount, grouped, compact, inText])
+  const card = useMemo((): DataTableCardSpecBlock<T> => ({
+    places: tableCardPlacesBlock(shown, { opensFrom, kindOf: key => reads.find(read => read.key === key)?.kind ?? 'text', nameOf: tableColumnNameBlock }),
+    grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onRowContextMenu, onLook, onFold: foldRow, foldsBy,
+  }), [shown, opensFrom, reads, grouped, rowTone, rowNote, rowPanel, rowClassName, rowActions, onRowClick, rowOpens, onRowContextMenu, onLook, foldRow, foldsBy])
+  return { row, card, padX, isSqueezed }
+}
