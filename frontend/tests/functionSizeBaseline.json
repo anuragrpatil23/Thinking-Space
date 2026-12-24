@@ -112,7 +112,6 @@
  "src/services/lego_blocks/units/modelDiagramObjectsBlock.ts › createModelDiagramObjectsBlock": 247,
  "src/services/lego_blocks/units/parseTranscriptEventsBlock.ts › parseTranscriptEventsBlock": 171,
  "src/services/orchestrators/aiActivitySessionDigestOrch.ts › ensureSessionDigestOrch": 200,
- "src/services/orchestrators/intelligenceOrch.ts › runContract": 387,
  "src/services/orchestrators/stewardMetadataOrch.ts › generateStewardMetadataSuggestionForFileOrch": 151,
  "electron/src/lego_blocks/aiKeysCoreBlock.ts › createAiKeysBlock": 219,
  "electron/src/lego_blocks/claudeSessionTabsBlock.ts › createClaudeSessionTabsBlock": 232,
