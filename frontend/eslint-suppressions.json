@@ -92,11 +92,6 @@
       "count": 1
     }
   },
-  "src/components/lego_blocks/integrations/PdfDocumentBlock.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 2
-    }
-  },
   "src/components/lego_blocks/integrations/RuledNotebookDocumentBlock.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2

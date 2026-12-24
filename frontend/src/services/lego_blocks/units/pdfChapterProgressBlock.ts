@@ -60,7 +60,7 @@ export function pickPdfChapterStartsBlock(entries: PdfOutlineEntryBlock[], numPa
 }
 
 export function computePdfChapterProgressBlock(
-  starts: PdfChapterStartBlock[],
+  starts: readonly PdfChapterStartBlock[],
   pageNumber: number,
   numPages: number,
 ): PdfChapterProgressBlock | null {

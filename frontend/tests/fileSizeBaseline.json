@@ -1,7 +1,6 @@
 {
  "src/components/lego_blocks/integrations/ExcalidrawDocumentBlock.tsx": 1454,
  "src/components/lego_blocks/integrations/MarkdownRichEditorBlock.tsx": 1773,
- "src/components/lego_blocks/integrations/PdfDocumentBlock.tsx": 1915,
  "src/components/lego_blocks/integrations/TableDocumentBlock.tsx": 1044,
  "src/components/lego_blocks/units/AiActivityHeatmapBlock.tsx": 1390,
  "src/components/orchestrators/ThinkingSpaceOrch.tsx": 1259,

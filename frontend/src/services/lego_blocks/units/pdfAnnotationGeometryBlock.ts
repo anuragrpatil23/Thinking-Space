@@ -141,6 +141,22 @@ export function mergeSelectionRectsBlock(rects: readonly ScreenRectBlock[]): Scr
   return merged
 }
 
+/** The quads of the words under these screen rects, for the page whose own box is
+ *  `pageRect`. Merged first: overlapping quads stack into a darker band where they
+ *  cross, and cancel outright under the even-odd fill a PDF export uses. */
+export function pageQuadPointsBlock(
+  rects: readonly ScreenRectBlock[],
+  pageRect: { left: number; top: number },
+  geometry: PdfPageGeometryBlock,
+): number[] {
+  return mergeSelectionRectsBlock(rects.map((rect) => ({
+    left: rect.left - pageRect.left,
+    top: rect.top - pageRect.top,
+    width: rect.width,
+    height: rect.height,
+  }))).flatMap((rect) => screenRectToQuadPointsBlock(rect, geometry))
+}
+
 /** Bounding box of a set of PDF-space points, as PDF's [xMin, yMin, xMax, yMax]. */
 export function boundingRectBlock(points: readonly PointBlock[]): [number, number, number, number] {
   let xMin = Infinity
