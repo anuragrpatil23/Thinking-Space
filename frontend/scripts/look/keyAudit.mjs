@@ -22,9 +22,9 @@ function install(controls) {
   // What a focus mark can be drawn with, on the control or on the frame around it.
   kit.look = (el) => {
     const out = []
-    // The ring may lie on what shows of it, inside.
-    for (const at of [...el.children].slice(0, 6)) { const s = getComputedStyle(at); out.push(`${s.outlineStyle} ${s.boxShadow}`) }
-    for (let at = el, i = 0; at && i < 4; at = at.parentElement, i++) { const s = getComputedStyle(at); out.push([s.outlineStyle === 'none' ? '' : `${s.outlineWidth} ${s.outlineColor}`, s.boxShadow, s.borderColor, s.backgroundColor, s.opacity].join('|')) }
+    // The ring may lie on what shows of it, inside; in a drawing it is a line around the shape.
+    for (const at of [...el.children].slice(0, 6)) { const s = getComputedStyle(at); out.push(`${s.outlineStyle} ${s.boxShadow} ${s.stroke} ${s.strokeWidth}`) }
+    for (let at = el, i = 0; at && i < 4; at = at.parentElement, i++) { const s = getComputedStyle(at); out.push([s.outlineStyle === 'none' ? '' : `${s.outlineWidth} ${s.outlineColor}`, s.boxShadow, s.borderColor, s.backgroundColor, s.opacity, s.stroke, s.strokeWidth].join('|')) }
     return out.join('\n')
   }
 }
