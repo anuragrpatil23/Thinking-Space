@@ -3,11 +3,13 @@
 // The same checks as before (types for the app and the tests, the Electron types, lint, the personal
 // tab rules, every test), with the tests split in four parts. Each one's output is kept and shown
 // only if it fails, so a green run is a few lines and a red one shows exactly what broke.
+// One runs at a time on a computer, and commits that passed are not checked again (one-check.mjs); `--again` does.
 
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { cpus } from 'node:os'
+import { cpus, setPriority } from 'node:os'
 import { resolve } from 'node:path'
+import { passedBefore, rememberPass, waitForTurn, whatStandsHere } from './one-check.mjs'
 
 const FRONTEND = resolve(new URL('..', import.meta.url).pathname)
 const PRIVATE = 'src/personal_extension/thinkingspace-personal'
@@ -37,6 +39,22 @@ const counts = [
     .map(([name, script, list]) => [name, 'node', [`scripts/${script}`, '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/${list}`, '--check']]),
 ]
 
+const isShared = !process.env.CI
+const REPOSITORIES = [resolve(FRONTEND, '..'), resolve(FRONTEND, PRIVATE), resolve(FRONTEND, 'src/personal_extension/my-tabs')]
+const here = isShared ? whatStandsHere(REPOSITORIES) : null
+const stopIfPassed = () => {
+  const pass = process.argv.includes('--again') ? null : passedBefore(here)
+  if (!pass) return
+  console.log(`all passed before: these exact commits (${here}), at ${new Date(pass.at).toTimeString().slice(0, 5)} in ${pass.folder}\nnothing was run; npm run check -- --again runs it all the same`)
+  process.exit(0)
+}
+if (isShared) {
+  stopIfPassed()
+  await waitForTurn(FRONTEND)
+  stopIfPassed() // the one it waited for may have been these very commits
+  setPriority(5) // the person at this computer goes first
+}
+
 const started = Date.now()
 const run = ([name, cmd, args, opts = {}]) => new Promise((done) => {
   const t0 = Date.now()
@@ -63,4 +81,6 @@ for (const r of failed) {
   console.log(lines.slice(-60).join('\n'))
 }
 console.log(`\n${failed.length ? `${failed.length} failed` : 'all passed'} in ${((Date.now() - started) / 1000).toFixed(1)} s`)
+// Only when the same commits still stand here: a run that saved a lower number, or a file changed meanwhile, is another state.
+if (!failed.length && here && whatStandsHere(REPOSITORIES) === here) rememberPass(here, FRONTEND)
 process.exitCode = failed.length ? 1 : 0

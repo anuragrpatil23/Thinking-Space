@@ -27,6 +27,8 @@ and test count, and the end of any part that failed. About 22 s on an 18-core Ma
 the same as the old one-after-another order (`npm run check:serial`, 23 s): the tests set the
 time either way. What it buys is every failure in one run.
 
+It keeps every core busy, and often several agents work on one computer. So only one runs at a time (the next one waits and says for whom), it gives way to what the person is doing, and commits that passed on this computer in the last twelve hours are not checked again: it says so and ends well. That holds only when everything is committed, in the personal tabs' repositories too. So commit first, then check: whoever merges those commits as they are need not check them a second time. `npm run check -- --again` runs it all the same.
+
 **A test must pass on a busy Mac.** Other checks often run beside yours, and then everything takes ten times as long.
 - Wait for the thing itself with `untilBlock` (`frontend/tests/helpers/untilBlock.ts`), never a set number of milliseconds. A short wait is right only to show that nothing happens.
 - An editor test starts from `parsedStateBlock` (`frontend/tests/helpers/parsedStateBlock.ts`): the editor's first parse stops after 20 ms, and a busy Mac then shows a half-parsed note.
