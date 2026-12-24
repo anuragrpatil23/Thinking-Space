@@ -70,6 +70,7 @@ export default function CanvasSearchBarBlock({
     items,
     query,
     limit: RESULT_LIMIT,
+    getKey: it => it.filePath,
     getCandidates: it => [it.label, it.filePath],
     onSelect: it => onPick(it.filePath),
   })

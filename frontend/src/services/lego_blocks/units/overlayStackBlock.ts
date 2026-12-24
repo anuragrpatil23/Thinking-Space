@@ -23,6 +23,24 @@ export interface OverlayEntryBlock {
 }
 
 const stack: OverlayEntryBlock[] = []
+const listeners = new Set<() => void>()
+
+/** Something opened over the page, or closed. */
+export function onOverlaysChangedBlock(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+/** Whether something lies over `element`: any sheet or dialog it does not stand in itself, and a popover where they meet. */
+export function isCoveredByOverlayBlock(element: Element): boolean {
+  const own = stack.reduce((at, entry, index) => (entry.scope()?.contains(element) ? index : at), -1)
+  const box = element.getBoundingClientRect()
+  return stack.slice(own + 1).some((entry) => {
+    if (entry.modal) return true
+    const over = entry.scope()?.getBoundingClientRect()
+    return over !== undefined && over.left < box.right && over.right > box.left && over.top < box.bottom && over.bottom > box.top
+  })
+}
 
 const STOPS = 'a[href], button, input, select, textarea, iframe, summary, [contenteditable="true"], [tabindex]'
 
@@ -42,9 +60,12 @@ export function openOverlayBlock(entry: OverlayEntryBlock): () => void {
   // By layer: of a sheet and a dialog drawn in one go, the dialog registers first but is on top
   const above = stack.findIndex((other) => other.layer > entry.layer)
   stack.splice(above < 0 ? stack.length : above, 0, entry)
+  listeners.forEach(listener => listener())
   return () => {
     const at = stack.indexOf(entry)
-    if (at >= 0) stack.splice(at, 1)
+    if (at < 0) return
+    stack.splice(at, 1)
+    listeners.forEach(listener => listener())
   }
 }
 

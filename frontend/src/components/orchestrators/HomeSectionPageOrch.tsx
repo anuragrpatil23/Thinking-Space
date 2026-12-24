@@ -31,7 +31,7 @@ export default function HomeSectionPageOrch({ section }: { section: HomeSectionB
   const title = HOME_SECTION_PAGES_BLOCK[section].title
   // The native chrome shows a back arrow while a handler is registered; these
   // pages are always one step below Home.
-  useNativeBackHandlerBlock({ active: true, onBack: () => navigate('/') })
+  useNativeBackHandlerBlock({ active: true, route: '/', onBack: () => navigate('/') })
 
   return (
     <div data-ltm-corner-paper="page" className="flex h-full min-h-0 w-full bg-background">

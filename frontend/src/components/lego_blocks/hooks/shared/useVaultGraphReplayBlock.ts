@@ -6,6 +6,7 @@ const REPLAY_DURATION_MS = 25_000
 
 /** The graph's place in time: where the playhead stands, and the replay of how the graph grew. */
 export function useVaultGraphReplayBlock(data: VaultGraphData | null) {
+  /** Null: at the end, wherever that is by now. Notes written since would else not be in the picture. */
   const [scrubMs, setScrubMs] = useState<number | null>(null)
   const [playing, setPlaying] = useState(false)
   const rafRef = useRef(0)
@@ -22,7 +23,7 @@ export function useVaultGraphReplayBlock(data: VaultGraphData | null) {
         const next = current + (range * dt) / REPLAY_DURATION_MS
         if (next >= data.maxBirthMs) {
           setPlaying(false)
-          return data.maxBirthMs
+          return null
         }
         return next
       })
@@ -46,10 +47,11 @@ export function useVaultGraphReplayBlock(data: VaultGraphData | null) {
 
   const handleScrub = useCallback((ms: number) => {
     setPlaying(false)
-    setScrubMs(ms)
-  }, [])
+    setScrubMs(data && ms >= data.maxBirthMs ? null : ms)
+  }, [data])
 
   const stop = useCallback(() => setPlaying(false), [])
+  const toEnd = useCallback(() => setScrubMs(null), [])
 
-  return { scrubMs: scrubMs ?? data?.maxBirthMs ?? Date.now(), playing, setScrubMs, stop, handleTogglePlay, handleScrub }
+  return { scrubMs: scrubMs ?? data?.maxBirthMs ?? Date.now(), playing, toEnd, stop, handleTogglePlay, handleScrub }
 }

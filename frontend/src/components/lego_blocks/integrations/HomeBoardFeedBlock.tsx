@@ -2,17 +2,13 @@ import { grownSizeBlock } from '@/services/lego_blocks/units/systemTextSizeBlock
 import WidgetCardBlock from '@/components/lego_blocks/units/WidgetCardBlock'
 import { widgetBlock } from '@/components/lego_blocks/units/widgetsBlock'
 import HomeTileBlock, { HomeTileFigureBlock, HOME_TILE_SHADOW_BLOCK } from '@/components/lego_blocks/units/HomeTileBlock'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  addBoardInboxNoteBlock,
-  readBoardInboxBlock,
-  type BoardInboxNoteBlock,
-} from '@/services/lego_blocks/integrations/boardInboxBlock'
+import { useEffect, useMemo, useState } from 'react'
+import { useBoardFeedBlock } from '@/components/lego_blocks/hooks/shared/useBoardFeedBlock'
+import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { DEFAULT_POST_IT_COLOR } from '@/components/lego_blocks/units/postItPaletteBlock'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { ComposerBlock } from '@/components/lego_blocks/units/ui/ComposerBlock'
 import { useNavigate } from 'react-router-dom'
-import { homeCanvasStorage } from '@/services/lego_blocks/integrations/homeCanvasStorageBlock'
 import { POST_IT_PALETTE } from '@/components/lego_blocks/units/postItPaletteBlock'
 import type {
   CanvasTile,
@@ -36,6 +32,8 @@ import {
 
 // Collapsed post-its clip to this height with a fade; tapping expands to full.
 const COLLAPSED_MAX_HEIGHT = 220
+
+const FAILED_WORDS = 'The board could not be read just now.'
 
 // Newest first by last edit, falling back to creation, then to id so the order
 // is stable for legacy tiles that predate both timestamps.
@@ -231,26 +229,7 @@ export default function HomeBoardFeedBlock({ surface = 'feed', onOpen }: HomeBoa
   // Its own page is one of the app's pages, light by day and dark at night as they are; on Home it stands in the scene.
   const theme = useCanvasThemeBlock({ followPhase: surface !== 'page' })
   const columnCount = useBoardColumnCountBlock()
-  const [tiles, setTiles] = useState<CanvasTile[] | null>(null)
-  // Notes jotted on this phone that the desktop board has not pulled in yet
-  // (see boardInboxBlock). Shown alongside the board so a note appears the
-  // moment it is written.
-  const [inboxNotes, setInboxNotes] = useState<BoardInboxNoteBlock[]>([])
-
-  useEffect(() => {
-    let cancelled = false
-    homeCanvasStorage
-      .read()
-      .then(loaded => { if (!cancelled) setTiles(loaded ?? []) })
-      .catch(() => { if (!cancelled) setTiles([]) })
-    void readBoardInboxBlock().then(notes => { if (!cancelled) setInboxNotes(notes) })
-    return () => { cancelled = true }
-  }, [])
-
-  const addNote = useCallback(async (text: string) => {
-    const note = await addBoardInboxNoteBlock(text)
-    setInboxNotes(prev => [...prev, note])
-  }, [])
+  const { tiles, inboxNotes, failed, addNote } = useBoardFeedBlock()
 
   const feed = useMemo(() => {
     if (!tiles) return []
@@ -301,7 +280,7 @@ export default function HomeBoardFeedBlock({ surface = 'feed', onOpen }: HomeBoa
   if (!tiles) return null
   // The board's own column on desktop Home has nothing to show. The phone's
   // tile and page still render: they are where a note gets jotted.
-  if (feed.length === 0 && surface === 'feed') return null
+  if (feed.length === 0 && surface === 'feed' && !failed) return null
 
   if (surface === 'tile' && feed.length === 0) {
     return (
@@ -316,7 +295,7 @@ export default function HomeBoardFeedBlock({ surface = 'feed', onOpen }: HomeBoa
         }}
       >
         <HomeTileBlock label="Board" onOpen={onOpen ?? (() => {})}>
-          <HomeTileFigureBlock figure="Jot" line="A quick thought" />
+          <HomeTileFigureBlock figure="Jot" line={failed ? FAILED_WORDS : 'A quick thought'} />
         </HomeTileBlock>
       </div>
     )
@@ -396,6 +375,7 @@ export default function HomeBoardFeedBlock({ surface = 'feed', onOpen }: HomeBoa
         Board
       </h2>
       )}
+      {failed && <StateLineBlock kind="failed">{FAILED_WORDS}</StateLineBlock>}
       {/* Masonry: post-its keep their natural height, notes stay compact, and
           the columns pack tightly instead of one wall-wide card per row. Flex
           columns, not CSS `columns-*` — see BOARD_COLUMN_BREAKPOINTS. */}

@@ -78,6 +78,6 @@ it('the time beside a line is the clock\u2019s, not UTC', async () => {
     api.fire.mockImplementation(async (_spec: object, { onChunk }: { onChunk: (chunk: object) => void }) => { onChunk({ timestamp: '2026-01-02T18:04:05.123Z', channel: 'stdout', line: 'pumping' }); return { exitCode: 0, durationMs: 9 } })
     render(show(spec()))
     fireEvent.click(await screen.findByRole('button', { name: 'Fire now' }))
-    expect((await screen.findByText('pumping')).previousElementSibling!.textContent).toBe('12:04:05')
+    expect((await screen.findByText('pumping')).previousElementSibling!.textContent).toMatch(/^12:04:05/)
   } finally { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone }
 })

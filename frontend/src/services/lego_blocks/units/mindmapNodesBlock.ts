@@ -1,5 +1,6 @@
 // The boxes of a mind map: a note's headings read into a tree, one box for each heading and for the text under
 // it, and the size each box needs. Where the boxes stand is mindmapLayoutBlock's. Pure.
+import { parseMarkdownTableOfContentsBlock } from './markdownTableOfContentsBlock'
 import type { MindmapBuildOptions, MindmapFontScale } from './mindmapOptionsBlock'
 import { mindmapLineWidthBlock, wrapMindmapTextBlock } from './mindmapTextBlock'
 
@@ -71,7 +72,10 @@ function parseHeadingRows(markdown: string, maxDepth: number): HeadingRow[] {
   const lines = normalized.split('\n')
   const headings: Array<{ line: number; level: number; title: string }> = []
 
+  // Not every `# …` is one: code and the frontmatter have such lines too.
+  const headingLines = new Set(parseMarkdownTableOfContentsBlock(normalized).map(({ line }) => line))
   for (let i = 0; i < lines.length; i += 1) {
+    if (!headingLines.has(i + 1)) continue
     const match = lines[i].match(/^(#{1,6})\s+(.+)$/)
     if (!match) continue
     const level = match[1].length
