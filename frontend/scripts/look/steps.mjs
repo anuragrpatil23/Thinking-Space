@@ -3,9 +3,10 @@
 //
 //   tab/electricity@Add files@drop:made-up@see:7 meter readings@Enter password@type:northlight@Open
 //
-//   Label        click what reads Label: a button or a field by its name first, then a row or a link, then any text
+//   Label        click what reads Label: a button or a field by its name first, then a row or a link, then any text;
+//                in the open dialog, panel or menu first, then on the page behind it
 //   drop:PATH    give a file, or every file in a folder, to the page as if dropped or chosen (the last place for files on screen)
-//   type:words   type into the field that has the focus
+//   type:words   type into the field that has the focus, or the open dialog's first when none in it has
 //   see:words    wait until the words are on the page; the run fails when they never come
 //   hold:Label   press and hold, as a finger does for a menu (`hold:300,500` for a place; look only)
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -33,22 +34,39 @@ async function giveFiles(page, path) {
   throw new Error('no place for files is on the page')
 }
 
-async function click(page, label) {
-  const button = page.getByRole('button', { name: label, exact: true })
-  const field = page.getByLabel(label, { exact: true }).or(page.getByPlaceholder(label, { exact: true }))
-  const pressed = page.locator(PRESSED).getByText(label, { exact: true })
-  const target = (await button.count()) ? button : (await field.count()) ? field : (await pressed.count()) ? pressed : page.getByText(label, { exact: true })
-  await target.first().click({ timeout: 8000 })
+/** What is open over the page, the last opened first. */
+async function openOver(page) {
+  return (await page.locator('[role="dialog"]:visible, [role="alertdialog"]:visible, [role="menu"]:visible, [role="listbox"]:visible').all()).reverse()
+}
+
+/** What a press on `label` lands on: the page behind a dialog often has a button that says the same. */
+export async function findPressed(page, label) {
+  for (const place of [...await openOver(page), page]) {
+    const button = place.getByRole('button', { name: label, exact: true })
+    const field = place.getByLabel(label, { exact: true }).or(place.getByPlaceholder(label, { exact: true }))
+    const pressed = place.locator(PRESSED).getByText(label, { exact: true })
+    for (const found of [button, field, pressed, place.getByText(label, { exact: true })]) {
+      if (await found.count()) return found.first()
+    }
+  }
+  return page.getByText(label, { exact: true }).first()
+}
+
+async function type(page, words) {
+  const [over] = await openOver(page)
+  const field = over?.locator('input:not([type="file"], [type="checkbox"], [type="radio"], [type="range"]):visible, textarea:visible, [contenteditable="true"]:visible').first()
+  if (field && await field.count() && !(await over.locator(':focus').count())) await field.click({ timeout: 8000 })
+  return page.keyboard.type(words)
 }
 
 /** One step. `hold`: how this tool presses and holds, if it can. */
 export async function takeStep(page, step, { hold } = {}) {
   const [, kind, rest] = /^(drop|type|see|hold):([\s\S]+)$/.exec(step) ?? []
   if (kind === 'drop') return giveFiles(page, rest)
-  if (kind === 'type') return page.keyboard.type(rest)
+  if (kind === 'type') return type(page, rest)
   if (kind === 'see') return page.waitForFunction((words) => document.body.innerText.includes(words), rest, { timeout: SEE_MS }).catch(() => { throw new Error(`"${rest}" did not come within ${SEE_MS / 1000} s`) }) // eslint-disable-line no-undef -- runs in the page
   if (kind === 'hold') { if (!hold) throw new Error('press and hold needs a finger: npm run look -- --phone'); return hold(page, rest) }
-  return click(page, step)
+  await (await findPressed(page, step)).click({ timeout: 8000 })
 }
 
 /** `route@step@step` taken apart, and the picture's name. */

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error a script, without types
-import { appAddress, assertAppAt, filesAt, routeSteps } from '../scripts/look/steps.mjs'
+import { appAddress, assertAppAt, filesAt, findPressed, routeSteps } from '../scripts/look/steps.mjs'
 
 describe('the pictures\' shared steps', () => {
   it('finds the app on a server from the address people have', () => {
@@ -21,6 +21,22 @@ describe('the pictures\' shared steps', () => {
   it('takes an address and its steps apart', () => {
     expect(routeSteps('tab/choir@Songs@see:Not yet')).toEqual({ path: 'tab/choir', steps: ['Songs', 'see:Not yet'], name: 'tab_choir_Songs_see_Not_yet' })
     expect(routeSteps('')).toEqual({ path: '', steps: [], name: 'home' })
+  })
+
+  it('presses what is in the last thing opened, then what is behind it', async () => {
+    // Stands in for a browser's page: each place knows the names of its buttons.
+    const place = (name: string, buttons: string[]) => {
+      const found = (is: boolean) => ({ count: async () => (is ? 1 : 0), first: () => name, getByText: () => found(false), or: () => found(false) })
+      return {
+        getByRole: (_: string, { name: said }: { name: string }) => found(buttons.includes(said)),
+        getByLabel: () => found(false), getByPlaceholder: () => found(false), getByText: () => found(false), locator: () => found(false),
+      }
+    }
+    const open = [place('panel', ['Add flat', 'Cancel']), place('dialog', ['Cancel'])]
+    const page = { ...place('page', ['Add flat', 'Compare']), locator: (which: string) => (which.includes('dialog') ? { all: async () => [...open] } : { getByText: () => ({ count: async () => 0 }) }) }
+    expect(await findPressed(page, 'Cancel')).toBe('dialog')
+    expect(await findPressed(page, 'Add flat')).toBe('panel')
+    expect(await findPressed(page, 'Compare')).toBe('page')
   })
 
   it('hands over a file, or every file of a folder, as bytes', () => {

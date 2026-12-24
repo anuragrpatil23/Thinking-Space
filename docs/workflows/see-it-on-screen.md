@@ -49,7 +49,7 @@ app out as the iPhone app does: list/detail pages, large titles, no web top bar.
 areas (59 top, 34 bottom). The native dock, the top veil and the keyboard are not drawn, so judge those
 on a phone. `--samples` turns on the example tabs (`tab/example-interviews` and the rest), which every
 build hides until someone tries one in Settings; `--references` those and the tabs to copy from
-(`tab/starter-plants`). `--add-files FILE.json` adds made-up files (`{ "path": "text" }`, or `{ "path": { "base64": "…" } }` for a PDF) on top of the fixture,
+(`tab/starter-plants`). `--add-files FILE.json` adds made-up files (`{ "path": "text" }`, or `{ "path": { "base64": "…" } }` for a PDF or a photo) on top of the fixture,
 such as a private tab's folder, which the public fixture must not name.
 
 Options: `--vault small|full|big` (`big` adds folders of 500, 2,000 and 5,000 notes), `--dark`, `--phone`,
@@ -70,9 +70,9 @@ A page is its address, then steps after `@`, in both tools: `tab/choir@Songs@Add
 
 | Step | Does |
 |---|---|
-| `Songs`, `Edit file`, `Every shape.md` | clicks what reads exactly that: a button or a field by its name (an icon's too), then a row, tab or link, then any other text. So `Songs` is the sidebar's row, not a heading that says the same |
+| `Songs`, `Edit file`, `Every shape.md` | clicks what reads exactly that: a button or a field by its name (an icon's too), then a row, tab or link, then any other text; in the open dialog, panel or menu first, then behind it. So `Songs` is the sidebar's row, not a heading that says the same |
 | `drop:made-up` | gives the page a file, or every file in a folder, as if dropped or chosen: to the last place for files on screen |
-| `type:some words` | types into the field that has the focus |
+| `type:some words` | types into the field that has the focus, or the open dialog's first when none in it has |
 | `see:7 meter readings` | waits up to 30 seconds until the words are there; the page fails when they never come |
 | `hold:Garden plan.md`, `hold:200,460` | holds a finger on that text or place, for a menu (`look` only) |
 
