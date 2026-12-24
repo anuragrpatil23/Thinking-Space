@@ -2,6 +2,11 @@
 // from markdown content for building a backlink index in IndexedDB.
 // Pure logic, no DB or FS dependencies.
 
+import {
+  MARKDOWN_LINK_PATTERN_BLOCK,
+  markdownPathReadingsBlock,
+  parseMarkdownDestinationBlock,
+} from '@/services/lego_blocks/units/markdownDestinationBlock'
 import { dirnameLinkPathBlock, hasUriSchemeBlock, joinLinkPathBlock, normalizeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
 import {
   splitTextByWikilinksBlock,
@@ -121,42 +126,28 @@ function extractWikilinks(
   return links
 }
 
-const MARKDOWN_LINK_PATTERN = /(!?)\[([^\]]*?)\]\(([^)\n]+)\)/g
-
 function extractMarkdownLinks(
   content: string,
   filePath: string,
+  candidatePaths: string[],
 ): ExtractedLink[] {
   const links: ExtractedLink[] = []
   const normalizedFilePath = normalizeLinkPathBlock(filePath)
   const currentDir = dirnameLinkPathBlock(normalizedFilePath)
 
   let match: RegExpExecArray | null
-  while ((match = MARKDOWN_LINK_PATTERN.exec(content)) !== null) {
-    const rawDestination = (match[3] ?? '').trim()
-    if (!rawDestination) continue
+  while ((match = MARKDOWN_LINK_PATTERN_BLOCK.exec(content)) !== null) {
+    const destination = parseMarkdownDestinationBlock(match[3] ?? '')
+    if (!destination || hasUriSchemeBlock(destination.path)) continue
 
-    const wrapped = rawDestination.startsWith('<') && rawDestination.endsWith('>')
-    const unwrapped = wrapped ? rawDestination.slice(1, -1).trim() : rawDestination
-    const destMatch = /^(\S+)([\s\S]*)$/.exec(unwrapped)
-    if (!destMatch) continue
-
-    const linkPathWithSuffix = destMatch[1] ?? ''
-    if (!linkPathWithSuffix || linkPathWithSuffix.startsWith('#') || hasUriSchemeBlock(linkPathWithSuffix)) {
-      continue
-    }
-
-    const hashIdx = linkPathWithSuffix.indexOf('#')
-    const pathPart = (hashIdx >= 0 ? linkPathWithSuffix.slice(0, hashIdx) : linkPathWithSuffix).trim()
-    if (!pathPart) continue
-
-    const absolutePath = pathPart.startsWith('/')
-      ? normalizeLinkPathBlock(pathPart.slice(1))
-      : normalizeLinkPathBlock(joinLinkPathBlock(currentDir, pathPart))
+    const [absolutePath, asWritten] = markdownPathReadingsBlock(destination.path).map(path => (path.startsWith('/')
+      ? normalizeLinkPathBlock(path.slice(1))
+      : normalizeLinkPathBlock(joinLinkPathBlock(currentDir, path))))
     if (!absolutePath) continue
 
     links.push({
-      targetFilePath: absolutePath,
+      // A name with a % of its own is there letter by letter
+      targetFilePath: asWritten && candidatePaths.includes(asWritten) ? asWritten : absolutePath,
       linkType: 'markdown',
       rawText: match[0],
     })
@@ -269,7 +260,7 @@ export function extractLinksFromContentBlock(
   candidatePaths: string[],
 ): ExtractedLink[] {
   const wikilinks = extractWikilinks(content, filePath, candidatePaths)
-  const markdownLinks = extractMarkdownLinks(content, filePath)
+  const markdownLinks = extractMarkdownLinks(content, filePath, candidatePaths)
   const yamlLinks = extractYamlPathScalars(content, filePath, candidatePaths)
   // Avoid 3x spread — concat is faster for combining arrays
   return wikilinks.concat(markdownLinks, yamlLinks)

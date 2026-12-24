@@ -99,7 +99,8 @@ function setVaultIndexTrustMarker(trusted: boolean): void {
   }
 }
 
-const NOTES_READ_ONCE_KEY = 'thinkingspace:notesReadOnce'
+// The number goes up when every note has to be read again: 2, for links with a space in the name (2026-12-25).
+const NOTES_READ_ONCE_KEY = 'thinkingspace:notesReadOnce2'
 const ALL_NOTES_READ = 'done'
 
 /** How far the one reading of all notes has come (`readNotesOnceOrch`): the last path read, '' before it began, null once it is done. */
