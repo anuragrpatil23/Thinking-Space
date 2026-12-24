@@ -1,4 +1,4 @@
-import { type ComponentType, type CSSProperties, type DragEvent as ReactDragEvent, forwardRef, type ReactNode, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { type ComponentType, type CSSProperties, forwardRef, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import ExplorerFolderIconBlock from '@/components/lego_blocks/units/ExplorerFolderIconBlock'
@@ -48,19 +48,35 @@ import {
   readDroppedNodeId,
   readPersistedExplorerState,
 } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
-import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
+import {
+  buildNotebookEntriesFromLoadedNodes,
+  collectRefreshPaths,
+  FOLDER_MAP_FILENAME,
+  getFileIcon,
+  normalizeExplorerViewMode,
+  PINNED_MAP_TOOLTIP,
+  setPathDragDataBlock,
+  type ExplorerActionResult,
+  type ExplorerPathKind,
+  type ExplorerViewModeBlock,
+  type InlineRenameState,
+  type NodeState,
+  type PendingRenameState,
+  type VaultExplorerBlockProps,
+  type VaultExplorerHandle,
+} from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
+import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
 import { ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_FILE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
-import { explorerBaseFileIconBlock, explorerFileIconColorBlock } from '@/components/lego_blocks/units/explorerFileIconBlock'
+import { explorerFileIconColorBlock } from '@/components/lego_blocks/units/explorerFileIconBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { TooltipProvider } from '@/components/lego_blocks/units/ui/tooltip'
-import type { SessionTelemetry } from '@/services/orchestrators/sessionTelemetryOrch'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
 import ExplorerGreetingBlock from '@/components/lego_blocks/units/ExplorerGreetingBlock'
 import { createTopNudgeCounterBlock } from '@/services/lego_blocks/units/topNudgeCounterBlock'
@@ -72,211 +88,10 @@ import { sessionProjectsBlock, sessionProjectsLabelBlock } from '@/services/lego
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { writeSortOrdersBlock } from '@/services/lego_blocks/units/notebookOrderBlock'
 import { writeNotebookSidecarBlock } from '@/services/lego_blocks/units/notebookSidecarBlock'
-import { getAbsolutePathForClipboardOrch } from '@/services/orchestrators/fileSystemOrch'
 
 /** Filter hits drawn in the tree; past this, ranking decides what shows. */
 const SEARCH_TREE_LIMIT = 400
 const EMPTY_SEARCH_LISTING: VaultSearchTreeNode = { folders: [], files: [] }
-
-// Internal drop targets read the explicit application/x-ltm-path types; text/plain
-// and text/uri-list carry the absolute path so dragging out of the app (Terminal,
-// editors, chat inputs) drops the full filesystem path, like dragging from Finder.
-function setPathDragDataBlock(event: ReactDragEvent, path: string, kind: 'file' | 'folder'): void {
-  event.dataTransfer.setData('application/x-ltm-path', `ltm-path:${path}`)
-  event.dataTransfer.setData('application/x-ltm-path-kind', kind)
-  event.dataTransfer.setData('text/ltm-file-path', path)
-  const absolute = getAbsolutePathForClipboardOrch(path)
-  event.dataTransfer.setData('text/plain', absolute ?? path)
-  if (absolute?.startsWith('/')) {
-    event.dataTransfer.setData('text/uri-list', `file://${encodeURI(absolute)}`)
-  }
-  event.dataTransfer.effectAllowed = 'copyMove'
-}
-
-interface FolderMapEntryInfo {
-  file: string
-  missing?: boolean
-  duplicate?: boolean
-}
-
-interface FolderMapSectionInfo {
-  title: string
-  entries: FolderMapEntryInfo[]
-}
-
-interface FolderMapInfo {
-  sections: FolderMapSectionInfo[]
-  unmapped: string[]
-}
-
-interface FolderEntries {
-  folders: string[]
-  files: string[]
-  map?: FolderMapInfo
-}
-
-interface NodeState extends FolderEntries {
-  loaded: boolean
-  loading: boolean
-  error: string | null
-}
-
-const FOLDER_MAP_FILENAME = '_map.md'
-
-const PINNED_MAP_TOOLTIP = 'Reading map for this folder — controls the display order below.'
-
-type ExplorerPathKind = 'file' | 'folder'
-type ExplorerActionResult = void | boolean | string | Promise<void | boolean | string>
-
-interface PendingRenameState {
-  path: string
-  kind: ExplorerPathKind
-}
-
-interface InlineRenameState {
-  path: string
-  kind: ExplorerPathKind
-  value: string
-}
-
-type ExplorerViewModeBlock = 'tree' | 'compact' | 'grid'
-
-// The legacy 'list' (Numbered list) view is subsumed by compact mode; migrate
-// any persisted 'list' to 'compact'.
-function normalizeExplorerViewMode(value: PersistedExplorerState['viewMode']): ExplorerViewModeBlock {
-  if (value === 'list' || value === 'compact') return 'compact'
-  if (value === 'grid') return 'grid'
-  return 'tree'
-}
-
-interface VaultExplorerBlockProps {
-  loadEntries: (path: string) => Promise<FolderEntries>
-  onOpenFile: (path: string) => void
-  onOpenFileAsRuledNotebook?: (path: string) => void
-  onCreateFolder?: (parentPath: string) => ExplorerActionResult
-  onCreateFile?: (parentPath: string) => ExplorerActionResult
-  onCreateCsvFile?: (parentPath: string) => ExplorerActionResult
-  onCreateDrawing?: (parentPath: string) => ExplorerActionResult
-  onCreateLink?: (parentPath: string) => ExplorerActionResult
-  onCopyAbsolutePath?: (path: string) => ExplorerActionResult
-  onOpenInNewTab?: (path: string) => ExplorerActionResult
-  onOpenInNewWindow?: (path: string) => ExplorerActionResult
-  onDuplicateFile?: (path: string) => ExplorerActionResult
-  onRenamePath?: (path: string, kind: ExplorerPathKind, nextName: string) => ExplorerActionResult
-  onDeleteFile?: (path: string) => ExplorerActionResult
-  onDeleteFolder?: (path: string) => ExplorerActionResult
-  onOpenInFinder?: (path: string) => ExplorerActionResult
-  loadFileTags?: (path: string) => Promise<string[]>
-  selectedPath?: string | null
-  onSelectFile?: (path: string) => void
-  onDropNode?: (nodeUuid: string, targetPath: string) => Promise<void>
-  onMovePath?: (sourcePath: string, sourceKind: ExplorerPathKind, targetFolderPath: string) => ExplorerActionResult
-  draggableFiles?: boolean
-  draggableFolders?: boolean
-  title?: string
-  persistenceKey?: string
-  listenToGlobalSyncRefresh?: boolean
-  className?: string
-  onOpenFolderAsNotebook?: (path: string) => void
-  /** Open the vault graph lensed to a note (+ its linked neighbors) or to every
-   *  note under a folder. */
-  onShowInGraph?: (path: string, kind: 'file' | 'folder') => void
-  belowToolbarSlot?: ReactNode
-  /** Draw the calm header (moon sliver, greeting, session line, ＋ and ⋯)
-   *  in place of the title and icon toolbar. */
-  calmHeader?: boolean
-  /**
-   * Collapse the always-visible filter input into a toolbar search button in
-   * EVERY view mode (compact mode already does this). Used on iPhone, where
-   * a permanently-open input spends ~56px of tree height on something rarely
-   * touched; tapping the button expands the input, clearing it collapses back.
-   */
-  collapseSearchToButton?: boolean
-  /**
-   * iPhone only: render an iOS large-title nav bar at the top and fold the
-   * whole component into ONE scroller, so the title scrolls away and hands off
-   * to a compact blurred bar (the same shape the other phone tabs got on
-   * 2026-08-02). Empty/undefined keeps the desktop two-box layout, where the
-   * search+toolbar strip is fixed and only the tree scrolls.
-   *
-   * It is also what gives the Explorer a status-bar backdrop — without it the
-   * tree scrolls under the clock with nothing behind it.
-   */
-  phoneLargeTitle?: string
-  /**
-   * Latest AI-session telemetry: dots the touched files/folders and shows a
-   * count strip above the tree. Ephemeral by design — the session's trail in
-   * AI Activity is the durable record. Omit/null → no telemetry chrome.
-   */
-  sessionTelemetry?: SessionTelemetry | null
-}
-
-/** Imperative handle so an external footer (the vault bar) can reset the tree. */
-export interface VaultExplorerHandle {
-  collapseAll: () => void
-}
-
-function getFileIcon(name: string) {
-  return isExcalidrawPathBlock(name.toLowerCase()) ? APP_ICONS.drawing : explorerBaseFileIconBlock(name)
-}
-
-
-function collectRefreshPaths(path: string): string[] {
-  const trimmed = normalizeVaultRelPathBlock(path.trim())
-  const chain = new Set<string>([''])
-  let current = trimmed
-  while (current) {
-    chain.add(current)
-    current = getParentPath(current)
-  }
-  return [...chain]
-}
-
-function buildNotebookEntriesFromLoadedNodes(
-  nodes: Record<string, NodeState>,
-  expandedPaths: string[],
-): NotebookEntry[] {
-  const expandedPathSet = new Set(expandedPaths.filter((path) => path.length > 0))
-  let position = 0
-
-  function buildFolderEntries(path: string, depth: number): NotebookEntry[] {
-    const node = nodes[path]
-    if (!node?.loaded) return []
-
-    const result: NotebookEntry[] = []
-
-    for (const folderName of node.folders) {
-      const folderPath = joinPath(path, folderName)
-      if (!expandedPathSet.has(folderPath)) continue
-      position += 1
-      result.push({
-        path: folderPath,
-        name: folderName,
-        kind: 'folder',
-        depth,
-        sortOrder: null,
-        position,
-        children: buildFolderEntries(folderPath, depth + 1),
-      })
-    }
-
-    for (const fileName of node.files) {
-      position += 1
-      result.push({
-        path: joinPath(path, fileName),
-        name: fileName,
-        kind: 'file',
-        depth,
-        sortOrder: null,
-        position,
-      })
-    }
-
-    return result
-  }
-
-  return buildFolderEntries('', 0)
-}
 
 function VaultExplorerBlockInner({
   loadEntries,
@@ -2123,5 +1938,6 @@ function VaultExplorerBlockInner({
   )
 }
 
+export type { VaultExplorerHandle }
 const VaultExplorerBlock = forwardRef(VaultExplorerBlockInner)
 export default VaultExplorerBlock
