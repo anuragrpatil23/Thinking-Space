@@ -85,8 +85,8 @@ All in `components/lego_blocks/`.
 | Its three filters: whose time, which source, which days | `integrations/AiActivityFilterMenusBlock.tsx` |
 | The calendar and day strip | `units/AiActivityHeatmapBlock.tsx`; one day `AiActivityHeatmapDayBlock.tsx`, its rings `WorkMixRingsBlock.tsx`, the line below `AiActivityHeatmapReadoutBlock.tsx`; which days, how strong and how large: `services/lego_blocks/units/aiActivityHeatmapBlock.ts` |
 | One day on a clock, and time per project under it | `units/AiActivityDayTimelineBlock.tsx`, `units/AiActivityDrillProjectTotalsBlock.tsx` |
-| The table of sittings. Each row asks for its own title, through `useChainDigestBlock` | `units/AiActivityDayTableBlock.tsx` |
-| Trend, Totals | `integrations/AiActivityTrendSectionBlock.tsx`, `units/AiActivityAggregateBlock.tsx` |
+| The table of sittings. Each row asks for its own title, through `useChainDigestBlock` | `units/AiActivityDayTableBlock.tsx`; one row `AiActivitySittingRowBlock.tsx`, what a press opens below it `AiActivitySittingDetailBlock.tsx` |
+| Trend, Totals | `integrations/AiActivityTrendSectionBlock.tsx`, `units/AiActivityAggregateBlock.tsx` (its table `AiActivityPeriodTableBlock.tsx`, its graph `AiActivityPeriodGraphBlock.tsx`) |
 | Plan limits | `integrations/AiPlanUsageSectionBlock.tsx`, explained in [ai-plan-usage.md](ai-plan-usage.md) |
 | The transcript of a row | `integrations/ChainTranscriptSlideOverBlock.tsx` |
 | The phone Home tile | `integrations/AiActivityHomeTileBlock.tsx` |
