@@ -20,6 +20,7 @@ let chartDraws = 0
 vi.mock('@/components/lego_blocks/hooks/shared/useDarkModeClassBlock', () => ({
   useDarkModeClassBlock: () => { chartDraws++; return { hostRef: { current: null }, isDark: false } },
 }))
+import { LIMITS_EVERY_MS } from '@/components/lego_blocks/hooks/units/useReadSeldomBlock'
 import { usePlanUsageMovesBlock } from '@/components/lego_blocks/hooks/units/usePlanUsageMovesBlock'
 import AiPlanUsageChartBlock from '@/components/lego_blocks/units/AiPlanUsageChartBlock'
 
@@ -37,12 +38,15 @@ describe('Plan usage does its work once', () => {
     const { result, rerender } = renderHook(({ key }) => usePlanUsageMovesBlock(key), { initialProps: { key: 1 } })
     await waitFor(() => expect(result.current).toHaveLength(2))
     const first = result.current
+    let later = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => (later += LIMITS_EVERY_MS)) // it is read some minutes apart
     rerender({ key: 2 }) // a range switch: the chains change, the history is read again
     await act(async () => { await Promise.resolve() })
     expect(result.current).toBe(first)
     rerender({ key: 3 })
     await waitFor(() => expect(result.current).not.toBe(first)) // a real change still lands
     expect(result.current[1].t).toBe(3)
+    clock.mockRestore()
   })
 
   it('tells equal lists from different ones', () => {

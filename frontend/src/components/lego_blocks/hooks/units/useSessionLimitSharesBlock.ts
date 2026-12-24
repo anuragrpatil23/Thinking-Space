@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { LIMITS_EVERY_MS, useReadSeldomBlock } from '@/components/lego_blocks/hooks/units/useReadSeldomBlock'
 import { loadSessionLimitSharesOrch } from '@/services/orchestrators/aiLimitShareOrch'
 import type { SessionLimitShareBlock } from '@/services/lego_blocks/units/aiLimitShareBlock'
 
@@ -10,7 +11,7 @@ import type { SessionLimitShareBlock } from '@/services/lego_blocks/units/aiLimi
  * usage capture — callers render nothing for a session that is not in the map,
  * which is the honest reading of "never measured".
  *
- * No timer. It reads on mount and whenever `refreshKey` changes; pass the thing
+ * It reads on mount and when `refreshKey` has changed, some minutes apart; pass the thing
  * whose change means new activity arrived (the chain list).
  */
 export function useSessionLimitSharesBlock(
@@ -20,19 +21,8 @@ export function useSessionLimitSharesBlock(
     () => new Map(),
   )
 
-  useEffect(() => {
-    let alive = true
-    void loadSessionLimitSharesOrch()
-      .then(next => {
-        if (alive) setShares(next)
-      })
-      .catch(() => {
-        // Keep the last good map; a failed read must not blank the rows.
-      })
-    return () => {
-      alive = false
-    }
-  }, [refreshKey])
+  // A failed read keeps the last good map; it must not blank the rows.
+  useReadSeldomBlock(refreshKey, LIMITS_EVERY_MS, () => { void loadSessionLimitSharesOrch().then(setShares).catch(() => {}) })
 
   return shares
 }

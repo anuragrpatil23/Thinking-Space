@@ -28,6 +28,21 @@ describe('defineTabReadCacheBlock', () => {
     expect(load).toHaveBeenCalledTimes(2)
   })
 
+  it('lets go of an answer when its time is over, and of the one used longest ago when there are more than atMost', async () => {
+    vi.useFakeTimers()
+    const cache = defineTabReadCacheBlock<{ rows: number }>({ tab: 't', name: 'f', maxAgeMs: 1000, atMost: 2 })
+    const timers = vi.getTimerCount()
+    const load = vi.fn(async () => ({ rows: 1 }))
+    for (const key of ['a', 'b', 'a', 'c']) await cache.get(key, load)
+    expect(load).toHaveBeenCalledTimes(3)
+    await cache.get('a', load)
+    expect(load).toHaveBeenCalledTimes(3)
+    await cache.get('b', load)
+    expect(load).toHaveBeenCalledTimes(4)
+    vi.advanceTimersByTime(1000)
+    expect(vi.getTimerCount()).toBe(timers)
+  })
+
   it('does not keep a failed read, or an answer keepWhen refuses', async () => {
     const cache = defineTabReadCacheBlock<number | null>({ tab: 't', name: 'c', keepWhen: v => v !== null })
     await expect(cache.get('x', async () => { throw new Error('no') })).rejects.toThrow('no')

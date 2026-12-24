@@ -12,8 +12,10 @@ export interface TabReadCacheOptionsBlock<T> {
   tab: string
   /** What is read, unique in the tab: 'fills', 'option-history'. */
   name: string
-  /** How long an answer is used before it is read again. Leave out to keep it until cleared. */
+  /** How long an answer is used before it is read again, and let go of. Leave out to keep it until cleared. */
   maxAgeMs?: number
+  /** For large answers: how many keys are kept at once; the one used longest ago goes first. */
+  atMost?: number
   /** 'visit' (default): kept in memory until the app closes. 'device': also kept on the device, which needs `maxAgeMs`. */
   keep?: 'visit' | 'device'
   /** With keep 'device': raise it when what is kept changes shape. */
@@ -36,7 +38,7 @@ interface KeptBlock<T> { at: number; value: T }
 
 /** Declare once at the top of a file, never inside a component. */
 export function defineTabReadCacheBlock<T>(options: TabReadCacheOptionsBlock<T>): TabReadCacheBlock<T> {
-  const { tab, name, maxAgeMs, keep = 'visit', version = 1, keepWhen } = options
+  const { tab, name, maxAgeMs, atMost = Infinity, keep = 'visit', version = 1, keepWhen } = options
   if (keep === 'device' && maxAgeMs === undefined) throw new Error(`${tab}/${name}: a read kept on the device needs maxAgeMs, so it is read again in time`)
   const held = new Map<string, HeldBlock<T>>()
   // Device copies written before this clear are not used: they may be what was cleared.
@@ -58,10 +60,17 @@ export function defineTabReadCacheBlock<T>(options: TabReadCacheOptionsBlock<T>)
   return {
     get(key, load) {
       const hit = held.get(key)
-      if (hit && fresh(hit.at)) return hit.value
+      held.delete(key)
+      if (hit && fresh(hit.at)) {
+        held.set(key, hit) // to the newest end
+        return hit.value
+      }
       const entry: HeldBlock<T> = { at: Date.now(), value: readFresh(key, load) }
       held.set(key, entry)
       const drop = () => { if (held.get(key) === entry) held.delete(key) }
+      for (const oldest of held.keys()) { if (held.size <= atMost) break; held.delete(oldest) }
+      // Not only too old to be read: gone from memory. The command line runs this too, and must not wait for it.
+      if (maxAgeMs !== undefined) (setTimeout(drop, maxAgeMs) as { unref?: () => void }).unref?.()
       entry.value.then(value => { if (keepWhen && !keepWhen(value)) drop() }, drop)
       return entry.value
     },
