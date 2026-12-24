@@ -35,7 +35,7 @@ A page is a route, then steps, each after an `@`. A picture is kept after each.
 | `scroll:down` `flick:down` | slow and lifted at rest; quick and let go. Also up, left, right, and how far: `scroll:down 0.3` |
 | `drag:x,y>x,y` `pinch:0.5` `edge` | `edge` is the swipe from the left side |
 | `type:words` `Dismiss keyboard` | types; the second is the blue tick |
-| `key:cmd+k` | presses it, as a keyboard on an iPad does. Neither the list that holding ⌘ shows nor the iPad's menu bar comes up this way: those need a real keyboard |
+| `key:cmd+k` | presses it, as a keyboard on an iPad does; also `tab`, `shift+tab`, `escape`, `return`, `space`, `up`, `down`, `left`, `right`, `f6`. Neither the list that holding ⌘ shows nor the iPad's menu bar comes up this way: those need a real keyboard |
 | `see:words` `gone:words` `wait:2` | waits |
 | `turn:landscape` `leave:2` `again` | turns it; goes to the home screen and back; ends the app in front and starts it |
 | `ended` | leaves the app, and starts it after iOS has ended it |

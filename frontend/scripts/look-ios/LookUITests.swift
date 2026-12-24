@@ -69,6 +69,9 @@ final class LookUITests: XCTestCase {
         }
     }
 
+    /// The keys of a keyboard that have no letter, by the name a step gives them.
+    private static let keys: [String: XCUIKeyboardKey] = ["tab": .tab, "escape": .escape, "return": .return, "space": .space, "up": .upArrow, "down": .downArrow, "left": .leftArrow, "right": .rightArrow, "delete": .delete, "f6": .F6]
+
     private func modifiers(_ names: [String]) -> XCUIElement.KeyModifierFlags {
         let all: [String: XCUIElement.KeyModifierFlags] = ["cmd": .command, "shift": .shift, "alt": .option, "ctrl": .control]
         return names.reduce(into: []) { flags, name in if let one = all[name] { flags.insert(one) } }
@@ -85,7 +88,8 @@ final class LookUITests: XCTestCase {
         // key:cmd+k, key:cmd+shift+z
         case "key":
             let named = rest.split(separator: "+").map(String.init)
-            app.typeKey(named.last ?? "", modifierFlags: modifiers(named.dropLast()))
+            let held = modifiers(named.dropLast())
+            if let key = Self.keys[named.last ?? ""] { app.typeKey(key, modifierFlags: held) } else { app.typeKey(named.last ?? "", modifierFlags: held) }
         case "see": if !named(rest).waitForExistence(timeout: 20) { throw Failed(says: "\"\(rest)\" did not come") }
         case "gone": if !named(rest).waitForNonExistence(timeout: 20) { throw Failed(says: "\"\(rest)\" is still there") }
         case "wait": pause(Double(rest) ?? 1)
