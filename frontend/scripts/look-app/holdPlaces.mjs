@@ -22,7 +22,7 @@ const PLACES = ['/', '/thinking-space', '/thinking-space?file=Every%20shape.md',
 const OTHER = 'any other place'
 /** How far one run is from the next, on five runs of all places (2026-12-24). The graphics process keeps one window-sized
  *  picture more or not, from run to run. What is still held went from 6 to 11 MB on the graph with nothing changed. */
-const NOISE = { made: (mb) => 4 + mb * 0.15, grows: () => 1.5, keeps: (mb) => 3 + mb * 0.5, graphics: () => 50 }
+const NOISE = { made: (mb) => 4 + mb * 0.15, grows: () => 1.5, keeps: (mb) => 3 + mb * 0.5, graphics: () => 20 }
 const UNITS = Object.keys(NOISE)
 const ROOMS = 8
 const ROUNDS = 5
@@ -174,7 +174,9 @@ async function openRoom({ from, files, onTabs }) {
   openRooms.add(room)
   const end = () => { openRooms.delete(room); room.end() }
   try {
-    const { app } = await room.open([], START_MS)
+    // One scale for every run: on a sharp screen each picture of the window is four times as large, and the same
+    // page took 155 MB beside 65 (2026-12-25), so the limits said which screen the Mac had, not what the app held.
+    const { app } = await room.open(['--force-device-scale-factor=1'], START_MS)
     const page = await app.firstWindow({ timeout: START_MS })
     page.setDefaultTimeout(60_000)
     await app.evaluate(({ BrowserWindow }) => { for (const each of BrowserWindow.getAllWindows()) each.setContentSize(1440, 900) })

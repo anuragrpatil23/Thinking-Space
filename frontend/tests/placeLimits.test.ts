@@ -8,7 +8,7 @@ import { lowerLimits, overLimits, throughPlaces } from '../scripts/look-app/hold
 import { usedTabData } from '../scripts/look-app/usedTabData.mjs'
 
 const measured = { made: 10, grows: 0.2, keeps: 3, graphics: 100, moves: [] as string[], makers: ['9 MB readAll < TabOrch', '0 MB small'], growers: ['14 MB remember < onReturn'] }
-const limits = { 'any other place': { made: 40, grows: 3, keeps: 12, graphics: 160 }, '/note': { made: 20, grows: 2, keeps: 5, graphics: 150, moves: ['cm-blink'] } }
+const limits = { 'any other place': { made: 40, grows: 3, keeps: 12, graphics: 160 }, '/note': { made: 20, grows: 2, keeps: 5, graphics: 130, moves: ['cm-blink'] } }
 
 describe('a place and its limit', () => {
   it('says the place, the number, the limit and who did it', () => {

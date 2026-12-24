@@ -3,31 +3,31 @@
   "made": 40,
   "grows": 3,
   "keeps": 12,
-  "graphics": 160
+  "graphics": 100
  },
  "/": {
   "made": 20,
   "grows": 2,
   "keeps": 10,
-  "graphics": 190
+  "graphics": 103
  },
  "/thinking-space": {
   "made": 6,
   "grows": 2,
   "keeps": 5,
-  "graphics": 143
+  "graphics": 93
  },
  "/reading": {
   "made": 17,
   "grows": 2,
   "keeps": 5,
-  "graphics": 158
+  "graphics": 90
  },
  "/new-thought": {
   "made": 10,
   "grows": 2,
   "keeps": 8,
-  "graphics": 130,
+  "graphics": 91,
   "moves": [
    "cm-blink"
   ]
@@ -36,48 +36,48 @@
   "made": 19,
   "grows": 2,
   "keeps": 14,
-  "graphics": 167
+  "graphics": 95
  },
  "/feed": {
   "made": 6,
   "grows": 2,
   "keeps": 4,
-  "graphics": 140
+  "graphics": 85
  },
  "/settings": {
   "made": 6,
   "grows": 2,
   "keeps": 6,
-  "graphics": 161
+  "graphics": 91
  },
  "/ai/schedules": {
   "made": 9,
   "grows": 2,
   "keeps": 7,
-  "graphics": 145
+  "graphics": 88
  },
  "/vault-graph": {
   "made": 44,
   "grows": 3,
   "keeps": 13,
-  "graphics": 264
+  "graphics": 130
  },
  "/ai-activity": {
   "made": 15,
   "grows": 2,
   "keeps": 9,
-  "graphics": 152
+  "graphics": 89
  },
  "/worked-on": {
   "made": 6,
   "grows": 2,
   "keeps": 5,
-  "graphics": 140
+  "graphics": 95
  },
  "/board": {
   "made": 9,
   "grows": 2,
   "keeps": 8,
-  "graphics": 142
+  "graphics": 94
  }
 }
