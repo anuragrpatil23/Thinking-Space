@@ -51,6 +51,7 @@ import { isUrlShortcutPathBlock } from '@/services/lego_blocks/units/urlShortcut
 import { textReadingSourceOrch } from '@/services/orchestrators/readingMarksOrch'
 import { useDocumentHeaderHidingBlock } from '@/components/lego_blocks/hooks/shared/useDocumentHeaderHidingBlock'
 import { useHoldToEditBlock } from '@/components/lego_blocks/hooks/shared/useHoldToEditBlock'
+import { useDocumentMetaBlock } from '@/components/lego_blocks/hooks/shared/useDocumentMetaBlock'
 import { useHeaderPeekBlock } from '@/components/lego_blocks/hooks/shared/useHeaderPeekBlock'
 import { isEpubDocumentPathBlock } from '@/services/lego_blocks/units/epubReaderBlock'
 import GoogleDocDocumentBlock from '@/components/lego_blocks/integrations/GoogleDocDocumentBlock'
@@ -61,7 +62,6 @@ import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadable
 import { editorLanguageKindBlock } from '@/components/lego_blocks/units/editorLanguageKindBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
-import { resolveFrontmatterDatesBlock } from '@/services/lego_blocks/units/frontmatterDatesBlock'
 import { DocumentFailedBlock, DocumentOpeningBlock, DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
@@ -80,15 +80,12 @@ import { type StewardMetadataSuggestion } from '@/services/orchestrators/steward
 import {
   DEFERRED_RENDER_CHARS,
   buildFrontmatterMetaState,
-  formatUnixTimestampForMeta,
-  formatBytes,
   frontmatterSourceBlock,
   frontmatterObjectToBlock,
   parseFrontmatterObject,
   scheduleDeferredWork,
   splitFrontmatter,
   stripFrontmatter,
-  type MarkdownMeta,
   yamlTextToFrontmatterBlock,
   yieldToNextFrame,
 } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
@@ -206,7 +203,6 @@ function MarkdownTextDocumentRuntimeBlock({
   const [saveError, setSaveError] = useState<string | null>(null)
   const [navigationError, setNavigationError] = useState<string | null>(null)
   const [conflict, setConflict] = useState<MarkdownDocumentConflictError | null>(null)
-  const [showMeta, setShowMeta] = useState(false)
   const [topBarHiddenInViewMode] = useState<boolean>(
     () => getStorageItem(STORAGE_KEYS.markdownDocumentTopBarHidden) === '1',
   )
@@ -221,7 +217,7 @@ function MarkdownTextDocumentRuntimeBlock({
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null)
   const [saveConfirmToken, setSaveConfirmToken] = useState(0)
   const excalidrawSaveOkRef = useRef(false)
-  const [meta, setMeta] = useState<MarkdownMeta | null>(null)
+  const { meta, showMeta, setShowMeta } = useDocumentMetaBlock({ content, baseCtime, baseMtime, sizeBytes })
   const [viewMarkdown, setViewMarkdown] = useState('')
   const [pendingFullRender, setPendingFullRender] = useState(false)
   const isExcalidrawDoc = isExcalidrawPathBlock(path)
@@ -827,51 +823,6 @@ function MarkdownTextDocumentRuntimeBlock({
       window.scrollTo({ top, behavior: 'smooth' })
     }
   }, [displayContent, pendingFullRender])
-
-  useEffect(() => {
-    if (content === null) {
-      setMeta(null)
-      return
-    }
-
-    // Prefer YAML frontmatter dates (e.g. obsidian `created_at`/`updated_at`) over
-    // fs stats — on iCloud/cloud-mirrored vaults birthtime and mtime are often equal.
-    const resolved = resolveFrontmatterDatesBlock(content, {
-      ctimeSeconds: baseCtime,
-      mtimeSeconds: baseMtime,
-    })
-    const createdLabel = resolved.created ? resolved.created.toLocaleString() : formatUnixTimestampForMeta(baseCtime)
-    const updatedLabel = resolved.updated ? resolved.updated.toLocaleString() : formatUnixTimestampForMeta(baseMtime)
-
-    setMeta({
-      lines: null,
-      words: null,
-      headings: null,
-      size: formatBytes(sizeBytes),
-      createdAt: createdLabel,
-      updatedAt: updatedLabel,
-    })
-
-    if (!showMeta) return
-
-    let cancelled = false
-    const cancelDeferred = scheduleDeferredWork(() => {
-      if (cancelled) return
-      setMeta({
-        lines: content.split('\n').length,
-        words: content.split(/\s+/).filter(Boolean).length,
-        headings: (content.match(/^#{1,6}\s/gm) || []).length,
-        size: formatBytes(sizeBytes),
-        createdAt: createdLabel,
-        updatedAt: updatedLabel,
-      })
-    })
-
-    return () => {
-      cancelled = true
-      cancelDeferred()
-    }
-  }, [baseCtime, baseMtime, content, showMeta, sizeBytes])
 
   useEffect(() => {
     if (content === null || isEditing || isExcalidrawDoc || isHtmlDoc) {
