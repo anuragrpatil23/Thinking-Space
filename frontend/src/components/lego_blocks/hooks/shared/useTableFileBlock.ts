@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useOpenFileToSaveBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileToSaveBlock'
 import { useSaveOnLeaveBlock } from '@/components/lego_blocks/hooks/shared/useSaveOnLeaveBlock'
+import { useTableSaveBlock } from '@/components/lego_blocks/hooks/shared/useTableSaveBlock'
 import { useTableReadAgainBlock } from '@/components/lego_blocks/hooks/shared/useTableReadAgainBlock'
 import type { TableDocumentBlock as TableDocumentModelBlock } from '@/services/lego_blocks/units/tableDocumentSchemaBlock'
 import { cloneDocumentBlock, sameTableBlock, unsavedTableTextBlock, withOpenSheetBlock } from '@/services/lego_blocks/units/tableDocumentEditBlock'
-import { readTableDocument, saveTableDocument, TableDocumentConflictError } from '@/services/orchestrators/tableDocumentsOrch'
+import { lastWordsAreInBlock } from '@/services/lego_blocks/units/openFilesBlock'
+import { readTableDocument } from '@/services/orchestrators/tableDocumentsOrch'
 
 /* A table and its file: reading it, the copy being edited, and getting that
    copy into the file, by Save or on the way out. docs/contracts/DURABILITY.md. */
@@ -20,27 +22,29 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
   const [draft, setDraft] = useState<TableDocumentModelBlock | null>(null)
   const draftRef = useRef(draft)
   draftRef.current = draft
-  /** The draft the last save wrote: known at once, before the page is drawn with it. */
-  const writtenRef = useRef<TableDocumentModelBlock | null>(null)
   const [base, setBase] = useState<{ mtime: number; hash: string | null } | null>(null)
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [saveError, setSaveError] = useState<string | null>(null)
-  const [conflict, setConflict] = useState<TableDocumentConflictError | null>(null)
-  const [saved, setSaved] = useState(false)
-
-  const forgetOutcome = useCallback(() => {
-    setSaveError(null)
-    setConflict(null)
-    setSaved(false)
-  }, [])
+  const { save, writtenRef, saving, saveError, saved, conflict, clash, forgetOutcome, typedOn } = useTableSaveBlock({
+    path, draftRef, base,
+    onLanded: (result, written) => {
+      setDocument(result.document)
+      setBase({ mtime: result.mtime, hash: result.hash })
+      // Typed in during the save: still editing.
+      if (draftRef.current === written) {
+        setDraft(withOpenSheetBlock(result.document, written))
+        setIsEditing(false)
+      }
+      onSaved?.(result)
+    },
+  })
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     forgetOutcome()
     try {
+      await lastWordsAreInBlock(path)
       const read = await readTableDocument(path)
       setDocument(read.document)
       setDraft(read.document)
@@ -63,42 +67,21 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
   const hasChanges = useMemo(() => !!draft && !!document && !sameTableBlock(draft, document), [draft, document])
 
   const change = useCallback((updater: (current: TableDocumentModelBlock) => TableDocumentModelBlock) => {
-    setDraft((current) => (current ? updater(current) : current))
-    setSaved(false)
-  }, [])
-
-  const save = useCallback(async (): Promise<boolean> => {
-    if (!draft || !base) return false
-    setSaving(true)
-    forgetOutcome()
-    try {
-      const result = await saveTableDocument({ path, document: draft, baseMtime: base.mtime, baseHash: base.hash })
-      writtenRef.current = draft
-      setDocument(result.document)
-      setBase({ mtime: result.mtime, hash: result.hash })
-      // Typed in during the save: still editing.
-      if (draftRef.current === draft) {
-        setDraft(withOpenSheetBlock(result.document, draft))
-        setIsEditing(false)
-      }
-      setSaved(true)
-      onSaved?.(result)
-      return true
-    } catch (err) {
-      if (err instanceof TableDocumentConflictError) setConflict(err)
-      setSaveError(err instanceof Error ? err.message : 'Failed to save table')
-      return false
-    } finally {
-      setSaving(false)
-    }
-  }, [base, draft, forgetOutcome, onSaved, path])
+    if (!draftRef.current) return
+    // At once, for a page that is closed in the same moment
+    draftRef.current = updater(draftRef.current)
+    setDraft(draftRef.current)
+    typedOn()
+  }, [typedOn])
 
   const unsaved = isEditing && hasChanges
-  useSaveOnLeaveBlock(unsaved, save, () => (draft ? unsavedTableTextBlock(path.split('/').pop() || path, draft) : ''))
+  /** The same, of this very moment. */
+  const isUnsaved = () => isEditing && !!document && !!draftRef.current && draftRef.current !== writtenRef.current && !sameTableBlock(draftRef.current, document)
+  useSaveOnLeaveBlock(isUnsaved, save, () => (draftRef.current ? unsavedTableTextBlock(path.split('/').pop() || path, draftRef.current) : ''), path)
 
   useTableReadAgainBlock(path, {
     base, unsaved, busy: loading || saving || conflict !== null,
-    clash: (other) => { setConflict(other); setSaveError(other.message) },
+    clash,
     take: (read) => {
       setError(null)
       setDocument(read.document)
@@ -109,7 +92,7 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
 
   /* The same function for the life of the page, always saving what is there now. */
   const saveFirstRef = useRef(async () => true)
-  saveFirstRef.current = async () => !unsaved || writtenRef.current === draft || save()
+  saveFirstRef.current = async () => !isUnsaved() || save()
   const saveFirst = useCallback(() => saveFirstRef.current(), [])
   useOpenFileToSaveBlock(path, saveFirst, isEditing)
 
@@ -133,8 +116,7 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
     setDocument(latest)
     setDraft(latest)
     setBase({ mtime: conflict.currentMtime, hash: conflict.currentHash })
-    setSaveError(null)
-    setConflict(null)
+    forgetOutcome()
     setIsEditing(true)
   }
 

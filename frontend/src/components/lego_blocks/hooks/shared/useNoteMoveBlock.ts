@@ -11,11 +11,13 @@ import type { NoteJournalsBlock } from '@/components/lego_blocks/hooks/shared/us
 import type { NoteNoticesBlock } from '@/components/lego_blocks/hooks/shared/useNoteNoticesBlock'
 import type { NoteSavingBlock, NoteToSaveBlock } from '@/components/lego_blocks/hooks/shared/useNoteSavingBlock'
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
+import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
 import { ensureMarkdownFilenameBlock, rebaseBufferOntoWriteBlock, type NoteKindBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { normalizeSegmentsBlock } from '@/services/lego_blocks/units/noteDestinationsBlock'
 import { onFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
-import { canChangeVaultPathsOrch, renameVaultPathOrch } from '@/services/orchestrators/fileSystemOrch'
+import { canChangeVaultPathsOrch, moveVaultPathOrch, renameVaultPathOrch } from '@/services/orchestrators/fileSystemOrch'
 import { moveNoteOrch } from '@/services/orchestrators/moveNoteOrch'
 
 export function useNoteMoveBlock({ note, text, file, journals, saving, destination, setBase, setFilename, notices }: {
@@ -33,6 +35,22 @@ export function useNoteMoveBlock({ note, text, file, journals, saving, destinati
   const { contentRef, savedRef } = text
   const { setError, setMessage } = notices
 
+  /** The file itself goes to the folder, when it is this page's own: with it go the words typed in another page that
+   *  has it open, that page, and the links to it. A day's note that was there before stays, and what was added goes
+   *  as a new one. Null: not done this way. */
+  const moveFile = async (folder: string, filename: string): Promise<string | null> => {
+    const isOwn = file.createdHereRef.current || !file.foundRef.current.trim()
+    if (!isOwn || !canChangeVaultPathsOrch() || !(await saving.saveFirst())) return null
+    const { path, version } = file.knownRef.current ?? {}
+    if (!path || !version) return null
+    const chosen = await findFreeNoteFilenameBlock(folder, filename)
+    if (!chosen) throw new Error(`Could not find a free file name in ${folder}.`)
+    await getVaultFS().mkdir(folder)
+    const moved = await moveVaultPathOrch(path, folder, chosen)
+    await saving.readAgain()
+    return moved
+  }
+
   const [moving, setMoving] = useState(false)
   const moveNote = async (base: string[], byHand: boolean, kind: Exclude<NoteKindBlock, 'todo'>, filename = note.filename) => {
     if (moving) return
@@ -41,7 +59,11 @@ export function useNoteMoveBlock({ note, text, file, journals, saving, destinati
     setMessage(null)
     try {
       const folder = byHand ? base : destination.under(base)
-      await saving.alone(async () => {
+      const movedTo = await moveFile(folder.join('/'), filename)
+      if (movedTo) {
+        setBase(base, byHand)
+        setMessage(`Moved to ${movedTo}.`)
+      } else await saving.alone(async () => {
         const content = contentRef.current
         const moved = await moveNoteOrch({
           content,

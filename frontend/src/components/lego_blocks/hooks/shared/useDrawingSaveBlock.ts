@@ -10,16 +10,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useAnnotationRecoveryBlock } from '@/components/lego_blocks/hooks/shared/useAnnotationRecoveryBlock'
 import { useDrawingCrashMarkerBlock } from '@/components/lego_blocks/hooks/shared/useDrawingCrashMarkerBlock'
+import { useDrawingShrinkGuardBlock } from '@/components/lego_blocks/hooks/shared/useDrawingShrinkGuardBlock'
 import { useExcalidrawDraftJournalBlock } from '@/components/lego_blocks/hooks/shared/useExcalidrawDraftJournalBlock'
+import { useFilePlaceBlock } from '@/components/lego_blocks/hooks/shared/useFilePlaceBlock'
 import type { OpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileBlock'
 import { useSaveByItselfBlock } from '@/components/lego_blocks/hooks/shared/useSaveByItselfBlock'
 import { yieldToNextFrame } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import type { ExcalidrawCanvasApiBlock } from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
-import {
-  excalidrawSaveGuardBlock,
-  excalidrawTextCharsBlock,
-  type ExcalidrawSaveTriggerBlock,
-} from '@/services/lego_blocks/units/excalidrawSaveGuardBlock'
+import type { ExcalidrawSaveTriggerBlock } from '@/services/lego_blocks/units/excalidrawSaveGuardBlock'
 import {
   excalidrawSceneMarkBlock,
   type ExcalidrawElementLikeBlock,
@@ -46,6 +44,7 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
     content, setContent, setDraft, baseMtime, setBaseMtime, setBaseCtime, baseHash, setBaseHash, setSizeBytes,
     loading, error, saving, setSaving, setSaveError, conflict, setConflict, setLastSavedAt,
   } = file
+  const place = useFilePlaceBlock(path)
   const sceneRef = useRef<ParsedExcalidrawScene | null>(null)
   const apiRef = useRef<ExcalidrawCanvasApiBlock | null>(null)
   const ignoreInitialChangeRef = useRef(true)
@@ -61,19 +60,7 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
   /** The last save threw. */
   const failedRef = useRef(false)
   const saveRef = useRef<(trigger?: ExcalidrawSaveTriggerBlock) => Promise<void>>(async () => {})
-  /** Elements in the drawing as it stands on disk, for the shrink guard.
-   *
-   *  `null` means "not counted yet"; the save path fills it lazily and then
-   *  carries it forward from its own writes, so a document is parsed for this
-   *  at most once per open. Reset when the document changes.
-   *
-   *  Staleness after an *external* edit is deliberate and harmless: a stale
-   *  count only makes the guard more or less strict, and a genuine external
-   *  edit is caught by the mtime/hash conflict check regardless. */
-  const baselineCountRef = useRef<number | null>(null)
-  /** Text characters in the drawing as it stands on disk. Counted alongside the
-   *  element count and carried forward the same way. */
-  const baselineTextCharsRef = useRef<number | null>(null)
+  const judgeShrinking = useDrawingShrinkGuardBlock(path)
 
   // Annotations are never only in the canvas. See docs/contracts/DURABILITY.md.
   // Independent of auto-save, which decides when the *file*
@@ -103,12 +90,6 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
     // this never runs mid-stroke.
     journal.noteSceneChanged()
   }, [journal, isIosSurface])
-
-  // A different document means a different baseline.
-  useEffect(() => {
-    baselineCountRef.current = null
-    baselineTextCharsRef.current = null
-  }, [path])
 
   const recovery = useAnnotationRecoveryBlock({
     path, isExcalidrawDoc, apiRef,
@@ -153,34 +134,7 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
       if (!sceneForSave) return
       const savedMark = excalidrawSceneMarkBlock(sceneForSave.elements)
 
-      // Refuse to write a drawing that lost most of itself. The elements above
-      // can come from `api.getSceneElementsBlock()`, and `api_attached` is
-      // exactly the stage the app has been observed dying at on iPad — API
-      // attached, scene not necessarily populated. See
-      // docs/contracts/DURABILITY.md.
-      //
-      // Counted once per document open, then carried forward from our own
-      // writes. Re-parsing here would put a multi-megabyte `JSON.parse` on
-      // every auto-save — 4.59M characters for the drawing this guard was
-      // written for — on the device that is already running out of memory.
-      if (baselineCountRef.current === null) {
-        const parsed = parseExcalidrawSceneRawBlock(content)
-        baselineCountRef.current = parsed?.elements.length ?? 0
-        baselineTextCharsRef.current = excalidrawTextCharsBlock(
-          (parsed?.elements ?? []) as ReadonlyArray<{ type?: unknown; text?: unknown }>,
-        )
-      }
-      const baselineElementCount = baselineCountRef.current
-      const nextTextChars = excalidrawTextCharsBlock(
-        sceneForSave.elements as ReadonlyArray<{ type?: unknown; text?: unknown }>,
-      )
-      const verdict = excalidrawSaveGuardBlock({
-        baselineElementCount,
-        nextElementCount: sceneForSave.elements.length,
-        baselineTextChars: baselineTextCharsRef.current ?? undefined,
-        nextTextChars,
-        trigger,
-      })
+      const { verdict, landed } = judgeShrinking(content, sceneForSave.elements, trigger)
       if (!verdict.allow) {
         setSaveError(verdict.reason)
         if (trigger === 'auto') setAutoSaveBlocked(true)
@@ -201,14 +155,13 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
       }
 
       const result = await saveMarkdownDocument({
-        path,
+        path: place.current,
         content: contentToSave,
         baseMtime,
         baseHash,
         baseContent: content,
       })
-      baselineCountRef.current = sceneForSave.elements.length
-      baselineTextCharsRef.current = nextTextChars
+      landed()
       // A stroke drawn while the write ran is not in the file yet: it stays
       // unsaved and journalled, and the next auto-save takes it.
       const drawnSince = () => {
@@ -217,7 +170,7 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
       }
       // The write landed, so the journalled delta is accounted for.
       if (!drawnSince()) journal.resolve()
-      const reloaded = await readMarkdownDocument(path, { includeHash: false })
+      const reloaded = await readMarkdownDocument(place.current, { includeHash: false })
       setContent(reloaded.content)
       setDraft('')
       setBaseMtime(reloaded.mtime)

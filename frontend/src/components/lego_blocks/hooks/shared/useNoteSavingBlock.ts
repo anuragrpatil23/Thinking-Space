@@ -193,7 +193,7 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
       setSaving(false)
     }
   }
-  const { save, saveRef, saveFirst, alone } = useNoteWritesBlock({ text, file, isTodo, saveNow })
+  const writes = useNoteWritesBlock({ text, file, isTodo, saveNow })
 
   /** ⌘S: now, instead of when typing rests. Silent when there is nothing to do:
    *  a reflex that raises an error teaches people to stop pressing it. */
@@ -207,17 +207,13 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
       canSave,
       todoItemCount,
       lastTodoSubmit: journals.addedTasksRef.current,
-    })) await saveRef.current()
+    })) await writes.saveRef.current()
   }
 
-  useNoteSaveTimesBlock({ text, isTodo, isDirty, canSave, failures, saveRef })
+  useNoteSaveTimesBlock({ text, isTodo, isDirty, canSave, failures, saveRef: writes.saveRef })
 
   return {
-    save,
-    /** The save of the latest render, for what runs later than its own. */
-    saveRef,
-    saveFirst,
-    alone,
+    ...writes,
     requestSave,
     saving,
     canSave,

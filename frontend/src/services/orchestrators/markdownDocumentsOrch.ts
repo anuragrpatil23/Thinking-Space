@@ -4,6 +4,7 @@ import {
   writeRevisionSnapshotBlock,
 } from '@/services/lego_blocks/integrations/revisionHistoryBlock'
 import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
+import { tellFileSavedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { contentHashBlock } from '@/services/lego_blocks/units/contentHashBlock'
 import { splitFrontmatterDocumentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
@@ -242,6 +243,7 @@ export async function saveMarkdownDocument(params: {
     size: savedStat.size,
     hash: savedHash,
   })
+  tellFileSavedBlock(params.path)
   return {
     output_path: params.path,
     revision_path: revisionPath,
