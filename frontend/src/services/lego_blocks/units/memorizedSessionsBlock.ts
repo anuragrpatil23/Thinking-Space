@@ -1,4 +1,5 @@
-import { parseNote, stringifyNote } from '@/services/lego_blocks/units/yamlNoteBlock'
+import { rewriteNoteBlock } from '@/services/lego_blocks/units/noteRewriteBlock'
+import { parseNote } from '@/services/lego_blocks/units/yamlNoteBlock'
 
 export function todayIsoDate(now: Date = new Date()): string {
   const y = now.getFullYear()
@@ -72,7 +73,7 @@ export function appendMemorizedSession(
       ended_at: endedAt.toISOString(),
     },
   ]
-  return stringifyNote(note)
+  return rewriteNoteBlock(content, note)
 }
 
 /**

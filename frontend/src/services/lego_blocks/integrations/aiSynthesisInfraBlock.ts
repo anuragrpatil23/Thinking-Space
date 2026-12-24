@@ -9,6 +9,10 @@ import {
   patchFrontmatterValuesBlock,
   stringifyMarkdownFrontmatterBlock,
 } from '@/services/lego_blocks/units/markdownFrontmatterBlock'
+import { frontmatterBlockToYamlText, yamlTextToFrontmatterBlock } from '@/services/lego_blocks/units/frontmatterTextBlock'
+import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
+import { splitNoteContentExactBlock } from '@/services/lego_blocks/units/noteComposerBlock'
+import { changedPropertiesTextBlock } from '@/services/lego_blocks/units/noteRewriteBlock'
 import {
   mergeWikiLinksIntoFrontmatterBlock,
   normalizeFrontmatterArrayLikeFieldsBlock,
@@ -179,12 +183,16 @@ export async function patchNoteFrontmatterBlock(
   let normalizedFrontmatter: Record<string, unknown> = {}
   await changeFileBlock(path, (text) => {
     if (text === null) throw new Error(`Note not found: ${path}`)
-    const { frontmatter, body } = parseMarkdownFrontmatterBlock(text)
+    const { frontmatter, body, hasFrontmatter } = parseMarkdownFrontmatterBlock(text)
     normalizedFrontmatter = normalizeAiSynthesisFrontmatterBlock(patchFrontmatterValuesBlock(frontmatter, {
       set: input.set,
       appendUnique: input.append_unique,
     }))
-    return stringifyMarkdownFrontmatterBlock({ frontmatter: normalizedFrontmatter, body })
+    const { frontmatter: block, body: rest } = splitNoteContentExactBlock(editorLineEndingsBlock(text))
+    const kept = hasFrontmatter ? changedPropertiesTextBlock(frontmatterBlockToYamlText(block), frontmatter, normalizedFrontmatter) : null
+    return kept === null
+      ? stringifyMarkdownFrontmatterBlock({ frontmatter: normalizedFrontmatter, body })
+      : restoreLineEndingsBlock(text, `${yamlTextToFrontmatterBlock(kept)}${rest}`)
   }, fs)
 
   return {

@@ -3,6 +3,7 @@
 
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { rewriteNoteBlock } from '@/services/lego_blocks/units/noteRewriteBlock'
 import { createNote, generateKey, parseNote, stringifyNote, NODE_TYPE_LEVEL } from '@/services/lego_blocks/units/yamlNoteBlock'
 
 const CHECKBOX_RE = /^- \[([ xX])\] (.+)$/
@@ -105,7 +106,7 @@ export async function createTodo(
       let body = note.body
       if (body && !body.endsWith('\n')) body += '\n'
       note.body = body + newLines.join('\n') + '\n'
-      content = stringifyNote(note)
+      content = rewriteNoteBlock(existing, note)
     } else {
       let legacyBody = existing
       if (legacyBody && !legacyBody.endsWith('\n')) legacyBody += '\n'
