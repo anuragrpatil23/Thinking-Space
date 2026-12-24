@@ -45,7 +45,10 @@ Part of the [key blocks reference](README.md). **Open when:** touching highlight
     so nothing is added to React's DOM and nothing is written into the note.
     A feed article opens in the same viewer, so it is covered by the same
     block; its source kind is `rss`. Not yet done: Pencil ink on reflowing text.
-  - **EPUB** (`useEpubReadingMarksBlock`, used by `EpubDocumentBlock`): a mark's
+  - **EPUB** (`useEpubReadingMarksBlock`, used by `EpubDocumentBlock`; it puts
+    together `useEpubMarkSessionBlock`, the store and Undo,
+    `useEpubMarkDrawingBlock`, what foliate draws, `useEpubSelectionBlock`, the
+    selected words, and `epubPenBlock`, the Pencil): a mark's
     address is a CFI and foliate's overlayer draws it. The hook must be bound
     to the view *before* `view.open()`, or the first section's overlay is
     created unheard and its marks are not drawn until a page turn. Selection is
@@ -55,7 +58,8 @@ Part of the [key blocks reference](README.md). **Open when:** touching highlight
   - **EPUB Pencil (2026-12-16)**: the PDF reader's pen menu
     (`PdfMarkSettingsBlock`, Draw / Highlight / Erase, same stored choice) is
     in the EPUB toolbar, and the pen is heard inside each section iframe by
-    `useEpubReadingMarksBlock`. Stylus touches are cancelled at `touchstart`
+    `epubPenBlock`, which stores through `epubMarkWriterBlock`; a tap and the
+    eraser find their mark in `epubMarkHitBlock`. Stylus touches are cancelled at `touchstart`
     with `stopImmediatePropagation` so neither the page-turn swipe nor foliate
     sees them. Characters are found with `caretRangeFromPoint`, not by
     measuring runs (a book paragraph is one text node over many lines and

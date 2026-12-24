@@ -45,11 +45,8 @@ import ReaderBackChipBlock from '@/components/lego_blocks/units/ReaderBackChipBl
 import { readerProblemTextBlock } from '@/services/lego_blocks/units/readerProblemTextBlock'
 import { epubKeyTurnBlock } from '@/services/lego_blocks/units/epubReaderBlock'
 import { readEpubDocumentOrch } from '@/services/orchestrators/epubDocumentsOrch'
-import {
-  useEpubReadingMarksBlock,
-  type EpubMarkViewBlock,
-  type EpubOverlayerBlock,
-} from '@/components/lego_blocks/hooks/shared/useEpubReadingMarksBlock'
+import { useEpubReadingMarksBlock } from '@/components/lego_blocks/hooks/shared/useEpubReadingMarksBlock'
+import type { EpubMarkViewBlock, EpubOverlayerBlock } from '@/components/lego_blocks/units/epubMarkDrawingBlock'
 import { takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
 import { openExternalUrlOrch } from '@/services/orchestrators/fileSystemOrch'
 import { splitChapterTitleBlock } from '@/services/lego_blocks/units/chapterTitleBlock'

@@ -1,0 +1,155 @@
+// @vitest-environment jsdom
+import { act, cleanup, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ReadingMarksSessionOrch } from '@/services/orchestrators/readingMarksOrch'
+import { createMadeUpEpubView, createMadeUpMarkSession, letterAt, pencil } from './helpers/madeUpEpubView'
+
+const store = vi.hoisted(() => ({ session: null as ReadingMarksSessionOrch | null, next: 0 }))
+vi.mock('@/services/orchestrators/readingMarksOrch', async (original) => ({
+  ...(await original<object>()),
+  openReadingMarksOrch: (source: ReadingMarksSessionOrch['source']) => {
+    store.session = createMadeUpMarkSession(source)
+    return store.session
+  },
+  mintReadingMarkIdOrch: () => `mark-${store.next++}`,
+}))
+
+import { useEpubReadingMarksBlock } from '@/components/lego_blocks/hooks/shared/useEpubReadingMarksBlock'
+import { DEFAULT_PDF_MARK_STYLE_BLOCK, type PdfMarkStyleBlock } from '@/services/lego_blocks/units/pdfMarkStyleBlock'
+
+const TEXT = ['The quick brown fox jumps over the lazy dog', 'A second paragraph with other words in it']
+let penStyle: PdfMarkStyleBlock
+
+function openBook() {
+  const book = createMadeUpEpubView([TEXT])
+  const { result } = renderHook(() => useEpubReadingMarksBlock({
+    path: 'books/a.epub', enabled: true, getPlace: () => ({ fraction: 0.25, chapter: 'One' }), getPenStyle: () => penStyle,
+  }))
+  let unbind = () => {}
+  let doc!: Document
+  act(() => {
+    unbind = result.current.bindView(book.view, book.overlayer)
+    doc = book.load(0)
+    result.current.openBook('urn:isbn:12345')
+  })
+  const draw = (...points: { x: number; y: number }[]) => act(() => {
+    pencil(doc, 'pointerdown', points[0])
+    for (const point of points.slice(1)) pencil(doc, 'pointermove', point)
+    pencil(doc, 'pointerup', points[points.length - 1])
+  })
+  const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
+  const select = (from: number, to: number) => {
+    const text = doc.querySelector('p')!.firstChild!
+    act(() => {
+      if (from === to) doc.getSelection()!.removeAllRanges()
+      else doc.getSelection()!.setBaseAndExtent(text, from, text, to)
+      doc.dispatchEvent(new Event('selectionchange'))
+      vi.advanceTimersByTime(300)
+    })
+  }
+  const tap = (point: { x: number; y: number }) => act(() => {
+    doc.body.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: point.x, clientY: point.y }))
+  })
+  return { book, doc, result, draw, wait, select, tap, unbind: () => act(unbind), live: () => store.session!.getLive() }
+}
+
+/* A stroke in the margin right of paragraph 0, `down` px below its top. */
+const margin = (down: number) => [{ x: 450, y: 100 + down }, { x: 455, y: 112 + down }, { x: 470, y: 104 + down }]
+
+beforeEach(() => {
+  store.next = 0
+  penStyle = { ...DEFAULT_PDF_MARK_STYLE_BLOCK }
+  vi.useFakeTimers({ now: 1_700_000_000_000, toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'Date', 'performance'] })
+})
+afterEach(() => { cleanup(); vi.useRealTimers(); document.body.innerHTML = ''; window.localStorage.clear() })
+
+describe('the Pencil in a book', () => {
+  it('stores ink beside its paragraph, with the paragraph’s words, and draws it', () => {
+    const { live, draw, book } = openBook()
+    draw(...margin(0))
+    expect(live()).toHaveLength(1)
+    expect(live()[0].mark).toMatchObject({ kind: 'ink', loc: { cfi: '0:block:0' }, quote: TEXT[0], where: 'One', pos: 0.25 })
+    expect(book.overlay(0)).toContain('<path')
+  })
+
+  it('makes one mark of strokes near in time and place, and a new one after a pause', () => {
+    const { live, draw, wait } = openBook()
+    draw(...margin(0))
+    wait(1000)
+    draw(...margin(8))
+    expect(live().map(({ mark }) => mark.strokes?.length)).toEqual([2])
+    wait(1600)
+    draw(...margin(8))
+    expect(live().map(({ mark }) => mark.strokes?.length)).toEqual([2, 1])
+  })
+
+  it('rubs out one stroke at a time, and the next stroke begins a new mark', () => {
+    const { live, draw } = openBook()
+    draw(...margin(0))
+    draw(...margin(40))
+    penStyle = { ...penStyle, penTool: 'eraser' }
+    draw(...margin(0).slice(0, 1))
+    expect(live().map(({ mark }) => mark.strokes?.length)).toEqual([1])
+    penStyle = { ...penStyle, penTool: 'pen' }
+    draw(...margin(40))
+    expect(live()).toHaveLength(2)
+  })
+
+  it('highlights whole words, and rubs a highlight out whole', () => {
+    const { live, draw } = openBook()
+    penStyle = { ...penStyle, penTool: 'highlighter' }
+    draw(letterAt(0, 6), letterAt(0, 12))
+    expect(live()[0].mark).toMatchObject({ kind: 'text', quote: 'quick brown', loc: { cfi: '0:text:0:4:0:15' } })
+    penStyle = { ...penStyle, penTool: 'eraser' }
+    draw(letterAt(0, 8))
+    expect(live()).toHaveLength(0)
+  })
+
+  it('stores nothing when the stroke is called off, or after the view has gone', () => {
+    const { live, draw, doc, unbind } = openBook()
+    act(() => {
+      pencil(doc, 'pointerdown', margin(0)[0])
+      pencil(doc, 'pointermove', margin(0)[1])
+      pencil(doc, 'pointercancel', margin(0)[1])
+    })
+    unbind()
+    draw(...margin(0))
+    expect(live()).toHaveLength(0)
+  })
+})
+
+describe('selecting and tapping in a book', () => {
+  it('highlights the selected words, takes the mark back, and says when there is nothing left to undo', () => {
+    const { live, select, result } = openBook()
+    select(4, 9)
+    expect(result.current.selection).toMatchObject({ text: 'quick', cfi: '0:text:0:4:0:9' })
+    /* In this window's coordinates: the frame starts at 200, 50. */
+    expect(result.current.selection!.rect).toMatchObject({ left: 272, top: 150 })
+    act(() => result.current.highlight('green'))
+    expect(live()[0].mark).toMatchObject({ quote: 'quick', color: 'green' })
+    expect(result.current.selection).toBeNull()
+    act(() => { expect(result.current.undoLastMark()).toBe(true) })
+    expect(live()).toHaveLength(0)
+    expect(result.current.canUndo).toBe(false)
+  })
+
+  it('keeps the bar while a touch on it collapses the selection', () => {
+    const { select, result, wait } = openBook()
+    select(4, 9)
+    act(() => result.current.holdSelection())
+    select(0, 0)
+    expect(result.current.selection).not.toBeNull()
+    wait(1000)
+    act(() => result.current.dismiss())
+    expect(result.current.selection).toBeNull()
+  })
+
+  it('opens a note from the note itself, not from the paragraph it was written beside', () => {
+    const { draw, tap, result } = openBook()
+    draw(...margin(0))
+    tap(letterAt(0, 10))
+    expect(result.current.activeMark).toBeNull()
+    tap(margin(0)[1])
+    expect(result.current.activeEntry?.mark.kind).toBe('ink')
+  })
+})
