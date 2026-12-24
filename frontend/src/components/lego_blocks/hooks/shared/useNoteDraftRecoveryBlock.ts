@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { keptTextDraftIdsBlock, settleKeptTextBlock } from '@/services/lego_blocks/integrations/keepTextAsDraftBlock'
+import { keepLeftoverTextsBlock } from '@/services/lego_blocks/integrations/leftoverTextsBlock'
 import {
   isDraftCoveredByDiskBlock,
   sortDraftsByRecencyBlock,
@@ -149,6 +150,9 @@ export function useNoteDraftRecoveryBlock({ own, onlyNote }: {
       if (added.length > 0) setFound(current => ({ drafts: sortDraftsByRecencyBlock([...current.drafts, ...added]), besideFile: new Map([...current.besideFile, ...next.besideFile]) }))
     })().catch(() => { /* cannot be read now: it is offered the next time */ })
   }, [onlyNote])
+  useEffect(() => {
+    if (onlyNote === undefined) void keepLeftoverTextsBlock().then(found => { if (found > 0) addKept() })
+  }, [addKept, onlyNote])
   useRouteActivityListenerBlock((here) => { if (here) { recheck(); addKept() } })
 
   const forgetDraft = useCallback((id: string) => {

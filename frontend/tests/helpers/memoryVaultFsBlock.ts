@@ -1,4 +1,5 @@
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 
 /** A vault held in memory, for tests of code that reads and writes through `getVaultFS()`. */
 export function createMemoryVaultFsBlock(initial: Record<string, string> = {}) {
@@ -17,7 +18,9 @@ export function createMemoryVaultFsBlock(initial: Record<string, string> = {}) {
       const bytes = binary.get(path)
       return bytes ? new TextDecoder().decode(bytes) : text
     },
-    async write(path, data) {
+    async write(path, data, { expected } = {}) {
+      if (expected === null && files.has(path)) throw new Error(`File already exists: ${path}`)
+      if (typeof expected === 'string' && (!files.has(path) || await fs.read(path) !== expected)) throw new VaultFileChangedError(path, !files.has(path))
       binary.delete(path)
       files.set(path, data)
       clock += 1

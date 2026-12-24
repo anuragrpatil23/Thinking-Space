@@ -77,7 +77,7 @@ function editBlock(change: (content: string | null) => string | null): Promise<v
     const current = await readIfThereBlock(getVaultFS(), path)
     const updated = change(current)
     if (updated === null || updated === current) return
-    await getVaultFS().write(path, updated)
+    await getVaultFS().write(path, updated, { expected: current })
     notes = parseFeedNotesBlock(updated)
     notifyBlock()
   })

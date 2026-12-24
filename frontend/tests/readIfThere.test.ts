@@ -24,16 +24,22 @@ vi.mock('@capacitor/filesystem', () => {
         const inside = (name: string) => (path ? name.startsWith(`${path}/`) : true) && !name.slice(path ? path.length + 1 : 0).includes('/')
         return { files: [...phone.files.keys(), ...phone.folders].filter(inside).map(name => ({ name: name.slice(path ? path.length + 1 : 0) })) }
       },
-      writeFile: async ({ path, data }: { path: string; data: string }) => {
-        const parts = path.split('/'); parts.pop()
-        while (parts.length) { phone.folders.add(parts.join('/')); parts.pop() }
-        phone.files.set(path, data)
-      },
-      rename: async ({ from, to }: { from: string; to: string }) => { phone.files.set(to, phone.files.get(from)!); phone.files.delete(from) },
       deleteFile: async ({ path }: { path: string }) => { phone.files.delete(path) },
     },
   }
 })
+
+// The shell's own writing (VaultFileWrite.swift), which makes the folders too.
+vi.mock('@capacitor/core', async original => ({
+  ...await original<object>(),
+  registerPlugin: () => ({
+    write: async ({ root, path, data }: { root: string; path: string; data: string }) => {
+      const parts = `${root}/${path}`.split('/'); parts.pop()
+      while (parts.length) { phone.folders.add(parts.join('/')); parts.pop() }
+      phone.files.set(`${root}/${path}`, data)
+    },
+  }),
+}))
 
 import { BrowserVaultFS } from '@/services/lego_blocks/integrations/browserVaultFsBlock'
 import { CapacitorVaultFS } from '@/services/lego_blocks/integrations/capacitorVaultFsBlock'

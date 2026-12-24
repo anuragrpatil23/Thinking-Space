@@ -12,70 +12,81 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 
 ## Writing a file
 
-- Write to a dot-prefixed temp in the same directory, `fsync` it, rename it over the target, then `fsync` the directory where that is allowed (`atomicWriteBlock.ts`).
+- Write to a dot-prefixed temp in the same directory, `fsync` it, rename it over the target, then `fsync` the directory if allowed (`atomicWriteBlock.ts`).
 - Every file goes that way, never a rename by hand: `atomicWriteFileSyncBlock` where code cannot wait. A small JSON file is read with `readJsonToChangeSyncBlock` before a change. A new store is one line in `tests/writersCutOff.test.ts`.
 - A log only added to uses `appendLinesSyncBlock`: half a line must not take the next with it.
 - Keep the target's mode; write through symlinks, never replace them.
 - Sweep stale temps per directory, on the first write into it, never at startup; leave a running process's temp.
-- Every backend needs its own answer: Electron, Capacitor, OPFS. On the phone the old file is moved aside, never deleted first.
-- No write before a good read (`readIfThereBlock`): a failed read is not an empty file, null means certainly not there, and with the vault gone it throws.
+- Every backend needs its own answer. On the phone only `VaultFileWrite.swift` writes: the Filesystem plugin's rename deletes the old file first.
+- A change to a text that was read is written with `expected`, that whole text (never a date): another on disk refuses it.
+- No write before a good read (`readIfThereBlock`): a failed read is not an empty file, null means certainly not there; with the vault gone it throws.
 - A name for a new, renamed or moved file is free only when `isCertainlyMissingBlock` says so; `create` refuses otherwise.
 - Writing a file others write too: apply this window's changes to the file as it is now. A tab's files are held while they are changed, and read once more before the write (`tabWritesBlock.ts`).
-- One writer per note, one write at a time. After a write, compare what is there with what was written.
+- One writer per note, one write at a time. After it, compare the file with what was meant.
 - What this version does not understand in a file stays in it (`writeKeepingUnknownBlock`).
-- Never write a file anew from a model that holds less than the file does: change the original, only where a person changed something, and say before saving what cannot be kept.
+- Never write a file anew from a model that holds less than it: change the original, only where a person did, and say before saving what cannot be kept.
 
 ## Saving what is typed
 
 - Auto-save controls publication, the journal controls durability: nothing in the journal path is gated on `autoSaveEnabled`.
 - Auto-save is the only mode; ⌘S saves sooner. One shared `SaveStatusBlock`, not clickable, names the location.
-- Done saves and returns to reading. ✕ always closes: it saves first, and refuses to close if the save fails; so does a table's.
+- Done saves and returns to reading. ✕ always closes: it saves first, and stays if the save fails; so does a table's.
 - Leave an editor through `saveAll`, with a draft until the file has the text. Ending an edit never writes.
 - Two journal tiers: hot in `localStorage` (about 250 ms, synchronous), durable in the vault's `.thinking-space/drafts/` (about 2 s idle or every N characters).
 - A durable draft is plain markdown at a predictable path, its header naming target and provenance; never JSON or a blob. Recovery must never depend on the software that crashed.
-- One journal holds one document.
+- A journal holds one document.
 - The journal is driven by changes, never by a periodic timer, and its writes coalesce.
 - Typing never waits for a read: what is typed is joined below the file when it arrives (`typeOntoContentBlock`).
 - Never assign a read-back to the buffer: rebase onto it (`rebaseBufferOntoWriteBlock`). Resolve the journal only when the buffer equals the disk.
 - A failed save retries with backoff, 2 s doubling to 30 s; never in To Do mode.
-- Work whose save failed on the way out is kept: a board on the device, text and tables as a draft New Note offers (`keepTextAsDraftBlock`).
+- Offered as a draft (`keepTextAsDraftBlock`): what a failed save on the way out, an ended write or a clash with words typed here would lose. A board is kept on the device.
 
 ## Leaving a document
 
 - Every path that clears or replaces `content` goes through one function: flush both tiers, only then transition. It requires durability, not publication.
-- If the flush or the save fails, the transition is cancelled, not the text.
+- If the flush or save fails, the transition is cancelled, not the text.
 - A toggle must not be destructive: a change of note kind keeps both documents.
 - Flush on unmount, `beforeunload` and `pagehide`.
-- On quit main broadcasts a flush and waits, bounded. A window answers once, when every handler is done, its write landed (`beforeQuitBlock`).
+- On quit main broadcasts a flush and waits, bounded. A window answers once, when every write landed (`beforeQuitBlock`).
 
 ## Drafts
 
-- Restore drops no line of either text: what is typed is saved first, the two are joined, and a step that cannot keep a text calls it off. Before Restore nothing is written.
+- Restore drops no line of either text: what is typed is saved first, then the two are joined; a step that cannot keep a text calls it off. Before Restore nothing is written.
 - A restored draft goes only when a save was read back with its text in it. A restore that is undone keeps its draft.
-- The offer stays until the person chooses. Discard deletes late, with Undo.
+- The offer stays until the person chooses. Discard has an Undo.
 - A drawing's draft never goes into a note; tasks go only to To Do mode.
 
 ## Crashes
 
-- Record intent before file operations. Always write, verify by read-back, then clean up the origin; never delete, then write.
-- A crash during cleanup must never delete: the journal outranks the litter sweep, always.
+- Record intent before file operations. Write, verify by read-back, then clean up the origin; never delete, then write.
+- A crash during cleanup must never delete: the journal outranks the litter sweep.
 
 ## Deleting
 
 - A note is empty only when its body is blank, it holds no canvas block (a damaged one counts), and it has no title, emotions or tags the person set.
-- A file holding nothing but generated frontmatter is litter and is deleted; that is judged from its content, not from memory.
+- A file with nothing but generated frontmatter is litter and is deleted, judged from its content, not from memory.
 - Never delete a file with anything a human put there, hand-written frontmatter too, or one whose path has a journal entry with unsaved text.
-- Empty drafts go at once; others are never aged out silently.
+- Empty drafts go at once; others never age out silently.
 - A board-inbox note is deleted only after a board write containing it succeeds, and only the desktop board takes them in.
-- A file leaves the vault only by the person's hand, to the Trash, through `trashTabFilesOrch`. No other path removes a file, and nothing calls it from a timer, a load or a run.
+- A file leaves the vault only by the person's hand, to the Trash, through `trashTabFilesOrch`. Nothing else removes a file, and never from a timer, a load or a run.
 
 ## Testing
 
-- Crash safety is shown by fault injection: after an abort at any step, note files and journal together hold every character typed.
+- Crash safety is shown by fault injection: after an abort at any step, files and journal together hold every character typed.
 - Also required: the round trip `setEditorBody(editorBody(c)) === c`, the transition matrix, and that typing, deleting and leaving leaves no empty file.
-- The decisions live in `noteComposerBlock`, where they are tested, not inline.
+- The decisions live in `noteComposerBlock`, tested, not inline.
 
 ## Why, and the details
+
+### Writing on the phone
+
+The Filesystem plugin's rename (ion-ios-filesystem 1.1.4) deletes the file that is there and then moves the new one in: an
+app ended in between left no note, and a version iCloud brought in between was lost (found 2026-12-24). `VaultFileWrite.swift`
+makes the text whole beside the file, waits its turn inside NSFileCoordinator, compares what is there with `expected`, and
+renames once. After ten seconds without a turn the save fails in words, and that write never happens later. Changes to one
+file run in the order they were asked for (`inOrderBlock`). A new note whose write was ended stands beside its name;
+`leftoverTextsBlock` offers it with its name and time. Tests: `phoneSaveBesideIcloud.test.ts`, `iosFileWrite.test.ts`
+(`scripts/ios-write/try.sh`, which ends the real Swift code at each step).
 
 ### Typing while a note is read
 

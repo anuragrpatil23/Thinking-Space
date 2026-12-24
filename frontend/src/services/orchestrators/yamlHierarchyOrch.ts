@@ -200,7 +200,7 @@ export async function renameYamlNode(
   note.frontmatter.updated_at = new Date().toISOString()
 
   const written = stringifyNote(note)
-  await vaultFs.write(record.filePath, written)
+  await vaultFs.write(record.filePath, written, { expected: content })
   await syncSingleFile(record.filePath, vaultFs)
 
   const updated = uncachedRecord(record.filePath, written) ?? await getNodeByUuid(uuid)
@@ -285,7 +285,7 @@ export async function updateYamlNode(
   note.frontmatter.updated_at = new Date().toISOString()
 
   const written = stringifyNote(note)
-  await vaultFs.write(record.filePath, written)
+  await vaultFs.write(record.filePath, written, { expected: content })
   await syncSingleFile(record.filePath, vaultFs)
 
   const updated = uncachedRecord(record.filePath, written) ?? await getNodeByUuid(uuid)
@@ -349,7 +349,7 @@ export async function moveYamlNode(
   note.frontmatter.updated_at = new Date().toISOString()
 
   const written = stringifyNote(note)
-  await vaultFs.write(record.filePath, written)
+  await vaultFs.write(record.filePath, written, { expected: content })
   await syncSingleFile(record.filePath, vaultFs)
 
   const updated = uncachedRecord(record.filePath, written) ?? await getNodeByUuid(uuid)
