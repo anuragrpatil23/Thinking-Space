@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNativeMenuOpenBlock } from '@/components/lego_blocks/hooks/shared/useNativeMenuOpenBlock'
 import { usePageTopColorBlock } from '@/components/lego_blocks/hooks/shared/usePageTopColorBlock'
 import { isDarkColorBlock } from '@/services/lego_blocks/units/pageTopColorBlock'
 import { useThemeSurfaceColorBlock } from '@/components/lego_blocks/hooks/shared/useThemeSurfaceColorBlock'
@@ -19,6 +20,7 @@ export function useNativeTopEdgeBlock({ enabled, isNewThoughtRoute, pageBehindBa
   pathname: string
   route: string
 }) {
+  useNativeMenuOpenBlock(enabled)
   // Fullscreen web overlays (Excalidraw focus mode etc.) hold an immersion
   // lease; while one is active the native iOS chrome hides entirely so the
   // overlay owns the screen, mirroring Electron focus mode.

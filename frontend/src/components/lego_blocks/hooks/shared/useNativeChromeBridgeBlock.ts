@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { type AppWorkspaceTabBlockModel } from '@/components/lego_blocks/units/AppTabsBlock'
 import { useNativeTopEdgeBlock } from '@/components/lego_blocks/hooks/shared/useNativeTopEdgeBlock'
-import { useNativeMenuOpenBlock } from '@/components/lego_blocks/hooks/shared/useNativeMenuOpenBlock'
 import { useNativeTopChromeBlock } from '@/components/lego_blocks/hooks/shared/useNativeTopChromeBlock'
 import { useNativePushNavigationBlock } from '@/components/lego_blocks/hooks/shared/useNativePushNavigationBlock'
 import { thinkingSpaceGoogleWorkspaceChromeBlock, type ThinkingSpaceGoogleWorkspaceChromeStateBlock } from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
@@ -241,7 +240,6 @@ export function useNativeChromeBridgeBlock({
     nativeChromeLastScrollTopRef.current = 0
   }, [currentRoute, keyboardVisible, useNativeTopChrome])
   const nativePersonalTabs = useNativePersonalTabsBlock(useNativeTopChrome && !needsVaultSetup)
-  useNativeMenuOpenBlock(useNativeTopChrome && !needsVaultSetup)
   useNativeTopChromeBlock({
     enabled: useNativeTopChrome && !needsVaultSetup,
     visible: !nativeChromeImmersed,

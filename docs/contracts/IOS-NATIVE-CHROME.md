@@ -22,6 +22,7 @@ Each line is a rule, and the design is locked. The whole of each: the bars, the 
 
 - Native owns the left-edge swipe; the web's handler stands down.
 - The rail's own rows are native (`RailState.defaultTabs`); a person's tabs come from the web and are remembered. Do not add one to the list.
+- On the iPhone an open drawer has the screen to itself: no dock over it; a change of page closes it. A touch on the bars closes an open menu of the page and does nothing else (`menuOpen`).
 - The drawer's rail is pinned edge to edge, and nothing opaque lies on it. On the iPad the top bar squeezes beside it.
 - Content bounces, the backdrop stays pinned: do not kill the vertical bounce. A canvas sets `touch-action: none`.
 
