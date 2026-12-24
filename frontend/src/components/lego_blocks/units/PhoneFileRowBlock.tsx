@@ -41,7 +41,7 @@ export function PhoneFileRowBlock({ path, line, where, tokens, onOpen, actions, 
   const isDrawing = ending === 'EXCALIDRAW'
   const says = [line && phoneFileWhenBlock(line.changedAt), (isDrawing ? 'Drawing' : line?.words || ending) || where].filter(Boolean)
   return (
-    <SwipeRowBlock onCard trailing={rename ? [] : actions} onLongPress={rename ? undefined : onHold} className={cn(LINE, 'after:left-4')}>
+    <SwipeRowBlock onCard trailing={rename ? [] : actions} onLongPress={rename ? undefined : onHold} moreLabel={`More for ${shownFileNameBlock(name)}`} className={cn(LINE, 'after:left-4')}>
       {rename ? <div className="flex min-h-[62px] items-center px-4">{rename}</div> : (
         <button ref={rowRef} type="button" data-path={path} onClick={onOpen} className={cn('block min-h-[62px] w-full px-4 py-2.5 text-left', PRESSED)}>
           <span className="flex min-w-0 items-center gap-2">
@@ -49,7 +49,8 @@ export function PhoneFileRowBlock({ path, line, where, tokens, onOpen, actions, 
             <HighlightedNameBlock className="truncate text-section font-semibold text-foreground" text={shownFileNameBlock(name)} tokens={tokens} />
           </span>
           <span className="mt-0.5 line-clamp-1 text-title font-normal text-muted-foreground">
-            {says.map((said, at) => <span key={at} className={cn(at > 0 && 'ml-2')}>{said}</span>)}&nbsp;
+            {/* The space is for VoiceOver, which read the time and the words as one. */}
+            {says.map((said, at) => <span key={at} className={cn(at > 0 && 'ml-1')}>{at > 0 && ' '}{said}</span>)}&nbsp;
           </span>
         </button>
       )}
@@ -71,7 +72,7 @@ export function PhoneFolderRowBlock({ path, depth, count, isOpen, onEnter, onFol
 }) {
   const name = path.slice(path.lastIndexOf('/') + 1)
   return (
-    <SwipeRowBlock onCard trailing={rename ? [] : actions} onLongPress={rename ? undefined : onHold} className={cn(LINE, 'after:left-[3.25rem]')}>
+    <SwipeRowBlock onCard trailing={rename ? [] : actions} onLongPress={rename ? undefined : onHold} moreLabel={`More for ${name}`} className={cn(LINE, 'after:left-[3.25rem]')}>
       <div className="flex min-h-[46px] items-stretch">
         {rename ? <div className="flex min-w-0 flex-1 items-center px-4">{rename}</div> : (
           <button
