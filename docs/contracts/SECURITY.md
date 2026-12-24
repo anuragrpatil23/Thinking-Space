@@ -154,6 +154,7 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 | `electron/src/lego_blocks/nativeAiSessionsIpcBlock.ts` | the Claude Code and Codex transcripts, and the folders they are read from |
 | `electron/src/lego_blocks/profilesIpcBlock.ts` | the workspace profiles: which vault a window gets |
 | `electron/src/lego_blocks/windowsIpcBlock.ts` | a new window, in the profile of the one that asked |
+| `electron/src/lego_blocks/capabilitiesIpcBlock.ts` | the capabilities, run as a child process in a vault the person chose |
 | `electron/src/lego_blocks/vaultPathGuardBlock.ts` | the vault boundary — full-disk access if weakened |
 | `electron/src/lego_blocks/appPageOnlyIpcBlock.ts`, `windowGuardBlock.ts` | which page the bridge answers, what the app's windows may load and open, what a webview is given |
 | `electron/src/lego_blocks/vaultGitBlock.ts`, `openVaultPathBlock.ts` | what a page can make git and the system run |

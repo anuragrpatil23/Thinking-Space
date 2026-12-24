@@ -24,7 +24,6 @@ import * as fs from 'fs';
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 import * as https from 'https';
-import { spawn } from 'child_process';
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'zlib';
 
 import { ElectronCapacitorApp, setupContentSecurityPolicy, setupReloadWatcher, setupWebviewSessionPermissions } from './setup';
@@ -46,7 +45,7 @@ import {
   disconnectClaudeStatusLineForAppBlock,
 } from './lego_blocks/aiPlanUsageBlock';
 import { VAULT_HTML_PAGE_PARTITION_BLOCK, setupVaultHtmlPageSessionBlock } from './lego_blocks/vaultHtmlPageBlock';
-import { authorizeVaultRootBlock, assertAuthorizedVaultRootBlock } from './lego_blocks/vaultPathGuardBlock';
+import { authorizeVaultRootBlock } from './lego_blocks/vaultPathGuardBlock';
 import { listProfilesBlock, resolveProfileVaultRootBlock } from './lego_blocks/profileRegistryBlock';
 import { readPersistedOpensourceAiBaseUrlBlock } from './lego_blocks/opensourceAiBaseUrlPersistenceBlock';
 import { setupRegionFormatBlock } from './lego_blocks/regionFormatPersistenceBlock';
@@ -71,6 +70,7 @@ import { registerSourceIpcBlock } from './lego_blocks/sourceIpcBlock';
 import { registerNativeAiSessionsIpcBlock } from './lego_blocks/nativeAiSessionsIpcBlock';
 import { registerProfilesIpcBlock } from './lego_blocks/profilesIpcBlock';
 import { registerWindowsIpcBlock } from './lego_blocks/windowsIpcBlock';
+import { registerCapabilitiesIpcBlock } from './lego_blocks/capabilitiesIpcBlock';
 import { forgetNativeAiRootsBlock } from './lego_blocks/nativeAiSessionsBlock';
 import { startHeartbeatBlock, stopHeartbeatBlock } from './lego_blocks/heartbeatBlock';
 import { startProblemsBlock } from './lego_blocks/problemsBlock';
@@ -422,105 +422,9 @@ registerSourceIpcBlock(myCapacitorApp);
 // IPC Handlers — Filesystem, Dialog, Git
 // =====================================================================
 
-type CapabilityActorKind = 'human' | 'agent' | 'system';
-
-interface ElectronCapabilityInvokePayload {
-  vaultRoot: string;
-  request: {
-    capability: string;
-    input: Record<string, unknown>;
-    actor?: { kind: CapabilityActorKind; id?: string };
-    requestId?: string;
-    dryRun?: boolean;
-  };
-  apiBaseUrl?: string;
-}
-
 interface HttpsTextResponseBlock {
   status: number;
   body: string;
-}
-
-interface CapabilityRunnerLocation {
-  frontendRoot: string;
-  viteNodeExec: string;
-  runnerScript: string;
-}
-
-function resolveCapabilityRunnerLocation(): CapabilityRunnerLocation {
-  const viteNodeBinary = process.platform === 'win32' ? 'vite-node.cmd' : 'vite-node';
-  const candidates = [
-    path.resolve(__dirname, '../../..'),
-    path.resolve(process.cwd()),
-    path.resolve(process.cwd(), '..'),
-    app.getAppPath(),
-    path.resolve(app.getAppPath(), '..'),
-  ];
-  const uniqueCandidates = [...new Set(candidates)];
-
-  for (const frontendRoot of uniqueCandidates) {
-    const runnerScript = path.join(frontendRoot, 'scripts', 'agent', 'capabilityRunner.ts');
-    const viteNodeExec = path.join(frontendRoot, 'node_modules', '.bin', viteNodeBinary);
-    if (fs.existsSync(runnerScript) && fs.existsSync(viteNodeExec)) {
-      return { frontendRoot, viteNodeExec, runnerScript };
-    }
-  }
-
-  throw new Error(
-    `Capability runner is unavailable: unable to find frontend/scripts/agent/capabilityRunner.ts and vite-node binary in candidates: ${uniqueCandidates.join(', ')}`,
-  );
-}
-
-async function runCapabilityRunnerViaViteNode(
-  command: 'list' | 'invoke',
-  payload?: ElectronCapabilityInvokePayload,
-): Promise<unknown> {
-  const { frontendRoot, viteNodeExec, runnerScript } = resolveCapabilityRunnerLocation();
-  const stdin = payload == null ? '' : JSON.stringify(payload);
-
-  const result = await new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve, reject) => {
-    const proc = spawn(
-      viteNodeExec,
-      [runnerScript, '--json', command],
-      {
-        cwd: frontendRoot,
-        env: { ...process.env, LTM_CAPABILITY_RUNNER_CLI: '1' },
-      },
-    );
-
-    let stdout = '';
-    let stderr = '';
-    proc.stdout.on('data', (chunk) => {
-      stdout += chunk.toString();
-    });
-    proc.stderr.on('data', (chunk) => {
-      stderr += chunk.toString();
-    });
-    proc.on('error', reject);
-    proc.on('close', (code) => resolve({ code, stdout, stderr }));
-
-    if (stdin) {
-      proc.stdin.write(stdin);
-    }
-    proc.stdin.end();
-  });
-
-  if (result.code !== 0) {
-    const reason = result.stderr.trim() || 'unknown error';
-    throw new Error(`Capability runner failed (command=${command}): ${reason}`);
-  }
-
-  const raw = result.stdout.trim();
-  if (!raw) {
-    throw new Error('Capability runner returned an empty response.');
-  }
-
-  try {
-    return JSON.parse(raw);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Capability runner returned invalid JSON: ${message}`);
-  }
 }
 
 const GOOGLE_REQUEST_MAX_REDIRECTS_BLOCK = 10;
@@ -617,26 +521,7 @@ function requestGoogleTextOverHttpsBlock(
   });
 }
 
-// -- Capability adapter list --
-ipcMain.handle('capabilities:list', async () => {
-  return runCapabilityRunnerViaViteNode('list');
-});
-
-// -- Capability adapter invoke --
-ipcMain.handle('capabilities:invoke', async (_event, payload: ElectronCapabilityInvokePayload) => {
-  if (!payload || typeof payload !== 'object') {
-    throw new Error('Capability invoke payload must be an object.');
-  }
-  if (!payload.vaultRoot || typeof payload.vaultRoot !== 'string') {
-    throw new Error('Capability invoke payload requires a string "vaultRoot".');
-  }
-  if (!payload.request || typeof payload.request !== 'object') {
-    throw new Error('Capability invoke payload requires a "request" object.');
-  }
-  // The capability runner reads and writes under this root: it must be a vault the user chose.
-  assertAuthorizedVaultRootBlock(payload.vaultRoot);
-  return runCapabilityRunnerViaViteNode('invoke', payload);
-});
+registerCapabilitiesIpcBlock();
 
 registerLinkedFoldersIpcBlock(myCapacitorApp);
 // -- Settings changed by an agent on this Mac (`thinkspc settings`), handed to the page (settingsQueueIpcBlock.ts) --
