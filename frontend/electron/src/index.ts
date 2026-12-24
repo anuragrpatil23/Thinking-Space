@@ -40,12 +40,6 @@ import { authorizeVaultRootBlock } from './lego_blocks/vaultPathGuardBlock';
 import { listProfilesBlock, resolveProfileVaultRootBlock } from './lego_blocks/profileRegistryBlock';
 import { readPersistedOpensourceAiBaseUrlBlock } from './lego_blocks/opensourceAiBaseUrlPersistenceBlock';
 import { setupRegionFormatBlock } from './lego_blocks/regionFormatPersistenceBlock';
-import {
-  invokeClaudeCliChatBlock,
-  cancelClaudeCliRequestBlock,
-  probeClaudeCliBlock,
-  type ClaudeCliChatRequestBlock,
-} from './lego_blocks/claudeCliBlock';
 import { stopAllVaultWatcherBlocks } from './lego_blocks/vaultWatcherBlock';
 import { readSourceConfigBlock } from './lego_blocks/sourceConfigBlock';
 import { startViteServerBlock, stopViteServerBlock } from './lego_blocks/viteServerBlock';
@@ -64,6 +58,7 @@ import { registerWindowsIpcBlock } from './lego_blocks/windowsIpcBlock';
 import { registerCapabilitiesIpcBlock } from './lego_blocks/capabilitiesIpcBlock';
 import { registerNetworkIpcBlock } from './lego_blocks/networkIpcBlock';
 import { registerAiPlanUsageIpcBlock } from './lego_blocks/aiPlanUsageIpcBlock';
+import { registerIntelligenceIpcBlock } from './lego_blocks/intelligenceIpcBlock';
 import { forgetNativeAiRootsBlock } from './lego_blocks/nativeAiSessionsBlock';
 import { startHeartbeatBlock, stopHeartbeatBlock } from './lego_blocks/heartbeatBlock';
 import { startProblemsBlock } from './lego_blocks/problemsBlock';
@@ -408,26 +403,7 @@ ipcMain.on('app:version:getSync', (event) => {
 // -- Vault write prefs (gate what the app may write into a vault) --
 registerVaultWritePrefsIpcBlock();
 
-// -- Claude CLI intelligence provider — shells out to `claude -p` so Pro-plan
-//    users don't get billed on the API on top of their subscription. Payload
-//    is a normalized chat request; response is buffered stdout. Requests are
-//    keyed by `requestId` for cancellation from the renderer. --
-ipcMain.handle('claudeCli:chat', async (_event, requestId: string, request: ClaudeCliChatRequestBlock) => {
-  if (typeof requestId !== 'string' || !requestId) {
-    throw new Error('claudeCli:chat requires a requestId.');
-  }
-  if (!request || typeof request !== 'object') {
-    throw new Error('claudeCli:chat requires a request payload.');
-  }
-  return invokeClaudeCliChatBlock(requestId, request);
-});
-ipcMain.handle('claudeCli:cancel', async (_event, requestId: string) => {
-  if (typeof requestId !== 'string' || !requestId) return;
-  cancelClaudeCliRequestBlock(requestId);
-});
-ipcMain.handle('claudeCli:probe', async () => {
-  return probeClaudeCliBlock();
-});
+registerIntelligenceIpcBlock();
 
 registerVaultFilesIpcBlock(myCapacitorApp);
 
@@ -481,48 +457,3 @@ registerExternalFilesIpcBlock(myCapacitorApp);
 registerNativeAiSessionsIpcBlock(myCapacitorApp);
 
 registerAiKeysIpcBlock((sender) => myCapacitorApp.getProfileIdForWebContents(sender));
-
-// =====================================================================
-// IPC Handlers — Intelligence subsystem sidecar cache
-// =====================================================================
-
-import {
-  clearIntelligenceCacheBlock,
-  readIntelligenceCacheBlock,
-  writeIntelligenceCacheBlock,
-  type IntelligenceCacheRecord,
-} from './lego_blocks/intelligenceCacheStoreBlock';
-
-ipcMain.handle('intelligence-cache:get', async (_event, taskId: string, cacheKey: string) => {
-  if (typeof taskId !== 'string' || !taskId.trim()) return null;
-  if (typeof cacheKey !== 'string' || !cacheKey.trim()) return null;
-  return readIntelligenceCacheBlock(taskId.trim(), cacheKey.trim());
-});
-
-ipcMain.handle('intelligence-cache:set', async (_event, record: IntelligenceCacheRecord) => {
-  if (
-    !record ||
-    typeof record.taskId !== 'string' ||
-    typeof record.cacheKey !== 'string' ||
-    typeof record.valueJson !== 'string' ||
-    typeof record.providerId !== 'string' ||
-    typeof record.model !== 'string'
-  ) {
-    return { ok: false, error: 'invalid record' };
-  }
-  try {
-    await writeIntelligenceCacheBlock(record);
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) };
-  }
-});
-
-ipcMain.handle('intelligence-cache:clear', async (_event, taskId?: string) => {
-  try {
-    await clearIntelligenceCacheBlock(typeof taskId === 'string' && taskId.trim() ? taskId.trim() : undefined);
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) };
-  }
-});
