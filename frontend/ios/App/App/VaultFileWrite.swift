@@ -93,7 +93,7 @@ enum VaultFileWrite {
         return made
     }
 
-    private static func coordinated(_ url: URL, within seconds: Double, _ work: (URL) throws -> Void) throws {
+    static func coordinated(_ url: URL, within seconds: Double, _ work: (URL) throws -> Void) throws {
         let coordinator = NSFileCoordinator()
         let turn = Turn()
         let limit = DispatchWorkItem { if turn.take() { coordinator.cancel() } }

@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 
+import { useJoinVersionsBlock } from '@/components/lego_blocks/hooks/shared/useJoinVersionsBlock'
 import type { OpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
@@ -12,6 +13,11 @@ import {
   MarkdownDocumentConflictError,
   readMarkdownDocument,
 } from '@/services/orchestrators/markdownDocumentsOrch'
+
+const CHANGED_ON_DISK = 'This file changed on disk while you were editing.'
+const changedOnDiskBlock = ({ mtime, hash, content }: { mtime: number; hash: string; content: string }) => (
+  new MarkdownDocumentConflictError(CHANGED_ON_DISK, { currentMtime: mtime, currentHash: hash, currentContent: content })
+)
 
 export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, hasChanges, isExcalidrawDoc, file, onLoad }: {
   path: string
@@ -38,6 +44,8 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
   }
   const latestRef = useRef(latest)
   latestRef.current = latest
+  const pathRef = useRef(path)
+  pathRef.current = path
 
   const loadDocument = useCallback(async (seedDraft = false) => {
     setLoading(true)
@@ -66,10 +74,45 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
     }
   }, [isExcalidrawDoc, path, setContent, setDraft, setBaseMtime, setBaseCtime, setBaseHash, setSizeBytes, setConflict, setError, setLoading, setSaveError])
 
+  /** Unlike a whole new read this swaps the text in place: no loading state, so the reader keeps their place. */
+  const reloadInPlace = useCallback(async () => {
+    const snap = latestRef.current
+    if (snap.loading || snap.saving || snap.autoSaving || snap.hasConflict) return
+    if (snap.isEditing && snap.isExcalidrawDoc) return
+    try {
+      const current = await readMarkdownDocument(path)
+      if (pathRef.current !== path) return
+      if (current.content === snap.content || current.hash === snap.baseHash) return
+      const now = latestRef.current
+      if (now.saving || now.autoSaving) return
+      if (now.isEditing && now.hasChanges) {
+        setConflict(changedOnDiskBlock(current))
+        setSaveError(CHANGED_ON_DISK)
+        return
+      }
+      const previous = now.content
+      setContent(current.content)
+      // Only follow the disk if the editor still holds what we last loaded —
+      // a keystroke that landed during the read wins.
+      if (now.isEditing) setDraft(draft => (draft === previous ? current.content : draft))
+      setBaseMtime(current.mtime)
+      setBaseCtime(current.ctime)
+      setBaseHash(current.hash)
+      setSizeBytes(current.size)
+    } catch {
+      // Gone or unreadable mid-write — the next event (or refresh) retries.
+    }
+  }, [path, setContent, setDraft, setBaseMtime, setBaseCtime, setBaseHash, setSizeBytes, setConflict, setSaveError])
+
+  const joinVersions = useJoinVersionsBlock(path, () => {
+    const snap = latestRef.current
+    return !snap.hasChanges && !snap.saving && !snap.autoSaving && !snap.hasConflict
+  }, reloadInPlace)
+
   useEffect(() => {
     setMode(initialMode)
-    void loadDocument(initialMode === 'edit')
-  }, [initialMode, loadDocument, path, setMode])
+    void loadDocument(initialMode === 'edit').then(joinVersions)
+  }, [initialMode, joinVersions, loadDocument, path, setMode])
 
   useEffect(() => {
     return addGlobalSyncRefreshListenerBlock(() => {
@@ -77,12 +120,12 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
       if (snap.loading || snap.saving || snap.autoSaving || snap.hasConflict) return
 
       if (!snap.isEditing) {
-        void loadDocument(false)
+        void loadDocument(false).then(joinVersions)
         return
       }
 
       if (!snap.hasChanges) {
-        void loadDocument(true)
+        void loadDocument(true).then(joinVersions)
         return
       }
 
@@ -93,21 +136,14 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
         try {
           const current = await readMarkdownDocument(path)
           if (current.content === snap.content || current.hash === snap.baseHash) return
-          setConflict(new MarkdownDocumentConflictError(
-            'This file changed on disk while you were editing.',
-            {
-              currentMtime: current.mtime,
-              currentHash: current.hash,
-              currentContent: current.content,
-            },
-          ))
-          setSaveError('This file changed on disk while you were editing.')
+          setConflict(changedOnDiskBlock(current))
+          setSaveError(CHANGED_ON_DISK)
         } catch {
           // ignore — surface on next save attempt
         }
       })()
     })
-  }, [loadDocument, path, setConflict, setSaveError])
+  }, [joinVersions, loadDocument, path, setConflict, setSaveError])
 
   // An edit made outside the app (an agent, Obsidian, iCloud) shows up without
   // a manual refresh. Unlike the refresh button this swaps content in place —
@@ -119,40 +155,6 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
     let timer: number | null = null
     const samePath = (candidate: string) => candidate.replace(/\\/g, '/').replace(/^\.?\//, '')
     const target = samePath(path)
-    const reloadInPlace = async () => {
-      const snap = latestRef.current
-      if (snap.loading || snap.saving || snap.autoSaving || snap.hasConflict) return
-      if (snap.isEditing && snap.isExcalidrawDoc) return
-      try {
-        const current = await readMarkdownDocument(path)
-        if (current.content === snap.content || current.hash === snap.baseHash) return
-        const now = latestRef.current
-        if (now.saving || now.autoSaving) return
-        if (now.isEditing && now.hasChanges) {
-          setConflict(new MarkdownDocumentConflictError(
-            'This file changed on disk while you were editing.',
-            {
-              currentMtime: current.mtime,
-              currentHash: current.hash,
-              currentContent: current.content,
-            },
-          ))
-          setSaveError('This file changed on disk while you were editing.')
-          return
-        }
-        const previous = now.content
-        setContent(current.content)
-        // Only follow the disk if the editor still holds what we last loaded —
-        // a keystroke that landed during the read wins.
-        if (now.isEditing) setDraft(draft => (draft === previous ? current.content : draft))
-        setBaseMtime(current.mtime)
-        setBaseCtime(current.ctime)
-        setBaseHash(current.hash)
-        setSizeBytes(current.size)
-      } catch {
-        // Gone or unreadable mid-write — the next event (or refresh) retries.
-      }
-    }
     const unsubscribe = subscribeExternalVaultChangesBlock(change => {
       if (change.kind !== 'change' && change.kind !== 'add') return
       if (change.relPath === null || samePath(change.relPath) !== target) return
@@ -167,5 +169,5 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
       unsubscribe()
       if (timer !== null) window.clearTimeout(timer)
     }
-  }, [path, setContent, setDraft, setBaseMtime, setBaseCtime, setBaseHash, setSizeBytes, setConflict, setSaveError])
+  }, [path, reloadInPlace])
 }

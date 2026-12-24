@@ -188,6 +188,21 @@ for size in [2_000, 300_000, 3_000_000] {
     for turn in 0..<30 { let next = now.dropLast(2) + String(format: "%02d", turn); let at = Date(); _ = write(String(next), note, .text(now)); took.append(-at.timeIntervalSinceNow * 1000); now = String(next) }
     check(text(note) == now, "\(size / 1000) kB, thirty times: middle \(String(format: "%.1f", took.sorted()[15])) ms, slowest \(String(format: "%.1f", took.max()!)) ms")
 }
+// Two devices, one note. Versions added by hand stand in for iCloud's: only the system makes a real conflict.
+note = fresh(); put(note, "from the phone\n")
+let mac = root.appendingPathComponent("mac.md"), late = root.appendingPathComponent("late.md"), odd = root.appendingPathComponent("odd.md")
+put(mac, "from the Mac\n"); put(late, "from the iPad\n"); try! Data([0xff, 0xfe, 0x00]).write(to: odd)
+check(VaultVersions.beside(note).isEmpty && VaultVersions.beside(root.appendingPathComponent("none.md")).isEmpty, "a note nobody else changed, and one that is not there: no versions")
+VaultVersions.unsettled = { url in (NSFileVersion.otherVersionsOfItem(at: url) ?? []).filter { !$0.isResolved } }
+_ = try! NSFileVersion.addOfItem(at: note, withContentsOf: mac); _ = try! NSFileVersion.addOfItem(at: note, withContentsOf: odd)
+let beside = VaultVersions.beside(note).map(\.text)
+check(beside == ["from the Mac\n"], "the other version's words, and none for one that is no text")
+check(write("from the Mac\nfrom the phone\n", note, .text("from the phone\n")) == "written" && VaultVersions.beside(note).map(\.text) == beside, "the note is written, and its versions are still there")
+_ = try! NSFileVersion.addOfItem(at: note, withContentsOf: late)
+let left = try! VaultVersions.settle(note, joined: beside, within: 5)
+print("     left to settle:", left, "of", NSFileVersion.otherVersionsOfItem(at: note)?.count ?? -1, "kept by the system")
+check(left == 2 && (NSFileVersion.otherVersionsOfItem(at: note)?.count ?? 0) == 3, "only what was joined is settled, not one that came since, and none is removed")
+try? NSFileVersion.removeOtherVersionsOfItem(at: note)
 try? fm.removeItem(at: root)
 print(wrong == 0 ? "All as it should be." : "\(wrong) wrong")
 exit(wrong == 0 ? 0 : 1)
