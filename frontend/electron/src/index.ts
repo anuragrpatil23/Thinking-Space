@@ -65,7 +65,6 @@ import {
 } from './lego_blocks/aiPlanUsageBlock';
 import { VAULT_HTML_PAGE_PARTITION_BLOCK, setupVaultHtmlPageSessionBlock } from './lego_blocks/vaultHtmlPageBlock';
 import { authorizeVaultRootBlock, assertAuthorizedVaultRootBlock } from './lego_blocks/vaultPathGuardBlock';
-import { atomicWriteFileBlock } from './lego_blocks/atomicWriteBlock';
 import {
   DEFAULT_PROFILE_ID_BLOCK,
   createProfileBlock,
@@ -118,6 +117,7 @@ import { installAtStartBlock } from './lego_blocks/startInstallsBlock';
 import { registerSystemIpcBlock } from './lego_blocks/systemIpcBlock';
 import { registerVaultFilesIpcBlock } from './lego_blocks/vaultFilesIpcBlock';
 import { registerVaultFolderIpcBlock } from './lego_blocks/vaultFolderIpcBlock';
+import { registerExternalFilesIpcBlock } from './lego_blocks/externalFilesIpcBlock';
 import { runScheduleBlock, type ScheduleRunChunkBlock } from './lego_blocks/scheduleRunnerBlock';
 import { listTranscriptsBlock, readTranscriptBlock } from './lego_blocks/transcriptStoreBlock';
 import {
@@ -1313,30 +1313,7 @@ registerPagePrintIpcBlock(assertPublicFetchUrlBlock);
 // resources like the parqet logo CDN that don't send Access-Control headers.
 ipcMain.handle('net:fetchBytes', async (_event, url: unknown, options?: { userAgent?: string }) => netFetchBytesBlock(url, options, { assertPublicFetchUrl: assertPublicFetchUrlBlock }));
 
-// -- External markdown files (macOS `open-file` outside every vault) --
-// Serve only the exact files main granted when macOS handed them over; the
-// renderer can never name a new one. See docs/contracts/SECURITY.md.
-ipcMain.handle('externalFile:read', async (_event, filePath: unknown) => {
-  const full = myCapacitorApp.externalFileGrants.assertGranted(filePath);
-  return fsPromises.readFile(full, 'utf-8');
-});
-
-ipcMain.handle('externalFile:write', async (_event, filePath: unknown, data: string) => {
-  const full = myCapacitorApp.externalFileGrants.assertGranted(filePath);
-  if (typeof data !== 'string') throw new Error('External file content must be text');
-  await atomicWriteFileBlock(full, data);
-});
-
-ipcMain.handle('externalFile:stat', async (_event, filePath: unknown) => {
-  const full = myCapacitorApp.externalFileGrants.assertGranted(filePath);
-  const st = await fsPromises.stat(full);
-  return {
-    size: st.size,
-    mtime: st.mtimeMs / 1000,
-    ctime: st.birthtimeMs / 1000,
-    isDirectory: false,
-  };
-});
+registerExternalFilesIpcBlock(myCapacitorApp);
 
 // -- Native AI session stores (read-only, locked to the configured roots;
 //    defaults: ~/.claude/projects + ~/.codex/sessions) --
