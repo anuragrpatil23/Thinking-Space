@@ -7,7 +7,11 @@ import type { TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLo
 import type { TabUnreadableFileBlock } from '@/services/orchestrators/tabDataOrch'
 import ClawdMomentBlock from '@/components/lego_blocks/units/ClawdMomentBlock'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { errorWordsBlock } from '@/services/lego_blocks/units/errorWordsBlock'
 import { cn } from '@/lib/utils'
+
+/** A system's message in words; anything else as it is. */
+const inWords = (said: ReactNode): ReactNode => (typeof said === 'string' ? errorWordsBlock(said) : said)
 
 // What a page shows when it has nothing to show yet. Every list, table and
 // board has three such moments (still loading, nothing there, something broke)
@@ -85,10 +89,12 @@ export function LoadingStateBlock({ shape = 'rows', rows = shape === 'text' ? 8 
   bare?: boolean
 }) {
   const clawd = (
-    <>
+    <div className="relative flex flex-col items-center">
       <ClawdMomentBlock kind="waiting" />
       {label && <p className="mt-2 text-body text-muted-foreground">{label}</p>}
-    </>
+      {/* Under the rest, not in it: nothing moves when it comes. */}
+      <p className="ltm-waiting-long absolute top-full mt-1 w-max max-w-[30ch] text-label text-muted-foreground">This is taking longer than usual. A disk or iCloud may be slow to answer.</p>
+    </div>
   )
   // Room for Clawd and his words.
   const long = rows >= (shape === 'text' ? 5 : 4)
@@ -148,7 +154,7 @@ export function StateLineBlock({ kind, children, action, inline = false, classNa
     >
       {kind === 'waiting' && <SpinnerBlock />}
       {(kind === 'failed' || kind === 'done') && <LineMarkBlock kind={kind} />}
-      <span className={cn('min-w-0', kind === 'failed' && 'text-foreground')}>{children}</span>
+      <span className={cn('min-w-0', kind === 'failed' && 'text-foreground')}>{kind === 'failed' ? inWords(children) : children}</span>
       {action && (
         <button type="button" onClick={action.onClick} className="ltm-touch-reach shrink-0 rounded-sm font-medium text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {action.label}
@@ -179,7 +185,7 @@ export function ErrorStateBlock({
       <APP_ICONS.error className="h-6 w-6 text-destructive" />
       <div>
         <p className="text-sm font-medium text-foreground">{title}</p>
-        {description && <p className="mx-auto mt-1 max-w-[52ch] text-body leading-relaxed text-muted-foreground">{description}</p>}
+        {description && <p title={typeof description === 'string' && errorWordsBlock(description) !== description ? description : undefined} className="mx-auto mt-1 max-w-[52ch] text-body leading-relaxed text-muted-foreground">{inWords(description)}</p>}
       </div>
       {onRetry && (
         <Button type="button" variant="outline" onClick={onRetry}>
@@ -217,8 +223,8 @@ export function BannerBlock({
     <div role={tone === 'bad' || tone === 'warn' ? 'alert' : 'status'} className={cn('flex items-start gap-3 rounded-panel border px-3.5 py-3', box)}>
       <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', iconClass)} />
       <div className="min-w-0 flex-1 text-body leading-relaxed text-foreground">
-        {title && <p className="font-medium">{title}</p>}
-        {children && <div className={cn(title && 'mt-0.5', 'text-muted-foreground')}>{children}</div>}
+        {title && <p className="font-medium">{inWords(title)}</p>}
+        {children && <div className={cn(title && 'mt-0.5', 'text-muted-foreground')}>{inWords(children)}</div>}
       </div>
       {action && (
         <Button type="button" variant="outline" className="shrink-0" onClick={action.onClick}>
@@ -253,7 +259,7 @@ export function UnreadableFilesBlock({
                 {file.path.split('/').pop()}
               </button>
             ) : <span className="font-medium text-foreground">{file.path.split('/').pop()}</span>}
-            <span className="text-muted-foreground"> · {file.reason}</span>
+            <span className="text-muted-foreground"> · {errorWordsBlock(file.reason)}</span>
           </li>
         ))}
       </ul>

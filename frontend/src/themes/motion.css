@@ -36,6 +36,10 @@
    mentioning, so a quick load never flashes it. The delay is the stylesheet's, no timer. */
 .ltm-waiting { animation: ltm-scrim-in 200ms ease-out 900ms backwards; }
 
+/* After fifteen seconds the wait says that it is long. Hidden, not only see-through, so it is not read out before. */
+@keyframes ltm-waiting-long { from { visibility: hidden; opacity: 0; } }
+.ltm-waiting-long { animation: ltm-waiting-long 200ms ease-out 15s backwards; }
+
 /* What stands in for something loading: a wait too short to see shows nothing at all, but keeps
    its room from the start. With reduced motion it still waits, and then is simply there. */
 .ltm-waiting-soon { animation: ltm-scrim-in 120ms ease-out 200ms backwards; }
@@ -44,8 +48,10 @@
 @keyframes ltm-waiting-gap { from { mask-image: none; } }
 .ltm-waiting-gap {
   mask-image: radial-gradient(ellipse 190px 85px at center, transparent 72%, #000);
-  animation: ltm-scrim-in 120ms ease-out 200ms backwards, ltm-waiting-gap 1ms linear 900ms backwards;
+  animation: ltm-scrim-in 120ms ease-out 200ms backwards, ltm-waiting-gap 1ms linear 900ms backwards, ltm-waiting-gap-long 1ms linear 15s forwards;
 }
+/* Room for the words of a long wait as well. */
+@keyframes ltm-waiting-gap-long { to { mask-image: radial-gradient(ellipse 230px 150px at center, transparent 72%, #000); } }
 
 /* A place kept behind the one in front (KeptLayerBlock) stands still, and goes on where it was. */
 [data-ltm-place-hidden] *, [data-ltm-place-hidden] *::before, [data-ltm-place-hidden] *::after { animation-play-state: paused !important; }
@@ -55,6 +61,6 @@
 [data-canvas-edge][data-active='false'] { animation-play-state: paused !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ltm-waiting, .ltm-waiting-soon, .ltm-waiting-gap { animation-duration: 1ms; }
+  .ltm-waiting, .ltm-waiting-soon, .ltm-waiting-gap, .ltm-waiting-long { animation-duration: 1ms; }
   .ltm-opens, .ltm-opens-side, .ltm-scrim, .ltm-popover:not(.pointer-events-none) { animation: none; }
 }
