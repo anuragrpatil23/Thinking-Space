@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chartCalloutPlacesBlock, chartEdgePlacesBlock, chartNotesShownBlock, chartStripRoomBlock } from '@/services/lego_blocks/units/chartEdgeBlock'
+import { chartCalloutPlacesBlock, chartEdgePlacesBlock, chartNotesShownBlock, chartSpanWordsPlaceBlock, chartStripRoomBlock } from '@/services/lego_blocks/units/chartEdgeBlock'
 
 describe('words around a chart', () => {
   it('keeps the first in its place; the others make way, in the order of their amounts', () => {
@@ -24,5 +24,14 @@ describe('words around a chart', () => {
     expect(chartCalloutPlacesBlock([dot(20, 10)], { ...plot, width: 40 })).toEqual([null])
     // The chart's own line runs where the first choice would be
     expect(chartCalloutPlacesBlock([dot(100, 50)], plot, [{ x: 60, y: 40 }])[0]).toMatchObject({ side: 'right', isFar: false })
+  })
+  it('writes a block\'s words where the line does not run: at its other end, higher, or a name not at all', () => {
+    const [block, words] = [{ left: 0, right: 100 }, { top: 40, width: 30, height: 10 }]
+    const place = (avoid: Array<{ x: number; y: number }>, isTitle: boolean) => { const box = chartSpanWordsPlaceBlock(block, words, avoid, [], { isTitle, top: 0 }); return box && [box.left, box.top] }
+    expect(place([], true)).toEqual([0, 40])
+    expect(place([{ x: 10, y: 45 }], false)).toEqual([70, 40])
+    const both = [{ x: 10, y: 45 }, { x: 80, y: 45 }]
+    expect(place(both, true)).toEqual([0, 28])
+    expect(place(both, false)).toBeNull()
   })
 })

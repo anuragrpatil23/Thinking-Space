@@ -27,6 +27,8 @@ export interface ChartSeriesBlock<T extends object = ChartRowBlock> {
   /** Line thickness; 2 unless it should sit back. */
   width?: number
   opacity?: number
+  /** An edge in the card's colour, for a line that runs over blocks. */
+  halo?: boolean
   /** Small dots on a line: how big, or `false` for none. Left out, a short line has them and a long one does not. */
   dots?: number | false
   /** The mark of a `points` series. */
@@ -120,10 +122,8 @@ export interface ChartSpanBlock {
   label?: string
   /** The colour of those words, on a dark block. */
   words?: ChartColorBlock
-  /** Over it. */
-  title?: string
-  /** Leaves the title out where it is wider than the block. */
-  titleFits?: boolean
+  /** Over it. Several, from the longest: the first that is no wider than the block, or none. */
+  title?: string | string[]
 }
 
 /** A dot with words of its own: an amount, and what it stands for. */

@@ -53,12 +53,12 @@ const along = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]
 
 /**
  * Where the words of each dot stand: at one of its four corners, else further off with a line to it
- * (`isFar`), clear of the chart's own line (`avoid`), the other dots and their words. The first in the
+ * (`isFar`), clear of the chart's own line (`avoid`), what is `written` already, the other dots and their words. The first in the
  * list choose first; one without room has none.
  */
-export function chartCalloutPlacesBlock(dots: ReadonlyArray<{ x: number; y: number; width: number; height: number }>, plot: ChartBoxBlock, avoid: ReadonlyArray<{ x: number; y: number }> = [], gap = 9): Array<(ChartBoxBlock & { side: 'left' | 'right'; isFar: boolean }) | null> {
+export function chartCalloutPlacesBlock(dots: ReadonlyArray<{ x: number; y: number; width: number; height: number }>, plot: ChartBoxBlock, avoid: ReadonlyArray<{ x: number; y: number }> = [], written: readonly ChartBoxBlock[] = [], gap = 9): Array<(ChartBoxBlock & { side: 'left' | 'right'; isFar: boolean }) | null> {
   const others: ChartBoxBlock[] = dots.map(({ x, y }) => ({ left: x - 6, top: y - 6, width: 12, height: 12 }))
-  const words: ChartBoxBlock[] = []
+  const words: ChartBoxBlock[] = [...written]
   return dots.map(({ x, y, width, height }) => {
     const corners = [0, 24, 48, 72].flatMap((off) => {
       const [left, right, above, below, isFar] = [x - gap - width - off * 0.7, x + gap + off * 0.7, y - height - off, y + 2 + off, off > 0]
@@ -77,4 +77,14 @@ export function chartCalloutPlacesBlock(dots: ReadonlyArray<{ x: number; y: numb
     words.push(found)
     return found
   })
+}
+
+/**
+ * Words on or over a block: at its left, else at its right, else (a title) a line or two higher, where the
+ * chart's line does not run through them. With no such place a title keeps its first one, a name goes.
+ */
+export function chartSpanWordsPlaceBlock(block: { left: number; right: number }, words: { top: number; width: number; height: number }, avoid: ReadonlyArray<{ x: number; y: number }>, written: readonly ChartBoxBlock[], { isTitle, top }: { isTitle: boolean; top: number }): ChartBoxBlock | null {
+  const boxes = (isTitle ? [0, 1, 2] : [0]).flatMap(up => [block.left, block.right - words.width].map(left => ({ left, top: words.top - up * (words.height + 2), width: words.width, height: words.height })))
+  const free = boxes.find(box => box.top >= top && avoid.every(point => !holds(box, point.x, point.y)) && written.every(other => !meet(box, other)))
+  return free ?? (isTitle ? boxes[0] : null)
 }

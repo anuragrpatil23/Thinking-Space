@@ -166,7 +166,8 @@ function drawSeries({ item, color }: ShownSeries, chart: SeriesChart): ReactNode
   if (draw === 'area' && item.from) return <Area key={item.key} {...line} dataKey={(row: ChartRowBlock) => (typeof row[item.key] === 'number' && typeof row[item.from!] === 'number' ? [row[item.from!], row[item.key]] : null)} fill={color} fillOpacity={item.opacity ?? 0.13} stroke="none" dot={false} activeDot={false} />
   if (draw === 'area') return <Area key={item.key} {...line} fill={item.fade ? `url(#${gradientId}-${item.key})` : color} fillOpacity={item.solid ? item.opacity ?? 1 : item.fade ? 1 : 0.12} stroke={item.solid ? CARD : color} dot={false} activeDot={activeDot} />
   const dots = item.dots ?? (data.length <= 31 ? 2.5 : false)
-  return <Line key={item.key} {...line} dot={dots === false ? false : item.dots === undefined ? { r: dots, strokeWidth: 0, fill: color } : { r: dots }} activeDot={activeDot} />
+  const drawn = <Line key={item.key} {...line} dot={dots === false ? false : item.dots === undefined ? { r: dots, strokeWidth: 0, fill: color } : { r: dots }} activeDot={activeDot} />
+  return item.halo ? [<Line key={`${item.key}-halo`} {...line} stroke={CARD} strokeWidth={line.strokeWidth + 3} strokeDasharray={undefined} dot={false} activeDot={false} tooltipType="none" />, drawn] : drawn
 }
 
 /** Every point of the chart's lines: what a dot's words must not cover. */
@@ -306,7 +307,7 @@ export default function ChartCanvasBlock({
       {drawXAxis({ xKey, x: strip ? { ...x, labelGap: CHART_STRIP_HEIGHT_BLOCK + 4 } : x, formatX, bare }, look)}
       {drawYAxis({ y, yDomain, formatValue }, anyBars, look)}
       {band && <ReferenceArea y1={band.from} y2={band.to} fill={tint} stroke="none" ifOverflow="extendDomain" label={{ value: band.label, position: 'insideBottomLeft', fontSize: 11, fill: INK }} />}
-      {spans && <ChartSpansBlock spans={spans} isDark={isDark} fontSize={look.tick.fontSize} />}
+      {spans && <ChartSpansBlock spans={spans} isDark={isDark} />}
       {marks.map((mark, index) => drawMark(mark, index, look))}
       <Tooltip
         cursor={allBars ? { fill: faint } : { stroke: INK, strokeWidth: 1, strokeDasharray: '3 3' }}
@@ -322,7 +323,7 @@ export default function ChartCanvasBlock({
       />
       {shown.map(one => drawSeries(one, { kind, data, isDark, gaps, maxBarWidth: bars.maxWidth, gradientId }))}
       {edge && <ChartEdgeWordsBlock items={edge} isNarrow={isNarrow} isDark={isDark} fontSize={look.tick.fontSize} />}
-      {callouts && <ChartCalloutsBlock callouts={callouts} line={linePoints(data, xKey, shown.filter(({ item }) => drawOf(item) === 'line').map(({ item }) => item.key))} isDark={isDark} fontSize={look.tick.fontSize} />}
+      {(callouts || spans) && <ChartCalloutsBlock callouts={callouts ?? []} spans={spans ?? []} line={linePoints(data, xKey, shown.filter(({ item }) => drawOf(item) === 'line').map(({ item }) => item.key))} isDark={isDark} fontSize={look.tick.fontSize} />}
       {strip && <ChartStripMarksBlock strip={strip} isDark={isDark} fontSize={look.tick.fontSize} onHold={setHeld} />}
     </>
   )
