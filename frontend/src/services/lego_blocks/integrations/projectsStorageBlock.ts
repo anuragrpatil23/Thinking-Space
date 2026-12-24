@@ -1,4 +1,4 @@
-import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { getVaultFS, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import {
@@ -130,9 +130,15 @@ function dispatchProjectsChangeBlock(): void {
   }
 }
 
+/** The list as it was last read, for as long as the file cannot be. Only for showing: a change reads the file itself. */
+const lastRead = new WeakMap<VaultFS, ProjectBlock[]>()
+
 export async function readProjectsBlock(): Promise<ProjectBlock[]> {
+  const fs = getVaultFS()
   const state = await readProjectsStateBlock()
-  if (state.status !== 'ok') return []
+  if (state.status === 'unreadable') return lastRead.get(fs) ?? []
+  if (state.status === 'missing') { lastRead.delete(fs); return [] }
+  lastRead.set(fs, state.projects)
   // Here, where every page's projects come from: a colour is the same whichever page read them first.
   setCachedProjectKeysBlock(state.projects.map(project => project.key).filter(Boolean))
   return state.projects
