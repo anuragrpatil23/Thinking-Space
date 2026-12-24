@@ -612,20 +612,21 @@ export async function getNodesByPaths(
 }
 
 /**
- * Update only the filePath of an existing node. Used by hybrid sync when a
- * file has moved (same uuid, different path) so the node keeps its identity
- * — links, comments, history — instead of being deleted and recreated.
+ * Notes that moved outside the app, by their old path: their rows, and the links
+ * from and to them, go to the new path. All in one transaction: a folder can hold
+ * hundreds.
  */
-export async function updateNodeFilePath(
-  uuid: string,
-  newFilePath: string,
-): Promise<boolean> {
+export async function moveNotesInCache(newPathByOld: ReadonlyMap<string, string>): Promise<void> {
+  if (newPathByOld.size === 0) return
   const db = getDb()
-  const existing = await db.nodes.where('uuid').equals(uuid).first()
-  if (!existing?.id) return false
-  if (existing.filePath === newFilePath) return false
-  await db.nodes.update(existing.id, { filePath: newFilePath })
-  return true
+  const oldPaths = [...newPathByOld.keys()]
+  const moved = (path: string) => newPathByOld.get(path) ?? path
+  await db.transaction('rw', db.nodes, db.links, async () => {
+    const nodes = await db.nodes.where('filePath').anyOf(oldPaths).toArray()
+    await db.nodes.bulkPut(nodes.map(node => ({ ...node, filePath: moved(node.filePath) })))
+    const links = await db.links.where('sourceFilePath').anyOf(oldPaths).or('targetFilePath').anyOf(oldPaths).toArray()
+    await db.links.bulkPut(links.map(link => ({ ...link, sourceFilePath: moved(link.sourceFilePath), targetFilePath: moved(link.targetFilePath) })))
+  })
 }
 
 /**
