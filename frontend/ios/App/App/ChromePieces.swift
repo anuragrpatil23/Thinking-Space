@@ -260,6 +260,19 @@ struct SyncCapsuleProgressView: View {
 }
 
 extension View {
+    /// A finger's 44 points around a control drawn smaller. On the button's label; `fingerRoomBack` on the button
+    /// gives the same back outside, so that nothing drawn moves.
+    func fingerRoom(width: CGFloat? = nil, height: CGFloat) -> some View {
+        padding(.horizontal, width.map { max(0, (44 - $0) / 2) } ?? 0)
+            .padding(.vertical, max(0, (44 - height) / 2))
+            .contentShape(Rectangle())
+    }
+
+    func fingerRoomBack(width: CGFloat? = nil, height: CGFloat) -> some View {
+        padding(.horizontal, width.map { -max(0, (44 - $0) / 2) } ?? 0)
+            .padding(.vertical, -max(0, (44 - height) / 2))
+    }
+
     /// The bars keep their size whatever text size is set. Held, a button says its name large in the
     /// middle of the screen instead, as the system's own bars do (only at the accessibility sizes).
     func chromeName(_ name: String, systemImage: String) -> some View {

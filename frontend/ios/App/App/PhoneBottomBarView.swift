@@ -70,9 +70,10 @@ struct PhoneBottomBarView: View {
                 .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(state.drawerProgress > 0.01 ? Color.accentColor : .primary)
                 .frame(width: NativeChromeMetrics.iconButtonSize, height: NativeChromeMetrics.iconButtonSize)
-                .contentShape(Rectangle())
+                .fingerRoom(width: NativeChromeMetrics.iconButtonSize, height: NativeChromeMetrics.iconButtonSize)
         }
         .buttonStyle(.plain)
+        .fingerRoomBack(width: NativeChromeMetrics.iconButtonSize, height: NativeChromeMetrics.iconButtonSize)
         .chromeName(
             state.canGoBack
                 ? "Back"
@@ -98,9 +99,10 @@ struct PhoneBottomBarView: View {
                 .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(.primary)
                 .frame(width: NativeChromeMetrics.iconButtonSize, height: NativeChromeMetrics.iconButtonSize)
-                .contentShape(Rectangle())
+                .fingerRoom(width: NativeChromeMetrics.iconButtonSize, height: NativeChromeMetrics.iconButtonSize)
         }
         .buttonStyle(.plain)
+        .fingerRoomBack(width: NativeChromeMetrics.iconButtonSize, height: NativeChromeMetrics.iconButtonSize)
         .chromeName(state.sidebarToggleLabel, systemImage: "sidebar.left")
         .padding(6)
         .background {
@@ -135,6 +137,7 @@ struct PhoneBottomBarView: View {
     /// instead of cross-fading between two layouts.
     private var morphingBottomPill: some View {
         let collapsed = state.isBottomBarCollapsed
+        let height = collapsed ? NativeChromeMetrics.floatingCollapsedControlHeight : NativeChromeMetrics.floatingControlHeight
         return HStack(spacing: 2) {
             Button(action: {
                 if collapsed {
@@ -182,12 +185,11 @@ struct PhoneBottomBarView: View {
                 }
                 .padding(.horizontal, collapsed ? 13 : 18)
                 .frame(maxWidth: collapsed ? nil : .infinity, alignment: .leading)
-                .frame(height: collapsed
-                    ? NativeChromeMetrics.floatingCollapsedControlHeight
-                    : NativeChromeMetrics.floatingControlHeight)
-                .contentShape(Rectangle())
+                .frame(height: height)
+                .fingerRoom(height: height)
             }
             .buttonStyle(.plain)
+            .fingerRoomBack(height: height)
             .chromeName(collapsed ? "Expand tab controls" : "Tab switcher", systemImage: "square.on.square")
             .accessibilityValue(spokenTabs)
 
@@ -248,9 +250,10 @@ struct PhoneBottomBarView: View {
                 .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(enabled ? .primary : .secondary)
                 .frame(width: NativeChromeMetrics.iconButtonSize, height: NativeChromeMetrics.floatingControlHeight)
-                .contentShape(Rectangle())
+                .fingerRoom(width: NativeChromeMetrics.iconButtonSize, height: NativeChromeMetrics.floatingControlHeight)
         }
         .buttonStyle(.plain)
+        .fingerRoomBack(width: NativeChromeMetrics.iconButtonSize, height: NativeChromeMetrics.floatingControlHeight)
         .disabled(!enabled)
         .chromeName(accessibilityLabel, systemImage: systemName)
     }

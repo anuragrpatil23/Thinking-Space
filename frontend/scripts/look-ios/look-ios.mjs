@@ -51,7 +51,7 @@ function parseArgs(argv) {
   return opts
 }
 
-/** Runs it with everything it says in a file; of a failure only the errors come back. */
+/** Runs it with everything it says in a file; of a failure only the errors come back, also where it is `ok` to go on. */
 function run(name, command, args, { cwd = FRONTEND, env, ok = () => false } = {}) {
   mkdirSync(BUILT, { recursive: true })
   const log = join(BUILT, `${name}.log`)
@@ -61,8 +61,9 @@ function run(name, command, args, { cwd = FRONTEND, env, ok = () => false } = {}
     child.stdout.pipe(file)
     child.stderr.pipe(file)
     child.on('close', (code) => {
-      if (code === 0 || ok()) return done()
+      if (code === 0) return done([])
       const errors = [...new Set(readFileSync(log, 'utf8').split('\n').filter((line) => /error:|error TS|\bError:|XCTAssert|failed -/i.test(line)))].slice(0, 8)
+      if (ok()) return done(errors.length ? errors : [`ended with ${code}`])
       failed(new Error(`${name} failed (${log})\n  ${errors.join('\n  ')}`))
     })
   })
@@ -169,7 +170,7 @@ async function look(opts) {
     const plan = join(out, 'plan.json')
     writeFileSync(plan, JSON.stringify({ bundleId, out, documents, settings, landscape: !!opts.landscape, pages }))
     const list = join(out, 'steps.jsonl')
-    await run('look', 'xcodebuild', ['test-without-building', '-collect-test-diagnostics', 'never', '-xctestrun', testRun, '-destination', `id=${id}`, '-resultBundlePath', join(out, 'result.xcresult')], { env: { TEST_RUNNER_LOOK_PLAN: plan }, ok: () => existsSync(list) })
+    const stopped = await run('look', 'xcodebuild', ['test-without-building', '-collect-test-diagnostics', 'never', '-xctestrun', testRun, '-destination', `id=${id}`, '-resultBundlePath', join(out, 'result.xcresult')], { env: { TEST_RUNNER_LOOK_PLAN: plan }, ok: () => existsSync(list) })
     rmSync(join(out, 'result.xcresult'), { recursive: true, force: true })
     const lines = readFileSync(list, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
     let wrong = 0
@@ -180,8 +181,10 @@ async function look(opts) {
       console.log(`${line.picture}  ${line.route ?? ''}\n    ${said.join('\n    ')}`)
     }
     const made = opts.sheet ? await sheets(out, lines.map((line) => line.picture)) : []
-    console.log(`${lines.length} pictures in ${out}, ${wrong ? `${wrong} with something wrong` : 'nothing wrong measured'}${made.length ? `; sheets: ${made.join(', ')}` : ''}`)
-    if (lines.some((line) => line.failed)) process.exitCode = 1
+    console.log(`${lines.length} pictures in ${out}, ${wrong ? `${wrong} with something wrong` : stopped.length ? 'nothing wrong measured in them' : 'nothing wrong measured'}${made.length ? `; sheets: ${made.join(', ')}` : ''}`)
+    // Not every page was walked, whatever the pictures there are look like.
+    if (stopped.length) console.log(`the walk FAILED, after ${lines.length} pictures of ${pages.reduce((sum, page) => sum + 1 + page.steps.length, 0)} (${join(BUILT, 'look.log')}):\n    ${stopped.join('\n    ')}`)
+    if (stopped.length || lines.some((line) => line.failed)) process.exitCode = 1
   } finally {
     if (!opts.keep) spawnSync('xcrun', ['simctl', 'shutdown', id])
   }

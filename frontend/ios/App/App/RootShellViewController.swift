@@ -121,7 +121,11 @@ final class RootShellViewController: UIViewController {
                 onDrawerToggleTap: { [weak self] in self?.toggleDrawer() },
                 onSidebarToggleTap: { [weak self] in self?.chromePlugin?.emitSidebarToggleTap() },
                 onBackTap: { [weak self] in _ = self?.popNavigation() },
-                onSearchTap: { [weak self] in self?.chromePlugin?.emitSearchTap() },
+                onSearchTap: { [weak self] in
+                    // The drawer lies over what search opens: it goes first.
+                    guard let self, self.isDrawerOpen else { self?.chromePlugin?.emitSearchTap(); return }
+                    self.closeDrawer(animated: true, toPage: true) { [weak self] in self?.chromePlugin?.emitSearchTap() }
+                },
                 onCreateTap: { [weak self] in self?.chromePlugin?.emitCreateTap() },
                 onExpandTap: { [weak self] in self?.chromePlugin?.emitExpandBottomTap() },
                 onTabSwitcherWillPresent: { [weak self] in self?.captureActiveTabSnapshot() },
@@ -653,7 +657,7 @@ final class RootShellViewController: UIViewController {
     }
 
     /// VoiceOver goes back to the button that opened it, or to the page that was chosen in it.
-    private func closeDrawer(animated: Bool, toPage: Bool = false) {
+    private func closeDrawer(animated: Bool, toPage: Bool = false, then: (() -> Void)? = nil) {
         guard shouldUseNativeTopChrome else { return }
         guard isDrawerOpen else { return }
         isDrawerOpen = false
@@ -669,6 +673,7 @@ final class RootShellViewController: UIViewController {
             if !self.isDrawerOpen {
                 UIAccessibility.post(notification: .screenChanged, argument: toPage ? self.mainShellContainerView : self.bottomChromeContainerView)
             }
+            then?()
         }
 
         if animated {
