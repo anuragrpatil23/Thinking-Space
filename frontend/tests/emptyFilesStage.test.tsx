@@ -7,8 +7,11 @@ import EmptyFilesStageBlock from '@/components/lego_blocks/integrations/EmptyFil
 
 const read = vi.hoisted(() => ({ notes: [] as { path: string; title: string; changedAt: number; excerpt: string }[], asked: 0 }))
 vi.mock('@/services/orchestrators/latestNotesOrch', () => ({ readLatestNotesOrch: async () => { read.asked += 1; return read.notes } }))
+const first = vi.hoisted(() => ({ isBefore: false, requested: [] as string[] }))
+vi.mock('@/components/lego_blocks/hooks/shared/useBeforeFirstNoteBlock', () => ({ useBeforeFirstNoteBlock: () => first.isBefore }))
+vi.mock('@/services/lego_blocks/units/appRequestsBlock', async original => ({ ...await original<object>(), requestAppBlock: (what: string) => { first.requested.push(what) } }))
 beforeEach(() => setAppReportBlock({ indexWasRead: true }))
-afterEach(() => { cleanup(); read.notes = []; read.asked = 0 })
+afterEach(() => { cleanup(); read.notes = []; read.asked = 0; first.isBefore = false; first.requested = [] })
 
 it('the iPad opens one of the last notes with one touch', async () => {
   read.notes = [{ path: 'Projects/Garden/beans.md', title: 'beans', changedAt: Date.now(), excerpt: 'Rows by the wall' }]
@@ -44,4 +47,12 @@ it('the Mac keeps its words and reads no notes for it', () => {
   render(<EmptyFilesStageBlock onIos={false} onOpenFile={() => {}} />)
   expect(screen.getByText('Open a file to start')).toBeTruthy()
   expect(read.asked).toBe(0)
+})
+
+it.each([['the Mac', false], ['the iPad', true]])('in an empty folder %s has one button, and it begins a note', async (_, onIos) => {
+  first.isBefore = true
+  render(<EmptyFilesStageBlock onIos={onIos} onOpenFile={() => {}} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Write your first note' }))
+  expect(first.requested).toEqual(['new-note'])
+  expect(screen.getAllByRole('button')).toHaveLength(1)
 })
