@@ -102,6 +102,7 @@ export function DataTableBlock<T>({
   foldsBy,
   isTotalRow,
   countsTotalRows = false,
+  countsTopRows = false,
   groups,
   groupOf,
   foldGroups = false,
@@ -191,6 +192,8 @@ export function DataTableBlock<T>({
   isTotalRow?: (row: T) => boolean
   /** Such a row is also a thing of its own (a theme that is a gap itself): it is one more in the number of rows, and still in no sum. */
   countsTotalRows?: boolean
+  /** What is under a row is a part of it (the steps of an experiment): the number of rows, and `rowWord`, are of the top rows alone. */
+  countsTopRows?: boolean
   /**
    * Divides the rows under headings ("● Reading 3"), in this order. Sorting then happens within each group.
    * A function is given the rows that the filters and Find leave, at any depth: for counts and totals of those.
@@ -350,7 +353,9 @@ export function DataTableBlock<T>({
   const { sorted, filterColumns, reads } = view
   const keptViews = useTableKeptViewsBlock({ enabled: layoutId !== false && filterable, view, views, layout, change, sort })
   // Every row, folded away or not; one that only says what others come to is none.
-  const rowTotal = useMemo(() => (isTotalRow && !countsTotalRows ? view.all.filter(row => !isTotalRow(row)).length : view.all.length), [view.all, isTotalRow, countsTotalRows])
+  // The chart takes the parts too.
+  const chartWord = (countsTopRows ? undefined : rowWord) ?? 'rows'
+  const rowTotal = useMemo(() => (countsTopRows ? rows.length : isTotalRow && !countsTotalRows ? view.all.filter(row => !isTotalRow(row)).length : view.all.length), [view.all, rows, isTotalRow, countsTotalRows, countsTopRows])
 
   const chartSide = useTableChartBlock({
     card: cardRef,
@@ -358,7 +363,7 @@ export function DataTableBlock<T>({
     reads,
     shownKeys: columnKeys,
     rows: view.counted,
-    rowWord: rowWord ?? 'rows',
+    rowWord: chartWord,
     formatOf: key => columns.find(column => column.key === key)?.formatValue,
   })
   const { isChart } = chartSide
@@ -760,7 +765,7 @@ export function DataTableBlock<T>({
   ] : [])]
   if (hasTools && keptViews.canKeep && menu) groupEntries.push({ key: '#line-keep', kind: 'separator' }, { key: '#keep', label: 'Keep as a view…', onClick: () => setMenu({ kind: 'name', key: '', anchor: menu.anchor }) })
   const hasTab = hasTools || hasFilter || isAway || view.words !== '' || menuEntries.length > 0
-  const rowsSaid = <><b className="font-semibold text-foreground">{(isNarrowed ? (countsTotalRows ? view.matched : view.counted).length : rowTotal).toLocaleString()}</b>{isNarrowed && ` of ${rowTotal.toLocaleString()}`}<span className="ltm-table-count-word"> {rowWord ?? 'rows'}</span></>
+  const rowsSaid = <><b className="font-semibold text-foreground">{(isNarrowed ? (countsTopRows ? view.shown : countsTotalRows ? view.matched : view.counted).length : rowTotal).toLocaleString()}</b>{isNarrowed && ` of ${rowTotal.toLocaleString()}`}<span className="ltm-table-count-word"> {rowWord ?? 'rows'}</span></>
   const noneSaid = `No ${rowWord ?? 'rows'} match${narrowed.length > 0 ? ' these filters' : ` “${view.words.trim()}”`}.`
   const plainCount = <span className="ltm-table-rows tabular-nums">{rowsSaid}</span>
   const canChart = isChart || (hasTools && chartSide.canChart)
@@ -874,7 +879,7 @@ export function DataTableBlock<T>({
         <Suspense fallback={<div className="h-[520px]" />}>
           <DataTableChartBlock
             rows={chartSide.rows}
-            rowWord={rowWord ?? 'rows'}
+            rowWord={chartWord}
             isPicked={chartSide.isPicked}
             totals={chartSide.isPicked ? 0 : view.matched.length - view.counted.length}
             onAllRows={chartSide.allRows}

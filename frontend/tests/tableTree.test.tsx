@@ -51,6 +51,16 @@ describe('a table with rows under rows looks at all of them', () => {
     expect(names()).toEqual(['north', 'south', 'pots', 'trellis'])
   })
 
+  it('counts the top rows alone where what is under them is a part of them', () => {
+    render(table({ isTotalRow: undefined, countsTopRows: true, rowWord: 'beds' }))
+    const said = () => document.querySelector('.ltm-table-rows')?.textContent
+    expect(said()).toBe('4 beds')
+    find('second')
+    expect(said()).toBe('1 of 4 beds')
+    find('nowhere')
+    expect(screen.getByText('No beds match “nowhere”.')).toBeTruthy()
+  })
+
   it('a parent that matches keeps what is under it, folded as it was; one unfolded for a search can be folded', () => {
     render(table())
     find('trellis')
