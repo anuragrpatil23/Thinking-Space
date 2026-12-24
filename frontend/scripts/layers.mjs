@@ -7,9 +7,14 @@
 //
 //   node scripts/layers.mjs           everything that is not true, and what to do
 //   node scripts/layers.mjs --check   fail on what is new, and take off the list what was mended (npm run check)
+//   node scripts/layers.mjs --write   save today's list, which only ever gets shorter
+//
+// The private repository has the same folders and keeps its own list, as it does for file sizes:
+//   … --root <folder> --baseline <file> [--check | --write]
+// There a file of the app stands as `@/…`, and its folder says its layer too.
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { saveLowered } from './lower-baseline.mjs'
@@ -29,10 +34,12 @@ const LAYERS = [
   ['components/orchestrators'],
   ['pages'],
 ]
-// Other repositories, and the kit: handing on is what it is for.
-const SKIP = ['personal_extension', 'vendor', 'kit', 'components/kit']
+// Other repositories, the kit (handing on is what it is for), and what a repository has beside its code.
+const SKIP = ['personal_extension', 'vendor', 'kit', 'components/kit', 'tests', 'node_modules', '.git']
 
-const layerOf = (path) => LAYERS.findIndex((folders) => folders.some((folder) => path.startsWith(`${folder}/`)))
+/** A file of the app, seen from another repository. */
+const APP = '@/'
+const layerOf = (path) => LAYERS.findIndex((folders) => folders.some((folder) => path.replace(APP, '').startsWith(`${folder}/`)))
 
 function sourceFiles(dir, base) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -43,13 +50,15 @@ function sourceFiles(dir, base) {
   })
 }
 
-/** The file an import names, as a path from `src`; null for a package or a file outside it. */
-function resolveImport(src, importer, name) {
-  const full = name.startsWith('@/') ? join(src, name.slice(2)) : name.startsWith('.') ? join(src, dirname(importer), name) : null
+/** The file an import names, as a path from `root`, or `@/…` for one of the app's; null for a package or a file outside both. */
+function resolveImport(root, app, importer, name) {
+  const full = name.startsWith(APP) ? join(app, name.slice(APP.length)) : name.startsWith('.') ? join(root, dirname(importer), name) : null
   if (!full) return null
   const found = [full, `${full}.ts`, `${full}.tsx`, join(full, 'index.ts')].find((one) => existsSync(one) && statSync(one).isFile())
-  const path = found ? relative(src, found).split('\\').join('/') : '..'
-  return path.startsWith('..') ? null : path
+  if (!found) return null
+  const from = (folder) => relative(folder, found).split('\\').join('/')
+  if (!from(root).startsWith('..')) return from(root)
+  return from(app).startsWith('..') ? null : `${APP}${from(app)}`
 }
 
 const isTypeOnly = (statement) => {
@@ -89,19 +98,21 @@ export function findCircles(edges) {
   return circles
 }
 
-/** `{ 'a.ts imports b.ts': 1 }`: every place where the layer names are not true. */
-export function findLayerFaults(src = SRC) {
+/** `{ 'a.ts imports b.ts': 1 }`: every place under `root` where the layer names are not true. */
+export function findLayerFaults(root = SRC, app = root) {
   const faults = {}
   const edges = new Map()
-  for (const path of sourceFiles(src, src).sort()) {
-    const { now, later, onlyHandsOn } = readFile(readFileSync(join(src, path), 'utf-8'), path)
-    const targets = (names) => [...new Set(names.map((name) => resolveImport(src, path, name)).filter(Boolean))]
+  for (const path of sourceFiles(root, root).sort()) {
+    const { now, later, onlyHandsOn } = readFile(readFileSync(join(root, path), 'utf-8'), path)
+    const targets = (names) => [...new Set(names.map((name) => resolveImport(root, app, path, name)).filter(Boolean))]
     const loads = targets(now)
     edges.set(path, loads)
     const own = layerOf(path)
     if (own >= 0) for (const to of targets([...now, ...later])) if (layerOf(to) > own) faults[`${path} imports ${to}`] = 1
     // A file that hands on one beside the main process is how the screens reach it, so that is not one.
-    if (onlyHandsOn && loads.length > 0) faults[`${path} only hands on`] = 1
+    // Nor is one at the top of another repository: the app looks those up by name (privateFolderBlock.ts).
+    const isWayIn = root !== app && !path.includes('/')
+    if (onlyHandsOn && loads.length > 0 && !isWayIn) faults[`${path} only hands on`] = 1
   }
   for (const circle of findCircles(edges)) faults[`circle: ${circle.join(', ')}`] = 1
   return faults
@@ -119,12 +130,20 @@ export function explainFault(fault) {
 export const newFaults = (now, listed) => Object.keys(now).filter((fault) => !listed[fault]).sort()
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const faults = findLayerFaults()
-  if (process.argv.includes('--check')) {
-    const fresh = newFaults(faults, JSON.parse(readFileSync(LAYERS_BASELINE, 'utf-8')))
-    saveLowered(LAYERS_BASELINE, faults)
-    if (fresh.length > 0) console.error(`The layers (docs/contracts/CODE-ARCHITECTURE.md, "Layers"):\n  ${fresh.map(explainFault).join('\n  ')}`)
-    process.exitCode = fresh.length > 0 ? 1 : 0
+  const option = (name) => { const at = process.argv.indexOf(name); return at < 0 ? null : process.argv[at + 1] }
+  const root = option('--root')
+  const baseline = option('--baseline') ?? LAYERS_BASELINE
+  const faults = root ? findLayerFaults(resolve(root), SRC) : findLayerFaults()
+  const listed = existsSync(baseline) ? JSON.parse(readFileSync(baseline, 'utf-8')) : null
+  if (process.argv.includes('--check') || process.argv.includes('--write')) {
+    const fresh = listed ? newFaults(faults, listed) : []
+    if (fresh.length > 0) {
+      console.error(`The layers (docs/contracts/CODE-ARCHITECTURE.md, "Layers"):\n  ${fresh.map(explainFault).join('\n  ')}`)
+      process.exitCode = 1
+    }
+    if (listed) saveLowered(baseline, faults)
+    else if (process.argv.includes('--write')) writeFileSync(baseline, `${JSON.stringify(faults, null, 1)}\n`)
+    else { console.error(`There is no list at ${baseline}.`); process.exitCode = 1 }
   } else {
     for (const fault of Object.keys(faults)) console.log(explainFault(fault))
     console.log(`${Object.keys(faults).length} places`)
