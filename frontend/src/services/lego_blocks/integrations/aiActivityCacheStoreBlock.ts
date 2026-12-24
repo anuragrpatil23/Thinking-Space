@@ -98,7 +98,8 @@ async function readLegacy(fs: VaultFS, version: number): Promise<AiActivityCache
 
 /**
  * The whole cache, or null when there is none (or a month can't be read — a
- * partial picture is worse than re-parsing). `keepRaw` on the device that
+ * partial picture is worse than re-parsing; a device that cannot re-parse gets the
+ * error, since "no sessions" would be false). `keepRaw` on the device that
  * writes, so its next write can tell which months actually changed.
  */
 export async function readAiActivityCacheStoreBlock(
@@ -138,8 +139,9 @@ export async function readAiActivityCacheStoreBlock(
       updatedAt = Math.max(updatedAt, parsed.updatedAt ?? 0)
       next.set(month, { fingerprint, sessions: parsed.sessions, raw: keepRaw ? raw : undefined })
     }
-  } catch {
+  } catch (error) {
     resetAiActivityCacheStoreBlock()
+    if (!keepRaw) throw error
     return null
   }
   _months = next

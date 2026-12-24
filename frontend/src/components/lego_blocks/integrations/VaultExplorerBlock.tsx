@@ -51,7 +51,7 @@ import {
 import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
-import { LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_FILE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
@@ -1609,9 +1609,8 @@ function VaultExplorerBlockInner({
   const rootNode = getNode('')
 
   const treeContent = useMemo(() => {
-    if (rootNode.loading && !rootNode.loaded) {
-      return <LoadingStateBlock bare rows={8} label="Reading your vault" />
-    }
+    if (rootNode.loading && !rootNode.loaded) return <LoadingStateBlock bare rows={8} label="Reading your vault" />
+    if (rootNode.error) return <ErrorStateBlock compact title="Your folder could not be read" description={rootNode.error} onRetry={() => { void loadPath('', true) }} />
 
     if (filterActive && !searchRanking) {
       return <StateLineBlock kind="waiting">Searching</StateLineBlock>
@@ -1626,7 +1625,7 @@ function VaultExplorerBlockInner({
     }
 
     return rows
-  }, [filterActive, renderPath, rootNode.loaded, rootNode.loading, searchRanking])
+  }, [filterActive, loadPath, renderPath, rootNode.error, rootNode.loaded, rootNode.loading, searchRanking])
   const { treeProps, wantedPath } = useFileTreeKeysBlock({ rows: treeContent, selectedPaths: [selectedFilePath, selectedFolderPath], onToggle: toggleFolder, onRename: beginInlineRename })
 
   const notebookContent = useMemo(() => {

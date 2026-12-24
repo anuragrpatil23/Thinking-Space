@@ -11,7 +11,7 @@ const opened: RssFeedItemBlock = {
   read: false, viewedAt: null, dismissedAt: null, tags: [], keep: false, important: false,
 }
 vi.mock('@/services/orchestrators/rssFeedOrch', () => ({
-  readRssFeedPreferencesOrch: async () => ({ feeds: [{ id: 'made-up', url: 'https://news.example/feed', title: 'Made up' }], presetTags: [], tagColors: {} }),
+  prefsToChangeOrch: async () => ({ feeds: [{ id: 'made-up', url: 'https://news.example/feed', title: 'Made up' }], presetTags: [], tagColors: {} }),
   fetchAndParseRssFeedOrch: async () => ({ feedId: 'made-up', feedTitle: 'Made up', items: [opened], error: null }),
   markRssItemViewedOrch: async () => {}, markRssItemsReadOrch: async () => {}, setRssItemsReadStateOrch: async () => {}, removeRssItemsOrch: async () => {},
   unmarkRssItemReadOrch: async () => {}, updateRssItemMetaOrch: async () => {}, moveRssArticleToVaultOrch: async () => '', setRssItemFullTextOrch: async () => {},

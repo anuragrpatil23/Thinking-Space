@@ -1,3 +1,4 @@
+import { errorWordsBlock } from '@/services/lego_blocks/units/errorWordsBlock'
 // The small messages a personal tab shows at the bottom of its page: "Saved",
 // "Removed Dune · Undo", "Could not save: …". This file is only the list; the
 // page frame (TabPageBlock) draws it, so any code, a hook included, can say
@@ -41,7 +42,7 @@ export function showTabNoticeBlock(input: {
 
 /** Say that something failed, in the error's own words. */
 export function showTabErrorNoticeBlock(what: string, error: unknown): number {
-  const reason = error instanceof Error ? error.message : String(error)
+  const reason = errorWordsBlock(error instanceof Error ? error.message : String(error))
   return showTabNoticeBlock({ text: `${what}: ${reason}`, tone: 'bad' })
 }
 

@@ -83,6 +83,9 @@ accident, eased every plain button for a third of a second and hid the lines bet
 ## Waiting, and how it ends
 
 - Say what is being done, never only "Loading". Under 0.2 s show nothing but keep the room. A bar only for a wait whose share can be known. An error is plain words and a way to try again.
+- **Hand on the message as it is.** `ErrorStateBlock`, `BannerBlock`, a failed `StateLineBlock` and `showTabErrorNoticeBlock` put a system's words into a person's (`errorWordsBlock.ts`). A case it lacks is one line there, never a second translation in a screen.
+- **"None yet" is only said after a good read.** A list that could not be read says so, with a way to try again and no "Add".
+- A wait of `LoadingStateBlock` says after fifteen seconds that it is long (`.ltm-waiting-long`, no timer). A folder that cannot be read at all is one banner over the app (`App.tsx`, from the sync's last error).
 
 ## Motion
 

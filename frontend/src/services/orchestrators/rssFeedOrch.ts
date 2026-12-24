@@ -491,7 +491,7 @@ export async function readRssFeedPreferencesOrch(): Promise<RssFeedPreferencesBl
 }
 
 /** Throws when the file is there and cannot be read: a change to nothing would replace every feed in it. */
-async function prefsToChangeOrch(): Promise<RssFeedPreferencesBlock> {
+export async function prefsToChangeOrch(): Promise<RssFeedPreferencesBlock> {
   const fs = getVaultFS()
   const raw = await readIfThereBlock(fs, RSS_FILE)
   if (raw !== null) return normalizeRssFeedPreferencesBlock(JSON.parse(raw))
