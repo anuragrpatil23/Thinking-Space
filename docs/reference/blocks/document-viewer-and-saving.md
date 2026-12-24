@@ -55,7 +55,7 @@ One way for all of them (2026-12-23), as in Preview: a picture file here (`Image
 | Markdown, code, HTML | 900 ms after the last key; ⌘S, Done and ✕ at once | `saveMarkdownDocument` |
 | Excalidraw drawing | 2 s after the last change; the same buttons | `saveMarkdownDocument`, after the drawing guard |
 | Table | when Save is pressed, and when it is closed or left with cells not saved | `saveTableDocument` |
-| Google Doc or Sheet file | only when Save is pressed | `saveGoogleDocDocument`, `saveTableDocument` |
+| Google Doc or Sheet file | when Save is pressed, and when it is closed or left with changed settings | `saveGoogleDocDocument`, `saveTableDocument` |
 | Ink on a ruled notebook page | 600 ms after the last stroke | `saveMarkdownDocument` |
 | PDF and EPUB highlights, ink | their own journal and store | [HIGHLIGHTS.md](../../contracts/HIGHLIGHTS.md), never through here |
 
