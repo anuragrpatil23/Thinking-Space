@@ -1,7 +1,7 @@
 {
  "src/components/lego_blocks/integrations/AiActivityPanelBlock.tsx": 1298,
  "src/components/lego_blocks/integrations/ExcalidrawDocumentBlock.tsx": 1456,
- "src/components/lego_blocks/integrations/MarkdownDocumentBlock.tsx": 1885,
+ "src/components/lego_blocks/integrations/MarkdownDocumentBlock.tsx": 1830,
  "src/components/lego_blocks/integrations/MarkdownRichEditorBlock.tsx": 1804,
  "src/components/lego_blocks/integrations/PdfDocumentBlock.tsx": 1915,
  "src/components/lego_blocks/integrations/TableDocumentBlock.tsx": 1044,

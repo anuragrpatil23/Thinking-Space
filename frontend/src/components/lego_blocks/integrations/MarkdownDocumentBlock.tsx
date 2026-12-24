@@ -42,10 +42,10 @@ import { useMarkdownHeaderMenuEntriesBlock } from '@/components/lego_blocks/hook
 import type { EditorTypographyProfileBlock } from '@/components/lego_blocks/units/iaTypographyProfileBlock'
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
 import { buildObsidianOpenUrl } from '@/services/lego_blocks/integrations/obsidianLinkBlock'
+import { useDocumentRenameBlock } from '@/components/lego_blocks/hooks/shared/useDocumentRenameBlock'
 import {
   getOpenInSystemLabelOrch,
   openVaultPathInSystemOrch,
-  renameVaultPathOrch,
 } from '@/services/orchestrators/fileSystemOrch'
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
 import { isUrlShortcutPathBlock } from '@/services/lego_blocks/units/urlShortcutBlock'
@@ -76,7 +76,6 @@ import {
 import { STORAGE_KEYS, getStorageItem } from '@/services/orchestrators/storageOrch'
 import {
   addGlobalSyncRefreshListenerBlock,
-  dispatchGlobalSyncRefreshBlock,
 } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
 import { type StewardMetadataSuggestion } from '@/services/orchestrators/stewardMetadataOrch'
@@ -234,10 +233,6 @@ function MarkdownTextDocumentRuntimeBlock({
   const [meta, setMeta] = useState<MarkdownMeta | null>(null)
   const [viewMarkdown, setViewMarkdown] = useState('')
   const [pendingFullRender, setPendingFullRender] = useState(false)
-  const [filenameDraft, setFilenameDraft] = useState('')
-  const [isHeaderRenameActive, setIsHeaderRenameActive] = useState(false)
-  const [renaming, setRenaming] = useState(false)
-  const [renameError, setRenameError] = useState<string | null>(null)
   const isExcalidrawDoc = isExcalidrawPathBlock(path)
   const chromeContainerRef = useRef<HTMLDivElement | null>(null)
   const readingSurfaceRef = useRef<HTMLDivElement | null>(null)
@@ -252,7 +247,6 @@ function MarkdownTextDocumentRuntimeBlock({
   const scrollRunRef = useRef(0)
   const [isHeaderHidden, setIsHeaderHidden] = useState(false)
   const [headerHeight, setHeaderHeight] = useState(0)
-  const headerRenameInputRef = useRef<HTMLInputElement | null>(null)
   // iPhone: this pane is card-white, so the shell's reserved status-bar inset
   // shows as a grey band above it. Ask for a paper-colored inset while we're
   // the active pane — and release it on unmount/deactivate, since document
@@ -885,25 +879,10 @@ function MarkdownTextDocumentRuntimeBlock({
     })
   }, [])
 
-  useEffect(() => {
-    setFilenameDraft(filename)
-    setRenameError(null)
-    setRenaming(false)
-    setIsHeaderRenameActive(false)
-  }, [filename])
-
-  useEffect(() => {
-    if (isEditing) return
-    setIsHeaderRenameActive(false)
-  }, [isEditing])
-
-  useEffect(() => {
-    if (!isHeaderRenameActive) return
-    const input = headerRenameInputRef.current
-    if (!input) return
-    input.focus()
-    input.select()
-  }, [isHeaderRenameActive])
+  const {
+    filenameDraft, setFilenameDraft, isHeaderRenameActive, setIsHeaderRenameActive,
+    renaming, renameError, setRenameError, headerRenameInputRef, commitHeaderRename, startHeaderRename,
+  } = useDocumentRenameBlock({ path, filename, isEditing, canRenameInHeader, saveAll, onOpenPath, onOpenPathForEdit })
   const applyStewardSuggestionToDraft = useCallback((suggestion: StewardMetadataSuggestion) => {
     setDraft((current) => {
       const { frontmatter, body } = splitFrontmatter(current)
@@ -1410,40 +1389,6 @@ function MarkdownTextDocumentRuntimeBlock({
     if (didSave) excalidrawSaveOkRef.current = true
   }
   handleSaveRef.current = handleSave
-
-  const commitHeaderRename = useCallback(async () => {
-    if (!isEditing || !canRenameInHeader || renaming) return
-    const nextName = filenameDraft.trim()
-    if (!nextName || nextName === filename) {
-      setFilenameDraft(filename)
-      setIsHeaderRenameActive(false)
-      return
-    }
-
-    setRenaming(true)
-    setRenameError(null)
-    try {
-      if (!(await saveAll())) throw new Error('Not renamed: this note could not be saved first.')
-      const nextPath = await renameVaultPathOrch(path, nextName)
-      setFilenameDraft(nextPath.split('/').pop() || nextPath)
-      setIsHeaderRenameActive(false)
-      dispatchGlobalSyncRefreshBlock({ source: 'unknown', requestedAt: Date.now(), vaultSyncAttempted: false, vaultSyncSucceeded: false })
-      if (onOpenPathForEdit) onOpenPathForEdit(nextPath)
-      else if (onOpenPath) onOpenPath(nextPath)
-    } catch (err) {
-      setFilenameDraft(filename)
-      setRenameError(err instanceof Error ? err.message : 'Failed to rename file')
-    } finally {
-      setRenaming(false)
-    }
-  }, [canRenameInHeader, filename, filenameDraft, isEditing, onOpenPath, onOpenPathForEdit, path, renaming, saveAll])
-
-  const startHeaderRename = useCallback(() => {
-    if (!isEditing || !canRenameInHeader || renaming) return
-    setFilenameDraft(filename)
-    setRenameError(null)
-    setIsHeaderRenameActive(true)
-  }, [canRenameInHeader, filename, isEditing, renaming])
 
   useEffect(() => {
     if (!isEditing || isExcalidrawDoc || loading || error || baseMtime === null) return
