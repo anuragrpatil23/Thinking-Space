@@ -45,7 +45,7 @@ export function PageHeaderBlock({ title, path, mark, label, detail, actions, max
           <div className="flex min-h-8 flex-wrap items-center gap-x-2">
             {back && <IconButtonBlock icon={APP_ICONS.back} label={back.label} onClick={back.onClick} className="-ml-2" />}
             {hasLine
-              ? <div className="flex min-h-8 min-w-0 flex-[1_1_9rem] flex-wrap items-center gap-x-2.5 text-body text-muted-foreground">{path && <div className="flex min-w-0 max-w-full">{path}</div>}{label && <span className="shrink-0">{label}</span>}</div>
+              ? <div className="flex min-h-8 min-w-0 flex-[1_1_9rem] flex-wrap items-center gap-x-2.5 text-body text-muted-foreground">{path && <div className="flex min-w-0 max-w-full">{path}</div>}{label && <span className="min-w-0">{label}</span>}</div>
               : name}
             <div className="ml-auto flex shrink-0 items-center gap-1 text-body text-muted-foreground">
               {trailing}
