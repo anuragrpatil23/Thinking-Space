@@ -57,7 +57,7 @@ One way for all of them (2026-12-23), as in Preview: a picture file here (`Image
 | Excalidraw drawing | 2 s after the last change; the same buttons | `saveMarkdownDocument`, after the drawing guard |
 | Table | when Save is pressed, and when it is closed or left with cells not saved | `saveTableDocument` |
 | Google Doc or Sheet file | when Save is pressed, and when it is closed or left with changed settings | `saveGoogleDocDocument`, `saveTableDocument` |
-| Ink on a ruled notebook page | 600 ms after the last stroke | `saveMarkdownDocument` |
+| Ink on a ruled notebook page | 600 ms after the last stroke ([its rules](reading-marks-ink-and-position.md)) | `saveMarkdownDocument` |
 | PDF and EPUB highlights, ink | their own journal and store | [HIGHLIGHTS.md](../../contracts/HIGHLIGHTS.md), never through here |
 
 The three save functions are in `services/orchestrators/` (`markdownDocumentsOrch`, `tableDocumentsOrch`, `googleDocDocumentsOrch`) and take the same steps in the same order: **read what is on disk now, refuse if it changed, write a snapshot, write the file, prune old snapshots.**

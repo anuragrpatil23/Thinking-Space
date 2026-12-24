@@ -142,3 +142,7 @@ measuring held first time. Two cheap tools did the work: `ffmpeg mpdecimate` ove
 a screen recording to count real stalls (filter to gaps with activity on *both*
 sides, or the reader pausing to read counts as a freeze), and a node harness
 against the real file for anything touching pdf.js payloads.
+
+## Ink in a note (the ruled notebook)
+
+- It is a fenced `ink` block, written at the end (`inkFencedBlock`). Every block in the note is read, wherever it stands, and the next save makes one of them; what stands between them is text. A block that cannot be read, or is of another version, is text too, and stays. Only a stroke rubbed out by hand leaves the file: one that is merely not on the pages was drawn elsewhere. A stroke still waiting follows a rename. Many steps at random hold this: `inkManySteps.test.tsx` (`INK_SEEDS=40` for more of them).

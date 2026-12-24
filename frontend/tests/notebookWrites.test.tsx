@@ -91,6 +91,33 @@ describe('ink in the ruled notebook', () => {
     other.close()
   })
 
+  it('and shows it on coming back to the app, where no change is heard of (iPhone, iPad)', async () => {
+    const { result } = renderHook(() => useRuledNotebookFileBlock(PATH))
+    await act(async () => { await vi.advanceTimersByTimeAsync(10) })
+    await vault.fs.write(PATH, joinInkFencedBlock('Words from the Mac', [stroke('theirs')]))
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); await vi.advanceTimersByTimeAsync(10) })
+    expect(result.current.content).toContain('Words from the Mac')
+    expect(result.current.strokes.map(({ id }) => id)).toEqual(['theirs'])
+  })
+
+  it('stays when it was drawn while the note was being read again', async () => {
+    const { result } = renderHook(() => useRuledNotebookFileBlock(PATH))
+    const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+    await wait(10)
+    const { read } = vault.fs
+    // The disk is slower than the pause after a stroke
+    vault.fs.read = async (path) => { const text = await read(path); await new Promise(resolve => setTimeout(resolve, 700)); return text }
+    await vault.fs.write(PATH, 'Words from the Mac\n')
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    await wait(50)
+    act(() => result.current.changeStrokes(all => [...all, stroke('one')]))
+    await wait(5000)
+    act(() => result.current.changeStrokes(all => [...all, stroke('two')]))
+    await wait(5000)
+    expect(strokes()).toEqual(['one', 'two'])
+    expect(vault.files.get(PATH)).toContain('Words from the Mac')
+  })
+
   it('is written when the notebook is closed at once, together with the sitting', async () => {
     const { result, unmount } = await open()
     act(() => result.current.saveInk([stroke('one')]))

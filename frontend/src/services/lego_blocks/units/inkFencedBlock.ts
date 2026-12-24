@@ -44,19 +44,20 @@ export function splitInkFencedBlock(source: string): InkFencedSplit {
 }
 
 /* The ink of a note that changed under this window: what the other one drew comes along, what it rubbed out goes.
-   `known` is what the file held when this window last wrote or read it, `mine` what it wants there now, and `shown`
-   every stroke it has had on its pages: one it never showed was not rubbed out here. */
-export function mergeInkStrokesBlock({ known, theirs, mine, shown }: {
-  known: readonly InkStroke[]
+   `stored` is every stroke this window has seen in the file: one that is gone from it was rubbed out elsewhere, also
+   when that was some writes ago. `mine` is what is on its pages, and `rubbedOut` what was taken off them by hand: a
+   stroke that is only missing from the pages stays in the file. */
+export function mergeInkStrokesBlock({ stored, theirs, mine, rubbedOut }: {
+  stored: ReadonlySet<string>
   theirs: readonly InkStroke[]
   mine: readonly InkStroke[]
-  shown: ReadonlySet<string>
+  rubbedOut: ReadonlySet<string>
 }): InkStroke[] {
   const ids = (strokes: readonly InkStroke[]) => new Set(strokes.map(({ id }) => id))
-  const [before, now, own] = [ids(known), ids(theirs), ids(mine)]
+  const [now, own] = [ids(theirs), ids(mine)]
   return [
-    ...mine.filter(({ id }) => now.has(id) || !before.has(id)),
-    ...theirs.filter(({ id }) => !shown.has(id) && !own.has(id)),
+    ...mine.filter(({ id }) => now.has(id) || !stored.has(id)),
+    ...theirs.filter(({ id }) => !rubbedOut.has(id) && !own.has(id)),
   ]
 }
 
