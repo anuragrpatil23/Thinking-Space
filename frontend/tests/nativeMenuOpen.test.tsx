@@ -29,14 +29,14 @@ function Page({ asks = false }: { asks?: boolean }) {
 beforeEach(() => { shell.told = [] })
 afterEach(cleanup)
 
-it('the shell is told that a menu is open, and its press closes it', () => {
+it('the shell is told at the start and when a menu is open, and its press closes it', () => {
   render(<Page />)
-  expect(shell.told).toEqual([])
+  expect(shell.told).toEqual([false])
   fireEvent.click(screen.getByText('row'))
-  expect(shell.told).toEqual([true])
+  expect(shell.told).toEqual([false, true])
   act(() => shell.press!())
   expect(screen.queryByText('Rename')).toBeNull()
-  expect(shell.told).toEqual([true, false])
+  expect(shell.told).toEqual([false, true, false])
 })
 
 it('a question that covers the page is not closed from the bars', () => {
@@ -44,5 +44,5 @@ it('a question that covers the page is not closed from the bars', () => {
   fireEvent.click(screen.getByText('row'))
   act(() => shell.press!())
   expect(screen.getByText('words')).toBeTruthy()
-  expect(shell.told).toEqual([])
+  expect(shell.told).toEqual([false])
 })

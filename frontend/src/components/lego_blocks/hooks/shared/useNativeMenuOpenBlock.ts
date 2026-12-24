@@ -7,7 +7,8 @@ import { addTopChromeListenerBlock, setMenuOpenBlock } from '@/services/lego_blo
 export function useNativeMenuOpenBlock(enabled: boolean): void {
   useEffect(() => {
     if (!enabled || !isCapacitorNative()) return
-    let told = false
+    // Told at the start too: a page that iOS ended with a menu open left the shell's bars waiting for it to close
+    let told: boolean | null = null
     const tell = () => {
       const open = isPopoverOpenBlock()
       if (open === told) return
