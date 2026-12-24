@@ -15,11 +15,12 @@ export const EPUB_TOUCH_EVENTS_BLOCK = ['touchstart', 'touchmove', 'touchend', '
 
 /* Turning a book's pages by trackpad and by finger. Listens on the desk; the
    pages are iframes, so the reader hands on what happens inside them. */
-export function useEpubTurnGesturesBlock({ deskRef, viewRef, flowRef, turnPageRef }: {
+export function useEpubTurnGesturesBlock({ deskRef, viewRef, flowRef, turnPage }: {
   deskRef: MutableRefObject<HTMLElement | null>
   viewRef: MutableRefObject<View | null>
   flowRef: MutableRefObject<EpubReaderPrefsBlock['flow']>
-  turnPageRef: MutableRefObject<(direction: 1 | -1) => void>
+  /** The same function for as long as the reader is there. */
+  turnPage: (direction: 1 | -1) => void
 }): {
   onWheel: (event: WheelEvent) => void
   onSwipe: (event: TouchEvent) => void
@@ -39,8 +40,8 @@ export function useEpubTurnGesturesBlock({ deskRef, viewRef, flowRef, turnPageRe
     turn.travel += Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
     if (Math.abs(turn.travel) < PAGE_TURN_TRAVEL_PX_BLOCK) return
     turn.locked = true
-    turnPageRef.current(turn.travel > 0 ? 1 : -1)
-  }, [flowRef, turnPageRef])
+    turnPage(turn.travel > 0 ? 1 : -1)
+  }, [flowRef, turnPage])
 
   /* A swipe turns one page with the leaf. foliate's own touch handling drags
      the page strip under the finger and snaps it, which is a slide, not a
@@ -75,8 +76,8 @@ export function useEpubTurnGesturesBlock({ deskRef, viewRef, flowRef, turnPageRe
     if (event.cancelable) event.preventDefault()
     if (swipe.turned || Math.abs(dx) < PAGE_TURN_SWIPE_PX_BLOCK || Math.abs(dx) < Math.abs(dy) * 1.5) return
     swipe.turned = true
-    turnPageRef.current(dx > 0 ? 1 : -1)
-  }, [flowRef, turnPageRef, viewRef])
+    turnPage(dx > 0 ? 1 : -1)
+  }, [flowRef, turnPage, viewRef])
 
   useEffect(() => {
     const desk = deskRef.current
