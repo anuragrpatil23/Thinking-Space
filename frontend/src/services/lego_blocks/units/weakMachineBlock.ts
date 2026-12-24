@@ -6,12 +6,12 @@
 export interface MachineSeenBlock { cores?: number; memoryGb?: number; kind?: 'mac' | 'phone' | 'other' }
 
 /**
- * Little memory, few cores, or a phone or iPad. `cores` counts threads: a cheap laptop with 4 cores
- * says 8, and so does a good Mac, so outside a Mac 8 is still few. What is not said counts for nothing.
+ * Little memory or few cores. `cores` counts threads: a cheap laptop with 4 cores says 8, and so does
+ * a good Mac, so outside a Mac 8 is still few. A phone or iPad is not weak by being one: a new one must
+ * not look poorer, and 8 GB is much for it. What is not said counts for nothing.
  */
 export function isWeakMachineBlock({ cores, memoryGb, kind }: MachineSeenBlock): boolean {
-  if (kind === 'phone') return true
-  return (memoryGb !== undefined && memoryGb <= 8) || (cores !== undefined && cores <= (kind === 'other' ? 8 : 4))
+  return (memoryGb !== undefined && memoryGb <= (kind === 'phone' ? 4 : 8)) || (cores !== undefined && cores <= (kind === 'other' ? 8 : 4))
 }
 
 /** What this page can see. An iPad says it is a Mac, one with a touch screen; WebKit never says the memory. */
