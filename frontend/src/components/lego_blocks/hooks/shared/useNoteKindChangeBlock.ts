@@ -32,9 +32,10 @@ export function useNoteKindChangeBlock({ kind: current, setKind, file, saving, d
     setMessage(null)
   }, [setKind, setKindFolder, setMessage])
 
-  /** Asked for by the person. What is typed belongs to the note on screen, so it is saved there first. */
+  /** Asked for by the person. What is typed belongs to the note on screen, so it is saved there first: also before
+   *  To Do, where the note waits aside, and from where another type may be the next. */
   const chooseNoteKind = async (kind: NoteKindBlock) => {
-    if (current !== 'todo' && kind !== 'todo' && file.known?.version && !(await saving.saveFirst())) {
+    if (current !== 'todo' && file.known?.version && !(await saving.saveFirst()) && kind !== 'todo') {
       setError('The note could not be saved, so its type was not changed.')
       return
     }

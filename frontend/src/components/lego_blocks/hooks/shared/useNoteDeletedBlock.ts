@@ -15,6 +15,7 @@ export function useNoteDeletedBlock({ text: { contentRef, savedRef }, file, forg
 }): void {
   const deletedRef = useRef((_path: string) => {})
   deletedRef.current = (deleted) => {
+    file.deleteAside(path => isSameOrChildPathBlock(path, deleted))
     const known = file.knownRef.current
     if (!known?.version || !isSameOrChildPathBlock(known.path, deleted)) return
     if (contentRef.current === savedRef.current) {
