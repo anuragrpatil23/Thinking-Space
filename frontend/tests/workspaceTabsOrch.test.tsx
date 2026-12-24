@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook } from '@testing-library/react'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { useWorkspaceTabsOrch } from '@/components/orchestrators/useWorkspaceTabsOrch'
 import { readScopedAppShellActiveTabIdBlock, readScopedAppShellTabsBlock } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+import { announcePathMovedBlock } from '@/services/lego_blocks/units/pathMovedBlock'
 import { getWindowContextBlock } from '@/services/lego_blocks/units/windowContextBlock'
 
 vi.mock('@/services/lego_blocks/integrations/fsBlock', async load => ({ ...await load<object>(), isCapacitorNative: vi.fn(() => false) }))
@@ -128,4 +129,21 @@ it('a new window opened at Home stays on Home, whatever the other windows have s
     return { path: location.pathname, tabs: useWorkspaceTabsOrch({ windowContext: newWindow, location, currentRoute: location.pathname, routeLabelByPath: LABELS }) }
   }, { wrapper: ({ children }) => <MemoryRouter initialEntries={['/']}>{children}</MemoryRouter> })
   expect([result.current.path, result.current.tabs.workspaceTabs.map(tab => tab.route)]).toEqual(['/', ['/']])
+})
+
+it('a folder renamed in one tab is followed by the tabs that show a note in it, and by another window', async () => {
+  const result = open('/settings')
+  openInNewTab('/thinking-space?file=plans%2Fmoon%20base.md')
+  openInNewTab('/thinking-space?file=plans-old%2Fa.md')
+  act(() => announcePathMovedBlock({ from: 'plans', to: 'archive/plans' }))
+  const files = () => result.current.tabs.workspaceTabs.map(tab => new URLSearchParams(tab.route.split('?')[1]).get('file'))
+  expect(files()).toEqual([null, 'archive/plans/moon base.md', 'plans-old/a.md'])
+  act(() => result.current.tabs.handleSelectWorkspaceTab(result.current.tabs.workspaceTabs[1].id))
+  expect(result.current.tabs.activeWorkspaceTabLabel).toBe('Space · moon base.md')
+
+  vi.useRealTimers()
+  const otherWindow = new BroadcastChannel('thinkspc:path-moved')
+  otherWindow.postMessage({ from: 'archive/plans/moon base.md', to: 'moon.md' })
+  await waitFor(() => expect(files()[1]).toBe('moon.md'))
+  otherWindow.close()
 })

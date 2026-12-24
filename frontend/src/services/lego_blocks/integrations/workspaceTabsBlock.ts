@@ -8,6 +8,8 @@ import {
   getJsonStorageItem,
   getStorageItem,
 } from '@/services/lego_blocks/units/storageKeyBlock'
+import type { PathMovedBlock } from '@/services/lego_blocks/units/pathMovedBlock'
+import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import type { WindowContextBlock } from '@/services/lego_blocks/units/windowContextBlock'
 
 export interface AppWorkspaceTab {
@@ -39,6 +41,24 @@ export function parseTabRoute(route: string): { pathname: string; search: URLSea
   } catch {
     return { pathname: '/', search: new URLSearchParams() }
   }
+}
+
+/** What of an address names a file or folder of the vault (useDocumentStageBlock). */
+const PATH_PARAMS_BLOCK = ['file', 'notebook', 'ruledNotebook']
+
+/** An address after a file, or a folder above it, was renamed or moved; the same one when it shows nothing of it. */
+export function routeAfterMoveBlock(route: string, { from, to }: PathMovedBlock): string {
+  const { pathname, search } = parseTabRoute(route)
+  if (pathname !== '/thinking-space') return route
+  let isMoved = false
+  for (const name of PATH_PARAMS_BLOCK) {
+    const path = search.get(name)
+    const now = path && remapPathAfterMoveBlock(path, from, to)
+    if (!now || now === path) continue
+    search.set(name, now)
+    isMoved = true
+  }
+  return isMoved ? `${pathname}?${search}` : route
 }
 
 export function dedupeTabIds(tabIds: string[]): string[] {

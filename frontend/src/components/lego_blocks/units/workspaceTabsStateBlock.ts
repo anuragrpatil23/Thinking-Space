@@ -11,9 +11,11 @@ import {
   parseTabRoute,
   readScopedAppShellActiveTabIdBlock,
   readScopedAppShellTabsBlock,
+  routeAfterMoveBlock,
   sameTabIdSequence,
 } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
+import type { PathMovedBlock } from '@/services/lego_blocks/units/pathMovedBlock'
 import type { WindowContextBlock } from '@/services/lego_blocks/units/windowContextBlock'
 import { currentAddressBlock } from '@/services/lego_blocks/units/movedAddressesBlock'
 import { personalTabRouteBlock } from './personalTabManifestBlock'
@@ -48,6 +50,7 @@ export type WorkspaceTabsAction =
       pendingTabId: string | null
       pendingRoute: string | null
     }
+  | { type: 'followMove'; move: PathMovedBlock; exceptTabId: string }
   | { type: 'setTabLabel'; tabId: string; label: string }
   | {
       type: 'recordThinkingSpaceSurface'
@@ -105,6 +108,13 @@ export function reduceWorkspaceTabsBlock(state: WorkspaceTabsState, action: Work
       const nextTabs = state.workspaceTabs.slice()
       nextTabs[index] = { ...current, route: action.normalizedCurrentRoute, label: nextLabel }
       return { ...state, workspaceTabs: nextTabs }
+    }
+    case 'followMove': {
+      const workspaceTabs = state.workspaceTabs.map((tab) => {
+        const route = tab.id === action.exceptTabId ? tab.route : routeAfterMoveBlock(tab.route, action.move)
+        return route === tab.route ? tab : { id: tab.id, route } // its name is made from the address again
+      })
+      return workspaceTabs.every((tab, index) => tab === state.workspaceTabs[index]) ? state : { ...state, workspaceTabs }
     }
     case 'setTabLabel': {
       const index = state.workspaceTabs.findIndex(t => t.id === action.tabId)

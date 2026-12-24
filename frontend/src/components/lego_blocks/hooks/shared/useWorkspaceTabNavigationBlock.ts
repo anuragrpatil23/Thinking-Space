@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { WorkspaceTabsAction } from '@/components/lego_blocks/units/workspaceTabsStateBlock'
-import { type AppWorkspaceTab, createWorkspaceTabId, normalizeTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+import { type AppWorkspaceTab, createWorkspaceTabId, normalizeTabRoute, routeAfterMoveBlock } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { useTabPicturesBlock } from '@/components/lego_blocks/hooks/shared/useTabPicturesBlock'
+import { onPathMovedBlock } from '@/services/lego_blocks/units/pathMovedBlock'
 import { perfTraceEnabled } from '@/services/lego_blocks/units/perfTraceBlock'
 
 /** A tab that was brought to the front, and the address the window still has to go to for it. */
@@ -53,6 +54,14 @@ export function useWorkspaceTabNavigationBlock({ workspaceTabs, activeWorkspaceT
       window.removeEventListener('ltm:workspace-open-route-in-new-tab', onOpenRouteInNewTab as EventListener)
     }
   }, [dispatch, leavingTab, pendingRef])
+
+  // A file or folder open in a tab was renamed or moved: the tab follows. The front one follows by itself
+  // (useDocumentStageBlock) when it was done here, and is taken there when it was done in another window.
+  useEffect(() => onPathMovedBlock((move, isFromHere) => {
+    dispatch({ type: 'followMove', move, exceptTabId: activeWorkspaceTabId })
+    const front = routeAfterMoveBlock(currentRoute, move)
+    if (!isFromHere && front !== currentRoute) navigate(front, { replace: true })
+  }), [activeWorkspaceTabId, currentRoute, dispatch, navigate])
 
   // The place is part of opening the tab: gone to afterwards, the resolver above takes it for astray and goes back.
   const createTabAt = useCallback((route: string) => {
