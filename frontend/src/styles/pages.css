@@ -1,0 +1,234 @@
+/* The room a page stands in: the main scroller, page widths, safe edges, touch rows, reels, and what a hidden page must not show. */
+
+@layer components {
+  .ltm-app-main {
+    @apply flex-1 min-h-0 min-w-0 overflow-y-auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  /* App-not-website touch contract (iOS surfaces): the main page scroller is
+   * vertical-only, so horizontal swipes on it must be inert — no elastic
+   * sideways wiggle. Vertical bounce STAYS (native apps bounce); the fix for
+   * the "webapp giveaway" is pinning page backdrops to the viewport so the
+   * band reveals the page's own background, not the flat shell color. Inner
+   * horizontal scrollers (tab strip, code blocks, tables) sit below this
+   * element in the gesture chain and keep their own pan-x. Scoped to
+   * capacitor so desktop drag interactions are untouched. */
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'] .ltm-app-main {
+    touch-action: pan-y;
+    overscroll-behavior-x: none;
+  }
+
+  .ltm-page {
+    width: 100%;
+    max-width: 100%;
+    min-height: calc(100dvh - 3.5rem);
+  }
+
+  /* After the rule above, or that one wins: then a page is a few pixels taller than the room it
+     has, and the main area scrolls under a page that scrolls by itself. */
+  @media (max-width: 1023px) {
+    .ltm-page {
+      min-height: 100%;
+    }
+  }
+
+  .ltm-page-fixed-bg-anchor {
+    position: sticky;
+    top: 0;
+    z-index: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  .ltm-page-fixed-bg-canvas {
+    position: relative;
+    left: 50%;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    transform: translateX(-50%);
+  }
+
+  .ltm-page-shell {
+    @apply mx-auto min-w-0 w-full px-3 py-4 sm:px-4 sm:py-6 md:px-6 md:py-7;
+  }
+
+  .ltm-shell-medium {
+    @apply max-w-5xl;
+  }
+
+  .ltm-nav-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    overscroll-behavior: contain;
+  }
+
+  .ltm-nav-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Horizontal scrollers that should feel native on a touch screen: no visible
+     bar, no scroll chaining. Scoped to `hover: none` rather than to the iOS
+     shell so it covers iPad as well as iPhone, and — more to the point —
+     leaves the bar alone on desktop, where for some of these scrollers it is
+     the only signal that there is more content sideways. Touch has the
+     content-under-the-finger feedback that a pointer does not. */
+  .ltm-hscroll-bare {
+    overscroll-behavior-x: contain;
+  }
+
+  @media (hover: none) {
+    .ltm-hscroll-bare {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .ltm-hscroll-bare::-webkit-scrollbar {
+      width: 0;
+      height: 0;
+      display: none;
+    }
+  }
+
+  .safe-top {
+    padding-top: var(--safe-area-inset-top);
+  }
+
+  .safe-right {
+    padding-right: var(--safe-area-inset-right);
+  }
+
+  .safe-bottom {
+    padding-bottom: var(--safe-area-inset-bottom);
+  }
+
+  .safe-left {
+    padding-left: var(--safe-area-inset-left);
+  }
+
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'] .excalidraw .App-menu_top,
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'] .excalidraw .layer-ui__wrapper__top-right {
+    top: calc(var(--ltm-safe-top, 0px) + 0.25rem) !important;
+  }
+
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'] .excalidraw .layer-ui__wrapper__footer-right,
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'] .excalidraw .scroll-back-to-content {
+    bottom: calc(var(--ltm-safe-bottom, 0px) + 0.55rem) !important;
+  }
+
+  .ltm-motion-fast {
+    transition-property: color, background-color, border-color, opacity, transform, box-shadow;
+    transition-duration: var(--ltm-anim-fast, 100ms);
+    transition-timing-function: var(--ltm-anim-baseline, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  /* Press feedback — and the reason `ltm-motion-fast` belongs on leaf tap
+     targets ONLY. `:active` matches every ancestor of the pressed element, so on
+     a panel, card or popover that *contains* buttons the whole container answers
+     to a click inside it. Container needs a transition? Use a plain `transition-*`.
+     A step darker over whatever ground it has, as every other row; the words stay. */
+  .ltm-motion-fast:active,
+  .ltm-touch-row:active {
+    background-image: linear-gradient(hsl(var(--foreground) / 0.07), hsl(var(--foreground) / 0.07));
+  }
+
+  .ltm-animate-fade-in {
+    animation: ltm-fade-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .ltm-animate-slide-up {
+    animation: ltm-slide-up 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* A plain button is inline-flex (themes/elements.css), which puts its words at the top of the room this gives it. */
+  .ltm-touch-target {
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+  }
+
+  .ltm-touch-row {
+    min-height: 2.25rem;
+  }
+
+  /* Reels reading mode. Snap is what makes "advanced past it" a reliable read
+     signal: the deck comes to rest with exactly one card owning the viewport,
+     so the intersection observer needs no dwell timer to disambiguate. */
+  .ltm-reels-scroller {
+    scroll-snap-type: y mandatory;
+    /* Momentum + snap misbehaves on iOS without an explicit scroll container
+       height; the parent is flex-1 so this pins it to the real viewport. */
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ltm-reels-scroller::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ltm-reels-scroller {
+    /* Firefox/standards side of the same thing — the deck is navigated by swipe
+       and by the calendar, so a scrollbar is chrome with no job. */
+    scrollbar-width: none;
+  }
+
+  .ltm-reels-card {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    /* Cards are exactly one scroller-height tall, minus nothing — the header
+       already sits outside the scroller. */
+    height: 100%;
+    flex: 0 0 100%;
+  }
+
+  /* Article body on a reels card. It fills whatever height the card has left,
+     so a full-text feed shows a real chunk of the article rather than a fixed
+     five lines. The mask is what makes the overflow read as "continues" instead
+     of a hard cut — there is no second scroll axis inside a snap card. */
+  /* The tag row scrolls horizontally, so its right edge needs to say so —
+     without the fade a chip cut by the edge just looks clipped. */
+  .ltm-reels-tags {
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 1.5rem), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 1.5rem), transparent 100%);
+  }
+
+  .ltm-reels-body {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 2.5rem), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 2.5rem), transparent 100%);
+  }
+}
+
+/* Hide stray Excalidraw chrome (bottom toolbar, zoom controls, side panels) coming
+   from background tabs while the ruled notebook is the visible view. On iPad,
+   Excalidraw switches to mobile mode and renders a fixed bottom bar that bleeds
+   through to other views in the same shell. */
+body.ltm-ruled-notebook-active .excalidraw .App-bottom-bar,
+body.ltm-ruled-notebook-active .excalidraw .App-toolbar,
+body.ltm-ruled-notebook-active .excalidraw .zoom-actions,
+body.ltm-ruled-notebook-active .excalidraw .FixedSideContainer,
+body.ltm-ruled-notebook-active .excalidraw .layer-ui__wrapper {
+  display: none !important;
+}
+
+/* Inactive workspace tabs are hidden with `visibility: hidden` (App.tsx), which
+   normally hides the whole subtree. Excalidraw's footer wrapper
+   (`.zen-mode-visibility`) hardcodes `visibility: visible`, so it re-asserts
+   itself and leaves the zoom controls painted on top of the active tab. Force
+   the whole Excalidraw subtree back to hidden whenever it sits inside an
+   aria-hidden (inactive) surface; when the tab is active (aria-hidden="false")
+   this rule does not match and Excalidraw renders normally. */
+[aria-hidden='true'] .excalidraw,
+[aria-hidden='true'] .excalidraw * {
+  visibility: hidden !important;
+}
+
+/* Suppress iOS Safari's long-press callout (image save / link share / text
+   selection) on explorer rows so our custom long-press → context menu can fire. */
+.ltm-explorer-row {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

@@ -10,6 +10,7 @@ What was built and removed, phase by phase, is in [DEVELOPMENT.md](../../DEVELOP
 |---|---|
 | [DURABILITY-WHY.md](DURABILITY-WHY.md) | how each rule about saving and deleting was learned: what was lost, measured and fixed (from August 2026) |
 | [DERIVATION-WHY.md](DERIVATION-WHY.md) | how each rule about AI-activity records was learned (from July 2026) |
+| [SECURITY-WHY.md](SECURITY-WHY.md) | when each security rule was written, who asked for it, and what went wrong before it (from July 2026) |
 | [EPIC-3-LOCAL-EXTENSION-PLATFORM.md](EPIC-3-LOCAL-EXTENSION-PLATFORM.md) | the vault extension platform's design (February 2026; removed 2026-12-24) |
 | [ASSIGNMENT-WHY.md](ASSIGNMENT-WHY.md) | how each rule about filing sessions under a line was learned, and what held before December 2026 |
 | [ENERGY-WHY.md](ENERGY-WHY.md) | what was measured, tried and fixed to bring the app to rest (from July 2026) |

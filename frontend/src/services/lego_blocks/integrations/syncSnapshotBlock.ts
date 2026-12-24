@@ -11,7 +11,7 @@ import {
 } from '@/services/lego_blocks/units/syncPlanBlock'
 import type { SyncCellStateBlock, SyncDatasetBlock, SyncDatasetViewBlock, SyncSnapshotBlock } from '@/services/lego_blocks/units/syncEngineTypesBlock'
 import type { SyncKnownBlock } from '@/services/lego_blocks/integrations/syncRecordsBlock'
-import type { SyncRunStateBlock } from '@/services/lego_blocks/integrations/syncRunBlock'
+import type { SyncRunStateBlock } from '@/services/lego_blocks/units/syncQueueBlock'
 
 const FAILURES_SHOWN = 40
 

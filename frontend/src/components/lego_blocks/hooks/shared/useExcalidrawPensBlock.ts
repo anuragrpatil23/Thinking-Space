@@ -66,7 +66,9 @@ export function useExcalidrawPensBlock({ api, editable, content, filePath }: {
   }, [editable])
 
   const onAppState = useCallback((appState: Record<string, unknown>) => {
-    const match = matchExcalidrawHighlighterPresetOrch(appState, presets)
+    /* The pen that was picked first: another may look the same but for a width it leaves open. */
+    const picked = presets.filter((preset) => preset.id === lastPickedRef.current)
+    const match = matchExcalidrawHighlighterPresetOrch(appState, [...picked, ...presets])
     if (match && match !== 'custom') {
       lastPickedRef.current = match
       setActiveId(match)
@@ -83,7 +85,7 @@ export function useExcalidrawPensBlock({ api, editable, content, filePath }: {
     if (!api || !preset) return
     const appState = api.getAppStateBlock()
     const presetPatch = buildExcalidrawHighlighterAppStatePatchBlock(preset, appState)
-    const defaultsPatch = buildExcalidrawPenDefaultsAppStatePatchBlock(activeDefaults, {
+    const defaultsPatch = buildExcalidrawPenDefaultsAppStatePatchBlock(settings[preset.id] ?? presetDefaultsBlock(preset), {
       currentStrokeOptions: {
         ...(isObjectLike(appState.currentStrokeOptions) ? appState.currentStrokeOptions : {}),
         ...(presetPatch.currentStrokeOptions as Record<string, unknown>),
@@ -94,7 +96,7 @@ export function useExcalidrawPensBlock({ api, editable, content, filePath }: {
     lastPickedRef.current = preset.id
     writeExcalidrawActivePresetIdBlock(preset.id)
     setStrokeWidth(defaultsPatch.currentItemStrokeWidth as number)
-  }, [activeDefaults, api, presets])
+  }, [api, presets, settings])
 
   /* After a new text of the file the canvas is asked again what it holds. */
   useEffect(() => {

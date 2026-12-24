@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { NodeVaultFS } from '../scripts/agent/capabilityRunner'
+import { NodeVaultFS } from '../scripts/agent/nodeVaultFs'
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import { updateSortOrderInContentBlock, writeNotebookOrderBlock } from '@/services/lego_blocks/integrations/notebookOrderBlock'
 import { readNotebookSidecarBlock } from '@/services/lego_blocks/integrations/notebookSidecarBlock'

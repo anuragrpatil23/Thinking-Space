@@ -1,6 +1,5 @@
-import { readFileSync, readdirSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { appCss } from './appCss'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { setCachedProjectKeysBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { DARK_WINDOW_THEMES_BLOCK, UI_THEME_OPTIONS_BLOCK, type UIThemeId } from '@/services/lego_blocks/units/uiThemeBlock'
@@ -12,12 +11,7 @@ import { DARK_WINDOW_THEMES_BLOCK, UI_THEME_OPTIONS_BLOCK, type UIThemeId } from
 type Rgb = [number, number, number]
 type Vars = Map<string, string>
 
-const src = resolve(__dirname, '../src')
-const cssIn = (dir: string) => readdirSync(resolve(src, dir)).filter(name => name.endsWith('.css')).map(name => `${dir}/${name}`)
-const themeFiles = [...cssIn('themes'), ...cssIn('themes/named')]
-const css = ['index.css', ...themeFiles]
-  .map(file => readFileSync(resolve(src, file), 'utf8'))
-  .join('\n')
+const css = appCss()
   .replace(/\/\*[\s\S]*?\*\//g, '')
 
 /** Every `--name: value` in rules whose selector list holds one of `selectors`. */

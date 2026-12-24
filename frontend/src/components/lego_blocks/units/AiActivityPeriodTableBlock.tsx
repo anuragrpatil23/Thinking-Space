@@ -66,6 +66,25 @@ function periodsMarkdown(rows: AggregatePeriodRow[]): string {
   return lines.join('\n')
 }
 
+type PeriodFigures = Pick<AggregatePeriodRow,
+  'chains' | 'sessions' | 'msgs' | 'durationMs' | 'inputTokens' | 'outputTokens' | 'costUsd' | 'unpricedSessions' | 'hasTokens'>
+
+/** Every period together. Time is merged over all the chains and not added up by period: two at once, or one over the edge of a period, count once. */
+function totalOf(rows: AggregatePeriodRow[], chains: ActivityChain[]): PeriodFigures {
+  const sum = (key: Exclude<keyof PeriodFigures, 'hasTokens'>) => rows.reduce((total, row) => total + row[key], 0)
+  return {
+    chains: sum('chains'),
+    sessions: sum('sessions'),
+    msgs: sum('msgs'),
+    durationMs: mergedDurationMsBlock(chains),
+    inputTokens: sum('inputTokens'),
+    outputTokens: sum('outputTokens'),
+    costUsd: sum('costUsd'),
+    unpricedSessions: sum('unpricedSessions'),
+    hasTokens: rows.some(row => row.hasTokens),
+  }
+}
+
 /** One row a period, the latest state of each. A press on a row opens what was worked on in it; a right click copies. */
 export default function AiActivityPeriodTableBlock({ chains, rows, granularity, currentPeriodKey, filterProject, isDark, expandedKey, onExpand, onCopied, onSelectRange }: {
   chains: ActivityChain[]
@@ -107,41 +126,7 @@ export default function AiActivityPeriodTableBlock({ chains, rows, granularity, 
     [rows],
   )
 
-  // Grand totals across every period. Duration is interval-merged over ALL
-  // chains (not a sum of per-period durations) so overlapping chains that
-  // straddle a period boundary aren't double-counted.
-  const totals = useMemo(() => {
-    let chainCount = 0
-    let sessions = 0
-    let msgs = 0
-    let inputTokens = 0
-    let outputTokens = 0
-    let costUsd = 0
-    let unpricedSessions = 0
-    let hasTokens = false
-    for (const r of rows) {
-      chainCount += r.chains
-      sessions += r.sessions
-      msgs += r.msgs
-      inputTokens += r.inputTokens
-      outputTokens += r.outputTokens
-      costUsd += r.costUsd
-      unpricedSessions += r.unpricedSessions
-      if (r.hasTokens) hasTokens = true
-    }
-    return {
-      chains: chainCount,
-      sessions,
-      msgs,
-      durationMs: mergedDurationMsBlock(chains),
-      inputTokens,
-      outputTokens,
-      costUsd,
-      unpricedSessions,
-      hasTokens,
-    }
-  }, [rows, chains])
-
+  const totals = useMemo(() => totalOf(rows, chains), [rows, chains])
   const anyTokens = rows.some(r => r.hasTokens)
 
   return (
@@ -162,124 +147,31 @@ export default function AiActivityPeriodTableBlock({ chains, rows, granularity, 
             {anyTokens && <col style={{ width: '86px' }} />}
             {anyTokens && <col style={{ width: '70px' }} />}
           </colgroup>
-          <thead>
-            <tr className="border-b border-border/30 text-left text-caption text-muted-foreground">
-              <th className="px-3 py-1.5 font-medium">Period</th>
-              <th className="px-2 py-1.5 font-medium" aria-label="Relative volume" />
-              <th className="px-2 py-1.5 text-right font-medium">Chains</th>
-              <th className="px-2 py-1.5 text-right font-medium">Sessions</th>
-              <th className="px-2 py-1.5 text-right font-medium">Messages</th>
-              <th className="px-2 py-1.5 text-right font-medium">Time</th>
-              {anyTokens && (
-                <th
-                  className="px-2 py-1.5 text-right font-medium"
-                  title="Fresh input tokens — cache reads/writes excluded"
-                >
-                  Tokens in
-                </th>
-              )}
-              {anyTokens && (
-                <th className="px-2 py-1.5 text-right font-medium" title="Output tokens">
-                  Tokens out
-                </th>
-              )}
-              {anyTokens && (
-                <th className="px-3 py-1.5 text-right font-medium" title={COST_CELL_TITLE}>
-                  At list
-                </th>
-              )}
-            </tr>
-          </thead>
+          <PeriodHead withTokens={anyTokens} />
           <tbody>
-            {rows.map(r => (
-              <Fragment key={r.key}>
-              <tr
-                className={cn(
-                  'border-b border-border/20 transition-colors last:border-0',
-                  'hover:bg-foreground/[0.04]',
-                  expandedKey === r.key && 'bg-foreground/[0.04]',
-                  r.key === currentPeriodKey && 'bg-foreground/[0.06] ring-1 ring-inset ring-foreground/25',
+            {rows.map(row => (
+              <Fragment key={row.key}>
+                <PeriodRow
+                  row={row}
+                  withTokens={anyTokens}
+                  isCurrent={row.key === currentPeriodKey}
+                  isExpanded={expandedKey === row.key}
+                  barShare={maxDurationMs > 0 ? Math.max(2, (row.durationMs / maxDurationMs) * 100) : 0}
+                  barColor={barColor}
+                  onPress={() => onExpand(expandedKey === row.key ? null : row.key)}
+                  onMenu={at => setRowMenu({ row, ...at })}
+                />
+                {expandedKey === row.key && expandedDigest && (
+                  <tr className="border-b border-border/20 bg-foreground/[0.02]">
+                    <td colSpan={anyTokens ? 9 : 6} className="px-3 py-2" style={{ width: 0, maxWidth: 0 }}>
+                      <PeriodDigest
+                        digest={expandedDigest}
+                        isDark={isDark}
+                        onDrill={onSelectRange && (() => onSelectRange({ startIso: row.startIso, endIso: row.endIso }))}
+                      />
+                    </td>
+                  </tr>
                 )}
-                onClick={() => onExpand(expandedKey === r.key ? null : r.key)}
-                onContextMenu={e => {
-                  e.preventDefault()
-                  // The canvas surface this panel can sit on has its own
-                  // onContextMenu; without stopping here it opens on top.
-                  e.stopPropagation()
-                  setRowMenu({ row: r, x: e.clientX, y: e.clientY })
-                }}
-                title={r.key === currentPeriodKey ? 'Current period' : 'Click for a summary of this period'}
-              >
-                <td className="whitespace-nowrap px-3 py-1.5 text-foreground/85">
-                  {r.label}
-                  {r.key === currentPeriodKey && (
-                    <span className="ml-1.5 text-micro text-foreground/60">Now</span>
-                  )}
-                </td>
-                <td className="px-2 py-1.5">
-                  <div className="h-[6px] w-full overflow-hidden rounded-full bg-muted/30">
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{
-                        width: `${maxDurationMs > 0 ? Math.max(2, (r.durationMs / maxDurationMs) * 100) : 0}%`,
-                        background: barColor,
-                        opacity: 0.55,
-                      }}
-                    />
-                  </div>
-                </td>
-                <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/70">
-                  {r.chains}
-                </td>
-                <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/70">
-                  {r.sessions}
-                </td>
-                <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/80">
-                  {r.msgs.toLocaleString()}
-                </td>
-                <td
-                  className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/80"
-                  title={
-                    r.chainsWithDuration < r.chains
-                      ? `Only ${r.chainsWithDuration} of ${r.chains} chains have time data — the rest exist only as vault markdown (no timestamps or tokens), so this period undercounts.`
-                      : undefined
-                  }
-                >
-                  {fmtDurationMsBlock(r.durationMs)}
-                  {r.chainsWithDuration < r.chains && (
-                    <span className="ml-0.5 text-warning-vivid/80">*</span>
-                  )}
-                </td>
-                {anyTokens && (
-                  <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/70">
-                    {r.hasTokens ? formatTokens(r.inputTokens) : '—'}
-                  </td>
-                )}
-                {anyTokens && (
-                  <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/70">
-                    {r.hasTokens ? formatTokens(r.outputTokens) : '—'}
-                  </td>
-                )}
-                {anyTokens && (
-                  <td
-                    className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-foreground/70"
-                    title={COST_CELL_TITLE}
-                  >
-                    {fmtCostCell(r.costUsd, r.unpricedSessions, r.hasTokens)}
-                  </td>
-                )}
-              </tr>
-              {expandedKey === r.key && expandedDigest && (
-                <tr className="border-b border-border/20 bg-foreground/[0.02]">
-                  <td
-                    colSpan={anyTokens ? 9 : 6}
-                    className="px-3 py-2"
-                    style={{ width: 0, maxWidth: 0 }}
-                  >
-                    <PeriodDigest digest={expandedDigest} isDark={isDark} onDrill={onSelectRange && (() => onSelectRange({ startIso: r.startIso, endIso: r.endIso }))} />
-                  </td>
-                </tr>
-              )}
               </Fragment>
             ))}
           </tbody>
@@ -289,39 +181,7 @@ export default function AiActivityPeriodTableBlock({ chains, rows, granularity, 
                 Total
               </td>
               <td className="px-2 py-1.5" />
-              <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/85">
-                {totals.chains}
-              </td>
-              <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/85">
-                {totals.sessions}
-              </td>
-              <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/85">
-                {totals.msgs.toLocaleString()}
-              </td>
-              <td
-                className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/85"
-                title="Interval-merged across all chains — overlaps not double-counted"
-              >
-                {fmtDurationMsBlock(totals.durationMs)}
-              </td>
-              {anyTokens && (
-                <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/85">
-                  {totals.hasTokens ? formatTokens(totals.inputTokens) : '—'}
-                </td>
-              )}
-              {anyTokens && (
-                <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-foreground/85">
-                  {totals.hasTokens ? formatTokens(totals.outputTokens) : '—'}
-                </td>
-              )}
-              {anyTokens && (
-                <td
-                  className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-foreground/85"
-                  title={COST_CELL_TITLE}
-                >
-                  {fmtCostCell(totals.costUsd, totals.unpricedSessions, totals.hasTokens)}
-                </td>
-              )}
+              <Figures of={totals} withTokens={anyTokens} isTotal timeTitle="Interval-merged across all chains — overlaps not double-counted" />
             </tr>
           </tfoot>
         </table>
@@ -343,6 +203,113 @@ export default function AiActivityPeriodTableBlock({ chains, rows, granularity, 
             },
           ]}
         />
+      )}
+    </>
+  )
+}
+
+function PeriodHead({ withTokens }: { withTokens: boolean }) {
+  const number = 'px-2 py-1.5 text-right font-medium'
+  return (
+    <thead>
+      <tr className="border-b border-border/30 text-left text-caption text-muted-foreground">
+        <th className="px-3 py-1.5 font-medium">Period</th>
+        <th className="px-2 py-1.5 font-medium" aria-label="Relative volume" />
+        <th className={number}>Chains</th>
+        <th className={number}>Sessions</th>
+        <th className={number}>Messages</th>
+        <th className={number}>Time</th>
+        {withTokens && (
+          <>
+            <th className={number} title="Fresh input tokens — cache reads/writes excluded">Tokens in</th>
+            <th className={number} title="Output tokens">Tokens out</th>
+            <th className="px-3 py-1.5 text-right font-medium" title={COST_CELL_TITLE}>At list</th>
+          </>
+        )}
+      </tr>
+    </thead>
+  )
+}
+
+function PeriodRow({ row, withTokens, isCurrent, isExpanded, barShare, barColor, onPress, onMenu }: {
+  row: AggregatePeriodRow
+  withTokens: boolean
+  isCurrent: boolean
+  isExpanded: boolean
+  /** Its time against the longest period's, in percent. */
+  barShare: number
+  barColor: string
+  onPress: () => void
+  onMenu: (at: { x: number; y: number }) => void
+}) {
+  const isPartial = row.chainsWithDuration < row.chains
+  return (
+    <tr
+      className={cn(
+        'border-b border-border/20 transition-colors last:border-0',
+        'hover:bg-foreground/[0.04]',
+        isExpanded && 'bg-foreground/[0.04]',
+        isCurrent && 'bg-foreground/[0.06] ring-1 ring-inset ring-foreground/25',
+      )}
+      onClick={onPress}
+      onContextMenu={(event) => {
+        event.preventDefault()
+        // A canvas this may lie on has a menu of its own, which would open over this one.
+        event.stopPropagation()
+        onMenu({ x: event.clientX, y: event.clientY })
+      }}
+      title={isCurrent ? 'Current period' : 'Click for a summary of this period'}
+    >
+      <td className="whitespace-nowrap px-3 py-1.5 text-foreground/85">
+        {row.label}
+        {isCurrent && <span className="ml-1.5 text-micro text-foreground/60">Now</span>}
+      </td>
+      <td className="px-2 py-1.5">
+        <div className="h-[6px] w-full overflow-hidden rounded-full bg-muted/30">
+          <div className="h-full rounded-full transition-all" style={{ width: `${barShare}%`, background: barColor, opacity: 0.55 }} />
+        </div>
+      </td>
+      <Figures
+        of={row}
+        withTokens={withTokens}
+        isPartial={isPartial}
+        timeTitle={isPartial
+          ? `Only ${row.chainsWithDuration} of ${row.chains} chains have time data — the rest exist only as vault markdown (no timestamps or tokens), so this period undercounts.`
+          : undefined}
+      />
+    </tr>
+  )
+}
+
+/** The number cells of a period, or of the total below them. */
+function Figures({ of, withTokens, isTotal = false, isPartial = false, timeTitle }: {
+  of: PeriodFigures
+  withTokens: boolean
+  isTotal?: boolean
+  /** Some of it has no time: marked, since the time then says too little. */
+  isPartial?: boolean
+  timeTitle?: string
+}) {
+  const cell = 'whitespace-nowrap px-2 py-1.5 text-right tabular-nums'
+  const quiet = cn(cell, isTotal ? 'text-foreground/85' : 'text-foreground/70')
+  const main = cn(cell, isTotal ? 'text-foreground/85' : 'text-foreground/80')
+  return (
+    <>
+      <td className={quiet}>{of.chains}</td>
+      <td className={quiet}>{of.sessions}</td>
+      <td className={main}>{of.msgs.toLocaleString()}</td>
+      <td className={main} title={timeTitle}>
+        {fmtDurationMsBlock(of.durationMs)}
+        {isPartial && <span className="ml-0.5 text-warning-vivid/80">*</span>}
+      </td>
+      {withTokens && (
+        <>
+          <td className={quiet}>{of.hasTokens ? formatTokens(of.inputTokens) : '—'}</td>
+          <td className={quiet}>{of.hasTokens ? formatTokens(of.outputTokens) : '—'}</td>
+          <td className={cn('whitespace-nowrap px-3 py-1.5 text-right tabular-nums', isTotal ? 'text-foreground/85' : 'text-foreground/70')} title={COST_CELL_TITLE}>
+            {fmtCostCell(of.costUsd, of.unpricedSessions, of.hasTokens)}
+          </td>
+        </>
       )}
     </>
   )

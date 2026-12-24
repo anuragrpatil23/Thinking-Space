@@ -21,7 +21,7 @@ const isPagesBuild = buildTarget === 'pages'
 // outside fetches, images or frames, so even a script that got in could not
 // send the vault anywhere. That is why RSS, the Web tab, AI and Google are left
 // out of this build (staticWebBuildBlock.ts). Mirrors the Electron production
-// policy (electron/src/setup.ts), minus its outbound allowances.
+// policy (electron/src/lego_blocks/contentPolicyBlock.ts), minus its outbound allowances.
 const PAGES_CSP = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'",

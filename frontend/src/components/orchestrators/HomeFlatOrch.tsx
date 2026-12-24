@@ -142,7 +142,7 @@ export default function HomeFlatOrch() {
     }
     // Where the browser has scroll-driven animations (Safari 26+), CSS runs
     // the whole transition off the scroll position on the compositor and this
-    // effect never touches a frame of it — see `.ltm-home-stage` in index.css.
+    // effect never touches a frame of it — see `.ltm-home-stage` in styles/phone-home.css.
     // A recording of the script-driven version (2026-10-08) showed it updating
     // on every other frame: each tick changed an inherited custom property,
     // which restyled every element on the stage, and crossing the tap

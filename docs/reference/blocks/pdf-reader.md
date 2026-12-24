@@ -14,11 +14,13 @@ react-pdf's `<Page>`.
 | The pages on the desk, and who is told what | `PdfDocumentBlock` |
 | The controls, docked or in the pill | `PdfToolbarBlock`; the frame and what EPUB shares: `ReaderToolbarPartsBlock` |
 | Reading the file, opening it, what to say when it fails | `usePdfFileBlock` |
-| The zoom: its state, the pinch preview, the commit, what is held still | `usePdfZoomBlock`, with `pdfZoomAnchorBlock` |
+| The zoom: its mode and scale, the buttons | `usePdfZoomBlock` |
+| A pinch: the preview, the commit, the spring home | `usePdfPinchBlock`, with `pdfZoomPreviewBlock` |
+| The place a new layout holds still | `usePdfHeldPlaceBlock`, with `pdfZoomAnchorBlock` |
 | Which touches and wheel events are a zoom | `pdfZoomGesturesBlock` (no React; it calls the zoom) |
-| The sideways rubber band | `pdfSidewaysPullBlock` (no React), with `pdfPageSpringBlock` |
+| The sideways rubber band | `pdfSidewaysPullBlock` (no React), with `pdfPageSpringBlock`; `swipeMomentumBlock` tells fingers from momentum |
 | Each page's box, bitmap size and coordinates; which pages are drawn or kept | `usePdfPageLayoutBlock` |
-| Making, tapping and rubbing out marks; which strokes are one word | `usePdfMarkingBlock`, `pdfInkGroupBlock` |
+| Making, tapping and rubbing out marks; which strokes are one word | `usePdfMarkingBlock`; `usePdfHandwritingBlock` with `pdfInkGroupBlock` |
 | The bars over a selection and beside a mark | `ReaderMarkBarsBlock` |
 | Links: the peek card, and going there | `usePdfLinkPeekBlock` |
 

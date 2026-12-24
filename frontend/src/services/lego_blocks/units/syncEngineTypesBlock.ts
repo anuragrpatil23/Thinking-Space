@@ -29,7 +29,11 @@ export interface SyncDatasetBlock<T extends SyncThingBlock<F>, F extends object 
    * just now (it may do what needs them, like a sign-in). `signal` ends when the item should.
    */
   sync(thing: T | null, ctx: { root: string; signal: AbortSignal; byHand: boolean }): Promise<SyncResultBlock<F>>
-  /** The dataset has nothing more waiting: write whatever it batched. Throws when that fails, and keeps the batch for its next flush */
+  /**
+   * Write whatever was batched: after the dataset's last item, and now and then during a long run. Its
+   * items are recorded as fetched only once this is through. Throws when it fails, and keeps the batch
+   * for its next flush; the items are asked again.
+   */
   flush?(root: string): Promise<void>
 }
 

@@ -3,6 +3,7 @@
 // empty one, and saving adds to what another device wrote meanwhile (syncStoreBlock).
 
 import { mergeLedgersBlock, type SyncEntryBlock, type SyncLedgerBlock, type SyncThingBlock } from '@/services/lego_blocks/units/syncPlanBlock'
+import { createSyncBatchBlock } from '@/services/lego_blocks/units/syncBatchBlock'
 import { syncErrorTextBlock, type SyncRosterBlock } from '@/services/lego_blocks/units/syncEngineTypesBlock'
 import { SyncRecordUnreadableBlock, type SyncStoreBlock } from '@/services/lego_blocks/integrations/syncStoreBlock'
 
@@ -45,6 +46,8 @@ export function createSyncRecordsBlock<T extends SyncThingBlock<F>, F extends ob
   const known: SyncKnownBlock<T> = { root: null, things: [], byId: new Map(), ledgers: {}, unreadable: new Map(), problem: null, ready: false }
   const { unreadable } = known
   const unsaved = new Set<string>()
+  /** What was recorded and is not in the vault yet, since its data is not */
+  const held = createSyncBatchBlock()
   let facts: Record<string, F> = {}
   let factsUnsaved = false
   let lastWrite = 0
@@ -79,12 +82,13 @@ export function createSyncRecordsBlock<T extends SyncThingBlock<F>, F extends ob
           // Another vault: what was not saved belongs to the last one
           known.ledgers = {}
           unsaved.clear()
+          held.clear()
           factsUnsaved = false
           onMoved()
         }
         facts = nextFacts
         // A ledger with unsaved entries is newer than its file
-        await Promise.all([...datasetIds()].filter(id => !unsaved.has(id)).map(id => readLedger(at, id)))
+        await Promise.all([...datasetIds()].filter(id => !unsaved.has(id) && !held.has(id)).map(id => readLedger(at, id)))
         Object.assign(known, { root: at, things: list, byId: new Map(list.map(c => [c.id, c])) })
       }
       known.problem = null
@@ -110,7 +114,7 @@ export function createSyncRecordsBlock<T extends SyncThingBlock<F>, F extends ob
     unsaved.clear()
     await Promise.all(ids.map(async (id) => {
       try {
-        const saved = await store.writeLedger(at, id, known.ledgers[id] ?? {})
+        const saved = await store.writeLedger(at, id, held.savable(id, known.ledgers[id]))
         // With what another device wrote meanwhile, and what came in here during the save
         known.ledgers[id] = mergeLedgersBlock(saved, known.ledgers[id] ?? {})
         unreadable.delete(id)
@@ -130,10 +134,26 @@ export function createSyncRecordsBlock<T extends SyncThingBlock<F>, F extends ob
     /** What was read no longer holds; the next to ask reads again. */
     forget(): void { loading = null },
     setRoster(next: SyncRosterBlock<T>): void { roster = next },
-    /** Where one thing stands for one dataset. */
-    write(dataset: string, id: string, entry: SyncEntryBlock): void {
+    /** Where one thing stands for one dataset. `inBatch`: its data is not written yet, so neither is this. */
+    write(dataset: string, id: string, entry: SyncEntryBlock, inBatch = false): void {
+      if (inBatch || held.has(dataset, id)) held.hold(dataset, id, known.ledgers[dataset]?.[id], deps.now().getTime())
+      else unsaved.add(dataset)
       known.ledgers[dataset] = { ...known.ledgers[dataset], [id]: entry }
-      unsaved.add(dataset)
+    },
+    hasBatch: (dataset: string) => held.has(dataset),
+    /** A long run writes its batches now and then too, or a quit would cost all of it. */
+    batchDue: (dataset: string) => held.waitsLonger(dataset, LEDGER_WRITE_EVERY_MS, deps.now().getTime()),
+    /** What is in a dataset's batch now, to say how writing it went. */
+    batch(dataset: string) {
+      const letGo = held.take(dataset)
+      return {
+        written(): void { if (letGo(known.ledgers[dataset])) unsaved.add(dataset) },
+        /** They are as due as they were before. */
+        lost(): void {
+          known.ledgers[dataset] = letGo(known.ledgers[dataset]) ?? known.ledgers[dataset]
+          touch()
+        },
+      }
     },
     learn(thing: T, learned: Partial<F>): void {
       facts = { ...facts, [thing.id]: { ...facts[thing.id], ...learned } }
@@ -147,6 +167,7 @@ export function createSyncRecordsBlock<T extends SyncThingBlock<F>, F extends ob
     async startAgain(id: string): Promise<void> {
       try {
         known.ledgers[id] = await store.startAgain(known.root!, id)
+        held.drop(id)
         unreadable.delete(id)
       } catch (err) {
         unreadable.set(id, syncErrorTextBlock(err))

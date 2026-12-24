@@ -1,0 +1,526 @@
+/* What stands in the frame: drawers, the command sheet, tabs, the rail's groups, and how the frame gives way on narrow and native screens. */
+
+@layer components {
+  .ltm-shell-drawer-surface {
+    background: var(--panel-sunken-fill);
+  }
+
+  .ltm-shell-segment-header,
+  .ltm-shell-segment-footer {
+    background:
+      linear-gradient(180deg, var(--ltm-shell-section-highlight), transparent 72%),
+      var(--panel-sunken-fill);
+  }
+
+  .ltm-shell-segment-header {
+    box-shadow: inset 0 -1px 0 var(--divider-strong);
+  }
+
+  .ltm-shell-segment-footer {
+    box-shadow: inset 0 1px 0 var(--divider-strong);
+  }
+
+  .ltm-shell-field-surface {
+    border: 1px solid var(--divider-soft);
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.08), transparent 78%),
+      var(--panel-sunken-fill);
+  }
+
+  .ltm-shell-mobile-drawer {
+    width: var(--ltm-theme-drawer-width-phone, 84vw);
+    max-width: var(--ltm-theme-drawer-max-width-phone, 420px);
+  }
+
+  .ltm-app-shell[data-ltm-mode='phone'] .ltm-mobile-drawer.ltm-shell-mobile-drawer {
+    top: max(var(--ltm-safe-top), 10px);
+    bottom: max(var(--ltm-safe-bottom), 10px);
+    left: max(var(--ltm-safe-left), 10px);
+    width: min(
+      var(--ltm-theme-drawer-width-phone, 84vw),
+      calc(100vw - max(var(--ltm-safe-left), 10px) - max(var(--ltm-safe-right), 10px))
+    );
+    max-width: calc(100vw - max(var(--ltm-safe-left), 10px) - max(var(--ltm-safe-right), 10px));
+    border-radius: calc(var(--ltm-shell-surface-radius) + 0.2rem);
+    overflow: hidden;
+    box-shadow:
+      var(--ltm-shell-surface-shadow),
+      0 24px 48px -28px rgb(0 0 0 / 0.5);
+  }
+
+  .ltm-app-shell[data-ltm-mode='tablet'] .ltm-shell-mobile-drawer {
+    width: min(var(--ltm-theme-drawer-width-tablet, 420px), calc(100vw - (var(--ltm-shell-inset) * 2)));
+    max-width: calc(100vw - (var(--ltm-shell-inset) * 2));
+  }
+
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-shell-mobile-drawer {
+    top: max(var(--ltm-safe-top), 10px);
+    bottom: max(var(--ltm-safe-bottom), 10px);
+    left: max(var(--ltm-safe-left), 10px);
+    width: min(
+      var(--ltm-theme-drawer-width-phone, 84vw),
+      calc(100vw - max(var(--ltm-safe-left), 10px) - max(var(--ltm-safe-right), 10px))
+    );
+    max-width: calc(100vw - max(var(--ltm-safe-left), 10px) - max(var(--ltm-safe-right), 10px));
+    border-radius: calc(var(--ltm-shell-surface-radius) + 0.2rem);
+  }
+
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='tablet'] .ltm-shell-mobile-drawer {
+    top: max(var(--ltm-safe-top), 10px);
+    bottom: max(var(--ltm-safe-bottom), 10px);
+    left: max(var(--ltm-safe-left), 10px);
+    width: min(
+      var(--ltm-theme-drawer-width-tablet, 420px),
+      calc(100vw - max(var(--ltm-safe-left), 10px) - max(var(--ltm-safe-right), 10px))
+    );
+    max-width: calc(100vw - max(var(--ltm-safe-left), 10px) - max(var(--ltm-safe-right), 10px));
+    border-radius: calc(var(--ltm-shell-surface-radius) + 0.2rem);
+  }
+
+  /* (The capacitor web drawer + web top bar are no longer rendered on iOS —
+   * both idioms run the native SwiftUI chrome as of 2026-07-19. The native
+   * drawer material lives in RailView.swift.) */
+
+  .ltm-app-shell[data-ltm-surface^='capacitor'] .ltm-shell-mobile-drawer {
+    overflow: hidden;
+    background-clip: padding-box;
+    box-shadow: 0 20px 44px -26px rgb(0 0 0 / 0.48);
+    contain: paint;
+    isolation: isolate;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .ltm-shell-command-surface {
+    background: hsl(var(--popover));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'] .ltm-explorer-row {
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+
+  .ltm-app-shell [data-ltm-shell-region='command-stage'] {
+    padding-left: max(0.75rem, var(--ltm-safe-left));
+    padding-right: max(0.75rem, var(--ltm-safe-right));
+  }
+
+  .ltm-shell-command-card {
+    width: min(100%, calc(100vw - max(0.75rem, var(--ltm-safe-left)) - max(0.75rem, var(--ltm-safe-right))));
+  }
+
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='tablet'] [data-ltm-shell-region='command-stage'] {
+    padding-left: max(1rem, calc(var(--ltm-safe-left) + 0.45rem));
+    padding-right: max(1rem, calc(var(--ltm-safe-right) + 0.45rem));
+    padding-top: max(0.9rem, calc(var(--ltm-safe-top) + 0.45rem)) !important;
+    padding-bottom: max(0.9rem, calc(var(--ltm-safe-bottom) + 0.45rem)) !important;
+  }
+
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] [data-ltm-shell-region='command-stage'] {
+    padding-left: max(0.625rem, calc(var(--ltm-safe-left) + 0.3rem));
+    padding-right: max(0.625rem, calc(var(--ltm-safe-right) + 0.3rem));
+    padding-top: max(0.625rem, calc(var(--ltm-safe-top) + 0.3rem)) !important;
+    padding-bottom: max(0.625rem, calc(var(--ltm-safe-bottom) + 0.3rem)) !important;
+  }
+
+  .ltm-shell-tabs {
+    @apply flex w-full items-center justify-center;
+    min-width: 0;
+    max-width: 100%;
+    padding-block: 0.1rem;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .ltm-tab-strip-shell,
+  .ltm-tab-strip-rail {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .ltm-shell-motion-chrome {
+    animation: ltm-shell-chrome-enter var(--ltm-shell-motion-chrome-duration, 220ms) var(--ltm-shell-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+    animation-fill-mode: both;
+    transform-origin: top center;
+  }
+
+  .ltm-shell-motion-capsule {
+    animation: ltm-shell-capsule-enter var(--ltm-shell-motion-capsule-duration, 100ms) var(--ltm-shell-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+    animation-fill-mode: both;
+    transform-origin: top center;
+  }
+
+  .ltm-shell-motion-overlay {
+    animation: ltm-fade-in var(--ltm-shell-motion-overlay-duration, 140ms) var(--ltm-shell-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+    animation-fill-mode: both;
+    will-change: opacity;
+  }
+
+  .ltm-shell-motion-drawer {
+    animation: ltm-slide-in-left var(--ltm-shell-motion-drawer-duration, 220ms) var(--ltm-shell-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+    animation-fill-mode: both;
+    transform-origin: left center;
+    will-change: transform, opacity;
+  }
+
+  .ltm-shell-motion-modal {
+    animation: ltm-slide-up var(--ltm-shell-motion-modal-duration, 220ms) var(--ltm-shell-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+    animation-fill-mode: both;
+    transform-origin: top center;
+    will-change: transform, opacity;
+  }
+
+  .ltm-shell-tabs .ltm-tab-item {
+    position: relative;
+    touch-action: manipulation;
+    transition:
+      opacity var(--ltm-anim-fast, 100ms) var(--ltm-anim-baseline, cubic-bezier(0.22, 1, 0.36, 1)),
+      background-color var(--ltm-anim-fast, 100ms) var(--ltm-anim-baseline, cubic-bezier(0.22, 1, 0.36, 1)),
+      border-color var(--ltm-anim-fast, 100ms) var(--ltm-anim-baseline, cubic-bezier(0.22, 1, 0.36, 1)),
+      color var(--ltm-anim-fast, 100ms) var(--ltm-anim-baseline, cubic-bezier(0.22, 1, 0.36, 1));
+    border: 0;
+  }
+
+  .ltm-shell-tabs .ltm-tab-slot {
+    flex: 0 0 auto;
+    scroll-snap-align: center;
+  }
+
+  .ltm-shell-tabs .ltm-tab-separator {
+    width: 1px;
+    background: hsl(var(--border) / 0.52);
+    transition: opacity var(--ltm-anim-fast, 100ms) var(--ltm-anim-baseline, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .ltm-tab-scroll-track {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    overflow-y: hidden;
+    scroll-behavior: smooth;
+    scroll-padding-inline: 1.25rem;
+    scroll-snap-type: x proximity;
+  }
+
+  .ltm-tab-scroll-track::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+
+  .ltm-shell-logo,
+  .ltm-shell-action {
+    background: var(--panel-sunken-fill);
+    border-color: var(--edge);
+  }
+
+  .ltm-shell-nav-surface[data-ltm-nav-region='rail'] .ltm-sidebar-nav-group + .ltm-sidebar-nav-group {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--divider-group);
+  }
+
+  .ltm-shell-nav-surface[data-ltm-nav-region='rail'] .ltm-sidebar-actions {
+    margin-top: 0.75rem;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .ltm-shell-nav-surface[data-ltm-nav-region='rail'] .ltm-sidebar-actions-group {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--divider-group);
+  }
+
+  .ltm-shell-nav-surface[data-ltm-nav-region='rail'] .ltm-sidebar-actions-group + .ltm-sidebar-actions-group {
+    margin-top: 0.75rem;
+  }
+
+  .ltm-shell-nav-surface[data-ltm-nav-region='rail'] .ltm-shell-logo {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  /* Home glyph hover: no background cast (the active state is a ring, so a
+     filled hover reads as a different affordance) — a quiet grey ring in the
+     same geometry as the nebula ring instead. The higher-specificity
+     [aria-current='page'] rules below win while Home is active. */
+  .ltm-shell-nav-surface[data-ltm-nav-region='rail'] .ltm-shell-logo:hover {
+    background: transparent;
+    position: relative;
+  }
+
+  .ltm-shell-nav-surface[data-ltm-nav-region='rail'] .ltm-shell-logo:hover::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: var(--ltm-home-ring-top, 50%); /* the glyph's middle when a name sits under it */
+    width: 34px;
+    height: 34px;
+    transform: translate(-50%, -50%);
+    border-radius: 9999px;
+    border: 1px solid hsl(var(--muted-foreground) / 0.45);
+    pointer-events: none;
+  }
+
+  /* Home (logo) active state — a nebula ring around the circular glyph
+   * instead of the heavy bg-foreground pill the line-icon rail items use:
+   * the brand mark is already high-contrast, so a thin multicolor ring
+   * marks "you are Home" and plays with the space theme. The ring is a
+   * conic gradient (violet / cyan / magenta, uneven stops on purpose —
+   * real nebulae aren't evenly banded) masked down to a 1px circle
+   * floating 2px off the 28px glyph; box-shadow can't gradient, hence the
+   * pseudo-element. No glow — the ring alone is the elegant little thing.
+   * Hues are intentionally hardcoded — the theme tokens are neutral, and
+   * the nebula is the accent. */
+  .ltm-shell-nav-surface[data-ltm-nav-region='rail'] .ltm-shell-logo[aria-current='page'] {
+    position: relative;
+  }
+
+  .ltm-shell-nav-surface[data-ltm-nav-region='rail'] .ltm-shell-logo[aria-current='page']::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: var(--ltm-home-ring-top, 50%); /* the glyph's middle when a name sits under it */
+    width: 34px;
+    height: 34px;
+    transform: translate(-50%, -50%);
+    border-radius: 9999px;
+    pointer-events: none;
+    background: conic-gradient(
+      from 220deg,
+      hsl(262 80% 70% / 0.9) 0%,
+      hsl(199 90% 65% / 0.8) 18%,
+      hsl(220 85% 70% / 0.6) 34%,
+      hsl(262 80% 70% / 0.85) 52%,
+      hsl(320 75% 70% / 0.8) 68%,
+      hsl(285 80% 72% / 0.7) 84%,
+      hsl(262 80% 70% / 0.9) 100%
+    );
+    -webkit-mask: radial-gradient(closest-side, transparent 15.25px, #000 16px, #000 17px);
+    mask: radial-gradient(closest-side, transparent 15.25px, #000 16px, #000 17px);
+  }
+
+  .ltm-shell-nav-surface[data-ltm-nav-region='rail'] .ltm-sidebar-actions .ltm-shell-field-surface {
+    border: 1px solid hsl(var(--border) / 0.62);
+    background: transparent;
+  }
+
+  @media (max-width: 1023px) {
+    .ltm-shell-stage {
+      padding-left: max(var(--ltm-shell-inset), env(safe-area-inset-left, 0px));
+      padding-right: max(var(--ltm-shell-inset), env(safe-area-inset-right, 0px));
+      padding-bottom: max(var(--ltm-shell-inset), env(safe-area-inset-bottom, 0px));
+    }
+
+    .ltm-shell-main-stage {
+      gap: max(calc(var(--ltm-shell-gap) - 0.1rem), 0.375rem);
+    }
+
+    .ltm-thinking-space-shell .ltm-thinking-space-explorer-surface {
+      margin: 0;
+      border-radius: 0;
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+    }
+
+    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-shell-stage {
+      /* Let the content panel reach lower into the viewport; content inset is handled by main padding. */
+      padding-bottom: var(--ltm-shell-inset);
+    }
+
+    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-shell-content-stage {
+      border-radius: 0;
+    }
+
+    /* The native shell no longer reserves an opaque band above the web view —
+       content now fills to the top edge and slides under the status bar (the
+       adaptive TopChromeView frosts as it does). So the scroll container itself
+       owns the initial top inset: a safe-area-sized gap that keeps first-paint
+       content clear of the clock at rest, then scrolls away underneath the
+       frosting bar. Edge-bleed pages (Home backdrop) opt out — they deliberately
+       run their canvas under the status bar. */
+    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-app-main:not(:where(:has(.ltm-page-edge-bleed:not([aria-hidden='true'] *)))) {
+      /* Safe-area plus a touch of breathing room — content resting flush
+         against the status-bar line reads as a layout bug, not a design. */
+      padding-top: calc(var(--ltm-safe-top) + 0.5rem);
+    }
+
+    /* Pages that paint their own status-bar strip opt out of the shell's.
+       New Note is one sheet of paper from the top edge down — the reserved
+       inset above it showed as a grey band between the clock and the title
+       bar (2026-08-01), because the strip inherits the shell background while
+       the page below it is card-white. The page's own title bar carries
+       `--ltm-safe-top` as padding instead, so the strip is paper. Distinct
+       from `ltm-page-edge-bleed`, which also drops the stage's side/bottom
+       insets — this one touches nothing but the top. Declared after the rule
+       above, and the `:where()` in that one keeps its specificity below this
+       one's: without it the grey band was back above New Note (2026-12-23).
+
+       Keyed off the shell's route-driven `data-ltm-page-top-inset`, NOT off
+       `:has(.ltm-page-flush-top)`. New Note is a persistent route mount — it
+       stays in the DOM behind `visibility: hidden` when you switch tabs, and
+       `:has()` has no notion of visibility, so the exemption latched on for
+       every other tab until the app was relaunched (2026-08-02). Any future
+       page-scoped shell rule has the same trap: match the active route, or look
+       past hidden places, `:not([aria-hidden='true'] *)` (switching-places.md). */
+    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'][data-ltm-page-top-inset='flush'] .ltm-app-main {
+      padding-top: 0;
+    }
+
+    /* …and the stage around it keeps the shell's hairline inset (~1.4px on a
+       phone). Invisible over New Note's paper; over the reels deck's photos it
+       read as a white line along the top edge (2026-10-21). */
+    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'][data-ltm-page-top-inset='flush'] .ltm-shell-stage {
+      padding-top: 0;
+    }
+
+    /* Card-white pages (the document viewer) keep the inset — their sticky
+       header and Contents bar need something to park against, and dropping it
+       left the Contents bar stuck under the clock once the header auto-hid
+       (2026-08-02) — but paint it paper so it isn't a grey seam above the
+       document. Reported by the page through `pageTopInsetBlock`, for the same
+       persistent-mount reason the flush rule is route-driven. */
+    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'][data-ltm-page-top-inset='paper'] .ltm-app-main {
+      background: hsl(var(--paper));
+    }
+
+    /* Same argument at the bottom edge. When the keyboard opens App.tsx pads
+       the stage by the keyboard inset, which shrinks the card-white page and
+       leaves a band of shell grey between the page and the keyboard
+       (2026-08-01). A full-bleed editor should run under the keyboard; the
+       editor pads its own content with `--ltm-focus-keyboard-inset`, so
+       nothing is buried. `!important` because that padding is an inline
+       style — the one place in this file where a CSS rule has to outrank one. */
+    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'][data-ltm-page-top-inset='flush'] .ltm-app-main {
+      padding-bottom: 0 !important;
+    }
+  }
+
+  /* iPad under native chrome: the web top bar is gone and the native SwiftUI
+     chrome is a 64pt single-row TOP bar below the status bar (toolbar buttons
+     + centered Files-style tab pill, nativeChromePadBarHeight in
+     TopChromeView.swift), painted as bare `.ultraThinMaterial`.
+
+     Landscape (desktop mode) reserves the bar's height HERE, on the stage, so
+     the inset panel starts below the chrome and keeps its border — the same
+     floating-panel frame Electron draws, which is the point of desktop mode.
+     Zeroing this for landscape too was tried and reverted (2026-08-02): the
+     panel ran flush to the screen edge and lost its top border.
+
+     Portrait (tablet) overrides this to 0 below and clears content on
+     `.ltm-app-main` instead: there is no rail and no panel frame there, so the
+     page runs to the edge and slides under the bar, Files-app style. Two other
+     things were tried and reverted for portrait: stage padding, which exposed
+     a band of shell grey between the page and the bar, and an opaque
+     card-colored strip painted behind the bar, which read as a fixed grey slab
+     content disappeared behind. */
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-native-chrome='true']:not([data-ltm-mode='phone']) .ltm-shell-stage {
+    padding-top: calc(var(--ltm-safe-top) + 64px + 0.35rem);
+  }
+
+  /* iPad portrait (tablet mode) has no nav rail beside the content — the
+     Electron-style inset panel with rounded corners reads as inconsistent
+     web furniture there (the rounding exists to sit beside the rail). Go
+     full-bleed like the phone. Landscape (desktop mode) keeps the inset:
+     the web rail is present, so the rounded panel matches Electron. Lives
+     at top level: iPad Pro 13" portrait is 1024px, outside the 1023px
+     narrow-surface query. */
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-native-chrome='true'][data-ltm-mode='tablet'] .ltm-shell-stage {
+    padding-left: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    /* Files-app model: content fills to the top edge and scrolls UNDER the
+       frosted top-bar zone (the native veil covers status bar + buttons).
+       The scroll container below owns the at-rest clearance instead. */
+    padding-top: 0;
+  }
+
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-native-chrome='true'][data-ltm-mode='tablet'] .ltm-shell-content-stage {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* At-rest clearance for the frosted top-bar zone (status bar + 64pt native
+     bar + breathing room); scrolled content passes beneath it through the
+     glass. Portrait only: it is the only top reservation there, since the
+     tablet rule above zeroes the stage. Landscape reserves on the stage
+     instead, and padding here too would double it.
+
+     Edge-bleed pages (Home backdrop) opt out, same as iPhone. Padding them
+     here was tried and reverted (2026-08-02): it inset the page inside the
+     backdrop's clip box and left a band of shell grey under the now-clear
+     glass bar, and the clearance it bought was never the ask — the breathing
+     room people read as missing is the bar's own, below the buttons
+     (nativeChromePadBarHeight). */
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-native-chrome='true'][data-ltm-mode='tablet'] .ltm-app-main:not(:where(:has(.ltm-page-edge-bleed:not([aria-hidden='true'] *)))) {
+    padding-top: calc(var(--ltm-safe-top) + 64px);
+  }
+
+  /* iPad tablet mode: same viewport-pinned backdrop as the iPhone rule
+     below (which can't apply here — iPad Pro portrait is 1024px, outside
+     the 1023px query). Native overscroll model: content rubber-bands, the
+     backdrop stays fixed, so the band reveals more backdrop instead of the
+     flat shell background. */
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-native-chrome='true'][data-ltm-mode='tablet'] .ltm-page-edge-bleed .ltm-page-fixed-bg-anchor {
+    position: fixed;
+    inset: 0;
+    height: 100dvh;
+    width: 100vw;
+    z-index: 0;
+  }
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-native-chrome='true'][data-ltm-mode='tablet'] .ltm-page-edge-bleed .ltm-page-fixed-bg-canvas {
+    left: 0;
+    transform: none;
+    width: 100vw;
+    height: 100dvh;
+  }
+
+  /* Re-open the narrow-surface block (same condition as above — the stage
+     rule between the halves must live at top level because landscape iPad
+     is 1366px wide, outside the 1023px query). */
+  @media (max-width: 1023px) {
+
+    /* The stage inset + the content stage's 1px border draw a floating panel
+       inside a window — a desktop idea. On iPhone there is no window, so the
+       frame reads as a thin pale border around the whole app (2026-08-02).
+       Home looked right only because it opts into `ltm-page-edge-bleed` and
+       took this exemption; every other tab wore the frame. It is now
+       unconditional on phone: an app fills the screen. Pages needing
+       home-indicator clearance pad their own scroller with
+       `--ltm-safe-bottom`, which is already the rule for clearing the dock. */
+    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-shell-stage {
+      padding-left: 0;
+      padding-right: 0;
+      padding-bottom: 0;
+    }
+    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-shell-content-stage {
+      border: 0;
+      background: transparent;
+    }
+
+    /* The safe-area strip above the page (status bar region) inherits the
+       app-shell's `bg-background`, which stays light when the Home page
+       forces a dark time-of-day backdrop. Pin the page's bg-canvas to the
+       viewport on edge-bleed pages so it covers under the status bar too. */
+    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-page-edge-bleed .ltm-page-fixed-bg-anchor {
+      position: fixed;
+      inset: 0;
+      height: 100dvh;
+      width: 100vw;
+      z-index: 0;
+    }
+    .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] .ltm-page-edge-bleed .ltm-page-fixed-bg-canvas {
+      left: 0;
+      transform: none;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+  }
+}

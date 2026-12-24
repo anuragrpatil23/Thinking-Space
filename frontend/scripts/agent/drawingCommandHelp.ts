@@ -1,5 +1,4 @@
-// What `thinkspc drawing ... --help` says. Kept apart from capabilityRunner.ts,
-// which is long enough.
+// What `thinkspc drawing ... --help` says.
 
 export const DRAWING_COMMAND_EXAMPLES: Record<string, string[]> = {
   'drawing.new': ['thinkspc drawing new jet-engine --to "<domain>/AI Synthesis/Reference/Concepts/<Subject>"'],

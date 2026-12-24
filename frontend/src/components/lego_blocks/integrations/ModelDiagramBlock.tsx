@@ -6,7 +6,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { SheetCloseButtonBlock, SheetFrameBlock } from '@/components/lego_blocks/units/SheetFrameBlock'
 import type { ModelSpec, ModelValues } from '../../../services/lego_blocks/units/modelDiagramFormatBlock'
 import type { MethodSpec, MethodValues } from '../../../services/lego_blocks/units/methodDiagramFormatBlock'
-import type { ModelDiagramHandleBlock, ModelDiagramSelectionBlock, ModelDiagramTrainingPropsBlock } from '../../../services/lego_blocks/integrations/modelDiagramMountBlock'
+import type { ModelDiagramHandleBlock, ModelDiagramSelectionBlock } from '../../../services/lego_blocks/integrations/modelDiagramMountBlock'
+import type { ModelDiagramTrainingPropsBlock } from '../../../services/lego_blocks/units/modelDiagramTrainingRowBlock'
 
 export interface ModelDiagramBlockProps {
   /** A model, or a training method. */

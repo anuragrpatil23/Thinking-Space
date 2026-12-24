@@ -31,6 +31,12 @@ describe('links after a move', () => {
       .toBe('---\nsource: "archive/new/plan.md" # why\nfiles:\n  - archive/new/pic.png\ntitle: Old plans\n---\nbody\n')
   })
 
+  it('reads a note that moved along from where it was, and writes its links for where it is', () => {
+    const inside = (text: string, to: string) => rewriteMovedPathsInMarkdownBlock(text, 'notes/old/home.md', 'notes/old', to, FILES)
+    expect(inside('[[notes/old/plan]] [[./plan]] [p](plan.md) ![](/notes/old/pic.png)', 'archive/deep/new')).toBe('[[archive/deep/new/plan]] [[./plan]] [p](plan.md) ![](/archive/deep/new/pic.png)')
+    expect(inside('---\nsource: ./plan.md\n---\n', 'archive/new')).toBe('---\nsource: ./plan.md\n---\n')
+  })
+
   it('leaves everything else as it is', () => {
     const text = '---\ntitle: x\n---\n[[plan-b]] [[nowhere]] [w](https://a.b/notes/old/plan.md) [h](#old) notes/old/plan.md\r\n'
     expect(after(text)).toBe(text)
