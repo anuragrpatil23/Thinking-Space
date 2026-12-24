@@ -402,3 +402,26 @@ describe('a file that cannot be read for a moment', () => {
     expect(vault.files.get(log.path)).toContain('and here')
   })
 })
+
+describe('what a person or an agent wrote by hand', () => {
+  it('changes and removes the row that was meant, when rows have no id or the same one', async () => {
+    const log = defineTabLogOrch({ tab: 'garden', name: 'hand', columns: { day: tabField.date(), litres: tabField.number() } })
+    vault.files.set(log.path, 'id,day,litres\nrow-a,2026-12-01,1\n,2026-12-02,2\n,2026-12-03,3\nrow-a,2026-12-04,4\n')
+    const { rows } = await loadTabLogOrch(log)
+    expect(new Set(rows.map(row => row.id)).size).toBe(4)
+    expect(rows[0].id).toBe('row-a')
+    vault.files.set(log.path, vault.files.get(log.path)!.replace('row-a,2026-12-01,1\n', 'row-a,2026-12-01,1\n,2026-11-30,9\n'))
+    await updateTabLogRowOrch(log, rows[2].id, { litres: 33 })
+    await removeTabLogRowOrch(log, rows[3].id)
+    expect((await loadTabLogOrch(log)).rows.map(row => [row.day, row.litres])).toEqual([['2026-12-01', 1], ['2026-11-30', 9], ['2026-12-02', 2], ['2026-12-03', 33]])
+  })
+
+  it('keeps a title that is only a number or a day', async () => {
+    const books = defineTabCollectionOrch({ tab: 'reading', name: 'books', fields: { status: tabField.text() } })
+    vault.files.set('personal-tabs/reading/books/orwell.md', '---\ntitle: 1984\n---\nGood.\n')
+    vault.files.set('personal-tabs/reading/books/trip.md', '---\ntitle: 2026-12-25\n---\n')
+    expect((await loadTabRecordsOrch(books)).records.map(book => book.title).sort()).toEqual(['1984', '2026-12-25'])
+    await updateTabRecordOrch(books, 'orwell', { status: 'read' })
+    expect(vault.files.get('personal-tabs/reading/books/orwell.md')).toMatch(/title: ['"]?1984['"]?\n/)
+  })
+})

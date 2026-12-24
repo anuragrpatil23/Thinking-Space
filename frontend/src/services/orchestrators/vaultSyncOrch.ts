@@ -16,7 +16,6 @@ import {
   bulkDeleteNodesByPaths,
   bulkDeleteLinksForFiles,
   getAllFilePaths,
-  getNodesByPaths,
   clearAll,
   clearAllLinks,
   getNodeCount,
@@ -42,6 +41,9 @@ import {
   syncEntries,
   findNoteCopiesBlock,
   hasRowBlock,
+  knownTextMarksBlock,
+  textMarkBlock,
+  type ReadMarksBlock,
   reconcileMovesByUuid,
   buildParentKeyToPathIndex,
   healWikiLinksForNote,
@@ -198,9 +200,9 @@ function asUnprocessed(records: VaultFileRecord[], paths: Set<string>): VaultFil
 }
 
 /** Give processed files their real (mtime, size) in the index. */
-export async function markProcessed(entries: VaultEntry[], copyOf: ReadonlyMap<string, string>): Promise<void> {
+export async function markProcessed(entries: VaultEntry[], marks: ReadMarksBlock): Promise<void> {
   await applyFileIndexChanges({
-    files: { put: toVaultFileRecords(entries, copyOf), remove: [] },
+    files: { put: toVaultFileRecords(entries, marks), remove: [] },
     assets: { put: [], remove: [] },
   })
 }
@@ -374,9 +376,10 @@ async function runIncrementalSync(
   }
   const deletedCount = deletedPaths.length
 
-  // Whose copy a file is stays known; the copy of a note that is gone takes its row.
+  // Whose copy a file is stays known, and the mark of its text; the copy of a note that is gone takes its row.
   allRecords.forEach((record, i) => {
-    const copyOf = indexed.get(record.path)?.copyOf
+    const { copyOf, textMark } = indexed.get(record.path) ?? {}
+    if (textMark !== undefined) record.textMark = textMark
     if (copyOf === undefined) return
     record.copyOf = copyOf
     if (deletedUuids.has(copyOf) && !updatedEntries.includes(allEntries[i])) updatedEntries.push(allEntries[i])
@@ -386,20 +389,6 @@ async function runIncrementalSync(
   setCachedFilePaths(new Set(candidatePaths))
   await replaceVaultFileIndex(asUnprocessed(allRecords, new Set(updatedEntries.map(e => e.path))))
   setVaultIndexTrustMarker(true)
-
-  // Build a path -> cached updated_at map so syncEntries can skip files whose
-  // content is unchanged even though the OS bumped their mtime (typical on
-  // iCloud-backed vaults). Not for a moved file, whose links must be rebuilt at the
-  // new path, nor for one a sync began and did not finish: its note can be in the
-  // cache without its links. Nor for a note without a uuid: the app never wrote that
-  // time, and who edits such a note mostly leaves it as it was. Nor for one whose key is another note's: that key can be free now.
-  const cachedNodes = await getNodesByPaths(updatedEntries
-    .map(entry => entry.path)
-    .filter(path => !movedNewPaths.has(path) && indexed.get(path)?.size !== UNPROCESSED_FILE_SIZE))
-  const cachedUpdatedAtByPath = new Map<string, string>()
-  for (const [path, node] of cachedNodes) {
-    if (node.updatedAt && node.uuid && !node.takenKey) cachedUpdatedAtByPath.set(path, node.updatedAt)
-  }
 
   const movedCount = movedNewPaths.size
   activity.update({
@@ -413,6 +402,8 @@ async function runIncrementalSync(
           deletedCount ? `${deletedCount} removed` : null,
         ].filter(Boolean).join(', '),
   })
+  // Every file whose time or size changed is read. iCloud touches many that nobody edited: those are known by their
+  // text, never by `updated_at`, which an agent or another editor mostly leaves as it was.
   // Incremental sync: skip the full-vault prepass and rely on getNodeByKey lookups
   // against IndexedDB for parent path resolution. Scanning every file here would
   // defeat the purpose of incremental sync.
@@ -425,7 +416,7 @@ async function runIncrementalSync(
     linksStartEmpty: false,
     autoHealEnabled,
     onProgress: (completed) => activity.update({ completed }),
-    skipIfUpdatedAtMatches: cachedUpdatedAtByPath,
+    knownTextMarks: indexTrusted ? knownTextMarksBlock(indexed.values()) : undefined,
     onProcessed: markProcessed,
     findNewer: findProcessedMeanwhile,
   })
@@ -457,6 +448,7 @@ export async function syncSingleFile(
   let stat: VaultStat | null = null
   let processed = false
   let hasItsKey = true
+  let textMark: string | undefined
   let copyOf: ReadonlyMap<string, string> | undefined
 
   try {
@@ -481,6 +473,7 @@ export async function syncSingleFile(
     }
 
     // Update link index for this file — use cached paths if available
+    textMark = textMarkBlock(content)
     const candidatePaths = getCachedFilePathsArray() ?? await getVaultFileIndexPaths()
     const links = extractLinksFromContentBlock(content, filePath, candidatePaths)
     const linkRecords: Omit<LinkRecord, 'id'>[] = links.map(l => ({
@@ -507,6 +500,7 @@ export async function syncSingleFile(
         size: processed ? stat.size : UNPROCESSED_FILE_SIZE,
         ctime: normalizeEpochSeconds(stat.ctime ?? 0),
         ...(copyOf?.has(filePath) && { copyOf: copyOf.get(filePath) }),
+        ...(processed && textMark && { textMark }),
       }).catch(() => {})
     }
     notifyVaultIndexChangedBlock()

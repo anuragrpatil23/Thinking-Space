@@ -119,6 +119,26 @@ describe('coming back after a sync that finished', () => {
     expect(await getNodeByPath('notes/n2.md')).toBeUndefined()
   })
 
+  it('finds an edit made while the app was closed that left updated_at as it was', async () => {
+    const task = (status: string) => `---\nuuid: t\nkey: t\ntitle: Task\ntype: task\nstatus: ${status}\nupdated_at: "2026-01-01T00:00:00Z"\n---\n`
+    const vault = createDiskVaultBlock({ 'notes/t.md': task('active') })
+    await smartSync(vault.fs)
+    vault.put('notes/t.md', task('completed'))
+    await comeBack(vault)
+    expect((await getNodeByPath('notes/t.md'))?.status).toBe('completed')
+  })
+
+  it('leaves notes that were only touched as they are in the index', async () => {
+    const vault = createDiskVaultBlock({ 'notes/a.md': noteText({ uuid: 'a', body: '[[b]]' }), 'notes/b.md': noteText({ uuid: 'b' }), 'plain.md': 'See [[a]]' })
+    await smartSync(vault.fs)
+    const before = [await getNodeByPath('notes/a.md'), await getAllLinks()]
+    for (const [path, text] of [...vault.files]) vault.put(path, text)
+    const { read, result } = await comeBack(vault)
+    expect([read.length, result.parsedNodes, result.skippedFiles]).toEqual([3, 0, 3])
+    expect([await getNodeByPath('notes/a.md'), await getAllLinks()]).toEqual(before)
+    expect((await comeBack(vault)).read).toEqual([])
+  })
+
   it('finds a change that iCloud brought in late, with a time before the last sync', async () => {
     const vault = bigVault()
     await smartSync(vault.fs)
