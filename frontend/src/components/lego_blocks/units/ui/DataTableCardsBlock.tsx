@@ -127,7 +127,7 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
     >
       <td className="px-4 py-3 align-top" style={depth > 0 ? { paddingLeft: 16 + depth * 14, boxShadow: `inset ${2 + (depth - 1) * 14}px 0 0 hsl(var(--border) / 0.5)` } : undefined}>
         <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1 break-words text-body font-semibold">{pressed(places.name, '', drawn(places.name) ?? '—')}</div>
+          <div className="min-w-0 flex-1 break-words text-body font-semibold">{place.onFold || places.name.onCellClick?.(row) ? pressed(places.name, '', drawn(places.name) ?? '—') : <span role="button">{drawn(places.name) ?? '—'}</span>}</div>
           {corner !== null && places.corner && pressed(places.corner, cn('shrink-0 text-right text-body tabular-nums', cornerLabel && 'flex max-w-[45%] items-baseline gap-1.5'), cornerLabel
             ? <><span className="min-w-0 truncate text-label text-muted-foreground">{cornerLabel}</span><span className="shrink-0">{corner}</span></>
             : corner)}

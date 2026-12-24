@@ -5,7 +5,7 @@ import { moodDotClassForLabelBlock } from '@/components/lego_blocks/integrations
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { cn } from '@/lib/utils'
 
-const ROW = 'ltm-motion-fast inline-flex w-full items-center justify-start gap-2.5 rounded-lg px-3 py-2 text-left text-reading leading-5 font-medium transition-colors hover:bg-muted hover:text-foreground'
+const ROW = 'ltm-motion-fast inline-flex w-full items-center justify-start gap-2.5 rounded-lg px-3 py-2 text-left text-reading leading-5 font-medium transition-colors hover:bg-muted hover:text-foreground [@media(pointer:coarse)]:min-h-11'
 
 /** The … of New Note's title bar on a phone. The bar keeps what is reached for in
  *  the middle of a sentence; what one goes looking for is in here: the editor's own

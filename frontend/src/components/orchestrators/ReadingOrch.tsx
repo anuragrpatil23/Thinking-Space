@@ -289,7 +289,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                 <button
                   type="button"
                   onClick={() => openSourceOrch(navigate, source)}
-                  className="mb-3 flex w-full items-baseline justify-between gap-3 text-left"
+                  className="ltm-touch-reach mb-3 flex w-full items-baseline justify-between gap-3 text-left"
                 >
                   <span className="truncate text-title font-semibold underline-offset-2 hover:underline">
                     {source.title || source.path}

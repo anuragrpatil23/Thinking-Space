@@ -135,7 +135,7 @@ export function DataTableHeadBlock<T>({
               aria-expanded={menuKey === column.key}
               onClick={event => onMenu(column, event.currentTarget.closest('th') ?? event.currentTarget)}
               className={cn(
-                'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'ltm-touch-reach inline-flex h-5 w-5 shrink-0 items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 filterOn ? 'ltm-table-filtered' : 'opacity-70 hover:bg-foreground/10 hover:opacity-100 aria-expanded:bg-foreground/10 aria-expanded:opacity-100',
                 isRight && '-mr-1.5',
               )}

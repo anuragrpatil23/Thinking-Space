@@ -3,7 +3,7 @@
 // comparison of two sets of them. How a change is looked at before it ships (never a development
 // Electron, never the live vault: docs/workflows/verify-a-change.md).
 //
-//   npm run look -- [page ...] [--vault small|full|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad [--text SIZE]] [--landscape] [--width PIXELS] [--height PIXELS] [--motion] [--audit] [--keyboard] [--keys] [--empty] [--samples] [--references] [--home-canvas] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
+//   npm run look -- [page ...] [--vault small|full|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad [--text SIZE]] [--landscape] [--width PIXELS] [--height PIXELS] [--motion] [--audit] [--keyboard] [--keys] [--names] [--empty] [--samples] [--references] [--home-canvas] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- sheet DIR               (every picture in DIR on one, DIR/sheet.png: look at that, not at each)
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
@@ -48,6 +48,7 @@ import { benchAiActivity } from './aiActivityBench.mjs'
 import { checkSwap } from './swapCheck.mjs'
 import { loadedTwice } from './twiceLoaded.mjs'
 import { standInKeyboard, touchAudit } from './touchAudit.mjs'
+import { auditNames } from './namesAudit.mjs'
 import { keyAudit } from './keyAudit.mjs'
 import { addedFiles, appAddress, assertAppAt, routeSteps, takeStep } from './steps.mjs'
 
@@ -85,6 +86,7 @@ function parseArgs(argv) {
     else if (a === '--motion') opts.motion = true
     else if (a === '--audit') opts.audit = true
     else if (a === '--keys') opts.keys = true
+    else if (a === '--names') opts.names = true
     else if (a === '--empty') opts.empty = true
     else if (a === '--samples') opts.samples = true
     else if (a === '--references') opts.samples = opts.references = true
@@ -352,6 +354,10 @@ async function shoot(opts) {
       console.log(`  ${name}.png`)
       if (opts.audit) {
         for (const [kind, lines] of Object.entries(await touchAudit(page))) if (lines.length) console.log(`    ${kind} (${lines.length}):\n      ${lines.slice(0, 25).join('\n      ')}`)
+      }
+      if (opts.names) {
+        writeFileSync(join(out, `${name}.names.txt`), await page.locator('body').ariaSnapshot())
+        for (const [kind, lines] of Object.entries(await page.evaluate(auditNames))) if (lines.length) console.log(`    ${kind} (${lines.length}):\n      ${lines.slice(0, 25).join('\n      ')}`)
       }
       if (opts.keys) {
         const { faint } = await touchAudit(page)

@@ -189,7 +189,7 @@ export default function MoodPickerBlock({
               onClick={() => setQuadrant(active ? null : entry.color)}
               aria-pressed={active}
               className={cn(
-                'ltm-motion-fast group flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors',
+                'ltm-motion-fast group flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors [@media(pointer:coarse)]:min-h-11',
                 // Same wash the rows below use when selected, so "filtered to
                 // red" and "this feeling is red" look like the same statement.
                 active ? entry.row : 'hover:bg-muted/50',
@@ -231,6 +231,7 @@ export default function MoodPickerBlock({
               key={item.label}
               type="button"
               onClick={() => toggle(item)}
+              aria-pressed={isSelected}
               className={cn(
                 // Table, not a flex row: the words vary from "Sad" to
                 // "Apprehensive", so a flex row started every definition at a
@@ -241,7 +242,7 @@ export default function MoodPickerBlock({
                 // stayed permanently enlarged, spilling past both edges of the
                 // popover (2026-07-31). The dot pops instead; a full-width row
                 // has no room to grow into.
-                'ltm-motion-fast group grid w-full grid-cols-[1rem_7.5rem_1fr_1rem] items-baseline gap-x-2 rounded-lg px-2 py-1.5 text-left outline-none transition-colors',
+                'ltm-motion-fast group grid w-full grid-cols-[1rem_7.5rem_1fr_1rem] items-baseline gap-x-2 rounded-lg px-2 py-1.5 text-left outline-none transition-colors [@media(pointer:coarse)]:py-3.5',
                 // Themed focus ring. The browser default is the system accent
                 // colour, and on a row wider than its clipping container only
                 // its top and bottom edges survive — two mystery lines.
@@ -264,12 +265,10 @@ export default function MoodPickerBlock({
               {/* The definition is the reason this is a list rather than a grid
                   of identical circles — dimmed so it reads as support, never
                   competing with the word itself. */}
-              <span className="truncate text-caption text-muted-foreground/70">
+              <span className="truncate text-caption text-muted-foreground">
                 {item.definition}
               </span>
-              {isSelected
-                ? <Check className="h-3 w-3 translate-y-[2px] text-foreground" />
-                : <span />}
+              {isSelected ? <Check className="h-3 w-3 translate-y-[2px] text-foreground" /> : <span />}
             </button>
           )
         })}

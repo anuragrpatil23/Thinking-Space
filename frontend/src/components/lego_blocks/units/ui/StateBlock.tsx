@@ -48,6 +48,8 @@ export function EmptyStateBlock({
   done?: boolean
 }) {
   const ActionIcon = action?.icon
+  // Alone in its pane it is what the page is about.
+  const Title = fill ? 'h2' : 'p'
   return (
     <div className={cn('flex flex-col items-center justify-center px-6 text-center', fill ? 'h-full min-h-0 flex-1' : 'rounded-panel border border-dashed border-border/70', compact ? 'gap-2 py-6' : 'gap-3 py-14')}>
       {picture ?? (compact ? (
@@ -56,7 +58,7 @@ export function EmptyStateBlock({
         </div>
       ) : <ClawdMomentBlock kind={done ? 'done' : 'thinking'} icon={Icon} />)}
       <div className={cn(!compact && !picture && '-mt-1')}>
-        <p className={picture ? 'mt-2 text-heading font-bold tracking-tight text-foreground' : 'text-reading leading-5 font-medium text-foreground'}>{title}</p>
+        <Title className={picture ? 'mt-2 text-heading font-bold tracking-tight text-foreground' : 'text-reading leading-5 font-medium text-foreground'}>{title}</Title>
         {description && <p className="mx-auto mt-1 max-w-[42ch] text-body leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {action && (
