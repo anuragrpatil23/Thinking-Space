@@ -49,10 +49,13 @@ build hides until someone tries one in Settings; `--references` those and the ta
 (`tab/starter-plants`). `--add-files FILE.json` adds made-up files (`{ "path": "text" }`, or `{ "path": { "base64": "…" } }` for a PDF) on top of the fixture,
 such as a private tab's folder, which the public fixture must not name.
 
-Options: `--vault small|big` (`big` adds folders of 500, 2,000 and 5,000 notes), `--dark`, `--phone`,
-`--width PIXELS` (the window's width, 1440 without it: look at 1130 and 1600 too), `--motion` (leaves transitions and
+Options: `--vault small|full|big` (`big` adds folders of 500, 2,000 and 5,000 notes), `--dark`, `--phone`,
+`--width PIXELS` (the window's width, 1440 without it: look at 1130 and 1600 too), `--height PIXELS` (more of a long page at once), `--motion` (leaves transitions and
 animations on, to judge or time a movement),
 `--url` (use a dev server already running instead of starting one on a free port: `http://localhost:5173` is enough), `--wait SECONDS`.
+`--vault full` opens a vault with a year in it: 300 notes with tables, pictures and drawings, a journal, four months of AI sessions with
+usage, a feed half read, a book half read with highlights, a Home board. Judge a page with it as well as empty; with `--samples` or
+`--references` the example tabs bring their own files too. It is `fullVault.mjs`, its words `fullSubjects.mjs`; all of it is invented. Its clock runs from the same morning.
 The made-up vault is `frontend/scripts/look/fixtureVault.mjs`: the same files every run. The clock, random
 numbers and animations are fixed, so two runs of unchanged code give identical pictures. It also
 prints any error the page logged, and fails when the page loaded one package from two addresses. It needs Google Chrome installed (it uses `playwright-core`,
