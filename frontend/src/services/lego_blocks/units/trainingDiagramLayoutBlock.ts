@@ -6,7 +6,8 @@
 // Notes: docs/reference/blocks/training-picture.md, docs/reference/blocks/method-diagrams.md.
 import type { ModelSpec } from './modelDiagramFormatBlock'
 import type { MethodSpec } from './methodDiagramFormatBlock'
-import { modelDiagramStopsBlock, type ModelDiagramPassStateBlock, type ModelDiagramSceneBlock, type ModelDiagramStateBlock } from './modelDiagramLayoutBlock'
+import { modelDiagramStopsBlock } from './modelDiagramLayoutBlock'
+import type { ModelDiagramPassStateBlock, ModelDiagramSceneBlock, ModelDiagramStateBlock } from './modelDiagramSceneBlock'
 import { layoutMethodDiagramBlock, methodDiagramStopsBlock } from './methodDiagramLayoutBlock'
 import { trainingMethodSourceBlock, type TrainingDiagramSourceBlock } from './trainingMethodSourceBlock'
 

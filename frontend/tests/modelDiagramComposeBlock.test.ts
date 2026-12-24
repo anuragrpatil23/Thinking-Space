@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { modelSpecSignatureBlock, parseModelSpecBlock, serializeModelSpecBlock, type ModelSpec } from '../src/services/lego_blocks/units/modelDiagramFormatBlock'
 import { expandModelSpecBlock, factorModelBlockBlock } from '../src/services/lego_blocks/units/modelDiagramComposeBlock'
-import { layoutModelDiagramBlock, MODEL_DIAGRAM_START_STATE_BLOCK } from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
+import { layoutModelDiagramBlock } from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
+import { MODEL_DIAGRAM_START_STATE_BLOCK } from '../src/services/lego_blocks/units/modelDiagramSceneBlock'
 
 const fixture = (name: string) => readFileSync(fileURLToPath(new URL(`./fixtures/model-diagram-engine/${name}`, import.meta.url)), 'utf8')
 

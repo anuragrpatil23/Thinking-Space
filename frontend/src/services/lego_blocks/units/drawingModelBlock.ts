@@ -6,10 +6,9 @@
 
 import type * as ThreeNS from 'three'
 import { mergeModelWeightsBlock, parseModelValuesBlock, parseModelWeightsBlock, type ModelSpec, type ModelValues } from './modelDiagramFormatBlock'
-import {
-  layoutModelDiagramBlock, modelDiagramAnchorsBlock, MODEL_DIAGRAM_START_STATE_BLOCK,
-  type ModelDiagramPassStateBlock, type ModelDiagramSceneBlock, type ModelDiagramStateBlock,
-} from './modelDiagramLayoutBlock'
+import { layoutModelDiagramBlock } from './modelDiagramLayoutBlock'
+import { modelDiagramAnchorsBlock } from './modelDiagramOverlayBlock'
+import { MODEL_DIAGRAM_START_STATE_BLOCK, type ModelDiagramPassStateBlock, type ModelDiagramSceneBlock, type ModelDiagramStateBlock } from './modelDiagramSceneBlock'
 import { lightModelDiagramSceneBlock, modelDiagramLightBlock, modelDiagramPieceAtBlock, modelDiagramPiecesBlock, type ModelDiagramPieceBlock } from './modelDiagramLightBlock'
 import { createModelDiagramObjectsBlock, MODEL_DIAGRAM_TOKENS_BLOCK, type ModelDiagramThreeBlock } from './modelDiagramObjectsBlock'
 import { MODEL_DIAGRAM_TOKEN_RUNS_BLOCK } from './modelDiagramStyleBlock'

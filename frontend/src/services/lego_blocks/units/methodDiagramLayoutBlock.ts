@@ -6,9 +6,7 @@
 // order they are listed, wrap to a new row when a row is full, and are joined
 // to the parts they read. Pure.
 import { methodLimitedBlock, type MethodPartBlock, type MethodSpec, type MethodValues } from './methodDiagramFormatBlock'
-import type {
-  ModelDiagramCardItemBlock, ModelDiagramColBlock, ModelDiagramFrameBlock, ModelDiagramSceneBlock, ModelDiagramStopBlock, ModelDiagramVec3Block,
-} from './modelDiagramLayoutBlock'
+import type { ModelDiagramCardItemBlock, ModelDiagramColBlock, ModelDiagramFrameBlock, ModelDiagramSceneBlock, ModelDiagramStopBlock, ModelDiagramVec3Block } from './modelDiagramSceneBlock'
 import { methodEquationBlock } from './methodDiagramEquationBlock'
 import { methodFieldBlock, type MethodInnerBlock, type MethodPartContextBlock, type MethodShapeBlock, type MethodSourceBlock } from './methodDiagramPartsBlock'
 import { drawMethodPartBlock, methodPartCardBlock, methodPartKindBlock, methodPartSizeBlock, methodPartTableBlock } from './methodDiagramRegistryBlock'
