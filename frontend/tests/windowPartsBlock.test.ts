@@ -54,6 +54,17 @@ it('the mouse finds the page as it was: a press leaves nothing that can take the
   expect(document.getElementById('page')!.hasAttribute('tabindex')).toBe(false)
 })
 
+it('on a touch screen only for someone who moves with a keyboard', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  focus('space'); startAtPageBlock()
+  expect(at()).toBe('space')
+  document.documentElement.setAttribute('data-keyboard-nav', '')
+  startAtPageBlock()
+  expect(at()).toBe('page')
+  document.documentElement.removeAttribute('data-keyboard-nav')
+  vi.unstubAllGlobals()
+})
+
 it('a dialog keeps the focus', () => {
   document.body.insertAdjacentHTML('beforeend', '<div role="dialog" aria-modal="true"><button id="ok"></button></div>')
   focus('ok')
