@@ -39,6 +39,9 @@ export { TabMailAccountRowBlock } from '@/components/lego_blocks/integrations/Ta
 export { TabMailLabelFieldBlock } from '@/components/lego_blocks/integrations/TabMailLabelFieldBlock'
 export { fetchTabMailOrch, listTabMailLabelsOrch, markTabMailOrch, type TabMailQueryBlock, type TabMailMessageBlock, type TabMailFetchBlock } from '@/services/orchestrators/tabMailOrch'
 
+// ── When something fails ──
+export { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
+
 // ── The tab's own engine ──
 // The tab's own main-process code, for the few things the kit cannot do (docs/personal-tabs/ENGINES.md)
 export { useTabEngineBlock, type UseTabEngineBlock } from '@/components/lego_blocks/hooks/useTabEngineBlock'

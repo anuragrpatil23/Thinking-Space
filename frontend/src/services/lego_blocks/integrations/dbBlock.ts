@@ -687,6 +687,13 @@ export async function getBacklinksForPathPrefix(pathPrefix: string): Promise<Lin
   return [...exactMatches, ...childMatches]
 }
 
+/** The notes at this path or under it that hold links. */
+export async function getLinkingNotesUnderPath(pathPrefix: string): Promise<string[]> {
+  const { links } = getDb()
+  const held = await links.where('sourceFilePath').equals(pathPrefix).or('sourceFilePath').startsWith(`${pathPrefix}/`).uniqueKeys()
+  return held as unknown as string[]
+}
+
 /**
  * Bulk insert links (for full sync). Caller should clearAllLinks() first.
  */
