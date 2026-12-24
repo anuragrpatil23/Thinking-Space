@@ -3,6 +3,7 @@ import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHoldForMenuBlock'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { usePageBarHeadingBlock } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 import { cn } from '@/lib/utils'
 import {
   STORAGE_KEYS,
@@ -856,6 +857,7 @@ function PanelSection({
   bodyClassName?: string
   children: React.ReactNode
 }) {
+  const inBar = usePageBarHeadingBlock<HTMLSpanElement>(typeof title === 'string' ? 'section' : null)
   return (
     <div>
       <div className="flex items-center gap-2">
@@ -872,7 +874,7 @@ function PanelSection({
           aria-expanded={open}
         >
           {typeof title === 'string' ? (
-            <span className="text-reading leading-5 font-semibold tracking-tight">{title}</span>
+            <span ref={inBar} className="text-reading leading-5 font-semibold tracking-tight">{title}</span>
           ) : (
             title
           )}

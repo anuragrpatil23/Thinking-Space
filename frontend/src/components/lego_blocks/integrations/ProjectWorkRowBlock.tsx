@@ -1,5 +1,6 @@
 import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { useMemo, useState } from 'react'
+import { usePageBarHeadingBlock } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 import { ChevronRight, RefreshCw } from 'lucide-react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { fmtDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
@@ -81,6 +82,7 @@ export default function ProjectWorkRowBlock({
   rangeEndDate,
 }: Props) {
   const [open, setOpen] = useState(false)
+  const inBar = usePageBarHeadingBlock<HTMLSpanElement>('section')
   const { summary, loading, error, run } = useProjectRangeSummaryBlock({
     projectId,
     projectLabel: label,
@@ -159,7 +161,7 @@ export default function ProjectWorkRowBlock({
                 style={{ borderColor: color }}
               />
             )}
-            <ProjectColorNameBlock project={projectId} className="truncate">{label}</ProjectColorNameBlock>
+            <span ref={inBar} className="flex min-w-0"><ProjectColorNameBlock project={projectId} className="truncate">{label}</ProjectColorNameBlock></span>
           </span>
           {/* Fixed short track: the bar shows share, and a share reads at a glance
               in 10rem. Stretched across the row it was mostly empty grey. A phone has no room

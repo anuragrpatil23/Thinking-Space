@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { scrollerOfBlock, watchPassedBlock } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 import { EDGE_ROW_CLASS_BLOCK, SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 
 /**
@@ -142,33 +143,12 @@ export function PhoneLargeTitleBlock({ title, trailing, compactTitle, below }: {
     const bigTitle = titleRef.current
     if (!bar || !bigTitle) return
 
-    let scroller: HTMLElement | null = bar.parentElement
-    while (scroller) {
-      const overflowY = getComputedStyle(scroller).overflowY
-      if (overflowY === 'auto' || overflowY === 'scroll') break
-      scroller = scroller.parentElement
-    }
-    if (!scroller) return
-
-    let frame = 0
-    // Collapse when the large title has actually slid under the bar, not at a
-    // fixed scrollTop — that is what makes the handoff read as one motion
-    // instead of a bar blinking on while the big title is still in full view.
-    const measure = () => {
-      frame = 0
-      setCollapsed(bigTitle.getBoundingClientRect().bottom <= bar.getBoundingClientRect().bottom)
-    }
-    const onScroll = () => {
-      if (frame) return
-      frame = requestAnimationFrame(measure)
-    }
-
-    measure()
-    scroller.addEventListener('scroll', onScroll, { passive: true })
-    return () => {
-      if (frame) cancelAnimationFrame(frame)
-      scroller?.removeEventListener('scroll', onScroll)
-    }
+    // When the large title has slid under the bar, not at a fixed scroll place: that is what makes the handoff
+    // read as one motion.
+    const scroller = scrollerOfBlock(bar)
+    const watcher = scroller && watchPassedBlock(scroller, (_title, passed) => setCollapsed(passed))
+    watcher?.observe(bigTitle)
+    return () => watcher?.disconnect()
   }, [])
 
   return (

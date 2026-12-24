@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Monitor, Smartphone } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { usePageBarHeadingBlock } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 import { thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
 import { fieldClassBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 
@@ -28,10 +29,11 @@ export function SettingsSectionHeaderBlock({
   /** For a page that is all this device's: said here once, and by none of its groups. */
   scope?: SettingsScopeBlock
 }) {
+  const inBar = usePageBarHeadingBlock<HTMLHeadingElement>('title')
   return (
     <header className={cn(SETTINGS_PANE_WIDTH_BLOCK, 'pb-1')}>
       <div className="flex items-baseline gap-3">
-        <h1 className="text-heading font-semibold tracking-tight text-foreground">{title}</h1>
+        <h1 ref={inBar} className="text-page font-bold leading-tight tracking-tight text-foreground">{title}</h1>
         {scope && <SettingsScopeMarkBlock scope={scope} />}
       </div>
       {description && (
@@ -80,11 +82,12 @@ export function SettingsGroupBlock({
   children: ReactNode
   className?: string
 }) {
+  const inBar = usePageBarHeadingBlock<HTMLHeadingElement>('section')
   return (
     <section className={cn(SETTINGS_PANE_WIDTH_BLOCK, className)} data-settings-heading={heading}>
       {(heading || scope === 'device') && (
         <div className={cn('mb-1.5 flex items-baseline gap-3', !heading && 'max-sm:hidden')}>
-          {heading && <h2 className="text-body font-semibold text-foreground">{heading}</h2>}
+          {heading && <h2 ref={inBar} className="text-body font-semibold text-foreground">{heading}</h2>}
           {scope && <SettingsScopeMarkBlock scope={scope} />}
         </div>
       )}

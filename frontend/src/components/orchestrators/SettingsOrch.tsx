@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSelectionColorBlock } from '@/components/lego_blocks/hooks/shared/useSelectionColorBlock'
 import { useNamedPersonalTabsBlock } from '@/components/lego_blocks/hooks/shared/usePersonalTabNamesBlock'
 import { isSettingsTabHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
@@ -10,6 +10,7 @@ import { isElectron } from '@/services/orchestrators/runtimeOrch'
 import { thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
 import { settingsSidebarChromeBlock } from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
 import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
+import { PageBarBlock } from '@/components/lego_blocks/units/ui/PageBarBlock'
 import { SettingsSectionHeaderBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
 import { WorkspaceShellBlock } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
@@ -254,7 +255,7 @@ export default function SettingsOrch({
         />
       )}
       paneClassName={cn(
-        'space-y-6 px-4 py-6 lg:px-6 overscroll-contain',
+        'px-4 py-6 lg:px-6 overscroll-contain',
         // The native dock floats over the web view; the last row needs room to scroll clear of it.
         phoneDetailMode && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]',
       )}
@@ -266,7 +267,8 @@ export default function SettingsOrch({
       )}
       {!searching && (
       // Drawn anew when an agent changed a setting: a page holds what it read, and would save it back.
-      <Fragment key={outsideChanges}>
+      <PageBarBlock key={outsideChanges} title={header?.label ?? 'Settings'} ground={phoneDetailMode ? 'bg-background' : 'bg-ground'}>
+      <div className="space-y-6">
       {header && <SettingsSectionHeaderBlock title={header.label} description={header.description} scope={header.device ? 'device' : undefined} />}
       {activeTab === 'appearance' && (
         <SettingsAppearanceSectionBlock
@@ -308,7 +310,8 @@ export default function SettingsOrch({
       {activeTab === 'navigation' && <NavRailSettingsBlock />}
       {activeTab === 'about' && <SettingsAboutSectionBlock />}
       {activeTab === 'advanced' && <SettingsAdvancedSectionBlock schedulerSettings={schedulerSettings} onSchedulerSettingsChange={onSchedulerSettingsChange} />}
-      </Fragment>
+      </div>
+      </PageBarBlock>
       )}
     </WorkspaceShellBlock>
   )

@@ -1,0 +1,66 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { HeadingBlock, PageBarBlock, TabSectionBlock } from '@/kit/UIKit'
+
+// The browser's own watcher, told by hand which headings have gone up under the bar.
+let tell: (words: string, isGone: boolean) => void
+let watched: Set<Element>
+beforeEach(() => {
+  watched = new Set()
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(says: (entries: object[]) => void) {
+      tell = (words, isGone) => act(() => says([...watched].filter(one => one.textContent === words).map(target => (
+        { target, isIntersecting: !isGone, rootBounds: { top: 44 }, boundingClientRect: { width: 100, height: 20, bottom: isGone ? 10 : 300 } }))))
+    }
+    observe(element: Element) { watched.add(element) }
+    unobserve(element: Element) { watched.delete(element) }
+    disconnect() { watched.clear() }
+  })
+})
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+
+const page = (withSecond = true) => (
+  <div data-testid="scroller" style={{ overflowY: 'auto' }}>
+    <PageBarBlock title="Plants">
+      <HeadingBlock level="page">Plants</HeadingBlock>
+      <TabSectionBlock title="Kitchen">basil</TabSectionBlock>
+      {withSecond && <TabSectionBlock title="Hall">fern</TabSectionBlock>}
+      <div style={{ overflowY: 'auto' }}><HeadingBlock level="section">In a list of its own</HeadingBlock></div>
+    </PageBarBlock>
+  </div>
+)
+const bar = () => { const title = screen.queryByTitle('To the top'); return { shown: Boolean(title?.parentElement?.hasAttribute('data-shown')), words: title?.textContent } }
+
+it('comes once the large title has left, names the section one is in, and gives the name before it back', () => {
+  render(page())
+  expect(bar()).toEqual({ shown: false, words: undefined })
+  tell('Plants', true)
+  expect(bar()).toEqual({ shown: true, words: 'Plants' })
+  tell('Kitchen', true)
+  tell('Hall', true)
+  expect(bar().words).toBe('Hall')
+  tell('Hall', false)
+  expect(bar().words).toBe('Kitchen')
+  tell('Kitchen', false)
+  tell('Plants', false)
+  expect(bar()).toEqual({ shown: false, words: 'Plants' })
+})
+
+it('forgets a section that is gone from the page, and leaves a list that scrolls by itself alone', () => {
+  const { rerender } = render(page())
+  tell('Plants', true); tell('Kitchen', true); tell('Hall', true)
+  rerender(page(false))
+  expect(bar().words).toBe('Kitchen')
+  expect([...watched].map(one => one.textContent)).not.toContain('In a list of its own')
+})
+
+it('goes to the top on a click', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }))
+  render(page())
+  const scrollTo = vi.fn()
+  screen.getByTestId('scroller').scrollTo = scrollTo
+  tell('Plants', true)
+  fireEvent.click(screen.getByTitle('To the top'))
+  expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' })
+})
