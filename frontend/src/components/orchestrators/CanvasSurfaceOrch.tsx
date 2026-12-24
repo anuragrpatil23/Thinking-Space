@@ -1,5 +1,5 @@
 import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHoldForMenuBlock'
-import { Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   useInfiniteCanvasBlock,
@@ -27,6 +27,8 @@ import type { BoardInboxNoteBlock } from '@/services/lego_blocks/integrations/bo
 import { DEFAULT_POST_IT_COLOR } from '@/components/lego_blocks/units/postItPaletteBlock'
 import { savePostItToVaultOrch } from '@/services/orchestrators/postItVaultSaveOrch'
 
+
+const AddWidgetDialogBlock = lazy(() => import('@/components/lego_blocks/integrations/AddWidgetDialogBlock'))
 
 export interface CanvasSurfaceOrchProps {
   /** Stable identifier for the surface (used as React key — keeps state isolated when multiple surfaces mount). */
@@ -154,6 +156,7 @@ export default function CanvasSurfaceOrch({
     spawnPostIt,
     spawnNote,
     spawnWebWidget,
+    spawnWidget,
     updateTileText,
     updateTileFontSize,
     setTileTextColor,
@@ -179,6 +182,7 @@ export default function CanvasSurfaceOrch({
   type CanvasPopover =
     | { kind: 'menu'; at: { x: number; y: number }; worldX: number; worldY: number }
     | { kind: 'search'; at: { x: number; y: number }; worldX: number; worldY: number }
+    | { kind: 'add-widget'; worldX: number; worldY: number }
     | { kind: 'widget-picker'; worldX: number; worldY: number }
     | { kind: 'save-to-vault'; tileId: string }
     | { kind: 'note-sheet'; key: string; tileId: string }
@@ -625,7 +629,7 @@ export default function CanvasSurfaceOrch({
           }
           onAddWidget={() =>
             setPopover({
-              kind: 'widget-picker',
+              kind: 'add-widget',
               worldX: popover.worldX,
               worldY: popover.worldY,
             })
@@ -657,6 +661,15 @@ export default function CanvasSurfaceOrch({
           onSave={handleSaveToVault}
           onClose={() => setPopover(null)}
         />
+      )}
+      {popover?.kind === 'add-widget' && (
+        <Suspense fallback={null}>
+          <AddWidgetDialogBlock
+            onPick={(widget) => { spawnWidget(widget, popover.worldX, popover.worldY); setPopover(null) }}
+            onPickWebsite={() => setPopover({ ...popover, kind: 'widget-picker' })}
+            onClose={() => setPopover(null)}
+          />
+        </Suspense>
       )}
       {popover?.kind === 'widget-picker' && (
         <CanvasWebWidgetPickerBlock

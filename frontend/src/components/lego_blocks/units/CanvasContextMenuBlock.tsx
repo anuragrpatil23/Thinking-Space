@@ -1,4 +1,4 @@
-import { AppWindow, FilePlus2, StickyNote } from 'lucide-react'
+import { FilePlus2, LayoutGrid, StickyNote } from 'lucide-react'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 
@@ -23,7 +23,7 @@ export default function CanvasContextMenuBlock({
   const rows = [
     { label: 'Add post-it', icon: StickyNote, onClick: onAddPostIt },
     { label: 'Add from Thinking Space', icon: FilePlus2, onClick: onAddNote },
-    { label: 'Add web widget', icon: AppWindow, onClick: onAddWidget },
+    { label: 'Add widget…', icon: LayoutGrid, onClick: onAddWidget },
   ]
   return (
     <PopoverBlock anchor={position} onClose={onClose} role="menu" layer={150} className="rounded-lg">

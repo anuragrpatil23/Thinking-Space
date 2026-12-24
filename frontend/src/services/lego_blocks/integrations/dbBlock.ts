@@ -565,6 +565,11 @@ export async function getVaultFileIndexPaths(): Promise<string[]> {
 }
 
 /** Full records (path + mtime) for ranking by recency. */
+/** The files changed last, newest first, of those `isWanted` lets through. It goes along the index and stops at `limit`. */
+export async function getLatestVaultFileRecords(limit: number, isWanted: (path: string) => boolean): Promise<VaultFileRecord[]> {
+  return getDb().files.orderBy('mtime').reverse().filter(file => isWanted(file.path)).limit(limit).toArray()
+}
+
 export async function getVaultFileIndexRecords(): Promise<VaultFileRecord[]> {
   const db = getDb()
   return db.files.toArray()

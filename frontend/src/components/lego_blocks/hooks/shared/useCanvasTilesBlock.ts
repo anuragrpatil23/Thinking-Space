@@ -57,7 +57,16 @@ export interface CanvasWebWidgetTile extends CanvasTileBase {
   refreshSec?: number
 }
 
-export type CanvasTile = CanvasPostItTile | CanvasNoteTile | CanvasWebWidgetTile
+/** A live card: one of the widgets the app knows (units/widgetsBlock.ts). */
+export interface CanvasWidgetTile extends CanvasTileBase {
+  type: 'widget'
+  widgetId: string
+  /** The widget's name when it was added: what the card says where the widget is not there (its tab is gone, or a newer app made it). */
+  name: string
+  options?: Record<string, unknown>
+}
+
+export type CanvasTile = CanvasPostItTile | CanvasNoteTile | CanvasWebWidgetTile | CanvasWidgetTile
 
 let tileSeq = 0
 const nextTileId = () => `tile-${Date.now().toString(36)}-${(tileSeq++).toString(36)}`
@@ -86,6 +95,7 @@ export interface UseCanvasTilesResult {
     worldX: number,
     worldY: number,
   ) => string
+  spawnWidget: (widget: { id: string; name: string; size: { w: number; h: number } }, worldX: number, worldY: number) => string
   updateTileText: (id: string, text: string) => void
   updateTileColor: (id: string, color: PostItColor) => void
   updateTileFontSize: (id: string, fontSize: PostItFontSize) => void
@@ -176,6 +186,26 @@ export function useCanvasTilesBlock(initial: CanvasTile[] = []): UseCanvasTilesR
     },
     [],
   )
+
+  const spawnWidget = useCallback((widget: { id: string; name: string; size: { w: number; h: number } }, worldX: number, worldY: number) => {
+    const id = nextTileId()
+    const { w, h } = widget.size
+    const tile: CanvasWidgetTile = {
+      id,
+      type: 'widget',
+      x: Math.round(worldX - w / 2),
+      y: Math.round(worldY - h / 2),
+      w,
+      h,
+      widgetId: widget.id,
+      name: widget.name,
+      locked: true,
+      createdAt: Date.now(),
+    }
+    setTiles(prev => [...prev, tile])
+    setFocusedId(id)
+    return id
+  }, [])
 
   const updateTileText = useCallback((id: string, text: string) => {
     setTiles(prev =>
@@ -287,6 +317,7 @@ export function useCanvasTilesBlock(initial: CanvasTile[] = []): UseCanvasTilesR
     spawnPostIt,
     spawnNote,
     spawnWebWidget,
+    spawnWidget,
     updateTileText,
     updateTileColor,
     updateTileFontSize,
