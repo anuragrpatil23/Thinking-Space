@@ -28,6 +28,9 @@ and compare the long note with the short one of the same run: times on a busy ma
 `--profile long` lists where the time went, `--throttle 4` stands in for an old computer. It types with Reduce
 Motion on; `--motion` types without it. It fails when a key costs over three times as much in the long note as in the short one.
 
+`npm run look -- search [--vault small|lived] [--throttle 4]` times ⌘K, five rounds of it: run it before and after a change to search,
+at the same moment on two builds when the Mac is busy.
+
 `npm run look -- soak [--minutes N] [--census]` repeats a round of ordinary use (tabs, notes read
 and edited, a folder of 2,000 opened and scrolled, settings) in one page that is never reloaded, and
 measures memory after every round. It fails when the heap, the page's elements or its listeners keep

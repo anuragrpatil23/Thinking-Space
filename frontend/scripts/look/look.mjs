@@ -46,6 +46,7 @@ import { sheet } from './sheet.mjs'
 import { soak } from './soak.mjs'
 import { benchSwitches } from './switchBench.mjs'
 import { benchTyping } from './typingBench.mjs'
+import { benchSearch } from './searchBench.mjs'
 import { benchAiActivity } from './aiActivityBench.mjs'
 import { checkSwap } from './swapCheck.mjs'
 import { loadedTwice } from './twiceLoaded.mjs'
@@ -448,6 +449,7 @@ try {
   else if (argv[0] === 'soak') await soak(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'swap') await checkSwap(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'switch') await benchSwitches(parseArgs(argv.slice(1)), { openSession })
+  else if (argv[0] === 'search') await benchSearch(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'typing') await benchTyping(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'activity') await benchAiActivity(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'explorer') await benchExplorer(parseArgs(argv.slice(1)), { openSession })
