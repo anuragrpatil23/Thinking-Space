@@ -42,7 +42,7 @@ export function useNativeDetailScreenBlock({ route, shown, onBack, seed = true }
     pushedRef.current = false
     onBackRef.current()
   }, [])
-  useNativeBackHandlerBlock({ active: iPhone && shown, onBack: back })
+  useNativeBackHandlerBlock({ active: iPhone && shown, onBack: back, route })
 
   const open = useCallback((change: () => void) => {
     if (!(iPhone && isCapacitorNative()) || shownRef.current) {

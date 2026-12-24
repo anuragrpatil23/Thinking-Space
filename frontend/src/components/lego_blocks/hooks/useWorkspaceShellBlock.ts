@@ -89,6 +89,7 @@ export function useWorkspaceShellBlock({
   usePushedPageScrollBlock(phoneDetailMode, active)
   useNativeBackHandlerBlock({
     active: phoneDetailMode,
+    route,
     onBack: () => setPhonePickedItem(false),
   })
   const select = useCallback((change: () => void) => {
