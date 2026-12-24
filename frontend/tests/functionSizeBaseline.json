@@ -16,7 +16,7 @@
  "src/components/lego_blocks/hooks/units/usePenInkCaptureBlock.ts › usePenInkCaptureBlock": 205,
  "src/components/lego_blocks/hooks/units/useTableCellsBlock.ts › useTableCellsBlock": 249,
  "src/components/lego_blocks/hooks/units/useTableEditsBlock.ts › useTableEditsBlock": 190,
- "src/components/lego_blocks/hooks/useReadingPacerBlock.ts › useReadingPacerBlock": 322,
+ "src/components/lego_blocks/hooks/useReadingPacerBlock.ts › useReadingPacerBlock": 263,
  "src/components/lego_blocks/integrations/AiActivityFilterMenusBlock.tsx › AiActivityQuickRangeMenuBlock": 178,
  "src/components/lego_blocks/integrations/AiActivityProjectMappingSettingsBlock.tsx › AiActivityProjectMappingSettingsBlock": 197,
  "src/components/lego_blocks/integrations/AiConnectionsBlock.tsx › AiConnectionRowsBlock": 298,

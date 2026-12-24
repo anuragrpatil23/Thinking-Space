@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { usePacerListeningBlock } from '@/components/lego_blocks/hooks/shared/usePacerListeningBlock'
 import { measurePacerLinesBlock, scrollPacerSurfaceBlock, type ReadingPacerSurfaceBlock } from '@/components/lego_blocks/units/readingPacerSurfaceBlock'
 import { appendReadingPaceBlock, type ReadingPaceRecordBlock } from '@/services/lego_blocks/integrations/readingPaceStoreBlock'
 import {
@@ -46,13 +47,6 @@ const readPrefs = (): PacerPrefsBlock => {
 }
 const writePrefs = (prefs: PacerPrefsBlock) => {
   try { localStorage.setItem(STORAGE_KEYS.readingPacer, JSON.stringify(prefs)) } catch { /* private mode: the pace lasts this visit */ }
-}
-
-const isTyping = (target: EventTarget | null) => {
-  const element = target as HTMLElement | null
-  if (!element || !element.closest) return false
-  if (element.closest('input, textarea, select')) return true
-  return element.isContentEditable && element.closest('[contenteditable="true"]') !== null
 }
 
 export interface ReadingPacerOptionsBlock {
@@ -278,100 +272,41 @@ export function useReadingPacerBlock({ surface: given, scrollRef, filePath, titl
     return () => { window.clearTimeout(end); window.clearInterval(tick) }
   }, [endBaseline, phase])
 
-  // Listening, only while on: keys, taps and scrolls, in this window and in
-  // every frame the reader's text is in (a book's pages are iframes).
-  const on = phase !== 'off'
-  useEffect(() => {
-    if (!on) return
-    const docs = new Set<Document>([document])
-    let frame = 0
-    let settle = 0
-    const offsetOf = (doc: Document) => {
-      const entry = surfaceRef.current.roots().find(r => (r.root.ownerDocument ?? r.root) === doc)
-      return entry ? { x: entry.offsetX, y: entry.offsetY } : { x: 0, y: 0 }
-    }
-    const follow = () => {
-      if (movingRef.current) return
+  usePacerListeningBlock(phase !== 'off', surfaceRef, {
+    onHuman: () => { lastHumanRef.current = Date.now() },
+    onMoved: () => {
+      if (movingRef.current) return false
       const id = linesRef.current[indexRef.current] ? pacerLineIdBlock(linesRef.current[indexRef.current].key) : null
       const lines = measure()
-      bindFrames()
       if (phaseRef.current === 'pacing' || phaseRef.current === 'baseline-done') {
         const same = id ? lines.findIndex(l => pacerLineIdBlock(l.key) === id) : -1
         if (same >= 0 || phaseRef.current === 'pacing') show(Math.max(0, same))
       }
-    }
-    const onScroll = () => {
-      if (frame) return
-      frame = requestAnimationFrame(() => { frame = 0; follow() })
-    }
-    const human = () => { lastHumanRef.current = Date.now() }
-    const later = () => { window.clearTimeout(settle); settle = window.setTimeout(follow, 600) }
-    const onKey = (event: KeyboardEvent) => {
-      human()
-      later()
-      if (isTyping(event.target) || event.metaKey || event.ctrlKey || event.altKey) return
-      const current = phaseRef.current
-      let handled = true
-      if (event.key === 'Escape') stop()
-      else if (current !== 'pacing') handled = false
-      else if (event.key === ' ') { if (playingRef.current) pause(null); else play() }
-      else if (event.key === 'ArrowUp') setWpm(wpmRef.current + 10)
-      else if (event.key === 'ArrowDown') setWpm(wpmRef.current - 10)
-      else if (event.key === 'ArrowRight') moveLine(1)
-      else if (event.key === 'ArrowLeft') moveLine(-1)
-      else handled = false
-      if (handled) { event.preventDefault(); event.stopPropagation() }
-    }
-    const onClick = (event: MouseEvent) => {
-      const doc = (event.target as Node | null)?.ownerDocument ?? document
-      const target = event.target as HTMLElement | null
-      if (target?.closest?.('a, button, input, textarea, select, [role="button"], [data-pacer-control]')) return
-      if ((doc.getSelection()?.toString() ?? '').trim()) return
-      const { x, y } = offsetOf(doc)
+      return true
+    },
+    onKey: (key) => {
+      if (key === 'Escape') stop()
+      else if (phaseRef.current !== 'pacing') return false
+      else if (key === ' ') { if (playingRef.current) pause(null); else play() }
+      else if (key === 'ArrowUp') setWpm(wpmRef.current + 10)
+      else if (key === 'ArrowDown') setWpm(wpmRef.current - 10)
+      else if (key === 'ArrowRight') moveLine(1)
+      else if (key === 'ArrowLeft') moveLine(-1)
+      else return false
+      return true
+    },
+    onTap: (x, y) => {
       const lines = measure()
       if (!lines.length) return
-      const at = lines[pacerLineAtBlock(lines, event.clientX + x, event.clientY + y)]
+      const at = lines[pacerLineAtBlock(lines, x, y)]
       if (phaseRef.current === 'baseline-end') finishBaselineAt(at)
       else if (phaseRef.current === 'pacing') { show(lines.indexOf(at)); if (playingRef.current) play() }
-    }
-    const bind = (doc: Document) => {
-      doc.addEventListener('keydown', onKey, true)
-      doc.addEventListener('pointerdown', human, true)
-      doc.addEventListener('wheel', human, { capture: true, passive: true })
-      doc.addEventListener('touchstart', human, { capture: true, passive: true })
-      doc.addEventListener('pointerup', later, true)
-      doc.addEventListener('scroll', onScroll, { capture: true, passive: true })
-      doc.addEventListener('click', onClick)
-    }
-    const unbind = (doc: Document) => {
-      doc.removeEventListener('keydown', onKey, true)
-      doc.removeEventListener('pointerdown', human, true)
-      doc.removeEventListener('wheel', human, true)
-      doc.removeEventListener('touchstart', human, true)
-      doc.removeEventListener('pointerup', later, true)
-      doc.removeEventListener('scroll', onScroll, true)
-      doc.removeEventListener('click', onClick)
-    }
-    const bindFrames = () => {
-      for (const entry of surfaceRef.current.roots()) {
-        const doc = entry.root.nodeType === Node.DOCUMENT_NODE ? (entry.root as Document) : entry.root.ownerDocument
-        if (doc && !docs.has(doc)) { docs.add(doc); bind(doc) }
-      }
-    }
+    },
     // Away from the app, the pacer stops: it never reads on with nobody there.
-    const onHidden = () => { if (document.visibilityState === 'hidden' && playingRef.current) pause('Paused while the app was in the background. Press Space or ▶ to go on.') }
-    bind(document)
-    bindFrames()
-    window.addEventListener('resize', onScroll)
-    document.addEventListener('visibilitychange', onHidden)
-    return () => {
-      cancelAnimationFrame(frame)
-      window.clearTimeout(settle)
-      window.removeEventListener('resize', onScroll)
-      document.removeEventListener('visibilitychange', onHidden)
-      for (const doc of docs) unbind(doc)
-    }
-  }, [finishBaselineAt, measure, moveLine, on, pause, play, setWpm, show, stop])
+    onHidden: () => {
+      if (playingRef.current) pause('Paused while the app was in the background. Press Space or ▶ to go on.')
+    },
+  })
 
   useEffect(() => () => clearTimer(), [])
 
