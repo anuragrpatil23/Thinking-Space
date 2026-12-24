@@ -55,11 +55,12 @@ export default function AiActivitySittingRowBlock({ chain, isDark, stacked, isEx
   return (
     <tr
       className={cn(
-        'border-b border-border/20 transition-colors last:border-0',
-        'hover:bg-foreground/[0.04]',
+        'transition-colors hover:bg-foreground/[0.04]',
+        // No lines between rows: the times and the projects' colours carry them, all equally tall.
+        !stacked && 'h-8',
         // Stacked: the row is a two-column grid and each cell is
         // placed by line, whatever its order in the markup.
-        stacked && 'grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 px-3 py-2.5',
+        stacked && 'border-b border-border/20 last:border-0 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 px-3 py-2.5',
         isExpanded && 'bg-foreground/[0.04]',
       )}
       style={{
