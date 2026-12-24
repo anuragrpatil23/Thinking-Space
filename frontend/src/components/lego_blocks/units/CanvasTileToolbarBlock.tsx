@@ -232,6 +232,7 @@ function ToolbarColors({ tile, theme, onSetColor, onSetTextColor }: PartProps & 
                   <button
                     key={c}
                     aria-label={`Card color ${c}`}
+                    aria-pressed={tile.color === c}
                     onClick={() => onSetColor(tile.id, c)}
                     style={{ ...swatchStyle(theme, tile.color === c), background: POST_IT_PALETTE[c].background }}
                   />

@@ -1,3 +1,4 @@
+import { spokenColourBlock } from '@/services/lego_blocks/units/spokenColourBlock'
 import { useCallback, useEffect, useState } from 'react'
 import { useTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
@@ -79,7 +80,7 @@ function AccentSwatchPickerBlock({
           <button
             key={`${idPrefix}-${color || 'none'}`}
             type="button"
-            aria-label={color ? `Accent ${color}` : 'No accent'}
+            aria-label={color ? `Accent ${spokenColourBlock(color)}` : 'No accent'}
             aria-pressed={selected}
             onClick={() => onChange(color || null)}
             className={`h-5 w-5 rounded-full border transition-transform ${selected ? 'scale-125 border-foreground' : 'border-border hover:scale-110'}`}
