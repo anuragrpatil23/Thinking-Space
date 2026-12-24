@@ -157,6 +157,7 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 | `electron/src/lego_blocks/capabilitiesIpcBlock.ts` | the capabilities, run as a child process in a vault the person chose |
 | `electron/src/lego_blocks/googleRequestBlock.ts` | the only hosts a Google request goes to |
 | `electron/src/lego_blocks/networkIpcBlock.ts` | what main fetches or opens for a page |
+| `electron/src/lego_blocks/aiPlanUsageIpcBlock.ts` | the one place the app writes to another program's settings, without arguments |
 | `electron/src/lego_blocks/vaultPathGuardBlock.ts` | the vault boundary — full-disk access if weakened |
 | `electron/src/lego_blocks/appPageOnlyIpcBlock.ts`, `windowGuardBlock.ts` | which page the bridge answers, what the app's windows may load and open, what a webview is given |
 | `electron/src/lego_blocks/vaultGitBlock.ts`, `openVaultPathBlock.ts` | what a page can make git and the system run |

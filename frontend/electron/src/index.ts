@@ -34,13 +34,7 @@ import { installReaderPagesBlock } from './lego_blocks/readerPagesBlock';
 import { readGithubTokenBlock } from './lego_blocks/githubTokenStoreBlock';
 import { registerGithubThreadsIpcBlock } from './lego_blocks/githubThreadsIpcBlock';
 import { registerClaudeSessionsIpcBlock } from './lego_blocks/claudeSessionsIpcBlock';
-import {
-  readAiPlanUsageBlock,
-  readClaudeUsageLogBlock,
-  disposeAiPlanUsageBlock,
-  connectClaudeStatusLineForAppBlock,
-  disconnectClaudeStatusLineForAppBlock,
-} from './lego_blocks/aiPlanUsageBlock';
+import { disposeAiPlanUsageBlock } from './lego_blocks/aiPlanUsageBlock';
 import { VAULT_HTML_PAGE_PARTITION_BLOCK, setupVaultHtmlPageSessionBlock } from './lego_blocks/vaultHtmlPageBlock';
 import { authorizeVaultRootBlock } from './lego_blocks/vaultPathGuardBlock';
 import { listProfilesBlock, resolveProfileVaultRootBlock } from './lego_blocks/profileRegistryBlock';
@@ -69,6 +63,7 @@ import { registerProfilesIpcBlock } from './lego_blocks/profilesIpcBlock';
 import { registerWindowsIpcBlock } from './lego_blocks/windowsIpcBlock';
 import { registerCapabilitiesIpcBlock } from './lego_blocks/capabilitiesIpcBlock';
 import { registerNetworkIpcBlock } from './lego_blocks/networkIpcBlock';
+import { registerAiPlanUsageIpcBlock } from './lego_blocks/aiPlanUsageIpcBlock';
 import { forgetNativeAiRootsBlock } from './lego_blocks/nativeAiSessionsBlock';
 import { startHeartbeatBlock, stopHeartbeatBlock } from './lego_blocks/heartbeatBlock';
 import { startProblemsBlock } from './lego_blocks/problemsBlock';
@@ -356,46 +351,7 @@ app.on('activate', async function () {
 registerWindowsIpcBlock(myCapacitorApp);
 // -- Workspace profiles (Chrome-style: own vault, own window, own accent) --
 registerProfilesIpcBlock(myCapacitorApp);
-ipcMain.handle('ai:plan-usage:read', async () => {
-  // Reads only local, first-party surfaces (the codex app-server and the
-  // Claude status-line bridge file). No credential is read and no provider
-  // endpoint is called from here — see aiPlanUsageBlock for why.
-  try {
-    return await readAiPlanUsageBlock();
-  } catch {
-    return [];
-  }
-});
-
-// The one place the app writes to Claude Code's settings, and only on the
-// Connect button. Takes no arguments: the settings file, the wrapper and the
-// bundled script are all fixed paths resolved in main, so the renderer cannot
-// name a file to write or a command to install (SECURITY.md).
-ipcMain.handle('ai:plan-usage:claude-connect', async () => {
-  try {
-    return connectClaudeStatusLineForAppBlock();
-  } catch {
-    return { ok: false, reason: 'write-failed' };
-  }
-});
-
-ipcMain.handle('ai:plan-usage:claude-disconnect', async () => {
-  try {
-    return disconnectClaudeStatusLineForAppBlock();
-  } catch {
-    return { ok: false, reason: 'write-failed' };
-  }
-});
-
-ipcMain.handle('ai:usage-log:read', async () => {
-  // Read-only, fixed location under ~/.thinking-space; takes no arguments, so
-  // there is no renderer-supplied path to validate.
-  try {
-    return readClaudeUsageLogBlock();
-  } catch {
-    return '';
-  }
-});
+registerAiPlanUsageIpcBlock();
 
 ipcMain.handle('debug:performance:get', async () => {
   return readDebugPerformanceSnapshotBlock();
