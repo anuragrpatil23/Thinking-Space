@@ -1,3 +1,4 @@
+import { openOutsideBlock } from '@/services/lego_blocks/units/openOutsideBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 
 /** One quiet line above a story shown as text because its site asked for a
@@ -8,10 +9,7 @@ export default function RssSiteCheckLineBlock({ link, short, onTryPage }: {
   short: boolean
   onTryPage: () => void
 }) {
-  const openInBrowser = () => {
-    if (window.electronAPI?.openExternal) void window.electronAPI.openExternal(link)
-    else window.open(link, '_blank', 'noopener,noreferrer')
-  }
+  const openInBrowser = () => openOutsideBlock(link)
   return (
     <div role="status" className="flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-border px-7 py-2 text-label text-muted-foreground">
       <span className="min-w-0">

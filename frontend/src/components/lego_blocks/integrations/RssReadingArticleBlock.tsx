@@ -4,12 +4,16 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { BookOpen, Bookmark, Check, ChevronLeft, ChevronRight, FolderInput, Globe, Star, Tag, X } from 'lucide-react'
+import { BookOpen, Bookmark, Check, ChevronLeft, ChevronRight, Globe, Star, Tag, X } from 'lucide-react'
 import RssItemAnnotationMarksBlock from '@/components/lego_blocks/units/RssItemAnnotationMarksBlock'
 import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
-import { UrlPageControlsBlock } from '@/components/lego_blocks/units/UrlPageControlsBlock'
+import { UrlPageAddressBlock } from '@/components/lego_blocks/units/UrlPageAddressBlock'
+import { openOutsideBlock } from '@/services/lego_blocks/units/openOutsideBlock'
+import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
+import type { UrlOpenPageBlock } from './UrlDocumentBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { copyTextToClipboardBlock } from '@/services/lego_blocks/units/clipboardBlock'
 import { articleSummaryPointsBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
 import { rssTimeTextBlock } from '@/services/lego_blocks/units/rssDateTextBlock'
 import type { RssArticleNavStateBlock, RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
@@ -19,7 +23,7 @@ import TagLabelBlock from '@/components/lego_blocks/units/TagLabelBlock'
 
 const ICON_CLASS = 'h-7 min-h-0 w-7 min-w-0 shrink-0'
 
-export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, nav, reader, pageControlsRef, textUrl, onToggleKeep, onToggleImportant, onToggleTag, onMove, onClose }: {
+export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, nav, reader, page, onToggleKeep, onToggleImportant, onToggleTag, onMove, onClose }: {
   keep: boolean
   important: boolean
   tags: string[]
@@ -27,10 +31,8 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
   nav?: RssArticleNavStateBlock | null
   /** Null where this story has no reader view */
   reader: { on: boolean; toggle: () => void } | null
-  /** Where the open web page puts its own buttons (UrlDocumentBlock) */
-  pageControlsRef: (host: HTMLElement | null) => void
-  /** The story's address while it is shown as text, when no page is there to put its own */
-  textUrl: string | null
+  /** The open web page, or only the story's address while it is shown as text */
+  page: (Partial<UrlOpenPageBlock> & { url: string }) | null
   onToggleKeep: () => void
   onToggleImportant: () => void
   onToggleTag: (tag: string) => void
@@ -38,6 +40,13 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
   onClose: () => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  // Shown on the "…" for a moment, since its menu closes as Copy link is picked
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 1500)
+    return () => window.clearTimeout(timer)
+  }, [copied])
   const tagButtonRef = useRef<HTMLButtonElement | null>(null)
   return (
     <div className="flex min-h-10 shrink-0 items-center gap-x-0.5 border-b border-border py-1 pl-5 pr-3">
@@ -77,8 +86,7 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
           )}
         </div>
       )}
-      <span ref={pageControlsRef} className="flex min-w-0 flex-1 items-center gap-0.5 empty:hidden" />
-      {textUrl && <span className="flex min-w-0 flex-1 items-center gap-0.5"><UrlPageControlsBlock url={textUrl} /></span>}
+      {page && <UrlPageAddressBlock url={page.url} onBack={page.onBack} />}
       <div className="ml-auto flex shrink-0 items-center gap-0.5">
       {nav && (
         <>
@@ -89,7 +97,20 @@ export function RssReadingArticleBarBlock({ keep, important, tags, presetTags, n
         </>
       )}
       {reader && <IconButtonBlock className={ICON_CLASS} icon={reader.on ? Globe : BookOpen} label={reader.on ? 'Show the page itself (R)' : 'Reader view: the article as clean text (R)'} onClick={reader.toggle} />}
-      <IconButtonBlock className={ICON_CLASS} icon={FolderInput} label="Move to vault folder" onClick={onMove} />
+      <OverflowMenuButtonBlock
+        className={ICON_CLASS}
+        icon={copied ? Check : undefined}
+        title={copied ? 'Copied' : 'More for this article'}
+        entries={[
+          ...(page?.onReload ? [{ key: 'reload', label: 'Reload the page', onClick: page.onReload }] : []),
+          ...(page ? [
+            { key: 'copy', label: 'Copy link', onClick: () => { void copyTextToClipboardBlock(page.url).then(() => setCopied(true)) } },
+            { key: 'open', label: 'Open in the browser', onClick: () => openOutsideBlock(page.url) },
+            { key: 'line', kind: 'separator' as const },
+          ] : []),
+          { key: 'move', label: 'Move to vault folder…', onClick: onMove },
+        ]}
+      />
       <IconButtonBlock className={ICON_CLASS} icon={X} label="Close (Esc)" onClick={onClose} />
       </div>
     </div>
