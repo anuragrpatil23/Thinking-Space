@@ -439,6 +439,7 @@ export default function AiActivityAggregateBlock({
             >
               <BarChart
                 data={graph.points}
+                aria-label="AI activity over time, bar chart. The arrow keys move along it."
                 margin={{ top: 6, right: 10, bottom: 0, left: -18 }}
                 onClick={evt => {
                   if (!onSelectRange) return

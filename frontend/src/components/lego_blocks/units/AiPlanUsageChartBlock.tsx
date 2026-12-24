@@ -192,6 +192,7 @@ function AiPlanUsageChartBlock({
         >
           <ComposedChart
             data={data}
+            aria-label="Plan use over time. The arrow keys move along it."
             margin={{ top: spans.some(span => span.label) ? 22 : 8, right: CHART_GUTTER_PX, bottom: 0, left: 0 }}
           >
             <CartesianGrid stroke={chart.grid} vertical={false} />

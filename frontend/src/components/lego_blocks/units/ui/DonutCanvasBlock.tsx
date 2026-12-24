@@ -42,10 +42,12 @@ export default function DonutCanvasBlock({
   }
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <PieChart>
+      {/* One picture with everything in its name. No stop for Tab: the arrow keys do nothing in a ring. */}
+      <PieChart accessibilityLayer={false} role="img" aria-label={`Ring chart: ${slices.map(slice => `${slice.label} ${formatValue(slice.value)}`).join(', ')}`}>
         <Pie
           data={slices.map(({ key, label, value }) => ({ key, label, value }))}
           dataKey="value"
+          rootTabIndex={-1}
           nameKey="label"
           innerRadius={inner}
           outerRadius={outer}
