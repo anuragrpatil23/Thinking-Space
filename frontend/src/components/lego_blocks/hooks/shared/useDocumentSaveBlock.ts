@@ -3,11 +3,10 @@
 // the file, and the draft kept until they are there, is useDocumentTextSaveBlock
 // for text and useDrawingSaveBlock for a drawing. See docs/contracts/DURABILITY.md.
 
-import { useEffect } from 'react'
-
 import { useDocumentTextSaveBlock } from '@/components/lego_blocks/hooks/shared/useDocumentTextSaveBlock'
 import type { useDrawingSaveBlock } from '@/components/lego_blocks/hooks/shared/useDrawingSaveBlock'
 import type { OpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileBlock'
+import { useSaveByItselfBlock } from '@/components/lego_blocks/hooks/shared/useSaveByItselfBlock'
 import type { ExcalidrawSaveTriggerBlock } from '@/services/lego_blocks/units/excalidrawSaveGuardBlock'
 import { MarkdownDocumentConflictError } from '@/services/orchestrators/markdownDocumentsOrch'
 
@@ -44,33 +43,15 @@ export function useDocumentSaveBlock({ path, isExcalidrawDoc, isEditing, hasText
     },
   })
 
-  useEffect(() => {
-    if (!isEditing || isExcalidrawDoc || loading || error || baseMtime === null) return
-    if (!hasTextChanges || saving || autoSaving || conflict) return
-
-    const timeoutId = window.setTimeout(() => {
+  useSaveByItselfBlock({
+    wants: isEditing && !isExcalidrawDoc && !loading && !error && baseMtime !== null
+      && hasTextChanges && !saving && !autoSaving && !conflict,
+    afterMs: 900,
+    save: async () => {
       setAutoSaving(true)
-      void saveOnce().finally(() => {
-        setAutoSaving(false)
-      })
-    }, 900)
-
-    return () => {
-      window.clearTimeout(timeoutId)
-    }
-  }, [
-    baseMtime,
-    conflict,
-    error,
-    hasTextChanges,
-    isEditing,
-    isExcalidrawDoc,
-    loading,
-    saveOnce,
-    saving,
-    autoSaving,
-    setAutoSaving,
-  ])
+      try { return await saveOnce() } finally { setAutoSaving(false) }
+    },
+  })
 
   const save = async (trigger: ExcalidrawSaveTriggerBlock = 'explicit') => {
     if (baseMtime === null) return
