@@ -26,7 +26,7 @@ import {
   writeDownMoveBlock,
   type MovedLinksBlock,
 } from '@/services/lego_blocks/integrations/movedLinksJournalBlock'
-import { onFileSavedBlock, saveOpenFilesBlock, tellFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
+import { onFileSavedBlock, saveOpenFilesBlock, saveOpenNotesBlock, tellFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { inTurnBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { moveReadingMarkSourcesOrch } from './readingMarksOrch'
@@ -232,6 +232,7 @@ export async function moveWithLinksOrch(sourcePath: string, targetPath: string, 
   const from = normalizeLinkPathBlock(sourcePath)
   const to = normalizeLinkPathBlock(targetPath)
   const edited = await saveOpenFilesBlock(from)
+  const openNotes = await saveOpenNotesBlock()
   const { id, letGo } = await holdMoveBlock()
   let notes: string[] = []
   try {
@@ -241,7 +242,7 @@ export async function moveWithLinksOrch(sourcePath: string, targetPath: string, 
   }
   // Looked through like the others; one without the link stays as it is
   const alsoSaved = [...justSaved]
-  notes = [...new Set([...notes, ...alsoSaved])]
+  notes = [...new Set([...notes, ...alsoSaved, ...openNotes.map(normalizeLinkPathBlock)])]
   await writeDownMoveBlock({ id, from, to, notes })
   await forgetReusedPlaces(getVaultFS()) // before the move: after it, this place is gone too
   try {

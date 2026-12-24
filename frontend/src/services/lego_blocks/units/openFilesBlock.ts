@@ -44,6 +44,22 @@ export async function saveOpenFilesBlock(path: string): Promise<string[]> {
   return edited
 }
 
+/** iCloud can take long over a note that is not the one renamed. */
+const OTHER_NOTES_WAIT_MS = 3_000
+
+/** Saves what is typed in the open notes: a link written there a moment ago is in no file yet, and would lead to the
+ *  old name of what is about to be renamed. Gives back their paths. One that cannot be saved holds nothing up. */
+export async function saveOpenNotesBlock(): Promise<string[]> {
+  const isNote = (path: string) => /\.md$/i.test(path)
+  const gone = [...lastWords].filter(([path]) => isNote(path))
+  const files = [...open].map(ask => ask()).filter(file => file.path !== null && isNote(file.path))
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const longEnough = new Promise<void>((resolve) => { timer = setTimeout(resolve, OTHER_NOTES_WAIT_MS) })
+  await Promise.race([longEnough, Promise.all([...gone.map(([, saving]) => saving), ...files.map(file => file.saveFirst().catch(() => false))])])
+  clearTimeout(timer)
+  return [...new Set([...gone.map(([path]) => path), ...files.map(file => file.path!)])]
+}
+
 const tell: MovedBlock = (from, to, edited) => { for (const listener of [...listeners]) listener(from, to, edited) }
 
 /** The app's other windows: a file one of them renames can be open in this one. */
