@@ -174,7 +174,7 @@ export async function flipEpubPageBlock(params: {
       background: paper,
       pointerEvents: 'none',
       /* Under the spine shadow, which stays drawn across every page,
-         turning or not — see EpubDocumentBlock. */
+         turning or not — see EpubBookFrameBlock. */
       zIndex: parent === stage ? '1' : 'auto',
       /* Hidden until every copy has loaded: shown at once, an unloaded copy
          is a blank sheet laid over the page for a few frames. */

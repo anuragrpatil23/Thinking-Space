@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState, type MutableRefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react'
 import type { EpubPageFlipRendererBlock } from '@/components/lego_blocks/units/epubPageFlipBlock'
+import type { EpubSettingBlock } from '@/components/lego_blocks/units/epubSettingBlock'
 import type { EpubReaderPrefsBlock } from '@/services/lego_blocks/units/epubReaderBlock'
 import type { View } from '@/vendor/foliate-js/view.js'
 
@@ -14,11 +15,13 @@ export interface EpubSlotBlock {
 
 /* The places on the page showing that the book keeps free for something live,
    in the book's coordinates. */
-export function useEpubSlotsBlock({ slotSelector, viewRef, bookRef, flowRef }: {
+export function useEpubSlotsBlock({ slotSelector, viewRef, bookRef, flowRef, deskSize, setting }: {
   slotSelector: string | undefined
   viewRef: MutableRefObject<View | null>
   bookRef: MutableRefObject<HTMLElement | null>
   flowRef: MutableRefObject<EpubReaderPrefsBlock['flow']>
+  deskSize: { width: number; height: number }
+  setting: EpubSettingBlock
 }): {
   slots: EpubSlotBlock[]
   measureSlots: () => void
@@ -68,6 +71,14 @@ export function useEpubSlotsBlock({ slotSelector, viewRef, bookRef, flowRef }: {
       }) ? prev : next
     ))
   }, [bookRef, flowRef, viewRef])
+
+  /* A change of size or look lays the book out again; the slots follow once
+     it has settled. */
+  const { prefs, look, spread } = setting
+  useEffect(() => {
+    const timer = window.setTimeout(measureSlots, 400)
+    return () => window.clearTimeout(timer)
+  }, [measureSlots, deskSize, prefs, look, spread, slotSelector])
 
   const clearSlots = useCallback(() => setSlots((prev) => (prev.length > 0 ? [] : prev)), [])
 

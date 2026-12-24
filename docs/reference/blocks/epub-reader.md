@@ -2,15 +2,20 @@
 
 Part of the [key blocks reference](README.md). **Open when:** touching EPUB page turns, live slots, or the vendored reader.
 
-**Which file has which job:** `EpubDocumentBlock` opens the book, keeps scripts out of it and turns
-its pages; `epubBookShapeBlock` decides how large the book is and whether it lies open at two pages;
-`EpubBookFrameBlock` draws it on the desk (page edges, spine, live places); `useEpubSlotsBlock`
-measures those places; `useEpubTurnGesturesBlock` turns by trackpad and finger; `EpubToolbarBlock`
-is the controls.
+**Which file has which job:** `EpubDocumentBlock` puts the reader together and keeps scripts out of
+the book (`guardEpubBookBlock` stays in it: the security contract names the file).
+`useOpenEpubBlock` opens the book, goes to its place and restyles it (`epubSettingBlock`: type,
+tones, margins); `useEpubLookBlock` holds the choices. `epubBookShapeBlock` decides how large the
+book is and whether it lies open at two pages; `EpubBookFrameBlock` draws it on the desk (page
+edges, spine, live places); `useEpubSlotsBlock` measures those places. `useEpubPageTurnBlock` is the
+turn, asked for by `useEpubTurnGesturesBlock` (trackpad, finger), `useEpubKeysBlock` and
+`EpubToolbarBlock`, the controls. `useEpubLocationBlock` knows where the reader is,
+`useEpubBackPlacesBlock` the ways back. Highlights and ink:
+[reading-marks-ink-and-position.md](reading-marks-ink-and-position.md).
 
 - EPUB page turns on touch (2026-11-27): on an iPad a swipe turns one page
   with the 3D leaf (`epubPageFlipBlock`), spread or single page.
-  `EpubDocumentBlock` takes the touch events in the capture phase and stops
+  `useEpubTurnGesturesBlock` takes the touch events in the capture phase and stops
   them, so foliate's drag-and-snap slide never runs; phones
   (`isTouchPhoneBlock`), scrolled flow, right-to-left books and pinches are
   left to foliate. The phone exclusion is a memory precaution (per-turn page
@@ -27,7 +32,7 @@ is the controls.
   comment on `buildSingleBlock`); do not swap the slide for a leaf again.
 - EPUB live slots (2026-11-27): something live (a textbook's interactive
   page) is never put inside a book section, which runs no script. The book
-  reserves an element; `EpubDocumentBlock` (`slotSelector` / `renderSlot`)
+  reserves an element; `useEpubSlotsBlock` (`slotSelector` / `renderSlot` of the reader)
   measures the reserved elements on the page showing after each `relocate`
   and lays the caller's output over them in a layer marked
   `EPUB_TURN_HIDDEN_ATTR_BLOCK`, which every page turn hides (the turning
