@@ -7,14 +7,10 @@
 .dark { --scrim: rgba(0, 0, 0, 0.5); }
 
 @keyframes ltm-opens { from { opacity: 0; scale: 0.96; } }
-@keyframes ltm-opens-side { from { opacity: 0; translate: 28px 0; } }
 @keyframes ltm-scrim-in { from { opacity: 0; } }
 
 /* A dialog: out of where it was asked for from (useOpensFromBlock). */
 .ltm-opens { animation: ltm-opens 170ms cubic-bezier(0.22, 1, 0.36, 1); }
-
-/* A panel at the right edge: from that edge. */
-.ltm-opens-side { animation: ltm-opens-side 190ms cubic-bezier(0.22, 1, 0.36, 1); }
 
 /* What lies under them: dimmed, not blurred. Blurring the whole window is redone
    for every frame that changes beneath it. */
@@ -56,5 +52,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ltm-waiting, .ltm-waiting-soon, .ltm-waiting-gap { animation-duration: 1ms; }
-  .ltm-opens, .ltm-opens-side, .ltm-scrim, .ltm-popover:not(.pointer-events-none) { animation: none; }
+  .ltm-opens, .ltm-scrim, .ltm-popover:not(.pointer-events-none) { animation: none; }
 }
