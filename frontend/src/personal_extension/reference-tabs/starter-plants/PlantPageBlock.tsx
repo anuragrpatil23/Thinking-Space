@@ -3,12 +3,12 @@ import { ArchiveRestore, Camera, Droplets, FileText, Pencil, Plus } from 'lucide
 import {
   BannerBlock, Button, ComposerBlock, DataTableBlock, TabPictureBlock, DateFieldBlock, EmptyStateBlock, LoadingStateBlock, MonthStripBlock, SummaryPanelBlock, TabPageBlock,
   TabSectionBlock, TimelineBlock, WorkspacePanelBlock, formatTabCountBlock, formatTabDayBlock,
-  formatTabDayFromNowBlock, formatTabDayInSentenceBlock, toTabDayBlock, APP_ICONS, StateLineBlock,
+  formatTabDayFromNowBlock, formatTabDayInSentenceBlock, tabDaysBetweenBlock, toTabDayBlock, APP_ICONS, StateLineBlock,
 } from '@/kit/UIKit'
 import { TabPhotoDialogBlock, useTabJournalBlock, useTabLogBlock } from '@/kit/DataKit'
 import { useOpenVaultFileBlock } from '@/kit/DocumentKit'
 import HowOftenChartBlock from './HowOftenChartBlock'
-import { TAB, careOf, daysBetween, daysOf, nextWaterDay, photoPathOf, photosFolderOf, wateringOf, type Plant } from './plantsBlock'
+import { TAB, careOf, daysOf, nextWaterDay, photoPathOf, photosFolderOf, wateringOf, type Plant } from './plantsBlock'
 
 // One plant's own page. Everything in its folder has a home here: its photo and
 // facts beside the page, its watering days as a strip of months, a chart of the days
@@ -103,7 +103,7 @@ function PlantPage({ plant, onWatered, onSetAside, onEdit, onPhoto }: { plant: P
         <SummaryPanelBlock
           label="Next water"
           value={plant.setAside ? 'Set aside' : next <= today ? 'Today' : nextInWords}
-          note={plant.setAside ? 'Kept with all its history' : !last ? 'Never watered yet' : next < today ? `${formatTabCountBlock(daysBetween(next, today), 'day')} late` : nextInWords === formatTabDayBlock(next) ? undefined : formatTabDayBlock(next)}
+          note={plant.setAside ? 'Kept with all its history' : !last ? 'Never watered yet' : next < today ? `${formatTabCountBlock(tabDaysBetweenBlock(next, today), 'day')} late` : nextInWords === formatTabDayBlock(next) ? undefined : formatTabDayBlock(next)}
           rows={[
             { label: 'Every', value: formatTabCountBlock(plant.every_days ?? 7, 'day') },
             { label: 'Last watered', value: last ? formatTabDayBlock(last) : 'Never' },
@@ -181,5 +181,5 @@ function PlantPage({ plant, onWatered, onSetAside, onEdit, onPhoto }: { plant: P
 /** Days between this watering and the one before it. */
 function gapBefore(days: string[], day: string | null): number | null {
   const place = day ? days.indexOf(day) : -1
-  return day && place > 0 ? daysBetween(days[place - 1], day) : null
+  return day && place > 0 ? tabDaysBetweenBlock(days[place - 1], day) : null
 }

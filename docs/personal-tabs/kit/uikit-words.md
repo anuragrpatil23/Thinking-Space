@@ -28,3 +28,6 @@ they choose. Do not pass a locale of your own; a format the region does not give
 | `formatTabCountBlock` | "1 book", "3 books" |
 | `toTabDayBlock` | Today (or a `Date`) as the `YYYY-MM-DD` a `date` field stores |
 | `parseTabDayBlock` | A stored day as a local `Date` |
+| `shiftTabDayBlock` | The stored day so many days on: `shiftTabDayBlock(day, -30)` |
+| `tabDaysBetweenBlock` | Whole days between two stored days: `(from, to)` |
+| `tabWeekStartBlock` | The stored day the week of a day begins, in the person's region |

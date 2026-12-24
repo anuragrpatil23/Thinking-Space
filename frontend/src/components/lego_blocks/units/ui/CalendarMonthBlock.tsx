@@ -2,7 +2,8 @@ import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
-import { toTabDayBlock } from '@/services/lego_blocks/units/tabFormatBlock'
+import { shiftTabDayBlock, tabDaysBetweenBlock, tabWeekStartBlock } from '@/services/lego_blocks/units/tabDayCountBlock'
+import { parseTabDayBlock, toTabDayBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
@@ -68,10 +69,8 @@ export function CalendarMonthBlock<T>({
   const first = new Date(year, monthIndex - 1, 1)
   const today = toTabDayBlock()
   const tabDay = today.startsWith(month) ? today : `${month}-01`
-  // 0 = Sunday. Regions that start the week on Monday report firstDay 1.
-  const locale = new Intl.Locale(navigator.language) as Intl.Locale & { weekInfo?: { firstDay?: number }; getWeekInfo?: () => { firstDay?: number } }
-  const weekStart = ((locale.getWeekInfo?.().firstDay ?? locale.weekInfo?.firstDay ?? 7) % 7)
-  const lead = (first.getDay() - weekStart + 7) % 7
+  const weekStart = tabWeekStartBlock(`${month}-01`)
+  const lead = tabDaysBetweenBlock(weekStart, `${month}-01`)
   const daysInMonth = new Date(year, monthIndex, 0).getDate()
   const cells = Math.ceil((lead + daysInMonth) / 7) * 7
   const byDay = new Map<string, T[]>()
@@ -81,7 +80,7 @@ export function CalendarMonthBlock<T>({
     byDay.set(day, [...(byDay.get(day) ?? []), item])
   }
   const weekdays = Array.from({ length: 7 }, (_, index) =>
-    new Date(2024, 0, 7 + weekStart + index).toLocaleDateString(appLocaleBlock(), { weekday: 'short' }))
+    parseTabDayBlock(shiftTabDayBlock(weekStart, index))!.toLocaleDateString(appLocaleBlock(), { weekday: 'short' }))
 
   return (
     <div className={cn('overflow-hidden', WORKSPACE_PANEL_CLASS_BLOCK)}>

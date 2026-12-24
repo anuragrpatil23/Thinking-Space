@@ -148,6 +148,7 @@ export {
   toTabDayBlock,
   parseTabDayBlock,
 } from '@/services/lego_blocks/units/tabFormatBlock'
+export { shiftTabDayBlock, tabDaysBetweenBlock, tabWeekStartBlock } from '@/services/lego_blocks/units/tabDayCountBlock'
 export { chartStepBlock } from '@/services/lego_blocks/units/chartScaleBlock'
 export { gridPictureScaleBlock } from '@/services/lego_blocks/units/gridPictureScaleBlock'
 export { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
