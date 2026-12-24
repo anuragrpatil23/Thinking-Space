@@ -353,6 +353,12 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
     say('memory after use, total MB', total(report[`memory after ${rounds} rounds of use`]))
     say('the page after use', Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.filter(({ name }) => ['JSHeapUsedSize', 'Nodes', 'JSEventListeners'].includes(name)).map(({ name, value }) => [name, name === 'JSHeapUsedSize' ? Math.round(value / 1e6) : value])))
 
+    // What was let go but not yet collected can be 200 MB a moment after use, and differs from run to run: compare this one.
+    await sleep(6000)
+    await cdp.send('HeapProfiler.collectGarbage')
+    await sleep(3000)
+    say('memory after use, collected', await processes(app, room))
+
     // 6. Nobody touches it: a minute in front, a minute hidden.
     await sleep(3000)
     say('idle in front (processor seconds)', await idle(app, room, idleSeconds))
