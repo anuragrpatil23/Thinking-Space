@@ -35,6 +35,18 @@ export function saveLocationBlock(vaultRoot: string | null, device: string): Sav
   return { kind: 'device', phrase: `on ${device.replace(/^This/, 'this')}`, synced: false }
 }
 
+/** Where a folder is, as the Files app on the iPhone and iPad names it. */
+export function folderIsInBlock(place: string, device: string): string {
+  switch (saveLocationBlock(place, device).kind) {
+    case 'icloud': return 'iCloud Drive'
+    case 'google-drive': return 'Google Drive'
+    case 'dropbox': return 'Dropbox'
+    case 'onedrive': return 'OneDrive'
+    case 'cloud': return 'Cloud storage'
+    default: return `On My ${device.replace(/^This /, '')}`
+  }
+}
+
 /** The status line's states. `pending` is typed-but-not-yet-written: shown as
  *  "Saving…" like Docs does, because the debounce is an implementation detail
  *  and "unsaved" would read as an instruction to do something. */

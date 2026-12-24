@@ -516,40 +516,12 @@ public class FolderPickerPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
         }
     }
 
+    /// Answers with where the folder is now.
     @objc func restoreBookmark(_ call: CAPPluginCall) {
-        guard let bookmarkData = UserDefaults.standard.data(forKey: VaultFolder.bookmarkKey) else {
-            call.reject("No bookmark saved")
-            return
-        }
-
         do {
-            var isStale = false
-            let url = try URL(
-                resolvingBookmarkData: bookmarkData,
-                options: [],
-                relativeTo: nil,
-                bookmarkDataIsStale: &isStale
-            )
-
-            let accessing = url.startAccessingSecurityScopedResource()
-            VaultFolder.choose(url)
-
-            if isStale {
-                if let newData = try? url.bookmarkData(
-                    options: .minimalBookmark,
-                    includingResourceValuesForKeys: nil,
-                    relativeTo: nil
-                ) {
-                    UserDefaults.standard.set(newData, forKey: VaultFolder.bookmarkKey)
-                }
-            }
-
-            call.resolve([
-                "url": url.path,
-                "accessing": accessing,
-            ])
+            call.resolve(["url": try VaultFolder.reopen().path])
         } catch {
-            call.reject("Failed to restore bookmark: \(error.localizedDescription)", "NO_FOLDER")
+            call.reject("The folder cannot be reached: \(error.localizedDescription)", "NO_FOLDER")
         }
     }
 

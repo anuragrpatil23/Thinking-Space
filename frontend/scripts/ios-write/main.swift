@@ -12,6 +12,15 @@ if args.count > 3, args[2] == "end" {
     _exit(0)
 }
 
+/// Settings that are gone with the run.
+final class MadeUpSettings: UserDefaults {
+    private var kept: [String: Any] = [:]
+    override func set(_ value: Any?, forKey key: String) { kept[key] = value }
+    override func data(forKey key: String) -> Data? { kept[key] as? Data }
+    override func string(forKey key: String) -> String? { kept[key] as? String }
+}
+VaultFolder.settings = MadeUpSettings()
+
 var wrong = 0
 func check(_ ok: Bool, _ says: String) { if !ok { wrong += 1 }; print(ok ? "ok   " : "WRONG", says) }
 func fresh() -> URL { try? fm.removeItem(at: root); try! fm.createDirectory(at: root, withIntermediateDirectories: true); return root.appendingPathComponent("a.md") }
@@ -90,12 +99,27 @@ check(refusal { _ = try VaultFolder.root(goneFolder.path, chosen: goneFolder) }.
 check(refusal { _ = try VaultFolder.root(goneFolder.path, chosen: nil) }.contains("NO_FOLDER"), "the same when it was gone before the app was started")
 let here = root.appendingPathComponent("here", isDirectory: true), moved = root.appendingPathComponent("moved", isDirectory: true)
 try! fm.createDirectory(at: here, withIntermediateDirectories: true)
-UserDefaults.standard.setVolatileDomain([VaultFolder.bookmarkKey: try! here.bookmarkData(options: .minimalBookmark)], forName: UserDefaults.argumentDomain)
+VaultFolder.settings.set(try! here.bookmarkData(options: .minimalBookmark), forKey: VaultFolder.bookmarkKey)
 try! fm.moveItem(at: here, to: moved)
 let whileAway = VaultFolder.chosen()?.lastPathComponent
 try! fm.moveItem(at: moved, to: here)
 check(whileAway == "moved" && VaultFolder.chosen()?.lastPathComponent == "here", "a folder that was moved and is back is found again without a new start")
+// Renamed: the page goes on naming it as it was chosen, and nothing else gets in by that.
+put(here.appendingPathComponent("a.md"), "old")
+try! fm.moveItem(at: here, to: moved)
+func named(_ given: String, _ chosenAs: String?) -> URL? { try? VaultFolder.root(given, chosenAs: chosenAs) }
+check(refusal { try VaultFileWrite.write(Data("new".utf8), to: "a.md", in: VaultFolder.root(here.path, chosenAs: here.path), over: .text("old"), within: 5) } == "written"
+    && text(moved.appendingPathComponent("a.md")) == "new" && !fm.fileExists(atPath: here.path), "a renamed folder goes on under its new name, and the old one is not made again")
+let shortName = here.path.replacingOccurrences(of: "/private/", with: "/")
+check(named(shortName, here.path) != nil && named(moved.path, here.path) != nil, "by either spelling, and by where it is")
+check(named(outside.path, here.path) == nil && named(here.path + "/../outside", here.path) == nil && named(here.path, nil) == nil && named(root.path, here.path) == nil, "another folder is refused as before")
+try! fm.createDirectory(at: here, withIntermediateDirectories: true)
+check(named(here.path, here.path)?.lastPathComponent == "moved", "a new folder under the old name is another folder")
 try! fm.removeItem(at: here)
+let bin = root.appendingPathComponent(".Trash", isDirectory: true); try! fm.createDirectory(at: bin, withIntermediateDirectories: true)
+try! fm.moveItem(at: moved, to: bin.appendingPathComponent("moved"))
+check(refusal { _ = try VaultFolder.root(here.path, chosenAs: here.path) }.contains("NO_FOLDER") && refusal { _ = try VaultFolder.reopen() }.contains("NO_FOLDER"), "one that was thrown away is gone, though the bookmark goes with it")
+try! fm.removeItem(at: bin)
 check(["../outside/b.md", "a/../../outside/b.md", "", "/", "./a.md"].allSatisfy { path in isRefused { _ = try VaultFolder.place(path, in: root) } }, "no .. in a path, and never the folder itself")
 put(root.appendingPathComponent("Deep.md"), "x"); put(root.appendingPathComponent(".far.md.icloud"), "")
 func there(_ path: String) -> String { do { return try VaultFolder.isThere(VaultFolder.place(path, in: root), in: root) ? "yes" : "no" } catch { return "cannot say" } }

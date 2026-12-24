@@ -4,6 +4,7 @@ export const STORAGE_KEYS = {
   /** The Mac's selection colour as last reported (useSelectionColorBlock). */
   systemSelectionColor: 'thinkspc.systemSelectionColor.v1',
   vaultRoot: 'ltm-vault-root',
+  vaultPlace: 'ltm-vault-place',
   /** The note on screen when the app was left, on iOS (leftPlaceBlock). */
   leftPlace: 'ltm-left-place',
   appShellTabs: 'ltm-app-shell-tabs',
