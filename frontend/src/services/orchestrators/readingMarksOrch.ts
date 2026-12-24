@@ -9,9 +9,8 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { getReadingInstallIdBlock } from '@/services/lego_blocks/units/storageKeyBlock'
 import {
-  readReadingMarkFileBlock,
+  changeReadingMarkFileBlock,
   readReadingMarkFilesBlock,
-  writeReadingMarkFileBlock,
   type StoredReadingMarkFileBlock,
 } from '@/services/lego_blocks/integrations/readingMarkStoreBlock'
 import {
@@ -148,20 +147,20 @@ function flushOrch(state: SessionStateOrch): Promise<void> {
     try {
       const fs = getVaultFS()
       for (const kind of kinds) {
-        /* Another window of this install may have written since the load.
-           Its marks are folded in rather than overwritten. */
-        const onDisk = await readReadingMarkFileBlock(fs, state.source.id, install, kind)
-        if (onDisk) {
-          for (const [id, mark] of Object.entries(onDisk.marks)) adoptOrch(state, id, mark)
-        }
-        const file = state.own[kind]
-        file.source = { ...onDisk?.source, ...state.source }
-        file.unread = onDisk?.unread
-        file.rest = onDisk?.rest
-        const written = { ...file.marks }
-        state.dirty.delete(kind)
+        let written: Record<string, ReadingMarkBlock> = {}
         try {
-          await writeReadingMarkFileBlock(fs, state.source.id, install, kind, file)
+          await changeReadingMarkFileBlock(fs, state.source.id, install, kind, (onDisk) => {
+            /* Another window of this install may have written since the load.
+               Its marks are folded in rather than overwritten. */
+            for (const [id, mark] of Object.entries(onDisk?.marks ?? {})) adoptOrch(state, id, mark)
+            const file = state.own[kind]
+            file.source = { ...onDisk?.source, ...state.source }
+            file.unread = onDisk?.unread
+            file.rest = onDisk?.rest
+            written = { ...file.marks }
+            state.dirty.delete(kind)
+            return file
+          })
         } catch (error) {
           state.dirty.add(kind)
           throw error
@@ -306,17 +305,20 @@ export async function drainReadingMarkJournalOrch(): Promise<void> {
     const kind = readingMarkFileKindBlock(group[0].mark)
     try {
       const fs = getVaultFS()
-      const file = (await readReadingMarkFileBlock(fs, source.id, install, kind))
-        ?? emptyReadingMarkFileBlock(source)
-      let changed = false
-      for (const entry of group) {
-        const existing = file.marks[entry.id]
-        if (existing && existing.upd >= entry.mark.upd) continue
-        file.marks[entry.id] = entry.mark
-        changed = true
-      }
-      if (changed) await writeReadingMarkFileBlock(fs, source.id, install, kind, file)
-      clearReadingMarkJournalBlock(source.id, file.marks)
+      let written: Record<string, ReadingMarkBlock> = {}
+      await changeReadingMarkFileBlock(fs, source.id, install, kind, (onDisk) => {
+        const file = onDisk ?? emptyReadingMarkFileBlock(source)
+        let changed = false
+        for (const entry of group) {
+          const existing = file.marks[entry.id]
+          if (existing && existing.upd >= entry.mark.upd) continue
+          file.marks[entry.id] = entry.mark
+          changed = true
+        }
+        written = file.marks
+        return changed ? file : null
+      })
+      clearReadingMarkJournalBlock(source.id, written)
     } catch (error) {
       console.warn('[readingMarksOrch] journal drain failed; will retry next launch:', error)
     }

@@ -5,7 +5,7 @@ import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/f
 import { isCertainlyMissingBlock, readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { fetchRssFeedTextBlock } from '@/services/lego_blocks/integrations/rssFeedFetchBlock'
 import { ensureRssArticleDirBlock, loadStoredRssItemsBlock, purgeOldRssItemsBlock, rssItemPathBlock, streamStoredRssItemsBlock, writeStoredRssItemBlock } from '@/services/lego_blocks/integrations/rssItemStoreBlock'
-import { writeKeepingUnknownBlock } from '@/services/lego_blocks/integrations/writeKeepingUnknownBlock'
+import { keptFileBlock } from '@/services/lego_blocks/integrations/keptFileBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import {
   generateFeedIdBlock,
@@ -28,50 +28,34 @@ import { STORAGE_KEYS, getJsonStorageItem, setJsonStorageItem } from '@/services
 // The sources, groups and preset tags: one file in the vault, so they sync across devices
 // ---------------------------------------------------------------------------
 
-const RSS_DIR = '.thinking-space/preferences'
-const RSS_FILE = `${RSS_DIR}/rss-feeds.json`
-
-async function ensureRssDirOrch(): Promise<void> {
-  const fs = getVaultFS()
-  try { await fs.mkdir('.thinking-space') } catch { /* exists */ }
-  try { await fs.mkdir(RSS_DIR) } catch { /* exists */ }
-}
+const RSS_FILE = '.thinking-space/preferences/rss-feeds.json'
+const file = keptFileBlock(RSS_FILE, normalizeRssFeedPreferencesBlock, raw => (Array.isArray(raw) ? { feeds: raw } : raw))
 
 export async function readRssFeedPreferencesOrch(): Promise<RssFeedPreferencesBlock> {
   return prefsToChangeOrch().catch(() => normalizeRssFeedPreferencesBlock(null))
 }
 
-/** Throws when the file is there and cannot be read: a change to nothing would replace every feed in it. */
+const keptHere = (): RssFeedConfigBlock[] => getJsonStorageItem<RssFeedConfigBlock[]>(STORAGE_KEYS.rssFeedConfigs, [])
+
+/** Throws when the file is there and cannot be read: no feeds is not what is in it. */
 export async function prefsToChangeOrch(): Promise<RssFeedPreferencesBlock> {
-  const fs = getVaultFS()
-  const raw = await readIfThereBlock(fs, RSS_FILE)
-  if (raw !== null) return normalizeRssFeedPreferencesBlock(JSON.parse(raw))
-  const legacy = getJsonStorageItem<RssFeedConfigBlock[]>(STORAGE_KEYS.rssFeedConfigs, [])
-  if (legacy.length > 0) {
-    const prefs = normalizeRssFeedPreferencesBlock(legacy)
-    try {
-      await ensureRssDirOrch()
-      await fs.write(RSS_FILE, JSON.stringify(prefs, null, 2))
-      setJsonStorageItem(STORAGE_KEYS.rssFeedConfigs, [])
-    } catch { /* the next read tries the move again */ }
+  const saved = await file.load()
+  if (saved) return saved
+  if (keptHere().length === 0) return normalizeRssFeedPreferencesBlock(null)
+  // The move into the file; one that fails is tried again by the next read.
+  return changePrefsOrch(prefs => prefs).catch(() => normalizeRssFeedPreferencesBlock(keptHere()))
+}
+
+/** Changes the file as it is now. The first change takes over what this device kept before it had a file. */
+async function changePrefsOrch<T>(change: (prefs: RssFeedPreferencesBlock) => T): Promise<T> {
+  let result!: T
+  await file.change((now) => {
+    const prefs = now ?? normalizeRssFeedPreferencesBlock(keptHere())
+    result = change(prefs)
     return prefs
-  }
-  return normalizeRssFeedPreferencesBlock(null)
-}
-
-async function writeRssFeedPreferencesOrch(prefs: RssFeedPreferencesBlock): Promise<void> {
-  await ensureRssDirOrch()
-  await writeKeepingUnknownBlock(getVaultFS(), RSS_FILE, normalizeRssFeedPreferencesBlock, prefs, raw => (Array.isArray(raw) ? { feeds: raw } : raw))
-}
-
-/** Changes the file as it is on disk now, one change after another, in every window: two at once would each keep the other's old list. */
-function changePrefsOrch<T>(change: (prefs: RssFeedPreferencesBlock) => T): Promise<T> {
-  return inTurnBlock(RSS_FILE, async () => {
-    const prefs = await prefsToChangeOrch()
-    const result = change(prefs)
-    await writeRssFeedPreferencesOrch(prefs)
-    return result
   })
+  if (keptHere().length > 0) setJsonStorageItem(STORAGE_KEYS.rssFeedConfigs, [])
+  return result
 }
 
 export async function readRssFeedConfigsOrch(): Promise<RssFeedConfigBlock[]> {

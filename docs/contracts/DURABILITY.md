@@ -13,18 +13,18 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 ## Writing a file
 
 - Write to a dot-prefixed temp in the same directory, `fsync` it, rename it over the target, then `fsync` the directory if allowed (`atomicWriteBlock.ts`).
-- Never a rename by hand; `atomicWriteFileSyncBlock` where code cannot wait. A small JSON file is read with `readJsonToChangeSyncBlock` before a change. A new store is one line in `tests/writersCutOff.test.ts`.
+- Never a rename by hand; `atomicWriteFileSyncBlock` where code cannot wait. A small JSON file to change:  `readJsonToChangeSyncBlock`. A new store is one line in `tests/writersCutOff.test.ts`.
 - A log only added to uses `appendLinesSyncBlock`: half a line must not take the next with it.
 - Keep the target's mode; write through symlinks, never replace them.
 - Sweep stale temps on the first write into a directory, never at startup; leave a running process's.
 - Every backend needs its own answer. On the phone only `VaultFileWrite.swift` writes: the Filesystem plugin's rename deletes the old file first.
-- A change to a text that was read is written with `expected`, that whole text (never a date): another on disk refuses it.
-- No write before a good read (`readIfThereBlock`): a failed read is not an empty file, null means certainly not there. Reads and writes throw with the vault gone: its folder is never made.
+- Read, change, write back: `changeFileBlock(path, now => next)`, in turn with every window. A tab's files are held meanwhile (`tabWritesBlock.ts`). A new store is one line in `twoWindows.test.ts`.
+- A change to a text on screen is written with `expected`, that whole text (never a date): another on disk refuses it.
+- No write before a good read (`readIfThereBlock`, `listIfThereBlock`): a failed read is not "nothing there". With the vault gone both throw: it is never made.
 - A name for a new, renamed or moved file is free only when `isCertainlyMissingBlock` says so; `create` refuses otherwise.
-- Writing a file others write too: apply this window's changes to the file as it is now. A tab's files are held meanwhile (`tabWritesBlock.ts`).
 - One writer per note, one write at a time. After it, compare the file with what was meant.
 - iCloud's other versions of a note: joined or put beside it, then settled (`joinVersionsOrch`).
-- What this version does not understand stays in the file (`writeKeepingUnknownBlock`).
+- What this version does not understand stays in the file (`keptFileBlock`).
 - Never write a file anew from a model that holds less than it: change the original, only where a person did, and say before saving what cannot be kept.
 
 ## Saving what is typed

@@ -5,8 +5,8 @@
 // file is never replaced by one with fewer stories — the cache may already
 // have lost some of that day's articles, and the file is the record.
 
-import { getVaultFS, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
-import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { rssReaderFeedsBlock, type RssFeedPreferencesBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { buildRssDayInboxBlock, recentRssFeedsBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { buildFeedReadLogBlock, feedReadLogPathBlock, feedReadLogStoryCountBlock } from '@/services/lego_blocks/units/feedReadLogBlock'
@@ -26,18 +26,16 @@ export function writeFeedReadLogsOrch(feeds: RssFeedResultBlock[], preferences: 
     const days = buildRssDayInboxBlock({ feeds: recentRssFeedsBlock(rssReaderFeedsBlock(feeds, preferences), REWRITE_DAYS + 1), configs: preferences.feeds })
       .filter(day => day.day !== 'undated')
       .slice(0, REWRITE_DAYS)
-    const fs = getVaultFS()
     let written = 0
     for (const day of days) {
       const path = feedReadLogPathBlock(folder, day.day)
       const next = buildFeedReadLogBlock(day)
       // One that cannot be read now may hold more stories than the cache still has: it is left for the next time
-      const current = await readIfThereBlock(fs, path).catch(() => undefined)
-      if (current === undefined) continue
-      if (current === next) continue
-      if (current && feedReadLogStoryCountBlock(current) > day.storyCount) continue
-      await fs.write(path, next)
-      written += 1
+      let isNews = false
+      await changeFileBlock(path, (current) => {
+        isNews = current !== next && !(current && feedReadLogStoryCountBlock(current) > day.storyCount)
+        return isNews ? next : null
+      }).then(() => { if (isNews) written += 1 }, (error: unknown) => console.warn(`[feed] ${path} was not brought up to date`, error))
     }
     return written
   })().finally(() => { writing = null })

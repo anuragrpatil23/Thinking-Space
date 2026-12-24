@@ -1,4 +1,5 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import {
   createProjectUuidBlock,
@@ -120,13 +121,6 @@ export async function readProjectsStateBlock(): Promise<ProjectsReadStateBlock> 
   }
 }
 
-/** Projects to mutate, or null when writing would risk clobbering the file. */
-async function readProjectsForWriteBlock(): Promise<ProjectBlock[] | null> {
-  const state = await readProjectsStateBlock()
-  if (state.status === 'unreadable') return null
-  return state.status === 'ok' ? state.projects : []
-}
-
 function dispatchProjectsChangeBlock(): void {
   if (typeof window === 'undefined') return
   try {
@@ -144,14 +138,22 @@ export async function readProjectsBlock(): Promise<ProjectBlock[]> {
   return state.projects
 }
 
-async function writeProjectsBlock(projects: ProjectBlock[]): Promise<void> {
-  const fs = getVaultFS()
-  await fs.mkdir(PROJECTS_FILE_DIR_BLOCK)
-  const raw = await readIfThereBlock(fs, PROJECTS_FILE_PATH_BLOCK)
-  const file = projectsFileToWriteBlock(raw === null ? null : JSON.parse(raw), projects)
-  await fs.write(PROJECTS_FILE_PATH_BLOCK, JSON.stringify(file, null, 2))
-  await writeProjectsMirrorBlock(projects)
-  dispatchProjectsChangeBlock()
+/** Changes the list as it is now, after every change before it. `change` answers null to leave it. False when the file cannot be read, so that nothing is written over. */
+async function changeProjectsBlock(change: (projects: ProjectBlock[]) => ProjectBlock[] | null): Promise<boolean> {
+  if ((await readProjectsStateBlock()).status === 'unreadable') return false
+  let saved: ProjectBlock[] | null = null
+  await changeFileBlock(PROJECTS_FILE_PATH_BLOCK, (text) => {
+    const raw = text === null ? null : JSON.parse(text) as unknown
+    const file = raw === null ? { projects: [] } : normalizeProjectsFileBlock(raw)
+    if (!file) throw new Error(PROJECTS_NOT_WRITTEN_BLOCK)
+    saved = change(file.projects)
+    return saved && JSON.stringify(projectsFileToWriteBlock(raw, saved), null, 2)
+  })
+  if (saved) {
+    await writeProjectsMirrorBlock(saved)
+    dispatchProjectsChangeBlock()
+  }
+  return true
 }
 
 /**
@@ -190,66 +192,67 @@ export async function reconcileProjectsFromDiskBlock(): Promise<void> {
 }
 
 export async function addProjectBlock(input: CreateProjectInputBlock): Promise<ProjectBlock | null> {
-  const projects = await readProjectsForWriteBlock()
-  if (!projects) return null
-  // A key is an address, so a duplicate is a collision, not a preference: two
-  // projects sharing one would file their chains into the same directory.
-  const taken = new Set(projects.map(p => p.key).filter(Boolean))
-  const key = isValidProjectKeyBlock(input.key) && !taken.has(input.key) ? input.key : ''
-  const next: ProjectBlock = {
-    uuid: createProjectUuidBlock(),
-    key,
-    name: input.name.trim() || 'Untitled project',
-    mission: (input.mission ?? '').trim(),
-    description: (input.description ?? '').trim(),
-    roots: normalizeRootListBlock(input.roots),
-    group: (input.group ?? '').trim(),
-    aliases: normalizeAliasListBlock(input.aliases),
-    // Organizer config: chosen later, in the project's own settings, never at
-    // creation. Empty means the defaults (`epics`, "Tasks").
-    color: (input.color ?? '').trim(),
-    kind: normalizeProjectKindBlock(input.kind),
-  }
-  await writeProjectsBlock([...projects, next])
-  return next
+  const uuid = createProjectUuidBlock()
+  let added: ProjectBlock | null = null
+  const isWritten = await changeProjectsBlock((projects) => {
+    // A key is an address, so a duplicate is a collision, not a preference: two
+    // projects sharing one would file their chains into the same directory.
+    const taken = new Set(projects.map(p => p.key).filter(Boolean))
+    const key = isValidProjectKeyBlock(input.key) && !taken.has(input.key) ? input.key : ''
+    added = {
+      uuid,
+      key,
+      name: input.name.trim() || 'Untitled project',
+      mission: (input.mission ?? '').trim(),
+      description: (input.description ?? '').trim(),
+      roots: normalizeRootListBlock(input.roots),
+      group: (input.group ?? '').trim(),
+      aliases: normalizeAliasListBlock(input.aliases),
+      // Organizer config: chosen later, in the project's own settings, never at
+      // creation. Empty means the defaults (`epics`, "Tasks").
+      color: (input.color ?? '').trim(),
+      kind: normalizeProjectKindBlock(input.kind),
+    }
+    return [...projects, added]
+  })
+  return isWritten ? added : null
 }
 
 export async function updateProjectBlock(uuid: string, patch: UpdateProjectInputBlock): Promise<ProjectBlock | null> {
-  const projects = await readProjectsForWriteBlock()
-  if (!projects) return null
-  const taken = new Set(projects.filter(p => p.uuid !== uuid).map(p => p.key).filter(Boolean))
   let updated: ProjectBlock | null = null
-  const nextList = projects.map(project => {
-    if (project.uuid !== uuid) return project
-    // Write-once. A project that already has a key keeps it whatever the patch
-    // says: hundreds of chains and organizer records are filed under it, and
-    // renaming the address orphans every one of them.
-    const key =
-      project.key ||
-      (isValidProjectKeyBlock(patch.key) && !taken.has(patch.key) ? patch.key : '')
-    updated = {
-      ...project,
-      key,
-      name: patch.name !== undefined ? patch.name.trim() || project.name : project.name,
-      mission: patch.mission !== undefined ? patch.mission : project.mission,
-      description: patch.description !== undefined ? patch.description : project.description,
-      roots: patch.roots !== undefined ? normalizeRootListBlock(patch.roots) : project.roots,
-      group: patch.group !== undefined ? patch.group.trim() : project.group,
-      aliases: patch.aliases !== undefined ? normalizeAliasListBlock(patch.aliases) : project.aliases,
-      color: patch.color !== undefined ? patch.color.trim() : project.color,
-      kind: patch.kind !== undefined ? normalizeProjectKindBlock(patch.kind) : project.kind,
-    }
-    return updated
+  const isWritten = await changeProjectsBlock((projects) => {
+    const taken = new Set(projects.filter(p => p.uuid !== uuid).map(p => p.key).filter(Boolean))
+    updated = null
+    const nextList = projects.map(project => {
+      if (project.uuid !== uuid) return project
+      // Write-once. A project that already has a key keeps it whatever the patch
+      // says: hundreds of chains and organizer records are filed under it, and
+      // renaming the address orphans every one of them.
+      const key =
+        project.key ||
+        (isValidProjectKeyBlock(patch.key) && !taken.has(patch.key) ? patch.key : '')
+      updated = {
+        ...project,
+        key,
+        name: patch.name !== undefined ? patch.name.trim() || project.name : project.name,
+        mission: patch.mission !== undefined ? patch.mission : project.mission,
+        description: patch.description !== undefined ? patch.description : project.description,
+        roots: patch.roots !== undefined ? normalizeRootListBlock(patch.roots) : project.roots,
+        group: patch.group !== undefined ? patch.group.trim() : project.group,
+        aliases: patch.aliases !== undefined ? normalizeAliasListBlock(patch.aliases) : project.aliases,
+        color: patch.color !== undefined ? patch.color.trim() : project.color,
+        kind: patch.kind !== undefined ? normalizeProjectKindBlock(patch.kind) : project.kind,
+      }
+      return updated
+    })
+    return updated && nextList
   })
-  if (!updated) return null
-  await writeProjectsBlock(nextList)
-  return updated
+  return isWritten ? updated : null
 }
 
 export async function removeProjectBlock(uuid: string): Promise<void> {
-  const projects = await readProjectsForWriteBlock()
-  if (!projects) return
-  const next = projects.filter(project => project.uuid !== uuid)
-  if (next.length === projects.length) return
-  await writeProjectsBlock(next)
+  await changeProjectsBlock((projects) => {
+    const next = projects.filter(project => project.uuid !== uuid)
+    return next.length === projects.length ? null : next
+  })
 }

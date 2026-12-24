@@ -11,7 +11,7 @@
 // losing device's marks are gone with no error anywhere.
 
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import {
   READING_MARKS_DIR_BLOCK,
   parseReadingMarkFileBlock,
@@ -30,18 +30,6 @@ export interface StoredReadingMarkFileBlock {
 
 function sourceDirBlock(sourceId: string): string {
   return `${READING_MARKS_DIR_BLOCK}/${sourceId}`
-}
-
-async function ensureDirBlock(fs: VaultFS, dir: string): Promise<void> {
-  let prefix = ''
-  for (const segment of dir.split('/')) {
-    prefix = prefix ? `${prefix}/${segment}` : segment
-    try {
-      if (!(await fs.exists(prefix))) await fs.mkdir(prefix)
-    } catch {
-      // Concurrent create or already-exists.
-    }
-  }
 }
 
 /** Every install's files for one source. A file that cannot be read (not yet
@@ -77,35 +65,25 @@ export async function readReadingMarkFilesBlock(
   return loaded.filter((entry): entry is StoredReadingMarkFileBlock => entry !== null)
 }
 
-/** One install file, or null when it does not exist. For the writer, which puts
- *  the whole file back: a file that is there and cannot be read throws, so its
- *  marks are never written over. One that is damaged is first copied beside it. */
-export async function readReadingMarkFileBlock(
+/** Change one of this install's files as it is now, after every change before it in
+ *  every window. `change` gets null when there is none, and answers null to leave it.
+ *  One that is damaged is first copied beside it. Throws when the file cannot be read
+ *  or the write fails: the caller keeps the journal entries until a write is known to
+ *  have landed. */
+export async function changeReadingMarkFileBlock(
   fs: VaultFS,
   sourceId: string,
   install: string,
   kind: ReadingMarkFileKindBlock,
-): Promise<ReadingMarkFileBlock | null> {
-  const path = `${sourceDirBlock(sourceId)}/${readingMarkFileNameBlock(install, kind)}`
-  const raw = await readIfThereBlock(fs, path)
-  if (raw === null || raw.trim() === '') return null
-  const file = parseReadingMarkFileBlock(raw)
-  if (!file) await fs.write(`${path}.damaged-${Date.now()}`, raw)
-  return file
-}
-
-/** Throws when the write fails: the caller keeps the journal entries until a
- *  write is known to have landed. */
-export async function writeReadingMarkFileBlock(
-  fs: VaultFS,
-  sourceId: string,
-  install: string,
-  kind: ReadingMarkFileKindBlock,
-  file: ReadingMarkFileBlock,
+  change: (file: ReadingMarkFileBlock | null) => ReadingMarkFileBlock | null,
 ): Promise<void> {
-  const dir = sourceDirBlock(sourceId)
-  await ensureDirBlock(fs, dir)
-  await fs.write(`${dir}/${readingMarkFileNameBlock(install, kind)}`, serializeReadingMarkFileBlock(file))
+  const path = `${sourceDirBlock(sourceId)}/${readingMarkFileNameBlock(install, kind)}`
+  await changeFileBlock(path, async (raw) => {
+    const file = raw?.trim() ? parseReadingMarkFileBlock(raw) : null
+    if (raw?.trim() && !file) await fs.write(`${path}.damaged-${Date.now()}`, raw)
+    const next = change(file)
+    return next && serializeReadingMarkFileBlock(next)
+  }, fs)
 }
 
 /** The folder name of every source that has marks. */

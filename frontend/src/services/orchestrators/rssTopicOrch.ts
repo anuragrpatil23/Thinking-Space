@@ -9,6 +9,7 @@
 import { setPassItemBlock, type PassItemBlock, type PassItemStateBlock } from '@/services/lego_blocks/units/passQueueBlock'
 import { runContract } from '@/services/orchestrators/intelligenceOrch'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import type { ProviderId } from '@/services/lego_blocks/units/intelligence/modelProfileBlock'
 import { rssItemReadableBlock, rssReaderFeedsBlock, type RssFeedItemBlock, type RssFeedPreferencesBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
@@ -217,13 +218,20 @@ async function loadThemeListBlock(): Promise<RssThemeListEntryBlock[]> {
   let rebuilt: RssThemeListEntryBlock[] = []
   for (const d of days) rebuilt = addToRssThemeListBlock(rebuilt, d, readRssTopicsOrch(d).topics)
   themeList = rebuilt
-  if (rebuilt.length > 0) await saveThemeListBlock()
+  if (rebuilt.length > 0) await changeThemeListBlock(list => list)
   return themeList
 }
 
-async function saveThemeListBlock(): Promise<void> {
+/** From the file as it is now; from what is known here while there is none. */
+async function changeThemeListBlock(change: (list: RssThemeListEntryBlock[]) => RssThemeListEntryBlock[]): Promise<void> {
   if (!themeListPath || !themeList) return
-  await getVaultFS().write(themeListPath, serializeRssThemeListBlock(themeList))
+  const known = themeList
+  let next = known
+  await changeFileBlock(themeListPath, (text) => {
+    next = change(text === null ? known : parseRssThemeListBlock(text))
+    return serializeRssThemeListBlock(next)
+  })
+  themeList = next
 }
 
 /** Gather a day's topics under broader themes, the day's and the theme list's names reused. */
@@ -262,8 +270,7 @@ export async function runRssTopicThemePassOrch(
       // The list learns this batch's themes, counted once per topic placed
       if (themeList && themeListPath) {
         const ids = new Set(batch.map(t => t.id))
-        themeList = addToRssThemeListBlock(themeList, day, placed.topics.filter(t => ids.has(t.id)))
-        await saveThemeListBlock()
+        await changeThemeListBlock(list => addToRssThemeListBlock(list, day, placed.topics.filter(t => ids.has(t.id))))
       }
       notifyBlock()
       pass.done += 1

@@ -4,6 +4,7 @@
 // Every change touches only its own line; writes go one at a time.
 
 import { getVaultFS, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
+import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import type { RssFeedItemBlock, RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import {
   FEED_PICKUP_TAGS_BLOCK,
@@ -16,6 +17,7 @@ import {
   type FeedNoteBlock,
   type FeedNoteKindBlock,
 } from '@/services/lego_blocks/units/feedNoteBlock'
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { feedFolderOrch } from './feedFolderOrch'
 import { runContract } from '@/services/orchestrators/intelligenceOrch'
@@ -30,7 +32,6 @@ import {
 
 let notes: FeedNoteBlock[] = []
 let loading: Promise<void> | null = null
-let queue: Promise<unknown> = Promise.resolve()
 const listeners = new Set<() => void>()
 
 function notifyBlock(): void {
@@ -52,37 +53,31 @@ async function notesPathBlock(): Promise<string | null> {
   return folder ? feedNotesPathBlock(folder) : null
 }
 
-async function readFileBlock(path: string): Promise<string | null> {
-  return getVaultFS().read(path).catch(() => null)
-}
-
-/** Read the notes file (once per session unless `force`). */
+/** Read the notes file (once per session unless `force`). One that cannot be read leaves the notes on screen, and is asked for again. */
 export function loadFeedNotesOrch(force = false): Promise<void> {
   if (!loading || force) {
     loading = (async () => {
       const path = await notesPathBlock()
-      const content = path ? await readFileBlock(path) : null
+      const content = path ? await readIfThereBlock(getVaultFS(), path) : null
       notes = content ? parseFeedNotesBlock(content) : []
       notifyBlock()
-    })()
+    })().catch((error: unknown) => {
+      loading = null
+      tellFailureBlock('Your notes on articles could not be read, so they are not shown now.', error, 'Feed')
+    })
   }
   return loading
 }
 
 /** Change the file one step at a time, from what is on disk now. */
-function editBlock(change: (content: string | null) => string | null): Promise<void> {
-  const next = queue.then(async () => {
-    const path = await notesPathBlock()
-    if (!path) throw new Error('The Feed has no folder to keep notes in. Choose one in Settings first.')
-    const current = await readIfThereBlock(getVaultFS(), path)
-    const updated = change(current)
-    if (updated === null || updated === current) return
-    await getVaultFS().write(path, updated, { expected: current })
-    notes = parseFeedNotesBlock(updated)
-    notifyBlock()
-  })
-  queue = next.catch(() => {})
-  return next
+async function editBlock(change: (content: string | null) => string | null): Promise<void> {
+  const path = await notesPathBlock()
+  if (!path) throw new Error('The Feed has no folder to keep notes in. Choose one in Settings first.')
+  let updated: string | null = null
+  await changeFileBlock(path, (now) => (updated = change(now)))
+  if (updated === null) return
+  notes = parseFeedNotesBlock(updated)
+  notifyBlock()
 }
 
 /** A question or comment about the article being read. */
