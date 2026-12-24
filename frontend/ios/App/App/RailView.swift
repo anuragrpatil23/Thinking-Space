@@ -141,8 +141,8 @@ final class RailState: ObservableObject {
     ///   Reading          RailTextbooksIcon ↔ lucide LibraryBig   (optional; AI Textbooks is a view inside it, at /textbooks)
     static let defaultTabs: [RailTab] = [
         RailTab(id: "/",                   title: "Home",               icon: .asset("RailHomeIcon"),                  activePaths: []),
-        RailTab(id: "/thinking-space",     title: "Thinking Space Explorer", icon: .template("RailExplorerIcon"),      activePaths: []),
-        RailTab(id: "/new-thought",        title: "New Note",           icon: .template("RailNewNoteIcon"),            activePaths: []),
+        RailTab(id: "/thinking-space",     title: "Thinking Space",      icon: .template("RailExplorerIcon"),      activePaths: []),
+        RailTab(id: "/new-thought",        title: "New note",           icon: .template("RailNewNoteIcon"),            activePaths: []),
         RailTab(id: "/reading",            title: "Reading",            icon: .template("RailTextbooksIcon"),          activePaths: ["/textbooks"]),
         // Vault Graph is a primary rail destination on Electron
         // (VAULT_GRAPH_NAV_ITEM, under the tabs). RailGraphIcon is

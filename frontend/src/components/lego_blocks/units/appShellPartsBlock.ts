@@ -5,6 +5,7 @@ import { TextNavIcon, type NavIcon } from '@/components/lego_blocks/units/appShe
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { personalTabRouteBlock, type PersonalTabManifestBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
+import { FILES_PLACE_NAME_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 import { OWNER_ONLY_ROUTES_BLOCK, isRouteHiddenBlock } from '@/services/lego_blocks/units/hiddenSurfacesBlock'
 import type { RuntimeErrorReportBlock } from '@/services/lego_blocks/units/runtimeErrorBlock'
 import type { ExplorerFolderColorPreferenceBlock } from '@/services/lego_blocks/units/vaultUiPreferencesBlock'
@@ -84,7 +85,7 @@ const personalNavItem = (tab: PersonalTabManifestBlock): NavItem => {
 }
 
 export const PRIMARY_NAV_ITEMS: NavItem[] = [
-  { to: '/thinking-space', label: 'Thinking Space', railLabel: 'Space', icon: APP_ICONS.explorer },
+  { to: '/thinking-space', label: FILES_PLACE_NAME_BLOCK, railLabel: 'Space', icon: APP_ICONS.explorer },
   { to: '/new-thought', label: 'New note', icon: APP_ICONS.newNote },
   ...PERSONAL_TABS_BLOCK.filter(isFrontTabBlock).map(personalNavItem),
   // Reading holds the highlights and their review; AI Textbooks is one of its

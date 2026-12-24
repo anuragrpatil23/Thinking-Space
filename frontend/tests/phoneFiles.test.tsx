@@ -54,8 +54,8 @@ describe('a folder', () => {
     expect(await screen.findByRole('heading', { name: 'Projects' })).toBeTruthy()
     fireEvent.click(await screen.findByText('plan'))
     expect(opened).toHaveBeenCalledWith('Projects/plan.md')
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Explorer' }))
-    expect(await screen.findByRole('heading', { name: 'Explorer' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Thinking Space' }))
+    expect(await screen.findByRole('heading', { name: 'Thinking Space' })).toBeTruthy()
   })
 
   it('is folded open by its arrow, as deep as one likes, with its folders only, and stays open', async () => {
@@ -63,7 +63,7 @@ describe('a folder', () => {
     fireEvent.click(await folderRow(/^Show the folders in Projects$/))
     fireEvent.click(await folderRow(/^Show the folders in Garden$/))
     expect(await folderRow(/^Seeds, 1 file$/)).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Explorer' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Thinking Space' })).toBeTruthy()
     unmount()
     render(<><Page /><At /></>, inRouter)
     expect(await folderRow(/^Seeds, 1 file$/)).toBeTruthy()
