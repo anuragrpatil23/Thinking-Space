@@ -35,10 +35,11 @@ const PersonalTabPage = memo(PersonalTabHostBlock)
 const ALWAYS_KEPT_TABS = new Set(PERSONAL_TABS_BLOCK.filter(tab => tab.keepMounted).map(tab => personalTabRouteBlock(tab.id)))
 
 /** Places that come out right in the frame's round corners without the Mac app clipping them there
- *  (themes/page-corners.css): nothing of theirs is painted into the right-hand ones. The
+ *  (themes/page-corners.css): nothing of theirs is painted into the right-hand ones, or that paper is
+ *  marked `data-ltm-corner-paper` and rounded there. The
  *  Home canvas rounds its own ground, on both sides. Any other place is clipped, so a new page that
  *  fills its corners is round without knowing of this. */
-const ROUND_ON_THE_RIGHT = new Set(['/thinking-space', '/settings', '/vault-graph', '/ai/schedules'])
+const ROUND_ON_THE_RIGHT = new Set(['/thinking-space', '/new-thought', '/settings', '/vault-graph', '/ai/schedules'])
 
 /** The shell's main area: every tab's route, and the tabs kept mounted while hidden. Moved out of App.tsx unchanged (2026-12-18). */
 export default function AppRoutesBlock({

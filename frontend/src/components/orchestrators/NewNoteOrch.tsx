@@ -591,6 +591,7 @@ export default function NewNoteOrch() {
         that makes 44pt tap targets fit. */}
     <div
       ref={titleBarRef}
+      data-ltm-corner-paper="bar" // themes/page-corners.css
       className={cn(
         'absolute inset-x-0 top-0 z-40 grid grid-cols-[1fr_auto_1fr] items-center gap-1 bg-card px-2 dark:bg-background sm:gap-2',
         isPhoneSurface
@@ -858,7 +859,7 @@ export default function NewNoteOrch() {
   return (
     // `ltm-page-flush-top`: this page paints its own status-bar strip (the
     // title bar's top padding), so the shell must not reserve one above it.
-    <div className="ltm-newthought-shell ltm-page-flush-top flex h-full min-h-0 w-full">
+    <div className="ltm-newthought-shell ltm-page-flush-top flex h-full min-h-0 w-full" data-ltm-corner-paper="editor">
       <div className="relative min-w-0 flex-1 overflow-hidden">
         {titleBarBlock}
         {/* The editor owns the whole area. Config floats over it

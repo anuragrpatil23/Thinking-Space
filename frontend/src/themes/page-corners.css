@@ -35,16 +35,39 @@
   }
 }
 
-/* The same, painted instead of clipped, under a note: its paper is
-   all that reaches the corners, everything in it lies inside its margin. Not for what runs to the
-   edge, such as an HTML page. */
+/* The same in the pages with a caret in them. What reaches their corners is paper, marked where it
+   is drawn (`data-ltm-corner-paper`), and rounded here. Lose a mark and the page still looks right
+   or nearly so, and costs the 200 MB again: tests/paintedRounding.test.tsx holds each. */
 @media (min-width: 1024px) {
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) .ltm-thinking-space-shell .ltm-thinking-space-document-stage:has(> div > section > .ts-md-viewer-root.p-2) {
+  /* A note in Files: everything on its paper lies inside a margin. An HTML page runs to the edge,
+     has no mark, and is clipped by the document stage as ever. */
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) .ltm-thinking-space-shell .ltm-thinking-space-document-stage:has(> div > section > [data-ltm-corner-paper='note']) {
     border-radius: 0;
     background: none;
   }
 
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) .ltm-thinking-space-document-stage > div > section > .ts-md-viewer-root.p-2 {
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) [data-ltm-corner-paper='note'] {
     border-radius: var(--ltm-page-corners);
+  }
+
+  /* New Note: its bar above, the editor's paper below. The editor paints the same colour three
+     times over; only the outermost, which clips nothing, may reach the corner. */
+  /* As tall as the frame: a page's least height (.ltm-page) is 2 points more, and would put the
+     round corner below the edge. */
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) .ltm-page:has(> [data-ltm-corner-paper='editor']) {
+    min-height: 0;
+  }
+
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) [data-ltm-corner-paper='bar'] {
+    border-top-right-radius: var(--ltm-board-corner-radius);
+  }
+
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) [data-ltm-corner-paper='editor'] .ltm-markdown-rich-editor {
+    border-bottom-right-radius: var(--ltm-board-corner-radius);
+  }
+
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) [data-ltm-corner-paper='editor'] .ltm-markdown-rich-editor-surface,
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) [data-ltm-corner-paper='editor'] .ltm-markdown-rich-editor-surface > :is(.cm-theme-light, .cm-theme-dark) {
+    background: none;
   }
 }

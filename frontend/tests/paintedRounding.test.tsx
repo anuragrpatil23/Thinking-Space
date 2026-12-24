@@ -22,6 +22,24 @@ it('a page is clipped round unless the frame knows that it comes out round witho
   expect(unclipped[0]).toContain("[data-ltm-page-rounds='right']:not(:first-child)")
 })
 
+it('the pages with a caret mark the paper in their corners, and the rules hang on those marks alone', () => {
+  const viewer = read('components/lego_blocks/integrations/MarkdownDocumentBlock.tsx')
+  expect(viewer).toMatch(/data-ltm-corner-paper=\{htmlRunsToEdges \? undefined : 'note'/)
+  const newNote = read('components/orchestrators/NewNoteOrch.tsx')
+  for (const mark of ['bar', 'editor']) expect(newNote).toContain(`data-ltm-corner-paper="${mark}"`)
+  expect([...new Set([...css.matchAll(/data-ltm-corner-paper='(\w+)'/g)].map(found => found[1]))].sort()).toEqual(['bar', 'editor', 'note'])
+  expect(css, 'a spacing class may change without anybody thinking of the corners').not.toMatch(/\.p[xytrbl]?-\d/)
+  const routes = read('components/lego_blocks/integrations/AppRoutesBlock.tsx')
+  for (const page of ['/thinking-space', '/new-thought']) expect(routes).toMatch(new RegExp(`ROUND_ON_THE_RIGHT = new Set\\([^)]*'${page}'`))
+})
+
+it('nothing that floats over a reader, a note or the graph is glass', () => {
+  for (const file of ['units/VaultGraphCanvasBlock', 'units/PdfMarkSettingsBlock', 'units/NoteFindBarBlock', 'units/PdfPageScrubberBlock', 'units/ReaderBackChipBlock', 'integrations/ReaderDocumentRuntimeBlock', 'integrations/EpubDocumentBlock', 'integrations/PdfDocumentBlock', 'integrations/MarkdownDocumentViewPaneBlock']) {
+    expect(read(`components/lego_blocks/${file}.tsx`), file).not.toContain('backdrop-blur')
+  }
+  expect(read('components/orchestrators/VaultGraphOrch.tsx')).not.toContain('backdrop-blur')
+})
+
 it('the canvas rounds its own ground, and its glows are gone while none shows', () => {
   const canvas = read('components/orchestrators/CanvasSurfaceOrch.tsx')
   expect(canvas).toMatch(/borderRadius: PAGE_CORNERS, background: theme\.outerBg/)
