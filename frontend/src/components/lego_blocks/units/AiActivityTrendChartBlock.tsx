@@ -1,3 +1,4 @@
+import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useMemo, useEffect, useState } from 'react'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
@@ -281,12 +282,7 @@ export default function AiActivityTrendChartBlock({
                             <span className="text-foreground/80">
                               {projectLabelBlock(String(row.dataKey))}
                             </span>
-                            <span
-                              className="ml-auto tabular-nums"
-                              style={{ color: color.stroke }}
-                            >
-                              {fmtDurationMsBlock((row.value as number) * HOUR_MS)}
-                            </span>
+                            <ProjectColorNameBlock project={String(row.dataKey)} className="ml-auto tabular-nums">{fmtDurationMsBlock((row.value as number) * HOUR_MS)}</ProjectColorNameBlock>
                           </div>
                         )
                       })}

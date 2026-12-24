@@ -79,3 +79,13 @@
 .ltm-rest:not(.ltm-tint) { background-color: hsl(var(--muted)); }
 button.ltm-rest:not(:disabled):hover { background-color: color-mix(in srgb, hsl(var(--foreground)) var(--night-over, 4%), hsl(var(--muted))); }
 button.ltm-rest:not(:disabled):active { background-color: color-mix(in srgb, hsl(var(--foreground)) var(--night-press, 7%), hsl(var(--muted))); }
+
+/* A project's name in its own colour (ProjectColorNameBlock): the hue stays, and enough black or
+   white is mixed in to read it, 4.5:1 for every colour of the palette (tests/themeContrast.test.ts). */
+.ltm-project-name {
+  color: color-mix(in srgb, var(--project-light) 43%, black);
+}
+.dark .ltm-project-name,
+[data-ltm-window='dark'] .ltm-window-part .ltm-project-name {
+  color: color-mix(in srgb, var(--project-dark) 60%, white);
+}

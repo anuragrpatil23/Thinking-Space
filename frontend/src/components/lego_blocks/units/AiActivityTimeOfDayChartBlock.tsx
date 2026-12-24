@@ -1,3 +1,4 @@
+import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { formatTabHourBlock, formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -296,10 +297,10 @@ export default function AiActivityTimeOfDayChartBlock({
                             : 'translate(4px, calc(-50% - 3px))',
                         // Same colour as the block (project or kind), so a green
                         // kind block never wears a pink project label.
-                        color: colorForKey(keyOf(seg.project)),
+                        color: colorBy === 'kind' ? colorForKey(keyOf(seg.project)) : undefined,
                       }}
                     >
-                      {formatTabTimeBlock(iso, true)}
+                      {colorBy === 'kind' ? formatTabTimeBlock(iso, true) : <ProjectColorNameBlock project={seg.project}>{formatTabTimeBlock(iso, true)}</ProjectColorNameBlock>}
                     </span>
                   )
                   return (
@@ -384,9 +385,9 @@ export default function AiActivityTimeOfDayChartBlock({
                 <div key={key} className="flex items-baseline gap-2">
                   <span className="h-2 w-2 rounded-full" style={{ background: stroke }} />
                   <span className={active ? 'font-medium text-foreground' : 'text-foreground/80'}>{labelForKey(key)}</span>
-                  <span className="ml-auto tabular-nums" style={{ color: stroke }}>
-                    {fmtMin(min)}
-                  </span>
+                  {colorBy === 'kind'
+                    ? <span className="ml-auto tabular-nums" style={{ color: stroke }}>{fmtMin(min)}</span>
+                    : <ProjectColorNameBlock project={key} className="ml-auto tabular-nums">{fmtMin(min)}</ProjectColorNameBlock>}
                 </div>
               )
             })}

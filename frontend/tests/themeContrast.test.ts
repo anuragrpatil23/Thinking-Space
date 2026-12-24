@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
+import { setCachedProjectKeysBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { DARK_WINDOW_THEMES_BLOCK, UI_THEME_OPTIONS_BLOCK, type UIThemeId } from '@/services/lego_blocks/units/uiThemeBlock'
 
 // Contrast of the named colours, worked out from the theme files in every
@@ -531,6 +533,37 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
         }
       }
     }
+    expect(low).toEqual([])
+  })
+
+  // Yellow, mint and pale blue names on light grey could not be read (2026-12-24).
+  it("a project's name reads in every colour of the palette", () => {
+    const low: string[] = []
+    const mixed = (stroke: string, isNight: boolean): Rgb => {
+      const [, share] = new RegExp(`--project-${isNight ? 'dark' : 'light'}\\) (\\d+)%, ${isNight ? 'white' : 'black'}`).exec(css)!
+      const own = stroke.match(/\d+/g)!.map(part => Number(part) / 255) as Rgb
+      return over(own, Number(share) / 100, isNight ? [1, 1, 1] : [0, 0, 0])
+    }
+    const names = Array.from({ length: 60 }, (_, at) => `project-${at}`)
+    setCachedProjectKeysBlock(names)
+    const check = (vars: Vars, isNight: boolean, surfaces: string[]) => {
+      for (const name of [...names, '[noise]', '<unknown>']) {
+        const { stroke } = getProjectColor(name, isNight)
+        const words = mixed(stroke, isNight)
+        for (const surface of surfaces) {
+          const ground = rgb(vars, surface)
+          // On the plain surface, and on a wash of its own colour as a picked chip on a page has it
+          const wash = over(stroke.match(/\d+/g)!.map(part => Number(part) / 255) as Rgb, 0.15, ground)
+          for (const under of surface === '--popover' ? [ground] : [ground, wash]) {
+            const ratio = contrast(words, under)
+            if (ratio < 4.5) low.push(`${stroke} on ${surface}: ${ratio.toFixed(2)}`)
+          }
+        }
+      }
+    }
+    check(page, dark, ['--background', '--card', '--ground', '--paper', '--popover'])
+    check(windowVars(page, theme, dark), dark || DARK_WINDOW_THEMES_BLOCK.has(theme as UIThemeId), ['--sidebar']) // no name stands on the frame
+    setCachedProjectKeysBlock([])
     expect(low).toEqual([])
   })
 
