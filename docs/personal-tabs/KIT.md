@@ -108,7 +108,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 
 | I need to… | Use |
 |---|---|
-| write a date, number or amount | the formatters: `formatTabDayBlock`, `formatTabNumberBlock`, … |
+| write a date or amount | the formatters: `formatTabDayBlock`, `formatTabNumberBlock`, … |
 
 ### UIKit: tables, lists, days and charts: [open its page](kit/uikit-tables.md)
 
@@ -132,7 +132,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show what happened, in order | `TimelineBlock` |
 | show when things happened, month by month | `MonthStripBlock` |
 | put the page's answer in a few numbers | `SummaryPanelBlock` in the page's `aside` |
-| show the facts about one thing | `SummaryPanelBlock`; `WorkspaceFactRowBlock` for one |
+| show facts about one thing | `SummaryPanelBlock`; one: `WorkspaceFactRowBlock` |
 | show one important number | a `StatCellBlock`; with facts under it, `SummaryPanelBlock` and its `value` |
 | show two to four figures across the top of a page | `StatCellBlock`s in a `StatStripBlock` |
 | show a number over time | `ChartBlock` (`kind="line"`) |
