@@ -152,12 +152,14 @@ export default function UniversalSearchBlock<T>({
         <InputBlock
           ref={inputRef}
           type="text"
-          role="combobox"
           aria-label={placeholder}
-          aria-autocomplete="list"
-          aria-expanded={isListShown}
-          aria-controls={isListShown ? listId : undefined}
-          aria-activedescendant={isListShown && highlightIndex >= 0 ? `${listId}-${highlightIndex}` : undefined}
+          {...(showDropdown && {
+            role: 'combobox',
+            'aria-autocomplete': 'list',
+            'aria-expanded': isListShown,
+            'aria-controls': isListShown ? listId : undefined,
+            'aria-activedescendant': isListShown && highlightIndex >= 0 ? `${listId}-${highlightIndex}` : undefined,
+          })}
           disabled={disabled}
           value={query}
           onChange={(event) => {
@@ -239,7 +241,7 @@ export default function UniversalSearchBlock<T>({
         </div>
       )}
 
-      {isOpen && query.trim() && (
+      {showDropdown && isOpen && query.trim() && (
         <span role="status" className="sr-only">{filteredItems.length > 0 ? formatTabCountBlock(filteredItems.length, 'result') : emptyMessage}</span>
       )}
 
