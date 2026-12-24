@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Minimize2, PanelLeft, X } from 'lucide-react'
+import { Contrast, Minimize2, PanelLeft, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
@@ -71,8 +71,8 @@ export function ReaderToolbarBlock({ host, safeTop = '0px', dockedClassName, onN
         <Button type="button" square className="shrink-0" onClick={onClose ?? onLeave} title={onClose ? 'Close' : 'Show the list'} aria-label={onClose ? 'Close' : 'Show the list'}>
           {onClose ? <X strokeWidth={1.75} /> : <PanelLeft strokeWidth={1.75} />}
         </Button>
-        <span className="min-w-[7rem] flex-1 truncate text-body font-medium max-sm:hidden">{name}</span>
-        <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] max-sm:flex-1 [&>*]:shrink-0">{children}</div>
+        <span className="min-w-0 flex-1 truncate text-body font-medium max-lg:hidden">{name}</span>
+        <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] max-lg:flex-1 [&>*]:shrink-0">{children}</div>
         <OverflowMenuButtonBlock entries={menu} title="File actions" className="shrink-0" />
       </div>
     )
@@ -111,7 +111,13 @@ export function ReaderPaperMenuBlock({
   return (
     <PdfToolbarMenuBlock
       title="Paper tone"
-      label={PDF_PAPER_THEME_LABELS_BLOCK[shown]}
+      label={(
+        <>
+          <span className="sm:max-[800px]:[html[data-ltm-ios]_&]:hidden">{PDF_PAPER_THEME_LABELS_BLOCK[shown]}</span>
+          {/* An upright iPad mini has no room for the word beside the Pencil's tools. */}
+          <Contrast className="hidden sm:max-[800px]:[html[data-ltm-ios]_&]:block" strokeWidth={1.75} />
+        </>
+      )}
       entries={PDF_PAPER_THEMES_BLOCK.map((theme) => ({
         key: theme,
         label: PDF_PAPER_THEME_LABELS_BLOCK[theme],
