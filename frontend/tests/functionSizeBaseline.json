@@ -17,7 +17,6 @@
  "src/components/lego_blocks/integrations/AiActivityFilterMenusBlock.tsx › AiActivityQuickRangeMenuBlock": 178,
  "src/components/lego_blocks/integrations/AiActivityProjectMappingSettingsBlock.tsx › AiActivityProjectMappingSettingsBlock": 197,
  "src/components/lego_blocks/integrations/AiConnectionsBlock.tsx › AiConnectionRowsBlock": 298,
- "src/components/lego_blocks/integrations/AiStewardPanelBlock.tsx › AiStewardPanelBlock": 318,
  "src/components/lego_blocks/integrations/AppMobileDrawerBlock.tsx › AppMobileDrawerBlock": 153,
  "src/components/lego_blocks/integrations/AppRebuildBlock.tsx › AppRebuildBlock": 165,
  "src/components/lego_blocks/integrations/AppTopBarBlock.tsx › AppTopBarBlock": 218,
