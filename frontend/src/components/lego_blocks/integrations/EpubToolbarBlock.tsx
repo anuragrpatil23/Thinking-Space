@@ -91,7 +91,7 @@ export function EpubToolbarBlock({ path, onTurn, location, toc, onGoTo, prefs, o
             {/* Never cut short: "Chapter 3", or a section's own short name;
                 the full title is on hover and in the contents. Only on an upright
                 iPad, where the Pencil's tools need the room and are never off the edge. */}
-            <span className="truncate whitespace-nowrap sm:max-lg:[html[data-ltm-ios]_&]:max-w-[6.5rem]" title={location.chapter || undefined}>
+            <span className="truncate whitespace-nowrap sm:max-lg:[html[data-ltm-ios]_&]:max-w-[6.5rem] large-text:max-w-[6.5rem] largest-text:max-w-[4rem]" title={location.chapter || undefined}>
               {location.chapter ? formatEpubChapterLabelBlock(location.chapter) : 'Contents'}
             </span>
             <span className="shrink-0 tabular-nums text-muted-foreground">{percent}%</span>

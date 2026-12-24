@@ -40,9 +40,9 @@ const quoteMarkBlock = Decoration.mark({ class: 'ltm-cm-quote-mark' })
 
 /** Theme for the live-preview classes — pairs with the plugin below. */
 export const markdownSyntaxHidingThemeBlock: Extension = EditorView.baseTheme({
-  '.ltm-cm-h1': { fontSize: '1.5em', fontWeight: '700', lineHeight: '1.35' },
-  '.ltm-cm-h2': { fontSize: '1.3em', fontWeight: '700', lineHeight: '1.35' },
-  '.ltm-cm-h3': { fontSize: '1.15em', fontWeight: '600', lineHeight: '1.4' },
+  '.ltm-cm-h1': { fontSize: 'var(--heading-1, 1.5em)', fontWeight: '700', lineHeight: '1.35' },
+  '.ltm-cm-h2': { fontSize: 'var(--heading-2, 1.3em)', fontWeight: '700', lineHeight: '1.35' },
+  '.ltm-cm-h3': { fontSize: 'var(--heading-3, 1.15em)', fontWeight: '600', lineHeight: '1.4' },
   '.ltm-cm-h4': { fontSize: '1.05em', fontWeight: '600' },
   '.ltm-cm-h5': { fontSize: '1em', fontWeight: '600' },
   '.ltm-cm-h6': { fontSize: '1em', fontWeight: '600', opacity: '0.8' },

@@ -16,7 +16,7 @@ Each line is a rule, and the design is locked. The whole of each: the bars, the 
 - iPad portrait and landscape reserve the bar's height in different places; do not unify them.
 - Tabs are switched in a card grid: a sheet on the phone, a popover off the pill on the iPad.
 - The side-panel button shows only where native chrome is the sole way to the panel. New Note has no side panel.
-- A full-screen overlay or a modal sheet takes the immersion lease; it does not dodge the dock.
+- A full-screen overlay, a modal sheet or a dialog takes the immersion lease (`DialogBlock` for every dialog): the bars go, and the page dims as one.
 
 ## The drawer and gestures
 
@@ -36,6 +36,7 @@ Each line is a rule, and the design is locked. The whole of each: the bars, the 
 - A desktop sidebar used as a phone page draws `PhoneListBlock` rows, inputs `h-11 text-base`, no active-row highlight and no sidebar toggle.
 - The large title is web (`PhoneLargeTitleBlock`), a fragment whose parent is the scroller, never a `UINavigationBar`.
 - A centred title bar has flanks of a fixed width.
+- Two headings on the iPhone: a place of its own has the large title; a page stepped into from a list has one small centred title, by itself (`PageBarBlock` inside `WorkspaceShellBlock`). A note's name is not said twice (`useNameSaidBelowBlock`).
 - Home on iPhone is tiles, not documents: each opens a full-screen page. Its transition is scroll-driven CSS, never React state for each frame.
 - The explorer's header is one row of icons. The reels deck runs under the clock and gives the edge back when it leaves.
 - Electron's corner treatments do not cross to the iPhone.

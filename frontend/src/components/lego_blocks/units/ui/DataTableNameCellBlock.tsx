@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { TreeElbowBlock } from '@/components/lego_blocks/units/ui/NumberedNameBlock'
 import type { DataTableRowPlaceBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { cn } from '@/lib/utils'
 
@@ -36,7 +37,7 @@ export function TableTreeCellBlock({ place, indent = place.depth * STEP, childre
   const { onFold } = place
   return (
     <div className="flex items-start gap-2" style={indent > 0 ? { paddingLeft: indent } : undefined}>
-      {place.depth > 0 && <span aria-hidden className="-ml-4 -mt-2 h-6 w-3 shrink-0 rounded-bl border-b-2 border-l-2 border-border" />}
+      {place.depth > 0 && <TreeElbowBlock />}
       {place.folds && (onFold ? (
         <IconButtonBlock
           icon={Chevron}

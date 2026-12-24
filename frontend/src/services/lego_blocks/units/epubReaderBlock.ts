@@ -52,13 +52,15 @@ const FONT_STACKS_BLOCK: Record<Exclude<EpubFontFaceBlock, 'publisher'>, string>
 
 /** The stylesheet laid over every section. `!important` is the only way to
     win against a book's own CSS, which is often itself `!important`. */
-export function buildEpubReaderCssBlock(prefs: EpubReaderPrefsBlock, theme: PdfPaperThemeBlock, spread = false): string {
+export function buildEpubReaderCssBlock(prefs: EpubReaderPrefsBlock, theme: PdfPaperThemeBlock, spread = false, ease = 1): string {
   const background = PDF_PAPER_THEME_BACKGROUNDS_BLOCK[theme]
   const ink = INK_BLOCK[theme]
   const rules = [
     `html { color-scheme: ${theme === 'night' ? 'dark' : 'light'}; font-size: ${prefs.fontScale}% !important; }`,
     `html, body { background: ${background} !important; color: ${ink} !important; }`,
     `p, li, blockquote, dd, dt, td { line-height: ${prefs.lineHeight} !important; }`,
+    // The system's larger text: a book's headings, set in its own sizes, come nearer to its text.
+    ...(ease < 1 ? [1.6, 1.35, 1.15].map((size, at) => `h${at + 1} { font-size: ${(1 + (size - 1) * (0.15 + 0.85 * ease)).toFixed(2)}em !important; line-height: 1.25 !important; }`) : []),
     'p { hyphens: auto; -webkit-hyphens: auto; }',
     'img, svg, video { max-width: 100%; }',
     /* Find: the app's own tints (index.css), which a book's page cannot see. */

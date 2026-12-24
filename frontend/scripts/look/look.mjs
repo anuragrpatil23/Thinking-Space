@@ -3,7 +3,7 @@
 // comparison of two sets of them. How a change is looked at before it ships (never a development
 // Electron, never the live vault: docs/workflows/verify-a-change.md).
 //
-//   npm run look -- [page ...] [--vault small|full|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad] [--landscape] [--width PIXELS] [--height PIXELS] [--motion] [--audit] [--keyboard] [--keys] [--empty] [--samples] [--references] [--home-canvas] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
+//   npm run look -- [page ...] [--vault small|full|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad [--text SIZE]] [--landscape] [--width PIXELS] [--height PIXELS] [--motion] [--audit] [--keyboard] [--keys] [--empty] [--samples] [--references] [--home-canvas] [--add-files FILE.json] [--init-script FILE.js] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- sheet DIR               (every picture in DIR on one, DIR/sheet.png: look at that, not at each)
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
@@ -18,9 +18,11 @@
 //
 // --width is the window's width (1440 without it): look at 1130 and 1600 too. --height shows more of a long page at once. --motion leaves the app's transitions and
 // animations on, which are off otherwise so that two runs compare: for judging or timing a movement.
-// --pad is --phone for an upright iPad (820x1180). --audit lists what a thumb runs into on each page
+// --pad is --phone for an upright iPad (820x1180). --text is the system's text size on either, by the Simulator's names (extra-extra-large, accessibility-large …). --audit lists what a thumb runs into on each page
 // (touchAudit.mjs). --keyboard draws the on-screen keyboard while a field has the focus. --empty opens a folder with nothing in it.
 // --keys goes through each page with Tab and lists what a person without a mouse cannot see, name or reach (keyAudit.mjs).
+//
+// --init-script runs a file in the page before the app's own code, such as a stand-in for something only the desktop app answers.
 //
 // A page is a route, as in the address bar after /thinking-space/: "" (Home), thinking-space,
 // or route@Label to click the element reading Label once it has loaded (settings@About; chain more @Labels, and
@@ -51,6 +53,13 @@ import { standInKeyboard, touchAudit } from './touchAudit.mjs'
 import { keyAudit } from './keyAudit.mjs'
 import { addedFiles, appAddress, assertAppAt, routeSteps, takeStep } from './steps.mjs'
 
+/** What Apple's body font measures at each of the system's text sizes. */
+const SYSTEM_TEXT_SIZES = { 'extra-small': 14, small: 15, medium: 16, large: 17, 'extra-large': 19, 'extra-extra-large': 21, 'extra-extra-extra-large': 23, 'accessibility-medium': 28, 'accessibility-large': 33, 'accessibility-extra-large': 40, 'accessibility-extra-extra-large': 47, 'accessibility-extra-extra-extra-large': 53 }
+function systemTextSize(name = 'large') {
+  if (!(name in SYSTEM_TEXT_SIZES)) throw new Error(`--text is one of ${Object.keys(SYSTEM_TEXT_SIZES).join(', ')}`)
+  return SYSTEM_TEXT_SIZES[name]
+}
+
 const FRONTEND = resolve(new URL('../..', import.meta.url).pathname)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -69,6 +78,7 @@ function parseArgs(argv) {
     else if (a === '--theme') opts.theme = argv[++i]
     else if (a === '--mac') opts.mac = true
     else if (a === '--phone') opts.phone = true
+    else if (a === '--text') opts.text = argv[++i]
     else if (a === '--pad') opts.pad = true
     else if (a === '--keyboard') opts.keyboard = true
     else if (a === '--landscape') opts.landscape = true
@@ -81,6 +91,7 @@ function parseArgs(argv) {
     else if (a === '--samples') opts.samples = true
     else if (a === '--references') opts.samples = opts.references = true
     else if (a === '--add-files') opts.addFiles = resolve(argv[++i])
+    else if (a === '--init-script') opts.initScript = { path: resolve(argv[++i]) }
     else if (a === '--url') opts.url = appAddress(argv[++i])
     else if (a === '--out') opts.out = resolve(argv[++i])
     else if (a === '--wait') opts.wait = Number(argv[++i])
@@ -222,6 +233,12 @@ async function openSession(opts) {
     if (document.head) still()
     else document.addEventListener('DOMContentLoaded', still, { once: true })
   }, !!opts.motion)
+  // Apple's own body font, whose size says the system's text size (useSystemTextSizeBlock), is not in a browser.
+  if (opts.phone || opts.pad) await context.addInitScript((size) => {
+    const say = () => document.head.append(Object.assign(document.createElement('style'), { textContent: `[data-ltm-system-text] { font-size: ${size}px !important; }` }))
+    if (document.head) say()
+    else document.addEventListener('DOMContentLoaded', say, { once: true })
+  }, systemTextSize(opts.text))
   if (opts.keyboard) await context.addInitScript(standInKeyboard)
   if (opts.initScript) await context.addInitScript(opts.initScript)
   // --add-files FILE.json: more made-up files ({ "path": "text", ... }, or { "base64": "…" } for a PDF) on top of the fixture, such as a

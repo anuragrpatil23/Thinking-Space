@@ -145,7 +145,7 @@ export default function MarkdownDocumentViewPaneBlock({
           )}
           style={{
             fontFamily: DOCUMENT_FONT_STACKS_BLOCK[editorSettings.documentFontFamily],
-            fontSize: `${editorSettings.documentFontSizePx}px`,
+            fontSize: `calc(${editorSettings.documentFontSizePx}px * var(--grow-read, 1))`,
           }}
           data-markdown-nav-root
         >

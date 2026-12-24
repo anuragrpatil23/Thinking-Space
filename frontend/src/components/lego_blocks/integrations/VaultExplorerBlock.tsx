@@ -26,6 +26,8 @@ import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILay
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
 import { getParentPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 import type { VaultExplorerBlockProps, VaultExplorerHandle } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
+import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
+import { phoneTreeMenuEntriesBlock } from '@/components/lego_blocks/units/phoneFilesMenuBlock'
 import { ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
@@ -50,7 +52,7 @@ function VaultExplorerBlockInner({
   collapseSearchToButton = false,
   calmHeader: calmHeaderProp = false,
   phoneLargeTitle = '',
-  phoneTitleTrailing,
+  onByFolder,
   sessionTelemetry = null,
   ...handlers
 }: VaultExplorerBlockProps, ref: Ref<VaultExplorerHandle>) {
@@ -202,7 +204,7 @@ function VaultExplorerBlockInner({
       hasLargeTitle && 'overflow-auto',
       className,
     )}>
-      {hasLargeTitle && <PhoneLargeTitleBlock title={largeTitle} trailing={phoneTitleTrailing} />}
+      {hasLargeTitle && <PhoneLargeTitleBlock title={largeTitle} trailing={onByFolder && <OverflowMenuButtonBlock title="How the files are shown" className="ltm-touch-target" entries={phoneTreeMenuEntriesBlock(onByFolder, viewMode, setViewMode)} />} />}
       <div className={cn(
         'ltm-vault-explorer-search-wrap px-3',
         // Second sticky row, parked directly under the compact bar's 44pt, so
