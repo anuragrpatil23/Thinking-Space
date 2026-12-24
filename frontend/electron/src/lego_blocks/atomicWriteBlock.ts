@@ -128,6 +128,8 @@ async function writeAtomicBlock(
   data: string | Uint8Array,
   encoding: BufferEncoding | null,
   givenMode?: number,
+  /** Puts the finished temp in the target's place. Throws when it must not. */
+  swap: (tempPath: string, resolvedTarget: string) => Promise<void> = (tempPath, resolvedTarget) => fsPromises.rename(tempPath, resolvedTarget),
 ): Promise<void> {
   const resolvedTarget = await resolveWriteTargetBlock(targetFullPath);
   const dir = path.dirname(resolvedTarget);
@@ -159,7 +161,7 @@ async function writeAtomicBlock(
     handle = null;
 
     if (mode !== null) await fsPromises.chmod(tempPath, mode);
-    await fsPromises.rename(tempPath, resolvedTarget);
+    await swap(tempPath, resolvedTarget);
   } catch (err) {
     await handle?.close().catch(() => {});
     await fsPromises.unlink(tempPath).catch(() => {});
@@ -188,6 +190,66 @@ export async function atomicWriteBytesBlock(
   mode?: number,
 ): Promise<void> {
   await writeAtomicBlock(targetFullPath, data, null, mode);
+}
+
+/** What a refused write says. Only an error's words cross to the page, so it knows the refusal by this. */
+export const FILE_CHANGED_MARK_BLOCK = 'VAULT_FILE_CHANGED';
+
+function fileChangedErrorBlock(isGone: boolean): Error {
+  return new Error(`${FILE_CHANGED_MARK_BLOCK}${isGone ? ' (gone)' : ''}: something else changed this file, so it was not written.`);
+}
+
+/** Which version of a file is there, without its content: a stat never waits for iCloud to bring it. Null when there is none. */
+function versionOfBlock(stat: fs.BigIntStats | undefined): string | null {
+  return stat ? [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join(' ') : null;
+}
+
+const LOOKS_BLOCK = 5;
+
+/**
+ * Writes only over the text (or bytes) the caller read; with `expected` null, only where no file is.
+ * Otherwise throws with `FILE_CHANGED_MARK_BLOCK`, and what is there stays.
+ *
+ * The file is read and compared without holding up the app: it may still be in iCloud, or on a slow
+ * disk. Then, in one step nothing in this process comes between, the same file must still be there
+ * and the new one takes its place. Another program has some microseconds left, not the milliseconds
+ * of a whole save. A file that was only touched (iCloud, a tag) is read again.
+ */
+export async function atomicWriteIfUnchangedBlock(
+  targetFullPath: string,
+  data: string | Uint8Array,
+  expected: string | Uint8Array | null,
+): Promise<void> {
+  // Before anything is made: a folder that is gone is not made again for a file that was in it.
+  if (expected !== null && !fs.existsSync(targetFullPath)) throw fileChangedErrorBlock(true);
+  await writeAtomicBlock(targetFullPath, data, typeof data === 'string' ? 'utf-8' : null, undefined, async (tempPath, target) => {
+    const versionNow = () => versionOfBlock(fs.statSync(target, { bigint: true, throwIfNoEntry: false }));
+    if (expected === null) {
+      if (fs.lstatSync(target, { throwIfNoEntry: false })) throw fileChangedErrorBlock(false);
+      fs.renameSync(tempPath, target);
+      return;
+    }
+    for (let look = 0; look < LOOKS_BLOCK; look++) {
+      const version = versionNow();
+      if (version === null) throw fileChangedErrorBlock(true);
+      const there = await fsPromises.readFile(target).catch((error: NodeJS.ErrnoException) => {
+        throw error.code === 'ENOENT' ? fileChangedErrorBlock(true) : error;
+      });
+      // Text is compared as the page was given it: decoded the way `vault:read` does.
+      const isSame = typeof expected === 'string' ? there.toString('utf-8') === expected : there.equals(expected);
+      if (!isSame) throw fileChangedErrorBlock(false);
+      if (versionNow() !== version) continue;
+      fs.renameSync(tempPath, target);
+      return;
+    }
+    throw new Error('Something else keeps changing this file, so it was not written just now.');
+  });
+}
+
+/** What a page asks for: with `expected` left out whatever is there is replaced. */
+export function atomicWriteForPageBlock(targetFullPath: string, data: string | Uint8Array, expected: string | Uint8Array | null | undefined): Promise<void> {
+  if (expected !== undefined) return atomicWriteIfUnchangedBlock(targetFullPath, data, expected);
+  return typeof data === 'string' ? atomicWriteFileBlock(targetFullPath, data) : atomicWriteBytesBlock(targetFullPath, data);
 }
 
 /** The same write, step for step, for code that cannot wait: small files only
