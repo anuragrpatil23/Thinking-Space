@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { UseAiActivityResult } from '@/components/lego_blocks/hooks/shared/useAiActivityBlock'
 import type { useAiActivityDrillBlock } from '@/components/lego_blocks/hooks/shared/useAiActivityDrillBlock'
-import AiActivityDayTableBlock from '@/components/lego_blocks/units/AiActivityDayTableBlock'
+import AiActivityDayTableBlock from '@/components/lego_blocks/integrations/AiActivityDayTableBlock'
 import AiActivityDayTimelineBlock from '@/components/lego_blocks/units/AiActivityDayTimelineBlock'
 import AiActivityDrillProjectTotalsBlock from '@/components/lego_blocks/units/AiActivityDrillProjectTotalsBlock'
 import { cn } from '@/lib/utils'

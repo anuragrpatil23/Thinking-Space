@@ -50,6 +50,36 @@ function readRouteParams(route: string): URLSearchParams {
   }
 }
 
+/** The Feed has its own page: old links to it, or to an article, go there. */
+function useOldFeedAddress(params: URLSearchParams) {
+  const navigate = useNavigate()
+  const item = params.get(RSS_ITEM_QUERY_PARAM)?.trim() || null
+  const panel = params.get(RSS_PANEL_QUERY_PARAM)?.trim() || null
+  useEffect(() => {
+    if (!item && !panel) return
+    navigate(feedAddressBlock(item), { replace: true })
+  }, [navigate, item, panel])
+}
+
+/** Runs a change as a step of the iPhone's navigation, so it slides in and Back undoes it. Elsewhere, just runs it. */
+function usePhonePush(onPhone: boolean) {
+  return useCallback((change: () => void) => {
+    if (!(isCapacitorNative() && onPhone)) {
+      change()
+      return
+    }
+    void (async () => {
+      try {
+        await setNativeNavigationStackBlock([STAGE_ROUTE])
+        await pushNativeWithForwardBlock(STAGE_ROUTE, change)
+      } catch (err) {
+        console.warn('[ThinkingSpace] native push failed, falling back', err)
+        change()
+      }
+    })()
+  }, [onPhone])
+}
+
 /**
  * What stands open in Thinking Space's document stage, and the address that
  * says so: a file, a folder read as a notebook, or a note read as a ruled
@@ -64,7 +94,6 @@ export function useDocumentStageBlock({ onPhone, routeOverride }: {
   /** The address of a workspace tab that may stand behind another one; else the window's own. */
   routeOverride?: string
 }) {
-  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const params = routeOverride === undefined ? searchParams : readRouteParams(routeOverride)
   const { file: routeFile, notebook: routeNotebook, ruledNotebook: routeRuledNotebook } = readShown(params)
@@ -86,13 +115,7 @@ export function useDocumentStageBlock({ onPhone, routeOverride }: {
     ))
   }, [routeFile, routeNotebook, routeRuledNotebook])
 
-  // The Feed has its own page: old links to it, or to an article, go there.
-  const feedItem = params.get(RSS_ITEM_QUERY_PARAM)?.trim() || null
-  const feedPanel = params.get(RSS_PANEL_QUERY_PARAM)?.trim() || null
-  useEffect(() => {
-    if (!feedItem && !feedPanel) return
-    navigate(feedAddressBlock(feedItem), { replace: true })
-  }, [navigate, feedItem, feedPanel])
+  useOldFeedAddress(params)
 
   const show = useCallback((next: Shown) => {
     setShown(next)
@@ -119,23 +142,7 @@ export function useDocumentStageBlock({ onPhone, routeOverride }: {
   }, [show])
   const closeAll = useCallback(() => replaceAll(NOTHING), [replaceAll])
 
-  /** Runs `change` as a step of the iPhone's navigation, so it slides in and Back undoes it. Elsewhere, just runs it. */
-  const pushOnPhone = useCallback((change: () => void) => {
-    if (!(isCapacitorNative() && onPhone)) {
-      change()
-      return
-    }
-    void (async () => {
-      try {
-        await setNativeNavigationStackBlock([STAGE_ROUTE])
-        await pushNativeWithForwardBlock(STAGE_ROUTE, change)
-      } catch (err) {
-        console.warn('[ThinkingSpace] native push failed, falling back', err)
-        change()
-      }
-    })()
-  }, [onPhone])
-
+  const pushOnPhone = usePhonePush(onPhone)
   const openNotebook = useCallback((folderPath: string) => {
     pushOnPhone(() => replaceAll({ ...NOTHING, notebook: folderPath }))
   }, [pushOnPhone, replaceAll])
