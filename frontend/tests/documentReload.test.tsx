@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
+import { saveMarkdownDocument } from '@/services/orchestrators/markdownDocumentsOrch'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 import { PlainEditorPane } from './helpers/plainEditorPane'
 
@@ -35,6 +36,7 @@ vi.mock('@/components/lego_blocks/integrations/MarkdownDocumentViewPaneBlock', (
   default: (props: { displayContent: string }) => <p data-testid="reading">{props.displayContent}</p>,
 }))
 
+const { tellFileMovedBlock } = await import('@/services/lego_blocks/units/openFilesBlock')
 const { default: MarkdownDocumentBlock } = await import('@/components/lego_blocks/integrations/MarkdownDocumentBlock')
 
 const editor = () => screen.getByLabelText('editor') as HTMLTextAreaElement
@@ -185,6 +187,14 @@ it.each(['view', 'edit'] as const)('Refresh, or a sync at its set time, does not
   if (mode === 'edit') expect(vault.files.get(path)).toBe('first, typed here')
 })
 
+it.each(['view', 'edit'] as const)('what another page of this window saved into it is shown, New Note or a second app tab (%s)', async (mode) => {
+  await open(mode)
+  await act(async () => { await saveMarkdownDocument({ path, content: 'first, and more', baseMtime: 0, baseContent: 'first' }) })
+  await pass(600)
+  expect(mode === 'edit' ? editor().value : reading()).toBe('first, and more')
+  expect(conflict()).toBeNull()
+})
+
 describe('a save that fails', () => {
   it('is tried again by itself, with the words typed since', async () => {
     await open('edit')
@@ -235,4 +245,38 @@ it('a file that could not be read is never written', async () => {
   await pass(5000)
   expect(screen.queryByLabelText('editor')).toBeNull()
   expect(vault.files.get(path)).toBe('first')
+})
+
+it('a page that goes away as its file could not be read writes nothing at its new name', async () => {
+  await open('edit')
+  const from = path
+  const to = `notes/named-${count}.md`
+  await act(async () => {
+    vault.files.set(to, 'first')
+    vault.files.delete(from)
+    refresh()
+    await vi.advanceTimersByTimeAsync(0)
+    tellFileMovedBlock(from, to)
+    cleanup()
+  })
+  await pass(3000)
+  expect(vault.files.get(to)).toBe('first')
+  expect(vault.files.has(from)).toBe(false)
+})
+
+it('a note that could not be read at first is shown when it can be, and leaving it never writes an empty text over it', async () => {
+  path = `notes/${count += 1}.md`
+  vault = createMemoryVaultFsBlock({ [path]: 'a whole note' })
+  const { read } = vault.fs
+  vault.fs.read = async () => { throw new Error('not here yet') }
+  const view = render(<MemoryRouter><MarkdownDocumentBlock path={path} initialMode="edit" showCloseButton /></MemoryRouter>)
+  await pass(300)
+  vault.fs.read = read
+  await changeOutside('a whole note, and more')
+  await pass(600)
+  const shown = screen.queryByLabelText('editor') && editor().value
+  view.unmount()
+  await pass(1000)
+  expect(vault.files.get(path)).toBe('a whole note, and more')
+  expect(shown).toBe('a whole note, and more')
 })

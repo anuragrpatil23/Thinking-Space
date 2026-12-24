@@ -105,3 +105,16 @@ it('is saved before the app quits', async () => {
   await act(async () => { await new Promise<void>(resolve => { quit(resolve); setTimeout(resolve, 500) }) })
   expect(vault.files.get(PATH)).toContain('typed')
 })
+
+it('leaves no draft when it is closed while a save runs', async () => {
+  const { write } = vault.fs
+  const view = await open()
+  vault.fs.write = async (...args) => { await new Promise(resolve => setTimeout(resolve, 40)); return write.apply(vault.fs, args) }
+  fireEvent.click(screen.getByLabelText('Close'))
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)) })
+  view.unmount()
+  await settle(); await settle(); await settle()
+  expect(vault.files.get(PATH)).toContain('typed')
+  expect(JSON.stringify({ ...localStorage })).not.toContain('could not be saved')
+  expect([...vault.files.keys()].filter(path => path.includes('drafts/'))).toEqual([])
+})
