@@ -124,7 +124,7 @@ export function useDocumentEditingBlock({ path, kind, active, initialMode, isIos
 
   /** False while what was typed could not be put in the file. */
   const saveBeforeLeaving = async () => !isEditing || baseMtime === null || await flushEdits()
-  useOpenFileToSaveBlock(path, saveBeforeLeaving)
+  useOpenFileToSaveBlock(path, saveBeforeLeaving, isEditing)
   // ✕ closes the note from either view.
   const closeDocument = async () => {
     if (await saveBeforeLeaving()) onClose?.()

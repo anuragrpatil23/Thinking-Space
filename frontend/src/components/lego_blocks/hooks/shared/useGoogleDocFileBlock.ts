@@ -124,7 +124,7 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
   ))
 
   const saveFirst = async () => !unsaved || save()
-  useOpenFileToSaveBlock(path, saveFirst)
+  useOpenFileToSaveBlock(path, saveFirst, isEditing)
 
   /** After a conflict: what the other one wrote. */
   const takeLatest = () => {

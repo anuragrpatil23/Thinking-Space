@@ -73,6 +73,15 @@ it('a duplicate has them too', async () => {
   expect(vault.files.get(copy)).toContain('typed')
 })
 
+it('it is said to be edited, though the save ends that, so that it opens in the editor again', async () => {
+  const moved = vi.fn()
+  const stop = onFileMovedBlock(moved)
+  await openAndType()
+  await act(async () => { await renameVaultPathOrch(PATH, 'b.csv') })
+  expect(moved).toHaveBeenCalledWith(PATH, 'tables/b.csv', [PATH])
+  stop()
+})
+
 it('nothing is renamed when they cannot be saved', async () => {
   await openAndType()
   vault.fs.write = async () => { throw new Error('disk full') }
@@ -90,6 +99,6 @@ it('a file that is closed, or beside the one that moves, is not asked', async ()
   stops.push(onFileMovedBlock(moved))
   await renameVaultPathOrch(PATH, 'b.csv')
   expect(saveFirst).not.toHaveBeenCalled()
-  expect(moved).toHaveBeenCalledWith(PATH, 'tables/b.csv')
+  expect(moved).toHaveBeenCalledWith(PATH, 'tables/b.csv', [])
   stops.forEach(stop => stop())
 })

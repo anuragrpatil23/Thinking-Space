@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { shownFileNameBlock, typedFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
+import { holdOpenFileBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { renameVaultPathOrch } from '@/services/orchestrators/fileSystemOrch'
 
@@ -65,6 +66,8 @@ export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInH
 
     setRenaming(true)
     setRenameError(null)
+    // The save below may end the editing (a table's does), and it goes on at the new name.
+    const stop = holdOpenFileBlock(() => ({ path, isEditing: true, saveFirst: async () => true }))
     try {
       if (!(await saveAll())) throw new Error(`Not renamed: this ${what} could not be saved first.`)
       const nextPath = await renameVaultPathOrch(path, nextName)
@@ -78,6 +81,7 @@ export function useDocumentRenameBlock({ path, filename, isEditing, canRenameInH
       setRenameError(err instanceof Error ? err.message : 'Failed to rename file')
       doneRef.current = false
     } finally {
+      stop()
       setRenaming(false)
     }
   }, [canRenameInHeader, filename, filenameDraft, isEditing, onIos, onOpenPath, onOpenPathForEdit, path, renaming, saveAll, shownName, what])

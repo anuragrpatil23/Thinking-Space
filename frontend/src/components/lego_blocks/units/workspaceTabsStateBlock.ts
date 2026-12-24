@@ -15,6 +15,7 @@ import {
 } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import type { WindowContextBlock } from '@/services/lego_blocks/units/windowContextBlock'
+import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { currentAddressBlock } from '@/services/lego_blocks/units/movedAddressesBlock'
 import { personalTabRouteBlock } from './personalTabManifestBlock'
 import { PERSONAL_TABS_BLOCK } from './personalTabsBlock'
@@ -49,6 +50,8 @@ export type WorkspaceTabsAction =
       pendingRoute: string | null
     }
   | { type: 'setTabLabel'; tabId: string; label: string }
+  /** A file or folder was renamed or moved. The tab in front follows by the window's address. */
+  | { type: 'followMovedFile'; from: string; to: string }
   | {
       type: 'recordThinkingSpaceSurface'
       tabId: string
@@ -61,6 +64,21 @@ export type WorkspaceTabsAction =
       activeThinkingSpaceTabId: string | null
     }
   | { type: 'mergeMounts'; flags: Partial<WorkspaceTabsPersistentMounts> }
+
+/** The address of a tab with a file or folder open, after that was renamed or moved. */
+function routeAfterMove(route: string, from: string, to: string): string {
+  const { pathname, search } = parseTabRoute(route)
+  if (pathname !== '/thinking-space') return route
+  let isMoved = false
+  for (const key of ['file', 'notebook', 'ruledNotebook']) {
+    const path = search.get(key)
+    const next = path && remapPathAfterMoveBlock(path, from, to)
+    if (!next || next === path) continue
+    search.set(key, next)
+    isMoved = true
+  }
+  return isMoved ? `${pathname}?${search}` : route
+}
 
 export function reduceWorkspaceTabsBlock(state: WorkspaceTabsState, action: WorkspaceTabsAction): WorkspaceTabsState {
   switch (action.type) {
@@ -113,6 +131,15 @@ export function reduceWorkspaceTabsBlock(state: WorkspaceTabsState, action: Work
       const nextTabs = state.workspaceTabs.slice()
       nextTabs[index] = { ...nextTabs[index], label: action.label }
       return { ...state, workspaceTabs: nextTabs }
+    }
+    case 'followMovedFile': {
+      const nextTabs = state.workspaceTabs.map((tab) => {
+        if (tab.id === state.activeWorkspaceTabId) return tab
+        const route = routeAfterMove(tab.route, action.from, action.to)
+        // Its label had the old name; without one it is made from the address.
+        return route === tab.route ? tab : { id: tab.id, route }
+      })
+      return nextTabs.every((tab, at) => tab === state.workspaceTabs[at]) ? state : { ...state, workspaceTabs: nextTabs }
     }
     case 'recordThinkingSpaceSurface': {
       const next = appendPersistentSurfaceTabId(

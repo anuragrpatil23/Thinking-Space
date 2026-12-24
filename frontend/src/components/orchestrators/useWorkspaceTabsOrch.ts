@@ -14,6 +14,7 @@ import {
   parseTabRoute,
   resolvePreferredSameRouteTabLabel,
 } from '../../services/lego_blocks/integrations/workspaceTabsBlock'
+import { onFileMovedBlock } from '../../services/lego_blocks/units/openFilesBlock'
 import type { WindowContextBlock } from '../../services/lego_blocks/units/windowContextBlock'
 import { type PendingTabNavigationBlock, useWorkspaceTabNavigationBlock } from '../lego_blocks/hooks/shared/useWorkspaceTabNavigationBlock'
 import { useWorkspaceTabsStorageBlock } from '../lego_blocks/hooks/shared/useWorkspaceTabsStorageBlock'
@@ -177,6 +178,8 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
       dispatch({ type: 'recordKeptRoute', tabId: activeWorkspaceTabId, address: activeKeptTab, route: normalizedCurrentRoute })
     }
   }, [activeKeptTab, activeWorkspaceTabId, currentRoute, isNewThoughtRoute, isThinkingSpaceRoute])
+
+  useEffect(() => onFileMovedBlock((from, to) => dispatch({ type: 'followMovedFile', from, to })), [])
 
   // Fallback-tab + reactivate-on-vanished-active effect.
   useEffect(() => {

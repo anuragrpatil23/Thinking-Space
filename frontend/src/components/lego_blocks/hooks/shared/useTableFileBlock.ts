@@ -99,7 +99,7 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
   const saveFirstRef = useRef(async () => true)
   saveFirstRef.current = async () => !unsaved || writtenRef.current === draft || save()
   const saveFirst = useCallback(() => saveFirstRef.current(), [])
-  useOpenFileToSaveBlock(path, saveFirst)
+  useOpenFileToSaveBlock(path, saveFirst, isEditing)
 
   const startEditing = () => {
     if (!document) return

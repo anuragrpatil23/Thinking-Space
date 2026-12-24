@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { feedAddressBlock } from '@/services/lego_blocks/units/feedAddressBlock'
@@ -16,6 +16,7 @@ import {
   pushNativeWithForwardBlock,
   setNativeNavigationStackBlock,
 } from '@/services/lego_blocks/units/topChromeNativeBridgeBlock'
+import { onFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 
 const STAGE_ROUTE = '/thinking-space'
@@ -100,6 +101,7 @@ export function useDocumentStageBlock({ onPhone, phoneSteps = LIST_ALONE, routeO
   routeOverride?: string
 }) {
   const [searchParams, setSearchParams] = useSearchParams()
+  const { pathname } = useLocation()
   const params = routeOverride === undefined ? searchParams : readRouteParams(routeOverride)
   const { file: routeFile, notebook: routeNotebook, ruledNotebook: routeRuledNotebook } = readShown(params)
 
@@ -210,13 +212,20 @@ export function useDocumentStageBlock({ onPhone, phoneSteps = LIST_ALONE, routeO
     },
   })
 
-  /** After a file or folder was renamed or moved: what is open follows it. */
-  const followMove = useCallback((fromPath: string, toPath: string) => {
-    setDocuments(prev => moveMountedDocumentsBlock(prev, fromPath, toPath))
-    if (!shown.file) return
-    const file = remapPathAfterMoveBlock(shown.file, fromPath, toPath)
-    if (file !== shown.file) openFile(file)
-  }, [openFile, shown.file])
+  // A file or folder was renamed or moved, from the list, its own page or another tab: what is open follows at once.
+  const followRef = useRef((_from: string, _to: string, _edited: string[]) => {})
+  followRef.current = (fromPath, toPath, edited) => {
+    setDocuments(prev => moveMountedDocumentsBlock(prev, fromPath, toPath, edited))
+    const follow = (path: string | null) => path && remapPathAfterMoveBlock(path, fromPath, toPath)
+    const next = { file: follow(shown.file), notebook: follow(shown.notebook), ruledNotebook: follow(shown.ruledNotebook) }
+    if (next.file === shown.file && next.notebook === shown.notebook && next.ruledNotebook === shown.ruledNotebook) return
+    // Behind another tab the window's address is not this one's to change; the tab's own follows by itself (useWorkspaceTabsOrch).
+    const said = readShown(searchParams)
+    const isInFront = pathname === STAGE_ROUTE && said.file === shown.file && said.notebook === shown.notebook && said.ruledNotebook === shown.ruledNotebook
+    if (isInFront) show(next)
+    else setShown(next)
+  }
+  useEffect(() => onFileMovedBlock((from, to, edited) => followRef.current(from, to, edited)), [])
 
   /** After a file or folder was deleted: what was open of it closes. */
   const dropDeleted = useCallback((path: string) => {
@@ -235,7 +244,6 @@ export function useDocumentStageBlock({ onPhone, phoneSteps = LIST_ALONE, routeO
     openRuledNotebook,
     closeFile,
     closeAll,
-    followMove,
     dropDeleted,
   }
 }

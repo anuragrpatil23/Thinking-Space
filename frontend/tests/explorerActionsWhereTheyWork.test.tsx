@@ -23,7 +23,7 @@ vi.mock('@/services/orchestrators/fileSystemOrch', async (load) => ({
 
 let files = ['top.md']
 function Explorer() {
-  const { actions, dialogs } = useExplorerFileActionsBlock({ openFile: () => {}, followMove: () => {}, dropDeleted: () => {} })
+  const { actions, dialogs } = useExplorerFileActionsBlock({ openFile: () => {}, dropDeleted: () => {} })
   return <><VaultExplorerBlock loadEntries={async () => ({ folders: [], files })} onOpenFile={() => {}} {...actions} />{dialogs}</>
 }
 const row = async (name: string) => { await waitFor(() => expect(document.querySelector(`[data-path="${name}"]`)).not.toBeNull()); return document.querySelector<HTMLElement>(`[data-path="${name}"]`)! }
@@ -77,7 +77,7 @@ it('before a folder is deleted it says where it goes and what goes with it', asy
   render(<Explorer />)
   await row('top.md')
   held = ['a.md', 'b.md']
-  const { result } = renderHook(() => useExplorerFileActionsBlock({ openFile: () => {}, followMove: () => {}, dropDeleted: () => {} }))
+  const { result } = renderHook(() => useExplorerFileActionsBlock({ openFile: () => {}, dropDeleted: () => {} }))
   let done: unknown
   act(() => { done = result.current.actions.onDeleteFolder!('Old') })
   await waitFor(() => { render(<>{result.current.dialogs}</>); expect(screen.getAllByText('Move the folder “Old” to Recently Deleted?').length).toBeGreaterThan(0) })
