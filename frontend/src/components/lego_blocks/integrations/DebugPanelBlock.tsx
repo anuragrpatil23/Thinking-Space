@@ -422,12 +422,16 @@ function FrameRecorderSection() {
   )
 }
 
-/** Not every second: whatever is redrawn has the graphics part hold some 300 MB until all is still again, so a busy panel would mostly show itself. */
-const REFRESH_MS = 5000
+/**
+ * Seldom, or this page mostly shows itself: after anything is redrawn the graphics part holds up to 440 MB
+ * more for some seconds, and read every five seconds it never came to rest (measured 2026-12-24). The first
+ * reading still has the opening of the page in it, so a second one follows when that has settled.
+ */
+const REFRESH_MS = 30_000
+const SETTLED_MS = 10_000
 
 function PerformanceTab() {
   const [, refresh] = useState(0)
-  useVisibleIntervalBlock(() => refresh(n => n + 1), REFRESH_MS)
   const [hostMetrics, setHostMetrics] = useState<DebugHostSnapshotBlock | null>(null)
   const [hostMetricsError, setHostMetricsError] = useState<string | null>(null)
 
@@ -466,12 +470,12 @@ function PerformanceTab() {
       return
     }
     void loadHostMetrics()
+    const settled = setTimeout(() => void loadHostMetrics(), SETTLED_MS)
+    return () => clearTimeout(settled)
   }, [hasHostSnapshot, loadHostMetrics])
 
-  useVisibleIntervalBlock(
-    () => { void loadHostMetrics() },
-    hasHostSnapshot ? REFRESH_MS : null,
-  )
+  // One reading, one redraw: what the page knows of itself is read again while drawing.
+  useVisibleIntervalBlock(() => { if (hasHostSnapshot) void loadHostMetrics(); else refresh(n => n + 1) }, REFRESH_MS)
 
   const [sites, setSites] = useState<ReadonlyMap<string, string>>(() => new Map())
   useEffect(() => {
