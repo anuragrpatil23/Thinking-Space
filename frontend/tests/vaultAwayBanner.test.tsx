@@ -3,6 +3,7 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { Capacitor } from '@capacitor/core'
 import VaultAwayBannerBlock from '@/components/lego_blocks/integrations/VaultAwayBannerBlock'
 import { DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { getVaultFS, resetVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
@@ -58,4 +59,19 @@ it('goes on in the place the person chose', async () => {
   await act(async () => { screen.getByRole('button', { name: 'Choose folder…' }).click() })
   await waitFor(() => expect(onBack).toHaveBeenCalledTimes(1))
   await expect(getVaultFS().write('a.md', 'x')).resolves.toBeUndefined()
+})
+
+it('on the phone it also leads to where a folder is chosen, and nowhere else does', async () => {
+  const onChoose = vi.fn()
+  const banner = <VaultAwayBannerBlock syncError="Your Thinking Space folder cannot be reached." onRetry={() => {}} onBack={() => {}} onChoose={onChoose} />
+  const { unmount } = render(banner)
+  expect(screen.queryByRole('button', { name: 'Choose folder…' })).toBeNull()
+  unmount()
+  const native = vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
+  Reflect.deleteProperty(window, 'electronAPI')
+  render(banner)
+  act(() => screen.getByRole('button', { name: 'Choose folder…' }).click())
+  expect(onChoose).toHaveBeenCalledTimes(1)
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+  native.mockRestore()
 })

@@ -5,8 +5,8 @@ import { folderPickerPluginBlock } from '@/services/lego_blocks/units/folderPick
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 
 /**
- * Whether the app shows the setup screen instead of itself: there is no folder yet, the folder
- * cannot be reached from here, or the person asked for another one.
+ * Whether the app shows the setup screen instead of itself: there is no folder yet, the browser has to
+ * be let in again, or the person asked for another one.
  */
 export function useVaultSetupGateBlock() {
   // Another folder was asked for while one was open: the page is loaded anew, so nothing of the old one stays.
@@ -32,16 +32,15 @@ export function useVaultSetupGateBlock() {
     setNeedsVaultSetup(false)
   }, [needsVaultSetup, vaultSwitchHardRefreshPending])
 
-  // On mount, restore security-scoped bookmark for picker-selected Capacitor vaults
+  // The phone's folder is opened by the bookmark of it. Failing (iCloud signed out, the folder moved), the app
+  // stays: a first start in its place looks as if every note were gone. The shell tries the bookmark again at
+  // each call, and a banner says that the folder cannot be reached (VaultAwayBannerBlock).
   useEffect(() => {
     if (needsVaultSetup || !isCapacitorNative()) return
     const stored = getStoredVaultRoot()
     if (!stored?.startsWith('cap-picker:')) return
 
-    folderPickerPluginBlock.restoreBookmark().catch((err: unknown) => {
-      console.warn('[App] Failed to restore bookmark, re-prompting vault setup:', err)
-      setNeedsVaultSetup(true)
-    })
+    folderPickerPluginBlock.restoreBookmark().catch(() => undefined)
   }, [needsVaultSetup])
 
   const requestVaultSwitch = useCallback(() => {

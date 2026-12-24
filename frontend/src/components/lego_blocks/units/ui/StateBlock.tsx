@@ -226,25 +226,30 @@ export function BannerBlock({
   title,
   children,
   action,
+  otherAction,
 }: {
   tone?: BannerToneBlock
   title?: string
   children?: ReactNode
   action?: { label: string; onClick: () => void }
+  /** A second way on. The two then stand under the words, where a phone has room for them. */
+  otherAction?: { label: string; onClick: () => void }
 }) {
   const { box, icon: Icon, iconClass } = BANNER_TONE[tone]
+  const button = (does: { label: string; onClick: () => void }) => (
+    <Button type="button" variant="outline" className="shrink-0" onClick={does.onClick}>
+      {does.label}
+    </Button>
+  )
   return (
     <div role={tone === 'bad' || tone === 'warn' ? 'alert' : 'status'} className={cn('flex items-start gap-3 rounded-panel border px-3.5 py-3', box)}>
       <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', iconClass)} />
       <div className="min-w-0 flex-1 text-body leading-relaxed text-foreground">
         {title && <p className="font-medium">{inWords(title)}</p>}
         {children && <div className={cn(title && 'mt-0.5', 'text-muted-foreground')}>{inWords(children)}</div>}
+        {otherAction && <div className="mt-2.5 flex flex-wrap gap-2">{action && button(action)}{button(otherAction)}</div>}
       </div>
-      {action && (
-        <Button type="button" variant="outline" className="shrink-0" onClick={action.onClick}>
-          {action.label}
-        </Button>
-      )}
+      {action && !otherAction && button(action)}
     </div>
   )
 }

@@ -33,12 +33,13 @@ describe('when the app asks for a folder', () => {
     expect(gate().current.needsVaultSetup).toBe(false)
   })
 
-  it('a phone whose access to its folder is gone is asked for it', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  it('a phone whose folder cannot be reached keeps the app: a first start would look as if every note were gone', async () => {
     Object.assign(on, { stored: 'cap-picker:Notes', native: true })
     on.restore.mockRejectedValue(new Error('gone'))
     const result = gate()
-    await waitFor(() => expect(result.current.needsVaultSetup).toBe(true))
+    await waitFor(() => expect(on.restore).toHaveBeenCalled())
+    await act(async () => {})
+    expect(result.current.needsVaultSetup).toBe(false)
   })
 
   it('a first folder opens the app', () => {

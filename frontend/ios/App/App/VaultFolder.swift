@@ -38,7 +38,7 @@ enum VaultFolder {
             guard let chosen else { throw notReached }
             guard same(URL(fileURLWithPath: given, isDirectory: true), chosen) else {
                 // The bookmark goes with a folder that was moved or renamed; the page still names the old place.
-                throw Refused(says: "Your Thinking Space folder was moved or renamed. Choose it again in Settings, under “Folder and sync”.", code: "NO_FOLDER")
+                throw Refused(says: "Your Thinking Space folder was moved or renamed. Choose it again where it is now.", code: "NO_FOLDER")
             }
             // Gone, or not permitted any more. Never made again: an empty folder in its place reads as a vault
             // whose every note was deleted, and is in the way when the real one comes back.
@@ -51,7 +51,7 @@ enum VaultFolder {
         return documents.appendingPathComponent(try clean(given), isDirectory: true)
     }
 
-    private static let notReached = Refused(says: "Your Thinking Space folder cannot be reached. It may have been moved, or iCloud Drive may be off. You can choose it again in Settings, under “Folder and sync”.", code: "NO_FOLDER")
+    private static let notReached = Refused(says: "Your Thinking Space folder cannot be reached. It may have been moved, or iCloud Drive may be off.", code: "NO_FOLDER")
 
     /// A file or folder inside the root, and never the root itself.
     static func place(_ path: String, in root: URL) throws -> URL {
