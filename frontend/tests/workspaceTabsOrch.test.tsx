@@ -139,7 +139,7 @@ it('a folder renamed in one tab is followed by the tabs that show a note in it, 
   const files = () => result.current.tabs.workspaceTabs.map(tab => new URLSearchParams(tab.route.split('?')[1]).get('file'))
   expect(files()).toEqual([null, 'archive/plans/moon base.md', 'plans-old/a.md'])
   act(() => result.current.tabs.handleSelectWorkspaceTab(result.current.tabs.workspaceTabs[1].id))
-  expect(result.current.tabs.activeWorkspaceTabLabel).toBe('Space · moon base.md')
+  expect(result.current.tabs.activeWorkspaceTabLabel).toBe('moon base.md')
 
   vi.useRealTimers()
   const otherWindow = new BroadcastChannel('thinkspc:path-moved')
