@@ -13,16 +13,16 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 ## Writing a file
 
 - Write to a dot-prefixed temp in the same directory, `fsync` it, rename it over the target, then `fsync` the directory where that is allowed (`atomicWriteBlock.ts`).
-- Every file the app writes goes that way, never through a rename by hand: `atomicWriteFileSyncBlock` where code cannot wait. A small JSON file is read with `readJsonToChangeSyncBlock` before a change. A new store is one line in `tests/writersCutOff.test.ts`.
-- A log that is only added to uses `appendLinesSyncBlock`: a line cut in half must not take the next one with it.
-- Preserve the target's mode, and write through symlinks, never replacing them.
-- Sweep stale temps per directory, on the first write into it, never as a startup walk; leave the temp of a process that still runs.
+- Every file goes that way, never a rename by hand: `atomicWriteFileSyncBlock` where code cannot wait. A small JSON file is read with `readJsonToChangeSyncBlock` before a change. A new store is one line in `tests/writersCutOff.test.ts`.
+- A log only added to uses `appendLinesSyncBlock`: half a line must not take the next with it.
+- Keep the target's mode; write through symlinks, never replace them.
+- Sweep stale temps per directory, on the first write into it, never at startup; leave a running process's temp.
 - Every backend needs its own answer: Electron, Capacitor, OPFS. On the phone the old file is moved aside, never deleted first.
 - No write before a good read (`readIfThereBlock`): a failed read is not an empty file, null means certainly not there, and with the vault gone it throws.
 - A name for a new, renamed or moved file is free only when `isCertainlyMissingBlock` says so; `create` refuses otherwise.
 - Writing a file others write too: apply this window's changes to the file as it is now. A tab's files are held while they are changed, and read once more before the write (`tabWritesBlock.ts`).
-- One writer per note, one write after another. After a write, compare what is there now with what was written.
-- What this version does not understand in a file stays in it (`writeKeepingUnknownBlock`; `tests/keepsWhatItDoesNotKnow.test.ts`).
+- One writer per note, one write at a time. After a write, compare what is there with what was written.
+- What this version does not understand in a file stays in it (`writeKeepingUnknownBlock`).
 - Never write a file anew from a model that holds less than the file does: change the original, only where a person changed something, and say before saving what cannot be kept.
 
 ## Saving what is typed
@@ -35,7 +35,7 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 - A durable draft is plain markdown at a predictable path, its header naming target and provenance; never JSON or a blob. Recovery must never depend on the software that crashed.
 - One journal holds one document.
 - The journal is driven by changes, never by a periodic timer, and its writes coalesce.
-- Typing never waits for a read: what is typed when the file arrives is joined below it (`typeOntoContentBlock`).
+- Typing never waits for a read: what is typed is joined below the file when it arrives (`typeOntoContentBlock`).
 - Never assign a read-back to the buffer: rebase onto it (`rebaseBufferOntoWriteBlock`). Resolve the journal only when the buffer equals the disk.
 - A failed save retries with backoff, 2 s doubling to 30 s; never in To Do mode.
 - Work whose save failed on the way out is kept: a board on the device, text and tables as a draft New Note offers (`keepTextAsDraftBlock`).
