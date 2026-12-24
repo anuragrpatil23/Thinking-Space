@@ -12,6 +12,7 @@
 
 import { load as loadYaml } from 'js-yaml'
 import type { ModelFormatProblemBlock } from './modelDiagramFormatBlock'
+import { methodLimitedBlock } from './methodDiagramLimitBlock'
 import { methodPartDrawingsBlock, methodPartGivesBlock, methodPartReadsBlock } from './methodDiagramRegistryBlock'
 
 /**
@@ -348,13 +349,6 @@ export function methodUpdateBeforeBlock(part: MethodPartBlock, parts: MethodPart
     next.push(...(parts.find((p) => p.id === id)?.in ?? []))
   }
   return parts.filter((p) => p.kind === 'update' && reached.has(p.id)).slice(-1)[0] ?? null
-}
-
-/** A limited mark: the smaller of ratio x number, and the same with the ratio kept within the limit. */
-export function methodLimitedBlock(ratio: number, number: number, limit: number): { kept: number; mark: number; outside: boolean; held: boolean } {
-  const kept = Math.min(Math.max(ratio, 1 - limit), 1 + limit)
-  // held: the limit is what counts, so the mark does not change with the ratio
-  return { kept, mark: Math.min(ratio * number, kept * number), outside: ratio !== kept, held: kept * number < ratio * number }
 }
 
 /** Two numbers agree when they differ by no more than the saved precision (6 significant digits) can explain. */

@@ -9,6 +9,7 @@ Files, all pure, in `frontend/src/services/lego_blocks/units/`:
 | File | Holds |
 |---|---|
 | `methodDiagramFormatBlock` | the types, the parser, and the checker that works every derivable number out again |
+| `methodDiagramLimitBlock` | the limited mark's sum, for the checker and the drawings; it imports nothing, so the two make no circle |
 | `methodDiagramRegistryBlock` | every part kind as one entry: what it gives and reads, its size, drawing, card, numbers |
 | `methodDiagramWordKindsBlock` | the eleven kinds drawn on the words of a text |
 | `trainingMethodForwardKindsBlock`, `trainingMethodSurfaceKindsBlock`, `trainingMethodBackKindsBlock` | the nine kinds and the other drawings a training run adds |
