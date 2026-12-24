@@ -55,7 +55,6 @@
  "src/components/lego_blocks/units/PdfMarkSettingsBlock.tsx › PdfMarkSettingsBlock": 151,
  "src/components/lego_blocks/units/ReadingMarkActionBarBlock.tsx › ReadingMarkActionBarBlock": 158,
  "src/components/lego_blocks/units/StarfieldBlock.tsx › Starfield": 155,
- "src/components/lego_blocks/units/ui/ChartCanvasBlock.tsx › ChartCanvasBlock": 220,
  "src/components/lego_blocks/units/ui/DataTableHeadBlock.tsx › DataTableHeadBlock": 167,
  "src/components/lego_blocks/units/ui/InlineEditorSurfaceBlock.tsx › InlineEditorSurfaceBlock": 176,
  "src/components/lego_blocks/units/ui/NumberGridBlock.tsx › NumberGridBlock": 169,

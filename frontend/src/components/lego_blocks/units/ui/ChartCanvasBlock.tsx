@@ -81,6 +81,177 @@ export function chartNameBlock(kind: keyof typeof KIND, labels: string[], from: 
   return `${KIND[kind]}: ${labels.join(', ')}. ${from === to ? from : `${from} to ${to}`}. The arrow keys move along it${opens ? ', Enter opens' : ''}.`
 }
 
+// The charting library finds the parts of a chart by their type, so what draws one is a
+// plain function that gives the part itself, never a component around it.
+
+/** What every part of one chart is drawn with. */
+interface ChartLook {
+  isDark: boolean
+  faint: string
+  tick: { fontSize: number; fill: string }
+}
+
+function drawMark(mark: ChartMarkBlock, index: number, { isDark, tick }: ChartLook): ReactNode {
+  const key = mark.key ?? `mark-${index}`
+  const color = mark.color ? chartColorBlock(mark.color, isDark) : INK
+  const strokeDasharray = mark.dash ? DASH[mark.dash] : undefined
+  const label = mark.label ? { value: mark.label, position: overPlot(mark) ? 'top' as const : LABEL_AT[mark.labelAt ?? 'top-left'], fontSize: tick.fontSize, fill: color } : undefined
+  if (mark.kind === 'line') return <ReferenceLine key={key} x={mark.x} y={mark.y} stroke={color} strokeOpacity={mark.opacity} strokeDasharray={strokeDasharray} label={label} />
+  // On the card's own ground: a line of the grid stops at the number and does not cross it.
+  if (mark.kind === 'dot') return <ReferenceDot key={key} x={mark.x} y={mark.y} r={mark.size ?? 5} fill={color} stroke={CARD} strokeWidth={mark.size === 0 ? 0 : 1.5} label={mark.label ? { value: mark.label, position: 'top' as const, fontSize: tick.fontSize, fontWeight: 600, fill: 'hsl(var(--foreground))', stroke: CARD, strokeWidth: 5, strokeLinejoin: 'round' as const, paintOrder: 'stroke' } : undefined} />
+  return (
+    <ReferenceArea
+      key={key}
+      x1={mark.x?.[0]}
+      x2={mark.x?.[1]}
+      y1={mark.y?.[0]}
+      y2={mark.y?.[1]}
+      fill={color}
+      fillOpacity={mark.opacity ?? 0.1}
+      stroke={mark.edge ? color : 'none'}
+      strokeOpacity={mark.edgeOpacity ?? 0.25}
+      strokeDasharray={strokeDasharray}
+      ifOverflow={mark.overflow === 'hide' ? 'hidden' : 'extendDomain'}
+      label={label}
+    />
+  )
+}
+
+type ShownSeries = { item: ChartSeriesBlock; color: string }
+type SeriesChart = Pick<ChartBlockProps, 'kind' | 'data'> & { isDark: boolean; gaps: boolean; maxBarWidth?: number; gradientId: string }
+
+function drawBars({ item, color }: ShownSeries, { data, isDark, maxBarWidth }: SeriesChart): ReactNode {
+  return (
+      <Bar key={item.key} dataKey={item.key} stackId={item.stack} fill={color} stroke={item.solid ? CARD : undefined} strokeWidth={item.solid ? 2 : undefined} fillOpacity={item.opacity} radius={ROUND[item.round ?? 'top']} maxBarSize={maxBarWidth ?? 36} isAnimationActive={false}>
+        {(item.colorOf || item.opacityOf) && data.map((row, index) => (
+          <Cell key={index} fill={item.colorOf ? chartColorBlock(item.colorOf(row), isDark) : color} fillOpacity={item.opacityOf?.(row) ?? item.opacity} />
+        ))}
+        {item.valueLabel && (
+          <LabelList
+            dataKey={item.key}
+            content={(props: LabelProps) => {
+              const value = Number(props.value ?? 0)
+              if (!value) return null
+              return (
+                <text x={Number(props.x ?? 0) + Number(props.width ?? 0) / 2} y={chartBarLabelYBlock(value, Number(props.y ?? 0), Number(props.height ?? 0))} textAnchor="middle" fontSize={10} fill={INK}>
+                  {item.valueLabel!(value)}
+                </text>
+              )
+            }}
+          />
+        )}
+      </Bar>
+    )
+}
+
+function drawSeries({ item, color }: ShownSeries, chart: SeriesChart): ReactNode {
+  const { kind, data, gaps, gradientId } = chart
+  const draw = item.draw ?? kind
+  const join = !(item.gaps ?? gaps)
+  const activeDot = { r: 4, strokeWidth: 2, stroke: CARD }
+  if (draw === 'points') return <Scatter key={item.key} dataKey={item.key} fill={color} shape={item.mark ?? 'circle'} isAnimationActive={false} />
+  if (draw === 'bar') return drawBars({ item, color }, chart)
+  const line = {
+    dataKey: item.key,
+    type: CURVE[item.shape ?? 'smooth'],
+    stroke: color,
+    strokeWidth: item.width ?? 2,
+    strokeOpacity: item.opacity,
+    strokeDasharray: item.dash ? DASH[item.dash] : undefined,
+    connectNulls: join,
+    isAnimationActive: false,
+  } as const
+  if (draw === 'area') return <Area key={item.key} {...line} fill={item.fade ? `url(#${gradientId}-${item.key})` : color} fillOpacity={item.solid ? item.opacity ?? 1 : item.fade ? 1 : 0.12} stroke={item.solid ? CARD : color} dot={false} activeDot={activeDot} />
+  const dots = item.dots ?? (data.length <= 31 ? 2.5 : false)
+  return <Line key={item.key} {...line} dot={dots === false ? false : item.dots === undefined ? { r: dots, strokeWidth: 0, fill: color } : { r: dots }} activeDot={activeDot} />
+}
+
+/** The colours that fade to nothing under an area. */
+function drawFades(shown: ShownSeries[], gradientId: string): ReactNode {
+  return (
+    <defs>
+      {shown.filter(({ item }) => item.fade).map(({ item, color }) => (
+        <linearGradient key={item.key} id={`${gradientId}-${item.key}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity={0.22} />
+          <stop offset="100%" stopColor={color} stopOpacity={0} />
+        </linearGradient>
+      ))}
+    </defs>
+  )
+}
+
+function drawXAxis({ xKey, x = {}, formatX, bare }: Pick<ChartBlockProps, 'xKey' | 'x' | 'formatX' | 'bare'>, { tick, faint }: ChartLook): ReactNode {
+  const scale = x.scale ?? 'names'
+  return (
+    <XAxis
+      dataKey={xKey}
+      tickFormatter={formatX}
+      hide={x.hide}
+      tick={x.tilt ? { ...tick, textAnchor: 'end' } : tick}
+      tickLine={false}
+      axisLine={bare ? false : { stroke: faint }}
+      minTickGap={x.minGap ?? 24}
+      interval={x.tilt ? 0 : x.skip}
+      {...(x.tilt ? { angle: -42, height: 84, tickMargin: 6 } : {})}
+      ticks={x.ticks}
+      {...(x.labelGap ? { tickMargin: x.labelGap, height: x.labelGap + 18 } : {})}
+      {...(scale === 'names' ? {} : { type: 'number' as const, scale: scale === 'time' ? ('time' as const) : ('auto' as const), domain: x.domain ?? ['dataMin', 'dataMax'] })}
+    />
+  )
+}
+
+function drawYAxis({ y = {}, yDomain, formatValue }: Pick<ChartBlockProps, 'y' | 'yDomain'> & { formatValue: (value: number) => string }, anyBars: boolean, { tick }: ChartLook): ReactNode {
+  return (
+    <YAxis
+      tickFormatter={(value: number) => (y.format ?? formatValue)(value)}
+      tick={tick}
+      tickLine={false}
+      axisLine={false}
+      width={y.width ?? 44}
+      ticks={y.ticks}
+      tickCount={y.tickCount}
+      // A bar or an area shows an amount by its size, so it must stand on zero. A line shows
+      // change by its position, so it is fitted to the data: from zero, a weight moving
+      // between 70 and 74 is a flat line that says nothing.
+      domain={y.domain ?? yDomain ?? (anyBars ? [0, 'auto'] : [(low: number) => Math.floor(low - Math.max(Math.abs(low) * 0.01, 0.5)), (high: number) => Math.ceil(high + Math.max(Math.abs(high) * 0.01, 0.5))])}
+      allowDecimals={!y.whole}
+    />
+  )
+}
+
+/** What the pointer or the keys stand on: the chart's own words for it, or every series with its amount. */
+function ChartTooltipCard({ own, title, entries, shown, isDark, formatValue }: {
+  own: ReactNode
+  title: string
+  entries: ReadonlyArray<{ dataKey?: unknown; value?: unknown; payload?: unknown }>
+  shown: ShownSeries[]
+  isDark: boolean
+  formatValue: (value: number) => string
+}) {
+  return (
+    <div role="status" className="rounded-control border border-border/70 bg-card px-2.5 py-2 text-label text-foreground shadow-lg">
+      {own ?? (
+        <>
+          <div className="mb-1 font-medium">{title}</div>
+          {entries.map((entry) => {
+            const found = shown.find(({ item }) => item.key === entry.dataKey)
+            const color = found?.item.colorOf ? chartColorBlock(found.item.colorOf(entry.payload as ChartRowBlock), isDark) : found?.color
+            return (
+              <div key={String(entry.dataKey)} className="flex items-center gap-2 text-muted-foreground">
+                <span className="h-2 w-2 rounded-full" style={{ background: color ?? INK }} />
+                <span>{found?.item.label ?? String(entry.dataKey)}</span>
+                <span className="ml-auto pl-3 tabular-nums text-foreground">
+                  {typeof entry.value === 'number' ? formatValue(entry.value) : '—'}
+                </span>
+              </div>
+            )
+          })}
+        </>
+      )}
+    </div>
+  )
+}
+
 export default function ChartCanvasBlock({
   kind,
   data,
@@ -112,122 +283,17 @@ export default function ChartCanvasBlock({
   const allBars = shown.every(({ item }) => drawOf(item) === 'bar')
   const anyBars = shown.some(({ item }) => drawOf(item) !== 'line' && drawOf(item) !== 'points')
   const faint = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)'
-  const tick = { fontSize: small ? 10 : 11, fill: INK }
-  const scale = x.scale ?? 'names'
+  const look: ChartLook = { isDark, faint, tick: { fontSize: small ? 10 : 11, fill: INK } }
   const tint = isDark ? 'rgba(242,166,0,0.10)' : 'rgba(242,166,0,0.12)'
-
-  const drawMark = (mark: ChartMarkBlock, index: number): ReactNode => {
-    const key = mark.key ?? `mark-${index}`
-    const color = mark.color ? chartColorBlock(mark.color, isDark) : INK
-    const strokeDasharray = mark.dash ? DASH[mark.dash] : undefined
-    const label = mark.label ? { value: mark.label, position: overPlot(mark) ? 'top' as const : LABEL_AT[mark.labelAt ?? 'top-left'], fontSize: tick.fontSize, fill: color } : undefined
-    if (mark.kind === 'line') return <ReferenceLine key={key} x={mark.x} y={mark.y} stroke={color} strokeOpacity={mark.opacity} strokeDasharray={strokeDasharray} label={label} />
-    // On the card's own ground: a line of the grid stops at the number and does not cross it.
-    if (mark.kind === 'dot') return <ReferenceDot key={key} x={mark.x} y={mark.y} r={mark.size ?? 5} fill={color} stroke={CARD} strokeWidth={mark.size === 0 ? 0 : 1.5} label={mark.label ? { value: mark.label, position: 'top' as const, fontSize: tick.fontSize, fontWeight: 600, fill: 'hsl(var(--foreground))', stroke: CARD, strokeWidth: 5, strokeLinejoin: 'round' as const, paintOrder: 'stroke' } : undefined} />
-    return (
-      <ReferenceArea
-        key={key}
-        x1={mark.x?.[0]}
-        x2={mark.x?.[1]}
-        y1={mark.y?.[0]}
-        y2={mark.y?.[1]}
-        fill={color}
-        fillOpacity={mark.opacity ?? 0.1}
-        stroke={mark.edge ? color : 'none'}
-        strokeOpacity={mark.edgeOpacity ?? 0.25}
-        strokeDasharray={strokeDasharray}
-        ifOverflow={mark.overflow === 'hide' ? 'hidden' : 'extendDomain'}
-        label={label}
-      />
-    )
-  }
-
-  const drawSeries = ({ item, color }: { item: ChartSeriesBlock; color: string }): ReactNode => {
-    const draw = drawOf(item)
-    const join = !(item.gaps ?? gaps)
-    const activeDot = { r: 4, strokeWidth: 2, stroke: CARD }
-    if (draw === 'points') return <Scatter key={item.key} dataKey={item.key} fill={color} shape={item.mark ?? 'circle'} isAnimationActive={false} />
-    if (draw === 'bar') {
-      return (
-        <Bar key={item.key} dataKey={item.key} stackId={item.stack} fill={color} stroke={item.solid ? CARD : undefined} strokeWidth={item.solid ? 2 : undefined} fillOpacity={item.opacity} radius={ROUND[item.round ?? 'top']} maxBarSize={bars.maxWidth ?? 36} isAnimationActive={false}>
-          {(item.colorOf || item.opacityOf) && data.map((row, index) => (
-            <Cell key={index} fill={item.colorOf ? chartColorBlock(item.colorOf(row), isDark) : color} fillOpacity={item.opacityOf?.(row) ?? item.opacity} />
-          ))}
-          {item.valueLabel && (
-            <LabelList
-              dataKey={item.key}
-              content={(props: LabelProps) => {
-                const value = Number(props.value ?? 0)
-                if (!value) return null
-                return (
-                  <text x={Number(props.x ?? 0) + Number(props.width ?? 0) / 2} y={chartBarLabelYBlock(value, Number(props.y ?? 0), Number(props.height ?? 0))} textAnchor="middle" fontSize={10} fill={INK}>
-                    {item.valueLabel!(value)}
-                  </text>
-                )
-              }}
-            />
-          )}
-        </Bar>
-      )
-    }
-    const line = {
-      dataKey: item.key,
-      type: CURVE[item.shape ?? 'smooth'],
-      stroke: color,
-      strokeWidth: item.width ?? 2,
-      strokeOpacity: item.opacity,
-      strokeDasharray: item.dash ? DASH[item.dash] : undefined,
-      connectNulls: join,
-      isAnimationActive: false,
-    } as const
-    if (draw === 'area') return <Area key={item.key} {...line} fill={item.fade ? `url(#${gradientId}-${item.key})` : color} fillOpacity={item.solid ? item.opacity ?? 1 : item.fade ? 1 : 0.12} stroke={item.solid ? CARD : color} dot={false} activeDot={activeDot} />
-    const dots = item.dots ?? (data.length <= 31 ? 2.5 : false)
-    return <Line key={item.key} {...line} dot={dots === false ? false : item.dots === undefined ? { r: dots, strokeWidth: 0, fill: color } : { r: dots }} activeDot={activeDot} />
-  }
 
   const body = (
     <>
-      {shown.some(({ item }) => item.fade) && (
-        <defs>
-          {shown.filter(({ item }) => item.fade).map(({ item, color }) => (
-            <linearGradient key={item.key} id={`${gradientId}-${item.key}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={color} stopOpacity={0.22} />
-              <stop offset="100%" stopColor={color} stopOpacity={0} />
-            </linearGradient>
-          ))}
-        </defs>
-      )}
+      {shown.some(({ item }) => item.fade) && drawFades(shown, gradientId)}
       {grid && <CartesianGrid vertical={false} stroke={faint} />}
-      <XAxis
-        dataKey={xKey}
-        tickFormatter={formatX}
-        hide={x.hide}
-        tick={x.tilt ? { ...tick, textAnchor: 'end' } : tick}
-        tickLine={false}
-        axisLine={bare ? false : { stroke: faint }}
-        minTickGap={x.minGap ?? 24}
-        interval={x.tilt ? 0 : x.skip}
-        {...(x.tilt ? { angle: -42, height: 84, tickMargin: 6 } : {})}
-        ticks={x.ticks}
-        {...(x.labelGap ? { tickMargin: x.labelGap, height: x.labelGap + 18 } : {})}
-        {...(scale === 'names' ? {} : { type: 'number' as const, scale: scale === 'time' ? ('time' as const) : ('auto' as const), domain: x.domain ?? ['dataMin', 'dataMax'] })}
-      />
-      <YAxis
-        tickFormatter={(value: number) => (y.format ?? formatValue)(value)}
-        tick={tick}
-        tickLine={false}
-        axisLine={false}
-        width={y.width ?? 44}
-        ticks={y.ticks}
-        tickCount={y.tickCount}
-        // A bar or an area shows an amount by its size, so it must stand on zero. A line shows
-        // change by its position, so it is fitted to the data: from zero, a weight moving
-        // between 70 and 74 is a flat line that says nothing.
-        domain={y.domain ?? yDomain ?? (anyBars ? [0, 'auto'] : [(low: number) => Math.floor(low - Math.max(Math.abs(low) * 0.01, 0.5)), (high: number) => Math.ceil(high + Math.max(Math.abs(high) * 0.01, 0.5))])}
-        allowDecimals={!y.whole}
-      />
+      {drawXAxis({ xKey, x, formatX, bare }, look)}
+      {drawYAxis({ y, yDomain, formatValue }, anyBars, look)}
       {band && <ReferenceArea y1={band.from} y2={band.to} fill={tint} stroke="none" ifOverflow="extendDomain" label={{ value: band.label, position: 'insideBottomLeft', fontSize: 11, fill: INK }} />}
-      {marks.map(drawMark)}
+      {marks.map((mark, index) => drawMark(mark, index, look))}
       <Tooltip
         cursor={allBars ? { fill: faint } : { stroke: INK, strokeWidth: 1, strokeDasharray: '3 3' }}
         isAnimationActive={false}
@@ -236,31 +302,10 @@ export default function ChartCanvasBlock({
           if (!active || !payload?.length) return null
           const own = tooltip?.(payload[0].payload as ChartRowBlock)
           if (tooltip && !own) return null
-          return (
-            <div role="status" className="rounded-control border border-border/70 bg-card px-2.5 py-2 text-label text-foreground shadow-lg">
-              {own ?? (
-                <>
-                  <div className="mb-1 font-medium">{formatXTitle(label as string | number)}</div>
-                  {payload.map((entry) => {
-                    const found = shown.find(({ item }) => item.key === entry.dataKey)
-                    const color = found?.item.colorOf ? chartColorBlock(found.item.colorOf(entry.payload as ChartRowBlock), isDark) : found?.color
-                    return (
-                      <div key={String(entry.dataKey)} className="flex items-center gap-2 text-muted-foreground">
-                        <span className="h-2 w-2 rounded-full" style={{ background: color ?? INK }} />
-                        <span>{found?.item.label ?? String(entry.dataKey)}</span>
-                        <span className="ml-auto pl-3 tabular-nums text-foreground">
-                          {typeof entry.value === 'number' ? formatValue(entry.value) : '—'}
-                        </span>
-                      </div>
-                    )
-                  })}
-                </>
-              )}
-            </div>
-          )
+          return <ChartTooltipCard own={own} title={formatXTitle(label as string | number)} entries={payload} shown={shown} isDark={isDark} formatValue={formatValue} />
         }}
       />
-      {shown.map(drawSeries)}
+      {shown.map(one => drawSeries(one, { kind, data, isDark, gaps, maxBarWidth: bars.maxWidth, gradientId }))}
     </>
   )
 
