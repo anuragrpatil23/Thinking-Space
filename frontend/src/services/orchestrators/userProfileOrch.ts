@@ -62,7 +62,7 @@ export async function readUserProfileOrch(): Promise<UserProfileBlock> {
 
 /**
  * Seed the profile when a vault is chosen. A vault that already has one keeps
- * it: the setup form's name is for a new vault, and choosing an existing vault
+ * it: the name this device knows is for a new vault, and choosing an existing vault
  * (another device, the web build) must not overwrite the profile it carries.
  * An unreadable profile is left alone too, since writing would replace it.
  * Nothing said (no name, symbol or lines) writes nothing: see readUserProfileOrch.
