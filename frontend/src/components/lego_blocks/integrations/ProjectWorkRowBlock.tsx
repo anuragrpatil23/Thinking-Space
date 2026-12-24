@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, RefreshCw } from 'lucide-react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { fmtDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
 import { parseRangeSummaryArcsBlock } from '@/services/lego_blocks/units/rangeSummaryArcsBlock'
 import { useProjectRangeSummaryBlock } from '@/components/lego_blocks/hooks/shared/useProjectRangeSummaryBlock'
 import { useProjectJobRunningBlock } from '@/components/lego_blocks/hooks/shared/useProjectJobRunningBlock'
 import LightMarkdownTextBlock from '@/components/lego_blocks/units/LightMarkdownTextBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
 import { cn } from '@/lib/utils'
 import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 
@@ -78,7 +80,7 @@ export default function ProjectWorkRowBlock({
   rangeEndDate,
 }: Props) {
   const [open, setOpen] = useState(false)
-  const { summary, loading, error } = useProjectRangeSummaryBlock({
+  const { summary, loading, error, run } = useProjectRangeSummaryBlock({
     projectId,
     projectLabel: label,
     rangeStartDate,
@@ -249,7 +251,7 @@ export default function ProjectWorkRowBlock({
         )}
       </button>
 
-      {open && (error || parsed.extras.length > 0 || (loading && !hasArcs)) && (
+      {open && (error || parsed.extras.length > 0 || (loading && !hasArcs) || summary?.isStale) && (
         <div className="mb-2 mt-1 space-y-1 pl-3.5">
           {error && <p className="text-caption text-destructive">Summary failed: {error}</p>}
           {parsed.extras.length > 0 && (
@@ -261,6 +263,19 @@ export default function ProjectWorkRowBlock({
                   className="text-label leading-relaxed text-muted-foreground/80"
                 />
               ))}
+            </div>
+          )}
+          {summary?.isStale && (
+            <div className="flex items-center gap-2 pt-1">
+              {!loading && (
+                <ChipBadgeBlock tone="warning" size="sm" title="Sessions came or went on since this was written. It is kept until you ask for a new one.">
+                  Out of date
+                </ChipBadgeBlock>
+              )}
+              <Button type="button" variant="outline" size="sm" className="ml-auto" busy={loading} onClick={() => void run(true)}>
+                <RefreshCw />
+                Regenerate
+              </Button>
             </div>
           )}
           {loading && !hasArcs && <p className="pl-4 text-caption text-muted-foreground/60">Summarizing…</p>}

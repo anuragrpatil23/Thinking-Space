@@ -22,7 +22,7 @@ Each line is a rule. How each was learned: [DERIVATION-WHY.md](../history/DERIVA
 - **Persist a derived value only to move it where it cannot be derived**, and read it last, as a fallback.
 - **Every read path reaches the repair;** better, there is nothing to repair.
 - **A record has two stores**, vault mirror and cache sidecar. Before calling a schema change free, open one record from each.
-- **An automatic run may create a derived record; only a human may replace one.** A stale record is served and flagged; `refresh: true` is a person's click.
+- **An automatic run may create a derived record; only a human may replace one.** A stale record is served and flagged; `refresh: true` is a person's click. A range's summary is written once its sessions were quiet for half an hour.
 - **Never write derived data back** into raw files, nor an undertaking's tail into its record.
 
 ## Honesty

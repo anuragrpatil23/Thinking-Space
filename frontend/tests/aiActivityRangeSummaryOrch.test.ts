@@ -1,6 +1,6 @@
 // Loaded with the file, where no time limit applies; the imports inside the tests then return at once.
 import '@/services/orchestrators/aiActivityRangeSummaryOrch'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // What this file pins: the local two-stage range pipeline used to degrade
 // silently to the deterministic fallback once a range held more chains than the
@@ -176,5 +176,66 @@ describe('ensureRangeSummaryOrch — local two-stage stage-1 batching', () => {
     installLabeler(0)
     const result = await ensureRangeSummaryOrch(input(makeChains(50)))
     expect(result.provider).toBe('fallback-titles')
+  })
+})
+
+describe('ensureRangeSummaryOrch — by itself, once', () => {
+  const END = Date.parse('2026-06-12T10:00:00.000Z') // the last of twelve sessions
+  const byItself = (chains = makeChains(12)) => ensureRangeSummaryOrch({ ...input(chains), refresh: false })
+  let stored: unknown = null
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: END })
+    stored = null
+    runContract.mockReset()
+    installLabeler()
+    getProjectRangeSummaryBlock.mockImplementation(async () => stored as null)
+    putProjectRangeSummaryBlock.mockImplementation(async (summary: unknown) => { stored = summary })
+    putProjectRangeSummaryBlock.mockClear()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    getProjectRangeSummaryBlock.mockImplementation(async () => null)
+    putProjectRangeSummaryBlock.mockImplementation(async () => {})
+  })
+
+  it('waits until the range was quiet for half an hour, and stores nothing before', async () => {
+    vi.setSystemTime(END + 29 * 60_000)
+    expect((await byItself()).provider).toBe('fallback-titles')
+    expect(runContract).not.toHaveBeenCalled()
+    expect(stored).toBeNull()
+    vi.setSystemTime(END + 30 * 60_000)
+    expect((await byItself()).provider).toBe('local-two-stage')
+    expect(putProjectRangeSummaryBlock).toHaveBeenCalledTimes(1)
+  })
+
+  it('never writes it again by itself: it says it is out of date, until a person asks', async () => {
+    vi.setSystemTime(END + 30 * 60_000)
+    await byItself()
+    expect((await byItself()).isStale).toBeUndefined()
+    runContract.mockClear()
+
+    // A thirteenth session, a changed digest, another provider, hours and days later.
+    const more = makeChains(13)
+    const redone = makeChains(12).map((chain, i) => (i === 3 ? { ...chain, summary: '1. Said otherwise.' } : chain))
+    for (const hours of [2, 30, 300]) {
+      vi.setSystemTime(END + hours * 60 * 60_000)
+      for (const chains of [more, redone]) expect(await byItself(chains)).toMatchObject({ provider: 'local-two-stage', isStale: true })
+    }
+    expect((await ensureRangeSummaryOrch({ ...input(more), refresh: false, providerOverride: 'claude-cli' })).isStale).toBe(true)
+    expect(runContract).not.toHaveBeenCalled()
+    expect(putProjectRangeSummaryBlock).toHaveBeenCalledTimes(1)
+
+    expect((await ensureRangeSummaryOrch(input(more))).isStale).toBeUndefined()
+    expect(putProjectRangeSummaryBlock).toHaveBeenCalledTimes(2)
+    expect((await byItself(more)).isStale).toBeUndefined()
+  })
+
+  it('keeps the summary there is when the model fails a person who asks for another', async () => {
+    vi.setSystemTime(END + 30 * 60_000)
+    await byItself()
+    runContract.mockImplementation(async () => ({ ok: false, value: undefined }))
+    expect(await ensureRangeSummaryOrch(input(makeChains(13)))).toMatchObject({ provider: 'local-two-stage', isStale: true })
+    expect(stored).toMatchObject({ provider: 'local-two-stage' })
   })
 })
