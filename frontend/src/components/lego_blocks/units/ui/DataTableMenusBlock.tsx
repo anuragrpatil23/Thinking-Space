@@ -1,8 +1,9 @@
 import type { DataTableNowBlock } from '@/components/lego_blocks/hooks/units/useDataTableBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { DataTableFilterMenuBlock } from '@/components/lego_blocks/units/ui/DataTableFilterMenuBlock'
-import DataTableHeadingMenuBlock, { DataTableColumnsMenuBlock } from '@/components/lego_blocks/units/ui/DataTableHeadingMenuBlock'
+import DataTableHeadingMenuBlock, { DataTableColumnsMenuBlock, type TableColumnPlaceBlock } from '@/components/lego_blocks/units/ui/DataTableHeadingMenuBlock'
 import { DataTableViewNameBlock } from '@/components/lego_blocks/units/ui/DataTableViewNameBlock'
+import { moveTableColumnBlock, TABLE_COLUMN_MIN_WIDTH_BLOCK } from '@/services/lego_blocks/units/tableLayoutBlock'
 import { tableColumnNameBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 
 /** What the Group menu offers: what to divide by, folding all of it, and keeping how the table stands as a view. */
@@ -25,6 +26,33 @@ function groupEntries<T>({ asked, columns, sortedColumn, grouping, grouped, show
       { key: '#keep', label: 'Keep as a view…', onClick: () => menus.show('name', open.anchor) },
     ] : []),
   ]
+}
+
+/** As far as one press widens or narrows a column. */
+const WIDTH_STEP = 20
+
+/** What a drag on a heading does, one step at a time. */
+function placeOf<T>({ columns, widths, refs }: DataTableNowBlock<T>, key: string): TableColumnPlaceBlock | undefined {
+  const { shown, fixed, all, change, layout } = columns
+  if (!widths.widen) return undefined
+  const { widen } = widths
+  const index = shown.findIndex(column => column.key === key)
+  const moveTo = (before: string | null) => () => change({ order: moveTableColumnBlock(all.map(column => column.key), key, before) })
+  const width = layout.widths?.[key] ?? refs.heads.current[index]?.offsetWidth ?? TABLE_COLUMN_MIN_WIDTH_BLOCK
+  const widenTo = (next: number) => () => {
+    const widening = widen(index)
+    widening.to(Math.max(TABLE_COLUMN_MIN_WIDTH_BLOCK, next))
+    widening.end()
+  }
+  return {
+    at: index + 1,
+    of: shown.length,
+    toLeft: index > fixed ? moveTo(shown[index - 1].key) : undefined,
+    toRight: index >= fixed && index < shown.length - 1 ? moveTo(shown[index + 2]?.key ?? null) : undefined,
+    width,
+    narrower: width > TABLE_COLUMN_MIN_WIDTH_BLOCK ? widenTo(width - WIDTH_STEP) : undefined,
+    wider: widenTo(width + WIDTH_STEP),
+  }
 }
 
 /** The menu that is open over the shared table: a heading's, or one of the bar's. */
@@ -50,6 +78,7 @@ export function DataTableMenusBlock<T>({ table }: { table: DataTableNowBlock<T> 
         onSort={asked.sortable && column.sortValue !== false ? direction => setSort(direction && { key, direction }) : undefined}
         onChart={canChart ? () => chart.open({ keys: [key] }) : undefined}
         counts={counts.toggleOf(key)}
+        place={placeOf(table, key)}
         onHide={canArrange && columns.shown.indexOf(column) >= fixed ? () => change({ hidden: [...hidden, key] }) : undefined}
         onColumns={canArrange && asked.columns.length > 1 ? () => menus.show('columns', anchor) : undefined}
         onClose={menus.close}
