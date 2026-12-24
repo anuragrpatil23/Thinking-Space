@@ -16,12 +16,13 @@ it('the graph names its notes in the same fonts at every zoom, where and as larg
   const drawn: Array<{ text: string; x: number; y: number; size: number }> = []
   for (const scale of [1.7, 2.13, 2.9, 4.4]) {
     let at = { x: 0, y: 0, k: scale }
+    let size = 0
     const ctx = {
-      set font(value: string) { fonts.add(value); this.size = parseFloat(value) }, size: 0, letterSpacing: '0px',
+      set font(value: string) { fonts.add(value); size = parseFloat(value) }, letterSpacing: '0px',
       measureText(text: string) { return { width: text.length * 6 } },
       save: vi.fn(), restore() { at = { x: 0, y: 0, k: scale } },
       translate(x: number, y: number) { at = { ...at, x, y } }, scale(k: number) { at = { ...at, k: at.k * k } },
-      strokeText: vi.fn(), fillText(text: string, x: number, y: number) { drawn.push({ text, x: at.x + x, y: at.y + y, size: this.size * at.k }) },
+      strokeText: vi.fn(), fillText(text: string, x: number, y: number) { drawn.push({ text, x: at.x + x, y: at.y + y, size: size * at.k }) },
     } as unknown as CanvasRenderingContext2D
     const nodes = [{ id: 'a', title: 'A note', degree: 5, x: 10, y: 20, birthMs: 0, project: 'p' }] as unknown as VaultGraphNode[]
     const view = vaultGraphViewBlock({ scrubMs: 1, hidden: new Set(), colors: new Map(), isDark: false, playing: false, flashWindowMs: 0, emphasis: { mode: 'none' } })
