@@ -112,10 +112,11 @@ export function makeRoom({ files = [], size = 'small', env: more = {}, from = nu
 
   return {
     room, vault, home,
-    async open() {
+    /** `flags`: Chromium's own switches, to try what one of them would change. */
+    async open(flags = []) {
       const app = await _electron.launch({
         executablePath: starter,
-        args: [appDir, '--no-sandbox', '--use-mock-keychain', '--mute-audio', '--disable-background-networking', '--disable-component-update'],
+        args: [appDir, '--no-sandbox', '--use-mock-keychain', '--mute-audio', '--disable-background-networking', '--disable-component-update', ...flags],
         env, cwd: room, timeout: 20_000,
       })
       started.add(app.process().pid)

@@ -8,6 +8,7 @@ import type { ElectronAPI } from '@/services/lego_blocks/units/electronApiBlock'
 import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedDocumentPathBlock, parseLinkedDocumentPathBlock, plainLinkedErrorBlock, type LinkedDocumentKindBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
 import { recordSelfWriteBlock } from '@/services/lego_blocks/units/selfWriteTrackerBlock'
+import { isWindowsFolderBlock, withAppSlashesBlock } from '@/services/lego_blocks/units/windowsPathBlock'
 import { assertValidVaultPathBlock, vaultPathOrNullBlock } from '@/services/lego_blocks/units/vaultPathCheckBlock'
 
 export class ElectronVaultFS implements VaultFS {
@@ -100,9 +101,15 @@ export class ElectronVaultFS implements VaultFS {
   }
 
   async walkVault(extensions: string[] = ['.md']): Promise<VaultEntry[]> {
-    return this.api.walkVault(this.vaultRoot, extensions)
+    return this.withAppSlashes(await this.api.walkVault(this.vaultRoot, extensions))
   }
-  async walkFolder(folder: string, extensions: string[] = ['.md']): Promise<VaultEntry[]> { return this.api.walkVault(this.vaultRoot, extensions, folder) }
+  async walkFolder(folder: string, extensions: string[] = ['.md']): Promise<VaultEntry[]> {
+    return this.withAppSlashes(await this.api.walkVault(this.vaultRoot, extensions, folder))
+  }
+  /** On Windows main lists `journal\note.md`. */
+  private withAppSlashes(entries: VaultEntry[]): VaultEntry[] {
+    return isWindowsFolderBlock(this.vaultRoot) ? entries.map(entry => ({ ...entry, path: withAppSlashesBlock(entry.path, this.vaultRoot) })) : entries
+  }
 
   async stat(path: string): Promise<VaultStat> {
     const linked = this.linkedTarget(path)

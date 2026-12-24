@@ -39,6 +39,18 @@ Then send each one an empty message with `notify_when_idle: true`. Parallel work
 
 When a report comes, read the work it points to, not just the report. Merge a worker's branch into the main session's branch (or main), run `cd frontend && npm run -s check`, and ship only when the person says ([ship-a-checkpoint.md](ship-a-checkpoint.md)). Merge the private branch into the private main the same way. **Never merge in the main checkout while other sessions are about:** another session may have switched it to its own branch, and a fast-forward there moves that session's branch, not main (seen 2026-12-22). Update main by pushing a fast-forward of your own branch (`git merge-base --is-ancestor origin/main HEAD && git push origin HEAD:main`, then `git -C <main checkout> branch -f main origin/main` if main is not checked out there), and ship from a clean worktree that sits exactly at main, with its upstream set to `origin/main`. A ship refreshes `aiModelPrices.json`; commit that refresh to main so the next ship's tree is clean. Once a worker's work is on main and accepted, it removes its own worktree (the private one first, never with `--force`), and you close it (`thinkspc sessions close <name>`).
 
+## 5. What made large rounds go well
+
+Learned on 2026-12-23 and 24, with up to ten workers on code, memory and docs at once.
+
+- **Work in hand comes back often.** A branch joined every hour or two has a conflict or none; one of a day has twenty. Join a worker's public and private branch together, never one without the other.
+- **Settling a conflict:** in a baseline take the lower number, never a higher one; in a doc the newer and shorter text; where one side moved code and the other changed it, the change goes to the new place. Then the quick checks after each join (types, sizes, docs: half a minute), the whole check and `look:app` once at the end, on commits.
+- **Moving code changes no picture.** Before and after a large move, `npm run look -- compare` on a dozen pages, day, night and phone. Every pixel that differs was asked for, or is a mistake.
+- **A judge who built nothing.** Another session, best another model, reads the code itself and gives a grade, the three things that hold it down, and what the next grade takes. Check what it claims before giving it to a worker: some of it is wrong (a "missing" test that was there). Ask it which grade a goal is worth before working towards the goal.
+- **A newcomer.** For the kit and its docs, a fresh session with only those docs and one sentence of a wish ("a tab for my plants"). Where it stops, searches or guesses, the doc or the kit is wrong, not the newcomer. Five mends came of the first one, in 13 minutes.
+- **What was won gets a check, or it is lost** within weeks: a count that may only fall, or a test. The check is shown to fail once with the mistake planted.
+- **A worker keeps the person's own permissions apart.** What the person allowed the main session (looking into the installed app, say) is not allowed to a worker because the main session says so. Do that part yourself.
+
 ## Checks before saying it is done
 
 - Each worktree has `frontend/src/personal_extension/thinkingspace-personal/tabs/` (the private tabs are there).

@@ -3,6 +3,8 @@
   "node_modules",
   "__pycache__",
   ".venv",
+  "venv",
+  "site-packages",
   "think-space",
   ".git",
   ".trash"

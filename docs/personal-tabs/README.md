@@ -132,7 +132,7 @@ Two things an artifact has that a tab does differently:
 
 - Read files outside the vault, start programs, or run anything else in the main process, **unless it has an engine and the person said yes to it** ([ENGINES.md](ENGINES.md)). Look in the kit first; most tabs never need one.
 - Keep a secret on the phone or in a browser (desktop app only), or send one anywhere but the one site it was saved for ([SECURITY.md](../contracts/SECURITY.md)).
-- Run a timer in the background ([ENERGY.md](../contracts/ENERGY.md)).
+- Run a timer in the background, or keep memory and graphics busy for what nobody looks at ([ENERGY.md](../contracts/ENERGY.md), "Memory"; `npm run tabs:check` finds the known faults).
 - Appear in the iPhone app's own rail yet: that list is fixed in the native code. On the iPhone a tab is reached from search until the rail is made to take them.
 
 If the person needs one of these, say so plainly; it is a change to the app, not a tab. If other people would need it too, [ask for it](../workflows/request-a-kit-piece.md).

@@ -47,6 +47,8 @@ Most people who use Thinking Space have never seen a terminal. When that is who 
 |---|---|
 | check a change before saying it is done | [verify-a-change.md](verify-a-change.md) |
 | look at a page: pictures, clicking through it, files dropped on it | [see-it-on-screen.md](see-it-on-screen.md) |
+| it shows only in the person's own installed app: go through it, ask the page, try a mend in it | [steer-the-installed-app.md](steer-the-installed-app.md) |
+| the app holds too much memory, or grows over the day: find out why | [find-what-holds-memory.md](find-what-holds-memory.md) |
 | what only an iPhone shows | [look-in-the-iphone-simulator.md](look-in-the-iphone-simulator.md) |
 | put a verified change in the installed app | [ship-a-checkpoint.md](ship-a-checkpoint.md) |
 | build and install the macOS app by hand | [build-macos-local.md](build-macos-local.md) |

@@ -1,13 +1,16 @@
 /**
- * Vault filesystem watcher. Wraps chokidar with a single watcher per vault
- * root, ref-counted across windows. Emits change events back to renderers
- * via the supplied broadcast function.
+ * Vault filesystem watcher, one per vault root, ref-counted across windows.
+ * Emits change events back to renderers via the supplied broadcast function.
+ * chokidar does the watching, which on a Mac is one stream of the system's for
+ * the whole vault; on Windows `wholeFolderWatchBlock` does.
  */
 
 import * as chokidar from 'chokidar';
 import * as path from 'path';
 
 import { ATOMIC_TMP_PATTERN_BLOCK } from './atomicWriteBlock';
+import { EXCLUDED_DIRS } from './vaultConstantsBlock';
+import { watchWholeFolderBlock } from './wholeFolderWatchBlock';
 
 export type VaultWatchEventKind = 'add' | 'change' | 'unlink' | 'addDir' | 'unlinkDir';
 
@@ -17,7 +20,7 @@ export interface VaultWatchEvent {
 }
 
 interface WatcherEntry {
-  watcher: chokidar.FSWatcher;
+  watcher: { close(): unknown };
   refCount: number;
 }
 
@@ -49,6 +52,9 @@ const IGNORED_GLOBS: RegExp[] = [
   // the event that matters.
   ATOMIC_TMP_PATTERN_BLOCK,
 ];
+
+/** What the vault walk leaves out as well: a change in there is nobody's news. */
+const isInExcludedFolder = (relativePath: string) => relativePath.split(/[\\/]/).some(part => EXCLUDED_DIRS.has(part));
 
 function isIgnored(p: string): boolean {
   return IGNORED_GLOBS.some((rx) => rx.test(p));
@@ -94,6 +100,8 @@ function normalizeVaultRoot(vaultRoot: string): string {
 export interface StartVaultWatcherBlockOptions {
   /** Called for each event after chokidar's own internal batching. */
   onEvent: (vaultRoot: string, event: VaultWatchEvent) => void;
+  /** One watch over the whole vault instead of chokidar. */
+  isWatchedWhole?: boolean;
 }
 
 export function startVaultWatcherBlock(
@@ -126,6 +134,15 @@ export function startVaultWatcherBlock(
   // `vaultLiveRefreshOrch` — a full vault walk costs ~0.13s warm, so it is
   // affordable on focus and ruinous at 2s intervals.
   try {
+    if (options.isWatchedWhole ?? process.platform === 'win32') {
+      const watcher = watchWholeFolderBlock(vaultRoot, {
+        isLeftOut: (relativePath) => isIgnored(relativePath) || isInExcludedFolder(relativePath),
+        tell: (kind, filePath) => options.onEvent(vaultRoot, { kind, path: filePath }),
+      });
+      watchers.set(vaultRoot, { watcher, refCount: 1 });
+      return { ok: true };
+    }
+
     const watcher = chokidar.watch(vaultRoot, {
       ignored: (p: string) => isIgnored(p),
       ignoreInitial: true,

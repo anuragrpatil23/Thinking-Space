@@ -141,6 +141,8 @@ export function startVaultLiveRefresh(
         const path = toVaultRelative(event.path, root)
         if (path === null) {
           unplacedPath = event.path
+        } else if (path === '') {
+          vaultSyncWanted ??= { trigger: 'fs', detail: 'more changed at once than could be told' }
         } else {
           changedPaths.delete(path)
           changedPaths.set(path, { kind: event.kind, path })

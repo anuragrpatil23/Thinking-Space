@@ -34,10 +34,12 @@ const counts = [
   ['sizes', 'node', ['scripts/file-size.mjs', '--check']],
   ['style', 'node', ['scripts/style-drift.mjs', '--check']],
   ['layers', 'node', ['scripts/layers.mjs', '--check']],
+  ['heavy code', 'node', ['scripts/heavy-code.mjs', '--check']],
   ...[
     ['private sizes', 'file-size.mjs', 'fileSizeBaseline.json'],
     ['private style', 'style-drift.mjs', 'styleDriftBaseline.json'],
     ['past the kit', 'kit-past.mjs', 'kitPastBaseline.json'],
+    ['private heavy', 'heavy-code.mjs', 'heavyCodeBaseline.json'],
   ].filter(([, , list]) => existsSync(resolve(FRONTEND, PRIVATE, 'tests', list)))
     .map(([name, script, list]) => [name, 'node', [`scripts/${script}`, '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/${list}`, '--check']]),
 ]

@@ -89,7 +89,7 @@ export function createDiskVaultBlock(initial: Record<string, string> = {}) {
     fs: {
       ...base,
       async read(path) {
-        calls.read.push(path)
+        if (!path.startsWith('.thinking-space/')) calls.read.push(path) // of notes, not of the app's own settings
         if (failReads.has(path)) throw new Error(`Injected read failure: ${path}`)
         return base.read(path)
       },

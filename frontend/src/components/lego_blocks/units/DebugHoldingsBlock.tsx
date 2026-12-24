@@ -39,7 +39,7 @@ export function DebugRunningBlock({ parts, memoryBytes, isMemoryExact }: Pick<De
     <Holdings
       title="Running now"
       total={`${isMemoryExact ? '' : 'about '}${debugBytesBlock(memoryBytes)}`}
-      note={isMemoryExact ? 'The memory each part holds, as Activity Monitor counts it.' : 'An estimate: what the parts share is counted once for each.'}
+      note={isMemoryExact ? 'The memory each part holds, as Activity Monitor counts it. Read every half minute.' : 'An estimate: what the parts share is counted once for each.'}
     >
       <div aria-hidden className="mt-2 flex h-2 gap-px overflow-hidden rounded-full bg-muted">
         {parts.map(part => <span key={part.pid} className={COLOR[part.kind]} style={{ width: `${(part.memoryBytes / Math.max(memoryBytes, 1)) * 100}%` }} />)}

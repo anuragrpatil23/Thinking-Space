@@ -102,7 +102,7 @@ export function useTabLoadBlock<T>({ tab, name, load, watch = null, keep = 'visi
     const folder = place.replace(/^\/+|\/+$/g, '')
     let timer: number | null = null
     const stop = subscribeVaultChangesBlock(({ relPath }) => {
-      if (relPath === null || (relPath !== folder && !relPath.startsWith(`${folder}/`))) return
+      if (relPath === null || (relPath !== '' && relPath !== folder && !relPath.startsWith(`${folder}/`))) return
       if (timer !== null) window.clearTimeout(timer)
       timer = window.setTimeout(() => { timer = null; again.current() }, SETTLE_MS)
     })
