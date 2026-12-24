@@ -6,6 +6,19 @@ import { readingSidebarChromeBlock, type ReadingSidebarChromeStateBlock } from '
 import { settingsSidebarChromeBlock, type SettingsSidebarChromeStateBlock } from '@/services/lego_blocks/units/settingsSidebarChromeBlock'
 import { SidebarChromeButtonConfig } from '@/components/lego_blocks/units/appShellPartsBlock'
 
+/** `told` hears how wide `node` is, now and whenever that changes. */
+function followWidth(node: HTMLElement, told: (width: number) => void): () => void {
+  const update = () => told(Math.ceil(node.getBoundingClientRect().width))
+  update()
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(update)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }
+  window.addEventListener('resize', update)
+  return () => window.removeEventListener('resize', update)
+}
+
 /**
  * How the top bar lays itself out, moved out of App.tsx unchanged (2026-12-18): which side-panel
  * and header buttons each tab gets and where, the measured widths that keep it balanced, and
@@ -20,6 +33,7 @@ export function useTopBarLayoutBlock({
   readingSidebarChromeState,
   settingsSidebarChromeState,
   showCapacitorTopChromeMenu,
+  showNavigationButton,
   showGoogleWorkspaceChromeControls,
   showLeftAlignedGoogleWorkspaceChromeControls,
   showReadingSidebarChromeControl,
@@ -39,6 +53,8 @@ export function useTopBarLayoutBlock({
   readingSidebarChromeState: ReadingSidebarChromeStateBlock
   settingsSidebarChromeState: SettingsSidebarChromeStateBlock
   showCapacitorTopChromeMenu: boolean
+  /** A window too narrow for the side rail: the button that opens it as a drawer stands first in the bar. */
+  showNavigationButton: boolean
   showGoogleWorkspaceChromeControls: boolean
   showLeftAlignedGoogleWorkspaceChromeControls: boolean
   showReadingSidebarChromeControl: boolean
@@ -126,14 +142,14 @@ export function useTopBarLayoutBlock({
   const leftAlignedSidebarChromeButtons = sidebarChromeButtons.filter(cfg => cfg.position === 'left-aligned')
   // The Back/Forward pair comes first and never moves: it takes the margin that clears the
   // macOS window controls. A page's sidebar toggles appear and go after it, at an ordinary
-  // gap. On a phone there is no pair, so a toggle keeps the margin itself.
-  const sidebarToggleLeftMarginPx = phoneMode ? googleWorkspaceChromeLeftOffsetPx : 8
+  // gap. As narrow as a phone there is no pair: the navigation button takes the margin, or the toggle itself.
+  const sidebarToggleLeftMarginPx = phoneMode && !showNavigationButton ? googleWorkspaceChromeLeftOffsetPx : 8
   const leftGoogleWorkspaceChromeControlsWidthPx = showLeftAlignedGoogleWorkspaceChromeControls
     ? googleWorkspaceChromeLeftOffsetPx + 76
     : 0
   const topChromeLeftWidth = showCapacitorTopChromeMenu
     ? Math.max(phoneMode ? 42 : 96, topChromeMenuWidth)
-    : leftGoogleWorkspaceChromeControlsWidthPx
+    : Math.max(leftGoogleWorkspaceChromeControlsWidthPx, topChromeLeftContentWidth + 4)
   const topChromeRightWidth = Math.max(phoneMode ? 86 : 120, syncToolsWidth)
   // The left side's measured content (sidebar toggles + the ‹ › pair) counts too, so the tab strip never slides under it.
   const topChromeBalancedWidth = Math.max(120, topChromeLeftWidth, topChromeRightWidth, topChromeLeftContentWidth + 4)
@@ -154,20 +170,7 @@ export function useTopBarLayoutBlock({
     const syncToolsNode = syncToolsRef.current
     if (!syncToolsNode) return
 
-    const updateSyncToolsWidth = () => {
-      setSyncToolsWidth(Math.ceil(syncToolsNode.getBoundingClientRect().width))
-    }
-
-    updateSyncToolsWidth()
-
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(() => updateSyncToolsWidth())
-      observer.observe(syncToolsNode)
-      return () => observer.disconnect()
-    }
-
-    window.addEventListener('resize', updateSyncToolsWidth)
-    return () => window.removeEventListener('resize', updateSyncToolsWidth)
+    return followWidth(syncToolsNode, setSyncToolsWidth)
   }, [])
 
   useEffect(() => {
@@ -179,20 +182,7 @@ export function useTopBarLayoutBlock({
     const menuNode = topChromeMenuRef.current
     if (!menuNode) return
 
-    const updateMenuWidth = () => {
-      setTopChromeMenuWidth(Math.ceil(menuNode.getBoundingClientRect().width))
-    }
-
-    updateMenuWidth()
-
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(() => updateMenuWidth())
-      observer.observe(menuNode)
-      return () => observer.disconnect()
-    }
-
-    window.addEventListener('resize', updateMenuWidth)
-    return () => window.removeEventListener('resize', updateMenuWidth)
+    return followWidth(menuNode, setTopChromeMenuWidth)
   }, [showCapacitorTopChromeMenu])
 
   return { topChromeLeftContentRef, syncToolsRef, topChromeMenuRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight }

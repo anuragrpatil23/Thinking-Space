@@ -135,7 +135,7 @@ export default function AiActivitySittingRowBlock({ chain, isDark, stacked, isEx
             // The agent's own name where the session has one;
             // the bare word otherwise.
             <span
-              className="min-w-0 max-w-[9rem] shrink truncate text-micro text-muted-foreground/70"
+              className="min-w-0 max-w-[9rem] shrink truncate text-micro text-muted-foreground"
               title={
                 agentName
                   ? `Agent ${agentName}${spawnedBy ? ` · spawned by ${spawnedBy}` : ''}`
@@ -240,7 +240,7 @@ function TopicCell({
         {/* The row opens the session: its name says so, and the keyboard opens it there. */}
         <span {...PRESS_BY_KEYS_BLOCK} aria-expanded={isExpanded} className={cn(stacked ? 'line-clamp-2' : 'truncate', isAi && 'text-foreground/85')}>{title}</span>
         {loading && (
-          <span className="shrink-0 text-micro text-muted-foreground/60">
+          <span className="shrink-0 text-micro text-muted-foreground">
             …
           </span>
         )}

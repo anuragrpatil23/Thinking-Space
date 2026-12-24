@@ -166,7 +166,7 @@ export default function SessionTelemetryStripBlock({
                   {session ? (session.topic || 'Untitled session') : 'All sessions'}
                 </span>
                 {session && (
-                  <span className="shrink-0 tabular-nums text-muted-foreground/70">
+                  <span className="shrink-0 tabular-nums text-muted-foreground">
                     {formatAgo(session.endedMs, nowMs)}
                   </span>
                 )}

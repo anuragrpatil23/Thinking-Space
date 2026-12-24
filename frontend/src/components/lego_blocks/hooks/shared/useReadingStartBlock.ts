@@ -11,8 +11,8 @@ const NONE: LastReadDocumentOrch[] = []
 const nameOf = (path: string) => (path.split('/').pop() ?? path).replace(/\.[^.]+$/, '')
 
 /**
- * What stands at the top of Reading on the iPhone and iPad: the PDFs and books read last, and
- * whether there is a textbook to list (null until that is known). Elsewhere nothing is read.
+ * What Reading begins with: whether there is a textbook to list (null until that is known), and on
+ * the iPhone and iPad the PDFs and books read last.
  */
 export function useReadingStartBlock({ onIos, onOpen }: { onIos: boolean; onOpen: (path: string) => void }): {
   continueReading: WorkspaceNavSectionBlock[]
@@ -20,9 +20,9 @@ export function useReadingStartBlock({ onIos, onOpen }: { onIos: boolean; onOpen
 } {
   const lastRead = useIndexReadingBlock(useCallback(async () => onIos ? readLastReadDocumentsOrch(LAST_READ_SHOWN) : NONE, [onIos]), NONE)
   // If it cannot be told, the row stays: a shelf left out by mistake would look lost.
-  const hasTextbooks = useIndexReadingBlock(useCallback(async () => !onIos || hasTextbookShelfBlock(await listMarkdownPaths()), [onIos]), true)
+  const hasTextbooks = useIndexReadingBlock(useCallback(async () => hasTextbookShelfBlock(await listMarkdownPaths()), []), true)
   return {
-    hasTextbooks: onIos ? hasTextbooks : true,
+    hasTextbooks,
     continueReading: lastRead?.length ? [{
       id: 'continue',
       label: 'Continue reading',

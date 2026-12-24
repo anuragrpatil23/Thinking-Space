@@ -13,10 +13,11 @@ const IMAGE_EXTENSION_TO_MIME_BLOCK: Record<string, string> = {
   '.heif': 'image/heif',
 }
 
+/** One look at the end of a path: search asks it of every file that matches. */
+const IMAGE_ENDING_BLOCK = new RegExp(`(?:${Object.keys(IMAGE_EXTENSION_TO_MIME_BLOCK).join('|').replace(/\./g, '\\.')})$`, 'i')
+
 export function isImageDocumentPathBlock(path: string): boolean {
-  return Object.keys(IMAGE_EXTENSION_TO_MIME_BLOCK).some((extension) =>
-    path.toLowerCase().endsWith(extension),
-  )
+  return IMAGE_ENDING_BLOCK.test(path)
 }
 
 export function imageDocumentMimeFromPathBlock(path: string): string {

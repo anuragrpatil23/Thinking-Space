@@ -28,7 +28,7 @@ const COMPONENTS: Components = {
   ...markdownTableComponentsBlock({ size: 'caption', className: 'mb-2 last:mb-0' }),
   pre: ({ children }) => <pre className="mb-2 overflow-x-auto bg-white/60 p-2 text-caption leading-snug last:mb-0 dark:bg-black/30 [&_code]:bg-transparent [&_code]:p-0">{children}</pre>,
   code: ({ children }) => <code className="bg-white/50 px-1 font-mono text-caption dark:bg-black/30">{children}</code>,
-  img: ({ alt }) => <span className="italic text-foreground/60">{alt || 'image'}</span>,
+  img: ({ alt }) => <span className="italic text-muted-foreground">{alt || 'image'}</span>,
   a: ({ href, children }) => (href && /^https?:\/\//i.test(href)
     ? <a href={href} target="_blank" rel="noreferrer" className="text-link underline-offset-2 hover:underline">{children}</a>
     : <span>{children}</span>),

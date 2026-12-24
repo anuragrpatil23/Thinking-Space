@@ -48,11 +48,11 @@ function DestinationPreview({ path, label }: { path: string; label: string }) {
   return (
     <div className="space-y-1.5 border-t border-border/40 pt-3">
       <label className="text-label leading-4 text-muted-foreground">{label}</label>
-      <p className="text-label leading-4 text-muted-foreground/80 break-all">
+      <p className="text-label leading-4 text-muted-foreground break-all">
         {path}
       </p>
       {destinationStateLabel && (
-        <p className="text-caption text-muted-foreground/70 break-all">
+        <p className="text-caption text-muted-foreground break-all">
           {destinationStateLabel}
         </p>
       )}
@@ -123,7 +123,7 @@ export default function CascadingFolderPicker({
           ariaLabel="Add new folder segment"
         />
         {customSegments.length > 0 && (
-          <p className="text-caption text-muted-foreground/70">
+          <p className="text-caption text-muted-foreground">
             Appended: {customSegments.join(' / ')}
           </p>
         )}

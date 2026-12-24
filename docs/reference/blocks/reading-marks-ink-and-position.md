@@ -45,6 +45,9 @@ Part of the [key blocks reference](README.md). **Open when:** touching highlight
     so nothing is added to React's DOM and nothing is written into the note.
     A feed article opens in the same viewer, so it is covered by the same
     block; its source kind is `rss`. Not yet done: Pencil ink on reflowing text.
+    The browser's registry is the window's, so a page registers its ranges only while it
+    is in front (`useShownHighlightsBlock`): of a note behind another tab, WebKit painted all
+    marks over the heading of the page in front (2026-12-25). Chrome does not.
   - **EPUB** (`useEpubReadingMarksBlock`, used by `EpubDocumentBlock`; it puts
     together `useEpubMarkSessionBlock`, the store and Undo,
     `useEpubMarkDrawingBlock`, what foliate draws, `useEpubSelectionBlock`, the

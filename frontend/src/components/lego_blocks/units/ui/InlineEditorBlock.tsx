@@ -79,7 +79,7 @@ export const InlineEditorBlock = forwardRef<InlineEditorBlockHandle, InlineEdito
   return (
     <Suspense
       fallback={
-        <div style={props.style} className={cn(chrome, 'whitespace-pre-wrap break-words', !props.value && 'text-muted-foreground/70')}>
+        <div style={props.style} className={cn(chrome, 'whitespace-pre-wrap break-words', !props.value && 'text-muted-foreground')}>
           {props.value || props.placeholder || ' '}
         </div>
       }

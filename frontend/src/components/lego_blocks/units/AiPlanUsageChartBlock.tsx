@@ -281,7 +281,7 @@ function AiPlanUsageChartBlock({
                             />
                             <span className="text-foreground/80">
                               {project === null ? 'Not from a session here' : projectLabelBlock(project)}
-                              {agent && <span className="text-muted-foreground/70"> · agents</span>}
+                              {agent && <span className="text-muted-foreground"> · agents</span>}
                             </span>
                             {project === null
                               ? <span className="ml-auto tabular-nums">{formatPlanUsagePctBlock(part.pct)}</span>
@@ -340,7 +340,7 @@ function AiPlanUsageChartBlock({
             <span className="tabular-nums text-foreground/80">{formatPlanUsagePctBlock(pct)}</span>
           </span>
         ))}
-        {legendMore > 0 && <span className="text-muted-foreground/60">+{legendMore} more</span>}
+        {legendMore > 0 && <span className="text-muted-foreground">+{legendMore} more</span>}
       </div>
     )}
     </div>

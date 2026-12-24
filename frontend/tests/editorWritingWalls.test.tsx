@@ -8,6 +8,7 @@ import { EditorView, runScopeHandlers } from '@codemirror/view'
 import { history, undo } from '@codemirror/commands'
 import { resolveEditorLanguageBlock } from '@/components/lego_blocks/units/editorLanguageBlock'
 import { createMarkdownSyntaxHidingExtensionBlock } from '@/components/lego_blocks/units/markdownSyntaxHidingExtensionBlock'
+import { markdownLivePreviewBlock } from '@/components/lego_blocks/units/richEditorExtensionsBlock'
 import { createMarkdownTaskCheckboxExtensionBlock } from '@/components/lego_blocks/units/markdownTaskCheckboxExtensionBlock'
 import { createMarkdownInlineImageExtensionBlock } from '@/components/lego_blocks/units/markdownInlineImageExtensionBlock'
 import { smallestChangeBlock } from '@/components/lego_blocks/units/smallestChangeBlock'
@@ -48,6 +49,28 @@ describe('what a note looks like while written', () => {
   it('keeps every bracket and address that is not hidden behind a link\'s words', () => {
     const view = open('¦\narray[0] and [x] and [^1]\n\nsee <https://a.test/b>\n\n[ref]: https://a.test/c\n\n[words](https://a.test "Title") end\n\n[words][ref] end')
     expect(shown(view).filter(Boolean)).toEqual(['array[0] and [x] and [^1]', 'see https://a.test/b', '[ref]: https://a.test/c', 'words end', expect.stringMatching(/^words.* end$/)])
+  })
+
+  it('underlines links and no headings, and strikes, sets and colours the rest as reading does', () => {
+    const view = open('¦\n# One\n\nTwo\n---\n\n~~gone~~ and https://a.test/b and [words](https://a.test)\n\n> said\n\n```ts\nlet a = 1\n```\n\n| Head |\n|---|\n| H~2~O |', markdownLivePreviewBlock({ focusProfile: false, currentPathRef: { current: 'a.md' } }))
+    /** The styles on these words, from their own element up to the line. */
+    const looks = (words: string) => {
+      const walk = document.createTreeWalker(view.contentDOM, NodeFilter.SHOW_TEXT)
+      while (walk.nextNode()) {
+        if (!walk.currentNode.textContent!.includes(words)) continue
+        const all: CSSStyleDeclaration[] = []
+        for (let el = walk.currentNode.parentElement!; el !== view.contentDOM; el = el.parentElement!) all.push(getComputedStyle(el))
+        return { decoration: all.map(one => one.textDecoration).join(' '), weight: all[0].fontWeight, style: all.map(one => one.fontStyle).join(' '), line: walk.currentNode.parentElement!.closest('.cm-line')!.className }
+      }
+      throw new Error(`${words} is not there`)
+    }
+    for (const heading of ['One', 'Two', 'Head']) expect(looks(heading).decoration).not.toContain('underline')
+    expect(looks('Two').line).toContain('ltm-cm-h2')
+    for (const link of ['https://a.test/b', 'words']) expect(looks(link).decoration).toContain('underline')
+    expect(looks('gone').decoration).toContain('line-through')
+    expect(looks('H~2~O').decoration).not.toContain('line-through')
+    expect(looks('said').style).toContain('italic')
+    expect(looks('let').line).toContain('ltm-cm-code-line')
   })
 
   it('draws no checkbox, rule or picture in code, and does outside it', () => {

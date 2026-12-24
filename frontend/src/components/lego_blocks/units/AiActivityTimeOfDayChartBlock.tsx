@@ -433,7 +433,7 @@ export default function AiActivityTimeOfDayChartBlock({
               <span className="tabular-nums text-foreground/80">{fmtMin(min)}</span>
             </span>
           ))}
-          {legendMore > 0 && <span className="text-muted-foreground/60">+{legendMore} more</span>}
+          {legendMore > 0 && <span className="text-muted-foreground">+{legendMore} more</span>}
         </div>
       )}
       {hover && <HoverCard hover={hover} segments={segmentsByDay.get(hover.day) ?? []} dayMin={totals.byDay.get(hover.day) ?? 0} colorBy={colorBy} colours={colours} />}

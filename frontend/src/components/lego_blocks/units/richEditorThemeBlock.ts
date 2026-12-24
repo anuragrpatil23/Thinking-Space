@@ -70,6 +70,8 @@ export function richEditorThemeBlock({ compactMobile, focusProfile, isIphoneRunt
       : {}),
     '.cm-content': {
       minHeight: '100%',
+      // The page's words, as read; here because the dark theme's own grey wins on the editor itself.
+      ...(proseEditing ? { color: 'hsl(var(--foreground) / 0.9)' } : {}),
       // iPhone runs without `drawSelection` so iOS can own the selection, and
       // the tuned `.cm-cursor` goes with it — that caret is a div CM6 draws.
       // The native caret takes the same colour here; its width and blink are

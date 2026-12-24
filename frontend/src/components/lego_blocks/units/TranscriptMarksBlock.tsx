@@ -9,7 +9,7 @@ export function UsageLabel({ usage, className }: { usage: TranscriptUsageBlock |
   if (!tokens) return null
   return (
     <span
-      className={cn('shrink-0 tabular-nums text-muted-foreground/60', className)}
+      className={cn('shrink-0 tabular-nums text-muted-foreground', className)}
       title={`${tokens.toLocaleString()} tokens${partial ? ' · some models unpriced' : ''} · list-price equivalent`}
     >
       {usd !== null ? `${formatUsd(usd)}${partial ? '+' : ''}` : `${formatTokens(tokens)} tok`}
@@ -27,7 +27,7 @@ export function Dot({ tone = 'text' }: { tone?: 'text' | 'ok' | 'error' | 'muted
         tone === 'text' && 'text-foreground/80',
         tone === 'ok' && 'text-success/80',
         tone === 'error' && 'text-destructive/80',
-        tone === 'muted' && 'text-muted-foreground/50',
+        tone === 'muted' && 'text-muted-foreground',
         tone === 'agent' && 'text-tone-violet-vivid/80',
       )}
     >

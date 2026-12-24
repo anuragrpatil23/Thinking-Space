@@ -8,6 +8,7 @@ import { EditorView } from '@codemirror/view'
 import { dropFilesInNoteBlock, droppedFilesBlock } from '@/components/lego_blocks/units/dropFilesInNoteBlock'
 import { pastedPictureBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
 import { findEditorLinkAtColumnBlock } from '@/components/lego_blocks/units/markdownEditorLinkClickBlock'
+import { EDITOR_MARKDOWN_LOOK_BLOCK } from '@/components/lego_blocks/units/editorSyntaxColoursBlock'
 import { createMarkdownInlineImageExtensionBlock } from '@/components/lego_blocks/units/markdownInlineImageExtensionBlock'
 import { createMarkdownSyntaxHidingExtensionBlock } from '@/components/lego_blocks/units/markdownSyntaxHidingExtensionBlock'
 import { createMarkdownTaskCheckboxExtensionBlock } from '@/components/lego_blocks/units/markdownTaskCheckboxExtensionBlock'
@@ -21,6 +22,7 @@ export function markdownLivePreviewBlock({ focusProfile, currentPathRef }: {
   currentPathRef: RefObject<string>
 }): Extension {
   return [
+    EDITOR_MARKDOWN_LOOK_BLOCK,
     createMarkdownInlineImageExtensionBlock({
       getCurrentPath: () => currentPathRef.current ?? null,
     }),

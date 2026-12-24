@@ -84,7 +84,7 @@ export default function DocumentOutlinePanelBlock({
                 className={cn(
                   'shrink-0 text-right font-mono leading-none',
                   compact ? 'min-w-[1.1em] text-micro' : 'min-w-[1.4em] text-label leading-4',
-                  row.active ? 'text-primary' : 'text-muted-foreground/70',
+                  row.active ? 'text-primary' : 'text-muted-foreground',
                 )}
               >
                 {row.label}

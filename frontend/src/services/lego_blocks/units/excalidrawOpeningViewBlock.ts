@@ -44,3 +44,36 @@ export function viewOnDrawingBlock({ zoom, size, bounds }: {
     : [bounds.medianCenterX, bounds.medianCenterY]
   return { scrollX: size.width / usable / 2 - x, scrollY: size.height / usable / 2 - y, zoom: usable }
 }
+
+interface ShapeBoxBlock { x: number; y: number; width: number; height: number }
+
+/* An arrow's box is mostly empty, so it does not say something is there. */
+const isShapeBlock = (element: unknown): element is ShapeBoxBlock => {
+  const { type, x, y, width, height, isDeleted } = (element ?? {}) as Record<string, unknown>
+  return !isDeleted && type !== 'arrow' && type !== 'line' && [x, y, width, height].every(Number.isFinite)
+}
+
+/** The view of a drawing too large to be seen whole at `zoom`: from its top left, or, when that corner is
+ *  empty, as beside the root of a tree, with its first shape as near the middle as the drawing's edges let it. */
+export function viewFromBeginningBlock({ zoom, size, bounds, margin, elements }: {
+  zoom: number
+  size: SizeBlock
+  bounds: { minX: number; minY: number; width: number; height: number }
+  margin: number
+  elements: readonly unknown[]
+}): ExcalidrawViewportStateBlock {
+  const gap = margin / zoom
+  const w = size.width / zoom
+  const h = size.height / zoom
+  const left = bounds.minX - gap
+  const top = bounds.minY - gap
+  const shapes = elements.filter(isShapeBlock)
+  const first = shapes[0]
+  if (!first || shapes.some((shape) => shape.x < left + w && shape.y < top + h)) return { zoom, scrollX: -left, scrollY: -top }
+  const near = (middle: number, start: number, length: number, seen: number) => Math.max(start, Math.min(middle - seen / 2, start + length + 2 * gap - seen))
+  return {
+    zoom,
+    scrollX: -near(first.x + first.width / 2, left, bounds.width, w),
+    scrollY: -near(first.y + first.height / 2, top, bounds.height, h),
+  }
+}

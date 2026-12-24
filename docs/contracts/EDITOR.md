@@ -8,6 +8,7 @@ Related: the locked decision on one markdown orchestrator: markdown file interac
 
 - `markdownInlineImageExtensionBlock` — inline image widgets, dimension-cached.
 - `markdownSyntaxHidingExtensionBlock` — headings/emphasis/links styled, markers hidden, per-line reveal.
+- `EDITOR_MARKDOWN_LOOK_BLOCK` (`editorSyntaxColoursBlock`) — the look of the marks, as `.prose` reads them, in every theme. CodeMirror's own light and dark styles lie under it and underline or redden headings: a tag it does not name shows theirs.
 - `markdownTaskCheckboxExtensionBlock` — clickable checkboxes toggle the markdown, rendered hrs.
 - `editorLanguageBlock` — extension→grammar routing; markdown decorations mount only for markdown files.
 

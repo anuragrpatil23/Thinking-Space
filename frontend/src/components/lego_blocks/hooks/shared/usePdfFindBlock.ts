@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { DocumentFindSourceBlock } from '@/components/lego_blocks/units/DocumentFindBlock'
 import { sharedFindHighlightsBlock } from '@/components/lego_blocks/hooks/units/useNoteFindInViewBlock'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { findRangesBlock } from '@/components/lego_blocks/units/findRangesBlock'
 import { findInTextBlock, type DocumentFindSpotBlock } from '@/services/lego_blocks/units/documentFindBlock'
 
@@ -30,8 +31,11 @@ export function usePdfFindBlock({ doc, open, viewportRef, pageRefs, pageNumber, 
   const lit = useRef<{ spot: DocumentFindSpotBlock; needle: string; sideways: boolean } | null>(null)
   const ranges = useRef<Range[]>([])
   const left = useRef(false)
+  /* A book behind another tab takes its lights with it (useShownHighlightsBlock). */
+  const light = useRef((_shown: boolean) => {})
+  const active = useRouteActivityListenerBlock((shown) => light.current(shown))
 
-  const { source, paint } = useMemo(() => {
+  const { source, paint, unpaint } = useMemo(() => {
     const runsOf = async (page: number): Promise<TextRunBlock[]> => {
       const { doc: current } = live.current
       if (!current) return []
@@ -52,7 +56,7 @@ export function usePdfFindBlock({ doc, open, viewportRef, pageRefs, pageNumber, 
       unpaint()
       const now = lit.current
       const pane = viewportRef.current
-      if (!now || !pane) return
+      if (!now || !pane || !active.current) return
       const lights = sharedFindHighlightsBlock()
       for (const layer of pane.querySelectorAll<HTMLElement>('[data-page] .textLayer')) {
         const page = Number(layer.closest('[data-page]')!.getAttribute('data-page'))
@@ -104,8 +108,9 @@ export function usePdfFindBlock({ doc, open, viewportRef, pageRefs, pageNumber, 
       },
       clear: () => { lit.current = null; unpaint() },
     }
-    return { source, paint }
-  }, [pageRefs, viewportRef])
+    return { source, paint, unpaint }
+  }, [active, pageRefs, viewportRef])
+  light.current = (shown) => { if (shown) paint(); else unpaint() }
 
   /* Pages are drawn after they are gone to, and drawn again: light them then. */
   useEffect(() => {

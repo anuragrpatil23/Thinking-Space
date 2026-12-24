@@ -86,7 +86,7 @@ export default function AiActivityProjectChipsBlock({
               aria-hidden
             />
             <ProjectColorNameBlock project={p.name} className="flex-1 truncate font-medium">{projectLabelBlock(p.name)}</ProjectColorNameBlock>
-            <span className="shrink-0 tabular-nums text-foreground/60">
+            <span className="shrink-0 tabular-nums text-muted-foreground">
               {fmtCoarseDurationBlock(p.totalMs)}
             </span>
           </button>

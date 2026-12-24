@@ -16,10 +16,13 @@ vi.mock('@/components/lego_blocks/units/personalTabsBlock', () => ({
 vi.mock('@/services/orchestrators/vaultSearchOrch', () => ({
   listRecentVaultFilesOrch: async () => Array.from({ length: 9 }, (_, n) => ({ path: `log/day ${n}.md`, mtime: 9 - n })),
   onVaultSearchStaleOrch: () => () => undefined,
-  searchVaultOrch: async () => ({ total: 2, hits: [
+  searchVaultOrch: async (query: string) => (query === 'water' ? { total: 1, hits: [{ path: 'log/Monday.md', kind: 'file', score: 10, reason: 'content' }] } : { total: 2, hits: [
     { path: 'garden/fern.md', kind: 'file', score: 95, reason: 'name' },
     { path: 'personal-tabs/plants/plants/fern-1.md', kind: 'file', score: 95, reason: 'name' },
   ] }),
+}))
+vi.mock('@/services/orchestrators/searchLinesOrch', () => ({
+  readSearchLinesOrch: async () => new Map([['log/Monday.md', { text: 'Gave the ferns water', words: ['water'] }]]),
 }))
 
 const commands: CommandItem[] = [
@@ -61,6 +64,14 @@ it('finds what a tab holds, once, and opens it in its place, without loading the
   expect(loads.plants).toHaveBeenCalledTimes(1)
   expect(loads.hidden).not.toHaveBeenCalled()
   expect(loads.page).not.toHaveBeenCalled()
+})
+
+it('shows the line of a note that was found by the words inside it', async () => {
+  render(show(1))
+  type('water')
+  const word = await screen.findByText('water')
+  expect(word.className).toContain('font-semibold')
+  expect(screen.getByRole('option').textContent).toBe('Mondaylog · Gave the ferns water')
 })
 
 it('reads again each time it is opened', async () => {

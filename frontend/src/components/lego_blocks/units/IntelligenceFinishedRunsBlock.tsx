@@ -53,7 +53,7 @@ function RunDetail({ entry }: { entry: TelemetryEntry }) {
         </div>
       )}
       {entry.status === 'cache-hit' && (
-        <div className="text-micro text-muted-foreground/70">
+        <div className="text-micro text-muted-foreground">
           Served from cache — no prompt was sent, so there is nothing to show.
         </div>
       )}
@@ -66,7 +66,7 @@ function RunDetail({ entry }: { entry: TelemetryEntry }) {
           reads as "nothing was recorded" rather than "this run
           is old". */}
       {!entry.payload && entry.status !== 'cache-hit' && (
-        <div className="text-micro text-muted-foreground/70">
+        <div className="text-micro text-muted-foreground">
           Prompt and output aged out — only the most recent runs keep theirs.
         </div>
       )}

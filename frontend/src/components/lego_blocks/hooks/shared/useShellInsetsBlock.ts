@@ -8,7 +8,7 @@ import type { UILayoutState } from '@/services/lego_blocks/units/uiLayoutBlock'
  * follow the system by themselves; a copy written here in pixels was late, and the page jumped.
  */
 export function useShellInsetsBlock(layout: UILayoutState, useNativeTopChrome: boolean) {
-  const { compactNav: narrowNav, topInset, bottomInset, leftInset, drawerBottomInset } = useMemo(() => deriveAdaptiveShellStateBlock(layout), [layout])
+  const { compactNav: narrowNav, topInset, bottomInset, drawerBottomInset } = useMemo(() => deriveAdaptiveShellStateBlock(layout), [layout])
   const keyboardVisible = layout.keyboardVisible
   const onIos = layout.surface === 'capacitor-ios'
   const compactNav = narrowNav || (onIos && keyboardVisible)
@@ -42,10 +42,5 @@ export function useShellInsetsBlock(layout: UILayoutState, useNativeTopChrome: b
     // it: a card reaching under the keyboard was pushed up, and its field went behind the bar.
     commandPaletteTopPadding: Math.max(80, topInset + (useNativeTopChrome && layout.mode !== 'phone' ? 72 : 56)),
     commandPaletteBottomPadding: Math.max(16, bottomInset + 12, keyboardOverlayInset + 12),
-    /** Where the round button that opens the navigation sits on a narrow window. */
-    drawerTriggerStyle: {
-      bottom: `${bottomInset + (onIos ? 24 : 16)}px`,
-      left: `${Math.max(16, leftInset + 16)}px`,
-    },
   }
 }

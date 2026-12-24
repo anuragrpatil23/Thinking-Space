@@ -7,9 +7,12 @@
 //
 // Several notes can be mounted at once (hidden tabs) and the highlight
 // registry is global, so every instance adds its ranges to two shared
-// Highlight objects rather than owning (and clobbering) a registry entry.
+// Highlight objects rather than owning (and clobbering) a registry entry. A
+// hidden one takes its ranges out: WebKit painted them over the page in front
+// (useShownHighlightsBlock).
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { isNoteTextBlock, touchesNoteTextBlock } from '@/components/lego_blocks/units/noteTextBlock'
 import {
   findNoteMatchesBlock,
@@ -93,6 +96,14 @@ export function useNoteFindInViewBlock(enabled: boolean, queryInput: NoteFindQue
   const [matches, setMatches] = useState<NoteFindMatches | null>(null)
   const rangesRef = useRef<Range[]>([])
   const currentRef = useRef(-1)
+  const lightAll = useCallback((lit: boolean) => {
+    const paint = sharedFindHighlightsBlock()
+    rangesRef.current.forEach((range, index) => {
+      paint?.all[lit ? 'add' : 'delete'](range)
+      if (!lit || index === currentRef.current) paint?.current[lit ? 'add' : 'delete'](range)
+    })
+  }, [])
+  const active = useRouteActivityListenerBlock(lightAll)
 
   const paintCurrent = useCallback((index: number, scroll: ScrollBehavior | null) => {
     const paint = sharedFindHighlightsBlock()
@@ -100,9 +111,9 @@ export function useNoteFindInViewBlock(enabled: boolean, queryInput: NoteFindQue
     if (paint && prev) paint.current.delete(prev)
     currentRef.current = index
     const next = rangesRef.current[index]
-    if (paint && next) paint.current.add(next)
+    if (paint && next && active.current) paint.current.add(next)
     if (scroll) reveal(next, scroll)
-  }, [])
+  }, [active])
 
   // Only re-render the note when what the bar shows actually changed: a
   // re-scan that finds the same thing must not re-render (re-renders can
@@ -115,25 +126,17 @@ export function useNoteFindInViewBlock(enabled: boolean, queryInput: NoteFindQue
   useEffect(() => {
     setMatches(null)
     if (!enabled || !root || !query) return undefined
-    const paint = sharedFindHighlightsBlock()
     let frame = 0
     let revealed = false
 
-    const unpaint = () => {
-      if (!paint) return
-      for (const r of rangesRef.current) {
-        paint.all.delete(r)
-        paint.current.delete(r)
-      }
-    }
     const scan = () => {
       frame = 0
       const keep = currentRef.current
-      unpaint()
+      lightAll(false)
       const ranges = findRanges(root, query)
       rangesRef.current = ranges
       currentRef.current = -1
-      if (paint) for (const r of ranges) paint.all.add(r)
+      if (active.current) lightAll(true)
       // Bring the first match in once per query, not on every re-render.
       if (ranges.length > 0) {
         paintCurrent(revealed ? Math.min(Math.max(keep, 0), ranges.length - 1) : 0, revealed ? null : 'auto')
@@ -151,11 +154,11 @@ export function useNoteFindInViewBlock(enabled: boolean, queryInput: NoteFindQue
     return () => {
       observer.disconnect()
       if (frame) cancelAnimationFrame(frame)
-      unpaint()
+      lightAll(false)
       rangesRef.current = []
       currentRef.current = -1
     }
-  }, [enabled, paintCurrent, publish, query, root])
+  }, [active, enabled, lightAll, paintCurrent, publish, query, root])
 
   const step = useCallback((direction: 1 | -1) => {
     const count = rangesRef.current.length

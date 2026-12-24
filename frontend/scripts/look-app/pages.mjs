@@ -22,11 +22,12 @@ export async function pictureOf(app, page) {
 }
 
 /** @returns how many pages could not be reached */
-export async function shootPages({ app, page }, routes, { out, dark = false, wait = 1.5 }) {
+export async function shootPages({ app, page }, routes, { out, dark = false, wait = 1.5, width }) {
   /* global location, localStorage -- used inside evaluate, which runs in the page */
   const errors = []
   page.on('pageerror', (error) => errors.push(String(error).slice(0, 300)))
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text().slice(0, 300)) })
+  if (width) await (await app.browserWindow(page)).evaluate((window, wide) => window.setSize(wide, window.getSize()[1]), width)
   // The app follows the hour of the day unless told.
   await page.evaluate((mode) => localStorage.setItem('ltm-app-color-mode', mode), dark ? 'dark' : 'light')
   let failed = 0
@@ -37,7 +38,8 @@ export async function shootPages({ app, page }, routes, { out, dark = false, wai
     // Loaded anew, so a dialog the last page ended in is gone. What was saved stays.
     await page.evaluate((to) => { location.hash = to }, `/${path}`)
     await page.reload()
-    await page.locator('a[href*="/settings"]').first().waitFor()
+    // In a narrow window the rail is a drawer, and its button stands in the bar.
+    await page.locator('a[href*="/settings"], [aria-label="Open navigation"]').first().waitFor()
     await page.waitForTimeout(wait * 1000)
     for (const step of steps) {
       try {

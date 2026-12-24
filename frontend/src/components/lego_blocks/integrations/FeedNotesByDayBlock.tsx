@@ -45,7 +45,7 @@ export function FeedNotesByDayBlock({ days, openDays = 2, onOpenArticle, article
             >
               <ChevronRight className={cn('h-3 w-3 transition-transform', open && 'rotate-90')} />
               {rssDayLabelBlock(day)}
-              <span className="font-normal tabular-nums text-muted-foreground/70">{articles.length}</span>
+              <span className="font-normal tabular-nums text-muted-foreground">{articles.length}</span>
             </button>
             {open && articles.map(article => {
               const openArticle = onOpenArticle?.(article) ?? null

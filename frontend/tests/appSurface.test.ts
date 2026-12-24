@@ -11,6 +11,11 @@ describe('what kind of machine the app is on', () => {
     })
   })
 
+  it('a narrow window of the Mac app still has the system’s round buttons on its corner', () => {
+    expect(deriveAppSurfaceBlock({ surface: 'electron', mode: 'tablet' }, MAC).isMacDesktopSurface).toBe(true)
+    expect(deriveAppSurfaceBlock({ surface: 'browser', mode: 'tablet' }, MAC).isMacDesktopSurface).toBe(false)
+  })
+
   it('the desktop window elsewhere has Ctrl in its hints', () => {
     expect(deriveAppSurfaceBlock({ surface: 'electron', mode: 'desktop' }, { platform: 'Win32', userAgent: 'Windows' })).toMatchObject({
       isElectronDesktopSurface: true, isMacDesktopSurface: false, isMacPlatform: false,

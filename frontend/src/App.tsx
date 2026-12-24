@@ -1,6 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Menu } from 'lucide-react'
 import CommandPaletteOrch from '@/components/orchestrators/CommandPaletteOrch'
 import VaultSetup from '@/components/orchestrators/VaultSetupOrch'
 import { useWorkspaceTabsOrch } from '@/components/orchestrators/useWorkspaceTabsOrch'
@@ -171,9 +170,10 @@ function App() {
     [activeWorkspaceTabId, namesPlaces, shellTabLabel, routeLabelByPath, workspaceTabs],
   )
 
-  const { compactNav, keyboardVisible, topInset, drawerBottomInset, mainStageStyle, commandPaletteTopPadding, commandPaletteBottomPadding, drawerTriggerStyle } = useShellInsetsBlock(layout, useNativeTopChrome)
+  const { compactNav, keyboardVisible, topInset, drawerBottomInset, mainStageStyle, commandPaletteTopPadding, commandPaletteBottomPadding } = useShellInsetsBlock(layout, useNativeTopChrome)
   const showCapacitorTopChromeMenu = compactNav && !drawerOpen && isCapacitorSurface && !useNativeTopChrome
-  const { topChromeLeftContentRef, syncToolsRef, topChromeMenuRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, phoneMode, readingSidebarChromeState, settingsSidebarChromeState, showCapacitorTopChromeMenu, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showSchedulesSidebarChromeControl, showWorkspaceTabSidebarChromeControl, thinkingSpaceGoogleWorkspaceChromeState, schedulesSidebarChromeState, useNativeTopChrome, workspaceTabSidebarChromeState })
+  const showNavigationButton = compactNav && !isCapacitorSurface
+  const { topChromeLeftContentRef, syncToolsRef, topChromeMenuRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, phoneMode, readingSidebarChromeState, settingsSidebarChromeState, showCapacitorTopChromeMenu, showNavigationButton, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showSchedulesSidebarChromeControl, showWorkspaceTabSidebarChromeControl, thinkingSpaceGoogleWorkspaceChromeState, schedulesSidebarChromeState, useNativeTopChrome, workspaceTabSidebarChromeState })
   useShellDocumentBlock({ isIos: layout.surface === 'capacitor-ios', iPhoneHandsetMode, iPadNarrowMode, isElectronDesktopSurface })
 
   const openCommandPalette = useCallback(() => {
@@ -319,6 +319,7 @@ function App() {
             setDrawerOpen={setDrawerOpen}
             setSyncPanelOpen={setSyncPanelOpen}
             showCapacitorTopChromeMenu={showCapacitorTopChromeMenu}
+            showNavigationButton={showNavigationButton}
             sidebarToggleLeftMarginPx={sidebarToggleLeftMarginPx}
             sidebarToggleShortcutHint={sidebarToggleShortcutHint}
             syncToggleButtonRef={syncToggleButtonRef}
@@ -383,22 +384,11 @@ function App() {
         </div>
       </div>
 
-      {compactNav && !drawerOpen && !isCapacitorSurface && !iPhoneMode && (
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          className="ltm-mobile-drawer-trigger ltm-motion-fast ltm-shell-fab-surface ltm-touch-target fixed z-30 inline-flex h-11 w-11 items-center justify-center rounded-full p-0 text-foreground shadow-lg"
-          style={drawerTriggerStyle}
-          aria-label="Open navigation"
-        >
-          <Menu className="h-4 w-4" />
-        </button>
-      )}
-
       <AppMobileDrawerBlock
         compactNav={compactNav}
         drawerBottomInset={drawerBottomInset}
         drawerOpen={drawerOpen}
+        underWindowButtons={isMacDesktopSurface}
         swipeAway={drawerSwipeAway}
         iPhoneMode={iPhoneMode}
         location={location}

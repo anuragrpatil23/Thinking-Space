@@ -123,7 +123,7 @@ function Usage({ chain, limitShares, isReconstructed }: {
   const chainTokens = sumTokens(chain.sessions.map(s => s.tokens))
   if (chainTokens.input + chainTokens.output + chainTokens.cacheRead + chainTokens.cacheCreation === 0) {
     return (
-      <span className="text-muted-foreground/60">
+      <span className="text-muted-foreground">
         {isReconstructed ? (
           <>
             Reconstructed from <code>~/.claude/history.jsonl</code> — the original
@@ -148,7 +148,7 @@ function Usage({ chain, limitShares, isReconstructed }: {
           {formatTokens(chainTokens.input + chainTokens.cacheRead + chainTokens.cacheCreation)}
         </strong>{' '}
         input
-        <span className="ml-1 text-muted-foreground/70">
+        <span className="ml-1 text-muted-foreground">
           ({formatTokens(chainTokens.input)} fresh ·{' '}
           {formatTokens(chainTokens.cacheRead)} cached ·{' '}
           {formatTokens(chainTokens.cacheCreation)} writes)
@@ -164,7 +164,7 @@ function Usage({ chain, limitShares, isReconstructed }: {
         title={`${COST_BASIS_LABEL} — what these tokens would have cost at public API rates. Subscription plans meter against usage limits instead, so this is not an amount charged.`}
       >
         {costUsd === null ? (
-          <strong className="text-foreground/60">unpriced</strong>
+          <strong className="text-muted-foreground">unpriced</strong>
         ) : (
           <>
             ~
@@ -196,13 +196,13 @@ function Usage({ chain, limitShares, isReconstructed }: {
       {modelLabel && (
         <ChipBadgeBlock tone="neutral" size="sm">{modelLabel}</ChipBadgeBlock>
       )}
-      <span className="text-muted-foreground/60">
+      <span className="text-muted-foreground">
         · {chain.sessions.length} session{chain.sessions.length === 1 ? '' : 's'}
       </span>
       {/* The session's own name, for anyone's rows; the
           table itself shows it only on agent rows. */}
       {agentName && (
-        <span className="text-muted-foreground/60">
+        <span className="text-muted-foreground">
           · {chain.actor === 'agent' ? 'agent' : 'session'}{' '}
           <span className="text-foreground/70">{agentName}</span>
           {spawnedBy && <> · spawned by <span className="text-foreground/70">{spawnedBy}</span></>}
@@ -226,7 +226,7 @@ function Topic({ chain }: { chain: ActivityChain }) {
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-2">
-        <span className="text-caption text-muted-foreground/70">
+        <span className="text-caption text-muted-foreground">
           Topic
         </span>
         <AiActivitySourceChipBlock generator={generator} />
@@ -250,7 +250,7 @@ function Topic({ chain }: { chain: ActivityChain }) {
             deciding. Without the label the rule-based title just looks like a
             bad summary. */}
         {blocked && !loading && (
-          <span className="text-micro text-muted-foreground/70">
+          <span className="text-micro text-muted-foreground">
             {heavyWorkBlockedLabelBlock(blocked)}
           </span>
         )}
@@ -315,14 +315,14 @@ function Topic({ chain }: { chain: ActivityChain }) {
       )}
       {isAi && (
         <div
-          className="whitespace-pre-wrap pl-3 text-micro text-muted-foreground/70"
+          className="whitespace-pre-wrap pl-3 text-micro text-muted-foreground"
           style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}
         >
           opened with: {chain.topic}
         </div>
       )}
       {extras.length > 0 && (
-        <ul className="mt-1 space-y-0.5 pl-3 text-muted-foreground/80">
+        <ul className="mt-1 space-y-0.5 pl-3 text-muted-foreground">
           {extras.map((t, i) => (
             <li
               key={i}
