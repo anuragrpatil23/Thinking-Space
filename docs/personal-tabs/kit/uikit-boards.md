@@ -10,7 +10,7 @@ Everything on this page comes from UIKit: `import { BoardBlock } from '@/kit/UIK
 
 | Piece | Use it when | Not for |
 |---|---|---|
-| `BoardBlock` | Things that move through three to five stages. Drag with a mouse; a "Move to" menu everywhere. Props `columns` (`BoardColumnBlock[]`), `items`, `itemKey`, `columnOf`, `onMove`, `renderCard`, `onCardClick`, `onAdd`. | More than five stages, or when order within a stage matters. |
+| `BoardBlock` | Things that move through three to five stages. Columns narrow so that four or five fit; past that the board scrolls sideways. Drag with a mouse; a "Move to" menu everywhere. Props `columns` (`BoardColumnBlock[]`), `items`, `itemKey`, `columnOf`, `onMove`, `renderCard`, `onCardClick`, `onAdd`. | More than five stages, or when order within a stage matters. |
 
 ## A canvas, and what is selected on it
 
