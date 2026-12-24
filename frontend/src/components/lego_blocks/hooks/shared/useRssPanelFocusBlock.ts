@@ -15,13 +15,13 @@ export function useRssPanelFocusBlock({ focus, choices, list, folds, showRow }: 
   folds: ReturnType<typeof useRssPanelFoldsBlock>
   showRow: (row: RssVisibleRowBlock) => void
 }) {
-  const { dayMode, byTheme, dayInbox } = list, { foldedDays, foldedSources, toggleDayFolded, toggleSourceFolded } = folds
+  const { byTheme, dayInbox } = list, { foldedDays, foldedSources, toggleDayFolded, toggleSourceFolded } = folds
   const pendingFocusRef = useRef<{ itemId: string; nonce: number } | null>(null)
   useEffect(() => {
-    if (!focus || !dayMode) return
+    if (!focus) return
     pendingFocusRef.current = focus
     if (choices.groupBy !== 'themes') choices.setGroupBy('themes')
-  }, [focus?.nonce, dayMode]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [focus?.nonce]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const pending = pendingFocusRef.current
     if (!pending || !byTheme) return

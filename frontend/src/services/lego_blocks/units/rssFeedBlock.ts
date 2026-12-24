@@ -143,12 +143,6 @@ export interface RssFeedPreferencesBlock {
   tagColors: Record<string, string>
 }
 
-export interface RssFeedGroupTreeNodeBlock {
-  group: RssFeedGroupBlock | null
-  feeds: RssFeedConfigBlock[]
-  children: RssFeedGroupTreeNodeBlock[]
-}
-
 export interface RssFeedItemBlock {
   id: string
   feedId: string
@@ -263,51 +257,6 @@ function isValidGroup(item: unknown): item is RssFeedGroupBlock {
     typeof (item as RssFeedGroupBlock).id === 'string' &&
     typeof (item as RssFeedGroupBlock).name === 'string'
   )
-}
-
-export function buildFeedGroupTreeBlock(
-  groups: RssFeedGroupBlock[],
-  feeds: RssFeedConfigBlock[],
-): RssFeedGroupTreeNodeBlock[] {
-  const groupMap = new Map<string, RssFeedGroupBlock>(groups.map(g => [g.id, g]))
-
-  // Build child → parent mapping
-  const childGroupsByParent = new Map<string | null, RssFeedGroupBlock[]>()
-  for (const group of groups) {
-    const parentId = group.parentGroupId
-    const list = childGroupsByParent.get(parentId) ?? []
-    list.push(group)
-    childGroupsByParent.set(parentId, list)
-  }
-
-  // Build feeds by group
-  const feedsByGroup = new Map<string | null, RssFeedConfigBlock[]>()
-  for (const feed of feeds) {
-    const gid = feed.groupId && groupMap.has(feed.groupId) ? feed.groupId : null
-    const list = feedsByGroup.get(gid) ?? []
-    list.push(feed)
-    feedsByGroup.set(gid, list)
-  }
-
-  function buildNode(group: RssFeedGroupBlock | null): RssFeedGroupTreeNodeBlock {
-    const gid = group?.id ?? null
-    return {
-      group,
-      feeds: feedsByGroup.get(gid) ?? [],
-      children: (childGroupsByParent.get(gid) ?? []).map(child => buildNode(child)),
-    }
-  }
-
-  // Root level: ungrouped feeds + root-level groups
-  const rootFeeds = feedsByGroup.get(null) ?? []
-  const rootGroups = childGroupsByParent.get(null) ?? []
-  const rootChildren = rootGroups.map(g => buildNode(g))
-
-  // If there are root-level feeds, wrap them in a single root node
-  if (rootFeeds.length > 0 || rootChildren.length > 0) {
-    return [{ group: null, feeds: rootFeeds, children: rootChildren }]
-  }
-  return []
 }
 
 /** The feeds as the merged views see them: sources kept out are dropped, and a
