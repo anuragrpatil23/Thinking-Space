@@ -27,7 +27,10 @@ vi.mock('../electron/src/lego_blocks/claudeUsageCommandBlock', () => ({ resolveC
 vi.mock('node:child_process', async (real) => {
   const actual = await real<typeof import('node:child_process')>()
   const spawn = () => {
-    const child = Object.assign(new EventEmitter(), { stdin: new PassThrough(), stdout: new PassThrough(), killed: false, kill() { this.killed = true; setTimeout(() => this.emit('exit', null, 'SIGTERM'), 5) } })
+    const child = Object.assign(new EventEmitter(), {
+      stdin: new PassThrough(), stdout: new PassThrough(), killed: false,
+      kill() { child.killed = true; setTimeout(() => child.emit('exit', null, 'SIGTERM'), 5) },
+    })
     child.stdin.on('data', (line: Buffer) => {
       const { id, method } = JSON.parse(String(line)) as { id: number; method: string }
       child.stdout.write(`${JSON.stringify({ id, result: method === 'initialize' ? {} : { rateLimits: { planType: 'plus', primary: { usedPercent: 12 } } } })}\n`)
