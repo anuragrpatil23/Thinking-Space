@@ -30,7 +30,7 @@ export function useTableFiltersBlock<T>({ view, columns, readOf, hasRanges, open
     const ticks = filterColumns.find(column => column.key === key)?.filterValue
     const own = readOf.get(key)
     const read = ticks ?? (hasRanges && own?.kind === 'number' ? own.stored : undefined)
-    return read && all.some((row) => { const value = read(row); return value !== null && value !== undefined && value !== '' }) ? [key] : []
+    return read && all.some((row) => { const value = read(row); return value !== null && value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0) }) ? [key] : []
   })), [columns, filterColumns, readOf, hasRanges, all])
 
   const nameOf = (column: Column<T>) => column.filterBy ?? tableColumnNameBlock(column)

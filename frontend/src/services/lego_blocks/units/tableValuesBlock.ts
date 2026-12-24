@@ -17,7 +17,7 @@ export interface TableValueColumnBlock<T> {
   cell?: (row: T, place: never) => ReactNode
   value?: (row: T) => string | number | null | undefined
   sortValue?: ((row: T) => string | number | boolean | null | undefined) | false
-  filterValue?: (row: T) => string | null | undefined
+  filterValue?: (row: T) => string | readonly string[] | null | undefined
   filterLabel?: (value: string) => string
 }
 
@@ -67,7 +67,7 @@ export function tableColumnReadBlock<T>(column: TableValueColumnBlock<T>, rows: 
     // added up; at the right, where figures stand, it is the figure.
     if (sortValue && column.align === 'right' && areNumbers(sorts) && !areNumbers(own)) read = sortValue
     else if (own.length > 0) read = raw
-    else if (filterValue) read = filterValue
+    else if (filterValue) read = (row) => { const several = filterValue(row); return Array.isArray(several) ? several.join(', ') : several }
     else if (sortValue && sorts.length > 0 && !areNumbers(sorts)) read = sortValue
   }
   const values = read ? sampled(read) : []

@@ -16,7 +16,7 @@ export type TableFiltersBlock = Readonly<Record<string, readonly string[]>>
 
 export interface TableFilterColumnBlock<T> {
   key: string
-  filterValue: (row: T) => string | null | undefined
+  filterValue: (row: T) => string | readonly string[] | null | undefined
 }
 
 export interface TableFilterChoiceBlock {
@@ -28,9 +28,14 @@ export interface TableFilterChoiceBlock {
 /** The blank value, listed as (Blanks). */
 export const TABLE_FILTER_BLANK_BLOCK = ''
 
-const valueOf = <T,>(column: TableFilterColumnBlock<T>, row: T): string => {
+/** What one row is ticked under: its value, or each of several (a note about two beds); (Blanks) with none. */
+export function tableFilterValuesBlock<T>(column: TableFilterColumnBlock<T>, row: T): string[] {
   const value = column.filterValue(row)
-  return value === null || value === undefined ? TABLE_FILTER_BLANK_BLOCK : String(value).trim()
+  if (Array.isArray(value)) {
+    const each = [...new Set((value as readonly string[]).map(one => one.trim()).filter(Boolean))]
+    return each.length ? each : [TABLE_FILTER_BLANK_BLOCK]
+  }
+  return [value === null || value === undefined ? TABLE_FILTER_BLANK_BLOCK : String(value).trim()]
 }
 
 /** The rows every filter keeps; `except` leaves one column's filter out (for that column's own list). */
@@ -39,7 +44,7 @@ export function filterTableRowsBlock<T>(rows: readonly T[], columns: ReadonlyArr
     .filter(column => column.key !== except && filters[column.key])
     .map(column => ({ column, keep: new Set(filters[column.key]) }))
   if (!active.length) return rows as T[]
-  return rows.filter(row => active.every(({ column, keep }) => keep.has(valueOf(column, row))))
+  return rows.filter(row => active.every(({ column, keep }) => tableFilterValuesBlock(column, row).some(value => keep.has(value))))
 }
 
 /** A column of numbers is filtered by size: more than, less than, or between the two. */
@@ -71,8 +76,7 @@ export function tableFilterChoicesBlock<T>(rows: readonly T[], columns: Readonly
   if (!column) return []
   const counts = new Map<string, number>()
   for (const row of filterTableRowsBlock(rows, columns, filters, key)) {
-    const value = valueOf(column, row)
-    counts.set(value, (counts.get(value) ?? 0) + 1)
+    for (const value of tableFilterValuesBlock(column, row)) counts.set(value, (counts.get(value) ?? 0) + 1)
   }
   return [...counts]
     .map(([value, count]) => ({ value, count }))

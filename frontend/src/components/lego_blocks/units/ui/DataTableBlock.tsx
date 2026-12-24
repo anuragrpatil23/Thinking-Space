@@ -36,7 +36,7 @@ import { nextTableSortBlock, pinnedColumnLeftsBlock, type TableSortBlock } from 
 import { laidOutColumnsBlock, moveTableColumnBlock, TABLE_COLUMN_WIDTH_BLOCK, TABLE_SIZE_BLOCK } from '@/services/lego_blocks/units/tableLayoutBlock'
 import { tableLinesBlock, type TableLineBlock } from '@/services/lego_blocks/units/tableLinesBlock'
 import { revealTableCellBlock, tableBlockPlaceBlock } from '@/services/lego_blocks/units/tablePlaceBlock'
-import type { TableFiltersBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
+import { tableFilterValuesBlock, type TableFiltersBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import { isTableMoneyBlock, sumTableValuesBlock, tableColumnNameBlock, wordsOfNodeBlock, type TableStoredValueBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 import { followTableSelectionBlock, isInTableSelectionBlock, tableSelectionBoxBlock, type TableSelectionBoxBlock } from '@/services/lego_blocks/units/tableSelectionBlock'
 import { cn } from '@/lib/utils'
@@ -711,7 +711,7 @@ export function DataTableBlock<T>({
     const { row } = line.item
     const kind = readOf.get(column.key)?.kind ?? 'text'
     const filter = filterColumns.find(entry => entry.key === column.key)
-    const value = String(filter?.filterValue(row) ?? '').trim()
+    const values = filter ? tableFilterValuesBlock(filter, row) : []
     const own = rowActions?.(row) ?? []
     const canSort = sortable && column.sortValue !== false
     return [
@@ -731,7 +731,7 @@ export function DataTableBlock<T>({
       ...(chartSide.canChart ? [{ key: 'chart', label: 'Chart these cells', onClick: chartCells }] : []),
       ...(canSort || filter ? [{ key: 'line-2', kind: 'separator' as const }] : []),
       ...(canSort ? (['asc', 'desc'] as const).map(direction => ({ key: direction, label: `Sort: ${tableSortWordsBlock(kind, direction)}`, onClick: () => setSort({ key: column.key, direction }) })) : []),
-      ...(filter ? [{ key: 'filter', label: `Filter by ${value === '' ? '(Blanks)' : sayValue(column.key)(value)}`, onClick: () => setFilter(column.key, [value]) }] : []),
+      ...(filter ? [{ key: 'filter', label: `Filter by ${values.map(value => (value === '' ? '(Blanks)' : sayValue(column.key)(value))).join(', ')}`, onClick: () => setFilter(column.key, values) }] : []),
       ...(own.length ? [{ key: 'line-3', kind: 'separator' as const }, ...own] : []),
     ]
   }
