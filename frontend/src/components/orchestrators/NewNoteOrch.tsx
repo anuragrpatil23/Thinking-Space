@@ -100,9 +100,10 @@ function NoteTitleBar({
   const saveStatusKind: SaveStatusKindBlock = isTodoMode
     ? 'idle'
     : composer.saveState === 'dirty' ? 'pending' : composer.saveState
+  // On a phone it is silent while all is well, and speaks up when a save failed.
   const saveStateBadgeBlock = (
     <SaveStatusBlock
-      status={saveStatusKind}
+      status={phone && saveStatusKind !== 'failed' ? 'idle' : saveStatusKind}
       savedAt={composer.lastSavedAt}
       failureReason={composer.saveError}
       onSaveNow={onSaveNow}
