@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { sameDataBlock } from '@/services/lego_blocks/units/sameDataBlock'
 
 /** Where the last answer waits for the next time it is asked for. */
 export interface KeptAnswersBlock {
@@ -56,7 +57,8 @@ export function useKeptLoadBlock<T, E = null>({ cacheKey, first, load, kept }: {
     try {
       const loaded = await loadRef.current()
       if (run !== latestRun.current) return
-      setValue(() => loaded.value)
+      // The same object when nothing in it changed: a look that found nothing new draws nothing again.
+      setValue(now => (sameDataBlock(now, loaded.value) ? now : loaded.value))
       setAnsweredKey(cacheKey)
       setExtra(() => loaded.extra)
       setError(null)
