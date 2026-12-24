@@ -29,4 +29,6 @@ On `ChartBlock`, beyond `kind`, `data`, `xKey` and `series`:
 | go somewhere on a click | `onPick` |
 | draw it in a panel of your own | `bare`, with a `ChartLegendBlock`; `height="fill"` |
 
+Round steps for a scale you work out yourself: `chartStepBlock(span, count)`, the 1, 2, 5 or 10 that gives about `count` amounts; `gridPictureScaleBlock(values)`, the whole scale of the bars over a `NumberGridBlock` (`low`, `high`, `ticks`, and `at` in percent of the height).
+
 A colour is one value or a `ChartColorBlock` with one for each mode.
