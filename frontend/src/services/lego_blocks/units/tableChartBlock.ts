@@ -209,3 +209,8 @@ export function firstTableChartBlock<T>(rows: readonly T[], fields: Array<TableC
   const split = others.find(field => field !== x && !field.isDate && repeats(field, COLOURS))
   return { x: x ? [x.key] : [], y: [(measures.find(measure => measure.of) ?? measures[0]).key], split: split?.key ?? null, how: 'sum', kind: 'stack' }
 }
+
+/** A field's value as the chart names it. */
+export function tableChartNameBlock<T>(field: TableChartFieldBlock<T>, value: string): string {
+  return value === '' ? '(Blanks)' : field.say(value)
+}

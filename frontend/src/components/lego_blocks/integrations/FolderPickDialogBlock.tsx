@@ -32,7 +32,7 @@ export default function FolderPickDialogBlock({ title, description, startAt, sto
         </>
       )}
     >
-      <CascadingFolderPicker defaultPath={defaultPath} storageKey={storageKey} previewLabel="Folder" onChange={change => setPicked(change.destinationPath)} />
+      <CascadingFolderPicker defaultPath={defaultPath} storageKey={storageKey} previewLabel="Folder" onChange={setPicked} />
     </DialogBlock>
   )
 }

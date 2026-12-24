@@ -1,18 +1,17 @@
-import { formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 import type {
   ParsedTranscriptBlock,
   TranscriptFileTouchBlock,
   TranscriptItemBlock,
   TranscriptSummaryBlock,
   TranscriptToolBlock,
-  TranscriptUsageBlock,
 } from '@/services/lego_blocks/units/parseTranscriptEventsBlock'
-import { formatTokens, formatUsd } from '@/services/lego_blocks/units/aiPriceTableBlock'
-import { usageCostBlock } from '@/services/lego_blocks/units/transcriptUsageCostBlock'
+import { buildTranscriptRows, fmtGap, fmtTime, isInlineTool, plural, toolFoldLabel, transcriptItemText, type TranscriptToolEntry } from '@/services/lego_blocks/units/transcriptRowsBlock'
+import { useTranscriptJumpBlock } from '@/components/lego_blocks/hooks/shared/useTranscriptJumpBlock'
+import { Dot, UsageLabel } from '@/components/lego_blocks/units/TranscriptMarksBlock'
+import { TranscriptItemRowBlock } from '@/components/lego_blocks/units/TranscriptItemRowsBlock'
+import { TRANSCRIPT_HIT_RING_BLOCK as hitRing } from '@/components/lego_blocks/units/transcriptLookBlock'
 import { cn } from '@/lib/utils'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
@@ -35,132 +34,11 @@ import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/sh
  * `idPrefix`, because only the view knows which fold holds the target.
  */
 
-/** A pause long enough to read as "came back to it later". */
-const GAP_MS = 20 * 60_000
-
-export const TX_JUMP_EVENT = 'tx-jump'
-export interface TxJumpDetail { prefix: string; index: number }
-
 /** Opens a touched file in the app, when it is one the app can open. */
 export interface TranscriptFileOpenerBlock {
   /** Vault-relative path for an absolute one, or null when it can't be opened here. */
   resolve: (abs: string | undefined) => string | null
   open: (vaultRel: string) => void
-}
-
-type ToolEntry = { index: number; tool: TranscriptToolBlock }
-type Row =
-  | { kind: 'item'; index: number; item: Exclude<TranscriptItemBlock, { kind: 'tool' }> }
-  | { kind: 'fold'; start: number; tools: ToolEntry[] }
-  | { kind: 'tool'; entry: ToolEntry }
-  | { kind: 'gap'; ms: number; key: string }
-
-/** Calls that are the session's actual output — never folded. */
-function isInline(t: TranscriptToolBlock): boolean {
-  return t.verb === 'edit' || t.verb === 'create' || t.verb === 'agent'
-}
-
-function buildRows(items: TranscriptItemBlock[]): Row[] {
-  const rows: Row[] = []
-  let lastTs: number | null = null
-  items.forEach((item, index) => {
-    if (item.ts !== null && lastTs !== null && item.ts - lastTs > GAP_MS) {
-      rows.push({ kind: 'gap', ms: item.ts - lastTs, key: `gap-${index}` })
-    }
-    if (item.ts !== null) lastTs = item.ts
-    if (item.kind === 'tool') {
-      const entry = { index, tool: item.tool }
-      if (isInline(item.tool)) {
-        rows.push({ kind: 'tool', entry })
-        return
-      }
-      const prev = rows[rows.length - 1]
-      if (prev?.kind === 'fold') prev.tools.push(entry)
-      else rows.push({ kind: 'fold', start: index, tools: [entry] })
-      return
-    }
-    rows.push({ kind: 'item', index, item })
-  })
-  return rows
-}
-
-function fmtGap(ms: number): string {
-  const m = Math.round(ms / 60_000)
-  if (m < 60) return `${m}m later`
-  const h = Math.floor(m / 60)
-  const r = m % 60
-  return r ? `${h}h ${r}m later` : `${h}h later`
-}
-
-/** "9:57 AM" — the reader already knows the day from the session header. */
-function fmtTime(ts: number | null): string {
-  return ts === null ? '' : formatTabTimeBlock(ts)
-}
-
-function plural(n: number, one: string, many = `${one}s`): string {
-  return `${n} ${n === 1 ? one : many}`
-}
-
-function UsageLabel({ usage, className }: { usage: TranscriptUsageBlock | undefined; className?: string }) {
-  const { usd, tokens, partial } = usageCostBlock(usage)
-  if (!tokens) return null
-  return (
-    <span
-      className={cn('shrink-0 tabular-nums text-muted-foreground/60', className)}
-      title={`${tokens.toLocaleString()} tokens${partial ? ' · some models unpriced' : ''} · list-price equivalent`}
-    >
-      {usd !== null ? `${formatUsd(usd)}${partial ? '+' : ''}` : `${formatTokens(tokens)} tok`}
-    </span>
-  )
-}
-
-/** "Read 6 files, ran 3 commands" — Claude Code's folded line. */
-function foldLabel(tools: TranscriptToolBlock[]): string {
-  const files = new Set(tools.filter(t => t.verb === 'read').map(t => t.file ?? t.target)).size
-  const count = (verb: TranscriptToolBlock['verb']) => tools.filter(t => t.verb === verb).length
-  const parts: string[] = []
-  if (files) parts.push(`read ${plural(files, 'file')}`)
-  if (count('run')) parts.push(`ran ${plural(count('run'), 'command')}`)
-  if (count('search')) parts.push(`searched ${plural(count('search'), 'pattern')}`)
-  if (count('web')) parts.push(plural(count('web'), 'web lookup'))
-  if (count('other')) parts.push(`used ${plural(count('other'), 'tool')}`)
-  const s = parts.join(', ')
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
-
-function itemText(item: TranscriptItemBlock): string {
-  switch (item.kind) {
-    case 'user':
-      return item.segments.map(s => (s.kind === 'text' ? s.text : s.paste.body)).join('\n')
-    case 'assistant':
-      return item.text
-    case 'tool':
-      return `${item.tool.name} ${item.tool.target} ${item.tool.result ?? ''}`
-    case 'command':
-      return `${item.name} ${item.args}`
-    case 'peer':
-      return `${item.from} ${item.text}`
-    default:
-      return ''
-  }
-}
-
-function Dot({ tone = 'text' }: { tone?: 'text' | 'ok' | 'error' | 'muted' | 'agent' }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'w-4 shrink-0 select-none',
-        tone === 'text' && 'text-foreground/80',
-        tone === 'ok' && 'text-success/80',
-        tone === 'error' && 'text-destructive/80',
-        tone === 'muted' && 'text-muted-foreground/50',
-        tone === 'agent' && 'text-tone-violet-vivid/80',
-      )}
-    >
-      ⏺
-    </span>
-  )
 }
 
 function DiffCount({ added, removed }: { added?: number; removed?: number }) {
@@ -198,8 +76,6 @@ function DiffBlock({ lines, more }: { lines: string[]; more?: number }) {
     </div>
   )
 }
-
-const hitRing = 'ring-1 ring-warning-vivid/50 bg-warning-vivid/[0.07]'
 
 /** One stable colour per sender, so a thread between several agents reads as
  *  several voices. Hashed from the name: the same agent is the same colour in
@@ -399,7 +275,7 @@ function ToolRow({ tool, id, flash, hit, query, opener, loadSubagent }: ToolRowP
     { state: 'closed' } | { state: 'loading' } | { state: 'open'; parsed: ParsedTranscriptBlock } | { state: 'error'; message: string }
   >({ state: 'closed' })
   const multiline = tool.verb === 'run' && tool.target.includes('\n')
-  const inline = isInline(tool)
+  const inline = isInlineTool(tool)
   const rel = opener?.resolve(tool.abs) ?? null
   const canDrill = tool.verb === 'agent' && !!tool.agentId && !!loadSubagent
 
@@ -492,28 +368,6 @@ function ToolRow({ tool, id, flash, hit, query, opener, loadSubagent }: ToolRowP
         </div>
       )}
     </div>
-  )
-}
-
-function PasteChip({ n, lines, body, forceOpen }: { n: number; lines: number; body: string; forceOpen: boolean }) {
-  const [open, setOpen] = useState(false)
-  const shown = open || forceOpen
-  return (
-    <span className="block">
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        className="text-muted-foreground/80 underline-offset-2 hover:text-foreground hover:underline"
-        title={shown ? 'Hide pasted text' : 'Show pasted text'}
-      >
-        [Pasted text #{n} +{lines} line{lines === 1 ? '' : 's'}]
-      </button>
-      {shown && (
-        <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap rounded border border-border/40 bg-background/70 px-2 py-1.5 text-caption text-foreground/75">
-          {body}
-        </pre>
-      )}
-    </span>
   )
 }
 
@@ -647,6 +501,51 @@ function FilesSummary({
   )
 }
 
+/** Reads, commands and searches in a row as one line, until it is opened or holds what the search found. */
+function ToolFold({ tools, id, open, hit, onOpen, toolRow }: {
+  tools: TranscriptToolEntry[]
+  id: string
+  open: boolean
+  hit: boolean
+  onOpen: (open: boolean) => void
+  toolRow: (entry: TranscriptToolEntry) => ReactNode
+}) {
+  const foldError = tools.some(t => t.tool.isError)
+  if (open || hit) {
+    return (
+      <div className="space-y-1">
+        {!hit && (
+          <button
+            type="button"
+            onClick={() => onOpen(false)}
+            className="text-caption text-muted-foreground/60 hover:text-foreground"
+          >
+            ▾ collapse
+          </button>
+        )}
+        {tools.map(toolRow)}
+      </div>
+    )
+  }
+  const errors = tools.filter(t => t.tool.isError).length
+  return (
+    <button
+      id={id}
+      data-tx-error={foldError ? '' : undefined}
+      type="button"
+      onClick={() => onOpen(true)}
+      className="group flex w-full min-w-0 text-left"
+    >
+      <Dot tone={errors ? 'error' : 'muted'} />
+      <span className="min-w-0 flex-1 text-muted-foreground/80 group-hover:text-foreground">
+        {toolFoldLabel(tools.map(t => t.tool))}
+        {errors ? <span className="text-destructive/70"> · {plural(errors, 'error')}</span> : null}
+        <span className="text-muted-foreground/40"> (expand)</span>
+      </span>
+    </button>
+  )
+}
+
 interface TranscriptViewBlockProps {
   items: TranscriptItemBlock[]
   summary: TranscriptSummaryBlock
@@ -668,57 +567,15 @@ export default function TranscriptViewBlock({
   items, summary, idPrefix, query = '', opener, loadSubagent, nested = false, agentSession = false,
 }: TranscriptViewBlockProps) {
   const [openPeer, setOpenPeer] = useState<number | null>(null)
-  const rows = useMemo(() => buildRows(items), [items])
-  const [open, setOpen] = useState<Set<number>>(() => new Set())
-  const [flash, setFlash] = useState<number | null>(null)
-  const [errorCursor, setErrorCursor] = useState(0)
-  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => () => { if (flashTimer.current) clearTimeout(flashTimer.current) }, [])
+  const rows = useMemo(() => buildTranscriptRows(items), [items])
+  const { open, setFoldOpen, flash, errorCursor, itemId, jump, nextError } = useTranscriptJumpBlock(items, rows, idPrefix)
 
   const hits = useMemo(() => {
     const set = new Set<number>()
     if (!query) return set
-    items.forEach((item, i) => { if (itemText(item).toLowerCase().includes(query)) set.add(i) })
+    items.forEach((item, i) => { if (transcriptItemText(item).toLowerCase().includes(query)) set.add(i) })
     return set
   }, [items, query])
-
-  const errorItems = useMemo(
-    () => items.flatMap((it, i) => (it.kind === 'tool' && it.tool.isError ? [i] : [])),
-    [items],
-  )
-
-  const itemId = useCallback((i: number) => `${idPrefix}-${i}`, [idPrefix])
-
-  const jump = useCallback((itemIndex: number) => {
-    const fold = rows.find(
-      r => r.kind === 'fold' && r.tools.some(t => t.index === itemIndex),
-    ) as Extract<Row, { kind: 'fold' }> | undefined
-    if (fold) setOpen(prev => new Set(prev).add(fold.start))
-    setFlash(itemIndex)
-    if (flashTimer.current) clearTimeout(flashTimer.current)
-    flashTimer.current = setTimeout(() => setFlash(null), 1600)
-    // After the fold has expanded and laid out.
-    requestAnimationFrame(() => {
-      document.getElementById(itemId(itemIndex))?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-    })
-  }, [rows, itemId])
-
-  useEffect(() => {
-    const onJump = (e: Event) => {
-      const d = (e as CustomEvent<TxJumpDetail>).detail
-      if (d?.prefix === idPrefix) jump(d.index)
-    }
-    window.addEventListener(TX_JUMP_EVENT, onJump)
-    return () => window.removeEventListener(TX_JUMP_EVENT, onJump)
-  }, [idPrefix, jump])
-
-  const nextError = useCallback(() => {
-    if (!errorItems.length) return
-    const next = errorCursor % errorItems.length
-    setErrorCursor(next + 1)
-    jump(errorItems[next])
-  }, [errorItems, errorCursor, jump])
 
   return (
     <div className="font-mono text-body leading-[1.7] text-foreground/85">
@@ -742,7 +599,7 @@ export default function TranscriptViewBlock({
               </div>
             )
           }
-          const toolRow = ({ index, tool }: ToolEntry) => (
+          const toolRow = ({ index, tool }: TranscriptToolEntry) => (
             <ToolRow
               key={tool.id + index}
               tool={tool}
@@ -756,41 +613,16 @@ export default function TranscriptViewBlock({
           )
           if (row.kind === 'tool') return toolRow(row.entry)
           if (row.kind === 'fold') {
-            const foldHit = row.tools.some(t => hits.has(t.index))
-            const foldError = row.tools.some(t => t.tool.isError)
-            if (open.has(row.start) || foldHit) {
-              return (
-                <div key={`f-${row.start}`} className="space-y-1">
-                  {!foldHit && (
-                    <button
-                      type="button"
-                      onClick={() => setOpen(prev => { const n = new Set(prev); n.delete(row.start); return n })}
-                      className="text-caption text-muted-foreground/60 hover:text-foreground"
-                    >
-                      ▾ collapse
-                    </button>
-                  )}
-                  {row.tools.map(toolRow)}
-                </div>
-              )
-            }
-            const errors = row.tools.filter(t => t.tool.isError).length
             return (
-              <button
+              <ToolFold
                 key={`f-${row.start}`}
+                tools={row.tools}
                 id={itemId(row.start)}
-                data-tx-error={foldError ? '' : undefined}
-                type="button"
-                onClick={() => setOpen(prev => new Set(prev).add(row.start))}
-                className="group flex w-full min-w-0 text-left"
-              >
-                <Dot tone={errors ? 'error' : 'muted'} />
-                <span className="min-w-0 flex-1 text-muted-foreground/80 group-hover:text-foreground">
-                  {foldLabel(row.tools.map(t => t.tool))}
-                  {errors ? <span className="text-destructive/70"> · {plural(errors, 'error')}</span> : null}
-                  <span className="text-muted-foreground/40"> (expand)</span>
-                </span>
-              </button>
+                open={open.has(row.start)}
+                hit={row.tools.some(t => hits.has(t.index))}
+                onOpen={shown => setFoldOpen(row.start, shown)}
+                toolRow={toolRow}
+              />
             )
           }
 
@@ -810,90 +642,7 @@ export default function TranscriptViewBlock({
               />
             )
           }
-          if (item.kind === 'user') {
-            return (
-              <div
-                key={index}
-                id={itemId(index)}
-                data-tx-prompt={nested ? undefined : ''}
-                data-tx-hit={hit ? '' : undefined}
-                className={cn(
-                  '-mx-2 flex min-w-0 scroll-mt-4 gap-2 rounded bg-muted/50 px-2 py-1.5 text-foreground/90',
-                  hit && hitRing,
-                )}
-              >
-                <span className="w-2 shrink-0 select-none text-muted-foreground/70">&gt;</span>
-                <div className="min-w-0 flex-1 space-y-1" style={{ overflowWrap: 'anywhere' }}>
-                  {item.segments.map((seg, i) =>
-                    seg.kind === 'text'
-                      ? <div key={i} className="whitespace-pre-wrap">{seg.text}</div>
-                      : (
-                        <PasteChip
-                          key={i}
-                          {...seg.paste}
-                          forceOpen={!!query && seg.paste.body.toLowerCase().includes(query)}
-                        />
-                      ),
-                  )}
-                </div>
-                <span className="flex shrink-0 items-baseline gap-2 text-caption">
-                  {!nested && <UsageLabel usage={item.usage} />}
-                  {item.ts !== null && (
-                    <span className="tabular-nums text-muted-foreground/60" title={new Date(item.ts).toLocaleString()}>
-                      {fmtTime(item.ts)}
-                    </span>
-                  )}
-                </span>
-              </div>
-            )
-          }
-          if (item.kind === 'assistant') {
-            return (
-              <div
-                key={index}
-                id={itemId(index)}
-                data-tx-hit={hit ? '' : undefined}
-                className={cn('group/reply relative -mx-1 flex min-w-0 rounded px-1', hit && hitRing)}
-              >
-                {item.ts !== null && (
-                  // Replies stream for minutes; the time is there when you look for it.
-                  <span
-                    className="pointer-events-none absolute right-1 top-0 text-caption tabular-nums text-muted-foreground/50 opacity-0 transition-opacity group-hover/reply:opacity-100"
-                  >
-                    {fmtTime(item.ts)}
-                  </span>
-                )}
-                <Dot />
-                <article
-                  className={cn(
-                    'prose prose-sm dark:prose-invert min-w-0 max-w-none flex-1 font-mono text-body leading-[1.7]',
-                    'text-foreground/85 prose-p:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-0.5 prose-pre:my-2',
-                    // Bold in monospace reads heavy — medium weight, a shade brighter instead.
-                    'prose-strong:font-medium prose-strong:text-foreground',
-                    'prose-headings:mb-1 prose-headings:mt-4 prose-headings:text-body prose-headings:font-medium',
-                    'prose-code:font-normal prose-code:before:content-none prose-code:after:content-none',
-                  )}
-                  style={{ overflowWrap: 'anywhere' }}
-                >
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{item.text}</ReactMarkdown>
-                </article>
-              </div>
-            )
-          }
-          if (item.kind === 'command') {
-            return (
-              <div key={index} id={itemId(index)} className="flex text-muted-foreground/80">
-                <span className="w-4 shrink-0 select-none">&gt;</span>
-                <span>{item.name}{item.args ? ` ${item.args}` : ''}</span>
-              </div>
-            )
-          }
-          return (
-            <div key={index} id={itemId(index)} className="text-muted-foreground/70">
-              <span className="select-none text-warning/80">✻ </span>
-              Conversation compacted
-            </div>
-          )
+          return <TranscriptItemRowBlock key={index} item={item} id={itemId(index)} hit={hit} query={query} nested={nested} />
         })}
       </div>
     </div>

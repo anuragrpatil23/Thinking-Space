@@ -1,0 +1,114 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { fireScheduleNowOrch } from '@/services/orchestrators/schedulesOrch'
+import {
+  deleteScheduleBlock,
+  getLaunchctlStatusBlock,
+  saveScheduleBlock,
+  type ScheduleRunChunkBlock,
+  type ScheduleSpecBlock,
+  type ScheduleStatusBlock,
+} from '@/services/lego_blocks/integrations/schedulesBlock'
+import { useScheduleTranscriptsBlock } from '@/components/lego_blocks/hooks/shared/useScheduleTranscriptsBlock'
+import { useTelegramConversationBlock } from '@/components/lego_blocks/hooks/shared/useTelegramConversationBlock'
+
+interface RunFeedback {
+  state: 'idle' | 'running' | 'error' | 'success'
+  message?: string
+}
+
+const MAX_LIVE_LINES = 2000
+
+/** One schedule: turned on and off, fired now, deleted; what the run says as it goes, and the runs before it. */
+export function useScheduleRunBlock(spec: ScheduleSpecBlock, onChanged?: () => void) {
+  const navigate = useNavigate()
+  const [enabled, setEnabled] = useState(spec.enabled)
+  const [status, setStatus] = useState<ScheduleStatusBlock>({ loaded: false, pid: null, lastExitCode: null })
+  const [feedback, setFeedback] = useState<RunFeedback>({ state: 'idle' })
+  const [liveLog, setLiveLog] = useState<ScheduleRunChunkBlock[]>([])
+
+  const isTelegramConvSpec =
+    spec.execution.kind === 'claude-code' && spec.execution.telegramConversation === true
+
+  const history = useScheduleTranscriptsBlock(spec.key)
+  const { refreshTranscripts } = history
+  const { convStatus, refreshConversation } = useTelegramConversationBlock(spec.key, isTelegramConvSpec, refreshTranscripts)
+
+  useEffect(() => { setEnabled(spec.enabled) }, [spec.enabled])
+
+  useEffect(() => {
+    let cancelled = false
+    getLaunchctlStatusBlock(spec.label).then((s) => { if (!cancelled) setStatus(s) }).catch(() => undefined)
+    return () => { cancelled = true }
+  }, [spec.label])
+
+  useEffect(() => {
+    setLiveLog([])
+    setFeedback({ state: 'idle' })
+  }, [spec.key])
+
+  const handleChunk = useCallback((chunk: ScheduleRunChunkBlock) => {
+    setLiveLog((prev) => {
+      const next = [...prev, chunk]
+      return next.length > MAX_LIVE_LINES ? next.slice(-MAX_LIVE_LINES) : next
+    })
+  }, [])
+
+  const handleFire = useCallback(async () => {
+    setLiveLog([])
+    setFeedback({ state: 'running' })
+    try {
+      const result = await fireScheduleNowOrch(spec, { onChunk: handleChunk })
+      const ok = result.exitCode === 0
+      const successMessage = isTelegramConvSpec
+        ? `First turn sent in ${result.durationMs}ms · awaiting Telegram reply`
+        : `Exit 0 · ${result.durationMs}ms`
+      setFeedback({
+        state: ok ? 'success' : 'error',
+        message: ok ? successMessage : `Exit ${result.exitCode ?? 'null'} · see transcript`,
+      })
+      refreshTranscripts()
+      // Kick conv status to refresh immediately so the pill flips to
+      // "Awaiting reply" without waiting for the next poll tick.
+      if (isTelegramConvSpec && ok) {
+        refreshConversation()
+      }
+    } catch (err) {
+      setFeedback({ state: 'error', message: err instanceof Error ? err.message : 'Fire failed' })
+    } finally {
+      onChanged?.()
+    }
+  }, [spec, isTelegramConvSpec, handleChunk, refreshTranscripts, refreshConversation, onChanged])
+
+  const handleToggle = useCallback(async (next: boolean) => {
+    setEnabled(next)
+    setFeedback({ state: 'running' })
+    try {
+      await saveScheduleBlock({ ...spec, enabled: next, updatedAt: new Date().toISOString() })
+      const refreshed = await getLaunchctlStatusBlock(spec.label).catch(() => null)
+      if (refreshed) setStatus(refreshed)
+      setFeedback({ state: 'idle' })
+    } catch (err) {
+      setEnabled(!next)
+      setFeedback({ state: 'error', message: err instanceof Error ? err.message : 'Toggle failed' })
+    } finally {
+      onChanged?.()
+    }
+  }, [spec, onChanged])
+
+  const handleDelete = useCallback(async () => {
+    if (!confirm(`Delete schedule "${spec.title}"? This removes the launchd plist.`)) return
+    setFeedback({ state: 'running' })
+    try {
+      await deleteScheduleBlock(spec.key)
+      navigate('/ai/schedules')
+      onChanged?.()
+    } catch (err) {
+      setFeedback({ state: 'error', message: err instanceof Error ? err.message : 'Delete failed' })
+    }
+  }, [spec.key, spec.title, navigate, onChanged])
+
+  return { enabled, status, isTelegramConvSpec, convStatus, feedback, liveLog, history, handleFire, handleToggle, handleDelete }
+}
+
+export type ScheduleRunBlock = ReturnType<typeof useScheduleRunBlock>

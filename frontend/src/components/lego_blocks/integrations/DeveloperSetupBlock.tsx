@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useDeveloperSetupBlock, type DeveloperSetupBlock } from '@/components/lego_blocks/hooks/shared/useDeveloperSetupBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
@@ -9,22 +10,6 @@ import { BannerBlock, LoadingStateBlock, StateLineBlock } from '@/components/leg
 import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
 import { cn } from '@/lib/utils'
 import { Check } from 'lucide-react'
-
-interface SourceConfig {
-  mode: 'live-source' | 'locked'
-  sourcePath: string | null
-  vitePort: number
-  viteRunning: boolean
-}
-
-interface EnvStatus {
-  nodeVersion: string | null
-  nodeMeetsMinimum: boolean
-  npmVersion: string | null
-  depsInstalled: boolean
-  isGitRepo: boolean
-  gitBranch: string | null
-}
 
 function StepRow({
   number,
@@ -62,57 +47,155 @@ function StepRow({
   )
 }
 
-export default function DeveloperSetupBlock() {
-  const [config, setConfig] = useState<SourceConfig | null>(null)
-  const [envStatus, setEnvStatus] = useState<EnvStatus | null>(null)
-  const [saving, setSaving] = useState(false)
-  const [restartNeeded, setRestartNeeded] = useState(false)
-  const [pathError, setPathError] = useState<string | null>(null)
+/** Step 2: the switch, and whether a restart is still to come. */
+function EditModeStep({ setup, editModeOn, liveChangesWorking }: { setup: DeveloperSetupBlock; editModeOn: boolean; liveChangesWorking: boolean }) {
+  const { saving, restartNeeded, toggleEditMode } = setup
+  return (
+    <div className="space-y-3">
+      <label className={cn(panelClassBlock(), 'flex items-center justify-between gap-4 px-3 py-2.5')}>
+        <div className="space-y-0.5">
+          <div className="text-reading leading-5 font-medium">Edit Mode</div>
+          <div className="text-label leading-4 text-muted-foreground">
+            The app loads from your source files instead of the built-in copy.
+            Turn this on, then restart the app once.
+          </div>
+        </div>
+        <Switch
+          checked={editModeOn}
+          onCheckedChange={(checked) => void toggleEditMode(checked)}
+          disabled={saving}
+          aria-label="Edit mode"
+        />
+      </label>
+
+      {editModeOn && liveChangesWorking ? (
+        <BannerBlock tone="good" title="No restart needed">Edit Mode is on. Screen changes should show up live.</BannerBlock>
+      ) : editModeOn ? (
+        <BannerBlock tone="warn" title="Restart needed">Edit Mode is on, but this window is still using the old app. Close and open the app again before testing your change.</BannerBlock>
+      ) : restartNeeded ? (
+        <BannerBlock tone="warn" title="Restart needed">Close and open the app again to finish applying this change.</BannerBlock>
+      ) : null}
+    </div>
+  )
+}
+
+/** Step 3: ask for a change. */
+function UseItStep({ fullyReady }: { fullyReady: boolean }) {
+  return (
+    <div className="flex gap-4">
+      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-label leading-4 font-semibold text-muted-foreground mt-0.5">
+        3
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className={['text-reading font-medium leading-6', !fullyReady ? 'text-muted-foreground' : 'text-foreground'].join(' ')}>
+          Open your terminal and ask Claude to make changes
+        </p>
+        {fullyReady && (
+          <WorkspacePanelBlock className="mt-2 space-y-2.5 px-3 py-3">
+            <StateLineBlock inline kind="done">Ready, Edit Mode is on.</StateLineBlock>
+            <p className="text-label leading-4 text-muted-foreground">
+                  In your own terminal, from the source folder shown below, run:
+                </p>
+                <code className="block rounded-control bg-muted/60 px-2 py-1.5 font-mono text-label text-foreground">
+                  claude
+                </code>
+                <p className="text-label leading-4 text-muted-foreground">
+                  Tell Claude what you want to change. If the change is on an app screen, you should
+                  usually see it live in this window.
+                </p>
+            <WorkspacePanelBlock quiet className="space-y-1.5 px-3 py-2 text-label text-muted-foreground">
+              <p className="font-medium text-foreground">If you do not see your change</p>
+              <p>1. Make sure you restarted the app after turning on Edit Mode.</p>
+              <p>2. Make sure Claude edited the same folder shown in <strong>Source files location</strong> below.</p>
+              <p>3. Changes to the app screens usually show up live. Some deeper desktop changes still need a restart.</p>
+            </WorkspacePanelBlock>
+            <p className="text-label leading-4 text-muted-foreground">
+              Once you&apos;re happy, use <strong className="text-foreground">Build a permanent version</strong> below
+              to bake your changes into a production app.
+            </p>
+          </WorkspacePanelBlock>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function SourceFilesSection({ setup }: { setup: DeveloperSetupBlock }) {
+  const { config, envStatus, saving, pathError, handlePickPath } = setup
+  return (
+    <details className={cn(panelClassBlock(), 'overflow-hidden')}>
+      <summary className="select-none px-3.5 py-3 text-body font-medium text-foreground hover:bg-muted/40">
+        Source files location
+      </summary>
+      <div className="space-y-2 border-t border-border/60 px-3.5 py-3">
+        <p className="text-label leading-4 text-muted-foreground">
+          Point this at your own copy of the Thinking Space code (a GitHub fork you or your AI
+          assistant cloned). Your changes stay version-controlled and survive app updates.
+        </p>
+        <p className="text-label leading-4 text-muted-foreground">
+          Claude must edit this exact folder for live changes to appear.
+        </p>
+        <div className="flex gap-2">
+          <div className="flex h-8 min-w-0 flex-1 items-center truncate rounded-control bg-muted/60 px-3 font-mono text-label text-foreground">
+            {config?.sourcePath ?? (
+              <span className="text-muted-foreground">Not set</span>
+            )}
+          </div>
+          <Button variant="outline" onClick={() => void handlePickPath()} disabled={saving}>
+            Change
+          </Button>
+        </div>
+        {config?.sourcePath && envStatus && (
+          <div className="flex items-center gap-2 text-label leading-4">
+            {envStatus.isGitRepo ? (
+              <>
+                <span className="text-success">git repo</span>
+                {envStatus.gitBranch && (
+                  <ChipBadgeBlock tone="neutral">{envStatus.gitBranch}</ChipBadgeBlock>
+                )}
+              </>
+            ) : (
+              <span className="text-muted-foreground">no git repo found at this path</span>
+            )}
+          </div>
+        )}
+        {pathError && <p className="text-label leading-4 text-destructive">{pathError}</p>}
+      </div>
+    </details>
+  )
+}
+
+function RebuildSection() {
   const [rebuildOpen, setRebuildOpen] = useState(false)
+  return (
+    <details
+      className={cn(panelClassBlock(), 'overflow-hidden')}
+      open={rebuildOpen}
+      onToggle={(e) => setRebuildOpen((e.currentTarget as HTMLDetailsElement).open)}
+    >
+      <summary className="select-none px-3.5 py-3 text-body font-medium text-foreground hover:bg-muted/40">
+        Build a permanent version
+      </summary>
+      <div className="space-y-3 border-t border-border/60 px-3.5 py-3">
+        <p className="text-label leading-4 text-muted-foreground">
+          Compiles your source files into a full production app — the same as a clean install,
+          with your changes baked in. Takes about 2 minutes. When done, click{' '}
+          <strong className="text-foreground">Apply & Relaunch</strong> and the new version
+          replaces this one automatically.
+        </p>
+        <p className="text-label leading-4 text-muted-foreground">
+          After this, Edit Mode is no longer needed. Turn it off and the app runs entirely from
+          the built bundle.
+        </p>
+        <AppRebuildBlock />
+      </div>
+    </details>
+  )
+}
 
-  // Load config once
-  useEffect(() => {
-    if (!isElectron()) return
-    void window.electronAPI!.sourceConfigGet!().then((c) => setConfig(c as SourceConfig))
-  }, [])
-
-  // Load env status (called after install too)
-  const refreshEnv = useCallback(async () => {
-    if (!isElectron()) return
-    const result = await window.electronAPI!.sourceEnvCheck!()
-    setEnvStatus(result)
-  }, [])
-
-  useEffect(() => { void refreshEnv() }, [refreshEnv])
-
-  const toggleEditMode = async (on: boolean) => {
-    if (!config) return
-    setSaving(true)
-    try {
-      await window.electronAPI!.sourceConfigSet!({ mode: on ? 'live-source' : 'locked' })
-      setConfig(prev => prev ? { ...prev, mode: on ? 'live-source' : 'locked' } : prev)
-      setRestartNeeded(true)
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const handlePickPath = async () => {
-    const picked = await window.electronAPI!.sourceSelectFolder!()
-    if (!picked) return
-    setPathError(null)
-    setSaving(true)
-    try {
-      await window.electronAPI!.sourceConfigSet!({ sourcePath: picked })
-      setConfig(prev => prev ? { ...prev, sourcePath: picked } : prev)
-      setRestartNeeded(true)
-      void refreshEnv()
-    } catch (e) {
-      setPathError(e instanceof Error ? e.message : 'Failed to save path')
-    } finally {
-      setSaving(false)
-    }
-  }
+export default function DeveloperSetupBlock() {
+  const setup = useDeveloperSetupBlock()
+  const { config, envStatus, setEnvStatus } = setup
 
   if (!isElectron()) {
     return (
@@ -155,135 +238,15 @@ export default function DeveloperSetupBlock() {
 
         {/* Step 2: Edit Mode */}
         <StepRow number={2} done={editModeOn} label="Turn on edit mode">
-          <div className="space-y-3">
-            <label className={cn(panelClassBlock(), 'flex items-center justify-between gap-4 px-3 py-2.5')}>
-              <div className="space-y-0.5">
-                <div className="text-reading leading-5 font-medium">Edit Mode</div>
-                <div className="text-label leading-4 text-muted-foreground">
-                  The app loads from your source files instead of the built-in copy.
-                  Turn this on, then restart the app once.
-                </div>
-              </div>
-              <Switch
-                checked={editModeOn}
-                onCheckedChange={(checked) => void toggleEditMode(checked)}
-                disabled={saving}
-                aria-label="Edit mode"
-              />
-            </label>
-
-            {editModeOn && liveChangesWorking ? (
-              <BannerBlock tone="good" title="No restart needed">Edit Mode is on. Screen changes should show up live.</BannerBlock>
-            ) : editModeOn ? (
-              <BannerBlock tone="warn" title="Restart needed">Edit Mode is on, but this window is still using the old app. Close and open the app again before testing your change.</BannerBlock>
-            ) : restartNeeded ? (
-              <BannerBlock tone="warn" title="Restart needed">Close and open the app again to finish applying this change.</BannerBlock>
-            ) : null}
-          </div>
+          <EditModeStep setup={setup} editModeOn={editModeOn} liveChangesWorking={liveChangesWorking} />
         </StepRow>
 
-        {/* Step 3: Use it */}
-        <div className="flex gap-4">
-          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-label leading-4 font-semibold text-muted-foreground mt-0.5">
-            3
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className={['text-reading font-medium leading-6', !fullyReady ? 'text-muted-foreground' : 'text-foreground'].join(' ')}>
-              Open your terminal and ask Claude to make changes
-            </p>
-            {fullyReady && (
-              <WorkspacePanelBlock className="mt-2 space-y-2.5 px-3 py-3">
-                <StateLineBlock inline kind="done">Ready, Edit Mode is on.</StateLineBlock>
-                <p className="text-label leading-4 text-muted-foreground">
-                      In your own terminal, from the source folder shown below, run:
-                    </p>
-                    <code className="block rounded-control bg-muted/60 px-2 py-1.5 font-mono text-label text-foreground">
-                      claude
-                    </code>
-                    <p className="text-label leading-4 text-muted-foreground">
-                      Tell Claude what you want to change. If the change is on an app screen, you should
-                      usually see it live in this window.
-                    </p>
-                <WorkspacePanelBlock quiet className="space-y-1.5 px-3 py-2 text-label text-muted-foreground">
-                  <p className="font-medium text-foreground">If you do not see your change</p>
-                  <p>1. Make sure you restarted the app after turning on Edit Mode.</p>
-                  <p>2. Make sure Claude edited the same folder shown in <strong>Source files location</strong> below.</p>
-                  <p>3. Changes to the app screens usually show up live. Some deeper desktop changes still need a restart.</p>
-                </WorkspacePanelBlock>
-                <p className="text-label leading-4 text-muted-foreground">
-                  Once you&apos;re happy, use <strong className="text-foreground">Build a permanent version</strong> below
-                  to bake your changes into a production app.
-                </p>
-              </WorkspacePanelBlock>
-            )}
-          </div>
-        </div>
+        <UseItStep fullyReady={fullyReady} />
       </div>
 
-      {/* Source path (advanced) */}
-      <details className={cn(panelClassBlock(), 'overflow-hidden')}>
-        <summary className="select-none px-3.5 py-3 text-body font-medium text-foreground hover:bg-muted/40">
-          Source files location
-        </summary>
-        <div className="space-y-2 border-t border-border/60 px-3.5 py-3">
-          <p className="text-label leading-4 text-muted-foreground">
-            Point this at your own copy of the Thinking Space code (a GitHub fork you or your AI
-            assistant cloned). Your changes stay version-controlled and survive app updates.
-          </p>
-          <p className="text-label leading-4 text-muted-foreground">
-            Claude must edit this exact folder for live changes to appear.
-          </p>
-          <div className="flex gap-2">
-            <div className="flex h-8 min-w-0 flex-1 items-center truncate rounded-control bg-muted/60 px-3 font-mono text-label text-foreground">
-              {config.sourcePath ?? (
-                <span className="text-muted-foreground">Not set</span>
-              )}
-            </div>
-            <Button variant="outline" onClick={() => void handlePickPath()} disabled={saving}>
-              Change
-            </Button>
-          </div>
-          {config.sourcePath && envStatus && (
-            <div className="flex items-center gap-2 text-label leading-4">
-              {envStatus.isGitRepo ? (
-                <>
-                  <span className="text-success">git repo</span>
-                  {envStatus.gitBranch && (
-                    <ChipBadgeBlock tone="neutral">{envStatus.gitBranch}</ChipBadgeBlock>
-                  )}
-                </>
-              ) : (
-                <span className="text-muted-foreground">no git repo found at this path</span>
-              )}
-            </div>
-          )}
-          {pathError && <p className="text-label leading-4 text-destructive">{pathError}</p>}
-        </div>
-      </details>
+      <SourceFilesSection setup={setup} />
 
-      {/* Rebuild */}
-      <details
-        className={cn(panelClassBlock(), 'overflow-hidden')}
-        open={rebuildOpen}
-        onToggle={(e) => setRebuildOpen((e.currentTarget as HTMLDetailsElement).open)}
-      >
-        <summary className="select-none px-3.5 py-3 text-body font-medium text-foreground hover:bg-muted/40">
-          Build a permanent version
-        </summary>
-        <div className="space-y-3 border-t border-border/60 px-3.5 py-3">
-          <p className="text-label leading-4 text-muted-foreground">
-            Compiles your source files into a full production app — the same as a clean install,
-            with your changes baked in. Takes about 2 minutes. When done, click{' '}
-            <strong className="text-foreground">Apply & Relaunch</strong> and the new version
-            replaces this one automatically.
-          </p>
-          <p className="text-label leading-4 text-muted-foreground">
-            After this, Edit Mode is no longer needed. Turn it off and the app runs entirely from
-            the built bundle.
-          </p>
-          <AppRebuildBlock />
-        </div>
-      </details>
+      <RebuildSection />
     </div>
   )
 }

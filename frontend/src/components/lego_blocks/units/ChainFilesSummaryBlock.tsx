@@ -7,12 +7,8 @@ import type {
 import { addUsageBlock } from '@/services/lego_blocks/units/parseTranscriptEventsBlock'
 import { formatTokens, formatUsd } from '@/services/lego_blocks/units/aiPriceTableBlock'
 import { usageCostBlock } from '@/services/lego_blocks/units/transcriptUsageCostBlock'
-import {
-  TX_JUMP_EVENT,
-  TranscriptFileRowBlock,
-  type TranscriptFileOpenerBlock,
-  type TxJumpDetail,
-} from '@/components/lego_blocks/units/TranscriptViewBlock'
+import { TX_JUMP_EVENT, type TxJumpDetail } from '@/services/lego_blocks/units/transcriptRowsBlock'
+import { TranscriptFileRowBlock, type TranscriptFileOpenerBlock } from '@/components/lego_blocks/units/TranscriptViewBlock'
 
 /**
  * What a whole chain changed, across every session in it.
