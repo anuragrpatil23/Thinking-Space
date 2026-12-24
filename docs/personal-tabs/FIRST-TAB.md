@@ -11,7 +11,7 @@ Something else? Open one page, then come back here for the steps, which are the 
 | a piece the starter does not have | [KIT.md](KIT.md): find it by what you need, open the one page it names |
 | a page laid out differently from the starter's | [DESIGN.md](DESIGN.md) |
 
-The person may know nothing of code. Talk in plain words; never ask about layout, files or git. Ask at most three questions, only for what you cannot guess. Then say in two or three sentences what you will build, and start.
+Talk in plain words; never ask about layout, files or git. Ask at most three questions, only for what you cannot guess. Then say in two or three sentences what you will build, and start.
 
 ## 1. A place for the code
 
@@ -94,7 +94,7 @@ npm run look -- tab/bikes --out /tmp/look/empty
 npm run look -- tab/bikes@Today "tab/bikes@Today@Red tourer" "tab/bikes@Today@Red tourer@Add photo@drop:$PWD/../docs/screenshots/note.jpg" --add-files /tmp/things.json --height 1400 --out /tmp/look/light
 ```
 
-The same walks once with `--dark --out /tmp/look/dark` and once with `--phone --out /tmp/look/phone`. Then `npm run look -- sheet /tmp/look` puts all on one picture: look at that, and open one large only where something looks wrong. After `@` stands what to click, by its words; `type:words` types into the field clicked before, `see:words` waits for them; press the everyday button this way too. Begin each walk with the first view: a tab opens where it was left. One `look` at a time.
+The same walks once with `--dark --out /tmp/look/dark` and once with `--phone --out /tmp/look/phone`. Then `npm run look -- sheet /tmp/look` puts all on one picture: open another only where that looks wrong. After `@` stands what to click, by its words; `type:words` types into the field clicked before, `see:words` waits for them; press the everyday button this way too. Begin each walk with the first view: a tab opens where it was left. One `look` at a time.
 
 ## 5. What must be true
 
