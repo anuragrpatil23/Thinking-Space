@@ -76,7 +76,8 @@ A page is its address, then steps after `@`, in both tools: `tab/choir@Songs@Add
 | `see:7 meter readings` | waits up to 30 seconds until the words are there; the page fails when they never come |
 | `hold:Garden plan.md`, `hold:200,460` | holds a finger on that text or place, for a menu (`look` only) |
 
-Quote a step with spaces. Open folders are remembered from page to page in `look`, so click a folder once.
+Quote a step with spaces. Open folders are remembered from page to page in `look`, so click a folder once. A tab, too, opens where the last page left it: begin each walk with its first view (`tab/plants@Today@…`).
+A picture is taken a few seconds after the last step, when a notice such as "Saved" has gone: `--wait 1` shows it.
 
 ## A page that needs the desktop app: `npm run look:app -- <page>`
 

@@ -140,7 +140,7 @@ Add five or more realistic things (real names, varied dates; not "test 1"), then
 - [ ] The sidebar lists the views, then the things in groups with counts. Selecting a thing opens its page and highlights it.
 - [ ] The first view answers its question without scrolling: the summary column says it in numbers.
 - [ ] The everyday verb is reachable in one click or none.
-- [ ] There is exactly one filled (primary) button on each page.
+- [ ] No page has more than one filled (primary) button, and it is the everyday verb. A page where each row has that verb has none. On an empty page "Add …" is filled twice, above and in the middle: it is one action.
 - [ ] Nothing shows a raw stored value: no `2026-12-10`, no `to-read`, no `null`, no `undefined`.
 - [ ] Numbers in a column line up on the right with the same decimals.
 - [ ] Every row, card and mark that looks clickable is, and goes to the same page for the same thing.

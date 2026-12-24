@@ -127,6 +127,16 @@ const tint = '#ff0000'
     expect(result.notes).toEqual([{ kind: 'renamed', file: 'readBlock.ts', line: 1, text: 'SyncAwayBlock is now SyncAwayError' }])
   })
 
+  it('names a label that is still coloured the older way, and leaves another piece\'s colour alone', () => {
+    const page = (label: string) => ({ 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE, 'StateBlock.tsx': `import { ChipBadgeBlock } from '@/kit/UIKit'\nexport const State = () => ${label}\n` })
+    for (const label of ['<ChipBadgeBlock color="amber">Late</ChipBadgeBlock>', '<ChipBadgeBlock\n  title="So"\n  color={isLate ? "amber" : "zinc"}\n>Late</ChipBadgeBlock>']) {
+      const result = checkTabBlock('plants', page(label))
+      expect(result.problems).toEqual([])
+      expect(result.notes).toEqual([{ kind: 'renamed', file: 'StateBlock.tsx', line: 2, text: expect.stringContaining('`tone`') }])
+    }
+    expect(checkTabBlock('plants', page('<><ChipBadgeBlock tone="warn">Late</ChipBadgeBlock><TagLabelBlock color="teal">Fern</TagLabelBlock></>')).notes).toEqual([])
+  })
+
   it('lists pieces marked as candidates for the kit', () => {
     const files = { 'tab.tsx': GOOD_TAB, 'PlantsTabOrch.tsx': GOOD_PAGE, 'RatingStarsBlock.tsx': "// kit-candidate: a five-star rating input\nexport function RatingStarsBlock() { return null }\n" }
     const result = check('plants', files)

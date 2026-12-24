@@ -257,7 +257,7 @@ export default function ProjectWorkRowBlock({
           {summary?.isStale && (
             <div className="flex items-center gap-2 pt-1">
               {!loading && (
-                <ChipBadgeBlock tone="warning" size="sm" title="Sessions came or went on since this was written. It is kept until you ask for a new one.">
+                <ChipBadgeBlock tone="warn" size="sm" title="Sessions came or went on since this was written. It is kept until you ask for a new one.">
                   Out of date
                 </ChipBadgeBlock>
               )}
