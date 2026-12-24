@@ -27,7 +27,8 @@ export function splitMarkdownFrontmatterBlock(content: string): { frontmatterBlo
   }
 }
 
-export function parseMarkdownFrontmatterBlock(content: string): MarkdownFrontmatterNoteBlock {
+/** With `daysAsText`, a day written without quotes is read as text, not as a moment (which is written back with a time). */
+export function parseMarkdownFrontmatterBlock(content: string, { daysAsText = false } = {}): MarkdownFrontmatterNoteBlock {
   const { frontmatterBlock, body } = splitMarkdownFrontmatterBlock(content)
   if (!frontmatterBlock) {
     return {
@@ -46,7 +47,7 @@ export function parseMarkdownFrontmatterBlock(content: string): MarkdownFrontmat
     }
   }
 
-  const parsed = yaml.load(yamlText)
+  const parsed = yaml.load(yamlText, daysAsText ? { schema: yaml.CORE_SCHEMA } : undefined)
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('Frontmatter must be a YAML object.')
   }
