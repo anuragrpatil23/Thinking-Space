@@ -40,17 +40,21 @@
     top: 0;
     z-index: 0;
     height: 0;
-    /* The picture is as wide as the window. Beside the rail that is more than the page: cut it off there, or the page can be pushed sideways. */
-    overflow-x: clip;
     pointer-events: none;
   }
 
+  /* As wide as the page, and cut off there; the picture in it is as wide as the window. Beside the rail that is
+     more than the page, which could then be pushed sideways. */
   .ltm-page-fixed-bg-canvas {
     position: relative;
-    left: 50%;
-    width: 100vw;
     height: 100dvh;
     overflow: hidden;
+  }
+  .ltm-page-fixed-bg-picture {
+    position: absolute;
+    inset-block: 0;
+    left: 50%;
+    width: 100vw;
     transform: translateX(-50%);
   }
 
