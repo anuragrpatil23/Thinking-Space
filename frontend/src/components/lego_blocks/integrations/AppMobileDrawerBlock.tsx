@@ -8,6 +8,25 @@ import { type NavItem, VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/uni
 import { AppBrandGlyph } from '@/components/lego_blocks/units/appShellNavIconsBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
+/** `underWindowButtons`: in the Mac app the system's three round buttons lie on the drawer's top left corner. */
+function DrawerHeader({ onClose, underWindowButtons }: { onClose: () => void; underWindowButtons: boolean }) {
+  return (
+    <div className={`ltm-mobile-drawer-header ltm-shell-segment-header flex h-14 items-center justify-between ${underWindowButtons ? 'pl-[88px] pr-3' : 'px-3'}`}>
+      <Link
+        to="/"
+        onClick={onClose}
+        className="inline-flex items-center gap-2 text-reading leading-5 font-semibold tracking-tight"
+      >
+        <span className="inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-full">
+          <AppBrandGlyph />
+        </span>
+        Home
+      </Link>
+      <IconButtonBlock icon={X} label="Close navigation" onClick={onClose} />
+    </div>
+  )
+}
+
 /** The navigation drawer on narrow screens (not iPhone, which has native tabs), moved out of App.tsx unchanged (2026-12-18). */
 export default function AppMobileDrawerBlock({
   compactNav,
@@ -20,6 +39,7 @@ export default function AppMobileDrawerBlock({
   primaryNavItems,
   resolveWorkspaceNavigationRoute,
   setDrawerOpen,
+  underWindowButtons,
   utilityNavItems,
 }: {
   compactNav: boolean
@@ -33,6 +53,7 @@ export default function AppMobileDrawerBlock({
   primaryNavItems: NavItem[]
   resolveWorkspaceNavigationRoute: (route: string) => string
   setDrawerOpen: Dispatch<SetStateAction<boolean>>
+  underWindowButtons: boolean
   utilityNavItems: NavItem[]
 }) {
   return (
@@ -47,19 +68,7 @@ export default function AppMobileDrawerBlock({
           className="ltm-mobile-drawer ltm-shell-mobile-drawer ltm-shell-drawer-surface ltm-shell-motion-drawer fixed inset-y-0 left-0 z-50 flex flex-col"
           {...swipeAway}
         >
-          <div className="ltm-mobile-drawer-header ltm-shell-segment-header flex h-14 items-center justify-between px-3">
-            <Link
-              to="/"
-              onClick={() => setDrawerOpen(false)}
-              className="inline-flex items-center gap-2 text-reading leading-5 font-semibold tracking-tight"
-            >
-              <span className="inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-full">
-                <AppBrandGlyph />
-              </span>
-              Home
-            </Link>
-            <IconButtonBlock icon={X} label="Close navigation" onClick={() => setDrawerOpen(false)} />
-          </div>
+          <DrawerHeader onClose={() => setDrawerOpen(false)} underWindowButtons={underWindowButtons} />
 
           <div
             className="ltm-mobile-drawer-content flex min-h-0 flex-1 flex-col p-3"
