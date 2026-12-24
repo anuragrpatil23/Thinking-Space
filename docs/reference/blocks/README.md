@@ -19,7 +19,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [personal-tabs-in-the-shell.md](personal-tabs-in-the-shell.md) | how a tab's `tab.tsx` becomes a rail icon, a page (kept loaded or not), and an answer to its old address |
 | [schedules.md](schedules.md) | touching scheduled runs, their notices, catching up after a sleep, or waking the Mac |
 | [page-frame-and-sidebar.md](page-frame-and-sidebar.md) | touching the frame or the side menu of Settings, Schedules or a personal tab |
-| [capabilities-and-extensions.md](capabilities-and-extensions.md) | touching the capability registry or router, or the EPIC-3 extension platform blocks |
+| [capabilities.md](capabilities.md) | touching the capability registry or router |
 | [document-viewer-and-saving.md](document-viewer-and-saving.md) | touching how a file opens, which viewer a kind of file gets, autosave, conflicts, revision history, or what loads when a file opens |
 | [excel-files.md](excel-files.md) | touching how an Excel file is shown, edited or saved: what a save keeps, formulas, what is refused |
 | [drawings.md](drawings.md) | touching the drawing kit, `thinkspc drawing new / check / build`, or how a page tells the app what is in it |

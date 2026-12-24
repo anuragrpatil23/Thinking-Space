@@ -37,7 +37,6 @@ Most people who use Thinking Space have never seen a terminal. When that is who 
 | AI-session parsing, its caches, or the vault graph | [change-ai-activity-or-graph.md](change-ai-activity-or-graph.md) |
 | an on/off switch or a saved preference | [add-settings-toggle.md](add-settings-toggle.md) |
 | `thinkspc` (any agent) needs to do a new thing in the app | [add-agent-capability.md](add-agent-capability.md) |
-| the EPIC-3 vault extension platform | [extension-platform.md](extension-platform.md) |
 | the build that runs as a plain website | [static-web-build.md](static-web-build.md) |
 | answer a "Kit:" issue, or use the code in one | [request-a-kit-piece.md](request-a-kit-piece.md#answering-a-request) |
 
