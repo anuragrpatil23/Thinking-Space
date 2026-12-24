@@ -27,7 +27,7 @@ describe("the top bar's menu", () => {
   const draw = (status = calm, ai = aiCalm) => {
     const acts = {
       setSyncPanelOpen: vi.fn(), onNewTab: vi.fn(), onSearch: vi.fn(), runSyncAction: vi.fn(async () => {}), openGitCommitDialog: vi.fn(),
-      runGitAction: vi.fn(async () => {}), setAiRunsOpen: vi.fn(), openDebugPanel: vi.fn(),
+      runGitAction: vi.fn(async () => {}), setAiRunsOpen: vi.fn(), onSettings: vi.fn(), openDebugPanel: vi.fn(),
     }
     render(<AppSyncPanelBlock {...status} {...acts} menuButtonRef={createRef()} aiEngineStatus={ai} debugUnreadCount={0} />)
     return acts
@@ -36,7 +36,7 @@ describe("the top bar's menu", () => {
   it('is a list of things to do, each of which does it and closes the menu', () => {
     const acts = draw()
     const rows = screen.getAllByRole('menuitem')
-    expect(rows.map(row => row.dataset.label)).toEqual(['New tab', 'Search', 'Sync now', 'Git commit…', 'Git push', 'Sync status…', 'AI engine and runs', 'Debug console'])
+    expect(rows.map(row => row.dataset.label)).toEqual(['New tab', 'Search', 'Sync now', 'Git commit…', 'Git push', 'Sync status…', 'AI engine and runs', 'Settings', 'Debug console'])
     rows.filter(row => row.dataset.label !== 'Sync status…').forEach(row => fireEvent.click(row))
     const { setSyncPanelOpen, ...rest } = acts
     for (const [name, act] of Object.entries(rest)) expect(act, name).toHaveBeenCalledTimes(1)

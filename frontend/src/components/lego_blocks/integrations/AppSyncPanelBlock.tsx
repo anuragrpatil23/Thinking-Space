@@ -14,7 +14,7 @@ const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(naviga
  * draws too, so the startup bundle knows nothing of it. The AI engine in full is at the top of its sheet.
  */
 export default function AppSyncPanelBlock({
-  menuButtonRef, setSyncPanelOpen, onNewTab, onSearch, runSyncAction, openGitCommitDialog, runGitAction, setAiRunsOpen, openDebugPanel,
+  menuButtonRef, setSyncPanelOpen, onNewTab, onSearch, runSyncAction, openGitCommitDialog, runGitAction, setAiRunsOpen, onSettings, openDebugPanel,
   aiEngineStatus, debugUnreadCount, ...status
 }: AppSyncStatusBlock & {
   menuButtonRef: RefObject<HTMLButtonElement | null>
@@ -26,6 +26,7 @@ export default function AppSyncPanelBlock({
   openGitCommitDialog: () => void
   runGitAction: (mode: 'commit' | 'push') => Promise<void>
   setAiRunsOpen: (open: boolean) => void
+  onSettings: () => void
   openDebugPanel: () => void
   aiEngineStatus: AiEngineStatusBlock
   debugUnreadCount: number
@@ -55,8 +56,9 @@ export default function AppSyncPanelBlock({
     { key: 'line-2', kind: 'separator' },
     { key: 'runs', label: 'AI engine and runs', onClick: () => setAiRunsOpen(true) },
     { key: 'ai-line', kind: 'note', ...aiEngineLineBlock(aiEngineStatus) },
-    // The whole app's log, not the AI's: its own group, last.
+    // The whole app's, not the AI's: their own group, last. People look for Settings here too.
     { key: 'line-3', kind: 'separator' },
+    { key: 'settings', label: 'Settings', detail: `${mod},`, onClick: onSettings },
     { key: 'debug', label: 'Debug console', detail: debugUnreadCount > 0 ? `${debugUnreadCount > 99 ? '99+' : debugUnreadCount} new` : undefined, onClick: openDebugPanel },
   ]
   if (statusOpen) return <AppSyncStatusDialogBlock {...status} onRebuild={() => { void runSyncAction('rebuild') }} onClose={close} />

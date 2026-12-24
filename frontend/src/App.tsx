@@ -833,6 +833,7 @@ function App() {
             needsVaultSetup={needsVaultSetup}
             onNewTab={handleCreateWorkspaceTab}
             onSearch={openCommandPalette}
+            onSettings={() => navigate('/settings')}
             openDebugPanel={openDebugPanel}
             openGitCommitDialog={openGitCommitDialog}
             runGitAction={runGitAction}
