@@ -196,7 +196,6 @@ function PaletteRow({ item }: { item: CommandItem }) {
 
 /** On a phone the search is the next screen, as every sheet there. A finger that moves the results puts the keyboard away. */
 function PhoneSearchSheet({ inputRef, children }: { inputRef: RefObject<HTMLInputElement>; children: ReactNode }) {
-  useKeyboardWithoutDoneBlock(true)
   return (
     <div role="dialog" aria-modal="true" aria-label="Quick search" tabIndex={-1} data-ltm-sheet="" className="fixed inset-0 flex flex-col bg-background outline-none">
       <div className="flex min-h-0 flex-1 flex-col px-3 pt-2" onTouchMove={(event) => { if (event.target !== inputRef.current) inputRef.current?.blur() }}>{children}</div>
@@ -207,6 +206,7 @@ function PhoneSearchSheet({ inputRef, children }: { inputRef: RefObject<HTMLInpu
 export default memo(function CommandPaletteOrch(props: CommandPaletteOrchProps) {
   const { open, openCount, onClose, resolveRoute, topPadding, bottomPadding, phone, asSheet } = props
   useNativeChromeImmersionBlock(open && asSheet)
+  useKeyboardWithoutDoneBlock(open && phone)
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
