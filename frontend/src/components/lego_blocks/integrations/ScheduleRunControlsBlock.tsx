@@ -22,6 +22,8 @@ interface Props {
   spec: ScheduleSpecBlock
   /** Called when something changes that the parent should re-fetch (toggle, fire result, etc.). */
   onChanged?: () => void
+  /** The schedule as the switch saved it. */
+  onSaved?: (spec: ScheduleSpecBlock) => void
 }
 
 function formatBytes(n: number): string {
@@ -201,8 +203,8 @@ function RunHistory({ history }: { history: ScheduleRunBlock['history'] }) {
   )
 }
 
-export default function ScheduleRunControlsBlock({ spec, onChanged }: Props) {
-  const run = useScheduleRunBlock(spec, onChanged)
+export default function ScheduleRunControlsBlock({ spec, onChanged, onSaved }: Props) {
+  const run = useScheduleRunBlock(spec, onChanged, onSaved)
   return (
     <div className="space-y-3">
       <RunStatusBar run={run} />
