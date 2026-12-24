@@ -12,6 +12,12 @@ import * as path from 'path';
 const HEARTBEAT_INTERVAL_MS = 5 * 60_000;
 
 let timer: NodeJS.Timeout | null = null;
+const listeners = new Set<() => void>();
+
+/** For what is looked at now and then: with this beat, not with a timer of its own. */
+export function onHeartbeatBlock(listener: () => void): void {
+  listeners.add(listener);
+}
 
 function getHeartbeatPathBlock(): string {
   return path.join(app.getPath('home'), '.thinking-space-alive');
@@ -33,7 +39,7 @@ function touch(): void {
 export function startHeartbeatBlock(): void {
   if (timer) return;
   touch();
-  timer = setInterval(touch, HEARTBEAT_INTERVAL_MS);
+  timer = setInterval(() => { touch(); for (const listener of listeners) listener(); }, HEARTBEAT_INTERVAL_MS);
   // Don't keep the event loop alive purely for the heartbeat — if everything
   // else has shut down, let the process exit.
   timer.unref?.();

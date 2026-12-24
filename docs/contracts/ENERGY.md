@@ -24,7 +24,7 @@ Each line is a rule. What was measured, tried and fixed: [ENERGY-WHY.md](../hist
 
 ## Memory
 
-What is not needed is let go of; what has not changed is not made again. `scripts/heavy-code.mjs` finds the first four in the source: a personal tab may have none (`npm run tabs:check`), the app's count per file only goes down (`npm run check`).
+What is not needed is let go of; what has not changed is not made again. `scripts/heavy-code.mjs` finds the first four in the source: a personal tab may have none (`npm run tabs:check`), the app's count per file only goes down (`npm run check`). `npm run look:app -- weigh places` measures every place and tab against its limit before each ship; a limit is never raised to make a run pass.
 
 - **Few sizes of text.** Every new size of the system font costs 0.8 MB for long. A drawing or canvas that zooms scales its context, never its font size.
 - **No layer at rest.** `translate3d`, `translateZ` and `will-change` are for the time something moves. A `<canvas>` is for what changes, not for dots that stand still.

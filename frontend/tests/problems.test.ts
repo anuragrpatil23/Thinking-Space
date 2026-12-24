@@ -176,6 +176,7 @@ describe('the files', () => {
   it('does not count how the last run ended, and a day with nothing else had no errors', () => {
     const store = open()
     store.note({ from: 'main', message: 'The last run was stopped and the app replaced by another build. Not an error.' })
+    store.note({ from: 'main', page: '/settings', message: 'Heavy for 10 minutes: 985 MB (main 150, graphics 500, page 300, other 35). Not an error.' })
     store.writeDay()
     expect(store.latest(5)).toEqual([])
     expect(today()).toContain('Not an error.')

@@ -115,7 +115,7 @@
  "electron/src/lego_blocks/vaultFilesIpcBlock.ts › registerVaultFilesIpcBlock": 157,
  "scripts/agent/bootstrapAgentWorkspace.ts › main": 170,
  "scripts/agent/sessionsTools.ts › createSessionsTools": 240,
- "scripts/look-app/weigh.mjs › weigh": 239,
+ "scripts/look-app/weigh.mjs › weigh": 231,
  "src/components/lego_blocks/integrations/AiActivityDayTableBlock.tsx › AiActivityDayTableBlock": 154,
  "src/services/orchestrators/drawingToolsBlock.ts › createDrawingToolsBlock": 158
 }

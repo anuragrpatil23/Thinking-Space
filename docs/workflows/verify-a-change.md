@@ -19,6 +19,7 @@ until you have shown otherwise. The parts, when you want one alone (from `fronte
 | `npm run typecheck:electron` | the main process | 1 s | 1 s |
 | `npm run lint` | all of `frontend/`, errors only | 11 s | 1 s |
 | `npm run tabs:check` | the personal-tab rules | under 1 s | under 1 s |
+| `npm run look:app -- weigh places --places /tab/<id>` | what one place or tab holds in memory, against its limit; not part of `check`, runs with `look:app` before a ship | 3 min | under a minute |
 | `npm test` | vitest: `tests/` and the private folder's tests | 13 s | 11 s |
 
 `npm run check` (`frontend/scripts/check.mjs`) also splits the tests into up to four parts and runs the

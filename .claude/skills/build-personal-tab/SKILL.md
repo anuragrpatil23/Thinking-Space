@@ -44,6 +44,7 @@ Starter:         (reading list) ← docs/personal-tabs/STARTERS.md, "Which one t
 - **They keep this part of their life in a folder in their vault already**: ask which, and keep the data there (`folder:`).
 - **Data that comes from the web by itself**: `defineTabSyncOrch` (`docs/personal-tabs/kit/servicekit.md`; the starter is `starter-weather`). Never write a fetch-on-open, a timer or a "last fetched" note of your own.
 - **A cache, a canvas, an animation, or work over every row of your own**: `docs/contracts/ENERGY.md`, "Timers and frames" and "Memory", before you write it.
+- **The tab is ready**: hold it to its memory limit on the desktop, `npm run look:app -- weigh places --places /tab/<id>` (under a minute; the first run two more). It fills the tab with made-up data by itself and says what to mend by name.
 - **The tab reads PDFs, spreadsheets or zips, or keeps a key**: it does that only in the desktop app. See it there, hidden, with `npm run look:app` (`docs/workflows/see-it-on-screen.md`).
 - **No Google Chrome on the computer**: `npm run look` cannot run. Ask them for screenshots.
 - **The kit has no piece for something**: `docs/personal-tabs/README.md`, "When the kit is missing something". Do not work around the check any other way.

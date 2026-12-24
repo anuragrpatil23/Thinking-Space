@@ -51,6 +51,13 @@ wrote no report of it; it is looked for twice, at the start and 15 seconds later
 moment. A crash followed by a ship is still found, because macOS's report is asked first.
 
 The time of a stop without a trace is the last touch of the heartbeat file, so up to five minutes early.
-Memory of a run that is gone is what it had when a window was last left, or not known.
+Memory of a run that is gone is what it had when a window was last left or at the last heartbeat, or not known.
+
+## When the app is heavy
+
+With the heartbeat, every five minutes, main takes macOS's own count of its processes (`heavyWatchBlock.ts`). Over 800 MB in
+all, or one page over 400, for ten minutes, is one line with the parts and the page in front, at most one an hour. It ends
+with "Not an error.", so Settings does not list it. A moment's peak is no such line: drawing a new page takes up to 1 GB for
+some seconds. What to do with one: [find-what-holds-memory.md](../../workflows/find-what-holds-memory.md).
 
 Checked with `npm run look:app -- problems`, in a copy with a home of its own.
