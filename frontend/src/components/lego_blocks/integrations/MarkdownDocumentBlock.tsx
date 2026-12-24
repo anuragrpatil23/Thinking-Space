@@ -3,7 +3,6 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -52,6 +51,7 @@ import { textReadingSourceOrch } from '@/services/orchestrators/readingMarksOrch
 import { useDocumentHeaderHidingBlock } from '@/components/lego_blocks/hooks/shared/useDocumentHeaderHidingBlock'
 import { useHoldToEditBlock } from '@/components/lego_blocks/hooks/shared/useHoldToEditBlock'
 import { useDocumentMetaBlock } from '@/components/lego_blocks/hooks/shared/useDocumentMetaBlock'
+import { useDocumentReadingTextBlock } from '@/components/lego_blocks/hooks/shared/useDocumentReadingTextBlock'
 import { useHeaderPeekBlock } from '@/components/lego_blocks/hooks/shared/useHeaderPeekBlock'
 import { isEpubDocumentPathBlock } from '@/services/lego_blocks/units/epubReaderBlock'
 import GoogleDocDocumentBlock from '@/components/lego_blocks/integrations/GoogleDocDocumentBlock'
@@ -61,7 +61,6 @@ import { preloadMarkdownRichEditorBlock } from '@/components/lego_blocks/integra
 import { preloadableLazyBlock } from '@/components/lego_blocks/units/preloadableLazyBlock'
 import { editorLanguageKindBlock } from '@/components/lego_blocks/units/editorLanguageKindBlock'
 import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
-import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 import { DocumentFailedBlock, DocumentOpeningBlock, DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
@@ -78,14 +77,12 @@ import {
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
 import { type StewardMetadataSuggestion } from '@/services/orchestrators/stewardMetadataOrch'
 import {
-  DEFERRED_RENDER_CHARS,
   buildFrontmatterMetaState,
   frontmatterSourceBlock,
   frontmatterObjectToBlock,
   parseFrontmatterObject,
   scheduleDeferredWork,
   splitFrontmatter,
-  stripFrontmatter,
   yamlTextToFrontmatterBlock,
   yieldToNextFrame,
 } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
@@ -113,15 +110,6 @@ import {
   excalidrawMarkerActionBlock,
   markExcalidrawCrashStageBlock,
 } from '@/services/lego_blocks/units/excalidrawCrashMarkerBlock'
-import {
-  parseMarkdownTableOfContentsBlock,
-  type MarkdownTableOfContentsItemBlock,
-} from '@/services/lego_blocks/units/markdownTableOfContentsBlock'
-import {
-  buildMarkdownSectionRowsBlock,
-  shouldNumberMarkdownHeadingsBlock,
-  tagMarkdownHeadingElementsBlock,
-} from '@/services/lego_blocks/units/markdownSectionOutlineBlock'
 import { UnsupportedFileDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/UnsupportedFileDocumentRuntimeBlock'
 import { ImageDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/ImageDocumentRuntimeBlock'
 import { ReaderDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/ReaderDocumentRuntimeBlock'
@@ -218,8 +206,6 @@ function MarkdownTextDocumentRuntimeBlock({
   const [saveConfirmToken, setSaveConfirmToken] = useState(0)
   const excalidrawSaveOkRef = useRef(false)
   const { meta, showMeta, setShowMeta } = useDocumentMetaBlock({ content, baseCtime, baseMtime, sizeBytes })
-  const [viewMarkdown, setViewMarkdown] = useState('')
-  const [pendingFullRender, setPendingFullRender] = useState(false)
   const isExcalidrawDoc = isExcalidrawPathBlock(path)
   const readingSurfaceRef = useRef<HTMLDivElement | null>(null)
   const contentScrollRef = useRef<HTMLDivElement | null>(null)
@@ -498,6 +484,11 @@ function MarkdownTextDocumentRuntimeBlock({
   ), [])
 
   const isEditing = mode === 'edit'
+  // HTML in a linked code folder is source to read, so it never runs as a page.
+  const isHtmlDoc = isHtmlDocumentPathBlock(path) && !isLinkedCodeDocumentPathBlock(path)
+  const { displayContent, viewMarkdown, pendingFullRender, scrollViewToHeading } = useDocumentReadingTextBlock({
+    path, content, isEditing, isExcalidrawDoc, isHtmlDoc, contentScrollRef,
+  })
 
   // Reading holds the display awake. Scoped to the *active*
   // document in *view* mode: editing already produces a steady stream of taps
@@ -577,8 +568,6 @@ function MarkdownTextDocumentRuntimeBlock({
     startEditing: () => startEditing(),
   })
 
-  // HTML in a linked code folder is source to read, so it never runs as a page.
-  const isHtmlDoc = isHtmlDocumentPathBlock(path) && !isLinkedCodeDocumentPathBlock(path)
   // Code files (.ts/.py/.json/…) are read/edited as code, never as markdown —
   // the prose renderer wraps comments/imports as paragraphs. In view mode they
   // get a read-only syntax-highlighted CM6 surface instead of ReactMarkdown.
@@ -658,39 +647,10 @@ function MarkdownTextDocumentRuntimeBlock({
     const session = sessionTelemetry.sessions.find(s => s.files.has(rel) || s.files.has(path))
     return { kind, topic: session?.topic ?? '' }
   }, [path, sessionTelemetry])
-  const displayContent = useMemo(
-    () => {
-      if (content === null) return ''
-      const stripped = stripFrontmatter(content)
-      // A note drawn on in New Note keeps its canvas as a fenced JSON block;
-      // the reader shows the prose and never that raw payload.
-      return parseNoteCanvasBlock(stripped).bodyWithoutCanvas
-    },
-    [content],
-  )
   const { frontmatter: draftFrontmatter, body: displayDraft } = useMemo(
     () => splitFrontmatter(draft),
     [draft],
   )
-  const viewerTableOfContents = useMemo(
-    () => (isHtmlDoc ? [] : parseMarkdownTableOfContentsBlock(displayContent)),
-    [displayContent, isHtmlDoc],
-  )
-  const viewerSectionRows = useMemo(
-    () => buildMarkdownSectionRowsBlock(viewerTableOfContents),
-    [viewerTableOfContents],
-  )
-  const numberViewerHeadings = useMemo(
-    () => shouldNumberMarkdownHeadingsBlock(viewerSectionRows),
-    [viewerSectionRows],
-  )
-  // After every render, not on a dependency list: the markdown re-renders for
-  // reasons of its own (a new renderer, a new text) and may then hand back
-  // fresh heading elements.
-  useLayoutEffect(() => {
-    const root = contentScrollRef.current?.querySelector('[data-markdown-nav-root]')
-    if (root) tagMarkdownHeadingElementsBlock(root, viewerSectionRows, numberViewerHeadings)
-  })
   // Both of these parse YAML, and `draft` changes on every keystroke: keyed on
   // the properties alone, typing in the body runs neither.
   const propertiesText = isEditing ? draft : (content ?? '')
@@ -794,63 +754,6 @@ function MarkdownTextDocumentRuntimeBlock({
   // Fences an optional module draws (markdownFenceRendererBlock); a module loading redraws them.
   useEffect(() => { ensureMarkdownFenceRenderersBlock() }, [])
   const { markdownRemarkPlugins, markdownRehypePlugins, renderedViewMarkdown, shouldRelaxWhitespacePreservation, linkPreview, markdownComponents } = useMarkdownViewRenderingBlock({ editorSettings, openLinkedPath, path, setNavigationError, viewMarkdown })
-
-  const scrollViewToHeading = useCallback(async (heading: MarkdownTableOfContentsItemBlock) => {
-    if (pendingFullRender) {
-      setViewMarkdown(displayContent)
-      setPendingFullRender(false)
-      await yieldToNextFrame()
-      await yieldToNextFrame()
-    }
-
-    const container = contentScrollRef.current
-    const headingElements = container
-      ? Array.from(container.querySelectorAll<HTMLElement>('[data-markdown-heading-id]'))
-      : Array.from(document.querySelectorAll<HTMLElement>('[data-markdown-heading-id]'))
-    const target = headingElements.find((element) => element.dataset.markdownHeadingId === heading.id)
-    if (!target) return
-    // Land the heading ~1/3 down the viewport (near-center, slightly high) to
-    // match the mini-nav rail's landing so the two outline panels behave alike.
-    if (container) {
-      const containerRect = container.getBoundingClientRect()
-      const targetRect = target.getBoundingClientRect()
-      const offsetTop = targetRect.top - containerRect.top + container.scrollTop
-      const max = Math.max(container.scrollHeight - container.clientHeight, 0)
-      const top = Math.max(0, Math.min(max, offsetTop - container.clientHeight / 3))
-      container.scrollTo({ top, behavior: 'smooth' })
-    } else {
-      const top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - window.innerHeight / 3)
-      window.scrollTo({ top, behavior: 'smooth' })
-    }
-  }, [displayContent, pendingFullRender])
-
-  useEffect(() => {
-    if (content === null || isEditing || isExcalidrawDoc || isHtmlDoc) {
-      setPendingFullRender(false)
-      setViewMarkdown(displayContent)
-      return
-    }
-
-    if (displayContent.length <= DEFERRED_RENDER_CHARS) {
-      setPendingFullRender(false)
-      setViewMarkdown(displayContent)
-      return
-    }
-
-    let cancelled = false
-    setViewMarkdown(displayContent.slice(0, DEFERRED_RENDER_CHARS))
-    setPendingFullRender(true)
-    const cancelDeferred = scheduleDeferredWork(() => {
-      if (cancelled) return
-      setViewMarkdown(displayContent)
-      setPendingFullRender(false)
-    })
-
-    return () => {
-      cancelled = true
-      cancelDeferred()
-    }
-  }, [content, displayContent, isEditing, isExcalidrawDoc, isHtmlDoc, path])
 
   const handleExcalidrawSceneChange = useCallback((scene: ParsedExcalidrawScene) => {
     if (!isIosSurface) {
