@@ -21,7 +21,7 @@ import CanvasContextMenuBlock from '@/components/lego_blocks/units/CanvasContext
 import CanvasWebWidgetPickerBlock from '@/components/lego_blocks/units/CanvasWebWidgetPickerBlock'
 import CanvasSaveToVaultDialogBlock from '@/components/lego_blocks/integrations/CanvasSaveToVaultDialogBlock'
 import CanvasMinimapBlock from '@/components/lego_blocks/units/CanvasMinimapBlock'
-import ZoomIndicatorBlock from '@/components/lego_blocks/units/ZoomIndicatorBlock'
+import { ZoomCornerBlock } from '@/components/lego_blocks/units/ui/ZoomCornerBlock'
 import type { CanvasStorageAdapter } from '@/services/lego_blocks/integrations/canvasStorageBlock'
 import type { BoardInboxNoteBlock } from '@/services/lego_blocks/integrations/boardInboxBlock'
 import { DEFAULT_POST_IT_COLOR } from '@/components/lego_blocks/units/postItPaletteBlock'
@@ -392,10 +392,6 @@ export default function CanvasSurfaceOrch({
     const screenY = focusedTile.y * transform.scale + transform.y - 48
     return { x: screenX, y: Math.max(8, screenY) }
   })()
-  const hudEdgeInset = 24
-  const minimapWidth = 150
-  const minimapHeight = Math.round((minimapWidth * worldHeight) / worldWidth)
-
   return (
     <div
       key={surfaceId}
@@ -669,28 +665,24 @@ export default function CanvasSurfaceOrch({
         />
       )}
 
-      <CanvasMinimapBlock
-        tiles={tiles}
-        worldWidth={worldWidth}
-        worldHeight={worldHeight}
-        transformX={transform.x}
-        transformY={transform.y}
-        scale={transform.scale}
-        viewport={{ width: viewW, height: viewH }}
-        onJump={centerOnWorld}
-        width={minimapWidth}
-        edgeInset={hudEdgeInset}
-      />
-
-      <ZoomIndicatorBlock
+      <ZoomCornerBlock
         scale={transform.scale}
         onReset={resetZoom}
         onZoomIn={() => zoomBy(1.2)}
         onZoomOut={() => zoomBy(1 / 1.2)}
         minScale={minScale}
         maxScale={maxScale}
-        edgeInset={hudEdgeInset}
-        minimapHeight={minimapHeight}
+        className="z-[90]"
+        map={<CanvasMinimapBlock
+          tiles={tiles}
+          worldWidth={worldWidth}
+          worldHeight={worldHeight}
+          transformX={transform.x}
+          transformY={transform.y}
+          scale={transform.scale}
+          viewport={{ width: viewW, height: viewH }}
+          onJump={centerOnWorld}
+        />}
       />
 
       <div ref={edgeTopRef} data-canvas-edge="top" data-active="false" aria-hidden />

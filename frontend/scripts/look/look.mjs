@@ -3,7 +3,7 @@
 // comparison of two sets of them. How a change is looked at before it ships (never a development
 // Electron, never the live vault: docs/workflows/verify-a-change.md).
 //
-//   npm run look -- [page ...] [--vault small|full|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad] [--landscape] [--width PIXELS] [--height PIXELS] [--motion] [--audit] [--keyboard] [--keys] [--empty] [--samples] [--references] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
+//   npm run look -- [page ...] [--vault small|full|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad] [--landscape] [--width PIXELS] [--height PIXELS] [--motion] [--audit] [--keyboard] [--keys] [--empty] [--samples] [--references] [--home-canvas] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--url URL] [--throttle N]   (times the file list on folders of 500, 2,000 and 5,000)
@@ -255,6 +255,7 @@ async function openSession(opts) {
     if (opts.samples) await page.evaluate((shown) => localStorage.setItem('ltm-example-tabs-shown', JSON.stringify([...shown, 'starter-reading-list', 'starter-daily-log', 'starter-plants', 'starter-weather', 'starter-statements', 'starter-kit-gallery'])), examples)
     // The app follows the hour of the day, not the system, unless told.
     if (opts.dark) await page.evaluate(() => localStorage.setItem('ltm-app-color-mode', 'dark'))
+    if (opts.homeCanvas) await page.evaluate(() => localStorage.setItem('ltm-home-page-choice', 'canvas'))
     if (opts.theme) await page.evaluate((theme) => localStorage.setItem('ltm-app-theme', theme), opts.theme)
     console.log(`vault: ${files.length} made-up files (${opts.vault}) in ${Date.now() - started} ms`)
   } catch (error) {

@@ -36,8 +36,6 @@ export interface CanvasThemeTokens {
   popoverText: string
   popoverTextMuted: string
   popoverHighlight: string
-  minimapBg: string
-  minimapBorder: string
   minimapViewport: string
   minimapViewportFill: string
   anchorPanelBg: string
@@ -116,8 +114,6 @@ const DARK: CanvasThemeTokens = {
   popoverText: 'rgba(255,255,255,0.92)',
   popoverTextMuted: 'rgba(255,255,255,0.4)',
   popoverHighlight: 'rgba(255,255,255,0.06)',
-  minimapBg: 'rgba(10, 10, 12, 0.85)',
-  minimapBorder: 'rgba(255,255,255,0.08)',
   minimapViewport: 'rgba(255,255,255,0.65)',
   minimapViewportFill: 'rgba(255,255,255,0.06)',
   anchorPanelBg: 'rgba(20, 20, 24, 0.55)',
@@ -156,8 +152,6 @@ const LIGHT_GLASS: Omit<
   popoverText: 'rgba(20,20,24,0.92)',
   popoverTextMuted: 'rgba(20,20,24,0.45)',
   popoverHighlight: 'rgba(20,20,24,0.05)',
-  minimapBg: 'rgba(255, 255, 255, 0.9)',
-  minimapBorder: 'rgba(20,20,24,0.1)',
   minimapViewport: 'rgba(20,20,24,0.6)',
   minimapViewportFill: 'rgba(20,20,24,0.05)',
   anchorPanelBg: 'rgba(255, 255, 255, 0.65)',

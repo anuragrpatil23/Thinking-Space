@@ -44,7 +44,7 @@ it('the canvas rounds its own ground, and its glows are gone while none shows', 
   const canvas = read('components/orchestrators/CanvasSurfaceOrch.tsx')
   expect(canvas).toMatch(/borderRadius: PAGE_CORNERS, background: theme\.outerBg/)
   expect(canvas).toMatch(/\[data-canvas-edge\] \{[^}]*display: none;/)
-  expect(read('components/lego_blocks/units/ZoomIndicatorBlock.tsx')).not.toMatch(/backdropFilter/i)
+  expect(read('components/lego_blocks/units/ui/ZoomCornerBlock.tsx')).not.toMatch(/backdrop-blur|backdropFilter/i)
 })
 
 it('nothing in the resting moon scene fades as a group around parts that move by themselves', () => {

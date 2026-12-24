@@ -1,0 +1,112 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
+import { CircleHelp, Search } from 'lucide-react'
+import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
+import { ZoomCornerBlock } from '@/components/lego_blocks/units/ui/ZoomCornerBlock'
+import { fitClearOfCornerBlock } from '@/services/lego_blocks/units/zoomCornerFitBlock'
+import type { ExcalidrawCanvasApiBlock, ExcalidrawViewportStateBlock } from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
+import type { MiniMapBounds } from '@/services/lego_blocks/integrations/excalidrawSceneAnalysisBlock'
+
+// Excalidraw's own bounds and steps for its zoom.
+const MIN_ZOOM = 0.1
+const MAX_ZOOM = 30
+const ZOOM_STEP = 0.1
+const FIT_MARGIN_PX = 24
+const CONTROLS_PX = 145
+const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+
+/** What stands round a drawing in place of Excalidraw's own zoom, "?" and menu button, which lay over its
+ *  shapes: the zoom corner every surface has, and, when it is read, Find and Help among the header's icons.
+ *  A drawing whose file keeps no view opens whole, beside the corner, until a hand moves it. */
+export function ExcalidrawViewToolsBlock({ api, bounds, size, container, editable, compact, minFitZoom, keepsOwnView, onFit, map, mapSize, toolsHost }: {
+  api: ExcalidrawCanvasApiBlock | null
+  bounds: MiniMapBounds | null
+  size: { width: number; height: number }
+  container: RefObject<HTMLElement | null>
+  editable: boolean
+  /** A phone: Excalidraw's bar is at the bottom and two fingers zoom, so only the map stands here. */
+  compact: boolean
+  /** Never opened smaller than this. */
+  minFitZoom: number
+  /** The drawing's file says where it was left. */
+  keepsOwnView: boolean
+  /** Told the view the drawing opens at: on iOS the map does not follow the zoom by itself. */
+  onFit: (view: ExcalidrawViewportStateBlock) => void
+  map: ReactNode
+  mapSize: { w: number; h: number }
+  toolsHost?: HTMLElement | null
+}) {
+  const [zoom, setZoom] = useState(1)
+  const handSeen = useRef(false)
+  const hasMap = !!map
+  // Under this width Excalidraw puts its editing bar along the bottom (its MQ_MAX_WIDTH_PORTRAIT): the corner stands above it.
+  const isNarrow = size.width < 730
+
+  const fitted = useMemo((): ExcalidrawViewportStateBlock | null => {
+    if (editable || keepsOwnView || !bounds || size.width <= 8 || size.height <= 8) return null
+    const place = fitClearOfCornerBlock({
+      view: { w: size.width, h: size.height },
+      content: { w: bounds.width, h: bounds.height },
+      corner: { map: hasMap ? mapSize : null, controls: compact ? 0 : CONTROLS_PX },
+      margin: FIT_MARGIN_PX,
+      maxScale: 1,
+    })
+    const scale = Math.max(place.scale, minFitZoom)
+    // Too large to be seen whole: from its beginning.
+    const at = scale > place.scale ? { x: FIT_MARGIN_PX, y: FIT_MARGIN_PX } : place
+    return { zoom: scale, scrollX: at.x / scale - bounds.minX, scrollY: at.y / scale - bounds.minY }
+  }, [bounds, compact, editable, hasMap, keepsOwnView, mapSize, minFitZoom, size.height, size.width])
+
+  useEffect(() => {
+    const box = container.current
+    if (!box) return
+    const onHand = () => { handSeen.current = true }
+    HANDS.forEach((name) => box.addEventListener(name, onHand, { capture: true, passive: true }))
+    return () => HANDS.forEach((name) => box.removeEventListener(name, onHand, true))
+  }, [container])
+
+  useEffect(() => {
+    if (!api) return
+    // Excalidraw puts its own beginning in place some time after it is ready, so the fit is held, not set once.
+    const hold = (now: ExcalidrawViewportStateBlock) => {
+      setZoom(now.zoom)
+      if (!fitted || handSeen.current) return
+      if (Math.abs(now.zoom - fitted.zoom) > 0.001 || Math.abs(now.scrollX - fitted.scrollX) > 0.5 || Math.abs(now.scrollY - fitted.scrollY) > 0.5) {
+        api.updateViewportBlock(fitted)
+        onFit(fitted)
+      }
+    }
+    hold(api.getViewportStateBlock())
+    const look = () => hold(api.getViewportStateBlock())
+    const stops = [api.onViewportChangeBlock(hold), fitted ? api.onChangeBlock(look) : null]
+    return () => stops.forEach((stop) => stop?.())
+  }, [api, fitted, onFit])
+
+  /** To `next`, the middle of the view staying where it is. */
+  const zoomTo = useCallback((next: number) => {
+    if (!api) return
+    handSeen.current = true
+    const now = api.getViewportStateBlock()
+    const to = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next))
+    const moved = 1 / to - 1 / now.zoom
+    api.updateViewportBlock({ zoom: to, scrollX: now.scrollX + (size.width / 2) * moved, scrollY: now.scrollY + (size.height / 2) * moved })
+  }, [api, size.height, size.width])
+
+  const find = () => { handSeen.current = true; api?.updateAppStateBlock({ openSidebar: { name: 'default', tab: 'search' }, openDialog: null }) }
+  const help = () => api?.updateAppStateBlock({ openDialog: { name: 'help' } })
+
+  return (
+    <>
+      {compact
+        ? map && <div className="absolute right-3 z-30 rounded-lg border border-border bg-card/95 p-1 shadow-sm" style={{ bottom: `calc(var(--ltm-safe-bottom, 0px) + ${editable ? '5rem' : '0.5rem'})` /* over Excalidraw's bar, not on its undo and redo */ }}>{map}</div>
+        : <ZoomCornerBlock scale={zoom} minScale={MIN_ZOOM} maxScale={MAX_ZOOM} onZoomOut={() => zoomTo(zoom - ZOOM_STEP)} onZoomIn={() => zoomTo(zoom + ZOOM_STEP)} onReset={() => zoomTo(1)} map={map} className={editable && isNarrow ? 'bottom-20' : undefined} />}
+      {!editable && toolsHost && createPortal(
+        <>
+          <IconButtonBlock size="sm" side="bottom" icon={Search} label="Find in the drawing" onClick={find} />
+          <IconButtonBlock size="sm" side="bottom" icon={CircleHelp} label="Drawing help" onClick={help} />
+        </>,
+        toolsHost,
+      )}
+    </>
+  )
+}

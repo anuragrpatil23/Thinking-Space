@@ -642,7 +642,7 @@ export default function AiActivityPanelBlock({
       ) : (
         <div className="px-[5px]">
           <AiActivityProjectChipsBlock
-            projects={activity.projects} loading={activity.loading}
+            projects={activity.projects}
             activeProject={activeProject}
             onSelect={setActiveProject}
           />

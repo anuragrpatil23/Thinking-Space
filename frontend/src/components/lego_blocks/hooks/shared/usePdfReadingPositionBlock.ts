@@ -1,3 +1,4 @@
+import { viewTopOf } from '@/components/lego_blocks/hooks/shared/usePdfPlaceBlock'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   computePdfReadingRestoreDeltaBlock,
@@ -150,7 +151,7 @@ export function usePdfReadingPositionBlock(params: {
 
       viewport.scrollTop += computePdfReadingRestoreDeltaBlock({
         position: page === target.page ? target : { page, offset: 0 },
-        viewportTop: viewport.getBoundingClientRect().top,
+        viewportTop: viewTopOf(viewport),
         pageRect,
       })
     }
@@ -170,7 +171,7 @@ export function usePdfReadingPositionBlock(params: {
 
       const position = locatePdfReadingPositionBlock({
         numPages: numPagesRef.current,
-        viewportTop: viewport.getBoundingClientRect().top,
+        viewportTop: viewTopOf(viewport),
         pageRectFor: (page) => pageRefs.current?.get(page)?.getBoundingClientRect() ?? null,
       })
       if (!position) return

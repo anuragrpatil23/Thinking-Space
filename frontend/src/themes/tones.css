@@ -83,13 +83,13 @@ button.ltm-rest:not(:disabled):active { background-color: color-mix(in srgb, hsl
 /* A project's name in its own colour (ProjectColorNameBlock): its hue and strength stay, and only what
    is too pale by day or too deep by night is brought to where it reads, 4.5:1 for every colour of the
    palette (tests/themeContrast.test.ts). So a blue is as vivid as its dot, and a yellow turns ochre.
-   A theme whose surfaces need more says so (`--project-name-day` in Kraft's window, `--project-name-night` in Ink). */
+   Each theme says where that is (`--project-name-day`, `--project-name-night`): Kraft's sidebar is darker, Ink's popover lighter. */
 .ltm-project-name { color: color-mix(in srgb, var(--project-light) 43%, black); }
 .dark .ltm-project-name,
 [data-ltm-window='dark'] .ltm-window-part .ltm-project-name { color: color-mix(in srgb, var(--project-dark) 60%, white); }
 /* Asked for, not only written second: a colour with a var() in it that the browser cannot make is no colour, and the one above is not used. */
 @supports (color: oklch(from red l c h)) {
-  .ltm-project-name { color: oklch(from var(--project-light) min(l, var(--project-name-day, 0.49)) c h); }
+  .ltm-project-name { color: oklch(from var(--project-light) min(l, var(--project-name-day)) c h); }
   .dark .ltm-project-name,
-  [data-ltm-window='dark'] .ltm-window-part .ltm-project-name { color: oklch(from var(--project-dark) max(l, var(--project-name-night, 0.77)) c h); }
+  [data-ltm-window='dark'] .ltm-window-part .ltm-project-name { color: oklch(from var(--project-dark) max(l, var(--project-name-night)) c h); }
 }
