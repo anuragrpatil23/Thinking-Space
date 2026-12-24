@@ -1,6 +1,5 @@
 import { createDiskVaultBlock, noteText, resetVaultCacheBlock } from './helpers/syncVaultBlock'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setCapabilityFeatureFlag } from '@/services/lego_blocks/integrations/capabilityFeatureFlagsBlock'
 import {
   deleteDb,
   getAllLinks,
@@ -139,7 +138,6 @@ describe('syncChangedPaths', () => {
     const clock = Date.now()
     vi.spyOn(Date, 'now').mockReturnValue(clock)
 
-    setCapabilityFeatureFlag('hybrid_sync_reconciliation_enabled', true)
     const first = startVault()
     await firstSync(first)
     change(first)
@@ -152,7 +150,6 @@ describe('syncChangedPaths', () => {
     await deleteDb()
     resetVaultCacheBlock()
 
-    setCapabilityFeatureFlag('hybrid_sync_reconciliation_enabled', true)
     const second = startVault()
     await firstSync(second)
     const before = getLastSyncTimestamp()

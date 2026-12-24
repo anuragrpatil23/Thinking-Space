@@ -11,7 +11,8 @@ import {
   isFolderSyncSkippedBlock, isPathSyncExcluded,
 } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 import { getStoredVaultRoot, setStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
-import { notifyFileChanged } from '@/services/lego_blocks/units/crossWindowSyncBlock'
+import { tellOtherTabsSavedBlock } from '@/services/lego_blocks/units/savedInOtherTabBlock'
+import { recordSelfWriteBlock } from '@/services/lego_blocks/units/selfWriteTrackerBlock'
 import type { SystemApiBlock } from '@/services/lego_blocks/units/systemApiBlock'
 import type { DebugHostSnapshotBlock } from '@/services/lego_blocks/units/debugHostSnapshotTypesBlock'
 import type { WebPageApiBlock } from '@/services/lego_blocks/units/webPageApiBlock'
@@ -493,7 +494,7 @@ export class ElectronVaultFS implements VaultFS {
     }
     const safePath = assertValidVaultPathBlock('write', path)
     await this.api.write(this.vaultRoot, safePath, data)
-    notifyFileChanged(safePath)
+    recordSelfWriteBlock(safePath)
   }
 
   async readBytes(path: string): Promise<Uint8Array> {
@@ -517,7 +518,7 @@ export class ElectronVaultFS implements VaultFS {
     const safePath = assertValidVaultPathBlock('writeBytes', path)
     if (this.api.writeBytesBase64) {
       await this.api.writeBytesBase64(this.vaultRoot, safePath, bytesToBase64Block(data))
-      notifyFileChanged(safePath)
+      recordSelfWriteBlock(safePath)
       return
     }
     await this.write(safePath, bytesToUtf8Block(data))
@@ -667,7 +668,6 @@ export class CapacitorVaultFS implements VaultFS {
       await Filesystem.deleteFile(tempOpts).catch(() => {})
       throw err
     }
-    notifyFileChanged(safePath)
   }
 
   async readBytes(path: string): Promise<Uint8Array> {
@@ -701,7 +701,6 @@ export class CapacitorVaultFS implements VaultFS {
       await Filesystem.deleteFile(tempOpts).catch(() => {})
       throw err
     }
-    notifyFileChanged(safePath)
   }
 
   async create(path: string, data: string): Promise<void> {
@@ -982,7 +981,7 @@ export class BrowserVaultFS implements VaultFS {
     const writable = await handle.createWritable()
     await writable.write(data)
     await writable.close()
-    notifyFileChanged(filePath)
+    tellOtherTabsSavedBlock(filePath)
   }
 
   async readBytes(filePath: string): Promise<Uint8Array> {
@@ -1001,7 +1000,7 @@ export class BrowserVaultFS implements VaultFS {
     copy.set(data)
     await writable.write(copy)
     await writable.close()
-    notifyFileChanged(filePath)
+    tellOtherTabsSavedBlock(filePath)
   }
 
   async create(filePath: string, data: string): Promise<void> {

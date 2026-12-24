@@ -157,39 +157,32 @@ export async function syncChangedPaths(
   }
 
   // Moves and deletes, as incrementalSync does them.
-  const flags = getCapabilityFeatureFlags()
   const suspectedDeletes = [...(await getNodesByPaths(goneNotes)).keys()]
-  let deletes = suspectedDeletes
-  let movedTo = new Set<string>()
-  if (flags.hybrid_sync_reconciliation_enabled && suspectedDeletes.length > 0) {
-    const reconciled = await reconcileMovesByUuid({
-      fs: vaultFs,
-      allEntries: notes,
-      cachedPaths: new Set((await getNodesByPaths(notes.map(entry => entry.path))).keys()),
-      suspectedDeletes,
-      maxFileSizeBytes: resolveMaxSyncFileSizeBytes(options),
-    })
-    deletes = reconciled.trueDeletes
-    movedTo = reconciled.movedNewPaths
-  }
-  await bulkDeleteNodesByPaths(deletes)
-  await bulkDeleteLinksForFiles(deletes)
+  const { trueDeletes, read: alreadyRead } = await reconcileMovesByUuid({
+    fs: vaultFs,
+    newEntries: notes.filter(entry => !indexed.has(entry.path)),
+    gonePaths: suspectedDeletes,
+    maxFileSizeBytes: resolveMaxSyncFileSizeBytes(options),
+  })
+  await bulkDeleteNodesByPaths(trueDeletes)
+  await bulkDeleteLinksForFiles(trueDeletes)
 
   // A file the index has at this very (mtime, size) was processed already, by
   // the app itself after a save or by a sync.
   const trusted = isVaultIndexTrusted()
   const toProcess = toVaultFileRecords(notes).flatMap((record, i) => {
-    const before = trusted && !movedTo.has(record.path) ? indexed.get(record.path) : undefined
+    const before = trusted ? indexed.get(record.path) : undefined
     return before?.mtime === record.mtime && before.size === record.size ? [] : [notes[i]]
   })
 
   const result = toProcess.length === 0 ? null : await syncEntries({
     fs: vaultFs,
     entries: toProcess,
+    alreadyRead,
     options,
     candidatePaths: await currentNotePaths(notes, goneNotes),
     linksStartEmpty: false,
-    autoHealEnabled: flags.yaml_fields_auto_heal_enabled,
+    autoHealEnabled: getCapabilityFeatureFlags().yaml_fields_auto_heal_enabled,
   })
   if (!result && goneNotes.length > 0) await currentNotePaths(notes, goneNotes)
 

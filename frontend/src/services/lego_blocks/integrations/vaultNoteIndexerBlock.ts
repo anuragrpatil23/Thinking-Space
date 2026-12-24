@@ -17,9 +17,7 @@ import {
   bulkDeleteLinksForFiles,
   getNodeByKey,
   getNodesByPaths,
-  updateNodeFilePath,
-  updateLinkTargets,
-  updateLinkSourcePaths,
+  moveNotesInCache,
   bulkUpsertLinks,
   type NodeRecord,
   type NodeKeyConflictBlock,
@@ -150,6 +148,8 @@ function unansweredLast(fs: VaultFS, entries: VaultEntry[]): VaultEntry[] {
 interface SyncEntriesParams {
   fs: VaultFS
   entries: VaultEntry[]
+  /** The text of files read a moment ago (`reconcileMovesByUuid`). */
+  alreadyRead?: ReadonlyMap<string, string>
   options?: VaultSyncOptions
   /** Every markdown path a link may point at. */
   candidatePaths: string[]
@@ -260,7 +260,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
     const reads: ReadSlot[] = await Promise.all(batch.map(async (entry) => {
       if (entry.size > maxFileSizeBytes) return null
       try {
-        return { content: await readForSync(fs, entry.path) }
+        return { content: params.alreadyRead?.get(entry.path) ?? await readForSync(fs, entry.path) }
       } catch (err) {
         return { error: err }
       }
@@ -382,10 +382,7 @@ function peekFrontmatterUpdatedAt(content: string): string | null {
   return match?.[1]?.trim() ?? null
 }
 
-// Fast `uuid` peek used by hybrid reconciliation to detect moved files —
-// matches a file's stable identity to a cached node even when its path has
-// changed. Returns null for files without our YAML frontmatter (loose
-// markdown), which correctly falls back to path-based handling.
+// A note's own id, read without parsing it: what tells a moved note from a new one.
 const FRONTMATTER_UUID_RE = /^uuid:\s*["']?([^"'\n]+?)["']?\s*$/m
 
 function peekFrontmatterUuid(content: string): string | null {
@@ -394,84 +391,57 @@ function peekFrontmatterUuid(content: string): string | null {
   return match?.[1]?.trim() ?? null
 }
 
-interface HybridReconcileResultBlock {
-  movedNewPaths: Set<string>
-  trueDeletes: string[]
-}
+/** Reads at once while looking for moved notes: all of a large folder together would run into the read limit. */
+const MOVE_READS_AT_ONCE = 16
 
+/**
+ * Which of the notes that are gone were moved outside the app: the same uuid in a
+ * file the index has never seen. Their cache rows, and the links from and to them,
+ * follow to the new place, as in an index built anew. The rest is deleted.
+ *
+ * `newEntries` must hold only files the index does not know. A file it knows with
+ * the same uuid is a copy, not where the note went; and of two new ones nobody can
+ * tell which is the note. Notes without a uuid cannot be followed. No note is
+ * written here.
+ */
 export async function reconcileMovesByUuid(params: {
   fs: VaultFS
-  allEntries: VaultEntry[]
-  cachedPaths: Set<string>
-  suspectedDeletes: string[]
+  newEntries: VaultEntry[]
+  gonePaths: string[]
   maxFileSizeBytes: number
-}): Promise<HybridReconcileResultBlock> {
-  const { fs, allEntries, cachedPaths, suspectedDeletes, maxFileSizeBytes } = params
-  const trueDeletes: string[] = []
-  const movedNewPaths = new Set<string>()
+}): Promise<{ movedNewPaths: Set<string>; trueDeletes: string[]; read: Map<string, string> }> {
+  const { fs, gonePaths, maxFileSizeBytes } = params
+  /** What was read here, so that indexing the same files does not read them again. */
+  const read = new Map<string, string>()
+  const newEntries = params.newEntries.filter(entry => entry.size <= maxFileSizeBytes)
+  if (gonePaths.length === 0 || newEntries.length === 0) return { movedNewPaths: new Set(), trueDeletes: gonePaths, read }
 
-  // Candidate destinations = paths in the current walk that the cache has
-  // never seen at this location. A move's new path always lands here.
-  const newToCache = allEntries.filter(
-    e => !cachedPaths.has(e.path) && e.size <= maxFileSizeBytes,
-  )
-  if (newToCache.length === 0) {
-    return { movedNewPaths, trueDeletes: suspectedDeletes }
-  }
-
-  // Peek uuid for each new-to-cache path. Files without frontmatter return
-  // null and simply don't participate in move detection.
-  const newPathByUuid = new Map<string, string>()
-  await Promise.all(newToCache.map(async (entry) => {
-    try {
-      const content = await readForSync(fs, entry.path)
+  const goneNotes = await getNodesByPaths(gonePaths)
+  const newPathsByUuid = new Map<string, string[]>()
+  for (let at = 0; at < newEntries.length; at += MOVE_READS_AT_ONCE) {
+    await Promise.all(newEntries.slice(at, at + MOVE_READS_AT_ONCE).map(async ({ path }) => {
+      // A file that cannot be read is no place a note went to; the sync itself reports it.
+      const content = await readForSync(fs, path).catch(() => null)
+      if (content === null) return
+      read.set(path, content)
       const uuid = peekFrontmatterUuid(content)
-      if (uuid) newPathByUuid.set(uuid, entry.path)
-    } catch {
-      // Unreadable file; treat as not-a-move-candidate.
-    }
-  }))
-
-  if (newPathByUuid.size === 0) {
-    return { movedNewPaths, trueDeletes: suspectedDeletes }
+      if (uuid) newPathsByUuid.set(uuid, [...newPathsByUuid.get(uuid) ?? [], path])
+    }))
   }
 
-  // Batch-fetch cached node records for the suspected-delete paths so we
-  // can read their uuids in one indexed query.
-  const cachedByPath = await getNodesByPaths(suspectedDeletes)
-
-  for (const oldPath of suspectedDeletes) {
-    const cachedNode = cachedByPath.get(oldPath)
-    const cachedUuid = cachedNode?.uuid
-    if (!cachedUuid) {
-      // Loose-file row (no uuid) — fall back to path-based deletion. Documented
-      // limitation: moves of files without YAML can't be tracked.
+  const trueDeletes: string[] = []
+  const moves = new Map<string, string>()
+  for (const oldPath of gonePaths) {
+    const uuid = goneNotes.get(oldPath)?.uuid
+    const newPaths = (uuid && newPathsByUuid.get(uuid)) || []
+    if (!uuid || newPaths.length !== 1) {
       trueDeletes.push(oldPath)
       continue
     }
-    const newPath = newPathByUuid.get(cachedUuid)
-    if (!newPath) {
-      trueDeletes.push(oldPath)
-      continue
-    }
-    // It's a move. Update the cache entry's filePath in place, rewrite the
-    // link index so both outgoing (sourceFilePath) and incoming
-    // (targetFilePath) link rows reflect the new path, and mark the new
-    // path for reparse so the moved file's own outgoing links get
-    // re-extracted at the new location.
-    //
-    // Source files containing markdown-style links like [text](oldPath) are
-    // NOT rewritten here — the IndexedDB index is correct (backlinks
-    // queries work), but if the user clicks such a link in another note
-    // they'll hit a missing file until that linker note is re-saved. See
-    // ADR notes / followup: source-file markdown rewrite on move.
-    await updateNodeFilePath(cachedUuid, newPath)
-    await updateLinkSourcePaths(oldPath, newPath)
-    await updateLinkTargets(oldPath, newPath)
-    movedNewPaths.add(newPath)
+    moves.set(oldPath, newPaths[0])
   }
-
-  return { movedNewPaths, trueDeletes }
+  await moveNotesInCache(moves)
+  return { movedNewPaths: new Set(moves.values()), trueDeletes, read }
 }
 
 export async function buildParentKeyToPathIndex(
