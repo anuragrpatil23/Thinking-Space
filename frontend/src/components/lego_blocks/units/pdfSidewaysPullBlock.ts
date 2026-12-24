@@ -4,12 +4,11 @@ import {
   RUBBER_BAND_EASING_BLOCK,
   RUBBER_BAND_REACH_PX_BLOCK,
   RUBBER_BAND_RELEASE_MS_BLOCK,
-  RUBBER_BAND_TAIL_DELTA_PX_BLOCK,
-  RUBBER_BAND_TAIL_IGNORE_MS_BLOCK,
   rubberBandBlock,
   springBackBlock,
   unrubberBandBlock,
 } from '@/components/lego_blocks/units/pdfPageSpringBlock'
+import { createSwipeMomentumBlock } from '@/components/lego_blocks/units/swipeMomentumBlock'
 
 export interface PdfSidewaysPullBlock {
   /** A wheel event that is not a zoom. Cancels it where the pull takes it. */
@@ -31,10 +30,7 @@ export function createPdfSidewaysPullBlock(viewport: HTMLElement, columnOf: () =
   let shown = 0
   /* Sideways travel absorbed by the dead zone in this swipe. */
   let pending = 0
-  /* Size of the previous delta, and how many in a row have shrunk. */
-  let lastDelta = 0
-  let shrinking = 0
-  let quietUntil = 0
+  const momentum = createSwipeMomentumBlock()
   let releaseTimer: number | null = null
   let frame: number | null = null
   /* Measured once per swipe, not per event. */
@@ -54,8 +50,7 @@ export function createPdfSidewaysPullBlock(viewport: HTMLElement, columnOf: () =
     const from = shown
     shown = 0
     offset = 0
-    shrinking = 0
-    quietUntil = performance.now() + RUBBER_BAND_TAIL_IGNORE_MS_BLOCK
+    momentum.released(performance.now())
     springBackBlock(column, from, 0, RUBBER_BAND_EASING_BLOCK)
   }
 
@@ -100,28 +95,12 @@ export function createPdfSidewaysPullBlock(viewport: HTMLElement, columnOf: () =
     const dx = event.deltaX * unit
     const size = Math.abs(dx)
 
-    /* The momentum tail after a release. Recognised by shape, not size: a
-       fast swipe's tail is large, and filtering by size let it start fresh
-       pulls, so the page sprang back two or three times. While deltas keep
-       shrinking it is the same momentum and is swallowed (on a wide page it
-       is left to native scrolling); a delta that grows again is a new swipe. */
-    if (now < quietUntil) {
-      if (size <= lastDelta * 1.05) {
-        lastDelta = size
-        if (narrow) event.preventDefault()
-        return
-      }
-      quietUntil = 0
-      lastDelta = 0
+    if (momentum.isTail(size, now)) {
+      /* On a wide page it is left to native scrolling. */
+      if (narrow) event.preventDefault()
+      return
     }
-    /* Fingers lifted. macOS momentum is a steadily decaying run of deltas
-       (30, 27, 24…), which a hand dragging the page rarely produces; three
-       shrinking in a row means the fingers are off the trackpad. Waiting for
-       the tail to reach zero instead is what left a pause between the end of
-       the swipe and the spring. */
-    shrinking = offset !== 0 && size < lastDelta * 0.97 ? shrinking + 1 : 0
-    lastDelta = size
-    if (offset !== 0 && (size <= RUBBER_BAND_TAIL_DELTA_PX_BLOCK || shrinking >= 3)) {
+    if (momentum.hasLifted(size, offset !== 0)) {
       event.preventDefault()
       release(column)
       return

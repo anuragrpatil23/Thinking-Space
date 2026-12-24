@@ -75,3 +75,20 @@ export function springBackBlock(element: HTMLElement, fromX: number, fromY: numb
   )
   animation.onfinish = () => { if (!element.style.transform) element.style.willChange = '' }
 }
+
+/* Runs a layout that has to be done when it returns, and springs the column
+   home from where `measured`, something in it, was seen before. Whatever the
+   layout could not honour — centring, the ends of the scroll — is that gap;
+   in the same task as the layout, so it is never painted as a jump. */
+export function springAfterLayoutBlock(column: HTMLElement | null, measured: HTMLElement | null, layOut: () => void): void {
+  const before = measured?.getBoundingClientRect()
+  layOut()
+  if (!column || !measured || !before) return
+  /* `before` includes any spring still settling from the last gesture; stop it
+     before measuring `after`, so the new spring starts from everything the eye
+     can see. */
+  for (const animation of column.getAnimations()) animation.cancel()
+  column.style.translate = ''
+  const after = measured.getBoundingClientRect()
+  springBackBlock(column, before.left - after.left, before.top - after.top)
+}
