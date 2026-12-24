@@ -57,7 +57,9 @@ export function makeAiActivityCache({ days = 730, perDay = 30, end: lastDay = LA
     day.setDate(day.getDate() - back)
     const weekend = day.getDay() === 0 || day.getDay() === 6
     const want = Math.round((weekend ? perDay / 3 : perDay) * (0.7 + rnd() * 0.6))
-    // The working day, 8am to 11pm, a few projects at a time.
+    // The working day, 8am to 11pm, a few projects at a time. Before nine today has none yet: a session that
+    // would end later than now is thrown away and tried again, which at night went on for ever.
+    if (back === 0 && lastDay.getTime() - day.getTime() < 9 * 3600_000) break
     let made = 0
     while (made < want) {
       const project = PROJECTS[Math.floor(Math.pow(rnd(), 1.6) * PROJECTS.length)]
