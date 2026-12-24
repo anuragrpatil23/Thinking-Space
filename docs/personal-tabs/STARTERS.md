@@ -51,7 +51,7 @@ As in [FIRST-TAB.md](FIRST-TAB.md), step 2, with the starter's own folder and wo
 | `PlantPageBlock.tsx` | a page that gives every file in the thing's folder a home; append-only journal; set aside and bring back |
 | `HowOftenChartBlock.tsx` | a chart worked out from the log, against what was meant |
 | `PlantDialogBlock.tsx` | adding and changing with three fields in one dialog |
-| `PhotoDialogBlock.tsx`, `PlantMarkBlock.tsx` | taking a photo in beside the thing, and showing it by its path |
+| `PlantMarkBlock.tsx` | showing a thing's photo by its path |
 
 `starter-daily-log/`
 

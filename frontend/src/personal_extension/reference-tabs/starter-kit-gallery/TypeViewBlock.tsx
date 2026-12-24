@@ -1,9 +1,9 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { AtSign, Leaf, Mic, Sparkles } from 'lucide-react'
 import {
   APP_ICONS, Button, CheckboxBlock, ColorPickerBlock, ComposerActionBlock, ComposerBlock, ComposerPillBlock, DateFieldBlock,
   FormActionsBlock, FormBlock, FieldRowBlock, InputBlock, NativeSelectBlock, NumberFieldBlock, PasswordInputBlock,
-  SearchFieldBlock, SelectFieldBlock, SwitchFieldBlock, TabSectionBlock, TagsFieldBlock, TextAreaFieldBlock,
+  SearchFieldBlock, SelectFieldBlock, SliderFieldBlock, SwitchFieldBlock, TabSectionBlock, TagsFieldBlock, TextAreaFieldBlock,
   TextFieldBlock, WorkspaceSegmentedBlock, showTabNoticeBlock,
 } from '@/kit/UIKit'
 
@@ -109,10 +109,7 @@ function BareControlsPart() {
           <PasswordInputBlock aria-label="A key" placeholder="sk-…" revealLabel="Show key" value={key} onChange={event => setKey(event.target.value)} onPasteText={setKey} className="w-64" />
         </div>
         <div className="flex items-center gap-4 text-body">
-          <label className="inline-flex items-center gap-2">
-            <InputBlock type="range" min={0} max={100} value={light} onChange={event => setLight(Number(event.target.value))} style={{ '--range-fill': `${light}%` } as CSSProperties} className="w-40" aria-label="Light" />
-            <span className="tabular-nums text-muted-foreground">{light}%</span>
-          </label>
+          <SliderFieldBlock label={`Light ${light}%`} value={light} onChange={setLight} className="w-40" />
           <label className="inline-flex items-center gap-2"><InputBlock type="radio" name="gallery-sun" defaultChecked />Shade</label>
           <label className="inline-flex items-center gap-2"><InputBlock type="radio" name="gallery-sun" />Sun</label>
           <span className="inline-flex items-center gap-2"><ColorPickerBlock value={colour} onChange={setColour} onReset={() => setColour(null)} />Its colour</span>

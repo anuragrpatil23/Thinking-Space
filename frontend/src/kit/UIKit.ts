@@ -64,6 +64,7 @@ export {
   FieldBlock,
   type SelectOptionBlock,
 } from '@/components/lego_blocks/units/ui/FieldsBlock'
+export { SliderFieldBlock } from '@/components/lego_blocks/units/ui/SliderFieldBlock'
 export { default as ColorPickerBlock, type ColorPickerBlockProps } from '@/components/lego_blocks/units/ColorPickerBlock'
 export { TextInPlaceBlock } from '@/components/lego_blocks/units/ui/TextInPlaceBlock'
 export { ComposerBlock, FieldActionBlock, ComposerPillBlock, ComposerActionBlock, type ComposerBlockProps, type ComposerBlockHandle } from '@/components/lego_blocks/units/ui/ComposerBlock'

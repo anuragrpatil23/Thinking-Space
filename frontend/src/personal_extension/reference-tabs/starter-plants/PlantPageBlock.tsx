@@ -5,11 +5,10 @@ import {
   TabSectionBlock, TimelineBlock, WorkspacePanelBlock, formatTabCountBlock, formatTabDayBlock,
   formatTabDayFromNowBlock, formatTabDayInSentenceBlock, toTabDayBlock, APP_ICONS, StateLineBlock,
 } from '@/kit/UIKit'
-import { useTabJournalBlock, useTabLogBlock } from '@/kit/DataKit'
+import { TabPhotoDialogBlock, useTabJournalBlock, useTabLogBlock } from '@/kit/DataKit'
 import { useOpenVaultFileBlock } from '@/kit/DocumentKit'
 import HowOftenChartBlock from './HowOftenChartBlock'
-import PhotoDialogBlock from './PhotoDialogBlock'
-import { TAB, careOf, daysBetween, daysOf, nextWaterDay, photoPathOf, wateringOf, type Plant } from './plantsBlock'
+import { TAB, careOf, daysBetween, daysOf, nextWaterDay, photoPathOf, photosFolderOf, wateringOf, type Plant } from './plantsBlock'
 
 // One plant's own page. Everything in its folder has a home here: its photo and
 // facts beside the page, its watering days as a strip of months, a chart of the days
@@ -174,7 +173,7 @@ function PlantPage({ plant, onWatered, onSetAside, onEdit, onPhoto }: { plant: P
           />
         )}
       </TabSectionBlock>
-      {choosingPhoto && <PhotoDialogBlock plant={plant} onClose={() => setChoosingPhoto(false)} onPhoto={onPhoto} />}
+      {choosingPhoto && <TabPhotoDialogBlock tab={TAB} folder={photosFolderOf(plant)} hasPhoto={Boolean(plant.photo)} onClose={() => setChoosingPhoto(false)} onPhoto={onPhoto} />}
     </TabPageBlock>
   )
 }

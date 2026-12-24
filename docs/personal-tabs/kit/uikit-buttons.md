@@ -27,6 +27,7 @@ Every field takes `label`, `hint`, `error`, and hands `onChange` the value itsel
 | `NumberFieldBlock` | A number or nothing (`null`). `unit` shows "kg" inside the field. |
 | `DateFieldBlock` | A day, as the `YYYY-MM-DD` a `date` field stores. `ariaLabel` where no `label` is drawn. |
 | `SelectFieldBlock` | One of a list, with a label. The same drop-down as `NativeSelectBlock`, at a form's height. `options` are strings or `SelectOptionBlock` (`{ value, label }`). |
+| `SliderFieldBlock` | An amount set by feel, or one wish weighed against another: `ends={['Price', 'Weight']}` under the track. `onChange` with every move, `onDone` when it is let go: save there. `says` is the value in words, for a screen reader. An exact number: `NumberFieldBlock`. |
 | `SwitchFieldBlock` | On or off, saved the moment it is flipped. |
 | `CheckboxBlock` | A tick box, alone at the start of a row or with a `label`. |
 | `SearchFieldBlock` | The find box in a page's `toolbar`. Filters as typed. `autoFocus` where finding is the whole point. `list` when the arrow keys move in a list under it: a screen reader then says the marked row. |
