@@ -184,6 +184,15 @@ afterEach(async () => {
   await deleteDb()
 })
 
+it('a new node never takes the place of a file that has its name', async () => {
+  const fs = new FakeVaultFS()
+  const { createYamlNode } = await import('@/services/orchestrators/yamlHierarchyOrch')
+  const { filePath } = await createYamlNode({ type: 'idea', title: 'Pear tree', fs })
+  await fs.write(filePath, 'what a person wrote there')
+  await expect(createYamlNode({ type: 'idea', title: 'Pear tree', fs })).rejects.toThrow('File already exists')
+  expect(await fs.read(filePath)).toBe('what a person wrote there')
+})
+
 describe('yamlHierarchyOrch project storage', () => {
   it('stores a program under the selected project thinking-organizer folder', async () => {
     const fs = new FakeVaultFS()

@@ -26,6 +26,7 @@ import {
   createDraftIdBlock,
   type NoteDraftEntryBlock,
 } from '@/services/lego_blocks/units/noteDraftJournalBlock'
+import { onLeavingAppBlock } from '@/services/lego_blocks/units/leavingAppBlock'
 import {
   resolveDraftBlock,
   writeDurableDraftBlock,
@@ -35,6 +36,8 @@ import {
 /** Long enough that a normal drawing rhythm never trips it mid-stroke, short
  *  enough that a crash costs one pause's worth of annotation. */
 export const EXCALIDRAW_JOURNAL_DEBOUNCE_MS_BLOCK = 900
+/** Handwriting may never pause that long: then the draft is written this long after its first stroke. */
+export const EXCALIDRAW_JOURNAL_LONGEST_WAIT_MS_BLOCK = 2000
 
 export interface ExcalidrawDraftJournalBlock {
   /** Point the journal at a document and its on-disk elements. Call when a
@@ -46,6 +49,8 @@ export interface ExcalidrawDraftJournalBlock {
   flushSync: () => void
   /** Forget the draft. Only once a save's read-back confirms the write. */
   resolve: () => void
+  /** This drawing now holds the strokes of an earlier session's draft, which is forgotten together with this one. */
+  adopt: (id: string) => void
 }
 
 export function useExcalidrawDraftJournalBlock(
@@ -55,6 +60,9 @@ export function useExcalidrawDraftJournalBlock(
   const targetPathRef = useRef<string | null>(null)
   const baselineRef = useRef<readonly ExcalidrawElementLikeBlock[]>([])
   const timerRef = useRef<number | null>(null)
+  /** When the first change was made that is in no draft yet. */
+  const waitingSinceRef = useRef(0)
+  const adoptedRef = useRef<string[]>([])
 
   const buildEntry = useCallback((): NoteDraftEntryBlock | null => {
     const targetPath = targetPathRef.current
@@ -94,6 +102,8 @@ export function useExcalidrawDraftJournalBlock(
         timerRef.current = null
       }
       draftIdRef.current = createDraftIdBlock()
+      // Put back into the other drawing and not saved there: still its draft.
+      adoptedRef.current = []
     }
     targetPathRef.current = targetPath
     baselineRef.current = elements
@@ -101,10 +111,12 @@ export function useExcalidrawDraftJournalBlock(
 
   const noteSceneChanged = useCallback(() => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    else waitingSinceRef.current = Date.now()
+    const longest = waitingSinceRef.current + EXCALIDRAW_JOURNAL_LONGEST_WAIT_MS_BLOCK - Date.now()
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null
       write(buildEntry())
-    }, EXCALIDRAW_JOURNAL_DEBOUNCE_MS_BLOCK)
+    }, Math.max(0, Math.min(EXCALIDRAW_JOURNAL_DEBOUNCE_MS_BLOCK, longest)))
   }, [buildEntry, write])
 
   const flushSync = useCallback(() => {
@@ -129,20 +141,21 @@ export function useExcalidrawDraftJournalBlock(
     // what is now on disk rather than re-reporting work already written.
     const current = getElements()
     if (current) baselineRef.current = current
-    void resolveDraftBlock(id)
+    for (const done of [id, ...adoptedRef.current.splice(0)]) void resolveDraftBlock(done)
   }, [getElements])
+
+  const adopt = useCallback((id: string) => { adoptedRef.current.push(id) }, [])
 
   useEffect(() => {
     const onExit = () => { flushSync() }
-    window.addEventListener('beforeunload', onExit)
-    window.addEventListener('pagehide', onExit)
+    // Only a change that is still waiting for its timer: what was drawn before is written.
+    const off = onLeavingAppBlock(() => { if (timerRef.current !== null) flushSync() })
     const api = (window as unknown as {
       electronAPI?: { onFlushBeforeQuit?: (handler: (done: () => void) => void) => () => void }
     }).electronAPI
     const offQuit = api?.onFlushBeforeQuit?.((done) => { flushSync(); done() })
     return () => {
-      window.removeEventListener('beforeunload', onExit)
-      window.removeEventListener('pagehide', onExit)
+      off()
       offQuit?.()
       onExit()
     }
@@ -151,7 +164,7 @@ export function useExcalidrawDraftJournalBlock(
   // One object for as long as the drawing is open. The page points the journal at the file from an
   // effect that depends on it: a new object each time ran that again, and cancelled the first stroke's timer.
   return useMemo(
-    () => ({ setBaseline, noteSceneChanged, flushSync, resolve }),
-    [flushSync, noteSceneChanged, resolve, setBaseline],
+    () => ({ setBaseline, noteSceneChanged, flushSync, resolve, adopt }),
+    [adopt, flushSync, noteSceneChanged, resolve, setBaseline],
   )
 }

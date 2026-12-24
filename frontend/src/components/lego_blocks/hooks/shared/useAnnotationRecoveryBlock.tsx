@@ -7,17 +7,26 @@ import type { ExcalidrawCanvasApiBlock } from '@/services/lego_blocks/integratio
 import { readAllDraftsBlock, resolveDraftBlock } from '@/services/lego_blocks/integrations/noteDraftJournalStoreBlock'
 import {
   applyExcalidrawDeltaBlock,
+  isExcalidrawDeltaInFileBlock,
   type ExcalidrawElementLikeBlock,
   type ExcalidrawSceneDeltaBlock,
 } from '@/services/lego_blocks/units/excalidrawSceneDeltaBlock'
+import { parseExcalidrawSceneRawBlock } from '@/services/lego_blocks/units/excalidrawSceneReadBlock'
+import { readMarkdownDocument } from '@/services/orchestrators/markdownDocumentsOrch'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { BannerBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+
+async function elementsInFileBlock(path: string): Promise<ExcalidrawElementLikeBlock[] | null> {
+  const file = await readMarkdownDocument(path, { includeHash: false }).catch(() => null)
+  return file && (parseExcalidrawSceneRawBlock(file.content)?.elements as ExcalidrawElementLikeBlock[] | undefined ?? null)
+}
 
 export function useAnnotationRecoveryBlock({ path, isExcalidrawDoc, apiRef, onRestored, onFailed }: {
   path: string
   isExcalidrawDoc: boolean
   apiRef: RefObject<ExcalidrawCanvasApiBlock | null>
-  onRestored: () => void
+  /** Its draft goes when a save has its strokes in the file. */
+  onRestored: (draftId: string) => void
   onFailed: (message: string) => void
 }): JSX.Element | null {
   // Annotations from a session that ended badly. Looked for once per document,
@@ -38,11 +47,11 @@ export function useAnnotationRecoveryBlock({ path, isExcalidrawDoc, apiRef, onRe
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]
       if (!mine) { setRecoverableAnnotations(null); return }
       try {
-        setRecoverableAnnotations({
-          id: mine.id,
-          delta: JSON.parse(mine.content) as ExcalidrawSceneDeltaBlock,
-          updatedAt: mine.updatedAt,
-        })
+        const delta = JSON.parse(mine.content) as ExcalidrawSceneDeltaBlock
+        // The app ended after the save and before the draft was forgotten: nothing to put back.
+        const inFile = await elementsInFileBlock(path)
+        if (inFile && isExcalidrawDeltaInFileBlock(inFile, delta)) { void resolveDraftBlock(mine.id); return }
+        if (!cancelled) setRecoverableAnnotations({ id: mine.id, delta, updatedAt: mine.updatedAt })
       } catch {
         // Unparseable delta — nothing to offer, and nothing to be gained by
         // putting a broken banner in front of the drawing.
@@ -63,7 +72,7 @@ export function useAnnotationRecoveryBlock({ path, isExcalidrawDoc, apiRef, onRe
       return
     }
     setRecoverableAnnotations(null)
-    onRestored()
+    onRestored(recovery.id)
   }
 
   const discardAnnotations = () => {
@@ -77,7 +86,7 @@ export function useAnnotationRecoveryBlock({ path, isExcalidrawDoc, apiRef, onRe
     <BannerBlock tone="warn" title="Unsaved annotations recovered">
       {recoverableAnnotations.delta.changed.length} element
       {recoverableAnnotations.delta.changed.length === 1 ? '' : 's'} from a session that ended
-      before saving.
+      before saving.{recoverableAnnotations.delta.removed === undefined && ' Restoring may bring back something you deleted.'}
       <div className="mt-2 flex gap-2">
         <Button type="button" size="sm" onClick={restoreAnnotations}>Restore them</Button>
         <Button type="button" variant="outline" destructive size="sm" onClick={discardAnnotations}>Discard</Button>

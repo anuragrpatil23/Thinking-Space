@@ -279,6 +279,14 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
             let fm = FileManager.default
             let rootURL = self.rootURL(root)
 
+            // The enumerator gives no files and no error for a folder that is gone or not permitted any more,
+            // which a sync would take for a vault whose every note was deleted. A folder picked by the person
+            // exists; the app's own is made with the first file.
+            if root.hasPrefix("/"), (try? fm.contentsOfDirectory(atPath: rootURL.path)) == nil {
+                call.reject("Your Thinking Space folder cannot be reached. It may have been moved, or iCloud Drive may be off.", "NO_FOLDER")
+                return
+            }
+
             let keys: Set<URLResourceKey> = [
                 .isDirectoryKey, .fileSizeKey, .contentModificationDateKey, .creationDateKey,
             ]
