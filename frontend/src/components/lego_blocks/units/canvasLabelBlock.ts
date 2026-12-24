@@ -37,3 +37,32 @@ export function wrapLabelLines(
   for (const line of lines) width = Math.max(width, ctx.measureText(line).width)
   return { lines: lines.length ? lines : [text], width }
 }
+
+/** A neighbourhood's name and where it stands: over the middle of its notes, above their edge. */
+export interface RegionLabel { label: string; x: number; bottom: number }
+
+/** What a crowded spot is called: "Areas, 8 folders", or by its largest when they are of different projects. */
+export function crowdNameBlock(labels: string[]): string {
+  if (labels.length === 1) return labels[0]
+  const homes = new Set(labels.map(label => label.split(' / ')[0]))
+  return homes.size === 1 ? `${[...homes][0]}, ${labels.length} folders` : `${labels[0]} and ${labels.length - 1} more`
+}
+
+/** Names that would lie over each other become one. `regions`: the largest first. Never two on one spot. */
+export function placeRegionLabelsBlock(regions: RegionLabel[], measure: (text: string) => { lines: string[]; width: number }, lineHeight: number, pad: number): Array<{ lines: string[]; x: number; rect: LabelRect }> {
+  const place = (group: RegionLabel[]) => {
+    const { lines, width } = measure(crowdNameBlock(group.map(({ label }) => label)))
+    const x = group.reduce((sum, region) => sum + region.x, 0) / group.length
+    const bottom = Math.min(...group.map(region => region.bottom))
+    return { group, lines, x, rect: { x0: x - width / 2 - pad, x1: x + width / 2 + pad, y0: bottom - lines.length * lineHeight - pad, y1: bottom + pad } }
+  }
+  const placed = regions.map(region => place([region]))
+  for (let i = 0; i < placed.length; i += 1) {
+    const other = placed.findIndex((next, at) => at > i && rectsOverlap(placed[i].rect, next.rect))
+    if (other < 0) continue
+    placed[i] = place([...placed[i].group, ...placed[other].group])
+    placed.splice(other, 1)
+    i = -1 // the new name may reach another
+  }
+  return placed
+}
