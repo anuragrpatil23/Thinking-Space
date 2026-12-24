@@ -32,6 +32,7 @@ import type { WindowContextBlock } from '../../services/lego_blocks/units/window
 import { currentAddressBlock } from '../../services/lego_blocks/units/movedAddressesBlock'
 import { perfTraceEnabled } from '../../services/lego_blocks/units/perfTraceBlock'
 import { personalTabRouteBlock } from '../lego_blocks/units/personalTabManifestBlock'
+import { nameWindowBlock } from '../lego_blocks/units/windowPartsBlock'
 import { PERSONAL_TABS_BLOCK } from '../lego_blocks/units/personalTabsBlock'
 
 export const MAX_HIDDEN_PERSISTENT_THINKING_SPACE_SURFACES = 2
@@ -355,6 +356,7 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
     () => resolvePreferredSameRouteTabLabel(activeWorkspaceTab?.label, derivedActiveWorkspaceTabLabel),
     [activeWorkspaceTab?.label, derivedActiveWorkspaceTabLabel],
   )
+  useEffect(() => nameWindowBlock(activeWorkspaceTabLabel), [activeWorkspaceTabLabel])
 
   // Augmented surface arrays — include active tab eagerly while the record
   // effect catches up. Mirrors the inline useMemos from the previous App.tsx.
