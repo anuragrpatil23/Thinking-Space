@@ -79,6 +79,9 @@ export function tableColumnOfKeyBlock(key: string | undefined): number | null {
   return match ? Number(match[1]) : null
 }
 
+/** A cell as a spreadsheet calls it, from its places counted from 0: "B3". */
+export const tableCellNameBlock = (row: number, col: number): string => `${tableColumnNameBlock(col)}${row + 1}`
+
 export function tableColumnNameBlock(index: number): string {
   let name = ''
   for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + ((n - 1) % 26)) + name
