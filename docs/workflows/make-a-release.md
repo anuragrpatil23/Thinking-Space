@@ -60,7 +60,10 @@ older macOS opens it. Say so in the report, and ask somebody with an Intel Mac t
 macOS 12 (Monterey) or later, on both processors: that is Electron 42's own minimum, and nothing of ours asks
 for more. The build says it in `LSMinimumSystemVersion`, so an older macOS refuses to open the app and names
 the version it needs. **Electron 44 and later need macOS 13**: moving to it drops Monterey, so say it in those notes.
-After changing Electron, read the number again:
+
+There is no separate build for older Macs (decided 2026-12-24). So **every release says "macOS 12 (Monterey) or later"**, in
+the notes (the text in step 4) and in the README's Download section, with the line for older Macs. After changing Electron,
+read the number again, and change it in both places if it moved:
 
 ```bash
 plutil -extract LSMinimumSystemVersion raw "<the .app>/Contents/Info.plist"
@@ -77,7 +80,9 @@ person who uses the app would use:
 - **Mac with Apple Silicon (M1 and later):** `Thinking.Space-X.Y.Z-arm64.dmg`
 - **Mac with an Intel processor:** `Thinking.Space-X.Y.Z-x64.dmg`
 
-Both need macOS 12 (Monterey) or later. Not sure which Mac you have? Apple menu > About This Mac: "Chip" means Apple Silicon, "Processor" means Intel.
+**You need macOS 12 (Monterey) or later.** To see your version, open Apple menu > About This Mac. If it is below 12, check in Software Update whether Apple offers a newer macOS for that Mac; if not, sorry, the app cannot run there.
+
+Not sure which download is yours? In the same window, "Chip" means Apple Silicon and "Processor" means Intel.
 
 ### The first time you open it
 
@@ -101,6 +106,8 @@ Only notarizing takes the warning away, and that needs a paid Apple Developer me
 
 On GitHub: Releases > Draft a new release > new tag `vX.Y.Z` on the commit that was built (the script prints
 it; it must be pushed) > paste the notes > drop in the two DMGs and `SHA256SUMS.txt` > Publish.
+
+The new `v…` tag also puts the web app on GitHub Pages again (`.github/workflows/pages.yml`).
 
 Afterwards change the links under Download in the repository's `README.md`, and download one DMG from the page
 in a browser: only a downloaded file shows the warning the notes describe.
