@@ -1,9 +1,28 @@
 // @vitest-environment node
+import { fork } from 'node:child_process'
 import fs from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 // @ts-expect-error a plain script, no types
 import { leftBehind, whatStands } from '../scripts/test-pool/left-behind.mjs'
+// @ts-expect-error a plain script, no types
+import { tell } from '../scripts/test-pool/pool.mjs'
+
+it('a program that is gone while it is being answered does not end the whole run', async () => {
+  const child = fork('-e', [], { execArgv: ['-e', 'setInterval(() => {}, 1000)', '--'], stdio: ['ignore', 'ignore', 'ignore', 'ipc'], serialization: 'advanced' } as never)
+  const failed = vi.fn()
+  child.on('error', failed)
+  await new Promise(done => child.once('spawn', done))
+  const gone = new Promise(done => child.once('exit', done))
+  child.kill('SIGKILL')
+  // As on a busy Mac: it is gone, and nobody has been told yet
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200)
+  expect(child.connected).toBe(true)
+  tell(child, 'an answer')
+  await gone
+  await new Promise(done => setTimeout(done, 20))
+  expect(failed).not.toHaveBeenCalled()
+})
 
 // The program that ran a test file takes the next one only when this says nothing is left (scripts/test-pool/).
 describe('what a test file leaves in its program', () => {

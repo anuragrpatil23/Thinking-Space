@@ -89,6 +89,8 @@ it('a note that was never a file comes back in front with its words, and lands i
   await waitFor(() => expect(result.current.editorBody).toContain('The words of the last moment'))
   expect(result.current.targetPath).toBe(DRAFT.targetPath)
   await waitFor(async () => expect(await vault.fs.read(DRAFT.targetPath)).toContain('The words of the last moment'), { timeout: 4000 })
+  // The save goes on after its file is there: ended here, it wrote the note into the vault of the test after this one
+  await waitFor(() => expect(result.current).toMatchObject({ saving: false, lastSavedAt: expect.any(Number) }))
 })
 
 it('a long note is remembered by a short mark, not by its words', async () => {
