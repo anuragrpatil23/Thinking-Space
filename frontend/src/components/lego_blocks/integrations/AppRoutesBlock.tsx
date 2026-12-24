@@ -1,4 +1,5 @@
-import { Suspense, memo, useMemo, type CSSProperties, type MutableRefObject } from 'react'
+import { startAtPageBlock } from '@/components/lego_blocks/units/windowPartsBlock'
+import { Suspense, memo, useEffect, useMemo, type CSSProperties, type MutableRefObject } from 'react'
 import KeptPlacesBlock from '@/components/lego_blocks/units/KeptPlacesBlock'
 import { KEPT_PLACES_BUDGET_BLOCK, keptPlaceKeyBlock } from '@/services/lego_blocks/units/keptPlacesBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
@@ -81,6 +82,11 @@ export default function AppRoutesBlock({
   const { pathname } = useLocation()
   const keptKey = isNewThoughtRoute ? '/new-thought' : isThinkingSpaceRoute ? `/thinking-space#${activeWorkspaceTabId}` : keptPlaceKeyBlock(pathname, homeIsCanvas)
   usePlaceScrollBlock(mainContentRef, keptKey ?? pathname, keptKey !== null)
+  // After the page's own fields and a closing sheet have had their say about the focus
+  useEffect(() => {
+    const frame = requestAnimationFrame(startAtPageBlock)
+    return () => cancelAnimationFrame(frame)
+  }, [keptKey, pathname])
   // Memoised: a new table draws every kept place's page again (KeptPlacesBlock).
   const routes = useMemo(() => (
     <Routes>

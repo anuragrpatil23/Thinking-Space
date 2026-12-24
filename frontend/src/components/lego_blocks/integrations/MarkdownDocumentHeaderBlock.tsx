@@ -1,5 +1,6 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
-import { type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
+import { isFocusNowhereBlock } from '@/components/lego_blocks/units/windowPartsBlock'
+import { useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { X, FileText, BookOpenText } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
@@ -147,6 +148,13 @@ export default function MarkdownDocumentHeaderBlock({
   const phoneTap = isIosPhone ? 'ltm-touch-target inline-flex items-center justify-center rounded-full active:bg-muted' : undefined
   // Five controls leave the phone's name little room: there it goes without its icon and its .md.
   const shownName = isIosPhone ? filename.replace(/\.md$/i, '') : filename
+  // Left editing with the keyboard: back to the button it began with. With the mouse, Space goes on scrolling.
+  const editButtonRef = useRef<HTMLButtonElement | null>(null)
+  const wasEditing = useRef(isEditing)
+  useEffect(() => {
+    if (wasEditing.current && !isEditing && isFocusNowhereBlock() && document.documentElement.hasAttribute('data-keyboard-nav')) editButtonRef.current?.focus()
+    wasEditing.current = isEditing
+  }, [isEditing])
   const isReadingNote = !isEditing && path.toLowerCase().endsWith('.md') && !isExcalidrawDoc
   const canOpenAsNotebook = isReadingNote && !!onOpenAsNotebook
   // The phone keeps one row: the name, edit (or Done) and the menu. Details, the notebook view and
@@ -321,7 +329,7 @@ export default function MarkdownDocumentHeaderBlock({
               <TooltipProvider delayDuration={200}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button size="sm" square
+                    <Button size="sm" square ref={editButtonRef}
                       onClick={() => startEditing()}
                       disabled={loading || !!error}
                       className={phoneTap}
@@ -338,7 +346,7 @@ export default function MarkdownDocumentHeaderBlock({
             ) : (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button size="sm" square
+                  <Button size="sm" square ref={editButtonRef}
                     onClick={() => startEditing()}
                     disabled={loading || !!error}
                     className={phoneTap}
