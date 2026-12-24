@@ -14,7 +14,7 @@
 // The order counts: the journal must see the text the file hook swapped in, and
 // on the way out the save comes before the cleanup. See docs/contracts/DURABILITY.md.
 
-import { useCallback, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { useNoteDestinationBlock } from '@/components/lego_blocks/hooks/shared/useNoteDestinationBlock'
 import { useNoteDraftRecoveryBlock, type DraftsBesideFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftRecoveryBlock'
@@ -23,6 +23,7 @@ import { useNoteFactsBlock } from '@/components/lego_blocks/hooks/shared/useNote
 import { useNoteFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteFileBlock'
 import { useNoteHuskCleanupBlock } from '@/components/lego_blocks/hooks/shared/useNoteHuskCleanupBlock'
 import { useNoteJournalsBlock } from '@/components/lego_blocks/hooks/shared/useNoteJournalsBlock'
+import { useNoteKindChangeBlock } from '@/components/lego_blocks/hooks/shared/useNoteKindChangeBlock'
 import { useNoteMoveBlock } from '@/components/lego_blocks/hooks/shared/useNoteMoveBlock'
 import { useNoteNoticesBlock } from '@/components/lego_blocks/hooks/shared/useNoteNoticesBlock'
 import { useNoteSavingBlock } from '@/components/lego_blocks/hooks/shared/useNoteSavingBlock'
@@ -39,7 +40,6 @@ import {
   readJsonStorageBlock,
   todayDateStrBlock,
   todayFilenameBlock,
-  writeJsonStorageBlock,
   type NoteContentMetaBlock,
   type NoteKindBlock,
   type NoteSaveStateBlock,
@@ -193,23 +193,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     note, text, file, journals, saving, destination, setBase, setFilename, notices,
   })
 
-  const { setKindFolder } = destination
-  const setNoteKind = useCallback((kind: NoteKindBlock) => {
-    setNoteKindState(kind)
-    writeJsonStorageBlock(NOTE_KIND_PREF_KEY_BLOCK, kind)
-    const folder = noteKindFolderBlock(kind)
-    if (folder) setKindFolder([folder])
-    setMessage(null)
-  }, [setKindFolder, setMessage])
-
-  /** Asked for by the person. What is typed belongs to the note on screen, so it is saved there first: the note of the other kind is another file. */
-  const chooseNoteKind = async (kind: NoteKindBlock) => {
-    if (!isTodo && kind !== 'todo' && file.known?.version && !(await saving.saveFirst())) {
-      setError('The note could not be saved, so its type was not changed.')
-      return
-    }
-    setNoteKind(kind)
-  }
+  const { setNoteKind, chooseNoteKind } = useNoteKindChangeBlock({ kind: noteKind, setKind: setNoteKindState, file, saving, destination, notices })
 
   // --- a new one ---
 
