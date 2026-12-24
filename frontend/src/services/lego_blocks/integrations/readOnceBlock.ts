@@ -61,11 +61,11 @@ export interface ReadOnceBlock<T> {
 }
 
 /** `parse` answers null, or throws, for a file that is no such record. */
-export function readOnceBlock<T>(parse: (text: string) => T | null): ReadOnceBlock<T> {
+export function readOnceBlock<T>(parse: (text: string, path: string) => T | null): ReadOnceBlock<T> {
   const known = new WeakMap<VaultFS, Map<string, Kept<T>>>()
 
-  const parsed = (text: string): T | null => {
-    try { return parse(text) } catch { return null }
+  const parsed = (text: string, path: string): T | null => {
+    try { return parse(text, path) } catch { return null }
   }
 
   const readStamped = async (fs: VaultFS, path: string, stamp: string | null): Promise<T | null> => {
@@ -73,7 +73,7 @@ export function readOnceBlock<T>(parse: (text: string) => T | null): ReadOnceBlo
     known.set(fs, kept)
     const before = kept.get(path)
     if (stamp && before?.stamp === stamp) return before.value
-    const value = parsed(await inTurn(() => fs.read(path)))
+    const value = parsed(await inTurn(() => fs.read(path)), path)
     // Not when it was written here meanwhile: what was read is then from before that.
     if (stamp && kept.get(path) === before) kept.set(path, { stamp, value })
     return value
@@ -100,7 +100,7 @@ export function readOnceBlock<T>(parse: (text: string) => T | null): ReadOnceBlo
         // Also said when nobody could tell. Most projects have no log, so a look does not try to read each.
         if (await isCertainlyMissingBlock(fs, path)) return null
         const text = await readIfThereBlock(fs, path)
-        return text === null ? null : parsed(text)
+        return text === null ? null : parsed(text, path)
       }
       let stamp: string | null = null
       try {
