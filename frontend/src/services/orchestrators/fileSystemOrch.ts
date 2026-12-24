@@ -7,6 +7,7 @@ import { getVaultFS, type VaultEntry } from '@/services/lego_blocks/integrations
 import { getAllFilePaths, getVaultFileIndexRecords, type VaultFileRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { moveWithLinksOrch } from './movedPathReferencesOrch'
 import { getStoredVaultRoot } from '../lego_blocks/units/storageKeyBlock'
+import { saveOpenFilesBlock } from '../lego_blocks/units/openFilesBlock'
 import { vaultPlaceBlock } from '../lego_blocks/units/vaultPlaceBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { isCapacitorNative, isElectron } from '../lego_blocks/integrations/fsBlock'
@@ -501,6 +502,7 @@ export async function duplicateFileOrch(filePath: string): Promise<string> {
   const source = normalizeVaultRelPathBlock(filePath)
   const { parent, name } = splitParent(source)
   if (!name) throw new Error('Invalid file path')
+  await saveOpenFilesBlock(source)
   const { stem, ext } = splitExtension(name)
   const copyBase = `${stem} copy${ext}`
   const nextName = await nextAvailableSiblingName(parent, copyBase)

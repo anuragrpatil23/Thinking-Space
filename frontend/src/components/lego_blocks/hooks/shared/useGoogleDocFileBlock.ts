@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useOpenFileToSaveBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileToSaveBlock'
 import { useSaveOnLeaveBlock } from '@/components/lego_blocks/hooks/shared/useSaveOnLeaveBlock'
 import { normalizeDescriptorBlock } from '@/services/lego_blocks/integrations/googleDocDocumentCodecBlock'
 import type { GoogleDocDocumentModelBlock } from '@/services/lego_blocks/units/googleDocDocumentSchemaBlock'
@@ -122,6 +123,9 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
     `The settings of ${path.split('/').pop() || path}, as they were when they could not be saved:\n\n\`\`\`json\n${JSON.stringify(draft?.descriptor, null, 2)}\n\`\`\`\n`
   ))
 
+  const saveFirst = async () => !unsaved || save()
+  useOpenFileToSaveBlock(path, saveFirst)
+
   /** After a conflict: what the other one wrote. */
   const takeLatest = () => {
     if (!conflict) return
@@ -140,7 +144,7 @@ export function useGoogleDocFileBlock({ path, initialMode, onSaved }: {
     describe,
     save,
     /** False: some of what was changed is not in the file. */
-    saveFirst: async () => !unsaved || save(),
+    saveFirst,
     startEditing: () => {
       setIsEditing(true)
       forgetProblem()

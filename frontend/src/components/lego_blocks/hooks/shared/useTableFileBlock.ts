@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useOpenFileToSaveBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileToSaveBlock'
 import { useSaveOnLeaveBlock } from '@/components/lego_blocks/hooks/shared/useSaveOnLeaveBlock'
 import type { TableDocumentBlock as TableDocumentModelBlock } from '@/services/lego_blocks/units/tableDocumentSchemaBlock'
 import { cloneDocumentBlock, sameTableBlock, unsavedTableTextBlock, withOpenSheetBlock } from '@/services/lego_blocks/units/tableDocumentEditBlock'
@@ -18,6 +19,8 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
   const [draft, setDraft] = useState<TableDocumentModelBlock | null>(null)
   const draftRef = useRef(draft)
   draftRef.current = draft
+  /** The draft the last save wrote: known at once, before the page is drawn with it. */
+  const writtenRef = useRef<TableDocumentModelBlock | null>(null)
   const [base, setBase] = useState<{ mtime: number; hash: string | null } | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -69,6 +72,7 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
     forgetOutcome()
     try {
       const result = await saveTableDocument({ path, document: draft, baseMtime: base.mtime, baseHash: base.hash })
+      writtenRef.current = draft
       setDocument(result.document)
       setBase({ mtime: result.mtime, hash: result.hash })
       // Typed in during the save: still editing.
@@ -93,8 +97,9 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
 
   /* The same function for the life of the page, always saving what is there now. */
   const saveFirstRef = useRef(async () => true)
-  saveFirstRef.current = async () => !unsaved || save()
+  saveFirstRef.current = async () => !unsaved || writtenRef.current === draft || save()
   const saveFirst = useCallback(() => saveFirstRef.current(), [])
+  useOpenFileToSaveBlock(path, saveFirst)
 
   const startEditing = () => {
     if (!document) return

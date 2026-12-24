@@ -25,6 +25,7 @@ import {
   writeDownMoveBlock,
   type MovedLinksBlock,
 } from '@/services/lego_blocks/integrations/movedLinksJournalBlock'
+import { saveOpenFilesBlock, tellFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { inTurnBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { syncSingleFile } from './vaultSyncOrch'
@@ -219,6 +220,7 @@ export async function finishMovedLinksOrch(): Promise<void> {
 export async function moveWithLinksOrch(sourcePath: string, targetPath: string, move: () => Promise<unknown>): Promise<{ mended: Promise<unknown> }> {
   const from = normalizeLinkPathBlock(sourcePath)
   const to = normalizeLinkPathBlock(targetPath)
+  await saveOpenFilesBlock(from)
   const { id, letGo } = await holdMoveBlock()
   let notes: string[] = []
   try {
@@ -236,6 +238,7 @@ export async function moveWithLinksOrch(sourcePath: string, targetPath: string, 
     letGo()
     throw error
   }
+  tellFileMovedBlock(from, to)
   const mended = inTurnWithOthers(async () => {
     // One cut off before this comes first: this one may have moved the same file on
     await finishCutOffMoves(id).catch(error => console.warn('[files] an earlier move is not finished', error))
