@@ -21,12 +21,12 @@ export function useDocumentSaveBlock({ path, isExcalidrawDoc, isEditing, hasText
   onSaved?: (result: { output_path: string; revision_path: string | null }) => void
 }) {
   const {
-    content, setContent, draft, baseMtime, setBaseMtime, setBaseCtime, baseHash, setBaseHash, setSizeBytes,
+    content, setContent, draft, typedRef, onTypedRef, baseMtime, setBaseMtime, setBaseCtime, baseHash, setBaseHash, setSizeBytes,
     loading, error, saving, setSaving, autoSaving, setAutoSaving, setSaveError, conflict, setConflict, setLastSavedAt,
   } = file
 
   const { saveOnce, saveAll, setTextAside, adoptDraft, ownDraftId } = useDocumentTextSaveBlock({
-    path, editing: isEditing && !isExcalidrawDoc, draft, content, baseMtime, baseHash,
+    path, editing: isEditing && !isExcalidrawDoc, draft, typedRef, onTypedRef, content, baseMtime, baseHash,
   }, {
     start: () => { setSaveError(null); setConflict(null) },
     saved: (text, result) => {

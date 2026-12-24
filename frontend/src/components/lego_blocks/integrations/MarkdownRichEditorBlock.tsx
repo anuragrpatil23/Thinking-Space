@@ -9,6 +9,8 @@ import {
 import type { NoteFindQuery } from '@/services/lego_blocks/units/searchHighlightTermsBlock'
 import { createPortal } from 'react-dom'
 import CodeMirror from '@uiw/react-codemirror'
+import { editorBasicSetupBlock } from '@/components/lego_blocks/units/editorBasicSetupBlock'
+import { useEditorTextBlock } from '@/components/lego_blocks/hooks/shared/useEditorTextBlock'
 import { redo, undo } from '@codemirror/commands'
 import { EditorState, Prec, type Extension } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType, keymap, placeholder as cmPlaceholder } from '@codemirror/view'
@@ -92,13 +94,16 @@ import { cn } from '@/lib/utils'
 import { openSlashQueryBlock, pastedPictureBlock, slashCommandQueryBlock, wikilinkQueryBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
 import { keepPlaceOnNewValueBlock } from '@/components/lego_blocks/units/keepPlaceOnNewValueBlock'
 import { smallestChangeBlock } from '@/components/lego_blocks/units/smallestChangeBlock'
-import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
 import { cachedEditorThemeBlock } from '@/components/lego_blocks/units/editorThemeCacheBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 
 interface MarkdownRichEditorBlockProps {
   value: string
   onChange: (next: string) => void
+  /** Give this when `onChange` does not come back as `value` at every key. The editor then keeps its own
+   *  text, and takes `value` in only when this number changes; in between `value` may lag behind the typing.
+   *  Without it, `value` is the text, always. */
+  valueTurn?: number
   /** Find-in-note: what to light up (undefined = this editor has no find —
    *  scratch editors and side panels keep CodeMirror's own). The note that
    *  owns the find bar passes the query, hears the matches back through
@@ -375,6 +380,7 @@ class InlineDiffWidgetBlock extends WidgetType {
 const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, MarkdownRichEditorBlockProps>(function MarkdownRichEditorBlock({
   value: fileText,
   onChange: onFileTextChange,
+  valueTurn,
   findQuery,
   onFindMatches,
   onFindRequest,
@@ -413,14 +419,6 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   typographyProfile = 'default',
   focusKeyboardInsetPx = 0,
 }, ref) {
-  // The editor has `\n` line ends only; the file keeps its own (lineEndingsBlock.ts)
-  const value = useMemo(() => editorLineEndingsBlock(fileText), [fileText])
-  const fileTextRef = useRef(fileText)
-  fileTextRef.current = fileText
-  const onChange = useCallback((next: string) => {
-    fileTextRef.current = restoreLineEndingsBlock(fileTextRef.current, next)
-    onFileTextChange(fileTextRef.current)
-  }, [onFileTextChange])
   const { layout } = useUILayoutBlock()
   const { resolvedColorMode } = useUIThemeBlock()
   const editorCanvasClassName = resolvedColorMode === 'dark' ? 'bg-background' : 'bg-white'
@@ -539,6 +537,10 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   })
 
   const aiPanelOpen = controlledAiPanelOpen ?? internalAiPanelOpen
+  const { value, codeMirrorValue, onChange, takeTyped, onEditorMade } = useEditorTextBlock({
+    fileText, valueTurn, onFileTextChange, editorViewRef,
+    followsTyping: aiPanelOpen || mindmapPanelOpen || inlineDiffSession !== null,
+  })
   const showToolbar = enableFormattingToolbar && (toolbarAlwaysVisible || toolbarOpen)
   const stewardFilePath = (aiStewardFilePath ?? currentPath ?? '').trim()
   const relatedSourceFilePath = (relatedThoughtsSourceFilePath ?? stewardFilePath).trim()
@@ -1359,9 +1361,9 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   }, [])
 
   const handleEditorChange = useCallback((next: string) => {
-    onChange(next)
+    takeTyped(next)
     if (assistSuggestion || assistError) clearAssistState()
-  }, [assistError, assistSuggestion, clearAssistState, onChange])
+  }, [assistError, assistSuggestion, clearAssistState, takeTyped])
 
   const pasteClipboardAsMarkdownTable = useCallback(async () => {
     const view = editorViewRef.current
@@ -1395,6 +1397,8 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
       void pasteClipboardAsMarkdownTable()
     })
   }, [pasteClipboardAsMarkdownTable])
+
+  const basicSetup = useMemo(() => editorBasicSetupBlock({ isIphoneRuntime, proseEditing }), [isIphoneRuntime, proseEditing])
 
   // Header controls (AI / Mindmap / formatting toggle). Rendered in place by
   // default; portalled into the host's own bar when `headerControlsContainer`
@@ -1634,34 +1638,15 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
 
       <div className={cn('ltm-markdown-rich-editor-surface flex min-h-0 flex-1 flex-col overflow-hidden', editorCanvasClassName, editorClassName)}>
         <CodeMirror
-          value={value}
+          value={codeMirrorValue}
           height="100%"
           theme={resolvedColorMode === 'dark' ? 'dark' : 'light'}
           className={cn('h-full', editorCanvasClassName)}
-          basicSetup={{
-            lineNumbers: !isIphoneRuntime && !proseEditing,
-            highlightActiveLine: false,
-            highlightActiveLineGutter: false,
-            foldGutter: !isIphoneRuntime && !proseEditing,
-            dropCursor: false,
-            // iPhone keeps the *native* selection. `drawSelection` replaces it
-            // with CM6's own div layer and makes `::selection` transparent, and
-            // iOS hangs its grabbers off the real selection — so with it on you
-            // get a highlight you cannot adjust, no handles, no loupe, and
-            // rectangles that overhang the text (2026-08-01). Desktop keeps it:
-            // it is what draws multiple ranges and the styled caret.
-            drawSelection: !isIphoneRuntime,
-            allowMultipleSelections: true,
-            indentOnInput: true,
-            bracketMatching: true,
-            closeBrackets: true,
-            autocompletion: false,
-            // Replaced by `createSelectionMatchLayerBlock()` in `extensions`.
-            highlightSelectionMatches: false,
-          }}
+          basicSetup={basicSetup}
           extensions={extensions}
           onCreateEditor={(view) => {
             editorViewRef.current = view
+            onEditorMade(view)
             // Edit pressed with the keyboard: the button is gone, and typing goes to the note
             if (document.activeElement === document.body && document.documentElement.hasAttribute('data-keyboard-nav')) view.focus()
             const hint = initialCursorHint

@@ -147,7 +147,7 @@ function MarkdownTextDocumentRuntimeBlock({
   const isEditing = mode === 'edit'
   const file = useOpenFileBlock()
   const {
-    content, setContent, draft, setDraft, baseMtime, setBaseMtime, baseCtime, setBaseHash, sizeBytes,
+    content, setContent, draft, setDraft, typeDraft, showTyped, typedRef, hasTyped, draftTurn, baseMtime, setBaseMtime, baseCtime, setBaseHash, sizeBytes,
     loading, error, saving, autoSaving, setAutoSaving, saveError, setSaveError, conflict, setConflict, lastSavedAt,
   } = file
   const [navigationError, setNavigationError] = useState<string | null>(null)
@@ -180,7 +180,7 @@ function MarkdownTextDocumentRuntimeBlock({
   useNativeChromeImmersionBlock(excalidrawImmersive)
   const drawing = useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSurface, file, onSaved })
 
-  const hasTextChanges = isEditing && content !== null && draft !== content
+  const hasTextChanges = isEditing && hasTyped
   const hasChanges = isExcalidrawDoc ? (isEditing && drawing.hasChanges) : hasTextChanges
 
   const { save: handleSave, saveNow: flushEdits, saveAll, setTextAside, adoptDraft, ownDraftId } = useDocumentSaveBlock({
@@ -410,6 +410,8 @@ function MarkdownTextDocumentRuntimeBlock({
     path, phone: isIosPhone, content, ownDraftId, saveAll,
     offers: countsAsReading && findCapable && !isLinkedDocument,
     text: isEditing ? draft : (content ?? ''),
+    readText: () => (isEditing ? typedRef.current : (content ?? '')),
+    showText: showTyped,
     busy: loading || saving || autoSaving,
     canSave: conflict === null, saveFailed: saveError !== null,
     onStopped: setNavigationError,
@@ -729,7 +731,9 @@ function MarkdownTextDocumentRuntimeBlock({
             reportEditFindMatches={reportEditFindMatches}
             saveError={saveError}
             saving={saving}
+            draftTurn={draftTurn}
             setDraft={setDraft}
+            typeDraft={typeDraft}
             setSaveConfirmToken={setSaveConfirmToken}
             setShowAiPanel={setShowAiPanel}
             showAiPanel={showAiPanel}
