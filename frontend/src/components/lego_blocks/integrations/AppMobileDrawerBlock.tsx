@@ -1,3 +1,4 @@
+import type { useSwipeAwayBlock } from '@/components/lego_blocks/hooks/shared/useDrawerSwipeBlock'
 import { type Dispatch, type SetStateAction } from 'react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { Link, type Location } from 'react-router-dom'
@@ -12,9 +13,7 @@ export default function AppMobileDrawerBlock({
   compactNav,
   drawerBottomInset,
   drawerOpen,
-  handleDrawerTouchEnd,
-  handleDrawerTouchMove,
-  handleDrawerTouchStart,
+  swipeAway,
   iPhoneMode,
   location,
   openCommandPalette,
@@ -26,9 +25,8 @@ export default function AppMobileDrawerBlock({
   compactNav: boolean
   drawerBottomInset: number
   drawerOpen: boolean
-  handleDrawerTouchEnd: () => void
-  handleDrawerTouchMove: (event: React.TouchEvent<HTMLElement>) => void
-  handleDrawerTouchStart: (event: React.TouchEvent<HTMLElement>) => void
+  /** The drawer's touch handlers (useSwipeAwayBlock). */
+  swipeAway: ReturnType<typeof useSwipeAwayBlock>
   iPhoneMode: boolean
   location: Location
   openCommandPalette: () => void
@@ -47,10 +45,7 @@ export default function AppMobileDrawerBlock({
         />
         <aside
           className="ltm-mobile-drawer ltm-shell-mobile-drawer ltm-shell-drawer-surface ltm-shell-motion-drawer fixed inset-y-0 left-0 z-50 flex flex-col"
-          onTouchStart={handleDrawerTouchStart}
-          onTouchMove={handleDrawerTouchMove}
-          onTouchEnd={handleDrawerTouchEnd}
-          onTouchCancel={handleDrawerTouchEnd}
+          {...swipeAway}
         >
           <div className="ltm-mobile-drawer-header ltm-shell-segment-header flex h-14 items-center justify-between px-3">
             <Link

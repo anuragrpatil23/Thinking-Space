@@ -1,10 +1,6 @@
 import { useEffect, useRef } from 'react'
-import {
-  shouldCloseDrawerFromSwipeBlock,
-  shouldIgnoreEdgeSwipeFromTargetBlock,
-  shouldOpenDrawerFromSwipeBlock,
-  shouldStartEdgeSwipeOpenBlock,
-} from '@/services/lego_blocks/units/uiGestureBlock'
+import { useEdgeSwipeOpenBlock } from '@/components/lego_blocks/hooks/shared/useDrawerSwipeBlock'
+import { shouldCloseDrawerFromSwipeBlock } from '@/services/lego_blocks/units/uiGestureBlock'
 import {
   addInlineWebViewSwipeOpenListenerBlock,
   addInlineWebViewSwipeCloseListenerBlock,
@@ -39,46 +35,14 @@ export function useIosSidebarSwipeBlock({
   keyboardVisible = false,
   onToggle,
 }: UseIosSidebarSwipeOptions): void {
-  const openSwipeRef = useRef<{ x: number; y: number } | null>(null)
   const closeSwipeRef = useRef<{ x: number; y: number } | null>(null)
 
-  // Edge-swipe to open (fires when sidebar is closed)
+  const canOpen = isIos && !isOpen && !keyboardVisible
+  useEdgeSwipeOpenBlock(canOpen, onToggle)
+
   useEffect(() => {
-    if (!isIos || isOpen || keyboardVisible) {
-      openSwipeRef.current = null
-      return
-    }
-
-    const handleTouchStart = (e: TouchEvent) => {
-      const touch = e.touches[0]
-      if (!touch) return
-      if (shouldIgnoreEdgeSwipeFromTargetBlock(e.target)) {
-        openSwipeRef.current = null
-        return
-      }
-      if (!shouldStartEdgeSwipeOpenBlock(touch.clientX)) return
-      openSwipeRef.current = { x: touch.clientX, y: touch.clientY }
-    }
-
-    const handleTouchMove = (e: TouchEvent) => {
-      const start = openSwipeRef.current
-      if (!start) return
-      const touch = e.touches[0]
-      if (!touch) return
-      if (shouldOpenDrawerFromSwipeBlock(touch.clientX - start.x, touch.clientY - start.y)) {
-        openSwipeRef.current = null
-        onToggle()
-      }
-    }
-
-    const clear = () => { openSwipeRef.current = null }
-
-    window.addEventListener('touchstart', handleTouchStart, { passive: true })
-    window.addEventListener('touchmove', handleTouchMove, { passive: true })
-    window.addEventListener('touchend', clear)
-    window.addEventListener('touchcancel', clear)
-
-    // Also handle swipes that start on the native WKWebView overlay (InlineWebViewPlugin).
+    if (!canOpen) return
+    // Swipes that start on the native WKWebView overlay (InlineWebViewPlugin).
     // The overlay's left-edge strip fires this event when a rightward swipe is detected natively.
     let capHandle: import('@capacitor/core').PluginListenerHandle | null = null
     let mounted = true
@@ -90,12 +54,8 @@ export function useIosSidebarSwipeBlock({
     return () => {
       mounted = false
       void capHandle?.remove()
-      window.removeEventListener('touchstart', handleTouchStart)
-      window.removeEventListener('touchmove', handleTouchMove)
-      window.removeEventListener('touchend', clear)
-      window.removeEventListener('touchcancel', clear)
     }
-  }, [isIos, isOpen, keyboardVisible, onToggle])
+  }, [canOpen, onToggle])
 
   // Swipe-left to close (fires when sidebar is open)
   useEffect(() => {
