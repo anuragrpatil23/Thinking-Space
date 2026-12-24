@@ -324,6 +324,9 @@ export function usePdfZoomBlock({ viewportRef, columnRef, pageRefs, viewportWidt
 
   const stepZoom = useCallback((direction: 1 | -1) => {
     const nextScale = normalizePdfScaleBlock(stepPdfZoomScaleBlock(displayedScaleRef.current, direction))
+    /* Already at the last stop: no layout follows, and the anchor would wait
+       for a later, unrelated one and scroll that to this place. */
+    if (zoomModeRef.current === 'manual' && nextScale === displayedScaleRef.current) return
     holdMiddle(nextScale)
     dropPreview()
     zoomModeRef.current = 'manual'

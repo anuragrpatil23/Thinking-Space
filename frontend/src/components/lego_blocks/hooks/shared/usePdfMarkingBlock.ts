@@ -87,7 +87,8 @@ export function usePdfMarkingBlock({ doc, path, enabled, readable, fileSizeBytes
 
     const last = inkGroupRef.current
     const grown = last && growPdfInkGroupBlock(last.group, stroke)
-    if (last && grown) {
+    /* Not onto a word that was undone or deleted meanwhile: the stroke would go with it. */
+    if (last && grown && readMarks().some((entry) => entry.id === last.id)) {
       inkGroupRef.current = { id: last.id, group: grown }
       const mark = markOf(grown)
       updateMark(last.id, { strokes: mark.strokes, quote: mark.quote })
@@ -95,7 +96,7 @@ export function usePdfMarkingBlock({ doc, path, enabled, readable, fileSizeBytes
     }
     const id = addMark(markOf(stroke))
     inkGroupRef.current = id ? { id, group: stroke } : null
-  }, [addMark, geometryOf, inkThickness, numPages, style.penColorKey, updateMark])
+  }, [addMark, geometryOf, inkThickness, numPages, readMarks, style.penColorKey, updateMark])
 
   /** Marks the words under these screen rects, all on this one page. */
   const highlightOnPage = useCallback((page: number, element: HTMLElement, words: readonly DOMRect[], quote: () => string, color: string) => {
