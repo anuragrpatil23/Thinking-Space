@@ -51,6 +51,8 @@ describe('the themes', () => {
     for (const { name: file, text } of appCssFiles().filter(({ name }) => !name.startsWith('themes/named/'))) {
       for (const rule of text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
         if (inside.includes(rule[1].trim().replace(/\s+/g, ' '))) continue
+        // The device's own "Increase contrast" and "Reduce transparency" say some of them again, for every theme (tests/contrastSetting.test.ts)
+        if (file === 'themes/contrast.css' && rule[1].trim().split(',\n').every(one => /^html\[data-ltm-(contrast='more'|solid)\]/.test(one.trim()))) continue
         for (const [, name] of rule[2].matchAll(/(--[\w-]+):/g)) if (every.includes(name)) found.push(`${file}: ${rule[1].trim()} ${name}`)
       }
     }
