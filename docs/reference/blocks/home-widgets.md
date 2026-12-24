@@ -6,6 +6,7 @@ A widget is a small live card on the canvas. The person puts it where they like;
 
 - **In the file** (`.thinking-space/home-canvas.json`) it is one kind of card, `{ type: 'widget', widgetId, name, options? }` (`useCanvasTilesBlock.ts`). `name` is there for the day the widget is not: a card this app has no widget for says its name and keeps its place, and is written back whole. An app from before widgets draws an empty card and keeps it too; the phone only reads the file and leaves it out. So a widget's `id` never changes.
 - **What there is** is one list, `frontend/src/components/lego_blocks/units/widgetsBlock.ts`: name, one line, first and smallest size, the lazy component. "Add widget…" on the canvas (`AddWidgetDialogBlock.tsx`) draws each one live. "Part of a website" stands there too, but is still its own kind of card (`web-widget`).
+- **A tab brings its own** with `widgets` in its manifest (`TabWidgetBlock`, described on the kit's page [uikit-pages.md](../../personal-tabs/kit/uikit-pages.md)). `widgetsBlock.ts` puts the tab's id before the widget's (`starter-plants/to-water`) and gives it one way out, into its own tab. A tab that is gone leaves its card, with the name.
 - **The card** (`WidgetCardBlock.tsx`) loads a widget once it has been seen. One that fails is a quiet line with its name; Home goes on.
 - **How much it shows goes by the card's size**, with a container query, never by a setting.
 - **On the phone** a widget is a card on the Board page (`HomeBoardFeedBlock.tsx`), at its canvas height up to 380.

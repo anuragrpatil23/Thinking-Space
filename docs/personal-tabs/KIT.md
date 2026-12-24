@@ -73,6 +73,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | do something slow from a button, and show that it is being done | `useTabTaskBlock`, its `busy` on the `Button` |
 | show that something is being done to one tile or row (stored, moved, opened), also when it was picked from a menu | `useTabTaskBlock` with `on`, and a `StateLineBlock` (`waiting`, `inline`) on the thing |
 | give the tab a page in Settings | `settings` in `tab.tsx`, drawn with `SettingsGroupBlock` + `SettingsRowBlock` |
+| show a glance of the tab on Home, as a card the person places | `widgets` in the manifest (`TabWidgetBlock`), `WidgetGlanceBlock` |
 | keep which view is open or which thing is selected, so Back steps through it | `useTabPlaceBlock` |
 | let ⌘K find the tab's own things by their words, and open them in their place | `find` in `tab.tsx` |
 | write a date, number or amount | the formatters: `formatTabDayBlock`, `formatTabNumberBlock`, … |

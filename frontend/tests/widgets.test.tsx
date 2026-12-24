@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { Suspense } from 'react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { APP_WIDGETS_BLOCK, type WidgetBlock } from '@/components/lego_blocks/units/widgetsBlock'
+import { APP_WIDGETS_BLOCK, tabWidgetBlock, type WidgetBlock } from '@/components/lego_blocks/units/widgetsBlock'
 import WidgetCardBlock from '@/components/lego_blocks/units/WidgetCardBlock'
 import { mergeCanvasTilesBlock } from '@/services/lego_blocks/units/canvasTilesMergeBlock'
 import { HOME_SEED_TILES_BLOCK, isUntouchedBoardBlock } from '@/services/lego_blocks/units/homeSeedTilesBlock'
@@ -35,6 +36,17 @@ describe('a widget on the canvas', () => {
     await act(async () => rerender(card('broken')))
     expect(screen.getByText('Broken could not load')).toBeTruthy()
     ;(APP_WIDGETS_BLOCK as WidgetBlock[]).pop()
+  })
+
+  it('of a tab opens that tab, at a place or as it was left', async () => {
+    const load = async () => ({ default: ({ openTab }: { openTab: (place?: unknown) => void }) => <><button onClick={() => openTab()}>tab</button><button onClick={() => openTab({ id: 'fern' })}>fern</button></> })
+    const widget = tabWidgetBlock({ id: 'plants', label: 'Plants' }, { id: 'today', name: 'Today', says: '', size: { w: 200, h: 150 }, load })
+    expect(widget.id).toBe('plants/today')
+    const open = vi.fn()
+    render(<Suspense><widget.Component width={200} height={150} open={open} /></Suspense>)
+    fireEvent.click(await screen.findByText('tab'))
+    fireEvent.click(screen.getByText('fern'))
+    expect(open.mock.calls).toEqual([['/tab/plants'], [`/tab/plants?${new URLSearchParams({ place: '{"id":"fern"}' })}`]])
   })
 
   it('is on a new board from the start, and that board still counts as untouched', () => {

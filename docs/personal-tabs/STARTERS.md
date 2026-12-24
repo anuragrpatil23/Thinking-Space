@@ -57,6 +57,7 @@ Then, in `my-tabs/recipes/`:
 | File | Read it for |
 |---|---|
 | `plantsBlock.ts` | declaring things; one fact, one file; a per-thing log with a key and a per-thing journal; a value that is worked out, not stored |
+| `ToWaterWidgetBlock.tsx` | the tab's widget for Home: one count, a few names, a press that opens Today |
 | `PlantsTabOrch.tsx` | reading one figure from each thing's own file for the sidebar and the Today view |
 | `TodayPageBlock.tsx` | one question answered across all things; a row action that writes to one thing's log |
 | `PlantPageBlock.tsx` | a page that gives every file in the thing's folder a home; append-only journal; set aside and bring back |

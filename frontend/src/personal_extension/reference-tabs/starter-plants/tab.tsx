@@ -9,5 +9,6 @@ export default definePersonalTabBlock({
   icon: Sprout,
   description: 'Starter: things that each own a folder. A watering log and a care journal per plant.',
   load: () => import('./PlantsTabOrch'),
+  widgets: [{ id: 'to-water', name: 'To water today', says: 'which plants are thirsty', size: { w: 240, h: 170 }, load: () => import('./ToWaterWidgetBlock') }],
   order: 902,
 })

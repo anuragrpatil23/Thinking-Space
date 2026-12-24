@@ -16,6 +16,13 @@ describe('personal tab discovery', () => {
     expect(personalTabRouteBlock('apple')).toBe('/tab/apple')
   })
 
+  it('takes widgets that are whole, each with an id of its own', () => {
+    const widget = { id: 'today', name: 'Today', says: 'what is due', size: { w: 200, h: 150 }, load: async () => ({ default: Icon }) }
+    const problemsOf = (widgets: unknown) => collectPersonalTabsBlock({ '../my-tabs/plants/tab.tsx': tab('plants', { widgets }) }).problems.length
+    expect(problemsOf([widget, { ...widget, id: 'later', minSize: { w: 160, h: 120 } }])).toBe(0)
+    for (const wrong of [widget, [null], [widget, widget], [{ ...widget, id: 'To Day' }], [{ ...widget, size: { w: 200 } }], [{ ...widget, load: undefined }]]) expect(problemsOf(wrong)).toBe(1)
+  })
+
   it('reports a file that is not a usable tab and still lists the others', () => {
     const { tabs, problems } = collectPersonalTabsBlock({
       '../my-tabs/good/tab.tsx': tab('good'),

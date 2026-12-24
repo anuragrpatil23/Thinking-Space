@@ -11,6 +11,31 @@ import { checkTabDataFoldersBlock, type TabDataFolderBlock } from '@/services/le
 //
 // This file is the pure half (no file discovery), so it can be tested.
 
+/** What a tab's widget is given. */
+export interface TabWidgetPropsBlock {
+  /** Its card's size on Home, in the canvas's own pixels. */
+  width: number
+  height: number
+  /** Opens the tab, at a place as it keeps it with useTabPlaceBlock; without one, as it was left. */
+  openTab: (place?: unknown) => void
+}
+
+/** A small live card the tab offers for Home. */
+export interface TabWidgetBlock {
+  /** Lowercase words joined by dashes. It is written into the person's canvas: never change it. */
+  id: string
+  /** What it shows: "To water today". */
+  name: string
+  /** One short line for the window it is added from. */
+  says: string
+  /** The size it starts with. */
+  size: { w: number; h: number }
+  /** The smallest it can be made. Default 160 by 120. */
+  minSize?: { w: number; h: number }
+  /** `() => import('./…WidgetBlock')`: fetched when its card is first seen. */
+  load: () => Promise<{ default: ComponentType<TabWidgetPropsBlock> }>
+}
+
 export interface PersonalTabManifestBlock {
   /** Lowercase words joined by dashes. Also the tab's address, its data folder and its folder's name. */
   id: string
@@ -56,6 +81,11 @@ export interface PersonalTabManifestBlock {
    * first letter typed there, so it imports what reads the things and never the tab's page.
    */
   find?: () => Promise<{ default: TabFindReaderBlock }>
+  /**
+   * Small live cards of the tab for Home, which the person adds with "Add widget…" on the canvas.
+   * One shows a glance and opens the tab; it reads what the tab reads, with no timer of its own.
+   */
+  widgets?: readonly TabWidgetBlock[]
   /**
    * Vault folders the tab keeps files in, besides its own `personal-tabs/<id>`.
    * The kit's file functions (listTabFilesOrch, moveTabFileOrch…) work only
@@ -109,6 +139,11 @@ export function isPersonalTabRouteBlock(pathname: string): boolean {
   return /^\/tab\/[a-z0-9][a-z0-9-]*$/.test(pathname)
 }
 
+const isSize = (size: TabWidgetBlock['size'] | undefined) => typeof size?.w === 'number' && typeof size.h === 'number'
+const isWidget = (widget: Partial<TabWidgetBlock> | null) => typeof widget?.id === 'string' && TAB_ID_PATTERN.test(widget.id)
+  && typeof widget.name === 'string' && typeof widget.says === 'string' && typeof widget.load === 'function'
+  && isSize(widget.size) && (widget.minSize === undefined || isSize(widget.minSize))
+
 function checkManifest(value: unknown, folder: string): PersonalTabManifestBlock | string {
   if (!value || typeof value !== 'object') return 'tab.tsx must default-export definePersonalTab({ … }).'
   const manifest = value as Partial<PersonalTabManifestBlock>
@@ -123,6 +158,7 @@ function checkManifest(value: unknown, folder: string): PersonalTabManifestBlock
   if (manifest.accounts !== undefined && typeof manifest.accounts !== 'function') return "accounts, when given, is () => import('./…AccountsOrch')."
   if (manifest.sync !== undefined && typeof manifest.sync !== 'function') return "sync, when given, is () => import('./…SyncOrch'), a file that default-exports defineTabSyncOrch({ … })."
   if (manifest.find !== undefined && typeof manifest.find !== 'function') return "find, when given, is () => import('./find…Orch'), a file whose default export answers with { items }."
+  if (manifest.widgets !== undefined && !(Array.isArray(manifest.widgets) && manifest.widgets.every(isWidget) && new Set(manifest.widgets.map(widget => widget.id)).size === manifest.widgets.length)) return "widgets, when given, is [{ id, name, says, size: { w, h }, load: () => import('./…WidgetBlock') }], each with an id of its own."
   if (manifest.formerAddresses !== undefined && (!Array.isArray(manifest.formerAddresses) || manifest.formerAddresses.some(a => typeof a !== 'string' || !/^\/[a-z0-9/-]+$/.test(a)))) return 'formerAddresses, when given, is a list of addresses such as "/old-name".'
   if (manifest.feedAddress !== undefined && (typeof manifest.feedAddress !== 'string' || manifest.feedAddress.split('?')[0] !== personalTabRouteBlock(manifest.id))) return `feedAddress, when given, is an address inside the tab, starting "${personalTabRouteBlock(manifest.id)}".`
   if (manifest.example !== undefined && (typeof manifest.example?.who !== 'string' || !Array.isArray(manifest.example.uses) || manifest.example.uses.length === 0 || manifest.example.uses.some((use: unknown) => typeof (use as { what?: unknown })?.what !== 'string' || typeof (use as { how?: unknown })?.how !== 'string') || typeof manifest.example.files !== 'function' || !/^Example-tabs\/[^/]+$/.test(manifest.example.folder ?? ''))) return 'example, when given, is { who, uses: [{ what, how }, …], folder: "Example-tabs/…", files: () => import(\'./exampleFilesBlock\') }.'

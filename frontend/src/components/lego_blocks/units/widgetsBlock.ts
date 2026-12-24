@@ -1,4 +1,6 @@
-import { lazy, type ComponentType } from 'react'
+import { createElement, lazy, type ComponentType } from 'react'
+import { personalTabPlaceRouteBlock, personalTabRouteBlock, type PersonalTabManifestBlock, type TabWidgetBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
+import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
 
 /** What every widget is given. */
 export interface WidgetPropsBlock {
@@ -21,6 +23,8 @@ export interface WidgetBlock {
   size: WidgetSizeBlock
   minSize: WidgetSizeBlock
   Component: ComponentType<WidgetPropsBlock>
+  /** The personal tab it comes from. */
+  tab?: { id: string; label: string }
 }
 
 export const APP_WIDGETS_BLOCK: readonly WidgetBlock[] = [
@@ -34,5 +38,30 @@ export const APP_WIDGETS_BLOCK: readonly WidgetBlock[] = [
   },
 ]
 
+/** A tab's widget as the canvas knows it: with the tab's id before its own, and a way into that tab only. */
+export function tabWidgetBlock(tab: Pick<PersonalTabManifestBlock, 'id' | 'label'>, widget: TabWidgetBlock): WidgetBlock {
+  return {
+    id: `${tab.id}/${widget.id}`,
+    name: widget.name,
+    says: widget.says,
+    size: widget.size,
+    minSize: widget.minSize ?? { w: 160, h: 120 },
+    tab: { id: tab.id, label: tab.label },
+    Component: lazy(async () => {
+      const { default: Inside } = await widget.load()
+      return {
+        default: ({ width, height, open }: WidgetPropsBlock) => createElement(Inside, {
+          width,
+          height,
+          openTab: place => open(place === undefined ? personalTabRouteBlock(tab.id) : personalTabPlaceRouteBlock(tab.id, place)),
+        }),
+      }
+    }),
+  }
+}
+
+/** What the person's tabs offer. */
+export const TAB_WIDGETS_BLOCK: readonly WidgetBlock[] = PERSONAL_TABS_BLOCK.flatMap(tab => (tab.widgets ?? []).map(widget => tabWidgetBlock(tab, widget)))
+
 /** The widget with this id, or undefined where this app does not have it. */
-export const widgetBlock = (id: string): WidgetBlock | undefined => APP_WIDGETS_BLOCK.find(widget => widget.id === id)
+export const widgetBlock = (id: string): WidgetBlock | undefined => [...APP_WIDGETS_BLOCK, ...TAB_WIDGETS_BLOCK].find(widget => widget.id === id)

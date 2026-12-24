@@ -3,7 +3,9 @@ import { AppWindow } from 'lucide-react'
 import WidgetCardBlock from '@/components/lego_blocks/units/WidgetCardBlock'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { APP_WIDGETS_BLOCK, type WidgetBlock } from '@/components/lego_blocks/units/widgetsBlock'
+import { usePersonalTabNameBlock } from '@/components/lego_blocks/hooks/usePersonalTabNameBlock'
+import { WorkspaceSectionLabelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
+import { APP_WIDGETS_BLOCK, TAB_WIDGETS_BLOCK, type WidgetBlock } from '@/components/lego_blocks/units/widgetsBlock'
 
 const PICTURE = { w: 184, h: 120 }
 
@@ -29,6 +31,18 @@ function LivePictureBlock({ widget }: { widget: WidgetBlock }) {
   )
 }
 
+/** One a tab brings, with the tab's name as the person has it. */
+function TabWidgetChoiceBlock({ widget, tab, onPick }: { widget: WidgetBlock; tab: { id: string; label: string }; onPick: () => void }) {
+  const tabName = usePersonalTabNameBlock(tab.id, tab.label)
+  return (
+    <WidgetChoiceBlock name={widget.name} says={`${tabName} · ${widget.says}`} onPick={onPick}>
+      <LivePictureBlock widget={widget} />
+    </WidgetChoiceBlock>
+  )
+}
+
+const GRID = 'grid grid-cols-2 gap-4 pb-1 sm:grid-cols-3'
+
 /** "Add widget…" on the canvas: everything that can be put on it. */
 export default function AddWidgetDialogBlock({ onPick, onPickWebsite, onClose }: {
   onPick: (widget: WidgetBlock) => void
@@ -38,7 +52,7 @@ export default function AddWidgetDialogBlock({ onPick, onPickWebsite, onClose }:
 }) {
   return (
     <DialogBlock title="Add widget" width={640} onClose={onClose} footer={<Button type="button" variant="outline" onClick={onClose}>Cancel</Button>}>
-      <div className="grid grid-cols-2 gap-4 pb-1 sm:grid-cols-3">
+      <div className={GRID}>
         {APP_WIDGETS_BLOCK.map(widget => (
           <WidgetChoiceBlock key={widget.id} name={widget.name} says={widget.says} onPick={() => onPick(widget)}>
             <LivePictureBlock widget={widget} />
@@ -48,6 +62,14 @@ export default function AddWidgetDialogBlock({ onPick, onPickWebsite, onClose }:
           <span className="flex h-full items-center justify-center"><AppWindow className="h-8 w-8 text-muted-foreground" aria-hidden /></span>
         </WidgetChoiceBlock>
       </div>
+      {TAB_WIDGETS_BLOCK.length > 0 && (
+        <section className="space-y-2">
+          <WorkspaceSectionLabelBlock>From your tabs</WorkspaceSectionLabelBlock>
+          <div className={GRID}>
+            {TAB_WIDGETS_BLOCK.map(widget => widget.tab && <TabWidgetChoiceBlock key={widget.id} widget={widget} tab={widget.tab} onPick={() => onPick(widget)} />)}
+          </div>
+        </section>
+      )}
     </DialogBlock>
   )
 }
