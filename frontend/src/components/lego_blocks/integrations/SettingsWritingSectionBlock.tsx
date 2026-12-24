@@ -1,3 +1,4 @@
+import { grownSizeBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
 import { useState } from 'react'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SettingsStepperBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
@@ -36,7 +37,7 @@ export default function SettingsWritingSectionBlock() {
     <>
       <SettingsGroupBlock heading="Document">
         {/* What the two choices below look like, before you go and see them in a note. */}
-        <div aria-hidden className={`px-5 py-4 text-foreground ${SAMPLE_FONT_CLASS[settings.documentFontFamily]}`} style={{ fontSize: settings.documentFontSizePx, lineHeight: 1.55 }}>
+        <div aria-hidden className={`px-5 py-4 text-foreground ${SAMPLE_FONT_CLASS[settings.documentFontFamily]}`} style={{ fontSize: grownSizeBlock(settings.documentFontSizePx, 'read'), lineHeight: 1.55 }}>
           <p className="font-semibold">A walk before breakfast</p>
           <p className="text-muted-foreground">The light was already up on the ridge, and the path was dry for once.</p>
         </div>

@@ -11,6 +11,7 @@
 }
 
 html:is([data-ltm-text='large'], [data-ltm-text='largest']) {
+  --type-micro: calc(10px * var(--grow-small));
   --type-caption: calc(11px * var(--grow-small));
   --type-label: calc(12px * var(--grow-small));
   --type-xs: calc(12px * var(--grow-small));
@@ -35,18 +36,21 @@ html:is([data-ltm-text='large'], [data-ltm-text='largest']) {
   /* What stands on a control grows as a label does. */
   .rounded-press {
     --type-body: calc(13px * var(--grow-small));
-    height: auto;
-    min-height: 2.75rem;
+  }
+  /* A row or a control of a fixed height is at least that high. */
+  :is(button, a, [role='row']) {
+    &:is(.h-7) { height: auto; min-height: 1.75rem; }
+    &:is(.h-8) { height: auto; min-height: 2rem; }
+    &:is(.h-9) { height: auto; min-height: 2.25rem; }
+    &:is(.h-10) { height: auto; min-height: 2.5rem; }
+    &:is(.h-11) { height: auto; min-height: 2.75rem; }
   }
 }
 
 html[data-ltm-text='largest'] {
-  /* A heading in a note is large enough beside words this size; one and a half times would break it. */
-  --heading-1: 1.2em;
-  --heading-2: 1.12em;
-  --heading-3: 1.06em;
-
-  .truncate {
+  /* Not where one line is the point: a bar, the head of a table, an address, the first words of
+     what opens (`data-one-line`, on it or around it). */
+  .truncate:not([data-one-line], [data-one-line] *, thead *) {
     overflow: visible;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -57,21 +61,35 @@ html[data-ltm-text='largest'] {
   }
 }
 
-/* A note as it is read: its headings and code have sizes of their own (styles/reading.css). */
-html[data-ltm-text] .prose {
-  & h1 { font-size: calc(24px * var(--grow-read)); line-height: 1.35; }
-  & h2 { font-size: calc(20px * var(--grow-read)); line-height: 1.35; }
-  & h3 { font-size: calc(18px * var(--grow-read)); line-height: 1.4; }
-  & h4 { font-size: calc(16px * var(--grow-read)); line-height: 1.4; }
-  & :is(ul, ol) { padding-left: 1.25em; }
-  & code { font-size: calc(14px * var(--grow-read)); line-height: 1.45; }
+/* What is read: a note (its headings and code have sizes of their own, styles/reading.css), and an
+   article. A heading comes nearer to the text the larger both are, as in the system, and the lines
+   closer together: `--grow-ease` is 1 at the usual size and 0 at the very top. */
+html[data-ltm-text] {
+  --over-text: calc(0.15 + 0.85 * var(--grow-ease));
+  --heading-1: calc(1em * (1 + 0.5 * var(--over-text)));
+  --heading-2: calc(1em * (1 + 0.27 * var(--over-text)));
+  --heading-3: calc(1em * (1 + 0.14 * var(--over-text)));
+
+  .prose {
+    line-height: calc(1.3 + 0.325 * var(--grow-ease));
+    & h1 { font-size: var(--heading-1); line-height: 1.25; }
+    & h2 { font-size: var(--heading-2); line-height: 1.25; }
+    & h3 { font-size: var(--heading-3); line-height: 1.3; }
+    & h4 { font-size: 1em; line-height: 1.3; }
+    & code { font-size: 0.875em; line-height: 1.4; }
+    & :is(ul, ol) { padding-left: 1.25em; }
+  }
+  .ltm-read {
+    --type-title: calc(15px * var(--grow-read));
+    --type-section: calc(17px * var(--grow-read));
+    --type-page: calc(15px * var(--grow-read) * (1 + 0.6 * var(--over-text)));
+    & h1.font-serif { font-size: calc(17px * var(--grow-read) * (1 + 0.76 * var(--over-text))); }
+  }
 }
-html[data-ltm-text='largest'] .prose {
-  & h1 { font-size: 1.2em; }
-  & h2 { font-size: 1.12em; }
-  & h3 { font-size: 1.06em; }
-  & h4 { font-size: 1em; }
-  & code { font-size: 0.8em; }
+
+/* A table in a note keeps its columns and goes on sideways: words broken in the middle read worse. */
+html[data-ltm-text='largest'] .ltm-table-card[data-in-text] :is(th, td) {
+  min-width: 5em;
+  overflow-wrap: normal;
+  word-break: normal;
 }
-/* A table in it keeps its columns and goes on sideways: words broken in the middle read worse. */
-html[data-ltm-text='largest'] .ltm-table-card[data-in-text] :is(th, td) { min-width: 5em; overflow-wrap: normal; word-break: normal; }

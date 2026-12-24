@@ -1,3 +1,4 @@
+import { grownSizeBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
 import WidgetCardBlock from '@/components/lego_blocks/units/WidgetCardBlock'
 import { widgetBlock } from '@/components/lego_blocks/units/widgetsBlock'
 import HomeTileBlock, { HomeTileFigureBlock, HOME_TILE_SHADOW_BLOCK } from '@/components/lego_blocks/units/HomeTileBlock'
@@ -140,7 +141,7 @@ function PostItCard({ tile, theme }: { tile: CanvasPostItTile; theme: CanvasThem
         boxShadow: theme.tileShadow,
         whiteSpace: 'pre-wrap',
         wordBreak: 'break-word',
-        fontSize: postItFontSizePx(tile),
+        fontSize: grownSizeBlock(postItFontSizePx(tile)),
         lineHeight: 1.5,
         maxHeight: !expanded && clampable ? COLLAPSED_MAX_HEIGHT : undefined,
         overflow: 'hidden',
@@ -200,7 +201,7 @@ function NoteCard({ tile, theme }: { tile: CanvasNoteTile; theme: CanvasThemeTok
       }}
     >
       <span aria-hidden style={{ fontSize: 15, opacity: 0.7 }}>📄</span>
-      <span style={{ fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+      <span className="truncate" style={{ fontSize: grownSizeBlock(14), fontWeight: 500 }}>
         {noteTitle(tile.filePath)}
       </span>
     </button>
@@ -385,7 +386,7 @@ export default function HomeBoardFeedBlock({ surface = 'feed', onOpen }: HomeBoa
       {surface !== 'page' && (
       <h2
         style={{
-          fontSize: 12,
+          fontSize: grownSizeBlock(12, 'small'),
           letterSpacing: '0.18em',
           textTransform: 'uppercase',
           color: theme.anchorEyebrow,

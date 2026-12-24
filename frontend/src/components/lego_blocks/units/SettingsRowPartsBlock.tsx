@@ -1,3 +1,4 @@
+import { isShortValueBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronDown, ChevronRight, Minus, Plus } from 'lucide-react'
@@ -41,7 +42,7 @@ export function SettingsOpenRowBlock({ label, description, leading, value, contr
     <>
       {leading}
       <RowTextBlock label={label} description={description} />
-      {value !== undefined && <span className="max-w-[45%] shrink-0 truncate text-body text-muted-foreground largest-text:order-last largest-text:max-w-none largest-text:basis-full">{value}</span>}
+      {value !== undefined && <span className={cn('max-w-[45%] shrink-0 truncate text-body text-muted-foreground', !isShortValueBlock(value) && 'largest-text:order-last largest-text:max-w-none largest-text:basis-full')}>{value}</span>}
     </>
   )
   if (!control) return <button type="button" onClick={onOpen} data-settings-label={words} className={ROW_CLASS}>{body}{arrow}</button>

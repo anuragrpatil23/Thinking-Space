@@ -1,3 +1,4 @@
+import { isShortValueBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -90,9 +91,9 @@ export function PhoneListRowBlock({
     >
       {icon}
       {/* A name goes on over a second line: a phone has no hover to show the rest of it. */}
-      {/* With the system's largest text a value that does not fit beside its name goes under it. */}
-      <span className="contents largest-text:flex largest-text:min-w-0 largest-text:flex-1 largest-text:flex-wrap largest-text:gap-x-3">
-        <span className={cn('min-w-0 flex-1 largest-text:flex-auto', typeof label === 'string' ? 'line-clamp-2 leading-snug' : 'truncate')}>{label}</span>
+      {/* With the system's larger text a value that does not fit beside its name goes under it. */}
+      <span className={cn('contents', !isShortValueBlock(trailing) && 'large-text:flex large-text:min-w-0 large-text:flex-1 large-text:flex-wrap large-text:gap-x-3')}>
+        <span className={cn('min-w-0 flex-1 large-text:flex-auto', typeof label === 'string' ? 'line-clamp-2 leading-snug' : 'truncate')}>{label}</span>
         {trailing !== undefined && trailing !== null && (
           <span className="shrink-0 text-title tabular-nums text-muted-foreground">{trailing}</span>
         )}

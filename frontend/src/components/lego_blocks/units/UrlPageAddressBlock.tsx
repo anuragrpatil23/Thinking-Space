@@ -13,7 +13,7 @@ export function UrlPageAddressBlock({ url, onBack }: { url: string; onBack?: () 
       {/* With no room for a readable piece of it, the address wraps under the first, empty, item and out of sight */}
       <span className="flex h-7 min-w-0 flex-1 flex-wrap overflow-hidden pl-3 pr-1.5">
         <span aria-hidden className="h-7 w-px" />
-        <span title={url} className="min-w-28 flex-1 basis-0 select-text truncate text-right text-label leading-7 text-muted-foreground">{shortAddress(url)}</span>
+        <span title={url} data-one-line className="min-w-28 flex-1 basis-0 select-text truncate text-right text-label leading-7 text-muted-foreground">{shortAddress(url)}</span>
       </span>
       {/* Not a chevron: those beside it go to the previous and next story */}
       {onBack && <IconButtonBlock className="h-7 min-h-0 w-7 min-w-0 shrink-0" icon={Undo2} label="Back in the page" onClick={onBack} />}

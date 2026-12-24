@@ -128,7 +128,7 @@ export default {
         /* Older names of micro, kept for tabs that use them. */
         mini: "10px",
         nano: "10px",
-        micro: "10px",
+        micro: "var(--type-micro, 10px)",
         /* The iPhone raises these three to 13px (themes/touch.css). All that follow grow with the
            system's text size there and on the iPad (themes/text-size.css). */
         caption: "var(--type-caption, 11px)",
@@ -190,6 +190,7 @@ export default {
   plugins: [
     plugin(({ addVariant }) => {
       addVariant('focus-visible', [`${KEYS} &:focus-visible`, `&${TEXT_FIELD}:focus-visible`])
+      addVariant('large-text', ':where(html:is([data-ltm-text="large"], [data-ltm-text="largest"])) &')
       addVariant('largest-text', ':where(html[data-ltm-text="largest"]) &')
       addVariant('group-focus-visible', `${KEYS} :merge(.group):focus-visible &`)
     }),

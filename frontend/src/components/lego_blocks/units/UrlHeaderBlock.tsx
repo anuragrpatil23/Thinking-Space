@@ -32,7 +32,7 @@ export default function UrlHeaderBlock({ url, path, canGoBack, onBack, onReload,
         <IconButtonBlock icon={ChevronLeft} label="Go back" disabled={!canGoBack} onClick={onBack} />
       )}
       <Globe className="h-3.5 w-3.5 shrink-0 text-tone-blue-vivid" />
-      <span className="min-w-0 flex-1 truncate text-label leading-4 text-muted-foreground">{url}</span>
+      <span data-one-line className="min-w-0 flex-1 truncate text-label leading-4 text-muted-foreground">{url}</span>
       <IconButtonBlock icon={APP_ICONS.refresh} label="Reload" onClick={onReload} />
       <IconButtonBlock icon={Link2} label="Copy link" done={linkCopied ? 'Copied' : null} onClick={() => { void copyLink() }} />
       <IconButtonBlock icon={APP_ICONS.openOutside} label="Open in external browser" onClick={onOpenOutside} />

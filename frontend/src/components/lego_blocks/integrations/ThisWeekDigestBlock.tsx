@@ -224,11 +224,11 @@ function DigestSection({ section, isFirst, usableHours, isDark }: { section: Sec
             : 'flex items-baseline justify-between gap-3'
         }
       >
-        <div className="flex items-baseline gap-2">
+        <div className="flex items-baseline gap-2 large-text:flex-wrap large-text:gap-y-0">
           <span className="text-label leading-4 font-semibold text-foreground/80">
             {section.heading}
           </span>
-          <span className="text-micro text-muted-foreground">{section.label}</span>
+          <span className="whitespace-nowrap text-micro text-muted-foreground">{section.label}</span>
         </div>
         {section.summary.chains > 0 && (
           // Same columns as the project rows (time · % · chevron), so

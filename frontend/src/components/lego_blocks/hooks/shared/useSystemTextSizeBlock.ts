@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
-import { textGrowthBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
+import { setTextGrowthBlock, textGrowthBlock, USUAL_BODY_SIZE_BLOCK } from '@/services/lego_blocks/units/systemTextSizeBlock'
 
-const NAMES = ['read', 'text', 'small', 'title'] as const
+const NAMES = ['read', 'text', 'small', 'title', 'ease'] as const
 
 /**
  * The size of text chosen in the iPhone's and iPad's Settings, told to the style sheet
@@ -20,12 +20,14 @@ export function useSystemTextSizeBlock(enabled: boolean) {
     const clear = () => {
       delete root.dataset.ltmText
       NAMES.forEach(name => root.style.removeProperty(`--grow-${name}`))
+      setTextGrowthBlock(textGrowthBlock(USUAL_BODY_SIZE_BLOCK))
     }
     const tell = () => {
       const growth = textGrowthBlock(parseFloat(getComputedStyle(line).fontSize))
       if (growth.size === 'usual') return clear()
       root.dataset.ltmText = growth.size
       NAMES.forEach(name => root.style.setProperty(`--grow-${name}`, String(growth[name])))
+      setTextGrowthBlock(growth)
     }
     const watch = new ResizeObserver(tell)
     watch.observe(line)
