@@ -165,6 +165,8 @@ export interface NoteComposerOrch {
   // --- status ---
   saving: boolean
   loadingTargetContent: boolean
+  /** Its file has been read. Before that, the file's text would land over what is typed. */
+  readyForTyping: boolean
   error: string | null
   message: string | null
   savedPath: string | null
@@ -570,12 +572,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
    *  effect finds no draft to carry across (`computeDraftRemainderBlock`
    *  deliberately preserves typing when you re-target a note; here that would
    *  paste the old note into the new one). */
-  /** First filename in `folderPath` that nothing occupies: `base`, then
-   *  `base-2`, `base-3`. Extracted from `startNewNote` because the move needs
-   *  exactly the same search — and because "no append, ever" means a move into
-   *  a folder that already holds today's note must land beside it, not inside it. */
-  const findFreeFilename = findFreeNoteFilenameBlock
-
   const startNewNote = useCallback(async () => {
     if (!destinationPath.trim()) {
       setError('Pick a destination folder first.')
@@ -600,7 +596,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     }
     setStartingNewNote(true)
     try {
-      const chosen = await findFreeFilename(destinationPath, todayFilenameBlock())
+      const chosen = await findFreeNoteFilenameBlock(destinationPath, todayFilenameBlock())
       if (!chosen) {
         setError(`Could not find a free file name in ${destinationPath}.`)
         return
@@ -631,7 +627,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     } finally {
       setStartingNewNote(false)
     }
-  }, [destinationPath, findFreeFilename])
+  }, [destinationPath])
 
   const setNoteKind = useCallback((kind: NoteKindBlock) => {
     setNoteKindState(kind)
@@ -850,7 +846,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
 
       const destinationSegmentsNext = withSuffixBlock(pending.segments, activeShortcut.pathSegments)
       const destinationFolder = destinationSegmentsNext.join('/')
-      const chosen = await findFreeFilename(destinationFolder, normalizedFilename)
+      const chosen = await findFreeNoteFilenameBlock(destinationFolder, normalizedFilename)
       if (!chosen) {
         setError(`Could not find a free file name in ${destinationFolder}.`)
         return
@@ -930,7 +926,6 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     emotions,
     ensureBufferDurable,
     makeThisTodo,
-    findFreeFilename,
     journal,
     movingNote,
     noteKind,
@@ -1195,7 +1190,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
       const failure = err instanceof Error ? err.message : ''
       if (!makeThisTodo && targetPath && !targetFileState?.exists && failure.startsWith('File already exists')) {
         const taken = normalizedFilename
-        const chosen = await findFreeFilename(destinationPath, taken).catch(() => null)
+        const chosen = await findFreeNoteFilenameBlock(destinationPath, taken).catch(() => null)
         if (chosen && chosen !== taken) {
           setFilenameState(chosen)
           setFilenameTouched(true)
@@ -1502,6 +1497,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
 
     saving,
     loadingTargetContent,
+    readyForTyping: makeThisTodo || (targetPath !== null && targetPath === loadedTargetPath),
     error,
     lastSavedAt,
     saveError,

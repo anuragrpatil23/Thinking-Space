@@ -16,7 +16,8 @@ import NoteDraftBannerBlock from '@/components/lego_blocks/integrations/NoteDraf
 import MoodPickerBlock, { moodDotClassForLabelBlock } from '@/components/lego_blocks/integrations/MoodPickerBlock'
 import NoteTagsPopoverBlock from '@/components/lego_blocks/integrations/NoteTagsPopoverBlock'
 import InfoPanelToggleButtonBlock from '@/components/lego_blocks/units/InfoPanelToggleButtonBlock'
-import MarkdownRichEditorBlock from '@/components/lego_blocks/integrations/MarkdownRichEditorLazyBlock'
+import MarkdownRichEditorBlock, { type MarkdownRichEditorBlockHandle } from '@/components/lego_blocks/integrations/MarkdownRichEditorLazyBlock'
+import { useTypingOnOpenBlock } from '@/components/lego_blocks/hooks/shared/useTypingOnOpenBlock'
 import { useNoteComposerOrch } from '@/components/orchestrators/useNoteComposerOrch'
 import { openFileInNewTabOrch } from '@/services/orchestrators/fileSystemOrch'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
@@ -59,6 +60,11 @@ export default function NewNoteOrch() {
   // the height the bottom dock occupies rather than guessing at it.
   const shell = deriveAdaptiveShellStateBlock(layout)
   const composer = useNoteComposerOrch()
+  // Not under a finger: the keyboard would come up over the page each time it is opened.
+  const typing = useTypingOnOpenBlock<MarkdownRichEditorBlockHandle>({
+    ready: composer.readyForTyping,
+    enabled: !isPhoneSurface && layout.surface !== 'capacitor-ios',
+  })
 
   const [showMetaPanel, setShowMetaPanel] = useState(false)
   // Note settings live behind the filename button in the title bar: the panel
@@ -408,6 +414,8 @@ export default function NewNoteOrch() {
   // Full-bleed, with the toolbar collapsed behind its own toggle — the iA surface.
   const editorSurfaceBlock = (
     <MarkdownRichEditorBlock
+      ref={typing.editorRef}
+      onReady={typing.onEditorReady}
       value={composer.editorBody}
       onChange={composer.setEditorBody}
       onSaveRequest={() => {
@@ -551,7 +559,7 @@ export default function NewNoteOrch() {
         variant={isPhoneSurface ? undefined : 'outline'}
         square={isPhoneSurface}
         size={barButtonSize}
-        onClick={() => { void composer.startNewNote() }}
+        onClick={() => { void composer.startNewNote().then(typing.takeTyping) }}
         disabled={composer.startingNewNote || !composer.destinationPath}
         aria-label="New note in this folder"
       >

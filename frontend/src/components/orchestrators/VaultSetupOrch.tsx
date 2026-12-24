@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { InlineEditorBlock, preloadInlineEditorBlock, type InlineEditorBlockHandle } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import { FolderOpen, Check, User } from 'lucide-react'
+import { FolderOpen, User } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { selectAndSetVaultRoot } from '@/services/orchestrators/runtimeOrch'
 import {
@@ -294,56 +294,32 @@ export default function VaultSetup({ onComplete: finish }: Props) {
             </summary>
             <div className="mt-2 space-y-3 text-sm leading-relaxed text-muted-foreground">
               <p>
-                Think of your notes folder as a database, with Thinking Space as the helpful layer on top that makes
-                creation, management, and usage easier with AI of your choice. It aims to remove boring, tedious,
-                and repetitive parts of knowledge-base creation so your notes become your long-term memory.
-                All your thoughts compound.
+                Thinking Space makes it easy to think and act on things that you care about. Everything you write
+                stays an ordinary file in your folder, so your other apps can open it, and so can an AI you choose.
               </p>
               <p>
-                Thinking Space does not impose any way of thinking or organization. It stays yours. It provides
-                helpful tools out of the box.
+                <span className="font-medium text-foreground">In your folder:</span> your notes, and a hidden folder
+                called .thinking-space, where the app keeps its settings and earlier versions of your notes.
               </p>
-              <p>
-                Thinking Space was designed to be extendable with AI and is open source. You are encouraged to
-                download the source, use AI to add features, and tinker with it to make it your own.
-              </p>
-
-              <div className="flex items-start gap-2">
-                <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
-                <span>Works alongside Obsidian — no conflicts</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
-                <span>All data stays on your machine — nothing is uploaded</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
-                <span>You can change the Thinking Space folder later in settings</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
-                <span>Changing folders does not delete notes from your previous folder</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
-                <span>When you switch folders, Thinking Space reloads and rebuilds local cache from the selected folder</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
-                <span>Clear Cache removes local app cache and local API/OAuth credentials, but does not delete your notes</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
-                <span>Credentials a tab saved securely are kept unless you clear them in its settings</span>
-              </div>
-              {hasBrowserFS && (
-                <div className="flex items-start gap-2">
-                  <Check className="mt-1 h-3 w-3 shrink-0 text-success-vivid" />
-                  <span>It works without any server — your browser reads files directly</span>
-                </div>
+              {isElectronApp && (
+                <p>
+                  <span className="font-medium text-foreground">On this computer:</span> the app’s own files, in a
+                  hidden folder called .thinking-space in your home folder, and a command called thinkspc, in
+                  .local/bin. AI agents you run yourself use it to work with your notes. You never have to. If you use
+                  Claude Code or Codex, the app also reads their sessions here, to show you what you worked on.
+                </p>
               )}
-
-              <p className="pt-1 text-foreground/80">Humans are beautiful.</p>
+              {hasBrowserFS && (
+                <p>
+                  <span className="font-medium text-foreground">In this browser:</span> which folder you chose, and a
+                  list of your notes that makes finding them fast. Clearing the browser’s data removes only that.
+                </p>
+              )}
+              <p>
+                <span className="font-medium text-foreground">On the internet:</span> nothing, unless you connect a
+                service or an AI yourself.{isElectronApp && ' The app only looks whether there is a newer version of it.'}
+              </p>
+              <p>You can choose another folder later in Settings. The notes in this one stay where they are.</p>
             </div>
           </details>
         </div>
