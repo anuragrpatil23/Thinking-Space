@@ -42,12 +42,14 @@ function SwipeButtonBlock({ action, onPress, className, width }: { action: Swipe
   )
 }
 
-export function SwipeRowBlock({ children, leading, trailing = [], onLongPress, onCard = false, className }: {
+export function SwipeRowBlock({ children, leading, trailing = [], onLongPress, moreLabel, onCard = false, className }: {
   children: ReactNode
   leading?: SwipeActionBlock
   trailing?: SwipeActionBlock[]
   /** Told where the finger is, for a menu that opens there. */
   onLongPress?: (at: { x: number; y: number }) => void
+  /** Names the way to the same menu for VoiceOver, which cannot hold a row ("More for Garden plan"). Nobody sees it. */
+  moreLabel?: string
   /** It stands in a card, whose colour it takes; else it has the page's. */
   onCard?: boolean
   className?: string
@@ -171,6 +173,17 @@ export function SwipeRowBlock({ children, leading, trailing = [], onLongPress, o
       >
         {children}
       </div>
+      {onLongPress && moreLabel && (
+        <button
+          type="button" tabIndex={-1} className="sr-only"
+          onClick={(event) => {
+            const row = event.currentTarget.parentElement?.getBoundingClientRect()
+            if (row) onLongPress({ x: row.left + row.width / 2, y: row.top + row.height / 2 })
+          }}
+        >
+          {moreLabel}
+        </button>
+      )}
     </div>
   )
 }

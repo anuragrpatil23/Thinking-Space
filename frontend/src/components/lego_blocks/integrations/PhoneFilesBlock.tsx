@@ -7,6 +7,7 @@ import type { PhoneFilesPlaceBlock } from '@/components/lego_blocks/hooks/shared
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { onVaultIndexChangedBlock } from '@/services/lego_blocks/units/vaultIndexChangedBlock'
 import { usePhoneRowActionsBlock } from '@/components/lego_blocks/hooks/shared/usePhoneRowActionsBlock'
+import { FILES_PLACE_NAME_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 import PhoneFilesHeaderBlock from '@/components/lego_blocks/integrations/PhoneFilesHeaderBlock'
 import PhoneFilesSearchBlock from '@/components/lego_blocks/integrations/PhoneFilesSearchBlock'
 import { PhoneFileRowBlock, PhoneFolderRowBlock } from '@/components/lego_blocks/units/PhoneFileRowBlock'
@@ -21,7 +22,7 @@ import type { PhoneFileGroupBlock } from '@/services/lego_blocks/units/phoneFile
 const FILES_AT_ONCE = 80
 /** How long a folder may take to be listed before it is shown still empty. */
 const LISTED_WITHIN_MS = 250
-const TOP = 'Explorer'
+const TOP = FILES_PLACE_NAME_BLOCK
 const NO_WORDS: readonly string[] = []
 
 /** As many of the last notes as leave the folders in view: six on the largest phone, four on the smallest. */

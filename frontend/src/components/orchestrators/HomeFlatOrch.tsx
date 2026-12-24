@@ -1,4 +1,5 @@
-import { memo, useCallback, useEffect, useRef, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useRef, type FocusEvent, type ReactNode } from 'react'
+import { isMovingByKeyboardBlock } from '@/services/lego_blocks/units/keyboardNavBlock'
 import MoonSceneFitBlock from '@/components/lego_blocks/units/MoonSceneFitBlock'
 import SkyBackdropBlock from '@/components/lego_blocks/units/SkyBackdropBlock'
 import HomeWelcomeBlock from '@/components/lego_blocks/integrations/HomeWelcomeBlock'
@@ -62,6 +63,18 @@ function FlatPanel({
       {children}
     </div>
   )
+}
+
+function scrollerOf(stage: HTMLElement): HTMLElement | null {
+  let at = stage.parentElement
+  while (at && !/^(auto|scroll)$/.test(getComputedStyle(at).overflowY)) at = at.parentElement
+  return at
+}
+
+/** Tab reaches the phone's tiles while they are still unseen under the welcome: the page goes to them. */
+function bringTilesUp({ currentTarget }: FocusEvent<HTMLElement>) {
+  const stage = currentTarget.closest<HTMLElement>('.ltm-home-stage')
+  if (stage && isMovingByKeyboardBlock()) scrollerOf(stage)?.scrollTo({ top: stage.offsetHeight })
 }
 
 export default function HomeFlatOrch() {
@@ -134,12 +147,7 @@ export default function HomeFlatOrch() {
     ro.observe(group)
     ro.observe(tiles)
 
-    let scroller: HTMLElement | null = stage.parentElement
-    while (scroller) {
-      const overflowY = getComputedStyle(scroller).overflowY
-      if (overflowY === 'auto' || overflowY === 'scroll') break
-      scroller = scroller.parentElement
-    }
+    const scroller = scrollerOf(stage)
     // Where the browser has scroll-driven animations (Safari 26+), CSS runs
     // the whole transition off the scroll position on the compositor and this
     // effect never touches a frame of it — see `.ltm-home-stage` in styles/phone-home.css.
@@ -288,6 +296,7 @@ export default function HomeFlatOrch() {
                     row takes the full width instead of half of it. */}
                 <div
                   ref={tilesRef}
+                  onFocus={bringTilesUp}
                   className="ltm-home-tiles absolute inset-x-0 grid grid-cols-2 gap-4 [&>*:last-child:nth-child(even)]:col-span-2"
                 >
                   <div className="col-span-2">

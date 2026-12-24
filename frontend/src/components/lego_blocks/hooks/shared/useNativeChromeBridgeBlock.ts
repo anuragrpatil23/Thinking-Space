@@ -4,6 +4,7 @@ import { useNativeTopEdgeBlock } from '@/components/lego_blocks/hooks/shared/use
 import { useNativeTopChromeBlock } from '@/components/lego_blocks/hooks/shared/useNativeTopChromeBlock'
 import { useNativePushNavigationBlock } from '@/components/lego_blocks/hooks/shared/useNativePushNavigationBlock'
 import { thinkingSpaceGoogleWorkspaceChromeBlock, type ThinkingSpaceGoogleWorkspaceChromeStateBlock } from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
+import { askForTypingBlock } from '@/services/lego_blocks/units/newNoteRequestBlock'
 import { isPersonalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
 import { useNativePersonalTabsBlock } from '@/components/lego_blocks/hooks/shared/useNativePersonalTabsBlock'
 import { workspaceTabSidebarChromeBlock, type WorkspaceTabSidebarChromeStateBlock } from '@/services/lego_blocks/units/workspaceTabSidebarChromeBlock'
@@ -11,6 +12,13 @@ import { settingsSidebarChromeBlock, type SettingsSidebarChromeStateBlock } from
 import { NATIVE_OPTIONAL_NAV_ITEM_IDS } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { type UILayoutState } from '@/services/lego_blocks/units/uiLayoutBlock'
 import { type Location, type NavigateFunction } from 'react-router-dom'
+
+/** The row of the native drawer that a page belongs to. */
+function drawerRowOfBlock(pathname: string): string | undefined {
+  if (pathname === '/textbooks') return '/reading'
+  const isOwnRow = ['/', '/thinking-space', '/new-thought', '/reading', '/settings'].includes(pathname)
+  return isOwnRow || isPersonalTabRouteBlock(pathname) ? pathname : undefined
+}
 
 /**
  * Everything the shell tells the iPhone and iPad native chrome (SwiftUI top bar, tab bar, drawer)
@@ -90,6 +98,7 @@ export function useNativeChromeBridgeBlock({
   const [nativeBottomBarCollapsed, setNativeBottomBarCollapsed] = useState(false)
   const [nativeBottomBarHidden, setNativeBottomBarHidden] = useState(false)
   const { nativeChromeImmersed, nativeTopBarDark, pageTopInsetMode, topScrimColor, topScrimHidden } = useNativeTopEdgeBlock({
+    pageBehindBar: layout.mode !== 'desktop',
     enabled: useNativeTopChrome && !needsVaultSetup,
     isNewThoughtRoute,
     pathname: location.pathname,
@@ -97,21 +106,7 @@ export function useNativeChromeBridgeBlock({
   })
   const nativeChromeScrollTargetRef = useRef<EventTarget | null>(null)
   const nativeChromeLastScrollTopRef = useRef(0)
-  const nativeTopDrawerActiveNavItemId = useMemo(() => {
-    switch (location.pathname) {
-      case '/':
-      case '/thinking-space':
-      case '/new-thought':
-      case '/reading':
-      case '/settings':
-        return location.pathname
-      case '/textbooks':
-        return '/reading'
-      default:
-        if (isPersonalTabRouteBlock(location.pathname)) return location.pathname
-        return undefined
-    }
-  }, [location.pathname])
+  const nativeTopDrawerActiveNavItemId = drawerRowOfBlock(location.pathname)
   const nativeTabItems = useMemo(
     () => workspaceTabItems.map((tab) => ({
       id: tab.id,
@@ -181,6 +176,7 @@ export function useNativeChromeBridgeBlock({
     thinkingSpaceGoogleWorkspaceChromeState.explorerCollapsed,
   ])
   const handleNativeTopDrawerNavItemTap = useCallback((navItemId: string) => {
+    if (navItemId === '/new-thought') askForTypingBlock()
     switch (navItemId) {
       case '/':
       case '/thinking-space':

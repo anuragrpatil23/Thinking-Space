@@ -54,7 +54,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
   const { isPane, paneShown, roomBeside, drawerShown, closeDrawer, headerHidden } = useExplorerPaneBlock({ layout, documentOpen })
   const { widthPx, resizing, edge } = useExplorerWidthBlock(layout)
 
-  // On the iPhone the list and the document are two screens, never beside each other.
+  // On the iPhone two screens, never beside each other; the list behind the document is `inert`, so that Tab passes it by.
   const phoneListMode = onPhone && !documentOpen
   const phoneDetailMode = onPhone && documentOpen
   const explorerAway = phoneDetailMode || (!phoneListMode && !paneShown)
@@ -149,7 +149,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
                 !onPhone && !paneShown && SIDEBAR_AWAY_CLASS_BLOCK,
                 explorerAway && 'pointer-events-none',
               )}
-              aria-hidden={explorerAway}
+              aria-hidden={explorerAway} {...(phoneDetailMode ? { inert: '' } : null)}
             >
               {explorerPane}
             </div>

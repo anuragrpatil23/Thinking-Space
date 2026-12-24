@@ -61,6 +61,13 @@ describe('SwipeRowBlock', () => {
     expect(calls).toEqual(['menu', 'tap'])
   })
 
+  it('VoiceOver, which cannot hold a row, has a button for the same menu', () => {
+    const opened = vi.fn()
+    render(<SwipeRowBlock onLongPress={opened} moreLabel="More for Garden plan"><span>Garden plan</span></SwipeRowBlock>)
+    fireEvent.click(screen.getByRole('button', { name: 'More for Garden plan' }))
+    expect(opened).toHaveBeenCalledOnce()
+  })
+
   it('a mouse only clicks', () => {
     const { calls, row } = setup()
     fireEvent.pointerDown(row, { pointerType: 'mouse', pointerId: 2, clientX: 100, clientY: 100 })

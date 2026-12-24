@@ -1,6 +1,7 @@
 import { ChevronsDownUp, Plus } from 'lucide-react'
 import ExplorerGreetingBlock from '@/components/lego_blocks/units/ExplorerGreetingBlock'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
+import { FILES_PLACE_NAME_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 import { explorerViewEntriesBlock } from '@/components/lego_blocks/units/phoneFilesMenuBlock'
 import type { ExplorerHeaderPropsBlock } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -88,7 +89,7 @@ export default function ExplorerCalmHeaderBlock({
       )}>
         <ExplorerGreetingBlock
           name={profile.name}
-          title={onIos ? 'Explorer' : undefined}
+          title={onIos ? FILES_PLACE_NAME_BLOCK : undefined}
           large={largeGreeting}
           helloNonce={helloNonce}
           className="flex-1 pl-1"

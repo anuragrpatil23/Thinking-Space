@@ -11,9 +11,11 @@ import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
  * What the iOS shell is told about the top of the screen, behind the clock: whether it is dark, which
  * colour it has, and whether the shell's own veil lies over it (IOS-NATIVE-CHROME.md, "The bars").
  */
-export function useNativeTopEdgeBlock({ enabled, isNewThoughtRoute, pathname, route }: {
+export function useNativeTopEdgeBlock({ enabled, isNewThoughtRoute, pageBehindBar, pathname, route }: {
   enabled: boolean
   isNewThoughtRoute: boolean
+  /** False on an iPad turned on its side: with the rail, every page is a card below the bar, Home's night sky too. */
+  pageBehindBar: boolean
   pathname: string
   route: string
 }) {
@@ -66,10 +68,10 @@ export function useNativeTopEdgeBlock({ enabled, isNewThoughtRoute, pathname, ro
     `${route} ${themeSurfaceColor} ${nativeChromeImmersed} ${pageTopInsetMode} ${pageReportedDarkSurface}`,
   )
   // Home runs its own picture under the clock, so the veil keeps its bare material there ('' = none).
-  const onHome = pathname === '/' || pathname === '/home-canvas'
+  const onHome = pageBehindBar && (pathname === '/' || pathname === '/home-canvas')
   const topScrimColor = pageTopColor ?? (onHome ? '' : themeSurfaceColor)
   const nativeTopBarDark = nativeChromeImmersed && pageTopColor
     ? isDarkColorBlock(pageTopColor)
-    : pageReportedDarkSurface || resolvedColorMode === 'dark'
+    : (pageReportedDarkSurface && (pageBehindBar || nativeChromeImmersed)) || resolvedColorMode === 'dark'
   return { nativeChromeImmersed, nativeTopBarDark, pageTopInsetMode, topScrimColor, topScrimHidden }
 }

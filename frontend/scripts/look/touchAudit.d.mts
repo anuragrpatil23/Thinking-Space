@@ -1,1 +1,1 @@
-export function auditPage(go: boolean): Record<'underKeyboard' | 'small' | 'tinyText' | 'faint' | 'pastEdge' | 'nestedScroll', string[]>
+export function auditPage(go: boolean): Record<'underKeyboard' | 'small' | 'tinyText' | 'faint' | 'pastEdge' | 'widerThanScreen' | 'nestedScroll', string[]>

@@ -236,7 +236,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                     <button
                       type="button"
                       onClick={() => openSourceOrch(navigate, current.source, current)}
-                      className="mt-6 block text-left text-body text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                      className="ltm-touch-reach mt-6 block text-left text-body text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                     >
                       {current.source.title || current.source.path}
                       {readingMarkWhereBlock(current.mark) && ` · ${readingMarkWhereBlock(current.mark)}`}
