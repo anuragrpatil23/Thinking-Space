@@ -188,6 +188,9 @@ export interface YAMLNote {
 
 // ── Frontmatter delimiter ──
 
+/** YAML without its dates: one written without quotes, as Obsidian does, stays the text it is, and not a moment of this computer's clock. */
+const DAYS_AS_TEXT = yaml.CORE_SCHEMA.extend({ implicit: [new yaml.Type('tag:yaml.org,2002:merge', { kind: 'scalar', resolve: data => data === '<<' })] })
+
 const FM_OPEN = '---'
 const FM_CLOSE_RE = /^---\s*$/m
 
@@ -214,7 +217,7 @@ export function parseNote(content: string): YAMLNote | null {
 
   let parsed: Record<string, unknown>
   try {
-    parsed = yaml.load(yamlStr) as Record<string, unknown>
+    parsed = yaml.load(yamlStr, { schema: DAYS_AS_TEXT }) as Record<string, unknown>
   } catch {
     return null
   }
@@ -348,6 +351,14 @@ export function hasFrontmatter(content: string): boolean {
 
 // ── Internals ──
 
+/** Tags as a list, or as Obsidian takes them too: `tags: work`, `tags: work, home`. */
+function normalizeTags(raw: unknown): string[] | undefined {
+  if (Array.isArray(raw)) return raw.map(String)
+  if (typeof raw !== 'string') return undefined
+  const tags = raw.split(/[,\s]+/).filter(Boolean)
+  return tags.length > 0 ? tags : undefined
+}
+
 function normalizeFrontmatter(raw: Record<string, unknown>): YAMLFrontmatter {
   const rest = { ...raw }
   delete rest.children
@@ -366,7 +377,7 @@ function normalizeFrontmatter(raw: Record<string, unknown>): YAMLFrontmatter {
     parent: raw.parent != null ? String(raw.parent) : undefined,
     parent_uuid: raw.parent_uuid != null ? String(raw.parent_uuid) : undefined,
     parent_type: normalizeOptionalNodeType(raw.parent_type),
-    tags: Array.isArray(raw.tags) ? raw.tags.map(String) : undefined,
+    tags: normalizeTags(raw.tags),
     project_preset_tags: Array.isArray(raw.project_preset_tags) ? raw.project_preset_tags.map(String) : undefined,
     categories: Array.isArray(raw.categories) ? raw.categories.map(String) : undefined,
     progress: typeof raw.progress === 'number' ? raw.progress : undefined,

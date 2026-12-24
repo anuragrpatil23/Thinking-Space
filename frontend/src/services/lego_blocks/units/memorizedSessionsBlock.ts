@@ -24,14 +24,16 @@ export interface MemorizedSession {
 export function normalizeMemorizedSessions(raw: unknown): MemorizedSession[] {
   if (!Array.isArray(raw)) return []
   const out: MemorizedSession[] = []
-  for (const entry of raw) {
+  for (const written of raw) {
+    // A note indexed before its dates were read as text has moments here
+    const entry = JSON.parse(JSON.stringify(written) ?? 'null') as unknown
     if (typeof entry === 'string') {
-      out.push({ date: entry })
+      out.push({ date: entry.slice(0, 10) })
     } else if (entry && typeof entry === 'object') {
       const rec = entry as Record<string, unknown>
       if (typeof rec.date !== 'string') continue
       out.push({
-        date: rec.date,
+        date: rec.date.slice(0, 10),
         startedAt: typeof rec.started_at === 'string' ? rec.started_at : undefined,
         endedAt: typeof rec.ended_at === 'string' ? rec.ended_at : undefined,
       })
