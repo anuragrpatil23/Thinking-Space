@@ -36,12 +36,13 @@ function mergeOrder(saved: string[], given: string[]): string[] {
 export async function writeNotebookSidecarBlock(folderPath: string, orderedPaths: string[]): Promise<string[]> {
   const fs = getVaultFS()
   const path = sidecarPath(folderPath)
-  const { before, names, after } = splitSidecar(await readIfThereBlock(fs, path) ?? '')
+  const old = await readIfThereBlock(fs, path)
+  const { before, names, after } = splitSidecar(old ?? '')
   if (before.some(line => /^order\s*:/.test(line))) throw new Error(`${path} holds an order this version of the app does not understand, so nothing was changed.`)
   const prefix = folderPath ? `${folderPath}/` : ''
   const order = mergeOrder(names, orderedPaths.map(p => (p.startsWith(prefix) ? p.slice(prefix.length) : p)))
   while (before.length > 0 && !before[before.length - 1].trim()) before.pop()
-  await fs.write(path, [...before, 'order:', ...order.map(name => `  - ${name}`), ...(after.length > 0 ? after : [''])].join('\n'))
+  await fs.write(path, [...before, 'order:', ...order.map(name => `  - ${name}`), ...(after.length > 0 ? after : [''])].join('\n'), { expected: old })
   return order
 }
 

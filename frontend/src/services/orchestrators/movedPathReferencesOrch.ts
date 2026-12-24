@@ -14,6 +14,8 @@ import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { normalizeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
 import {
   forgetMoveBlock,
+  forgetSettledMovesBlock,
+  settleMoveBlock,
   holdMoveBlock,
   isMendedAlreadyBlock,
   isMoveHeldBlock,
@@ -23,18 +25,37 @@ import {
   type MovedLinksBlock,
 } from '@/services/lego_blocks/units/movedLinksJournalBlock'
 import { inTurnBlock } from '@/services/lego_blocks/units/tabWritesBlock'
-import { isSameOrChildPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
+import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { syncSingleFile } from './vaultSyncOrch'
 
 /** How long a note that has not been downloaded may take before it is told as not mended. */
 const NOTE_COMES_WITHIN_MS = 10_000
 
-/** A note's text; on the phone, an error when it does not come soon. What comes later is not written. */
+/** Notes iCloud is still bringing: they are not waited for a second time, and mended when they are here. */
+const coming = new Set<string>()
+const NOT_HERE_YET = 'Not downloaded from iCloud yet'
+
+/** A note's text; on the phone, an error when it does not come soon. What comes later is not written, but tried again then. */
 async function readSoon(fs: VaultFS, path: string): Promise<string> {
   if (!fs.readAside) return fs.read(path)
+  if (coming.has(path)) throw new Error(NOT_HERE_YET)
+  const reading = fs.readAside(path)
   let timer: ReturnType<typeof setTimeout> | undefined
-  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Not downloaded from iCloud yet')), NOTE_COMES_WITHIN_MS) })
-  return Promise.race([fs.readAside(path), late]).finally(() => clearTimeout(timer))
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      coming.add(path)
+      reading.then(finishSoon, () => undefined).finally(() => coming.delete(path))
+      reject(new Error(NOT_HERE_YET))
+    }, NOTE_COMES_WITHIN_MS)
+  })
+  return Promise.race([reading, late]).finally(() => clearTimeout(timer))
+}
+
+/** Several that arrive together are one round. */
+let soon: ReturnType<typeof setTimeout> | undefined
+function finishSoon(): void {
+  clearTimeout(soon)
+  soon = setTimeout(() => { finishMovedLinksOrch().catch(error => console.warn('[files] a move is not finished; the next start tries again', error)) }, 1_000)
 }
 
 /** The notes that link to what is at `path`, and those that move with it: their `../` links lead from elsewhere then. */
@@ -48,12 +69,14 @@ const movesAfter = (id: string) => unfinishedMovesBlock().filter(move => move.id
 /** The last moves this window finished: the index hears of a moved file only from the next sync. */
 let lastFinished: { from: string; to: string }[] = []
 
-/** Where the index's paths are after the last moves. A move whose old place is in use again says nothing any more. */
-async function readAfterLastMoves(fs: VaultFS): Promise<(path: string) => string> {
+/** An old place that is in use again: that move says nothing any more. */
+async function forgetReusedPlaces(fs: VaultFS): Promise<void> {
   const gone = await Promise.all(lastFinished.map(({ from }) => isCertainlyMissingBlock(fs, from)))
-  const holds = lastFinished.filter((_, at) => gone[at])
-  return path => holds.reduce((place, { from, to }) => remapPathAfterMoveBlock(place, from, to), path)
+  lastFinished = lastFinished.filter((_, at) => gone[at])
 }
+
+/** Where the file of an index's path is after the last moves. */
+const afterLastMoves = (path: string) => lastFinished.reduce((place, { from, to }) => remapPathAfterMoveBlock(place, from, to), path)
 
 /** Where the file is by now, when what it is in was moved again since the move `id`. */
 async function placeNow(fs: VaultFS, path: string, id: string): Promise<string> {
@@ -80,7 +103,7 @@ async function readWhereItIs(fs: VaultFS, path: string, id: string): Promise<{ p
 export async function rewriteMovedPathReferencesOrch(
   sourcePath: string,
   targetPath: string,
-  { id, notes: writtenDown }: Pick<MovedLinksBlock, 'id' | 'notes'> = { id: '', notes: [] },
+  { id, notes: writtenDown, isLate = false }: Pick<MovedLinksBlock, 'id' | 'notes' | 'isLate'> = { id: '', notes: [] },
 ): Promise<{ updatedFiles: number }> {
   const from = normalizeLinkPathBlock(sourcePath)
   const to = normalizeLinkPathBlock(targetPath)
@@ -95,9 +118,9 @@ export async function rewriteMovedPathReferencesOrch(
   let updatedFiles = 0
 
   const fs = getVaultFS()
-  const afterLastMoves = affected.length > 0 ? await readAfterLastMoves(fs) : null
-  const notePaths = afterLastMoves ? (await getVaultFileIndexPaths()).map(afterLastMoves) : []
-  if (afterLastMoves) {
+  await forgetReusedPlaces(fs)
+  const notePaths = affected.length > 0 ? (await getVaultFileIndexPaths()).map(afterLastMoves) : []
+  if (affected.length > 0) {
     // Candidate paths for link resolution, as they were before the move
     const candidatePathsBeforeMove = [...new Set(notePaths.map(before))]
     const assets = inside.length > 0 || affected.some(path => remapPathAfterMoveBlock(path, from, to) !== path) ? (await getVaultAssetIndexRecords()).map(asset => afterLastMoves(asset.path)) : []
@@ -113,26 +136,28 @@ export async function rewriteMovedPathReferencesOrch(
         const rewritten = rewriteMovedPathsInMarkdownBlock(content, filePath, from, to, candidatePathsBeforeMove, filesBeforeMove)
         if (rewritten === content) return
         if (id && moved !== filePath) markBeforeMendingBlock(id, filePath, content)
-        await fs.write(place, rewritten)
+        await fs.write(place, rewritten, { expected: content })
         updatedFiles += 1
       } catch (error) {
         // The index can name a note that is gone; that one has no links to mend
         if (await isCertainlyMissingBlock(fs, await placeNow(fs, moved, id))) return
-        missed.push(moved)
+        missed.push(filePath)
         reason ??= error
       }
     }
     // On the phone several at once: one note iCloud has yet to bring must not make every other one wait
     const atOnce = fs.readAside ? 8 : 1
     for (let at = 0; at < affected.length; at += atOnce) await Promise.all(affected.slice(at, at + atOnce).map(mend))
-    if (missed.length > 0) {
+    // Said once, when it happens; after that they are tried again in silence
+    if (missed.length > 0 && !isLate) {
+      const said = missed.map(path => remapPathAfterMoveBlock(path, from, to))
       const more = missed.length > 5 ? ` and ${missed.length - 5} more` : ''
-      tellFailureBlock(`${from} is now ${to}, but these notes still link to the old name: ${missed.slice(0, 5).join(', ')}${more}.`, reason, 'Files')
+      tellFailureBlock(`${from} is now ${to}, but these notes still link to the old name: ${said.slice(0, 5).join(', ')}${more}. They are tried again when they can be read.`, reason, 'Files')
     }
   }
   // The notes are done; what follows is the index, which can be made again
-  if (id) forgetMoveBlock(id)
-  lastFinished = [...lastFinished.slice(-19), { from, to }]
+  if (id) settleMoveBlock(id, missed)
+  if (!isLate) lastFinished = [...lastFinished.slice(-19), { from, to }]
 
   await updateLinkTargets(from, to)
   await updateLinkSourcePaths(from, to)
@@ -144,7 +169,7 @@ export async function rewriteMovedPathReferencesOrch(
   const left = fs.readAside ? new Set(missed) : null
   for (const filePath of affected) {
     const moved = remapPathAfterMoveBlock(filePath, from, to)
-    if (left?.has(moved)) continue
+    if (left?.has(filePath)) continue
     await syncSingleFile(await placeNow(fs, moved, id)).catch(() => {})
   }
   return { updatedFiles }
@@ -158,11 +183,13 @@ async function lookFor(fs: VaultFS, path: string): Promise<FoundBlock> {
 
 /** The moves an ended app left, the oldest first, up to `until`. What cannot be told now stays for the next start. */
 async function finishCutOffMoves(until = '\uffff'): Promise<void> {
+  forgetSettledMovesBlock()
   const fs = getVaultFS()
   /** The notes of the moves already finished here: the index may have lost their links to a place that is gone. */
   let carried: string[] = []
-  for (const { id, from, to, notes } of unfinishedMovesBlock()) {
+  for (const { id, from, to, notes, isLate } of unfinishedMovesBlock()) {
     if (id >= until) return
+    if (isLate && notes.length === 0 && carried.length === 0) continue
     if (await isMoveHeldBlock(id)) continue
     if ((await getVaultFileIndexPaths()).length === 0) return
     const target = await placeNow(fs, to, id)
@@ -170,13 +197,13 @@ async function finishCutOffMoves(until = '\uffff'): Promise<void> {
     if (old === 'unknown' || now === 'unknown') return
     if (now === 'there' && (old === 'gone' || target === from)) {
       const all = [...new Set([...carried, ...notes])]
-      await rewriteMovedPathReferencesOrch(from, to, { id, notes: all })
+      await rewriteMovedPathReferencesOrch(from, to, { id, notes: all, isLate })
       carried = all.map(path => remapPathAfterMoveBlock(path, from, to))
       continue
     }
     // Only the old one is there: it never moved, or was moved back. Otherwise nobody can say which one a link means.
     forgetMoveBlock(id)
-    if (old === now) tellFailureBlock(`The app ended while ${from} was becoming ${to}, and both have changed since. Some notes may link to the wrong name.`, null, 'Files')
+    if (old === now && !(isLate && now === 'gone')) tellFailureBlock(`${from} became ${to}, and before the notes that link to it were changed, one of the two changed again. Some notes may link to the wrong name.`, null, 'Files')
   }
 }
 
@@ -199,9 +226,8 @@ export async function moveWithLinksOrch(sourcePath: string, targetPath: string, 
   } catch (error) {
     console.warn('[files] the index could not say which notes link here', error)
   }
-  writeDownMoveBlock(id, from, to, notes)
-  // It is there to be moved, so an earlier move from this place says nothing any more
-  lastFinished = lastFinished.filter(last => !isSameOrChildPathBlock(from, last.from))
+  writeDownMoveBlock({ id, from, to, notes })
+  await forgetReusedPlaces(getVaultFS()) // before the move: after it, this place is gone too
   try {
     await move()
   } catch (error) {

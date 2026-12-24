@@ -2,7 +2,7 @@
 import { cloneElement, type ReactElement } from 'react'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ChartLegendBlock } from '@/kit/UIKit'
+import { ChartLegendBlock, SparklineBlock } from '@/kit/UIKit'
 import ChartCanvasBlock, { CHART_SERIES_COLORS_BLOCK, chartBarLabelYBlock, chartShownSeriesBlock } from '@/components/lego_blocks/units/ui/ChartCanvasBlock'
 import DonutCanvasBlock, { donutLabelPlaceBlock, donutLabelsShownBlock } from '@/components/lego_blocks/units/ui/DonutCanvasBlock'
 
@@ -101,5 +101,25 @@ describe('DonutCanvasBlock and the legend', () => {
     const { container } = render(<ChartLegendBlock items={[{ label: 'Path', color: 'green', mark: 'dotted' }, { label: 'Quarter', color: 'grey', mark: 'square' }]} />)
     expect(container.querySelector('.border-dotted')).toBeTruthy()
     expect(container.textContent).toBe('PathQuarter')
+  })
+})
+
+describe('SparklineBlock', () => {
+  it('says which figure the pointer is nearest to, never a gap, and null when it leaves', () => {
+    const onPoint = vi.fn()
+    const { container } = render(<SparklineBlock values={[5, null, 7, 6, null, null]} width={104} height={24} onPoint={onPoint} />)
+    const svg = container.querySelector('svg')!
+    const mark = () => Number(svg.querySelector('circle')!.getAttribute('cx'))
+    expect(mark()).toBe(62) // at rest: the last figure
+    // MouseEvent, as jsdom's PointerEvent has no place on the page
+    const move = (clientX: number) => fireEvent(svg, new MouseEvent('pointermove', { bubbles: true, clientX }))
+    move(24)
+    expect(onPoint).toHaveBeenLastCalledWith(2)
+    expect(mark()).toBe(42)
+    move(100) // past the last figure
+    expect(onPoint).toHaveBeenLastCalledWith(3)
+    fireEvent.pointerOut(svg)
+    expect(onPoint).toHaveBeenLastCalledWith(null)
+    expect(mark()).toBe(62)
   })
 })

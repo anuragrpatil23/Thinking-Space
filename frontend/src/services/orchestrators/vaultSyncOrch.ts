@@ -470,7 +470,7 @@ export async function syncSingleFile(
     const note = hasFrontmatter(content) ? parseNote(content) : null
 
     if (note && getCapabilityFeatureFlags().yaml_fields_auto_heal_enabled) {
-      const healed = await healWikiLinksForNote(vaultFs, filePath, note)
+      const healed = await healWikiLinksForNote(vaultFs, filePath, note, content)
       if (healed) content = healed
     }
 

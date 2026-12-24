@@ -268,14 +268,9 @@ private struct RailRow: View {
                     .fill(isSelected ? selectedFill : (pressed ? pressedFill : .clear))
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressSaying(pressed: $pressed))
         .accessibilityLabel(tab.title) // and not a personal tab's letters before it
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in pressed = true }
-                .onEnded { _ in pressed = false }
-        )
     }
 
     @ViewBuilder
@@ -320,5 +315,15 @@ private struct RailRow: View {
                 .frame(width: 24, height: 24)
                 .clipShape(RoundedRectangle(cornerRadius: 5.5, style: .continuous))
         }
+    }
+}
+
+/// Says when the finger is on the row, and draws nothing itself. Not a drag gesture on the row: that one
+/// took the finger from the list, which then did not scroll, and its last rows stayed under the dock.
+private struct PressSaying: ButtonStyle {
+    @Binding var pressed: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.onChange(of: configuration.isPressed) { pressed = $0 }
     }
 }

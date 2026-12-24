@@ -14,6 +14,8 @@ import type { NoteNoticesBlock } from '@/components/lego_blocks/hooks/shared/use
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import type { CapabilityActor } from '@/services/lego_blocks/units/capabilityAreaBlock'
 import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
+import { keepTextAsDraftBlock } from '@/services/lego_blocks/integrations/keepTextAsDraftBlock'
+import { unsavedPartOfDraftBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 import {
   noteEditorBodyBlock,
@@ -40,6 +42,16 @@ function useShortTick(): [boolean, () => void] {
     return () => window.clearTimeout(timer)
   }, [at])
   return [at !== null, useCallback(() => setAt(Date.now()), [])]
+}
+
+const OTHER_TEXT_KEPT = 'This note was changed elsewhere in the same place. That text is kept as a draft, offered when you open the note again.'
+
+/** Both changed the same place, and what is typed won: the next save writes over the other text. It is kept and
+ *  offered, since a revision of it is gone after a few pauses in typing. False: `next` has all of it. */
+function keepWhatIsWrittenOverBlock(path: string, onDisk: string, next: string): boolean {
+  if (unsavedPartOfDraftBlock(onDisk, next) === null) return false
+  keepTextAsDraftBlock(onDisk, path)
+  return true
 }
 
 function saveStateOf({ saving, isDirty, hasFailed, isInFile }: Record<'saving' | 'isDirty' | 'hasFailed' | 'isInFile', boolean>): NoteSaveStateBlock {
@@ -160,9 +172,11 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
         // is typed goes onto its text; the retry below writes the two.
         if (error instanceof ThoughtConflictError) {
           const onDisk = { content: error.currentContent, mtime: error.currentMtime, hash: error.currentHash }
-          file.hold(targetPath, onDisk, rebaseBufferOntoWriteBlock({
+          const next = rebaseBufferOntoWriteBlock({
             submitted: savedRef.current, onDisk: onDisk.content, current: contentRef.current,
-          }))
+          })
+          if (keepWhatIsWrittenOverBlock(targetPath, onDisk.content, next)) setStayingMessage(OTHER_TEXT_KEPT)
+          file.hold(targetPath, onDisk, next)
         }
         setSaveError(reason)
       }

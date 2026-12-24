@@ -199,6 +199,7 @@ function promoteUsageLogBlock(resolveTarget: ResolveTargetBlock, provider: strin
  */
 export function promoteAiUsageToVaultBlock(vaultRoot: string): number {
   if (!resolveWriteAiRawEnabledBlock(vaultRoot)) return 0;
+  if (!fs.existsSync(vaultRoot)) return 0; // moved, or its disk is out: it is not made again
   return promoteAiUsageCaptureBlock(
     (relPath) => resolveInsideVaultBlock(vaultRoot, relPath),
     machineInstallIdBlock(),

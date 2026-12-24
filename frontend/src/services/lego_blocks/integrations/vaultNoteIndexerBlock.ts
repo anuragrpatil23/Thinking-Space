@@ -2,6 +2,7 @@
 // and its links, and follow a note that moved. The sync orchestrators decide which
 // files; this is what happens to them.
 
+import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 import { isInBackupFolderBlock } from '@/services/lego_blocks/units/backupFolderBlock'
 import { NoAnswerError, withinReadLimit } from '@/services/lego_blocks/units/readLimitBlock'
 import { getPlatformName, type VaultFS, type VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
@@ -344,7 +345,7 @@ async function takeNoteBlock(params: SyncEntriesParams, entry: VaultEntry, text:
   }
 
   if (autoHealEnabled) {
-    const healed = await healWikiLinksForNote(fs, entry.path, note, parentKeyToPath)
+    const healed = await healWikiLinksForNote(fs, entry.path, note, content, parentKeyToPath)
     if (healed) content = healed
   }
 
@@ -550,6 +551,8 @@ export async function healWikiLinksForNote(
   fs: VaultFS,
   filePath: string,
   note: YAMLNote,
+  /** The text `note` was made from. */
+  content: string,
   parentKeyToPath?: Map<string, string>,
 ): Promise<string | undefined> {
   const parentKey = typeof note.frontmatter.parent === 'string'
@@ -571,7 +574,13 @@ export async function healWikiLinksForNote(
 
   note.frontmatter = nextFrontmatter as YAMLFrontmatter
   const rewritten = stringifyNote(note)
-  await fs.write(filePath, rewritten)
+  try {
+    await fs.write(filePath, rewritten, { expected: content })
+  } catch (error) {
+    // Written by someone since it was read: their text stands, and the next sync reads it.
+    if (error instanceof VaultFileChangedError) return undefined
+    throw error
+  }
   return rewritten
 }
 

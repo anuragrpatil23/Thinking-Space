@@ -1,12 +1,12 @@
-import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ComponentType, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
+import type { ChartColorBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 const ChartCanvasBlock = lazy(() => import('@/components/lego_blocks/units/ui/ChartCanvasBlock'))
 const DonutCanvasBlock = lazy(() => import('@/components/lego_blocks/units/ui/DonutCanvasBlock'))
 
-/** A colour, or one for each mode. Leave a series' colour out and it takes the next of the kit's six. */
-export type ChartColorBlock = string | { light: string; dark: string }
+export type { ChartColorBlock }
 
 export interface ChartSeriesBlock<T extends object = ChartRowBlock> {
   /** The property of each data row this series reads. */
@@ -27,10 +27,14 @@ export interface ChartSeriesBlock<T extends object = ChartRowBlock> {
   /** Line thickness; 2 unless it should sit back. */
   width?: number
   opacity?: number
+  /** An edge in the card's colour, for a line that runs over blocks. */
+  halo?: boolean
   /** Small dots on a line: how big, or `false` for none. Left out, a short line has them and a long one does not. */
   dots?: number | false
   /** The mark of a `points` series. */
   mark?: 'circle' | 'square' | 'diamond'
+  /** An area between this and another property of the row, instead of down to zero: above a price, below it. */
+  from?: string
   /** An area that fades out downward instead of one flat tint. */
   fade?: boolean
   /** Parts of one sum, each standing on the one below: an area filled with its colour whole, a bar with a thin gap to the next part. */
@@ -69,15 +73,79 @@ export type ChartMarkBlock =
   | ChartMarkLookBlock & { kind: 'line'; x?: string | number; y?: number }
   | ChartMarkLookBlock & { kind: 'area'; x?: [string | number, string | number]; y?: [number, number]; /** Draws its edge too. */ edge?: boolean; edgeOpacity?: number; /** Off the scale: stretch the scale to show it, or cut it off there. */ overflow?: 'extend' | 'hide' }
   /** Its `label` stands over it; with `size: 0` only the words do (a stack's total). */
-  | ChartMarkLookBlock & { kind: 'dot'; x: string | number; y: number; size?: number }
+  | ChartMarkLookBlock & { kind: 'dot'; x: string | number; y: number; size?: number; /** A ring, not a full dot. */ hollow?: boolean }
+
+/** Words at the chart's right edge, level with an amount: the figure now, a target, a high. */
+export interface ChartEdgeBlock {
+  key?: string
+  y: number
+  /** The amount, as written. */
+  label: string
+  /** What it is, beside or under the amount; left out on a narrow chart. */
+  note?: string
+  color?: ChartColorBlock
+  /** The one that matters most: its amount on a ground of its colour. */
+  filled?: boolean
+  /** A fine line to it from this place on the bottom axis (the day of the high). */
+  from?: string | number
+}
+
+/** A row of small marks under the plot, each on its day: reports, meetings, anything that happened. */
+export interface ChartStripBlock {
+  /** One word at the left. */
+  label: string
+  items: ChartStripItemBlock[]
+}
+
+export interface ChartStripItemBlock {
+  x: string | number
+  /** One letter. Left out, a dot in `color`: for many of the same kind. */
+  mark?: string
+  /** A few characters under it ("+16%"); left out where they would touch. */
+  note?: string
+  color?: ChartColorBlock
+  /** What it is, for a screen reader. */
+  name: string
+  /** What pointing at it says, in the kit's tooltip card. */
+  tip?: ReactNode
+}
+
+/** A block behind the lines, as wide as what it stands for (a year) and as high as its amount; more on one another for its parts. */
+export interface ChartSpanBlock {
+  key: string
+  x: [string | number, string | number]
+  y: [number, number]
+  color: ChartColorBlock
+  /** Expected, not in yet. */
+  hatched?: boolean
+  /** Inside it, where there is room. */
+  label?: string
+  /** The colour of those words, on a dark block. */
+  words?: ChartColorBlock
+  /** Over it. Several, from the longest: the first that is no wider than the block, or none. */
+  title?: string | string[]
+}
+
+/** A dot with words of its own: an amount, and what it stands for. */
+export interface ChartCalloutBlock {
+  key: string
+  x: string | number
+  y: number
+  label: string
+  note?: string
+  color: ChartColorBlock
+}
 
 export interface ChartXAxisBlock {
   /** `names`: one place per row, evenly spaced (days in a row, tickers). `number` / `time`: placed by value, so gaps in time show as gaps. */
   scale?: 'names' | 'number' | 'time'
   domain?: [number, number]
   ticks?: number[]
-  /** With `names`: write every label (0), every second one (1), and so on. Left out, as many as fit. */
-  skip?: number
+  /**
+   * With `names`: write every label (0), every second one (1), and so on. Left out, as many as fit. `even`: as
+   * many as fit from the first on, evenly apart, for labels where the first of a year names it.
+   */
+  skip?: number | 'even'
   /** The least room between two labels. */
   minGap?: number
   /** Writes every label, on a slant: many bars with names. */
@@ -132,6 +200,12 @@ export interface ChartBlockProps<T extends object = ChartRowBlock> {
    */
   band?: { from: number; to: number; label: string }
   marks?: ChartMarkBlock[]
+  /** Words at the right edge. The first keep their place; one that would touch another makes way. */
+  edge?: ChartEdgeBlock[]
+  strip?: ChartStripBlock
+  spans?: ChartSpanBlock[]
+  /** The first choose their place first; one without room keeps its dot and loses its words. */
+  callouts?: ChartCalloutBlock[]
   /** A fixed scale (a percentage from 0 to 100) instead of one fitted to the data. */
   yDomain?: [number, number]
   x?: ChartXAxisBlock
@@ -143,6 +217,8 @@ export interface ChartBlockProps<T extends object = ChartRowBlock> {
   gaps?: boolean
   /** Your own tooltip body for a point, in the kit's tooltip card. `null` shows none. */
   tooltip?: (row: T) => ReactNode
+  /** The tooltip stays at the top, beside the pointer: a large one does not cover what it is about. */
+  tooltipOnTop?: boolean
   /** Clicking a point or its column: for a page that goes to that day or thing. */
   onPick?: (row: T) => void
   /** How bars sit: pixels between two in a group, the widest one may be, the share of each place left empty. */
@@ -187,11 +263,17 @@ export function ChartBlock<T extends object = ChartRowBlock>({ className, ...pro
   )
 }
 
+/** Slanted lines in a colour, as a CSS background: something expected, beside the solid of what is in already. */
+export function chartHatchBlock(color: string): string {
+  const soft = (share: number) => `color-mix(in srgb, ${color} ${share}%, transparent)`
+  return `repeating-linear-gradient(-45deg, ${soft(55)} 0 1.5px, ${soft(13)} 1.5px 5px)`
+}
+
 export interface ChartLegendItemBlock {
   label: ReactNode
-  color: string
+  color: ChartColorBlock
   /** What the chart draws for it, so the key and the picture match. */
-  mark?: 'dot' | 'square' | 'diamond' | 'line' | 'dashed' | 'dotted'
+  mark?: 'dot' | 'square' | 'diamond' | 'line' | 'dashed' | 'dotted' | 'hatched'
   /** A line with a small hollow circle at each point. */
   dots?: boolean
 }
@@ -206,21 +288,26 @@ export function ChartLegendBlock({ items, className }: { items: ChartLegendItemB
     <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground', className)}>
       {items.map((item, index) => {
         const mark = item.mark ?? 'dot'
+        const color = typeof item.color === 'string' ? item.color : 'var(--mark)'
         const isLine = mark === 'line' || mark === 'dashed' || mark === 'dotted'
         return (
-          <span key={index} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span
+            key={index}
+            className={cn('inline-flex items-center gap-1.5 whitespace-nowrap', typeof item.color !== 'string' && '[--mark:var(--mark-light)] dark:[--mark:var(--mark-dark)]')}
+            style={typeof item.color === 'string' ? undefined : { '--mark-light': item.color.light, '--mark-dark': item.color.dark } as CSSProperties}
+          >
             {isLine ? (
               <span className="relative inline-flex w-4 items-center justify-center">
                 <span
                   className={cn('inline-block w-4', mark === 'line' ? 'border-t-2 border-solid' : mark === 'dashed' ? 'border-t-[1.5px] border-dashed' : 'border-t-[1.5px] border-dotted')}
-                  style={{ borderColor: item.color }}
+                  style={{ borderColor: color }}
                 />
-                {item.dots && <span className="absolute h-[7px] w-[7px] rounded-full border-[1.5px] bg-card" style={{ borderColor: item.color }} />}
+                {item.dots && <span className="absolute h-[7px] w-[7px] rounded-full border-[1.5px] bg-card" style={{ borderColor: color }} />}
               </span>
             ) : (
               <span
-                className={cn('inline-block', mark === 'dot' && 'h-2 w-2 rounded-full', mark === 'square' && 'h-2 w-2 rounded-[2px]', mark === 'diamond' && 'h-1.5 w-1.5 rotate-45')}
-                style={{ background: item.color }}
+                className={cn('inline-block', mark === 'dot' && 'h-2 w-2 rounded-full', (mark === 'square' || mark === 'hatched') && 'h-2 w-2 rounded-[2px]', mark === 'diamond' && 'h-1.5 w-1.5 rotate-45')}
+                style={{ background: mark === 'hatched' ? chartHatchBlock(color) : color }}
               />
             )}
             {item.label}
@@ -280,13 +367,15 @@ export function DonutChartBlock<S extends DonutSliceBlock = DonutSliceBlock>({ c
 
 /**
  * A tiny line with no axes, for a trend next to a number (inside a StatBlock
- * or a table cell). It says "going up" or "going down", not how much.
+ * or a table cell). It says "going up" or "going down", not how much; with
+ * `onPoint`, the number beside it can say the figure under the pointer.
  */
 export function SparklineBlock({
   values,
   width = 88,
   height = 24,
   zero = false,
+  onPoint,
   className,
 }: {
   /** Oldest first. Gaps (`null`) are skipped. */
@@ -295,8 +384,11 @@ export function SparklineBlock({
   zero?: boolean
   width?: number
   height?: number
+  /** Which of `values` the pointer is nearest to (never a gap), marked on the line; null when it leaves. */
+  onPoint?: (index: number | null) => void
   className?: string
 }) {
+  const [pointed, setPointed] = useState<number | null>(null)
   const points = values.map((value, index) => ({ value, index })).filter((point): point is { value: number; index: number } => typeof point.value === 'number')
   if (points.length < 2) return <span className={className} style={{ display: 'inline-block', width, height }} />
   const low = Math.min(...points.map(point => point.value), zero ? 0 : Infinity)
@@ -306,9 +398,20 @@ export function SparklineBlock({
   const x = (index: number) => 2 + (index / last) * (width - 4)
   const y = (value: number) => height - 3 - ((value - low) / span) * (height - 6)
   const path = points.map((point, order) => `${order === 0 ? 'M' : 'L'}${x(point.index).toFixed(1)},${y(point.value).toFixed(1)}`).join(' ')
-  const end = points[points.length - 1]
+  const end = points.find(point => point.index === pointed) ?? points[points.length - 1]
+  const point = (index: number | null) => {
+    if (index === pointed) return
+    setPointed(index)
+    onPoint?.(index)
+  }
+  const follow = (event: PointerEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect()
+    const at = (event.clientX - box.left) * (width / (box.width || width))
+    point(points.reduce((best, next) => (Math.abs(x(next.index) - at) < Math.abs(x(best.index) - at) ? next : best)).index)
+  }
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className={cn('text-foreground/70', className)}>
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className={cn('text-foreground/70', className)}
+      {...(onPoint && { onPointerDown: follow, onPointerMove: follow, onPointerLeave: () => point(null) })}>
       {zero && <path d={`M0 ${y(0)}H${width}`} stroke="currentColor" strokeOpacity={0.25} strokeDasharray="2 2" />}
       <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
       <circle cx={x(end.index)} cy={y(end.value)} r={2} fill="currentColor" />

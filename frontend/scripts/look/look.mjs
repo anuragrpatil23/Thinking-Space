@@ -3,7 +3,7 @@
 // comparison of two sets of them. How a change is looked at before it ships (never a development
 // Electron, never the live vault: docs/workflows/verify-a-change.md).
 //
-//   npm run look -- [page ...] [--vault small|full|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad [--text SIZE]] [--landscape] [--width PIXELS] [--height PIXELS] [--motion] [--audit] [--keyboard] [--keys] [--names] [--contrast] [--solid] [--empty] [--samples] [--references] [--home-canvas] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
+//   npm run look -- [page ...] [--vault small|full|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad [--text SIZE]] [--landscape] [--width PIXELS] [--height PIXELS] [--motion] [--audit] [--keyboard] [--keys] [--names] [--contrast] [--solid] [--empty] [--samples] [--references] [--home-canvas] [--add-files FILE.json] [--init-script FILE.js] [--url URL] [--out DIR] [--wait SECONDS]
 //   npm run look -- sheet DIR               (every picture in DIR on one, DIR/sheet.png: look at that, not at each)
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
@@ -21,6 +21,8 @@
 // --pad is --phone for an upright iPad (820x1180). --text is the system's text size on either, by the Simulator's names (extra-extra-large, accessibility-large …). --audit lists what a thumb runs into on each page
 // (touchAudit.mjs). --keyboard draws the on-screen keyboard while a field has the focus. --empty opens a folder with nothing in it.
 // --keys goes through each page with Tab and lists what a person without a mouse cannot see, name or reach (keyAudit.mjs).
+//
+// --init-script runs a file in the page before the app's own code, such as a stand-in for something only the desktop app answers.
 //
 // A page is a route, as in the address bar after /thinking-space/: "" (Home), thinking-space,
 // or route@Label to click the element reading Label once it has loaded (settings@About; chain more @Labels, and
@@ -93,6 +95,7 @@ function parseArgs(argv) {
     else if (a === '--samples') opts.samples = true
     else if (a === '--references') opts.samples = opts.references = true
     else if (a === '--add-files') opts.addFiles = resolve(argv[++i])
+    else if (a === '--init-script') opts.initScript = { path: resolve(argv[++i]) }
     else if (a === '--url') opts.url = appAddress(argv[++i])
     else if (a === '--out') opts.out = resolve(argv[++i])
     else if (a === '--wait') opts.wait = Number(argv[++i])

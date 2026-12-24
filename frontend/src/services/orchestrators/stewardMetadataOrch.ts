@@ -363,6 +363,6 @@ export async function applyStewardMetadataToFileOrch(params: {
     suggested_move: suggestionParent ? { parent: suggestionParent } : undefined,
   }
 
-  await fs.write(params.filePath, stringifyNote(note))
+  await fs.write(params.filePath, stringifyNote(note), { expected: content })
   await syncSingleFile(params.filePath, fs)
 }

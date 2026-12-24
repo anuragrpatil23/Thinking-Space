@@ -2,6 +2,7 @@
 // reads a file for a sync without holding up the other plugin calls.
 
 import type { VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
+import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 import { EXCLUDED_DIRS } from '@/services/lego_blocks/units/vaultConstantsBlock'
 import { getSyncExcludedPathPrefixes, getSyncSkippedPathPrefixesBlock, isPathSyncExcluded } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 
@@ -25,6 +26,15 @@ interface VaultWalkPluginBlock {
   copy(options: { root: string; path: string; newPath: string }): Promise<void>
   trash(options: { root: string; path: string }): Promise<{ trashedAt: string | null }>
   untrash(options: { root: string; path: string; trashedAt: string }): Promise<void>
+  write(options: { root: string; path: string; data: string; bytes: boolean; expected?: string; mustBeNew: boolean }): Promise<void>
+  leftovers(options: { root: string; excludedDirNames: string[] }): Promise<{ files: VaultLeftoverBlock[] }>
+}
+/** A text that stands whole beside the name it was for, with nothing under that name. */
+export interface VaultLeftoverBlock {
+  temp: string
+  target: string
+  /** When it was written, in ms. */
+  at: number
 }
 // IMPORTANT: the Capacitor plugin proxy treats EVERY property access as a
 // native method — including `.then`. Resolving a Promise directly with the
@@ -84,6 +94,48 @@ export async function changeVaultFileNativeBlock<K extends 'move' | 'copy' | 'tr
     if (code === 'EXISTS') throw new Error('Something with that name is there already.')
     throw new Error(message || 'The file could not be changed.')
   }
+}
+
+/** What was asked last of each file, while it runs. */
+const changing = new Map<string, Promise<unknown>>()
+
+/** One change of a file after the other, in the order they were asked for: the shell does several at a time. */
+export function inOrderBlock<T>(root: string, path: string, change: () => Promise<T>): Promise<T> {
+  const key = `${root}\n${path}`
+  const before = changing.get(key)
+  const now = before ? before.then(change, change) : change()
+  const end = now.then(() => undefined, () => undefined).then(() => { if (changing.get(key) === end) changing.delete(key) })
+  changing.set(key, end)
+  return now
+}
+
+/**
+ * The one way a file of the vault is written on the phone (VaultFileWrite.swift): in one step, inside file
+ * coordination, and only over what `expected` says. An app without it writes nothing: the Filesystem plugin's
+ * rename removes the old file before it moves the new one in, so there is no second way to fall back on.
+ */
+export async function writeVaultFileNativeBlock(root: string, path: string, data: string, { bytes = false, expected }: {
+  /** `data` and `expected` are base64. */
+  bytes?: boolean
+  expected?: string | null
+} = {}): Promise<void> {
+  const plugin = (await vaultWalkPluginBlock())?.plugin
+  if (!plugin) throw new Error('This works in the app on the iPhone and iPad.')
+  try {
+    await plugin.write({ root, path, data, bytes, mustBeNew: expected === null, ...(typeof expected === 'string' ? { expected } : {}) })
+  } catch (error) {
+    const { code, message } = (error ?? {}) as { code?: string; message?: string }
+    if (code === 'CHANGED' || code === 'GONE') throw new VaultFileChangedError(path, code === 'GONE')
+    if (code === 'EXISTS') throw new Error(`File already exists: ${path}`)
+    throw new Error(message || 'The file could not be saved.')
+  }
+}
+
+/** Texts left by a write that was ended, and nothing when the shell cannot say. */
+export async function vaultLeftoversNativeBlock(root: string): Promise<VaultLeftoverBlock[]> {
+  const plugin = (await vaultWalkPluginBlock())?.plugin
+  if (!plugin) return []
+  return (await plugin.leftovers({ root, excludedDirNames: [...EXCLUDED_DIRS] })).files
 }
 
 /** Reads the plugin has not answered yet. Each holds one of its few places until the file has come. */

@@ -59,19 +59,22 @@ export default function ExplorerToolbarBlock({
           onClick={() => { void runContextAction(onCreateDrawing ? () => onCreateDrawing(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) }}
         />
         <div className="ml-auto flex items-center gap-1">
-          {/* Short names: "Tree view" overflowed the toolbar row on iPad and was cut to "Tre…". */}
-          <NativeSelectBlock
-            bare
-            value={viewMode}
-            onChange={event => setViewMode(event.target.value as ExplorerViewModeBlock)}
-            className="ltm-select-pill h-8 rounded-md bg-background/80 pl-2 text-label leading-4 text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
-            title="Explorer view"
-            aria-label="Explorer view"
-          >
-            <option value="tree">Tree</option>
-            <option value="compact">Outline</option>
-            <option value="grid">Grid</option>
-          </NativeSelectBlock>
+          {/* Short names: "Tree view" overflowed the toolbar row on iPad and was cut to "Tre…".
+              On the iPhone the choice is behind the three dots in the title's bar. */}
+          {!collapseSearchToButton && (
+            <NativeSelectBlock
+              bare
+              value={viewMode}
+              onChange={event => setViewMode(event.target.value as ExplorerViewModeBlock)}
+              className="ltm-select-pill h-8 rounded-md bg-background/80 pl-2 text-label leading-4 text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
+              title="Explorer view"
+              aria-label="Explorer view"
+            >
+              <option value="tree">Tree</option>
+              <option value="compact">Outline</option>
+              <option value="grid">Grid</option>
+            </NativeSelectBlock>
+          )}
           {folderLabelsAvailable && !collapseSearchToButton && (
             <IconButtonBlock side="bottom"
               icon={Captions}

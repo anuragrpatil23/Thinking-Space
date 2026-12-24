@@ -19,6 +19,8 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "untrash", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "move", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "copy", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "write", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "leftovers", returnType: CAPPluginReturnPromise),
     ]
 
     /// Reads for a vault sync. Reading a file iCloud has not downloaded blocks its
@@ -32,13 +34,6 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
         return queue
     }()
 
-    private func rootURL(_ root: String) -> URL {
-        root.hasPrefix("/")
-            ? URL(fileURLWithPath: root, isDirectory: true)
-            : FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent(root, isDirectory: true)
-    }
-
     @objc func read(_ call: CAPPluginCall) {
         guard let root = call.getString("root"), !root.isEmpty,
               let path = call.getString("path"), !path.isEmpty,
@@ -46,10 +41,12 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("root and a path inside it are required")
             return
         }
-        let url = rootURL(root).appendingPathComponent(path)
         readQueue.addOperation {
             do {
+                let url = try VaultFolder.place(path, in: VaultFolder.root(root))
                 call.resolve(["data": try String(contentsOf: url, encoding: .utf8)])
+            } catch let refused as VaultFolder.Refused {
+                call.reject(refused.says, refused.code)
             } catch {
                 call.reject("Cannot read \(path): \(error.localizedDescription)")
             }
@@ -76,14 +73,12 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private struct Refused: Error { let code: String?; let says: String }
 
-    /// A file or folder inside the root, and never the root itself.
+    /// A file or folder to change: inside the folder that was chosen, and by no link on the way.
     private func insideURL(_ call: CAPPluginCall, _ key: String = "path") throws -> URL {
-        let parts = (call.getString(key) ?? "").split(separator: "/")
-        guard let root = call.getString("root"), !root.isEmpty,
-              !parts.isEmpty, !parts.contains("."), !parts.contains("..") else {
-            throw Refused(code: nil, says: "root and a \(key) inside it are required")
-        }
-        return rootURL(root).appendingPathComponent(parts.joined(separator: "/"))
+        let root = try VaultFolder.root(call.getString("root") ?? "")
+        let url = try VaultFolder.place(call.getString(key) ?? "", in: root)
+        try VaultFolder.refuseLinks(url, in: root)
+        return url
     }
 
     /// Runs `work` beside the plugin queue and answers the call with what came of it.
@@ -92,6 +87,8 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
             do {
                 call.resolve(try work())
             } catch let refused as Refused {
+                call.reject(refused.says, refused.code)
+            } catch let refused as VaultFolder.Refused {
                 call.reject(refused.says, refused.code)
             } catch {
                 call.reject(error.localizedDescription)
@@ -197,6 +194,79 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    // MARK: - Writing (VaultFileWrite.swift)
+
+    /// Of its own: a write that waits for iCloud must not hold up a move or a read, nor they a write.
+    private let writeQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 8
+        queue.qualityOfService = .userInitiated
+        return queue
+    }()
+
+    /// Long enough for iCloud to bring a note, short enough that nobody is left wondering.
+    private static let writeWaits = 10.0
+
+    /// `data` is a text, or bytes in base64 when `bytes` is set, and so is `expected`: the whole file as it has to
+    /// be for this write to go on. `mustBeNew`: only under a name that is free. The page keeps the writes of one
+    /// file in their order.
+    @objc func write(_ call: CAPPluginCall) {
+        writeQueue.addOperation {
+            do {
+                let root = try VaultFolder.root(call.getString("root") ?? "")
+                let isBytes = call.getBool("bytes") ?? false
+                guard let given = call.getString("data"), let data = isBytes ? Data(base64Encoded: given) : Data(given.utf8) else {
+                    throw Refused(code: nil, says: "data is required")
+                }
+                var base = VaultFileWrite.Base.anything
+                if call.getBool("mustBeNew") ?? false {
+                    base = .nothing
+                } else if let expected = call.getString("expected") {
+                    if isBytes {
+                        guard let bytes = Data(base64Encoded: expected) else { throw Refused(code: nil, says: "expected cannot be read") }
+                        base = .bytes(bytes)
+                    } else {
+                        base = .text(expected)
+                    }
+                }
+                try VaultFileWrite.write(data, to: call.getString("path") ?? "", in: root, over: base, within: Self.writeWaits)
+                call.resolve()
+            } catch let refused as VaultFileWrite.Refused {
+                switch refused {
+                case .changed: call.reject("This file changed since it was read.", "CHANGED")
+                case .gone: call.reject("This file is not there any more.", "GONE")
+                case .exists: call.reject("Something else has that name", "EXISTS")
+                case .waited(notDownloaded: true): call.reject("Not saved yet: iCloud is still bringing this file to this device.", "WAITED")
+                case .waited(notDownloaded: false): call.reject("Not saved yet: iCloud or another app is busy with this file.", "WAITED")
+                }
+            } catch let refused as Refused {
+                call.reject(refused.says, refused.code)
+            } catch let refused as VaultFolder.Refused {
+                call.reject(refused.says, refused.code)
+            } catch {
+                call.reject(error.localizedDescription)
+            }
+        }
+    }
+
+    /// Texts a write that was ended left beside a name with nothing under it.
+    @objc func leftovers(_ call: CAPPluginCall) {
+        guard let root = call.getString("root"), !root.isEmpty else {
+            call.reject("root is required")
+            return
+        }
+        let excluded = Set(call.getArray("excludedDirNames", String.self) ?? [])
+        DispatchQueue.global(qos: .utility).async {
+            guard let folder = try? VaultFolder.root(root) else {
+                call.reject("Not the folder that was chosen")
+                return
+            }
+            call.resolve(["files": VaultFileWrite.leftovers(in: folder, notIn: excluded).map {
+                ["temp": $0.temp, "target": $0.target, "at": $0.at.timeIntervalSince1970 * 1000]
+            }])
+        }
+    }
+
     @objc func walk(_ call: CAPPluginCall) {
         guard let root = call.getString("root"), !root.isEmpty else {
             call.reject("root is required")
@@ -208,7 +278,16 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
 
         DispatchQueue.global(qos: .userInitiated).async {
             let fm = FileManager.default
-            let rootURL = self.rootURL(root)
+            // Also says when the folder is gone: the enumerator gives no files and no error then, which a sync
+            // would take for a vault whose every note was deleted.
+            let rootURL: URL
+            do {
+                rootURL = try VaultFolder.root(root)
+            } catch {
+                let refused = error as? VaultFolder.Refused
+                call.reject(refused?.says ?? error.localizedDescription, refused?.code)
+                return
+            }
 
             let keys: Set<URLResourceKey> = [
                 .isDirectoryKey, .fileSizeKey, .contentModificationDateKey, .creationDateKey,

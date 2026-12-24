@@ -1,4 +1,5 @@
 import type { AiActivityRangeSummaryProvider } from './storageKeyBlock'
+import { mergedSpansMsBlock, type WorkedSpanBlock } from '@/services/lego_blocks/units/workedSpansBlock'
 import { humanDurationMin1Block } from '@/services/lego_blocks/units/localDateBlock'
 
 // Data unit for a durable per-project range summary. Composes chain digests
@@ -56,7 +57,7 @@ export interface ProjectRangeSummary {
   model: string
   /** Chain digest keys the summary was composed from, in stable order. */
   chainKeys: string[]
-  /** Sum of chain durations in ms — used by consumers to short-circuit
+  /** The time of all chains together in ms — used by consumers to short-circuit
    *  "is this stale enough to regen" checks without rehydrating everything. */
   totalDurationMs: number
   /** Full input hash (chains + provider + promptVersion). Retained so a
@@ -179,12 +180,17 @@ export function computeRangeInputHashBlock(parts: RangeInputHashParts): string {
  *  "Claude is the ceiling, never stomp it with local" precedence rule. */
 export function computeRangeContentFingerprintBlock(
   chains: RangeSummaryChainRef[],
+  /** The time of all the settled ones together. Only where some ran at the same time does it say more than they do one by one:
+   *  those summaries had that time twice (until 2026-12-25), and the durations alone would not tell. */
+  togetherMs?: number,
 ): string {
+  const apartMs = chains.reduce((sum, chain) => sum + (chain.settled === false ? 0 : chain.durationMs), 0)
+  const together = togetherMs === undefined || togetherMs === apartMs ? '' : `#together:${togetherMs}`
   const chainPart = [...chains]
     .sort((a, b) => (a.chainKey < b.chainKey ? -1 : 1))
     .map(chainFingerprintPartBlock)
     .join('|')
-  return hashStringBlock(`content#${chainPart}`)
+  return hashStringBlock(`content#${chainPart}${together}`)
 }
 
 /** Hash of the digest material a range summary was narrated from. Empty
@@ -216,7 +222,8 @@ export function computeRangeDigestFingerprintBlock(
 interface FallbackChain {
   title?: string
   date: string
-  durationMs: number
+  /** When it was worked in. */
+  spans: ReadonlyArray<WorkedSpanBlock>
   msgCount: number
 }
 
@@ -247,7 +254,7 @@ export function buildFallbackBodyBlock(chains: FallbackChain[]): {
       title: string
       titleKey: string
       count: number
-      totalMs: number
+      spans: WorkedSpanBlock[]
       dates: Set<string>
     }
     const merged = new Map<string, MergedEntry>()
@@ -256,14 +263,14 @@ export function buildFallbackBodyBlock(chains: FallbackChain[]): {
       const titleKey = rawTitle.toLowerCase()
       let entry = merged.get(titleKey)
       if (!entry) {
-        entry = { title: rawTitle, titleKey, count: 0, totalMs: 0, dates: new Set() }
+        entry = { title: rawTitle, titleKey, count: 0, spans: [], dates: new Set() }
         merged.set(titleKey, entry)
       }
       entry.count += 1
-      entry.totalMs += c.durationMs
+      entry.spans.push(...c.spans)
       entry.dates.add(c.date)
     }
-    const ranked = [...merged.values()].sort((a, b) => b.totalMs - a.totalMs)
+    const ranked = [...merged.values()].map(entry => ({ ...entry, totalMs: mergedSpansMsBlock(entry.spans) })).sort((a, b) => b.totalMs - a.totalMs)
     const lines = ranked.map((e, i) => {
       const dates = [...e.dates].sort()
       const dateLabel =
@@ -275,7 +282,7 @@ export function buildFallbackBodyBlock(chains: FallbackChain[]): {
     })
     return { summary: lines.join('\n'), provider: 'fallback-titles' }
   }
-  const totalMs = chains.reduce((n, c) => n + c.durationMs, 0)
+  const totalMs = mergedSpansMsBlock(chains.flatMap(c => c.spans))
   const totalMsgs = chains.reduce((n, c) => n + c.msgCount, 0)
   const uniqueDays = new Set(chains.map(c => c.date)).size
   return {

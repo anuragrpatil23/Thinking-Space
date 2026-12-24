@@ -1,5 +1,6 @@
 import { formatMarkdown } from '@/services/lego_blocks/units/formatExcalidrawBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { replaceMadeFileBlock } from '@/services/lego_blocks/integrations/replaceMadeFileBlock'
 import type { FormatOptions, FormatPreviewData, FormatResult } from '@/services/lego_blocks/units/typesBlock'
 
 /** Preview reads the file via VaultFS, formats locally. */
@@ -37,7 +38,7 @@ export async function formatAndSave(
     ? `${dir}/${stem} (formatted for excalidraw).md`
     : `${stem} (formatted for excalidraw).md`
 
-  await fs.write(outputPath, formatted)
+  await replaceMadeFileBlock(fs, outputPath, formatted)
 
   return {
     success: true,

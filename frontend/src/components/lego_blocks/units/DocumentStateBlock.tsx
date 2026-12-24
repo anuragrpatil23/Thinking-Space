@@ -1,5 +1,6 @@
 import { BannerBlock, ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
+import { useSaidByBannerBlock } from '@/services/lego_blocks/units/appBannerBlock'
 
 // How an open file waits, and how it says that something went wrong: the same in every viewer.
 // They are the shared states of StateBlock, set on the page a file is shown on.
@@ -38,7 +39,8 @@ export function DocumentProblemBlock({ message, onLoadLatest, className }: {
   /** Where it stands, not how it looks. */
   className?: string
 }) {
-  if (!message && !onLoadLatest) return null
+  const isSaid = useSaidByBannerBlock(message)
+  if ((!message || isSaid) && !onLoadLatest) return null
   return (
     <div className={className}>
       <BannerBlock

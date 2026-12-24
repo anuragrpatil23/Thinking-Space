@@ -4,6 +4,7 @@
 import { useEffect, useRef, type MutableRefObject } from 'react'
 
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
+import { useSaveWhenBackBlock } from '@/components/lego_blocks/hooks/shared/useSaveByItselfBlock'
 import { saveRetryDelayBlock, shouldFlushOnTeardownBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 
 /** Long enough that a pause in typing does not write, short enough that
@@ -45,6 +46,8 @@ export function useNoteSaveTimesBlock({ text, isTodo, isDirty, canSave, failures
     const timer = window.setTimeout(() => { void saveRef.current() }, delay)
     return () => window.clearTimeout(timer)
   }, [canSave, failures, isDirty, saveRef])
+
+  useSaveWhenBackBlock(isDirty && canSave && failures > 0, () => { void saveRef.current() })
 
   // On the way out. When only the page goes the app still runs, so the write
   // ends; when the window goes nothing waits for it, and the journal has the text.

@@ -136,3 +136,15 @@ describe('the mark of a scene', () => {
     expect(excalidrawSceneMarkBlock(scene)).not.toBe(before)
   })
 })
+
+describe('a file that was drawn on since', () => {
+  const at = (id: string, version = 1) => ({ id, version })
+  it('keeps what the delta does not know, where it lay, and the later version of what both changed', () => {
+    const delta = computeExcalidrawDeltaBlock([at('a'), at('b'), at('c')], [at('a', 2), at('c', 2), at('mine')])
+    const now = [at('a', 5), at('new'), at('b'), at('c')]
+    expect(applyExcalidrawDeltaBlock(now, delta)).toEqual([at('a', 5), at('new'), at('c', 2), at('mine')])
+  })
+  it('a draft from before deletions were named brings a deleted element back rather than drop a new one', () => {
+    expect(applyExcalidrawDeltaBlock([at('a'), at('b')], { order: ['a'], changed: [] })).toEqual([at('a'), at('b')])
+  })
+})

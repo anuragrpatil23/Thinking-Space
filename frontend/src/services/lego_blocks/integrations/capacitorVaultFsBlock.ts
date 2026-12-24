@@ -6,12 +6,19 @@
 
 import type { ListedFiles, VaultEntry, VaultFS, VaultStat, VaultFileStatBlock } from '@/services/lego_blocks/integrations/fsBlock'
 import { remoteLinkedCodeTargetBlock, remoteLinkedCodeReadBlock, remoteLinkedCodeReadBytesBlock, remoteLinkedCodeStatBlock } from '@/services/lego_blocks/integrations/linkedCodeOnGithubBlock'
-import { replacePhoneFileBlock } from '@/services/lego_blocks/integrations/phoneFileReplaceBlock'
-import { changeVaultFileNativeBlock, readVaultFileNativeBlock, walkVaultNativeBlock } from '@/services/lego_blocks/integrations/vaultWalkPluginBlock'
-import { atomicTempPathBlock } from '@/services/lego_blocks/units/atomicWriteNamingBlock'
+import {
+  changeVaultFileNativeBlock,
+  inOrderBlock,
+  readVaultFileNativeBlock,
+  vaultLeftoversNativeBlock,
+  walkVaultNativeBlock,
+  writeVaultFileNativeBlock,
+  type VaultLeftoverBlock,
+} from '@/services/lego_blocks/integrations/vaultWalkPluginBlock'
 import { base64ToBytesBlock, bytesToBase64Block } from '@/services/lego_blocks/units/byteEncodingBlock'
 import { logDebug } from '@/services/lego_blocks/units/debugLogBlock'
 import { isLinkedDocumentPathBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
+import type { VaultWriteBaseBlock } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 import { EXCLUDED_DIRS } from '@/services/lego_blocks/units/vaultConstantsBlock'
 import { assertValidVaultPathBlock, vaultPathOrNullBlock } from '@/services/lego_blocks/units/vaultPathCheckBlock'
 import { getSyncExcludedPathPrefixes, isFolderSyncSkippedBlock, isPathSyncExcluded } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
@@ -54,7 +61,10 @@ export class CapacitorVaultFS implements VaultFS {
     this.isAbsolute = vaultRoot.startsWith('/')
     this.vaultRoot = vaultRoot
     if (!vaultRoot.includes('/Mobile Documents/')) return
-    this.trash = async path => (await changeVaultFileNativeBlock('trash', { root: vaultRoot, path: assertValidVaultPathBlock('trash', path) })).trashedAt
+    this.trash = async given => {
+      const path = assertValidVaultPathBlock('trash', given)
+      return (await this.inOrder(path, () => changeVaultFileNativeBlock('trash', { root: vaultRoot, path }))).trashedAt
+    }
     this.untrash = (path, trashedAt) => changeVaultFileNativeBlock('untrash', { root: vaultRoot, path: assertValidVaultPathBlock('untrash', path), trashedAt })
   }
 
@@ -96,33 +106,18 @@ export class CapacitorVaultFS implements VaultFS {
     return await readVaultFileNativeBlock(this.vaultRoot, assertValidVaultPathBlock('read', path)) ?? this.read(path)
   }
 
-  /** Crash-safe: write a temp beside the target, then rename over it.
-   *
-   *  `Filesystem.writeFile` truncates before writing, and on iPad that window
-   *  is where the OS kills WebContent. For a `.excalidraw.md` — one JSON blob —
-   *  a truncated file is not "lost recent strokes", it is an unparseable file:
-   *  the whole drawing. See docs/contracts/DURABILITY.md.
-   *
-   *  Weaker than the Electron path in two ways, both unavoidable here and both
-   *  still far better than truncating:
-   *   - no `fsync`, so a power loss can still lose the bytes behind the rename;
-   *   - `rename` may refuse an existing destination, so the target is moved
-   *     aside for a moment (`replacePhoneFileBlock`). In that window it has no
-   *     file, which is why `sweepAtomicTempsBlock` never removes a temp whose
-   *     target is missing. */
-  async write(path: string, data: string): Promise<void> {
+  /** In one step, over what `expected` says, and after what was asked of this file before (`writeVaultFileNativeBlock`). */
+  async write(path: string, data: string, over: VaultWriteBaseBlock = {}): Promise<void> {
     const safePath = assertValidVaultPathBlock('write', path)
-    const { Filesystem, Encoding } = await import('@capacitor/filesystem')
-    const tempPath = atomicTempPathBlock(safePath)
-    const tempOpts = await this.fsOpts(tempPath)
-    const finalOpts = await this.fsOpts(safePath)
-    try {
-      await Filesystem.writeFile({ ...tempOpts, data, encoding: Encoding.UTF8, recursive: true })
-      await replacePhoneFileBlock(tempOpts, finalOpts)
-    } catch (err) {
-      await Filesystem.deleteFile(tempOpts).catch(() => {})
-      throw err
-    }
+    await this.inOrder(safePath, () => writeVaultFileNativeBlock(this.vaultRoot, safePath, data, over))
+  }
+
+  private inOrder<T>(path: string, change: () => Promise<T>): Promise<T> {
+    return inOrderBlock(this.vaultRoot, path, change)
+  }
+
+  leftovers(): Promise<VaultLeftoverBlock[]> {
+    return vaultLeftoversNativeBlock(this.vaultRoot)
   }
 
   async readBytes(path: string): Promise<Uint8Array> {
@@ -139,29 +134,17 @@ export class CapacitorVaultFS implements VaultFS {
     return new Uint8Array(arrayBuffer)
   }
 
-  async writeBytes(path: string, data: Uint8Array): Promise<void> {
+  async writeBytes(path: string, data: Uint8Array, { expected }: VaultWriteBaseBlock<Uint8Array> = {}): Promise<void> {
     const safePath = assertValidVaultPathBlock('writeBytes', path)
-    const { Filesystem } = await import('@capacitor/filesystem')
-    const tempPath = atomicTempPathBlock(safePath)
-    const tempOpts = await this.fsOpts(tempPath)
-    const finalOpts = await this.fsOpts(safePath)
-    try {
-      await Filesystem.writeFile({
-        ...tempOpts,
-        data: bytesToBase64Block(data),
-        recursive: true,
-      })
-      await replacePhoneFileBlock(tempOpts, finalOpts)
-    } catch (err) {
-      await Filesystem.deleteFile(tempOpts).catch(() => {})
-      throw err
-    }
+    await this.inOrder(safePath, () => writeVaultFileNativeBlock(this.vaultRoot, safePath, bytesToBase64Block(data), {
+      bytes: true, expected: expected && bytesToBase64Block(expected),
+    }))
   }
 
   async create(path: string, data: string): Promise<void> {
-    // Not `exists`: that says no when it could not tell. Then nothing is created.
+    // Not `exists`: that says no when it could not tell. Then nothing is created. The write looks again itself.
     if (!(await this.isMissing(path))) throw new Error(`File already exists: ${path}`)
-    await this.write(path, data)
+    await this.write(path, data, { expected: null })
   }
 
   async list(path: string): Promise<ListedFiles> {
@@ -204,6 +187,8 @@ export class CapacitorVaultFS implements VaultFS {
       const native = await walkVaultNativeBlock(this.vaultRoot, extensions)
       if (native) return native
     } catch (err) {
+      // Not an empty vault: nobody can say what is in it.
+      if ((err as { code?: string } | null)?.code === 'NO_FOLDER') throw err
       logDebug(
         'Native vault walk unavailable — falling back to readdir walk',
         err instanceof Error ? err.message : String(err),
@@ -333,8 +318,8 @@ export class CapacitorVaultFS implements VaultFS {
     const safePath = assertValidVaultPathBlock('mkdir', path, { allowEmpty: true })
     const { Filesystem } = await import('@capacitor/filesystem')
     const opts = await this.fsOpts(safePath)
-    const exists = await this.exists(safePath).catch(() => false)
-    if (exists) return
+    // Throws when the vault's folder is gone: the plugin would make that again too, empty, on the way to this one.
+    if (!(await this.isMissing(safePath))) return
     try {
       await Filesystem.mkdir({ ...opts, recursive: true })
     } catch (error) {
@@ -347,7 +332,7 @@ export class CapacitorVaultFS implements VaultFS {
     const safePath = assertValidVaultPathBlock('delete', path)
     const { Filesystem } = await import('@capacitor/filesystem')
     const opts = await this.fsOpts(safePath)
-    await Filesystem.deleteFile(opts)
+    await this.inOrder(safePath, () => Filesystem.deleteFile(opts))
   }
 
   async rename(path: string, newPath: string): Promise<void> {
@@ -360,12 +345,12 @@ export class CapacitorVaultFS implements VaultFS {
 
   private async change(what: 'move' | 'copy', path: string, newPath: string): Promise<void> {
     const [from, to] = [assertValidVaultPathBlock(what, path), assertValidVaultPathBlock(what, newPath)]
-    await changeVaultFileNativeBlock(what, { root: this.vaultRoot, path: from, newPath: to })
+    await this.inOrder(from, () => changeVaultFileNativeBlock(what, { root: this.vaultRoot, path: from, newPath: to }))
   }
 
   async process(path: string, fn: (data: string) => string): Promise<void> {
     const content = await this.read(path)
-    await this.write(path, fn(content))
+    await this.write(path, fn(content), { expected: content })
   }
 }
 
