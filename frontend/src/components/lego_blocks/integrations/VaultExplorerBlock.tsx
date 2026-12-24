@@ -21,6 +21,8 @@ import {
   Plus,
 } from 'lucide-react'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
+import ExplorerFileInfoBlock from '@/components/lego_blocks/units/ExplorerFileInfoBlock'
+import ExplorerPathBarBlock from '@/components/lego_blocks/units/ExplorerPathBarBlock'
 import NotebookTocBlock from '@/components/lego_blocks/integrations/NotebookTocBlock'
 import { UNIVERSAL_SEARCH_INLINE_FILTER_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
 import { useExplorerFolderLabelsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFolderLabelsBlock'
@@ -29,7 +31,6 @@ import SearchResultSummaryBlock from '@/components/lego_blocks/units/SearchResul
 import { countNotebookPages, type NotebookEntry } from '@/components/lego_blocks/hooks/shared/useNotebookEntriesBlock'
 import { WindowedRowsBlock } from '@/components/lego_blocks/units/WindowedRowsBlock'
 import { isExcalidrawPathBlock } from '@/services/lego_blocks/units/excalidrawPathBlock'
-import TagChipListBlock from '@/components/lego_blocks/units/TagChipListBlock'
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
 import {
   EXPLORER_PERSISTENCE_PREFIX,
@@ -156,8 +157,6 @@ function VaultExplorerBlockInner({
   const [pendingRename, setPendingRename] = useState<PendingRenameState | null>(null)
   const [inlineRename, setInlineRename] = useState<InlineRenameState | null>(null)
   const [showInfoPanel, setShowInfoPanel] = useState(false)
-  const [infoPanelTags, setInfoPanelTags] = useState<string[] | null>(null)
-  const [infoPanelLoading, setInfoPanelLoading] = useState(false)
   const numbersShown = useExplorerNumbersShownBlock()
   const { query, setQuery, normalizedQuery, filterActive, searchRanking, searchTokens, searchCollapsed, foldSearchBranch, isInMatchedFolder, searchListing, pathMatchesSearch } = useExplorerSearchBlock(listenToGlobalSyncRefresh)
   const rowRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
@@ -217,27 +216,6 @@ function VaultExplorerBlockInner({
   const { telemetrySession, activeTelemetry, telemetryFilterOn, telemetryListOpen, toggleTelemetryFilter, toggleTelemetryList, selectTelemetrySession, describeTelemetryTouch } = useExplorerTelemetryBlock(sessionTelemetry, setExpandedPaths)
 
   const activeFilePath = selectedFilePath ?? selectedPath ?? null
-
-  useEffect(() => {
-    if (!showInfoPanel || !activeFilePath || !loadFileTags) {
-      setInfoPanelTags(null)
-      return
-    }
-    let cancelled = false
-    setInfoPanelLoading(true)
-    void loadFileTags(activeFilePath).then(tags => {
-      if (!cancelled) {
-        setInfoPanelTags(tags)
-        setInfoPanelLoading(false)
-      }
-    }).catch(() => {
-      if (!cancelled) {
-        setInfoPanelTags([])
-        setInfoPanelLoading(false)
-      }
-    })
-    return () => { cancelled = true }
-  }, [showInfoPanel, activeFilePath, loadFileTags])
 
   const hasTitle = title.trim().length > 0
   /* The calm header (desktop and iPad sidebar): a greeting (Clawd says hello
@@ -1541,20 +1519,7 @@ function VaultExplorerBlockInner({
           />
         )}
 
-        {showInfoPanel && loadFileTags && activeFilePath && (
-          <div className="mt-1.5 min-h-[24px] rounded-control bg-muted/60 px-2 py-1.5">
-            {infoPanelLoading ? (
-              <StateLineBlock kind="waiting" inline>Reading the tags</StateLineBlock>
-            ) : (
-              <TagChipListBlock
-                tags={infoPanelTags ?? []}
-                variant="solid"
-                emptyMessage="No tags"
-                keyPrefix={`explorer-info-${activeFilePath}`}
-              />
-            )}
-          </div>
-        )}
+        {showInfoPanel && loadFileTags && activeFilePath && <ExplorerFileInfoBlock path={activeFilePath} loadFileTags={loadFileTags} />}
 
         {belowToolbarSlot ? (
           <div className="mt-2 px-1">
@@ -1563,39 +1528,15 @@ function VaultExplorerBlockInner({
         ) : null}
       </div>
 
-      {viewMode === 'compact' && activeFilePath && (() => {
-        const parent = getParentPath(activeFilePath)
-        if (!parent) return null
-        const segments = parent.split('/')
-        return (
-          <div className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border/40 px-2 py-1 text-caption text-muted-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {segments.map((segment, index) => {
-              const segmentPath = segments.slice(0, index + 1).join('/')
-              return (
-                <span key={segmentPath} className="flex shrink-0 items-center gap-0.5">
-                  {index > 0 && <ChevronRight className="h-3 w-3 shrink-0 opacity-40" />}
-                  <button
-                    type="button"
-                    className="ltm-touch-reach shrink-0 truncate rounded-sm underline-offset-2 hover:text-foreground hover:underline"
-                    onClick={() => {
-                      setSelectedFolderPath(segmentPath)
-                      setExpandedPaths(prev => {
-                        const set = new Set(prev)
-                        for (let depth = 0; depth < segments.length; depth += 1) {
-                          set.add(segments.slice(0, depth + 1).join('/'))
-                        }
-                        return [...set]
-                      })
-                    }}
-                  >
-                    {segment}
-                  </button>
-                </span>
-              )
-            })}
-          </div>
-        )
-      })()}
+      {viewMode === 'compact' && activeFilePath && (
+        <ExplorerPathBarBlock
+          folder={getParentPath(activeFilePath)}
+          onPick={(path, way) => {
+            setSelectedFolderPath(path)
+            setExpandedPaths(prev => [...new Set([...prev, ...way])])
+          }}
+        />
+      )}
 
       <div
         ref={treeScrollRef}
