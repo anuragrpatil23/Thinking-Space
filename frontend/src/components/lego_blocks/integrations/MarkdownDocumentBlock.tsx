@@ -50,6 +50,7 @@ import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentB
 import { isUrlShortcutPathBlock } from '@/services/lego_blocks/units/urlShortcutBlock'
 import { textReadingSourceOrch } from '@/services/orchestrators/readingMarksOrch'
 import { useDocumentHeaderHidingBlock } from '@/components/lego_blocks/hooks/shared/useDocumentHeaderHidingBlock'
+import { useHoldToEditBlock } from '@/components/lego_blocks/hooks/shared/useHoldToEditBlock'
 import { useHeaderPeekBlock } from '@/components/lego_blocks/hooks/shared/useHeaderPeekBlock'
 import { isEpubDocumentPathBlock } from '@/services/lego_blocks/units/epubReaderBlock'
 import GoogleDocDocumentBlock from '@/components/lego_blocks/integrations/GoogleDocDocumentBlock'
@@ -575,63 +576,11 @@ function MarkdownTextDocumentRuntimeBlock({
   // the discoverable primary. Excalidraw/HTML docs keep explicit edit only.
   const livePreviewTextDoc = editorSettings.livePreviewSyntaxHiding && !isExcalidrawDoc && !isHtmlDocumentPathBlock(path)
   const longPressToEditActive = livePreviewTextDoc
+  const { pendingEditCaretHintRef, clearLongPressTimer, handleViewPointerDown, handleViewPointerMove } = useHoldToEditBlock({
+    enabled: longPressToEditActive && !loading && !error,
+    startEditing: () => startEditing(),
+  })
 
-  const pendingEditCaretHintRef = useRef<{ before: string; after: string } | null>(null)
-  const longPressTimerRef = useRef<number | null>(null)
-  const longPressStartRef = useRef<{ x: number; y: number } | null>(null)
-
-  const clearLongPressTimer = () => {
-    if (longPressTimerRef.current !== null) {
-      window.clearTimeout(longPressTimerRef.current)
-      longPressTimerRef.current = null
-    }
-    longPressStartRef.current = null
-  }
-
-  const captureCaretHintAtPoint = (ownerDocument: Document, x: number, y: number) => {
-    pendingEditCaretHintRef.current = null
-    const doc = ownerDocument as Document & {
-      caretRangeFromPoint?: (px: number, py: number) => Range | null
-    }
-    const range = doc.caretRangeFromPoint?.(x, y)
-    const node = range?.startContainer
-    if (range && node && node.nodeType === Node.TEXT_NODE) {
-      const text = node.textContent ?? ''
-      const offset = range.startOffset
-      pendingEditCaretHintRef.current = {
-        before: text.slice(Math.max(0, offset - 24), offset),
-        after: text.slice(offset, offset + 32),
-      }
-    }
-  }
-
-  const handleViewPointerDown = (event: React.PointerEvent<HTMLElement>) => {
-    if (!longPressToEditActive || loading || !!error) return
-    // Primary button / touch / pen only — never right-click or secondary.
-    if (event.button !== 0) return
-    const target = event.target as HTMLElement
-    if (target.closest('a,button,input,textarea,select,summary,[role="button"],img,video,audio')) return
-    const ownerDocument = event.currentTarget.ownerDocument
-    const { clientX, clientY } = event
-    longPressStartRef.current = { x: clientX, y: clientY }
-    longPressTimerRef.current = window.setTimeout(() => {
-      longPressTimerRef.current = null
-      // If the hold turned into a text selection, respect that — don't hijack.
-      const selection = ownerDocument.getSelection?.()
-      if (selection && !selection.isCollapsed) { longPressStartRef.current = null; return }
-      captureCaretHintAtPoint(ownerDocument, clientX, clientY)
-      startEditing()
-    }, 450)
-  }
-
-  const handleViewPointerMove = (event: React.PointerEvent<HTMLElement>) => {
-    const start = longPressStartRef.current
-    if (!start) return
-    // Any real movement means scrolling or selecting, not a long-press.
-    if (Math.abs(event.clientX - start.x) > 10 || Math.abs(event.clientY - start.y) > 10) {
-      clearLongPressTimer()
-    }
-  }
   // HTML in a linked code folder is source to read, so it never runs as a page.
   const isHtmlDoc = isHtmlDocumentPathBlock(path) && !isLinkedCodeDocumentPathBlock(path)
   // Code files (.ts/.py/.json/…) are read/edited as code, never as markdown —
