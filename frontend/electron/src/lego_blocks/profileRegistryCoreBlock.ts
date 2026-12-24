@@ -1,6 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
+import { atomicWriteFileSyncBlock } from './atomicWriteBlock';
+import { readJsonToChangeSyncBlock } from './jsonFileBlock';
 
 // The workspace profiles as a file, and what one may be. Without Electron, so
 // `thinkspc settings` (an agent on this Mac) changes profiles by the same rules
@@ -87,38 +89,40 @@ export function createProfileRegistryBlock(deps: ProfileRegistryDepsBlock) {
     };
   }
 
+  function recordsOfBlock(value: unknown): ProfileRecordBlock[] {
+    const { profiles } = (value ?? {}) as Partial<ProfilesFilePayloadBlock>;
+    if (!Array.isArray(profiles)) return [];
+    const seen = new Set<string>();
+    const records: ProfileRecordBlock[] = [];
+    for (const entry of profiles) {
+      const normalized = normalizeRecordBlock(entry);
+      if (!normalized || seen.has(normalized.id)) continue;
+      seen.add(normalized.id);
+      records.push(normalized);
+    }
+    return records;
+  }
+
   function readProfilesFileBlock(): ProfileRecordBlock[] {
     try {
-      const raw = fs.readFileSync(deps.file(), 'utf-8');
-      const parsed = JSON.parse(raw) as Partial<ProfilesFilePayloadBlock>;
-      if (!Array.isArray(parsed.profiles)) return [];
-      const seen = new Set<string>();
-      const records: ProfileRecordBlock[] = [];
-      for (const entry of parsed.profiles) {
-        const normalized = normalizeRecordBlock(entry);
-        if (!normalized || seen.has(normalized.id)) continue;
-        seen.add(normalized.id);
-        records.push(normalized);
-      }
-      return records;
+      return recordsOfBlock(JSON.parse(fs.readFileSync(deps.file(), 'utf-8')));
     } catch {
       return [];
     }
   }
 
   function writeProfilesFileBlock(profiles: ProfileRecordBlock[]): void {
-    const filePath = deps.file();
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
     const payload: ProfilesFilePayloadBlock = { profiles };
-    const tempPath = `${filePath}.${process.pid}.tmp`;
-    fs.writeFileSync(tempPath, JSON.stringify(payload, null, 2), { encoding: 'utf-8', mode: 0o600 });
-    fs.renameSync(tempPath, filePath);
+    atomicWriteFileSyncBlock(deps.file(), JSON.stringify(payload, null, 2), 0o600);
   }
 
   /** All profiles, default first. The default record is synthesized if the file
    *  doesn't mention it, so callers can always rely on it existing. */
-  function listProfilesBlock(): ProfileRecordBlock[] {
-    const stored = readProfilesFileBlock();
+  const listProfilesBlock = (): ProfileRecordBlock[] => withDefaultBlock(readProfilesFileBlock());
+  /** The same list for a change to it. Throws when the file is there and cannot be read: a change to none would end them all. */
+  const profilesToChangeBlock = (): ProfileRecordBlock[] => withDefaultBlock(recordsOfBlock(readJsonToChangeSyncBlock(deps.file())));
+
+  function withDefaultBlock(stored: ProfileRecordBlock[]): ProfileRecordBlock[] {
     const defaultRecord = stored.find((p) => p.id === DEFAULT_PROFILE_ID_BLOCK) ?? synthesizeDefaultProfileBlock();
     const rest = stored.filter((p) => p.id !== DEFAULT_PROFILE_ID_BLOCK);
     return [defaultRecord, ...rest];
@@ -155,6 +159,7 @@ export function createProfileRegistryBlock(deps: ProfileRegistryDepsBlock) {
     const vaultRoot = normalizeVaultRootBlock(input.vaultRoot);
     if (!name) throw new Error('Profile name is required.');
     if (!vaultRoot) throw new Error('Profile vault folder is required.');
+    const profiles = profilesToChangeBlock();
     assertVaultNotClaimedBlock(vaultRoot);
     const record: ProfileRecordBlock = {
       id: randomUUID().slice(0, 8),
@@ -163,7 +168,7 @@ export function createProfileRegistryBlock(deps: ProfileRegistryDepsBlock) {
       accentColor: normalizeAccentColorBlock(input.accentColor) ?? null,
       icon: normalizeIconBlock(input.icon) ?? null,
     };
-    writeProfilesFileBlock([...listProfilesBlock(), record]);
+    writeProfilesFileBlock([...profiles, record]);
     return record;
   }
 
@@ -171,7 +176,7 @@ export function createProfileRegistryBlock(deps: ProfileRegistryDepsBlock) {
     profileId: string,
     patch: { name?: string; accentColor?: string | null; icon?: string | null; vaultRoot?: string },
   ): ProfileRecordBlock {
-    const profiles = listProfilesBlock();
+    const profiles = profilesToChangeBlock();
     const index = profiles.findIndex((p) => p.id === profileId);
     if (index < 0) throw new Error('Profile not found.');
     const current = profiles[index];
@@ -201,7 +206,7 @@ export function createProfileRegistryBlock(deps: ProfileRegistryDepsBlock) {
 
   function deleteProfileBlock(profileId: string): void {
     if (profileId === DEFAULT_PROFILE_ID_BLOCK) throw new Error('The default profile cannot be deleted.');
-    const profiles = listProfilesBlock();
+    const profiles = profilesToChangeBlock();
     if (!profiles.some((p) => p.id === profileId)) throw new Error('Profile not found.');
     writeProfilesFileBlock(profiles.filter((p) => p.id !== profileId));
   }

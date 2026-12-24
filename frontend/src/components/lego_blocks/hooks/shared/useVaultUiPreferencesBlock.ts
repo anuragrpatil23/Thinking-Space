@@ -66,7 +66,7 @@ export function useVaultUiPreferencesBlock({
     try {
       await setExplorerFolderColorPreferencesOrch(nextRules)
     } catch (error) {
-      console.warn('[App] Failed to persist explorer folder color rules:', error)
+      tellFailureBlock('The folder colors could not be saved. They may be back to the old ones after a restart.', error, 'Settings')
       throw error
     }
   }, [])

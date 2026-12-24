@@ -29,7 +29,8 @@ export function useTabMailLoginBlock(tab: string): UseTabMailLoginBlock {
 
   useEffect(() => {
     let live = true
-    void readTabMailStatusOrch(tab).then(next => { if (live) setStatus(next) }).catch(() => undefined)
+    void readTabMailStatusOrch(tab).then(next => { if (live) setStatus(next) })
+      .catch((error: unknown) => { if (live) showTabErrorNoticeBlock('Could not look up the mail login', error) })
     return () => { live = false }
   }, [tab])
 

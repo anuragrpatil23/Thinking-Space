@@ -307,7 +307,7 @@ export default function RssFeedPanelBlock({
   const inboxDaysKey = sourceInbox.map(d => d.day).join(',')
   useEffect(() => {
     if (!byTheme) return
-    for (const d of inboxDaysKey.split(',')) if (/^\d{4}-\d{2}-\d{2}$/.test(d)) void loadRssTopicsOrch(d)
+    for (const d of inboxDaysKey.split(',')) if (/^\d{4}-\d{2}-\d{2}$/.test(d)) loadRssTopicsOrch(d).catch(() => undefined) // asked again when the day is next shown
   }, [byTheme, inboxDaysKey])
   const dayInbox = useMemo<RssDayInboxBlock[]>(
     // Narrowed to chosen sources: only theirs, without what the other sources had

@@ -29,13 +29,14 @@
 //     We match on the 8-char short id prefix so the date and slug parts
 //     don't need to be known.
 //
-// This module is standalone ESM with no external deps beyond Node core,
+// This module needs only Node core and the scheduler's own file beside it,
 // so it works identically from runner.mjs (imported at load time) and
 // from the Electron main process (dynamic-imported at runtime).
 
-import { existsSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
+import { writeTextAtomic } from './schedulerStateBlock.mjs';
 
 const HOME = homedir();
 
@@ -91,10 +92,7 @@ export function deleteClaudeSessionFilesBlock(sessionId) {
         return true;
       });
       if (changed) {
-        const next = kept.join('\n');
-        const temp = `${CLAUDE_HISTORY_PATH}.${process.pid}.tmp`;
-        writeFileSync(temp, next, 'utf8');
-        renameSync(temp, CLAUDE_HISTORY_PATH);
+        writeTextAtomic(CLAUDE_HISTORY_PATH, kept.join('\n'), statSync(CLAUDE_HISTORY_PATH).mode & 0o777);
         removed.push(CLAUDE_HISTORY_PATH);
       }
     } catch { /* best effort */ }

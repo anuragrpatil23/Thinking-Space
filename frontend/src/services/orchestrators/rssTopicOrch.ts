@@ -9,6 +9,7 @@
 import { setPassItemBlock, type PassItemBlock, type PassItemStateBlock } from '@/services/lego_blocks/units/passQueueBlock'
 import { runContract } from '@/services/orchestrators/intelligenceOrch'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import type { ProviderId } from '@/services/lego_blocks/units/intelligence/modelProfileBlock'
 import { rssItemReadableBlock, rssReaderFeedsBlock, type RssFeedItemBlock, type RssFeedPreferencesBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { plainArticleTextBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
@@ -92,8 +93,10 @@ export function loadRssTopicsOrch(day: string = todayBlock()): Promise<void> {
   if (!pending) {
     pending = (async () => {
       const fs = getVaultFS()
+      // One that is there and cannot be read throws, and is asked for again: sorting from nothing would replace it
+      const text = await readIfThereBlock(fs, `${TOPICS_DIR}/${day}.json`)
       let found: RssTopicsDayBlock | null = null
-      try { found = parseTopicsBlock(await fs.read(`${TOPICS_DIR}/${day}.json`), day) } catch { /* none yet */ }
+      try { found = text === null ? null : parseTopicsBlock(text, day) } catch { /* damaged: sorted again */ }
       if (!found && day === todayBlock()) {
         try { found = parseTopicsBlock(await fs.read(LEGACY_TOPICS_PATH), day) } catch { /* none */ }
       }
@@ -103,6 +106,7 @@ export function loadRssTopicsOrch(day: string = todayBlock()): Promise<void> {
       }
     })()
     loading.set(day, pending)
+    pending.catch(() => loading.delete(day))
   }
   return pending
 }
@@ -202,8 +206,7 @@ async function loadThemeListBlock(): Promise<RssThemeListEntryBlock[]> {
   if (!themeListPath) return []
   if (themeList) return themeList
   const fs = getVaultFS()
-  let text: string | null = null
-  try { text = await fs.read(themeListPath) } catch { /* none yet */ }
+  const text = await readIfThereBlock(fs, themeListPath)
   if (text !== null) {
     themeList = parseRssThemeListBlock(text)
     return themeList

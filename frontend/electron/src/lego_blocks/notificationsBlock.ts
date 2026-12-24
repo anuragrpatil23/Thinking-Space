@@ -11,6 +11,8 @@
 import { app } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
+import { atomicWriteFileSyncBlock } from './atomicWriteBlock';
+import { readJsonToChangeSyncBlock } from './jsonFileBlock';
 
 export interface NotificationsConfigBlock {
   ntfy: {
@@ -34,34 +36,33 @@ function getConfigPathBlock(): string {
   return path.join(app.getPath('userData'), 'state', 'notifications.json');
 }
 
+function cleanConfigBlock(value: unknown): NotificationsConfigBlock {
+  const ntfy = (value as { ntfy?: Partial<NotificationsConfigBlock['ntfy']> } | null)?.ntfy ?? {};
+  return {
+    ntfy: {
+      topic: typeof ntfy.topic === 'string' && ntfy.topic.trim() ? ntfy.topic.trim() : null,
+      server: typeof ntfy.server === 'string' && ntfy.server.trim() ? ntfy.server.trim() : 'ntfy.sh',
+      onSuccess: ntfy.onSuccess === true,
+      onFailure: ntfy.onFailure !== false,
+    },
+  };
+}
+
 export function readNotificationsConfigBlock(): NotificationsConfigBlock {
   try {
-    const raw = fs.readFileSync(getConfigPathBlock(), 'utf-8');
-    const parsed = JSON.parse(raw) as { ntfy?: Partial<NotificationsConfigBlock['ntfy']> };
-    const ntfy: Partial<NotificationsConfigBlock['ntfy']> = parsed?.ntfy ?? {};
-    return {
-      ntfy: {
-        topic: typeof ntfy.topic === 'string' && ntfy.topic.trim() ? ntfy.topic.trim() : null,
-        server: typeof ntfy.server === 'string' && ntfy.server.trim() ? ntfy.server.trim() : 'ntfy.sh',
-        onSuccess: ntfy.onSuccess === true,
-        onFailure: ntfy.onFailure !== false,
-      },
-    };
+    return cleanConfigBlock(JSON.parse(fs.readFileSync(getConfigPathBlock(), 'utf-8')));
   } catch {
     return DEFAULT_CONFIG;
   }
 }
 
 export function writeNotificationsConfigBlock(partial: Partial<NotificationsConfigBlock>): NotificationsConfigBlock {
-  const current = readNotificationsConfigBlock();
+  const filePath = getConfigPathBlock();
+  const current = cleanConfigBlock(readJsonToChangeSyncBlock(filePath));
   const next: NotificationsConfigBlock = {
     ntfy: { ...current.ntfy, ...(partial.ntfy ?? {}) },
   };
-  const filePath = getConfigPathBlock();
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  const tempPath = `${filePath}.${process.pid}.tmp`;
-  fs.writeFileSync(tempPath, JSON.stringify(next, null, 2), { encoding: 'utf-8', mode: 0o600 });
-  fs.renameSync(tempPath, filePath);
+  atomicWriteFileSyncBlock(filePath, JSON.stringify(next, null, 2), 0o600);
   return next;
 }
 

@@ -1,5 +1,6 @@
 import yaml from 'js-yaml'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { readOnceBlock, type ReadFolderBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
 import {
   parseUndertakingBlock,
@@ -276,6 +277,9 @@ export async function writeTagVocabularyBlock(
   const fs = getVaultFS()
   await fs.mkdir(`${ROOT}/${projectId}`)
   const path = tagVocabularyPathBlock(projectId)
+  // A list that cannot be read, or not made out, reads as empty above: it is never written over.
+  const before = await readIfThereBlock(fs, path)
+  if (before !== null) yaml.load(before)
   const header =
     '# Tag vocabulary for this project.\n' +
     '# Anurag owns this list. Tagging refuses anything not named here unless\n' +
