@@ -204,7 +204,8 @@ export default function UniversalSearchBlock<T>({
   itemClassName,
   renderItem,
 }: UniversalSearchBlockProps<T>) {
-  const [listId, listRef] = [useId(), useRef<HTMLDivElement | null>(null)]
+  const listId = useId()
+  const listRef = useRef<HTMLDivElement | null>(null)
   const isMovingByKeyRef = useRef(false)
   const [internalOpen, setInternalOpen] = useState(false)
   const isOpen = typeof open === 'boolean' ? open : internalOpen
@@ -233,8 +234,7 @@ export default function UniversalSearchBlock<T>({
       getItemLabel(item),
       getItemDescription?.(item) ?? '',
     ],
-    getKey: getItemKey,
-    getBoost: getItemRankBoost,
+    getKey: getItemKey, getBoost: getItemRankBoost,
   })
   const { filteredItems, highlightIndex, setHighlightIndex, selectItem } = search
 
