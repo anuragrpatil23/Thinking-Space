@@ -2,6 +2,7 @@
 // it produced. See skillContractBlock for what a skill is.
 
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { listIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { getSkillBlock, listSkillsBlock } from '@/services/lego_blocks/units/skillCatalogBlock'
 import { validateSkillFolderBlock, type SkillCheckBlock } from '@/services/lego_blocks/units/skillContractBlock'
 
@@ -21,12 +22,12 @@ export function getSkillFileOrch(name: string, path: string): { path: string; co
   return { path, content }
 }
 
-/** Every file under a vault folder, as paths relative to it (hidden files skipped). */
+/** Every file under a vault folder, as paths relative to it (hidden files skipped). Throws when one of its folders cannot be read. */
 async function listFolderFilesBlock(folder: string): Promise<string[]> {
   const fs = getVaultFS()
   const out: string[] = []
   const walk = async (rel: string) => {
-    const listed = await fs.list(rel ? `${folder}/${rel}` : folder).catch(() => ({ files: [] as string[], folders: [] as string[] }))
+    const listed = await listIfThereBlock(fs, rel ? `${folder}/${rel}` : folder)
     for (const file of listed.files) out.push(rel ? `${rel}/${file}` : file)
     for (const sub of listed.folders) await walk(rel ? `${rel}/${sub}` : sub)
   }
@@ -42,7 +43,7 @@ export async function validateSkillOrch(name: string, folderOverride?: string): 
   const texts = new Map<string, string | null>()
   for (const rule of skill.contract.rules) {
     if ((rule.kind === 'csv' || rule.kind === 'monthsContiguous') && files.includes(rule.file) && !texts.has(rule.file)) {
-      texts.set(rule.file, await fs.read(`${folder}/${rule.file}`).catch(() => null))
+      texts.set(rule.file, await fs.read(`${folder}/${rule.file}`))
     }
   }
   const checks = validateSkillFolderBlock(skill.contract, files, f => texts.get(f) ?? null)
