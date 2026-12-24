@@ -1,0 +1,132 @@
+// The folder a note on New Note goes to, and the folders offered for it.
+//
+// A destination is put together, not stored: a base (a project's folder, or any
+// folder picked by hand) and under it the folder of the note's kind. Choosing one
+// is all this does; moving a note that is already there is the composer's.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+
+import { addRecent } from '@/components/lego_blocks/integrations/CascadingFolderPickerBlock'
+import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
+import {
+  BROWSED_DESTINATIONS_KEY_BLOCK,
+  BROWSED_DESTINATIONS_LIMIT_BLOCK,
+  DEFAULT_BASE_PATH_BLOCK,
+  DESTINATION_RECENTS_KEY_BLOCK,
+  clearLegacyQuickDestinationsBlock,
+  normalizeSegmentsBlock,
+  projectDestinationsBlock,
+  projectForSegmentsBlock,
+  readBrowsedDestinationsBlock,
+  readDestinationUsageCountsBlock,
+  readLegacyQuickDestinationsBlock,
+  readRecentDestinationsBlock,
+  topUsedDestinationsBlock,
+  unreachableQuickDestinationPathsBlock,
+  withSuffixBlock,
+  writeDestinationUsageCountsBlock,
+} from '@/services/lego_blocks/units/noteComposerBlock'
+import {
+  readNewThoughtQuickDestinationsPreferenceOrch,
+  setNewThoughtQuickDestinationsPreferenceOrch,
+} from '@/services/orchestrators/vaultUiPreferencesOrch'
+
+export type NoteDestinationBlock = ReturnType<typeof useNoteDestinationBlock>
+
+export function useNoteDestinationBlock() {
+  // Empty: no project chosen, so a thought goes to `thoughts/` at the vault's root.
+  const [base, setBase] = useState<string[]>(DEFAULT_BASE_PATH_BLOCK)
+  /** The folder of the note's kind, under the base; empty for a folder picked by hand. */
+  const [kindFolder, setKindFolder] = useState<string[]>(['thoughts'])
+  const segments = useMemo(() => withSuffixBlock(base, kindFolder), [base, kindFolder])
+
+  // The person's own projects, as set up in Settings.
+  const { projects: allProjects, loading: projectsLoading } = useProjectsBlock()
+  const projects = useMemo(() => projectDestinationsBlock(allProjects), [allProjects])
+  // From the path, never stored beside it: a folder deep inside a project still names that project.
+  const activeProjectKey = useMemo(
+    () => projectForSegmentsBlock(projects, base)?.key ?? null,
+    [base, projects],
+  )
+
+  // In state, not read while drawing: the lists move the moment something is picked.
+  const [usageCounts, setUsageCounts] = useState<Record<string, number>>(readDestinationUsageCountsBlock)
+  const [recent, setRecent] = useState<string[]>(readRecentDestinationsBlock)
+  const [browsed, setBrowsed] = useState<string[]>(readBrowsedDestinationsBlock)
+  const mostUsed = useMemo(() => topUsedDestinationsBlock(usageCounts, 5), [usageCounts])
+
+  /** Counts a save, not a choice: counted at every click, Recent fills with the
+   *  folders passed through and re-sorts under the pointer. */
+  const rememberUse = useCallback((used: string[]) => {
+    const normalized = normalizeSegmentsBlock(used)
+    if (normalized.length === 0) return
+    addRecent(DESTINATION_RECENTS_KEY_BLOCK, normalized)
+    setRecent(readRecentDestinationsBlock())
+    setUsageCounts((previous) => {
+      const key = normalized.join('/')
+      const next = { ...previous, [key]: (previous[key] ?? 0) + 1 }
+      writeDestinationUsageCountsBlock(next)
+      return next
+    })
+  }, [])
+
+  /** The folder chosen now, as one gone looking for. Once per pick, for the same reason. */
+  const rememberBrowsed = useCallback(() => {
+    if (segments.length === 0) return
+    addRecent(BROWSED_DESTINATIONS_KEY_BLOCK, segments, BROWSED_DESTINATIONS_LIMIT_BLOCK)
+    setBrowsed(readBrowsedDestinationsBlock())
+  }, [segments])
+
+  // Quick destinations were whole paths saved by hand, retired 2026-08-19. The ones
+  // a project and a kind cannot make (a folder deeper inside a project) go to the
+  // picked folders, so no choice of a person is dropped unsaid. Waits for the
+  // projects: until they are there, every path looks like one of those.
+  const quickRetiredRef = useRef(false)
+  useEffect(() => {
+    if (projectsLoading || quickRetiredRef.current) return
+    quickRetiredRef.current = true
+    let cancelled = false
+    void (async () => {
+      let stored: Array<{ pathSegments: string[] }> = []
+      try {
+        stored = await readNewThoughtQuickDestinationsPreferenceOrch()
+      } catch {
+        // Vault preferences unavailable: the old key on the device is asked instead.
+      }
+      if (stored.length === 0) stored = readLegacyQuickDestinationsBlock()
+      if (cancelled || stored.length === 0) return
+      for (const path of unreachableQuickDestinationPathsBlock(stored, projects)) {
+        addRecent(BROWSED_DESTINATIONS_KEY_BLOCK, normalizeSegmentsBlock(path), BROWSED_DESTINATIONS_LIMIT_BLOCK)
+      }
+      setBrowsed(readBrowsedDestinationsBlock())
+      clearLegacyQuickDestinationsBlock()
+      try {
+        await setNewThoughtQuickDestinationsPreferenceOrch([])
+      } catch {
+        // The list stays, and nothing else reads it.
+      }
+    })()
+    return () => { cancelled = true }
+  }, [projects, projectsLoading])
+
+  return {
+    path: segments.join('/'),
+    segments,
+    base,
+    /** The folder of the note's kind under another base. */
+    under: (otherBase: string[]) => withSuffixBlock(otherBase, kindFolder),
+    /** Another base. One picked by hand is the whole folder; under a project the kind keeps its own. */
+    setBase: useCallback((next: string[], byHand: boolean) => {
+      setBase(next)
+      if (byHand) setKindFolder([])
+    }, []),
+    setKindFolder,
+    projects,
+    activeProjectKey,
+    recent,
+    browsed,
+    mostUsed,
+    rememberUse,
+    rememberBrowsed,
+  }
+}
