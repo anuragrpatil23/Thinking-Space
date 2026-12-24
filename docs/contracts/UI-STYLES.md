@@ -9,14 +9,13 @@ Each line is a rule. The whole of a heading, with its tables: up to "Fields, foc
 
 ## Simple first
 
-- As simple as can be without losing anything a person can do. When two things say the same, one goes.
+- As simple as can be, losing nothing a person can do. When two things say the same, one goes.
 
 ## Plain elements
 
 What a bare `button`, `img`, `iframe` or `video` looks like before a class is `frontend/src/themes/elements.css`:
 a button is `inline-flex` and answers at once, a picture has the small corner. Every rule there names only an element, so any class
-wins. Never import someone else's whole theme: until 2026-12-24 one written for Obsidian (330 KB) reached in by
-accident, eased every plain button for a third of a second and hid the lines between table rows.
+wins. Never import someone else's whole theme.
 
 ## The names
 
@@ -66,7 +65,7 @@ accident, eased every plain button for a third of a second and hid the lines bet
 - A table: headings on `ltm-table-head`, never a grey strip; no underline or "Open" button on a row; no scroll bars; one border on a cell being changed; cards on the iPhone.
 - What names a row is `TableNameCellBlock`. A second line never repeats the first.
 - Only a table and its chart turn. Words on a chart never lie behind a bar. A strip wider than its place opens where something is.
-- "None yet" only once the reading is done. A tab is named after its page.
+- A tab is named after its page.
 
 ## What pops up over the page
 
@@ -82,14 +81,13 @@ accident, eased every plain button for a third of a second and hid the lines bet
 
 ## Waiting, and how it ends
 
-- Say what is being done, never only "Loading". Under 0.2 s show nothing but keep the room. A bar only for a wait whose share can be known. An error is plain words and a way to try again.
-- **Hand on the message as it is.** `ErrorStateBlock`, `BannerBlock`, a failed `StateLineBlock` and `showTabErrorNoticeBlock` put a system's words into a person's (`errorWordsBlock.ts`). A case it lacks is one line there, never a second translation in a screen.
-- **"None yet" is only said after a good read.** A list that could not be read says so, with a way to try again and no "Add".
-- A wait of `LoadingStateBlock` says after fifteen seconds that it is long (`.ltm-waiting-long`, no timer). A folder that cannot be read at all is one banner over the app (`App.tsx`, from the sync's last error).
+- Say what is being done, never only "Loading". Under 0.2 s nothing shows, but its room is kept. A bar only for a wait whose share can be known. An error is plain words and a way to try again.
+- Hand on a system's message as it is: the error pieces put it into plain words (`errorWordsBlock.ts`). A case it lacks is one line there.
+- "None yet" is only said after a good read; a list that could not be read says so, with a way to try again and no "Add".
 
 ## Motion
 
-- Things open once, 140 to 220 ms, and are gone at once. With reduced motion nothing moves: one rule in `themes/motion.css` stops every transition. Nothing loops, nothing moves because of data.
+- Things open once, 140 to 220 ms, and are gone at once. With reduced motion nothing moves (`themes/motion.css`). Nothing loops, nothing moves because of data.
 
 ## Type: four levels
 

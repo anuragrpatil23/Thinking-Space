@@ -175,3 +175,7 @@ How each behaves follows Apple's guidelines ([APPLE-HIG.md](../../contracts/APPL
 - **Pressed** is a step darker or smaller (`active:`), on every control that has a hover; a hover alone is not a press.
 - **The pointer** is the arrow over every control (`tests/pointerCursor.test.ts`).
 - What a screen reader finds its way by: a `DataTableBlock` is called by its first three headings, since it has no title of its own; a task's box in a note by the task's words (`rehypeNameTaskBoxesBlock`); Thinking Space and New note have a heading that is not drawn (`AppRoutesBlock`).
+
+## Plain elements: why no theme of someone else's
+
+Until 2026-12-24 a theme written for Obsidian (330 KB) reached the app by accident. It eased every plain button for a third of a second and hid the lines between table rows. What the app wants of a bare element is in `themes/elements.css`, and names only the element.
