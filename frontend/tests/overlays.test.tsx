@@ -192,8 +192,9 @@ describe('overlays over one another', () => {
     const behind = screen.getByLabelText('typed').closest<HTMLElement>('[aria-hidden="true"]')!
     expect(behind.inert).toBe(true)
     expect(behind.style.opacity).toBe('0')
-    screen.getByText('two').focus()
-    fireEvent.keyDown(screen.getByText('two'), { key: 'Tab' })
+    const edge = screen.getByRole('separator')
+    edge.focus()
+    fireEvent.keyDown(edge, { key: 'Tab' })
     expect(document.activeElement).toBe(screen.getByText('one'))
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(front).toHaveBeenCalledTimes(1)
@@ -212,11 +213,13 @@ describe('overlays over one another', () => {
 
   it('Tab goes round inside a sheet and does not reach the page behind', () => {
     render(<><button>behind</button><SheetWithMenu closed={() => {}} menuClosed={() => {}} /></>)
-    screen.getByText('last').focus()
-    fireEvent.keyDown(screen.getByText('last'), { key: 'Tab' })
+    // The sheet's edge, which the arrow keys move, comes last
+    const edge = screen.getByRole('separator')
+    edge.focus()
+    fireEvent.keyDown(edge, { key: 'Tab' })
     expect(document.activeElement).toBe(screen.getByText('more'))
     fireEvent.keyDown(screen.getByText('more'), { key: 'Tab', shiftKey: true })
-    expect(document.activeElement).toBe(screen.getByText('last'))
+    expect(document.activeElement).toBe(edge)
   })
 
   it('a dialog takes the focus and gives it back', () => {

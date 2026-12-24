@@ -62,7 +62,6 @@ export default function LinkedCodeFolderSheetBlock({ folderId, name, start, init
       {/* Above any sheet it opens from (the si-research board panel is z-121). */}
       <div className="fixed inset-0 z-[130] ltm-scrim" onClick={onClose} />
       <div role="dialog" tabIndex={-1} aria-label={`${name} files`} data-ltm-sheet="" style={{ maxWidth: width }} className={cn('fixed inset-y-0 right-0 z-[131] flex w-full outline-none animate-slide-in border-l border-border bg-background shadow-2xl', resizing && 'select-none')}>
-        <SheetResizeHandleBlock {...handle} />
         <nav aria-label="Files" className="flex w-[280px] shrink-0 flex-col border-r border-border/60">
           <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border/60 px-3">
             <p className="min-w-0 flex-1 truncate text-body font-medium" title={`${name}/${start}`}>{name}</p>
@@ -79,6 +78,7 @@ export default function LinkedCodeFolderSheetBlock({ folderId, name, start, init
             ? <MarkdownDocumentBlock key={file} path={linkedDocumentPathBlock(folderId, file, 'code')} initialMode="view" className="h-full" />
             : <p className="p-5 text-body text-muted-foreground">Choose a file to read it.</p>}
         </section>
+        <SheetResizeHandleBlock {...handle} />
       </div>
     </OverlaySurfaceBlock>
   )
