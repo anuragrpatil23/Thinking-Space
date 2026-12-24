@@ -24,6 +24,8 @@ private struct NativeTabCardView: View {
     let onSelect: () -> Void
     let onClose: () -> Void
 
+    @Environment(\.colorSchemeContrast) private var contrast
+
     var body: some View {
         VStack(spacing: 8) {
             ZStack(alignment: .topTrailing) {
@@ -43,6 +45,8 @@ private struct NativeTabCardView: View {
                         .contentShape(nativeTabCardShape())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(tab.label)
+                .accessibilityAddTraits(tab.active ? .isSelected : [])
 
                 if showClose {
                     Button(action: onClose) {
@@ -54,16 +58,19 @@ private struct NativeTabCardView: View {
                             .overlay {
                                 Circle().stroke(Color.white.opacity(0.18), lineWidth: 0.6)
                             }
+                            // A finger's room around the small mark, which stays where it was.
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Close \(tab.label)")
-                    .padding(7)
+                    .padding(-2)
                 }
             }
             .overlay {
                 nativeTabCardShape()
                     .stroke(
-                        tab.active ? Color.accentColor : Color.primary.opacity(0.12),
+                        tab.active ? Color.accentColor : Color.primary.opacity(contrast == .increased ? 0.6 : 0.12),
                         lineWidth: tab.active ? NativeTabGridMetrics.activeRingWidth : 1
                     )
             }
@@ -74,6 +81,7 @@ private struct NativeTabCardView: View {
                 .foregroundStyle(tab.active ? Color.primary : Color.secondary)
                 .lineLimit(1)
                 .padding(.horizontal, 4)
+                .accessibilityHidden(true) // the card's own name
         }
     }
 
@@ -124,13 +132,17 @@ struct NativeTabSwitcherSheetView: View {
                     Text("Tabs")
                         .font(.system(size: 26, weight: .bold))
                         .foregroundStyle(.primary)
+                        .accessibilityAddTraits(.isHeader)
 
                     Spacer()
 
-                    Button("Done") { dismiss() }
-                        .font(.system(size: 16, weight: .semibold))
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Color.accentColor)
+                    Button { dismiss() } label: {
+                        Text("Done").padding(12).contentShape(Rectangle())
+                    }
+                    .font(.system(size: 16, weight: .semibold))
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentColor)
+                    .padding(-12)
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 22)
@@ -189,6 +201,7 @@ struct NativeTabSwitcherSheetView: View {
             Text("New Tab")
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Color.secondary)
+                .accessibilityHidden(true)
         }
     }
 }

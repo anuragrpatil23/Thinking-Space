@@ -315,6 +315,8 @@ extension TopChromePlugin: PushNavigationBridge {
     func notifyDidFinish(path: String) {
         DispatchQueue.main.async {
             self.emitNavDidFinish(path: path)
+            // Another page stands there now: VoiceOver begins at its top.
+            UIAccessibility.post(notification: .screenChanged, argument: nil)
         }
     }
 }

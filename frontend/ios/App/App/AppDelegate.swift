@@ -104,7 +104,8 @@ class LTMBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
         super.capacitorDidLoad()
         configureShellSurface()
         installSafeAreaScript()
-        
+        followSeeingSettings()
+
         // Ensure WebView fills entire screen including safe areas
         if let webView = webView ?? bridge?.webView {
             webView.frame = view.bounds
@@ -172,8 +173,24 @@ class LTMBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
         toldSafeArea = insets
         let sides: [(String, CGFloat)] = [("top", insets.top), ("right", insets.right), ("bottom", insets.bottom), ("left", insets.left)]
         let set = sides.map { "s.setProperty('--safe-area-inset-\($0.0)','\(Double($0.1))px');" }.joined()
-        webView.evaluateJavaScript("(()=>{const s=document.documentElement.style;\(set)window.dispatchEvent(new Event('ltm-safe-area'))})()")
+        webView.evaluateJavaScript("(()=>{const s=document.documentElement.style;\(set)\(seeingSettings)window.dispatchEvent(new Event('ltm-safe-area'))})()")
     }
+
+    /// "Increase contrast" and "Reduce transparency", told in the same breath: `themes/contrast.css`
+    /// answers them. WebKit has no media query for the second, and by an attribute the Mac app and the
+    /// browser stay as they are.
+    private var seeingSettings: String {
+        [("ltmContrast", "more", UIAccessibility.isDarkerSystemColorsEnabled), ("ltmSolid", "true", UIAccessibility.isReduceTransparencyEnabled)]
+            .map { $0.2 ? "document.documentElement.dataset.\($0.0)='\($0.1)';" : "delete document.documentElement.dataset.\($0.0);" }.joined()
+    }
+
+    private func followSeeingSettings() {
+        for name in [UIAccessibility.darkerSystemColorsStatusDidChangeNotification, UIAccessibility.reduceTransparencyStatusDidChangeNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(seeingSettingsChanged), name: name, object: nil)
+        }
+    }
+
+    @objc private func seeingSettingsChanged() { tellSafeArea(force: true) }
 
     override open func viewSafeAreaInsetsDidChange() {
         super.viewSafeAreaInsetsDidChange()

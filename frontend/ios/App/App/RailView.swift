@@ -173,6 +173,7 @@ struct RailView: View {
     // Follows the trait override RootShellViewController applies to the drawer
     // container when the web reports a dark surface (isTopBarDark).
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var isSolid
 
     var body: some View {
         VStack(spacing: 0) {
@@ -199,7 +200,7 @@ struct RailView: View {
         // a whisper of tint for row legibility.
         .background {
             ZStack {
-                Rectangle().fill(.ultraThinMaterial)
+                Rectangle().fill(isSolid ? AnyShapeStyle(Color(UIColor.secondarySystemBackground)) : AnyShapeStyle(.ultraThinMaterial))
                 LinearGradient(
                     stops: colorScheme == .dark
                         ? [
@@ -225,10 +226,14 @@ private struct RailRow: View {
     let onTap: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
     @State private var pressed: Bool = false
+    /// Grows with the system's text size; under the usual size it stays.
+    @ScaledMetric(relativeTo: .body) private var titleSize: CGFloat = 16
 
     private var selectedFill: Color {
-        colorScheme == .dark ? Color.white.opacity(0.10) : Color.white.opacity(0.7)
+        if contrast == .increased { return Color.primary.opacity(0.2) }
+        return colorScheme == .dark ? Color.white.opacity(0.10) : Color.white.opacity(0.7)
     }
 
     private var pressedFill: Color {
@@ -236,7 +241,8 @@ private struct RailRow: View {
     }
 
     private var mutedIconColor: Color {
-        colorScheme == .dark ? Color(white: 0.72) : Color(white: 0.35)
+        if contrast == .increased { return .primary }
+        return colorScheme == .dark ? Color(white: 0.72) : Color(white: 0.35)
     }
 
     var body: some View {
@@ -246,10 +252,11 @@ private struct RailRow: View {
                     .frame(width: 28, height: 28)
 
                 Text(tab.title)
-                    .font(.system(size: 16, weight: isSelected ? .semibold : .regular))
+                    .font(.system(size: max(16, titleSize), weight: isSelected ? .semibold : .regular))
                     .foregroundColor(.primary)
+                    .multilineTextAlignment(.leading)
 
-                Spacer()
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 12)
@@ -261,6 +268,8 @@ private struct RailRow: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(tab.title) // and not a personal tab's letters before it
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in pressed = true }

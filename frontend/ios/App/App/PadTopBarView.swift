@@ -225,8 +225,11 @@ struct PadTopBarView: View {
 
             Text(tab.label)
                 .font(.system(size: 15, weight: active ? .semibold : .regular))
-                .foregroundStyle(active ? Color.primary : Color.primary.opacity(0.7))
+                .foregroundStyle(active || padContrast == .increased ? Color.primary : Color.primary.opacity(0.7))
                 .lineLimit(1)
+                .accessibilityAddTraits(active ? [.isButton, .isSelected] : .isButton)
+                .accessibilityAction { if !active { actions.onSelectTab(tab.id) } }
+                .accessibilityShowsLargeContentViewer()
         }
         .padding(.horizontal, closable ? 10 : 14)
         .frame(height: NativeChromeMetrics.padTabPillSegmentHeight)
@@ -245,9 +248,11 @@ struct PadTopBarView: View {
     }
 
     @Environment(\.colorScheme) private var padColorScheme
+    @Environment(\.colorSchemeContrast) private var padContrast
 
     private var padActiveSegmentFill: Color {
-        padColorScheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.07)
+        if padContrast == .increased { return Color.primary.opacity(0.25) }
+        return padColorScheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.07)
     }
 
     /// A narrow window has no room for the count.
@@ -286,6 +291,7 @@ struct PadTopBarView: View {
         .buttonStyle(.plain)
         .disabled(!state.canRefresh)
         .chromeName(state.syncActive ? "Syncing vault" : "Refresh workspace", systemImage: "arrow.clockwise")
+        .accessibilityValue(state.syncActive && state.syncTotal > 0 ? "\(state.syncCompleted) of \(state.syncTotal)" : "")
         .background {
             floatingChromeCapsule()
         }

@@ -624,6 +624,7 @@ final class RootShellViewController: UIViewController {
 
         leftDrawerContainerView.isUserInteractionEnabled = true
         leftDrawerContainerView.accessibilityElementsHidden = false
+        mainShellContainerView.accessibilityElementsHidden = true // behind the drawer
         drawerTapShieldView.isHidden = false
         view.bringSubviewToFront(drawerTapShieldView)
         view.bringSubviewToFront(bottomChromeContainerView)
@@ -632,6 +633,7 @@ final class RootShellViewController: UIViewController {
         let completion: (Bool) -> Void = { _ in
             self.mainShellContainerView.isUserInteractionEnabled = false
             self.layoutDrawerTapShield()
+            if self.isDrawerOpen { UIAccessibility.post(notification: .screenChanged, argument: self.leftDrawerContainerView) }
         }
 
         if animated {
@@ -650,10 +652,12 @@ final class RootShellViewController: UIViewController {
         }
     }
 
-    private func closeDrawer(animated: Bool) {
+    /// VoiceOver goes back to the button that opened it, or to the page that was chosen in it.
+    private func closeDrawer(animated: Bool, toPage: Bool = false) {
         guard shouldUseNativeTopChrome else { return }
         guard isDrawerOpen else { return }
         isDrawerOpen = false
+        mainShellContainerView.accessibilityElementsHidden = false
 
         let apply = { self.applyDrawerVisualState() }
         let completion: (Bool) -> Void = { _ in
@@ -662,6 +666,9 @@ final class RootShellViewController: UIViewController {
             self.leftDrawerContainerView.accessibilityElementsHidden = true
             self.drawerTapShieldView.isHidden = true
             self.layoutDrawerTapShield()
+            if !self.isDrawerOpen {
+                UIAccessibility.post(notification: .screenChanged, argument: toPage ? self.mainShellContainerView : self.bottomChromeContainerView)
+            }
         }
 
         if animated {
@@ -711,6 +718,15 @@ final class RootShellViewController: UIViewController {
         }
     }
 
+    /// VoiceOver's two-finger scrub: the drawer closes, and otherwise one goes back.
+    override func accessibilityPerformEscape() -> Bool {
+        if isDrawerOpen {
+            closeDrawer(animated: true)
+            return true
+        }
+        return popNavigation()
+    }
+
     // MARK: - Rail actions
 
     private func handleRailSelect(_ tab: RailTab) {
@@ -719,7 +735,7 @@ final class RootShellViewController: UIViewController {
         // don't lag the tap.
         railState.selectedId = tab.id
         railHeaderState.title = tab.title
-        closeDrawer(animated: true)
+        closeDrawer(animated: true, toPage: true)
         // tab.id is the route path (e.g. "/ai/chat") — exactly the navItemId
         // shape that handleNativeTopDrawerNavItemTap expects in App.tsx.
         chromePlugin?.emitNavItemTap(navItemId: tab.id)
