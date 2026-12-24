@@ -23,6 +23,7 @@ import {
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import { EmptyStateBlock, ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import { VAULT_GRAPH_NAV_ITEM } from '@/components/lego_blocks/units/appShellPartsBlock'
 
 // The AI-activity card pulls the heatmap/table stack (and recharts through its
 // own lazy boundaries); load it only when the drawer opens so it never lands in
@@ -134,7 +135,7 @@ export default function VaultGraphOrch() {
         setLoading(false)
       })
       .catch(err => {
-        setError(err instanceof Error ? err.message : 'Failed to build the vault graph.')
+        setError(err instanceof Error ? err.message : 'Your notes could not be read for the graph.')
         setLoading(false)
       })
   }, [setScrubMs])
@@ -209,7 +210,7 @@ export default function VaultGraphOrch() {
     <div ref={hostRef} data-ltm-corner-paper="page" className="flex h-full min-h-0 flex-col bg-sheet">
       {/* One line: the folders' names and colours are on the graph itself */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2">
-        <h1 className="text-reading leading-5 font-semibold">Thinking Space Graph</h1>
+        <h1 className="text-reading leading-5 font-semibold">{VAULT_GRAPH_NAV_ITEM.label}</h1>
         {data && !empty && (
           <span className="text-label tabular-nums text-muted-foreground">
             {emphasisCount !== null
@@ -285,7 +286,7 @@ export default function VaultGraphOrch() {
           </div>
         )}
         {loading && !data && (
-          <div className="absolute inset-0 flex"><LoadingStateBlock shape="pane" label="Mapping the vault" /></div>
+          <div className="absolute inset-0 flex"><LoadingStateBlock shape="pane" label="Reading your notes" /></div>
         )}
         {error && (
           <div className="absolute inset-0 flex"><ErrorStateBlock fill title="The graph could not be drawn" description={error} onRetry={handleRefresh} /></div>

@@ -100,7 +100,7 @@ export default function RssPhoneListBlock(props: Props) {
     if (ids.length === 0) return
     const ok = await confirm({
       title: `Remove ${picked.length} ${picked.length === 1 ? 'story' : 'stories'}?`,
-      description: 'Their saved copies leave this device and the vault. Kept stories, tags and notes on them go too.',
+      description: 'Their saved copies leave this device and your folder. Kept stories, tags and notes on them go too.',
       confirmLabel: 'Remove',
       destructive: true,
     })

@@ -222,23 +222,23 @@ async function patchInTurnOrch(itemId: string, patch: Record<string, unknown>, s
     // The mark was made and then dropped: never silently.
     if ('problem' in patched) {
       tellFailureBlock(patched.problem === 'no-header'
-        ? 'What you marked in this story could not be saved: its file in the vault has lost its header.'
-        : 'What you marked in this story could not be saved: its file in the vault has a header that cannot be read.', patched.error ?? path, 'Feed')
+        ? 'What you marked in this story could not be saved: its file in your folder has lost its header.'
+        : 'What you marked in this story could not be saved: its file in your folder has a header that cannot be read.', patched.error ?? path, 'Feed')
       return
     }
     await fs.write(path, patched.content, { expected: content })
   } catch (error) {
     if (await fs.exists(path).catch(() => true)) {
-      tellFailureBlock('What you marked in this story could not be saved to the vault.', error, 'Feed')
+      tellFailureBlock('What you marked in this story could not be saved to your folder.', error, 'Feed')
     } else if (story) {
       const feedId = itemId.split('::')[0]
       await ensureRssArticleDirBlock(feedId)
       const feed = (await readRssFeedConfigsOrch().catch(() => [])).find(config => config.id === feedId)
       await writeStoredRssItemBlock(feedId, feed?.title ?? feedId, { ...story, ...patch }).catch(failure =>
-        tellFailureBlock('What you marked in this story could not be saved to the vault.', failure, 'Feed'))
+        tellFailureBlock('What you marked in this story could not be saved to your folder.', failure, 'Feed'))
     } else if (patch.dismissedAt && !toldUnkept.has(itemId)) {
       toldUnkept.add(itemId)
-      tellFailureBlock('This story is no longer kept in the vault, so it may come back as unread.', error, 'Feed')
+      tellFailureBlock('This story is no longer kept in your folder, so it may come back as unread.', error, 'Feed')
     } else console.warn(`[rss] could not persist state for ${itemId}`, error)
   }
 }

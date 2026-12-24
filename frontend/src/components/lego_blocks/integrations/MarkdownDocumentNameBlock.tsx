@@ -94,7 +94,7 @@ export default function MarkdownDocumentNameBlock({
             type="button"
             onClick={() => { openFileInNewTabOrch(path); onClose() }}
             className="ltm-touch-reach min-w-0 text-left font-medium underline-offset-4 hover:underline"
-            title="Open in vault"
+            title="Open in a new tab"
           >
             <span className="block truncate">{shownName}</span>
           </button>
@@ -105,7 +105,7 @@ export default function MarkdownDocumentNameBlock({
           <ChipBadgeBlock tone="neutral" size="sm" title="From a linked folder. It can be read here and is never changed.">Read only</ChipBadgeBlock>
         )}
         {isExternalDocument && (
-          <ChipBadgeBlock tone="warn" size="sm" title="Opened from outside your vault. Edits save to this file; it is not part of your hierarchy or search.">Outside vault</ChipBadgeBlock>
+          <ChipBadgeBlock tone="warn" size="sm" title="Opened from outside your folder. Edits save to this file; search does not find it.">Outside your folder</ChipBadgeBlock>
         )}
       </div>
       {breadcrumb && (

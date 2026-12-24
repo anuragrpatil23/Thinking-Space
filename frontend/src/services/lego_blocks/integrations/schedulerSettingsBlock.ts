@@ -31,7 +31,7 @@ export const SCHEDULED_TASK_ACTION_OPTIONS_BLOCK: ScheduledTaskActionOptionBlock
   {
     id: 'vault_sync',
     label: 'Vault Sync',
-    description: 'Runs the standard smart sync path to refresh the IndexedDB cache from your vault.',
+    description: 'Runs the standard smart sync path to refresh the IndexedDB cache from your folder.',
   },
 ]
 

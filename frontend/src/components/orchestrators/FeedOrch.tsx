@@ -133,7 +133,7 @@ export default function FeedOrch() {
       </header>}
       {phone ? <div className="min-h-0 flex-1">{list}</div> : (
         <div className="min-h-0 flex-1 [container-type:inline-size]">
-          <div className="grid h-full grid-cols-[clamp(480px,50%,620px)_minmax(0,1fr)] [@container(max-width:700px)]:grid-cols-[320px_minmax(0,1fr)]">
+          <div data-reading={Boolean(reader)} className="ltm-list-beside-page grid h-full grid-cols-[clamp(480px,50%,620px)_minmax(0,1fr)] [@container(max-width:700px)]:grid-cols-[320px_minmax(0,1fr)]">
             {list}
             {/* An article can be a web page, which is square: it is cut here, where it stands. */}
             <div data-ltm-corner-paper="page" className="min-h-0 min-w-0 overflow-hidden border-l border-border">

@@ -232,7 +232,7 @@ export default function FolderTreePickerBlock({
         maxHeightClassName,
       )}>
         {rootLoading && (
-          <StateLineBlock kind="waiting">Reading the vault</StateLineBlock>
+          <StateLineBlock kind="waiting">Reading your folder</StateLineBlock>
         )}
 
         {!rootLoading && rows.length === 0 && (

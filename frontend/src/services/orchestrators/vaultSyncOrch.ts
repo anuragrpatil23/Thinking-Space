@@ -231,7 +231,7 @@ async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<Sy
   const activity = startActivity({
     kind: 'sync',
     channel: 'ambient',
-    label: 'Syncing vault…',
+    label: 'Reading your folder…',
     detail: 'Full scan',
   })
   try {
@@ -317,7 +317,7 @@ async function runIncrementalSync(
   const activity = startActivity({
     kind: 'sync',
     channel: 'ambient',
-    label: 'Syncing vault…',
+    label: 'Reading your folder…',
     detail: 'Checking for changes',
   })
   try {
@@ -416,7 +416,7 @@ async function runIncrementalSync(
     linksStartEmpty: false,
     autoHealEnabled,
     onProgress: (completed) => activity.update({ completed }),
-    knownTextMarks: indexTrusted ? knownTextMarksBlock(indexed.values()) : undefined,
+    knownTextMarks: indexTrusted ? await knownTextMarksBlock(indexed, updatedEntries.map(entry => entry.path)) : undefined,
     onProcessed: markProcessed,
     findNewer: findProcessedMeanwhile,
   })

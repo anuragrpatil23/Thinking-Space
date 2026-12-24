@@ -46,7 +46,7 @@ import { PRELOADED_PAGES } from '@/pages/appPagesBlock'
 import { PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
 import { readSchedulerSettingsBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
 import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
-import { getTabLabel, getPlaceLabelBlock, tabCardBlock } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
+import { getTabLabel, getPlaceLabelBlock, ownTabNameBlock, tabCardBlock } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import { onAppRequestBlock } from '@/services/lego_blocks/units/appRequestsBlock'
 import { deriveAppSurfaceBlock } from '@/services/lego_blocks/units/appSurfaceBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
@@ -164,7 +164,7 @@ function App() {
       label: tab.id === activeWorkspaceTabId
         ? shellTabLabel
         : (typeof tab.label === 'string' && tab.label.trim().length > 0
-            ? (namesPlaces ? shownFileNameBlock(tab.label.replace(/^Space · /, '')) : tab.label)
+            ? (namesPlaces ? shownFileNameBlock(ownTabNameBlock(tab.label)) : ownTabNameBlock(tab.label))
             : getTabLabel(tab.route, routeLabelByPath)),
     })),
     [activeWorkspaceTabId, namesPlaces, shellTabLabel, routeLabelByPath, workspaceTabs],
