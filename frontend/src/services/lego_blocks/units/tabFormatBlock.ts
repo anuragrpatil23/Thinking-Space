@@ -85,7 +85,7 @@ export function readTabNumberBlock(text: string): number | null {
   const words = text.trim()
   // "1.240" stays what it says: this field itself writes a decimal with a point.
   const isGrouped = group === ',' ? GROUPED[','].test(words) : group === '.' && words.includes(',') && GROUPED['.'].test(words)
-  const plain = (isGrouped ? words.replaceAll(group!, '') : words).replace(',', '.')
+  const plain = (isGrouped ? words.split(group!).join('') : words).replace(',', '.')
   return /\d/.test(plain) && /^-?\d*\.?\d*$/.test(plain) ? Number(plain) : null
 }
 
