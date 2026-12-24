@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NumberGridBlock } from '@/kit/UIKit'
 import { gridPictureScaleBlock } from '@/services/lego_blocks/units/gridPictureScaleBlock'
 
@@ -23,5 +23,19 @@ describe('bars over a grid', () => {
     expect([...cells].map(cell => cell.querySelectorAll('[style*="--bar-light"]').length)).toEqual([0, 0, 2])
     cleanup()
     expect(grid({}).querySelector('tr[aria-hidden]')).toBeNull()
+  })
+  it('opens at its last columns, the one asked for still whole beside the labels', () => {
+    const box = (left: number, width: number) => ({ left, width, right: left + width } as DOMRect)
+    const places: Record<string, DOMRect> = { A: box(100, 100), B: box(200, 100), C: box(300, 100), Wide: box(200, 250) }
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) { return places[this.textContent ?? ''] ?? box(0, 200) })
+    const label = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100)
+    const opened = (newestColumn?: string) => {
+      const { container } = render(<NumberGridBlock pinLabels newestColumn={newestColumn} columns={['A', 'B', 'C', 'Wide'].map(key => ({ key, label: key }))} rows={[{ key: 'r', label: 'R', cells: [1, 2, 3, 4] }]} />)
+      return container.querySelector('.overflow-x-auto')!.scrollLeft
+    }
+    expect([opened(), opened('B'), opened('gone')]).toEqual([0, 100, 0])
+    // Wider than the room: its right side, where the figures are
+    expect(opened('Wide')).toBe(250)
+    for (const spy of [rect, label]) spy.mockRestore()
   })
 })

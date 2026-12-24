@@ -52,8 +52,8 @@ export interface NumberGridRowBlock {
   labelClassName?: string
 }
 
-/** Opens the scrolled grid with one row in its middle. */
-function useCenteredRowBlock(rows: NumberGridRowBlock[], centerRow: string | undefined, maxHeight: number | undefined) {
+/** Opens the scrolled grid with one row in its middle, or at its last columns with one still whole. */
+function useOpeningPlaceBlock(rows: NumberGridRowBlock[], columns: NumberGridColumnBlock[], { centerRow, maxHeight, newestColumn }: { centerRow?: string; maxHeight?: number; newestColumn?: string }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const centerRef = useRef<HTMLTableRowElement>(null)
   const rowKeys = rows.map(row => row.key).join('|')
@@ -64,6 +64,17 @@ function useCenteredRowBlock(rows: NumberGridRowBlock[], centerRow: string | und
     // Measured on screen: a table row's offsetTop is from its table, not from this box.
     box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2 + row.offsetHeight / 2
   }, [maxHeight, centerRow, rowKeys])
+  const columnKeys = columns.map(column => column.key).join('|')
+  useLayoutEffect(() => {
+    const box = scrollRef.current
+    const heads = box?.querySelectorAll<HTMLElement>('thead tr:last-child > th')
+    const head = heads?.[columnKeys.split('|').indexOf(newestColumn ?? '') + 1]
+    if (!newestColumn || !box || !heads || !head || head === heads[0]) return
+    // To the right until the column meets the labels, which cover the box's left part when pinned; the browser stops at the end.
+    // One wider than the room there is shows its right side, where the figures are.
+    const [at, room] = [head.getBoundingClientRect(), box.getBoundingClientRect()]
+    box.scrollLeft += Math.max(at.left - room.left - heads[0].offsetWidth, at.right - room.right)
+  }, [newestColumn, columnKeys])
   return { scrollRef, centerRef }
 }
 
@@ -90,6 +101,7 @@ export function NumberGridBlock({
   fit = 'full',
   minWidth,
   pinLabels = false,
+  newestColumn,
   maxHeight,
   centerRow,
   footer,
@@ -112,6 +124,8 @@ export function NumberGridBlock({
   minWidth?: number
   /** The row labels stay put while the figures scroll sideways under them. */
   pinLabels?: boolean
+  /** Wider than its place, it opens at its last columns, but never past this one (its key): the year it is now. */
+  newestColumn?: string
   /** Scrolls down inside this height, the headings staying in view. */
   maxHeight?: number
   /** With `maxHeight`: opens scrolled so this row (its key) is in the middle. */
@@ -123,7 +137,7 @@ export function NumberGridBlock({
   className?: string
 }) {
   const [scrolled, setScrolled] = useState(false)
-  const { scrollRef, centerRef } = useCenteredRowBlock(rows, centerRow, maxHeight)
+  const { scrollRef, centerRef } = useOpeningPlaceBlock(rows, columns, { centerRow, maxHeight, newestColumn })
 
   const tiles = look === 'tiles'
   const sticks = Boolean(maxHeight)
