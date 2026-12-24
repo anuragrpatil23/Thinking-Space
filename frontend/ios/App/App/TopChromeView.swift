@@ -10,6 +10,8 @@ import UIKit
 /// 64 = the 44pt buttons plus 10pt of air above and below. At 54 the buttons
 /// nearly filled the bar and it read as unrefined (2026-08-02).
 let nativeChromePadBarHeight: CGFloat = 64
+/// Below this the iPad bar's row no longer fits a window (no iPad's full screen is this narrow).
+let nativeChromePadNarrowWidth: CGFloat = 640
 
 private enum NativeChromeMetrics {
     static let outerHorizontalPadding: CGFloat = 16
@@ -304,6 +306,8 @@ struct BottomChromeView: View {
     /// left, a centered glass pill holding the sidebar toggle + tab segments
     /// (active segment gets the soft highlight and its ✕), action buttons on
     /// the right. No scroll-collapse on iPad — the bar simply stays.
+    /// In a window too narrow for that row the pill stands between the buttons with the active
+    /// tab alone, Refresh moves into the menu, and nothing lies over anything.
     private var padTopBar: some View {
         ZStack {
             HStack(spacing: 8) {
@@ -330,7 +334,12 @@ struct BottomChromeView: View {
                     .animation(.easeInOut(duration: 0.22), value: state.sidebarToggleActive)
                 }
 
-                Spacer(minLength: 0)
+                if state.isPadNarrow {
+                    padFilesTabPill
+                        .frame(maxWidth: .infinity)
+                } else {
+                    Spacer(minLength: 0)
+                }
 
                 if state.showSearch {
                     padGlassIconButton(
@@ -340,13 +349,18 @@ struct BottomChromeView: View {
                     )
                 }
 
-                padRefreshButton
+                if !state.isPadNarrow {
+                    padRefreshButton
+                }
 
                 padOverflowMenu
             }
+            .padding(.leading, state.padWindowControlsWidth)
 
-            padFilesTabPill
-                .frame(maxWidth: NativeChromeMetrics.padTabPillMaxWidth)
+            if !state.isPadNarrow {
+                padFilesTabPill
+                    .frame(maxWidth: NativeChromeMetrics.padTabPillMaxWidth)
+            }
         }
         .padding(.horizontal, NativeChromeMetrics.outerHorizontalPadding)
         .padding(.top, 2)
@@ -397,17 +411,19 @@ struct BottomChromeView: View {
                 )
             }
 
-            ForEach(state.tabs, id: \.id) { tab in
+            ForEach(state.isPadNarrow ? state.tabs.filter(\.active) : state.tabs, id: \.id) { tab in
                 padPillTabSegment(tab)
             }
 
             padPillDivider
 
-            padPillIconButton(
-                systemName: "plus",
-                action: onCreateTap,
-                accessibilityLabel: "Create note"
-            )
+            if !state.isPadNarrow {
+                padPillIconButton(
+                    systemName: "plus",
+                    action: onCreateTap,
+                    accessibilityLabel: "Create note"
+                )
+            }
 
             padPillIconButton(
                 systemName: "square.grid.2x2",
@@ -531,6 +547,12 @@ struct BottomChromeView: View {
             if state.canToggleHeader {
                 Button(action: onHeaderToggleTap) {
                     Label(state.headerToggleLabel, systemImage: "switch.2")
+                }
+            }
+
+            if state.isPadNarrow {
+                Button(action: onRefreshTap) {
+                    Label("Refresh", systemImage: "arrow.clockwise")
                 }
             }
 

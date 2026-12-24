@@ -45,4 +45,5 @@ A page is a route, then steps, each after an `@`. A picture is kept after each.
 - `frontend/scripts/look-ios/LookUITests.swift` is a UI test in a small project of its own, never a part of the app's. It finds the installed app by its bundle id.
 - `lookAskBlock.ts` is the page's half: it answers through two files in the app's own Documents, and only a build made with `VITE_LTM_LOOK_START=1` has it, which no ship sets.
 - `--build` writes over `frontend/ios/App/CapApp-SPM/Package.swift` and `frontend/src/data/aiModelPrices.json`, and puts them back. `--build-shell` builds only the Swift part.
+- A narrow iPad window: `drag:1027,1371>520,1371` takes the window by its corner. The device remembers the size for the next run, so drag it back at the end.
 - An unsigned build has no Keychain, so a red mark on the menu button is expected.

@@ -94,4 +94,10 @@ final class TopChromeState: ObservableObject {
     /// a redundant second nav, so both hide. Set by RootShellViewController
     /// from view bounds on every layout pass; always false on iPhone.
     @Published var isPadLandscape: Bool = false
+
+    /// An iPad window made too small for the bar's full row.
+    @Published var isPadNarrow: Bool = false
+    /// The room the system's window buttons take at the left of a window that does not fill the
+    /// iPad's screen; 0 when it does.
+    @Published var padWindowControlsWidth: CGFloat = 0
 }

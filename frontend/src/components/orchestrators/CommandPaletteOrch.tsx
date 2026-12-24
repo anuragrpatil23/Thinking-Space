@@ -229,7 +229,7 @@ export default memo(function CommandPaletteOrch({
           <div className="flex min-h-0 flex-col p-3">
             <UniversalSearchBlock
               className="flex min-h-0 flex-col"
-              {...UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK}
+              {...UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK} {...(!query.trim() && { emptyMessage: 'Type a name, or a word in it.' })}
               items={phone && !query.trim() ? [] : paletteItems}
               preRanked
               query={query}

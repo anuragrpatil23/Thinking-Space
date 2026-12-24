@@ -130,8 +130,10 @@ function wrongWith(line, opts) {
     const found = line.audit?.[kind] ?? []
     if (found.length) said.push(`${kind}: ${found.slice(0, opts.all ? 12 : 4).join(' | ')}${found.length > 4 ? ` (${found.length})` : ''}`)
   }
-  if (line.safeTop !== line.systemTop) said.push(`the page keeps ${line.safeTop} clear of the clock, the system says ${line.systemTop}`)
-  if (line.mode && safe < 20 && line.height > line.width) said.push(`the safe area at the top is ${line.safeTop}`)
+  // An iPad window as narrow as a phone keeps its pages clear of the bar as well.
+  const narrowPad = line.safeTop === `calc(${line.systemTop} + 64px)`
+  if (line.safeTop !== line.systemTop && !narrowPad) said.push(`the page keeps ${line.safeTop} clear of the clock, the system says ${line.systemTop}`)
+  if (line.mode && !narrowPad && safe < 20 && line.height > line.width) said.push(`the safe area at the top is ${line.safeTop}`)
   // One line for a move, however many frames it took. Home's own movement follows the finger.
   const moved = (line.shifts ?? []).filter((one) => one.title !== 'Welcome' || one.safe.split('>')[0] !== one.safe.split('>')[1])
   if (moved.length) {

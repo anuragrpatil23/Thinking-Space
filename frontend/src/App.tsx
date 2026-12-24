@@ -77,7 +77,7 @@ function App() {
   }, [currentRoute, location.pathname, navigate])
 
   const { layout } = useUILayoutBlock()
-  const { phoneMode, isElectronDesktopSurface, isMacPlatform, isMacDesktopSurface, iPhoneMode, iPhoneHandsetMode, isCapacitorSurface, useNativeTopChrome } = deriveAppSurfaceBlock(layout)
+  const { phoneMode, isElectronDesktopSurface, isMacPlatform, isMacDesktopSurface, iPhoneMode, iPhoneHandsetMode, iPadNarrowMode, isCapacitorSurface, useNativeTopChrome } = deriveAppSurfaceBlock(layout)
   // Applies this window's profile accent to the shell (CSS var + data attr).
   useWorkspaceProfileBlock()
 
@@ -277,7 +277,7 @@ function App() {
       data-ltm-surface={layout.surface}
       data-ltm-route={location.pathname}
       data-ltm-explorer-icon-style={explorerIconStyle}
-      data-ltm-ios-phone={iPhoneHandsetMode ? 'true' : 'false'}
+      data-ltm-ios-phone={iPhoneHandsetMode ? 'true' : 'false'} data-ltm-pad-narrow={iPadNarrowMode || undefined}
       data-ltm-native-chrome={useNativeTopChrome ? 'true' : 'false'}
       // Which top inset the ACTIVE page wants. Driven by the route, not by a
       // `:has(.ltm-page-flush-top)` probe on `.ltm-app-main`: persistent route
