@@ -75,8 +75,8 @@ it('reads again each time it is opened', async () => {
   await waitFor(() => expect(loads.plants).toHaveBeenCalledTimes(2))
 })
 
-it('on a phone shows the five notes you had last before anything is typed, and no pages', async () => {
+it('on a phone shows the four files you had last before anything is typed, and no pages', async () => {
   render(show(1, true, () => ['/', '/thinking-space?file=garden%2Ffern.md']))
-  await screen.findByText('day 3')
-  expect(screen.getAllByRole('option').map(row => row.textContent)).toEqual(['ferngardenRecent', 'day 0log', 'day 1log', 'day 2log', 'day 3log'])
+  await screen.findByText('day 2')
+  expect(screen.getAllByRole('option').map(row => row.textContent)).toEqual(['ferngardenRecent', 'day 0log', 'day 1log', 'day 2log'])
 })

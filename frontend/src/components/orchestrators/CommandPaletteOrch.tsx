@@ -45,7 +45,7 @@ const RECENT_FILES = 30
 // Notes you visited lately (any tab), listed first when ⌘K opens empty.
 const RECENT_VISITS = 8
 // On a phone, before anything is typed: what fits over the keyboard. Its pages are in the drawer.
-const PHONE_RECENT = 5
+const PHONE_RECENT = 4
 
 /** A palette command as a search doc: label is its name, keywords its tags. */
 function commandItemSearchDocBlock(item: CommandItem): VaultSearchDoc {

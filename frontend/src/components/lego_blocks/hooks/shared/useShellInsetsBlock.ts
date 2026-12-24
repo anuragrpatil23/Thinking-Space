@@ -24,7 +24,13 @@ export function useShellInsetsBlock(layout: UILayoutState, useNativeTopChrome: b
   const keyboardOverlayInset = keyboardVisible ? Math.max(0, Math.round(layout.keyboardInset)) : 0
   useEffect(() => {
     document.documentElement.style.setProperty('--ltm-keyboard-inset', `${keyboardOverlayInset}px`)
-  }, [keyboardOverlayInset])
+    // iOS had pushed the whole window up to show the field. The dialog or sheet it is in now stands clear
+    // of the keyboard by itself, and pushed as well, its title stood under the clock.
+    const field = document.activeElement
+    if (!onIos || !keyboardOverlayInset || !field?.closest('[role="dialog"]')) return
+    window.scrollTo(0, 0)
+    field.scrollIntoView({ block: 'nearest' })
+  }, [keyboardOverlayInset, onIos])
 
   return {
     compactNav,
