@@ -21,9 +21,13 @@ import {
 import { markdownPiecesBlock } from '@/services/lego_blocks/units/markdownPiecesBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 
-export function useDocumentReadingTextBlock({ path, content, isProse, isEditing, isHtmlDoc, preserveNewlines, contentScrollRef }: {
+export function useDocumentReadingTextBlock({ path, content, active, returnsToPlace, isProse, isEditing, isHtmlDoc, preserveNewlines, contentScrollRef }: {
   path: string
   content: string | null
+  /** On screen. A note kept in the background draws nothing. */
+  active: boolean
+  /** Asked as the note comes on screen: whether the reader is brought back to a place in it. */
+  returnsToPlace: () => boolean
   /** Drawn as Markdown: not a drawing, a page of HTML or code. */
   isProse: boolean
   isEditing: boolean
@@ -48,19 +52,26 @@ export function useDocumentReadingTextBlock({ path, content, isProse, isEditing,
 
   // What fits is drawn with the page, the rest one piece at a time when nothing else is asked for.
   // Only as the note opens: one that is read and then changes keeps all of its text, and so its place.
+  // One that Back leads into the middle of is drawn whole at once: its top would be seen first, and jump.
   const pieces = useMemo(() => (isProse ? markdownPiecesBlock(renderedViewMarkdown) : [renderedViewMarkdown]), [isProse, renderedViewMarkdown])
   const [drawn, setDrawn] = useState({ path, pieces: 1 })
-  const shown = isEditing ? Infinity : drawn.path === path ? drawn.pieces : 1
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- asked once each time it comes on screen, and answered for all of that time
+  const wholeAtOnce = useMemo(() => active && returnsToPlace(), [active, path])
+  const shown = isEditing || wholeAtOnce ? Infinity : drawn.path === path ? drawn.pieces : 1
   const pendingFullRender = content !== null && shown < pieces.length
   const shownPieces = useMemo(() => pieces.slice(0, shown), [pieces, shown])
   useEffect(() => {
+    if (!active) {
+      setDrawn((now) => (now.pieces === 1 ? now : { path, pieces: 1 }))
+      return
+    }
     if (content === null || (drawn.path === path && drawn.pieces === Infinity)) return
     if (!pendingFullRender) {
       setDrawn({ path, pieces: Infinity })
       return
     }
     return scheduleDeferredWork(() => setDrawn({ path, pieces: shown + 1 }))
-  }, [content, drawn, path, pendingFullRender, shown])
+  }, [active, content, drawn, path, pendingFullRender, shown])
 
   const viewerTableOfContents = useMemo(
     () => (isHtmlDoc ? [] : parseMarkdownTableOfContentsBlock(displayContent)),

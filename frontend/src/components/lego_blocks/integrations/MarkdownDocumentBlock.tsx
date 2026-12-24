@@ -47,7 +47,7 @@ import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import { DocumentFailedBlock, DocumentOpeningBlock, DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
-import { useScrollMemoryBlock } from '@/components/lego_blocks/hooks/useScrollMemoryBlock'
+import { returnsToPlaceBlock, useScrollMemoryBlock } from '@/components/lego_blocks/hooks/useScrollMemoryBlock'
 import { parseTabRoute } from '@/services/lego_blocks/integrations/workspaceTabsBlock'
 import {
   readMarkdownEditorSettingsBlock,
@@ -232,8 +232,13 @@ function MarkdownTextDocumentRuntimeBlock({
   // the prose renderer wraps comments/imports as paragraphs. In view mode they
   // get a read-only syntax-highlighted CM6 surface instead of ReactMarkdown.
   const isCodeDoc = !isExcalidrawDoc && !isHtmlDoc && editorLanguageKindBlock(path).kind === 'code'
+  // Back / Forward return to where you were in this note (useScrollMemoryBlock).
+  const isThisNoteRoute = useCallback(
+    (route: string) => parseTabRoute(route).search.get('file')?.trim() === path,
+    [path],
+  )
   const { displayContent, renderedViewMarkdown, shownPieces, pendingFullRender, scrollViewToHeading } = useDocumentReadingTextBlock({
-    path, content, isProse: !isExcalidrawDoc && !isHtmlDoc && !isCodeDoc, isEditing, isHtmlDoc,
+    path, content, active, returnsToPlace: () => returnsToPlaceBlock(path, isThisNoteRoute), isProse: !isExcalidrawDoc && !isHtmlDoc && !isCodeDoc, isEditing, isHtmlDoc,
     preserveNewlines: editorSettings.preserveNewlinesInViewMode, contentScrollRef,
   })
 
@@ -287,12 +292,7 @@ function MarkdownTextDocumentRuntimeBlock({
     [],
   )
 
-  // Back / Forward return to where you were in this note (useScrollMemoryBlock).
-  const isThisNoteRoute = useCallback(
-    (route: string) => parseTabRoute(route).search.get('file')?.trim() === path,
-    [path],
-  )
-  useScrollMemoryBlock(path, contentScrollRef, !loading && !pendingFullRender && content !== null && error === null, isThisNoteRoute)
+  useScrollMemoryBlock(path, contentScrollRef, active && !loading && !pendingFullRender && content !== null && error === null, isThisNoteRoute)
 
   useReadingAttentionBlock(countsAsReading && !isLinkedDocument ? path : null, attending, {
     surfaceRef: readingSurfaceRef,

@@ -7,7 +7,7 @@ import { useDocumentReadingTextBlock } from '@/components/lego_blocks/hooks/shar
 
 const note = (words: string) => Array.from({ length: 300 }, (_, i) => `## Part ${i}\n\n${`${words} `.repeat(30)}\n\n`).join('')
 const long = note('tide')
-const base = { path: 'a.md', content: long as string | null, isProse: true, isEditing: false, isHtmlDoc: false, preserveNewlines: false, contentScrollRef: { current: null } }
+const base = { path: 'a.md', content: long as string | null, active: true, returnsToPlace: () => false, isProse: true, isEditing: false, isHtmlDoc: false, preserveNewlines: false, contentScrollRef: { current: null } }
 const open = (props: Partial<typeof base> = {}) => renderHook((next: typeof base) => useDocumentReadingTextBlock(next), { initialProps: { ...base, ...props } })
 const idle = () => act(() => { vi.advanceTimersToNextTimer() })
 
@@ -49,4 +49,15 @@ it('never cuts code, which has a view of its own', () => {
   const { result } = open({ path: 'a.py', isProse: false })
   expect(result.current.shownPieces).toEqual([long])
   expect(result.current.pendingFullRender).toBe(false)
+})
+
+it('is drawn whole at once when the reader is brought back to a place in it, and from the first piece the next time', () => {
+  const { result, rerender } = open({ active: false })
+  rerender({ ...base, returnsToPlace: () => true })
+  expect(result.current.shownPieces.join('')).toBe(long)
+  rerender(base)
+  expect(result.current.pendingFullRender).toBe(false)
+  rerender({ ...base, active: false })
+  rerender(base)
+  expect(result.current.shownPieces).toHaveLength(1)
 })
