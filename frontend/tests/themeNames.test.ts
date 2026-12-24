@@ -44,7 +44,8 @@ describe('the themes', () => {
 
   it('are the only place that sets those names', () => {
     // Where a name is turned on purpose, for what lies inside: a selected tile, a menu.
-    const inside = ['.dark .ltm-tile', '.dark .ltm-tile > *', '.dark .ltm-popover', "[data-ltm-window='dark'] .ltm-window-part :is(.ltm-tile, .ltm-popover)", "[data-ltm-window='dark'] .ltm-window-part .ltm-popover, [data-ltm-window='dark'] .ltm-window-part .ltm-tile > *"]
+    const selection = [...read('themes/selection.css').matchAll(/([^{};]+)\{/g)].map(rule => rule[1].trim().replace(/\s+/g, ' ')).filter(rule => rule.startsWith(':root') && /\.ltm-(tile|picked)/.test(rule))
+    const inside = [".dark[data-selection='white'] .ltm-tile", ".dark[data-selection='white'] .ltm-tile > *", ...selection, '.dark .ltm-popover', "[data-ltm-window='dark'] .ltm-window-part :is(.ltm-tile, .ltm-popover)", "[data-ltm-window='dark'] .ltm-window-part .ltm-popover, [data-ltm-window='dark'] .ltm-window-part .ltm-tile > *"]
     const found: string[] = []
     for (const file of ['index.css', ...readdirSync(resolve(src, 'themes')).filter(name => name.endsWith('.css')).map(name => `themes/${name}`)]) {
       for (const rule of read(file).matchAll(/([^{};]+)\{([^{}]*)\}/g)) {

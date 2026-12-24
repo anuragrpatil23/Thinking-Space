@@ -1,3 +1,4 @@
+import { SELECTION_STYLES_BLOCK } from '@/services/lego_blocks/units/selectionStyleBlock'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -175,6 +176,7 @@ export function createSettingsFilesBlock({ home, userData, vaultRoot }: Settings
   const uiSettings: FileSettingBlock[] = [
     inUi('appearance.selectionColour', 'appearance', 'Selection colour', { type: 'text', says: 'system, or a colour #rrggbb', check: value => (value === 'system' ? value : checkHexColourBlock(value)) },
       now => now.explorerSelectedColor, (value: string) => ({ explorerSelectedColor: value, explorerSelectedColorPicked: value !== 'system' })),
+    inUi('appearance.selectionStyle', 'appearance', 'Selection style', { type: 'choice', values: SELECTION_STYLES_BLOCK.map(style => style.id) }, now => now.selectionStyle, (value: string) => ({ selectionStyle: value })),
     inUi('files.icons', 'explorer', 'Icons', { type: 'choice', values: ['outline', 'filled'] }, now => now.explorerIconStyle, (value: string) => ({ explorerIconStyle: value })),
     inUi('files.folderColours', 'explorer', 'Folder colours',
       tidiedList('a JSON list of {"folderPath":"areas/health","color":"#rrggbb","includeDescendants":true}', 'Rule', normalizeExplorerFolderColorPreferencesBlock),

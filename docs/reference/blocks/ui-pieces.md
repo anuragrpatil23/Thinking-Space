@@ -58,9 +58,13 @@ whole look is set in that one place. A row under the pointer is a quiet grey, a 
 firmer edge: a hover never looks like selected, and a picked one does not change under the pointer.
 A highlight that the arrow keys move in a menu or a pick dialog is a hover (`bg-accent`).
 
-A tile carries `ltm-tile`: inside it every colour name has its light value, at night
-too (`themes/selection.css`, `themes/tones.css`), so a count, a dot or an icon in a
-selected row reads without a rule of its own. Do not put a `dark:` colour in one.
+A tile carries `ltm-tile`, and `themes/selection.css` paints it in the style picked in Settings >
+Appearance (`selectionStyleBlock.ts`, an attribute on the page): Automatic, white by day and the theme's
+`raised` grey at night; White, also at night; Colour, the selection colour at one fixed lightness, which
+also fills a picked item. By day a grey tile was tried and is worse than the white one: dull in Classic,
+dirty in Kraft and Moon. In a white tile every colour name has its light value, at night too
+(`themes/tones.css`); on grey and on colour a tone takes its strong step. So a count, a dot or an icon in
+a selected row reads without a rule of its own. Do not put a `dark:` colour in one.
 
 The only colour on the open file's tile is its number's disc, or its icon: the colour
 picked in Settings, else the Mac's accent, brought down just far enough for a white

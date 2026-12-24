@@ -24,7 +24,7 @@ wins. Never import someone else's whole theme.
 - A card is `bg-card`, never `bg-sheet`; a button, a field or a resting chip is `bg-control`. On `ink`, `foreground` is wrong.
 - A theme gives every name a value. A screen never asks which theme is on; a theme never names the Mac app.
 - Contrast in every theme: 4.5:1 for text, 3:1 for a focus ring.
-- What is selected uses `selectedStyleBlock.ts`, never a solid block of the text colour. Hover never looks like selected. No `dark:` colour in an `ltm-tile`, no mark on the edge.
+- What is selected uses `selectedStyleBlock.ts`, never a solid block of the text colour. Hover never looks like selected. Styles: `selection.css`. No `dark:` colour in an `ltm-tile`, no mark on the edge.
 - A hover label ends with the hover: `tooltip.tsx`, `CursorTooltipBlock` or `useHoverGoneBlock`. It never opens for focus the program moved.
 - A menu, an opening list or a card at the pointer is `ltm-popover`, never its own fill, border and shadow.
 - Cut-off text never has `leading-none`.

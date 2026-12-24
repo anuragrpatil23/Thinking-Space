@@ -5,6 +5,7 @@ import { type SchedulerSettingsBlock, ScheduledTaskBlock } from '@/services/orch
 import { sanitizeSchedulerSettingsBlock, writeSchedulerSettingsBlock } from '@/services/lego_blocks/integrations/schedulerSettingsBlock'
 import { adoptFileActivityIgnoredPathsOrch } from '@/services/orchestrators/fileActivityOrch'
 import { VAULT_UI_PREFERENCES_CHANGED_EVENT_ORCH, setExplorerFolderColorPreferencesOrch, setFileActivityIgnoredPathsOrch, ExplorerFolderColorPreferenceBlock, readVaultUiPreferencesOrch, setExplorerIconStylePreferenceOrch, setExplorerSelectedColorPreferenceOrch, DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK, ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'
+import { showSelectionStyleBlock } from '@/services/lego_blocks/units/selectionStyleBlock'
 import { projectFolderColorRulesBlock } from '@/components/lego_blocks/units/explorerProjectFolderColorsBlock'
 import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
 import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
@@ -82,6 +83,7 @@ export function useVaultUiPreferencesBlock({
           setExplorerIconStyle(preferences.explorerIconStyle)
           setExplorerFolderColorRules(preferences.explorerFolderColorRules)
           setExplorerSelectedColor(preferences.explorerSelectedColor)
+          showSelectionStyleBlock(preferences.selectionStyle)
           // Sync scheduler tasks from vault (overrides localStorage)
           if (preferences.schedulerTasks.length > 0) {
             const vaultSchedulerSettings = sanitizeSchedulerSettingsBlock({
