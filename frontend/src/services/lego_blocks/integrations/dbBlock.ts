@@ -151,31 +151,15 @@ function getDb(): ThinkingSpaceDB {
 
 // ── Public API ──
 
-/**
- * Upsert a node from parsed YAML frontmatter.
- * Uses uuid as the unique identity — updates if exists, inserts if new.
- */
+/** What a row is known by: the note's uuid, or for a note that has none its path. */
+const identityOf = (note: Pick<NodeRecord, 'uuid' | 'filePath'>) => note.uuid ? `uuid:${note.uuid}` : `path:${note.filePath}`
+
+/** Write one note's row. Throws when its key belongs to another note. */
 export async function upsertNode(
   record: Omit<NodeRecord, 'id'>,
 ): Promise<void> {
-  const db = getDb()
-  const normalized = normalizeRecordForStorage(record)
-  const existing = await db.nodes.where('uuid').equals(record.uuid).first()
-  const conflictingByKey = await db.nodes.where('key').equals(normalized.key).first()
-  if (conflictingByKey && conflictingByKey.uuid !== normalized.uuid) {
-    throw new Error(formatNodeKeyConflictMessage({
-      key: normalized.key,
-      uuid: normalized.uuid,
-      filePath: normalized.filePath,
-      conflictingUuid: conflictingByKey.uuid,
-      conflictingFilePath: conflictingByKey.filePath,
-    }))
-  }
-  if (existing) {
-    await db.nodes.update(existing.id!, normalized)
-  } else {
-    await db.nodes.add(normalized)
-  }
+  const { conflicts } = await bulkUpsertNodes([record])
+  if (conflicts.length > 0) throw new Error(formatNodeKeyConflictMessage(conflicts[0]))
 }
 
 /**
@@ -187,21 +171,29 @@ export async function bulkUpsertNodes(
 ): Promise<BulkUpsertNodesResultBlock> {
   if (records.length === 0) return { writtenCount: 0, conflicts: [] }
   const db = getDb()
-  const dedupedByUuid = new Map<string, Omit<NodeRecord, 'id'>>()
-  for (const record of records.map(normalizeRecordForStorage)) {
-    dedupedByUuid.set(record.uuid, record)
-  }
-  const normalized = [...dedupedByUuid.values()]
+  const normalized = [...new Map(records.map(normalizeRecordForStorage).map(record => [identityOf(record), record])).values()]
   // Read, classify and write in one rw transaction. Reading first and
   // writing later let two overlapping syncs (focus refresh, startup, a
   // backfill) both see the same notes as new and both bulkAdd them — the
   // second failed on the unique `&uuid` index ("31 of 32 operations failed.
   // ConstraintError"). Inside one transaction they queue instead.
   return db.transaction('rw', db.nodes, async () => {
-    // Fetch existing uuids in one indexed query
-    const uuids = normalized.map(r => r.uuid)
-    const existingNodes = await db.nodes.where('uuid').anyOf(uuids).toArray()
-    const existingByUuid = new Map(existingNodes.map(n => [n.uuid, n]))
+    const uuids = normalized.map(r => r.uuid).filter(Boolean)
+    const existingNodes = uuids.length > 0 ? await db.nodes.where('uuid').anyOf(uuids).toArray() : []
+    const existingByIdentity = new Map(existingNodes.map(n => [identityOf(n), n]))
+    // The other rows these files have: of a note that had no uuid, or had another one. One is
+    // written over, the rest go (until 2026-12-24 every change added a row).
+    const incomingByPath = new Map(normalized.map(r => [r.filePath, r]))
+    const extraRows: number[] = []
+    const incomingUuids = new Set(uuids)
+    for (const row of await db.nodes.where('filePath').anyOf([...incomingByPath.keys()]).toArray()) {
+      if (incomingUuids.has(row.uuid)) continue // its note is in this batch, here or at another path
+      const identity = identityOf(incomingByPath.get(row.filePath)!)
+      const known = existingByIdentity.get(identity)
+      if (!known) existingByIdentity.set(identity, row)
+      else extraRows.push(row.id!)
+    }
+    if (extraRows.length > 0) await db.nodes.bulkDelete(extraRows)
     const keys = [...new Set(normalized.map(r => r.key).filter(Boolean))]
     const existingKeyNodes = keys.length > 0
       ? await db.nodes.where('key').anyOf(keys).toArray()
@@ -219,7 +211,7 @@ export async function bulkUpsertNodes(
       // keyless note, or all but the first would be dropped here.
       if (record.key) {
         const incomingConflict = incomingByKey.get(record.key)
-        if (incomingConflict && incomingConflict.uuid !== record.uuid) {
+        if (incomingConflict) {
           conflicts.push({
             key: record.key,
             uuid: record.uuid,
@@ -231,7 +223,8 @@ export async function bulkUpsertNodes(
         }
 
         const existingKeyNode = existingByKey.get(record.key)
-        if (existingKeyNode && existingKeyNode.uuid !== record.uuid) {
+        const isReplaced = existingKeyNode && (existingByIdentity.get(identityOf(record))?.id === existingKeyNode.id || extraRows.includes(existingKeyNode.id!))
+        if (existingKeyNode && !isReplaced) {
           conflicts.push({
             key: record.key,
             uuid: record.uuid,
@@ -245,7 +238,7 @@ export async function bulkUpsertNodes(
         incomingByKey.set(record.key, record)
       }
 
-      const existingNode = existingByUuid.get(record.uuid)
+      const existingNode = existingByIdentity.get(identityOf(record))
       if (existingNode?.id !== undefined) {
         toUpdate.push({ ...record, id: existingNode.id })
       } else {
@@ -368,13 +361,8 @@ export async function searchNodes(query: string, limit: number = 20): Promise<No
   // Use pre-computed searchText field (built during upsert) instead of
   // loading all nodes and constructing search strings on the fly.
   const scored: Array<{ node: NodeRecord; score: number }> = []
-  let earlyExitCount = 0
-  const maxScan = limit * 50 // scan at most 50x limit to avoid full table scan on huge vaults
 
   await db.nodes.each(node => {
-    if (earlyExitCount >= maxScan) return
-    earlyExitCount++
-
     const searchable = node.searchText || ''
     let score = 0
     for (const term of terms) {

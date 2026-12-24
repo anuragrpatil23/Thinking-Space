@@ -41,6 +41,7 @@ import {
   toVaultFileRecords,
   syncEntries,
   findNoteCopiesBlock,
+  hasRowBlock,
   reconcileMovesByUuid,
   buildParentKeyToPathIndex,
   healWikiLinksForNote,
@@ -368,13 +369,14 @@ async function runIncrementalSync(
   // content is unchanged even though the OS bumped their mtime (typical on
   // iCloud-backed vaults). Not for a moved file, whose links must be rebuilt at the
   // new path, nor for one a sync began and did not finish: its note can be in the
-  // cache without its links.
+  // cache without its links. Nor for a note without a uuid: the app never wrote that
+  // time, and who edits such a note mostly leaves it as it was.
   const cachedNodes = await getNodesByPaths(updatedEntries
     .map(entry => entry.path)
     .filter(path => !movedNewPaths.has(path) && indexed.get(path)?.size !== UNPROCESSED_FILE_SIZE))
   const cachedUpdatedAtByPath = new Map<string, string>()
   for (const [path, node] of cachedNodes) {
-    if (node.updatedAt) cachedUpdatedAtByPath.set(path, node.updatedAt)
+    if (node.updatedAt && node.uuid) cachedUpdatedAtByPath.set(path, node.updatedAt)
   }
 
   const movedCount = movedNewPaths.size
@@ -455,7 +457,7 @@ export async function syncSingleFile(
 
     const record = frontmatterToRecord(note.frontmatter, filePath, note.body)
     copyOf = await findNoteCopiesBlock(vaultFs, [record])
-    if (copyOf.size === 0) await upsertNode(record)
+    if (copyOf.size === 0 && hasRowBlock(record)) await upsertNode(record)
 
     // Update link index for this file — use cached paths if available
     const candidatePaths = getCachedFilePathsArray() ?? await getVaultFileIndexPaths()
