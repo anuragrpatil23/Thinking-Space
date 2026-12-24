@@ -1,6 +1,15 @@
 // The frontmatter of a note as text: cut off, read, written back, and listed for the header.
 import yaml from 'js-yaml'
 
+/** A number only when it is written as that number: `0123` (a phone) and `1.10` (a version) stay the text they are. */
+const plainNumber = (tag: string) => new yaml.Type(tag, {
+  kind: 'scalar',
+  resolve: (data: unknown) => typeof data === 'string' && data !== '' && String(Number(data)) === data && Number.isFinite(Number(data)),
+  construct: Number,
+})
+/** YAML in which what would be written back in another way is text: such numbers, and days. */
+export const YAML_AS_WRITTEN_BLOCK = yaml.CORE_SCHEMA.extend({ implicit: [plainNumber('tag:yaml.org,2002:int'), plainNumber('tag:yaml.org,2002:float')] })
+
 export interface MarkdownFrontmatterMetaEntry {
   key: string
   value: string
@@ -133,7 +142,7 @@ export function buildFrontmatterMetaState(content: string): MarkdownFrontmatterM
   }
 
   try {
-    const parsed = yaml.load(yamlText)
+    const parsed = yaml.load(yamlText, { schema: YAML_AS_WRITTEN_BLOCK })
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
       const entries = Object.entries(parsed as Record<string, unknown>).map(([key, value]) => ({
         key,

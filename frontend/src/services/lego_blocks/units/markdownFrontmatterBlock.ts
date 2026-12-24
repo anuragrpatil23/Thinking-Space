@@ -1,5 +1,7 @@
 import yaml from 'js-yaml'
 
+import { YAML_AS_WRITTEN_BLOCK } from '@/services/lego_blocks/units/frontmatterTextBlock'
+
 export interface MarkdownFrontmatterNoteBlock {
   frontmatter: Record<string, unknown>
   body: string
@@ -27,14 +29,6 @@ export function splitMarkdownFrontmatterBlock(content: string): { frontmatterBlo
   }
 }
 
-/** A number only when it is written as that number: `0123` (a phone) and `1.10` (a version) stay the text they are. */
-const plainNumber = (tag: string) => new yaml.Type(tag, {
-  kind: 'scalar',
-  resolve: (data: unknown) => typeof data === 'string' && data !== '' && String(Number(data)) === data && Number.isFinite(Number(data)),
-  construct: Number,
-})
-const AS_WRITTEN = yaml.CORE_SCHEMA.extend({ implicit: [plainNumber('tag:yaml.org,2002:int'), plainNumber('tag:yaml.org,2002:float')] })
-
 /** With `asWritten`, what would be written back in another way is read as text: a day (a moment, with a time), a number with a nought too many. */
 export function parseMarkdownFrontmatterBlock(content: string, { asWritten = false } = {}): MarkdownFrontmatterNoteBlock {
   const { frontmatterBlock, body } = splitMarkdownFrontmatterBlock(content)
@@ -55,7 +49,7 @@ export function parseMarkdownFrontmatterBlock(content: string, { asWritten = fal
     }
   }
 
-  const parsed = yaml.load(yamlText, asWritten ? { schema: AS_WRITTEN } : undefined)
+  const parsed = yaml.load(yamlText, asWritten ? { schema: YAML_AS_WRITTEN_BLOCK } : undefined)
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('Frontmatter must be a YAML object.')
   }

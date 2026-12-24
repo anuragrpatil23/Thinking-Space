@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { resolveFrontmatterDatesBlock } from '@/services/lego_blocks/units/frontmatterDatesBlock'
 import { readMemorizedSessions } from '@/services/lego_blocks/units/memorizedSessionsBlock'
+import { buildFrontmatterMetaState } from '@/services/lego_blocks/units/frontmatterTextBlock'
 import { parseNote } from '@/services/lego_blocks/units/yamlNoteBlock'
 
 const zone = process.env.TZ
@@ -28,5 +29,10 @@ describe('the dates and tags a note says it has', () => {
       { date: '2026-07-30' },
       { date: '2026-08-01', startedAt: '2026-08-01T10:30:00.000Z', endedAt: '2026-08-01T10:40:00.000Z' },
     ])
+  })
+
+  it('its properties are listed as they stand in the file', () => {
+    expect(buildFrontmatterMetaState('---\nday: 2026-08-01\nversion: 1.10\nroom: hall\nlit: true\n---\n').entries.map(({ value }) => value))
+      .toEqual(['2026-08-01', '1.10', 'hall', 'true'])
   })
 })
