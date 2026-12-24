@@ -165,4 +165,13 @@ describe('uiLayoutOrch', () => {
     expect(state.keyboardVisible).toBe(true)
     expect(state.keyboardInset).toBe(322)
   })
+
+  it('still knows the keyboard is up when iOS has pushed the page, and innerHeight has shrunk with it', () => {
+    const windowRef = createFakeWindow(402, 874)
+    windowRef.innerHeight = 572
+    windowRef.visualViewport!.height = 538
+    Object.assign(windowRef, { document: { ...windowRef.document, documentElement: { clientHeight: 874 } } })
+    const state = getUILayoutStateOrch({ windowRef, runtimeFlags: { isElectron: false, isCapacitorNative: true, platformName: 'ios' }, safeAreaInsets: {} })
+    expect(state.keyboardInset).toBe(336)
+  })
 })

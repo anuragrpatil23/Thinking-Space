@@ -170,9 +170,10 @@ function MarkdownTextDocumentRuntimeBlock({
     path, kind, content, loading, errored: error !== null, active, isEditing, countsAsReading, surfaceRef, scrollRef: contentScrollRef,
   })
 
-  // Holding goes into the editor at the place held, on every device. A click stays reading.
+  // Holding goes into the editor at the place held, on every device; a finger's tap under the last line, at the end. A click stays reading.
   const longPressToEditActive = editorSettings.livePreviewSyntaxHiding && kind.canHoldToEdit
-  const hold = useHoldToEditBlock({ enabled: longPressToEditActive && !loading && !error, startEditing: editing.startEditing })
+  const wholeTextIsRead = active && isProse && !isLinkedDocument && !isEditing && !loading && !error && content !== null && !pendingFullRender
+  const hold = useHoldToEditBlock({ enabled: longPressToEditActive && !loading && !error, startEditing: editing.startEditing, isEditing, tapBelow: wholeTextIsRead, scrollRef: contentScrollRef })
   useDocumentPreloadBlock({ kind, isEditing, noteSettled: content !== null && !pendingFullRender })
 
   const hideTopBarInView = !isEditing && topBarHidden
@@ -184,8 +185,7 @@ function MarkdownTextDocumentRuntimeBlock({
   const find = useNoteFindBarBlock({ active, findCapable: isProse, isEditing, loading, headerRoom: header.isHeaderHidden ? 0 : header.headerHeight })
 
   // By the surface, not by isNativePlatform(), which is true on Electron too.
-  const isMobileNativeSurface = isIosSurface || layout.surface === 'capacitor-android'
-  const showMiniNavRail = layout.mode === 'desktop' && !isMobileNativeSurface && !isHtmlDoc
+  const showMiniNavRail = layout.mode === 'desktop' && !isIosSurface && layout.surface !== 'capacitor-android' && !isHtmlDoc
   const miniNavAiTouch = useNoteAiTouchBlock(path, showMiniNavRail)
   const properties = useDocumentPropertiesBlock({ content, draft, isEditing, setDraft: file.setDraft })
   const canRenameInHeader = canChangeVaultPathsOrch() && !kind.isExternalDocument && !isLinkedDocument && !!(onOpenPathForEdit || onOpenPath)

@@ -19,6 +19,7 @@ interface BodyLike {
 }
 
 interface DocumentLike {
+  documentElement?: { clientHeight: number }
   body?: BodyLike
   createElement: (tag: string) => ProbeElementLike
 }
@@ -156,7 +157,10 @@ function readViewport(windowRef: UILayoutWindowLike | null): { width: number; he
 
 function readKeyboardInset(windowRef: UILayoutWindowLike | null): number {
   if (!windowRef?.visualViewport) return 0
-  const inset = windowRef.innerHeight - windowRef.visualViewport.height
+  // On the iPhone `innerHeight` is as small as what is seen once iOS has pushed the page up to show
+  // a field, and the keyboard was then taken for gone. The page itself keeps its height.
+  const full = Math.max(windowRef.innerHeight, windowRef.document?.documentElement?.clientHeight ?? 0)
+  const inset = full - windowRef.visualViewport.height
   if (!Number.isFinite(inset) || inset < KEYBOARD_INSET_MIN_PX) return 0
   return inset
 }
