@@ -15,7 +15,7 @@ export interface TableGroupColumnBlock<T> {
   key: string
   name: string
   /** The value it filters by, which it is divided by too. */
-  valueOf: (row: T) => string | null | undefined
+  valueOf: (row: T) => string | readonly string[] | null | undefined
   /** How a value reads. */
   say: (value: string) => string
 }
@@ -32,6 +32,8 @@ export function tableGroupChoicesBlock<T>(rows: readonly T[], columns: ReadonlyA
     let isDay = true
     let filled = 0
     for (let at = 0; at < some; at += 1) {
+      // Under several at once, a row has no one place.
+      if (Array.isArray(column.valueOf(rows[at]))) return []
       const value = read(column, rows[at])
       if (value !== '') { filled += 1; isDay = isDay && DAY.test(value) }
       values.add(value)

@@ -31,7 +31,7 @@ const pick = (name: string) => {
 describe('what a table can be divided by', () => {
   const column = (key: string, valueOf: (row: Plant) => string | null): TableGroupColumnBlock<Plant> => ({ key, name: key, valueOf, say: value => value })
   it('is a column whose values repeat, and a day by year and month', () => {
-    const columns = [column('name', row => row.id), column('bed', row => row.bed), column('day', row => row.day), column('same', () => 'x'), column('none', () => null)]
+    const columns = [column('name', row => row.id), column('bed', row => row.bed), column('day', row => row.day), column('same', () => 'x'), column('none', () => null), { ...column('several', () => null), valueOf: (row: Plant) => [row.bed ?? '', 'x'] }]
     expect(tableGroupChoicesBlock(PLANTS, columns).map(one => one.choice)).toEqual(['bed', 'day:year', 'day:month'])
     const many = Array.from({ length: 80 }, (_, at): Plant => ({ id: `p${at}`, bed: `bed ${at % 40}`, day: '', kg: 0 }))
     expect(tableGroupChoicesBlock(many, [column('bed', row => row.bed)])).toEqual([])

@@ -35,6 +35,13 @@ describe('table filters: the rules', () => {
     expect(tableFilterChoicesBlock(ROWS, FILTERS, { broker: ['Alpha'] }, 'broker').map(choice => choice.value)).toEqual(['Alpha', 'Beta', 'Gamma'])
   })
 
+  it('finds a row under each of several values, and counts it under each', () => {
+    const several: Array<TableFilterColumnBlock<Note>> = [{ key: 'broker', filterValue: row => (row.id === 'n1' ? ['Alpha', 'Gamma'] : row.id === 'n2' ? [] : [row.broker]) }]
+    expect(filterTableRowsBlock(ROWS, several, { broker: ['Gamma'] }).map(row => row.id)).toEqual(['n1', 'n4'])
+    expect(filterTableRowsBlock(ROWS, several, { broker: [''] }).map(row => row.id)).toEqual(['n2'])
+    expect(tableFilterChoicesBlock(ROWS, several, {}, 'broker')).toEqual([{ value: 'Alpha', count: 2 }, { value: 'Gamma', count: 2 }, { value: '', count: 1 }])
+  })
+
   it('takes a column\'s filter away when everything is ticked again', () => {
     expect(setTableFilterBlock({ broker: ['Alpha'] }, 'broker', ['Alpha', 'Beta', 'Gamma'], ['Alpha', 'Beta', 'Gamma'])).toEqual({})
     expect(setTableFilterBlock({}, 'broker', ['Beta'], ['Alpha', 'Beta'])).toEqual({ broker: ['Beta'] })
