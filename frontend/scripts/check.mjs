@@ -38,6 +38,7 @@ const counts = [
   ...[
     ['private sizes', 'file-size.mjs', 'fileSizeBaseline.json'],
     ['private style', 'style-drift.mjs', 'styleDriftBaseline.json'],
+    ['private layers', 'layers.mjs', 'layersBaseline.json'],
     ['past the kit', 'kit-past.mjs', 'kitPastBaseline.json'],
     ['private heavy', 'heavy-code.mjs', 'heavyCodeBaseline.json'],
   ].filter(([, , list]) => existsSync(resolve(FRONTEND, PRIVATE, 'tests', list)))

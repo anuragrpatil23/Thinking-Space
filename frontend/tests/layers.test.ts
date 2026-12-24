@@ -43,4 +43,31 @@ describe('layers', () => {
       rmSync(src, { recursive: true, force: true })
     }
   })
+
+  it('holds another repository to the same, the app\'s files by their own layer', () => {
+    const src = mkdtempSync(join(tmpdir(), 'layers-'))
+    try {
+      const own = join(src, 'personal_extension/own')
+      const put = (at: string, text: string) => {
+        mkdirSync(join(src, at, '..'), { recursive: true })
+        writeFileSync(join(src, at), text)
+      }
+      put('services/orchestrators/filesOrch.ts', 'export const files = 1\n')
+      put('kit/UIKit.ts', "export * from '@/services/orchestrators/filesOrch'\n")
+      // By its full address or a short one, a file of its own is the same file
+      put('personal_extension/own/services/lego_blocks/units/oneBlock.ts', "import { two } from '@/personal_extension/own/services/lego_blocks/units/twoBlock'\nexport const one = () => two\n")
+      put('personal_extension/own/services/lego_blocks/units/twoBlock.ts', "import { one } from './oneBlock'\nimport '@/services/orchestrators/filesOrch'\nexport const two = one\n")
+      // Allowed: the kit, the way in at the top, and what tests do
+      put('personal_extension/own/components/lego_blocks/units/ThreeBlock.tsx', "import { files } from '@/kit/UIKit'\nexport const three = files\n")
+      put('personal_extension/own/three.tsx', "export { three } from './components/lego_blocks/units/ThreeBlock'\n")
+      put('personal_extension/own/tests/helpers.ts', "export { one } from '../services/lego_blocks/units/oneBlock'\n")
+      expect(Object.keys(findLayerFaults(own, src)).sort()).toEqual([
+        'circle: services/lego_blocks/units/oneBlock.ts, services/lego_blocks/units/twoBlock.ts',
+        'services/lego_blocks/units/twoBlock.ts imports @/services/orchestrators/filesOrch.ts',
+      ])
+      expect(findLayerFaults(src)).toEqual({})
+    } finally {
+      rmSync(src, { recursive: true, force: true })
+    }
+  })
 })
