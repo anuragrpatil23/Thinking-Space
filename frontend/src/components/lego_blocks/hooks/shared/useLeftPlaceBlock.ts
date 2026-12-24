@@ -17,8 +17,15 @@ export function useLeftPlaceBlock({ currentRoute, navigate, needsVaultSetup }: {
   }, [navigate, needsVaultSetup])
   useEffect(() => {
     if (needsVaultSetup || !isCapacitorNative()) return
-    const onChange = () => { if (document.visibilityState === 'hidden') leavePlaceBlock(routeRef.current); else stayedBlock() }
+    // A page that is loaded again (another folder was chosen) hides as well, and is not left: it says `pagehide` first.
+    let isUnloading = false
+    const onChange = () => { if (document.visibilityState === 'hidden' && !isUnloading) leavePlaceBlock(routeRef.current); else stayedBlock() }
+    const onUnload = () => { isUnloading = true; stayedBlock() }
     document.addEventListener('visibilitychange', onChange)
-    return () => document.removeEventListener('visibilitychange', onChange)
+    window.addEventListener('pagehide', onUnload)
+    return () => {
+      document.removeEventListener('visibilitychange', onChange)
+      window.removeEventListener('pagehide', onUnload)
+    }
   }, [needsVaultSetup])
 }
