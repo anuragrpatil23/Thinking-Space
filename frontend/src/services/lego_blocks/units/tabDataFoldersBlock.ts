@@ -21,6 +21,8 @@ export interface TabDataFolderBlock {
   path: string
   /** False keeps the folder's files out of search, the graph and the hierarchy. Default true. */
   indexed?: boolean
+  /** In a folder that is not indexed: which of its files are notes all the same, such as `['letters/*.md']` (vaultSyncExclusionsBlock.ts). */
+  notes?: string[]
 }
 
 const TAB_DATA_ROOT = 'personal-tabs'
@@ -55,18 +57,22 @@ export function checkTabDataFoldersBlock(value: unknown): string | null {
     if (!clean) return `The data folder "${folder.path}" must be a folder inside the vault, such as "Money/statements".`
     if (reservedFolder(clean)) return `The data folder "${folder.path}" is inside personal-tabs/, which holds every tab's own folder; the tab's own is given already.`
     if (folder.indexed !== undefined && typeof folder.indexed !== 'boolean') return `The data folder "${folder.path}" has an indexed value that is not true or false.`
+    if (folder.notes !== undefined && (!Array.isArray(folder.notes) || !folder.notes.every(pattern => typeof pattern === 'string' && pattern))) return `The data folder "${folder.path}" has notes that are not a list of patterns, such as ["letters/*.md"].`
   }
   return null
 }
 
+const recorded = (folder: TabDataFolderBlock): TabDataFolderBlock =>
+  ({ path: cleanTabVaultPathBlock(folder.path)!, indexed: folder.indexed !== false, ...(folder.notes ? { notes: folder.notes } : {}) })
+
 /** Record the folders a tab declared. Called once per tab when the app finds its tabs. */
 export function registerTabDataFoldersBlock(tab: string, folders: TabDataFolderBlock[] = []): void {
-  declared.set(tab, folders.map(folder => ({ path: cleanTabVaultPathBlock(folder.path)!, indexed: folder.indexed !== false })))
+  declared.set(tab, folders.map(recorded))
 }
 
 /** Record the folders the person gave a tab in Settings (already checked by checkTabDataFoldersBlock). */
 export function registerGrantedTabFoldersBlock(tab: string, folders: TabDataFolderBlock[]): void {
-  granted.set(tab, folders.map(folder => ({ path: cleanTabVaultPathBlock(folder.path)!, indexed: folder.indexed !== false })))
+  granted.set(tab, folders.map(recorded))
 }
 
 /** The folders a tab's manifest names, as recorded. */
@@ -89,6 +95,11 @@ export function unindexedTabDataFoldersBlock(): string[] {
   const out = new Set<string>()
   for (const map of [declared, granted]) for (const folders of map.values()) for (const folder of folders) if (folder.indexed === false) out.add(folder.path)
   return [...out]
+}
+
+/** The patterns of the notes inside a folder that is kept out of the index. */
+export function notesInTabDataFolderBlock(path: string): string[] {
+  return [...declared.values(), ...granted.values()].flat().filter(folder => folder.path === path).flatMap(folder => folder.notes ?? [])
 }
 
 /** The cleaned path when it is inside one of the tab's folders; otherwise null. */

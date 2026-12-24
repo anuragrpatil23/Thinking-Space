@@ -82,6 +82,7 @@ export const STORAGE_KEYS = {
   aiActivityUsableHours: 'ltm-ai-activity-usable-hours',
   aiActivitySectionsOpen: 'ltm-ai-activity-sections-open',
   vaultSyncExcludedPrefixes: 'ltm-vault-sync-excluded-prefixes',
+  vaultSyncExcludedNotes: 'ltm-vault-sync-excluded-notes',
   intelligenceDefaultProvider: 'ltm-intelligence-default-provider',
   navRailPrefs: 'ltm-nav-rail-prefs',
   markdownSectionStackOpen: 'ltm-markdown-section-stack-open',

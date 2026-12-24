@@ -3,7 +3,7 @@
 
 import type { VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
 import { EXCLUDED_DIRS } from '@/services/lego_blocks/units/vaultConstantsBlock'
-import { getSyncExcludedPathPrefixes } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
+import { getSyncExcludedPathPrefixes, getSyncSkippedPathPrefixesBlock, isPathSyncExcluded } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 
 // Lazily-registered handle for the native tree walker (VaultWalkPlugin in the
 // iOS shell). One bridge call returns the whole vault listing; see walkVault.
@@ -49,11 +49,12 @@ export async function walkVaultNativeBlock(
     root: vaultRoot,
     extensions,
     excludedDirNames: [...EXCLUDED_DIRS],
-    excludedPrefixes: getSyncExcludedPathPrefixes(),
+    excludedPrefixes: getSyncSkippedPathPrefixesBlock(),
   })
   if (!Array.isArray(result?.files)) return null
   // Native returns epoch SECONDS already (unlike Capacitor Filesystem's ms).
-  return result.files.map(f => ({
+  const excluded = getSyncExcludedPathPrefixes()
+  return result.files.filter(f => !isPathSyncExcluded(f.path, excluded)).map(f => ({
     path: f.path,
     size: f.size,
     mtime: f.mtime,
