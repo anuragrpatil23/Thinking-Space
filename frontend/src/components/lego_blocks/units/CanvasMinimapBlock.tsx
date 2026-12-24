@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
+import { ZOOM_CORNER_MAP_PX } from '@/services/lego_blocks/units/zoomCornerFitBlock'
 import { POST_IT_PALETTE } from './postItPaletteBlock'
 
 interface ScreenRect {
@@ -17,12 +18,9 @@ interface Props {
   scale: number
   viewport: ScreenRect
   onJump: (worldX: number, worldY: number) => void
-  /** mini-map width in screen pixels; height derived from world aspect ratio */
-  width?: number
-  /** Inset from the visible canvas edge in screen pixels. */
-  edgeInset?: number
 }
 
+/** The map of Home's canvas, in its zoom corner. */
 export default function CanvasMinimapBlock({
   tiles,
   worldWidth,
@@ -32,12 +30,12 @@ export default function CanvasMinimapBlock({
   scale,
   viewport,
   onJump,
-  width = 150,
-  edgeInset = 24,
 }: Props) {
   const theme = useCanvasThemeBlock()
   const ref = useRef<HTMLDivElement | null>(null)
-  const height = Math.round((width * worldHeight) / worldWidth)
+  const fit = ZOOM_CORNER_MAP_PX / Math.max(worldWidth, worldHeight)
+  const width = Math.round(worldWidth * fit)
+  const height = Math.round(worldHeight * fit)
   const sx = width / worldWidth // world→minimap scale x
   const sy = height / worldHeight
 
@@ -77,23 +75,14 @@ export default function CanvasMinimapBlock({
     <div
       ref={ref}
       onPointerDown={handlePointerDown}
-      onMouseDown={e => e.stopPropagation()}
-      onDoubleClick={e => e.stopPropagation()}
       onContextMenu={e => e.preventDefault()}
       aria-label="Canvas minimap"
       style={{
-        position: 'absolute',
-        bottom: edgeInset,
-        right: edgeInset,
+        position: 'relative',
         width,
         height,
-        background: theme.minimapBg,
-        border: `1px solid ${theme.minimapBorder}`,
-        borderRadius: 6,
-        boxShadow: theme.isDark ? '0 10px 30px rgba(0,0,0,0.55)' : '0 10px 30px rgba(20,20,24,0.12)',
         overflow: 'hidden',
         cursor: 'crosshair',
-        zIndex: 90,
       }}
     >
       {tiles.map(tile => {
