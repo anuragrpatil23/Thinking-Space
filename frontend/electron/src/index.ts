@@ -68,16 +68,8 @@ import {
   type ClaudeCliChatRequestBlock,
 } from './lego_blocks/claudeCliBlock';
 import { stopAllVaultWatcherBlocks } from './lego_blocks/vaultWatcherBlock';
-import {
-  checkSourceConfigBlock,
-  readSourceConfigBlock,
-  writeSourceConfigBlock,
-} from './lego_blocks/sourceConfigBlock';
-import {
-  isViteServerRunningBlock,
-  startViteServerBlock,
-  stopViteServerBlock,
-} from './lego_blocks/viteServerBlock';
+import { readSourceConfigBlock } from './lego_blocks/sourceConfigBlock';
+import { startViteServerBlock, stopViteServerBlock } from './lego_blocks/viteServerBlock';
 import { installAtStartBlock } from './lego_blocks/startInstallsBlock';
 import { registerSystemIpcBlock } from './lego_blocks/systemIpcBlock';
 import { registerVaultFilesIpcBlock } from './lego_blocks/vaultFilesIpcBlock';
@@ -86,6 +78,7 @@ import { registerExternalFilesIpcBlock } from './lego_blocks/externalFilesIpcBlo
 import { linkedCodeReposBlock, registerLinkedFoldersIpcBlock } from './lego_blocks/linkedFoldersIpcBlock';
 import { registerGithubSourceIpcBlock } from './lego_blocks/githubSourceIpcBlock';
 import { registerSchedulesIpcBlock } from './lego_blocks/schedulesIpcBlock';
+import { registerSourceIpcBlock } from './lego_blocks/sourceIpcBlock';
 import {
   forgetNativeAiRootsBlock,
   listNativeAiSessionsBlock,
@@ -102,16 +95,6 @@ import {
 import { startHeartbeatBlock, stopHeartbeatBlock } from './lego_blocks/heartbeatBlock';
 import { startProblemsBlock } from './lego_blocks/problemsBlock';
 import { notifyIfOfficialReleaseAheadBlock } from './lego_blocks/localBuildUpdateNoticeBlock';
-import {
-  applyRebuildBlock,
-  runRebuildPipelineBlock,
-} from './lego_blocks/viteRebuildBlock';
-import {
-  checkNodeEnvBlock,
-  installDepsBlock,
-  MIN_APP_BUILD_NODE_MAJOR_BLOCK,
-  nodeMeetsAppBuildMinimumBlock,
-} from './lego_blocks/nodeEnvCheckBlock';
 import { readDebugPerformanceSnapshotBlock } from './lego_blocks/debugMetricsBlock';
 
 // Graceful handling of unhandled errors.
@@ -616,123 +599,7 @@ ipcMain.handle('app:clear-gpu-cache', async () => {
 });
 
 registerSchedulesIpcBlock();
-// =====================================================================
-// IPC Handlers — Live Source Config
-// =====================================================================
-
-ipcMain.handle('source:config:get', () => {
-  return { ...readSourceConfigBlock(), viteRunning: isViteServerRunningBlock() };
-});
-
-// =====================================================================
-// IPC Handlers — App Rebuild
-// =====================================================================
-
-/** The app bundle the last rebuild produced. `source:rebuild:apply` installs this and nothing else. */
-let lastBuiltAppPath: string | null = null;
-
-ipcMain.handle('source:rebuild:start', async (event) => {
-  const config = readSourceConfigBlock();
-  if (!config.sourcePath) {
-    return { ok: false, error: 'No source path configured. Set one in Settings → Advanced.' };
-  }
-
-  const envStatus = checkNodeEnvBlock(config.sourcePath);
-  if (!nodeMeetsAppBuildMinimumBlock(envStatus.nodeVersion)) {
-    return {
-      ok: false,
-      error: envStatus.nodeVersion
-        ? `Build App needs Node.js ${MIN_APP_BUILD_NODE_MAJOR_BLOCK} or newer. You have ${envStatus.nodeVersion}. Update Node.js, then try again.`
-        : `Build App needs Node.js ${MIN_APP_BUILD_NODE_MAJOR_BLOCK} or newer. Node.js was not found on this Mac.`,
-    };
-  }
-
-  // Fire-and-forget: stream progress events back to the renderer window
-  void runRebuildPipelineBlock(config.sourcePath, (progress) => {
-    if (!event.sender.isDestroyed()) {
-      event.sender.send('source:rebuild:progress', progress);
-    }
-  }).then(({ newAppPath }) => {
-    lastBuiltAppPath = newAppPath;
-    if (!event.sender.isDestroyed()) {
-      event.sender.send('source:rebuild:done', { ok: true, newAppPath });
-    }
-  }).catch((err: unknown) => {
-    const message = err instanceof Error ? err.message : String(err);
-    if (!event.sender.isDestroyed()) {
-      event.sender.send('source:rebuild:done', { ok: false, error: message });
-    }
-  });
-
-  return { ok: true, started: true };
-});
-
-ipcMain.handle('source:rebuild:apply', async (_event, newAppPath: string) => {
-  try {
-    // Applying replaces the running app. Only the app main just built itself may
-    // go in: the renderer's argument is checked against it, never trusted.
-    if (!lastBuiltAppPath || typeof newAppPath !== 'string' || path.resolve(newAppPath) !== path.resolve(lastBuiltAppPath)) {
-      return { ok: false, error: 'Build the app first, then apply that build.' };
-    }
-    applyRebuildBlock(lastBuiltAppPath);
-    setTimeout(() => app.quit(), 500);
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) };
-  }
-});
-
-// `npm install`, the build and the live server run in this folder, so it is code that will run. It is
-// picked here and nowhere else: a folder picked as a vault is one a page can write in.
-let pickedSourceFolder: string | null = null;
-ipcMain.handle('source:selectFolder', async () => {
-  const result = await dialog.showOpenDialog(myCapacitorApp.getMainWindow(), {
-    properties: ['openDirectory'],
-    title: 'Choose the folder with the app’s code',
-    message: 'The app runs the code in this folder when you build from it.',
-  });
-  if (result.canceled || result.filePaths.length === 0) return null;
-  pickedSourceFolder = result.filePaths[0];
-  return pickedSourceFolder;
-});
-ipcMain.handle('source:config:set', async (_event, config: unknown) => ({
-  ...writeSourceConfigBlock(checkSourceConfigBlock(config, [readSourceConfigBlock().sourcePath, pickedSourceFolder])),
-  requiresRestart: true,
-}));
-
-// =====================================================================
-// IPC Handlers — Node / Dependency Environment Check
-// =====================================================================
-
-ipcMain.handle('source:env:check', () => {
-  const config = readSourceConfigBlock();
-  return checkNodeEnvBlock(config.sourcePath);
-});
-
-ipcMain.handle('source:install:deps', async (event) => {
-  const config = readSourceConfigBlock();
-  if (!config.sourcePath) {
-    return { ok: false, error: 'No source path configured. Set one in Settings → Advanced.' };
-  }
-  try {
-    await installDepsBlock(config.sourcePath, (progress) => {
-      if (!event.sender.isDestroyed()) {
-        event.sender.send('source:install:progress', progress);
-      }
-    });
-    if (!event.sender.isDestroyed()) {
-      event.sender.send('source:install:done', { ok: true });
-    }
-    return { ok: true };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    if (!event.sender.isDestroyed()) {
-      event.sender.send('source:install:done', { ok: false, error: message });
-    }
-    return { ok: false, error: message };
-  }
-});
-
+registerSourceIpcBlock(myCapacitorApp);
 // =====================================================================
 // IPC Handlers — Filesystem, Dialog, Git
 // =====================================================================

@@ -11,6 +11,7 @@
 /frontend/electron/src/lego_blocks/linkedFoldersIpcBlock.ts          @anuragrpatil23
 /frontend/electron/src/lego_blocks/githubSourceIpcBlock.ts           @anuragrpatil23
 /frontend/electron/src/lego_blocks/schedulesIpcBlock.ts              @anuragrpatil23
+/frontend/electron/src/lego_blocks/sourceIpcBlock.ts                 @anuragrpatil23
 /frontend/electron/src/lego_blocks/vaultPathGuardBlock.ts            @anuragrpatil23
 /frontend/electron/src/lego_blocks/cspWhitelistBlock.ts              @anuragrpatil23
 /frontend/electron/src/lego_blocks/aiCredentialBlock.ts              @anuragrpatil23
