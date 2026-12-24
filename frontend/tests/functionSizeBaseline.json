@@ -80,7 +80,6 @@
  "src/components/lego_blocks/units/MoonSceneBlock.tsx › MoonSceneBlock": 370,
  "src/components/lego_blocks/units/MoonSceneKeyframesBlock.tsx › MoonSceneKeyframesBlock": 255,
  "src/components/lego_blocks/units/PdfMarkSettingsBlock.tsx › PdfMarkSettingsBlock": 151,
- "src/components/lego_blocks/units/PdfPageCanvasBlock.tsx › PdfPageCanvasBlock": 376,
  "src/components/lego_blocks/units/ReadingMarkActionBarBlock.tsx › ReadingMarkActionBarBlock": 158,
  "src/components/lego_blocks/units/StarfieldBlock.tsx › Starfield": 180,
  "src/components/lego_blocks/units/TranscriptViewBlock.tsx › TranscriptViewBlock": 235,

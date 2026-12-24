@@ -17,8 +17,8 @@ Part of the [key blocks reference](README.md). **Open when:** touching highlight
     (vault files) → `readingMarksOrch.ts` (one session per open source:
     memory → `readingMarkJournalBlock` in the same tick → vault write).
   - `pdfMarkImportOrch.ts` hides the annotations embedded in a PDF (`noView` +
-    `AnnotationMode.ENABLE_STORAGE` in `PdfPageCanvasBlock`) and imports the
-    ones the store has not seen. `PdfPageCanvasBlock` awaits it before every
+    `AnnotationMode.ENABLE_STORAGE` in `usePdfPageRasterBlock`) and imports the
+    ones the store has not seen. `usePdfPageRasterBlock` awaits it before every
     raster; remove that await and embedded marks are drawn twice.
   - `usePdfReadingMarksBlock` is the viewer's hook; `ReadingMarkSelectionBarBlock`
     and `ReadingMarkActionBarBlock` are format-neutral and meant for every reader.
