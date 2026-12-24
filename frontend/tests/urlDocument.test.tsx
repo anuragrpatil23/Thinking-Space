@@ -176,3 +176,26 @@ describe('elsewhere', () => {
     expect(document.querySelector('iframe')).not.toBe(frame)
   })
 })
+
+describe('a page that does not come', () => {
+  it('is said in plain words on the desktop, with two ways out', () => {
+    render(<UrlDocumentBlock url={A} />)
+    act(() => { guest()!.dispatchEvent(Object.assign(new Event('did-fail-load'), { errorCode: -105, errorDescription: 'ERR_NAME_NOT_RESOLVED', isMainFrame: true })) })
+    expect(screen.getByText('This page could not be loaded')).toBeTruthy()
+    expect(screen.queryByText(/ERR_/)).toBeNull()
+    expect(button('Try again')).toBeTruthy()
+    fireEvent.click(button('Open in browser'))
+    expect(env.log).toContain(`outside ${A}`)
+  })
+
+  it('and in the browser, when there is no connection', () => {
+    delete (window as { electronAPI?: unknown }).electronAPI
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(<UrlDocumentBlock url={A} />)
+    expect(screen.getByText('There is no internet connection.')).toBeTruthy()
+    online.mockReturnValue(true)
+    fireEvent.click(button('Try again'))
+    expect(screen.queryByText('This page could not be loaded')).toBeNull()
+    online.mockRestore()
+  })
+})

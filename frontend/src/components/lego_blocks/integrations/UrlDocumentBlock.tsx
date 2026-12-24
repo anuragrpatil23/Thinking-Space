@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState, type MutableRefObject } from 'react'
 import { Globe } from 'lucide-react'
 import { useElectronPageBlock, useElectronPageEventsBlock, type ElectronWebviewElementBlock } from '@/components/lego_blocks/hooks/shared/useElectronPageBlock'
-import { useElectronWebviewLoadErrorBlock } from '@/components/lego_blocks/hooks/shared/useElectronWebviewLoadErrorBlock'
+import { NO_CONNECTION_WORDS_BLOCK, useElectronWebviewLoadErrorBlock } from '@/components/lego_blocks/hooks/shared/useElectronWebviewLoadErrorBlock'
 import { useInlinePageBlock } from '@/components/lego_blocks/hooks/shared/useInlinePageBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useUrlToOpenBlock } from '@/components/lego_blocks/hooks/shared/useUrlToOpenBlock'
@@ -101,6 +101,13 @@ const ElectronPersistentWebviewBlock = memo(function ElectronPersistentWebviewBl
   )
 })
 
+/** A browser never tells why a page in a frame did not come; that there is no connection it does say.
+ *  Asked again for each address and each try. */
+function useFrameLoadError(inFrame: boolean, url: string | null, attempt: number): string | null {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => (inFrame && !navigator.onLine ? NO_CONNECTION_WORDS_BLOCK : null), [inFrame, url, attempt])
+}
+
 function UrlDocumentBlock({
   path,
   url: directUrl,
@@ -170,7 +177,8 @@ function UrlDocumentBlock({
   }, [displayUrl])
   useElectronPageEventsBlock(page, { url: resolvedUrl, isTrusted, scrollerRef })
   const { areaRef: contentAreaRef, loadError: inlineLoadError } = useInlinePageBlock({ enabled: isCapacitorRuntime && isTrusted, url: resolvedUrl, suspended: Boolean(suspended), theme: inlineWebViewTheme, reloadKey })
-  const pageLoadError = electronLoadError ?? inlineLoadError
+  const frameLoadError = useFrameLoadError(!isElectronRuntime && !isCapacitorRuntime, resolvedUrl, reloadKey)
+  const pageLoadError = electronLoadError ?? inlineLoadError ?? frameLoadError
 
   const reloadElectronPage = page.reload
   const handleReload = useCallback(() => {
@@ -204,7 +212,6 @@ function UrlDocumentBlock({
     )
   }
 
-
   return (
     <div className={cn('flex h-full min-h-0 flex-col', className)}>
       {/* URL bar */}
@@ -227,7 +234,7 @@ function UrlDocumentBlock({
           <div className="absolute inset-0 z-10 flex bg-background">
             <ErrorStateBlock
               fill
-              title="This page did not load"
+              title="This page could not be loaded"
               description={pageLoadError}
               onRetry={handleReload}
               action={{ label: isCapacitorRuntime ? 'Open in Safari' : 'Open in browser', onClick: openExternal }}
