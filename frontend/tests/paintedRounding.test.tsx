@@ -84,3 +84,9 @@ it('the canvas grid is not cut round: inside the window\'s own corners that is o
   expect(clip.style.overflow).toBe('hidden')
   expect(clip.style.borderRadius).toBe('')
 })
+
+it('Home\'s board is a layer of its own only while it moves: a 3D transform would keep it one at rest', () => {
+  const board = read('components/orchestrators/CanvasSurfaceOrch.tsx')
+  expect(board).toContain('transform: `translate(${transform.x}px')
+  expect(board).toContain("willChange: settling ? 'transform' : 'auto'")
+})
