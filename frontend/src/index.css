@@ -1056,12 +1056,6 @@
       var(--panel-sunken-fill);
   }
 
-  /* It lies over the page itself, not the window's frame: nothing may show through its words. */
-  .ltm-mobile-drawer {
-    --panel-fill: hsl(var(--panel));
-    --panel-sunken-fill: hsl(var(--panel-sunken));
-  }
-
   .ltm-shell-mobile-drawer {
     width: var(--ltm-theme-drawer-width-phone, 84vw);
     max-width: var(--ltm-theme-drawer-max-width-phone, 420px);
