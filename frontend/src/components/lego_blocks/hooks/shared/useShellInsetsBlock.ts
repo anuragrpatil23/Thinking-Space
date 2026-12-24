@@ -24,10 +24,10 @@ export function useShellInsetsBlock(layout: UILayoutState, useNativeTopChrome: b
   const keyboardOverlayInset = keyboardVisible ? Math.max(0, Math.round(layout.keyboardInset)) : 0
   useEffect(() => {
     document.documentElement.style.setProperty('--ltm-keyboard-inset', `${keyboardOverlayInset}px`)
-    // iOS had pushed the whole window up to show the field. The dialog, the sheet or the open note it is in now
+    // iOS had pushed the whole window up to show the field. The dialog, the sheet, the open note or New note it is in now
     // stands clear of the keyboard by itself, and pushed as well, its title and Done stood under the clock.
     const field = document.activeElement
-    if (!onIos || !keyboardOverlayInset || !field?.closest('[role="dialog"], .ts-md-viewer-root')) return
+    if (!onIos || !keyboardOverlayInset || !field?.closest('[role="dialog"], .ts-md-viewer-root, .ltm-newthought-shell')) return
     window.scrollTo(0, 0)
     // A note's text is taller than the room: the line that is written on, not the text.
     const caretAt = field instanceof HTMLElement && field.isContentEditable ? document.getSelection()?.focusNode : null
