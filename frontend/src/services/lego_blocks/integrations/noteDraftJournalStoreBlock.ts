@@ -16,6 +16,7 @@
 // journal controls durability.
 
 import { getVaultFS } from './fsBlock'
+import { getStoredVaultRoot } from '../units/storageKeyBlock'
 import {
   DRAFT_JOURNAL_DIR_BLOCK,
   DRAFT_JOURNAL_HOT_KEY_BLOCK,
@@ -27,13 +28,17 @@ import {
 
 // ── Hot tier ──
 
+/** On the phone the folder it was typed in too: this tier is on the device and goes along to any other folder. */
+type HotDraftBlock = NoteDraftEntryBlock & { root?: string }
+const phoneFolder = () => { const root = getStoredVaultRoot(); return root?.startsWith('cap-picker:') ? root : undefined }
+
 /** Synchronous by contract. Every caller on the teardown path depends on this
  *  returning after the bytes are in localStorage, not after a microtask. */
 export function writeHotDraftBlock(entry: NoteDraftEntryBlock): boolean {
   try {
-    const all = readHotDraftsBlock()
-    const next = all.filter(candidate => candidate.id !== entry.id)
-    next.push(entry)
+    const next: HotDraftBlock[] = everyHotDraft().filter(candidate => candidate.id !== entry.id)
+    const root = phoneFolder()
+    next.push(root ? { ...entry, root } : entry)
     localStorage.setItem(DRAFT_JOURNAL_HOT_KEY_BLOCK, JSON.stringify(next))
     return true
   } catch {
@@ -45,7 +50,17 @@ export function writeHotDraftBlock(entry: NoteDraftEntryBlock): boolean {
   }
 }
 
+/** Words typed in another folder are for no note of this one, whatever its name: they are offered as a new note.
+ *  Tasks and strokes, which are nothing without their file, wait for their folder. */
 export function readHotDraftsBlock(): NoteDraftEntryBlock[] {
+  const here = phoneFolder()
+  return everyHotDraft().flatMap(({ root, ...entry }) => {
+    if (!root || !here || root === here) return [entry]
+    return (entry.kind ?? 'note') === 'note' ? [{ ...entry, targetPath: null, createdTarget: false }] : []
+  })
+}
+
+function everyHotDraft(): HotDraftBlock[] {
   try {
     const raw = localStorage.getItem(DRAFT_JOURNAL_HOT_KEY_BLOCK)
     if (!raw) return []
@@ -59,7 +74,7 @@ export function readHotDraftsBlock(): NoteDraftEntryBlock[] {
 
 export function clearHotDraftBlock(id: string): void {
   try {
-    const next = readHotDraftsBlock().filter(entry => entry.id !== id)
+    const next = everyHotDraft().filter(entry => entry.id !== id)
     if (next.length === 0) localStorage.removeItem(DRAFT_JOURNAL_HOT_KEY_BLOCK)
     else localStorage.setItem(DRAFT_JOURNAL_HOT_KEY_BLOCK, JSON.stringify(next))
   } catch {
@@ -67,7 +82,7 @@ export function clearHotDraftBlock(id: string): void {
   }
 }
 
-function isDraftEntryBlock(value: unknown): value is NoteDraftEntryBlock {
+function isDraftEntryBlock(value: unknown): value is HotDraftBlock {
   if (!value || typeof value !== 'object') return false
   const candidate = value as Partial<NoteDraftEntryBlock>
   return typeof candidate.id === 'string'

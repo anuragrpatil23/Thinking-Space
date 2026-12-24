@@ -22,6 +22,7 @@ import {
 import { useAccountFirstNameBlock } from '@/components/lego_blocks/hooks/shared/useShownUserProfileBlock'
 import { ensureUserProfileOrch } from '@/services/orchestrators/userProfileOrch'
 import { folderPickerPluginBlock } from '@/services/lego_blocks/units/folderPickerPluginBlock'
+import { vaultChosenBlock } from '@/services/lego_blocks/units/vaultPlaceBlock'
 
 interface Props {
   onComplete: (vaultRoot: string) => void
@@ -99,10 +100,7 @@ export default function VaultSetup({ onComplete: finish }: Props) {
     setSelecting(true)
     setError(null)
     try {
-      const result = await folderPickerPluginBlock.pickFolder()
-      // Store the absolute path — CapacitorVaultFS will use it directly
-      // Prefix with cap-picker: so we know it's a picker-selected absolute path
-      const vaultMarker = `cap-picker:${result.url}`
+      const vaultMarker = vaultChosenBlock(await folderPickerPluginBlock.pickFolder())
       setVaultRoot(vaultMarker)
       await seedVaultProfile()
       onComplete(vaultMarker)

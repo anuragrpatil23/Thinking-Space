@@ -12,10 +12,11 @@ vi.mock('@/services/lego_blocks/units/tabNoticeBlock', async original => ({ ...a
 
 import { Capacitor } from '@capacitor/core'
 import { useVaultSetupGateBlock } from '@/components/lego_blocks/hooks/shared/useVaultSetupGateBlock'
+import { clearHotDraftBlock, readHotDraftsBlock, writeHotDraftBlock } from '@/services/lego_blocks/integrations/noteDraftJournalStoreBlock'
 import { folderIsInBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 import { getStoredVaultRoot, setStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
-import { vaultPlaceBlock } from '@/services/lego_blocks/units/vaultPlaceBlock'
+import { vaultChosenBlock, vaultPlaceBlock } from '@/services/lego_blocks/units/vaultPlaceBlock'
 
 const DRIVE = '/private/var/mobile/Library/Mobile Documents/com~apple~CloudDocs'
 const ROOT = `cap-picker:${DRIVE}/Notes`
@@ -54,6 +55,36 @@ it('another folder that is chosen has its own place', async () => {
   await waitFor(() => expect(vaultPlaceBlock()).toContain('My notes'))
   setStoredVaultRoot(`cap-picker:${DRIVE}/Work`)
   expect(configuredVaultNameBlock()).toBe('Work')
+})
+
+it('a folder chosen anew: its place is where it was picked, whatever name it is kept under', async () => {
+  phone.place = `${DRIVE}/My notes`
+  renderHook(() => useVaultSetupGateBlock())
+  await waitFor(() => expect(vaultPlaceBlock()).toContain('My notes'))
+  notice.mockReset()
+  // Another one, made where the first was when it was chosen
+  setStoredVaultRoot(vaultChosenBlock({ url: `${DRIVE}/Notes`, name: `${DRIVE}/Notes (2)` }))
+  expect(configuredVaultNameBlock()).toBe('Notes')
+  // The first one again, where it is by now
+  phone.place = `${DRIVE}/My notes`
+  setStoredVaultRoot(vaultChosenBlock({ url: phone.place, name: `${DRIVE}/Notes` }))
+  comeBack()
+  await settled()
+  expect([getStoredVaultRoot(), configuredVaultNameBlock()]).toEqual([ROOT, 'My notes'])
+  expect(notice).not.toHaveBeenCalled()
+})
+
+it('words not saved yet: for their own note in their own folder, and in another a new note, never one of its notes', () => {
+  const draft = { id: 'a', kind: 'note' as const, targetPath: 'Inbox/a.md', content: 'typed', updatedAt: '2026-12-25T00:00:00.000Z', createdTarget: true }
+  writeHotDraftBlock(draft)
+  writeHotDraftBlock({ ...draft, id: 'b', kind: 'tasks' })
+  setStoredVaultRoot(`cap-picker:${DRIVE}/Work`)
+  expect(readHotDraftsBlock()).toEqual([{ ...draft, targetPath: null, createdTarget: false }])
+  // Typing there loses nothing of the first folder's
+  writeHotDraftBlock({ ...draft, id: 'c' })
+  clearHotDraftBlock('c')
+  setStoredVaultRoot(ROOT)
+  expect(readHotDraftsBlock()).toEqual([draft, { ...draft, id: 'b', kind: 'tasks' }])
 })
 
 it('where it is, in the words of the Files app', () => {
