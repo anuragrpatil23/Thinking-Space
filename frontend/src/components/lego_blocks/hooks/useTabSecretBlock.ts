@@ -32,7 +32,7 @@ export function useTabSecretBlock(tab: string, name: string, host: string): UseT
     let live = true
     void readTabSecretStatusOrch(tab, name).then((next) => {
       if (live) setStatus(next)
-    }).catch(() => undefined)
+    }).catch((error: unknown) => { if (live) showTabErrorNoticeBlock('Could not look up the saved key', error) })
     return () => { live = false }
   }, [tab, name])
 

@@ -14,9 +14,6 @@
   border-radius: 0.3em;
   background: transparent;
   opacity: 1;
-  /* The Cupertino theme masks every checkbox to its own tick glyph; that is what drew the faint mark. */
-  -webkit-mask: none;
-  mask: none;
 }
 .prose li.task-list-item > input[type="checkbox"]:checked {
   border-color: transparent;

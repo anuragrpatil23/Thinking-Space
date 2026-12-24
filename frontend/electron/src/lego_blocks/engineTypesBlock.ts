@@ -7,8 +7,9 @@
 export interface EngineSecureStoreBlock<T> {
   /** False where the device has no secure storage: nothing can be saved. */
   available(): boolean;
-  /** What was saved; null when nothing was, or it cannot be read any more. */
+  /** What was saved; null when nothing was. Throws, in words for the person, when it is there and cannot be read or unlocked. */
   read(): Promise<T | null>;
+  /** Never over a file that cannot be unlocked: that one is kept beside the new one. */
   write(value: T): Promise<void>;
   clear(): Promise<void>;
 }

@@ -9,8 +9,8 @@ type Listed = CapabilityOutputMap['ai_activity.undertakings.list']
 
 const isWords = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
 
-/** The groups of commands that all answer in words: those the tabs bring. */
-export const groupsInWords = (): string[] => tabCommandsBlock().map(({ group }) => group)
+/** The groups of commands that all answer in words: `sessions`, and those the tabs bring. */
+export const groupsInWords = (): string[] => ['sessions', ...tabCommandsBlock().map(({ group }) => group)]
 
 /** Whether a command, as it was typed, answers in words unless JSON is asked for. */
 export const answersInWords = (typed: readonly string[]): boolean =>

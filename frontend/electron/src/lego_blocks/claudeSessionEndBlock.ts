@@ -49,7 +49,7 @@ async function until(isDone: () => Promise<boolean> | boolean, within: number): 
 }
 
 /** The process that wrote the record: after a restart its number can be any program's. */
-async function isStill(it: { pid: number; began: string | null }, { run }: EndClaudeSessionDepsBlock): Promise<boolean> {
+export async function isStillClaudeSessionBlock(it: { pid: number; began: string | null }, { run }: Pick<EndClaudeSessionDepsBlock, 'run'>): Promise<boolean> {
   if (it.pid <= 1 || !it.began) return false;
   const said = await run('/usr/bin/env', ['TZ=UTC', 'LC_ALL=C', '/bin/ps', '-o', 'lstart=', '-p', String(it.pid)]).catch(() => '');
   return words(said) === words(it.began);
@@ -79,7 +79,7 @@ export async function closeEmptyTabBlock(tty: string, deps: Pick<EndClaudeSessio
 }
 
 export async function endClaudeSessionBlock({ record, host, tty }: EndedClaudeSessionBlock, deps: EndClaudeSessionDepsBlock): Promise<'stored' | 'tab-stays' | 'still-open' | 'not-it'> {
-  if (!(await isStill(record, deps))) return 'not-it';
+  if (!(await isStillClaudeSessionBlock(record, deps))) return 'not-it';
   if (record.isBackground) {
     if (!record.jobId) return 'not-it';
     await deps.stopInBackground(record.jobId);
@@ -88,7 +88,7 @@ export async function endClaudeSessionBlock({ record, host, tty }: EndedClaudeSe
   if (!tty) return 'stored';
   // From here it has ended, whatever becomes of its tab.
   try {
-    if (host && await isStill(host, deps)) {
+    if (host && await isStillClaudeSessionBlock(host, deps)) {
       deps.askToEnd(host.pid, 'SIGTERM');
       if (!(await until(() => !deps.isAlive(host.pid), END_WITHIN_MS))) return 'tab-stays';
     }

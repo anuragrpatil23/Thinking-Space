@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -53,5 +53,17 @@ describe('one check at a time', () => {
     expect(existsSync(join(place, 'running'))).toBe(true)
     leave()
     expect(existsSync(join(place, 'running'))).toBe(false)
+  })
+
+  it('goes to the one that has waited longest', async () => {
+    const earlier = spawn('sleep', ['30'])
+    writeFileSync(join(place, `waits-${String(Date.now() - 1000).padStart(15, '0')}-${earlier.pid}`), '')
+    let hasTurn = false
+    const turn = waitForTurn('/here', { place, every: 20, say: () => undefined }).then((leave: () => void) => { hasTurn = true; return leave })
+    await new Promise((done) => setTimeout(done, 150))
+    expect(hasTurn).toBe(false)
+    earlier.kill('SIGKILL')
+    ;(await turn)()
+    expect(readdirSync(place)).toEqual([])
   })
 })

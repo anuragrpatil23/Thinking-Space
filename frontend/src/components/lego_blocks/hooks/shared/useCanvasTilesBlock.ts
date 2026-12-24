@@ -4,8 +4,6 @@ import {
   type PostItColor,
 } from '@/components/lego_blocks/units/postItPaletteBlock'
 
-export type CanvasTileType = 'post-it' | 'note' | 'web-widget'
-
 export interface CanvasTileBase {
   id: string
   x: number

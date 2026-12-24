@@ -1,4 +1,4 @@
-import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { isCertainlyMissingBlock, readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { getRssRetentionDaysBlock } from '@/services/lego_blocks/units/rssRetentionBlock'
 import { markPurgedBlock, purgeDueBlock } from '@/services/lego_blocks/units/rssPurgeDueBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
@@ -438,11 +438,6 @@ export async function setRssItemFullTextOrch(itemId: string, text: string): Prom
   return true
 }
 
-/** The vault path of a cached article's file. */
-export function rssItemPathOrch(itemId: string): string {
-  return `${RSS_ARTICLES_DIR}/${itemId.split('::')[0]}/${itemFilenameBlock(itemId)}`
-}
-
 /** Record the AI's summary of a cached article in its frontmatter. */
 export async function setRssItemAiSummaryOrch(itemId: string, summary: RssAiSummaryBlock): Promise<void> {
   await patchRssItemFrontmatterOrch(itemId, {
@@ -566,7 +561,7 @@ export async function writeExternalRssItemsOrch(feedId: string, feedTitle: strin
   let added = 0
   for (const item of items) {
     const path = `${RSS_ARTICLES_DIR}/${feedId}/${itemFilenameBlock(item.id)}`
-    if (await fs.exists(path).catch(() => false)) continue
+    if (!(await isCertainlyMissingBlock(fs, path))) continue // its read marks are in it
     await writeRssItemFileOrch(feedId, feedTitle, { ...item, textInCache: true })
     added++
   }
@@ -639,13 +634,6 @@ export async function updateRssFeedGroupOrch(
   await writeRssFeedPreferencesOrch(prefs)
 }
 
-export async function moveFeedToGroupOrch(
-  feedId: string,
-  groupId: string | null,
-): Promise<void> {
-  await updateRssFeedOrch(feedId, { groupId })
-}
-
 // ---------------------------------------------------------------------------
 // Preset tags CRUD
 // ---------------------------------------------------------------------------
@@ -710,11 +698,6 @@ export async function removeRssItemsOrch(itemIds: string[]): Promise<void> {
     const path = `${RSS_ARTICLES_DIR}/${feedId}/${itemFilenameBlock(itemId)}`
     try { await fs.delete(path) } catch { /* already gone */ }
   }))
-}
-
-/** Explicit, intentional dismissal. This is the state bulk "Mark read" uses. */
-export async function markRssItemReadOrch(itemId: string): Promise<void> {
-  await updateRssItemStateOrch(itemId, { dismissedAt: new Date().toISOString() })
 }
 
 /** Write an article's read state as ONE fact: all three fields, one timestamp,
@@ -958,17 +941,6 @@ function sortByPubDateDesc(items: RssFeedItemBlock[]): void {
     if (!b.pubDate) return -1
     return new Date(b.pubDate).getTime() - new Date(a.pubDate).getTime()
   })
-}
-
-export async function fetchAllRssFeedsOrch(): Promise<RssFeedResultBlock[]> {
-  const configs = await readRssFeedConfigsOrch()
-  if (configs.length === 0) return []
-  const results = await Promise.allSettled(configs.map(config => fetchAndParseRssFeedOrch(config)))
-  return results.map((r, i) =>
-    r.status === 'fulfilled'
-      ? r.value
-      : { feedId: configs[i].id, feedTitle: configs[i].title, items: [], error: 'Fetch failed' },
-  )
 }
 
 // ---------------------------------------------------------------------------

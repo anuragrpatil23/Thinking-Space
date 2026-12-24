@@ -16,6 +16,8 @@ import * as fsPromises from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 
+import { atomicWriteFileSyncBlock } from './atomicWriteBlock';
+import { readJsonToChangeSyncBlock } from './jsonFileBlock';
 import { readTranscriptPieceBlock } from './transcriptPieceBlock';
 
 export type NativeAiSource = 'claude' | 'codex';
@@ -108,10 +110,11 @@ export function newNativeAiRootsBlock(
 export function writeNativeAiRootsBlock(
   next: Partial<Record<NativeAiSource, string | null>>,
 ): NativeAiRootsBlock {
-  const current = readNativeAiRootsBlock();
+  // As the file is now, not as it was last read; throws when that cannot be told
+  const kept = (readJsonToChangeSyncBlock(getRootsConfigPathBlock()) ?? {}) as Record<string, unknown>;
   const stored: Partial<Record<NativeAiSource, string>> = {};
   for (const source of ['claude', 'codex'] as const) {
-    const raw = source in next ? next[source] : current[source];
+    const raw = source in next ? next[source] : normalizeRootOverride(kept[source]);
     if (raw == null || !String(raw).trim()) continue; // reset → omit from config
     const normalized = normalizeRootOverride(raw);
     if (!normalized) {
@@ -119,11 +122,7 @@ export function writeNativeAiRootsBlock(
     }
     if (normalized !== DEFAULT_ROOTS[source]) stored[source] = normalized;
   }
-  const filePath = getRootsConfigPathBlock();
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  const tempPath = `${filePath}.${process.pid}.tmp`;
-  fs.writeFileSync(tempPath, JSON.stringify(stored, null, 2), { encoding: 'utf-8', mode: 0o600 });
-  fs.renameSync(tempPath, filePath);
+  atomicWriteFileSyncBlock(getRootsConfigPathBlock(), JSON.stringify(stored, null, 2), 0o600);
   cachedRoots = null;
   return readNativeAiRootsBlock();
 }

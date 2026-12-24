@@ -72,12 +72,12 @@ piece that exists under a feature's own name should be made general, not written
   vault-setup gate, tab shell. Big file; new pages plug in here.
 - **`pages/`** — thin page components; each mounts an orchestrator. Don't put feature logic here.
 - **`components/orchestrators/`** — one per major surface: `ThinkingSpaceOrch` (markdown
-  workspace), `HomeCanvasOrch`,
+  workspace), `HomeCanvasOrch`, `NewNoteOrch`,
   `VaultGraphOrch`, `SettingsOrch`, `SchedulesOrch`, `MarkdownViewerOrch` (the ONE shared
   markdown view/edit provider — never add page-local editors), etc.
 - **`services/orchestrators/`** — workflow modules the UI calls: `vaultSyncOrch` (vault→Dexie),
   `fileSystemOrch`, `chatOrch`, `intelligenceOrch`, `capabilityRouterOrch`,
-  `extensionLoaderOrch`, `vaultGraphOrch`, `aiActivity*Orch`, ... Each one is a real
+  `vaultGraphOrch`, `aiActivity*Orch`, ... Each one is a real
   workflow (several blocks, state, ordered reads and writes, error handling). When one call to
   one service block is enough, UI imports the block directly; there are no pass-through `*Orch`s.
 - **`services/lego_blocks/integrations/`** — the workhorses:
@@ -88,7 +88,7 @@ piece that exists under a feature's own name should be made general, not written
   - `aiKeysClientBlock.ts` — the AI keys as the app uses them (held by main, or the Keychain on iOS; never read here).
   - `aiChatBlock.ts`, `aiProviderBlock.ts` — user chat; `intelligence/` — internal AI tasks.
   - `capabilityRegistryBlock.ts` — typed capability contracts.
-  - `extension*Block.ts`, `excalidraw*Block.ts`, `telegram*Block.ts`, `vaultGraphBlock.ts`, ...
+  - `excalidraw*Block.ts`, `telegram*Block.ts`, `vaultGraphBlock.ts`, ...
 - **`services/lego_blocks/units/`** — primitives: `yamlNoteBlock.ts` (frontmatter
   parse/stringify/validate), `storageKeyBlock.ts` (localStorage keys + electron write-through
   for the vault root), `vaultConstantsBlock.ts`, intelligence units
@@ -108,6 +108,8 @@ the file instead of writing another.
 | frontmatter in a note | `services/lego_blocks/units/yamlNoteBlock.ts` |
 | to read or write one line of CSV | `services/lego_blocks/units/csvLineBlock.ts` |
 | a set of things to fetch on a schedule, with a record of what was asked and came back | a tab: `defineTabSyncOrch` (`services/orchestrators/tabSyncOrch.ts`); the engine under it: `services/orchestrators/syncEngineOrch.ts` with `services/lego_blocks/units/syncPlanBlock.ts` ([feed-and-sync-engine.md](reference/blocks/feed-and-sync-engine.md)) |
+| to know that a vault file is not there, before writing one | `services/lego_blocks/integrations/readIfThereBlock.ts`. `exists` also says no when it could not tell |
+| to write a file from the main process or the command line | `electron/src/lego_blocks/atomicWriteBlock.ts`; a line on a log: `appendLinesBlock.ts`; to change a small JSON file: read it with `jsonFileBlock.ts` ([DURABILITY.md](contracts/DURABILITY.md)) |
 | a folder for a child process of the main process | `electron/src/lego_blocks/childProcessCwdBlock.ts`. Pass it to every spawn ([SECURITY.md](contracts/SECURITY.md)) |
 
 A personal tab takes its helpers from the kit, not from these paths.

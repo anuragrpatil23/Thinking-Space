@@ -67,20 +67,6 @@ export function resolveGoogleDocOpenUrlBlock(descriptor: GoogleDocDescriptorBloc
   return `https://docs.google.com/document/d/${encodeURIComponent(normalized.fileId)}/edit`
 }
 
-export function resolveGoogleDocEmbedUrlBlock(
-  descriptor: GoogleDocDescriptorBlock,
-  mode: 'view' | 'edit',
-): string | null {
-  const normalized = normalizeDescriptorBlock(descriptor)
-  if (mode === 'edit' && normalized.embedEditUrl?.trim()) return normalized.embedEditUrl.trim()
-  if (mode === 'view' && normalized.embedViewUrl?.trim()) return normalized.embedViewUrl.trim()
-  if (!normalized.fileId) return null
-  if (mode === 'edit') {
-    return `https://docs.google.com/document/d/${encodeURIComponent(normalized.fileId)}/edit?rm=minimal`
-  }
-  return `https://docs.google.com/document/d/${encodeURIComponent(normalized.fileId)}/preview`
-}
-
 export function normalizeDescriptorBlock(input: GoogleDocDescriptorBlock): GoogleDocDescriptorBlock {
   const openUrl = input.openUrl?.trim() || undefined
   const embedViewUrl = input.embedViewUrl?.trim() || undefined

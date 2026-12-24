@@ -16,6 +16,7 @@
 
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
+import { appendLinesSyncBlock } from './appendLinesBlock';
 
 import {
   appleScreenTimeAvailableBlock,
@@ -136,11 +137,7 @@ async function appendDayFile(
   day: string,
   events: AppleScreenTimeEvent[],
 ): Promise<void> {
-  if (events.length === 0) return;
-  await fsPromises.mkdir(dir, { recursive: true });
-  const file = path.join(dir, `${day}.jsonl`);
-  const payload = events.map(e => JSON.stringify(e)).join('\n') + '\n';
-  await fsPromises.appendFile(file, payload, 'utf-8');
+  appendLinesSyncBlock(path.join(dir, `${day}.jsonl`), events.map(e => JSON.stringify(e)));
 }
 
 async function dumpStream(

@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest'
 //   - every doc can be found from docs/README.md, and every workflow, blocks and history file
 //     from its own folder's index
 //   - no workflow or blocks file grows into a monolith an agent has to load whole
+//   - no contract grows past what can be read before a job, and one that puts its rules first keeps them short
 //   - the tabs-repository template's own links hold
 //   - every contract is in CLAUDE.md's contracts table
 //   - CLAUDE.md stays inside its size budget
@@ -110,6 +111,27 @@ describe('docs integrity', () => {
     const tooBig = DOCS
       .filter(path => path.startsWith('docs/workflows/') || path.startsWith('docs/reference/blocks/'))
       .filter(path => read(path).length > 16_000)
+    expect(tooBig).toEqual([])
+  })
+
+  // A contract is read before every job in its area. Its rules come first, one line each; the why goes under
+  // the heading below, or into docs/history/ or docs/reference/blocks/.
+  const WHY_HEADING = '\n## Why, and the details\n'
+  // No name is added here.
+  const CONTRACTS_STILL_TOO_LONG: Record<string, number> = {
+    // A security rule is never kept out for its length: no limit until its split is agreed.
+    'docs/contracts/SECURITY.md': Infinity,
+  }
+
+  it('keeps every contract short enough to read before a job, its rules first', () => {
+    const tooBig: string[] = []
+    for (const path of DOCS.filter(path => path.startsWith('docs/contracts/'))) {
+      const text = read(path)
+      const limit = CONTRACTS_STILL_TOO_LONG[path] ?? 16_000
+      if (text.length > limit) tooBig.push(`${path} has ${text.length} characters and may have ${limit}`)
+      const rules = text.split(WHY_HEADING)
+      if (rules.length > 1 && rules[0].length > 6_000) tooBig.push(`${path} has ${rules[0].length} characters of rules and may have 6000`)
+    }
     expect(tooBig).toEqual([])
   })
 

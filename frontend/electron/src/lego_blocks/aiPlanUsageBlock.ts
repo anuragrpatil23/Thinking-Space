@@ -16,6 +16,7 @@ import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { appendLinesSyncBlock } from './appendLinesBlock';
 import { resolveChildCwdBlock } from './childProcessCwdBlock';
 import { mergeClaudeLimitPayloadsBlock } from './claudeLimitsMergeBlock';
 import { readClaudeUsageCommandBlock, resolveClaudeCodeBinaryBlock } from './claudeUsageCommandBlock';
@@ -515,20 +516,6 @@ export function disconnectClaudeStatusLineForAppBlock(): ClaudeStatusLineDisconn
   return result;
 }
 
-/**
- * Per-session snapshots the status line writes, one file per Claude Code
- * session.
- *
- * The shared bridge file is last-writer-wins, which is fine for rate limits
- * (account-wide) and useless for everything else in the payload — cost, context
- * window, session name, lines changed are all session-scoped, so from a shared
- * file they belong to whichever session rendered most recently. Keyed by
- * session id they become readable per session.
- */
-// Addresses live in their own unit: the vault mirror copies out of these same
-// directories, and two definitions of one path drift silently.
-export { AI_SESSIONS_DIR_BLOCK, AI_USAGE_LOG_DIR_BLOCK } from './aiUsagePathsBlock';
-
 /** A snapshot older than this is from a session nobody is coming back to. */
 const SESSION_SNAPSHOT_RETENTION_MS_BLOCK = 30 * 24 * 60 * 60 * 1000;
 
@@ -577,8 +564,7 @@ function appendCodexUsageSampleBlock(rateLimits: Record<string, unknown>, nowMs:
 
     const month = new Date(nowMs).toISOString().slice(0, 7);
     const dir = path.join(AI_USAGE_LOG_DIR_BLOCK, 'codex');
-    fs.mkdirSync(dir, { recursive: true });
-    fs.appendFileSync(path.join(dir, `${month}.jsonl`), `${JSON.stringify(row)}\n`);
+    appendLinesSyncBlock(path.join(dir, `${month}.jsonl`), [JSON.stringify(row)]);
     lastCodexSampleMsBlock = nowMs;
   } catch (error) {
     logPlanUsageBlock(

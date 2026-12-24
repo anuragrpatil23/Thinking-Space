@@ -10,7 +10,7 @@ function makeMockVaultFs(initialFiles?: Record<string, string>): {
   const fs = {
     read: async (path: string) => {
       const value = files.get(path)
-      if (value == null) throw new Error(`Missing file: ${path}`)
+      if (value == null) throw new Error(`No such file: ${path}`)
       return value
     },
     write: async (path: string, data: string) => {

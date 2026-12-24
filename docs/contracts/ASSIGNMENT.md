@@ -1,8 +1,56 @@
-# Assignment Contract (Enforced, written 2026-08-02, the way of filing changed 2026-12-22)
+# Assignment Contract (Enforced)
 
 Sessions say *what happened*. Undertakings (lines in the index) say *what it was for*. The layer between them is assignment: sessions file their own work under a line, and the person fixes what is wrong.
 
-## The rule (agreed with the owner 2026-12-22)
+Each line is a rule. How each was learned, and what held before 2026-12-22: [ASSIGNMENT-WHY.md](../history/ASSIGNMENT-WHY.md).
+
+## Filing
+
+- Filing happens by itself; fixing is the person's. A session files work under a line, or adds one when none fits, after reading the project's lines and saying why.
+- Everything filed is logged and undone in one step. A new line is marked until the person has seen it. Auto-applied is never invisible.
+- Nothing automatic renames, merges or deletes a line, or changes words the person wrote. `head` is written only into an empty one.
+- Unfiled is allowed, and counted for each project. "Not an undertaking" is just another undertaking, never a flag on the record.
+- Only a session about itself, or a tab's own command about a topic's sessions, files by itself (`SELF_FILERS_BLOCK`). A sweep's guess stays a suggestion, over every undisposed session.
+- What the person decided about a sitting stands, a removal too: nothing files it again.
+- There is no queue: nothing waits for the person. Having to fix something is the exception, so refuse at the door what they would have to clean up.
+
+## Lines
+
+- A key is an address, so a line is added with care; a key that names nothing is refused.
+- A title close to one that is there needs `--why` naming that line; the same title twice is one line.
+- A new line is made when it is claimed, and the claim names its key.
+- A merged line leaves a pointer. A sitting may be under a merged line's key, so taking it out goes by every key that leads there (`findLine`).
+- A line is taken away only when no session leads to it, by any key, in any project.
+- The correction surface is two operations: rename, and add or remove sessions.
+- Granularity is calibrated against the head: about 2 to 4 lines an active week. Err granular; merging is lossless.
+
+## The log
+
+- The claim is written first, and filed whenever the record is there: worked out again on every look, writing nothing when nothing changed.
+- The log is where a person's choice is kept; the record only shows it.
+- One claim, one log, provenance in a field (`proposedBy`). No second format, directory or code path.
+- Never clear the ledger. Log every verdict from day one, append-only.
+- An answer is about the sitting it was given in. The unit is the session, not the chain.
+- A parser that cannot read a line says so (`skipped`), and the screen tells empty from broken.
+- A position is never migrated into an identity: park what cannot be resolved.
+
+## Writing
+
+- One change after the other (`inTurn`), and an undo takes back only itself.
+- A sitting can have more than one record: a person's change goes to all of them, or to none.
+- The file is what counts, not this device's copy; a write that fails is an error the person sees.
+- A file that is there and cannot be read is not an empty one: nothing in that project is filed until it can be read.
+- A dry run never writes. One list says which capabilities write, and one with no preview refuses.
+- The in-session ask reads before it writes, and refuses an unknown key without a `newTitle`.
+
+## Before adding to it
+
+- Measure before building what helps the AI guess better (`accuracyByAuthorBlock`).
+- The ritual anchors to shipping, not to a session's end.
+
+## Why, and the details
+
+### The rule (agreed with the owner 2026-12-22)
 
 - **Filing happens by itself; fixing is the person's.** A session or a coordinator may file work under a line, and may add a line when none fits, after reading the project's lines and saying why. A new line is marked until the person has seen it. Everything filed this way is logged and can be undone in one step. Nothing automatic renames, merges or deletes a line, or changes words the person wrote.
 - **Unfiled is allowed, and counted.** Work that fits no line stays unfiled. Each project shows how many.
@@ -25,57 +73,3 @@ How it holds together (`sessionFilingBlock.ts`, `sessionFilingOrch.ts`, `assignm
 - **A line is only taken away when no session leads to it**, by its own key or by the key of a line merged into it, in any project.
 - **Having to fix something is the exception** (the owner, 2026-12-23: "the need for fixes should be very minimal"). So what a person would have to clean up is refused at the door: a title close to a line that is there is not added unless `--why` names that line and says what sets the new one apart, and the same title given twice is one line.
 - **A new line is made when it is claimed, and the claim names its key.** A claim that named a title would add the line again after a rename.
-
-The points below are from before this rule, kept for the reasons in them; where one said that a person has to say yes first, the rule above holds.
-
-This file is written **before** the mechanism, which makes it the odd one out in `docs/contracts/`: the rest were learned from regressions. The reason to write it first is that the failure mode here is not a crash, it is a slow drift into uselessness — an assignment layer that quietly stops assigning is indistinguishable from the AI Activity panel, which already shows everything factual about a session. Every rule below is the answer to a way this feature could become that, and two of them were caught in design review after being coded wrong.
-
-State when written: `ai_activity.assignment.record` is wired and parks answers in `ai-activity/pending-assignments/<sessionId>.json`; `patchSessionUndertakingBlock` writes `undertaking`; `listPendingAssignmentsBlock` and `clearAssignmentBlock` have zero consumers; **0 of 551 chains carry an undertaking**.
-
-**Updated 2026-08-17 — one claim, one log.** The "zero consumers" note above was not a to-do that got done; it stayed true for two weeks and cost the feature everything it had produced. Three faults, all of them silent:
-
-1. `pending-assignments/` had a writer and no reader. Every answer an agent gave about its own work went into a directory nothing opened.
-2. The session refactor rekeyed proposals and verdicts from `chainId` to `sessionId` in *code* but not on *disk*. Both parsers `continue`d past every pre-refactor line, so 220 proposals and a month of verdicts vanished and the queue rendered "Nothing suggested right now."
-3. `assignment.record` never read anything before writing — no key validation, no duplicate check — so a typo and a deliberate mint were indistinguishable at the one moment the difference was cheap to catch.
-
-What changed: `pending-assignments/` is gone, and an in-session answer is written to `ai-activity/proposals/<project>.jsonl` as an ordinary proposal with `proposedBy: in-session` at confidence 1.0. The logs were migrated (`frontend/scripts/migrateAssignmentLogs.mjs`); lines whose ordinal `#wN` window could not be resolved to a session id live in `.unmigrated.txt` sidecars rather than being guessed at or deleted. Both parsers now return a `skipped` count that the queue renders.
-
-- **The point is the judgement. Blank is not a disposition.** (Until 2026-12-22. Now blank is allowed and counted: small work that fits no line needs nobody's judgement.) (Caught in review 2026-08-02, after the first design had already shipped the wrong framing into a comment.) The first cut of `assignmentSweepBlock` said the invariant was "accounted for, not assigned" — plenty of sessions are noise, so leaving them unassigned is fine, just keep them visible. That is wrong, and it is wrong in the way that kills the feature: a chain that is visible-but-unjudged is exactly what the AI Activity panel already gives you, for free, with no undertaking layer at all. **Every chain gets a disposition, and "not an undertaking" is one of them** — an explicit, recorded verdict, not the absence of a record. The metric to drive to zero is *undisposed chains*, and it is computed by inspection every pass, never stored, because a stored count goes stale the moment anything is stamped.
-
-- **"Not an undertaking" is just another undertaking.** The alternative — a separate `dismissed: true` field on the record — adds a second axis that every reader, filter and count has to learn about, and history says a boolean on a derived record grows a fourth state within a month. Instead it is a per-project bucket undertaking you add chains to, with one flag that keeps it out of calibration stats and out of the DAG. One code path for "where does this chain belong", one correction surface, and un-dismissing is `remove chain from bucket` — the same operation as any other retarget.
-
-- **The sweep proposes over every undisposed session; it does not merely apply the answers agents gave for themselves.** An in-session answer is one input, not the job. A pass that only drained that directory would leave the 551 existing chains untouched forever and would only ever cover sessions where the in-session ask happened to fire. The pass enumerates chains (via `listChainProjectsBlock`, reading the *chains* directory and not the project registry, so work under an unadopted key stays visible), filters to the undisposed, and produces a proposal with a confidence for each.
-
-- **A key is an address, so a line is added with care.** (Until 2026-12-22: "Minting is never automatic, at any confidence".) A new undertaking gets a key, and a key is an address — sections file under it, sessions point at it, renaming it later orphans all of them ([DERIVATION.md](DERIVATION.md), first rule). That is why a session has to read the lines there are and say why none fits, why a new line is marked, why merging keeps the old key as a pointer, and why a key that names nothing is refused: silently creating it would let a mid-session typo become a permanent address.
-
-- **Never clear the ledger.** (`clearAssignmentBlock` already said why and I designed past it anyway: the hook runs twice per session, so clearing after the first run leaves the second run's chain unstamped.) The deeper reason is that **session→undertaking is the durable fact and chain→undertaking is its projection**. Chains are regenerable; after a rebuild, a retained claim re-applies itself and the stamp comes back. Stamping is a union, so a re-run over an already-stamped chain writes nothing. There is no state to garbage-collect here — the ledger is the record. Now enforced by construction: the ledger *is* the append-only proposal log, so there is no separate thing left to clear.
-
-- **One claim, one log, provenance in a field.** (Learned 2026-08-17.) A first-hand answer from the agent that did the work and an inference from a pass reading a transcript are genuinely different claims — one was there, the other is guessing. That difference is `proposedBy`, and it does not justify a second format, a second directory, or a second code path. It did have both, and the second one had no reader; the duplication is what hid the fault, because "the write succeeded" and "anything can see it" were answered by different halves of the system. Confidence 1.0 marks provenance; who may file by itself is decided by `proposedBy` (`SELF_FILERS_BLOCK`).
-
-- **A parser that cannot read a line must say so.** (Learned 2026-08-17.) Skipping a malformed line is right — one truncated write must not cost a project its proposals — but skipping it *silently* is how a schema change became an empty queue with no explanation. `orphanedProposals` existed to stop exactly this and could not help: it only sees claims that parse and then name an unknown session, and a line that fails to parse never reaches it. Both log parsers return `skipped` and a sample, and the queue renders them. An empty queue must always be able to say whether it is empty or broken ([DERIVATION.md](DERIVATION.md): absence is not evidence; derived layers fail loudly).
-
-- **A position is never migrated into an identity.** (Learned 2026-08-17.) Old chain ids carry a window ordinal (`…jsonl#w1`); session ids were positional too (`<uuid>::w2`) until they were re-anchored to the first event's uuid. An ordinal can therefore be resolved only where a positional id still exists on disk, or where it is 1 and the bare id exists — it can *never* be matched onto an anchored id, because the existence of an anchored form proves that window was not the first. The migrator refuses those and parks them. Guessing would file a real verdict against the wrong half of a sitting, which is worse than not migrating it at all.
-
-- **Measure before building the thing that helps the AI guess better.** (Learned 2026-08-17.) The obvious next feature is telling the in-session ask about *related* sessions — which other sittings touched the same files — so an agent picks a better key. It may well be worth building, but the argument for it was entirely a priori: until the in-session route reached the queue at all, not one first-hand answer had ever been judged, so the rate at which agents pick wrong keys was unmeasured. The verdict log already records `accept`/`modify`/`reject`; it now also records `proposedBy`, so accuracy splits per author (`accuracyByAuthorBlock`). Read that before adding machinery. Note also what the cheap-vs-expensive split says: a wrong *existing* key costs one keystroke to retarget, while a duplicate mint is a permanent address — so `similar` earns its place and a related-sessions hint has to prove it does.
-
-- **A dry run that writes is worse than no dry run.** (Learned 2026-08-17.) `capabilityRouterOrch` kept its own `WRITE_CAPABILITIES` list beside the policy block's, and they drifted: the router's was missing all five `ai_activity` writes. Since the dry-run gate only *considers* a capability on that list, `--dryRun` on `assignment.record`, `undertaking.update_head`, `undertaking.tag`, `assignment.propose` and `session.set_project` fell through to the real write — and still returned `dryRun: true`. There is now one exported set, used by both, and a capability that is a write with no preview refuses (`CAPABILITY_DRY_RUN_UNSUPPORTED`) rather than executing. Two lists answering one question is the shape of this bug; look for it elsewhere.
-
-- **The in-session ask reads before it writes.** (Learned 2026-08-17.) An agent answering mid-session knows what it did and nothing else — not which keys exist, not which of the project's undertakings it is about to duplicate. `assignment.record` resolves every key against the store, refuses an unrecognised key unless a `newTitle` justifies a mint (a typo and a mint are indistinguishable, and only one is safe to act on), and scores a `newTitle` against existing titles so the resemblance travels with the claim to the card where the mint is decided. Advisory, never a block — a new strand may legitimately resemble its neighbours. And because a response arrives *after* the write, the read is also reachable on its own: `--dryRun` resolves the keys, scores the title, and reports what each existing strand already holds (its head, how many sessions fed it, the most recent few) while the caller can still choose differently. The capability description tells agents to run it that way first.
-
-  What this deliberately does *not* do is search for sessions resembling this one. That is the sweep's job — `assignment.queue` plus `propose` see every session at once, where an agent holds one transcript. The in-session read answers "am I joining the right strand", not "which sessions were the same work".
-
-- **Automation never destroys a human field.** `head` is human-written ([DERIVATION.md](DERIVATION.md), last rule). An auto-applied assignment carrying head text may write it **only when the target head is empty**; otherwise it stays in the claim log, and the person's words and comments are left alone. `updateUndertakingHeadOrch` overwrites, so it is a human-only path. Same for the correction surface: `key` is write-once, rename touches title and head only.
-
-- **The correction surface is two operations: rename, and add/remove sessions.** (User's call, 2026-08-02: "the actions are a bit effy and over engineered.") The first design had detach, merge, split and reopen as first-class actions; all four are compositions of the two primitives — merge is remove-then-add plus a rename, split is a mint plus removes, detach is a remove, reopen is a rename. Four operations to implement, test, undo and explain, where two do the job. If a proposed fifth action is expressible as a sequence of these two, it is a UI affordance, not a new operation.
-
-- **Log every verdict from day one, append-only.** `{sessionId, proposed, confidence, verdict: accept|reject|modify, correctedTo, at}`. It is three things at once and all three are needed later: the training signal that decides when a confidence band is trustworthy enough to auto-apply, the correction history that makes a wrong auto-apply diagnosable, and the audit trail for a layer where a machine writes into judgment fields. Retrofitting it means the first months of calibration data — the months where the model is worst and the corrections are most informative — are gone.
-
-- **Auto-applied is never invisible.** Escalation to accept-as-default happens per confidence band, driven by the verdict log, and everything auto-applied lands in a recent-auto list with one-key undo. A silent write into a judgment field is how the layer loses the user's trust in a single bad week.
-
-- **Granularity is calibrated against the head, not against the session.** If the head reads like a commit message, the undertaking is too granular; if you cannot write one honest line for it, it is too high-level. Calibration from this vault's own history: F9 ran ≈16 undertakings/month, old thinkingspace.ai ≈10/month → **~2–4 per active week**, so 222 `Thinking-Space` chains should collapse to roughly **40–70 undertakings**, not 200 and not 8. **Err granular**: merging two undertakings is lossless, splitting one is a reconstruction from memory.
-
-- **The unit is the session, not the chain.** (Changed 2026-08-14.) A chain groups by *time* and can therefore hold two unrelated topics; an undertaking is a *topic*. Binding at the chain level is how a Broadcom undertaking came to list four Important-Personalities notes as its pages — a 20-second gap made them one chain and the disposition had no way to say "this half, not that half". The session is the finest thing the transcript distinguishes, so the misattribution is now unrepresentable rather than merely unlikely. The cost is roughly 1.5x the rows (chains average 1.49 sessions), absorbed by *displaying* rows grouped into their sitting while *deciding* per session: grouping is presentation, disposition is data. A session id is also stratum-1, which matters more here than anywhere else — this log is append-only and replayed years later, so its key must name something no re-grouping can rename. See [DERIVATION.md](DERIVATION.md).
-
-- **There is no queue.** (Until 2026-12-22: "The queue is the product".) The owner's constraint is the same as it was, "the moment I am involved things slow down"; the answer is that nothing waits for them. What was filed lately and what is unfiled are both one click from the index, and neither asks for anything.
-
-- **The ritual anchors to shipping, not to session lifecycle.** A session end is a context-window event; it has no relationship to whether a piece of work finished. A ship is a work event. Capture is already lifecycle-independent — `nativeAiSessionsBlock` reads `~/.claude/projects/<encoded-cwd>/<sessionId>.jsonl` directly, so abandoned, limit-hit and never-compacted sessions all still become chains — so nothing is lost by declining to hang the prompt off session end.

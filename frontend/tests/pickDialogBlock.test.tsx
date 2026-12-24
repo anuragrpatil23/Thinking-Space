@@ -15,7 +15,7 @@ describe('PickDialogBlock', () => {
   it('finds by every word typed, in the name or the line under it, and picks with Enter', () => {
     const onPick = vi.fn()
     render(<PickDialogBlock title="Move to…" options={options} onPick={onPick} onClose={() => {}} />)
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'learn gen' } })
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'learn gen' } })
     expect(screen.getAllByRole('option')).toHaveLength(1)
     fireEvent.submit(screen.getByRole('dialog'))
     expect(onPick).toHaveBeenCalledWith('b')
@@ -24,9 +24,11 @@ describe('PickDialogBlock', () => {
   it('moves with the arrows, round the end, and picks nothing when nothing is found', () => {
     const onPick = vi.fn()
     render(<PickDialogBlock title="Move to…" options={options} onPick={onPick} onClose={() => {}} />)
-    const box = screen.getByRole('searchbox')
+    const box = screen.getByRole('combobox')
     fireEvent.keyDown(box, { key: 'ArrowUp' })
     expect(screen.getAllByRole('option').map(option => option.getAttribute('aria-selected'))).toEqual(['false', 'false', 'true'])
+    // The focus stays in the field, so the field names the marked row for a screen reader.
+    expect(document.getElementById(box.getAttribute('aria-activedescendant') ?? '')).toBe(screen.getAllByRole('option')[2])
     fireEvent.change(box, { target: { value: 'zzz' } })
     fireEvent.submit(screen.getByRole('dialog'))
     expect(onPick).not.toHaveBeenCalled()

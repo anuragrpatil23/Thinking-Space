@@ -11,9 +11,18 @@ import { layoutMethodDiagramBlock, methodDiagramStopsBlock } from './methodDiagr
 import { trainingMethodSourceBlock, type TrainingDiagramSourceBlock } from './trainingMethodSourceBlock'
 
 export {
-  TRAINING_BOWL_REACH_BLOCK, TRAINING_BOWL_SIDE_BLOCK, TRAINING_DIAGRAM_ROWS_BLOCK, decodeFloat16Block, shrinkModelSceneBlock, trainingBowlLossBlock, trainingBowlSharesBlock,
-  trainingInsideValuesBlock, trainingModelValuesBlock, trainingPieceNameBlock, trainingRowsBlock, trainingShownPiecesBlock, trainingSmallNumberBlock, trainingTableAddressBlock,
-  type TrainingDiagramSourceBlock, type TrainingInputTableBlock, type TrainingInsideBlock, type TrainingInsideValuesBlock,
+  TRAINING_BOWL_REACH_BLOCK,
+  TRAINING_BOWL_SIDE_BLOCK,
+  decodeFloat16Block,
+  shrinkModelSceneBlock,
+  trainingBowlLossBlock,
+  trainingBowlSharesBlock,
+  trainingInsideValuesBlock,
+  trainingPieceNameBlock,
+  trainingSmallNumberBlock,
+  trainingTableAddressBlock,
+  type TrainingInputTableBlock,
+  type TrainingInsideValuesBlock,
 } from './trainingMethodSourceBlock'
 
 /**
