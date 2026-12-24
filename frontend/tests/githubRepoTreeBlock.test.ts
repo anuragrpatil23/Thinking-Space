@@ -7,7 +7,7 @@ import {
   githubTreeIndexBlock,
   parseGithubFolderIdBlock,
   parseGithubRepoBlock,
-} from '../src/services/lego_blocks/units/githubRepoTreeBlock'
+} from '../electron/src/lego_blocks/githubRepoTreeBlock'
 import { linkedDocumentPathBlock, parseLinkedDocumentPathBlock } from '../src/services/lego_blocks/units/linkedDocumentPathBlock'
 
 const sha = (n: number) => String(n).padStart(40, '0')

@@ -10,6 +10,7 @@ import type { NoteDestinationBlock } from '@/components/lego_blocks/hooks/shared
 import type { NoteFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteFileBlock'
 import type { NoteJournalsBlock } from '@/components/lego_blocks/hooks/shared/useNoteJournalsBlock'
 import { useNoteSaveTimesBlock } from '@/components/lego_blocks/hooks/shared/useNoteSaveTimesBlock'
+import type { NoteNoticesBlock } from '@/components/lego_blocks/hooks/shared/useNoteNoticesBlock'
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import type { CapabilityActor } from '@/services/lego_blocks/units/capabilityAreaBlock'
 import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
@@ -41,6 +42,12 @@ function useShortTick(): [boolean, () => void] {
   return [at !== null, useCallback(() => setAt(Date.now()), [])]
 }
 
+function saveStateOf({ saving, isDirty, hasFailed, isInFile }: Record<'saving' | 'isDirty' | 'hasFailed' | 'isInFile', boolean>): NoteSaveStateBlock {
+  if (saving) return 'saving'
+  if (isDirty) return hasFailed ? 'failed' : 'dirty'
+  return isInFile ? 'saved' : 'idle'
+}
+
 /** What is saved with the text. */
 export interface NoteToSaveBlock {
   kind: NoteKindBlock
@@ -54,17 +61,17 @@ export interface NoteToSaveBlock {
 
 export type NoteSavingBlock = ReturnType<typeof useNoteSavingBlock>
 
-export function useNoteSavingBlock({ note, text, file, journals, destination, setFilename, setError, setMessage }: {
+export function useNoteSavingBlock({ note, text, file, journals, destination, setFilename, notices }: {
   note: NoteToSaveBlock
   text: NoteTextBlock
   file: NoteFileBlock
   journals: NoteJournalsBlock
   destination: NoteDestinationBlock
   setFilename: (name: string) => void
-  setError: (reason: string | null) => void
-  setMessage: (message: string | null) => void
+  notices: NoteNoticesBlock
 }) {
   const { content, contentRef, editorBody, savedRef } = text
+  const { setError, setMessage, setStayingMessage } = notices
   const { targetPath } = note
   const isTodo = note.kind === 'todo'
 
@@ -79,11 +86,7 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
   const canSave = targetPath !== null && !saving
     && (isTodo ? todoItemCount > 0 : editorBody.trim() !== '' && !file.loading)
   const isDirty = !isTodo && content.trim().length > 0 && content !== savedRef.current
-  const state: NoteSaveStateBlock = saving
-    ? 'saving'
-    : isDirty
-      ? (failures > 0 ? 'failed' : 'dirty')
-      : savedRef.current ? 'saved' : 'idle'
+  const state = saveStateOf({ saving, isDirty, hasFailed: failures > 0, isInFile: savedRef.current !== '' })
 
   const addTasks = async (submitted: string, items: string[]) => {
     const data = await invokeCapabilityOrThrow({
@@ -126,7 +129,7 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
     setFilename(free)
     setSaveError(null)
     setFailures(0)
-    setMessage(`${taken} was already taken, so this note is ${free}.`)
+    setStayingMessage(`${taken} was already taken, so this note is ${free}.`)
     return true
   }
 
@@ -138,7 +141,9 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
 
     setSaving(true)
     // A retry is nobody's action, so it leaves the notice on screen.
-    if (failures === 0) { setError(null); setMessage(null) }
+    if (failures === 0) setError(null)
+    // A note saves by itself, so its save takes no message away. To-dos are sent by a person.
+    if (isTodo) setMessage(null)
     try {
       if (note.kind === 'todo') await addTasks(submitted, items)
       else await writeNote(submitted, targetPath, note.kind)

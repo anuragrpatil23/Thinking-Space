@@ -1,0 +1,79 @@
+// Two groups of the note editor's extensions: the live preview, and what the
+// pointer and a paste do. Each is made once and reads what changes through a ref.
+
+import type { RefObject } from 'react'
+import type { Extension } from '@codemirror/state'
+import { EditorView } from '@codemirror/view'
+
+import { pastedPictureBlock } from '@/components/lego_blocks/units/editorOpenQueryBlock'
+import { findEditorLinkAtColumnBlock } from '@/components/lego_blocks/units/markdownEditorLinkClickBlock'
+import { createMarkdownInlineImageExtensionBlock } from '@/components/lego_blocks/units/markdownInlineImageExtensionBlock'
+import { createMarkdownSyntaxHidingExtensionBlock } from '@/components/lego_blocks/units/markdownSyntaxHidingExtensionBlock'
+import { createMarkdownTaskCheckboxExtensionBlock } from '@/components/lego_blocks/units/markdownTaskCheckboxExtensionBlock'
+import { pastePictureBlock } from '@/components/lego_blocks/units/pastePictureBlock'
+import { readMarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
+
+/** For Markdown only. The settings are read at each pass, so changing one shows at once. */
+export function markdownLivePreviewBlock({ focusProfile, currentPathRef }: {
+  focusProfile: boolean
+  currentPathRef: RefObject<string>
+}): Extension {
+  return [
+    createMarkdownInlineImageExtensionBlock({
+      getCurrentPath: () => currentPathRef.current ?? null,
+    }),
+    createMarkdownSyntaxHidingExtensionBlock({
+      // The focus profile always decorates: its whole point is dimmed
+      // markers, which the global live-preview toggle must not switch off.
+      isEnabled: () => focusProfile || readMarkdownEditorSettingsBlock().livePreviewSyntaxHiding,
+      markerMode: () => (focusProfile ? 'dim' : 'hide'),
+    }),
+    createMarkdownTaskCheckboxExtensionBlock({
+      isEnabled: () => readMarkdownEditorSettingsBlock().livePreviewSyntaxHiding,
+    }),
+  ]
+}
+
+export function editorPointerAndPasteBlock({ currentPathRef, onOpenWikilinkRef, onContextMenu }: {
+  currentPathRef: RefObject<string>
+  onOpenWikilinkRef: RefObject<((target: string, openInNewTab: boolean) => void) | undefined>
+  onContextMenu: (at: { x: number; y: number; hasSelection: boolean }) => void
+}): Extension {
+  return EditorView.domEventHandlers({
+    mousedown(event, view) {
+      // ⌘/Ctrl-click follows links (view-mode parity); plain click keeps
+      // placing the cursor. Claiming the event also suppresses CM's
+      // add-multicursor default for that click.
+      if (!(event.metaKey || event.ctrlKey)) return false
+      const pos = view.posAtCoords({ x: event.clientX, y: event.clientY })
+      if (pos == null) return false
+      const line = view.state.doc.lineAt(pos)
+      const hit = findEditorLinkAtColumnBlock(line.text, pos - line.from)
+      if (!hit) return false
+      event.preventDefault()
+      if (hit.kind === 'external') {
+        if (window.electronAPI?.openExternal) void window.electronAPI.openExternal(hit.target)
+        else window.open(hit.target, '_blank', 'noopener')
+      } else {
+        onOpenWikilinkRef.current?.(hit.target, event.shiftKey)
+      }
+      return true
+    },
+    paste(event, view) {
+      const picture = pastedPictureBlock(event.clipboardData)
+      if (!picture) return false
+      event.preventDefault()
+      void pastePictureBlock(picture, view, currentPathRef.current ?? '')
+      return true
+    },
+    contextmenu(event, view) {
+      event.preventDefault()
+      onContextMenu({
+        x: event.clientX,
+        y: event.clientY,
+        hasSelection: !view.state.selection.main.empty,
+      })
+      return true
+    },
+  })
+}

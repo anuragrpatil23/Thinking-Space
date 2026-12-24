@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const files = new Map<string, string>()
 let unreadable = false
 
-vi.mock('@/services/orchestrators/runtimeOrch', () => ({
+vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
   getVaultFS: () => ({
     exists: async (path: string) => files.has(path) || [...files.keys()].some(k => k.startsWith(`${path}/`)),
     read: async (path: string) => {
@@ -19,7 +19,8 @@ vi.mock('@/services/orchestrators/runtimeOrch', () => ({
     mkdir: async () => undefined,
   }),
 }))
-vi.mock('@/services/orchestrators/storageOrch', () => ({
+vi.mock('@/services/lego_blocks/units/storageKeyBlock', async original => ({
+  ...await original<object>(),
   getStoredVaultRoot: () => '/vault',
 }))
 

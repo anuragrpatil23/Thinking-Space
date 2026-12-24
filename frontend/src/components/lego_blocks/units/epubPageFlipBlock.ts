@@ -174,7 +174,7 @@ export async function flipEpubPageBlock(params: {
       background: paper,
       pointerEvents: 'none',
       /* Under the spine shadow, which stays drawn across every page,
-         turning or not — see EpubDocumentBlock. */
+         turning or not — see EpubBookFrameBlock. */
       zIndex: parent === stage ? '1' : 'auto',
       /* Hidden until every copy has loaded: shown at once, an unloaded copy
          is a blank sheet laid over the page for a few frames. */
@@ -447,4 +447,13 @@ export async function flipEpubPageBlock(params: {
 
   await motion.finished.catch(() => undefined)
   if (activeFlipCleanupBlock === cleanupBlock) finishActiveEpubFlipBlock()
+}
+
+/* The leaf's per-turn page copies are left off the phone, whose WebContent
+   memory limit is the tightest (docs/contracts/IOS-MEMORY.md); an iPad has
+   the room, and its pages turn like the desktop's. */
+export function isTouchPhoneBlock(): boolean {
+  if (typeof window === 'undefined') return false
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false
+  return coarse && Math.min(window.screen.width, window.screen.height) < 600
 }

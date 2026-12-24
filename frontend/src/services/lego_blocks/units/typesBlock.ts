@@ -10,15 +10,6 @@ export interface DayFile {
   timestamp: string
 }
 
-export interface DayDetail {
-  date: string
-  created: DayFile[]
-  modified: DayFile[]
-  created_count: number
-  modified_count: number
-  sections: Record<string, { created: DayFile[]; modified: DayFile[] }>
-}
-
 export interface SectionDayEntry {
   date: string
   created: number

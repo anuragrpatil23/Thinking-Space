@@ -14,8 +14,8 @@ import {
   savePageGithubTokenBlock,
 } from '@/services/lego_blocks/integrations/githubTokenStoreBlock'
 import { base64ToBytesBlock } from '@/services/lego_blocks/units/byteEncodingBlock'
-import { githubFolderIdBlock, githubFolderPathBlock, parseGithubRepoBlock } from '@/services/lego_blocks/units/githubRepoTreeBlock'
-import type { LinkedCodeReadKindBlock } from '@/services/lego_blocks/units/linkedCodeRulesBlock'
+import { githubFolderIdBlock, githubFolderPathBlock, parseGithubRepoBlock } from '../../../../electron/src/lego_blocks/githubRepoTreeBlock'
+import type { LinkedCodeReadKindBlock } from '../../../../electron/src/lego_blocks/linkedCodeRulesBlock'
 import { getJsonStorageItem, setJsonStorageItem, STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
 
 // Linked GitHub repos, as the renderer uses them. The reading itself is in

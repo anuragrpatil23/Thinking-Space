@@ -87,4 +87,4 @@ Always `import type` from the engine: the page never loads its code.
 
 `npm run check` type-checks and bundles engines, but does not run them with Electron. Test the parts that can be wrong (what it refuses, what it reads out of an answer) in the tab's `tests/`.
 
-The code: `enginesBlock.ts` (who may call what), `enginesIpcBlock.ts` (the door and the question), `engineToolsBlock.ts`, all in `frontend/electron/src/lego_blocks/`. The rules that must not regress: [SECURITY.md](../contracts/SECURITY.md), "Engines".
+The code: `enginesBlock.ts` (who may call what), `enginesIpcBlock.ts` (the door and the question), `engineToolsBlock.ts`, all in `frontend/electron/src/lego_blocks/`. The rules that must not regress: [network-and-programs.md](../contracts/security/network-and-programs.md), "Engines".

@@ -4,7 +4,7 @@ import SkyBackdropBlock from '@/components/lego_blocks/units/SkyBackdropBlock'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { selectAndSetVaultRoot } from '@/services/orchestrators/runtimeOrch'
+import { selectAndSetVaultRoot, isCapacitorNative, isElectron, setVaultFSInstance, setVaultRoot } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   BROWSER_VAULT_ROOT_BLOCK,
   getPersistedDirectoryHandle,
@@ -12,7 +12,6 @@ import {
   isBrowserFSAvailable,
   pickAndInitBrowserVaultFS,
 } from '@/services/lego_blocks/integrations/browserVaultFsBlock'
-import { isCapacitorNative, isElectron, setVaultFSInstance, setVaultRoot } from '@/services/lego_blocks/integrations/fsBlock'
 import { APP_NAME_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 import { askForExampleMentionBlock } from '@/services/lego_blocks/units/exampleTabsShownBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'

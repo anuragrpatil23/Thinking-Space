@@ -1,7 +1,7 @@
 import { writeKeepingUnknownBlock } from '@/services/lego_blocks/integrations/writeKeepingUnknownBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
-import { getVaultFS } from '@/services/orchestrators/runtimeOrch'
-import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'
+import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import {
   USER_PROFILE_DIR_PATH_BLOCK,
   USER_PROFILE_FILE_PATH_BLOCK,

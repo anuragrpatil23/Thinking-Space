@@ -46,7 +46,7 @@ vi.mock('@/services/lego_blocks/units/storageKeyBlock', async importActual => ({
 }))
 
 const { extractSessionContextBlock } = await import(
-  '@/services/lego_blocks/units/intelligence/contracts/chainContextExtractionBlock'
+  '@/services/lego_blocks/integrations/intelligence/contracts/chainContextExtractionBlock'
 )
 type ParsedSession = Parameters<typeof extractSessionContextBlock>[0]
 
@@ -137,7 +137,7 @@ describe('an event with no usable timestamp', () => {
     }))
     vi.resetModules()
     const { extractSessionContextBlock: extract } = await import(
-      '@/services/lego_blocks/units/intelligence/contracts/chainContextExtractionBlock'
+      '@/services/lego_blocks/integrations/intelligence/contracts/chainContextExtractionBlock'
     )
 
     const text = (await extract(morning)).turns.map(t => t.text).join('\n')

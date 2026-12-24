@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
 import { useRef } from 'react'
 import { useSteppedMotionBlock } from '@/components/lego_blocks/hooks/shared/useSteppedMotionBlock'
+import { isSlowMotionBlock } from '@/services/lego_blocks/units/motionPaceBlock'
 import { pictureRateBlock } from '@/services/lego_blocks/units/pictureRateBlock'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
 import { KeptLayerBlock } from '@/components/lego_blocks/units/KeptLayerBlock'
@@ -16,8 +17,16 @@ import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActi
 beforeEach(() => { vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'Date', 'performance'] }) })
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
-function held() {
-  const animation = { playState: 'running', currentTime: 0 as number | null, moves: 0, pause() { this.playState = 'paused' } }
+/** A movement from one keyframe to the next and back to back, `ms` long, now half way. */
+const moving = (ms: number, ...values: Array<Partial<ComputedKeyframe>>) => ({
+  getKeyframes: () => values.map((value, i) => ({ computedOffset: i / (values.length - 1), ...value })),
+  getComputedTiming: () => ({ progress: 0.4, duration: ms }),
+})
+const drift = moving(3200, { transform: 'translateY(0px)' }, { transform: 'translateY(-7px)' }, { transform: 'translateY(0px)' })
+const hop = moving(1400, { transform: 'none' }, { transform: 'translateY(-18px)' }, { transform: 'none' })
+
+function held(effect?: unknown) {
+  const animation = { effect, playState: 'running', currentTime: 0 as number | null, moves: 0, pause() { this.playState = 'paused' } }
   let at = 0
   Object.defineProperty(animation, 'currentTime', { get: () => at, set: (value: number) => { at = value; animation.moves++ } })
   return animation
@@ -38,6 +47,29 @@ it('holds the animations and moves them on at most 30 times a second, at their o
   expect(animation.moves).toBeLessThanOrEqual(91)
   expect(animation.currentTime).toBeGreaterThan(2800)
   expect(animation.currentTime).toBeLessThanOrEqual(3000)
+})
+
+it('shows half as many pictures while all of it drifts, at the same speed, and all of them for a hop', () => {
+  for (const [effect, least, most] of [[drift, 40, 50], [hop, 80, 91]] as const) {
+    const animation = held(effect)
+    const { unmount } = render(<Scene animation={animation} />)
+    animation.moves = 0
+    act(() => { vi.advanceTimersByTime(3000) })
+    expect(animation.moves).toBeGreaterThanOrEqual(least)
+    expect(animation.moves).toBeLessThanOrEqual(most)
+    expect(animation.currentTime).toBeGreaterThan(2800)
+    unmount()
+  }
+})
+
+it('knows slow from quick: a fade, a wave and what it cannot read are quick', () => {
+  const slow = (effect: unknown) => isSlowMotionBlock([{ effect } as Animation])
+  expect(slow(drift)).toBe(true)
+  expect(slow(moving(18_000, { opacity: '1' }, { opacity: '1' }))).toBe(true)
+  expect(slow(moving(500, { opacity: '0' }, { opacity: '1' }))).toBe(false)
+  expect(slow(moving(600, { transform: 'rotate(-20deg)' }, { transform: 'rotate(20deg)' }))).toBe(false)
+  expect(slow(moving(9000, { transform: 'scaleX(1)' }, { transform: 'scaleX(-1)' }))).toBe(false)
+  expect(isSlowMotionBlock([{ effect: drift }, { effect: hop }] as unknown as Animation[])).toBe(false)
 })
 
 it('does nothing while its place is hidden', () => {
@@ -100,7 +132,7 @@ it('Reduce Motion ends every transition with no time at all, for 1ms on every el
 it('the canvas’s edge glows run only while one shows', () => {
   const read = (file: string) => readFileSync(resolve(__dirname, '../src', file), 'utf8')
   expect(read('themes/motion.css')).toMatch(/\[data-canvas-edge\]\[data-active='false'\] \{ animation-play-state: paused !important; \}/)
-  const edges = read('components/orchestrators/CanvasSurfaceOrch.tsx').match(/<div [^>]*data-canvas-edge="[^>]*>/g) ?? []
+  const edges = read('components/lego_blocks/units/CanvasEdgeGlowBlock.tsx').match(/<div [^>]*data-canvas-edge="[^>]*>/g) ?? []
   expect(edges).toHaveLength(4)
   for (const edge of edges) expect(edge).toContain('data-active="false"')
 })

@@ -28,7 +28,7 @@ Each line is a rule. What was measured, tried and fixed: [ENERGY-WHY.md](../hist
 - What the app writes must not wake its own watcher into another sync.
 - A folder of the vault whose attributes alone changed is no news: the watcher neither reads it again nor tells the page (`dropFolderAttributeEventsBlock`).
 - A file that only grows is read on from where the last read stopped (`followTranscriptBlock`), and not at all for a view nobody sees.
-- A vault sync that finds nothing writes nothing; the home snapshot at most every ten minutes.
+- A vault sync that finds nothing writes nothing.
 - A built-in launchd agent is installed only while it has work.
 
 ## Models
@@ -63,7 +63,7 @@ Each line is a rule. What was measured, tried and fixed: [ENERGY-WHY.md](../hist
 - **Automatic multi-minute model runs require wall power.** A session digest is a local-model run that routinely takes 400–600s (visible in the debug console's AI runs tab), and opening the AI Activity panel over a wide range asks for one per session — so a single panel mount can turn into hours of GPU on a laptop that is unplugged. The gate lives in `powerStateBlock` (renderer integration; main-process probe in `electron/src/lego_blocks/powerStateBlock.ts`) and is applied at three call sites, all of which take the same `{ refresh }` option: `ensureSessionDigestOrch`, the chain stitch in `ensureChainDigestOrch`, and `ensureRangeSummaryOrch`.
 
   Three rules make it safe:
-  1. **The gate only sees automatic runs.** `refresh: true` — the regenerate button, and the bulk regenerate in `AiActivityPanelBlock` — never reaches it. A person asking is not a background loop deciding, and the override is the escape hatch that lets the gate be strict.
+  1. **The gate only sees automatic runs.** `refresh: true` — the regenerate button, and the bulk regenerate in `useAiActivityHeatmapMenuBlock` — never reaches it. A person asking is not a background loop deciding, and the override is the escape hatch that lets the gate be strict.
   2. **Blocked is not failed.** Any stored digest still surfaces; the refusal returns the un-persisted rule-based fallback plus a `blocked` reason, so plugging in and reopening generates the real thing. The UI must say why (`heavyWorkBlockedLabelBlock`), or a rule-based title reads as the model's bad answer rather than as a pause.
   3. **Unreadable power state is permissive.** Web and iOS have no power API; blocking there would silently kill digests on surfaces with no battery problem. `known: false` disables only the Low Power Mode half — Electron's `powerMonitor.onBatteryPower` is native and still counts.
 

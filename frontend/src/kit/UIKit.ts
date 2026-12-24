@@ -84,6 +84,7 @@ export {
 // ── Asking and floating (uikit-asking.md) ──
 export { DialogBlock, ConfirmDialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 export { PickDialogBlock, type PickOptionBlock } from '@/components/lego_blocks/units/ui/PickDialogBlock'
+export { TabPictureBlock } from '@/components/lego_blocks/units/ui/TabPictureBlock'
 export { LoadedPictureBlock, OpeningPageBlock, OpeningPictureBlock } from '@/components/lego_blocks/units/ui/LoadedPictureBlock'
 export { useConfirmDialogBlock, type ConfirmQuestionBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 export { PopoverBlock, type PopoverBlockProps } from '@/components/lego_blocks/units/ui/PopoverBlock'

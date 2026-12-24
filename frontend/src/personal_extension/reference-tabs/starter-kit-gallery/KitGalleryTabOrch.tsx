@@ -157,7 +157,7 @@ function ShowView() {
               key={entry.id}
               title={entry.name}
               description={entry.about}
-              badge={<ChipBadgeBlock tone={entry.water <= dayFromToday(0) ? 'warning' : 'good'}>{entry.water <= dayFromToday(0) ? 'Thirsty' : 'Fine'}</ChipBadgeBlock>}
+              badge={<ChipBadgeBlock tone={entry.water <= dayFromToday(0) ? 'warn' : 'good'}>{entry.water <= dayFromToday(0) ? 'Thirsty' : 'Fine'}</ChipBadgeBlock>}
               footer={<span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{entry.room}</span>}
               onClick={() => showTabNoticeBlock({ text: `Opened ${entry.name}` })}
             />

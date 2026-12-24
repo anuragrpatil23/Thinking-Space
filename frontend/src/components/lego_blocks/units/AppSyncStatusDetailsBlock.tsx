@@ -8,7 +8,7 @@ import { syncChangesTextBlock, type AppSyncStatusBlock } from '@/components/lego
 import { shortFolderPathBlock } from '@/services/lego_blocks/units/shortFolderPathBlock'
 import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { timeAgoBlock } from '@/services/lego_blocks/units/timeAgoBlock'
-import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'
+import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 
 const ERRORS_SHOWN = 5
 

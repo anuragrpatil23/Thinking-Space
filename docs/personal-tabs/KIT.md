@@ -75,6 +75,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | offer actions on a row | `rowActions` on the table, or `OverflowMenuButtonBlock` |
 | ask a short question before going on | `DialogBlock` |
 | choose one of many by typing part of its name | `PickDialogBlock` |
+| show a photo of a thing, or any picture kept in the vault | `TabPictureBlock` |
 | show a picture that has to be read first, large when it is clicked | `OpeningPictureBlock` |
 | confirm something that cannot be undone | `ConfirmDialogBlock` |
 | show a small panel under a button | `PopoverBlock` |
@@ -163,6 +164,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | load anything else a page shows, and follow it when it changes | `useTabLoadBlock` |
 | keep something slow to work out (totals over every record, a chart's series) so the tab opens with it | `useTabCachedBlock` |
 | read a file or a download once for many rows, or keep a download between visits | `defineTabReadCacheBlock` |
+| let the person add a photo or a file | `FileDropBlock` |
 | keep original files (PDFs, statements, receipts): take them in, list, fingerprint, file them away | `dataFolders` in the manifest + `FileDropBlock`, `listTabFilesOrch`, `hashTabFileOrch`, `moveTabFileOrch` |
 | read, list or change any text file in the vault (the person's own notes, a CSV another program writes) | `readTabVaultNoteOrch`, `readTabVaultTextOrch`, `listTabVaultFilesOrch`, `writeTabVaultTextOrch` |
 | let the person delete files they ticked (to the Trash, after the app asks them) | `trashTabFilesOrch` |
@@ -193,6 +195,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | read a web address | `fetchTabWebJsonOrch` / `fetchTabWebTextOrch` |
 | download a file (a zip, a spreadsheet, a PDF) and read it | `fetchTabWebBytesOrch`, then from DocumentKit `readTabZipOrch` / `readTabSheetOrch` / `readTabPdfTextOrch` with its `bytes` |
 | read a site that may want a key or say no (an account, a private repository, a limit) | `readTabSiteOrch` + `useTabSecretBlock` + `SecretFieldBlock`; `requestWithTabSecretOrch` to send something to it |
+| say that work with no screen of its own failed | `tellFailureBlock` |
 | ask for a key, a password or a sign-in | `accounts` in `tab.tsx`, drawn with `ConnectionRowBlock` |
 | fetch mail and its attachments, mark it read or label it | `TabMailAccountRowBlock` + `TabMailLabelFieldBlock` + `fetchTabMailOrch` + `markTabMailOrch` |
 

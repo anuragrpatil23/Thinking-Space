@@ -1,7 +1,7 @@
 // `thinkspc drawing adopt`, the half with no disk in it: what a finished page
 // asks the network for while it runs, and the files a source folder names but
 // lost, read back out of the page that was built from it. The disk half is in
-// integrations/drawingToolsBlock.ts; packing itself is drawingPackBlock.
+// orchestrators/drawingToolsBlock.ts; packing itself is drawingPackBlock.
 
 type Tag = { open: string; body: string }
 

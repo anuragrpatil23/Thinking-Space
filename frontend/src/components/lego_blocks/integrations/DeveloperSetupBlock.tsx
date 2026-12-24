@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
-import { isElectron } from '@/services/orchestrators/runtimeOrch'
+import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import SourceEnvCheckBlock from './SourceEnvCheckBlock'
 import AppRebuildBlock from './AppRebuildBlock'
 import { WorkspacePanelBlock, panelClassBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'

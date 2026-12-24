@@ -1,5 +1,5 @@
 import { createNote, parseNote, stringifyNote } from '@/services/lego_blocks/units/yamlNoteBlock'
-import { getVaultFS } from './runtimeOrch'
+import { getVaultFS } from '../lego_blocks/integrations/fsBlock'
 import { syncSingleFile } from './vaultSyncOrch'
 import { sendChatWithTelemetryOrch, type AiProvider } from './chatOrch'
 import { type AiTelemetryEvent } from './aiTelemetryOrch'

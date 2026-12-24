@@ -19,7 +19,7 @@ import {
   prepareSessionDigestInputBlock,
   sessionDigestContract,
   type SessionDigestOutput,
-} from '@/services/lego_blocks/units/intelligence/contracts/sessionDigestContractBlock'
+} from '@/services/lego_blocks/integrations/intelligence/contracts/sessionDigestContractBlock'
 import {
   availability,
   contractReasoningWillRunOrch,

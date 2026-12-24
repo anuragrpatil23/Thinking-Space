@@ -18,7 +18,7 @@ Only the files the EPUB path reaches are copied. Not vendored: `pdf.js` and
   `var(--ts-outer-gap, var(--_half-gap))` instead of `var(--_half-gap)`.
   Upstream ties a page's outer margin to twice its inner one; the variable
   (inherited from the host element, unset = upstream behaviour) lets
-  `EpubDocumentBlock` widen the gutter at the spine without pushing the text
+  `epubSettingBlock` widen the gutter at the spine without pushing the text
   further from the book's outer edges.
 - `paginator.js` `View.expand()`: returns when `this.document` is null. Each
   section calls `doc.fonts.ready.then(() => this.expand())` and observes

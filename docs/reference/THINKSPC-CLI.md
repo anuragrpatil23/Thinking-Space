@@ -111,7 +111,7 @@ thinkspc settings set writing.textSize 18 --profile Work
 - **Kept by the page** (theme, text size, which AI does what): an open app takes it before the command ends. A closed one takes it when it next opens, before it draws; until then `get` shows it as waiting.
 - `list` says which changes need a restart. A value that is not allowed changes nothing, and any refusal ends with exit code 1.
 - A list is replaced whole: `get` it, change it, `set` it. `projects.new`, `projects.remove`, `profiles.new` and `tabs.<id>.choices` change only what they name.
-- Keys, sign-ins, a tab's own code and deleting a profile are the person's alone ([SECURITY.md](../contracts/SECURITY.md), "Who may change a setting"). Ask them; never look for a way around it.
+- Keys, sign-ins, a tab's own code and deleting a profile are the person's alone ([who-may-change-a-setting.md](../contracts/security/who-may-change-a-setting.md)). Ask them; never look for a way around it.
 - An iPhone or iPad follows what is kept in the vault. What such a device keeps itself is changed on it.
 - To try it without touching anything real, set `THINKSPC_HOME` and `THINKSPC_VAULT_ROOT` to empty folders.
 
@@ -134,7 +134,7 @@ thinkspc sessions restore                              # brings back what was cu
 - **Window.** It opens in the window "<project> workers", which starts in the Dock. The project is the one the name says (`w-<project>-...`), else the one that holds the folder, both from the person's projects in Settings. `WORKER_WINDOW=<name>` picks another, `WORKER_WINDOW=here` the one it is asked from. The window in front stays in front.
 - **iTerm profiles.** A tab closes with its session and a window has its title through a small profile, one file for each title, `thinking-space-*.json` in iTerm's `DynamicProfiles` folder. They can be deleted when no such window is open.
 - **`restore` needs a hook of the person's own.** Claude Code writes the same when a session is closed on purpose and when it is cut off, so only a SessionEnd hook knows which it was. The command reads what such a hook notes in `~/.cache/kai-sessions/ended.jsonl`, one JSON line for each end: `at` (seconds), `session`, `cwd`, `why`, `in_iterm`, `name`, `model`, `mode`. Without that file it says so. What `close` ended is noted beside it, and not brought back.
-- What it may do, and why the app's window may not: [SECURITY.md](../contracts/SECURITY.md), "Sessions from the command line".
+- What it may do, and why the app's window may not: [sessions-from-the-command-line.md](../contracts/security/sessions-from-the-command-line.md).
 
 ## Browser URLs are not agent targets
 

@@ -202,12 +202,6 @@ export function makeFullVault(now = new Date('2026-12-18T09:00:00').getTime()) {
     tile('t6', 1110, 1250, 280, 200, { type: 'post-it', color: 'green', text: 'Six boxes face the road. Turn them in February, before anyone moves in.' }, 9),
     tile('t7', 1110, 1480, 280, 200, { type: 'post-it', color: 'orange', text: 'Rye: a third at most.\nWater: weigh it.' }, 14),
   ] }))
-  const days = Array.from({ length: 365 }, (_, i) => { const at = today - (364 - i) * DAY; return { date: dayOf(at), files_modified: Math.floor(rnd() * (new Date(at).getDay() % 6 ? 14 : 5)), insights_logged: rnd() < 0.3 ? 1 : 0, memorized_sessions: rnd() < 0.2 ? 1 : 0 } })
-  const sum = (key) => days.reduce((n, day) => n + day[key], 0)
-  const changed = files.filter((file) => file.at >= today && !file.path.startsWith('.') && !file.path.startsWith('ai-activity')).map((file) => ({ path: file.path, section: file.path.split('/')[0], size_bytes: 900, timestamp: new Date(file.at).toISOString() }))
-  put('.thinking-space/home-snapshot.json', JSON.stringify({ version: 1, generated_at: new Date(now).toISOString(), generated_on: 'electron', generated_for_date: dayOf(now),
-    dashboard_365d: { days, totals: { files_modified: sum('files_modified'), insights_logged: sum('insights_logged'), memorized_sessions: sum('memorized_sessions') }, highlights: { mostRecentInsight: { date: dayOf(now - DAY), text: SUBJECTS[1].says[3], filePath: written[41].path }, mostRecentMemorized: null, todayInsightsCount: 1, todayMemorizedCount: 0 } },
-    today: { date: dayOf(now), created: changed, modified: changed, created_count: changed.length, modified_count: changed.length, sections: {} } }))
 
   // ── What three of the reference tabs keep: a number a day, plants, books
   const weights = Array.from({ length: 200 }, (_, i) => `row-${i},${dayOf(today - (199 - i) * DAY)},${(74 - i * 0.017 + Math.sin(i / 6) * 0.5 + rnd() * 0.5).toFixed(1)},${i % 19 === 7 ? 'after a long walk' : ''}`).filter((_, i) => i % 11 !== 5)

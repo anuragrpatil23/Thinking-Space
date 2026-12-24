@@ -6,8 +6,8 @@ import { normalizeCapacitorStoredVaultRoot } from '@/services/lego_blocks/integr
 import { getVaultFS, type VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
 import { getAllFilePaths, getVaultFileIndexRecords, type VaultFileRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { rewriteMovedPathReferencesOrch } from './movedPathReferencesOrch'
-import { getStoredVaultRoot } from './storageOrch'
-import { isCapacitorNative, isElectron } from './runtimeOrch'
+import { getStoredVaultRoot } from '../lego_blocks/units/storageKeyBlock'
+import { isCapacitorNative, isElectron } from '../lego_blocks/integrations/fsBlock'
 
 export interface FolderEntries {
   folders: string[]

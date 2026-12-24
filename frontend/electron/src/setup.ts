@@ -32,6 +32,7 @@ import {
   applyMacWindowButtonsBlock,
   applyNativeMenuBarBlock,
   createAppIconBlock,
+  dockIconBlock,
   hidesNativeMenuBarBlock,
   keepRoundedWindowBlock,
   usesConfiguredBackgroundBlock,
@@ -424,7 +425,7 @@ export class ElectronCapacitorApp {
   async init(): Promise<void> {
     const icon = createAppIconBlock();
     if (process.platform === 'darwin' && !icon.isEmpty()) {
-      app.dock?.setIcon(icon);
+      app.dock?.setIcon(dockIconBlock(icon));
     }
     this.mainWindowState = windowStateKeeper({
       defaultWidth: DEFAULT_WINDOW_WIDTH,

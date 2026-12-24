@@ -219,14 +219,6 @@ export async function fetchTabMailBlock(login: TabMailLoginBlock, input: unknown
   });
 }
 
-export interface TabMailMarkInputBlock {
-  ids: string[];
-  read?: boolean;
-  label?: string;
-  /** A label to take off in exchange for `label`; refused without it. */
-  unlabel?: string;
-}
-
 /** A label a person made: never a system one, which on Gmail would move the message. */
 export function cleanTabMailLabelBlock(label: unknown): string {
   const text = typeof label === 'string' ? label.trim() : '';

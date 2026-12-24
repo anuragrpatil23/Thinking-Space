@@ -11,6 +11,14 @@ import { type StewardMetadataSuggestion } from '@/services/orchestrators/steward
 import { type NoteFindQuery } from '@/services/lego_blocks/units/searchHighlightTermsBlock'
 import { type UILayoutState } from '@/services/lego_blocks/units/uiLayoutBlock'
 
+const normalizePathForCompare = (candidate: string): string => (
+  candidate
+    .trim()
+    .replace(/\\/g, '/')
+    .replace(/^\.?\//, '')
+    .toLowerCase()
+)
+
 /** A markdown document while it is being edited: the editor and its frontmatter. Moved out of MarkdownDocumentBlock.tsx unchanged (2026-12-18). */
 export default function MarkdownDocumentEditPaneBlock({
   autoSaving,
@@ -27,7 +35,6 @@ export default function MarkdownDocumentEditPaneBlock({
   isIosPhone,
   layout,
   loading,
-  normalizePathForCompare,
   openFind,
   openLinkedPath,
   openRelatedThoughtPath,
@@ -59,7 +66,6 @@ export default function MarkdownDocumentEditPaneBlock({
   isIosPhone: boolean
   layout: UILayoutState
   loading: boolean
-  normalizePathForCompare: (candidate: string) => string
   openFind: () => void
   openLinkedPath: ((path: string) => void) | undefined
   openRelatedThoughtPath: ((path: string) => void) | undefined
@@ -114,7 +120,7 @@ export default function MarkdownDocumentEditPaneBlock({
       },
       openRelatedInNewTab: (relatedPath: string) => { if (!isThisNote(relatedPath)) openFileInNewTabOrch(relatedPath) },
     }
-  }, [normalizePathForCompare, setDraft, setSaveConfirmToken, typeDraft])
+  }, [setDraft, setSaveConfirmToken, typeDraft])
 
   return (
     <>

@@ -73,7 +73,6 @@
     "@noble/ciphers": "^2.5.0",
     "@noble/hashes": "^2.5.1",
     "@phosphor-icons/react": "^2.1.10",
-    "@radix-ui/react-select": "^2.1.0",
     "@radix-ui/react-slot": "^1.1.0",
     "@radix-ui/react-switch": "^1.1.0",
     "@radix-ui/react-toolbar": "^1.1.11",

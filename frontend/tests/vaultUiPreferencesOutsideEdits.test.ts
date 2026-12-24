@@ -17,7 +17,7 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
 import { STORAGE_KEYS, getAiActivityAiTitlesEnabled, getAiActivityRestDays, setAiActivityRestDays, setAiActivitySetMode } from '@/services/lego_blocks/units/storageKeyBlock'
 import { adoptFileActivityIgnoredPathsOrch, writeFileActivityIgnoredPaths } from '@/services/orchestrators/fileActivityOrch'
 import { readFileActivityIgnoredPaths } from '@/services/lego_blocks/integrations/fileActivityBlock'
-import { VAULT_UI_PREFERENCES_CHANGED_EVENT_ORCH, initAiActivityPrefsRoamingOrch, setExplorerIconStylePreferenceOrch, setShowDailyHighlightsPreferenceOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
+import { VAULT_UI_PREFERENCES_CHANGED_EVENT_ORCH, initAiActivityPrefsRoamingOrch, setExplorerIconStylePreferenceOrch, setMoonSceneIdleAnimationsEnabledOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
 
 const PATH = '.thinking-space/preferences/ui.json'
 const file = () => JSON.parse(files.get(PATH)!)
@@ -56,18 +56,18 @@ describe('ui.json, changed by something else while the app runs', () => {
 
   it('does not take the file\'s older value over one just chosen here', async () => {
     setAiActivityRestDays([5])
-    edit((now) => { now.showDailyHighlights = true })
+    edit((now) => { now.moonSceneIdleAnimationsEnabled = false })
     window.dispatchEvent(new Event('focus'))
     await vi.advanceTimersByTimeAsync(0)
     expect(getAiActivityRestDays()).toEqual([5])
     await vi.advanceTimersByTimeAsync(2000)
-    expect(file()).toMatchObject({ showDailyHighlights: true, aiActivityPrefs: { restDays: [5] } })
+    expect(file()).toMatchObject({ moonSceneIdleAnimationsEnabled: false, aiActivityPrefs: { restDays: [5] } })
   })
 
   it('is not told of its own save', async () => {
     const heard = vi.fn()
     window.addEventListener(VAULT_UI_PREFERENCES_CHANGED_EVENT_ORCH, heard)
-    await setShowDailyHighlightsPreferenceOrch(true)
+    await setMoonSceneIdleAnimationsEnabledOrch(false)
     window.dispatchEvent(new Event('focus'))
     await vi.advanceTimersByTimeAsync(0)
     expect(heard).not.toHaveBeenCalled()
@@ -75,13 +75,13 @@ describe('ui.json, changed by something else while the app runs', () => {
   })
 
   it('keeps both of two saves made at once', async () => {
-    await Promise.all([setExplorerIconStylePreferenceOrch('filled'), setShowDailyHighlightsPreferenceOrch(true)])
-    expect(file()).toMatchObject({ explorerIconStyle: 'filled', showDailyHighlights: true })
+    await Promise.all([setExplorerIconStylePreferenceOrch('filled'), setMoonSceneIdleAnimationsEnabledOrch(false)])
+    expect(file()).toMatchObject({ explorerIconStyle: 'filled', moonSceneIdleAnimationsEnabled: false })
   })
 
   it('leaves a file it cannot read as it is, and says the save failed', async () => {
     files.set(PATH, '{ "explorerIconStyle": "filled", ')
-    await expect(setShowDailyHighlightsPreferenceOrch(true)).rejects.toThrow('nothing was changed')
+    await expect(setMoonSceneIdleAnimationsEnabledOrch(false)).rejects.toThrow('nothing was changed')
     expect(files.get(PATH)).toBe('{ "explorerIconStyle": "filled", ')
   })
 })

@@ -63,39 +63,41 @@ function daysBetween(a: string, b: string): { startIso: string; endIso: string }
   return a < b ? { startIso: a, endIso: b } : { startIso: b, endIso: a }
 }
 
-/** The days of a range as a grid of weeks, or as one row when they are few. Press a day or drag over several to select. */
-export default function AiActivityHeatmapBlock({
-  days,
-  loading = false,
-  startIso,
-  endIso,
-  todayIso,
-  filterProject = null,
-  selectedDate = null,
-  onSelectDate,
-  selectedRange = null,
-  onSelectRange,
-  kindByProject = NO_KINDS,
-  menuEntries,
-  fillWidth = false,
-}: AiActivityHeatmapBlockProps) {
-  const { hostRef, isDark } = useDarkModeClassBlock()
-  const restHatchId = useId()
-  const { setMode, calendarMode, restDays, workMixMode, poolHours } = useAiActivityHeatmapSettingsBlock()
-  const strip = useMemo(() => isStripRangeBlock(startIso, endIso), [startIso, endIso])
-  // A strip has no weekday labels, so the number is all that says which day it is.
-  const dayNumbers = setMode || calendarMode || strip
+/** How large a day is drawn, and how far from the next. */
+function cellSize({ columns, containerWidth, monthLines, strip, workMix, dayNumbers, fillWidth }: {
+  columns: number
+  containerWidth: number
+  monthLines: number
+  strip: boolean
+  workMix: boolean
+  dayNumbers: boolean
+  fillWidth: boolean
+}): { cellPx: number; cellGap: number } {
+  let cellPx = CELL_PX
+  let cellGap = CELL_GAP
+  if (strip) {
+    ({ cellPx, cellGap } = stripCellSizeBlock(columns, containerWidth))
+  } else if (workMix) {
+    cellPx = RINGS_CELL_PX
+    cellGap = RINGS_CELL_GAP
+  } else if (dayNumbers) {
+    cellPx = NUMBERED_CELL_PX
+  } else if (fillWidth && containerWidth > 0 && columns > 0) {
+    // Beside the weekday labels (32px) and the month lines.
+    const even = Math.floor((containerWidth - 32 - monthLines * 4 + CELL_GAP) / columns) - CELL_GAP
+    cellPx = Math.max(CELL_PX, Math.min(28, even))
+  }
+  return { cellPx, cellGap }
+}
 
-  const [gridMenu, setGridMenu] = useState<{ x: number; y: number } | null>(null)
-  const [hoverDate, setHoverDate] = useState<string | null>(null)
-  const [dragAnchor, setDragAnchor] = useState<string | null>(null)
-
-  // Both wait for `loading` to end: the scroller is not there before.
-  const scrollContainerRef = useRef<HTMLDivElement | null>(null)
+/** The box the grid slides in, and its width. */
+function useGridScroller(loading: boolean) {
+  // Both effects wait for `loading` to end: the scroller is not there before.
+  const scrollerRef = useRef<HTMLDivElement | null>(null)
   const [containerWidth, setContainerWidth] = useState(0)
-  useWheelScrollCaptureBlock(scrollContainerRef, 'x', !loading)
+  useWheelScrollCaptureBlock(scrollerRef, 'x', !loading)
   useEffect(() => {
-    const el = scrollContainerRef.current
+    const el = scrollerRef.current
     if (!el) return
     const update = () => setContainerWidth(el.clientWidth)
     update()
@@ -103,51 +105,12 @@ export default function AiActivityHeatmapBlock({
     ro.observe(el)
     return () => ro.disconnect()
   }, [loading])
+  return { scrollerRef, containerWidth }
+}
 
-  const dayMap = useMemo(() => new Map(days.map(day => [day.date, day])), [days])
-  const stripWidth = strip ? containerWidth : 0
-  const columns = useMemo(() => heatmapColumnsBlock({
-    dayMap, startIso, endIso, todayIso, strip, filterProject,
-    containerWidth: stripWidth,
-    workMix: workMixMode ? { kindByProject, poolHours } : null,
-  }), [dayMap, startIso, endIso, todayIso, strip, stripWidth, filterProject, workMixMode, kindByProject, poolHours])
-  const months = useMemo(() => heatmapMonthsBlock(columns), [columns])
-  const monthStarts = months.filter(month => month.col > 0)
-  const monthLabels = months.filter(month => month.label)
-  // The date above a strip already names its one month.
-  const monthRowShown = !strip || monthLabels.length > 1
-  const setBoxes = useMemo(
-    () => (setMode ? currentSetBoxesBlock(columns, todayIso, strip, selectedDate) : []),
-    [columns, selectedDate, setMode, strip, todayIso],
-  )
-
-  let cellPx = CELL_PX
-  let cellGap = CELL_GAP
-  if (strip) {
-    ({ cellPx, cellGap } = stripCellSizeBlock(columns.length, containerWidth))
-  } else if (workMixMode) {
-    cellPx = RINGS_CELL_PX
-    cellGap = RINGS_CELL_GAP
-  } else if (dayNumbers) {
-    cellPx = NUMBERED_CELL_PX
-  } else if (fillWidth && containerWidth > 0 && columns.length > 0) {
-    // Beside the weekday labels (32px) and the month lines.
-    const even = Math.floor((containerWidth - 32 - monthStarts.length * 4 + CELL_GAP) / columns.length) - CELL_GAP
-    cellPx = Math.max(CELL_PX, Math.min(28, even))
-  }
-  const step = cellPx + cellGap
-  const gridHeight = (strip ? 1 : 7) * step - cellGap
-  const gridWidth = columns.length * step - cellGap
-
-  // Newest days first in sight: they are at the right edge. Only when the range
-  // or the width changes, so a place scrolled to by hand survives a hover.
-  useEffect(() => {
-    const el = scrollContainerRef.current
-    if (!el || strip) return
-    el.scrollLeft = el.scrollWidth
-  }, [startIso, endIso, strip, gridWidth, loading])
-
-  // ── Selecting ──────────────────────────────────────────────────────────────
+/** Selecting with the mouse: a day by a press, several by a drag or a press with Shift, a month by its name. */
+function useDaySelection({ startIso, endIso, selectedDate, onSelectDate, onSelectRange }: Pick<AiActivityHeatmapBlockProps, 'startIso' | 'endIso' | 'selectedDate' | 'onSelectDate' | 'onSelectRange'>) {
+  const [dragAnchor, setDragAnchor] = useState<string | null>(null)
 
   // The range last: no day selected means nothing selected to the panel, which would clear the range again.
   function selectDays(range: { startIso: string; endIso: string }) {
@@ -187,6 +150,205 @@ export default function AiActivityHeatmapBlock({
   releaseRef.current = releaseDay
   const onPress = useCallback((date: string, event: ReactMouseEvent) => pressRef.current(date, event), [])
   const onRelease = useCallback((date: string) => releaseRef.current(date), [])
+  return { selectMonth, onPress, onRelease, endDrag: () => setDragAnchor(null) }
+}
+
+/** The names over the grid, each where its month begins. */
+function MonthNames({ months, step, width, indented, onPress }: {
+  months: ReturnType<typeof heatmapMonthsBlock>
+  step: number
+  width: number
+  /** Beside the weekday names. */
+  indented: boolean
+  onPress: (year: number, month: number) => void
+}) {
+  return (
+    <div
+      className={cn('relative mb-1', indented && 'ml-7')}
+      style={{ height: months.length > 0 ? 14 : 0, width }}
+    >
+      {months.map(({ col, year, month, label }) => (
+        <button
+          key={col}
+          type="button"
+          onClick={() => onPress(year, month)}
+          className="absolute top-0 whitespace-nowrap rounded-sm text-micro text-muted-foreground transition-colors hover:text-foreground"
+          style={{ left: col * step }}
+          title={`Select all of ${label}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Today's set, outlined in the shape of its days. No wash: it would tint the very
+ *  days it points at. Fainter in a strip, where the selected day's ring has to win. */
+function SetOutline({ boxes, look: { cellPx, cellGap, strip, workMix } }: { boxes: ReturnType<typeof currentSetBoxesBlock>; look: HeatmapLookBlock }) {
+  const step = cellPx + cellGap
+  const air = workMix ? 3 : 2
+  return (
+    <>
+      {boxes.map(box => (
+        <div
+          key={`set-${box.col}-${box.topRow}`}
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute ring-1',
+            strip ? 'ring-foreground/10' : 'ring-foreground/40',
+            !workMix && 'rounded-[5px]',
+          )}
+          style={{
+            left: box.col * step - air,
+            top: box.topRow * step - air,
+            width: box.colSpan * step - cellGap + 2 * air,
+            height: (box.bottomRow - box.topRow + 1) * step - cellGap + 2 * air,
+            borderRadius: workMix ? cellPx / 2 + air : undefined,
+          }}
+        />
+      ))}
+    </>
+  )
+}
+
+function GridDays({ columns, look, range, selectedDate, selectedRange, hoverDate, thisMonth, restDays, setLines, onPress, onRelease, onHover }: {
+  columns: ReturnType<typeof heatmapColumnsBlock>
+  look: HeatmapLookBlock
+  range: { startIso: string; endIso: string }
+  selectedDate: string | null
+  selectedRange: { startIso: string; endIso: string } | null
+  hoverDate: string | null
+  /** '2026-12' */
+  thisMonth: string
+  restDays: number[]
+  setLines: boolean
+  onPress: (date: string, event: ReactMouseEvent) => void
+  onRelease: (date: string) => void
+  onHover: (date: string, over: boolean) => void
+}) {
+  return (
+    <>
+      {columns.map((column, col) => (
+        <div key={col} className="flex flex-col" style={{ gap: look.cellGap }}>
+          {column.map((cell, row) => {
+            const { date } = cell
+            const isThisMonth = date.startsWith(thisMonth)
+            // None beside rings: straight lines against circles read as debris, and the outline says where the set is.
+            const endsSet = setLines && isThisMonth && isLastDayOfSetBlock(date)
+            return (
+              <AiActivityHeatmapDayBlock
+                key={date}
+                cell={cell}
+                look={look}
+                inRange={date >= range.startIso && date <= range.endIso}
+                isHover={hoverDate === date}
+                isSelected={selectedDate === date || (selectedRange !== null && date >= selectedRange.startIso && date <= selectedRange.endIso)}
+                isRest={isThisMonth && restDays.includes(new Date(date + 'T00:00:00').getDay())}
+                setEdge={endsSet ? (row === 6 ? 'right' : 'bottom') : null}
+                onPress={onPress}
+                onRelease={onRelease}
+                onHover={onHover}
+              />
+            )
+          })}
+        </div>
+      ))}
+    </>
+  )
+}
+
+function GridMenu({ at, entries, workMix, calendar, onClose }: {
+  at: { x: number; y: number }
+  entries: ContextMenuEntryBlock[]
+  workMix: boolean
+  calendar: boolean
+  onClose: () => void
+}) {
+  return (
+    <ContextMenuBlock
+      position={at}
+      onClose={onClose}
+      entries={[
+        ...entries.map(entry => (
+          'kind' in entry ? entry : { ...entry, onClick: () => { entry.onClick(); onClose() } }
+        )),
+        ...(entries.length ? [{ key: 'sep', kind: 'separator' as const }] : []),
+        // Through the stored setting, so that this and the switch in Settings always agree.
+        {
+          key: 'work-mix',
+          label: workMix ? '✓ Color days by kind of work' : 'Color days by kind of work',
+          onClick: () => { setAiActivityWorkMixMode(!workMix); onClose() },
+        },
+        {
+          key: 'calendar',
+          label: calendar ? '✓ Calendar look' : 'Calendar look',
+          onClick: () => { setAiActivityCalendarMode(!calendar); onClose() },
+        },
+      ]}
+    />
+  )
+}
+
+/** The days of a range as a grid of weeks, or as one row when they are few. Press a day or drag over several to select. */
+export default function AiActivityHeatmapBlock({
+  days,
+  loading = false,
+  startIso,
+  endIso,
+  todayIso,
+  filterProject = null,
+  selectedDate = null,
+  onSelectDate,
+  selectedRange = null,
+  onSelectRange,
+  kindByProject = NO_KINDS,
+  menuEntries = [],
+  fillWidth = false,
+}: AiActivityHeatmapBlockProps) {
+  const { hostRef, isDark } = useDarkModeClassBlock()
+  const restHatchId = useId()
+  const { setMode, calendarMode, restDays, workMixMode, poolHours } = useAiActivityHeatmapSettingsBlock()
+  const strip = useMemo(() => isStripRangeBlock(startIso, endIso), [startIso, endIso])
+  // A strip has no weekday labels, so the number is all that says which day it is.
+  const dayNumbers = setMode || calendarMode || strip
+
+  const [gridMenu, setGridMenu] = useState<{ x: number; y: number } | null>(null)
+  const [hoverDate, setHoverDate] = useState<string | null>(null)
+
+  const { scrollerRef, containerWidth } = useGridScroller(loading)
+
+  const dayMap = useMemo(() => new Map(days.map(day => [day.date, day])), [days])
+  const stripWidth = strip ? containerWidth : 0
+  const columns = useMemo(() => heatmapColumnsBlock({
+    dayMap, startIso, endIso, todayIso, strip, filterProject,
+    containerWidth: stripWidth,
+    workMix: workMixMode ? { kindByProject, poolHours } : null,
+  }), [dayMap, startIso, endIso, todayIso, strip, stripWidth, filterProject, workMixMode, kindByProject, poolHours])
+  const months = useMemo(() => heatmapMonthsBlock(columns), [columns])
+  const monthStarts = months.filter(month => month.col > 0)
+  const monthLabels = months.filter(month => month.label)
+  // The date above a strip already names its one month.
+  const monthRowShown = !strip || monthLabels.length > 1
+  const setBoxes = useMemo(
+    () => (setMode ? currentSetBoxesBlock(columns, todayIso, strip, selectedDate) : []),
+    [columns, selectedDate, setMode, strip, todayIso],
+  )
+
+  const { cellPx, cellGap } = cellSize({ columns: columns.length, containerWidth, monthLines: monthStarts.length, strip, workMix: workMixMode, dayNumbers, fillWidth })
+  const step = cellPx + cellGap
+  const gridHeight = (strip ? 1 : 7) * step - cellGap
+  const gridWidth = columns.length * step - cellGap
+
+  // Newest days first in sight: they are at the right edge. Only when the range
+  // or the width changes, so a place scrolled to by hand survives a hover.
+  useEffect(() => {
+    const el = scrollerRef.current
+    if (!el || strip) return
+    el.scrollLeft = el.scrollWidth
+  }, [scrollerRef, startIso, endIso, strip, gridWidth, loading])
+
+  const { selectMonth, onPress, onRelease, endDrag } = useDaySelection({ startIso, endIso, selectedDate, onSelectDate, onSelectRange })
   const onHover = useCallback((date: string, over: boolean) => {
     setHoverDate(prev => (over ? date : prev === date ? null : prev))
   }, [])
@@ -202,10 +364,6 @@ export default function AiActivityHeatmapBlock({
     () => (workMixMode && readoutDay ? foldWorkMixDayBlock(readoutDay.byChainProjectDurationMs, kindByProject, poolHours) : null),
     [workMixMode, readoutDay, kindByProject, poolHours],
   )
-
-  const closeMenu = () => setGridMenu(null)
-  // Rest days and set lines are for pacing the days to come, so only this month has them.
-  const thisMonth = todayIso.slice(0, 7)
 
   return (
     <div ref={hostRef} className="space-y-2" data-ltm-ai-activity-heatmap="">
@@ -223,7 +381,7 @@ export default function AiActivityHeatmapBlock({
           }}
         >
           <div
-            ref={scrollContainerRef}
+            ref={scrollerRef}
             // Sideways only: with `overflow-x-auto` alone the grid slides under
             // an upward swipe meant for the page. The padding leaves room for the
             // days' rings; a strip's negative margin takes it back at the card's edge.
@@ -233,23 +391,7 @@ export default function AiActivityHeatmapBlock({
             )}
           >
             <div className="inline-block min-w-full">
-              <div
-                className={cn('relative mb-1', !dayNumbers && 'ml-7')}
-                style={{ height: monthRowShown ? 14 : 0, width: gridWidth }}
-              >
-                {monthRowShown && monthLabels.map(({ col, year, month, label }) => (
-                  <button
-                    key={col}
-                    type="button"
-                    onClick={() => selectMonth(year, month)}
-                    className="absolute top-0 whitespace-nowrap rounded-sm text-micro text-muted-foreground transition-colors hover:text-foreground"
-                    style={{ left: col * step }}
-                    title={`Select all of ${label}`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <MonthNames months={monthRowShown ? monthLabels : []} step={step} width={gridWidth} indented={!dayNumbers} onPress={selectMonth} />
               <div className="flex">
                 {!dayNumbers && (
                   <div className="mr-1 flex flex-col" style={{ gap: cellGap }}>
@@ -267,7 +409,7 @@ export default function AiActivityHeatmapBlock({
                 <div
                   className="relative flex"
                   style={{ gap: cellGap }}
-                  onMouseLeave={() => setDragAnchor(null)}
+                  onMouseLeave={endDrag}
                 >
                   {/* A faint line in the middle of the gap before each month. */}
                   {monthStarts.map(({ col }) => (
@@ -278,55 +420,22 @@ export default function AiActivityHeatmapBlock({
                       style={{ left: col * step - cellGap / 2 - 0.5, top: 0, width: 1, height: gridHeight }}
                     />
                   ))}
-                  {/* Today's set, outlined in the shape of its days. No wash:
-                      it would tint the very days it points at. Fainter in a
-                      strip, where the selected day's ring has to win. */}
-                  {setBoxes.map((box) => {
-                    const air = workMixMode ? 3 : 2
-                    return (
-                      <div
-                        key={`set-${box.col}-${box.topRow}`}
-                        aria-hidden
-                        className={cn(
-                          'pointer-events-none absolute ring-1',
-                          strip ? 'ring-foreground/10' : 'ring-foreground/40',
-                          !workMixMode && 'rounded-[5px]',
-                        )}
-                        style={{
-                          left: box.col * step - air,
-                          top: box.topRow * step - air,
-                          width: box.colSpan * step - cellGap + 2 * air,
-                          height: (box.bottomRow - box.topRow + 1) * step - cellGap + 2 * air,
-                          borderRadius: workMixMode ? cellPx / 2 + air : undefined,
-                        }}
-                      />
-                    )
-                  })}
-                  {columns.map((column, col) => (
-                    <div key={col} className="flex flex-col" style={{ gap: cellGap }}>
-                      {column.map((cell, row) => {
-                        const { date } = cell
-                        const isThisMonth = date.startsWith(thisMonth)
-                        // None beside rings: straight lines against circles read as debris, and the outline says where the set is.
-                        const endsSet = setMode && !workMixMode && isThisMonth && isLastDayOfSetBlock(date)
-                        return (
-                          <AiActivityHeatmapDayBlock
-                            key={date}
-                            cell={cell}
-                            look={look}
-                            inRange={date >= startIso && date <= endIso}
-                            isHover={hoverDate === date}
-                            isSelected={selectedDate === date || (selectedRange !== null && date >= selectedRange.startIso && date <= selectedRange.endIso)}
-                            isRest={isThisMonth && restDays.includes(new Date(date + 'T00:00:00').getDay())}
-                            setEdge={endsSet ? (row === 6 ? 'right' : 'bottom') : null}
-                            onPress={onPress}
-                            onRelease={onRelease}
-                            onHover={onHover}
-                          />
-                        )
-                      })}
-                    </div>
-                  ))}
+                  <SetOutline boxes={setBoxes} look={look} />
+                  <GridDays
+                    columns={columns}
+                    look={look}
+                    range={{ startIso, endIso }}
+                    selectedDate={selectedDate}
+                    selectedRange={selectedRange}
+                    hoverDate={hoverDate}
+                    // Rest days and set lines are for pacing the days to come, so only this month has them.
+                    thisMonth={todayIso.slice(0, 7)}
+                    restDays={restDays}
+                    setLines={setMode && !workMixMode}
+                    onPress={onPress}
+                    onRelease={onRelease}
+                    onHover={onHover}
+                  />
                 </div>
               </div>
             </div>
@@ -350,27 +459,7 @@ export default function AiActivityHeatmapBlock({
         )}
       </div>
       {gridMenu && (
-        <ContextMenuBlock
-          position={gridMenu}
-          onClose={closeMenu}
-          entries={[
-            ...(menuEntries ?? []).map(entry => (
-              'kind' in entry ? entry : { ...entry, onClick: () => { entry.onClick(); closeMenu() } }
-            )),
-            ...(menuEntries?.length ? [{ key: 'sep', kind: 'separator' as const }] : []),
-            // Through the stored setting, so that this and the switch in Settings always agree.
-            {
-              key: 'work-mix',
-              label: workMixMode ? '✓ Color days by kind of work' : 'Color days by kind of work',
-              onClick: () => { setAiActivityWorkMixMode(!workMixMode); closeMenu() },
-            },
-            {
-              key: 'calendar',
-              label: calendarMode ? '✓ Calendar look' : 'Calendar look',
-              onClick: () => { setAiActivityCalendarMode(!calendarMode); closeMenu() },
-            },
-          ]}
-        />
+        <GridMenu at={gridMenu} entries={menuEntries} workMix={workMixMode} calendar={calendarMode} onClose={() => setGridMenu(null)} />
       )}
     </div>
   )

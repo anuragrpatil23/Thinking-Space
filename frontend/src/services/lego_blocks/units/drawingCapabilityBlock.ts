@@ -1,7 +1,7 @@
 // The `drawing.*` capabilities: what goes in and out, and the port the command
 // line plugs its tools into. The tools need a disk, npm and a Chrome, so only
 // `thinkspc` has them (scripts/agent/capabilityRunner.ts registers
-// integrations/drawingToolsBlock.ts). In the app, and so for an extension, the
+// orchestrators/drawingToolsBlock.ts). In the app, and so for an extension, the
 // port is empty and the call is refused.
 
 export type DrawingNewInput = { name: string; to?: string; in?: string; title?: string; three?: string }

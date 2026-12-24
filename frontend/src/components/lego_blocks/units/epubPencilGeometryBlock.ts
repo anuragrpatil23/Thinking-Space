@@ -16,7 +16,7 @@
    lines and, paged, over several columns, so its character positions are not
    in one reading order along x and y. The caret hit-test stays reliable because
    the page keeps `user-select` on while the pen is down; selection is refused
-   through `selectstart` instead (see useEpubReadingMarksBlock). */
+   through `selectstart` instead (see epubPenBlock). */
 
 export interface EpubPointBlock {
   x: number

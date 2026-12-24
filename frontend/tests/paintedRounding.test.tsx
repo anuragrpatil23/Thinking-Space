@@ -5,6 +5,7 @@ import { render } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { WorkspaceShellBlock } from '@/components/lego_blocks/integrations/WorkspaceShellBlock'
 import { InspectorPanelBlock } from '@/components/lego_blocks/units/ui/InspectorPanelBlock'
+import CanvasGridBlock from '@/components/lego_blocks/units/CanvasGridBlock'
 import MoonSceneBlock from '@/components/lego_blocks/units/MoonSceneBlock'
 
 vi.mock('@/components/lego_blocks/hooks/shared/useTimeOfDayBlock', async original => ({ ...await original<object>(), useTimeOfDayBlock: () => 'day' }))
@@ -44,7 +45,7 @@ it('beside an inspector the corners are the inspector\'s', () => {
 })
 
 it('every mark has its rule, and what reaches a corner by itself has its mark', () => {
-  const marks = { 'components/lego_blocks/units/ui/PageBarBlock.tsx': 'bar', 'components/orchestrators/HomeSectionPageOrch.tsx': 'page', 'components/lego_blocks/units/ui/WorkspacePaneFillBlock.tsx': 'page', 'components/lego_blocks/integrations/MarkdownDocumentBlock.tsx': 'note', 'components/orchestrators/NewNoteOrch.tsx': 'editor' }
+  const marks = { 'components/lego_blocks/units/ui/PageBarBlock.tsx': 'bar', 'components/orchestrators/HomeSectionPageOrch.tsx': 'page', 'components/lego_blocks/units/ui/WorkspacePaneFillBlock.tsx': 'page', 'components/lego_blocks/integrations/DocumentPaneFrameBlock.tsx': 'note', 'components/orchestrators/NewNoteOrch.tsx': 'editor' }
   for (const [file, mark] of Object.entries(marks)) expect(read(file), file).toMatch(new RegExp(`data-ltm-corner-paper=[^>\\n]*${mark}['"]`))
   expect([...new Set([...css.matchAll(/\[data-ltm-corner-paper='(\w+)'\]/g)].map(found => found[1]))].sort()).toEqual(['bar', 'editor', 'none', 'note', 'page'])
   expect(css, 'a spacing class may change without anybody thinking of the corners').not.toMatch(/\.p[xytrbl]?-\d/)
@@ -58,16 +59,15 @@ it('nothing nearly solid is glass: the blur is not seen, and costs as much as th
 })
 
 it('nothing that floats over a reader, a note or the graph is glass', () => {
-  for (const file of ['units/VaultGraphCanvasBlock', 'units/PdfMarkSettingsBlock', 'units/NoteFindBarBlock', 'units/PdfPageScrubberBlock', 'units/ReaderBackChipBlock', 'integrations/ReaderDocumentRuntimeBlock', 'integrations/EpubDocumentBlock', 'integrations/PdfDocumentBlock', 'integrations/PdfToolbarBlock', 'units/ReaderToolbarPartsBlock', 'integrations/MarkdownDocumentViewPaneBlock']) {
+  for (const file of ['units/VaultGraphCanvasBlock', 'units/VaultGraphNoteCardBlock', 'units/PdfMarkSettingsBlock', 'units/NoteFindBarBlock', 'units/PdfPageScrubberBlock', 'units/ReaderBackChipBlock', 'integrations/ReaderDocumentRuntimeBlock', 'integrations/EpubDocumentBlock', 'integrations/EpubToolbarBlock', 'units/EpubBookFrameBlock', 'integrations/PdfDocumentBlock', 'integrations/PdfToolbarBlock', 'units/ReaderToolbarPartsBlock', 'integrations/MarkdownDocumentViewPaneBlock']) {
     expect(read(`components/lego_blocks/${file}.tsx`), file).not.toContain('backdrop-blur')
   }
   expect(read('components/orchestrators/VaultGraphOrch.tsx')).not.toContain('backdrop-blur')
 })
 
 it('the canvas rounds its own ground, and its glows are gone while none shows', () => {
-  const canvas = read('components/orchestrators/CanvasSurfaceOrch.tsx')
-  expect(canvas).toMatch(/borderRadius: PAGE_CORNERS, background: theme\.outerBg/)
-  expect(canvas).toMatch(/\[data-canvas-edge\] \{[^}]*display: none;/)
+  expect(read('components/lego_blocks/units/CanvasSkyBlock.tsx')).toMatch(/borderRadius: PAGE_CORNERS, background: theme\.outerBg/)
+  expect(read('components/lego_blocks/units/CanvasEdgeGlowBlock.tsx')).toMatch(/\[data-canvas-edge\] \{[^}]*display: none;/)
   expect(read('components/lego_blocks/units/ui/ZoomCornerBlock.tsx')).not.toMatch(/backdrop-blur|backdropFilter/i)
 })
 
@@ -76,4 +76,11 @@ it('nothing in the resting moon scene fades as a group around parts that move by
   const fading = [...container.querySelectorAll<HTMLElement>('[style*="animation"]')].filter(el => /think-bubble|think-dot|sign-pulse|blink/.test(el.style.animation))
   expect(fading.length).toBeGreaterThan(4)
   for (const el of fading) expect(el.querySelector('[style*="animation"]'), el.style.animation).toBeNull()
+})
+
+it('the canvas grid is not cut round: inside the window\'s own corners that is one group more', () => {
+  const { container } = render(<CanvasGridBlock rect={{ left: 0, top: 0, width: 3000, height: 3000 }} />)
+  const clip = container.firstElementChild as HTMLElement
+  expect(clip.style.overflow).toBe('hidden')
+  expect(clip.style.borderRadius).toBe('')
 })

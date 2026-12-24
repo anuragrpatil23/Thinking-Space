@@ -1,29 +1,34 @@
-import { useMemo, useState } from 'react'
-import { ArchiveRestore, Droplets, FileText } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArchiveRestore, Camera, Droplets, FileText, Pencil, Plus } from 'lucide-react'
 import {
-  BannerBlock, ComposerBlock, DateFieldBlock, EmptyStateBlock, LoadingStateBlock, MonthStripBlock, SummaryPanelBlock, TabPageBlock,
+  BannerBlock, Button, ComposerBlock, DataTableBlock, TabPictureBlock, DateFieldBlock, EmptyStateBlock, LoadingStateBlock, MonthStripBlock, SummaryPanelBlock, TabPageBlock,
   TabSectionBlock, TimelineBlock, WorkspacePanelBlock, formatTabCountBlock, formatTabDayBlock,
   formatTabDayFromNowBlock, toTabDayBlock, APP_ICONS, StateLineBlock,
 } from '@/kit/UIKit'
 import { useTabJournalBlock, useTabLogBlock } from '@/kit/DataKit'
 import { useOpenVaultFileBlock } from '@/kit/DocumentKit'
-import { careOf, nextWaterDay, wateringOf, type Plant } from './plantsBlock'
+import PhotoDialogBlock from './PhotoDialogBlock'
+import { TAB, careOf, daysBetween, daysOf, nextWaterDay, photoPathOf, wateringOf, type Plant } from './plantsBlock'
 
-// One plant's own page. Everything in its folder has a home here: its facts
-// beside the page, its watering days as a strip of months, its care journal as
-// a timeline that is only ever added to.
+// One plant's own page. Everything in its folder has a home here: its photo and
+// facts beside the page, its watering days as a strip of months and as a table
+// where a wrong one is put right, its care journal as a timeline that is only ever added to.
 
 export default function PlantPageBlock({
   plant,
   loading,
   onWatered,
   onSetAside,
+  onEdit,
+  onPhoto,
   onBack,
 }: {
   plant: Plant | null
   loading: boolean
   onWatered: () => void
   onSetAside: (aside: boolean) => void
+  onEdit: () => void
+  onPhoto: (name: string) => void
   onBack: () => void
 }) {
   if (!plant) {
@@ -33,10 +38,10 @@ export default function PlantPageBlock({
       </TabPageBlock>
     )
   }
-  return <PlantPage plant={plant} onWatered={onWatered} onSetAside={onSetAside} />
+  return <PlantPage plant={plant} onWatered={onWatered} onSetAside={onSetAside} onEdit={onEdit} onPhoto={onPhoto} />
 }
 
-function PlantPage({ plant, onWatered, onSetAside }: { plant: Plant; onWatered: () => void; onSetAside: (aside: boolean) => void }) {
+function PlantPage({ plant, onWatered, onSetAside, onEdit, onPhoto }: { plant: Plant; onWatered: () => void; onSetAside: (aside: boolean) => void; onEdit: () => void; onPhoto: (name: string) => void }) {
   // The plant's own files. Memoised: the hooks reload when the file they are given changes.
   const watering = useTabLogBlock(useMemo(() => wateringOf(plant.id), [plant.id]))
   const care = useTabJournalBlock(useMemo(() => careOf(plant.id), [plant.id]))
@@ -44,16 +49,29 @@ function PlantPage({ plant, onWatered, onSetAside }: { plant: Plant; onWatered: 
   const [entry, setEntry] = useState('')
   const [entryDay, setEntryDay] = useState<string | null>(toTabDayBlock())
   const [saving, setSaving] = useState(false)
+  const [forgottenDay, setForgottenDay] = useState<string | null>(null)
+  const [choosingPhoto, setChoosingPhoto] = useState(false)
 
   const today = toTabDayBlock()
-  const days = watering.rows.map(row => row.day).filter((day): day is string => day !== null).sort()
+  const photo = photoPathOf(plant)
+  const days = daysOf(watering.rows)
   const last = days[days.length - 1] ?? null
   const next = nextWaterDay(plant, last)
   const wateredToday = last === today
 
-  const water = async () => {
-    // The log is keyed by day, so a second click today changes nothing.
-    if (await watering.append({ day: today })) onWatered()
+  // The sidebar and Today follow every change made here, an Undo included.
+  const known = days.join()
+  const told = useRef<string | null>(null)
+  const tell = useRef(onWatered)
+  tell.current = onWatered
+  useEffect(() => {
+    if (watering.status !== 'ready') return
+    if (told.current !== null && told.current !== known) tell.current()
+    told.current = known
+  }, [watering.status, known])
+
+  const addForgotten = async () => {
+    if (forgottenDay && await watering.append({ day: forgottenDay })) setForgottenDay(null)
   }
   const addEntry = async () => {
     setSaving(true)
@@ -70,24 +88,27 @@ function PlantPage({ plant, onWatered, onSetAside }: { plant: Plant; onWatered: 
       description={plant.room || 'No room yet'}
       meta={last ? `Watered ${formatTabDayFromNowBlock(last).toLowerCase()}` : 'Never watered'}
       actions={[
-        { key: 'water', label: wateredToday ? 'Watered today' : 'Water it', icon: Droplets, primary: true, disabled: wateredToday || plant.setAside, onClick: () => void water() },
-        { key: 'open', label: 'Open its note', icon: FileText, onClick: () => openFile(plant.path) },
+        { key: 'water', label: wateredToday ? 'Watered today' : 'Water it', icon: Droplets, primary: true, disabled: wateredToday || plant.setAside, onClick: () => void watering.append({ day: today }) },
+        { key: 'photo', label: plant.photo ? 'Change photo' : 'Add photo', icon: Camera, onClick: () => setChoosingPhoto(true) },
+        { key: 'edit', label: 'Change name, room or days', icon: Pencil, onClick: onEdit },
+        { key: 'open', label: 'Open its file', icon: FileText, onClick: () => openFile(plant.path) },
         plant.setAside
           ? { key: 'back', label: 'Bring it back', icon: ArchiveRestore, onClick: () => onSetAside(false) }
           : { key: 'aside', label: 'Set aside', destructive: true, onClick: () => onSetAside(true) },
       ]}
       aside={(
+        <>
+        {photo && <TabPictureBlock tab={TAB} path={photo} title={plant.title} maxHeight={420} />}
         <SummaryPanelBlock
           label="Next water"
-          value={plant.setAside ? 'Set aside' : formatTabDayFromNowBlock(next)}
-          note={plant.setAside ? 'Kept with all its history' : formatTabDayBlock(next)}
+          value={plant.setAside ? 'Set aside' : next <= today ? 'Today' : formatTabDayFromNowBlock(next)}
+          note={plant.setAside ? 'Kept with all its history' : !last ? 'Never watered yet' : next < today ? `${formatTabCountBlock(daysBetween(next, today), 'day')} late` : formatTabDayBlock(next)}
           rows={[
-            { label: 'Every', value: `${plant.every_days ?? 7} days` },
+            { label: 'Every', value: formatTabCountBlock(plant.every_days ?? 7, 'day') },
             { label: 'Last watered', value: last ? formatTabDayBlock(last) : 'Never' },
-            { label: 'Times watered', value: days.length, divided: true },
-            { label: 'Since', value: formatTabDayBlock(plant.created.slice(0, 10)) },
           ]}
         />
+        </>
       )}
     >
       {plant.setAside && <BannerBlock tone="info" title="This plant is set aside" action={{ label: 'Bring it back', onClick: () => onSetAside(false) }}>Its watering days and journal are kept exactly as they were.</BannerBlock>}
@@ -113,7 +134,7 @@ function PlantPage({ plant, onWatered, onSetAside }: { plant: Plant; onWatered: 
           sendLabel="Add entry"
           busy={saving}
           rows={2}
-          placeholder="What did you do, or decide? Repotted it, moved it, noticed brown tips…"
+          placeholder="Repotted it, moved it, noticed brown tips…"
           leading={<DateFieldBlock ariaLabel="Day of this entry" value={entryDay} onChange={setEntryDay} max={today} />}
         />
         {care.entries.length === 0 ? (
@@ -124,6 +145,38 @@ function PlantPage({ plant, onWatered, onSetAside }: { plant: Plant; onWatered: 
           </WorkspacePanelBlock>
         )}
       </TabSectionBlock>
+
+      <TabSectionBlock
+        title="Watering days"
+        trailing={(
+          <span className="flex items-center gap-2">
+            <DateFieldBlock ariaLabel="A day you forgot to mark" value={forgottenDay} onChange={setForgottenDay} max={today} />
+            <Button type="button" variant="outline" disabled={!forgottenDay} onClick={() => void addForgotten()}><Plus className="h-4 w-4" />Add day</Button>
+          </span>
+        )}
+      >
+        {days.length === 0 ? (
+          <StateLineBlock inline kind="empty">Never watered. Add a day you remember, or press “Water it”.</StateLineBlock>
+        ) : (
+          <DataTableBlock
+            rows={watering.rows}
+            rowKey={row => row.id}
+            initialSort={{ key: 'day', direction: 'desc' }}
+            columns={[
+              { key: 'day', header: 'Day', cell: row => formatTabDayBlock(row.day), sortValue: row => row.day ?? '' },
+              { key: 'after', header: 'Days since the one before', align: 'right', value: row => gapBefore(days, row.day), cell: row => gapBefore(days, row.day) ?? 'First one' },
+            ]}
+            rowActions={row => [{ key: 'remove', label: 'Remove this day', destructive: true, onClick: () => void watering.remove(row.id) }]}
+          />
+        )}
+      </TabSectionBlock>
+      {choosingPhoto && <PhotoDialogBlock plant={plant} onClose={() => setChoosingPhoto(false)} onPhoto={onPhoto} />}
     </TabPageBlock>
   )
+}
+
+/** Days between this watering and the one before it. */
+function gapBefore(days: string[], day: string | null): number | null {
+  const place = day ? days.indexOf(day) : -1
+  return day && place > 0 ? daysBetween(days[place - 1], day) : null
 }

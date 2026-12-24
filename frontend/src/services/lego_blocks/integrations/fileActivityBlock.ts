@@ -137,67 +137,6 @@ export async function getMonthActivity(
   }
 }
 
-// ── Get day activity ──
-
-export async function getDayActivity(
-  fs: VaultFS,
-  targetDate: string,
-  ignoredPaths: string[] = [],
-  /** Every note, for a caller that has just walked the vault; without it, a walk of the last two minutes will do. */
-  walked?: VaultEntry[],
-) {
-  const entries = filterIgnoredPaths(walked ?? await recentNotesBlock(fs), ignoredPaths)
-  const containers = await readContainersBlock()
-
-  const created: Array<{ path: string; section: string; size_bytes: number; timestamp: string }> = []
-  const modified: Array<{ path: string; section: string; size_bytes: number; timestamp: string }> = []
-
-  for (const entry of entries) {
-    const createdDate = dateFromTimestamp(entry.ctime)
-    const modifiedDate = dateFromTimestamp(entry.mtime)
-    const section = extractSection(entry.path, containers)
-
-    if (createdDate === targetDate) {
-      created.push({
-        path: entry.path,
-        section,
-        size_bytes: entry.size,
-        timestamp: new Date(entry.ctime * 1000).toISOString(),
-      })
-    } else if (modifiedDate === targetDate) {
-      modified.push({
-        path: entry.path,
-        section,
-        size_bytes: entry.size,
-        timestamp: new Date(entry.mtime * 1000).toISOString(),
-      })
-    }
-  }
-
-  created.sort((a, b) => a.section.localeCompare(b.section) || a.path.localeCompare(b.path))
-  modified.sort((a, b) => a.section.localeCompare(b.section) || a.path.localeCompare(b.path))
-
-  // Group by section
-  const sections: Record<string, { created: typeof created; modified: typeof modified }> = {}
-  for (const f of created) {
-    if (!sections[f.section]) sections[f.section] = { created: [], modified: [] }
-    sections[f.section].created.push(f)
-  }
-  for (const f of modified) {
-    if (!sections[f.section]) sections[f.section] = { created: [], modified: [] }
-    sections[f.section].modified.push(f)
-  }
-
-  return {
-    date: targetDate,
-    created,
-    modified,
-    created_count: created.length,
-    modified_count: modified.length,
-    sections,
-  }
-}
-
 // ── Get section month activity ──
 
 export async function getSectionMonthActivity(

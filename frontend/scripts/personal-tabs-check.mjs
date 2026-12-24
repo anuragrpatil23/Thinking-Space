@@ -67,6 +67,7 @@ export const RENAMED = {
   StatRowBlock: 'StatStripBlock',
   TableTreeCellBlock: 'TableNameCellBlock',
 }
+const OLD_CHIP_COLOR = 'ChipBadgeBlock with `color` is now `tone`, by what it means (`color` also puts a capital on every word)'
 const OLD_NAME = new RegExp(`\\b(?:${Object.keys(RENAMED).join('|')})\\b`, 'g')
 
 // Things a tab must reach through the kit, and why.
@@ -190,6 +191,9 @@ export function checkTabBlock(folderName, files, { starter = false } = {}) {
     for (const old of new Set(lines.join('\n').match(OLD_NAME) ?? [])) {
       notes.push({ kind: 'renamed', file, line: lines.findIndex(line => new RegExp(`\\b${old}\\b`).test(line)) + 1, text: `${old} is now ${RENAMED[old]}` })
     }
+    // Not a name but a prop: the older way to colour a label.
+    const coloured = /<ChipBadgeBlock\b(?:(?!\/?>\s*[^=\s])[\s\S]){0,400}?\scolor=/.exec(lines.join('\n'))
+    if (coloured) notes.push({ kind: 'renamed', file, line: lines.join('\n').slice(0, coloured.index).split('\n').length, text: OLD_CHIP_COLOR })
     lines.forEach((line, index) => {
       if (excused(index)) return
       const from = /(?:^|\s)from\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/.exec(rawLines[index])

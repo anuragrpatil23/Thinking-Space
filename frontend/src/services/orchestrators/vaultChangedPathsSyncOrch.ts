@@ -45,7 +45,6 @@ import { getSyncExcludedPathPrefixes, isPathSyncExcluded } from '@/services/lego
 import {
   getLastSyncTimestamp,
   isVaultIndexTrusted,
-  refreshHomeSnapshotAfterSync,
   waitForVaultSyncs,
 } from './vaultSyncOrch'
 
@@ -211,7 +210,6 @@ export async function syncChangedPaths(
   const changedNotes = (result?.parsedNodes ?? 0) > 0 || suspectedDeletes.length > 0
   const changedSomething = changedNotes || wroteIndex
   if (changedSomething) notifyVaultIndexChangedBlock()
-  if (changedNotes) refreshHomeSnapshotAfterSync('files', true)
 
   // Reading can fail for a moment; a key that belongs to another note stays so
   // until one of the two is edited, and a walk would not change it.

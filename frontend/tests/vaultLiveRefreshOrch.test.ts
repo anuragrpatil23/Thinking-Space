@@ -4,13 +4,10 @@ import { createNote, stringifyNote } from '@/services/lego_blocks/units/yamlNote
 import { setCapabilityFeatureFlag } from '@/services/lego_blocks/integrations/capabilityFeatureFlagsBlock'
 import { deleteDb, getNodeByPath, getVaultAssetIndexRecords } from '@/services/lego_blocks/integrations/dbBlock'
 import { setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
-import { regenerateHomeSnapshot } from '@/services/lego_blocks/integrations/homeSnapshotBlock'
 import { recordSelfWriteBlock } from '@/services/lego_blocks/units/selfWriteTrackerBlock'
 import { startVaultLiveRefresh } from '@/services/orchestrators/vaultLiveRefreshOrch'
 import { smartSync } from '@/services/orchestrators/vaultSyncOrch'
 
-// The snapshot walks the vault itself; what matters here is when it is asked for.
-vi.mock('@/services/lego_blocks/integrations/homeSnapshotBlock', () => ({ regenerateHomeSnapshot: vi.fn(async () => true) }))
 vi.mock('@/services/lego_blocks/integrations/vaultGitignoreBlock', () => ({ setManagedVaultGitignorePrefixes: async () => undefined }))
 
 type Vault = ReturnType<typeof createDiskVaultBlock>
@@ -30,7 +27,6 @@ beforeEach(async () => {
   vi.spyOn(console, 'info').mockImplementation(() => undefined)
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   onSynced.mockClear()
-  vi.mocked(regenerateHomeSnapshot).mockReset().mockResolvedValue(true)
 
   let onEvent: (event: WatchEvent) => void = () => undefined
   const windowEvents = new EventTarget()
@@ -60,7 +56,6 @@ beforeEach(async () => {
   await vi.waitFor(async () => expect(await getVaultAssetIndexRecords()).toHaveLength(1))
   await settle()
   vault.resetCalls()
-  vi.mocked(regenerateHomeSnapshot).mockClear()
   stop = startVaultLiveRefresh(() => ROOT, { fsDebounceMs: DEBOUNCE_MS, focusThrottleMs: 0, onSynced })
 })
 
@@ -174,44 +169,5 @@ describe('vault live refresh', () => {
     await settle()
     emitAbsolute('change', '/other/x.md')
     await vi.waitFor(() => expect(vault.calls.walk).toBe(2))
-  })
-})
-
-describe('home snapshot', () => {
-  const edit = async (title: string, day: number) => {
-    vault.put('notes/a.md', noteText({ uuid: 'a', title, updated: day }))
-    emit('change', 'notes/a.md')
-    await vi.waitFor(async () => expect(await titleOf('notes/a.md')).toBe(title))
-    await settle()
-  }
-
-  it('is left to the next whole-vault sync after a one-file update, and retried until it is written', async () => {
-    await edit('Two', 2)
-    expect(regenerateHomeSnapshot).not.toHaveBeenCalled()
-
-    vi.mocked(regenerateHomeSnapshot).mockRejectedValueOnce(new Error('disk full'))
-    focus()
-    await vi.waitFor(() => expect(regenerateHomeSnapshot).toHaveBeenCalledTimes(1))
-    await settle()
-
-    // That sync found nothing new, and failed to write it: still out of date.
-    focus()
-    await vi.waitFor(() => expect(regenerateHomeSnapshot).toHaveBeenCalledTimes(2))
-    await settle()
-
-    focus()
-    await vi.waitFor(() => expect(vault.calls.walk).toBe(3))
-    await settle()
-    expect(regenerateHomeSnapshot).toHaveBeenCalledTimes(2)
-  })
-
-  it('is refreshed by a one-file update when ten minutes have passed', async () => {
-    const now = Date.now
-    vi.spyOn(Date, 'now').mockImplementation(() => now() + 11 * 60 * 1000)
-    await edit('Later', 2)
-    await vi.waitFor(() => expect(regenerateHomeSnapshot).toHaveBeenCalledTimes(1))
-    await edit('Straight after', 3)
-    expect(regenerateHomeSnapshot).toHaveBeenCalledTimes(1)
-    expect(vault.calls.walk).toBe(0)
   })
 })

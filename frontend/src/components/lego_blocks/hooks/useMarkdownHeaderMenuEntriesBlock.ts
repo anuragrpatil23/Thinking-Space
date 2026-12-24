@@ -1,24 +1,35 @@
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
-import { useMemo, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react'
 import { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import {
   getAbsolutePathForClipboardOrch,
+  getOpenInSystemLabelOrch,
   openFileInNewTabOrch,
   openFileInNewWindowOrch,
+  openVaultPathInSystemOrch,
   openVaultPathWithDefaultAppOrch,
 } from '@/services/orchestrators/fileSystemOrch'
+import { buildObsidianOpenUrl } from '@/services/lego_blocks/integrations/obsidianLinkBlock'
+import { isLinkedDocumentPathBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
 import { normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 
 /** The ⋯ menu of an open note's header: where else to open it, and its paths. Moved out of MarkdownDocumentBlock. */
-export function useMarkdownHeaderMenuEntriesBlock({ path, obsidianUrl, openInSystemButtonLabel, canOpenInSystem, handleOpenInSystem, isIosPhone, setNavigationError }: {
+export function useMarkdownHeaderMenuEntriesBlock({ path, isIosPhone, setNavigationError }: {
   path: string
-  obsidianUrl: string
-  openInSystemButtonLabel: string
-  canOpenInSystem: boolean
-  handleOpenInSystem: () => void
   isIosPhone: boolean
   setNavigationError: Dispatch<SetStateAction<string | null>>
 }): ContextMenuEntryBlock[] {
+  const obsidianUrl = buildObsidianOpenUrl(path)
+  const openInSystemLabel = getOpenInSystemLabelOrch()
+  const canOpenInSystem = openInSystemLabel !== null && !isLinkedDocumentPathBlock(path)
+  const openInSystemButtonLabel = openInSystemLabel ?? 'System'
+  const handleOpenInSystem = useCallback(() => {
+    if (!canOpenInSystem) return
+    setNavigationError(null)
+    void openVaultPathInSystemOrch(path).catch((err) => {
+      setNavigationError(err instanceof Error ? err.message : 'Failed to open file in system file manager')
+    })
+  }, [canOpenInSystem, path, setNavigationError])
   return useMemo<ContextMenuEntryBlock[]>(() => [
     {
       key: 'open-obsidian',

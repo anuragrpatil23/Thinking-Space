@@ -1,7 +1,7 @@
 // What a linked code folder may show when it is read from GitHub instead of the
 // disk. Pure: no Node and no browser APIs, because both sides compile it. The
 // main process uses it for the desktop's GitHub reads, and the renderer imports
-// it (through src/services/lego_blocks/units/linkedCodeRulesBlock.ts) where the
+// it where the
 // renderer does the reading itself, on the iPad. The rules for a folder on disk
 // are in linkedFoldersBlock.ts; tests/linkedCodeRulesBlock.test.ts fails if the
 // two differ. See docs/contracts/SECURITY.md.
