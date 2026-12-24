@@ -246,7 +246,7 @@ function PeriodRow({ row, withTokens, isCurrent, isExpanded, barShare, barColor,
   return (
     <tr
       className={cn(
-        'border-b border-border/20 transition-colors last:border-0',
+        'border-b border-border/20 transition-colors last:border-0 [@media(pointer:coarse)]:h-11',
         'hover:bg-foreground/[0.04]',
         isExpanded && 'bg-foreground/[0.04]',
         isCurrent && 'bg-foreground/[0.06] ring-1 ring-inset ring-foreground/25',
@@ -261,7 +261,7 @@ function PeriodRow({ row, withTokens, isCurrent, isExpanded, barShare, barColor,
       title={isCurrent ? 'Current period' : 'Click for a summary of this period'}
     >
       <td className="whitespace-nowrap px-3 py-1.5 text-foreground/85">
-        {row.label}
+        <span role="button" aria-expanded={isExpanded}>{row.label}</span>
         {isCurrent && <span className="ml-1.5 text-micro text-foreground/60">Now</span>}
       </td>
       <td className="px-2 py-1.5">

@@ -39,7 +39,7 @@ export function RssReadingSourcesBlock({ sources, chosen, onChange }: {
       title={error ? `${title}: not loading (${error})` : title}
       onClick={pick}
       className={cn(
-        'flex h-[34px] w-full shrink-0 items-center gap-2 rounded-control px-2.5 text-left text-body [@media(pointer:coarse)]:h-11',
+        'flex min-h-[34px] w-full shrink-0 items-center gap-2 rounded-control px-2.5 text-left text-body [@media(pointer:coarse)]:min-h-11',
         FOCUS_RING_CLASS_BLOCK,
         on ? SELECTED_ROW_CLASS_BLOCK : 'text-foreground hover:bg-border/50',
       )}

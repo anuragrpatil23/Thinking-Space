@@ -37,14 +37,15 @@ html:is([data-ltm-text='large'], [data-ltm-text='largest']) {
   .rounded-press {
     --type-body: calc(13px * var(--grow-small));
   }
-  /* A row or a control of a fixed height is at least that high. */
-  :is(button, a, [role='row']) {
+  /* A row or a control of a fixed height is at least that high. One that says its own least height for a finger keeps it. */
+  :is(button, a, [role='row']):not([class*='coarse)]:min-h-']) {
     &:is(.h-7) { height: auto; min-height: 1.75rem; }
     &:is(.h-8) { height: auto; min-height: 2rem; }
     &:is(.h-9) { height: auto; min-height: 2.25rem; }
     &:is(.h-10) { height: auto; min-height: 2.5rem; }
     &:is(.h-11) { height: auto; min-height: 2.75rem; }
   }
+  :is(button, a):is(.h-7, .h-8, .h-9)[class*='coarse)]:min-h-'] { height: auto; }
 }
 
 html[data-ltm-text='largest'] {
