@@ -7,6 +7,7 @@
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--url URL]   (times the file list on folders of 500, 2,000 and 5,000)
+//   npm run look -- typing [--url URL] [--profile short|long]   (times each key in a short note and in one of 5,000 lines: scripts/look/typingBench.mjs)
 //   npm run look -- activity --add-files FIXTURE.json [--shots DIR] [--out FILE]   (the AI activity page on long ranges: scripts/look/aiActivityBench.mjs)
 //   npm run look -- swap FROM TO [--home-canvas] [--phone]   (is a switch an instant swap? every frame looked at: scripts/look/swapCheck.mjs)
 //   npm run look -- switch [--url URL] [--out FILE] [--add-files FILE] [--phone]   (times every switch between the rail's places, and counts the work)
@@ -39,6 +40,7 @@ import { makeFixtureVault } from './fixtureVault.mjs'
 import { benchExplorer } from './explorerBench.mjs'
 import { soak } from './soak.mjs'
 import { benchSwitches } from './switchBench.mjs'
+import { benchTyping } from './typingBench.mjs'
 import { benchAiActivity } from './aiActivityBench.mjs'
 import { checkSwap } from './swapCheck.mjs'
 import { loadedTwice } from './twiceLoaded.mjs'
@@ -223,7 +225,7 @@ async function openSession(opts) {
     // --add-files FILE.json: more made-up files ({ "path": "text", ... }, or { "base64": "…" } for a PDF) on top of the fixture, such as a
     // private tab's folder, which the public fixture must not name.
     const extra = opts.addFiles ? addedFiles(opts.addFiles) : []
-    const files = [...(opts.empty ? [] : makeFixtureVault(opts.vault)), ...extra]
+    const files = [...(opts.empty ? [] : makeFixtureVault(opts.vault)), ...extra, ...(opts.files ?? [])]
     const started = Date.now()
     await seedVault(page, files)
     // --samples: the example tabs, which every build hides until one is tried in Settings ▸ Your tabs.
@@ -366,6 +368,7 @@ try {
   else if (argv[0] === 'soak') await soak(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'swap') await checkSwap(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'switch') await benchSwitches(parseArgs(argv.slice(1)), { openSession })
+  else if (argv[0] === 'typing') await benchTyping(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'activity') await benchAiActivity(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'explorer') await benchExplorer(parseArgs(argv.slice(1)), { openSession })
   else await shoot(parseArgs(argv))
