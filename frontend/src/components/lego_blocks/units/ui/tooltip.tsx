@@ -18,6 +18,7 @@ interface LabelBlock {
   askedAt: React.MutableRefObject<number>
 }
 const LabelContext = React.createContext<LabelBlock | null>(null)
+const LabelOpenContext = React.createContext(true)
 
 /**
  * A plain label: it opens for the pointer or for Tab, and goes when either is gone.
@@ -48,7 +49,9 @@ function Tooltip({ open: openProp, defaultOpen, onOpenChange, disableHoverableCo
   const label = React.useMemo(() => ({ trigger, askedAt }), [])
   return (
     <LabelContext.Provider value={label}>
-      <TooltipPrimitive.Root open={open} onOpenChange={change} disableHoverableContent={disableHoverableContent} {...props} />
+      <LabelOpenContext.Provider value={open}>
+        <TooltipPrimitive.Root open={open} onOpenChange={change} disableHoverableContent={disableHoverableContent} {...props} />
+      </LabelOpenContext.Provider>
     </LabelContext.Provider>
   )
 }
@@ -85,21 +88,26 @@ TooltipTrigger.displayName = TooltipPrimitive.Trigger.displayName
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->(({ className, sideOffset = 6, ...props }, ref) => (
-  <TooltipPrimitive.Portal>
-    <TooltipPrimitive.Content
-      ref={ref}
-      collisionPadding={overlayInsetsBlock()}
-      sideOffset={sideOffset}
-      className={cn(
-        // Above any sheet or dialog the thing it names is in
-        'pointer-events-none z-[160] max-w-[min(24rem,var(--radix-tooltip-content-available-width))] overflow-hidden break-words rounded-control bg-foreground px-2.5 py-1 text-label leading-4 font-medium text-background shadow-md',
-        className,
-      )}
-      {...props}
-    />
-  </TooltipPrimitive.Portal>
-))
+>(({ className, sideOffset = 6, ...props }, ref) => {
+  // Closed, there is nothing to build: Radix draws its portal and three more pieces all the same,
+  // for every label on the page each time the page is drawn.
+  if (!React.useContext(LabelOpenContext)) return null
+  return (
+    <TooltipPrimitive.Portal>
+      <TooltipPrimitive.Content
+        ref={ref}
+        collisionPadding={overlayInsetsBlock()}
+        sideOffset={sideOffset}
+        className={cn(
+          // Above any sheet or dialog the thing it names is in
+          'pointer-events-none z-[160] max-w-[min(24rem,var(--radix-tooltip-content-available-width))] overflow-hidden break-words rounded-control bg-foreground px-2.5 py-1 text-label leading-4 font-medium text-background shadow-md',
+          className,
+        )}
+        {...props}
+      />
+    </TooltipPrimitive.Portal>
+  )
+})
 TooltipContent.displayName = TooltipPrimitive.Content.displayName
 
 export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
