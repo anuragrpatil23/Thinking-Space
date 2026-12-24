@@ -262,3 +262,15 @@ it('strokes that did reach the file are not offered, and their draft goes', asyn
   expect(screen.queryByText('Restore them')).toBeNull()
   expect([...vault.files.keys()].filter(file => file.includes('/drafts/'))).toEqual([])
 })
+
+it('only a draft that does not know what was deleted says that it may come back', async () => {
+  const { writeDurableDraftBlock } = await import('@/services/lego_blocks/integrations/noteDraftJournalStoreBlock')
+  await strokesOf([line('one')], [line('one'), line('mine')])
+  const { unmount } = await open([line('one')])
+  await screen.findByText('Restore them')
+  expect(screen.queryByText(/bring back something you deleted/)).toBeNull()
+  unmount()
+  await writeDurableDraftBlock({ id: 'earlier', kind: 'excalidraw-delta', targetPath: PATH, createdTarget: false, updatedAt: '2026-12-23T10:00:00.000Z', content: JSON.stringify({ order: ['one', 'mine'], changed: [line('mine')] }) })
+  await open([line('one')])
+  await screen.findByText(/bring back something you deleted/)
+})

@@ -43,3 +43,12 @@ it('the last stroke of a drawing too', () => {
   goInactive()
   expect(readHotDraftsBlock()).toMatchObject([{ kind: 'excalidraw-delta', targetPath: 'd.excalidraw.md' }])
 })
+
+it('handwriting that never pauses is in a draft two seconds after its first stroke', () => {
+  const stroke = (id: number) => ({ id: `s${id}`, version: 1 })
+  const scene: ReturnType<typeof stroke>[] = []
+  const { result } = renderHook(() => useExcalidrawDraftJournalBlock(() => scene as never))
+  act(() => result.current.setBaseline('d.excalidraw.md', []))
+  for (let at = 0; at < 2100; at += 300) act(() => { scene.push(stroke(at)); result.current.noteSceneChanged(); vi.advanceTimersByTime(300) })
+  expect(JSON.parse(readHotDraftsBlock()[0].content).changed).toHaveLength(7)
+})

@@ -86,7 +86,7 @@ export function useAnnotationRecoveryBlock({ path, isExcalidrawDoc, apiRef, onRe
     <BannerBlock tone="warn" title="Unsaved annotations recovered">
       {recoverableAnnotations.delta.changed.length} element
       {recoverableAnnotations.delta.changed.length === 1 ? '' : 's'} from a session that ended
-      before saving.
+      before saving.{recoverableAnnotations.delta.removed === undefined && ' Restoring may bring back something you deleted.'}
       <div className="mt-2 flex gap-2">
         <Button type="button" size="sm" onClick={restoreAnnotations}>Restore them</Button>
         <Button type="button" variant="outline" destructive size="sm" onClick={discardAnnotations}>Discard</Button>
