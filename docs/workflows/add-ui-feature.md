@@ -13,4 +13,4 @@
 4. Heavy vendor (chart/editor/canvas)? `lazy()`-import the block at the consumer. Never add a
    static path from the entry to Excalidraw/pdfjs/CodeMirror/recharts/force-graph.
 
-**Before calling it done:** run the checks in [verify-a-change.md](verify-a-change.md).
+**Before calling it done:** the checks for its size, in the table on top of [verify-a-change.md](verify-a-change.md).

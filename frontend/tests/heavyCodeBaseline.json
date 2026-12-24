@@ -69,9 +69,6 @@
  "components/lego_blocks/units/SaveStatusBlock.tsx": {
   "motion without an end": 1
  },
- "components/lego_blocks/units/TranscriptSessionListBlock.tsx": {
-  "glass": 1
- },
  "components/lego_blocks/units/editorThemeCacheBlock.ts": {
   "a cache without an end": 1
  },

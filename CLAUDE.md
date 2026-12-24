@@ -6,7 +6,7 @@ If this file conflicts with an assumption, follow this file + `DEVELOPMENT.md`.
 
 ## Start Here, By Task
 
-Find your task; read that, then start. Do not read everything.
+Find your task; read that one thing, then start. A small change to code that is there needs none of it: see "Spend Few Tokens".
 
 | You are asked to… | Read first |
 |---|---|
@@ -19,10 +19,27 @@ Find your task; read that, then start. Do not read everything.
 | touch saving, deleting or the editor | [docs/contracts/DURABILITY.md](docs/contracts/DURABILITY.md), [docs/contracts/EDITOR.md](docs/contracts/EDITOR.md) |
 | help someone set up their own copy of the app | [docs/workflows/set-up-a-persons-copy.md](docs/workflows/set-up-a-persons-copy.md) |
 | ship | [docs/reference/CHECKPOINT-RITUAL.md](docs/reference/CHECKPOINT-RITUAL.md), and only when told to |
-| check a change before saying it is done | `cd frontend && npm run check` ([docs/workflows/verify-a-change.md](docs/workflows/verify-a-change.md)) |
+| check a change before saying it is done | the table below; more in [docs/workflows/verify-a-change.md](docs/workflows/verify-a-change.md) |
 | anything else | [docs/README.md](docs/README.md): every doc, and when to read it |
 
-Before writing any UI: look for the piece in [docs/personal-tabs/KIT.md](docs/personal-tabs/KIT.md) and in `frontend/src/components/lego_blocks/units/ui/`. Extend or generalise what exists; do not write a second one.
+Before writing any UI: `cd frontend && npm run -s kit -- <what it should do>` names the piece that does it. Extend or generalise what exists; do not write a second one.
+
+## Spend Few Tokens (Critical)
+
+Many people build here on a Pro plan, and adding a button must not use it up. The size of the work follows the size of the change:
+
+| The change | Read | Check, from `frontend/` |
+|---|---|---|
+| a button, a word, a colour, a small fix | the file, and what it calls | `npm run typecheck:src`, and the one test file that covers it; a picture only if the layout could break |
+| a new view, panel or tab | its one guide; of a contract, the heading that fits | the same, `npm run tabs:check` for a tab, and one sheet of pictures |
+| saving, deleting, Electron main, network, secrets, or a piece many places use | the contract of that area, whole | `npm run check`, once, when it is finished |
+
+- Search first, then read the lines you need. Never read a doc or a whole file "to be safe", and nothing twice.
+- A picture costs by its size: 1440 by 900 is some 1,700 tokens. Put several on one with `npm run look -- sheet DIR`, and open one large only when it looks wrong. What was right is not looked at again.
+- What prints a lot goes to a file; read its errors. Join commands that belong together in one call.
+- `npm run check` stands before a merge or a ship, not after each edit.
+- Only when the person asks, or when the change shows nowhere else: the hidden app (`look:app`), `weigh`, the iPhone and iPad simulators, a walk through every page, a review, other sessions, sub-agents.
+- When it works, stop. Say in a few plain lines what changed and what you checked.
 
 ## Personal Tabs: When To Offer One
 
@@ -36,37 +53,22 @@ Do not offer one when the thing touches nothing they would want with their notes
 
 A personal tab is not the EPIC-3 vault extension platform, and it does not live in the Tools tab.
 
-## Responsibility (Critical)
+## Writing Things Down
 
-If Claude learns something durable, Claude must write it down — but **not** into this file by default. This file is the index; it has a hard 40k-char budget and lives in every session's context.
+A small change needs no doc. Write down what would have saved you time, in the same change, and **not** in this file: it is in every session's context, so it holds rules and pointers only, never status, and may only get shorter.
 
-Where new knowledge goes:
-- An **enforced rule** (something that must not regress) → the matching file in `docs/contracts/`, then one line here if a new contract file was created.
-- A **block-level explanation** (why this code is shaped this way) → the file for that area in `docs/reference/blocks/` (a new area gets a new file and a line in its `README.md`).
-- A **workflow** (how to do a kind of job) → its own file in `docs/workflows/`, and a line in that folder's `README.md`.
-- A **record** (what was planned or decided at the time) → `docs/history/`. Never status in this file.
-- **Active work** (what is being built, what came of it, what is left) → never in this repository. The person's own instructions may say where they keep it; else the commit message and your answer to them.
+- An **enforced rule** (it must not regress) → the file in `docs/contracts/`; a new file gets a line below.
+- **Why code is shaped this way** → `docs/reference/blocks/`. **How to do a kind of job** → `docs/workflows/`. **What was planned or decided** → `docs/history/`.
+- **Active work** → never in this repository: the commit message, your answer, and where the person keeps it.
+- A doc sent you the wrong way, or did not say what you had to search for: fix it.
 
-Leave it better, in the same change. If a doc sent you the wrong way, or you had to search for something a doc should have told you, fix that doc. If you built a piece a second tab could use, make it general and put it in the kit. Seven checks make drift fail instead of spread; when one fails, fix the cause, not the check:
-
-| Check | Fails when |
-|---|---|
-| `frontend/tests/docsIntegrity.test.ts` | a doc link is dead, a path named in the core docs is gone, a doc is missing from its index, a workflow or blocks file passes 16k chars, a contract is missing from the table below, or this file passes 40k chars |
-| `frontend/tests/kitCatalog.test.ts` | the kit exports a piece `docs/personal-tabs/KIT.md` does not describe, or the reverse |
-| `frontend/tests/fileSize.test.ts` | a source file over 1,000 lines grew, or another passed 1,000 (the rule: [CODE-ARCHITECTURE.md](docs/contracts/CODE-ARCHITECTURE.md), "File Size") |
-| `npm run tabs:check` (in `frontend/`) | a personal tab rebuilds a kit piece, reaches past the kit, or stores data outside the vault |
-| `frontend/scripts/heavy-code.mjs` (part of `npm run check` and `npm run tabs:check`) | a file holds more than it did of what keeps memory or the graphics process busy: caches without an end, layers at rest, text sized by a zoom, glass, endless motion |
-| `frontend/tests/privateFolderSeam.test.ts` | public code imports a folder most checkouts do not have |
-| `frontend/tests/personalNames.test.ts` | the app's code, defaults or examples name one person's own folders |
-
-A decision goes in the doc it changes. `AGENTS.md` needs no copy of anything: it is a pointer to this file.
+Checks make drift fail instead of spread, and say what to do: docs (links, sizes, indexes), the kit's catalogue, file sizes, `tabs:check`, heavy code, private folders and names. Fix the cause, not the check.
 
 ## Working Style
 
 - Think from first principles, then map to concrete code tradeoffs.
 - Be concise and direct.
 - Challenge weak assumptions with practical alternatives.
-- Optimize for implementation momentum without sacrificing safety.
 
 ## Product Direction (Non-Negotiable)
 
@@ -100,25 +102,25 @@ Rules this sets:
 
 ## Enforced Contracts
 
-Read the file before touching that area. Each one exists because something already regressed — except Assignment and Highlights, written ahead of their mechanisms because their failure modes are silent rather than a crash.
+Before touching one of these areas, read the heading that fits in its file; the first five and Derivation whole when you change how they work. Each exists because something regressed, or would silently.
 
-| Contract | One-line rule | Where |
+| Contract | In one line | Where |
 |---|---|---|
-| Security | Renderer is untrusted; main process is the trust boundary. No `nodeIntegration`, no unvalidated vault paths, no unpinned child `cwd`. | [docs/contracts/SECURITY.md](docs/contracts/SECURITY.md) |
+| Security | The page is untrusted, the main process is the boundary: no `nodeIntegration`, no unvalidated vault path, no unpinned child `cwd`. | [docs/contracts/SECURITY.md](docs/contracts/SECURITY.md) |
 | Startup performance | Heavy vendors never statically reachable from the entry; startup JS ≤ 2.4 MB. | [docs/contracts/STARTUP-PERFORMANCE.md](docs/contracts/STARTUP-PERFORMANCE.md) |
-| iOS memory | An iOS-only crash with no JS error is a WebContent memory kill until proven otherwise. | [docs/contracts/IOS-MEMORY.md](docs/contracts/IOS-MEMORY.md) |
-| Energy and memory | No unconditional periodic timers; reading holds the display awake, nothing else does; a cache has an end, nothing is a layer at rest, a change costs what the change costs, and a page behind another does nothing. | [docs/contracts/ENERGY.md](docs/contracts/ENERGY.md) |
-| Durability | Typed text is never only in the buffer, in any save mode; a write never truncates the previous version; emptiness includes canvas; a crash during cleanup never deletes. | [docs/contracts/DURABILITY.md](docs/contracts/DURABILITY.md) |
-| Code architecture | Units / integrations / hooks / orchestrators, with mandatory `*Block` / `use*` / `*Orch` naming; UI may import a service block directly, and an `*Orch` is a real workflow, never a pass-through to one block; one general piece shared by F9 and personal tabs, never a second copy; a personal tab imports only the kit. | [docs/contracts/CODE-ARCHITECTURE.md](docs/contracts/CODE-ARCHITECTURE.md) |
+| iOS memory | An iOS-only crash with no JS error is a memory kill until proven otherwise. | [docs/contracts/IOS-MEMORY.md](docs/contracts/IOS-MEMORY.md) |
+| Energy and memory | No unconditional timers, no cache without an end, no layer at rest; a page behind another does nothing. | [docs/contracts/ENERGY.md](docs/contracts/ENERGY.md) |
+| Durability | Typed text is never only in the buffer; a write never truncates the previous version; a crash during cleanup never deletes. | [docs/contracts/DURABILITY.md](docs/contracts/DURABILITY.md) |
+| Code architecture | Units / integrations / hooks / orchestrators, named `*Block` / `use*` / `*Orch`; one general piece, never a second copy; a personal tab imports only the kit. | [docs/contracts/CODE-ARCHITECTURE.md](docs/contracts/CODE-ARCHITECTURE.md) |
 | Editor | One CM6 engine + decorations; markdown on disk stays byte-identical. | [docs/contracts/EDITOR.md](docs/contracts/EDITOR.md) |
-| Derivation | AI-activity strata are re-derivable from raw sessions; never file a record under a derived address or a position; a hash over inputs cannot see a code change (name the lever); absence is not evidence; derived layers fail loudly; hooks capture, the app derives; authorship changes only when someone speaks — automation never holds a sitting open; whose time it is follows who asked, and no window mixes the person's and an agent's; an automatic run may create a derived record but only a human may replace one. | [docs/contracts/DERIVATION.md](docs/contracts/DERIVATION.md) |
-| Assignment | Every session gets a disposition ("not an undertaking" is one); AI proposes, a human mints; never clear the pending ledger; the queue is the product. | [docs/contracts/ASSIGNMENT.md](docs/contracts/ASSIGNMENT.md) |
-| Highlights | The `reading/highlights/` store (vault root) is the truth for every format: one folder per source, at most two files per install (text, ink); Pencil ink is first-class in the same store; a highlight is journalled before it is written, shown without opening its source, and never deleted by inference; PDF embedding is an export, and the importer uses deterministic ids. | [docs/contracts/HIGHLIGHTS.md](docs/contracts/HIGHLIGHTS.md) |
-| Diagram formats | One description of the model, run and method files (`diagram-formats.schema.json`); a format change is a change to it first, then the writer and the parser; copies by script, never by hand. | [docs/contracts/DIAGRAM-FORMATS.md](docs/contracts/DIAGRAM-FORMATS.md) |
-| UI styles | Screens use the named colours, font sizes and shadows, never fixed greys, pixel sizes or one-off values; the style-drift count per file only goes down; a named thing gets its icon from the icon store (`APP_ICONS`), and any other icon is still free. | [docs/contracts/UI-STYLES.md](docs/contracts/UI-STYLES.md) |
-| Apple HIG | Behave like a Mac and iPhone app: the arrow over controls, focus rings for the keyboard only, the shared fields, 44pt touch targets, HIG sizes and type; keep the app's own look and never Apple's marks. | [docs/contracts/APPLE-HIG.md](docs/contracts/APPLE-HIG.md) |
-| Platforms | Inside the app a vault path has `/` on every computer, turned once where it enters the page; one watch for the whole vault, never one a folder; a program of macOS's has an answer for where it is missing. | [docs/contracts/PLATFORMS.md](docs/contracts/PLATFORMS.md) |
-| iOS native chrome | Locked chrome/sync-indicator/settings-roaming design; do not resurrect rejected variants. | [docs/contracts/IOS-NATIVE-CHROME.md](docs/contracts/IOS-NATIVE-CHROME.md) |
+| Derivation | AI-activity layers can be made again from the raw sessions and fail loudly; only a human replaces a derived record. | [docs/contracts/DERIVATION.md](docs/contracts/DERIVATION.md) |
+| Assignment | AI proposes, a human mints; never clear the pending ledger. | [docs/contracts/ASSIGNMENT.md](docs/contracts/ASSIGNMENT.md) |
+| Highlights | `reading/highlights/` in the vault is the truth; journalled before written, never deleted by inference. | [docs/contracts/HIGHLIGHTS.md](docs/contracts/HIGHLIGHTS.md) |
+| Diagram formats | A format change is first a change to `diagram-formats.schema.json`; copies by script. | [docs/contracts/DIAGRAM-FORMATS.md](docs/contracts/DIAGRAM-FORMATS.md) |
+| UI styles | Named colours, sizes, shadows and icons (`APP_ICONS`), never fixed greys or one-off values. | [docs/contracts/UI-STYLES.md](docs/contracts/UI-STYLES.md) |
+| Apple HIG | Behave like a Mac and iPhone app: arrow over controls, focus rings for the keyboard only, 44pt touch targets. | [docs/contracts/APPLE-HIG.md](docs/contracts/APPLE-HIG.md) |
+| Platforms | A vault path has `/` on every computer; one watch for the whole vault; what only macOS has gets an answer elsewhere. | [docs/contracts/PLATFORMS.md](docs/contracts/PLATFORMS.md) |
+| iOS native chrome | The bars' design is locked; do not resurrect rejected variants. | [docs/contracts/IOS-NATIVE-CHROME.md](docs/contracts/IOS-NATIVE-CHROME.md) |
 
 ## Where Things Live
 
@@ -140,18 +142,6 @@ Read the file before touching that area. Each one exists because something alrea
 | Product overview, quick start | [README.md](README.md) |
 | Multi-agent handoff protocol | [agents/README.md](agents/README.md) |
 | Docs index | [docs/README.md](docs/README.md) |
-
-## Startup Sequence (Claude Sessions)
-
-1. This file is auto-loaded — it holds the locked decisions and points at everything else. Use "Start Here, By Task" above.
-2. Read the contract or reference doc for the area you're about to touch. Don't read them all.
-3. Asked to pick up or continue a piece of work? Its record is where the person keeps it (their own instructions say), and in the git history; never in this file.
-
-This file records rules, not status. What is done, in progress or next never goes here.
-
-## Quality Bar
-
-Every task completion should answer: how it makes this a better place to think or a better base to build on, which guardrails were preserved, what tests/validations were run, and what docs were updated for the next agent.
 
 ## Shipping
 

@@ -42,7 +42,7 @@ perl -pi -e 's/starter-plants/$ENV{ID}/g; s/Plants/$ENV{Cmany}/g; s/plants/$ENV{
 for f in *lant*; do mv "$f" "$(echo "$f" | sed "s/Plants/$Cmany/; s/plants/$MANY/; s/Plant/$Cone/")"; done
 ```
 
-It compiles as it is. Read every file now, in the order below: they are short, and the comments say why. Then rename its other words the same way: `watering`, `watered`, `water`, `care`, `room`, small and capital (`\broom`, or "bathroom" changes too).
+It compiles as it is. Read each file when you come to it in the table below: they are short, and the comments say why. Then rename its other words the same way: `watering`, `watered`, `water`, `care`, `room`, small and capital (`\broom`, or "bathroom" changes too).
 
 ## 3. Make it theirs
 
@@ -94,7 +94,7 @@ npm run look -- tab/bikes --out /tmp/look/empty
 npm run look -- tab/bikes@Today "tab/bikes@Today@Red tourer" "tab/bikes@Today@Red tourer@Add photo@drop:$PWD/../docs/screenshots/note.jpg" --add-files /tmp/things.json --height 1400 --out /tmp/look/light
 ```
 
-Again with `--dark`, then `--phone`. After `@` stands what to click, by its words; `type:words` types into the field clicked before, `see:words` waits for them; press the everyday button this way too. Begin each walk with the first view: a tab opens where it was left. One `look` at a time, or give each `--url` to a server you started (`npx vite --port 5199`). See every picture.
+The same walks once with `--dark --out /tmp/look/dark` and once with `--phone --out /tmp/look/phone`, then `npm run look -- sheet /tmp/look` puts them all on one picture: look at that, and open one large only where something looks wrong. (Looking costs the person's plan by the size of a picture.) After `@` stands what to click, by its words; `type:words` types into the field clicked before, `see:words` waits for them; press the everyday button this way too. Begin each walk with the first view: a tab opens where it was left. One `look` at a time, or give each `--url` to a server you started (`npx vite --port 5199`).
 
 ## 5. What must be true
 
@@ -107,7 +107,7 @@ Again with `--dark`, then `--phone`. After `@` stands what to click, by its word
 - [ ] The everyday button does what it says on the page at once, and can be taken back.
 - [ ] Dark and phone: everything is readable, nothing overlaps.
 
-Fix and look again, three rounds at most.
+Fix, and look again only at what you changed.
 
 ## 6. Hand it over
 

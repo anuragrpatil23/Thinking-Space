@@ -7,7 +7,7 @@ description: Build or change a personal tab in Thinking Space (a workspace made 
 
 A personal tab is a workspace for one person, with its own icon in the side rail and its own sidebar. Its code lives in the person's own git repository at `frontend/src/personal_extension/my-tabs/`. Its data lives in their vault as plain files.
 
-**Read `docs/personal-tabs/FIRST-TAB.md` and do what it says.** It is the whole way from what the person said to a tab they can use, and for most first tabs the only page you need. This file adds what that page leaves out. Read another page only when one of the two names it.
+**Read `docs/personal-tabs/FIRST-TAB.md` and do what it says.** It is the whole way from what the person said to a tab they can use, and for most first tabs the only page you need. This file adds what that page leaves out. Read another page only when one of the two names it: what you read and look at is paid from the person's plan, and many have a small one.
 
 The person may know nothing about code or design. Talk in plain words. Never ask them about layout, components, file names or git. Those are your decisions.
 
@@ -20,7 +20,7 @@ The person may know nothing about code or design. Talk in plain words. Never ask
 
 ## The four rules
 
-1. **Everything on screen comes from the kit**: `import { … } from '@/kit/UIKit'`, and `DataKit`, `DocumentKit`, `ServiceKit` or `AIKit` for the rest ([the map](../../../docs/personal-tabs/KIT.md) says which). Never build a button, table, input, dialog, panel, sidebar or empty state by hand.
+1. **Everything on screen comes from the kit**: `import { … } from '@/kit/UIKit'`, and `DataKit`, `DocumentKit`, `ServiceKit` or `AIKit` for the rest (`cd frontend && npm run -s kit -- <what it should do>` names the piece; [the map](../../../docs/personal-tabs/KIT.md) has them all). Never build a button, table, input, dialog, panel, sidebar or empty state by hand.
 2. **Copy a starter, then change it.** Never start from an empty file.
 3. **Only touch files inside `my-tabs/`.** Adding a tab changes no other file.
 4. **Data goes in the vault through the data hooks.** Never browser storage.
@@ -44,7 +44,7 @@ Starter:         (reading list) ← docs/personal-tabs/STARTERS.md, "Which one t
 - **They keep this part of their life in a folder in their vault already**: ask which, and keep the data there (`folder:`).
 - **Data that comes from the web by itself**: `defineTabSyncOrch` (`docs/personal-tabs/kit/servicekit.md`; the starter is `starter-weather`). Never write a fetch-on-open, a timer or a "last fetched" note of your own.
 - **A cache, a canvas, an animation, or work over every row of your own**: `docs/contracts/ENERGY.md`, "Timers and frames" and "Memory", before you write it.
-- **The tab is ready**: hold it to its memory limit on the desktop, `npm run look:app -- weigh places --places /tab/<id>` (under a minute; the first run two more). It fills the tab with made-up data by itself and says what to mend by name.
+- **The tab keeps a cache, draws a canvas or thousands of rows**: hold it to its memory limit on the desktop, `npm run look:app -- weigh places --places /tab/<id>` (under a minute; the first run two more). It fills the tab with made-up data by itself and says what to mend by name.
 - **The tab reads PDFs, spreadsheets or zips, or keeps a key**: it does that only in the desktop app. See it there, hidden, with `npm run look:app` (`docs/workflows/see-it-on-screen.md`).
 - **No Google Chrome on the computer**: `npm run look` cannot run. Ask them for screenshots.
 - **The kit has no piece for something**: `docs/personal-tabs/README.md`, "When the kit is missing something". Do not work around the check any other way.

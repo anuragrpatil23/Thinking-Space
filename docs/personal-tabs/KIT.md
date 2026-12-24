@@ -9,7 +9,7 @@ import { useTabRecordsBlock, tabField } from '@/kit/DataKit'
 
 A tab imports from the five, `react`, `lucide-react` (icons) and its own folder. Nothing else. `npm run tabs:check` enforces it. Tabs written with an older address, `@/kit` without a kit's name or anything under `@/components/kit`, keep working; `tabs:check` names them, and `npm run kit:imports -- <folder>` (in `frontend/`) rewrites them.
 
-**This page is the map. Find what you need in the tables, then open the one page its heading names.** Each page stands by itself. If nothing here fits, see [When the kit is missing something](README.md#when-the-kit-is-missing-something).
+**Looking for one piece? `npm run -s kit -- <what it should do>` (from `frontend/`) answers in a few lines.** This is the whole map; its headings name the page to open. If nothing here fits, see [When the kit is missing something](README.md#when-the-kit-is-missing-something).
 
 | Kit | For | Page |
 |---|---|---|
@@ -117,7 +117,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | compare things across columns | `DataTableBlock` |
 | group a table's rows under headings | `groups` + `groupOf` on `DataTableBlock` |
 | fold a long table by year, with each year's totals | `groups` with `totals`, and `foldGroups`, on `DataTableBlock` |
-| show rows that sit under other rows | `childrenOf` on `DataTableBlock`, first cell a `TableNameCellBlock` |
+| show rows under other rows | `childrenOf` on `DataTableBlock`, first cell a `TableNameCellBlock` |
 | show a value with a quieter line under it, in a table | `TableCellBlock` |
 | show a small grid of figures, nothing to sort or open | `NumberGridBlock` |
 | show two or three things next to each other, with photos, lists or buttons | `NumberGridBlock`, a thing a column |
@@ -140,7 +140,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show results: runs, intervals, a baseline, a fit, a log scale | `ScienceChartBlock` ([its page](kit/uikit-results.md)) |
 | show shares of one whole | `DonutChartBlock` |
 | name what a chart draws, in a heading of your own | `ChartLegendBlock` |
-| show a small trend beside a number | `SparklineBlock` |
+| show a trend beside a number | `SparklineBlock` |
 
 ### UIKit: boards: [open its page](kit/uikit-boards.md)
 

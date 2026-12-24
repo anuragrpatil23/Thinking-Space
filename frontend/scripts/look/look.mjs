@@ -4,6 +4,7 @@
 // Electron, never the live vault: docs/workflows/verify-a-change.md).
 //
 //   npm run look -- [page ...] [--vault small|full|big] [--dark] [--theme classic|kraft|ink|moon] [--mac] [--phone | --pad] [--landscape] [--width PIXELS] [--height PIXELS] [--motion] [--audit] [--keyboard] [--keys] [--empty] [--samples] [--references] [--home-canvas] [--add-files FILE.json] [--url URL] [--out DIR] [--wait SECONDS]
+//   npm run look -- sheet DIR               (every picture in DIR on one, DIR/sheet.png: look at that, not at each)
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
 //   npm run look -- explorer [--url URL] [--throttle N]   (times the file list on folders of 500, 2,000 and 5,000)
@@ -39,6 +40,7 @@ import { chromium } from 'playwright-core'
 import { makeFixtureVault } from './fixtureVault.mjs'
 import { makeFullVault } from './fullVault.mjs'
 import { benchExplorer } from './explorerBench.mjs'
+import { sheet } from './sheet.mjs'
 import { soak } from './soak.mjs'
 import { benchSwitches } from './switchBench.mjs'
 import { benchTyping } from './typingBench.mjs'
@@ -409,6 +411,7 @@ async function compare(dirA, dirB) {
 const argv = process.argv.slice(2)
 try {
   if (argv[0] === 'compare') process.exitCode = (await compare(resolve(argv[1]), resolve(argv[2]))) ? 1 : 0
+  else if (argv[0] === 'sheet') await sheet(resolve(argv[1]))
   else if (argv[0] === 'soak') await soak(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'swap') await checkSwap(parseArgs(argv.slice(1)), { openSession })
   else if (argv[0] === 'switch') await benchSwitches(parseArgs(argv.slice(1)), { openSession })

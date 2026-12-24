@@ -1,8 +1,19 @@
 # Verify a change
 
-**Use when:** after any change to the app's code, before saying it is done or committing.
+**Use when:** a change is finished and you want to know how much checking it needs.
 
-## Verify & ship (every change)
+## As much as the change needs
+
+| The change | Check |
+|---|---|
+| small, in code that is there | `npm run typecheck:src` and the test file that covers it (`npx vitest run tests/<name>.test.ts`). The layout could break? One picture of that page (`npm run look -- <page>`) |
+| a view, a panel, a tab | the same; for a tab `npm run tabs:check`; one sheet of pictures (`npm run look -- sheet DIR`) |
+| saving, deleting, the main process, security, a piece many places use | the whole check, once, when it is finished |
+| what is about to be merged or shipped | the whole check |
+
+Everything else on this page is for when you need it. More checks than these cost the person's plan and find nothing.
+
+## The whole check
 
 One command runs every part at the same time and reports each one, so one failure does not hide another:
 
@@ -10,7 +21,7 @@ One command runs every part at the same time and reports each one, so one failur
 cd frontend && npm run check
 ```
 
-It must pass before you say a change is done. It passes on unchanged code, so a failure is yours
+It passes on unchanged code, so a failure is yours
 until you have shown otherwise. The parts, when you want one alone (from `frontend/`):
 
 | Part | Covers | First run | After that |
@@ -19,12 +30,12 @@ until you have shown otherwise. The parts, when you want one alone (from `fronte
 | `npm run typecheck:electron` | the main process | 1 s | 1 s |
 | `npm run lint` | all of `frontend/`, errors only | 11 s | 1 s |
 | `npm run tabs:check` | the personal-tab rules | under 1 s | under 1 s |
-| `npm run look:app -- weigh places --places /tab/<id>` | what one place or tab holds in memory, against its limit; not part of `check`, runs with `look:app` before a ship | 3 min | under a minute |
+| `npm run look:app -- weigh places --places /tab/<id>` | what one place or tab holds in memory, against its limit; not part of `check`: for a change to a cache, a canvas or thousands of rows, and with `look:app` before a ship | 3 min | under a minute |
 | `npm test` | vitest: `tests/` and the private folder's tests | 13 s | 11 s |
 
 `npm run check` (`frontend/scripts/check.mjs`) also splits the tests into up to four parts and runs the
 private style-drift count when the private folder is there. It prints one line per part, its time
-and test count, and the end of any part that failed. About 22 s on an 18-core Mac (2026-12-18),
+and test count, and what broke in any part that failed, short, with the file that has all of it. About 22 s on an 18-core Mac (2026-12-18),
 the same as the old one-after-another order (`npm run check:serial`, 23 s): the tests set the
 time either way. What it buys is every failure in one run.
 

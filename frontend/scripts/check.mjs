@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // `npm run check`: every check a change must pass, run side by side instead of one after another.
 // The same checks as before (types for the app and the tests, the Electron types, lint, the personal
-// tab rules, every test), with the tests split in four parts. Each one's output is kept and shown
-// only if it fails, so a green run is a few lines and a red one shows exactly what broke.
+// tab rules, every test), with the tests split in four parts. A green run is a few lines; a red one says
+// what broke, short (what-failed.mjs), and where the whole of it is.
 // One runs at a time on a computer, and commits that passed are not checked again (one-check.mjs); `--again` does.
 
 import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { cpus, setPriority } from 'node:os'
 import { resolve } from 'node:path'
+import { whatFailed } from './what-failed.mjs'
 import { passedBefore, rememberPass, waitForTurn, whatStandsHere } from './one-check.mjs'
 
 const FRONTEND = resolve(new URL('..', import.meta.url).pathname)
@@ -45,6 +46,7 @@ const counts = [
     .map(([name, script, list]) => [name, 'node', [`scripts/${script}`, '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/${list}`, '--check']]),
 ]
 
+const LOGS = resolve(FRONTEND, '.cache/check')
 const isShared = !process.env.CI
 const REPOSITORIES = [resolve(FRONTEND, '..'), resolve(FRONTEND, PRIVATE), resolve(FRONTEND, 'src/personal_extension/my-tabs')]
 const here = isShared ? whatStandsHere(REPOSITORIES) : null
@@ -83,8 +85,10 @@ const results = [...await Promise.all(counts.map(run)), ...await Promise.all(job
 const failed = results.filter((r) => r.code !== 0)
 for (const r of failed) {
   console.log(`\n── ${r.name} ──────────────────────────────`)
-  const lines = r.out.trim().split('\n')
-  console.log(lines.slice(-60).join('\n'))
+  mkdirSync(LOGS, { recursive: true })
+  const log = resolve(LOGS, `${r.name.replace(/\W+/g, '-')}.log`)
+  writeFileSync(log, r.out)
+  console.log(`${whatFailed(r.out).join('\n')}\n(the whole of it: ${log})`)
 }
 console.log(`\n${failed.length ? `${failed.length} failed` : 'all passed'} in ${((Date.now() - started) / 1000).toFixed(1)} s`)
 // Only when the same commits still stand here: a run that saved a lower number, or a file changed meanwhile, is another state.

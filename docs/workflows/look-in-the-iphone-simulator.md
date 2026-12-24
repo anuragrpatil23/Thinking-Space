@@ -1,5 +1,7 @@
 # Look at it in the iPhone Simulator
 
+**Only when the person asks for it, or a fault shows nowhere else.** Never a step of every change or of a ship: it takes long and costs much of their plan.
+
 **Use when:** a change shows only in the real iPhone app: the native dock and top veil, the on-screen keyboard, the drawer. For the layout of a page, `npm run look -- --phone` is enough ([see-it-on-screen.md](see-it-on-screen.md)).
 
 Build it for the Simulator from your own checkout, with no signing and no ship:

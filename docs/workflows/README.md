@@ -58,11 +58,11 @@ Most people who use Thinking Space have never seen a terminal. When that is who 
 
 ## Before any job
 
-1. `CLAUDE.md` is the contract (`AGENTS.md` points to it). Its rules override anything here.
-2. Look for what already exists: grep for a block or orchestrator that does most of the job, and
-   for shared UI look in [personal-tabs/KIT.md](../personal-tabs/KIT.md). Extend before you create.
-3. Read the contract for the area you touch (the table in `CLAUDE.md`), and the file for that
-   area in [reference/blocks/](../reference/blocks/README.md) if there is one.
+1. `CLAUDE.md` is the contract (`AGENTS.md` points to it). Its rules override anything here, "Spend Few Tokens" first: a small change to code that is there needs no guide.
+2. Look for what already exists: grep for a block or orchestrator that does most of the job; for
+   shared UI ask `npm run -s kit -- <what it should do>`. Extend before you create.
+3. Of the contract for the area you touch (the table in `CLAUDE.md`) read the heading that fits; the
+   file for that area in [reference/blocks/](../reference/blocks/README.md) when the code puzzles you.
 
 ## Adding a workflow
 
