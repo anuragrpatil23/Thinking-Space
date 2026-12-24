@@ -110,6 +110,14 @@ describe('following a transcript that grows', () => {
     expect(JSON.stringify(sessions)).toBe(JSON.stringify(parseNativeAiSession({ source: 'claude', relPath: 'w.jsonl', mtime: 1, text: recent })))
   })
 
+  it('finds the time of a line also behind a long message', async () => {
+    const file = path.join(dir, 'm.jsonl')
+    const { timestamp, ...rest } = JSON.parse(line(3000, 'user', 'a long word '.repeat(600)))
+    await fsPromises.writeFile(file, `${line(0, 'user', 'long ago')}\n${JSON.stringify({ ...rest, timestamp })}\n${line(3010, 'assistant', 'yes')}\n`)
+    const sessions = await followTranscriptBlock('claude', 'm.jsonl', Date.UTC(2026, 11, 18, 9, 0, 2000))!.read(await entryOf(file, 1))
+    expect(sessions.map(({ startedIso, userMsgCount }) => [startedIso, userMsgCount])).toEqual([[timestamp, 1]])
+  })
+
   it('takes a last line that has no line end, once, and goes on after it', async () => {
     const file = path.join(dir, 'e.jsonl')
     await fsPromises.writeFile(file, `${line(0, 'user', 'hello')}\n${line(20, 'assistant', 'yes')}`)

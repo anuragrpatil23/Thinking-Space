@@ -73,8 +73,14 @@ async function readBeforeWriting(
   return text === null ? null : parseProjectSessionDigestMarkdownBlock(text)
 }
 
-const readFromVault = (projectId: string, sessionId: string): Promise<ProjectSessionDigest | null> =>
-  readBeforeWriting(projectId, sessionId).catch(() => null)
+/** For showing: null for any reason, so nobody is asked why. Most sittings have no digest at a start, and being sure of it took three requests each. */
+const readFromVault = async (projectId: string, sessionId: string): Promise<ProjectSessionDigest | null> => {
+  try {
+    return parseProjectSessionDigestMarkdownBlock(await getVaultFS().read(sessionDigestVaultRelPathBlock(projectId, sessionId)))
+  } catch {
+    return null
+  }
+}
 
 async function writeToVault(digest: ProjectSessionDigest): Promise<void> {
   if (!(await getVaultWriteAiActivityEnabled())) return

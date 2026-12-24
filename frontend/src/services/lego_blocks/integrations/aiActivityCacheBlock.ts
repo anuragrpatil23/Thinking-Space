@@ -561,12 +561,16 @@ export async function loadAiActivity(
 
   const hadSnapshot = _snapshot != null
 
-  // Something from the last visit is shown at once (below): then the real load waits until the start
-  // has calmed down, and takes its files from the list the start's sync makes.
+  // At a start the files come from the list its sync makes. Something from the last visit is shown at
+  // once (below), and then the real load also waits until the start has calmed down.
   const lastVisit = !force && !hadSnapshot
     ? readPersistedAiActivitySnapshotBlock(CACHE_VERSION, vaultRootKey()).catch(() => null)
     : null
-  const promise = (async () => performLoad(fs, await lastVisit ? await startCalmed().then(walkedNotesBlock) : null))().then(result => {
+  const promise = (async () => {
+    if (!lastVisit) return performLoad(fs)
+    if (await lastVisit) await startCalmed()
+    return performLoad(fs, await walkedNotesBlock())
+  })().then(result => {
     setWakingTimesBlock(wakingTimesBlock(writingSpansBlock(result.sessions)))
     _snapshot = { result, ts: Date.now() }
     _inflight = null

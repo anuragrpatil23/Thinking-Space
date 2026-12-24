@@ -30,6 +30,8 @@ const out = resolve(option('--out') ?? join(tmpdir(), 'thinking-space-look-app')
 if (args[0] === 'weigh') {
   const number = (name) => { const text = option(name); return text === null ? undefined : Number(text) }
   const asked = { throttle: number('--throttle'), disk: number('--disk'), program: number('--program'), rounds: number('--rounds'), places: option('--places')?.split(','), idleSeconds: number('--idle'), sessions: number('--sessions'), outFile: option('--out-file') ?? undefined, vault: option('--vault') ?? undefined }
+  const anewAt = args.indexOf('--anew')
+  if (anewAt > 0) { args.splice(anewAt, 1); asked.anew = true }
   const at = args.indexOf('--profile')
   if (at > 0) { args.splice(at, 1); asked.profile = true }
   asked.parts = args.slice(1)

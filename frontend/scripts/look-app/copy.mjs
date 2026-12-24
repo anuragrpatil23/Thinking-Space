@@ -51,11 +51,22 @@ export function buildApp({ keepPages }) {
 /** The name of the app in front. */
 const front = () => { try { return /"([^"]+)"/.exec(run('/usr/bin/lsappinfo', ['info', run('/usr/bin/lsappinfo', ['front']).toString().trim()]).toString())?.[1] ?? '' } catch { return '' } }
 
+/** Where a new room goes. One that starts from a kept room goes to the same place, when that is free: what the app
+ *  remembered there (Home's cards, the last visit's AI activity) is remembered for that vault's path. */
+function placeOf(from) {
+  if (from) try {
+    const { vaultRoot } = JSON.parse(readFileSync(join(from, 'home', 'Library', 'Application Support', 'thinking-space', 'state', 'vault-root.json'), 'utf8'))
+    const place = dirname(vaultRoot)
+    if (/^\/private\/tmp\/ts-look-app-\w+$/.test(place)) { mkdirSync(place); return place }
+  } catch { /* somebody else is there now */ }
+  return mkdtempSync('/private/tmp/ts-look-app-')
+}
+
 /** A room with a made-up vault (`size`: fixtureVault.mjs), ready to be opened, closed and opened again.
  *  `from`: a folder `keep` filled, to start where that room ended instead of with a bare vault. */
 export function makeRoom({ files = [], size = 'small', env: more = {}, from = null } = {}) {
   const { bundle, binary } = electronCopy()
-  const room = mkdtempSync('/private/tmp/ts-look-app-')
+  const room = placeOf(from)
   chmodSync(room, 0o700)
   const home = join(room, 'home')
   const vault = join(room, 'vault')
