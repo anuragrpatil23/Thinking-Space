@@ -1,4 +1,4 @@
-import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { isCertainlyMissingBlock, readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { getRssRetentionDaysBlock } from '@/services/lego_blocks/units/rssRetentionBlock'
 import { markPurgedBlock, purgeDueBlock } from '@/services/lego_blocks/units/rssPurgeDueBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
@@ -566,7 +566,7 @@ export async function writeExternalRssItemsOrch(feedId: string, feedTitle: strin
   let added = 0
   for (const item of items) {
     const path = `${RSS_ARTICLES_DIR}/${feedId}/${itemFilenameBlock(item.id)}`
-    if (await fs.exists(path).catch(() => false)) continue
+    if (!(await isCertainlyMissingBlock(fs, path))) continue // its read marks are in it
     await writeRssItemFileOrch(feedId, feedTitle, { ...item, textInCache: true })
     added++
   }

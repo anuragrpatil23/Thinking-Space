@@ -31,6 +31,7 @@ vi.mock('../electron/node_modules/electron', electronMock)
 vi.mock('@/services/orchestrators/feedFolderOrch', () => ({ feedFolderOrch: async () => 'feed' }))
 
 import { NodeVaultFS } from '../scripts/agent/capabilityRunner'
+import { appendLinesSyncBlock } from '../electron/src/lego_blocks/appendLinesBlock'
 import { atomicWriteBytesBlock, atomicWriteFileBlock, atomicWriteFileSyncBlock } from '../electron/src/lego_blocks/atomicWriteBlock'
 import { connectClaudeStatusLineBlock, disconnectClaudeStatusLineBlock } from '../electron/src/lego_blocks/claudeStatusLineConnectBlock'
 import { createGithubSourceDiskStoreBlock } from '../electron/src/lego_blocks/githubSourceDiskStoreBlock'
@@ -165,4 +166,23 @@ describe.each(Object.entries(stores))('%s', (_name, { file, write, keeps, whole 
     await disk.whileUnreadable(file, () => write('new'))
     expect(readFileSync(file, 'utf-8')).toBe(before)
   })
+})
+
+// A log is only added to: a cut can cost the line it cut, and nothing else.
+it('a log cut off while a line is added keeps the lines before and after', async () => {
+  const file = own('usage/2026-01.jsonl')
+  appendLinesSyncBlock(file, ['{"n":1}'])
+  await disk.cutAt(1, () => appendLinesSyncBlock(file, ['{"n":2}']))
+  expect(readFileSync(file, 'utf-8')).toMatch(/^\{"n":1\}\n.+[^\n]$/)
+  appendLinesSyncBlock(file, ['{"n":3}', '{"n":4}'])
+  expect(readFileSync(file, 'utf-8').split('\n').filter(line => /^\{"n":\d\}$/.test(line))).toEqual(['{"n":1}', '{"n":3}', '{"n":4}'])
+})
+
+it('a new file is never made over one that cannot be told to be missing', async () => {
+  const fs = new NodeVaultFS(vault(''))
+  await fs.create('new.md', 'first')
+  await expect(fs.create('new.md', 'second')).rejects.toThrow('already exists')
+  fs.exists = async () => false // what a folder that cannot be asked just now answers
+  await expect(fs.create('new.md', 'third')).rejects.toThrow('already exists')
+  expect(readFileSync(vault('new.md'), 'utf-8')).toBe('first')
 })
