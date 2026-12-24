@@ -195,6 +195,7 @@ export { SummaryPanelBlock, StatBlock, StatRowBlock, StatStripBlock, StatCellBlo
 export {
   ChartBlock,
   ChartLegendBlock,
+  chartHatchBlock,
   DonutChartBlock,
   SparklineBlock,
   type ChartSeriesBlock,

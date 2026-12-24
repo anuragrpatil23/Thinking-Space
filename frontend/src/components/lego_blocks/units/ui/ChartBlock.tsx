@@ -228,11 +228,17 @@ export function ChartBlock<T extends object = ChartRowBlock>({ className, ...pro
   )
 }
 
+/** Slanted lines in a colour, as a CSS background: something expected, beside the solid of what is in already. */
+export function chartHatchBlock(color: string): string {
+  const soft = (share: number) => `color-mix(in srgb, ${color} ${share}%, transparent)`
+  return `repeating-linear-gradient(-45deg, ${soft(55)} 0 1.5px, ${soft(13)} 1.5px 5px)`
+}
+
 export interface ChartLegendItemBlock {
   label: ReactNode
   color: string
   /** What the chart draws for it, so the key and the picture match. */
-  mark?: 'dot' | 'square' | 'diamond' | 'line' | 'dashed' | 'dotted'
+  mark?: 'dot' | 'square' | 'diamond' | 'line' | 'dashed' | 'dotted' | 'hatched'
   /** A line with a small hollow circle at each point. */
   dots?: boolean
 }
@@ -260,8 +266,8 @@ export function ChartLegendBlock({ items, className }: { items: ChartLegendItemB
               </span>
             ) : (
               <span
-                className={cn('inline-block', mark === 'dot' && 'h-2 w-2 rounded-full', mark === 'square' && 'h-2 w-2 rounded-[2px]', mark === 'diamond' && 'h-1.5 w-1.5 rotate-45')}
-                style={{ background: item.color }}
+                className={cn('inline-block', mark === 'dot' && 'h-2 w-2 rounded-full', (mark === 'square' || mark === 'hatched') && 'h-2 w-2 rounded-[2px]', mark === 'diamond' && 'h-1.5 w-1.5 rotate-45')}
+                style={{ background: mark === 'hatched' ? chartHatchBlock(item.color) : item.color }}
               />
             )}
             {item.label}
