@@ -1,16 +1,23 @@
-// What the installed app holds in memory, process by process, and who holds it.
-//   node scripts/live-memory.mjs watch [--every 30] [--times 120] [--out FILE]
-// needs nothing but the running app. The rest needs the app opened with a port; when that is right,
-// how, and how to put it back: docs/workflows/find-what-holds-memory.md
-//   say [label]              every process, after a forced collection, and what the page's heap says
-//   go ROUNDS SECONDS PLACE… walks the places in turn; `say` after each round (--each: after each place)
+// The installed app, looked at from outside and steered from inside, on the person's own data.
+//   node scripts/live-app.mjs watch [--every 30] [--times 120] [--out FILE]
+//                            what every process holds in memory; needs nothing but the running app
+// The rest needs their yes first, and `close` after: docs/workflows/steer-the-installed-app.md
+//   open                     closes the app and opens it again so that it can be steered from this computer
+//   close                    closes it and opens it the plain way
+//   places                   where it is, and where its side rail leads
+//   visit ROUTE… [--out DIR] goes there by the steps of `npm run look` (home-canvas "thinking-space@Songs@see:Dreams"), a picture of each
+//   js "EXPRESSION"          asks the page something, or tries a change in it until it is loaded again
+//   say [label]              memory of every process, after a forced collection, and what the page's heap says
+//   go ROUNDS SECONDS PLACE… goes to the places in turn; `say` after each round (--each: after each place)
 //   made SECONDS [PLACE]     what was allocated meanwhile, also what was thrown away, by who asked
 //   snap FILE                a heap snapshot (holds the text of notes: outside the vault, delete it after)
 //   dump FILE                Chromium's own account of every process, and how many sizes of system font are loaded
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, createWriteStream, writeFileSync } from 'node:fs'
+import { appendFileSync, createWriteStream, mkdirSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { chromium } from 'playwright-core'
+import { routeSteps, takeStep } from './look/steps.mjs'
 
-const PORT = 9333
 const NAME = process.env.LIVE_APP_NAME ?? 'Thinking Space'
 const args = process.argv.slice(2)
 const option = (name, otherwise) => { const at = args.indexOf(name); return at < 0 ? otherwise : args.splice(at, 2)[1] }
@@ -24,10 +31,11 @@ const megabytes = (pid) => {
   return amount ? Number(amount) * { KB: 1 / 1024, MB: 1, GB: 1024 }[unit] : 0
 }
 /** Every process of the app by what it says it is. Never by a word in its arguments: they all name each other's features. */
+const mainProcess = (rows) => rows.find(({ what }) => what.split(' --')[0].endsWith(`/${NAME}.app/Contents/MacOS/${NAME}`))
+const running = () => run('/bin/ps', ['-axo', 'pid=,ppid=,args=']).split('\n')
+  .map((line) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line)).filter(Boolean).map(([, pid, parent, what]) => ({ pid: Number(pid), parent: Number(parent), what }))
 const processes = () => {
-  const rows = run('/bin/ps', ['-axo', 'pid=,ppid=,args=']).split('\n')
-    .map((line) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line)).filter(Boolean).map(([, pid, parent, what]) => ({ pid: Number(pid), parent: Number(parent), what }))
-  const main = rows.find(({ what }) => what.split(' --')[0].endsWith(`/${NAME}.app/Contents/MacOS/${NAME}`))
+  const rows = running(), main = mainProcess(rows)
   if (!main) throw new Error(`${NAME} is not running`)
   const kind = (what) => ({ 'gpu-process': 'graphics', renderer: 'page' })[/--type=([\w-]+)/.exec(what)?.[1]] ?? 'other'
   return [{ pid: main.pid, kind: 'main' }, ...rows.filter(({ parent }) => parent === main.pid).map(({ pid, what }) => ({ pid, kind: kind(what) }))]
@@ -126,7 +134,56 @@ const dump = async ([file]) => {
   }
 }
 
-const every = Number(option('--every', 30)), times = Number(option('--times', 120)), out = option('--out'), each = flag('--each')
+const answers = () => asked('list').then((pages) => pages.some(isPage), () => false)
+const isPage = ({ type, url }) => type === 'page' && url.startsWith('ltm-app:')
+const until = async (what, true_, seconds) => {
+  for (let i = 0; i < seconds * 2; i++) { if (await true_()) return; await sleep(500) }
+  throw new Error(`${what} after ${seconds} s. Nothing was forced: look at the app.`)
+}
+/** Asks the app to quit, as the menu does, so what was typed is saved. Never ends it by force. */
+const openAnew = async (steered) => {
+  if (mainProcess(running())) {
+    run('/usr/bin/osascript', ['-e', `tell application "${NAME}" to quit`])
+    // Opened while the old one is still going, nothing starts at all.
+    await until(`${NAME} is still open`, () => !mainProcess(running()), 40)
+    await sleep(2000)
+  }
+  run('/usr/bin/open', ['-a', NAME, ...(steered ? ['--args', `--remote-debugging-port=${PORT}`, '--remote-debugging-address=127.0.0.1'] : [])])
+  if (steered) await until('The app does not answer', answers, 60)
+  else await until(`${NAME} is not open`, () => Boolean(mainProcess(running())), 30)
+  console.log(steered ? 'open, and can be steered. Afterwards: node scripts/live-app.mjs close' : `open the plain way; steered from outside: ${await answers() ? 'STILL, look into it' : 'no'}`)
+}
+/** By the steps of `npm run look`. Real data: nothing is typed or dropped, and a click is the caller's care. */
+const visit = async (routes, folder) => {
+  const wrong = routes.flatMap((route) => routeSteps(route).steps).find((step) => /^(type|drop):/.test(step))
+  if (wrong) throw new Error(`"${wrong}": nothing is typed or dropped in the installed app. npm run look:app does that, on made-up data`)
+  if (folder) mkdirSync(folder, { recursive: true, mode: 0o700 })
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`)
+  const page = browser.contexts().flatMap((context) => context.pages()).find((each) => each.url().startsWith('ltm-app:'))
+  let failed = 0
+  for (const route of routes) {
+    const { path, steps, name } = routeSteps(route)
+    let how = 'ok'
+    await page.evaluate((to) => { location.hash = to }, `/${path.replace(/^\//, '')}`) // eslint-disable-line no-undef -- runs in the page
+    await sleep(2500)
+    for (const step of steps) {
+      try { await takeStep(page, step) } catch (error) { how = `stopped at "${step}": ${String(error.message ?? error).split('\n')[0]}`; failed += 1; break }
+      await sleep(1500)
+    }
+    if (folder) writeFileSync(join(folder, `${name}.png`), await page.screenshot(), { mode: 0o600 })
+    console.log(`${route}: ${how}${folder ? `, ${name}.png` : ''}`)
+  }
+  await browser.close() // lets go of the app, which stays open
+  if (failed) process.exitCode = 1
+}
+const js = async (page, expression) => {
+  const { result, exceptionDetails } = await page.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+  if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
+  return result.value
+}
+const PLACES = `[location.hash.slice(2), ...new Set([...document.querySelectorAll('nav a[href], aside a[href]')].map((link) => link.getAttribute('href').replace(/^#?\\//, '')))]`
+
+const PORT = Number(option('--port', 9333)), every = Number(option('--every', 30)), times = Number(option('--times', 120)), out = option('--out'), each = flag('--each')
 const [command, ...rest] = args
 if (command === 'watch') {
   for (let i = 0; i < times; i++) {
@@ -135,12 +192,14 @@ if (command === 'watch') {
     else console.log(line)
     if (i < times - 1) await sleep(every * 1000)
   }
-} else if (['say', 'go', 'made', 'snap', 'dump'].includes(command)) {
-  const pages = await asked('list').catch(() => { throw new Error(`Nothing answers on port ${PORT}: docs/workflows/find-what-holds-memory.md says how to open the app with one`) })
-  const page = await connect(pages.find(({ type, url }) => type === 'page' && url.startsWith('ltm-app:')).webSocketDebuggerUrl)
-  await { say: () => say(page, rest[0]), go: () => go(page, rest, each), made: () => made(page, rest), snap: () => snap(page, rest), dump: () => dump(rest) }[command]()
+} else if (command === 'open' || command === 'close') {
+  await openAnew(command === 'open')
+} else if (['places', 'visit', 'js', 'say', 'go', 'made', 'snap', 'dump'].includes(command)) {
+  const pages = await asked('list').catch(() => { throw new Error(`The app cannot be steered: docs/workflows/steer-the-installed-app.md, then node scripts/live-app.mjs open`) })
+  const page = await connect(pages.find(isPage).webSocketDebuggerUrl)
+  await { places: async () => { const [here, ...links] = await js(page, PLACES); console.log(`now at ${here}\n${links.join('\n')}`) }, js: async () => console.log(await js(page, rest[0])), visit: () => visit(rest, out && resolve(out)), say: () => say(page, rest[0]), go: () => go(page, rest, each), made: () => made(page, rest), snap: () => snap(page, rest), dump: () => dump(rest) }[command]()
   page.end()
 } else {
-  console.error('live-memory.mjs watch | say | go | made | snap | dump: see the top of the file')
+  console.error('live-app.mjs watch | open | close | places | visit | js | say | go | made | snap | dump: see the top of the file')
   process.exit(2)
 }

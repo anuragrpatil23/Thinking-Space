@@ -8,7 +8,7 @@ This way of looking took the app from 728 MB to 423 MB at rest, minutes after a 
 
 ```bash
 cd frontend
-node scripts/live-memory.mjs watch --every 20 --out /tmp/memory.log    # the installed app, from outside; changes nothing
+node scripts/live-app.mjs watch --every 20 --out /tmp/memory.log    # the installed app, from outside; changes nothing
 ```
 
 It adds up macOS's own count, the number Activity Monitor shows: `main`, `graphics`, `page`, `other`. Leave it running while the person works.
@@ -29,20 +29,18 @@ Most causes show here. When the installed app is heavier than this one, go on.
 
 ## 3. The installed app, from inside
 
-Some causes need real data, real use or macOS's own fonts and screen. **Ask the person first**: the app is closed and opened again, and while it is open this way any program on the computer can read and steer it. Only look: go from place to place; never type, save, send or delete in it.
+Some causes need real data, real use or macOS's own fonts and screen. **Ask the person first**, and keep to [steer-the-installed-app.md](steer-the-installed-app.md): what may be done in it and what not.
 
 ```bash
-osascript -e 'tell application "Thinking Space" to quit'
-until ! pgrep -f "Contents/MacOS/Thinking Space" >/dev/null; do sleep 1; done   # opened too early, it does not start at all
-open -a "Thinking Space" --args --remote-debugging-port=9333 --remote-debugging-address=127.0.0.1
-
-node scripts/live-memory.mjs go 5 8 /home-canvas /thinking-space /settings   # rounds, seconds in each, places
-node scripts/live-memory.mjs made 20 /home-canvas                      # who allocated, what was thrown away included
-node scripts/live-memory.mjs dump /tmp/dump.json                       # Chromium's account of each process
-node scripts/live-memory.mjs snap /tmp/page.heapsnapshot               # for DevTools, Memory
+node scripts/live-app.mjs open
+node scripts/live-app.mjs go 5 8 /home-canvas /thinking-space /settings   # rounds, seconds in each, places
+node scripts/live-app.mjs made 20 /home-canvas                            # who allocated, what was thrown away included
+node scripts/live-app.mjs dump /tmp/dump.json                             # Chromium's account of each process
+node scripts/live-app.mjs snap /tmp/page.heapsnapshot                     # for DevTools, Memory
+node scripts/live-app.mjs close                                           # always; then delete the dumps
 ```
 
-**Afterwards, always:** quit it, wait, open it the plain way, see that nothing answers (`lsof -nP -iTCP:9333`), and delete the dumps and snapshots. A snapshot holds the text of the person's notes: it never goes into the vault, the repository or anywhere online.
+A snapshot holds the text of the person's notes: it never goes into the vault, the repository or anywhere online.
 
 ## 4. From the number to the cause
 
@@ -56,7 +54,7 @@ node scripts/live-memory.mjs snap /tmp/page.heapsnapshot               # for Dev
 | main climbs | what each request leaves behind: whole files read for a few lines of them |
 | all of it is busy at rest | `weigh rest`: timers, frames, files and requests by name |
 
-**Then prove it, one change at a time.** Switch the suspect off and measure; if the number does not move, it was not the cause, and that is written down as well ("not the cause, each tried"). A change that sounds right and moves nothing is taken out again. In step 3 a suspect can be tried in the running page from its console, before any code is written.
+**Then prove it, one change at a time.** Switch the suspect off and measure; if the number does not move, it was not the cause, and that is written down as well ("not the cause, each tried"). A change that sounds right and moves nothing is taken out again. A suspect can be tried in the running page before any code is written (`live-app.mjs js`). What a switch of Chromium's would change is tried with `room.open(['--the-switch'])` in the hidden app (`frontend/scripts/look-app/copy.mjs`).
 
 ## 5. Keep it mended
 
@@ -73,6 +71,7 @@ node scripts/live-memory.mjs snap /tmp/page.heapsnapshot               # for Dev
 - Electron's own figure (`app.getAppMetrics`) leaves out nearly all of the graphics.
 - An invisible thing costs as much as a visible one, and one that is `display: none` nothing.
 - One reading is no measurement. Two versions are compared in the same places, in the same order, after the same minutes; twice, when the difference is under 30 MB.
+- The first reading at rest looks like the whole truth. On 2026-12-24 it said 423 MB, and ten minutes later, in use, the same app stood at 1,000. Say which moment a number is from.
 - The app being in use while you measure "at rest": ask, or look at the processor time in `ps`.
 
 ## Checks before saying it is done

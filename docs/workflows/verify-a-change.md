@@ -69,5 +69,6 @@ task output verbatim.
 | **A ship** | signing, the Keychain, notifications, updates, the Dock and its icon, deep links, opening another app, the scheduler, real AI programs, anything on the internet | `./scripts/checkpoint-ship.sh`, only when they say to ship. It replaces the one installed app |
 
 How to use the first two, and to walk through a page by steps: [see-it-on-screen.md](see-it-on-screen.md).
+What shows only in the person's own app, with their yes: [steer-the-installed-app.md](steer-the-installed-app.md).
 Whether it made the app heavier, and why: [find-what-holds-memory.md](find-what-holds-memory.md).
 What only an iPhone shows (the dock, the keyboard): [look-in-the-iphone-simulator.md](look-in-the-iphone-simulator.md).
