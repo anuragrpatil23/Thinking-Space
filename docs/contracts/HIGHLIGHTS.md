@@ -63,6 +63,9 @@ folders sit outside the vault.
   when the old path is gone.
 - A document known only by its path (a note without a uuid) has its folder of marks
   moved with it: written at the new place first, then taken from the old.
+- `was`, in the file's `source`, lists the ids the document had before (that move, or a
+  uuid given to the note later). Review answers stay filed under the old id and are
+  looked up through it: drop `was`, and cards already answered come back.
 
 ## Record
 
