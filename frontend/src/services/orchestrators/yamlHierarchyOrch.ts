@@ -166,9 +166,9 @@ export async function createYamlNode(params: {
     // folder may already exist
   }
 
-  // Write YAML file
+  // Never over a file that has this name already: another node, or a note of the person's
   const content = stringifyNote(note)
-  await fs.write(filePath, content)
+  await fs.create(filePath, content)
 
   // Sync to IndexedDB
   await syncSingleFile(filePath, fs)
