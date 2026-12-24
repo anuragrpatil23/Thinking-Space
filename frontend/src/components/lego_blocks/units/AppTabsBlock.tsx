@@ -60,10 +60,8 @@ export default memo(function AppTabsBlock({
       }
     }
 
-    measure()
-    const observer = new ResizeObserver(() => {
-      measure()
-    })
+    // The observer measures first too, once the page is laid out anyway; asked here, the layout is done twice
+    const observer = new ResizeObserver(measure)
     observer.observe(shell)
     observer.observe(inner)
     observer.observe(createButton)

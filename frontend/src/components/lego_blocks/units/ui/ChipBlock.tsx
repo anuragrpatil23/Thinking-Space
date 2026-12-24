@@ -69,7 +69,7 @@ export const ChipBlock = forwardRef<HTMLButtonElement, ChipBlockProps>(function 
         aria-pressed={on}
         disabled={disabled}
         style={style}
-        className={cn('ltm-touch-reach justify-center gap-1 enabled:active:scale-[0.97] motion-reduce:enabled:active:scale-100', shape, padding, MOTION, FOCUS_RING_CLASS_BLOCK, on ? ON : clear ? CLEAR : OFF, DISABLED, className)}
+        className={cn('ltm-touch-reach justify-center gap-1 enabled:active:scale-[0.98] motion-reduce:enabled:active:scale-100', shape, padding, MOTION, FOCUS_RING_CLASS_BLOCK, on ? ON : clear ? CLEAR : OFF, DISABLED, className)}
         {...button}
       >
         {words}

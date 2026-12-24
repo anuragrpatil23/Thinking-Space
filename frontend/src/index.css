@@ -1678,15 +1678,13 @@
   }
 
   /* Press feedback — and the reason `ltm-motion-fast` belongs on leaf tap
-     targets ONLY. `:active` matches every ancestor of the pressed element, so
-     putting this class on a panel, card or popover that *contains* buttons dims
-     the whole container to 70% for the length of any click inside it. That cost
-     the New Note destination panel a day of "why does it go translucent"
-     (2026-07-31). Container needs a transition? Use a plain `transition-*`. */
+     targets ONLY. `:active` matches every ancestor of the pressed element, so on
+     a panel, card or popover that *contains* buttons the whole container answers
+     to a click inside it. Container needs a transition? Use a plain `transition-*`.
+     A step darker over whatever ground it has, as every other row; the words stay. */
   .ltm-motion-fast:active,
   .ltm-touch-row:active {
-    opacity: 0.7;
-    transition-duration: 40ms;
+    background-image: linear-gradient(hsl(var(--foreground) / 0.07), hsl(var(--foreground) / 0.07));
   }
 
   .ltm-animate-fade-in {

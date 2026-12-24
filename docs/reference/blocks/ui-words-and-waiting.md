@@ -74,7 +74,9 @@ Things open once, in 140 to 220ms, with opacity, `scale` and `translate` only
 (`themes/motion.css`), and not at all with reduced motion: no transition runs
 then either, from one rule there, so a piece needs no `motion-reduce:` of its own. What closes is gone at once. A dialog grows from where it
 was asked for (`ltm-opens` with `useOpensFromBlock`), a menu from the corner it hangs
-on (`ltm-popover` does it), a side panel from its edge (`animate-slide-in`). Under them lies `ltm-scrim`, a
+on (`ltm-popover` does it), a side panel from its edge (`animate-slide-in`). A sidebar beside the
+page steps in while the page takes its new width at once (`SIDEBAR_COMES_IN_CLASS_BLOCK`): with the width itself in motion every
+line of a note broke anew on several frames (2026-12-24). Under them lies `ltm-scrim`, a
 plain dim: blurring the whole window is redone for every change beneath it. Nothing
 loops, and nothing moves in a list or a table because of data.
 
