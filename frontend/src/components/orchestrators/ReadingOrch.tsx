@@ -124,6 +124,19 @@ function useReadingLoadedOrch() {
   return { library, review, error, answered, setAnswered }
 }
 
+/** What the review says when no card is up. */
+function restOrch(library: ReadingLibraryOrch, review: ReadingReviewOrch): { title: string; description?: string } {
+  if (library.total === 0) {
+    return library.unread > 0
+      ? { title: 'Your highlights could not be read just now' }
+      : { title: 'Nothing to review yet', description: 'Highlight something while you read and it will come back here, starting the day after.' }
+  }
+  if (review.items.length === 0 && review.reviewedToday === 0) {
+    return { title: 'Nothing is due today', description: 'New highlights come up the day after you make them.' }
+  }
+  return { title: 'That is today’s review', description: review.waiting > 0 ? `${review.waiting} more are waiting for the days ahead.` : undefined }
+}
+
 function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingPropsOrch) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -285,12 +298,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                 fill
                 icon={Highlighter}
                 done={library.total > 0}
-                title={library.total === 0 ? 'Nothing to review yet' : review.items.length > 0 || review.reviewedToday > 0 ? 'That is today’s review' : 'Nothing is due today'}
-                description={library.total === 0
-                  ? 'Highlight something while you read and it will come back here, starting the day after.'
-                  : review.items.length > 0 || review.reviewedToday > 0
-                    ? review.waiting > 0 ? `${review.waiting} more are waiting for the days ahead.` : undefined
-                    : 'New highlights come up the day after you make them.'}
+                {...restOrch(library, review)}
               />
             )}
           </PageBarBlock>
@@ -299,7 +307,10 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
         {view === 'highlights' && library && (
           <PageBarBlock title="Highlights" className="mx-auto w-full max-w-3xl px-5 py-8 max-sm:pt-0 sm:px-7">
             <HeadingBlock level="page">Highlights</HeadingBlock>
-            {library.sources.length === 0 && (
+            {library.unread > 0 && (
+              <StateLineBlock kind="failed">Some highlights in {library.unread} {library.unread === 1 ? 'document' : 'documents'} could not be read just now.</StateLineBlock>
+            )}
+            {library.sources.length === 0 && library.unread === 0 && (
               <EmptyStateBlock icon={Highlighter} title="No highlights yet" description="They appear here as you mark what you read." />
             )}
             {library.sources.map(({ source, marks }) => (

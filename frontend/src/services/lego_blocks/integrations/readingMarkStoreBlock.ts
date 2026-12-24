@@ -10,6 +10,7 @@
 // positions: a file two devices both rewrite is an iCloud conflict, and the
 // losing device's marks are gone with no error anywhere.
 
+import { listIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import {
@@ -32,21 +33,15 @@ function sourceDirBlock(sourceId: string): string {
   return `${READING_MARKS_DIR_BLOCK}/${sourceId}`
 }
 
-/** Every install's files for one source. A file that cannot be read (not yet
- *  downloaded, half-synced, corrupt) is left out rather than failing the rest:
- *  it contributes nothing now and is read again on the next load. */
+/** Every install's files for one source. One that cannot be read now (not yet
+ *  downloaded, half-synced, corrupt) is named in `unread`: it is not a file without
+ *  marks. Throws when the folder itself cannot be read. */
 export async function readReadingMarkFilesBlock(
   fs: VaultFS,
   sourceId: string,
-): Promise<StoredReadingMarkFileBlock[]> {
+): Promise<{ files: StoredReadingMarkFileBlock[]; unread: Array<{ install: string; kind: ReadingMarkFileKindBlock }> }> {
   const dir = sourceDirBlock(sourceId)
-  let names: string[]
-  try {
-    if (!(await fs.exists(dir))) return []
-    names = (await fs.list(dir)).files
-  } catch {
-    return []
-  }
+  const names = (await listIfThereBlock(fs, dir)).files
 
   const wanted = new Map<string, { install: string; kind: ReadingMarkFileKindBlock }>()
   for (const name of names) {
@@ -54,15 +49,14 @@ export async function readReadingMarkFilesBlock(
     if (parsed) wanted.set(parsed.fileName, { install: parsed.install, kind: parsed.kind })
   }
 
-  const loaded = await Promise.all([...wanted].map(async ([fileName, meta]) => {
-    try {
-      const file = parseReadingMarkFileBlock(await fs.read(`${dir}/${fileName}`))
-      return file ? { ...meta, file } : null
-    } catch {
-      return null
-    }
+  const files: StoredReadingMarkFileBlock[] = []
+  const unread: Array<{ install: string; kind: ReadingMarkFileKindBlock }> = []
+  await Promise.all([...wanted].map(async ([fileName, meta]) => {
+    const file = await fs.read(`${dir}/${fileName}`).then(parseReadingMarkFileBlock, () => null)
+    if (file) files.push({ ...meta, file })
+    else unread.push(meta)
   }))
-  return loaded.filter((entry): entry is StoredReadingMarkFileBlock => entry !== null)
+  return { files, unread }
 }
 
 /** Change one of this install's files as it is now, after every change before it in
@@ -86,12 +80,7 @@ export async function changeReadingMarkFileBlock(
   }, fs)
 }
 
-/** The folder name of every source that has marks. */
+/** The folder name of every source that has marks. Throws when nobody can say. */
 export async function listReadingMarkSourceIdsBlock(fs: VaultFS): Promise<string[]> {
-  try {
-    if (!(await fs.exists(READING_MARKS_DIR_BLOCK))) return []
-    return (await fs.list(READING_MARKS_DIR_BLOCK)).folders.filter((name) => !name.startsWith('.'))
-  } catch {
-    return []
-  }
+  return (await listIfThereBlock(fs, READING_MARKS_DIR_BLOCK)).folders.filter((name) => !name.startsWith('.'))
 }

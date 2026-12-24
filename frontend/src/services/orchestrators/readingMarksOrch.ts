@@ -108,19 +108,24 @@ function adoptOrch(state: SessionStateOrch, id: string, mark: ReadingMarkBlock):
   return true
 }
 
-async function loadOrch(state: SessionStateOrch): Promise<void> {
+/** Take in what the vault has. What cannot be read now stays as it was known, and is read at the next look. */
+async function takeStoredOrch(state: SessionStateOrch): Promise<void> {
   const install = getReadingInstallIdBlock()
-  let stored: StoredReadingMarkFileBlock[] = []
   try {
-    stored = await readReadingMarkFilesBlock(getVaultFS(), state.source.id)
+    const { files, unread } = await readReadingMarkFilesBlock(getVaultFS(), state.source.id)
+    const isUnread = (known: StoredReadingMarkFileBlock) => unread.some((one) => one.install === known.install && one.kind === known.kind)
+    state.others = [...files.filter((entry) => entry.install !== install), ...state.others.filter(isUnread)]
+    for (const entry of files) {
+      if (entry.install !== install) continue
+      for (const [id, mark] of Object.entries(entry.file.marks)) adoptOrch(state, id, mark)
+    }
   } catch {
-    stored = []
+    // The copies already loaded stay in use.
   }
-  state.others = stored.filter((entry) => entry.install !== install)
-  for (const entry of stored) {
-    if (entry.install !== install) continue
-    for (const [id, mark] of Object.entries(entry.file.marks)) adoptOrch(state, id, mark)
-  }
+}
+
+async function loadOrch(state: SessionStateOrch): Promise<void> {
+  await takeStoredOrch(state)
   /* Marks a previous run journalled and never got to the vault. */
   let recovered = false
   for (const entry of readReadingMarkJournalBlock()) {
@@ -261,15 +266,9 @@ export function openReadingMarksOrch(source: ReadingMarkSourceBlock): ReadingMar
     flush: () => flushOrch(state),
     async reload() {
       await ready
-      const install = getReadingInstallIdBlock()
-      try {
-        const stored = await readReadingMarkFilesBlock(getVaultFS(), state.source.id)
-        state.others = stored.filter((entry) => entry.install !== install)
-        recomputeOrch(state)
-        notifyOrch(state)
-      } catch {
-        // The copies already loaded stay in use.
-      }
+      await takeStoredOrch(state)
+      recomputeOrch(state)
+      notifyOrch(state)
     },
     close() {
       state.refs -= 1
