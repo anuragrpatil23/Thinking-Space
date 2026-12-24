@@ -5,6 +5,7 @@ import type {
   ExcalidrawViewportStateBlock,
 } from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
 import { computeMiniMapBounds, type MiniMapBounds } from '@/services/lego_blocks/integrations/excalidrawSceneAnalysisBlock'
+import { excalidrawSceneMarkBlock } from '@/services/lego_blocks/units/excalidrawSceneDeltaBlock'
 import { createPacedDeliveryBlock } from '@/services/lego_blocks/units/pacedDeliveryBlock'
 
 const SHAPES_INTERVAL_MS_BLOCK = 240
@@ -41,11 +42,20 @@ export function useExcalidrawMapBlock({ api, scene, size, editable, large, isIos
   const elements = (live ? liveElements : null) ?? scene.elements
   const bounds = useMemo(() => computeMiniMapBounds(elements), [elements])
 
+  /* Excalidraw changes its shapes in place and hands over the same list, so
+     what is new is read from their versions, and the map gets a list of its own. */
+  const shownMarkRef = useRef('')
   const shapes = useMemo(
-    () => createPacedDeliveryBlock(large ? SHAPES_INTERVAL_LARGE_SCENE_MS_BLOCK : SHAPES_INTERVAL_MS_BLOCK, setLiveElements),
+    () => createPacedDeliveryBlock<readonly unknown[]>(large ? SHAPES_INTERVAL_LARGE_SCENE_MS_BLOCK : SHAPES_INTERVAL_MS_BLOCK, (next) => {
+      const mark = excalidrawSceneMarkBlock(next)
+      if (mark === shownMarkRef.current) return
+      shownMarkRef.current = mark
+      setLiveElements([...next])
+    }),
     [large],
   )
   useEffect(() => {
+    shownMarkRef.current = excalidrawSceneMarkBlock(scene.elements)
     setLiveElements(live ? scene.elements : null)
     return shapes.reset
   }, [live, scene, shapes])

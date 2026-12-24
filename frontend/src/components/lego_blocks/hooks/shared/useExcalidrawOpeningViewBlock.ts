@@ -32,17 +32,13 @@ export function useExcalidrawOpeningViewBlock({ api, scene, documentKey, analysi
   const { sceneBounds: bounds, drawableCenters: centers } = analysis
 
   const onShapes = useCallback(() => {
-    if (!api || stateRef.current.stage !== 'missed' || frameRef.current !== null) return
+    if (!api || !bounds || stateRef.current.stage !== 'missed' || frameRef.current !== null) return
     frameRef.current = window.requestAnimationFrame(() => {
       frameRef.current = null
       const elements = api.getSceneElementsBlock()
       if (elements.length === 0) return // it asks again when they are there
-      if (bounds) {
-        const zoom = readZoomFromAppState((scene.appState ?? {}) as Record<string, unknown>) ?? api.getViewportStateBlock().zoom
-        api.updateViewportBlock(viewOnDrawingBlock({ zoom, size, bounds }))
-      } else {
-        api.fitViewportToContentBlock(elements)
-      }
+      const zoom = readZoomFromAppState((scene.appState ?? {}) as Record<string, unknown>) ?? api.getViewportStateBlock().zoom
+      api.updateViewportBlock(viewOnDrawingBlock({ zoom, size, bounds }))
       stateRef.current.stage = 'settled'
     })
   }, [api, bounds, scene, size])
@@ -53,9 +49,9 @@ export function useExcalidrawOpeningViewBlock({ api, scene, documentKey, analysi
       state.key = documentKey
       state.stage = 'undecided'
     }
-    if (!api || !editable || isIos || state.stage === 'settled' || scene.elements.length === 0) return
-    const seen = bounds !== null
-      && viewShowsDrawingBlock({ view: api.getViewportStateBlock(), size, bounds, centers, elementCount: scene.elements.length })
+    /* Not before the shapes are known: a drawing left at a good view stays there. */
+    if (!api || !editable || isIos || state.stage === 'settled' || !bounds) return
+    const seen = viewShowsDrawingBlock({ view: api.getViewportStateBlock(), size, bounds, centers, elementCount: scene.elements.length })
     state.stage = seen ? 'settled' : 'missed'
     onShapes()
     return () => {
