@@ -132,7 +132,7 @@ updated: "2026-12-10T13:40:02.511Z"
 Notes about the book, as ordinary markdown.
 ```
 
-Field kinds (`tabField`): `text()`, `number()` (a number or `null`), `boolean()`, `date()` (a `YYYY-MM-DD` day or `null`), `list()` (strings), `choice([...] as const)` (one of a fixed set; the first is the default). Each takes an optional fallback, used when the file has no usable value. An empty value is left out of the file.
+Field kinds (`tabField`): `text()`, `number()` (a number or `null`), `boolean()`, `date()` (a `YYYY-MM-DD` day or `null`), `list()` (strings), `choice([...] as const)` (one of a fixed set; the first is the default). Each takes an optional fallback, used when the file has no usable value. An empty value is left out of the file. In a log, a list is one cell, `tea; rice`; a list with a `;` inside an item is written as JSON instead, `["milk; two","bread"]`.
 
 A field or column name is lowercase letters, digits and underscores, beginning with a letter: `copy_of`, never `copyOf`. It is also the name in the person's file. `npm run typecheck:src` refuses another, and the tab would not open with it.
 
@@ -247,9 +247,9 @@ export default definePersonalTabBlock({
 
 You do not write any of this; it is listed so you do not write it again.
 
-- **A change is made to the file as it is on disk now.** Each save re-reads the file, applies the change, writes it, and reads it back. An edit made on another device, in Obsidian or by an agent since the page loaded is not lost.
+- **A change is made to the file as it is on disk now.** Each save re-reads the file, applies the change, writes it, and reads it back. An edit made on another device, in Obsidian or by an agent since the page loaded is not lost. Two windows of the app take turns at a file, and a log, journal or settings file that something else wrote in the middle of a save is read and changed again.
 - **Fields the tab does not know are kept**, and handed to the page as `extra`.
-- **A file that cannot be read is reported, never overwritten.** It arrives in `unreadable`; `DataStateBlock` shows it with a link to open it.
+- **A file that cannot be read is reported, never overwritten.** That includes one still in iCloud and not on this computer yet. It arrives in `unreadable`; `DataStateBlock` shows it with a link to open it.
 - **A wrong value does not break the page.** A field with the wrong kind of value reads as its fallback.
 - **Nothing is deleted outright.** A removed record moves to `<collection>/_removed/`; a removed row is put back by Undo; a thing is set aside. Nothing empties `_removed/` automatically. The one exception is the person's own: `trashTabFilesOrch` ([DataKit](kit/datakit.md#files-of-any-kind)) moves files they ticked, from one folder the tab names, to the system's Trash, after the app's own dialog.
 - **It stays fresh without a timer.** Data reloads after any save and when the window comes back to the front.

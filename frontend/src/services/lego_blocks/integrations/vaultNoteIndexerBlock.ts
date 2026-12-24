@@ -111,6 +111,7 @@ export function toVaultFileRecords(entries: VaultEntry[]): VaultFileRecord[] {
     path: e.path,
     mtime: normalizeEpochSeconds(e.mtime),
     size: e.size,
+    ctime: normalizeEpochSeconds(e.ctime),
   }))
 }
 
