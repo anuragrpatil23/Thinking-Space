@@ -50,6 +50,7 @@ function VaultExplorerBlockInner({
   collapseSearchToButton = false,
   calmHeader: calmHeaderProp = false,
   phoneLargeTitle = '',
+  phoneTitleTrailing,
   sessionTelemetry = null,
   ...handlers
 }: VaultExplorerBlockProps, ref: Ref<VaultExplorerHandle>) {
@@ -201,7 +202,7 @@ function VaultExplorerBlockInner({
       hasLargeTitle && 'overflow-auto',
       className,
     )}>
-      {hasLargeTitle && <PhoneLargeTitleBlock title={largeTitle} />}
+      {hasLargeTitle && <PhoneLargeTitleBlock title={largeTitle} trailing={phoneTitleTrailing} />}
       <div className={cn(
         'ltm-vault-explorer-search-wrap px-3',
         // Second sticky row, parked directly under the compact bar's 44pt, so

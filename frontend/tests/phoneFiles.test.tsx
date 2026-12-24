@@ -1,0 +1,157 @@
+// @vitest-environment jsdom
+// The iPhone's files: one folder at a time, a folder's name goes in and its arrow folds it open in place.
+import 'fake-indexeddb/auto'
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import PhoneFilesBlock from '@/components/lego_blocks/integrations/PhoneFilesBlock'
+import { usePhoneFilesPlaceBlock } from '@/components/lego_blocks/hooks/shared/usePhoneFilesPlaceBlock'
+import { invokeNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
+import { replaceVaultAssetIndex, replaceVaultFileIndex } from '@/services/lego_blocks/integrations/dbBlock'
+import { phoneFileGroupsBlock, phoneFileWhenBlock } from '@/services/lego_blocks/units/phoneFileWordsBlock'
+
+const phone = vi.hoisted(() => ({ native: false, stack: [] as string[] }))
+vi.mock('@/services/lego_blocks/integrations/fsBlock', async load => ({ ...await load<object>(), isCapacitorNative: () => phone.native }))
+vi.mock('@/services/lego_blocks/units/topChromeNativeBridgeBlock', async load => ({
+  ...await load<object>(),
+  setNativeNavigationStackBlock: async (stack: string[]) => { phone.stack = [...stack] },
+  // PushNavigationCoordinator.swift: the page changes, and the step counts when the slide ends
+  pushNativeWithForwardBlock: async (path: string, change: () => void) => { change(); phone.stack.push(path) },
+}))
+
+const FILES = ['top.md', 'Projects/plan.md', 'Projects/Garden/pond.md', 'Projects/Garden/Seeds/beans.md', 'Books/year.epub']
+const now = Date.now() / 1000
+const entries = async (folder: string) => {
+  const under = FILES.filter(path => !folder || path.startsWith(`${folder}/`)).map(path => path.slice(folder ? folder.length + 1 : 0))
+  return { folders: [...new Set(under.filter(path => path.includes('/')).map(path => path.split('/')[0]))], files: under.filter(path => !path.includes('/')) }
+}
+const opened = vi.fn()
+const actions = { onDeleteFile: vi.fn(async () => true), onMoveTo: vi.fn(async () => true), onDeleteFolder: vi.fn(async () => true) }
+function Page() {
+  return <PhoneFilesBlock place={usePhoneFilesPlaceBlock(true, false)} actions={actions} loadEntries={entries} onOpenFile={opened} />
+}
+const folderRow = (name: RegExp) => screen.findByRole('button', { name })
+
+beforeEach(async () => {
+  localStorage.clear()
+  phone.native = false
+  phone.stack = []
+  vi.clearAllMocks()
+  await replaceVaultFileIndex(FILES.filter(path => path.endsWith('.md')).map((path, at) => ({ path, size: 1, mtime: now - at * 60 })))
+  await replaceVaultAssetIndex([{ path: 'Books/year.epub', size: 1, mtime: now }])
+})
+afterEach(cleanup)
+
+describe('a folder', () => {
+  it('is gone into by its name, and the way back leads out', async () => {
+    render(<Page />)
+    fireEvent.click(await folderRow(/^Projects, 3 files$/))
+    expect(await screen.findByRole('heading', { name: 'Projects' })).toBeTruthy()
+    fireEvent.click(await screen.findByText('plan'))
+    expect(opened).toHaveBeenCalledWith('Projects/plan.md')
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Explorer' }))
+    expect(await screen.findByRole('heading', { name: 'Explorer' })).toBeTruthy()
+  })
+
+  it('is folded open by its arrow, as deep as one likes, with its folders only, and stays open', async () => {
+    const { unmount } = render(<Page />)
+    fireEvent.click(await folderRow(/^Show the folders in Projects$/))
+    fireEvent.click(await folderRow(/^Show the folders in Garden$/))
+    expect(await folderRow(/^Seeds, 1 file$/)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Explorer' })).toBeTruthy()
+    unmount()
+    render(<Page />)
+    expect(await folderRow(/^Seeds, 1 file$/)).toBeTruthy()
+    // One that holds no folder has no arrow
+    expect(screen.queryByRole('button', { name: /the folders in (Seeds|Books)/ })).toBeNull()
+    fireEvent.click(await folderRow(/^Hide the folders in Projects$/))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Garden/ })).toBeNull())
+  })
+
+  it('is where one comes back to', async () => {
+    const { unmount } = render(<Page />)
+    fireEvent.click(await folderRow(/^Books, 1 file$/))
+    await screen.findByRole('heading', { name: 'Books' })
+    unmount()
+    render(<Page />)
+    expect(await screen.findByRole('heading', { name: 'Books' })).toBeTruthy()
+    expect(await screen.findByText('EPUB')).toBeTruthy()
+  })
+})
+
+it('the last notes of the whole vault stand on top, and not in a folder', async () => {
+  render(<Page />)
+  const lately = (await screen.findByText('Lately')).nextElementSibling as HTMLElement
+  expect(within(lately).getAllByRole('button')[0].dataset.path).toBe('top.md')
+  expect(within(lately).getByText('beans')).toBeTruthy()
+  fireEvent.click(await folderRow(/^Projects, 3 files$/))
+  await screen.findByRole('heading', { name: 'Projects' })
+  expect(screen.queryByText('Lately')).toBeNull()
+})
+
+it('a file pushed to the left offers Move and Delete', async () => {
+  render(<Page />)
+  fireEvent.click(await folderRow(/^Projects, 3 files$/))
+  await screen.findByRole('heading', { name: 'Projects' })
+  const row = await screen.findByText('plan')
+  // jsdom lays nothing out: the row is as wide as the phone
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(390)
+  const touch = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', x: number) => fireEvent[type](row, { pointerType: 'touch', pointerId: 1, clientX: x, clientY: 200 })
+  touch('pointerDown', 300); touch('pointerMove', 280); touch('pointerMove', 180); touch('pointerUp', 180)
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+  await waitFor(() => expect(actions.onDeleteFile).toHaveBeenCalledWith('Projects/plan.md'))
+  expect(screen.queryByRole('button', { name: 'Move' })).toBeNull()
+})
+
+describe('the phone’s own steps', () => {
+  it('one for each folder gone into, so that the dock’s Back goes out of them', async () => {
+    phone.native = true
+    const { result } = renderHook(() => usePhoneFilesPlaceBlock(true, false))
+    await act(() => result.current.enter('Projects/Garden')) // two deep at once, from the open tree
+    expect(phone.stack).toHaveLength(2)
+    expect(result.current.steps()).toHaveLength(2)
+    act(() => { invokeNativeBackHandlerBlock() })
+    expect(result.current.folder).toBe('')
+    expect(result.current.steps()).toHaveLength(1)
+  })
+
+  it('a second touch while the folder slides in is not another step', async () => {
+    phone.native = true
+    const { result } = renderHook(() => usePhoneFilesPlaceBlock(true, false))
+    await act(async () => { await Promise.all([result.current.enter('Books'), result.current.enter('Books')]) })
+    expect(phone.stack).toHaveLength(2)
+    expect(result.current.cameFrom).toBe('')
+  })
+
+  it('started inside a folder, Back knows the way out; the whole tree has no steps', async () => {
+    phone.native = true
+    localStorage.setItem('ltm.phoneFiles.v1', JSON.stringify({ trail: ['Projects', 'Projects/Garden'] }))
+    const { result } = renderHook(() => usePhoneFilesPlaceBlock(true, false))
+    expect(phone.stack).toHaveLength(3)
+    act(() => result.current.setWholeTree(true))
+    expect(phone.stack).toHaveLength(1)
+    expect(invokeNativeBackHandlerBlock()).toBe(false)
+    act(() => result.current.setWholeTree(false))
+    expect(result.current.folder).toBe('Projects/Garden')
+    expect(phone.stack).toHaveLength(3)
+  })
+})
+
+describe('when, and under which heading', () => {
+  const today = new Date(2026, 11, 24, 15, 0)
+  const on = (...at: [number, number, number, number?]) => new Date(at[0], at[1], at[2], at[3] ?? 12).getTime()
+
+  it('the time today, the day this week, the date before that', () => {
+    expect(phoneFileWhenBlock(on(2026, 11, 24, 9), today)).toMatch(/9/)
+    expect(phoneFileWhenBlock(on(2026, 11, 23, 0), today)).toBe('Yesterday')
+    expect(phoneFileWhenBlock(on(2026, 11, 18), today)).toMatch(/Friday/)
+    expect(phoneFileWhenBlock(on(2025, 11, 1), today)).toMatch(/2025/)
+  })
+
+  it('the newest first; one just made on top; a folder with a map keeps its map’s order', () => {
+    const lines = new Map([['a.md', on(2026, 9, 1)], ['b.md', on(2026, 11, 23)], ['c.md', on(2025, 9, 1)]].map(([path, changedAt]) => [path as string, { changedAt: changedAt as number, words: '' }]))
+    const groups = phoneFileGroupsBlock(['a.md', 'b.md', 'c.md', 'new.md'], lines, null, today)
+    expect(groups.map(group => group.paths)).toEqual([['new.md'], ['b.md'], ['a.md'], ['c.md']])
+    expect(groups.map(group => group.heading)).toEqual([null, 'This week', expect.stringMatching(/^October$/), expect.stringMatching(/October.*2025/)])
+    expect(phoneFileGroupsBlock(['a.md', 'b.md', 'x.md'], lines, [{ heading: 'Read first', paths: ['b.md', 'a.md'] }], today)).toEqual([{ heading: null, paths: ['x.md'] }, { heading: 'Read first', paths: ['b.md', 'a.md'] }])
+  })
+})
