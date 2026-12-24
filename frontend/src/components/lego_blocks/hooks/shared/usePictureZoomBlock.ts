@@ -42,22 +42,14 @@ export interface PictureZoomBlock {
   wasMoved: () => boolean
 }
 
-export function usePictureZoomBlock({ starts = 'whole', onSwipe }: {
-  starts?: PictureStartBlock
-  /** A finger drew a fitted picture aside: 1 to the later one, -1 to the earlier. False when there is none. */
-  onSwipe?: (by: 1 | -1) => boolean
-} = {}): PictureZoomBlock {
+/** The picture as it stands in its room, and what moves it. */
+function usePictureView(starts: PictureStartBlock) {
   const room = useRef<HTMLDivElement>(null)
   const picture = useRef<HTMLDivElement>(null)
   const view = useRef<PictureViewBlock>({ x: 0, y: 0, scale: 1 })
   const sizes = useRef<{ picture: PictureSizeBlock; room: PictureSizeBlock } | null>(null)
   /** At the scale it opened at, wherever it was moved to. */
   const isAsOpened = useRef(true)
-  const moved = useRef(false)
-  const swipe = useRef(onSwipe)
-  swipe.current = onSwipe
-  const [isStill, setStill] = useState(false)
-  useLayoutEffect(() => setStill(!!room.current?.closest('[data-canvas-tile]')), [])
   const [shown, setShown] = useState({ percent: 100, canGrow: true, canShrink: false })
 
   const draw = useCallback((next: PictureViewBlock, { smooth = false, aside = 0 } = {}) => {
@@ -119,153 +111,186 @@ export function usePictureZoomBlock({ starts = 'whole', onSwipe }: {
     return () => observer.disconnect()
   }, [draw, fit, starts])
 
+  return { room, picture, view, sizes, isAsOpened, shown, draw, fit, zoomTo, panBy }
+}
+
+/** What a gesture needs of the view, and the two things it tells: that it moved, and that it was drawn aside. */
+type HeldPictureBlock = Pick<ReturnType<typeof usePictureView>, 'view' | 'sizes' | 'isAsOpened' | 'draw' | 'fit' | 'zoomTo' | 'panBy'> & {
+  moved: { current: boolean }
+  swipe: { readonly current: ((by: 1 | -1) => boolean) | undefined }
+}
+type HeardBlock = Array<[string, (event: never) => void]>
+
+function inRoomOf(element: HTMLElement, point: { clientX: number; clientY: number }): PicturePointBlock {
+  const box = element.getBoundingClientRect()
+  return { x: point.clientX - box.left, y: point.clientY - box.top }
+}
+
+/** The mouse and the fingers: a drag, a pinch, a flick, a draw aside and a double-click. */
+function hearPointers(element: HTMLElement, { view, sizes, isAsOpened, moved, swipe, draw, fit, panBy, zoomTo }: HeldPictureBlock) {
+  const pointers = new Map<number, PicturePointBlock>()
+  let drag: { from: PicturePointBlock; view: PictureViewBlock; isHeld: boolean; aside: number } | null = null
+  let pinch: { distance: number; middle: PicturePointBlock; view: PictureViewBlock } | null = null
+  let speed = { x: 0, y: 0, at: 0 }
+  let lastTap = { x: 0, y: 0, at: -Infinity }
+  let glide = 0
+
+  const twoFingers = () => {
+    const [a, b] = [...pointers.values()]
+    return { distance: Math.hypot(a.x - b.x, a.y - b.y) || 1, middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }
+  }
+  const isLarger = () => {
+    const size = sizes.current
+    return !!size && (size.picture.width * view.current.scale > size.room.width + 1 || size.picture.height * view.current.scale > size.room.height + 1)
+  }
+  const stopGlide = () => { cancelAnimationFrame(glide) }
+  const startGlide = () => {
+    let last = performance.now()
+    const step = (now: number) => {
+      const passed = now - last
+      last = now
+      panBy(speed.x * passed, speed.y * passed)
+      const keep = GLIDE.keep ** passed
+      speed = { ...speed, x: speed.x * keep, y: speed.y * keep }
+      if (Math.hypot(speed.x, speed.y) > GLIDE.end) glide = requestAnimationFrame(step)
+    }
+    glide = requestAnimationFrame(step)
+  }
+
+  const onDown = (event: PointerEvent) => {
+    if ((event.pointerType === 'mouse' && event.button !== 0) || pointers.size === 2) return
+    if (event.target instanceof Element && event.target.closest('button')) return
+    stopGlide()
+    if (pointers.size === 0) moved.current = false
+    pointers.set(event.pointerId, inRoomOf(element, event))
+    if (pointers.size === 2) {
+      moved.current = true
+      drag = null
+      pinch = { ...twoFingers(), view: view.current }
+      return
+    }
+    drag = { from: inRoomOf(element, event), view: view.current, isHeld: false, aside: 0 }
+    speed = { x: 0, y: 0, at: event.timeStamp }
+  }
+
+  const onMove = (event: PointerEvent) => {
+    const before = pointers.get(event.pointerId)
+    const size = sizes.current
+    if (!before || !size) return
+    const point = inRoomOf(element, event)
+    pointers.set(event.pointerId, point)
+    if (pinch) {
+      const now = twoFingers()
+      draw(zoomPictureBlock(pinch.view, pinch.view.scale * (now.distance / pinch.distance), pinch.middle, size.picture, size.room, now.middle))
+      return
+    }
+    if (!drag) return
+    const by = { x: point.x - drag.from.x, y: point.y - drag.from.y }
+    if (!drag.isHeld) {
+      if (Math.hypot(by.x, by.y) < (event.pointerType === 'mouse' ? HOLD_PX.mouse : HOLD_PX.hand)) return
+      drag.isHeld = true
+      moved.current = true
+      // Not at the press: a click would then be the room's, never the picture's.
+      element.setPointerCapture(event.pointerId)
+    }
+    if (isLarger()) {
+      const passed = Math.max(1, event.timeStamp - speed.at)
+      speed = { x: (point.x - before.x) / passed, y: (point.y - before.y) / passed, at: event.timeStamp }
+      draw(keepPictureInRoomBlock({ ...drag.view, x: drag.view.x + by.x, y: drag.view.y + by.y }, size.picture, size.room))
+    } else if (swipe.current && event.pointerType !== 'mouse') {
+      drag.aside = by.x
+      draw(drag.view, { aside: by.x })
+    }
+  }
+
+  const onUp = (event: PointerEvent) => {
+    if (!pointers.delete(event.pointerId)) return
+    if (pinch) {
+      pinch = null
+      // The finger that is left goes on moving it.
+      const left = [...pointers.values()][0]
+      drag = left ? { from: left, view: view.current, isHeld: true, aside: 0 } : null
+      speed = { x: 0, y: 0, at: event.timeStamp }
+      return
+    }
+    const ended = drag
+    drag = null
+    if (!ended || event.type === 'pointercancel') { draw(view.current); return }
+    if (ended.aside) {
+      const isTaken = Math.abs(ended.aside) > SWIPE_PX && swipe.current?.(ended.aside < 0 ? 1 : -1)
+      draw(view.current, { smooth: !isTaken })
+      return
+    }
+    if (ended.isHeld) {
+      if (event.pointerType !== 'mouse' && event.timeStamp - speed.at < GLIDE.restMs && Math.hypot(speed.x, speed.y) > GLIDE.start) startGlide()
+      return
+    }
+    // Heard here for the mouse and the finger alike: iOS does not always send a double-click.
+    const tap = inRoomOf(element, event)
+    if (event.timeStamp - lastTap.at < DOUBLE_MS && Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < DOUBLE_PX) {
+      lastTap = { ...lastTap, at: -Infinity }
+      if (isAsOpened.current) zoomTo(closerPictureScaleBlock(view.current.scale), tap)
+      else fit()
+    } else lastTap = { ...tap, at: event.timeStamp }
+  }
+
+  const heard: HeardBlock = [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp]]
+  return { heard, stopGlide, count: () => pointers.size }
+}
+
+/** The wheel and the trackpad. */
+function hearTrackpad(element: HTMLElement, { view, sizes, draw, panBy }: HeldPictureBlock, fingers: { stopGlide: () => void; count: () => number }): HeardBlock {
+  const onWheel = (event: WheelEvent) => {
+    const size = sizes.current
+    if (!size) return
+    event.preventDefault()
+    fingers.stopGlide()
+    if (!event.ctrlKey && !event.metaKey) { panBy(-event.deltaX, -event.deltaY); return }
+    const delta = Math.max(-MOST_WHEEL, Math.min(MOST_WHEEL, event.deltaY))
+    draw(zoomPictureBlock(view.current, view.current.scale * Math.exp(-delta * 0.01), inRoomOf(element, event), size.picture, size.room))
+  }
+
+  // Safari sends a trackpad's pinch as events of its own. Fingers on the glass send them too: those are the pointers'.
+  let gestureFrom = 1
+  const onGesture = (event: Event) => {
+    event.preventDefault()
+    const gesture = event as Event & { scale: number; clientX: number; clientY: number }
+    const size = sizes.current
+    if (!size || fingers.count() > 0) return
+    if (event.type === 'gesturestart') { gestureFrom = view.current.scale; return }
+    draw(zoomPictureBlock(view.current, gestureFrom * gesture.scale, inRoomOf(element, gesture), size.picture, size.room))
+  }
+
+  return [['wheel', onWheel], ['gesturestart', onGesture], ['gesturechange', onGesture]]
+}
+
+export function usePictureZoomBlock({ starts = 'whole', onSwipe }: {
+  starts?: PictureStartBlock
+  /** A finger drew a fitted picture aside: 1 to the later one, -1 to the earlier. False when there is none. */
+  onSwipe?: (by: 1 | -1) => boolean
+} = {}): PictureZoomBlock {
+  const { room, picture, view, sizes, isAsOpened, shown, draw, fit, zoomTo, panBy } = usePictureView(starts)
+  const moved = useRef(false)
+  const swipe = useRef(onSwipe)
+  swipe.current = onSwipe
+  const [isStill, setStill] = useState(false)
+  useLayoutEffect(() => setStill(!!room.current?.closest('[data-canvas-tile]')), [room])
+
   useEffect(() => {
     const element = room.current
     if (!element || isStill) return
-    const pointers = new Map<number, PicturePointBlock>()
-    let drag: { from: PicturePointBlock; view: PictureViewBlock; isHeld: boolean; aside: number } | null = null
-    let pinch: { distance: number; middle: PicturePointBlock; view: PictureViewBlock } | null = null
-    let speed = { x: 0, y: 0, at: 0 }
-    let lastTap = { x: 0, y: 0, at: -Infinity }
-    let glide = 0
-
-    const inRoom = (point: { clientX: number; clientY: number }): PicturePointBlock => {
-      const box = element.getBoundingClientRect()
-      return { x: point.clientX - box.left, y: point.clientY - box.top }
-    }
-    const twoFingers = () => {
-      const [a, b] = [...pointers.values()]
-      return { distance: Math.hypot(a.x - b.x, a.y - b.y) || 1, middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }
-    }
-    const isLarger = () => {
-      const size = sizes.current
-      return !!size && (size.picture.width * view.current.scale > size.room.width + 1 || size.picture.height * view.current.scale > size.room.height + 1)
-    }
-    const stopGlide = () => { cancelAnimationFrame(glide) }
-    const startGlide = () => {
-      let last = performance.now()
-      const step = (now: number) => {
-        const passed = now - last
-        last = now
-        panBy(speed.x * passed, speed.y * passed)
-        const keep = GLIDE.keep ** passed
-        speed = { ...speed, x: speed.x * keep, y: speed.y * keep }
-        if (Math.hypot(speed.x, speed.y) > GLIDE.end) glide = requestAnimationFrame(step)
-      }
-      glide = requestAnimationFrame(step)
-    }
-
-    const onWheel = (event: WheelEvent) => {
-      const size = sizes.current
-      if (!size) return
-      event.preventDefault()
-      stopGlide()
-      if (!event.ctrlKey && !event.metaKey) { panBy(-event.deltaX, -event.deltaY); return }
-      const delta = Math.max(-MOST_WHEEL, Math.min(MOST_WHEEL, event.deltaY))
-        draw(zoomPictureBlock(view.current, view.current.scale * Math.exp(-delta * 0.01), inRoom(event), size.picture, size.room))
-    }
-
-    const onDown = (event: PointerEvent) => {
-      if ((event.pointerType === 'mouse' && event.button !== 0) || pointers.size === 2) return
-      if (event.target instanceof Element && event.target.closest('button')) return
-      stopGlide()
-      if (pointers.size === 0) moved.current = false
-      pointers.set(event.pointerId, inRoom(event))
-      if (pointers.size === 2) {
-        moved.current = true
-        drag = null
-        pinch = { ...twoFingers(), view: view.current }
-        return
-      }
-      drag = { from: inRoom(event), view: view.current, isHeld: false, aside: 0 }
-      speed = { x: 0, y: 0, at: event.timeStamp }
-    }
-
-    const onMove = (event: PointerEvent) => {
-      const before = pointers.get(event.pointerId)
-      const size = sizes.current
-      if (!before || !size) return
-      const point = inRoom(event)
-      pointers.set(event.pointerId, point)
-      if (pinch) {
-        const now = twoFingers()
-            draw(zoomPictureBlock(pinch.view, pinch.view.scale * (now.distance / pinch.distance), pinch.middle, size.picture, size.room, now.middle))
-        return
-      }
-      if (!drag) return
-      const by = { x: point.x - drag.from.x, y: point.y - drag.from.y }
-      if (!drag.isHeld) {
-        if (Math.hypot(by.x, by.y) < (event.pointerType === 'mouse' ? HOLD_PX.mouse : HOLD_PX.hand)) return
-        drag.isHeld = true
-        moved.current = true
-        // Not at the press: a click would then be the room's, never the picture's.
-        element.setPointerCapture(event.pointerId)
-      }
-      if (isLarger()) {
-        const passed = Math.max(1, event.timeStamp - speed.at)
-        speed = { x: (point.x - before.x) / passed, y: (point.y - before.y) / passed, at: event.timeStamp }
-            draw(keepPictureInRoomBlock({ ...drag.view, x: drag.view.x + by.x, y: drag.view.y + by.y }, size.picture, size.room))
-      } else if (swipe.current && event.pointerType !== 'mouse') {
-        drag.aside = by.x
-        draw(drag.view, { aside: by.x })
-      }
-    }
-
-    const onUp = (event: PointerEvent) => {
-      if (!pointers.delete(event.pointerId)) return
-      if (pinch) {
-        pinch = null
-        // The finger that is left goes on moving it.
-        const left = [...pointers.values()][0]
-        drag = left ? { from: left, view: view.current, isHeld: true, aside: 0 } : null
-        speed = { x: 0, y: 0, at: event.timeStamp }
-        return
-      }
-      const ended = drag
-      drag = null
-      if (!ended || event.type === 'pointercancel') { draw(view.current); return }
-      if (ended.aside) {
-        const isTaken = Math.abs(ended.aside) > SWIPE_PX && swipe.current?.(ended.aside < 0 ? 1 : -1)
-        draw(view.current, { smooth: !isTaken })
-        return
-      }
-      if (ended.isHeld) {
-        if (event.pointerType !== 'mouse' && event.timeStamp - speed.at < GLIDE.restMs && Math.hypot(speed.x, speed.y) > GLIDE.start) startGlide()
-        return
-      }
-      // Heard here for the mouse and the finger alike: iOS does not always send a double-click.
-      const tap = inRoom(event)
-      if (event.timeStamp - lastTap.at < DOUBLE_MS && Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < DOUBLE_PX) {
-        lastTap = { ...lastTap, at: -Infinity }
-        if (isAsOpened.current) zoomTo(closerPictureScaleBlock(view.current.scale), tap)
-        else fit()
-      } else lastTap = { ...tap, at: event.timeStamp }
-    }
-
-    // Safari sends a trackpad's pinch as events of its own. Fingers on the glass send them too: those are the pointers'.
-    let gestureFrom = 1
-    const onGesture = (event: Event) => {
-      event.preventDefault()
-      const gesture = event as Event & { scale: number; clientX: number; clientY: number }
-      const size = sizes.current
-      if (!size || pointers.size > 0) return
-      if (event.type === 'gesturestart') { gestureFrom = view.current.scale; return }
-        draw(zoomPictureBlock(view.current, gestureFrom * gesture.scale, inRoom(gesture), size.picture, size.room))
-    }
-
-    const heard: Array<[string, (event: never) => void]> = [
-      ['wheel', onWheel], ['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp],
-      ['gesturestart', onGesture], ['gesturechange', onGesture],
-    ]
+    const held: HeldPictureBlock = { view, sizes, isAsOpened, moved, swipe, draw, fit, zoomTo, panBy }
+    const fingers = hearPointers(element, held)
+    const heard = [...hearTrackpad(element, held, fingers), ...fingers.heard]
     for (const [type, listener] of heard) element.addEventListener(type, listener as EventListener, { passive: false })
     return () => {
-      stopGlide()
+      fingers.stopGlide()
       for (const [type, listener] of heard) element.removeEventListener(type, listener as EventListener)
     }
-  }, [draw, fit, isStill, panBy, zoomTo])
+  }, [draw, fit, isAsOpened, isStill, panBy, room, sizes, view, zoomTo])
 
-  const larger = useCallback(() => zoomTo(view.current.scale * STEP), [zoomTo])
-  const smaller = useCallback(() => zoomTo(view.current.scale / STEP), [zoomTo])
+  const larger = useCallback(() => zoomTo(view.current.scale * STEP), [view, zoomTo])
+  const smaller = useCallback(() => zoomTo(view.current.scale / STEP), [view, zoomTo])
   const onKey = useCallback((event: KeyboardEvent) => {
     if (isStill || event.altKey) return false
     // The PDF reader's keys (usePdfKeysBlock), and Preview's.
