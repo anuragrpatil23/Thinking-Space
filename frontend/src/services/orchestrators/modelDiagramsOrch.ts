@@ -116,7 +116,8 @@ const pageHead = async (path: string): Promise<{ title: string; summary: string 
  */
 const hasSpec = async (folder: string): Promise<boolean> => {
   if (baseOf(folderOf(folder)) === TRAINING_FOLDER) return false
-  const { files } = await listFolderEntries(folder)
+  // One folder out of reach must not take the shelf along
+  const { files } = await listFolderEntries(folder).catch(() => ({ files: [] as string[] }))
   return files.includes(`${baseOf(folder)}${SPEC_SUFFIX}`) || await diagramFolderCodeRefOrch(folder) !== null
 }
 

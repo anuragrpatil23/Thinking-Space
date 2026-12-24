@@ -57,8 +57,8 @@ export function useExplorerFoldersBlock(loadEntries: (path: string) => Promise<F
         setNodes(prev => ({
           ...prev,
           [path]: {
-            ...(prev[path] ?? { folders: [], files: [] }),
-            loaded: false,
+            // What was read of it before stays below the reason
+            ...(prev[path] ?? { folders: [], files: [], loaded: false }),
             loading: false,
             error: err instanceof Error ? err.message : 'Failed to load folder',
           },
@@ -69,7 +69,7 @@ export function useExplorerFoldersBlock(loadEntries: (path: string) => Promise<F
   )
 
   const forgetFolders = useCallback(() => setNodes({}), [])
-  const loadedPaths = useCallback(() => Object.keys(nodesRef.current).filter(path => nodesRef.current[path].loaded), [])
+  const loadedPaths = useCallback(() => Object.keys(nodesRef.current).filter(path => nodesRef.current[path].loaded || nodesRef.current[path].error !== null), [])
 
   useEffect(() => {
     if (!listens) return undefined
@@ -113,4 +113,14 @@ export function useExplorerFoldersBlock(loadEntries: (path: string) => Promise<F
   }, [listens, loadPath])
 
   return { nodes, getNode, loadPath, forgetFolders, loadedPaths }
+}
+
+/** Reads every open folder that has not been read. One that failed is read again when it is asked for, or it would be asked without end. */
+export function useReadOpenFoldersBlock(open: string[], getNode: (path: string) => NodeState, loadPath: (path: string) => Promise<void>): void {
+  useEffect(() => {
+    for (const path of open) {
+      const { loaded, loading, error } = getNode(path)
+      if (path && !loaded && !loading && !error) void loadPath(path)
+    }
+  }, [open, getNode, loadPath])
 }

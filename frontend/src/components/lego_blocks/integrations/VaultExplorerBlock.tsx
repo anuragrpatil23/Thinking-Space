@@ -3,7 +3,7 @@ import { useFileTreeKeysBlock } from '@/components/lego_blocks/hooks/shared/useF
 import { useRevealOpenedFileBlock } from '@/components/lego_blocks/hooks/shared/useRevealOpenedFileBlock'
 import { useExplorerSearchBlock } from '@/components/lego_blocks/hooks/shared/useExplorerSearchBlock'
 import { useExplorerTelemetryBlock } from '@/components/lego_blocks/hooks/shared/useExplorerTelemetryBlock'
-import { useExplorerFoldersBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFoldersBlock'
+import { useExplorerFoldersBlock, useReadOpenFoldersBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFoldersBlock'
 import { useExplorerPlaceBlock } from '@/components/lego_blocks/hooks/shared/useExplorerPlaceBlock'
 import { useExplorerSearchFoldBlock } from '@/components/lego_blocks/hooks/shared/useExplorerSearchFoldBlock'
 import { useExplorerRenameBlock } from '@/components/lego_blocks/hooks/shared/useExplorerRenameBlock'
@@ -81,15 +81,7 @@ function VaultExplorerBlockInner({
   const treeScrollRef = useRef<HTMLDivElement | null>(null)
   useRevealOpenedFileBlock({ openedPath: selectedPath, selectedFilePath, onOpened: path => selectRow(path, 'file'), nodes, expandedPaths, setExpandedPaths, treeRef: treeScrollRef })
 
-  useEffect(() => {
-    for (const path of expandedPaths) {
-      if (!path) continue
-      const node = getNode(path)
-      if (!node.loaded && !node.loading) {
-        void loadPath(path)
-      }
-    }
-  }, [expandedPaths, getNode, loadPath])
+  useReadOpenFoldersBlock(expandedPaths, getNode, loadPath)
 
   const { telemetrySession, activeTelemetry, telemetryFilterOn, telemetryListOpen, toggleTelemetryFilter, toggleTelemetryList, selectTelemetrySession, describeTelemetryTouch } = useExplorerTelemetryBlock(sessionTelemetry, setExpandedPaths)
 

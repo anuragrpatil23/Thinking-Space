@@ -17,7 +17,7 @@ export function useAskFolderBlock(): { askFolder: (path: string, kind: ExplorerP
     const from = folderOf(path)
     const inside = (folder: string) => kind === 'folder' && (folder === path || folder.startsWith(`${path}/`))
     // Those with notes in them, and the ones close by though still empty: a folder just made is made to move things into
-    const [known, atTop, beside] = await Promise.all([listFolders(), listFolderEntries(''), from ? listFolderEntries(from) : null])
+    const [known, atTop, beside] = await Promise.all([listFolders(), listFolderEntries(''), from ? listFolderEntries(from).catch(() => null) : null])
     const near = [...atTop.folders, ...(beside?.folders ?? []).map(name => `${from}/${name}`)]
     // The top folders first, as the list has them; one deeper down is found by typing
     const folders = ['', ...new Set([...known, ...near])].sort((a, b) => depthOf(a) - depthOf(b) || a.localeCompare(b)).filter(folder => folder !== from && !inside(folder))
