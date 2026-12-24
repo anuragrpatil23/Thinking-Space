@@ -15,6 +15,7 @@ A widget is a small live card on the canvas. The person puts it where they like;
 **Latest notes** takes its order from the index, going along it from the newest and stopping at twelve; only a note without a row there (no `uuid`) is read for its first words. It leaves out what `ownNoteBlock.ts` says is not somebody's writing: records of AI sessions, tabs' data, templates, drawings, and the paths the person leaves out of their activity in Settings. A note an agent wrote or changed is not told apart: nothing in the file says so.
 
 A new person's board starts with it (`homeSeedTilesBlock.ts`). A board that exists is never changed.
+- **The toolbar over a chosen card** is one for every kind of card, `CanvasTileToolbarBlock` (`units/`). Its parts (move, colours, size of the words, what this kind can do, how often it loads again, details) stay mounted and show nothing for a card they are not for, so what is open on it stays open when another card is chosen. `tests/canvasTileToolbar.test.tsx` holds this.
 
 ## The canvas itself: where to change what
 

@@ -67,7 +67,7 @@
   "handMadeButton": 1
  },
  "components/lego_blocks/units/CanvasTileToolbarBlock.tsx": {
-  "capitals": 3
+  "capitals": 1
  },
  "components/lego_blocks/units/ColorPaletteGridBlock.tsx": {
   "handMadeButton": 1
