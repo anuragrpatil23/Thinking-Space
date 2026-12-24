@@ -218,39 +218,21 @@ async function isStillThere(fs: VaultFS, path: string, uuid: string): Promise<bo
   return content === null || peekFrontmatterUuid(content) === uuid
 }
 
-export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult> {
-  const {
-    fs, candidatePaths, linksStartEmpty, autoHealEnabled,
-    parentKeyToPath, onProgress, skipIfUpdatedAtMatches, onProcessed, findNewer,
-  } = params
-  const entries = unansweredLast(fs, inTurnsBlock(params.entries))
-  const maxFileSizeBytes = resolveMaxSyncFileSizeBytes(params.options)
-  const result: SyncResult = {
-    totalFiles: entries.length,
-    parsedNodes: 0,
-    skippedFiles: 0,
-    deletedNodes: 0,
-    errors: [],
-    durationMs: 0,
-  }
-
+/** The files read and handled, but not yet written as notes and links; `write` puts them all in the index at once. */
+function waitingWritesBlock({ fs, linksStartEmpty, onProcessed, findNewer }: SyncEntriesParams, result: SyncResult) {
   /** The copies among these files, and whose. */
   const copyOf = new Map<string, string>()
-  const pendingLinks: Omit<LinkRecord, 'id'>[] = []
-  const pendingLinkSources: string[] = []
-  const pendingNodes: Omit<NodeRecord, 'id'>[] = []
-
-  // Files read and handled, but not yet written as notes and links.
-  const pendingEntries: VaultEntry[] = []
-
-  const FILE_BATCH_SIZE = 200
+  const links: Omit<LinkRecord, 'id'>[] = []
+  const linkSources: string[] = []
+  const nodes: Omit<NodeRecord, 'id'>[] = []
+  const entries: VaultEntry[] = []
 
   async function flushNodes() {
-    if (pendingNodes.length === 0) return
-    const copies = await findNoteCopiesBlock(fs, pendingNodes)
+    if (nodes.length === 0) return
+    const copies = await findNoteCopiesBlock(fs, nodes)
     for (const [path, uuid] of copies) copyOf.set(path, uuid)
     result.parsedNodes -= copies.size
-    const batch = pendingNodes.splice(0).filter(node => !copies.has(node.filePath))
+    const batch = nodes.splice(0).filter(node => !copies.has(node.filePath))
     const { conflicts } = await bulkUpsertNodes(batch)
     if (conflicts.length > 0) {
       for (const conflict of conflicts) {
@@ -265,30 +247,30 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
   }
 
   async function flushLinks() {
-    const links = pendingLinks.splice(0)
-    const sources = pendingLinkSources.splice(0)
+    const newLinks = links.splice(0)
+    const sources = linkSources.splice(0)
     // Drop what each file linked to before, a file that now links to nothing
     // included; otherwise its old links stay beside the new ones.
     if (!linksStartEmpty) await bulkDeleteLinksForFiles(sources)
-    await bulkUpsertLinks(links)
+    await bulkUpsertLinks(newLinks)
   }
 
-  async function flushAll() {
-    let batch = pendingEntries.splice(0)
+  async function write() {
+    let batch = entries.splice(0)
     try {
       // What was read here can be older than a save made while another file kept this waiting.
       const newer = await findNewer?.(batch.map(entry => entry.path))
       if (newer && newer.size > 0) {
         batch = batch.filter(entry => !newer.has(entry.path))
-        pendingNodes.splice(0, Infinity, ...pendingNodes.filter(node => !newer.has(node.filePath)))
-        pendingLinks.splice(0, Infinity, ...pendingLinks.filter(link => !newer.has(link.sourceFilePath)))
-        pendingLinkSources.splice(0, Infinity, ...pendingLinkSources.filter(path => !newer.has(path)))
+        nodes.splice(0, Infinity, ...nodes.filter(node => !newer.has(node.filePath)))
+        links.splice(0, Infinity, ...links.filter(link => !newer.has(link.sourceFilePath)))
+        linkSources.splice(0, Infinity, ...linkSources.filter(path => !newer.has(path)))
       }
       await flushNodes()
       await flushLinks()
     } catch (err) {
       // None of these files is known to be in the cache: all of them are tried again.
-      pendingNodes.length = pendingLinks.length = pendingLinkSources.length = 0
+      nodes.length = links.length = linkSources.length = 0
       const error = err instanceof Error ? err.message : String(err)
       const told = new Set(result.errors.map(entry => entry.path))
       result.errors.push(...batch.filter(entry => !told.has(entry.path)).map(entry => ({ path: entry.path, error })))
@@ -298,6 +280,96 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
     const done = batch.filter(entry => !failed.has(entry.path))
     if (done.length > 0) await onProcessed?.(done, copyOf)
   }
+
+  return { nodes, links, linkSources, entries, write }
+}
+
+// Each slot is either {content}, {error}, or null (skipped because file is too large).
+type ReadSlot = { content: string } | { error: unknown } | null
+
+/** Reads these files side by side. */
+function readBatchBlock({ fs, alreadyRead }: SyncEntriesParams, batch: VaultEntry[], maxFileSizeBytes: number): Promise<ReadSlot[]> {
+  return Promise.all(batch.map(async (entry) => {
+    if (entry.size > maxFileSizeBytes) return null
+    try {
+      return { content: alreadyRead?.get(entry.path) ?? await readForSync(fs, entry.path) }
+    } catch (err) {
+      return { error: err }
+    }
+  }))
+}
+
+/** One file's text, made into the note and the links that wait to be written. */
+async function takeNoteBlock(params: SyncEntriesParams, entry: VaultEntry, text: string, waiting: ReturnType<typeof waitingWritesBlock>, result: SyncResult): Promise<void> {
+  const { fs, candidatePaths, autoHealEnabled, parentKeyToPath, skipIfUpdatedAtMatches } = params
+  let content = text
+  const collectLinks = () => {
+    waiting.linkSources.push(entry.path)
+    for (const link of extractLinksFromContentBlock(content, entry.path, candidatePaths)) {
+      waiting.links.push({
+        sourceFilePath: entry.path,
+        targetFilePath: link.targetFilePath,
+        linkType: link.linkType,
+        rawText: link.rawText,
+      })
+    }
+  }
+  if (!hasFrontmatter(content)) {
+    collectLinks() // it has no row, but a rename must find its links
+    result.skippedFiles++
+    return
+  }
+
+  // iCloud-aware fast path: if the file's frontmatter `updated_at` matches
+  // what we already cached for this path, skip the full parse + upsert.
+  // iCloud frequently bumps mtimes when it re-materializes files in the
+  // background, which would otherwise force a redundant reparse on every
+  // focus event.
+  if (skipIfUpdatedAtMatches && skipIfUpdatedAtMatches.size > 0) {
+    const cachedUpdatedAt = skipIfUpdatedAtMatches.get(entry.path)
+    if (cachedUpdatedAt) {
+      const fileUpdatedAt = peekFrontmatterUpdatedAt(content)
+      if (fileUpdatedAt && fileUpdatedAt === cachedUpdatedAt) {
+        result.skippedFiles++
+        return
+      }
+    }
+  }
+
+  const note = parseNote(content)
+  if (!note) {
+    collectLinks()
+    result.skippedFiles++
+    return
+  }
+
+  if (autoHealEnabled) {
+    const healed = await healWikiLinksForNote(fs, entry.path, note, parentKeyToPath)
+    if (healed) content = healed
+  }
+
+  const record = frontmatterToRecord(note.frontmatter, entry.path, note.body)
+  if (hasRowBlock(record)) waiting.nodes.push(record)
+  result.parsedNodes++
+
+  collectLinks()
+}
+
+export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult> {
+  const { fs, onProgress } = params
+  const entries = unansweredLast(fs, inTurnsBlock(params.entries))
+  const maxFileSizeBytes = resolveMaxSyncFileSizeBytes(params.options)
+  const result: SyncResult = {
+    totalFiles: entries.length,
+    parsedNodes: 0,
+    skippedFiles: 0,
+    deletedNodes: 0,
+    errors: [],
+    durationMs: 0,
+  }
+
+  const waiting = waitingWritesBlock(params, result)
+  const FILE_BATCH_SIZE = 200
 
   // Process entries in small batches: parallelize the per-file fs.read
   // (each one is a bridge call on iOS / IPC on Electron and benefits from
@@ -312,17 +384,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
   for (let batchStart = 0; batchStart < entries.length; batchStart += READ_BATCH_SIZE) {
     const batch = entries.slice(batchStart, batchStart + READ_BATCH_SIZE)
 
-    // Parallel reads. Each slot is either {content}, {error}, or null
-    // (skipped because file is too large).
-    type ReadSlot = { content: string } | { error: unknown } | null
-    const reads: ReadSlot[] = await Promise.all(batch.map(async (entry) => {
-      if (entry.size > maxFileSizeBytes) return null
-      try {
-        return { content: params.alreadyRead?.get(entry.path) ?? await readForSync(fs, entry.path) }
-      } catch (err) {
-        return { error: err }
-      }
-    }))
+    const reads = await readBatchBlock(params, batch, maxFileSizeBytes)
 
     for (let i = 0; i < batch.length; i++) {
       const entry = batch[i]
@@ -346,58 +408,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
         continue
       }
       try {
-      let content = slot.content
-      const collectLinks = () => {
-        pendingLinkSources.push(entry.path)
-        for (const link of extractLinksFromContentBlock(content, entry.path, candidatePaths)) {
-          pendingLinks.push({
-            sourceFilePath: entry.path,
-            targetFilePath: link.targetFilePath,
-            linkType: link.linkType,
-            rawText: link.rawText,
-          })
-        }
-      }
-      if (!hasFrontmatter(content)) {
-        collectLinks() // it has no row, but a rename must find its links
-        result.skippedFiles++
-        continue
-      }
-
-      // iCloud-aware fast path: if the file's frontmatter `updated_at` matches
-      // what we already cached for this path, skip the full parse + upsert.
-      // iCloud frequently bumps mtimes when it re-materializes files in the
-      // background, which would otherwise force a redundant reparse on every
-      // focus event.
-      if (skipIfUpdatedAtMatches && skipIfUpdatedAtMatches.size > 0) {
-        const cachedUpdatedAt = skipIfUpdatedAtMatches.get(entry.path)
-        if (cachedUpdatedAt) {
-          const fileUpdatedAt = peekFrontmatterUpdatedAt(content)
-          if (fileUpdatedAt && fileUpdatedAt === cachedUpdatedAt) {
-            result.skippedFiles++
-            continue
-          }
-        }
-      }
-
-      const note = parseNote(content)
-      if (!note) {
-        collectLinks()
-        result.skippedFiles++
-        continue
-      }
-
-      if (autoHealEnabled) {
-        const healed = await healWikiLinksForNote(fs, entry.path, note, parentKeyToPath)
-        if (healed) content = healed
-      }
-
-      const record = frontmatterToRecord(note.frontmatter, entry.path, note.body)
-      if (hasRowBlock(record)) pendingNodes.push(record)
-      result.parsedNodes++
-
-      collectLinks()
-
+        await takeNoteBlock(params, entry, slot.content, waiting, result)
       } catch (err) {
         result.errors.push({
           path: entry.path,
@@ -406,8 +417,8 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
       }
     }
 
-    pendingEntries.push(...batch)
-    if (pendingEntries.length >= FILE_BATCH_SIZE) await flushAll()
+    waiting.entries.push(...batch)
+    if (waiting.entries.length >= FILE_BATCH_SIZE) await waiting.write()
 
     if (unanswered >= MAX_UNANSWERED_READS) {
       result.errors.push(...entries.slice(batchStart + READ_BATCH_SIZE)
@@ -423,7 +434,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
     }
   }
 
-  await flushAll()
+  await waiting.write()
 
   return result
 }

@@ -76,7 +76,6 @@
  "src/services/lego_blocks/integrations/mindmapBuilderBlock.ts › buildScene": 175,
  "src/services/lego_blocks/integrations/modelDiagramRendererBlock.ts › createModelDiagramRendererBlock": 156,
  "src/services/lego_blocks/integrations/settingsToolsBlock.ts › createSettingsToolsBlock": 155,
- "src/services/lego_blocks/integrations/vaultNoteIndexerBlock.ts › syncEntries": 209,
  "src/services/lego_blocks/units/drawingKitLabelsBlock.ts › createDrawingLabelsBlock": 155,
  "src/services/lego_blocks/units/drawingPackBlock.ts › packDrawingBlock": 157,
  "src/services/lego_blocks/units/formatExcalidrawBlock.ts › normalizeBookStructure": 163,
