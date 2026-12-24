@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useEdgeSwipeOpenBlock } from '@/components/lego_blocks/hooks/shared/useDrawerSwipeBlock'
 import { useIosSidebarSwipeBlock } from '@/components/lego_blocks/hooks/shared/useIosSidebarSwipeBlock'
 import {
@@ -7,6 +7,18 @@ import {
   THINKING_SPACE_GOOGLE_WORKSPACE_TOGGLE_HEADER_EVENT_BLOCK,
 } from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
 import type { UILayoutState } from '@/services/lego_blocks/units/uiLayoutBlock'
+
+/**
+ * The keyboard is up for the page, and not for the list's own search, a file's new name or a window over them.
+ * Kept until the keyboard is gone or another field is typed in: a field is left a moment before the keyboard goes.
+ */
+function useTypingInPage(keyboardVisible: boolean): boolean {
+  const typing = useRef(false)
+  const at = typeof document === 'undefined' ? null : document.activeElement
+  if (!keyboardVisible) typing.current = false
+  else if (at && at !== document.body) typing.current = at.closest('.ltm-thinking-space-document-stage') !== null
+  return typing.current
+}
 
 /**
  * Whether the explorer is there: a pane beside the page where there is room,
@@ -19,15 +31,18 @@ export function useExplorerPaneBlock({ layout, documentOpen }: { layout: UILayou
   const [headerHidden, setHeaderHidden] = useState(false)
 
   const isIos = layout.surface === 'capacitor-ios'
-  const keyboardTakesRoom = isIos && layout.keyboardVisible
+  // While a note is typed in; a list that went away under its own search took the search with it.
+  const keyboardForPage = useTypingInPage(layout.keyboardVisible)
+  const keyboardTakesRoom = isIos && keyboardForPage
   const roomBeside = layout.hasSidebar && !keyboardTakesRoom
   // iOS has the pane whatever the room (an iPad held upright, the iPhone's list screen).
-  const iosPane = isIos && !keyboardTakesRoom
+  // Beside a note on the iPhone it lies off the screen: taken away, it came back at its top.
+  const iosPane = isIos && (layout.mode === 'phone' || !keyboardTakesRoom)
   const isPane = roomBeside || iosPane
 
   useEffect(() => {
-    if (roomBeside || layout.keyboardVisible) setDrawerWanted(false)
-  }, [roomBeside, layout.keyboardVisible])
+    if (roomBeside || keyboardForPage) setDrawerWanted(false)
+  }, [roomBeside, keyboardForPage])
 
   /* Collapsing the nav is a reading posture: the document header goes with it,
      and comes back with the nav. The eye toggle still overrides either way, but
