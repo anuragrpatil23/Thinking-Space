@@ -12,6 +12,8 @@ The rules and every limit: [windows.md](../../contracts/security/windows.md), "O
 | web, iPhone, iPad | the page is a frame with no address; a script in the shown copy passes the path to the app |
 | the static Pages build | nobody: its policy (`PAGES_CSP`) allows no inline script and the frame inherits it, so no script of any vault page runs there, and a drawing shows only its plain HTML (seen 2026-12-24) |
 
+What else a page in a frame reaches: in the static Pages build it inherits the app's `connect-src 'self' data: blob:`, so nothing on the computer or the internet, and that is not loosened for drawings. The iPhone and iPad app, and a web build without that policy, let its scripts use the network.
+
 The pieces, for the frame:
 
 - `useFrameSiblingFilesBlock` (used by `LiveHtmlPageBlock`) puts the script in, listens, and holds the frame's ref.
