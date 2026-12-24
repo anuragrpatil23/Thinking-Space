@@ -8,8 +8,8 @@ const ELSEWHERE = 'input, textarea, select, [contenteditable="true"], [role="dia
 
 /**
  * The page's editor takes typing at once: when the page opens, when it is shown again (places stay
- * mounted, KeptLayerBlock), and when `takeTyping` asks. It waits for the editor's code
- * (`onEditorReady`) and for `ready`, whichever is last.
+ * mounted, KeptLayerBlock), and when `takeTyping` asks. It waits only for the editor's code
+ * (`onEditorReady`). `ready` is when the note's file has been read: the caret then goes after its text.
  */
 export function useTypingOnOpenBlock<T extends TypingEditorBlock>({ ready, enabled }: { ready: boolean; enabled: boolean }): {
   editorRef: RefObject<T>
@@ -19,8 +19,10 @@ export function useTypingOnOpenBlock<T extends TypingEditorBlock>({ ready, enabl
   const editorRef = useRef<T>(null)
   const editorThere = useRef(false)
   const wanted = useRef(true)
-  const now = useRef({ ready, enabled })
-  now.current = { ready, enabled }
+  /** What holds the focus since it was given: the editor. */
+  const took = useRef<Element | null>(null)
+  const enabledRef = useRef(enabled)
+  enabledRef.current = enabled
 
   const attemptRef = useRef(() => {})
   const active = useRouteActivityListenerBlock((shown) => {
@@ -29,12 +31,17 @@ export function useTypingOnOpenBlock<T extends TypingEditorBlock>({ ready, enabl
     if (shown) requestAnimationFrame(() => attemptRef.current())
   })
   attemptRef.current = () => {
-    if (!wanted.current || !active.current || !now.current.ready || !now.current.enabled || !editorThere.current) return
+    if (!wanted.current || !active.current || !enabledRef.current || !editorThere.current) return
     wanted.current = false
-    if (!document.activeElement?.closest(ELSEWHERE)) editorRef.current?.focus(true)
+    if (document.activeElement?.closest(ELSEWHERE)) return
+    editorRef.current?.focus(true)
+    took.current = document.activeElement
   }
 
-  useEffect(() => { attemptRef.current() }, [ready, enabled])
+  useEffect(() => { attemptRef.current() }, [enabled])
+  useEffect(() => {
+    if (ready && took.current && took.current === document.activeElement) editorRef.current?.focus(true)
+  }, [ready])
 
   const onEditorReady = useCallback(() => {
     editorThere.current = true
@@ -42,7 +49,7 @@ export function useTypingOnOpenBlock<T extends TypingEditorBlock>({ ready, enabl
   }, [])
   const takeTyping = useCallback(() => {
     wanted.current = true
-    // Once what asked has been drawn: `ready` may be about to turn false for another note.
+    // Once what asked has been drawn.
     requestAnimationFrame(() => attemptRef.current())
   }, [])
   return { editorRef, onEditorReady, takeTyping }

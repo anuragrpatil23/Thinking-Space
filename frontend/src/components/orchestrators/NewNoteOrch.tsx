@@ -417,7 +417,7 @@ export default function NewNoteOrch() {
       ref={typing.editorRef}
       onReady={typing.onEditorReady}
       value={composer.editorBody}
-      onChange={composer.setEditorBody}
+      onChange={(next, before) => composer.setEditorBody(next, before?.())}
       onSaveRequest={() => {
         void composer.requestSave().then(() => setSaveConfirmToken(Date.now()))
       }}
@@ -548,6 +548,8 @@ export default function NewNoteOrch() {
   // New note (2026-10-29): an action, not a property of this note, so it
   // left the settings panel for the bar. Desktop: the far right, after the
   // other controls. Phone: the empty left flank — the right is full.
+  // Nothing to leave behind on an empty note, so no button; its room stays, so the others keep their place.
+  const emptyNote = !composer.editorBody.trim()
   const newNoteButtonBlock = !isTodoMode ? (
     // Styled exactly like the editor's AI / Mindmap controls in the same
     // cluster (MarkdownRichEditorBlock's header control row): icon + word,
@@ -596,7 +598,7 @@ export default function NewNoteOrch() {
       )}
     >
       <div className="flex items-center justify-self-start">
-        {isPhoneSurface && newNoteButtonBlock}
+        {isPhoneSurface && !emptyNote && newNoteButtonBlock}
       </div>
 
       <div ref={pathRef} className="flex min-w-0 items-center justify-center">
@@ -762,10 +764,10 @@ export default function NewNoteOrch() {
         {metaPanelBlock}
         {overflowButtonBlock}
         {!isPhoneSurface && newNoteButtonBlock && (
-          <>
+          <span className={cn('flex items-center', emptyNote && 'invisible')}>
             <span aria-hidden="true" className="mx-2 h-4 w-px shrink-0 bg-border" />
             {newNoteButtonBlock}
-          </>
+          </span>
         )}
       </div>
       {overflowMenuBlock}

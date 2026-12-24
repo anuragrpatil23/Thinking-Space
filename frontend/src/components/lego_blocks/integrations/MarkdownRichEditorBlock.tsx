@@ -99,7 +99,7 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 
 interface MarkdownRichEditorBlockProps {
   value: string
-  onChange: (next: string) => void
+  onChange: (next: string, before?: () => string) => void // `before`: what the editor showed until now, which may be behind `value`
   /** Find-in-note: what to light up (undefined = this editor has no find —
    *  scratch editors and side panels keep CodeMirror's own). The note that
    *  owns the find bar passes the query, hears the matches back through
@@ -396,9 +396,9 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
   const value = useMemo(() => editorLineEndingsBlock(fileText), [fileText])
   const fileTextRef = useRef(fileText)
   fileTextRef.current = fileText
-  const onChange = useCallback((next: string) => {
+  const onChange = useCallback((next: string, before?: () => string) => {
     fileTextRef.current = restoreLineEndingsBlock(fileTextRef.current, next)
-    onFileTextChange(fileTextRef.current)
+    onFileTextChange(fileTextRef.current, before)
   }, [onFileTextChange])
   const { layout } = useUILayoutBlock()
   const { resolvedColorMode } = useUIThemeBlock()
@@ -1341,8 +1341,8 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     view.focus()
   }, [])
 
-  const handleEditorChange = useCallback((next: string) => {
-    onChange(next)
+  const handleEditorChange = useCallback((next: string, update: { startState: EditorState }) => {
+    onChange(next, () => update.startState.doc.toString())
     if (assistSuggestion || assistError) clearAssistState()
   }, [assistError, assistSuggestion, clearAssistState, onChange])
 
