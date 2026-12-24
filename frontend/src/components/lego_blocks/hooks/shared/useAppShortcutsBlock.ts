@@ -1,12 +1,13 @@
 import { focusPageSearchBlock, undoFromNoticeBlock } from '@/components/lego_blocks/units/pageKeysBlock'
 import { moveToPartBlock } from '@/components/lego_blocks/units/windowPartsBlock'
+import { openMenuByKeysBlock } from '@/services/lego_blocks/units/keyPressBlock'
 import { useEffect } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
 
 /**
  * The app's window-wide keyboard shortcuts, moved out of App.tsx unchanged (2026-12-18):
  * ⌘K search, ⌘T / ⌘W open and close a tab, ⌘R refresh, ⌘\ and ⇧⌘\ the side panel and header,
- * ⌘0..9 the rail's tabs (0 is Home), F6 the next part of the window, Escape closes search.
+ * ⌘0..9 the rail's tabs (0 is Home), F6 the next part of the window, Shift+F10 the menu of what has the focus, Escape closes search.
  */
 export function useAppShortcutsBlock({
   activeHeaderChromeBlock,
@@ -110,6 +111,7 @@ export function useAppShortcutsBlock({
         }
         return
       }
+      if (openMenuByKeysBlock(event)) event.preventDefault()
       if (event.key === 'F6' && !withMeta && !event.altKey && moveToPartBlock(event.shiftKey ? -1 : 1)) event.preventDefault()
       if (event.key === 'Escape') {
         setCommandPaletteOpen(false)

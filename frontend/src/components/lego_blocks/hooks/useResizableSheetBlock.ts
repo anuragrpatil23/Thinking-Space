@@ -1,14 +1,16 @@
-import { useCallback, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { STORAGE_KEYS, getJsonStorageItem, setJsonStorageItem, type StorageKey } from '@/services/lego_blocks/units/storageKeyBlock'
 
 // Every slide-over's width is the reader's to choose: drag its left edge, or
 // double-click the edge to swap between the default and nearly full screen.
 // Each sheet remembers its own width; it never grows past the window.
+// With the focus on the edge, the arrow keys move it and Enter does what a double-click does.
 // A list at the left of a page has its edge at the right (`edge`), where a
 // double-click only goes back to the default.
 
 const SHEET_MIN_WIDTH_BLOCK = 360
 const SHEET_WIDE_FRACTION_BLOCK = 0.92
+const KEY_STEP = 24
 
 export function clampSheetWidthBlock(width: number, minWidth = SHEET_MIN_WIDTH_BLOCK): number {
   const max = Math.max(minWidth, window.innerWidth - 48)
@@ -23,6 +25,7 @@ export interface ResizableSheetBlock {
   handle: {
     width: number
     onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void
+    onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => void
     onDoubleClick: () => void
     resizing: boolean
   }
@@ -78,5 +81,17 @@ export function useResizableSheetBlock(
     commitWidth(isRightEdge || width >= wide - 8 ? defaultWidth : wide)
   }, [commitWidth, defaultWidth, isRightEdge, minWidth, width])
 
-  return { width, resizing, handle: { width, onPointerDown, onDoubleClick, resizing } }
+  const onKeyDown = useCallback((event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return
+    if (event.key === 'Enter') onDoubleClick()
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      // A pane may be held narrower than it was made: from what is seen.
+      const seen = Math.min(width, event.currentTarget.closest<HTMLElement>('[data-resizable-pane]')?.offsetWidth || width)
+      commitWidth(seen + ((event.key === 'ArrowRight') === isRightEdge ? KEY_STEP : -KEY_STEP))
+    } else return
+    event.preventDefault()
+    event.stopPropagation()
+  }, [commitWidth, isRightEdge, onDoubleClick, width])
+
+  return { width, resizing, handle: { width, onPointerDown, onKeyDown, onDoubleClick, resizing } }
 }

@@ -1,3 +1,4 @@
+import { PRESS_BY_KEYS_BLOCK } from '@/services/lego_blocks/units/keyPressBlock'
 import { HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
 import { Fragment, useMemo, useState } from 'react'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
@@ -263,7 +264,7 @@ function PeriodRow({ row, withTokens, isCurrent, isExpanded, barShare, barColor,
     >
       <td className="whitespace-nowrap px-3 py-1.5 text-foreground/85">
         <HoldActionsBlock of={row.label} className="-my-1 mr-1 align-middle" />
-        <span role="button" aria-expanded={isExpanded}>{row.label}</span>
+        <span {...PRESS_BY_KEYS_BLOCK} aria-expanded={isExpanded}>{row.label}</span>
         {isCurrent && <span className="ml-1.5 text-micro text-foreground/60">Now</span>}
       </td>
       <td className="px-2 py-1.5">

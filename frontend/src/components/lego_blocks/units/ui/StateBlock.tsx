@@ -48,8 +48,8 @@ export function EmptyStateBlock({
   done?: boolean
 }) {
   const ActionIcon = action?.icon
-  // Alone in its pane it is what the page is about.
-  const Title = fill ? 'h2' : 'p'
+  // At full size it is what the page is about.
+  const Title = compact ? 'p' : 'h2'
   return (
     <div className={cn('flex flex-col items-center justify-center px-6 text-center', fill ? 'h-full min-h-0 flex-1' : 'rounded-panel border border-dashed border-border/70', compact ? 'gap-2 py-6' : 'gap-3 py-14')}>
       {picture ?? (compact ? (

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import MoodPickerBlock from '@/components/lego_blocks/integrations/MoodPickerBlock'
 import { PhoneListSectionHeaderBlock, PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
 import { DataTableBlock } from '@/components/lego_blocks/units/ui/DataTableBlock'
+import { openMenuByKeysBlock, PRESS_BY_KEYS_BLOCK } from '@/services/lego_blocks/units/keyPressBlock'
 import { HoldActionsBlock } from '@/components/lego_blocks/units/ui/HoldActionsBlock'
 import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
@@ -30,7 +31,7 @@ describe('names, states and headings', () => {
   it('an empty page has a heading; an empty panel does not add one', () => {
     const { rerender } = render(<EmptyStateBlock fill title="Nothing here" />)
     expect(screen.getByRole('heading', { name: 'Nothing here' })).toBeTruthy()
-    rerender(<EmptyStateBlock title="Nothing here" />)
+    rerender(<EmptyStateBlock compact title="Nothing here" />)
     expect(screen.queryByRole('heading')).toBeNull()
   })
 
@@ -39,6 +40,43 @@ describe('names, states and headings', () => {
     const cell = screen.getByRole('cell', { name: 'Dune' })
     expect(within(cell).getByRole('button', { name: 'Dune' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: '412' })).toBeNull()
+  })
+})
+
+describe('by the keyboard alone', () => {
+  it('words that open their row are a stop, and Enter or Space is the click', () => {
+    const onRow = vi.fn()
+    render(<div onClick={onRow}><span {...PRESS_BY_KEYS_BLOCK}>Tide tables</span></div>)
+    const words = screen.getByRole('button', { name: 'Tide tables' })
+    expect(words.tabIndex).toBe(0)
+    fireEvent.keyDown(words, { key: 'Enter' })
+    fireEvent.keyDown(words, { key: ' ' })
+    fireEvent.keyDown(words, { key: 'a' })
+    expect(onRow).toHaveBeenCalledTimes(2)
+  })
+
+  const keys = { key: 'F10', shiftKey: true, metaKey: false, ctrlKey: false, altKey: false, defaultPrevented: false }
+  it('Shift+F10 opens the menu of what has the focus, and leaves a field its own', () => {
+    const onMenu = vi.fn((event: { preventDefault: () => void }) => event.preventDefault())
+    render(<div onContextMenu={onMenu}><button type="button">Row</button><input aria-label="Name" /></div>)
+    screen.getByRole('button', { name: 'Row' }).focus()
+    expect(openMenuByKeysBlock(keys)).toBe(true)
+    expect(openMenuByKeysBlock({ ...keys, shiftKey: false })).toBe(false)
+    screen.getByRole('textbox', { name: 'Name' }).focus()
+    expect(openMenuByKeysBlock(keys)).toBe(false)
+    expect(onMenu).toHaveBeenCalledTimes(1)
+  })
+
+  it('in the shared table it is the menu of the cell one is on', () => {
+    const onMenu = vi.fn()
+    const rows = [{ id: 'a', name: 'Dune' }, { id: 'b', name: 'Emma' }]
+    render(<DataTableBlock rows={rows} rowKey={one => one.id} onRowClick={vi.fn()} onRowContextMenu={onMenu} columns={[{ key: 'name', header: 'Name' }]} />)
+    const box = screen.getByRole('group', { name: /^Table: Name/ })
+    act(() => box.focus())
+    fireEvent.keyDown(box, { key: 'ArrowDown' })
+    fireEvent.keyDown(box, { key: 'ArrowDown' })
+    act(() => { openMenuByKeysBlock(keys) })
+    expect(onMenu.mock.calls.map(([one]) => one)).toEqual([rows[1]])
   })
 })
 

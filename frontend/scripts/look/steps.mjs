@@ -8,6 +8,7 @@
 //   drop:PATH    give a file, or every file in a folder, to the page as if dropped or chosen (the last place for files on screen)
 //   type:words   type into the field that has the focus, or the open dialog's first when none in it has
 //   see:words    wait until the words are on the page; the run fails when they never come
+//   on:words     the run fails when what has the focus does not say the words (its name, or what is in it)
 //   hold:Label   press and hold, as a finger does for a menu (`hold:300,500` for a place; look only)
 //   tap:Label    a finger's short tap, also in a book's own page (`tap:300,500` for a place; look only)
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -62,11 +63,16 @@ async function type(page, words) {
 
 /** One step. `hold`: how this tool presses and holds, if it can. */
 export async function takeStep(page, step, { hold, tap } = {}) {
-  const [, kind, rest] = /^(drop|type|press|see|hold|tap):([\s\S]+)$/.exec(step) ?? []
+  const [, kind, rest] = /^(drop|type|press|see|on|hold|tap):([\s\S]+)$/.exec(step) ?? []
   if (kind === 'drop') return giveFiles(page, rest)
   if (kind === 'type') return type(page, rest)
   if (kind === 'press') return page.keyboard.press(rest)
   if (kind === 'see') return page.waitForFunction((words) => document.body.innerText.includes(words), rest, { timeout: SEE_MS }).catch(() => { throw new Error(`"${rest}" did not come within ${SEE_MS / 1000} s`) }) // eslint-disable-line no-undef -- runs in the page
+  if (kind === 'on') {
+    const at = await page.evaluate(() => { const el = document.activeElement; return `${el?.getAttribute('aria-label') ?? ''} ${el?.getAttribute('title') ?? ''} ${el?.textContent?.slice(0, 200) ?? ''} <${el?.tagName.toLowerCase()}>` }) // eslint-disable-line no-undef -- runs in the page
+    if (!at.includes(rest)) throw new Error(`the focus is not on "${rest}" but on "${at.trim()}"`)
+    return
+  }
   if (kind === 'hold') { if (!hold) throw new Error('press and hold needs a finger: npm run look -- --phone'); return hold(page, rest) }
   if (kind === 'tap') { if (!tap) throw new Error('a tap needs a finger: npm run look -- --phone or --pad'); return tap(page, rest) }
   await (await findPressed(page, step)).click({ timeout: 8000 })

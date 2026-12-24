@@ -196,8 +196,8 @@ function ToolbarMoveHandle({ tile, theme, scale, onMove }: PartProps & Pick<Prop
         touchAction: 'none',
       }}
       title="Drag to move"
-      aria-label="Drag to move tile"
-      aria-pressed={moveActive}
+      aria-label="Move: drag, or the arrow keys; with Shift they size it"
+      aria-pressed={moveActive} data-canvas-move
       onPointerDown={startMove}
     >
       <Move size={ICON_SIZE} />
@@ -527,6 +527,7 @@ export default function CanvasTileToolbarBlock({
 
   return (
     <div
+      role="toolbar" aria-label="Card" data-canvas-toolbar
       style={{
         position: 'absolute',
         left: screenX,

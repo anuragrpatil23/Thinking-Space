@@ -1,3 +1,4 @@
+import { PRESS_BY_KEYS_BLOCK } from '@/services/lego_blocks/units/keyPressBlock'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
 import { headerSpansBlock, startsColumnBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
@@ -176,7 +177,7 @@ export function NumberGridBlock({
           cell.className,
         )}
       >
-        {empty ? (tiles ? null : <span className="text-muted-foreground/50">–</span>) : cell.value}
+        {empty ? (tiles ? null : <span className="text-muted-foreground/50">–</span>) : cell.onClick ? <span {...PRESS_BY_KEYS_BLOCK}>{cell.value}</span> : cell.value}
       </td>
     )
     return cell.tip ? <CursorTooltipBlock key={column.key} instant className="max-w-none border-border bg-card/95 text-foreground dark:border-border" content={cell.tip}>{drawn}</CursorTooltipBlock> : drawn
@@ -220,7 +221,7 @@ export function NumberGridBlock({
                     onClick={column.onPick}
                     className={cn(headCell, ALIGN[column.align ?? 'right'], rule(at), column.active && 'text-info', column.onPick && 'hover:text-info', column.headerClassName)}
                   >
-                    {column.label}
+                    {column.onPick ? <span {...PRESS_BY_KEYS_BLOCK} aria-pressed={Boolean(column.active)}>{column.label}</span> : column.label}
                   </th>
                 ))}
               </tr>
