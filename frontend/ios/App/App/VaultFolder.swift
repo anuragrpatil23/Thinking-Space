@@ -55,11 +55,11 @@ enum VaultFolder {
     /// For whatever changes a file: no part of the way below the root is a link, which could lead out of it.
     /// `url` may be where file coordination says the file is by now.
     static func refuseLinks(_ url: URL, in root: URL) throws {
-        let (folder, file) = (root.standardizedFileURL.pathComponents, url.standardizedFileURL.pathComponents)
-        guard file.count > folder.count, Array(file.prefix(folder.count)) == folder else {
+        let (folder, file) = (parts(root), parts(url))
+        guard !file.contains(".."), file.count > folder.count, Array(file.prefix(folder.count)) == folder else {
             throw Refused(says: "Not inside the folder that was chosen")
         }
-        var at = root.standardizedFileURL
+        var at = root
         for part in file.dropFirst(folder.count) {
             at.appendPathComponent(part)
             let type = try? FileManager.default.attributesOfItem(atPath: at.path)[.type] as? FileAttributeType
@@ -75,7 +75,14 @@ enum VaultFolder {
         return parts.joined(separator: "/")
     }
 
+    /// The way to a file, told alike for /private/var and /var, which are one folder. By its letters alone:
+    /// `standardizedFileURL` leaves /private off only what exists, and then a new file seems to be outside.
+    private static func parts(_ url: URL) -> [String] {
+        let parts = url.pathComponents
+        return parts.count > 2 && parts[1] == "private" && ["var", "tmp", "etc"].contains(parts[2]) ? [parts[0]] + parts.dropFirst(2) : parts
+    }
+
     private static func same(_ one: URL, _ other: URL) -> Bool {
-        one.resolvingSymlinksInPath().standardizedFileURL.path == other.resolvingSymlinksInPath().standardizedFileURL.path
+        parts(one.resolvingSymlinksInPath().standardizedFileURL) == parts(other.resolvingSymlinksInPath().standardizedFileURL)
     }
 }
