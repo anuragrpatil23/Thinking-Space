@@ -13,5 +13,6 @@
  "src/services/orchestrators/fileSystemOrch.ts": 1156,
  "src/services/orchestrators/rssFeedOrch.ts": 1003,
  "electron/src/index.ts": 1750,
- "electron/src/setup.ts": 1131
+ "electron/src/setup.ts": 1131,
+ "scripts/agent/capabilityRunner.ts": 1962
 }

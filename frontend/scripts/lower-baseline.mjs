@@ -15,10 +15,10 @@ export function lowered(now, before) {
   }))
 }
 
-/** Saves what became lower in `file`, and says so in one line that `npm run check` shows. */
-export function saveLowered(file, now) {
+/** Saves what became lower in `file`, and says so in one line that `npm run check` shows. `follow` gives a number whose key changed its new key. */
+export function saveLowered(file, now, follow = (_now, before) => before) {
   const before = JSON.parse(readFileSync(file, 'utf-8'))
-  const after = lowered(now, before)
+  const after = lowered(now, follow(now, before))
   const fell = Object.keys(before).filter((key) => JSON.stringify(after[key]) !== JSON.stringify(before[key]))
   if (fell.length === 0) return
   writeFileSync(file, `${JSON.stringify(after, null, 1)}\n`)
