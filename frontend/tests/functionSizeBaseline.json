@@ -81,7 +81,6 @@
  "src/services/lego_blocks/integrations/aiActivityCacheBlock.ts › performLoad": 268,
  "src/services/lego_blocks/integrations/drawingComponentToolsBlock.ts › createDrawingComponentToolsBlock": 214,
  "src/services/lego_blocks/integrations/mindmapBuilderBlock.ts › buildScene": 175,
- "src/services/lego_blocks/integrations/modelDiagramMountBlock.ts › mountModelDiagram": 312,
  "src/services/lego_blocks/integrations/modelDiagramRendererBlock.ts › createModelDiagramRendererBlock": 156,
  "src/services/lego_blocks/integrations/settingsToolsBlock.ts › createSettingsToolsBlock": 155,
  "src/services/lego_blocks/integrations/vaultNoteIndexerBlock.ts › syncEntries": 209,
