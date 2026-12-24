@@ -210,6 +210,7 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
       const { app } = await room.open()
       if (isReal && (wanted('start') || wanted('use'))) memory = watchMemory(app, room)
       const page = await app.firstWindow()
+      if (memory) await page.evaluate(() => { window.__long = []; new PerformanceObserver((list) => { for (const each of list.getEntries()) window.__long.push(Math.round(each.duration)) }).observe({ type: 'longtask', buffered: true }) }).catch(() => undefined)
       if (memory && profile) making = await watchMaking(await page.context().newCDPSession(page), { onlyHeld: !wanted('start') })
       page.setDefaultTimeout(60_000)
       await page.locator('a[href*="/settings"]').first().waitFor()
@@ -242,7 +243,7 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
       await sleep(Math.max(0, 40_000 - await page.evaluate(() => performance.now())))
       say('memory through the first 40 s', await memory.stop())
       say('transcripts read (ms since the process began)', (await counted(app)).pieces ?? 'none')
-      say('longest tasks of the page (ms)', await page.evaluate(() => new Promise((done) => { new PerformanceObserver((list) => done(list.getEntries().map((each) => Math.round(each.duration)).sort((a, b) => b - a).slice(0, 5))).observe({ type: 'longtask', buffered: true }); setTimeout(() => done([]), 1000) })))
+      say('longest tasks of the page (ms)', await page.evaluate(() => (window.__long ?? []).sort((a, b) => b - a).slice(0, 5)))
       if (making) console.log(`who asked for it:\n  ${(await making()).join('\n  ')}`)
     }
     say('start, asked of main', (await counted(app)).ipc)
