@@ -1,18 +1,13 @@
 import { useCallback, useState, type MouseEvent } from 'react'
 import { useHoldForMenuBlock } from '@/components/lego_blocks/hooks/units/useHoldForMenuBlock'
 import type { useTableKeptViewsBlock } from '@/components/lego_blocks/hooks/units/useTableKeptViewsBlock'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { DataTableViewNameBlock } from '@/components/lego_blocks/units/ui/DataTableViewNameBlock'
 import type { DataTableViewsBlock as Views } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
-import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
-import { cn } from '@/lib/utils'
 
-/** A choice on the bar over the table: a wash under what is chosen, as under the look at its other end. */
-const VIEW = cn(
-  'ltm-touch-reach inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-press px-2.5 text-body text-muted-foreground transition-colors motion-reduce:transition-none',
-  'hover:text-foreground active:bg-foreground/[0.1] aria-pressed:bg-foreground/[0.06] aria-pressed:font-medium aria-pressed:text-foreground',
-  FOCUS_RING_CLASS_BLOCK,
-)
+/** A choice on the bar over the table: the shared button, bare as an icon is, with a wash under what is chosen, as under the look at its other end. */
+const VIEW = 'w-auto px-2.5 text-body font-normal aria-pressed:bg-foreground/[0.06] aria-pressed:font-medium aria-pressed:text-foreground [@media(pointer:coarse)]:min-h-0 [@media(pointer:coarse)]:min-w-0'
 
 export type TableKeptViewsBlock = Pick<ReturnType<typeof useTableKeptViewsBlock>, 'kept' | 'on' | 'open' | 'leave' | 'rename' | 'update' | 'remove'>
 
@@ -35,13 +30,13 @@ export function DataTableViewsBlock({ views, own }: { views?: Views; own: TableK
   return (
     <div role="group" aria-label={label} className="ltm-table-views flex min-w-0 items-center gap-0.5 overflow-x-auto">
       {options.map(option => (
-        <button key={option.value} type="button" aria-pressed={!on && option.value === value} onClick={() => { if (on) own.leave(); onChange(option.value) }} className={VIEW}>
+        <Button key={option.value} type="button" square size="sm" aria-pressed={!on && option.value === value} onClick={() => { if (on) own.leave(); onChange(option.value) }} className={VIEW}>
           {option.label}
           {option.count !== undefined && <span className="ltm-table-view-count font-normal tabular-nums text-muted-foreground">{option.count.toLocaleString()}</span>}
-        </button>
+        </Button>
       ))}
       {kept.map(one => (
-        <button key={one.id} type="button" aria-pressed={one === on} aria-haspopup="menu" onClick={() => own.open(one)} onContextMenu={openMenu(one.id)} {...hold} className={VIEW}>{one.name}</button>
+        <Button key={one.id} type="button" square size="sm" aria-pressed={one === on} aria-haspopup="menu" onClick={() => own.open(one)} onContextMenu={openMenu(one.id)} {...hold} className={VIEW}>{one.name}</Button>
       ))}
       {menu && (
         <ContextMenuBlock
