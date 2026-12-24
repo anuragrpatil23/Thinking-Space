@@ -87,7 +87,7 @@ export function ProfileSwitcherBlock() {
           <Link
             to="/settings?tab=space_profiles"
             aria-label="Profiles"
-            className="ltm-motion-fast ltm-rail-item inline-flex h-10 w-full items-center justify-center rounded-lg transition-colors"
+            className="ltm-motion-fast ltm-rail-item inline-flex h-10 w-full [@media(pointer:coarse)]:h-11 items-center justify-center rounded-lg transition-colors"
           >
             <ProfileAvatarFaceBlock profile={currentProfile} sizeClassName="h-7 w-7" />
           </Link>
@@ -108,7 +108,7 @@ export function ProfileSwitcherBlock() {
             aria-label={`Profile: ${currentProfile.name}`}
             aria-expanded={open}
             aria-busy={opening.busy || undefined}
-            className="ltm-motion-fast ltm-rail-item inline-flex h-10 w-full items-center justify-center rounded-lg transition-transform hover:scale-105"
+            className="ltm-motion-fast ltm-rail-item inline-flex h-10 w-full [@media(pointer:coarse)]:h-11 items-center justify-center rounded-lg transition-transform hover:scale-105"
           >
             <ProfileAvatarFaceBlock profile={currentProfile} sizeClassName="h-7 w-7" waiting={openingLate} />
           </button>
