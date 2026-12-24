@@ -175,6 +175,12 @@ it('one changed by something else is not written over, nor taken off the screen'
   await pass(5000)
   expect(saved()).toEqual(['one', 'elsewhere'])
   expect(drafts()).toContain('two')
+  // Nothing is tried while the person has not chosen.
+  let looks = 0
+  const { stat } = vault.fs
+  vault.fs.stat = async (path) => { if (path === PATH) looks += 1; return stat.call(vault.fs, path) }
+  await pass(6000)
+  expect(looks).toBe(0)
   act(() => { fireEvent.click(screen.getByText('Load latest file version')) })
   await pass(3000)
   expect(saved()).toEqual(['one', 'elsewhere'])
@@ -217,4 +223,15 @@ it('and so does a stroke drawn while a save ran, before the next save', async ()
   await pass(1300)
   expect(saved()).toEqual(['one', 'two'])
   expect(drafts()).toContain('three')
+})
+
+it('a stroke after something else wrote the file does not go over what that wrote', async () => {
+  await open([line('one')])
+  await vault.fs.write(PATH, drawing([line('one'), line('elsewhere')]))
+  act(() => outside?.({ kind: 'change', relPath: PATH }))
+  await pass(500)
+  draw('two')
+  await pass(5000)
+  expect(saved()).toEqual(['one', 'elsewhere'])
+  expect(drafts()).toContain('two')
 })

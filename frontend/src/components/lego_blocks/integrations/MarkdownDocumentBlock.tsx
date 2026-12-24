@@ -11,35 +11,17 @@ import {
   ensureMarkdownFenceRenderersBlock,
 } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
-import {
-  MarkdownDocumentConflictError, documentErrorWordsBlock,
-  readMarkdownDocument,
-  saveMarkdownDocument,
-} from '@/services/orchestrators/markdownDocumentsOrch'
-import {
-  parseExcalidrawSceneRawBlock,
-  type ParsedExcalidrawScene,
-} from '@/services/lego_blocks/units/excalidrawSceneReadBlock'
-import {
-  excalidrawSaveGuardBlock,
-  excalidrawTextCharsBlock,
-  type ExcalidrawSaveTriggerBlock,
-} from '@/services/lego_blocks/units/excalidrawSaveGuardBlock'
 import { isUnsupportedFilePathBlock } from '@/services/lego_blocks/units/supportedTextFileBlock'
-import { useAnnotationRecoveryBlock } from '@/components/lego_blocks/hooks/shared/useAnnotationRecoveryBlock'
-import { useDocumentTextSaveBlock } from '@/components/lego_blocks/hooks/shared/useDocumentTextSaveBlock'
+import { useDocumentSaveBlock } from '@/components/lego_blocks/hooks/shared/useDocumentSaveBlock'
 import { useOpenNoteDraftsBlock } from '@/components/lego_blocks/hooks/shared/useOpenNoteDraftsBlock'
-import { useExcalidrawDraftJournalBlock } from '@/components/lego_blocks/hooks/shared/useExcalidrawDraftJournalBlock'
-import {
-  excalidrawSceneMarkBlock,
-  type ExcalidrawElementLikeBlock,
-} from '@/services/lego_blocks/units/excalidrawSceneDeltaBlock'
-import type { ExcalidrawCanvasApiBlock } from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useMarkdownHeaderMenuEntriesBlock } from '@/components/lego_blocks/hooks/useMarkdownHeaderMenuEntriesBlock'
 import type { EditorTypographyProfileBlock } from '@/components/lego_blocks/units/iaTypographyProfileBlock'
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
 import { buildObsidianOpenUrl } from '@/services/lego_blocks/integrations/obsidianLinkBlock'
+import { useDocumentLoadBlock } from '@/components/lego_blocks/hooks/shared/useDocumentLoadBlock'
+import { useOpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileBlock'
+import { useDrawingSaveBlock } from '@/components/lego_blocks/hooks/shared/useDrawingSaveBlock'
 import { useDocumentRenameBlock } from '@/components/lego_blocks/hooks/shared/useDocumentRenameBlock'
 import {
   getOpenInSystemLabelOrch,
@@ -72,14 +54,9 @@ import {
   type MarkdownEditorSettingsBlock,
 } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
 import {
-  addGlobalSyncRefreshListenerBlock,
-} from '@/services/lego_blocks/units/globalSyncRefreshBlock'
-import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
-import {
   parseFrontmatterObject,
   scheduleDeferredWork,
   splitFrontmatter,
-  yieldToNextFrame,
 } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import NoteFindBarBlock from '@/components/lego_blocks/units/NoteFindBarBlock'
 import { useNoteFindBarBlock } from '@/components/lego_blocks/hooks/shared/useNoteFindBarBlock'
@@ -99,11 +76,6 @@ import {
   useReadingAttentionBlock,
   type CanvasSamplersBlock,
 } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
-import {
-  clearExcalidrawCrashMarkerBlock,
-  excalidrawMarkerActionBlock,
-  markExcalidrawCrashStageBlock,
-} from '@/services/lego_blocks/units/excalidrawCrashMarkerBlock'
 import { UnsupportedFileDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/UnsupportedFileDocumentRuntimeBlock'
 import { ImageDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/ImageDocumentRuntimeBlock'
 import { ReaderDocumentRuntimeBlock } from '@/components/lego_blocks/integrations/ReaderDocumentRuntimeBlock'
@@ -171,31 +143,20 @@ function MarkdownTextDocumentRuntimeBlock({
   const isElectronSurface = layout.surface === 'electron'
   const isIosPhone = isIosSurface && layout.mode === 'phone'
   const [mode, setMode] = useState<MarkdownViewerMode>(initialMode)
-  const [content, setContent] = useState<string | null>(null)
-  const [draft, setDraft] = useState('')
-  const [baseMtime, setBaseMtime] = useState<number | null>(null)
-  const [baseCtime, setBaseCtime] = useState<number | null>(null)
-  const [baseHash, setBaseHash] = useState<string | null>(null)
-
-  const [sizeBytes, setSizeBytes] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  const [autoSaving, setAutoSaving] = useState(false)
-  const [saveError, setSaveError] = useState<string | null>(null)
+  const isEditing = mode === 'edit'
+  const file = useOpenFileBlock()
+  const {
+    content, setContent, draft, setDraft, typeDraft, showTyped, typedRef, hasTyped, draftTurn, baseMtime, setBaseMtime, baseCtime, setBaseHash, sizeBytes,
+    loading, error, saving, autoSaving, setAutoSaving, saveError, setSaveError, conflict, setConflict, lastSavedAt,
+  } = file
   const [navigationError, setNavigationError] = useState<string | null>(null)
-  const [conflict, setConflict] = useState<MarkdownDocumentConflictError | null>(null)
   const [showAiPanel, setShowAiPanel] = useState(false)
   const [viewMindmapPanelOpen, setViewMindmapPanelOpen] = useState(false)
   const [readingToolsHost, setReadingToolsHost] = useState<HTMLElement | null>(null) // the header's place for Contents and Mindmap
   const [editorSettings] = useState<MarkdownEditorSettingsBlock>(
     () => readMarkdownEditorSettingsBlock(),
   )
-  // Auto-save is the only mode (manual removed 2026-10-28). This is just the
-  // hover time for the status line.
-  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null)
   const [saveConfirmToken, setSaveConfirmToken] = useState(0)
-  const excalidrawSaveOkRef = useRef(false)
   const { meta, showMeta, setShowMeta } = useDocumentMetaBlock({ content, baseCtime, baseMtime, sizeBytes })
   const isExcalidrawDoc = isExcalidrawPathBlock(path)
   const readingSurfaceRef = useRef<HTMLDivElement | null>(null)
@@ -208,220 +169,28 @@ function MarkdownTextDocumentRuntimeBlock({
     if (!isIosPhone || !active) return
     return claimPageTopInsetBlock('paper')
   }, [isIosPhone, active])
-  const excalidrawSceneRef = useRef<ParsedExcalidrawScene | null>(null)
-  const excalidrawApiRef = useRef<ExcalidrawCanvasApiBlock | null>(null)
-  const ignoreInitialExcalidrawChangeRef = useRef(true)
-  const [hasExcalidrawChanges, setHasExcalidrawChanges] = useState(false)
-  /** Set when the shrink guard refuses an auto-save. Auto-save must not simply
-   *  retry on its timer — the scene has not changed, so it would fail again
-   *  every 2 seconds forever, burning a wakeup each time (ENERGY contract) and
-   *  re-raising the same banner. Cleared by the next real scene change, which
-   *  is new information and worth one more attempt. */
-  const [excalidrawAutoSaveBlocked, setExcalidrawAutoSaveBlocked] = useState(false)
   const [excalidrawImmersive, setExcalidrawImmersive] = useState(false)
   // While focus mode is up, the native iOS chrome hides so the fullscreen
   // overlay owns the screen (it's a web-layer div — the native bar would
   // cover its header otherwise).
   useNativeChromeImmersionBlock(excalidrawImmersive)
-  const excalidrawCrashMarkerClearTimeoutRef = useRef<number | null>(null)
-  const preserveExcalidrawCrashMarkerOnUnmountRef = useRef(false)
-  const handleSaveRef = useRef<(trigger?: ExcalidrawSaveTriggerBlock) => Promise<void>>(async () => {})
-  /** Elements in the drawing as it stands on disk, for the shrink guard.
-   *
-   *  `null` means "not counted yet"; the save path fills it lazily and then
-   *  carries it forward from its own writes, so a document is parsed for this
-   *  at most once per open. Reset when the document changes.
-   *
-   *  Staleness after an *external* edit is deliberate and harmless: a stale
-   *  count only makes the guard more or less strict, and a genuine external
-   *  edit is caught by the mtime/hash conflict check regardless. */
-  const excalidrawBaselineCountRef = useRef<number | null>(null)
-  /** Has the Excalidraw API attached for the document currently open?
-   *
-   *  The crash marker's whole meaning depends on this: a teardown after a
-   *  successful attach is a normal close, a teardown before one is a mount that
-   *  never finished. */
-  const excalidrawApiEverAttachedRef = useRef(false)
-  /** Text characters in the drawing as it stands on disk. Counted alongside the
-   *  element count and carried forward the same way. */
-  const excalidrawBaselineTextCharsRef = useRef<number | null>(null)
+  const drawing = useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSurface, file, onSaved })
 
-  // Annotations are never only in the canvas. See docs/contracts/DURABILITY.md.
-  // Independent of auto-save, which decides when the *file*
-  // is written, not whether a second copy of the work exists.
-  const excalidrawJournal = useExcalidrawDraftJournalBlock(useCallback(() => {
-    const api = excalidrawApiRef.current
-    if (!api) return null
-    return api.getSceneElementsBlock() as unknown as ExcalidrawElementLikeBlock[]
-  }, []))
+  const hasTextChanges = isEditing && hasTyped
+  const hasChanges = isExcalidrawDoc ? (isEditing && drawing.hasChanges) : hasTextChanges
 
-  const { saveOnce, saveAll, setTextAside, adoptDraft, ownDraftId } = useDocumentTextSaveBlock({
-    path, editing: mode === 'edit' && !isExcalidrawDoc, draft, content, baseMtime, baseHash,
-  }, {
-    start: () => { setSaveError(null); setConflict(null) },
-    saved: (text, result) => {
-      setContent(text)
-      setBaseMtime(result.mtime)
-      setBaseCtime(result.ctime)
-      setBaseHash(result.hash)
-      setSizeBytes(result.size)
-      setLastSavedAt(Date.now())
-      onSaved?.(result)
-    },
-    failed: (err) => {
-      if (err instanceof MarkdownDocumentConflictError) setConflict(err)
-      setSaveError(err instanceof Error ? err.message : 'Failed to save file')
-    },
+  const { save: handleSave, saveNow: flushEdits, saveAll, setTextAside, adoptDraft, ownDraftId } = useDocumentSaveBlock({
+    path, isExcalidrawDoc, isEditing, hasTextChanges, file, drawing, onSaved,
   })
 
-  const loadDocument = useCallback(async (seedDraft = false) => {
-    setLoading(true)
-    setError(null)
-    setSaveError(null)
-    setNavigationError(null)
-    setConflict(null)
-    setHasExcalidrawChanges(false)
-    setExcalidrawImmersive(false)
-    excalidrawSceneRef.current = null
-    excalidrawApiRef.current = null
-    ignoreInitialExcalidrawChangeRef.current = true
-    try {
-      const data = await readMarkdownDocument(path, { includeHash: false })
-      setContent(data.content)
-      setDraft(seedDraft && !isExcalidrawDoc ? data.content : '')
-      setBaseMtime(data.mtime)
-      setBaseCtime(data.ctime)
-      setBaseHash(data.hash)
-      setSizeBytes(data.size)
-    } catch (err) {
-      setError(documentErrorWordsBlock(err))
-      setContent(null)
-      setDraft('')
-      setBaseMtime(null)
-      setBaseCtime(null)
-      setBaseHash(null)
-      setSizeBytes(0)
-    } finally {
-      setLoading(false)
-    }
-  }, [isExcalidrawDoc, path])
-
-  useEffect(() => {
-    setMode(initialMode)
-    void loadDocument(initialMode === 'edit')
-  }, [initialMode, loadDocument, path])
-
-  const externalReloadStateRef = useRef({
-    isEditing: false,
-    hasChanges: false,
-    baseMtime: null as number | null,
-    baseHash: null as string | null,
-    draft: '',
-    content: null as string | null,
-    loading: false,
-    saving: false,
-    autoSaving: false,
-    hasConflict: false,
-    isExcalidrawDoc: false,
+  useDocumentLoadBlock({
+    path, initialMode, setMode, isEditing, hasChanges, isExcalidrawDoc, file,
+    onLoad: () => {
+      setNavigationError(null)
+      setExcalidrawImmersive(false)
+      drawing.startOver()
+    },
   })
-
-  useEffect(() => {
-    return addGlobalSyncRefreshListenerBlock(() => {
-      const snap = externalReloadStateRef.current
-      if (snap.loading || snap.saving || snap.autoSaving || snap.hasConflict) return
-
-      if (!snap.isEditing) {
-        void loadDocument(false)
-        return
-      }
-
-      if (!snap.hasChanges) {
-        void loadDocument(true)
-        return
-      }
-
-      if (snap.isExcalidrawDoc) return
-      if (snap.baseMtime === null) return
-
-      void (async () => {
-        try {
-          const current = await readMarkdownDocument(path)
-          if (current.content === snap.content || current.hash === snap.baseHash) return
-          setConflict(new MarkdownDocumentConflictError(
-            'This file changed on disk while you were editing.',
-            {
-              currentMtime: current.mtime,
-              currentHash: current.hash,
-              currentContent: current.content,
-            },
-          ))
-          setSaveError('This file changed on disk while you were editing.')
-        } catch {
-          // ignore — surface on next save attempt
-        }
-      })()
-    })
-  }, [loadDocument, path])
-
-  // An edit made outside the app (an agent, Obsidian, iCloud) shows up without
-  // a manual refresh. Unlike the refresh button this swaps content in place —
-  // no loading state, so the reader keeps their scroll position. Unsaved work
-  // is never overwritten: a dirty editor gets the conflict banner instead, and
-  // an Excalidraw canvas being edited is left alone (the save path's
-  // mtime/hash check still catches the change).
-  useEffect(() => {
-    let timer: number | null = null
-    const samePath = (candidate: string) => candidate.replace(/\\/g, '/').replace(/^\.?\//, '')
-    const target = samePath(path)
-    const reloadInPlace = async () => {
-      const snap = externalReloadStateRef.current
-      if (snap.loading || snap.saving || snap.autoSaving || snap.hasConflict) return
-      if (snap.isEditing && snap.isExcalidrawDoc) return
-      try {
-        const current = await readMarkdownDocument(path)
-        if (current.content === snap.content || current.hash === snap.baseHash) return
-        const now = externalReloadStateRef.current
-        if (now.saving || now.autoSaving) return
-        if (now.isEditing && now.hasChanges) {
-          setConflict(new MarkdownDocumentConflictError(
-            'This file changed on disk while you were editing.',
-            {
-              currentMtime: current.mtime,
-              currentHash: current.hash,
-              currentContent: current.content,
-            },
-          ))
-          setSaveError('This file changed on disk while you were editing.')
-          return
-        }
-        const previous = now.content
-        setContent(current.content)
-        // Only follow the disk if the editor still holds what we last loaded —
-        // a keystroke that landed during the read wins.
-        if (now.isEditing) setDraft(draft => (draft === previous ? current.content : draft))
-        setBaseMtime(current.mtime)
-        setBaseCtime(current.ctime)
-        setBaseHash(current.hash)
-        setSizeBytes(current.size)
-      } catch {
-        // Gone or unreadable mid-write — the next event (or refresh) retries.
-      }
-    }
-    const unsubscribe = subscribeExternalVaultChangesBlock(change => {
-      if (change.kind !== 'change' && change.kind !== 'add') return
-      if (change.relPath === null || samePath(change.relPath) !== target) return
-      // Writers often save in a couple of steps; read once they settle.
-      if (timer !== null) window.clearTimeout(timer)
-      timer = window.setTimeout(() => {
-        timer = null
-        void reloadInPlace()
-      }, 300)
-    })
-    return () => {
-      unsubscribe()
-      if (timer !== null) window.clearTimeout(timer)
-    }
-  }, [path])
 
   useEffect(() => {
     if (!excalidrawImmersive) return
@@ -431,23 +200,6 @@ function MarkdownTextDocumentRuntimeBlock({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [excalidrawImmersive])
-
-  useEffect(() => {
-    if (mode !== 'edit' || !isExcalidrawDoc) return
-    markExcalidrawCrashStageBlock(path, 'editor_mounting')
-  }, [isExcalidrawDoc, mode, path])
-
-  useEffect(() => {
-    return () => {
-      if (excalidrawCrashMarkerClearTimeoutRef.current !== null) {
-        window.clearTimeout(excalidrawCrashMarkerClearTimeoutRef.current)
-        excalidrawCrashMarkerClearTimeoutRef.current = null
-      }
-      if (!preserveExcalidrawCrashMarkerOnUnmountRef.current) {
-        clearExcalidrawCrashMarkerBlock()
-      }
-    }
-  }, [])
 
   const filename = path.split('/').pop() || path
   // A file from outside the vault shows its real folder, not vault crumbs, and
@@ -474,7 +226,6 @@ function MarkdownTextDocumentRuntimeBlock({
       .toLowerCase()
   ), [])
 
-  const isEditing = mode === 'edit'
   // HTML in a linked code folder is source to read, so it never runs as a page.
   const isHtmlDoc = isHtmlDocumentPathBlock(path) && !isLinkedCodeDocumentPathBlock(path)
   const { displayContent, viewMarkdown, pendingFullRender, scrollViewToHeading } = useDocumentReadingTextBlock({
@@ -596,22 +347,7 @@ function MarkdownTextDocumentRuntimeBlock({
     stepFind, bodyEditorRef, viewerStripRef, readingTextRef, setReadingTextElement, reportEditFindMatches,
   } = useNoteFindBarBlock({ active, findCapable, isEditing, loading, headerRoom: isHeaderHidden ? 0 : headerHeight })
 
-  const hasTextChanges = isEditing && content !== null && draft !== content
-  const hasChanges = isExcalidrawDoc ? (isEditing && hasExcalidrawChanges) : hasTextChanges
 
-  externalReloadStateRef.current = {
-    isEditing,
-    hasChanges,
-    baseMtime,
-    baseHash,
-    draft,
-    content,
-    loading,
-    saving,
-    autoSaving,
-    hasConflict: conflict !== null,
-    isExcalidrawDoc,
-  }
   const saveStatus: SaveStatusKindBlock = !isEditing
     ? 'idle'
     : (saving || autoSaving)
@@ -652,96 +388,8 @@ function MarkdownTextDocumentRuntimeBlock({
   useEffect(() => { ensureMarkdownFenceRenderersBlock() }, [])
   const { markdownRemarkPlugins, markdownRehypePlugins, renderedViewMarkdown, shouldRelaxWhitespacePreservation, linkPreview, markdownComponents } = useMarkdownViewRenderingBlock({ editorSettings, openLinkedPath, path, setNavigationError, viewMarkdown })
 
-  const handleExcalidrawSceneChange = useCallback((scene: ParsedExcalidrawScene) => {
-    if (!isIosSurface) {
-      excalidrawSceneRef.current = scene
-    }
-
-    if (ignoreInitialExcalidrawChangeRef.current) {
-      ignoreInitialExcalidrawChangeRef.current = false
-      return
-    }
-
-    setHasExcalidrawChanges(true)
-    // New information: worth one more attempt if the guard refused the last one.
-    setExcalidrawAutoSaveBlocked(false)
-    // Trailing debounce inside — a stroke in progress keeps resetting it, so
-    // this never runs mid-stroke.
-    excalidrawJournal.noteSceneChanged()
-  }, [excalidrawJournal, isIosSurface])
-
-  // A different document means a different baseline.
-  useEffect(() => {
-    excalidrawBaselineCountRef.current = null
-    excalidrawBaselineTextCharsRef.current = null
-    excalidrawApiEverAttachedRef.current = false
-  }, [path])
-
-  const annotationRecoveryBlock = useAnnotationRecoveryBlock({
-    path, isExcalidrawDoc, apiRef: excalidrawApiRef,
-    onRestored: () => { setHasExcalidrawChanges(true); setExcalidrawAutoSaveBlocked(false) },
-    onFailed: setSaveError,
-  })
-
-  // Point the journal at this drawing as it stands on disk. Everything the
-  // journal stores is measured against these elements, so recovery is "the
-  // file, plus what you did to it".
-  useEffect(() => {
-    if (!isExcalidrawDoc || content === null) return
-    const elements = parseExcalidrawSceneRawBlock(content)?.elements
-    if (!elements) return
-    excalidrawJournal.setBaseline(path, elements as unknown as ExcalidrawElementLikeBlock[])
-  }, [content, excalidrawJournal, isExcalidrawDoc, path])
-
-  const handleExcalidrawApiChange = useCallback((api: ExcalidrawCanvasApiBlock | null) => {
-    excalidrawApiRef.current = api
-    if (!isExcalidrawDoc) return
-    preserveExcalidrawCrashMarkerOnUnmountRef.current = true
-    if (excalidrawCrashMarkerClearTimeoutRef.current !== null) {
-      window.clearTimeout(excalidrawCrashMarkerClearTimeoutRef.current)
-      excalidrawCrashMarkerClearTimeoutRef.current = null
-    }
-    if (!api) {
-      // A null arrives from two very different events, and this used to treat
-      // them as one: the editor mounting before its API exists, and the editor
-      // *unmounting* because the document was closed. `ExcalidrawDocumentBlock`
-      // fires `onApiChange(null)` from an effect cleanup, so every clean exit
-      // planted a fresh `editor_mounting` marker that nothing ever cleared —
-      // and the next launch reported a crash that never happened.
-      //
-      // Whether the API ever attached is what separates them. Attached then
-      // gone means the editor stabilised and is now closing normally; never
-      // attached means we really are mid-mount, which is the state worth
-      // recording. Confirmed against a session on 2026-08-22 that reported a
-      // crash with no jetsam kill and a cleanly saved file.
-      const decision = excalidrawMarkerActionBlock({
-        hasApi: false,
-        everAttached: excalidrawApiEverAttachedRef.current,
-      })
-      if (decision.action === 'clear') {
-        excalidrawApiEverAttachedRef.current = false
-        preserveExcalidrawCrashMarkerOnUnmountRef.current = false
-        clearExcalidrawCrashMarkerBlock()
-        return
-      }
-      markExcalidrawCrashStageBlock(path, decision.stage)
-      return
-    }
-    excalidrawApiEverAttachedRef.current = true
-    markExcalidrawCrashStageBlock(path, 'api_attached')
-    excalidrawCrashMarkerClearTimeoutRef.current = window.setTimeout(() => {
-      preserveExcalidrawCrashMarkerOnUnmountRef.current = false
-      clearExcalidrawCrashMarkerBlock()
-      excalidrawCrashMarkerClearTimeoutRef.current = null
-    }, 2500)
-  }, [isExcalidrawDoc, path])
-
   const startEditing = () => {
     if (loading || error || isLinkedDocument) return
-    if (isExcalidrawDoc) {
-      preserveExcalidrawCrashMarkerOnUnmountRef.current = true
-      markExcalidrawCrashStageBlock(path, 'edit_requested')
-    }
     setViewMindmapPanelOpen(false)
     setMode('edit')
     setDraft(isExcalidrawDoc ? '' : (content ?? ''))
@@ -749,17 +397,16 @@ function MarkdownTextDocumentRuntimeBlock({
     setSaveError(null)
     setNavigationError(null)
     setConflict(null)
-    setHasExcalidrawChanges(false)
     setExcalidrawImmersive(isExcalidrawDoc)
-    excalidrawSceneRef.current = null
-    excalidrawApiRef.current = null
-    ignoreInitialExcalidrawChangeRef.current = true
+    drawing.editRequested()
   }
 
   const unsavedWords = useOpenNoteDraftsBlock({
     path, phone: isIosPhone, content, ownDraftId, saveAll,
     offers: countsAsReading && findCapable && !isLinkedDocument,
     text: isEditing ? draft : (content ?? ''),
+    readText: () => (isEditing ? typedRef.current : (content ?? '')),
+    showText: showTyped,
     busy: loading || saving || autoSaving,
     canSave: conflict === null, saveFailed: saveError !== null,
     onStopped: setNavigationError,
@@ -775,57 +422,27 @@ function MarkdownTextDocumentRuntimeBlock({
   })
 
   const leaveEditing = () => {
-    if (excalidrawCrashMarkerClearTimeoutRef.current !== null) {
-      window.clearTimeout(excalidrawCrashMarkerClearTimeoutRef.current)
-      excalidrawCrashMarkerClearTimeoutRef.current = null
-    }
-    preserveExcalidrawCrashMarkerOnUnmountRef.current = false
-    clearExcalidrawCrashMarkerBlock()
+    drawing.leave()
     setMode('view')
     setSaveError(null)
     setConflict(null)
     setShowAiPanel(false)
     setAutoSaving(false)
     setNavigationError(null)
-    setHasExcalidrawChanges(false)
     setExcalidrawImmersive(false)
-    excalidrawSceneRef.current = null
-    ignoreInitialExcalidrawChangeRef.current = true
   }
 
   const useLatestConflictVersion = () => {
     if (!conflict) return
     setTextAside()
-    preserveExcalidrawCrashMarkerOnUnmountRef.current = false
-    clearExcalidrawCrashMarkerBlock()
+    drawing.takeOtherVersion()
     setContent(conflict.currentContent)
     setDraft(isExcalidrawDoc ? '' : conflict.currentContent)
     setBaseMtime(conflict.currentMtime)
     setBaseHash(conflict.currentHash)
     setSaveError(null)
     setConflict(null)
-    setHasExcalidrawChanges(false)
     setExcalidrawImmersive(false)
-    excalidrawSceneRef.current = null
-    ignoreInitialExcalidrawChangeRef.current = true
-  }
-
-  // Write whatever is unsaved now, text or drawing. False means it is still
-  // only in memory (and the journal), so nothing may leave editing.
-  const flushEdits = async (): Promise<boolean> => {
-    if (baseMtime === null) return false
-    if (isExcalidrawDoc) {
-      if (!hasExcalidrawChanges) return true
-      excalidrawSaveOkRef.current = false
-      await handleSaveRef.current('explicit')
-      return excalidrawSaveOkRef.current
-    }
-    setSaving(true)
-    try {
-      return await saveAll()
-    } finally {
-      setSaving(false)
-    }
   }
 
   // Done = save, then back to the reading view. Nothing is written on the way
@@ -857,180 +474,6 @@ function MarkdownTextDocumentRuntimeBlock({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [active, mode, isExcalidrawDoc])
-
-  const handleSave = async (trigger: ExcalidrawSaveTriggerBlock = 'explicit') => {
-    if (baseMtime === null) return
-    if (!isExcalidrawDoc) {
-      setSaving(true)
-      await saveAll()
-      setSaving(false)
-      return
-    }
-    if (!hasChanges) return
-
-    let didSave = false
-    setSaving(true)
-    setSaveError(null)
-    setConflict(null)
-
-    try {
-      if (content === null) return
-      const sceneForSave = excalidrawSceneRef.current ?? (() => {
-        const api = excalidrawApiRef.current
-        if (!api) return null
-        return {
-          elements: api.getSceneElementsBlock() as unknown[],
-          appState: api.getAppStateBlock(),
-          files: api.getFilesBlock(),
-        } satisfies ParsedExcalidrawScene
-      })()
-      if (!sceneForSave) return
-      const savedMark = excalidrawSceneMarkBlock(sceneForSave.elements)
-
-      // Refuse to write a drawing that lost most of itself. The elements above
-      // can come from `api.getSceneElementsBlock()`, and `api_attached` is
-      // exactly the stage the app has been observed dying at on iPad — API
-      // attached, scene not necessarily populated. See
-      // docs/contracts/DURABILITY.md.
-      //
-      // Counted once per document open, then carried forward from our own
-      // writes. Re-parsing here would put a multi-megabyte `JSON.parse` on
-      // every auto-save — 4.59M characters for the drawing this guard was
-      // written for — on the device that is already running out of memory.
-      if (excalidrawBaselineCountRef.current === null) {
-        const parsed = parseExcalidrawSceneRawBlock(content)
-        excalidrawBaselineCountRef.current = parsed?.elements.length ?? 0
-        excalidrawBaselineTextCharsRef.current = excalidrawTextCharsBlock(
-          (parsed?.elements ?? []) as ReadonlyArray<{ type?: unknown; text?: unknown }>,
-        )
-      }
-      const baselineElementCount = excalidrawBaselineCountRef.current
-      const nextTextChars = excalidrawTextCharsBlock(
-        sceneForSave.elements as ReadonlyArray<{ type?: unknown; text?: unknown }>,
-      )
-      const verdict = excalidrawSaveGuardBlock({
-        baselineElementCount,
-        nextElementCount: sceneForSave.elements.length,
-        baselineTextChars: excalidrawBaselineTextCharsRef.current ?? undefined,
-        nextTextChars,
-        trigger,
-      })
-      if (!verdict.allow) {
-        setSaveError(verdict.reason)
-        if (trigger === 'auto') setExcalidrawAutoSaveBlocked(true)
-        // Deliberately leaves `hasExcalidrawChanges` set: the scene in memory
-        // still differs from disk, and clearing the flag here would mean a
-        // later, correct save never fires.
-        return
-      }
-
-      await yieldToNextFrame()
-      // Already loaded: the canvas this scene came from runs on the same module.
-      const { serializeExcalidrawScene } = await import('@/services/lego_blocks/integrations/excalidrawFileBlock')
-      const contentToSave = serializeExcalidrawScene(content, sceneForSave)
-      if (contentToSave === content) {
-        setHasExcalidrawChanges(false)
-        excalidrawSaveOkRef.current = true
-        return
-      }
-
-      const result = await saveMarkdownDocument({
-        path,
-        content: contentToSave,
-        baseMtime,
-        baseHash,
-        baseContent: content,
-      })
-      excalidrawBaselineCountRef.current = sceneForSave.elements.length
-      excalidrawBaselineTextCharsRef.current = nextTextChars
-      // A stroke drawn while the write ran is not in the file yet: it stays
-      // unsaved and journalled, and the next auto-save takes it.
-      const drawnSince = () => {
-        const live = excalidrawApiRef.current?.getSceneElementsBlock()
-        return !!live && excalidrawSceneMarkBlock(live) !== savedMark
-      }
-      // The write landed, so the journalled delta is accounted for.
-      if (!drawnSince()) excalidrawJournal.resolve()
-      const reloaded = await readMarkdownDocument(path, { includeHash: false })
-      setContent(reloaded.content)
-      setDraft('')
-      setBaseMtime(reloaded.mtime)
-      setBaseCtime(reloaded.ctime)
-      setBaseHash(reloaded.hash)
-      setSizeBytes(reloaded.size)
-      const more = drawnSince()
-      setHasExcalidrawChanges(more)
-      excalidrawSceneRef.current = null
-      preserveExcalidrawCrashMarkerOnUnmountRef.current = false
-      clearExcalidrawCrashMarkerBlock()
-      ignoreInitialExcalidrawChangeRef.current = !more
-      onSaved?.(result)
-      setLastSavedAt(Date.now())
-      didSave = !more
-    } catch (err) {
-      if (err instanceof MarkdownDocumentConflictError) {
-        setConflict(err)
-        setSaveError(err.message)
-      } else {
-        setSaveError(err instanceof Error ? err.message : 'Failed to save file')
-      }
-    } finally {
-      setSaving(false)
-    }
-    if (didSave) excalidrawSaveOkRef.current = true
-  }
-  handleSaveRef.current = handleSave
-
-  useEffect(() => {
-    if (!isEditing || isExcalidrawDoc || loading || error || baseMtime === null) return
-    if (!hasTextChanges || saving || autoSaving || conflict) return
-
-    const timeoutId = window.setTimeout(() => {
-      setAutoSaving(true)
-      void saveOnce().finally(() => {
-        setAutoSaving(false)
-      })
-    }, 900)
-
-    return () => {
-      window.clearTimeout(timeoutId)
-    }
-  }, [
-    baseMtime,
-    conflict,
-    error,
-    hasTextChanges,
-    isEditing,
-    isExcalidrawDoc,
-    loading,
-    saveOnce,
-    saving,
-    autoSaving,
-  ])
-
-  useEffect(() => {
-    if (!isEditing || !isExcalidrawDoc || loading || error || baseMtime === null) return
-    if (!hasExcalidrawChanges || saving || conflict) return
-    if (excalidrawAutoSaveBlocked) return
-
-    const timeoutId = window.setTimeout(() => {
-      void handleSaveRef.current('auto')
-    }, 2000)
-
-    return () => {
-      window.clearTimeout(timeoutId)
-    }
-  }, [
-    baseMtime,
-    conflict,
-    error,
-    excalidrawAutoSaveBlocked,
-    hasExcalidrawChanges,
-    isEditing,
-    isExcalidrawDoc,
-    loading,
-    saving,
-  ])
 
   const handleOpenInSystem = useCallback(() => {
     if (!canOpenInSystem) return
@@ -1227,27 +670,27 @@ function MarkdownTextDocumentRuntimeBlock({
             <ExcalidrawDocumentBlock
               content={excalidrawEditorContent}
               editable
-              onSceneChange={handleExcalidrawSceneChange}
-              onApiChange={handleExcalidrawApiChange}
+              onSceneChange={drawing.handleSceneChange}
+              onApiChange={drawing.handleApiChange}
               filePath={path}
               onOpenPath={openLinkedPath}
               onViewportSamplerChange={handleCanvasViewportSampler}
               className="h-[52vh] sm:h-[60vh] lg:h-[72vh]"
             />
-            {annotationRecoveryBlock}
+            {drawing.recovery}
             <DocumentProblemBlock message={saveError} onLoadLatest={conflict ? useLatestConflictVersion : undefined} />
           </div>
         )}
 
         {!loading && !error && content !== null && isEditing && isExcalidrawDoc && excalidrawImmersive && (
           <ExcalidrawImmersiveEditBlock
-            annotationRecoveryBlock={annotationRecoveryBlock}
+            annotationRecoveryBlock={drawing.recovery}
             excalidrawEditorContent={excalidrawEditorContent}
             filename={filename}
             finishEditing={finishEditing}
             handleCanvasViewportSampler={handleCanvasViewportSampler}
-            handleExcalidrawApiChange={handleExcalidrawApiChange}
-            handleExcalidrawSceneChange={handleExcalidrawSceneChange}
+            handleExcalidrawApiChange={drawing.handleApiChange}
+            handleExcalidrawSceneChange={drawing.handleSceneChange}
             isElectronSurface={isElectronSurface}
             isIosSurface={isIosSurface}
             lastSavedAt={lastSavedAt}
@@ -1283,7 +726,9 @@ function MarkdownTextDocumentRuntimeBlock({
             reportEditFindMatches={reportEditFindMatches}
             saveError={saveError}
             saving={saving}
+            draftTurn={draftTurn}
             setDraft={setDraft}
+            typeDraft={typeDraft}
             setSaveConfirmToken={setSaveConfirmToken}
             setShowAiPanel={setShowAiPanel}
             showAiPanel={showAiPanel}

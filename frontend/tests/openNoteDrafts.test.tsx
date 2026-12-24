@@ -8,6 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
+import { PlainEditorPane } from './helpers/plainEditorPane'
 import { appendCanvasFence } from '@/services/lego_blocks/units/noteCanvasBlock'
 import { draftFilePathBlock, serializeNoteDraftBlock, type NoteDraftEntryBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
 
@@ -17,9 +18,7 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', async (original) => ({
   getVaultFS: () => vault.fs,
 }))
 vi.mock('@/components/lego_blocks/integrations/MarkdownDocumentEditPaneBlock', () => ({
-  default: (props: { displayDraft: string; setDraft: (next: string) => void }) => (
-    <textarea aria-label="editor" value={props.displayDraft} onChange={event => props.setDraft(event.target.value)} />
-  ),
+  default: PlainEditorPane,
 }))
 const { default: MarkdownDocumentBlock } = await import('@/components/lego_blocks/integrations/MarkdownDocumentBlock')
 
@@ -91,7 +90,7 @@ describe('opening a note that has unsaved words', () => {
   it('keeps the draft when the restore is taken back', async () => {
     await open(FILE, [words()])
     await restore()
-    fireEvent.change(editor(), { target: { value: FILE } })
+    fireEvent.input(editor(), { target: { value: FILE } })
     await pass(6000)
     expect(draftFiles()).toContain(draftFilePathBlock('old'))
   })
@@ -106,7 +105,7 @@ describe('opening a note that has unsaved words', () => {
 
   it('saves what is being typed before it restores', async () => {
     await open(FILE, [words()], { initialMode: 'edit' })
-    fireEvent.change(editor(), { target: { value: `${FILE}\ntyped just now` } })
+    fireEvent.input(editor(), { target: { value: `${FILE}\ntyped just now` } })
     await restore()
     await waitFor(() => expect(editor().value).toContain('and words typed before the app closed'))
     expect(editor().value).toContain('typed just now')

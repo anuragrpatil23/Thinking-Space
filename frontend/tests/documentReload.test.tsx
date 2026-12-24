@@ -8,6 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
+import { PlainEditorPane } from './helpers/plainEditorPane'
 
 let vault = createMemoryVaultFsBlock()
 let outside: ((change: { kind: string; relPath: string }) => void) | null = null
@@ -24,12 +25,11 @@ vi.mock('@/services/lego_blocks/integrations/vaultExternalChangeBlock', async (o
 }))
 // The editor and the reading view are not under test: a plain box on the same draft, and the text.
 vi.mock('@/components/lego_blocks/integrations/MarkdownDocumentEditPaneBlock', () => ({
-  default: (props: { displayDraft: string; setDraft: (next: string) => void; conflict: unknown; saveError: string | null; handleSave: () => Promise<void> }) => (<>
-    <textarea aria-label="editor" value={props.displayDraft} onChange={event => props.setDraft(event.target.value)} />
+  default: (props: { displayDraft: string; draftTurn: number; typeDraft: (next: string) => void; conflict: unknown; saveError: string | null; handleSave: () => Promise<void> }) => (<PlainEditorPane {...props}>
     <button onClick={() => { void props.handleSave() }}>Save now</button>
     {props.conflict ? <p>conflict</p> : null}
     {props.saveError ? <p>{props.saveError}</p> : null}
-  </>),
+  </PlainEditorPane>),
 }))
 vi.mock('@/components/lego_blocks/integrations/MarkdownDocumentViewPaneBlock', () => ({
   default: (props: { displayContent: string }) => <p data-testid="reading">{props.displayContent}</p>,
@@ -40,7 +40,7 @@ const { default: MarkdownDocumentBlock } = await import('@/components/lego_block
 const editor = () => screen.getByLabelText('editor') as HTMLTextAreaElement
 const reading = () => screen.queryByTestId('reading')?.textContent
 const conflict = () => screen.queryByText('conflict')
-const type = (text: string) => act(() => { fireEvent.change(editor(), { target: { value: text } }) })
+const type = (text: string) => act(() => { fireEvent.input(editor(), { target: { value: text } }) })
 /** In small steps, so that the page is drawn between a save's start and its end, as it is for a person. */
 const pass = async (ms: number) => {
   for (let left = ms; left > 0; left -= 100) await act(async () => { await vi.advanceTimersByTimeAsync(Math.min(left, 100)) })
@@ -119,7 +119,12 @@ describe('a file changed by something else', () => {
     await change('from elsewhere')
     await pass(400)
     expect(conflict()).not.toBeNull()
+    // And nothing is tried meanwhile: an attempt takes the choice off the screen while it runs.
+    let looks = 0
+    const { stat } = vault.fs
+    vault.fs.stat = async (of) => { if (of === path) looks += 1; return stat.call(vault.fs, of) }
     await pass(5000)
+    expect(looks).toBe(0)
     expect(editor().value).toBe('first, typed here')
     expect(vault.files.get(path)).toBe('from elsewhere')
   })
