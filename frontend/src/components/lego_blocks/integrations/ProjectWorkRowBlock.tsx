@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react'
 import { usePageBarHeadingBlock } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 import { ChevronRight, RefreshCw } from 'lucide-react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
-import { fmtDurationMsBlock, mergedDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
+import { fmtDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
+import { timeByBlock } from '@/services/lego_blocks/units/weekDigestSectionBlock'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { parseRangeSummaryArcsBlock } from '@/services/lego_blocks/units/rangeSummaryArcsBlock'
 import { useProjectRangeSummaryBlock } from '@/components/lego_blocks/hooks/shared/useProjectRangeSummaryBlock'
@@ -27,6 +28,8 @@ import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const WHAT_TITLE_LIMIT = 4
+/** The time of a theme. Left out once the summary is out of date: it was of other sessions, or worked out by another rule. */
+const TIME_AT_END = /,?\s*~[^,]*$/
 
 function fmtIsoDay(day: string): string {
   const [, m, d] = day.split('-').map(Number)
@@ -45,13 +48,6 @@ function fmtPct(fraction: number): string {
   const pct = fraction * 100
   if (pct > 0 && pct < 1) return '<1%'
   return `${Math.round(pct)}%`
-}
-
-/** The time of each group of sessions, by the project's own rule: its sittings, overlaps once. So no part is longer than the project. */
-function timeByBlock(chains: ActivityChain[], groupOf: (chain: ActivityChain) => string): Array<[string, number]> {
-  const groups = new Map<string, ActivityChain[]>()
-  for (const chain of chains) groups.set(groupOf(chain), [...(groups.get(groupOf(chain)) ?? []), chain])
-  return [...groups].map(([name, group]) => [name, mergedDurationMsBlock(group)])
 }
 
 interface Props {
@@ -118,25 +114,23 @@ export default function ProjectWorkRowBlock({
 
   // Longest first; a title shared by several windows of one session shows once.
   const sessions = useMemo(
-    () => timeByBlock(chains, c => c.topic || '(untitled session)').map(([title, ms]) => ({ title, ms })).sort((a, b) => b.ms - a.ms),
+    () => timeByBlock(chains, c => c.topic || '(untitled session)').map(([title, ms]) => ({ title, ms })),
     [chains],
   )
 
   const dayMs = useMemo(() => new Map(timeByBlock(chains, c => wakingDayBlock(c.startedIso))), [chains])
   const maxDayMs = Math.max(1, ...dayMs.values())
 
-  // Session shares are of the sessions' own sum, not the project's time:
-  // sessions that ran side by side each count that time, the project once, so
-  // they can add up to more than it and percentages of it would pass 100.
-  const sessionMsSum = sessions.reduce((n, s) => n + s.ms, 0)
+  // A line's share is of the project's time, as the project's is of the days'. Lines that ran at the same
+  // time each have it, so together they can pass 100%: the card says so (isSideBySide).
   const whatRows: Array<{ title: string; meta?: string; dur?: string; pct?: string; body?: string }> = hasArcs
-    ? parsed.arcs.map(a => ({ title: a.title, meta: a.meta, body: a.body }))
+    ? parsed.arcs.map(a => ({ title: a.title, meta: summary?.isStale ? a.meta.replace(TIME_AT_END, '') : a.meta, body: a.body }))
     : sessions
         .filter(s => !isPlaceholderTitle(s.title))
         .map(s => ({
           title: s.title,
           dur: fmtDurationMsBlock(s.ms),
-          pct: sessionMsSum > 0 ? fmtPct(s.ms / sessionMsSum) : undefined,
+          pct: durationMs > 0 ? fmtPct(s.ms / durationMs) : undefined,
         }))
   const shownRows = open ? whatRows : whatRows.slice(0, WHAT_TITLE_LIMIT)
   const whatMore = whatRows.length - shownRows.length

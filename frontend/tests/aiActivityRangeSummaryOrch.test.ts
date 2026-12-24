@@ -55,7 +55,7 @@ function makeChains(n: number): EnsureInput['chains'] {
       endedIso: `2026-06-${day}T10:00:00.000Z`,
       title: `Session ${i + 1} title`,
       summary: `1. Did work item ${i + 1}.`,
-      durationMs: 60 * 60_000,
+      spans: [[Date.parse(`2026-06-${day}T09:00:00.000Z`) + i * 1000, Date.parse(`2026-06-${day}T10:00:00.000Z`) + i * 1000]] as const,
       msgCount: 40,
     }
   })

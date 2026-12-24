@@ -5,45 +5,15 @@
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { estimateSessionCostUsd } from '@/services/lego_blocks/units/aiPriceTableBlock'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
+import { mergedSpansMsBlock, workedSpansBlock } from '@/services/lego_blocks/units/workedSpansBlock'
 import { humanDurationBlock, isoDayLocalBlock, mondayOfBlock, MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
 
 /**
- * Wall-clock time across chains: merge the overlapping [start, end] windows of
- * their sittings before summing, so two sessions running in the same minute
- * aren't double-counted. Single-instant sittings (end==start) contribute 0.
- *
- * The sittings, not the chain's own span: a chain reaches over breaks of up to
- * an hour, and over the time an agent worked between two of the person's turns.
- * Counting the span called both the person's time (2026-12-23: over 29
- * days, 254 hours for 209).
+ * Wall-clock time across chains: that of their sittings, what overlaps once (workedSpansBlock).
+ * Counting a chain's own span called its breaks, and the time an agent worked between two of the
+ * person's turns, the person's time (2026-12-23: over 29 days, 254 hours for 209).
  */
-export function mergedDurationMsBlock(chains: ReadonlyArray<ActivityChain>): number {
-  const intervals: Array<[number, number]> = []
-  for (const c of chains) {
-    for (const s of c.sessions) {
-      const start = Date.parse(s.startedIso)
-      const end = Date.parse(s.endedIso ?? s.startedIso)
-      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue
-      intervals.push([start, end])
-    }
-  }
-  if (intervals.length === 0) return 0
-  intervals.sort((a, b) => a[0] - b[0])
-  let totalMs = 0
-  let [curStart, curEnd] = intervals[0]
-  for (let i = 1; i < intervals.length; i++) {
-    const [s, e] = intervals[i]
-    if (s > curEnd) {
-      totalMs += curEnd - curStart
-      curStart = s
-      curEnd = e
-    } else if (e > curEnd) {
-      curEnd = e
-    }
-  }
-  totalMs += curEnd - curStart
-  return totalMs
-}
+export const mergedDurationMsBlock = (chains: ReadonlyArray<ActivityChain>): number => mergedSpansMsBlock(workedSpansBlock(chains))
 
 /** `12h 4m`, `3h`, `45m`, `<1m`, or `—` for zero. */
 export function fmtDurationMsBlock(ms: number): string {
