@@ -69,11 +69,10 @@ const folderOf = (path: string) => path.split('/').slice(0, -1).join('/')
 /**
  * What a person can do to a file or folder from the explorer's rows: spread
  * `actions` on a VaultExplorerBlock and draw `dialogs` once. What was made
- * opens; what is open follows a rename or a move, and closes with a delete.
+ * opens; what is open follows a rename or a move by itself (openFilesBlock), and closes with a delete.
  */
-export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted }: {
+export function useExplorerFileActionsBlock({ openFile, dropDeleted }: {
   openFile: (path: string, mode?: 'view' | 'edit') => void
-  followMove: (fromPath: string, toPath: string) => void
   dropDeleted: (path: string) => void
 }): { actions: ExplorerFileActionsBlock; dialogs: ReactNode } {
   const { confirm, confirmDialog } = useConfirmDialogBlock()
@@ -104,10 +103,7 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
     const byFinger = canChange && !isElectron()
     const move = async (path: string, folder: string) => {
       const next = await sayingSoWhenSlow(path, moveVaultPathOrch(path, folder))
-      if (next !== path) {
-        followMove(path, next)
-        tellAppOfFileChange()
-      }
+      if (next !== path) tellAppOfFileChange()
       return next
     }
     /** Into the system's Trash, with the way back while the line shows. */
@@ -156,7 +152,6 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
       },
       onRenamePath: !canChange ? undefined : async (path, _kind, nextName) => {
         const nextPath = await sayingSoWhenSlow(path, renameVaultPathOrch(path, nextName))
-        followMove(path, nextPath)
         tellAppOfFileChange()
         return nextPath
       },
@@ -196,7 +191,7 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
         return true
       },
     }
-  }, [askFolder, confirm, dropDeleted, followMove, openFile])
+  }, [askFolder, confirm, dropDeleted, openFile])
 
   const answerLink = (url: string | null) => {
     answerLinkRef.current?.(url)

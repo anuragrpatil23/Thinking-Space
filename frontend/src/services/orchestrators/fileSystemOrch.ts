@@ -7,6 +7,7 @@ import { getVaultFS, type VaultEntry } from '@/services/lego_blocks/integrations
 import { getAllFilePaths, getVaultFileIndexRecords, type VaultFileRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { moveWithLinksOrch } from './movedPathReferencesOrch'
 import { getStoredVaultRoot } from '../lego_blocks/units/storageKeyBlock'
+import { saveOpenFilesBlock } from '../lego_blocks/units/openFilesBlock'
 import { vaultPlaceBlock } from '../lego_blocks/units/vaultPlaceBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { isCapacitorNative, isElectron } from '../lego_blocks/integrations/fsBlock'
@@ -140,12 +141,14 @@ export function canDeleteVaultPathsOrch(): boolean {
   return isElectron() || Boolean(getVaultFS().trash)
 }
 
+/** Two names a Mac's disk takes for one have the same here. */
+const asOneName = (name: string) => name.normalize('NFC').toLowerCase()
+
 /** Nothing else has this name, not even with other capitals: the Mac the vault also lives on takes the two for one. */
 async function refuseTakenName(targetPath: string, sourcePath: string | null): Promise<void> {
   const { parent, name } = splitParent(targetPath)
-  const same = (one: string) => one.normalize('NFC').toLowerCase()
   const { files, folders } = await getVaultFS().list(parent)
-  const taken = [...files, ...folders].find(one => same(one) === same(name) && joinRel(parent, one) !== sourcePath)
+  const taken = [...files, ...folders].find(one => asOneName(one) === asOneName(name) && joinRel(parent, one) !== sourcePath)
   if (taken) throw new Error(`A file or folder already exists at "${joinRel(parent, taken)}"`)
 }
 
@@ -387,7 +390,10 @@ export async function renameVaultPathOrch(path: string, nextName: string): Promi
   const targetPath = joinRel(parent, normalizeNewName(nextName))
   if (targetPath === currentPath) return currentPath
 
-  if (!(await isCertainlyMissingBlock(getVaultFS(), targetPath))) {
+  if (asOneName(targetPath) === asOneName(currentPath)) {
+    // Only its capitals change: a Mac's disk finds the file itself at the new name, so the folder's list says whether another has it
+    await refuseTakenName(targetPath, currentPath)
+  } else if (!(await isCertainlyMissingBlock(getVaultFS(), targetPath))) {
     throw new Error(`A file or folder already exists at "${targetPath}"`)
   }
 
@@ -496,6 +502,7 @@ export async function duplicateFileOrch(filePath: string): Promise<string> {
   const source = normalizeVaultRelPathBlock(filePath)
   const { parent, name } = splitParent(source)
   if (!name) throw new Error('Invalid file path')
+  await saveOpenFilesBlock(source)
   const { stem, ext } = splitExtension(name)
   const copyBase = `${stem} copy${ext}`
   const nextName = await nextAvailableSiblingName(parent, copyBase)

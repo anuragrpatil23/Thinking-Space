@@ -11,6 +11,7 @@ import {
   unmountDocumentsBlock,
   type MountedDocumentBlock,
 } from '@/services/lego_blocks/units/mountedDocumentsBlock'
+import { tellFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import type { UILayoutState } from '@/services/lego_blocks/units/uiLayoutBlock'
 
 const docs = (...paths: string[]): MountedDocumentBlock[] => paths.map(path => ({ path, initialMode: 'view' }))
@@ -39,9 +40,9 @@ describe('the notes kept loaded', () => {
 
 describe('the document stage', () => {
   afterEach(cleanup)
-  const open = (address: string) => {
+  const open = (address: string, routeOverride?: string) => {
     const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[address]}>{children}</MemoryRouter>
-    const { result } = renderHook(() => ({ stage: useDocumentStageBlock({ onPhone: false }), location: useLocation() }), { wrapper })
+    const { result } = renderHook(() => ({ stage: useDocumentStageBlock({ onPhone: false, routeOverride }), location: useLocation() }), { wrapper })
     return {
       stage: () => result.current.stage,
       address: () => decodeURIComponent(result.current.location.pathname + result.current.location.search),
@@ -69,12 +70,36 @@ describe('the document stage', () => {
 
   it('follows a move of the open note and closes with its folder', () => {
     const { stage, address } = open('/thinking-space?file=in/a.md')
-    act(() => stage().followMove('in', 'out'))
+    act(() => tellFileMovedBlock('in', 'out'))
     expect(address()).toBe('/thinking-space?file=out/a.md')
     expect(paths(stage().documents)).toEqual(['out/a.md'])
     act(() => stage().dropDeleted('out'))
     expect(stage()).toMatchObject({ file: null, documents: [] })
     expect(address()).toBe('/thinking-space')
+  })
+
+  it('behind another tab, follows too and leaves the address of that one alone', () => {
+    const { stage, address } = open('/thinking-space?file=b.md', '/thinking-space?file=in/a.md')
+    act(() => tellFileMovedBlock('in/a.md', 'in/c.md'))
+    expect(stage().file).toBe('in/c.md')
+    expect(paths(stage().documents)).toEqual(['in/c.md'])
+    expect(address()).toBe('/thinking-space?file=b.md')
+  })
+
+  it('goes on editing what was edited', () => {
+    const { stage } = open('/thinking-space?file=in/a.md')
+    act(() => tellFileMovedBlock('in', 'out', ['in/a.md']))
+    expect(stage().documents).toEqual([{ path: 'out/a.md', initialMode: 'edit' }])
+    act(() => stage().openFile('out/a.md', 'edit'))
+    expect(stage().documents).toEqual([{ path: 'out/a.md', initialMode: 'edit' }])
+  })
+
+  it('stays with the note opened after the one that moved', () => {
+    const { stage } = open('/thinking-space?file=a.md')
+    act(() => stage().openFile('b.md'))
+    act(() => tellFileMovedBlock('a.md', 'c.md'))
+    expect(stage().file).toBe('b.md')
+    expect(paths(stage().documents)).toEqual(['c.md', 'b.md'])
   })
 
   it('sends the old addresses of the Feed to its page', () => {

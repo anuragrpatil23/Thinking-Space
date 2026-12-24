@@ -44,8 +44,17 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
   const hold = useCallback((path: string, onDisk: FileOnDiskBlock | null, content: string) => {
     savedRef.current = onDisk?.content ?? ''
     putContent(content)
-    setKnown({ path, version: onDisk && { mtime: onDisk.mtime, hash: onDisk.hash } })
+    // At once, for a save that comes before the page is drawn again
+    knownRef.current = { path, version: onDisk && { mtime: onDisk.mtime, hash: onDisk.hash } }
+    setKnown(knownRef.current)
   }, [putContent, savedRef])
+
+  /** The same file, at another place. */
+  const follow = useCallback((path: string) => {
+    if (!knownRef.current) return
+    knownRef.current = { ...knownRef.current, path }
+    setKnown(knownRef.current)
+  }, [])
 
   /** `hold`, for a file the page comes to anew. */
   const arrive = useCallback((path: string, onDisk: FileOnDiskBlock | null, content: string, createdHere = onDisk === null) => {
@@ -121,6 +130,7 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
   const isRead = isTodo || (targetPath !== null && targetPath === knownPath)
   return {
     known,
+    knownRef,
     loading,
     /** The text on screen is that of the destination. */
     isRead,
@@ -130,5 +140,6 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
     foundRef,
     hold,
     arrive,
+    follow,
   }
 }

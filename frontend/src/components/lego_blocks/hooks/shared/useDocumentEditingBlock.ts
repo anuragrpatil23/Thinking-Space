@@ -12,6 +12,7 @@ import { useDocumentSaveBlock } from '@/components/lego_blocks/hooks/shared/useD
 import { useDrawingSaveBlock } from '@/components/lego_blocks/hooks/shared/useDrawingSaveBlock'
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
 import { useOpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileBlock'
+import { useOpenFileToSaveBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileToSaveBlock'
 import type { DocumentKindBlock } from '@/components/lego_blocks/units/documentKindBlock'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 
@@ -123,6 +124,7 @@ export function useDocumentEditingBlock({ path, kind, active, initialMode, isIos
 
   /** False while what was typed could not be put in the file. */
   const saveBeforeLeaving = async () => !isEditing || baseMtime === null || await flushEdits()
+  useOpenFileToSaveBlock(path, saveBeforeLeaving, isEditing)
   // ✕ closes the note from either view.
   const closeDocument = async () => {
     if (await saveBeforeLeaving()) onClose?.()

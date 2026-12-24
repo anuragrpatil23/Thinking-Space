@@ -102,11 +102,14 @@ export interface NoteComposerOrch {
   saveError: string | null
 
   // --- actions ---
-  setFilename: (value: string) => void
+  /** Renames the note, once its name is typed. False: it keeps the one it had. */
+  renameNote: (name: string) => Promise<boolean>
   setEmotions: (value: string[]) => void
   setTags: (value: string[]) => void
   setTodoDateStr: (value: string) => void
   setNoteKind: (kind: NoteKindBlock) => void
+  /** The same from the settings: what is typed is saved in its own note first. */
+  chooseNoteKind: (kind: NoteKindBlock) => Promise<void>
   /** Goes up when something other than typing changed the text: the editor's `valueTurn`. */
   contentTurn: number
   setEditorBody: (nextBody: string, before?: string | (() => string)) => void
@@ -186,7 +189,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     setMessage(null)
   }
 
-  const { moving, applyDestinationPath, selectProject } = useNoteMoveBlock({
+  const { moving, applyDestinationPath, selectProject, renameNote } = useNoteMoveBlock({
     note, text, file, journals, saving, destination, setBase, setFilename, notices,
   })
 
@@ -198,6 +201,15 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     if (folder) setKindFolder([folder])
     setMessage(null)
   }, [setKindFolder, setMessage])
+
+  /** Asked for by the person. What is typed belongs to the note on screen, so it is saved there first: the note of the other kind is another file. */
+  const chooseNoteKind = async (kind: NoteKindBlock) => {
+    if (!isTodo && kind !== 'todo' && file.known?.version && !(await saving.saveFirst())) {
+      setError('The note could not be saved, so its type was not changed.')
+      return
+    }
+    setNoteKind(kind)
+  }
 
   // --- a new one ---
 
@@ -328,11 +340,12 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     lastSavedAt: saving.lastSavedAt,
     saveError: saving.saveError,
 
-    setFilename,
+    renameNote,
     setEmotions,
     setTags,
     setTodoDateStr,
     setNoteKind,
+    chooseNoteKind,
     setEditorBody: text.setEditorBody,
     setMessage,
     applyDestinationPath,

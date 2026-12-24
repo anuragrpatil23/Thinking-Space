@@ -9,7 +9,6 @@ import { bulkUpsertLinks, clearAllLinks, replaceVaultAssetIndex, replaceVaultFil
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import { resetHeldMovesBlock, unfinishedMovesBlock } from '@/services/lego_blocks/integrations/movedLinksJournalBlock'
 import { resetTabWriteTurnsBlock } from '@/services/lego_blocks/units/tabWritesBlock'
-import { onPathMovedBlock } from '@/services/lego_blocks/units/pathMovedBlock'
 import { finishMovedLinksOrch, moveWithLinksOrch } from '@/services/orchestrators/movedPathReferencesOrch'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
@@ -105,15 +104,6 @@ const MOVED = {
   'x/y/new/plan.md': 'The plan\n',
   'x/y/new/inside.md': 'Up to [t](../../../top.md)\n',
 }
-
-it('a move is told to what shows the file as soon as it is done, and one that failed is not', async () => {
-  const heard: unknown[] = []
-  const stop = onPathMovedBlock(move => heard.push(move))
-  await expect(moveWithLinksOrch('old', 'nowhere', async () => { throw new Error('not allowed') })).rejects.toThrow('not allowed')
-  await (await moveWithLinksOrch('old', 'x/y/new', async () => relocate('old', 'x/y/new'))).mended
-  stop()
-  expect(heard).toEqual([{ from: 'old', to: 'x/y/new' }])
-})
 
 it('nothing is left written down after a move that was finished', async () => {
   await (await moveWithLinksOrch('old', 'x/y/new', async () => relocate('old', 'x/y/new'))).mended
