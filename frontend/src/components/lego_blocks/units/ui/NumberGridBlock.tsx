@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import CursorTooltipBlock from '@/components/lego_blocks/units/CursorTooltipBlock'
 import { headerSpansBlock, startsColumnBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
+import { NumberGridPictureRowBlock, type NumberGridPictureBlock } from '@/components/lego_blocks/units/ui/NumberGridPictureBlock'
 import { cn } from '@/lib/utils'
 
 /** A heading over others, when it is more than words (struck through, with a badge). */
@@ -51,6 +52,21 @@ export interface NumberGridRowBlock {
   labelClassName?: string
 }
 
+/** Opens the scrolled grid with one row in its middle. */
+function useCenteredRowBlock(rows: NumberGridRowBlock[], centerRow: string | undefined, maxHeight: number | undefined) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const centerRef = useRef<HTMLTableRowElement>(null)
+  const rowKeys = rows.map(row => row.key).join('|')
+  useLayoutEffect(() => {
+    const box = scrollRef.current
+    const row = centerRef.current
+    if (!maxHeight || !centerRow || !box || !row) return
+    // Measured on screen: a table row's offsetTop is from its table, not from this box.
+    box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2 + row.offsetHeight / 2
+  }, [maxHeight, centerRow, rowKeys])
+  return { scrollRef, centerRef }
+}
+
 const overLabel = (over: string | NumberGridOverBlock | undefined): ReactNode => (typeof over === 'object' ? over.label : over)
 
 const ALIGN = { left: 'text-left', right: 'text-right', center: 'text-center' } as const
@@ -77,6 +93,7 @@ export function NumberGridBlock({
   maxHeight,
   centerRow,
   footer,
+  picture,
   className,
 }: {
   columns: NumberGridColumnBlock[]
@@ -101,19 +118,12 @@ export function NumberGridBlock({
   centerRow?: string
   /** A quiet line under the grid. */
   footer?: ReactNode
+  /** Bars over the headings, each column's over its own figures. */
+  picture?: NumberGridPictureBlock
   className?: string
 }) {
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const centerRef = useRef<HTMLTableRowElement>(null)
   const [scrolled, setScrolled] = useState(false)
-  const rowKeys = rows.map(row => row.key).join('|')
-  useLayoutEffect(() => {
-    const box = scrollRef.current
-    const row = centerRef.current
-    if (!maxHeight || !centerRow || !box || !row) return
-    // Measured on screen: a table row's offsetTop is from its table, not from this box.
-    box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2 + row.offsetHeight / 2
-  }, [maxHeight, centerRow, rowKeys])
+  const { scrollRef, centerRef } = useCenteredRowBlock(rows, centerRow, maxHeight)
 
   const tiles = look === 'tiles'
   const sticks = Boolean(maxHeight)
@@ -175,6 +185,7 @@ export function NumberGridBlock({
         >
           {hasHead && (
             <thead className={cn(sticks && 'sticky top-0 z-[2] bg-card')}>
+              {picture && <NumberGridPictureRowBlock picture={picture} columnKeys={columns.map(column => column.key)} labelClassName={labelCell} />}
               {Array.from({ length: levels }, (_, level) => (
                 <tr key={level}>
                   <td className={cn(labelCell, sticks && 'bg-card')} />

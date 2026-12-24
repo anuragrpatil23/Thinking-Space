@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ComponentType, type PointerEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ComponentType, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
 
@@ -236,7 +236,7 @@ export function chartHatchBlock(color: string): string {
 
 export interface ChartLegendItemBlock {
   label: ReactNode
-  color: string
+  color: ChartColorBlock
   /** What the chart draws for it, so the key and the picture match. */
   mark?: 'dot' | 'square' | 'diamond' | 'line' | 'dashed' | 'dotted' | 'hatched'
   /** A line with a small hollow circle at each point. */
@@ -253,21 +253,26 @@ export function ChartLegendBlock({ items, className }: { items: ChartLegendItemB
     <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground', className)}>
       {items.map((item, index) => {
         const mark = item.mark ?? 'dot'
+        const color = typeof item.color === 'string' ? item.color : 'var(--mark)'
         const isLine = mark === 'line' || mark === 'dashed' || mark === 'dotted'
         return (
-          <span key={index} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span
+            key={index}
+            className={cn('inline-flex items-center gap-1.5 whitespace-nowrap', typeof item.color !== 'string' && '[--mark:var(--mark-light)] dark:[--mark:var(--mark-dark)]')}
+            style={typeof item.color === 'string' ? undefined : { '--mark-light': item.color.light, '--mark-dark': item.color.dark } as CSSProperties}
+          >
             {isLine ? (
               <span className="relative inline-flex w-4 items-center justify-center">
                 <span
                   className={cn('inline-block w-4', mark === 'line' ? 'border-t-2 border-solid' : mark === 'dashed' ? 'border-t-[1.5px] border-dashed' : 'border-t-[1.5px] border-dotted')}
-                  style={{ borderColor: item.color }}
+                  style={{ borderColor: color }}
                 />
-                {item.dots && <span className="absolute h-[7px] w-[7px] rounded-full border-[1.5px] bg-card" style={{ borderColor: item.color }} />}
+                {item.dots && <span className="absolute h-[7px] w-[7px] rounded-full border-[1.5px] bg-card" style={{ borderColor: color }} />}
               </span>
             ) : (
               <span
                 className={cn('inline-block', mark === 'dot' && 'h-2 w-2 rounded-full', (mark === 'square' || mark === 'hatched') && 'h-2 w-2 rounded-[2px]', mark === 'diamond' && 'h-1.5 w-1.5 rotate-45')}
-                style={{ background: mark === 'hatched' ? chartHatchBlock(item.color) : item.color }}
+                style={{ background: mark === 'hatched' ? chartHatchBlock(color) : color }}
               />
             )}
             {item.label}
