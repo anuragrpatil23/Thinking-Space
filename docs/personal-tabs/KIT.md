@@ -140,7 +140,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show results: runs, intervals, a baseline, a fit, a log scale | `ScienceChartBlock` ([its page](kit/uikit-results.md)) |
 | show shares of one whole | `DonutChartBlock` |
 | name what a chart draws, in a heading of your own | `ChartLegendBlock` |
-| show a trend beside a number | `SparklineBlock` |
+| a small trend by a number | `SparklineBlock` |
 
 ### UIKit: boards: [open its page](kit/uikit-boards.md)
 
