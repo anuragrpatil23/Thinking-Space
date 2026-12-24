@@ -32,7 +32,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | I need to… | Use |
 |---|---|
 | start a tab | `TabWorkspaceBlock` (always, exactly one): the frame with the sidebar |
-| list the tab's views and things in the sidebar | `sections` on `TabWorkspaceBlock` (`WorkspaceNavSectionBlock[]`) |
+| list the tab's views and things in the sidebar | `sections` on `TabWorkspaceBlock` (`WorkspaceNavSectionBlock[]`; `waiting` while its things are still being read) |
 | start a page (a view, or one thing's page) | `TabPageBlock` |
 | divide a page into parts | `TabSectionBlock` |
 | put anything on a white panel | `WorkspacePanelBlock` |

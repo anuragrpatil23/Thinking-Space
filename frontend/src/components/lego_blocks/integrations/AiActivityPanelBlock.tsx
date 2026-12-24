@@ -56,7 +56,7 @@ import {
   dayAfterRolloverBlock,
 } from '@/services/lego_blocks/units/aiActivityRangeBlock'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
-import { BannerBlock, EmptyStateBlock, ErrorStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { BannerBlock, EmptyStateBlock, ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 
 /** Which view produced the current drill selection. The detail (table + summary,
@@ -300,6 +300,8 @@ export default function AiActivityPanelBlock({
   // Nothing in these days: one moment says so, in place of a strip, a grid and a table with nothing
   // in them. Plan usage has its own readings and stays when it has some.
   const empty = !activity.loading && activity.chains.length === 0
+  /** Nothing to draw yet: the charts keep their room and are not shown, or they would look finished and empty. */
+  const waiting = activity.loading && activity.chains.length === 0
   // No session at all, ever: then the filters have nothing to choose from either.
   const nothingYet = empty && !activity.error && activity.allSessions.length === 0
   // Plan usage would only say the same once more: no meter now, and nothing used in these days.
@@ -620,7 +622,9 @@ export default function AiActivityPanelBlock({
           of one block's ink to the top of the next. The three margins differ
           (52 here, 54 on the sections wrapper, 44 on the strip section's body)
           only because each block carries different padding of its own. */}
-      <div className={onPage ? 'mt-5' : 'mt-[52px]'}>
+      <div className={cn('relative', onPage ? 'mt-5' : 'mt-[52px]')}>
+      {waiting && <div className="absolute inset-x-0 top-0"><LoadingStateBlock bare rows={8} label="Reading the sessions" /></div>}
+      <div className={cn(waiting && 'invisible')}>
       {/* 5px, not the day view's 12: each chip carries 7px of its own padding
           and border before its dot, so this is what puts the dots on the line
           the date numeral and day row start on, and the durations on the line
@@ -820,6 +824,7 @@ export default function AiActivityPanelBlock({
           </Suspense>
           {drillSource === 'totals' && drillActive && renderDrillDetail(false)}
         </PanelSection>}
+      </div>
       </div>
       </div>
     </div>
