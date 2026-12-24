@@ -3,8 +3,11 @@ import { BaseSequencer } from 'vitest/node'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
+import { iconsInOneFile } from './scripts/test-pool/icons-in-one-file.mjs'
 import { NEW_FOR_EACH } from './scripts/test-pool/left-behind.mjs'
 import { modelDiagramEnginePlugin } from './modelDiagramEnginePlugin'
+
+const ICONS = iconsInOneFile(fileURLToPath(new URL('.', import.meta.url)))
 
 // Starts the files that took longest last time first, so that a 10 s file does not
 // start last and set the whole run's time. Vitest means to do this by itself, but
@@ -33,16 +36,17 @@ export default defineConfig({
   cacheDir: '.cache/vitest',
   plugins: [modelDiagramEnginePlugin()],
   resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-      '@excalidraw/excalidraw': fileURLToPath(new URL('./tests/mocks/excalidrawRuntimeMock.ts', import.meta.url)),
-    },
+    alias: [
+      { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+      { find: '@excalidraw/excalidraw', replacement: fileURLToPath(new URL('./tests/mocks/excalidrawRuntimeMock.ts', import.meta.url)) },
+      { find: /^@phosphor-icons\/react$/, replacement: ICONS },
+    ],
   },
   test: {
     sequence: { sequencer: SlowestFirstSequencer },
     // Programs that take one file after another; the file says what makes that safe.
     pool: './scripts/test-pool/pool.mjs',
-    server: { deps: { inline: NEW_FOR_EACH } },
+    server: { deps: { inline: NEW_FOR_EACH, external: [ICONS] } },
     // Without it each worker is registered with macOS as an app, over and over (the file says more).
     poolOptions: { forks: { execArgv: [`--import=${new URL('./scripts/quiet-process-title.mjs', import.meta.url).href}`] } },
     environment: 'node',
