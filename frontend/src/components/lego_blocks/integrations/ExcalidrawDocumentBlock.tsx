@@ -37,6 +37,7 @@ import {
   nowMs,
   readActiveToolType,
   scheduleDeferredWork,
+  sceneKeepsOwnViewBlock,
 } from '@/services/lego_blocks/integrations/excalidrawViewportBlock'
 import {
   isThinkingSpaceWikilinkHrefBlock,
@@ -255,9 +256,10 @@ function DrawingCanvasBlock({
       )}
 
       <ExcalidrawViewToolsBlock
-        api={api} bounds={map.bounds} size={size} container={containerRef}
+        key={filePath}
+        api={api} bounds={map.bounds} elements={map.elements} size={size} container={containerRef}
         editable={editable} compact={isCompact} toolsHost={toolsHost}
-        minFitZoom={isCompact ? COMPACT_VIEW_MIN_ZOOM : 0.1} keepsOwnView={typeof scene.appState?.scrollX === 'number'}
+        minFitZoom={isCompact ? COMPACT_VIEW_MIN_ZOOM : 0.1} keepsOwnView={sceneKeepsOwnViewBlock(scene.appState)}
         mapSize={MINIMAP_SIZE} onFit={map.showView}
         map={map.bounds && (!isCompact || isIos) && (
           <ExcalidrawMiniMapBlock bounds={map.bounds} elements={map.elements} scrollState={map.view} excalidrawApi={api} containerSize={size} />

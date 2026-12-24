@@ -47,6 +47,14 @@ export function readZoomFromAppState(appState: Record<string, unknown>): number 
   return null
 }
 
+/** Whether the drawing says where it was left. Reading one fills in a view the
+ *  file does not have, and saves have written that one: the origin at 100% is
+ *  nobody's view, and may show nothing (a mindmap has its root far from it). */
+export function sceneKeepsOwnViewBlock(appState: Record<string, unknown> | undefined): boolean {
+  if (typeof appState?.scrollX !== 'number') return false
+  return appState.scrollX !== 0 || (appState.scrollY ?? 0) !== 0 || (readZoomFromAppState(appState) ?? 1) !== 1
+}
+
 // ---------------------------------------------------------------------------
 // Viewport math
 // ---------------------------------------------------------------------------
