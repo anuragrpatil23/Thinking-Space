@@ -425,3 +425,26 @@ describe('what a person or an agent wrote by hand', () => {
     expect(vault.files.get('personal-tabs/reading/books/orwell.md')).toMatch(/title: ['"]?1984['"]?\n/)
   })
 })
+
+describe('what a person or an agent wrote in a note by hand', () => {
+  const path = 'personal-tabs/reading-list/books/dune-0001.md'
+
+  it('keeps a day written without quotes, in a text, in a list and in a field the tab does not know', async () => {
+    vault.files.set(path, '---\ntitle: Dune\nauthor: 2026-12-25\ntags:\n  - 2026-12-25\n  - sand\nlent_on: 2026-12-24\n---\n')
+    const kept = { author: '2026-12-25', tags: ['2026-12-25', 'sand'], extra: { lent_on: '2026-12-24' } }
+    expect((await loadTabRecordsOrch(books)).records[0]).toMatchObject(kept)
+    await updateTabRecordOrch(books, 'dune-0001', { pages: 412 })
+    expect(vault.files.get(path)).not.toContain('T00:00')
+    expect((await loadTabRecordsOrch(books)).records[0]).toMatchObject(kept)
+  })
+
+  it('keeps a value it cannot read when something else in the note is changed, until that field is', async () => {
+    vault.files.set(path, '---\ntitle: Dune\npages: about 400\nstatus: lent out\n---\n')
+    await updateTabRecordOrch(books, 'dune-0001', { author: 'Frank Herbert' })
+    expect(vault.files.get(path)).toContain('pages: about 400')
+    expect(vault.files.get(path)).toContain('status: lent out')
+    await updateTabRecordOrch(books, 'dune-0001', { pages: 412, status: 'to-read' })
+    expect(vault.files.get(path)).toContain('pages: 412')
+    expect(vault.files.get(path)).toContain('status: to-read')
+  })
+})

@@ -73,6 +73,22 @@ export function formatTabNumberBlock(value: number | null | undefined, maxDecima
   return value.toLocaleString(appLocaleBlock(), { maximumFractionDigits: Math.max(maxDecimals, minDecimals), minimumFractionDigits: minDecimals })
 }
 
+/** Digits in groups, as a comma or a point sets them apart: "1,240", "12,34,567.5"; "0,500" is a half. */
+const GROUPED = { ',': /^-?[1-9]\d{0,2}(,\d{2,3})*,\d{3}(\.\d*)?$/, '.': /^-?[1-9]\d{0,2}(\.\d{2,3})*\.\d{3}(,\d*)?$/ }
+
+/**
+ * A number as a person types it, or null when it is none (yet). "1,240" is over a thousand where the region
+ * writes thousands so, and a little over one elsewhere; any other comma is the decimal point.
+ */
+export function readTabNumberBlock(text: string): number | null {
+  const group = new Intl.NumberFormat(appLocaleBlock()).formatToParts(12345).find(part => part.type === 'group')?.value
+  const words = text.trim()
+  // "1.240" stays what it says: this field itself writes a decimal with a point.
+  const isGrouped = group === ',' ? GROUPED[','].test(words) : group === '.' && words.includes(',') && GROUPED['.'].test(words)
+  const plain = (isGrouped ? words.split(group!).join('') : words).replace(',', '.')
+  return /\d/.test(plain) && /^-?\d*\.?\d*$/.test(plain) ? Number(plain) : null
+}
+
 /** "$1,240.50"; "—" for nothing. `decimals` 0 leaves the cents out: (1050, 'EUR', 0) is "€1,050". */
 export function formatTabMoneyBlock(value: number | null | undefined, currency = 'USD', decimals?: number): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'

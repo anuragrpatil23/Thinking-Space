@@ -90,3 +90,13 @@ describe('another program writing the file while the tab does', () => {
     expect(vault.files.get(LOG)).not.toMatch(/,2$/m)
   })
 })
+
+describe('a choice that is a list', () => {
+  it('gets what a function adds beside what the file holds by then, not in its place', async () => {
+    const page = await openWindow()
+    const defaults = { hidden: [] as string[], unit: 'litres' }
+    await page.saveTabSettingsOrch('garden', now => ({ hidden: [...now.hidden, 'rose'] }), defaults)
+    await page.saveTabSettingsOrch('garden', now => ({ hidden: [...now.hidden, 'fern'] }), defaults)
+    expect((await page.loadTabSettingsOrch('garden', defaults)).settings).toEqual({ hidden: ['rose', 'fern'], unit: 'litres' })
+  })
+})

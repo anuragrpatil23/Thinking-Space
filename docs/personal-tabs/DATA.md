@@ -199,6 +199,7 @@ There is no edit and no remove. A change of mind is a new entry. Text written ab
 const DEFAULTS = { goalKg: null as number | null, range: '90' as '30' | '90' | 'all' }   // outside the component
 const [settings, setSettings] = useTabSettingsBlock('daily-log', DEFAULTS)
 setSettings({ goalKg: 68 })      // saves that one value; the rest is kept
+setSettings(now => ({ hidden: [...now.hidden, id] })) // a list or map: always like this
 ```
 
 ## Files that are not notes
@@ -220,15 +221,13 @@ export default definePersonalTabBlock({
 
 ## What the data layer does for you
 
-Listed so that you do not write it again.
-
-- **A change is made to the file as it is on disk now.** Each save re-reads the file, applies the change, writes it, and reads it back. An edit made elsewhere since the page loaded is not lost. Two windows of the app take turns at a file.
+- **A change is made to the file as it is on disk now.** Each save re-reads the file, applies the change, writes it, and reads it back: an edit made elsewhere is kept. Two windows of the app take turns at a file.
 - **Fields the tab does not know are kept**, and handed to the page as `extra`.
 - **A file that cannot be read is reported, never overwritten.** That includes one still in iCloud and not on this computer yet. It arrives in `unreadable`; `DataStateBlock` shows it with a link to open it.
-- **A wrong value does not break the page.** A field with the wrong kind of value reads as its fallback.
-- **Nothing is deleted outright.** A removed record moves to `<collection>/_removed/`; a removed row is put back by Undo; a thing is set aside. Nothing empties `_removed/` automatically. The one exception is the person's own: `trashTabFilesOrch` ([DataKit](kit/datakit.md#files-of-any-kind)) moves files they ticked, from one folder the tab names, to the system's Trash, after the app's own dialog.
+- **A wrong value does not break the page.** A field with the wrong kind of value reads as its fallback, and stays in the note until that field is changed.
+- **Nothing is deleted outright.** A removed record moves to `<collection>/_removed/`; a removed row is put back by Undo; a thing is set aside. Nothing empties `_removed/`. The one exception is the person's own: `trashTabFilesOrch` ([DataKit](kit/datakit.md#files-of-any-kind)) moves files they ticked, from one folder the tab names, to the system's Trash, after the app's own dialog.
 - **It stays fresh without a timer.** Data reloads after any save and when the window comes back to the front.
-- **It opens fast.** Every data hook shows the last answer kept on this device at once, then reads the vault and shows what it says. The kept copy is only a cache: the vault always wins. For something slow the tab works out from its data, use `useTabCachedBlock` ([KIT.md](KIT.md)).
+- **It opens fast.** Every data hook shows the last answer kept on this device at once, then reads the vault, which always wins. For something slow the tab works out from its data, use `useTabCachedBlock` ([KIT.md](KIT.md)).
 - **Failures are said.** A notice says what could not be saved. A change to a record stays on screen and can be tried again; a failed add, remove or log change is undone on screen.
 
 ## Rules
