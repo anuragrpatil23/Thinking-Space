@@ -1,4 +1,6 @@
-import { useCallback, useMemo, useRef, type ReactNode } from 'react'
+import { useReaderTapControlsBlock } from '@/components/lego_blocks/hooks/shared/useReaderTapControlsBlock'
+import type { ReaderFullPageBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { EpubToolbarBlock } from '@/components/lego_blocks/integrations/EpubToolbarBlock'
 import { ReaderMarkBarsBlock } from '@/components/lego_blocks/integrations/ReaderMarkBarsBlock'
 import { useDocumentFindBlock } from '@/components/lego_blocks/hooks/shared/useDocumentFindBlock'
@@ -109,11 +111,13 @@ interface EpubDocumentBlockProps {
   /** Height of header chrome laid over the top of this area, in px. */
   topInset?: number
   className?: string
+  /** On the iPhone and iPad it opens as a full page, with one bar a finger's tap brings. */
+  fullPage?: ReaderFullPageBlock
 }
 
 export default function EpubDocumentBlock({
   path, loadFile, onExternalLink, slotSelector, renderSlot, active = true, countsAsReading = false,
-  toolbarHost = null, toolbarIsPill = false, topInset = 0, className,
+  toolbarHost = null, toolbarIsPill = false, topInset = 0, className, fullPage,
 }: EpubDocumentBlockProps) {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const deskRef = useRef<HTMLDivElement | null>(null)
@@ -124,7 +128,7 @@ export default function EpubDocumentBlock({
   const { backPercent, rememberPlace, forgetPlaces, goBack } = useEpubBackPlacesBlock({ viewRef, place, getFraction })
   const { prefs, applyPrefs, paperTheme, setPaperTheme, look, isDark, themeScopeRef } = useEpubLookBlock()
   const surfaceVisible = useRouteActivityBlock()
-  const { focusMode, toggleFocusMode, leaveFocusMode } = useReaderFocusModeBlock({ paper: look })
+  const { focusMode, toggleFocusMode, leaveFocusMode } = useReaderFocusModeBlock({ paper: look, opensFull: !!fullPage, showing: active && surfaceVisible })
 
   /* What the Apple Pencil does (draw, highlight, erase), shared with the PDF
      reader: one choice for both formats. */
@@ -132,6 +136,17 @@ export default function EpubDocumentBlock({
   /* Off for a book assembled in memory (`loadFile`): it is rebuilt from its
      sources, and a mark's address would not survive the rebuild. */
   const marks = useEpubReadingMarksBlock({ path, enabled: !loadFile, getPlace: getHere, getPenStyle: () => markStyle })
+
+  const isFull = focusMode && !!fullPage
+  const marksRef = useRef(marks)
+  marksRef.current = marks
+  const { controlsShown, hear } = useReaderTapControlsBlock({ on: isFull, isBusy: () => Boolean(marksRef.current.selection || marksRef.current.activeMark) })
+  useEffect(() => {
+    const desk = deskRef.current
+    desk?.addEventListener('pointerdown', hear)
+    desk?.addEventListener('click', hear)
+    return () => { desk?.removeEventListener('pointerdown', hear); desk?.removeEventListener('click', hear) }
+  }, [hear])
 
   const deskSize = useElementSizeBlock(deskRef)
   const paged = prefs.flow === 'paginated'
@@ -184,6 +199,7 @@ export default function EpubDocumentBlock({
         for (const type of ['pointerdown', 'wheel', 'keydown'] as const) {
           doc.addEventListener(type, () => { place.touch(); signalPresence() }, { passive: true })
         }
+        for (const type of ['pointerdown', 'click'] as const) doc.addEventListener(type, hear)
         doc.addEventListener('keydown', (event) => sectionKeyRef.current(event))
       },
     },
@@ -227,6 +243,7 @@ export default function EpubDocumentBlock({
       )}
       <ReaderToolbarBlock
         host={docked ? toolbarHost : null} safeTop={safeTop} onNight={look === 'night' && (!docked || toolbarIsPill)}
+        fullPage={isFull ? { ...fullPage, shown: controlsShown || loading || error !== null, onLeave: leaveFocusMode } : null}
         end={<ReaderFocusButtonBlock focusMode={focusMode} onToggle={toggleFocusMode} />}
       >
         <EpubToolbarBlock
@@ -247,7 +264,7 @@ export default function EpubDocumentBlock({
       <div
         ref={deskRef}
         className="relative flex min-h-0 flex-1 justify-center"
-        style={{ paddingTop: below(52 + DESK_PADDING_PX_BLOCK, DESK_PADDING_PX_BLOCK), paddingBottom: DESK_PADDING_PX_BLOCK }}
+        style={{ paddingTop: isFull ? `max(${safeTop}, ${DESK_PADDING_PX_BLOCK}px)` : below(52 + DESK_PADDING_PX_BLOCK, DESK_PADDING_PX_BLOCK), paddingBottom: DESK_PADDING_PX_BLOCK }}
       >
         <EpubBookFrameBlock {...{ bookRef, hostRef, look, spread, singleSide, slots, renderSlot }} width={bookWidth} hidden={error !== null} />
         <EpubOpeningBlock loading={loading} error={error} top={below(52)} />

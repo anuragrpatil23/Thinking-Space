@@ -151,6 +151,8 @@ export function ReaderDocumentRuntimeBlock({
   usePaperTopInsetBlock(isIosPhone && active)
   const phoneTap = isIosPhone ? 'ltm-touch-target inline-flex items-center justify-center rounded-full active:bg-muted' : undefined
   const canClose = showCloseButton && !!onClose
+  const onIos = layout.surface === 'capacitor-ios'
+  const shownName = onIos ? shownFileNameBlock(filename) : filename
   const explorerRef = useRef<HTMLSpanElement | null>(null)
   const menuEntries: ContextMenuEntryBlock[] = isIosPhone && canClose
     ? [
@@ -160,6 +162,10 @@ export function ReaderDocumentRuntimeBlock({
         { key: 'phone-close', label: 'Close', onClick: onClose },
       ]
     : pdfHeaderMenuEntries
+  /* On the iPhone and iPad a book or PDF opened to be read has the whole screen, and what this header holds is in the reader's own bar. */
+  const fullPage = onIos && countsAsReading && !inSheet
+    ? { name: shownName, menu: menuEntries, onClose: isIosPhone ? onClose : undefined }
+    : undefined
   return (
     <div ref={paneRef} className={cn('relative flex h-full min-h-0 flex-col overflow-hidden bg-paper p-2', className)}>
       {topBarHidden && !peeking && (
@@ -191,7 +197,7 @@ export function ReaderDocumentRuntimeBlock({
                 {isIosPhone ? null : format === 'epub'
                   ? <BookOpenText className="h-4 w-4 shrink-0 text-muted-foreground" />
                   : <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />}
-                <span className="truncate font-medium">{layout.surface === 'capacitor-ios' ? shownFileNameBlock(filename) : filename}</span>
+                <span className="truncate font-medium">{shownName}</span>
               </div>
               {breadcrumb && <div className="mt-0.5 truncate text-label leading-4 text-muted-foreground">{breadcrumb}</div>}
             </div>
@@ -243,7 +249,7 @@ export function ReaderDocumentRuntimeBlock({
       <div className="min-h-0 flex-1">
         {format === 'epub' ? (
           <Suspense fallback={null}>
-            <EpubDocumentBlock
+            <EpubDocumentBlock fullPage={fullPage}
               path={path}
               active={active}
               countsAsReading={countsAsReading && !isLinkedDocumentPathBlock(path)}
@@ -253,7 +259,7 @@ export function ReaderDocumentRuntimeBlock({
             />
           </Suspense>
         ) : (
-          <PdfDocumentBlock
+          <PdfDocumentBlock fullPage={fullPage}
             path={path}
             active={active}
             countsAsReading={countsAsReading && !isLinkedDocumentPathBlock(path)}

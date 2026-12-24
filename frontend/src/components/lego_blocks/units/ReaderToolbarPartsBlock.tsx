@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Minimize2 } from 'lucide-react'
+import { Minimize2, PanelLeft, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
+import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
+import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import PdfToolbarMenuBlock from '@/components/lego_blocks/units/PdfToolbarMenuBlock'
 import { cn } from '@/lib/utils'
@@ -16,10 +18,18 @@ import {
 
 export { ReadingPacerBlock } from '@/components/lego_blocks/units/ReadingPacerBlock'
 
+/** A file opened as a full page on the iPhone and iPad: what its header would say and offer, for the one bar there is. */
+export interface ReaderFullPageBlock {
+  name: string
+  menu: ContextMenuEntryBlock[]
+  /** The iPhone, where the list is another screen. Without it, the way out shows the list beside the file. */
+  onClose?: () => void
+}
+
 /** Where the controls are: docked into the document header (`host`), or a pill
  *  floating over the page when there is none. Floating under a visible header
  *  read as a second bar of chrome stacked on the first. The pill never hides. */
-export function ReaderToolbarBlock({ host, safeTop = '0px', dockedClassName, onNight = false, end, children }: {
+export function ReaderToolbarBlock({ host, safeTop = '0px', dockedClassName, onNight = false, end, fullPage = null, children }: {
   host: HTMLElement | null
   /** The status bar the pill has to clear. */
   safeTop?: string
@@ -28,6 +38,8 @@ export function ReaderToolbarBlock({ host, safeTop = '0px', dockedClassName, onN
   onNight?: boolean
   /** Always in view at the end, however far the other controls are scrolled. */
   end: ReactNode
+  /** The full page's one bar, over the page, there while `shown`. */
+  fullPage?: (ReaderFullPageBlock & { shown: boolean; onLeave: () => void }) | null
   children: ReactNode
 }) {
   const controls = (
@@ -39,6 +51,31 @@ export function ReaderToolbarBlock({ host, safeTop = '0px', dockedClassName, onN
   const night = onNight && 'dark text-foreground'
   if (host) {
     return createPortal(<div className={cn('flex items-center gap-0.5 [&_button]:h-8', dockedClassName, night)}>{controls}</div>, host)
+  }
+  if (fullPage) {
+    const { shown, name, menu, onClose, onLeave } = fullPage
+    return (
+      <div
+        role="toolbar"
+        aria-label="Reading controls"
+        aria-hidden={!shown}
+        {...(shown ? null : { inert: '' })}
+        className={cn(
+          'absolute inset-x-0 top-0 z-20 flex items-center gap-2 border-b border-border/60 bg-glass px-2 pb-1 transition-opacity duration-200 ease-out motion-reduce:transition-none',
+          '[&_button]:min-h-11',
+          !shown && 'pointer-events-none opacity-0',
+          night,
+        )}
+        style={{ paddingTop: safeTop }}
+      >
+        <Button type="button" square className="shrink-0" onClick={onClose ?? onLeave} title={onClose ? 'Close' : 'Show the list'} aria-label={onClose ? 'Close' : 'Show the list'}>
+          {onClose ? <X strokeWidth={1.75} /> : <PanelLeft strokeWidth={1.75} />}
+        </Button>
+        <span className="min-w-[7rem] flex-1 truncate text-body font-medium max-sm:hidden">{name}</span>
+        <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] max-sm:flex-1 [&>*]:shrink-0">{children}</div>
+        <OverflowMenuButtonBlock entries={menu} title="File actions" className="shrink-0" />
+      </div>
+    )
   }
   return (
     <div
