@@ -65,11 +65,8 @@ import {
 import {
   readSchedulerSettingsBlock,
 } from './services/lego_blocks/integrations/schedulerSettingsBlock'
-import {
-  BROWSER_VAULT_ROOT_BLOCK,
-  hasBrowserVaultFSBlock,
-  isCapacitorNative,
-} from '@/services/lego_blocks/integrations/fsBlock'
+import { BROWSER_VAULT_ROOT_BLOCK, hasBrowserVaultFSBlock } from '@/services/lego_blocks/integrations/browserVaultFsBlock'
+import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { readUserProfileOrch } from './services/orchestrators/userProfileOrch'
 import { initAiActivityPrefsRoamingOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { keepSettingsInStepOrch } from '@/services/orchestrators/pageSettingsOrch'

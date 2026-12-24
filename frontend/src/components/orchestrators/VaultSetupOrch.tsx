@@ -6,16 +6,13 @@ import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCa
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { selectAndSetVaultRoot } from '@/services/orchestrators/runtimeOrch'
 import {
-  isElectron,
-  isCapacitorNative,
   BROWSER_VAULT_ROOT_BLOCK,
   getPersistedDirectoryHandle,
   initBrowserVaultFS,
   isBrowserFSAvailable,
   pickAndInitBrowserVaultFS,
-  setVaultFSInstance,
-  setVaultRoot,
-} from '@/services/lego_blocks/integrations/fsBlock'
+} from '@/services/lego_blocks/integrations/browserVaultFsBlock'
+import { isCapacitorNative, isElectron, setVaultFSInstance, setVaultRoot } from '@/services/lego_blocks/integrations/fsBlock'
 import { APP_NAME_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 import { askForExampleMentionBlock } from '@/services/lego_blocks/units/exampleTabsShownBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'

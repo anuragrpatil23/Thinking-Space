@@ -1,6 +1,7 @@
 import { createDiskVaultBlock, noteText, resetVaultCacheBlock } from './helpers/syncVaultBlock'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { BrowserVaultFS, resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
+import { BrowserVaultFS } from '@/services/lego_blocks/integrations/browserVaultFsBlock'
+import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import { deleteDb, getAllLinks, getNodeByPath, getVaultAssetIndexRecords, getVaultFileIndexRecords } from '@/services/lego_blocks/integrations/dbBlock'
 import {
   addSyncExcludedPathPrefix, getSyncSkippedPathPrefixesBlock, getStoredSyncExcludedPathPrefixes, isFolderSyncSkippedBlock, isPathSyncExcluded,

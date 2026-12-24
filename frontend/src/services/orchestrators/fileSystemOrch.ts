@@ -2,11 +2,8 @@ import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/extern
 import { isSameOrChildPathBlock, normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { resolveFolderMapAgainstFilesBlock, type FolderMapOfFiles } from '@/services/lego_blocks/units/folderMapBlock'
-import {
-  getVaultFS,
-  normalizeCapacitorStoredVaultRoot,
-  type VaultEntry,
-} from '@/services/lego_blocks/integrations/fsBlock'
+import { normalizeCapacitorStoredVaultRoot } from '@/services/lego_blocks/integrations/capacitorVaultFsBlock'
+import { getVaultFS, type VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
 import { getAllFilePaths, getVaultFileIndexRecords, type VaultFileRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { rewriteMovedPathReferencesOrch } from './movedPathReferencesOrch'
 import { getStoredVaultRoot } from './storageOrch'

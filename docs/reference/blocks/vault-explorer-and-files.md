@@ -8,7 +8,7 @@ Paths are under `frontend/src/`.
 
 ## The file layer: one interface, four platforms
 
-- `services/lego_blocks/integrations/fsBlock.ts` — **`getVaultFS()` is how any code reaches a vault file.** It returns one `VaultFS`, made on first use and kept:
+- `services/lego_blocks/integrations/fsBlock.ts` — **`getVaultFS()` is how any code reaches a vault file.** It returns one `VaultFS`, made on first use and kept. The interface and the choice are there; each class has its own file beside it (`electronVaultFsBlock.ts`, `capacitorVaultFsBlock.ts`, `browserVaultFsBlock.ts`):
 
   | Class | Used when | Reaches the disk through |
   |---|---|---|
@@ -20,8 +20,8 @@ Paths are under `frontend/src/`.
   Do not ask which platform it is in order to read or write a file. If one platform needs something special, it belongs in that class.
 - **The vault root is read once, when the instance is made.** `setVaultRoot` drops the instance so the next call makes a new one. Code that stores a new root by hand keeps writing to the old vault. Tests put their own in with `setVaultFSInstance`; `tests/helpers/memoryVaultFsBlock.ts` is a ready one that lives in memory.
 - **The browser folder is kept apart.** A browser hands over a folder only from a click, or from a permission given earlier. So `initBrowserVaultFS` tries quietly, and may prompt only when the caller says a click is behind it (`{ prompt: true }`).
-- **Every path is checked before use** (`assertValidVaultPathBlock`), on every platform. In Electron this is a courtesy that gives an early, clear error: the real boundary is the guard in the main process ([SECURITY.md](../../contracts/SECURITY.md)). Never drop the second because the first exists.
-- **Some paths are not in the vault.** Linked code folders and linked documents are read through the same interface, and a write to one is refused. A folder that lives on GitHub reads through `githubRepoSourceBlock` on every platform. So "the read worked" does not mean "I may write".
+- **Every path is checked before use** (`assertValidVaultPathBlock` in `units/vaultPathCheckBlock.ts`), on every platform. In Electron this is a courtesy that gives an early, clear error: the real boundary is the guard in the main process ([SECURITY.md](../../contracts/SECURITY.md)). Never drop the second because the first exists.
+- **Some paths are not in the vault.** Linked code folders and linked documents are read through the same interface, and a write to one is refused. A folder that lives on GitHub reads through `githubRepoSourceBlock` on every platform (`linkedCodeOnGithubBlock.ts` sends it there). So "the read worked" does not mean "I may write".
 - **Every write says so.** On the desktop it is noted as our own (`recordSelfWriteBlock`), for listeners to the disk watcher; that watcher tells every window of the vault, so an open note in another window reads again within about a second. A browser has no watcher: there a tab tells the others what it saved (`units/savedInOtherTabBlock.ts`), and `subscribeExternalVaultChangesBlock` hears it. A new way to write in `BrowserVaultFS` must tell them too.
 
 ### What iPhone and iPad do differently
