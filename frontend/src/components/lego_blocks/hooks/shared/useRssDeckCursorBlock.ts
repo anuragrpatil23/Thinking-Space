@@ -64,7 +64,8 @@ export function useRssDeckCursorBlock({ entries, onMarkRead }: {
   /** Set while a jump is in flight, so calendar and skip-to-unread move the
    *  reader without reading anything on the way. */
   const navigatingRef = useRef(false)
-  const pendingJumpRef = useRef<number | null>(null)
+  /** A new object for every jump, so one to the card already shown ends too. */
+  const [jump, setJump] = useState<{ to: number } | null>(null)
   const settleFrameRef = useRef<number | null>(null)
 
   // Articles the reader explicitly put back to unread — leaving such a card
@@ -84,7 +85,7 @@ export function useRssDeckCursorBlock({ entries, onMarkRead }: {
     navigatingRef.current = true
     rest(index)
     setActiveIndex(index)
-    pendingJumpRef.current = index
+    setJump({ to: index })
   }, [rest])
 
   const restart = useCallback(() => {
@@ -97,16 +98,14 @@ export function useRssDeckCursorBlock({ entries, onMarkRead }: {
   }, [])
 
   useEffect(() => {
-    const index = pendingJumpRef.current
-    if (index === null) return
-    pendingJumpRef.current = null
+    if (!jump) return
     const scroller = scrollerRef.current
-    const top = scroller && cardTopsBlock(scroller)[index]
+    const top = scroller && cardTopsBlock(scroller)[jump.to]
     if (scroller && typeof top === 'number') scroller.scrollTop = top
     // A jump that lands where we already were fires no scroll event, which
     // would leave `navigating` armed and swallow the next real swipe's read.
     requestAnimationFrame(() => { navigatingRef.current = false })
-  }, [activeIndex])
+  }, [jump])
 
   const settle = useCallback(() => {
     settleFrameRef.current = null

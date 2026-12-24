@@ -56,6 +56,14 @@ it('reads nothing on a jump, and the next swipe reads again', () => {
   expect(marked).toEqual(['d'])
 })
 
+it('reads the card after a jump to where the reader already was', () => {
+  const { marked, swipeTo, result } = open(deck('abc'))
+  act(() => result.current.jumpTo(0))
+  frames()
+  swipeTo(1)
+  expect(marked).toEqual(['a'])
+})
+
 it('does not take articles that arrive for a swipe', () => {
   const { marked, swipeTo, rerender } = open(deck('abc'))
   swipeTo(1)
