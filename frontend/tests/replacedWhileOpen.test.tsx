@@ -6,7 +6,7 @@ import { usePdfFileBlock } from '@/components/lego_blocks/hooks/shared/usePdfFil
 import { usePdfReadingPositionBlock } from '@/components/lego_blocks/hooks/shared/usePdfReadingPositionBlock'
 import { readPdfReadingPositionBlock } from '@/services/lego_blocks/units/pdfReadingPositionBlock'
 
-const disk = vi.hoisted(() => ({ bytes: new Uint8Array([1, 2, 3]) as Uint8Array | null, size: null as number | null, mtime: 1, onPhone: false, reads: 0, openAtRead: [] as boolean[], isOpen: () => false, heard: new Set<(change: object) => void>() }))
+const disk = vi.hoisted(() => ({ bytes: new Uint8Array([1, 2, 3]) as Uint8Array | null, size: null as number | null, mtime: 1, onPhone: false, reads: 0, openAtRead: [] as boolean[], isOpen: (): boolean => false, heard: new Set<(change: object) => void>() }))
 vi.mock('@/services/lego_blocks/integrations/fsBlock', async (original) => ({
   ...(await original<object>()),
   isElectron: () => !disk.onPhone,
@@ -34,7 +34,7 @@ const written = async (path = 'a.pdf') => {
   })
 }
 beforeEach(() => {
-  Object.assign(disk, { bytes: new Uint8Array([1, 2, 3]), size: null, onPhone: false, reads: 0, openAtRead: [], isOpen: () => false })
+  Object.assign(disk, { bytes: new Uint8Array([1, 2, 3]), size: null, onPhone: false, reads: 0, openAtRead: [], isOpen: (): boolean => false })
   localStorage.clear()
 })
 
