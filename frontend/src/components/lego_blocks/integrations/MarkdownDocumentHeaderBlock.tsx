@@ -1,4 +1,5 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
+import { isMovingByKeyboardBlock } from '@/services/lego_blocks/units/keyboardNavBlock'
 import { isFocusNowhereBlock } from '@/components/lego_blocks/units/windowPartsBlock'
 import { useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { X, FileText, BookOpenText } from 'lucide-react'
@@ -152,7 +153,7 @@ export default function MarkdownDocumentHeaderBlock({
   const editButtonRef = useRef<HTMLButtonElement | null>(null)
   const wasEditing = useRef(isEditing)
   useEffect(() => {
-    if (wasEditing.current && !isEditing && isFocusNowhereBlock() && document.documentElement.hasAttribute('data-keyboard-nav')) editButtonRef.current?.focus()
+    if (wasEditing.current && !isEditing && isFocusNowhereBlock() && isMovingByKeyboardBlock()) editButtonRef.current?.focus()
     wasEditing.current = isEditing
   }, [isEditing])
   const isReadingNote = !isEditing && path.toLowerCase().endsWith('.md') && !isExcalidrawDoc
