@@ -90,6 +90,6 @@ All in `components/lego_blocks/`.
 | Plan limits | `integrations/AiPlanUsageSectionBlock.tsx`, explained in [ai-plan-usage.md](ai-plan-usage.md) |
 | The transcript of a row | `integrations/ChainTranscriptSlideOverBlock.tsx` |
 | The phone Home tile | `integrations/AiActivityHomeTileBlock.tsx` |
-| "What you worked on" | `integrations/ThisWeekDigestBlock.tsx`, rows in `ProjectWorkRowBlock.tsx` |
+| "What you worked on" | `integrations/ThisWeekDigestBlock.tsx`, rows in `ProjectWorkRowBlock.tsx`. A project, its lines and its day squares count time by one rule (`mergedDurationMsBlock`: the sittings, overlaps once) and days by `wakingDayBlock`, so no line is longer than its project; lines that ran side by side can add up to more |
 | What is unfiled, and what was suggested for it | `services/orchestrators/assignmentQueueOrch.ts`; `thinkspc ai_activity.assignment.queue` shows it. The owner's private tab (So Far) only counts it |
 | Undertakings | `services/orchestrators/aiActivityUndertakingOrch.ts`; screens in the same private tab |

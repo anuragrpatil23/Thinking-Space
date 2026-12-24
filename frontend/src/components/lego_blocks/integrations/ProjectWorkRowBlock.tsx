@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react'
 import { usePageBarHeadingBlock } from '@/components/lego_blocks/hooks/units/usePageBarHeadingBlock'
 import { ChevronRight, RefreshCw } from 'lucide-react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
-import { fmtDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
+import { fmtDurationMsBlock, mergedDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
+import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 import { parseRangeSummaryArcsBlock } from '@/services/lego_blocks/units/rangeSummaryArcsBlock'
 import { useProjectRangeSummaryBlock } from '@/components/lego_blocks/hooks/shared/useProjectRangeSummaryBlock'
 import { useProjectJobRunningBlock } from '@/components/lego_blocks/hooks/shared/useProjectJobRunningBlock'
@@ -27,11 +28,6 @@ import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const WHAT_TITLE_LIMIT = 4
 
-function isoDayLocal(iso: string): string {
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
 function fmtIsoDay(day: string): string {
   const [, m, d] = day.split('-').map(Number)
   return `${MONTH_SHORT[m - 1]} ${d}`
@@ -51,8 +47,11 @@ function fmtPct(fraction: number): string {
   return `${Math.round(pct)}%`
 }
 
-function chainMs(c: ActivityChain): number {
-  return Math.max(0, Date.parse(c.endedIso) - Date.parse(c.startedIso))
+/** The time of each group of sessions, by the project's own rule: its sittings, overlaps once. So no part is longer than the project. */
+function timeByBlock(chains: ActivityChain[], groupOf: (chain: ActivityChain) => string): Array<[string, number]> {
+  const groups = new Map<string, ActivityChain[]>()
+  for (const chain of chains) groups.set(groupOf(chain), [...(groups.get(groupOf(chain)) ?? []), chain])
+  return [...groups].map(([name, group]) => [name, mergedDurationMsBlock(group)])
 }
 
 interface Props {
@@ -96,30 +95,17 @@ export default function ProjectWorkRowBlock({
   const working = useProjectJobRunningBlock(projectId, rangeStartDate, rangeEndDate, loading)
 
   // Longest first; a title shared by several windows of one session shows once.
-  const sessions = useMemo(() => {
-    const byTitle = new Map<string, { title: string; ms: number; day: string }>()
-    for (const c of chains) {
-      const title = c.topic || '(untitled session)'
-      const prev = byTitle.get(title)
-      if (prev) prev.ms += chainMs(c)
-      else byTitle.set(title, { title, ms: chainMs(c), day: isoDayLocal(c.startedIso) })
-    }
-    return [...byTitle.values()].sort((a, b) => b.ms - a.ms)
-  }, [chains])
+  const sessions = useMemo(
+    () => timeByBlock(chains, c => c.topic || '(untitled session)').map(([title, ms]) => ({ title, ms })).sort((a, b) => b.ms - a.ms),
+    [chains],
+  )
 
-  const dayMs = useMemo(() => {
-    const out = new Map<string, number>()
-    for (const c of chains) {
-      const day = isoDayLocal(c.startedIso)
-      out.set(day, (out.get(day) ?? 0) + chainMs(c))
-    }
-    return out
-  }, [chains])
+  const dayMs = useMemo(() => new Map(timeByBlock(chains, c => wakingDayBlock(c.startedIso))), [chains])
   const maxDayMs = Math.max(1, ...dayMs.values())
 
-  // Session shares are of the sessions' own sum, not the project's merged
-  // duration: parallel sessions overlap on the clock, so wall-clock times can
-  // add up to more than the project and percentages of it would pass 100.
+  // Session shares are of the sessions' own sum, not the project's time:
+  // sessions that ran side by side each count that time, the project once, so
+  // they can add up to more than it and percentages of it would pass 100.
   const sessionMsSum = sessions.reduce((n, s) => n + s.ms, 0)
   const whatRows: Array<{ title: string; meta?: string; dur?: string; pct?: string; body?: string }> = hasArcs
     ? parsed.arcs.map(a => ({ title: a.title, meta: a.meta, body: a.body }))
