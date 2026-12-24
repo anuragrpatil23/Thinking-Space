@@ -17,7 +17,7 @@ One training step of a real run, drawn as a loop in the model engine's scene, wi
 | `trainingMethodBackKindsBlock` | the model that opens in place, slopes, one slope, the average, the update, the weight table, its rows as arrows |
 | `trainingMethodPenBlock` | how those kinds put shapes and words in the scene, so a label of one kind ranks the same everywhere |
 | `trainingPictureMathBlock` | log levels, thinning a series for a log axis, how numbers are printed |
-| `src/services/lego_blocks/integrations/modelDiagramMountBlock.ts` | with a `training` prop: the training-step row, Play, the position pager, loading snapshots, tables and inside values |
+| `src/services/lego_blocks/units/modelDiagramTrainingRowBlock.ts` | what the mount shows with a `training` prop: the training-step row, Play, the position pager, loading snapshots, tables and inside values |
 | `src/components/lego_blocks/integrations/TrainingRunPictureBlock.tsx` | the React block: fetches once per snapshot, shares the pick with the side sheet |
 
 Reading a vault or a linked repository, and the page around the picture, live with the extension that owns the Textbooks tab.
