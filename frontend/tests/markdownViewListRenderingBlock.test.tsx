@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm'
 
 import {
   preserveExtraBlankLinesInMarkdown,
+  rehypeNameTaskBoxesBlock,
   rehypeTrimBlockWhitespaceBlock,
 } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 
@@ -12,7 +13,7 @@ import {
 const render = (markdown: string) => renderToStaticMarkup(
   <ReactMarkdown
     remarkPlugins={[[remarkGfm, { singleTilde: false }]]}
-    rehypePlugins={[rehypeTrimBlockWhitespaceBlock]}
+    rehypePlugins={[rehypeTrimBlockWhitespaceBlock, rehypeNameTaskBoxesBlock]}
   >
     {preserveExtraBlankLinesInMarkdown(markdown)}
   </ReactMarkdown>,
@@ -41,6 +42,11 @@ describe('markdown view rendering (2026-10-29 viewer bugs)', () => {
 
   it('a long gap outside a list still keeps a top-level marker', () => {
     expect(preserveExtraBlankLinesInMarkdown('a\n\n\n\nb')).toBe('a\n\n\nLTM-BLANK-LINE-MARKER-V2\n\nb')
+  })
+
+  it('a task’s box is called by the task’s words, without those of the tasks under it', () => {
+    const html = render('- [x] Sow **beans**\n  - [ ] Water them\n')
+    expect([...html.matchAll(/aria-label="([^"]*)"/g)].map(([, name]) => name)).toEqual(['Sow beans', 'Water them'])
   })
 
   it('single tildes are approximations, not strikethrough', () => {

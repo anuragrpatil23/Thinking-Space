@@ -146,6 +146,7 @@ export default function AppRoutesBlock({
           // fixed full-bleed surface and CodeMirror owns the only scroller. An outer scroller here
           // just showed an inert scrollbar on an empty note.
           <KeptLayerBlock active={isNewThoughtRoute} className="absolute inset-0 min-h-0 overflow-hidden">
+            <h1 className="sr-only">New note</h1>
             <Suspense fallback={null}>
               <NewThought />
             </Suspense>
@@ -162,6 +163,7 @@ export default function AppRoutesBlock({
               active={thinkingSpaceSurfaceActive}
               className="absolute inset-0 min-h-0 overflow-hidden"
             >
+              <h1 className="sr-only">Thinking Space</h1>
               <Suspense fallback={null}>
                 <ThinkingSpace active={thinkingSpaceSurfaceActive} routeOverride={thinkingSpaceTabRoute} />
               </Suspense>

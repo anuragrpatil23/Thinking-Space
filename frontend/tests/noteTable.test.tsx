@@ -64,14 +64,14 @@ describe('a table in a note', () => {
     expect(root().querySelector('.ltm-table-tab')?.textContent).toContain('14 rows')
     expect(words()).toEqual(before)
     // Cmd+F stays the note's.
-    expect(fireEvent.keyDown(screen.getByRole('group', { name: /^Table\./ }), { key: 'f', metaKey: true })).toBe(true)
+    expect(fireEvent.keyDown(screen.getByRole('group', { name: /^Table:/ }), { key: 'f', metaKey: true })).toBe(true)
     expect(screen.queryByPlaceholderText('Find in the table')).toBeNull()
   })
 
   it('leaves a drag within a cell to its words; into another cell it selects cells', async () => {
     render(note(SMALL))
     await shown()
-    const box = screen.getByRole('group', { name: /^Table\./ })
+    const box = screen.getByRole('group', { name: /^Table:/ })
     fireEvent.pointerDown(cell(0, 0), { button: 0 })
     fireEvent.pointerMove(cell(0, 0))
     expect(box.hasAttribute('data-selecting')).toBe(false)
