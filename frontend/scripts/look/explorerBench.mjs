@@ -2,7 +2,7 @@
 // 500, 2,000 and 5,000 notes, scrolling through it, and what it leaves on the page. The numbers a
 // change to the explorer is judged by (docs/workflows/verify-a-change.md).
 //
-//   npm run look -- explorer [--url URL] [--out DIR]
+//   npm run look -- explorer [--url URL] [--out DIR] [--throttle 4]   (four times slower, as an old computer is)
 //
 // With --out it also saves pictures of the 5,000 folder (top, middle, a note picked in the middle),
 // so `npm run look -- compare` can show a change to the explorer moved no pixel.
@@ -102,6 +102,7 @@ export async function benchExplorer(opts, { openSession }) {
     const cdp = await page.context().newCDPSession(page)
     await page.goto(`${base}/thinking-space`)
     await page.waitForTimeout(opts.wait * 1000)
+    if (opts.throttle) await cdp.send('Emulation.setCPUThrottlingRate', { rate: opts.throttle })
     await openFolder(page, 'Big folders')
     const baseNodes = await page.evaluate(() => document.getElementsByTagName('*').length)
     const baseHeap = await heapMb(cdp)

@@ -1,4 +1,4 @@
-// Times every switch between the rail's places on the made-up vault: `npm run look -- switch`.
+// Times every switch between the rail's places on the made-up vault: `npm run look -- switch [--throttle 4]`.
 // Each place is visited twice round (first visit, then return visit). For each switch it reports
 // the time from the click to the first frame the browser could draw, the time until the screen
 // stopped changing (settled), the longest task that blocked the page, and the work done: files
@@ -143,6 +143,8 @@ export async function benchSwitches(opts, { openSession }) {
     const wanted = opts.pages.filter((p) => p !== '' && p !== 'thinking-space' && p !== 'settings')
     const places = wanted.length ? hrefs.filter((h) => wanted.some((w) => h.includes(w))) : hrefs
     console.log(`places: ${places.join(' ')}`)
+    const slow = await page.context().newCDPSession(page)
+    if (opts.throttle) await slow.send('Emulation.setCPUThrottlingRate', { rate: opts.throttle })
     const rows = []
     for (const round of ['first', 'return']) {
       for (const href of places) {
