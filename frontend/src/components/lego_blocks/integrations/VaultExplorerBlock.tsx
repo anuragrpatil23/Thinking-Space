@@ -9,6 +9,7 @@ import { useRevealOpenedFileBlock } from '@/components/lego_blocks/hooks/shared/
 import { useExplorerSearchBlock } from '@/components/lego_blocks/hooks/shared/useExplorerSearchBlock'
 import { useExplorerTelemetryBlock } from '@/components/lego_blocks/hooks/shared/useExplorerTelemetryBlock'
 import { useExplorerFoldersBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFoldersBlock'
+import { useExplorerRenameBlock } from '@/components/lego_blocks/hooks/shared/useExplorerRenameBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
@@ -33,7 +34,6 @@ import { isExcalidrawPathBlock } from '@/services/lego_blocks/units/excalidrawPa
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
 import {
   EXPLORER_PERSISTENCE_PREFIX,
-  getLeafName,
   getParentPath,
   hasNodeDragType,
   hasPathDragType,
@@ -55,8 +55,6 @@ import {
   type ExplorerMenuAtBlock,
   type ExplorerPathKind,
   type ExplorerViewModeBlock,
-  type InlineRenameState,
-  type PendingRenameState,
   type VaultExplorerBlockProps,
   type VaultExplorerHandle,
 } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
@@ -151,19 +149,9 @@ function VaultExplorerBlockInner({
   const calmSearchInputRef = useRef<HTMLInputElement | null>(null)
   const [dropOverPath, setDropOverPath] = useState<string | null>(null)
   const [contextMenu, setContextMenu] = useState<ExplorerMenuAtBlock | null>(null)
-  const [pendingRename, setPendingRename] = useState<PendingRenameState | null>(null)
-  const [inlineRename, setInlineRename] = useState<InlineRenameState | null>(null)
   const [showInfoPanel, setShowInfoPanel] = useState(false)
   const numbersShown = useExplorerNumbersShownBlock()
   const { query, setQuery, normalizedQuery, filterActive, searchRanking, searchTokens, searchCollapsed, foldSearchBranch, isInMatchedFolder, searchListing, pathMatchesSearch } = useExplorerSearchBlock(listenToGlobalSyncRefresh)
-  const rowRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
-  const renameSubmittingRef = useRef(false)
-  // Prevents the Enter keydown that opened the rename from immediately committing it
-  const renameJustOpenedRef = useRef(false)
-  // Tracks the latest inlineRename state as a ref so commitInlineRename always
-  // reads the current value even when called from onBlur after unmount (stale closure).
-  const inlineRenameRef = useRef<InlineRenameState | null>(null)
-  inlineRenameRef.current = inlineRename
 
   useEffect(() => {
     const persisted = readPersistedExplorerState(storageKey)
@@ -179,6 +167,16 @@ function VaultExplorerBlockInner({
     forgetFolders()
     void loadPath('', true)
   }, [forgetFolders, loadPath, storageKey])
+
+  const selectRow = useCallback((path: string, kind: ExplorerPathKind) => {
+    if (kind === 'file') {
+      setSelectedFilePath(path)
+      setSelectedFolderPath(getParentPath(path))
+    } else {
+      setSelectedFolderPath(path)
+    }
+  }, [])
+  const { pendingRename, setPendingRename, inlineRename, setInlineRename, renameJustOpenedRef, bindRowRef, beginInlineRename, cancelInlineRename, commitInlineRename } = useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePath })
 
   const treeScrollRef = useRef<HTMLDivElement | null>(null)
   const showAsPicked = (path: string) => { setSelectedFilePath(path); setSelectedFolderPath(getParentPath(path)) }
@@ -248,7 +246,7 @@ function VaultExplorerBlockInner({
      the greeting row and opens in place when asked. */
   const calmSessionLine = calmHeader && !!sessionTelemetry && sessionTelemetry.all.files.size > 0
   const calmSearchFolded = calmSessionLine && !compactSearchOpen && !query
-  const inlineRenameSession = inlineRename ? `${inlineRename.kind}:${inlineRename.path}` : null
+
 
   const toggleFolder = useCallback(
     (path: string) => {
@@ -275,7 +273,7 @@ function VaultExplorerBlockInner({
     setSelectedFilePath(null)
     setPendingRename(null)
     void loadPath('', true)
-  }, [forgetFolders, loadPath])
+  }, [forgetFolders, loadPath, setPendingRename])
 
   // Collapse every folder back to the root and clear selection. Keeps loaded
   // nodes cached (unlike refreshRoot) so re-expanding is instant — it's a view
@@ -285,7 +283,7 @@ function VaultExplorerBlockInner({
     setSelectedFolderPath(null)
     setSelectedFilePath(null)
     setPendingRename(null)
-  }, [])
+  }, [setPendingRename])
 
   useImperativeHandle(ref, () => ({ collapseAll }), [collapseAll])
 
@@ -360,86 +358,6 @@ function VaultExplorerBlockInner({
 
   const isExpanded = useCallback((path: string) => expandedPaths.includes(path), [expandedPaths])
 
-  const rowRefKey = useCallback((kind: ExplorerPathKind, path: string) => `${kind}:${path}`, [])
-
-  const bindRowRef = useCallback(
-    (kind: ExplorerPathKind, path: string) => (node: HTMLButtonElement | null) => {
-      const key = rowRefKey(kind, path)
-      if (node) rowRefs.current.set(key, node)
-      else rowRefs.current.delete(key)
-    },
-    [rowRefKey],
-  )
-
-  const beginInlineRename = useCallback((path: string, kind: ExplorerPathKind) => {
-    setPendingRename(null)
-    preloadInlineEditorBlock()
-    renameJustOpenedRef.current = true
-    setInlineRename({
-      path,
-      kind,
-      value: getLeafName(path),
-    })
-    if (kind === 'file') {
-      setSelectedFilePath(path)
-      setSelectedFolderPath(getParentPath(path))
-    } else {
-      setSelectedFolderPath(path)
-    }
-  }, [])
-
-  const cancelInlineRename = useCallback(() => {
-    if (!inlineRename) return
-    const key = rowRefKey(inlineRename.kind, inlineRename.path)
-    const row = rowRefs.current.get(key)
-    setInlineRename(null)
-    setPendingRename(null)
-    if (row) {
-      window.requestAnimationFrame(() => row.focus())
-    }
-  }, [inlineRename, rowRefKey])
-
-  const commitInlineRename = useCallback(async () => {
-    // Use inlineRenameRef.current (not inlineRename from closure) so that if onBlur
-    // fires after a successful Enter-commit (when the input unmounts while focused),
-    // we see the already-cleared null and bail out instead of double-committing.
-    if (!inlineRenameRef.current || renameSubmittingRef.current) return
-    const currentPath = inlineRenameRef.current.path
-    const currentKind = inlineRenameRef.current.kind
-    const trimmed = inlineRenameRef.current.value.trim()
-    const original = getLeafName(currentPath)
-
-    if (!trimmed || trimmed === original) {
-      cancelInlineRename()
-      return
-    }
-
-    if (!onRenamePath) {
-      cancelInlineRename()
-      return
-    }
-
-    renameSubmittingRef.current = true
-    try {
-      const result = await onRenamePath(currentPath, currentKind, trimmed)
-      const nextPath = typeof result === 'string' ? result : currentPath
-      const parentPath = getParentPath(nextPath)
-      if (currentKind === 'file') {
-        setSelectedFilePath(nextPath)
-        setSelectedFolderPath(parentPath)
-      } else {
-        setSelectedFolderPath(nextPath)
-      }
-      setInlineRename(null)
-      void loadPath(parentPath, true)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Rename failed'
-      window.alert(message)
-    } finally {
-      renameSubmittingRef.current = false
-    }
-  }, [cancelInlineRename, loadPath, onRenamePath])
-
   const runContextAction = useCallback(
     async (
       handler: (() => ExplorerActionResult) | undefined,
@@ -487,7 +405,7 @@ function VaultExplorerBlockInner({
         setContextMenu(null)
       }
     },
-    [loadPath, refreshRoot, setExpandedPaths],
+    [loadPath, refreshRoot, setExpandedPaths, setPendingRename],
   )
 
   const openContextMenu = useCallback(
@@ -508,7 +426,7 @@ function VaultExplorerBlockInner({
         kind,
       })
     },
-    [],
+    [setPendingRename],
   )
 
   /* Long-press → context menu, primarily for iPad where there's no right-click.
@@ -551,7 +469,7 @@ function VaultExplorerBlockInner({
         setContextMenu({ x: startX, y: startY, path: target.path, kind: target.kind })
       }, 500)
     },
-    [],
+    [setPendingRename],
   )
 
   const handleRowPointerMove = useCallback((event: React.PointerEvent) => {
@@ -569,30 +487,6 @@ function VaultExplorerBlockInner({
       event.stopPropagation()
     }
   }, [])
-
-  useEffect(() => {
-    if (!pendingRename) return
-    const key = rowRefKey(pendingRename.kind, pendingRename.path)
-    const node = rowRefs.current.get(key)
-    if (!node) return
-    // Auto-open the rename input immediately instead of just focusing the
-    // button and waiting for the user to press Enter.
-    const rafId = window.requestAnimationFrame(() => {
-      beginInlineRename(pendingRename.path, pendingRename.kind)
-    })
-    return () => window.cancelAnimationFrame(rafId)
-  }, [nodes, pendingRename, rowRefKey, beginInlineRename])
-
-  useEffect(() => {
-    if (!inlineRenameSession) return
-    // The editor focuses and selects itself (autoFocus + selectOnFocus); this
-    // only lets Enter commit once the keystroke that opened it has passed.
-    const rafId = window.requestAnimationFrame(() => {
-      renameJustOpenedRef.current = false
-    })
-    return () => window.cancelAnimationFrame(rafId)
-  }, [inlineRenameSession])
-
 
   const { available: folderLabelsAvailable, folderLabel } = useExplorerFolderLabelsBlock(hideFolderLabels)
   const renderPath = useCallback(
@@ -1043,6 +937,7 @@ function VaultExplorerBlockInner({
       canDragFiles,
       canDragFolders,
       canDropOnRows,
+      cancelLongPress, handleRowClickCapture, handleRowPointerDown, handleRowPointerMove, renameJustOpenedRef, setInlineRename, setPendingRename,
       cancelInlineRename,
       commitInlineRename,
       dropOverPath,
