@@ -150,7 +150,7 @@ function rewriteYamlScalarValueBlock(
     normalizeLinkPathBlock(sourcePath),
     normalizeLinkPathBlock(targetPath),
   )
-  const rewrittenPath = formatWikilinkPathLikeOriginal(unquoted, currentPath, movedAbsolutePath)
+  const rewrittenPath = formatWikilinkPathLikeOriginal(unquoted, remapPathAfterMoveBlock(currentPath, sourcePath, targetPath), movedAbsolutePath)
   if (!rewrittenPath || rewrittenPath === unquoted) return scalar
 
   const rewrittenUnquoted = quote === '\''
@@ -216,7 +216,9 @@ function rewriteYamlFrontmatterPathScalarsBlock(
 }
 
 /** The note's text with every wikilink, markdown link and frontmatter path that led to `sourcePath`,
- *  or to something under it, leading to `targetPath`. Each keeps the form it was written in. */
+ *  or to something under it, leading to `targetPath`. Each keeps the form it was written in.
+ *  `currentPath` is where the note was before the move: its links were written there. One that
+ *  moved along gets them as they read from its new place. */
 export function rewriteMovedPathsInMarkdownBlock(
   content: string,
   currentPath: string,
@@ -227,6 +229,7 @@ export function rewriteMovedPathsInMarkdownBlock(
   const normalizedCurrentPath = normalizeLinkPathBlock(currentPath)
   const normalizedSourcePath = normalizeLinkPathBlock(sourcePath)
   const normalizedTargetPath = normalizeLinkPathBlock(targetPath)
+  const pathAfterMove = remapPathAfterMoveBlock(normalizedCurrentPath, normalizedSourcePath, normalizedTargetPath)
 
   const wikilinkTokens = splitTextByWikilinksBlock(content)
   const rewrittenWikilinks = wikilinkTokens.map((token) => {
@@ -242,7 +245,7 @@ export function rewriteMovedPathsInMarkdownBlock(
     if (!resolved.path || !isSameOrChildPathBlock(resolved.path, normalizedSourcePath)) return token.text
 
     const movedResolvedPath = remapPathAfterMoveBlock(resolved.path, normalizedSourcePath, normalizedTargetPath)
-    const rewrittenPath = formatWikilinkPathLikeOriginal(parsedTarget.path, normalizedCurrentPath, movedResolvedPath)
+    const rewrittenPath = formatWikilinkPathLikeOriginal(parsedTarget.path, pathAfterMove, movedResolvedPath)
     const suffix = parsedTarget.blockRef
       ? `#^${parsedTarget.blockRef}`
       : parsedTarget.heading
@@ -281,7 +284,7 @@ export function rewriteMovedPathsInMarkdownBlock(
       if (!absoluteLinkPath || !isSameOrChildPathBlock(absoluteLinkPath, normalizedSourcePath)) return full
 
       const movedAbsolutePath = remapPathAfterMoveBlock(absoluteLinkPath, normalizedSourcePath, normalizedTargetPath)
-      const rewrittenPath = formatMarkdownLinkPathLikeOriginal(pathPart, normalizedCurrentPath, movedAbsolutePath)
+      const rewrittenPath = formatMarkdownLinkPathLikeOriginal(pathPart, pathAfterMove, movedAbsolutePath)
       const rewrittenDestinationCore = `${rewrittenPath}${hashSuffix}${trailing}`
       const rewrittenDestination = wrapped ? `<${rewrittenDestinationCore}>` : rewrittenDestinationCore
       return `${bang}[${label}](${rewrittenDestination})`
