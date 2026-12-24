@@ -323,8 +323,7 @@ const checks = {
     await until('the report of a helper', () => crashes('helper').length === 1)
     await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].webContents.forcefullyCrashRenderer() })
     await until('the report of the page', () => crashes('page').length === 1)
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].webContents.reload() })
-    await until('the quiet line for the window', () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript('document.body.innerText.includes("window stopped unexpectedly")')), 15_000)
+    await until('the page back by itself, with the quiet line', () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.executeJavaScript('document.body.innerText.includes("window stopped unexpectedly")')), 15_000)
     await picture('problems-window')
 
     // A normal quit is no crash, and what was said is not said again

@@ -14,6 +14,8 @@ import { heavyWatchBlock, heldMbBlock } from './heavyWatchBlock';
 import { findMacCrashBlock, judgeLastRunBlock } from './lastRunBlock';
 import { createProblemStoreBlock, type ProblemBlock, type ProblemRunBlock, type ProblemStoreBlock } from './problemStoreBlock';
 import { problemPageBlock, splitProblemBlock, toldProblemBlock } from './problemTextBlock';
+import { keepTypedOnDiskBlock } from './keepTypedOnDiskBlock';
+import { revivePageBlock } from './revivePageBlock';
 
 /** How an app page tells an error it caught itself: a line of its console, never shown (tellMainOfErrorBlock.ts). */
 export const TOLD_ERROR_BLOCK = '[error for the log] ';
@@ -156,6 +158,7 @@ function start(appPage: () => AppPageBlock): void {
 
   app.on('web-contents-created', (_event, contents) => {
     if (contents.getType() !== 'window') return; // a site in a card is a stranger: what it says is not ours to keep
+    keepTypedOnDiskBlock(contents);
     const isOurs = () => !contents.isDestroyed() && isAppPageUrlBlock(contents.getURL(), appPage());
     contents.on('console-message', ({ level, message, sourceId, lineNumber }) => {
       try {
@@ -186,6 +189,7 @@ function start(appPage: () => AppPageBlock): void {
     log.report('page', new Date(), `${name}’s window stopped unexpectedly`, facts(`the page ${page || '/'}`, `${reason}, code ${exitCode}`, upFor()));
     run.untold = 'page';
     log.writeRun(run);
+    revivePageBlock(contents);
   });
   app.on('child-process-gone', (_event, { type, reason, exitCode, name: helper, serviceName }) => {
     if (shut(reason)) return;
