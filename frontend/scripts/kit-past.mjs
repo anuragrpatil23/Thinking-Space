@@ -9,7 +9,7 @@
 // Contract: docs/contracts/CODE-ARCHITECTURE.md, "Past the Kit".
 //
 //   node scripts/kit-past.mjs --root <folder>                      the pieces the kit already has, file by file
-//   … --baseline <file> --check | --write                          compare with the saved count, or save a lower one
+//   … --baseline <file> --check | --write                          fail when it rose and save a lower one, or save the first
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -86,9 +86,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (taken.length > before) {
       console.error(`${more} Take ${taken.length - before} or more from the kits ('@/kit/UIKit' and its four siblings): the same command without --check lists the ${known.length} that the kit already has. If the kit lacks the piece and a second tab could use it, add it there (docs/personal-tabs/KIT.md). Do not raise the number.`)
     } else if (taken.length < before) {
-      console.error(`${taken.length} imports go past the kit, down from ${before}. Good: save it with --write and commit ${baseline}.`)
+      writeFileSync(baseline, `${JSON.stringify({ pastTheKit: taken.length }, null, 1)}\n`)
+      console.log(`Saved lower: ${taken.length} imports past the kit, down from ${before}. Commit ${relative('', baseline)} with your change.`)
     }
-    process.exitCode = taken.length === before ? 0 : 1
+    process.exitCode = taken.length > before ? 1 : 0
   } else {
     for (const { file, module, inKit } of known) console.log(`${file}  ${inKit.join(', ')}  (${module})`)
     console.log(`${taken.length} imports past the kit; the kit already has ${known.length} of them, listed above.`)

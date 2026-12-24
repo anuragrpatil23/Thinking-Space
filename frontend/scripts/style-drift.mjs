@@ -10,12 +10,14 @@
 // starts at zero. Contract: docs/contracts/UI-STYLES.md.
 //
 //   node scripts/style-drift.mjs           totals, and the files with most
+//   node scripts/style-drift.mjs --check   save the counts that fell (npm run check; the test fails when one rose)
 //   node scripts/style-drift.mjs --write   save today's counts as the baseline
 //                                          (npm run style:tighten)
 
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { saveLowered } from './lower-baseline.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const SRC = join(HERE, '../src')
@@ -176,6 +178,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = option('--root') ?? SRC
   const baseline = option('--baseline') ?? BASELINE
   const counts = countStyleDrift(root)
+  if (process.argv.includes('--check')) {
+    saveLowered(baseline, counts)
+    process.exit(0)
+  }
   if (process.argv.includes('--write')) {
     writeFileSync(baseline, `${JSON.stringify(counts, null, 1)}\n`)
     console.log(`Baseline saved: ${Object.keys(counts).length} files.`)

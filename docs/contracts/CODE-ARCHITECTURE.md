@@ -89,15 +89,15 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - A source file (`.ts`, `.tsx`, `.css` in `frontend/src` and `frontend/electron/src`) stays at or under 1,000 lines. A longer one cannot be read in one go, so people and agents change it from a part of it.
 - The files already over that may shrink, never grow. `frontend/tests/fileSize.test.ts`, part of `npm run check`, compares each with its number in `frontend/tests/fileSizeBaseline.json`.
 - **It says a file is too long:** move a part with one job into its own block, hook or orchestrator. Do not raise the number, and do not cut a file in two at an arbitrary line.
-- **It says a file got shorter:** run `npm run size:tighten` in `frontend/` and commit the baseline. It refuses to save a higher number.
-- `npm run size` lists the files over the limit. Private folders are not in that count; they are separate repositories. The owner's keeps the same limit with its own list, `tests/fileSizeBaseline.json` in that folder, which `npm run check` reads when it is there (tighten it with `node scripts/file-size.mjs --root <folder> --baseline <file> --write`).
+- **A file got shorter:** `npm run check` saves the lower number itself and says so in a line. Commit the list with your change.
+- `npm run size` lists the files over the limit. Private folders are not in that count; they are separate repositories. The owner's keeps the same limit with its own list, `tests/fileSizeBaseline.json` in that folder, which `npm run check` reads when it is there.
 
 ## Past the Kit
 
 - A personal tab imports only the kit; `npm run tabs:check` holds it to that. A large private workspace older than the kit cannot change over in one go, so what it takes past the kit is counted and may only go down. One is one file taking from one of the app's modules by its own path. `tabs/` and tests are left out.
 - The private repository keeps its number in `tests/kitPastBaseline.json`; `npm run check` compares it when that folder is there (`frontend/scripts/kit-past.mjs`).
 - **It says the number went up:** take a piece the kit has from its kit (`@/kit/UIKit`, …). `node scripts/kit-past.mjs --root <folder>` lists, file by file, the ones the kit already has. If the kit lacks the piece and a second tab could use it, add it to the kit. Do not raise the number.
-- **It says the number went down:** save it with `--baseline <file> --write` and commit it. It refuses to save a higher number.
+- **The number went down:** the check saves it itself, as with file sizes. Commit it.
 
 ## Orchestrator Template Rule
 

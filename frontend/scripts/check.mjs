@@ -24,20 +24,18 @@ const jobs = [
   ['engines', 'node', ['scripts/bundle-engines.mjs', '--out', '.cache/engines']],
   ...Array.from({ length: SHARDS }, (_, i) => [`tests ${i + 1}/${SHARDS}`, 'npx', ['vitest', 'run', `--shard=${i + 1}/${SHARDS}`]]),
 ]
-// The private folder keeps its own style baseline (most checkouts do not have it).
-if (existsSync(resolve(FRONTEND, PRIVATE, 'tests/styleDriftBaseline.json'))) {
-  jobs.push(['private style', 'node', ['scripts/style-drift.mjs', '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/styleDriftBaseline.json`]])
-}
-
-// … and its own list of files over the size limit.
-if (existsSync(resolve(FRONTEND, PRIVATE, 'tests/fileSizeBaseline.json'))) {
-  jobs.push(['private sizes', 'node', ['scripts/file-size.mjs', '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/fileSizeBaseline.json`, '--check']])
-}
-
-// … and its count of imports past the kit.
-if (existsSync(resolve(FRONTEND, PRIVATE, 'tests/kitPastBaseline.json'))) {
-  jobs.push(['past the kit', 'node', ['scripts/kit-past.mjs', '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/kitPastBaseline.json`, '--check']])
-}
+// Counts that may only go down. They go first, because what became lower is saved (lower-baseline.mjs) and the
+// tests read it. The private folder keeps its own lists; most checkouts do not have it.
+const counts = [
+  ['sizes', 'node', ['scripts/file-size.mjs', '--check']],
+  ['style', 'node', ['scripts/style-drift.mjs', '--check']],
+  ...[
+    ['private sizes', 'file-size.mjs', 'fileSizeBaseline.json'],
+    ['private style', 'style-drift.mjs', 'styleDriftBaseline.json'],
+    ['past the kit', 'kit-past.mjs', 'kitPastBaseline.json'],
+  ].filter(([, , list]) => existsSync(resolve(FRONTEND, PRIVATE, 'tests', list)))
+    .map(([name, script, list]) => [name, 'node', [`scripts/${script}`, '--root', PRIVATE, '--baseline', `${PRIVATE}/tests/${list}`, '--check']]),
+]
 
 const started = Date.now()
 const run = ([name, cmd, args, opts = {}]) => new Promise((done) => {
@@ -52,11 +50,12 @@ const run = ([name, cmd, args, opts = {}]) => new Promise((done) => {
     const secs = ((Date.now() - t0) / 1000).toFixed(1)
     const tests = out.match(/Tests\s+(\d+ passed[^\n]*)/)
     console.log(`${code === 0 ? 'ok  ' : 'FAIL'}  ${name.padEnd(15)} ${secs.padStart(5)} s${tests ? `  ${tests[1].trim()}` : ''}`)
+    for (const line of out.match(/^Saved lower: .*$/gm) ?? []) console.log(`      ${line}`)
     done({ name, code, out })
   })
 })
 
-const results = await Promise.all(jobs.map(run))
+const results = [...await Promise.all(counts.map(run)), ...await Promise.all(jobs.map(run))]
 const failed = results.filter((r) => r.code !== 0)
 for (const r of failed) {
   console.log(`\n── ${r.name} ──────────────────────────────`)
