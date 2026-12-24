@@ -16,7 +16,7 @@ const viewCenter = () => ({ x: 500, y: 400 })
 function open(save: () => Promise<void>) {
   let waiting = [{ id: 'n1', text: 'from the phone', createdAt: 1 }]
   const inbox = { read: async () => waiting, remove: vi.fn(async (ids: string[]) => { waiting = waiting.filter(note => !ids.includes(note.id)) }) }
-  const storage = { read: async () => [], write: vi.fn(save) }
+  const storage = { read: async () => [], look: async () => [], write: vi.fn(save), catchUp: async () => null, changeOnDisk: async () => {} }
   const page = renderHook(() => {
     const [tiles, setAllTiles] = useState<CanvasTile[]>([])
     useCanvasInboxBlock({ storage, inbox, tiles, setAllTiles, viewCenter })

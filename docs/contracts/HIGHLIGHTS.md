@@ -58,7 +58,11 @@ folders sit outside the vault.
     stable across incremental saves before relying on it.**
   - EPUB: the package identifier; content hash when missing.
   - Markdown, RSS article: the node key.
-- The path is stored inside the file as a hint and refreshed on open.
+- The path is stored inside the file as a hint, with `at`, when it was last known; the
+  newest `at` wins. It follows a rename or move in the app, and is put right on open
+  when the old path is gone.
+- A document known only by its path (a note without a uuid) has its folder of marks
+  moved with it: written at the new place first, then taken from the old.
 
 ## Record
 

@@ -96,6 +96,7 @@ function useReadingLoadedOrch() {
   const [library, setLibrary] = useState<ReadingLibraryOrch | null>(null)
   const [review, setReview] = useState<ReadingReviewOrch | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [reviewError, setReviewError] = useState<string | null>(null)
   /* How many of today's cards have been answered in this sitting. */
   const [answered, setAnswered] = useState(0)
 
@@ -105,9 +106,14 @@ function useReadingLoadedOrch() {
     try {
       const loaded = await loadReadingLibraryOrch()
       setLibrary(loaded)
-      setReview(await loadReadingReviewOrch(loaded))
-      setAnswered(0)
       setError(null)
+      try {
+        setReview(await loadReadingReviewOrch(loaded))
+        setAnswered(0)
+        setReviewError(null)
+      } catch (cause) {
+        setReviewError(cause instanceof Error ? cause.message : String(cause))
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
     }
@@ -121,7 +127,14 @@ function useReadingLoadedOrch() {
     document.addEventListener('visibilitychange', handleVisibilityOrch)
     return () => document.removeEventListener('visibilitychange', handleVisibilityOrch)
   }, [loadOrch])
-  return { library, review, error, answered, setAnswered }
+  return { library, review, error, reviewError, load: loadOrch, answered, setAnswered }
+}
+
+/* What could not be read, instead of a page that says there is nothing. */
+function NotReadOrch({ error, reviewError, onRetry }: { error: string | null; reviewError: string | null; onRetry: () => void }) {
+  if (error) return <ErrorStateBlock fill title="Your highlights could not be read" description={error} onRetry={onRetry} />
+  if (!reviewError) return null
+  return <ErrorStateBlock fill title="Your earlier answers could not be read" description={`Nothing is brought up until they can be, or cards you have answered would come again. ${reviewError}`} onRetry={onRetry} />
 }
 
 /** What the review says when no card is up. */
@@ -163,7 +176,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
     if (shell.phoneListMode && location.search) shell.select(() => {})
   }, [location.search, place, shell])
 
-  const { library, review, error, answered, setAnswered } = useReadingLoadedOrch()
+  const { library, review, error, reviewError, load, answered, setAnswered } = useReadingLoadedOrch()
   const [saveError, setSaveError] = useState<string | null>(null)
 
   const { layout } = useUILayoutBlock()
@@ -227,9 +240,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
     >
         {view === 'textbooks' && children}
 
-        {view !== 'textbooks' && error && (
-          <ErrorStateBlock fill title="Your highlights could not be read" description={error} />
-        )}
+        <NotReadOrch error={view === 'textbooks' ? null : error} reviewError={view === 'review' && !review ? reviewError : null} onRetry={() => void load()} />
         {view !== 'textbooks' && !error && !library && (
           <LoadingStateBlock shape="pane" label="Reading your highlights" />
         )}

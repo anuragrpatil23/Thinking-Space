@@ -14,6 +14,10 @@ export interface ReadingMarkSourceBlock {
   /** A hint for finding the document again, refreshed on open. */
   path: string
   title?: string
+  /** When the document was last known to be at `path`, ms. */
+  at?: number
+  /** The ids it had before: a note that was known by its path. Review answers are kept under them. */
+  was?: string[]
 }
 
 /** Where the mark is, in the terms of its format. The quote is the identity;
@@ -258,6 +262,24 @@ export function mergeReadingMarkFilesBlock(
     }
   }
   return merged
+}
+
+/** Where the document is, of what every device's file says: the one that knew it last. A file from before `at`
+ *  was kept knew it when its newest mark was made. */
+export function freshestReadingSourceBlock(files: readonly { file: ReadingMarkFileBlock }[]): ReadingMarkSourceBlock | null {
+  let best: ReadingMarkSourceBlock | null = null
+  let newest = -1
+  for (const { file } of files) {
+    const at = Math.max(file.source.at ?? 0, ...Object.values(file.marks).map((mark) => mark.upd))
+    if (at > newest) { newest = at; best = file.source }
+  }
+  return best
+}
+
+/** Every id the document had, of what all its files say, without the one it has. */
+export function formerReadingSourceIdsBlock(files: readonly { file: ReadingMarkFileBlock }[], id: string): string[] {
+  const all = files.flatMap(({ file: { source } }) => [source.id, ...(Array.isArray(source.was) ? source.was : [])])
+  return [...new Set(all)].filter((former) => former !== id)
 }
 
 export interface LiveReadingMarkBlock {

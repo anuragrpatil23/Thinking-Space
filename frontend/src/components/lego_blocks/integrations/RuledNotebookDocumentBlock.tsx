@@ -54,14 +54,14 @@ export default function RuledNotebookDocumentBlock({ path, onClose, className, t
     content === null ? [] : splitMarkdownIntoBlocksBlock(splitFrontmatter(splitInkFencedBlock(content).body).body)
   ), [content])
   const { pages, paperRef, blocksRef } = useRuledNotebookPagesBlock(blocks)
-  const { pageIndex, turning, turn, goTo } = usePageTurnBlock(path, pages.length)
+  const { pageIndex, turning, turn, goTo } = usePageTurnBlock(path, pages.length, surfaceVisible)
   const contents = useMemo(() => ruledNotebookContentsBlock(pages), [pages])
   const [contentsOpen, setContentsOpen] = useState(false)
 
   const [tool, setTool] = useState<NotebookToolBlock>('off')
   const { pen, palette } = useNotebookPenBlock()
   const inkOf = useNotebookInkBlock({ blocks, pages, strokes: file.strokes, changeStrokes: file.changeStrokes, tool, pen })
-  useMemorizingTimeBlock({ path, content, change: file.change })
+  useMemorizingTimeBlock({ path, showing: surfaceVisible, content, change: file.change })
 
   const title = (path.split('/').pop() ?? path).replace(/\.md$/i, '')
 
@@ -76,7 +76,7 @@ export default function RuledNotebookDocumentBlock({ path, onClose, className, t
   }, [content, createdSeconds])
 
   useEffect(() => {
-    if (!onClose) return
+    if (!onClose || !surfaceVisible) return
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) {
         onClose()
@@ -84,7 +84,7 @@ export default function RuledNotebookDocumentBlock({ path, onClose, className, t
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
+  }, [onClose, surfaceVisible])
 
   /* While the ruled notebook is on screen, suppress chrome from any
      Excalidraw canvases mounted in background tabs (iPad/mobile-mode Excalidraw

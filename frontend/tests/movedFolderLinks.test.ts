@@ -54,3 +54,12 @@ it('a note that moves alone still leads to what stayed where it was', async () =
   await rewriteMovedPathReferencesOrch('notes/mine.md', 'archive/2026/mine.md')
   expect(text('archive/2026/mine.md')).toBe('---\nsource: ../../notes/plan.md\n---\n[p](../../notes/plan.md#next) ![](../../pics/a%20b.png) [[../../c]] [top](/a.md) [w](https://a.b/plan.md) [none](nothing.md) [[plan]]\n')
 })
+
+it("a note's card on Home follows it, and the other cards stay as they are", async () => {
+  const board = '.thinking-space/home-canvas.json'
+  const card = (id: string, filePath: string) => ({ id, type: 'note', x: 1, y: 2, w: 200, h: 200, locked: true, filePath })
+  vault.files.set(board, JSON.stringify({ version: 1, tiles: [card('1', 'notes/old/plan.md'), card('2', 'a.md')] }))
+  await rewriteMovedPathReferencesOrch('notes/old', 'notes/new')
+  expect(JSON.parse(text(board)!).tiles).toEqual([card('1', 'notes/new/plan.md'), card('2', 'a.md')])
+  expect(told).toEqual([])
+})

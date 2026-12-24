@@ -1,15 +1,22 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
-import { inTurnBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 import { mergeCanvasTilesBlock } from '@/services/lego_blocks/units/canvasTilesMergeBlock'
 import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
 
 export interface CanvasStorageAdapter {
   /** Null when there is no board yet. Throws when there is one that cannot be read. */
   read(): Promise<CanvasTile[] | null>
+  /** The same for who only shows the board: a board open beside it is no less a change to what it had read. */
+  look(): Promise<CanvasTile[] | null>
   /** Throws when it did not land. */
   write(tiles: CanvasTile[]): Promise<void>
+  /** What stands in the file now, and what the board here was a change to until now: `mergeCanvasTilesBlock` puts them
+   *  together. Null when there is nothing new. From then on a write is a change to what stands there: no write may be
+   *  asked for with tiles from before. */
+  catchUp(): Promise<{ known: CanvasTile[]; disk: CanvasTile[] } | null>
+  /** Changes tiles in the file itself, whatever boards are open; they see it when they catch up. */
+  changeOnDisk(change: (tiles: CanvasTile[]) => CanvasTile[]): Promise<void>
 }
 
 interface CanvasFile {
@@ -29,6 +36,7 @@ export interface CanvasStorageConfig {
 export function createCanvasStorageAdapter(config: CanvasStorageConfig): CanvasStorageAdapter {
   /** The tiles this window last read or wrote: what its next write is a change to. */
   let known: CanvasTile[] = []
+  let chain: Promise<unknown> = Promise.resolve()
 
   // A write that has not landed is also kept on this device, with what it is a
   // change to, so that the next read can bring it back: on leaving, or after a crash.
@@ -38,7 +46,23 @@ export function createCanvasStorageAdapter(config: CanvasStorageConfig): CanvasS
     try { return JSON.parse(localStorage.getItem(keptKey) ?? 'null') } catch { return null }
   }
 
-  function boardIn(raw: string | null): CanvasFile | null {
+  const withUnsaved = (tiles: CanvasTile[] | null) => {
+    const unsaved = kept()
+    return unsaved ? mergeCanvasTilesBlock({ ...unsaved, disk: tiles ?? [] }) : tiles
+  }
+
+  /** Reads and writes one after another, so a read never misses a write asked for before it. */
+  function inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const next = chain.then(work, work)
+    chain = next.catch(() => undefined)
+    return next
+  }
+
+  async function onDisk(): Promise<CanvasFile | null> {
+    return parse(await readIfThereBlock(getVaultFS(), config.path))
+  }
+
+  function parse(raw: string | null): CanvasFile | null {
     if (raw === null || raw.trim() === '') return null
     const parsed = JSON.parse(raw) as CanvasFile
     if (parsed?.version !== config.version || !Array.isArray(parsed.tiles)) {
@@ -47,29 +71,36 @@ export function createCanvasStorageAdapter(config: CanvasStorageConfig): CanvasS
     return parsed
   }
 
+  /** The change is made to the board as it is in the file, after every other window's. Null leaves it. */
+  const put = (next: (disk: CanvasTile[] | null) => CanvasTile[] | null): Promise<void> => changeFileBlock(config.path, (raw) => {
+    const disk = parse(raw)
+    const tiles = next(disk?.tiles ?? null)
+    if (tiles === null || (disk && JSON.stringify(tiles) === JSON.stringify(disk.tiles))) return null
+    const payload: CanvasFile = { ...disk, version: config.version, tiles }
+    return JSON.stringify(payload, null, 2)
+  })
+
   return {
-    // In turn with the writes, so a read never misses one asked for before it.
-    read: () => inTurnBlock(config.path, async () => {
-      const tiles = boardIn(await readIfThereBlock(getVaultFS(), config.path))?.tiles ?? null
+    read: () => inTurn(async () => {
+      const tiles = (await onDisk())?.tiles ?? null
       known = tiles ?? []
-      const unsaved = kept()
-      return unsaved ? mergeCanvasTilesBlock({ ...unsaved, disk: known }) : tiles
+      return withUnsaved(tiles)
     }),
-    write: async (tiles) => {
-      let unsaved = ''
-      await changeFileBlock(config.path, (raw) => {
-        unsaved = JSON.stringify({ known, mine: tiles })
-        keep(unsaved)
-        const disk = boardIn(raw)
-        const payload: CanvasFile = {
-          ...disk,
-          version: config.version,
-          tiles: disk ? mergeCanvasTilesBlock({ known, mine: tiles, disk: disk.tiles }) : tiles,
-        }
-        return JSON.stringify(payload, null, 2)
-      })
+    look: () => inTurn(async () => withUnsaved((await onDisk())?.tiles ?? null)),
+    write: (tiles) => inTurn(async () => {
+      const unsaved = JSON.stringify({ known, mine: tiles })
+      keep(unsaved)
+      await put(disk => disk ? mergeCanvasTilesBlock({ known, mine: tiles, disk }) : tiles)
       known = tiles
       try { if (localStorage.getItem(keptKey) === unsaved) localStorage.removeItem(keptKey) } catch { /* no store */ }
-    },
+    }),
+    catchUp: () => inTurn(async () => {
+      const disk = (await onDisk())?.tiles
+      if (!disk || JSON.stringify(disk) === JSON.stringify(known)) return null
+      const before = known
+      known = disk
+      return { known: before, disk }
+    }),
+    changeOnDisk: change => inTurn(() => put(disk => disk && change(disk))),
   }
 }

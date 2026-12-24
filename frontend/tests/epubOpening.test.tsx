@@ -3,14 +3,18 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const book = vi.hoisted(() => ({ transform: null as EventTarget | null, calls: [] as string[], roamed: null as object | null, roam: () => {} }))
+const book = vi.hoisted(() => ({ transform: null as EventTarget | null, calls: [] as string[], roamed: null as object | null, roam: () => {}, text: 'x', how: 'compare', reads: 0, heard: new Set<(change: object) => void>() }))
 
-vi.mock('@/services/orchestrators/epubDocumentsOrch', () => ({ readEpubDocumentOrch: async () => new File(['x'], 'a.epub') }))
+vi.mock('@/services/orchestrators/epubDocumentsOrch', () => ({ readEpubDocumentOrch: async () => { book.reads += 1; if (book.how === 'let-go') book.calls.push('read'); return new File([book.text], 'a.epub') } }))
+vi.mock('@/services/lego_blocks/integrations/vaultExternalChangeBlock', () => ({
+  subscribeExternalVaultChangesBlock: (handler: (change: object) => void) => { book.heard.add(handler); return () => { book.heard.delete(handler) } },
+}))
 vi.mock('@/services/orchestrators/pdfReadingPositionSyncOrch', async (original) => ({
   ...(await original<object>()),
   pushReadingPositionsOrch: async () => undefined,
   readRoamedEpubReadingPositionOrch: () => new Promise((resolve) => { book.roam = () => resolve(book.roamed) }),
 }))
+vi.mock('@/services/orchestrators/replacedDocumentOrch', () => ({ howToReopenOrch: async () => book.how }))
 vi.mock('@/vendor/foliate-js/overlayer.js', () => ({ Overlayer: {} }))
 vi.mock('@/vendor/foliate-js/view.js', () => {
   class MadeUpView extends HTMLElement {
@@ -30,7 +34,7 @@ const show = () => render(<MemoryRouter><EpubDocumentBlock path="a.epub" /></Mem
 
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
-  Object.assign(book, { transform: new EventTarget(), calls: [], roamed: null })
+  Object.assign(book, { transform: new EventTarget(), calls: [], roamed: null, text: 'x', how: 'compare', reads: 0 })
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.localStorage.clear() })
 
@@ -92,4 +96,27 @@ it('goes on to a newer place from another device only while the book is untouche
   book.roam()
   await new Promise((resolve) => setTimeout(resolve, 20))
   expect(book.calls).toEqual(['open', 'init null'])
+})
+
+it('a book written again while it is open is opened again, and not when it is the same', async () => {
+  show()
+  await waitFor(() => expect(book.calls).toContain('init null'))
+  const written = async () => {
+    for (const handler of book.heard) handler({ kind: 'change', path: 'a.epub', relPath: 'a.epub' })
+    await new Promise((resolve) => setTimeout(resolve, 400))
+  }
+  await written()
+  expect(book.calls.filter((call) => call === 'open')).toHaveLength(1)
+  book.text = 'another edition'
+  await written()
+  await waitFor(() => expect(book.calls.filter((call) => call === 'open')).toHaveLength(2))
+  expect(book.calls).toContain('close')
+  expect(book.reads).toBe(3)
+  Object.assign(book, { how: 'no' })
+  await written()
+  expect(book.reads).toBe(3)
+  Object.assign(book, { how: 'let-go', calls: [] })
+  await written()
+  await waitFor(() => expect(book.calls).toContain('open'))
+  expect(book.calls.slice(0, 3)).toEqual(['close', 'read', 'open'])
 })

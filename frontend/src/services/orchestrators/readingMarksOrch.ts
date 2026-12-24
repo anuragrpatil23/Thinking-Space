@@ -7,14 +7,21 @@
 // is the one-shot that lets a burst of marks land as a single write.
 
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { getReadingInstallIdBlock } from '@/services/lego_blocks/units/storageKeyBlock'
+import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
 import {
   changeReadingMarkFileBlock,
+  listReadingMarkSourceIdsBlock,
+  moveReadingMarkFolderBlock,
   readReadingMarkFilesBlock,
   type StoredReadingMarkFileBlock,
 } from '@/services/lego_blocks/integrations/readingMarkStoreBlock'
 import {
+  READING_MARKS_DIR_BLOCK,
   emptyReadingMarkFileBlock,
+  freshestReadingSourceBlock,
   readingSourceIdBlock,
   liveReadingMarksBlock,
   mergeReadingMarkFilesBlock,
@@ -72,13 +79,15 @@ interface SessionStateOrch {
   listeners: Set<() => void>
   refs: number
   timer: ReturnType<typeof setTimeout> | null
+  /** Counts the reloads, so that a slow one does not undo a later one. */
+  reloads: number
   chain: Promise<void>
   status: ReadingMarksStatusOrch
   session: ReadingMarksSessionOrch
 }
 
 const sessionsOrch = new Map<string, SessionStateOrch>()
-let visibilityBoundOrch = false
+let changesBoundOrch = false
 
 function recomputeOrch(state: SessionStateOrch): void {
   const install = getReadingInstallIdBlock()
@@ -108,24 +117,54 @@ function adoptOrch(state: SessionStateOrch, id: string, mark: ReadingMarkBlock):
   return true
 }
 
-/** Take in what the vault has. What cannot be read now stays as it was known, and is read at the next look. */
-async function takeStoredOrch(state: SessionStateOrch): Promise<void> {
+/** Moves the marks of a document to the id it has now, and has its file say where it is and what it was called. */
+async function giveSourceItsIdOrch(source: ReadingMarkSourceBlock, formerId: string): Promise<void> {
+  const fs = getVaultFS()
+  const { id } = source
+  if (id !== formerId) await moveReadingMarkFolderBlock(fs, formerId, id)
   const install = getReadingInstallIdBlock()
+  await changeReadingMarkFileBlock(fs, id, install, 'text', (now) => {
+    const file = now ?? emptyReadingMarkFileBlock(source)
+    const was = [...new Set([...(file.source.was ?? []), ...(source.was ?? []), file.source.id, formerId])].filter((former) => former !== id)
+    return { ...file, source: { ...file.source, ...source, at: Date.now(), ...(was.length > 0 ? { was } : {}) } }
+  })
+}
+
+/** A note is known by its path until it has a uuid; the marks made before that are its own all the same. */
+async function takeMarksFromPathOrch({ source }: SessionStateOrch): Promise<void> {
+  if (source.kind !== 'markdown' && source.kind !== 'rss') return
+  const formerId = readingSourceIdBlock(source.kind, source.path)
+  if (formerId === source.id) return
+  const former = sessionsOrch.get(formerId)
+  if (former) await flushOrch(former)
+  if (!(await getVaultFS().exists(`${READING_MARKS_DIR_BLOCK}/${formerId}`))) return
+  const { files, unread } = await readReadingMarkFilesBlock(getVaultFS(), formerId)
+  if (files.length + unread.length > 0) await giveSourceItsIdOrch(source, formerId)
+}
+
+/** Take in what the vault has: every device's files, and this install's own, which another window writes too.
+ *  What cannot be read now stays as it was known, and is read at the next look. */
+async function takeStoredOrch(state: SessionStateOrch): Promise<StoredReadingMarkFileBlock[]> {
+  const install = getReadingInstallIdBlock()
+  const turn = state.reloads += 1
   try {
     const { files, unread } = await readReadingMarkFilesBlock(getVaultFS(), state.source.id)
+    if (turn !== state.reloads) return files
     const isUnread = (known: StoredReadingMarkFileBlock) => unread.some((one) => one.install === known.install && one.kind === known.kind)
     state.others = [...files.filter((entry) => entry.install !== install), ...state.others.filter(isUnread)]
     for (const entry of files) {
       if (entry.install !== install) continue
       for (const [id, mark] of Object.entries(entry.file.marks)) adoptOrch(state, id, mark)
     }
+    return files
   } catch {
-    // The copies already loaded stay in use.
+    return [] // the copies already loaded stay in use
   }
 }
 
 async function loadOrch(state: SessionStateOrch): Promise<void> {
-  await takeStoredOrch(state)
+  await takeMarksFromPathOrch(state).catch((error) => console.warn('[readingMarksOrch] the marks from before the uuid stay where they are:', error))
+  const stored = await takeStoredOrch(state)
   /* Marks a previous run journalled and never got to the vault. */
   let recovered = false
   for (const entry of readReadingMarkJournalBlock()) {
@@ -138,6 +177,17 @@ async function loadOrch(state: SessionStateOrch): Promise<void> {
   recomputeOrch(state)
   notifyOrch(state)
   if (recovered) scheduleWriteOrch(state)
+  else void noteWhereItIsOrch(state, stored)
+}
+
+/** Moved outside the app: the Reading tab opens a document by the path in the marks, so that is put right. */
+async function noteWhereItIsOrch(state: SessionStateOrch, stored: StoredReadingMarkFileBlock[]): Promise<void> {
+  const known = freshestReadingSourceBlock(stored)
+  /* Two copies of one PDF share their marks: only a path that is gone is replaced. */
+  if (!known?.path || known.path === state.source.path || state.live.length === 0) return
+  if (!(await isCertainlyMissingBlock(getVaultFS(), known.path)) || state.refs <= 0) return
+  state.dirty.add('text')
+  scheduleWriteOrch(state)
 }
 
 function flushOrch(state: SessionStateOrch): Promise<void> {
@@ -159,7 +209,11 @@ function flushOrch(state: SessionStateOrch): Promise<void> {
                Its marks are folded in rather than overwritten. */
             for (const [id, mark] of Object.entries(onDisk?.marks ?? {})) adoptOrch(state, id, mark)
             const file = state.own[kind]
-            file.source = { ...onDisk?.source, ...state.source }
+            file.source = {
+              ...onDisk?.source,
+              ...state.source,
+              ...(onDisk?.source.path === state.source.path ? {} : { at: Date.now() }),
+            }
             file.unread = onDisk?.unread
             file.rest = onDisk?.rest
             written = { ...file.marks }
@@ -190,9 +244,14 @@ function scheduleWriteOrch(state: SessionStateOrch): void {
   }, WRITE_SETTLE_MS_ORCH)
 }
 
-function bindVisibilityOrch(): void {
-  if (visibilityBoundOrch || typeof document === 'undefined') return
-  visibilityBoundOrch = true
+function bindChangesOrch(): void {
+  if (changesBoundOrch || typeof document === 'undefined') return
+  changesBoundOrch = true
+  /* Another window of the app, or another device through iCloud. */
+  subscribeExternalVaultChangesBlock(({ relPath }) => {
+    const id = relPath?.startsWith(`${READING_MARKS_DIR_BLOCK}/`) ? relPath.split('/')[2] : undefined
+    if (id) void sessionsOrch.get(id)?.session.reload()
+  })
   document.addEventListener('visibilitychange', () => {
     for (const state of sessionsOrch.values()) {
       /* Hidden is the last callback iOS promises before it may kill the
@@ -205,7 +264,8 @@ function bindVisibilityOrch(): void {
 }
 
 function putOrch(state: SessionStateOrch, id: string, mark: ReadingMarkBlock, keepUpd: boolean): void {
-  const next: ReadingMarkBlock = keepUpd ? mark : { ...mark, upd: Date.now() }
+  /* Later than the copy it replaces, also when that one was made by a clock that runs ahead: the newest wins. */
+  const next: ReadingMarkBlock = keepUpd ? mark : { ...mark, upd: Math.max(Date.now(), (state.merged.get(id)?.mark.upd ?? 0) + 1) }
   const kind = readingMarkFileKindBlock(next)
   state.own[kind].marks[id] = next
   state.dirty.add(kind)
@@ -218,7 +278,7 @@ function putOrch(state: SessionStateOrch, id: string, mark: ReadingMarkBlock, ke
 }
 
 export function openReadingMarksOrch(source: ReadingMarkSourceBlock): ReadingMarksSessionOrch {
-  bindVisibilityOrch()
+  bindChangesOrch()
   const existing = sessionsOrch.get(source.id)
   if (existing) {
     existing.refs += 1
@@ -236,6 +296,7 @@ export function openReadingMarksOrch(source: ReadingMarkSourceBlock): ReadingMar
     listeners: new Set(),
     refs: 1,
     timer: null,
+    reloads: 0,
     chain: Promise.resolve(),
     status: 'idle',
   } as unknown as SessionStateOrch
@@ -261,7 +322,7 @@ export function openReadingMarksOrch(source: ReadingMarkSourceBlock): ReadingMar
       /* The strokes of deleted ink are dropped: a tombstone has to stay
          forever, and it should not carry the handwriting with it. */
       const { strokes: _strokes, ...rest } = current
-      putOrch(state, id, { ...rest, ...(current.kind === 'ink' ? { strokes: [] } : {}), del: now, upd: now }, true)
+      putOrch(state, id, { ...rest, ...(current.kind === 'ink' ? { strokes: [] } : {}), del: now }, false)
     },
     flush: () => flushOrch(state),
     async reload() {
@@ -304,9 +365,9 @@ export async function drainReadingMarkJournalOrch(): Promise<void> {
     const kind = readingMarkFileKindBlock(group[0].mark)
     try {
       const fs = getVaultFS()
-      let written: Record<string, ReadingMarkBlock> = {}
-      await changeReadingMarkFileBlock(fs, source.id, install, kind, (onDisk) => {
-        const file = onDisk ?? emptyReadingMarkFileBlock(source)
+      let marks: Record<string, ReadingMarkBlock> = {}
+      await changeReadingMarkFileBlock(fs, source.id, install, kind, (now) => {
+        const file = now ?? emptyReadingMarkFileBlock(source)
         let changed = false
         for (const entry of group) {
           const existing = file.marks[entry.id]
@@ -314,13 +375,49 @@ export async function drainReadingMarkJournalOrch(): Promise<void> {
           file.marks[entry.id] = entry.mark
           changed = true
         }
-        written = file.marks
+        marks = file.marks
         return changed ? file : null
       })
-      clearReadingMarkJournalBlock(source.id, written)
+      clearReadingMarkJournalBlock(source.id, marks)
     } catch (error) {
       console.warn('[readingMarksOrch] journal drain failed; will retry next launch:', error)
     }
+  }
+}
+
+const titleOfPathOrch = (path: string) => (path.split('/').pop() ?? path).replace(/\.(pdf|epub|md)$/i, '')
+
+/**
+ * After a file or folder moved: the marks say where their document is now, so the Reading tab opens it, and
+ * the marks of a document known only by its path (a note without a uuid) move with it.
+ */
+export async function moveReadingMarkSourcesOrch(from: string, to: string): Promise<void> {
+  const moved = (source: ReadingMarkSourceBlock): ReadingMarkSourceBlock | null => {
+    const path = remapPathAfterMoveBlock(source.path, from, to)
+    return path === source.path ? null : { ...source, path, title: titleOfPathOrch(path), at: Date.now() }
+  }
+  /* An open document first, so that a write under way does not put the old path back. */
+  const pending: Promise<void>[] = []
+  for (const state of sessionsOrch.values()) {
+    const next = moved(state.source)
+    if (!next) continue
+    state.source = { id: next.id, kind: next.kind, path: next.path, title: next.title }
+    pending.push(flushOrch(state))
+  }
+  await Promise.all(pending)
+
+  const fs = getVaultFS()
+  for (const sourceId of await listReadingMarkSourceIdsBlock(fs)) {
+    const source = freshestReadingSourceBlock((await readReadingMarkFilesBlock(fs, sourceId)).files)
+    if (!source) continue
+    /* An open document's file may have the new path already. */
+    const next = moved(source) ?? source
+    const before = next === source ? remapPathAfterMoveBlock(source.path, to, from) : source.path
+    const isKnownByPath = before !== next.path && sourceId === readingSourceIdBlock(source.kind, before)
+    if (next === source && !isKnownByPath) continue
+    const id = isKnownByPath ? readingSourceIdBlock(source.kind, next.path) : sourceId
+    await giveSourceItsIdOrch({ ...next, id }, sourceId)
+    if (id !== sourceId) await sessionsOrch.get(id)?.session.reload()
   }
 }
 

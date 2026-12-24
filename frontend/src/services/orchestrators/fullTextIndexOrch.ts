@@ -16,6 +16,7 @@
 
 import { getVaultFS, isElectron, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { getVaultFileIndexRecords, type VaultFileRecord } from '@/services/lego_blocks/integrations/dbBlock'
+import { foldSearchTextBlock } from '@/services/lego_blocks/units/vaultSearchWordsBlock'
 import { onVaultIndexChangedBlock } from '@/services/lego_blocks/units/vaultIndexChangedBlock'
 import { isAppGeneratedVaultPathBlock } from '@/services/lego_blocks/integrations/vaultGitignoreBlock'
 import {
@@ -306,20 +307,26 @@ function reader(): Promise<ReaderState | null> {
   return _reader
 }
 
-const termMatches = (term: string, word: string) =>
-  word.length >= FULL_TEXT_MIN_PREFIX ? term.startsWith(word) : term === word
+/** Typed without accents, a word also stands for the ones that have them; typed with them, only for itself. */
+function termMatches(term: string, word: string): boolean {
+  const said = foldSearchTextBlock(word) === word ? foldSearchTextBlock(term) : term
+  return word.length >= FULL_TEXT_MIN_PREFIX ? said.startsWith(word) : said === word
+}
 
 /** Notes containing `word` (as a whole term, or a term prefix when long enough). */
 async function notesWithWord(state: ReaderState, word: string): Promise<Set<string>> {
-  const fs = getVaultFS()
-  const key = fullTextShardKeyBlock(word)
-  let shard = state.shards.get(key)
-  if (!shard) {
-    shard = readFullTextShardBlock(fs, state.generation, key)
-    state.shards.set(key, shard)
+  const shardOf = (key: string) => {
+    let shard = state.shards.get(key)
+    if (!shard) {
+      shard = readFullTextShardBlock(getVaultFS(), state.generation, key)
+      state.shards.set(key, shard)
+    }
+    return shard
   }
   const out = new Set<string>()
-  for (const [term, packed] of Object.entries(await shard)) {
+  // "été" is not kept with the e's, but with every word whose first letter is not plain.
+  const kept = await Promise.all([...new Set([fullTextShardKeyBlock(word), '_'])].map(shardOf))
+  for (const [term, packed] of kept.flatMap(shard => Object.entries(shard))) {
     if (!termMatches(term, word)) continue
     for (const id of decodePostingsBlock(packed)) {
       const path = state.docPaths[id]

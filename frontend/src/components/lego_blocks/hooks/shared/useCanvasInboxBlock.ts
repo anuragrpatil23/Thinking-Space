@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 
 import { useCanvasSavingBlock } from '@/components/lego_blocks/hooks/shared/useCanvasSavingBlock'
-import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
+import type { CanvasTile, SetCanvasTilesBlock } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
 import { DEFAULT_POST_IT_COLOR } from '@/components/lego_blocks/units/postItPaletteBlock'
 import type { BoardInboxNoteBlock } from '@/services/lego_blocks/integrations/boardInboxBlock'
 import type { CanvasStorageAdapter } from '@/services/lego_blocks/integrations/canvasStorageBlock'
@@ -20,7 +20,7 @@ export function useCanvasInboxBlock({ storage, inbox, tiles, setAllTiles, viewCe
   storage: CanvasStorageAdapter
   inbox: CanvasInboxBlock | undefined
   tiles: CanvasTile[]
-  setAllTiles: (tiles: CanvasTile[]) => void
+  setAllTiles: SetCanvasTilesBlock
   /** The point of the board in the middle of the screen, where new notes are put. Keep it the same between renders. */
   viewCenter: () => { x: number; y: number }
 }): void {
@@ -67,7 +67,8 @@ export function useCanvasInboxBlock({ storage, inbox, tiles, setAllTiles, viewCe
       createdAt: note.createdAt,
     }))
     fresh.forEach(n => pendingInboxIdsRef.current.add(n.id))
-    setAllTiles([...tilesRef.current, ...placed])
+    // Onto the board of that moment: another window's cards may have come in on the same return.
+    setAllTiles(now => [...now, ...placed.filter(note => !now.some(tile => tile.id === note.id))])
   }, [inbox, viewCenter, setAllTiles])
 
   useEffect(() => {

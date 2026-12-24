@@ -96,6 +96,17 @@ describe('full-text index writer + reader', () => {
     expect(await found('zzz')).toEqual([])
   })
 
+  it('finds an accented word typed without its accents, also when its first letter has one', async () => {
+    note('a.md', 'La crème de l’été')
+    note('b.md', 'Creme eggs')
+    await runIndexer(true)
+    note('c.md', 'Une autre crème', 2)
+    await runIndexer(false)
+    expect(await found('creme')).toEqual(['a.md', 'b.md', 'c.md'])
+    expect(await found('ete')).toEqual(['a.md'])
+    expect(await found('crème')).toEqual(['a.md', 'c.md'])
+  })
+
   it('re-indexes an edited note through a small delta, without touching shards', async () => {
     note('reading/bell.md', 'Bell Labs transistor')
     await runIndexer(true)

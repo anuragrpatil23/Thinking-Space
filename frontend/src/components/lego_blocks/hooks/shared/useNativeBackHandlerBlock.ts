@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
+import { addNativeStepBlock, nativeStepsChangedBlock, topNativeStepBlock } from '@/services/lego_blocks/units/nativeStepsBlock'
 
 /**
  * Generic "go to previous screen" for the iPhone push-nav system.
@@ -12,6 +14,7 @@ import { useEffect, useRef } from 'react'
  * Usage:
  *   useNativeBackHandlerBlock({
  *     active: hasInlineContentForPhone,
+ *     route: '/feed',
  *     onBack: () => {
  *       // priority cascade — close whatever's on top
  *       if (rssArticle) { setRssArticle(null); return }
@@ -22,18 +25,17 @@ import { useEffect, useRef } from 'react'
  *
  * Stack semantics: last writer wins. If two components both go active at the
  * same time, the more recently mounted one takes precedence; when it
- * unregisters, the previous one is restored.
+ * unregisters, the previous one is restored. Only those of the place in front
+ * count: a page left open in a tab that stays loaded is not closed from another.
+ * The phone's own list of steps is made from them (nativeStepsBlock.ts).
  */
-
-type BackHandler = () => void
-const handlerStack: BackHandler[] = []
 
 /** Invoke the top of the back-handler stack, if any. Returns true on success. */
 export function invokeNativeBackHandlerBlock(): boolean {
-  const handler = handlerStack[handlerStack.length - 1]
-  if (!handler) return false
+  const top = topNativeStepBlock()
+  if (!top) return false
   try {
-    handler()
+    top.onBack()
     return true
   } catch (err) {
     console.error('[useNativeBackHandlerBlock] handler threw', err)
@@ -41,31 +43,32 @@ export function invokeNativeBackHandlerBlock(): boolean {
   }
 }
 
-/** True when at least one handler is registered. */
-export function hasNativeBackHandlerBlock(): boolean {
-  return handlerStack.length > 0
-}
-
 interface UseNativeBackHandlerOptions {
   /** Register the handler while this is true; unregister when false. */
   active: boolean
   onBack: () => void
+  /** The address Back leads to. */
+  route: string
+  /** How many of the phone's steps it stands for, when not one. */
+  steps?: () => number
+  /** For a page of another address that lies over this one: that address. Else it counts only while its own place is in front. */
+  under?: string
 }
 
-export function useNativeBackHandlerBlock({ active, onBack }: UseNativeBackHandlerOptions): void {
-  const handlerRef = useRef(onBack)
-  handlerRef.current = onBack
+export function useNativeBackHandlerBlock({ active, onBack, route, steps, under }: UseNativeBackHandlerOptions): void {
+  const now = useRef({ onBack, steps })
+  now.current = { onBack, steps }
+  // Asked, not registered anew: a page that comes back to the front keeps its place under the article over it
+  const inFront = useRouteActivityListenerBlock(nativeStepsChangedBlock)
 
   useEffect(() => {
     if (!active) return
-    // Stable identity so we can find ourselves in the stack later.
-    const stable: BackHandler = () => handlerRef.current()
-    handlerStack.push(stable)
-    return () => {
-      const idx = handlerStack.lastIndexOf(stable)
-      if (idx >= 0) {
-        handlerStack.splice(idx, 1)
-      }
-    }
-  }, [active])
+    return addNativeStepBlock({
+      onBack: () => now.current.onBack(),
+      route,
+      count: () => now.current.steps?.() ?? 1,
+      isInFront: () => inFront.current,
+      under,
+    })
+  }, [active, inFront, route, under])
 }

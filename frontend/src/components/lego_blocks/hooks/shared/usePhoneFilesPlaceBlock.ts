@@ -55,7 +55,7 @@ export function usePhoneFilesPlaceBlock(onPhone: boolean, fileShown: boolean) {
      here, and the phone counts both ways itself. */
   const writing = useRef<'no' | 'yes' | 'over'>('no')
   const [isWriting, setWriting] = useState(false)
-  useNativeBackHandlerBlock({ active: isWriting, onBack: () => { writing.current = 'over'; setWriting(false) } })
+  useNativeBackHandlerBlock({ active: isWriting, route: ROUTE, steps: () => steps().length, under: NEW_NOTE_ROUTE, onBack: () => { writing.current = 'over'; setWriting(false) } })
   const navigate = useNavigate()
   const writeHere = useCallback(async () => {
     askForNewNoteBlock(folder || null)
@@ -86,7 +86,7 @@ export function usePhoneFilesPlaceBlock(onPhone: boolean, fileShown: boolean) {
   }, [inFront, isNative, leave, steps])
 
   const goOut = useCallback(() => setPlace(was => ({ ...was, trail: was.trail.slice(0, -1) })), [])
-  useNativeBackHandlerBlock({ active: onPhone && inFront && !fileShown && depth > 0, onBack: goOut })
+  useNativeBackHandlerBlock({ active: onPhone && inFront && !fileShown && depth > 0, route: ROUTE, steps: () => now.current.depth, onBack: goOut })
 
   const enteredAt = useRef(-SLIDE_MS)
   const enter = useCallback(async (path: string) => {

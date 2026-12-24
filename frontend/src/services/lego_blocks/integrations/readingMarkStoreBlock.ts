@@ -10,9 +10,9 @@
 // positions: a file two devices both rewrite is an iCloud conflict, and the
 // losing device's marks are gone with no error anywhere.
 
-import { listIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
+import { listIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import {
   READING_MARKS_DIR_BLOCK,
   parseReadingMarkFileBlock,
@@ -80,7 +80,33 @@ export async function changeReadingMarkFileBlock(
   }, fs)
 }
 
-/** The folder name of every source that has marks. Throws when nobody can say. */
+/** Two copies of one device's file as one: of each mark the newest. Null when one of them cannot be read. */
+function joinedFilesBlock(there: string, coming: string): string | null {
+  const [kept, added] = [parseReadingMarkFileBlock(there), parseReadingMarkFileBlock(coming)]
+  if (!kept || !added) return null
+  const marks = { ...kept.marks }
+  for (const [id, mark] of Object.entries(added.marks)) if (!marks[id] || marks[id].upd < mark.upd) marks[id] = mark
+  return serializeReadingMarkFileBlock({ ...kept, marks, unread: { ...added.unread, ...kept.unread } })
+}
+
+/** Every device's file of a source goes to another folder. All are read before the first is written, and each is
+ *  taken away only once it is there: cut off in between, marks are there twice and never gone. */
+export async function moveReadingMarkFolderBlock(fs: VaultFS, fromId: string, toId: string): Promise<void> {
+  const [from, to] = [sourceDirBlock(fromId), sourceDirBlock(toId)]
+  const names = (await listIfThereBlock(fs, from)).files
+  const files = await Promise.all(names.map(async (name) => ({ name, text: await fs.read(`${from}/${name}`) })))
+  for (const { name, text } of files) {
+    let isThere = false
+    await changeFileBlock(`${to}/${name}`, (there) => {
+      const next = there === null ? text : joinedFilesBlock(there, text)
+      isThere = next !== null
+      return next
+    }, fs)
+    if (isThere) await fs.delete(`${from}/${name}`)
+  }
+}
+
+/** The folder name of every source that has marks. */
 export async function listReadingMarkSourceIdsBlock(fs: VaultFS): Promise<string[]> {
   return (await listIfThereBlock(fs, READING_MARKS_DIR_BLOCK)).folders.filter((name) => !name.startsWith('.'))
 }
