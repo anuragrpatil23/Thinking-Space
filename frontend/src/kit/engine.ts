@@ -4,10 +4,12 @@ export type {
   EngineBlock,
   EngineCallsBlock,
   EngineCodeFolderBlock,
+  EngineDocumentPasswordsBlock,
   EnginePaceBlock,
   EnginePaceOptionsBlock,
   EngineRunOptionsBlock,
   EngineRunResultBlock,
   EngineSecureStoreBlock,
   EngineToolsBlock,
+  EngineVaultFileBlock,
 } from '../../electron/src/lego_blocks/engineTypesBlock'

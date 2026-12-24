@@ -49,7 +49,8 @@ export function createPowerCutBlock(real: typeof Fs) {
     if (loose.delete(from)) loose.add(to); else loose.delete(to)
   }
   function open(file: string, flags: Fs.OpenMode = 'r', mode?: Fs.Mode) {
-    const fd = flags === 'r' ? real.openSync(file, flags) : change(() => real.openSync(file, flags, mode))
+    const isRead = flags === 'r' || (typeof flags === 'number' && (flags & (real.constants.O_WRONLY | real.constants.O_RDWR)) === 0)
+    const fd = isRead ? real.openSync(file, flags) : change(() => real.openSync(file, flags, mode))
     opened.set(fd, file)
     return fd
   }
@@ -89,6 +90,8 @@ export function createPowerCutBlock(real: typeof Fs) {
       const fd = open(file, flags, mode)
       return {
         writeFile: async (data: Data, options?: Fs.WriteFileOptions) => write(fd, data, options),
+        readFile: async () => read(fd),
+        stat: async () => real.fstatSync(fd),
         sync: async () => sync(fd),
         close: async () => real.closeSync(fd),
       }

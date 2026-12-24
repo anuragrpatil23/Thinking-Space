@@ -3,7 +3,8 @@
 // keychain / DPAPI), mode 0600, in the app's data folder: never in the vault,
 // never logged, never sent anywhere, never returned to the renderer. Main hands
 // them only to the document reader window (documentReaderWindowBlock.ts),
-// which answers with the label of the one that worked.
+// which answers with the label of the one that worked, and, to read, to that
+// same tab's own engine inside main (engineToolsBlock.ts).
 // Contract: docs/contracts/SECURITY.md, "A personal tab's document passwords".
 import { createEncryptedStoreBlock } from './encryptedStoreBlock';
 

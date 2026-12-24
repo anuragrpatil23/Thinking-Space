@@ -5,7 +5,7 @@
 //
 // A new store is one line in `stores`.
 
-import { mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const disk = await vi.hoisted(async () => {
@@ -23,7 +23,10 @@ vi.mock('fs/promises', () => ({ ...disk.promises, default: disk.promises }))
 const electronMock = vi.hoisted(() => () => {
   const app = { getPath: (name: string) => (name === 'home' ? disk.home : `${disk.home}/app`), isPackaged: false }
   const ipcMain = { handle: () => undefined }
-  return { app, ipcMain, default: { app, ipcMain } }
+  const defaultSession = {}
+  const BrowserWindow = { getAllWindows: () => [{ isDestroyed: () => false, webContents: { session: defaultSession } }] }
+  const all = { app, ipcMain, BrowserWindow, session: { defaultSession }, safeStorage: {} }
+  return { ...all, default: all }
 })
 // The main-process files resolve `electron` from electron/node_modules.
 vi.mock('electron', electronMock)
@@ -34,6 +37,7 @@ import { NodeVaultFS } from '../scripts/agent/nodeVaultFs'
 import { appendLinesSyncBlock } from '../electron/src/lego_blocks/appendLinesBlock'
 import { atomicWriteBytesBlock, atomicWriteFileBlock, atomicWriteFileSyncBlock } from '../electron/src/lego_blocks/atomicWriteBlock'
 import { connectClaudeStatusLineBlock, disconnectClaudeStatusLineBlock } from '../electron/src/lego_blocks/claudeStatusLineConnectBlock'
+import { engineVaultFileBlock } from '../electron/src/lego_blocks/engineVaultFileBlock'
 import { createGithubSourceDiskStoreBlock } from '../electron/src/lego_blocks/githubSourceDiskStoreBlock'
 import { writeIntelligenceCacheBlock } from '../electron/src/lego_blocks/intelligenceCacheStoreBlock'
 import { readLinkedFoldersBlock, writeLinkedFoldersBlock } from '../electron/src/lego_blocks/linkedFoldersBlock'
@@ -86,6 +90,7 @@ const stores: Record<string, Store> = {
   'a note': { file: vault('note.md'), write: word => atomicWriteFileBlock(vault('note.md'), `${word}\nthe end\n`), whole: endsWell },
   'a picture': { file: vault('a.png'), write: word => atomicWriteBytesBlock(vault('a.png'), Buffer.from(`${word}\nthe end\n`)), whole: endsWell },
   'a small file, without waiting': { file: vault('b.txt'), write: word => atomicWriteFileSyncBlock(vault('b.txt'), `${word}\nthe end\n`), whole: endsWell },
+  'a file by an engine': { file: vault('plan.xlsx'), write: word => engineVaultFileBlock('plan.xlsx').write(Buffer.from(`${word}\nthe end\n`)), whole: endsWell },
   'a note by thinkspc': { file: vault('note.md'), write: word => new NodeVaultFS(vault('')).write('note.md', `${word}\nthe end\n`), whole: endsWell },
   'a file by thinkspc': { file: vault('a.pdf'), write: word => new NodeVaultFS(vault('')).writeBytes('a.pdf', Buffer.from(`${word}\nthe end\n`)), whole: endsWell },
   'which vault': { file: app('state/vault-root.json'), write: word => writePersistedVaultRootBlock(`/${word}`) },
@@ -147,6 +152,7 @@ beforeEach(() => {
   }
   localStorage.clear()
   localStorage.setItem('ltm-reading-install-id', 'aaaaaa')
+  writePersistedVaultRootBlock(vault(''))
   resetVaultFSInstance()
   setVaultFSInstance(new NodeVaultFS(vault('')))
 })
@@ -179,6 +185,22 @@ describe.each(Object.entries(stores))('%s', (_name, { file, write, keeps, whole 
     await disk.whileUnreadable(file, () => write('new'))
     expect(readFileSync(file, 'utf-8')).toBe(before)
   })
+})
+
+it('an engine that keeps a copy has the old file whole, in its place or beside it, wherever the write is cut off', async () => {
+  const [file, copies] = [vault('plan.xlsx'), vault('backups')]
+  const write = (word: string) => engineVaultFileBlock('plan.xlsx').write(Buffer.from(`${word}\nthe end\n`), { keepCopy: true })
+  const again = async () => { for (const each of [file, copies]) rmSync(each, { recursive: true, force: true }); await write('old') }
+  await again()
+  const steps = await disk.cutAt(Infinity, () => write('new'))
+  for (let nth = 1; nth <= steps + 1; nth += 1) {
+    await again()
+    await disk.cutAt(nth, () => write('new'))
+    const now = readFileSync(file, 'utf-8')
+    const kept = existsSync(copies) ? readdirSync(copies).filter(name => !name.startsWith('.')).map(name => readFileSync(`${copies}/${name}`, 'utf-8')) : []
+    for (const copy of kept) expect(copy, `cut at step ${nth} of ${steps}`).toBe('old\nthe end\n')
+    if (now !== 'old\nthe end\n') expect([now, kept.length], `cut at step ${nth} of ${steps}`).toEqual(['new\nthe end\n', 1])
+  }
 })
 
 // A log is only added to: a cut can cost the line it cut, and nothing else.

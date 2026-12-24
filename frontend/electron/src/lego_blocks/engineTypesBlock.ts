@@ -43,6 +43,25 @@ export interface EngineCodeFolderBlock {
   repo: string;
 }
 
+/** One file in the open vault. Its folder is made when it is missing; 200 MB at most, both ways. */
+export interface EngineVaultFileBlock {
+  /** The whole file. No such file: an error whose `code` is 'ENOENT', and only then. */
+  read(): Promise<Uint8Array>;
+  /**
+   * Replaces the file whole, or leaves the old one as it was. `keepCopy` first keeps the old one in a
+   * `backups` folder beside it, never over another copy; `copy` is its path in the vault, and is
+   * missing when there was no old file. Copies are never cleaned up for you.
+   */
+  write(bytes: Uint8Array, options?: { keepCopy?: boolean }): Promise<{ copy?: string }>;
+}
+
+/** The passwords saved in the engine's own tab (`useTabDocumentPasswordsBlock`), read only. */
+export interface EngineDocumentPasswordsBlock {
+  labels(): Promise<string[]>;
+  /** Null when nothing is saved under that label. Never hand it to a page, a log or a program's arguments. */
+  valueOf(label: string): Promise<string | null>;
+}
+
 /** What the app hands every engine, so no engine builds these again. */
 export interface EngineToolsBlock {
   secureStore<T>(name: string): EngineSecureStoreBlock<T>;
@@ -56,6 +75,14 @@ export interface EngineToolsBlock {
   codeFolders(): Promise<EngineCodeFolderBlock[]>;
   /** The GitHub token saved in Settings. Never hand it to a page. */
   githubToken(): Promise<string | null>;
+  /**
+   * A file in the vault that is open, by its path in it: "Money/plan.xlsx". Throws for a path that
+   * leads out of the vault, also through a link, for anything hidden, and when no vault is open or
+   * windows of two profiles are. Ask for it anew in each call; do not keep it.
+   */
+  vaultFile(relPath: string): EngineVaultFileBlock;
+  /** Throws for an engine that is not a personal tab's own: it has no such passwords. */
+  documentPasswords(): EngineDocumentPasswordsBlock;
 }
 
 // `never` lets each call name its own payload type; the page is not trusted, so a call checks it.
