@@ -96,9 +96,6 @@
  "components/lego_blocks/units/TranscriptViewBlock.tsx": {
   "handMadeButton": 1
  },
- "components/lego_blocks/units/ZoomIndicatorBlock.tsx": {
-  "capitals": 1
- },
  "components/lego_blocks/units/ui/ChipBlock.tsx": {
   "handMadeButton": 2
  },
