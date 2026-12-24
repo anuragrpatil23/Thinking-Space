@@ -1,7 +1,4 @@
 {
- "App.tsx": {
-  "handMadeButton": 1
- },
  "components/lego_blocks/integrations/AppDesktopRailBlock.tsx": {
   "handMadeButton": 1
  },

@@ -19,8 +19,8 @@ export const HOME_SEED_TILES_BLOCK: CanvasTile[] = [
   {
     id: 'seed-2',
     type: 'post-it',
-    x: 2080,
-    y: 780,
+    x: 1520,
+    y: 1070,
     w: 280,
     h: 320,
     text: `${byFinger ? 'press and hold' : 'right-click'} and "Add from Thinking Space" to pull a note onto the board`,
@@ -53,6 +53,10 @@ export const HOME_SEED_TILES_BLOCK: CanvasTile[] = [
 
 const textOf = (tile: CanvasTile) => (tile.type === 'post-it' ? tile.text : tile.type)
 
+/** Where a starter stood in boards written before 2026-12-25: over the moon and its two figures. */
+const OLD_PLACES: Record<string, { x: number; y: number }> = { 'seed-2': { x: 2080, y: 780 } }
+
 /** Nothing on the board but what it started with, as it was. */
 export const isUntouchedBoardBlock = (tiles: CanvasTile[]): boolean => tiles.every(tile =>
-  HOME_SEED_TILES_BLOCK.some(seed => seed.id === tile.id && textOf(seed) === textOf(tile) && seed.x === tile.x && seed.y === tile.y))
+  HOME_SEED_TILES_BLOCK.some(seed => seed.id === tile.id && textOf(seed) === textOf(tile)
+    && [seed, OLD_PLACES[seed.id]].some(place => place?.x === tile.x && place.y === tile.y)))

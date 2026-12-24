@@ -15,6 +15,7 @@ import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/Docu
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import type { MarkdownDocumentHeaderProps } from './MarkdownDocumentHeaderBlock'
+import { OPEN_IN_FILES_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 
 /** Into editing. Where a long press on the page does it too, the button says so. */
 function EditButton({ buttonRef, onEdit, disabled, canHold, className }: {
@@ -54,7 +55,7 @@ function phoneMenuEntries(
     ...headerMenuEntries,
     ...(canClose ? [
       { key: 'phone-close-sep', kind: 'separator' as const },
-      ...(inSheet && !isLinkedDocument && !isExternalDocument ? [{ key: 'phone-explorer', label: 'Open in Explorer', onClick: press('Open in Explorer') }] : []),
+      ...(inSheet && !isLinkedDocument && !isExternalDocument ? [{ key: 'phone-explorer', label: OPEN_IN_FILES_BLOCK, onClick: press(OPEN_IN_FILES_BLOCK) }] : []),
       { key: 'phone-close', label: 'Close', onClick: () => { void closeDocument() } },
     ] : []),
   ]

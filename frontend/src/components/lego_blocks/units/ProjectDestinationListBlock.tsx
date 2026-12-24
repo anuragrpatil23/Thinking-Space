@@ -47,7 +47,7 @@ export default function ProjectDestinationListBlock({
   // The vault has a name — the folder the user chose — and using it beats "No
   // project", which named the absence rather than the place. Every other row on
   // this list is a place; this one should be too.
-  const vaultName = useMemo(() => configuredVaultNameBlock() ?? 'Vault', [])
+  const vaultName = useMemo(() => configuredVaultNameBlock() ?? 'Your folder', [])
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -101,7 +101,7 @@ export default function ProjectDestinationListBlock({
             'truncate font-mono text-caption',
             activeKey === null ? 'opacity-70' : 'text-muted-foreground',
           )}>
-            vault root
+            not in a project
           </span>
         </button>
 
@@ -139,7 +139,7 @@ export default function ProjectDestinationListBlock({
         // Either way Explorer is the way through, so say so rather than showing
         // an empty box.
         <div className="px-2.5 pb-1 text-caption leading-relaxed text-muted-foreground">
-          No projects with a vault folder yet. Add one in Settings, or use Browse
+          No projects with a folder yet. Add one in Settings, or use Browse
           to pick any folder.
         </div>
       )}

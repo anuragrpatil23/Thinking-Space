@@ -125,6 +125,18 @@ it('a long folder is drawn a piece at a time, also while the index is still read
   vi.unstubAllGlobals()
 })
 
+it('an empty folder has one button, and it begins the first note', async () => {
+  const asked = vi.fn()
+  const leave = answerNewNoteBlock(asked)
+  const Empty = () => <PhoneFilesBlock place={usePhoneFilesPlaceBlock(true, false)} actions={actions} loadEntries={async () => ({ folders: [], files: [] })} onOpenFile={opened} />
+  await replaceVaultFileIndex([])
+  await replaceVaultAssetIndex([])
+  render(<Empty />, inRouter)
+  fireEvent.click(await screen.findByRole('button', { name: 'Write your first note' }))
+  expect(asked).toHaveBeenLastCalledWith(null)
+  leave()
+})
+
 describe('the pencil', () => {
   it('starts a note in the folder one is in, on New Note; at the top where new notes go', async () => {
     const asked = vi.fn()

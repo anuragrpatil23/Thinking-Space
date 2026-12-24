@@ -50,7 +50,7 @@ export interface DestinationPickerSheetBlockProps {
 /** Leaf name of a folder path, for the row's primary line. */
 function folderLeafBlock(path: string): string {
   const segments = path.split('/').filter(Boolean)
-  return segments[segments.length - 1] ?? 'Vault root'
+  return segments[segments.length - 1] ?? configuredVaultNameBlock() ?? 'Your folder'
 }
 
 /** The folders that hold these words, at most 80. */
@@ -95,7 +95,7 @@ function DestinationRow({ path, label, active, trailing, onSelect }: {
               only ever show the leaf, and leaves collide constantly
               ("thoughts" lives under four different parents here). */}
           <div className="truncate font-mono text-caption text-muted-foreground">
-            {path || 'Vault root'}
+            {path || (configuredVaultNameBlock() ?? 'Your folder')}
           </div>
         </div>
         {trailing}
@@ -151,7 +151,7 @@ function BrowsePlaces({ value, onChange, onPick, projectDestinations, activeProj
         // The vault by name, not "No project" — it is a place like every
         // other row, and the absence framing read as a folder called
         // "No project".
-        label={configuredVaultNameBlock() ?? 'Vault'}
+        label={configuredVaultNameBlock() ?? 'Your folder'}
         active={activeProjectKey === null}
         onSelect={() => onSelectProject(null)}
       />

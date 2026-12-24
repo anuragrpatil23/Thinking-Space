@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DataTableFilterPartBlock } from '@/components/lego_blocks/units/ui/DataTableFilterPartBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
-import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
+import { graphFolderLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { cn } from '@/lib/utils'
 
 /**
@@ -20,7 +20,7 @@ export function VaultGraphFolderMenuBlock({ folders, counts, colors, ticked, onT
   const button = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const asSheet = window.innerWidth < 768
-  const only = ticked.size === 1 ? projectLabelBlock([...ticked][0]) : `${ticked.size} folders`
+  const only = ticked.size === 1 ? graphFolderLabelBlock([...ticked][0]) : `${ticked.size} folders`
   return (
     <>
       <Button ref={button} type="button" variant="outline" size="sm" on={ticked.size > 0} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(now => !now)} title="Choose which folders the graph shows">
@@ -32,7 +32,7 @@ export function VaultGraphFolderMenuBlock({ folders, counts, colors, ticked, onT
           <DataTableFilterPartBlock
             choices={folders.map(value => ({ value, count: counts.get(value) ?? 0 }))}
             ticked={ticked.size === 0 ? null : [...ticked]}
-            label={projectLabelBlock}
+            label={graphFolderLabelBlock}
             color={value => colors.get(value)}
             onTick={next => onTick(new Set(next ?? []))}
             clearLabel="Show all folders"

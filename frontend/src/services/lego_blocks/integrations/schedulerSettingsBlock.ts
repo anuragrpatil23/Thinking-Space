@@ -31,7 +31,7 @@ export const SCHEDULED_TASK_ACTION_OPTIONS_BLOCK: ScheduledTaskActionOptionBlock
   {
     id: 'vault_sync',
     label: 'Vault Sync',
-    description: 'Runs the standard smart sync path to refresh the IndexedDB cache from your vault.',
+    description: 'Runs the standard smart sync path to refresh the IndexedDB cache from your folder.',
   },
 ]
 
@@ -189,15 +189,16 @@ export function writeScheduledTaskLastAttemptAtBlock(taskId: string, timestampMs
 
 // ── Scheduling math ──
 
-/** Get all scheduled run timestamps for today, sorted ascending. */
-function getTodayRunTimestampsBlock(task: ScheduledTaskBlock, referenceMs: number): number[] {
+/** Get all scheduled run timestamps for a day, sorted ascending: today, or `dayOffset` days from it by the calendar
+ *  (24 hours from now is still today in the first hour of the day the clocks go back). */
+function getDayRunTimestampsBlock(task: ScheduledTaskBlock, referenceMs: number, dayOffset = 0): number[] {
   const ref = new Date(referenceMs)
   return task.timesOfDay.map(time => {
     const minutes = parseTimeOfDayToMinutesBlock(time)
     return new Date(
       ref.getFullYear(),
       ref.getMonth(),
-      ref.getDate(),
+      ref.getDate() + dayOffset,
       Math.floor(minutes / 60),
       minutes % 60,
       0,
@@ -211,13 +212,13 @@ export function getPreviousScheduledTaskRunAtBlock(
   nowMs = Date.now(),
 ): number | null {
   if (!task.enabled || task.timesOfDay.length === 0) return null
-  const todayRuns = getTodayRunTimestampsBlock(task, nowMs)
+  const todayRuns = getDayRunTimestampsBlock(task, nowMs)
   // Find the latest run that's <= now
   for (let i = todayRuns.length - 1; i >= 0; i--) {
     if (todayRuns[i] <= nowMs) return todayRuns[i]
   }
   // All today's runs are in the future — previous was the last run yesterday
-  const yesterdayRuns = getTodayRunTimestampsBlock(task, nowMs - 86_400_000)
+  const yesterdayRuns = getDayRunTimestampsBlock(task, nowMs, -1)
   return yesterdayRuns.length > 0 ? yesterdayRuns[yesterdayRuns.length - 1] : null
 }
 
@@ -226,12 +227,12 @@ export function getNextScheduledTaskRunAtBlock(
   nowMs = Date.now(),
 ): number | null {
   if (!task.enabled || task.timesOfDay.length === 0) return null
-  const todayRuns = getTodayRunTimestampsBlock(task, nowMs)
+  const todayRuns = getDayRunTimestampsBlock(task, nowMs)
   // Find the earliest run that's > now
   for (const runAt of todayRuns) {
     if (runAt > nowMs) return runAt
   }
   // All today's runs have passed — next is the first run tomorrow
-  const tomorrowRuns = getTodayRunTimestampsBlock(task, nowMs + 86_400_000)
+  const tomorrowRuns = getDayRunTimestampsBlock(task, nowMs, 1)
   return tomorrowRuns.length > 0 ? tomorrowRuns[0] : null
 }

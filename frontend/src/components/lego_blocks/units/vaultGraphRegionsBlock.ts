@@ -1,5 +1,5 @@
 // The vault graph's neighbourhoods: which folders make one, and what each project's name may stand at.
-import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
+import { graphFolderLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { regionGroupOf } from '@/services/lego_blocks/units/vaultGraphForcesBlock'
 import type { VaultGraphNode } from '@/services/orchestrators/vaultGraphOrch'
 
@@ -69,7 +69,7 @@ export function buildClusterRegionDefs(nodes: VaultGraphNode[]): ClusterRegionDe
     // Pair project with folder ("sfdl / thoughts"); drop the folder when it just
     // restates the project (a project whose canonical name is its own folder,
     // e.g. kai-workspace/F9 → "F9") so the label never reads "F9 / F9".
-    const projectLabel = projectLabelBlock(project)
+    const projectLabel = graphFolderLabelBlock(project)
     const label =
       folder && folder.toLowerCase() !== projectLabel.toLowerCase()
         ? `${projectLabel} / ${folder}`
@@ -88,7 +88,7 @@ export const spotOfRegionBlock = ({ left, right, top, bottom }: ClusterRegionFra
 export function projectNamesBlock(regions: ClusterRegionFrame[]) {
   const byProject = new Map<string, { name: string; notes: number; regions: ClusterRegionFrame[] }>()
   for (const region of regions) {
-    const entry = byProject.get(region.project) ?? { name: projectLabelBlock(region.project), notes: 0, regions: [] }
+    const entry = byProject.get(region.project) ?? { name: graphFolderLabelBlock(region.project), notes: 0, regions: [] }
     entry.notes += region.count
     entry.regions.push(region)
     byProject.set(region.project, entry)

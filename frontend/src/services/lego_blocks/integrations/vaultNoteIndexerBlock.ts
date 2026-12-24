@@ -22,6 +22,7 @@ import {
   getNodePathsByUuids,
   moveNotesInCache,
   bulkUpsertLinks,
+  UNPROCESSED_FILE_SIZE,
   type NodeRecord,
   type NodeKeyConflictBlock,
   type LinkRecord,
@@ -29,6 +30,7 @@ import {
 } from '@/services/lego_blocks/integrations/dbBlock'
 import { extractLinksFromContentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
 import { isAppGeneratedVaultPathBlock } from '@/services/lego_blocks/integrations/vaultGitignoreBlock'
+import { listMarkBlock } from '@/services/lego_blocks/units/contentHashBlock'
 import { logError } from '@/services/lego_blocks/units/debugLogBlock'
 import {
   mergeWikiLinksIntoFrontmatterBlock,
@@ -112,13 +114,31 @@ export const SEARCHABLE_ASSET_EXTENSIONS = [
   '.docx', '.xlsx', '.pptx', '.epub',
 ]
 
-export function toVaultFileRecords(entries: VaultEntry[], copyOf?: ReadonlyMap<string, string>): VaultFileRecord[] {
+/** What reading the files told of them that the index keeps, by path. */
+export interface ReadMarksBlock {
+  copyOf?: ReadonlyMap<string, string>
+  textMark?: ReadonlyMap<string, string>
+}
+
+export const textMarkBlock = (text: string): string => listMarkBlock([text])
+
+/** The mark a file's text must have to be left as it is in the index; a copy is always read, it may have to take the row. */
+export function knownTextMarksBlock(records: Iterable<VaultFileRecord>): Map<string, string> {
+  const known = new Map<string, string>()
+  for (const { path, size, copyOf, textMark } of records) {
+    if (textMark && copyOf === undefined && size !== UNPROCESSED_FILE_SIZE) known.set(path, textMark)
+  }
+  return known
+}
+
+export function toVaultFileRecords(entries: VaultEntry[], { copyOf, textMark }: ReadMarksBlock = {}): VaultFileRecord[] {
   return entries.map(e => ({
     path: e.path,
     mtime: normalizeEpochSeconds(e.mtime),
     size: e.size,
     ctime: normalizeEpochSeconds(e.ctime),
     ...(copyOf?.has(e.path) && { copyOf: copyOf.get(e.path) }),
+    ...(textMark?.has(e.path) && { textMark: textMark.get(e.path) }),
   }))
 }
 
@@ -187,9 +207,10 @@ interface SyncEntriesParams {
   autoHealEnabled: boolean
   parentKeyToPath?: Map<string, string>
   onProgress?: (completed: number) => void
-  skipIfUpdatedAtMatches?: Map<string, string>
   /** Called with files that are done, after their notes and links are written; never with one that failed. */
-  onProcessed?: (entries: VaultEntry[], copyOf: ReadonlyMap<string, string>) => Promise<void>
+  onProcessed?: (entries: VaultEntry[], marks: ReadMarksBlock) => Promise<void>
+  /** Files with a text of this mark are in the index as they are (`knownTextMarksBlock`): only touched, by iCloud mostly. */
+  knownTextMarks?: ReadonlyMap<string, string>
   /** Which of these files something else (a save) brought up to date since they were read here. */
   findNewer?: (paths: string[]) => Promise<Set<string>>
 }
@@ -223,6 +244,7 @@ async function isStillThere(fs: VaultFS, path: string, uuid: string): Promise<bo
 function waitingWritesBlock({ fs, linksStartEmpty, onProcessed, findNewer }: SyncEntriesParams, result: SyncResult) {
   /** The copies among these files, and whose. */
   const copyOf = new Map<string, string>()
+  const textMark = new Map<string, string>()
   const links: Omit<LinkRecord, 'id'>[] = []
   const linkSources: string[] = []
   const nodes: Omit<NodeRecord, 'id'>[] = []
@@ -279,10 +301,10 @@ function waitingWritesBlock({ fs, linksStartEmpty, onProcessed, findNewer }: Syn
     }
     const failed = new Set(result.errors.map(error => error.path))
     const done = batch.filter(entry => !failed.has(entry.path))
-    if (done.length > 0) await onProcessed?.(done, copyOf)
+    if (done.length > 0) await onProcessed?.(done, { copyOf, textMark })
   }
 
-  return { nodes, links, linkSources, entries, write }
+  return { nodes, links, linkSources, entries, textMark, write }
 }
 
 // Each slot is either {content}, {error}, or null (skipped because file is too large).
@@ -302,8 +324,14 @@ function readBatchBlock({ fs, alreadyRead }: SyncEntriesParams, batch: VaultEntr
 
 /** One file's text, made into the note and the links that wait to be written. */
 async function takeNoteBlock(params: SyncEntriesParams, entry: VaultEntry, text: string, waiting: ReturnType<typeof waitingWritesBlock>, result: SyncResult): Promise<void> {
-  const { fs, candidatePaths, autoHealEnabled, parentKeyToPath, skipIfUpdatedAtMatches } = params
+  const { fs, candidatePaths, autoHealEnabled, parentKeyToPath } = params
   let content = text
+  const mark = textMarkBlock(text)
+  waiting.textMark.set(entry.path, mark)
+  if (!autoHealEnabled && params.knownTextMarks?.get(entry.path) === mark) {
+    result.skippedFiles++
+    return
+  }
   const collectLinks = () => {
     waiting.linkSources.push(entry.path)
     for (const link of extractLinksFromContentBlock(content, entry.path, candidatePaths)) {
@@ -321,22 +349,6 @@ async function takeNoteBlock(params: SyncEntriesParams, entry: VaultEntry, text:
     return
   }
 
-  // iCloud-aware fast path: if the file's frontmatter `updated_at` matches
-  // what we already cached for this path, skip the full parse + upsert.
-  // iCloud frequently bumps mtimes when it re-materializes files in the
-  // background, which would otherwise force a redundant reparse on every
-  // focus event.
-  if (skipIfUpdatedAtMatches && skipIfUpdatedAtMatches.size > 0) {
-    const cachedUpdatedAt = skipIfUpdatedAtMatches.get(entry.path)
-    if (cachedUpdatedAt) {
-      const fileUpdatedAt = peekFrontmatterUpdatedAt(content)
-      if (fileUpdatedAt && fileUpdatedAt === cachedUpdatedAt) {
-        result.skippedFiles++
-        return
-      }
-    }
-  }
-
   const note = parseNote(content)
   if (!note) {
     collectLinks()
@@ -346,7 +358,10 @@ async function takeNoteBlock(params: SyncEntriesParams, entry: VaultEntry, text:
 
   if (autoHealEnabled) {
     const healed = await healWikiLinksForNote(fs, entry.path, note, content, parentKeyToPath)
-    if (healed) content = healed
+    if (healed) {
+      content = healed
+      waiting.textMark.set(entry.path, textMarkBlock(healed))
+    }
   }
 
   const record = frontmatterToRecord(note.frontmatter, entry.path, note.body)
@@ -443,17 +458,6 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
 // Fast key extractor for the full-sync prepass: avoids a full YAML parse.
 // Matches a top-level `key: <value>` line inside the leading frontmatter block.
 const FRONTMATTER_KEY_RE = /^key:\s*["']?([^"'\n]+?)["']?\s*$/m
-
-// Fast `updated_at` peek used by incremental sync to skip work on files whose
-// content is unchanged despite a new mtime (common on iCloud-backed vaults
-// where iCloud re-materializes files in the background).
-const FRONTMATTER_UPDATED_AT_RE = /^updated_at:\s*["']?([^"'\n]+?)["']?\s*$/m
-
-function peekFrontmatterUpdatedAt(content: string): string | null {
-  if (!hasFrontmatter(content)) return null
-  const match = FRONTMATTER_UPDATED_AT_RE.exec(content)
-  return match?.[1]?.trim() ?? null
-}
 
 // A note's own id, read without parsing it: what tells a moved note from a new one.
 const FRONTMATTER_UUID_RE = /^uuid:\s*["']?([^"'\n]+?)["']?\s*$/m

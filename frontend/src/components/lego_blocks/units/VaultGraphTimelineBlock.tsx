@@ -106,7 +106,7 @@ export default function VaultGraphTimelineBlock({
       <Button
         square className="shrink-0"
         onClick={onTogglePlay}
-        aria-label={playing ? 'Pause replay' : 'Replay vault growth'}
+        aria-label={playing ? 'Pause replay' : 'Replay how your notes grew'}
       >
         {playing ? <Pause /> : <Play />}
       </Button>
@@ -115,7 +115,7 @@ export default function VaultGraphTimelineBlock({
         className="relative h-[56px] min-w-0 flex-1 cursor-ew-resize touch-none select-none rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         role="slider"
         tabIndex={0}
-        aria-label="Vault growth timeline"
+        aria-label="How your notes grew"
         aria-valuemin={minMs}
         aria-valuemax={maxMs}
         aria-valuenow={scrubMs}

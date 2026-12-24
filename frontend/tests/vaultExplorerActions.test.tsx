@@ -103,7 +103,7 @@ it('a new note from a folder opens the way to it and waits for its name', async 
   await show({ onCreateFile, onRenamePath: vi.fn() })
   fireEvent.click(await seen('a'))
   fireEvent.contextMenu(await seen('a/in'))
-  pick('New file')
+  pick('New note')
   expect(((await screen.findByLabelText('Rename file')) as HTMLInputElement).value).toBe('Untitled.md')
   expect(onCreateFile).toHaveBeenCalledWith('a/in')
   expect(loadEntries.mock.calls.map(([path]) => path)).toEqual(expect.arrayContaining(['', 'a', 'a/in']))

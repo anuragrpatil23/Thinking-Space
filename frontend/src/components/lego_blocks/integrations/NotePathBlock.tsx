@@ -18,7 +18,7 @@ function pathParts(targetPath: string | null, fallbackName: string, project: Pro
   const folder = targetPath?.slice(0, leafAt) ?? ''
   const prefix = project ? `${project.segments.join('/')}/` : ''
   return {
-    project: project ? project.name : configuredVaultNameBlock() ?? 'Vault',
+    project: project ? project.name : configuredVaultNameBlock() ?? 'Your folder',
     folder: prefix && folder.startsWith(prefix) ? folder.slice(prefix.length) : folder,
     name: targetPath?.slice(leafAt) ?? fallbackName,
   }

@@ -171,6 +171,14 @@ export function reduceWorkspaceTabsBlock(state: WorkspaceTabsState, action: Work
 const KEPT_TAB_ADDRESSES = new Set(PERSONAL_TABS_BLOCK.filter(tab => tab.keepMounted).map(tab => personalTabRouteBlock(tab.id)))
 export const keptTabAddressBlock = (pathname: string): string | null => (KEPT_TAB_ADDRESSES.has(pathname) ? pathname : null)
 
+/** Where a window that was opened at no address goes: to the page of the tab that was in front. Left at Home, that tab
+ *  would become Home and its own page be gone. The phone does start on Home, in the Home tab it has. */
+export function startNavigationBlock(state: WorkspaceTabsState, initialRoute: string): { tabId: string; route: string } | null {
+  if (isCapacitorNative() || normalizeTabRoute(initialRoute) !== '/') return null
+  const front = state.workspaceTabs.find(tab => tab.id === state.activeWorkspaceTabId)
+  return front && front.route !== '/' ? { tabId: front.id, route: front.route } : null
+}
+
 /** The tabs a window opens with: the saved ones, or one at the address it opened on. */
 export function openWorkspaceTabsBlock(
   windowContext: WindowContextBlock,
@@ -185,7 +193,6 @@ export function openWorkspaceTabsBlock(
       && c.id.trim().length > 0
       && c.route.trim().length > 0
     ))
-    .slice(0, 24)
     .map(c => ({
       id: c.id.trim(),
       route: normalizeTabRoute(currentAddressBlock(c.route)),

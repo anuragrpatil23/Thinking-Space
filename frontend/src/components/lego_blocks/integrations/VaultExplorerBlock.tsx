@@ -31,6 +31,7 @@ import { phoneTreeMenuEntriesBlock } from '@/components/lego_blocks/units/phoneF
 import { ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
+import { FILES_PLACE_NAME_BLOCK } from '@/services/lego_blocks/units/appNameBlock'
 
 function VaultExplorerBlockInner({
   loadEntries,
@@ -44,7 +45,7 @@ function VaultExplorerBlockInner({
   onMovePath,
   draggableFiles = false,
   draggableFolders = false,
-  title = 'Thinking Space Explorer',
+  title = FILES_PLACE_NAME_BLOCK,
   persistenceKey = 'global',
   listenToGlobalSyncRefresh = false,
   className,
@@ -164,7 +165,7 @@ function VaultExplorerBlockInner({
   const rootNode = getNode('')
 
   const treeContent = useMemo(() => {
-    if (rootNode.loading && !rootNode.loaded) return <LoadingStateBlock bare rows={8} label="Reading your vault" />
+    if (rootNode.loading && !rootNode.loaded) return <LoadingStateBlock bare rows={8} label="Reading your folder" />
     if (rootNode.error) return <ErrorStateBlock compact title="Your folder could not be read" description={rootNode.error} onRetry={() => { void loadPath('', true) }} />
 
     if (filterActive && !searchRanking) {
@@ -174,7 +175,7 @@ function VaultExplorerBlockInner({
     const rows = renderPath('', 0)
     if (rows.length === 0) {
       return (
-        <div className="px-3 py-4 text-reading leading-5 text-muted-foreground">{filterActive ? 'No matching files or folders.' : 'Nothing here yet. Press + above to write your first note.'}
+        <div className="px-3 py-4 text-reading leading-5 text-muted-foreground">{filterActive ? 'No matching files or folders.' : 'Nothing here yet.'}
         </div>
       )
     }

@@ -2,10 +2,7 @@
  * Changed-paths sync — brings the IndexedDB cache up to date for a known set of
  * files, without walking the vault.
  *
- * It leaves the cache as `incrementalSync` would for the same change, with one
- * difference: that sync passes over a file whose `updated_at` is unchanged,
- * because iCloud touches files nobody edited. Here the file is known to have
- * changed, so it is always read.
+ * It leaves the cache as `incrementalSync` would for the same change.
  *
  * What it must not do is make a later whole-vault sync miss something:
  * - The last-sync time stays. It says the whole vault was looked at then, and
@@ -31,12 +28,14 @@ import {
 import type { VaultExternalChangeKind } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
 import {
   getCachedFilePathsArray,
+  knownTextMarksBlock,
   reconcileMovesByUuid,
   resolveMaxSyncFileSizeBytes,
   SEARCHABLE_ASSET_EXTENSIONS,
   setCachedFilePaths,
   syncEntries,
   toVaultFileRecords,
+  type ReadMarksBlock,
   type VaultSyncOptions,
 } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
 import { EXCLUDED_DIRS } from '@/services/lego_blocks/units/vaultConstantsBlock'
@@ -180,13 +179,14 @@ export async function syncChangedPaths(
     const stat = toProcess.some(entry => entry.path === path) || goneNotes.includes(path) ? null : await vaultFs.stat(path).catch(() => null)
     if (stat) toProcess.push({ path, size: stat.size, mtime: stat.mtime, ctime: stat.ctime ?? 0 })
   }
-  let copyOf: ReadonlyMap<string, string> | undefined
+  let marks: ReadMarksBlock | undefined
 
   const result = toProcess.length === 0 ? null : await syncEntries({
     fs: vaultFs,
     entries: toProcess,
     alreadyRead,
-    onProcessed: async (_done, copies) => { copyOf = copies },
+    onProcessed: async (_done, read) => { marks = read },
+    knownTextMarks: trusted ? knownTextMarksBlock(indexed.values()) : undefined,
     options,
     candidatePaths: await currentNotePaths(notes, goneNotes),
     linksStartEmpty: false,
@@ -197,7 +197,7 @@ export async function syncChangedPaths(
   const failed = new Set(result?.errors.map(error => error.path))
   const wroteIndex = await applyFileIndexChanges({
     files: {
-      put: toVaultFileRecords(toProcess, copyOf).map(record =>
+      put: toVaultFileRecords(toProcess, marks).map(record =>
         failed.has(record.path) ? { ...record, size: UNPROCESSED_FILE_SIZE } : record),
       remove: goneNotes,
     },

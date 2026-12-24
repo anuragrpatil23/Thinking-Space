@@ -93,6 +93,9 @@ export interface VaultFileRecord {
   ctime?: number           // epoch seconds; absent on a record written before 2026-12-24
   /** The uuid of the note this file is a copy of, which has that note's row (`findNoteCopiesBlock`). */
   copyOf?: string
+  /** A short mark of the text whose note and links are in the index (`textMarkBlock`): a file that was only touched is told
+   *  from an edit by it, whatever its `updated_at` says. Absent on a record written before 2026-12-25. */
+  textMark?: string
 }
 
 export interface NodeKeyConflictBlock {
@@ -538,7 +541,8 @@ export async function applyFileIndexChanges(
     for (const [table, { put, remove }] of [[db.files, change.files], [db.assets, change.assets]] as const) {
       const before = await table.bulkGet(put.map(record => record.path))
       const changed = put.filter((record, i) =>
-        before[i]?.mtime !== record.mtime || before[i]?.size !== record.size || before[i]?.copyOf !== record.copyOf)
+        before[i]?.mtime !== record.mtime || before[i]?.size !== record.size || before[i]?.copyOf !== record.copyOf
+        || (record.textMark !== undefined && before[i]?.textMark !== record.textMark))
       const gone = (await table.bulkGet(remove)).flatMap(record => record ? [record.path] : [])
       if (changed.length > 0) await table.bulkPut(changed)
       if (gone.length > 0) await table.bulkDelete(gone)

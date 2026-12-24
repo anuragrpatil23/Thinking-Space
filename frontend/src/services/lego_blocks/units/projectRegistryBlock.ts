@@ -325,3 +325,10 @@ export function projectKeyByNameBlock(name: string): string {
 export function projectLabelBlock(key: string): string {
   return _nameCache[key] ?? key
 }
+
+/** What the graph files a note under that lies in no folder (projectPrefixOfBlock). */
+export const NO_FOLDER_KEY_BLOCK = 'vault'
+
+/** A project's or a top folder's name in the graph. */
+export const graphFolderLabelBlock = (key: string): string =>
+  key === NO_FOLDER_KEY_BLOCK && !_nameCache[key] ? 'Not in a folder' : projectLabelBlock(key)

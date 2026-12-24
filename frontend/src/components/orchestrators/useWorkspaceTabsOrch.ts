@@ -5,7 +5,7 @@
 // and keeps it in step with the address. Its parts: the state and its one reducer
 // (workspaceTabsStateBlock), going from tab to tab (useWorkspaceTabNavigationBlock)
 // and saving (useWorkspaceTabsStorageBlock).
-import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import {
   type AppWorkspaceTab,
   createWorkspaceTabId,
@@ -18,7 +18,7 @@ import type { WindowContextBlock } from '../../services/lego_blocks/units/window
 import { type PendingTabNavigationBlock, useWorkspaceTabNavigationBlock } from '../lego_blocks/hooks/shared/useWorkspaceTabNavigationBlock'
 import { useWorkspaceTabsStorageBlock } from '../lego_blocks/hooks/shared/useWorkspaceTabsStorageBlock'
 import { nameWindowBlock } from '../lego_blocks/units/windowPartsBlock'
-import { keptTabAddressBlock, openWorkspaceTabsBlock, reduceWorkspaceTabsBlock, type WorkspaceTabsPersistentMounts } from '../lego_blocks/units/workspaceTabsStateBlock'
+import { keptTabAddressBlock, openWorkspaceTabsBlock, reduceWorkspaceTabsBlock, startNavigationBlock, type WorkspaceTabsPersistentMounts } from '../lego_blocks/units/workspaceTabsStateBlock'
 
 const NO_KEPT_ROUTES: Readonly<Record<string, string>> = {}
 
@@ -94,7 +94,8 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
     persistentRouteMounts,
   } = state
 
-  const pendingWorkspaceTabNavigationRef = useRef<PendingTabNavigationBlock>(null)
+  const [startNavigation] = useState(() => startNavigationBlock(state, initialRouteRef.current))
+  const pendingWorkspaceTabNavigationRef = useRef<PendingTabNavigationBlock>(startNavigation)
   const activeWorkspaceTabIdRef = useRef(activeWorkspaceTabId)
   const currentRouteRef = useRef(currentRoute)
 
