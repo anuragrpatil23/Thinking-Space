@@ -94,7 +94,7 @@ function App() {
   // Counts every ask to open ⌘K; asking while it is open clears what was typed.
   const [commandPaletteOpenCount, setCommandPaletteOpenCount] = useState(0)
   const [refreshRunning, setRefreshRunning] = useState(false)
-  const { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, schedulesSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showWorkspaceTabSidebarChromeControl, showSchedulesSidebarChromeControl, showSettingsSidebarChromeControl, showReadingSidebarChromeControl, tabOwnsSidebarSwipe, showLeftAlignedGoogleWorkspaceChromeControls, showThinkingSpaceHeaderToggle } = useSidebarChromeStatesBlock({ pathname: location.pathname, surface: layout.surface })
+  const { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, schedulesSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showWorkspaceTabSidebarChromeControl, showSchedulesSidebarChromeControl, showSettingsSidebarChromeControl, showReadingSidebarChromeControl, tabOwnsSidebarSwipe, showLeftAlignedGoogleWorkspaceChromeControls } = useSidebarChromeStatesBlock({ pathname: location.pathname, surface: layout.surface })
   const [syncPanelOpen, setSyncPanelOpen] = useState(false)
   const [schedulerSettings, setSchedulerSettings] = useState<SchedulerSettingsBlock>(
     () => readSchedulerSettingsBlock(),
@@ -206,7 +206,7 @@ function App() {
     window.setTimeout(() => setRefreshRunning(false), 500)
   }, [refreshRunning])
 
-  const { gitActionRunning, lastGitCommitAt, lastGitPushAt, lastGitActionSummary, gitCommitDialogOpen, setGitCommitDialogOpen, gitCommitMessageDraft, setGitCommitMessageDraft, gitCommitMessageInputRef, openGitCommitDialog, runGitAction, handleNativeGitPush } = useGitActionsBlock({ needsVaultSetup, gitSyncToolsSupported })
+  const { gitActionRunning, lastGitCommitAt, lastGitPushAt, lastGitActionSummary, gitCommitDialogOpen, setGitCommitDialogOpen, gitCommitMessageDraft, setGitCommitMessageDraft, gitCommitMessageInputRef, openGitCommitDialog, runGitAction } = useGitActionsBlock({ needsVaultSetup, gitSyncToolsSupported })
 
   // iPhone dock: the + means "create note". iPad pill: the + sits beside the tabs (Safari
   // semantics), a plain new tab, which lands on Home.
@@ -225,10 +225,6 @@ function App() {
 
   const handleNativeSync = useCallback(() => {
     void runSyncAction('sync')
-  }, [runSyncAction])
-
-  const handleNativeRebuild = useCallback(() => {
-    void runSyncAction('rebuild')
   }, [runSyncAction])
 
   // What a page asks of the app around it (Settings: open AI Runs, the debug console, read the folder again).
@@ -262,7 +258,7 @@ function App() {
     totalCount: ambientSyncTotal,
   } = useAmbientSyncActivityBlock(useNativeTopChrome)
 
-  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel: shellTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, debugUnreadCount, drawerOpen, gitActionRunning, gitSyncToolsSupported, handleCloseWorkspaceTab, handleGlobalRefresh, handleNativeGitPush, handleNativeRebuild, handleNativeSync, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openDebugPanel, openGitCommitDialog, openNativeCreateSurface, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showSettingsSidebarChromeControl, showThinkingSpaceHeaderToggle, showWorkspaceTabSidebarChromeControl, syncActionRunning, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, workspaceTabItems, workspaceTabSidebarChromeState })
+  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel: shellTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, drawerOpen, handleCloseWorkspaceTab, handleGlobalRefresh, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openNativeCreateSurface, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showSettingsSidebarChromeControl, showWorkspaceTabSidebarChromeControl, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, workspaceTabItems, workspaceTabSidebarChromeState })
 
   useVaultBackgroundWorkBlock(!needsVaultSetup && windowContext.isBackgroundAuthority)
 
@@ -451,7 +447,7 @@ function App() {
         vaultReady={!needsVaultSetup}
         topPadding={commandPaletteTopPadding}
         bottomPadding={commandPaletteBottomPadding}
-        phone={iPhoneMode}
+        phone={iPhoneMode} asSheet={useNativeTopChrome}
       />
 
       <AppGitCommitDialogBlock

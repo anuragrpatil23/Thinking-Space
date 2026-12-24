@@ -27,13 +27,9 @@ export interface TopChromeStateBlock {
   topBarCollapsed?: boolean
   bottomBarCollapsed?: boolean
   showSearch?: boolean
-  showTools?: boolean
-  toolsBadgeCount?: number
   canToggleSidebar?: boolean
   sidebarToggleActive?: boolean
   sidebarToggleLabel?: string
-  canToggleHeader?: boolean
-  headerToggleLabel?: string
   tabs?: NativeTopChromeTabBridgeItem[]
   bottomBarHidden?: boolean
   canRefresh?: boolean
@@ -43,10 +39,6 @@ export interface TopChromeStateBlock {
   /** Processed/total file counts for the in-flight sync; 0 = indeterminate. */
   syncCompleted?: number
   syncTotal?: number
-  canSync?: boolean
-  canRebuild?: boolean
-  canGitCommit?: boolean
-  canGitPush?: boolean
   /** Comma-joined route ids of the optional rail tabs this build has (the
    *  private folder's Reading). The native rail lists them
    *  only when named here; an empty string means the build has none. */
@@ -77,13 +69,7 @@ export type TopChromeEventPayload = {
 export type TopChromeEventName =
   | 'topChromeMenuTap'
   | 'topChromeSearchTap'
-  | 'topChromeOpenDebugTap'
   | 'topChromeRefreshTap'
-  | 'topChromeSyncTap'
-  | 'topChromeRebuildTap'
-  | 'topChromeGitCommitTap'
-  | 'topChromeGitPushTap'
-  | 'topChromeHeaderToggleTap'
   | 'topChromeSidebarToggleTap'
   | 'topChromeCreateTap'
   | 'topChromeExpandBottomTap'

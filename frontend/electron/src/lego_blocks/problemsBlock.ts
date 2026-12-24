@@ -165,11 +165,7 @@ function start(appPage: () => AppPageBlock): void {
         const isTold = message.startsWith(TOLD_ERROR_BLOCK);
         if ((level !== 'error' && !isTold) || NO_ERROR.test(message.slice(0, 200)) || !isOurs()) return;
         const page = problemPageBlock(contents.getURL());
-        if (isTold) {
-          writeSoon(log.note({ from: 'page', page, ...toldProblemBlock(message.slice(TOLD_ERROR_BLOCK.length)) }));
-        } else {
-          writeSoon(log.note({ from: 'console', page, place: sourceId ? `${sourceId.split('/').pop()}:${lineNumber}` : '', ...splitProblemBlock(message) }));
-        }
+        writeSoon(log.note({ page, ...(isTold ? { from: 'page', ...toldProblemBlock(message.slice(TOLD_ERROR_BLOCK.length)) } : { from: 'console', place: sourceId ? `${sourceId.split('/').pop()}:${lineNumber}` : '', ...splitProblemBlock(message) }) }));
       } catch { /* not the form it should have */ }
     });
     contents.on('did-finish-load', () => { if (isOurs()) { pages.add(contents); tellOf(contents); } });

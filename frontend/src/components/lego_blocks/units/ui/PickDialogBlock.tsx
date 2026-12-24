@@ -65,7 +65,7 @@ export function PickDialogBlock({
       footer={<Button type="button" variant="outline" onClick={onClose}>Cancel</Button>}
     >
       <div className="flex min-h-0 flex-col gap-2" onKeyDown={onKeyDown}>
-        <SearchFieldBlock value={typed} onChange={(next) => { setTyped(next); setAt(0) }} placeholder={placeholder} className="max-w-none" autoFocus list={{ id: listId, markedId: found[marked] && `${listId}-${marked}` }} />
+        <SearchFieldBlock value={typed} onChange={(next) => { setTyped(next); setAt(0) }} placeholder={placeholder} className="max-w-none" list={{ id: listId, markedId: found[marked] && `${listId}-${marked}` }} />
         <div ref={list} id={listId} role="listbox" aria-label={title} className="-mx-1 h-72 overflow-y-auto overscroll-contain px-1">
           {found.map((option, index) => (
             <button

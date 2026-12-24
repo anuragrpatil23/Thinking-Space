@@ -14,7 +14,6 @@
 		119A5F762C20000100C0D001 /* appCommands.json in Resources */ = {isa = PBXBuildFile; fileRef = 119A5F862C20000100C0D001 /* appCommands.json */; };
 		119A5F752C20000100C0D001 /* AppMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F852C20000100C0D001 /* AppMenu.swift */; };
 		119A5F702C20000100C0D001 /* ChromePieces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F802C20000100C0D001 /* ChromePieces.swift */; };
-		119A5F712C20000100C0D001 /* ChromeMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F812C20000100C0D001 /* ChromeMenu.swift */; };
 		119A5F722C20000100C0D001 /* PadTopBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F822C20000100C0D001 /* PadTopBarView.swift */; };
 		119A5F732C20000100C0D001 /* PhoneBottomBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F832C20000100C0D001 /* PhoneBottomBarView.swift */; };
 		119A5F742C20000100C0D001 /* TabSwitcherView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F842C20000100C0D001 /* TabSwitcherView.swift */; };
@@ -44,7 +43,6 @@
 		119A5F862C20000100C0D001 /* appCommands.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = appCommands.json; path = ../../../electron/src/lego_blocks/appCommands.json; sourceTree = "<group>"; };
 		119A5F852C20000100C0D001 /* AppMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppMenu.swift; sourceTree = "<group>"; };
 		119A5F802C20000100C0D001 /* ChromePieces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChromePieces.swift; sourceTree = "<group>"; };
-		119A5F812C20000100C0D001 /* ChromeMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChromeMenu.swift; sourceTree = "<group>"; };
 		119A5F822C20000100C0D001 /* PadTopBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadTopBarView.swift; sourceTree = "<group>"; };
 		119A5F832C20000100C0D001 /* PhoneBottomBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneBottomBarView.swift; sourceTree = "<group>"; };
 		119A5F842C20000100C0D001 /* TabSwitcherView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabSwitcherView.swift; sourceTree = "<group>"; };
@@ -115,7 +113,6 @@
 				119A5F862C20000100C0D001 /* appCommands.json */,
 				119A5F852C20000100C0D001 /* AppMenu.swift */,
 				119A5F802C20000100C0D001 /* ChromePieces.swift */,
-				119A5F812C20000100C0D001 /* ChromeMenu.swift */,
 				119A5F822C20000100C0D001 /* PadTopBarView.swift */,
 				119A5F832C20000100C0D001 /* PhoneBottomBarView.swift */,
 				119A5F842C20000100C0D001 /* TabSwitcherView.swift */,
@@ -224,7 +221,6 @@
 				119A5F5F2C20000100C0D001 /* TopChromeView.swift in Sources */,
 				119A5F752C20000100C0D001 /* AppMenu.swift in Sources */,
 				119A5F702C20000100C0D001 /* ChromePieces.swift in Sources */,
-				119A5F712C20000100C0D001 /* ChromeMenu.swift in Sources */,
 				119A5F722C20000100C0D001 /* PadTopBarView.swift in Sources */,
 				119A5F732C20000100C0D001 /* PhoneBottomBarView.swift in Sources */,
 				119A5F742C20000100C0D001 /* TabSwitcherView.swift in Sources */,

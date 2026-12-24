@@ -127,13 +127,7 @@ final class RootShellViewController: UIViewController {
                 onTabSwitcherWillPresent: { [weak self] in self?.captureActiveTabSnapshot() },
                 onSelectTab: { [weak self] tabId in self?.chromePlugin?.emitSelectTab(tabId: tabId) },
                 onCloseTab: { [weak self] tabId in self?.chromePlugin?.emitCloseTab(tabId: tabId) },
-                onDebugTap: { [weak self] in self?.chromePlugin?.emitOpenDebugTap() },
-                onRefreshTap: { [weak self] in self?.chromePlugin?.emitRefreshTap() },
-                onSyncTap: { [weak self] in self?.chromePlugin?.emitSyncTap() },
-                onRebuildTap: { [weak self] in self?.chromePlugin?.emitRebuildTap() },
-                onGitCommitTap: { [weak self] in self?.chromePlugin?.emitGitCommitTap() },
-                onGitPushTap: { [weak self] in self?.chromePlugin?.emitGitPushTap() },
-                onHeaderToggleTap: { [weak self] in self?.chromePlugin?.emitHeaderToggleTap() }
+                onRefreshTap: { [weak self] in self?.chromePlugin?.emitRefreshTap() }
             )
         )
     )

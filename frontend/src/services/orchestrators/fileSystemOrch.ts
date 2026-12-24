@@ -5,7 +5,7 @@ import { resolveFolderMapAgainstFilesBlock, type FolderMapOfFiles } from '@/serv
 import { normalizeCapacitorStoredVaultRoot } from '@/services/lego_blocks/integrations/capacitorVaultFsBlock'
 import { getVaultFS, type VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
 import { getAllFilePaths, getVaultFileIndexRecords, type VaultFileRecord } from '@/services/lego_blocks/integrations/dbBlock'
-import { rewriteMovedPathReferencesOrch } from './movedPathReferencesOrch'
+import { moveWithLinksOrch } from './movedPathReferencesOrch'
 import { getStoredVaultRoot } from '../lego_blocks/units/storageKeyBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { isCapacitorNative, isElectron } from '../lego_blocks/integrations/fsBlock'
@@ -399,20 +399,20 @@ export async function renameVaultPathOrch(path: string, nextName: string): Promi
   }
 
   if (isElectron()) {
-    const api = window.electronAPI
-    if (!api?.rename) throw new Error('Rename is unavailable in this desktop build')
-    await api.rename(getElectronVaultRoot(), currentPath, targetPath)
-    // Link rewriting is best-effort and expensive — run in background, don't block rename
-    rewriteMovedPathReferencesOrch(currentPath, targetPath)
-      .catch(err => console.error('[rename] link rewrite failed (non-fatal):', err))
+    const rename = window.electronAPI?.rename
+    if (!rename) throw new Error('Rename is unavailable in this desktop build')
+    const { mended } = await moveWithLinksOrch(currentPath, targetPath, () => rename(getElectronVaultRoot(), currentPath, targetPath))
+    // Not waited for: it can be slow, and the row answers at once
+    void mended.catch(tellLinksFailed(currentPath, targetPath))
     return targetPath
   }
 
   const fs = getVaultFS()
-  if (!fs.rename) desktopOnlyBlock('Rename')
+  const { rename } = fs
+  if (!rename) desktopOnlyBlock('Rename')
   await refuseTakenName(targetPath, currentPath)
-  await fs.rename(currentPath, targetPath)
-  void rewriteMovedPathReferencesOrch(currentPath, targetPath).catch(tellLinksFailed(currentPath, targetPath))
+  const { mended } = await moveWithLinksOrch(currentPath, targetPath, () => rename.call(fs, currentPath, targetPath))
+  void mended.catch(tellLinksFailed(currentPath, targetPath))
   return targetPath
 }
 
@@ -440,19 +440,19 @@ export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: st
   }
 
   if (isElectron()) {
-    const api = window.electronAPI
-    if (!api?.rename) throw new Error('Move is unavailable in this desktop build')
-    await api.rename(getElectronVaultRoot(), currentPath, targetPath)
-    await rewriteMovedPathReferencesOrch(currentPath, targetPath)
+    const rename = window.electronAPI?.rename
+    if (!rename) throw new Error('Move is unavailable in this desktop build')
+    await (await moveWithLinksOrch(currentPath, targetPath, () => rename(getElectronVaultRoot(), currentPath, targetPath))).mended
     return targetPath
   }
 
   const fs = getVaultFS()
-  if (!fs.rename) desktopOnlyBlock('Move')
+  const { rename } = fs
+  if (!rename) desktopOnlyBlock('Move')
   await refuseTakenName(targetPath, currentPath)
-  await fs.rename(currentPath, targetPath)
+  const { mended } = await moveWithLinksOrch(currentPath, targetPath, () => rename.call(fs, currentPath, targetPath))
   // Not waited for: a note iCloud has yet to bring would hold the list, and the file is safely there.
-  void rewriteMovedPathReferencesOrch(currentPath, targetPath).catch(tellLinksFailed(currentPath, targetPath))
+  void mended.catch(tellLinksFailed(currentPath, targetPath))
   return targetPath
 }
 

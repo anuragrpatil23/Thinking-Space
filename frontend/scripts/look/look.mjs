@@ -7,7 +7,7 @@
 //   npm run look -- sheet DIR               (every picture in DIR on one, DIR/sheet.png: look at that, not at each)
 //   npm run look -- compare DIR_A DIR_B
 //   npm run look -- soak [--minutes N]      (a long session: does memory climb round after round?)
-//   npm run look -- explorer [--url URL] [--throttle N]   (times the file list on folders of 500, 2,000 and 5,000)
+//   npm run look -- explorer [--phone] [--url URL] [--throttle N]   (times the file list on folders of 500, 2,000 and 5,000)
 //   npm run look -- typing [--url URL] [--profile short|long]   (times each key in a short note and in one of 5,000 lines: scripts/look/typingBench.mjs)
 //   npm run look -- activity --add-files FIXTURE.json [--shots DIR] [--out FILE]   (the AI activity page on long ranges: scripts/look/aiActivityBench.mjs)
 //   npm run look -- swap FROM TO [--home-canvas] [--phone]   (is a switch an instant swap? every frame looked at: scripts/look/swapCheck.mjs)

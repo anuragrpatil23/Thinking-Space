@@ -9,6 +9,7 @@ import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
 import { UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK } from '@/components/lego_blocks/units/universalSearchPresetBlock'
+import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
 import { useVaultSearchBlock } from '@/components/lego_blocks/hooks/units/useVaultSearchBlock'
 import { useTabFindBlock } from '@/components/lego_blocks/hooks/useTabFindBlock'
 import { isPersonalTabRouteBlock, personalTabPlaceRouteBlock, personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
@@ -87,6 +88,8 @@ interface CommandPaletteOrchProps {
   topPadding: number
   bottomPadding: number
   phone: boolean
+  /** In the iPhone and iPad app it dims the page and the native bars go, as for a side sheet. */
+  asSheet: boolean
 }
 
 /** The notes visited lately in any tab, and the files changed lately: read again each time the palette opens. */
@@ -188,7 +191,8 @@ function PaletteRow({ item }: { item: CommandItem }) {
 }
 
 export default memo(function CommandPaletteOrch(props: CommandPaletteOrchProps) {
-  const { open, openCount, onClose, resolveRoute, topPadding, bottomPadding, phone } = props
+  const { open, openCount, onClose, resolveRoute, topPadding, bottomPadding, phone, asSheet } = props
+  useNativeChromeImmersionBlock(open && asSheet)
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
@@ -227,7 +231,7 @@ export default memo(function CommandPaletteOrch(props: CommandPaletteOrchProps) 
   return (
     <OverlaySurfaceBlock layer={60} onClose={onClose} focusIn="always" inPlace>
       <div
-        className="ltm-cmd-overlay ltm-shell-motion-overlay fixed inset-0 z-50 bg-background/70"
+        className={`ltm-cmd-overlay ltm-shell-motion-overlay fixed inset-0 z-50 ${asSheet ? 'bg-[var(--scrim)]' : 'bg-background/70'}`}
         onClick={onClose}
       />
       <div

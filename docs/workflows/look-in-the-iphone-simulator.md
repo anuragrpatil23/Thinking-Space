@@ -58,4 +58,4 @@ npm run look:ios -- --build "/@Create note@type:Milk@see:Milk@ended@see:Milk" "/
 - `lookAskBlock.ts` is the page's half: it answers through two files in the app's own Documents, and only a build made with `VITE_LTM_LOOK_START=1` has it, which no ship sets.
 - `--build` writes over `frontend/ios/App/CapApp-SPM/Package.swift` and `frontend/src/data/aiModelPrices.json`, and puts them back. `--build-shell` builds only the Swift part.
 - A narrow iPad window: `drag:1027,1371>520,1371` takes the window by its corner; it grows and shrinks about its middle. The device remembers the size for the next run, so set it back at the end: a tap on the window's three small dots, then on the green one.
-- An unsigned build has no Keychain, so a red mark on the menu button is expected.
+- An unsigned build has no Keychain, so a few new messages in the debug console are expected.

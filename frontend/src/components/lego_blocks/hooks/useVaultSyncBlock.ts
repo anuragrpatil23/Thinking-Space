@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { SyncResult } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
+import { setAppReportBlock } from '@/services/lego_blocks/units/appReportsBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { startVaultLiveRefresh } from '@/services/orchestrators/vaultLiveRefreshOrch'
+import { finishMovedLinksOrch } from '@/services/orchestrators/movedPathReferencesOrch'
 import { startReadingNotesOnceOrch } from '@/services/orchestrators/readNotesOnceOrch'
 import { fullSync, getLastSyncTimestamp, setLastSyncTimestamp, smartSync } from '@/services/orchestrators/vaultSyncOrch'
 
@@ -42,6 +44,8 @@ export function useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority }: {
   const [lastSyncedAt, setLastSyncedAt] = useState(() => getLastSyncTimestamp())
   const [lastSyncAttemptAt, setLastSyncAttemptAt] = useState<number | null>(null)
   const [lastSyncSummary, setLastSyncSummary] = useState<SyncRunSummary | null>(null)
+
+  useEffect(() => { setAppReportBlock({ unreadFiles: lastSyncSummary?.result?.errors ?? [] }) }, [lastSyncSummary])
 
   const runSyncAction = useCallback(async (
     mode: 'sync' | 'rebuild',
@@ -112,6 +116,7 @@ export function useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority }: {
           finishedAt: Date.now(),
           result,
         })
+        finishMovedLinksOrch().catch(error => console.warn('A move is not finished; the next start tries again', error))
         if (!isOver) stopReading = startReadingNotesOnceOrch()
       })
       .catch((err) => {

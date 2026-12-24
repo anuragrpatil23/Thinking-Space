@@ -18,6 +18,12 @@ import {
 
 export { ReadingPacerBlock } from '@/components/lego_blocks/units/ReadingPacerBlock'
 
+/** The Mac's window still needs a handle while the reader owns all of it, and the pill is too small to be one:
+ *  a clear strip along the top, the same 2.25rem the traffic lights sit in. */
+export function FullPageWindowHandleBlock() {
+  return isElectron() ? <div aria-hidden="true" className="absolute inset-x-0 top-0 z-10 h-9 [-webkit-app-region:drag]" /> : null
+}
+
 /** A file opened as a full page on the iPhone and iPad: what its header would say and offer, for the one bar there is. */
 export interface ReaderFullPageBlock {
   name: string

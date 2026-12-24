@@ -1,6 +1,6 @@
-import { useReaderTapControlsBlock } from '@/components/lego_blocks/hooks/shared/useReaderTapControlsBlock'
-import type { ReaderFullPageBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useReaderFullPageBlock } from '@/components/lego_blocks/hooks/shared/useReaderFullPageBlock'
+import { FullPageWindowHandleBlock, type ReaderFullPageBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
+import { useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { EpubToolbarBlock } from '@/components/lego_blocks/integrations/EpubToolbarBlock'
 import { ReaderMarkBarsBlock } from '@/components/lego_blocks/integrations/ReaderMarkBarsBlock'
 import { useDocumentFindBlock } from '@/components/lego_blocks/hooks/shared/useDocumentFindBlock'
@@ -18,7 +18,6 @@ import { useEpubSlotsBlock } from '@/components/lego_blocks/hooks/shared/useEpub
 import { EPUB_TOUCH_EVENTS_BLOCK, useEpubTurnGesturesBlock } from '@/components/lego_blocks/hooks/shared/useEpubTurnGesturesBlock'
 import { useOpenEpubBlock } from '@/components/lego_blocks/hooks/shared/useOpenEpubBlock'
 import { useReaderMarkStyleBlock } from '@/components/lego_blocks/hooks/shared/useReaderChoicesBlock'
-import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { READING_PRESENCE_EVENT_BLOCK } from '@/components/lego_blocks/hooks/shared/useReadingAttentionBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import DocumentFindBlock from '@/components/lego_blocks/units/DocumentFindBlock'
@@ -128,7 +127,6 @@ export default function EpubDocumentBlock({
   const { backPercent, rememberPlace, forgetPlaces, goBack } = useEpubBackPlacesBlock({ viewRef, place, getFraction })
   const { prefs, applyPrefs, paperTheme, setPaperTheme, look, isDark, themeScopeRef } = useEpubLookBlock()
   const surfaceVisible = useRouteActivityBlock()
-  const { focusMode, toggleFocusMode, leaveFocusMode } = useReaderFocusModeBlock({ paper: look, opensFull: !!fullPage, showing: active && surfaceVisible })
 
   /* What the Apple Pencil does (draw, highlight, erase), shared with the PDF
      reader: one choice for both formats. */
@@ -137,16 +135,7 @@ export default function EpubDocumentBlock({
      sources, and a mark's address would not survive the rebuild. */
   const marks = useEpubReadingMarksBlock({ path, enabled: !loadFile, getPlace: getHere, getPenStyle: () => markStyle })
 
-  const isFull = focusMode && !!fullPage
-  const marksRef = useRef(marks)
-  marksRef.current = marks
-  const { controlsShown, hear } = useReaderTapControlsBlock({ on: isFull, isBusy: () => Boolean(marksRef.current.selection || marksRef.current.activeMark) })
-  useEffect(() => {
-    const desk = deskRef.current
-    desk?.addEventListener('pointerdown', hear)
-    desk?.addEventListener('click', hear)
-    return () => { desk?.removeEventListener('pointerdown', hear); desk?.removeEventListener('click', hear) }
-  }, [hear])
+  const { focusMode, toggleFocusMode, leaveFocusMode, isFull, hear, bar } = useReaderFullPageBlock({ paper: look, showing: active && surfaceVisible, fullPage, marks, pageRef: deskRef })
 
   const deskSize = useElementSizeBlock(deskRef)
   const paged = prefs.flow === 'paginated'
@@ -237,13 +226,10 @@ export default function EpubDocumentBlock({
       /* On an iPhone or iPad the desk is what stands behind the clock: never white in a dark app. */
       style={{ background: DESK_BLOCK[isDark && !isElectron() ? 'night' : look] }}
     >
-      {/* The window still needs a handle while the book owns all of it. */}
-      {focusMode && isElectron() && (
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 z-10 h-9 [-webkit-app-region:drag]" />
-      )}
+      {focusMode && <FullPageWindowHandleBlock />}
       <ReaderToolbarBlock
         host={docked ? toolbarHost : null} safeTop={safeTop} onNight={look === 'night' && (!docked || toolbarIsPill)}
-        fullPage={isFull ? { ...fullPage, shown: controlsShown || loading || error !== null, onLeave: leaveFocusMode } : null}
+        fullPage={bar(loading || error !== null)}
         end={<ReaderFocusButtonBlock focusMode={focusMode} onToggle={toggleFocusMode} />}
       >
         <EpubToolbarBlock
