@@ -12,9 +12,8 @@ import { appMenuBarTemplateBlock, configureDockMenuBlock } from './lego_blocks/a
 import type { CapacitorElectronConfig } from '@capacitor-community/electron';
 import { getCapacitorElectronConfig, setupElectronDeepLinking } from '@capacitor-community/electron';
 import type { MenuItemConstructorOptions } from 'electron';
-import { app, BrowserWindow, dialog, ipcMain, MenuItem, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, MenuItem, session } from 'electron';
 import { registerPagePrintIpcBlock } from './lego_blocks/pagePrintIpcBlock';
-import { netFetchBytesBlock, netFetchTextBlock } from './lego_blocks/netFetchBytesBlock';
 import { assertPublicFetchUrlBlock } from './lego_blocks/publicFetchUrlBlock';
 import { guardIpcForAppPageBlock } from './lego_blocks/appPageOnlyIpcBlock';
 import electronIsDev from 'electron-is-dev';
@@ -23,7 +22,6 @@ import { autoUpdater } from 'electron-updater';
 import * as fs from 'fs';
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
-import * as https from 'https';
 
 import { ElectronCapacitorApp, setupContentSecurityPolicy, setupReloadWatcher, setupWebviewSessionPermissions } from './setup';
 import { registerAiKeysIpcBlock } from './lego_blocks/aiKeysIpcBlock';
@@ -70,7 +68,7 @@ import { registerNativeAiSessionsIpcBlock } from './lego_blocks/nativeAiSessions
 import { registerProfilesIpcBlock } from './lego_blocks/profilesIpcBlock';
 import { registerWindowsIpcBlock } from './lego_blocks/windowsIpcBlock';
 import { registerCapabilitiesIpcBlock } from './lego_blocks/capabilitiesIpcBlock';
-import { requestGoogleTextOverHttpsBlock } from './lego_blocks/googleRequestBlock';
+import { registerNetworkIpcBlock } from './lego_blocks/networkIpcBlock';
 import { forgetNativeAiRootsBlock } from './lego_blocks/nativeAiSessionsBlock';
 import { startHeartbeatBlock, stopHeartbeatBlock } from './lego_blocks/heartbeatBlock';
 import { startProblemsBlock } from './lego_blocks/problemsBlock';
@@ -518,53 +516,9 @@ app.on('before-quit', (event) => {
     .then(() => { app.quit(); });
 });
 
-// -- Open external URL in default browser --
-ipcMain.handle('shell:openExternal', async (_event, url: string) => {
-  if (typeof url !== 'string' || !/^https?:\/\//i.test(url.trim())) {
-    throw new Error('openExternal requires an http/https URL.');
-  }
-  await shell.openExternal(url.trim());
-});
-
-ipcMain.handle('google:oauth:request', async (
-  _event,
-  payload: {
-    method: 'GET' | 'POST' | 'PUT'
-    url: string
-    headers?: Record<string, string>
-    body?: string
-  },
-) => {
-  if (!payload || typeof payload !== 'object') {
-    throw new Error('google oauth payload must be an object.');
-  }
-  const method = payload.method === 'PUT'
-    ? 'PUT'
-    : payload.method === 'POST'
-      ? 'POST'
-      : 'GET';
-  const url = typeof payload.url === 'string' ? payload.url.trim() : '';
-  if (!/^https?:\/\//i.test(url)) {
-    throw new Error('google oauth payload requires an http/https URL.');
-  }
-  const headers = payload.headers && typeof payload.headers === 'object' ? payload.headers : {};
-  const body = typeof payload.body === 'string' ? payload.body : '';
-  const response = await requestGoogleTextOverHttpsBlock(method, url, headers, body);
-  return {
-    status: response.status,
-    body: response.body,
-  };
-});
-
-// -- Generic HTTP GET (for renderer-side fetch requests blocked by CSP); a feed or a page as text --
-ipcMain.handle('net:fetchText', async (_event, url: unknown, options?: { userAgent?: string }) => netFetchTextBlock(url, options, { assertPublicFetchUrl: assertPublicFetchUrlBlock }));
-
+registerNetworkIpcBlock();
 // Pages printed to PDF, or run once for their pictures, in shut hidden windows (pagePrintIpcBlock.ts)
 registerPagePrintIpcBlock(assertPublicFetchUrlBlock);
-
-// Fetch binary bytes from an https URL — used to bypass renderer CORS for
-// resources like the parqet logo CDN that don't send Access-Control headers.
-ipcMain.handle('net:fetchBytes', async (_event, url: unknown, options?: { userAgent?: string }) => netFetchBytesBlock(url, options, { assertPublicFetchUrl: assertPublicFetchUrlBlock }));
 
 registerExternalFilesIpcBlock(myCapacitorApp);
 
