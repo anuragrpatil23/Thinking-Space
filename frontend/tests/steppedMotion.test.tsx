@@ -7,6 +7,7 @@ import { useRef } from 'react'
 import { useSteppedMotionBlock } from '@/components/lego_blocks/hooks/shared/useSteppedMotionBlock'
 import { isSlowMotionBlock } from '@/services/lego_blocks/units/motionPaceBlock'
 import { pictureRateBlock } from '@/services/lego_blocks/units/pictureRateBlock'
+import Starfield from '@/components/lego_blocks/units/StarfieldBlock'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
 import { KeptLayerBlock } from '@/components/lego_blocks/units/KeptLayerBlock'
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
@@ -91,6 +92,23 @@ it('rests when nobody has touched the app for a minute, and goes on at the next 
   act(() => { window.dispatchEvent(new Event('pointermove')) })
   act(() => { vi.advanceTimersByTime(1000) })
   expect(animation.moves).toBeGreaterThan(5)
+})
+
+it('the shooting star rests with the moon: none while nobody touches the app, and again after a move', () => {
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true })
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never)
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(0)
+  render(<Starfield />)
+  act(() => { vi.advanceTimersByTime(61_000) })
+  frame.mockClear()
+  act(() => { vi.advanceTimersByTime(600_000) })
+  expect(frame).not.toHaveBeenCalled()
+  act(() => { window.dispatchEvent(new Event('pointermove')) })
+  act(() => { vi.advanceTimersByTime(60_000) })
+  expect(frame).toHaveBeenCalled()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 it('asks less of a weak machine, and of one that does not keep up', () => {
