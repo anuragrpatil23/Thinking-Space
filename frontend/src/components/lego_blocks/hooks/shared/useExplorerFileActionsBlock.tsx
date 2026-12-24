@@ -108,7 +108,9 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
       // Those with notes in them, and the ones close by though still empty: a folder just made is made to move things into
       const [known, atTop, beside] = await Promise.all([listFolders(), listFolderEntries(''), from ? listFolderEntries(from) : null])
       const near = [...atTop.folders, ...(beside?.folders ?? []).map(name => `${from}/${name}`)]
-      const folders = ['', ...new Set([...known, ...near])].sort((a, b) => a.localeCompare(b)).filter(folder => folder !== from && !inside(folder))
+      // The top folders first, as the list has them; one deeper down is found by typing
+      const depthOf = (folder: string) => folder.split('/').length
+      const folders = ['', ...new Set([...known, ...near])].sort((a, b) => depthOf(a) - depthOf(b) || a.localeCompare(b)).filter(folder => folder !== from && !inside(folder))
       const picked = await new Promise<string | null>((resolve) => {
         answerWhereRef.current = resolve
         setAskingWhere({ path, folders: folders.map(folder => ({ value: folder, label: folder ? leafNameOf(folder) : 'The top of your space', detail: folderOf(folder) || undefined })) })
