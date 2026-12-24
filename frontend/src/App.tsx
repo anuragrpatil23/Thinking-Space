@@ -233,9 +233,9 @@ function App() {
   useEffect(() => onAppRequestBlock((request) => {
     if (request === 'ai-runs') setAiRunsOpen(true)
     else if (request === 'debug-console') openDebugPanel()
-    else if (request === 'new-note') { if (iPhoneMode) openNewNote(); else navigate('/new-thought') }
+    else if (request === 'new-note') { if (useNativeTopChrome) openNewNote(); else navigate('/new-thought') }
     else void runSyncAction('sync')
-  }), [iPhoneMode, navigate, openDebugPanel, openNewNote, runSyncAction])
+  }), [navigate, openDebugPanel, openNewNote, runSyncAction, useNativeTopChrome])
 
   const drawerSwipeAway = useDrawerGesturesBlock({ commandPaletteOpen, compactNav, currentRoute, drawerOpen, iPhoneMode, keyboardVisible, setCommandPaletteOpen, setDrawerOpen, tabOwnsSidebarSwipe, useNativeTopChrome })
 

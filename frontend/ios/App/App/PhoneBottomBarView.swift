@@ -74,7 +74,7 @@ struct PhoneBottomBarView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("More options")
+        .chromeName("More options", systemImage: "chevron.up")
         .confirmationDialog("More Options", isPresented: $toolsMenuPresented, titleVisibility: .visible) {
             ChromeMenuItems(state: state, actions: actions, withSearch: true, withRefresh: true)
         }
@@ -98,10 +98,11 @@ struct PhoneBottomBarView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(
+        .chromeName(
             state.canGoBack
                 ? "Back"
-                : (state.drawerProgress > 0.01 ? "Close navigation" : "Open navigation")
+                : (state.drawerProgress > 0.01 ? "Close navigation" : "Open navigation"),
+            systemImage: state.canGoBack ? "chevron.backward" : "line.3.horizontal"
         )
         .padding(6)
         .background {
@@ -125,7 +126,7 @@ struct PhoneBottomBarView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(state.sidebarToggleLabel)
+        .chromeName(state.sidebarToggleLabel, systemImage: "sidebar.left")
         .padding(6)
         .background {
             floatingChromeCapsule()
@@ -200,7 +201,7 @@ struct PhoneBottomBarView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(collapsed ? "Expand tab controls" : "Tab switcher")
+            .chromeName(collapsed ? "Expand tab controls" : "Tab switcher", systemImage: "square.on.square")
 
             if !collapsed {
                 bottomBarIconButton(
@@ -263,7 +264,7 @@ struct PhoneBottomBarView: View {
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
-        .accessibilityLabel(accessibilityLabel)
+        .chromeName(accessibilityLabel, systemImage: systemName)
     }
 
     private var tabCountBadge: some View {

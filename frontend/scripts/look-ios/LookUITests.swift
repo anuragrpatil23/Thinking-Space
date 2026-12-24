@@ -69,6 +69,11 @@ final class LookUITests: XCTestCase {
         }
     }
 
+    private func modifiers(_ names: [String]) -> XCUIElement.KeyModifierFlags {
+        let all: [String: XCUIElement.KeyModifierFlags] = ["cmd": .command, "shift": .shift, "alt": .option, "ctrl": .control]
+        return names.reduce(into: []) { flags, name in if let one = all[name] { flags.insert(one) } }
+    }
+
     private func take(_ step: String) throws {
         let parts = step.split(separator: ":", maxSplits: 1).map(String.init)
         let rest = parts.count > 1 ? parts[1] : ""
@@ -77,6 +82,10 @@ final class LookUITests: XCTestCase {
         case "double": try found(rest).doubleTap()
         case "hold": (rest.contains(",") ? spot(try point(rest)) : try found(rest)).press(forDuration: 0.9)
         case "type": app.typeText(rest)
+        // key:cmd+k, key:cmd+shift+z
+        case "key":
+            let named = rest.split(separator: "+").map(String.init)
+            app.typeKey(named.last ?? "", modifierFlags: modifiers(named.dropLast()))
         case "see": if !named(rest).waitForExistence(timeout: 20) { throw Failed(says: "\"\(rest)\" did not come") }
         case "gone": if !named(rest).waitForNonExistence(timeout: 20) { throw Failed(says: "\"\(rest)\" is still there") }
         case "wait": pause(Double(rest) ?? 1)

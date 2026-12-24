@@ -262,3 +262,11 @@ struct SyncCapsuleProgressView: View {
         .allowsHitTesting(false)
     }
 }
+
+extension View {
+    /// The bars keep their size whatever text size is set. Held, a button says its name large in the
+    /// middle of the screen instead, as the system's own bars do (only at the accessibility sizes).
+    func chromeName(_ name: String, systemImage: String) -> some View {
+        accessibilityLabel(name).accessibilityShowsLargeContentViewer { Label(name, systemImage: systemImage) }
+    }
+}

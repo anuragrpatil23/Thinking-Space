@@ -88,9 +88,10 @@ struct PadTopBarView: View {
                 .foregroundStyle(state.drawerProgress > 0.01 ? Color.accentColor : .primary)
                 .frame(width: NativeChromeMetrics.padCompactButtonSize, height: NativeChromeMetrics.padCompactButtonSize)
                 .contentShape(Rectangle())
+                .padPointer()
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(state.canGoBack ? "Back" : "Open navigation")
+        .chromeName(state.canGoBack ? "Back" : "Open navigation", systemImage: state.canGoBack ? "chevron.backward" : "line.3.horizontal")
         .background {
             floatingChromeCapsule()
         }
@@ -129,7 +130,7 @@ struct PadTopBarView: View {
                 padPillIconButton(
                     systemName: "plus",
                     action: actions.onCreateTap,
-                    accessibilityLabel: "Create note"
+                    accessibilityLabel: "New tab"
                 )
             }
 
@@ -172,9 +173,10 @@ struct PadTopBarView: View {
                 .foregroundStyle(.primary)
                 .frame(width: 38, height: NativeChromeMetrics.padTabPillSegmentHeight)
                 .contentShape(Rectangle())
+                .padPointer()
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(accessibilityLabel)
+        .chromeName(accessibilityLabel, systemImage: systemName)
     }
 
     /// Compact anchored version of the tab grid: no title row, cards sized
@@ -219,6 +221,7 @@ struct PadTopBarView: View {
                         .foregroundStyle(.secondary)
                         .frame(width: 22, height: 22)
                         .contentShape(Circle())
+                        .padPointer()
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close \(tab.label)")
@@ -237,6 +240,7 @@ struct PadTopBarView: View {
             }
         }
         .contentShape(Capsule())
+        .padPointer()
         .onTapGesture {
             if !active {
                 actions.onSelectTab(tab.id)
@@ -260,6 +264,8 @@ struct PadTopBarView: View {
                     .foregroundStyle(.primary)
                     .frame(width: NativeChromeMetrics.padCompactButtonSize, height: NativeChromeMetrics.padCompactButtonSize)
                     .contentShape(Rectangle())
+                    .padPointer()
+                .padPointer()
 
                 if state.toolsBadgeCount > 0 {
                     Text(formatBadgeCount(state.toolsBadgeCount))
@@ -280,7 +286,7 @@ struct PadTopBarView: View {
         .background {
             floatingChromeCapsule()
         }
-        .accessibilityLabel("More options")
+        .chromeName("More options", systemImage: "ellipsis")
     }
 
     /// Refresh + sync in one control: the arrow spins while a vault sync is
@@ -311,10 +317,11 @@ struct PadTopBarView: View {
                 ? 10
                 : (NativeChromeMetrics.padCompactButtonSize - 28) / 2)
             .contentShape(Rectangle())
+            .padPointer()
         }
         .buttonStyle(.plain)
         .disabled(!state.canRefresh)
-        .accessibilityLabel(state.syncActive ? "Syncing vault" : "Refresh workspace")
+        .chromeName(state.syncActive ? "Syncing vault" : "Refresh workspace", systemImage: "arrow.clockwise")
         .background {
             floatingChromeCapsule()
         }
@@ -346,12 +353,20 @@ struct PadTopBarView: View {
                 .foregroundStyle(enabled ? .primary : .secondary)
                 .frame(width: NativeChromeMetrics.padCompactButtonSize, height: NativeChromeMetrics.padCompactButtonSize)
                 .contentShape(Rectangle())
+                .padPointer()
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
-        .accessibilityLabel(accessibilityLabel)
+        .chromeName(accessibilityLabel, systemImage: systemName)
         .background {
             floatingChromeCapsule()
         }
+    }
+}
+
+private extension View {
+    /// The trackpad's pointer becomes the shape of the button it is on, as in Apple's own bars.
+    func padPointer() -> some View {
+        contentShape(.hoverEffect, Capsule()).hoverEffect(.highlight)
     }
 }

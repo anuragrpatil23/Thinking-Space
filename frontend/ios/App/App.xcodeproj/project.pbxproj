@@ -11,6 +11,8 @@
 		119A5F5D2C20000100C0D001 /* TopChromePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F592C20000100C0D001 /* TopChromePlugin.swift */; };
 		119A5F5E2C20000100C0D001 /* TopChromeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F5A2C20000100C0D001 /* TopChromeState.swift */; };
 		119A5F5F2C20000100C0D001 /* TopChromeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F5B2C20000100C0D001 /* TopChromeView.swift */; };
+		119A5F762C20000100C0D001 /* appCommands.json in Resources */ = {isa = PBXBuildFile; fileRef = 119A5F862C20000100C0D001 /* appCommands.json */; };
+		119A5F752C20000100C0D001 /* AppMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F852C20000100C0D001 /* AppMenu.swift */; };
 		119A5F702C20000100C0D001 /* ChromePieces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F802C20000100C0D001 /* ChromePieces.swift */; };
 		119A5F712C20000100C0D001 /* ChromeMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F812C20000100C0D001 /* ChromeMenu.swift */; };
 		119A5F722C20000100C0D001 /* PadTopBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F822C20000100C0D001 /* PadTopBarView.swift */; };
@@ -38,6 +40,8 @@
 		119A5F592C20000100C0D001 /* TopChromePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopChromePlugin.swift; sourceTree = "<group>"; };
 		119A5F5A2C20000100C0D001 /* TopChromeState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopChromeState.swift; sourceTree = "<group>"; };
 		119A5F5B2C20000100C0D001 /* TopChromeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopChromeView.swift; sourceTree = "<group>"; };
+		119A5F862C20000100C0D001 /* appCommands.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = appCommands.json; path = ../../../electron/src/lego_blocks/appCommands.json; sourceTree = "<group>"; };
+		119A5F852C20000100C0D001 /* AppMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppMenu.swift; sourceTree = "<group>"; };
 		119A5F802C20000100C0D001 /* ChromePieces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChromePieces.swift; sourceTree = "<group>"; };
 		119A5F812C20000100C0D001 /* ChromeMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChromeMenu.swift; sourceTree = "<group>"; };
 		119A5F822C20000100C0D001 /* PadTopBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadTopBarView.swift; sourceTree = "<group>"; };
@@ -105,6 +109,8 @@
 				11AB0003250718AB00C0D001 /* IdleTimerPlugin.swift */,
 				11AB0005250718AB00C0D001 /* SecretStorePlugin.swift */,
 				119A5F5B2C20000100C0D001 /* TopChromeView.swift */,
+				119A5F862C20000100C0D001 /* appCommands.json */,
+				119A5F852C20000100C0D001 /* AppMenu.swift */,
 				119A5F802C20000100C0D001 /* ChromePieces.swift */,
 				119A5F812C20000100C0D001 /* ChromeMenu.swift */,
 				119A5F822C20000100C0D001 /* PadTopBarView.swift */,
@@ -191,6 +197,7 @@
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
+				119A5F762C20000100C0D001 /* appCommands.json in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
@@ -211,6 +218,7 @@
 				11AB0004250718AB00C0D001 /* IdleTimerPlugin.swift in Sources */,
 				11AB0006250718AB00C0D001 /* SecretStorePlugin.swift in Sources */,
 				119A5F5F2C20000100C0D001 /* TopChromeView.swift in Sources */,
+				119A5F752C20000100C0D001 /* AppMenu.swift in Sources */,
 				119A5F702C20000100C0D001 /* ChromePieces.swift in Sources */,
 				119A5F712C20000100C0D001 /* ChromeMenu.swift in Sources */,
 				119A5F722C20000100C0D001 /* PadTopBarView.swift in Sources */,

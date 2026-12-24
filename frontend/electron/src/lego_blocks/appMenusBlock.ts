@@ -1,10 +1,12 @@
 // The menu bar and the Dock icon's menu.
 //
 // The bar has no commands of its own: an item presses the key the page already answers to, or
-// opens an address the page already has (docs/reference/blocks/electron-main.md).
+// opens an address the page already has (docs/reference/blocks/electron-main.md). Which key or
+// address is in appCommands.json, which the iPad's menu is made from too (ios/App/App/AppMenu.swift).
 
 import { app, BrowserWindow, dialog, Menu, type BaseWindow, type MenuItem, type MenuItemConstructorOptions } from 'electron';
 import { displayNameBlock, PLATFORM_NAME_BLOCK } from './appIdentityBlock';
+import appCommands from './appCommands.json';
 import { provisionCliBlock } from './cliProvisionBlock';
 import { showProblemsInFinderBlock } from './problemsBlock';
 
@@ -49,14 +51,24 @@ function placeItem(label: string, route: string, openWindow: () => void, acceler
   };
 }
 
+/** The item of a command in appCommands.json. */
+function commandItem(id: string, openWindow: () => void, otherwise?: (window: BaseWindow) => void): MenuItemConstructorOptions {
+  const command = appCommands.find((one) => one.id === id);
+  if (!command) throw new Error(`no command ${id}`);
+  const accelerator = command.key ? `CmdOrCtrl+${command.key.toUpperCase()}` : undefined;
+  if (command.route) return placeItem(command.title, command.route, openWindow, accelerator);
+  return keyItem(command.title, accelerator ?? '', { key: command.key ?? '', code: command.code ?? '' }, otherwise);
+}
+
 export function appMenuBarTemplateBlock(openWindow: () => void): (MenuItemConstructorOptions | MenuItem)[] {
+  const command = (id: string, otherwise?: (window: BaseWindow) => void) => commandItem(id, openWindow, otherwise);
   // macOS's own app menu, with this copy's name: the ready-made one would say the package's name.
   const macAppMenu: MenuItemConstructorOptions = {
     label: displayNameBlock(),
     submenu: [
       { role: 'about', label: `About ${displayNameBlock()}` },
       { type: 'separator' },
-      placeItem('Settings…', '/settings', openWindow, 'CmdOrCtrl+,'),
+      command('settings'),
       { type: 'separator' },
       { role: 'services' },
       { type: 'separator' },
@@ -75,12 +87,12 @@ export function appMenuBarTemplateBlock(openWindow: () => void): (MenuItemConstr
     {
       label: 'File',
       submenu: [
-        placeItem('New Note', '/new-thought', openWindow),
-        keyItem('New Tab', 'CmdOrCtrl+T', { key: 't', code: 'KeyT' }),
+        command('newNote'),
+        command('newTab'),
         { label: 'New Window', accelerator: 'CmdOrCtrl+N', click: () => openWindow() },
         { type: 'separator' },
         // The page takes ⌘W, also for its last tab; a window without the app's page is closed by it.
-        keyItem('Close Tab', 'CmdOrCtrl+W', { key: 'w', code: 'KeyW' }, (window) => window.close()),
+        command('closeTab', (window) => window.close()),
         { label: 'Close Window', click: (_item, window) => window?.close() },
       ],
     },
@@ -97,7 +109,7 @@ export function appMenuBarTemplateBlock(openWindow: () => void): (MenuItemConstr
         { role: 'delete' },
         { role: 'selectAll' },
         { type: 'separator' },
-        keyItem('Find…', 'CmdOrCtrl+F', { key: 'f', code: 'KeyF' }),
+        command('find'),
         { type: 'separator' },
         { label: 'Speech', submenu: [{ role: 'startSpeaking' }, { role: 'stopSpeaking' }] },
       ],
@@ -105,9 +117,9 @@ export function appMenuBarTemplateBlock(openWindow: () => void): (MenuItemConstr
     {
       label: 'View',
       submenu: [
-        keyItem('Show or Hide Sidebar', 'CmdOrCtrl+\\', { key: '\\', code: 'Backslash' }),
+        command('sidebar'),
         { type: 'separator' },
-        keyItem('Refresh', 'CmdOrCtrl+R', { key: 'r', code: 'KeyR' }, (window) => pageOf(window)?.webContents.reload()),
+        command('refresh', (window) => pageOf(window)?.webContents.reload()),
         { role: 'toggleDevTools' },
         { type: 'separator' },
         // Without its ⌘0: in the app that key is Home.
@@ -122,15 +134,15 @@ export function appMenuBarTemplateBlock(openWindow: () => void): (MenuItemConstr
       // The places every copy has. A person's own tabs and their order are the page's: Quick Search has them all.
       label: 'Go',
       submenu: [
-        keyItem('Back', 'CmdOrCtrl+[', { key: '[', code: 'BracketLeft' }),
-        keyItem('Forward', 'CmdOrCtrl+]', { key: ']', code: 'BracketRight' }),
+        command('back'),
+        command('forward'),
         { type: 'separator' },
-        placeItem('Home', '/', openWindow, 'CmdOrCtrl+0'),
-        placeItem('Thinking Space', '/thinking-space', openWindow),
-        placeItem('Reading', '/reading', openWindow),
-        placeItem('Graph', '/vault-graph', openWindow),
+        command('home'),
+        command('thinkingSpace'),
+        command('reading'),
+        command('graph'),
         { type: 'separator' },
-        keyItem('Quick Search…', 'CmdOrCtrl+K', { key: 'k', code: 'KeyK' }),
+        command('quickSearch'),
       ],
     },
     {

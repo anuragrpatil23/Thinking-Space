@@ -138,6 +138,10 @@ final class RootShellViewController: UIViewController {
         )
     )
 
+    func runInPage(_ script: String) {
+        bridgeVC.webView?.evaluateJavaScript(script, completionHandler: nil)
+    }
+
     /// Snapshot the WKWebView for the currently active tab, downscaled for
     /// the tab-grid thumbnails. Called right before the tab switcher
     /// presents, so the grid always has a fresh shot of the tab you came
