@@ -49,13 +49,7 @@ export function useRuledNotebookFileBlock(path: string) {
       if (document && look === looks.current) show(document)
     }).catch(() => undefined)
   }, [readNow, show])
-  useFileChangedElsewhereBlock(path, readAgain)
-  // The iPhone and iPad hear of no change: there it is read again when the app comes back to the front
-  useEffect(() => {
-    const back = () => { if (document.visibilityState === 'visible') readAgain() }
-    document.addEventListener('visibilitychange', back)
-    return () => document.removeEventListener('visibilitychange', back)
-  }, [readAgain])
+  useFileChangedElsewhereBlock(path, readAgain, { onReturn: true })
   useEffect(() => () => { looks.current += 1 }, [path])
 
   /** The same strokes back: nothing is saved. */

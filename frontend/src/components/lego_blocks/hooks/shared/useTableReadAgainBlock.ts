@@ -32,6 +32,6 @@ export function useTableReadAgainBlock(path: string, page: {
   }
   const readAgainRef = useRef(readAgain)
   readAgainRef.current = readAgain
-  useFileChangedElsewhereBlock(path, () => { void readAgain() })
+  useFileChangedElsewhereBlock(path, () => { void readAgain() }, { onReturn: true })
   useEffect(() => addGlobalSyncRefreshListenerBlock(() => { void readAgainRef.current() }), [])
 }

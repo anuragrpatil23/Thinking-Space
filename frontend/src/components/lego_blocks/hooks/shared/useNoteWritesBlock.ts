@@ -56,7 +56,7 @@ export function useNoteWritesBlock({ text: { contentRef, savedRef }, file, isTod
     const onDisk = await getThoughtForEdit(path).catch(() => null) // gone, or half written: the next change reads again
     if (onDisk && onDisk.hash !== file.knownRef.current?.version?.hash && isSaved()) file.hold(path, onDisk, onDisk.content)
   }), [alone, contentRef, file, isTodo, savedRef])
-  useFileChangedElsewhereBlock(isTodo ? '' : file.known?.path ?? '', () => { void readAgain() })
+  useFileChangedElsewhereBlock(isTodo ? '' : file.known?.path ?? '', () => { void readAgain() }, { onReturn: true })
 
   return { save, saveRef, saveFirst, alone, readAgain }
 }

@@ -168,5 +168,5 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
   // is never overwritten: a dirty editor gets the conflict banner instead, and
   // an Excalidraw canvas being edited is left alone (the save path's
   // mtime/hash check still catches the change).
-  useFileChangedElsewhereBlock(path, () => { void reloadInPlace() })
+  useFileChangedElsewhereBlock(path, () => { void reloadInPlace() }, { onReturn: !isExcalidrawDoc })
 }

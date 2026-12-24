@@ -19,6 +19,7 @@ let vault: ReturnType<typeof createMemoryVaultFsBlock>
 const wait = (ms: number) => act(async () => { await new Promise(resolve => setTimeout(resolve, ms)) })
 const tell = () => act(() => heard.forEach(listener => listener({ kind: 'change', relPath: PATH })))
 const refresh = () => act(() => dispatchGlobalSyncRefreshBlock({ source: 'topbar', requestedAt: 0, vaultSyncAttempted: true, vaultSyncSucceeded: true }))
+const comeBack = () => act(() => { document.dispatchEvent(new Event('visibilitychange')) })
 async function open(mode: 'view' | 'edit') {
   const view = renderHook(() => useTableFileBlock({ path: PATH, initialMode: mode }))
   await waitFor(() => expect(view.result.current.loading).toBe(false))
@@ -33,7 +34,7 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); resetVaultFSInstance() })
 
-it.each([['told by the folder', tell], ['by Refresh', refresh]])('shows what is in it now, %s', async (_how, how) => {
+it.each([['told by the folder', tell], ['by Refresh', refresh], ['on coming back to the app (iPhone, iPad)', comeBack]])('shows what is in it now, %s', async (_how, how) => {
   const table = await open('view')
   await vault.fs.write(PATH, 'agent,b\n')
   how()

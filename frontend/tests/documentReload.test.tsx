@@ -51,6 +51,7 @@ const changeOutside = async (text: string) => {
   await vault.fs.write(path, text)
   act(() => outside?.({ kind: 'change', relPath: path }))
 }
+const comeBack = () => act(() => { document.dispatchEvent(new Event('visibilitychange')) })
 const refresh = () => act(() => {
   dispatchGlobalSyncRefreshBlock({ source: 'topbar', requestedAt: 0, vaultSyncAttempted: true, vaultSyncSucceeded: true })
 })
@@ -103,6 +104,14 @@ describe('a file changed by something else', () => {
     expect(reading()).toBe('first, and more')
   })
 
+  it('shows its new text on coming back to the app, where no change is heard of (iPhone, iPad)', async () => {
+    await open('view')
+    await vault.fs.write(path, 'first, and more')
+    comeBack()
+    await pass(400)
+    expect(reading()).toBe('first, and more')
+  })
+
   it('shows its new text in an editor where nothing was typed, and saves nothing', async () => {
     await open('edit')
     await changeOutside('first, and more')
@@ -115,6 +124,7 @@ describe('a file changed by something else', () => {
   it.each([
     ['told by the folder', (text: string) => changeOutside(text)],
     ['found by Refresh', async (text: string) => { await vault.fs.write(path, text); refresh() }],
+    ['on coming back to the app: iPhone, iPad', async (text: string) => { await vault.fs.write(path, text); comeBack() }],
   ])('keeps typed words on screen and the file as it is, until the person chooses (%s)', async (_how, change) => {
     await open('edit')
     type('first, typed here')

@@ -95,7 +95,7 @@ describe('ink in the ruled notebook', () => {
     const { result } = renderHook(() => useRuledNotebookFileBlock(PATH))
     await act(async () => { await vi.advanceTimersByTimeAsync(10) })
     await vault.fs.write(PATH, joinInkFencedBlock('Words from the Mac', [stroke('theirs')]))
-    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); await vi.advanceTimersByTimeAsync(10) })
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); await vi.advanceTimersByTimeAsync(400) })
     expect(result.current.content).toContain('Words from the Mac')
     expect(result.current.strokes.map(({ id }) => id)).toEqual(['theirs'])
   })
@@ -109,7 +109,7 @@ describe('ink in the ruled notebook', () => {
     vault.fs.read = async (path) => { const text = await read(path); await new Promise(resolve => setTimeout(resolve, 700)); return text }
     await vault.fs.write(PATH, 'Words from the Mac\n')
     act(() => { document.dispatchEvent(new Event('visibilitychange')) })
-    await wait(50)
+    await wait(350)
     act(() => result.current.changeStrokes(all => [...all, stroke('one')]))
     await wait(5000)
     act(() => result.current.changeStrokes(all => [...all, stroke('two')]))
