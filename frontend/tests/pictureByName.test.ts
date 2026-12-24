@@ -18,7 +18,8 @@ vi.mock('@/services/lego_blocks/integrations/dbBlock', async (original) => ({
   onCacheTablesWrittenBlock: (_tables: string[], listener: () => void) => { vault.written.push(listener); return () => undefined },
 }))
 
-const { resolveWikilinkAssetTargetOrch } = await import('@/services/orchestrators/obsidianLinkOrch')
+import { resolveWikilinkAssetTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
+
 const find = (target: string, currentPath = 'Areas/Garden/Seeds.md') => resolveWikilinkAssetTargetOrch({ currentPath, target })
 const holds = (files: string[], listed: string[] | null = null) => {
   Object.assign(vault, { files, listed, reads: 0 })
