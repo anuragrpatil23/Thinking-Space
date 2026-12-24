@@ -67,6 +67,17 @@ function scrollersBlock() {
     .map(el => ({ name: nameOf(el), top: Math.round(el.scrollTop), left: Math.round(el.scrollLeft) }))
 }
 
+/** The keys the page was given since the last answer: a key that never came is not the page's fault. */
+const heard: string[] = []
+window.addEventListener('keydown', event => { heard.push(event.key) }, { capture: true })
+
+function focusedBlock(): string | null {
+  const at = document.activeElement
+  if (!at || at === document.body) return null
+  const ring = getComputedStyle(at)
+  return `${at.tagName.toLowerCase()} "${(at.getAttribute('aria-label') ?? at.textContent ?? '').trim().slice(0, 40)}"${ring.outlineStyle !== 'none' && ring.outlineColor !== 'rgba(0, 0, 0, 0)' || ring.boxShadow !== 'none' ? ' ringed' : ''}`
+}
+
 function stateBlock() {
   const shell = document.querySelector<HTMLElement>('.ltm-app-shell')
   const stage = main()
@@ -77,6 +88,8 @@ function stateBlock() {
     // Wider than the screen: the page can then be pushed sideways.
     wide: stage ? Math.max(0, stage.scrollWidth - stage.clientWidth) : null,
     height: window.innerHeight,
+    heard: heard.splice(0),
+    focused: focusedBlock(),
     mode: shell?.dataset.ltmMode ?? null,
     dark: document.documentElement.classList.contains('dark'),
   }
