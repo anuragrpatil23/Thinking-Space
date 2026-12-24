@@ -4,7 +4,7 @@
 // under disk pressure, and losing the IndexedDB cache silently downgrades the
 // next launch to a full vault re-sync. Fire-and-forget: browsers may deny or
 // not implement it, and the app works either way — the cache is rebuildable
-// by design (locked decision #3), persistence just avoids paying the rebuild.
+// by design (the locked decision on IndexedDB), persistence just avoids paying the rebuild.
 
 export function requestPersistentStorageBlock(): void {
   try {
