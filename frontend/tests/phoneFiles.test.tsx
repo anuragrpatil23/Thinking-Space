@@ -213,7 +213,7 @@ describe('the three dots of the whole tree', () => {
   it('lead back to one folder at a time, and choose how the tree is shown', () => {
     const back = vi.fn()
     const show = vi.fn()
-    const rows = phoneTreeMenuEntriesBlock(back, 'compact', show).filter((row) => row.kind !== 'separator')
+    const rows = phoneTreeMenuEntriesBlock(back, 'compact', show).flatMap((row) => 'onClick' in row ? [row] : [])
     expect(rows.map((row) => [row.label, row.checked])).toEqual([
       ['One folder at a time', false], ['Tree view', false], ['Outline view', true], ['Grid view', false],
     ])
