@@ -14,6 +14,8 @@ import { passedBefore, rememberPass, waitForTurn, whatStandsHere } from './one-c
 const FRONTEND = resolve(new URL('..', import.meta.url).pathname)
 const PRIVATE = 'src/personal_extension/thinkingspace-personal'
 const SHARDS = Math.max(2, Math.min(4, Math.floor(cpus().length / 3)))
+// Each part would start as many test programs as there are cores.
+const EACH = Math.max(1, Math.ceil(cpus().length / SHARDS))
 
 // npm, npx and vitest set a title of their own; quiet-process-title.mjs says why they may not here.
 const NODE_OPTIONS = [process.env.NODE_OPTIONS, `--import=${new URL('./quiet-process-title.mjs', import.meta.url).href}`].filter(Boolean).join(' ')
@@ -24,7 +26,7 @@ const jobs = [
   ['lint', 'npx', ['eslint', '.', '--quiet', '--pass-on-unpruned-suppressions', '--cache', '--cache-strategy', 'content', '--cache-location', '.cache/eslint/']],
   ['personal tabs', 'node', ['scripts/personal-tabs-check.mjs']],
   ['engines', 'node', ['scripts/bundle-engines.mjs', '--out', '.cache/engines']],
-  ...Array.from({ length: SHARDS }, (_, i) => [`tests ${i + 1}/${SHARDS}`, 'npx', ['vitest', 'run', `--shard=${i + 1}/${SHARDS}`]]),
+  ...Array.from({ length: SHARDS }, (_, i) => [`tests ${i + 1}/${SHARDS}`, 'npx', ['vitest', 'run', `--shard=${i + 1}/${SHARDS}`, `--maxWorkers=${EACH}`, '--minWorkers=1']]),
 ]
 // Counts that may only go down. They go first, because what became lower is saved (lower-baseline.mjs) and the
 // tests read it. The private folder keeps its own lists; most checkouts do not have it.

@@ -27,6 +27,7 @@ import {
   type NodeRecord,
 } from '../../src/services/lego_blocks/integrations/dbBlock'
 import { homedir } from 'node:os'
+import { atomicWriteBytesBlock, atomicWriteFileBlock } from '../../electron/src/lego_blocks/atomicWriteBlock'
 import { createDrawingToolsBlock } from '../../src/services/lego_blocks/integrations/drawingToolsBlock'
 import { isDrawingCapabilityBlock, registerDrawingToolsBlock } from '../../src/services/lego_blocks/units/drawingCapabilityBlock'
 import { tabCommandExamplesBlock, tabCommandFieldsBlock } from '../../src/services/lego_blocks/units/tabCommandBlock'
@@ -92,8 +93,7 @@ export class NodeVaultFS implements VaultFS {
 
   async write(relPath: string, data: string): Promise<void> {
     const full = this.assertInsideVault(relPath)
-    await fsPromises.mkdir(path.dirname(full), { recursive: true })
-    await fsPromises.writeFile(full, data, 'utf-8')
+    await atomicWriteFileBlock(full, data)
   }
 
   async create(relPath: string, data: string): Promise<void> {
@@ -197,8 +197,7 @@ export class NodeVaultFS implements VaultFS {
 
   async writeBytes(relPath: string, data: Uint8Array): Promise<void> {
     const full = this.assertInsideVault(relPath)
-    await fsPromises.mkdir(path.dirname(full), { recursive: true })
-    await fsPromises.writeFile(full, data)
+    await atomicWriteBytesBlock(full, data)
   }
 
   async delete(relPath: string): Promise<void> {
@@ -1824,7 +1823,6 @@ async function tryLoadCliCache(vaultRoot: string): Promise<CliCacheSnapshot | nu
 
 async function saveCliCache(vaultRoot: string): Promise<void> {
   const cachePath = getCliCachePath()
-  await fsPromises.mkdir(path.dirname(cachePath), { recursive: true })
   const nodes = await getAllNodes()
   const links = (await getAllLinks()).map((l) => {
     const { id: _id, ...rest } = l
@@ -1838,9 +1836,7 @@ async function saveCliCache(vaultRoot: string): Promise<void> {
     nodes,
     links,
   }
-  const tmp = `${cachePath}.${process.pid}.tmp`
-  await fsPromises.writeFile(tmp, JSON.stringify(snapshot), { encoding: 'utf-8', mode: 0o600 })
-  await fsPromises.rename(tmp, cachePath)
+  await atomicWriteFileBlock(cachePath, JSON.stringify(snapshot), 'utf-8', 0o600)
 }
 
 function capabilityRequiresVaultSync(capability: CapabilityInvokeRequest['capability']): boolean {

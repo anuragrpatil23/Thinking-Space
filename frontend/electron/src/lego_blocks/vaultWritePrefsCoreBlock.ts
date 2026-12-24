@@ -1,5 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { atomicWriteFileSyncBlock } from './atomicWriteBlock';
+import { readJsonToChangeSyncBlock } from './jsonFileBlock';
 
 // The file of what the app may write into each vault, without Electron, so
 // `thinkspc settings` keeps the same one. What the two choices mean, and why
@@ -46,45 +48,42 @@ const EMPTY_PREFS: PersistedVaultWritePrefsPayloadBlock = {
   vaults: {},
 };
 
+function normalizePayloadBlock(value: unknown): PersistedVaultWritePrefsPayloadBlock {
+  const parsed = (value && typeof value === 'object' ? value : {}) as Partial<PersistedVaultWritePrefsPayloadBlock>;
+  const vaults: Record<string, VaultWritePrefEntryBlock> = {};
+  if (parsed.vaults && typeof parsed.vaults === 'object') {
+    for (const [key, entry] of Object.entries(parsed.vaults)) {
+      vaults[key] = normalizeVaultEntryBlock(entry);
+    }
+  }
+  return {
+    writeAiRaw: normalizeTristateBooleanBlock(parsed.writeAiRaw),
+    writeAiActivity: normalizeTristateBooleanBlock(parsed.writeAiActivity),
+    vaults,
+  };
+}
+
 export function readVaultWritePrefsFileBlock(filePath: string): PersistedVaultWritePrefsPayloadBlock {
   try {
     const raw = fs.readFileSync(filePath, 'utf-8');
-    if (!raw.trim()) return { ...EMPTY_PREFS, vaults: {} };
-    const parsed = JSON.parse(raw) as Partial<PersistedVaultWritePrefsPayloadBlock>;
-    const vaults: Record<string, VaultWritePrefEntryBlock> = {};
-    if (parsed.vaults && typeof parsed.vaults === 'object') {
-      for (const [key, entry] of Object.entries(parsed.vaults)) {
-        vaults[key] = normalizeVaultEntryBlock(entry);
-      }
-    }
-    return {
-      writeAiRaw: normalizeTristateBooleanBlock(parsed.writeAiRaw),
-      writeAiActivity: normalizeTristateBooleanBlock(parsed.writeAiActivity),
-      vaults,
-    };
+    return raw.trim() ? normalizePayloadBlock(JSON.parse(raw)) : { ...EMPTY_PREFS, vaults: {} };
   } catch {
     return { ...EMPTY_PREFS, vaults: {} };
   }
 }
 
 function persistVaultWritePrefsBlock(filePath: string, payload: PersistedVaultWritePrefsPayloadBlock): void {
-  const directoryPath = path.dirname(filePath);
-  fs.mkdirSync(directoryPath, { recursive: true });
-  const tempPath = `${filePath}.${process.pid}.tmp`;
-  fs.writeFileSync(tempPath, JSON.stringify(payload, null, 2), {
-    encoding: 'utf-8',
-    mode: 0o600,
-  });
-  fs.renameSync(tempPath, filePath);
+  atomicWriteFileSyncBlock(filePath, JSON.stringify(payload, null, 2), 0o600);
 }
 
+/** Throws when the file is there and cannot be read: every other vault's choice is in it. */
 export function writeVaultWritePrefFileBlock(
   filePath: string,
   vaultRoot: string,
   patch: Partial<VaultWritePrefEntryBlock>,
 ): VaultWritePrefEntryBlock {
   const key = vaultPrefKeyBlock(vaultRoot);
-  const current = readVaultWritePrefsFileBlock(filePath);
+  const current = normalizePayloadBlock(readJsonToChangeSyncBlock(filePath));
   const existing = current.vaults[key] ?? { writeAiRaw: null, writeAiActivity: null };
   const next: VaultWritePrefEntryBlock = {
     writeAiRaw:

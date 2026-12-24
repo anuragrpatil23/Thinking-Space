@@ -47,6 +47,20 @@ describe('the files of the graph', () => {
     expect(app.asked.some(extensions => extensions.includes('.md') && extensions.includes('.ts'))).toBe(true)
   })
 
+  it('count the notes in a folder kept out of the index, as the desktop does', async () => {
+    const vault = createDiskVaultBlock({ ...files, 'kept/aside/four.md': noteText({ uuid: 'u4' }) })
+    localStorage.setItem('ltm-vault-sync-excluded-prefixes', JSON.stringify(['kept/aside', 'not/there']))
+    const app = await openApp(vault)
+    const { listAllNotePathsOrch } = await import('@/services/orchestrators/vaultSyncOrch')
+    const all = ['kept/aside/four.md', 'one.md', 'two.md']
+    expect((await listAllNotePathsOrch()).sort()).toEqual(all)
+    await app.sync()
+    // Only the desktop can look through one folder.
+    vault.fs.walkFolder = async (folder, extensions = ['.md']) => (await vault.fs.walkVault(extensions)).filter(entry => entry.path.startsWith(folder))
+    expect((await listAllNotePathsOrch()).sort()).toEqual(all)
+    expect(await app.nodes()).toEqual(['code/a.ts', ...all])
+  })
+
   it('are the vault\'s own at a later start, before and after its sync', async () => {
     const vault = createDiskVaultBlock(files)
     await (await openApp(vault)).sync()

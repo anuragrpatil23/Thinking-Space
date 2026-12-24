@@ -1,6 +1,7 @@
 import { app } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
+import { atomicWriteFileSyncBlock } from './atomicWriteBlock';
 
 interface PersistedVaultRootPayloadBlock {
   vaultRoot: string | null;
@@ -36,11 +37,6 @@ export function readPersistedVaultRootBlock(): string | null {
 
 export function writePersistedVaultRootBlock(vaultRoot: string | null): void {
   const normalized = normalizeVaultRootValueBlock(vaultRoot);
-  const filePath = getPersistedVaultRootPathBlock();
-  const directoryPath = path.dirname(filePath);
-  fs.mkdirSync(directoryPath, { recursive: true });
   const payload: PersistedVaultRootPayloadBlock = { vaultRoot: normalized };
-  const tempPath = `${filePath}.${process.pid}.tmp`;
-  fs.writeFileSync(tempPath, JSON.stringify(payload, null, 2), { encoding: 'utf-8', mode: 0o600 });
-  fs.renameSync(tempPath, filePath);
+  atomicWriteFileSyncBlock(getPersistedVaultRootPathBlock(), JSON.stringify(payload, null, 2), 0o600);
 }

@@ -1,3 +1,4 @@
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { getVaultFS } from '@/services/orchestrators/runtimeOrch'
 import { getStoredVaultRoot } from '@/services/orchestrators/storageOrch'
 import {
@@ -19,10 +20,8 @@ function hasActiveVaultRootBlock(): boolean {
 }
 
 async function readVaultUserProfileBlock(): Promise<UserProfileBlock | null> {
-  const fs = getVaultFS()
-  const exists = await fs.exists(USER_PROFILE_FILE_PATH_BLOCK)
-  if (!exists) return null
-  const raw = await fs.read(USER_PROFILE_FILE_PATH_BLOCK)
+  const raw = await readIfThereBlock(getVaultFS(), USER_PROFILE_FILE_PATH_BLOCK)
+  if (raw === null) return null
   const parsed = JSON.parse(raw) as Partial<UserProfileBlock>
   return sanitizeUserProfileBlock(parsed)
 }

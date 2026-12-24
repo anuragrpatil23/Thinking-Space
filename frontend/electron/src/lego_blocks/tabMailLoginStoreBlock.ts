@@ -3,12 +3,10 @@
 // app's data folder: never in the vault, never logged, never returned to the
 // renderer. Only tabMailBlock.ts reads it, to connect to that one host.
 // Contract: docs/contracts/SECURITY.md, "A personal tab's mail".
-import { app, safeStorage } from 'electron';
-import * as fsPromises from 'fs/promises';
-import * as path from 'path';
+import { createEncryptedStoreBlock } from './encryptedStoreBlock';
 import { isTabSecretHostBlock, isTabSecretIdBlock } from './tabSecretStoreBlock';
 
-const STORE_RELATIVE_PATH = path.join('secure-storage', 'tab-mail-logins.v1.json');
+const store = createEncryptedStoreBlock<{ logins: Record<string, TabMailLoginBlock> }>('tab-mail-logins.v1.json', 'mail logins of your tabs');
 export const TAB_MAIL_DEFAULT_HOST_BLOCK = 'imap.gmail.com';
 
 export interface TabMailLoginBlock {
@@ -23,7 +21,6 @@ export interface TabMailStatusBlock {
   host: string;
 }
 
-const storePath = () => path.join(app.getPath('userData'), STORE_RELATIVE_PATH);
 const hasControlCharacter = (text: string): boolean => [...text].some((char) => char.charCodeAt(0) < 0x20 || char.charCodeAt(0) === 0x7f);
 
 export function cleanTabMailTabBlock(tab: unknown): string {
@@ -44,42 +41,17 @@ export function cleanTabMailLoginBlock(input: unknown): TabMailLoginBlock {
   return { host, address, password };
 }
 
-async function readAll(): Promise<Record<string, TabMailLoginBlock>> {
-  if (!safeStorage.isEncryptionAvailable()) return {};
-  let raw: string;
-  try {
-    raw = await fsPromises.readFile(storePath(), 'utf-8');
-  } catch {
-    return {};
+function usableLogins(state: { logins?: unknown } | null): Record<string, TabMailLoginBlock> {
+  const out: Record<string, TabMailLoginBlock> = {};
+  for (const [tab, entry] of Object.entries((state?.logins ?? {}) as Record<string, unknown>)) {
+    try { out[cleanTabMailTabBlock(tab)] = cleanTabMailLoginBlock(entry); } catch { /* an entry this version cannot use is dropped */ }
   }
-  try {
-    const envelope = JSON.parse(raw) as { version?: unknown; ciphertextBase64?: unknown };
-    if (envelope.version !== 1 || typeof envelope.ciphertextBase64 !== 'string') return {};
-    const state = JSON.parse(safeStorage.decryptString(Buffer.from(envelope.ciphertextBase64, 'base64'))) as { logins?: unknown };
-    const out: Record<string, TabMailLoginBlock> = {};
-    for (const [tab, entry] of Object.entries((state.logins ?? {}) as Record<string, unknown>)) {
-      try { out[cleanTabMailTabBlock(tab)] = cleanTabMailLoginBlock(entry); } catch { /* an entry this version cannot use is dropped */ }
-    }
-    return out;
-  } catch {
-    console.warn('[tab-mail] secure store unreadable, resetting on next save');
-    return {};
-  }
-}
-
-async function writeAll(logins: Record<string, TabMailLoginBlock>): Promise<void> {
-  if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure storage is unavailable on this device.');
-  const ciphertextBase64 = safeStorage.encryptString(JSON.stringify({ logins })).toString('base64');
-  const file = storePath();
-  await fsPromises.mkdir(path.dirname(file), { recursive: true });
-  const temp = `${file}.${process.pid}.tmp`;
-  await fsPromises.writeFile(temp, JSON.stringify({ version: 1, ciphertextBase64 }), { encoding: 'utf-8', mode: 0o600 });
-  await fsPromises.rename(temp, file);
+  return out;
 }
 
 /** Main only: the login itself. */
 export async function readTabMailLoginBlock(tab: unknown): Promise<TabMailLoginBlock | null> {
-  return (await readAll())[cleanTabMailTabBlock(tab)] ?? null;
+  return usableLogins(await store.read())[cleanTabMailTabBlock(tab)] ?? null;
 }
 
 /** What the renderer may know: whether there is a login, for which address and server. */
@@ -89,18 +61,16 @@ export async function tabMailStatusBlock(tab: unknown): Promise<TabMailStatusBlo
 }
 
 export async function saveTabMailLoginBlock(tab: unknown, login: TabMailLoginBlock): Promise<TabMailStatusBlock> {
-  const all = await readAll();
-  all[cleanTabMailTabBlock(tab)] = cleanTabMailLoginBlock(login);
-  await writeAll(all);
+  const entry = { [cleanTabMailTabBlock(tab)]: cleanTabMailLoginBlock(login) };
+  await store.change(now => ({ logins: { ...usableLogins(now), ...entry } }));
   return tabMailStatusBlock(tab);
 }
 
 export async function forgetTabMailLoginBlock(tab: unknown): Promise<TabMailStatusBlock> {
-  const all = await readAll();
   const key = cleanTabMailTabBlock(tab);
-  if (all[key]) {
-    delete all[key];
-    await writeAll(all);
-  }
+  await store.change((now) => {
+    const { [key]: gone, ...rest } = usableLogins(now);
+    return gone ? { logins: rest } : null;
+  });
   return { saved: false, address: '', host: '' };
 }

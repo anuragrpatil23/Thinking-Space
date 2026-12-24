@@ -9,6 +9,7 @@
 //     sync at the same time do not erase each other's work (mergeLedgersBlock);
 //   - a file is written only when its text changed, sorted, so the same facts are the same file.
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { mergeLedgersBlock, type SyncLedgerBlock } from '@/services/lego_blocks/units/syncPlanBlock'
 
 /** The record is there and cannot be used. */
@@ -47,13 +48,7 @@ const reasonOf = (err: unknown) => (err instanceof Error ? err.message : String(
 export function vaultSyncShelfBlock(folder: (root: string) => string): SyncShelfBlock {
   return {
     async read(root, name) {
-      const fs = getVaultFS()
-      const path = `${folder(root)}/${name}`
-      if (await fs.exists(path)) return fs.read(path)
-      // "No" is also what a file that may not be opened gets: the folder's list tells the two apart
-      const listed = await fs.list(folder(root)).catch(() => null)
-      if (listed?.files.some(f => f.split('/').pop() === name)) throw new Error('the file is there but may not be opened')
-      return null
+      return readIfThereBlock(getVaultFS(), `${folder(root)}/${name}`)
     },
     async write(root, name, text) {
       const fs = getVaultFS()

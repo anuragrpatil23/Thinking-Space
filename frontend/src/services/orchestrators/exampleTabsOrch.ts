@@ -1,4 +1,5 @@
 import { getVaultFS, isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
+import { isCertainlyMissingBlock, readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { logWarn } from '@/services/lego_blocks/units/debugLogBlock'
 import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import type { ExampleFileBlock, ExampleTabBlock } from '@/services/lego_blocks/units/exampleTabBlock'
@@ -48,9 +49,9 @@ function placeOf(example: ExampleTabBlock, path: string): string {
 }
 
 async function readList(example: ExampleTabBlock): Promise<FileList> {
-  const fs = getVaultFS()
-  if (!(await fs.exists(listPath(example)))) return {}
-  const list: unknown = JSON.parse(await fs.read(listPath(example)))
+  const text = await readIfThereBlock(getVaultFS(), listPath(example))
+  if (text === null) return {}
+  const list: unknown = JSON.parse(text)
   if (!list || typeof list !== 'object' || Array.isArray(list)) return {}
   // The list is a file anyone can edit: nothing it names outside the folder is ever touched.
   return Object.fromEntries(Object.entries(list as FileList).filter(([path, print]) => typeof print === 'string' && path.startsWith(`${example.folder}/`) && !path.split('/').some(part => part === '..' || part === '.' || part === '')))
@@ -65,7 +66,7 @@ export async function writeExampleFilesOrch(example: ExampleTabBlock, today: str
   let written = 0
   for (const file of files) {
     const path = placeOf(example, file.path)
-    if (await fs.exists(path)) continue
+    if (!(await isCertainlyMissingBlock(fs, path))) continue
     const folder = path.slice(0, path.lastIndexOf('/'))
     if (!folders.has(folder)) {
       if (!(await fs.exists(folder).catch(() => false))) await fs.mkdir(folder)
