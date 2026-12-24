@@ -3,7 +3,7 @@
 // written while the vault's own folder is gone. docs/contracts/DURABILITY.md.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const vault = vi.hoisted(() => ({ files: new Map<string, string>(), there: true, writes: 0 }))
+const vault = vi.hoisted(() => ({ files: new Map<string, string>(), there: true, writes: 0, turn: 0 }))
 vi.mock('@/services/lego_blocks/integrations/fsBlock', () => {
   const gone = (path: string) => new Error(`Error invoking remote method 'vault:read': Error: ENOENT: no such file or directory, open '/vault/${path}'`)
   const fs = {
@@ -14,7 +14,9 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => {
     list: async () => { if (!vault.there) throw gone(''); return { files: [], folders: [] } },
     mkdir: async () => undefined,
   }
-  return { getVaultFS: () => fs }
+  // Another object for every test: a yes about the folder holds for a second.
+  let mine = { fs, turn: 0 }
+  return { getVaultFS: () => { if (mine.turn !== vault.turn) mine = { fs: { ...fs }, turn: vault.turn }; return mine.fs } }
 })
 vi.mock('@/services/lego_blocks/units/vaultWritePrefsBlock', async (original) => ({ ...(await original<object>()), getVaultWriteAiActivityAnyEnabled: async () => true }))
 
@@ -39,7 +41,7 @@ const UI = '.thinking-space/preferences/ui.json'
 const put = (path: string, value: unknown) => vault.files.set(path, typeof value === 'string' ? value : JSON.stringify(value))
 const now = (path: string) => JSON.parse(vault.files.get(path)!)
 
-beforeEach(() => { vault.files.clear(); vault.there = true; vault.writes = 0; localStorage.clear() })
+beforeEach(() => { vault.files.clear(); vault.there = true; vault.writes = 0; vault.turn += 1; localStorage.clear() })
 
 describe('projects', () => {
   const plain = { uuid: 'b', key: 'garden', name: 'Garden', mission: 'Grow', description: '', roots: [], group: '', aliases: [], color: '', kind: '' }
@@ -154,6 +156,7 @@ describe('the vault’s folder is gone', () => {
     expect(await readIfThereBlock(getVaultFS(), 'a.md')).toBeNull()
     expect(await isCertainlyMissingBlock(getVaultFS(), 'a.md')).toBe(true)
     vault.there = false
+    vault.turn += 1
     await expect(readIfThereBlock(getVaultFS(), 'a.md')).rejects.toThrow('ENOENT')
     expect(await isCertainlyMissingBlock(getVaultFS(), 'a.md')).toBe(false)
   })
@@ -165,6 +168,23 @@ describe('the vault’s folder is gone', () => {
     await readIfThereBlock(getVaultFS(), 'b.md')
     expect(list).toHaveBeenCalledTimes(1)
     list.mockRestore()
+  })
+  it('shares one look between many missing files, keeps a yes for a second and a no never', async () => {
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1_000_000)
+    const list = vi.fn(async () => { if (!vault.there) throw new Error('ENOENT: no such file or directory'); return { files: [], folders: [] } })
+    const fs = { ...getVaultFS(), list }
+    const ask = () => Promise.allSettled(Array.from({ length: 50 }, (_, i) => readIfThereBlock(fs, `${i}.md`)))
+    await ask()
+    await ask()
+    expect(list).toHaveBeenCalledTimes(1)
+    vault.there = false
+    clock.mockReturnValue(1_001_001)
+    expect((await ask()).every(answer => answer.status === 'rejected')).toBe(true)
+    expect(list).toHaveBeenCalledTimes(2)
+    vault.there = true
+    expect((await ask()).every(answer => answer.status === 'fulfilled')).toBe(true)
+    expect(list).toHaveBeenCalledTimes(3)
+    clock.mockRestore()
   })
   it('and nothing is saved', async () => {
     vault.there = false
