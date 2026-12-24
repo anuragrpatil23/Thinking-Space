@@ -1,9 +1,12 @@
-/* What is selected (units/ui/selectedStyleBlock.ts). One rule, by day and at
-   night: a white tile (`tile`) with dark text, in the rail, the sidebars, the
-   explorer's open file and the top tab. Its colour, its text and its edge are the theme's
-   (`tile`, `tile-foreground`, `shadow-picked-row` in themes/named/). The picked
-   part of a switch is `raised`; the open item of a list, a table or a set of cards
-   is `picked`, with a line in the accent.
+/* What is selected (units/ui/selectedStyleBlock.ts), in the style picked in Settings > Appearance
+   (`data-selection` on the page, selectionStyleBlock.ts): a tile in the rail, the sidebars, the
+   explorer's open file and the top tab.
+   - Automatic (no attribute): the raised white tile by day, a quiet grey with light words at night.
+   - White: the white tile with dark words, also at night.
+   - Colour: the selection colour, pale by day and dimmed at night; the picked row of a list too.
+   The white tile, its text and its edge are the theme's (`tile`, `tile-foreground`, `shadow-picked-row`
+   in themes/named/). The picked part of a switch is `raised`: that is the quiet grey itself. The open
+   item of a list, a table or a set of cards is `picked`, with a line in the accent.
    tests/themeContrast.test.ts checks that each shows and reads. */
 
 :root {
@@ -40,10 +43,10 @@
   --bar-lightest: 1;
 }
 
-/* Inside a tile it is day, also at night: the names below mean what they mean in
+/* Inside a white tile it is day, also at night: the names below mean what they mean in
    light mode, so a count, a dot or an icon in a selected row reads without
    knowing that it lies on one. The tones are in index.css, with `:root`. */
-.dark .ltm-tile {
+.dark[data-selection='white'] .ltm-tile {
   --bar-darkest: 0;
   --bar-lightest: 0.56;
   --foreground: var(--tile-foreground);
@@ -62,8 +65,44 @@
   --tw-ring-offset-color: hsl(var(--background));
 }
 
-.dark .ltm-tile > * {
+.dark[data-selection='white'] .ltm-tile > * {
   --ring: 214 100% 44%;
+}
+
+/* The quiet grey at night: the theme's `raised`, with the light words it already has. */
+:root:not([data-selection='white']).dark .ltm-tile {
+  --tile: var(--raised);
+  --muted-foreground: 225 8% 80%;
+  --destructive: 0 94% 85%;
+  --selected-accent-icon: var(--accent-line);
+}
+/* The same, for its picture in Settings. */
+:root { --selected-automatic: hsl(var(--tile)); }
+.dark { --selected-automatic: hsl(var(--raised)); }
+
+/* The colour: one lightness for any accent, so what lies on it reads whatever was picked. */
+:root {
+  --selected-colour: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 20%, white);
+}
+.dark {
+  --selected-colour: color-mix(in srgb, var(--ltm-explorer-selected-color, #0063e1) 45%, black);
+}
+@supports (color: oklch(from red l c h)) {
+  :root { --selected-colour: oklch(from var(--ltm-explorer-selected-color, #0063e1) 0.9 min(c, 0.06) h); }
+  .dark { --selected-colour: oklch(from var(--ltm-explorer-selected-color, #0063e1) 0.4 min(c, 0.1) h); }
+}
+:root[data-selection='colour'] :is(.ltm-tile, .ltm-picked) { background-color: var(--selected-colour); }
+:root[data-selection='colour']:not(.dark) .ltm-window-part .ltm-tile,
+:root[data-selection='colour']:not(.dark) :is(.ltm-tile, .ltm-picked) { --muted-foreground: 225 10% 34%; --destructive: var(--destructive-strong); }
+:root[data-selection='colour'].dark .ltm-picked { --muted-foreground: 225 8% 80%; --destructive: 0 94% 85%; }
+
+/* On the grey and on the colour a tone takes its strong step: the plain one is made for the page. */
+:root:not([data-selection='white']).dark .ltm-tile,
+:root[data-selection='colour'] :is(.ltm-tile, .ltm-picked) {
+  --tone-blue: var(--tone-blue-strong); --tone-indigo: var(--tone-indigo-strong); --tone-violet: var(--tone-violet-strong); --tone-fuchsia: var(--tone-fuchsia-strong);
+  --tone-rose: var(--tone-rose-strong); --tone-orange: var(--tone-orange-strong); --tone-lime: var(--tone-lime-strong); --tone-teal: var(--tone-teal-strong);
+  --tone-cyan: var(--tone-cyan-strong); --tone-brown: var(--tone-brown-strong); --tone-slate: var(--tone-slate-strong);
+  --info: var(--info-strong); --success: var(--success-strong); --warning: var(--warning-strong);
 }
 
 /* On, for what is pressed among others (a filter chip, a toggle button): a pale fill of the
@@ -110,7 +149,7 @@ button.ltm-on:not(:disabled):active { background-color: color-mix(in srgb, var(-
    out again wherever the ground turns light or dark. A theme's own `--ring` stands in where the
    browser cannot work it out. */
 :root,
-.dark .ltm-tile > *,
+.dark[data-selection='white'] .ltm-tile > *,
 [data-ltm-window='dark'] .ltm-window-part,
 [data-ltm-window='dark'] .ltm-window-part .ltm-popover,
 [data-ltm-window='dark'] .ltm-window-part .ltm-tile > * {
@@ -118,7 +157,7 @@ button.ltm-on:not(:disabled):active { background-color: color-mix(in srgb, var(-
 }
 @supports (color: oklch(from red calc(l + 0.04) c h)) {
   :root,
-  .dark .ltm-tile > *,
+  .dark[data-selection='white'] .ltm-tile > *,
   [data-ltm-window='dark'] .ltm-window-part,
   [data-ltm-window='dark'] .ltm-window-part .ltm-popover,
   [data-ltm-window='dark'] .ltm-window-part .ltm-tile > * {
@@ -150,6 +189,6 @@ tr.ltm-picked > td:last-child { --picked-end: -1px; }
 /* A card under the pointer: only a firmer edge, quieter than the picked one. */
 :root { --shadow-card-over: 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.06); }
 .dark { --shadow-card-over: 0 0 0 1px rgba(255, 255, 255, 0.14); }
-.dark .ltm-tile {
+.dark[data-selection='white'] .ltm-tile {
   --control: 0 0% 100%;
 }

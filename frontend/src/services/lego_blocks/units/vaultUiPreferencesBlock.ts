@@ -1,3 +1,4 @@
+import { normalizeSelectionStyleBlock, type SelectionStyleBlock } from '@/services/lego_blocks/units/selectionStyleBlock'
 import { hashReadingMarkTextBlock } from '@/services/lego_blocks/units/readingMarkBlock'
 
 export type ExplorerIconStyleBlock = 'outline' | 'filled'
@@ -71,6 +72,7 @@ export interface VaultUiPreferencesBlock {
   /** True once a hex was picked on purpose. Without it the old default reads
    *  as 'system': every file written before 2026-12-13 carries that magenta. */
   explorerSelectedColorPicked: boolean
+  selectionStyle: SelectionStyleBlock
   fileActivityIgnoredPaths: string[]
   schedulerTasks: VaultSchedulerTaskPreferenceBlock[]
   moonSceneMessages: MoonSceneMessagePreferenceBlock[]
@@ -152,6 +154,7 @@ export const DEFAULT_VAULT_UI_PREFERENCES_BLOCK: VaultUiPreferencesBlock = {
   explorerFolderColorRules: [],
   explorerSelectedColor: DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK,
   explorerSelectedColorPicked: false,
+  selectionStyle: 'automatic',
   fileActivityIgnoredPaths: [],
   schedulerTasks: [],
   moonSceneMessages: [],
@@ -174,6 +177,7 @@ export function createDefaultVaultUiPreferencesBlock(): VaultUiPreferencesBlock 
     explorerFolderColorRules: [],
     explorerSelectedColor: DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK,
     explorerSelectedColorPicked: false,
+  selectionStyle: 'automatic',
     fileActivityIgnoredPaths: [],
     schedulerTasks: [],
     moonSceneMessages: [],
@@ -330,6 +334,7 @@ export function normalizeVaultUiPreferencesBlock(value: unknown): VaultUiPrefere
     explorerFolderColorRules: readFolderColorRulesBlock(record.explorerFolderColorRules),
     explorerSelectedColor: selectedColor.color,
     explorerSelectedColorPicked: selectedColor.picked,
+    selectionStyle: normalizeSelectionStyleBlock(record.selectionStyle),
     fileActivityIgnoredPaths: normalizeFileActivityIgnoredPathsBlock(record.fileActivityIgnoredPaths),
     schedulerTasks: normalizeSchedulerTasksPreferenceBlock(record.schedulerTasks),
     moonSceneMessages: normalizeMoonSceneMessagesPreferenceBlock(record.moonSceneMessages),

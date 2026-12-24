@@ -164,6 +164,7 @@ export const SETTINGS_SEARCH_ENTRIES_BLOCK: SettingsSearchEntryBlock[] = [
   { page: 'appearance', label: 'Light or dark', words: 'overall color colour mode dark mode night auto' },
   { page: 'appearance', label: 'Theme', words: 'chrome theme classic kraft ink moon skin look' },
   { page: 'appearance', label: 'Selection colour', words: 'color selected item accent highlight caret' },
+  { page: 'appearance', label: 'Selection style', words: 'selected row tile white grey quiet colour color highlight' },
   { page: 'appearance', label: 'Dates and numbers', words: 'region locale format india date number' },
   { page: 'writing', label: 'Font', words: 'document font family sans serif mono typewriter typeface' },
   { page: 'writing', label: 'Text size', words: 'font size bigger smaller px zoom' },

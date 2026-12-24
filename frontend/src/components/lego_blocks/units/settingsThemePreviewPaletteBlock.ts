@@ -2,6 +2,7 @@
 // Settings ▸ Appearance: how the small picture of each theme is painted, and the selection
 // colours offered there.
 
+import type { SelectionStyleBlock } from '@/services/lego_blocks/units/selectionStyleBlock'
 import { ALWAYS_DARK_THEMES_BLOCK, type UIThemeId } from '@/services/lego_blocks/units/uiThemeBlock'
 
 export interface ThemePictureBlock {
@@ -22,6 +23,13 @@ export const themePictureBlock = (themeId: UIThemeId): ThemePictureBlock => ({
   sidebarText: 'hsl(var(--sidebar-muted-foreground) / 0.65)',
   page: 'hsl(var(--paper))',
   text: 'hsl(var(--muted-foreground) / 0.65)',
+})
+
+/** A selection style's picture: the picked row's fill and words, and the words of the rows beside it. */
+export const selectionPictureBlock = (style: SelectionStyleBlock) => ({
+  ...(style === 'white' ? { fill: 'hsl(var(--tile))', text: 'hsl(var(--tile-foreground))' }
+    : { fill: `var(--selected-${style})`, text: 'hsl(var(--foreground))' }),
+  rest: 'hsl(var(--sidebar-muted-foreground))',
 })
 
 /** The colours offered as dots, after "your device's own". Any other is one tap away. */

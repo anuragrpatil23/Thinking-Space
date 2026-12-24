@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
@@ -8,12 +8,15 @@ import { UI_COLOR_MODE_OPTIONS_BLOCK, UI_THEME_OPTIONS_BLOCK } from '@/component
 import {
   SELECTION_COLOR_CHOICES_BLOCK,
   SYSTEM_SELECTION_COLOR_SWATCH_BLOCK,
+  selectionPictureBlock,
   themePictureBlock,
 } from '@/components/lego_blocks/units/settingsThemePreviewPaletteBlock'
 import { isElectron } from '@/services/orchestrators/runtimeOrch'
 import { REGION_FORMAT_CHOICES_BLOCK, readRegionFormatBlock, setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { type UIColorModeId, type UIThemeId } from '@/services/lego_blocks/units/uiThemeBlock'
-import { DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK } from '@/services/orchestrators/vaultUiPreferencesOrch'
+import { SELECTION_STYLES_BLOCK, readSelectionStyleBlock, showSelectionStyleBlock, type SelectionStyleBlock } from '@/services/lego_blocks/units/selectionStyleBlock'
+import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
+import { DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK, setSelectionStylePreferenceOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
 
 /** A small picture of a theme: its rail, its sidebar with three rows, and a page. */
 function ThemePictureBlock({ themeId }: { themeId: UIThemeId }) {
@@ -32,7 +35,42 @@ function ThemePictureBlock({ themeId }: { themeId: UIThemeId }) {
   )
 }
 
-/** Settings ▸ Appearance: the theme, light or dark, the selection colour, and how dates are written. */
+/** A small sidebar with its middle row selected, in one of the styles. */
+function SelectionPictureBlock({ styleId }: { styleId: SelectionStyleBlock }) {
+  return (
+    <span className="flex h-14 w-20 flex-col justify-center gap-1 overflow-hidden rounded-control bg-sidebar px-1.5" aria-hidden>
+      {[false, true, false].map((picked, row) => (
+        <span key={row} className={cn('flex h-3.5 items-center rounded-[4px] px-1.5', picked && 'shadow-picked-row')} style={picked ? { background: selectionPictureBlock(styleId).fill } : undefined}>
+          <span className={cn('h-[3px] rounded-full', picked ? 'w-10' : 'w-8 opacity-60')} style={{ background: picked ? selectionPictureBlock(styleId).text : selectionPictureBlock(styleId).rest }} />
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/** One of a few looks, shown by a picture of itself with its name below. */
+function PictureChoiceBlock({ label, title, isOn, onPick, children }: { label: string; title: string; isOn: boolean; onPick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={isOn}
+      title={title}
+      onClick={onPick}
+      className="group flex flex-col items-center gap-1.5 rounded-control text-label font-medium focus-visible:outline-none"
+    >
+      <span className={cn(
+        'w-full rounded-control ring-1 ring-border transition-shadow group-focus-visible:ring-2 group-focus-visible:ring-ring',
+        isOn && 'ring-2 ring-ring',
+      )}>
+        {children}
+      </span>
+      <span className={cn(isOn ? 'text-foreground' : 'text-muted-foreground')}>{label}</span>
+    </button>
+  )
+}
+
+/** Settings ▸ Appearance: the theme, light or dark, the selection's colour and style, and how dates are written. */
 export default function SettingsAppearanceSectionBlock({
   colorModeId,
   explorerSelectedColor,
@@ -51,6 +89,14 @@ export default function SettingsAppearanceSectionBlock({
   themeId: UIThemeId
 }) {
   const [regionFormat, setRegionFormatState] = useState(readRegionFormatBlock)
+  const [selectionStyle, setSelectionStyle] = useState(readSelectionStyleBlock)
+  const pickSelectionStyle = (style: SelectionStyleBlock) => {
+    setSelectionStyle(style)
+    showSelectionStyleBlock(style)
+    void setSelectionStylePreferenceOrch(style).catch(error => {
+      tellFailureBlock('The selection style could not be saved. It may be back to the old choice after a restart.', error, 'Settings')
+    })
+  }
   const regionExample = REGION_FORMAT_CHOICES_BLOCK.find(choice => choice.id === regionFormat)?.example
   const followsDevice = explorerSelectedColor === DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK
   const pickedDot = SELECTION_COLOR_CHOICES_BLOCK.find(choice => !followsDevice && choice.hex.toLowerCase() === explorerSelectedColor.toLowerCase())
@@ -75,25 +121,10 @@ export default function SettingsAppearanceSectionBlock({
         />
         <div role="radiogroup" aria-label="Theme" data-settings-label="Theme" className="grid grid-cols-2 gap-3 p-3.5 sm:grid-cols-4">
           {UI_THEME_OPTIONS_BLOCK.map(option => {
-            const on = option.id === themeId
             return (
-              <button
-                key={option.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                title={option.description}
-                onClick={() => setThemeId(option.id)}
-                className="group flex flex-col items-center gap-1.5 rounded-control text-label font-medium focus-visible:outline-none"
-              >
-                <span className={cn(
-                  'w-full rounded-control ring-1 ring-border transition-shadow group-focus-visible:ring-2 group-focus-visible:ring-ring',
-                  on && 'ring-2 ring-ring',
-                )}>
-                  <ThemePictureBlock themeId={option.id} />
-                </span>
-                <span className={cn(on ? 'text-foreground' : 'text-muted-foreground')}>{option.label}</span>
-              </button>
+              <PictureChoiceBlock key={option.id} label={option.label} title={option.description} isOn={option.id === themeId} onPick={() => setThemeId(option.id)}>
+                <ThemePictureBlock themeId={option.id} />
+              </PictureChoiceBlock>
             )
           })}
         </div>
@@ -143,6 +174,19 @@ export default function SettingsAppearanceSectionBlock({
                   className="absolute inset-0 h-full w-full opacity-0"
                 />
               </label>
+            </div>
+          )}
+        />
+        <SettingsRowBlock
+          label="Selection style"
+          description={SELECTION_STYLES_BLOCK.find(style => style.id === selectionStyle)?.description}
+          control={(
+            <div role="radiogroup" aria-label="Selection style" className="flex gap-2">
+              {SELECTION_STYLES_BLOCK.map(style => (
+                <PictureChoiceBlock key={style.id} label={style.label} title={style.description} isOn={style.id === selectionStyle} onPick={() => pickSelectionStyle(style.id)}>
+                  <SelectionPictureBlock styleId={style.id} />
+                </PictureChoiceBlock>
+              ))}
             </div>
           )}
         />

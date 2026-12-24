@@ -40,11 +40,11 @@ function varsFor(theme: string, dark: boolean): Vars {
   return vars
 }
 
-/** Inside a selected tile it is day, also at night: `.dark .ltm-tile` gives the names their light values back. */
+/** Inside a selected tile it is day, also at night: .ltm-tile in the White style gives the names their light values back. */
 function tileVars(page: Vars, dark: boolean): Vars {
   if (!dark) return page
   const vars = new Map(page)
-  declared(['.dark .ltm-tile']).forEach(([name, value]) => vars.set(name, value))
+  declared([".dark[data-selection='white'] .ltm-tile"]).forEach(([name, value]) => vars.set(name, value))
   return vars
 }
 
@@ -484,6 +484,33 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
       check('small words on a picked item', contrast(rgb(vars, '--muted-foreground'), rgb(vars, '--picked')), 4.5)
       for (const [hue, line] of lines(vars)) {
         for (const surface of ['--background', '--card', '--ground', '--paper', '--raised', '--picked']) check(`ring ${hue} on ${surface}`, contrast(line, rgb(vars, surface)), 3)
+      }
+    }
+    expect(low).toEqual([])
+  })
+
+  // The other two styles (themes/selection.css): grey with light words at night, and the selection colour.
+  it('the quiet and the coloured selection show, and all in them reads in any accent', () => {
+    const low: string[] = []
+    // `declared` cuts a rule's names at each comma, so `:is(.ltm-tile, .ltm-picked)` is asked for by its first half.
+    const strong = declared([":root[data-selection='colour'] :is(.ltm-tile"]).filter(([name]) => name.startsWith('--'))
+    expect(strong.length).toBeGreaterThan(13)
+    const [, L, most] = /0?([\d.]+) min\(c, ([\d.]+)\)/.exec(page.get('--selected-colour')!)!.map(Number)
+    const muted = declared([dark ? ":root[data-selection='colour'].dark .ltm-picked" : ":root[data-selection='colour']:not(.dark) :is(.ltm-tile"])
+    expect(muted.map(([name]) => name)).toEqual(['--muted-foreground', '--destructive'])
+    const fills = Object.entries({ ...MAC_ACCENTS[dark ? 'dark' : 'light'], ...OWN_PICKS }).map(([name, hue]): [string, Rgb] => {
+      const [, c, h] = toOklch([1, 3, 5].map(i => parseInt(hue.slice(i, i + 2), 16) / 255) as Rgb)
+      return [name, fromOklch([L, Math.min(c, most), h])]
+    })
+    for (const vars of grounds) {
+      const inside = new Map([...vars, ...strong, ...muted])
+      for (const [fill, colour] of [...fills, ...(dark ? [['grey', rgb(vars, '--raised')] as [string, Rgb]] : [])]) {
+        for (const name of ['--foreground', '--muted-foreground', '--destructive', ...strong.map(([tone]) => tone)]) {
+          const ratio = contrast(rgb(inside, name), colour)
+          if (ratio < 4.5) low.push(`${name} on ${fill}: ${ratio.toFixed(2)}`)
+        }
+        const shows = contrast(colour, rgb(vars, '--background'))
+        if (dark && shows < 1.4) low.push(`${fill} on its ground: ${shows.toFixed(2)}`)
       }
     }
     expect(low).toEqual([])

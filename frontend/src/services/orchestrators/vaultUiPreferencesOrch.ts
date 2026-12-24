@@ -1,3 +1,4 @@
+import type { SelectionStyleBlock } from '@/services/lego_blocks/units/selectionStyleBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
@@ -165,6 +166,10 @@ export async function setExplorerSelectedColorPreferenceOrch(
 ): Promise<VaultUiPreferencesBlock> {
   // Anything but a hex falls back to 'system' in normalizeVaultUiPreferencesBlock.
   return updateVaultUiPreferencesOrch({ explorerSelectedColor: color, explorerSelectedColorPicked: true })
+}
+
+export async function setSelectionStylePreferenceOrch(selectionStyle: SelectionStyleBlock): Promise<VaultUiPreferencesBlock> {
+  return updateVaultUiPreferencesOrch({ selectionStyle })
 }
 
 export async function setFileActivityIgnoredPathsOrch(
