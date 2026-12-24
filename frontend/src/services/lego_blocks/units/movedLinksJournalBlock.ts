@@ -1,6 +1,6 @@
 // What a rename or move still owes the notes that link to it: written down before the file moves and
-// taken away when they are mended, so that an app ended in between finishes at the next start
-// (movedPathReferencesOrch.ts). On the device, one key for each move: two windows never write one key.
+// taken away when they are mended, so that an app ended in between finishes at the next start, and a
+// note that could not be read is tried again (movedPathReferencesOrch.ts). On the device, one key for each move: two windows never write one key.
 import { contentHashBlock } from './contentHashBlock'
 import { getStoredVaultRoot } from './storageKeyBlock'
 
@@ -11,6 +11,8 @@ export interface MovedLinksBlock {
   to: string
   /** The notes to mend, by their paths before the move. */
   notes: string[]
+  /** The file has moved, and the notes that are left are those that could not be mended then. */
+  isLate?: boolean
 }
 
 const PREFIX = 'thinkingspace:movedLinks:'
@@ -19,13 +21,12 @@ const live = new Set<string>()
 let count = 0
 
 /** Written down for the vault that is open. A full or missing storage never stops the move itself. */
-export function writeDownMoveBlock(id: string, from: string, to: string, notes: string[]): MovedLinksBlock {
+export function writeDownMoveBlock({ id, from, to, notes, isLate }: MovedLinksBlock): void {
   try {
-    localStorage.setItem(PREFIX + id, JSON.stringify({ root: getStoredVaultRoot(), from, to, notes }))
+    localStorage.setItem(PREFIX + id, JSON.stringify({ root: getStoredVaultRoot(), from, to, notes, isLate }))
   } catch (error) {
     console.warn('[files] a move could not be written down first', error)
   }
-  return { id, from, to, notes }
 }
 
 /** Every move of this vault that is not finished, the oldest first. */
@@ -35,8 +36,8 @@ export function unfinishedMovesBlock(): MovedLinksBlock[] {
   const moves: MovedLinksBlock[] = []
   for (const key of Object.keys(localStorage).filter(one => one.startsWith(PREFIX)).sort()) {
     try {
-      const { root: itsRoot, from, to, notes } = JSON.parse(localStorage.getItem(key) ?? '')
-      if (itsRoot === root) moves.push({ id: key.slice(PREFIX.length), from, to, notes })
+      const { root: itsRoot, from, to, notes, isLate } = JSON.parse(localStorage.getItem(key) ?? '')
+      if (itsRoot === root) moves.push({ id: key.slice(PREFIX.length), from, to, notes, isLate: isLate === true })
     } catch {
       localStorage.removeItem(key) // half a line says nothing
     }
@@ -44,8 +45,30 @@ export function unfinishedMovesBlock(): MovedLinksBlock[] {
   return moves
 }
 
+/** The notes are mended but for `left`, which are tried again. */
+export function settleMoveBlock(id: string, left: string[]): void {
+  if (typeof localStorage === 'undefined') return
+  const move = unfinishedMovesBlock().find(one => one.id === id)
+  if (!move) return // it could not be written down
+  writeDownMoveBlock({ ...move, notes: left, isLate: true })
+  forgetSettledMovesBlock()
+}
+
+/** A move with nothing left to mend stays behind one that has: it says where that one's file went after. */
+export function forgetSettledMovesBlock(): void {
+  for (const { id, notes, isLate } of unfinishedMovesBlock()) {
+    if (!isLate || notes.length > 0) return
+    remove(id)
+  }
+}
+
 export function forgetMoveBlock(id: string): void {
   if (typeof localStorage === 'undefined') return
+  remove(id)
+  forgetSettledMovesBlock()
+}
+
+function remove(id: string): void {
   localStorage.removeItem(PREFIX + id)
   for (const key of Object.keys(localStorage)) if (key.startsWith(`${NOTE_PREFIX}${id}:`)) localStorage.removeItem(key)
 }
