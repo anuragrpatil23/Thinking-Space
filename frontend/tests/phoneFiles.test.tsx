@@ -102,6 +102,23 @@ it('a file pushed to the left offers Move and Delete', async () => {
   expect(screen.queryByRole('button', { name: 'Move' })).toBeNull()
 })
 
+it('a long folder is drawn a piece at a time, also while the index is still read', async () => {
+  // Says at once that the end is near when no row is drawn yet, as a real one does
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(private tell: (entries: { isIntersecting: boolean }[]) => void) {}
+    observe() { this.tell([{ isIntersecting: document.querySelectorAll('[data-path]').length < 80 }]) }
+    disconnect() {}
+  })
+  const many = Array.from({ length: 300 }, (_, at) => `Many/n${at}.md`)
+  await replaceVaultFileIndex(many.map(path => ({ path, size: 1, mtime: now })))
+  localStorage.setItem('ltm.phoneFiles.v1', JSON.stringify({ trail: ['Many'] }))
+  const load = async () => ({ folders: [], files: many.map(path => path.slice(5)) })
+  const Long = () => <PhoneFilesBlock place={usePhoneFilesPlaceBlock(true, false)} actions={actions} loadEntries={load} onOpenFile={opened} />
+  render(<Long />)
+  await waitFor(() => expect(document.querySelectorAll('[data-path]')).toHaveLength(80))
+  vi.unstubAllGlobals()
+})
+
 describe('the phone’s own steps', () => {
   it('one for each folder gone into, so that the dock’s Back goes out of them', async () => {
     phone.native = true

@@ -158,7 +158,7 @@ export default function PhoneFilesBlock({ place, actions, loadEntries, onOpenFil
               </PhoneListGroupBlock>
             </div>
           ))}
-          {count < fileCount && <div ref={endRef} aria-hidden="true" className="h-px" />}
+          {groups && count < fileCount && <div ref={endRef} aria-hidden="true" className="h-px" />}
           {isEmpty && <p className="px-4 py-6 text-section text-muted-foreground">Nothing here yet. Press the pencil to write the first note.</p>}
         </>
       )}
