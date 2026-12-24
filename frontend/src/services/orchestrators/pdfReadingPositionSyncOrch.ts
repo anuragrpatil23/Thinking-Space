@@ -52,12 +52,12 @@ async function ensureReadingPositionsDirOrch(): Promise<void> {
   }
 }
 
-/* The newest position any device has recorded for this file, or null. Never
-   throws: a vault that cannot be read just means the local copy is used. */
-async function readRoamedOrch<T extends { at: number }>(parse: (raw: string) => T | null): Promise<T | null> {
+/* What `parse` makes of every device's file, those it cannot read left out.
+   Never throws: a vault that cannot be read just means the local copy is used. */
+async function readEveryDeviceOrch<T>(parse: (raw: string) => T | null): Promise<T[]> {
   try {
     const fs = getVaultFS()
-    if (!(await fs.exists(READING_POSITIONS_DIR_ORCH))) return null
+    if (!(await fs.exists(READING_POSITIONS_DIR_ORCH))) return []
     const listed = await fs.list(READING_POSITIONS_DIR_ORCH)
 
     const names = new Set<string>()
@@ -76,10 +76,15 @@ async function readRoamedOrch<T extends { at: number }>(parse: (raw: string) => 
       }
     }))
 
-    return entries.reduce<T | null>((best, entry) => pickNewerPdfReadingPositionBlock(best, entry), null)
+    return entries.filter(entry => entry !== null) as T[]
   } catch {
-    return null
+    return []
   }
+}
+
+/* The newest position any device has recorded for this file, or null. */
+async function readRoamedOrch<T extends { at: number }>(parse: (raw: string) => T | null): Promise<T | null> {
+  return (await readEveryDeviceOrch(parse)).reduce<T | null>((best, entry) => pickNewerPdfReadingPositionBlock(best, entry), null)
 }
 
 export function readRoamedPdfReadingPositionOrch(path: string): Promise<PdfReadingPositionEntryBlock | null> {
@@ -88,6 +93,52 @@ export function readRoamedPdfReadingPositionOrch(path: string): Promise<PdfReadi
 
 export function readRoamedEpubReadingPositionOrch(path: string): Promise<EpubReadingPositionEntryBlock | null> {
   return readRoamedOrch((raw) => parseEpubReadingPositionBlock((JSON.parse(raw) as Record<string, unknown> | null)?.[path]))
+}
+
+/** A PDF or a book somebody was reading, and where they were. */
+export interface LastReadDocumentOrch {
+  path: string
+  at: number
+  /** A PDF's page. */
+  page?: number
+  /** How far through a book, 0-1. */
+  fraction?: number
+}
+
+function documentsInOrch(raw: string): LastReadDocumentOrch[] {
+  const pdfs = Object.entries(parsePdfReadingPositionStoreBlock(raw)).map(([path, { page, at }]) => ({ path, page, at }))
+  const books = Object.entries((JSON.parse(raw) as Record<string, unknown> | null) ?? {}).flatMap(([path, value]) => {
+    const entry = parseEpubReadingPositionBlock(value)
+    return entry ? [{ path, fraction: entry.fraction, at: entry.at }] : []
+  })
+  return [...pdfs, ...books]
+}
+
+const ownPositionsOrch = () => JSON.stringify({ ...readSharedEpubReadingPositionsBlock(), ...readPdfReadingPositionStoreBlock() })
+
+/* Left out only when the vault says for certain that the file is gone; one
+   that is still in iCloud is there. */
+async function isGoneOrch(path: string): Promise<boolean> {
+  const fs = getVaultFS()
+  try {
+    return fs.isMissing ? await fs.isMissing(path) : !(await fs.exists(path))
+  } catch {
+    return false
+  }
+}
+
+/** The PDFs and books read last, on any device, newest first; without those that are no longer in the vault. */
+export async function readLastReadDocumentsOrch(limit: number): Promise<LastReadDocumentOrch[]> {
+  const newest = new Map<string, LastReadDocumentOrch>()
+  for (const entry of [documentsInOrch(ownPositionsOrch()), ...await readEveryDeviceOrch(documentsInOrch)].flat()) {
+    if (entry.at > (newest.get(entry.path)?.at ?? 0)) newest.set(entry.path, entry)
+  }
+  const found: LastReadDocumentOrch[] = []
+  for (const entry of [...newest.values()].sort((a, b) => b.at - a.at)) {
+    if (found.length === limit) break
+    if (!(await isGoneOrch(entry.path))) found.push(entry)
+  }
+  return found
 }
 
 // Serialized, and skipped when nothing changed since the last push, so a flush
@@ -99,7 +150,7 @@ let lastPushedOrch: string | null = null
 export function pushReadingPositionsOrch(): Promise<void> {
   pushChainOrch = pushChainOrch.then(async () => {
     try {
-      const serialized = JSON.stringify({ ...readSharedEpubReadingPositionsBlock(), ...readPdfReadingPositionStoreBlock() })
+      const serialized = ownPositionsOrch()
       if (serialized === lastPushedOrch) return
       await ensureReadingPositionsDirOrch()
       await getVaultFS().write(
