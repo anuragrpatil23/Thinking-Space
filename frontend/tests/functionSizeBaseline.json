@@ -60,7 +60,6 @@
   "src/components/lego_blocks/integrations/ProjectsSettingsBlock.tsx › ProjectsSettingsBlock": 333,
   "src/components/lego_blocks/integrations/ReaderDocumentRuntimeBlock.tsx › ReaderDocumentRuntimeBlock": 238,
   "src/components/lego_blocks/integrations/ReadingTextMarksBlock.tsx › ReadingTextMarksBlock": 204,
-  "src/components/lego_blocks/integrations/RssArticleViewBlock.tsx › RssArticleViewBlock": 540,
   "src/components/lego_blocks/integrations/RssFeedItemRowBlock.tsx › FeedItemRowImpl": 157,
   "src/components/lego_blocks/integrations/RssFeedPanelBlock.tsx › RssFeedPanelBlock": 391,
   "src/components/lego_blocks/integrations/RssFeedTreeBlock.tsx › RssFeedTreeBlock": 168,
