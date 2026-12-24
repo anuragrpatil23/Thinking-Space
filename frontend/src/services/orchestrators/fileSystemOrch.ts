@@ -521,12 +521,8 @@ async function openVaultPathInFilesOrch(path: string): Promise<void> {
   if (!normalizedPath) throw new Error('Invalid path')
 
   const { vaultRoot } = normalizeCapacitorStoredVaultRoot(getStoredVaultRoot())
-  const { Capacitor } = await import('@capacitor/core')
-  const launchUri = Capacitor.convertFileSrc(await new CapacitorVaultFS(vaultRoot).address(normalizedPath))
-
-  const opened = window.open(launchUri, '_blank')
-  if (opened) return
-  window.location.assign(launchUri)
+  // Not an address of the app's own: that one would come up in the app's place, with no way back to it.
+  window.location.assign(await new CapacitorVaultFS(vaultRoot).addressInFiles(normalizedPath))
 }
 
 export async function openVaultPathInSystemOrch(path: string): Promise<'finder' | 'files'> {

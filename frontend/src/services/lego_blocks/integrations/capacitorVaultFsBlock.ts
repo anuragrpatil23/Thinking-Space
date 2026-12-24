@@ -148,9 +148,11 @@ export class CapacitorVaultFS implements VaultFS {
     await this.inOrder(safePath, () => askVaultNativeBlock('remove', { root: this.vaultRoot, path: safePath }))
   }
 
-  /** Where the system finds a file, to hand it to another app. */
-  async address(path: string): Promise<string> {
-    return (await askVaultNativeBlock('address', { root: this.vaultRoot, path: assertValidVaultPathBlock('address', path) })).url
+  /** The address under which the Files app shows a file. */
+  async addressInFiles(path: string): Promise<string> {
+    if (!this.vaultRoot.startsWith('/')) throw new Error('These notes are kept inside the app, where Files does not show them.')
+    const { url } = await askVaultNativeBlock('address', { root: this.vaultRoot, path: assertValidVaultPathBlock('addressInFiles', path) })
+    return url.replace(/^file:/, 'shareddocuments:')
   }
 
   async rename(path: string, newPath: string): Promise<void> {
