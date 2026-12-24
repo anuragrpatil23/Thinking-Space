@@ -234,6 +234,7 @@ export default function UniversalSearchBlock<T>({
       getItemLabel(item),
       getItemDescription?.(item) ?? '',
     ],
+    getKey: getItemKey,
     getBoost: getItemRankBoost,
   })
   const { filteredItems, highlightIndex, setHighlightIndex, selectItem } = search
