@@ -5,6 +5,7 @@
 
 import { builtinModules, createRequire } from 'node:module'
 import { availableParallelism, totalmem } from 'node:os'
+import { mocks } from '@vitest/spy'
 
 const STAYS = new Set(`react react-dom scheduler react-markdown remark-gfm lucide-react @phosphor-icons/react @floating-ui/dom
   @radix-ui/react-slot @radix-ui/react-tooltip @radix-ui/react-switch class-variance-authority clsx tailwind-merge
@@ -65,6 +66,10 @@ export async function leftBehind(before, modules, asked) {
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
   if (vi.isFakeTimers()) vi.useRealTimers()
+  // It remembers every spy too, also one already put back: the next file's `restoreAllMocks` gave its page the
+  // `addEventListener` of this one, and what listened there heard nothing.
+  vi.restoreAllMocks()
+  mocks.clear()
   // What a package asks for with `require` is kept by Node and not by vitest.
   for (const path of Object.keys(require.cache)) if (NEW_FOR_EACH.some((one) => one.test(path))) delete require.cache[path]
   for (const key of Reflect.ownKeys(globalThis)) {

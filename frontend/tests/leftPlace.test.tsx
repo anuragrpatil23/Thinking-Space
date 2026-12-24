@@ -14,12 +14,18 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', async (original) => ({
   isCapacitorNative: () => true,
 }))
 const { useLeftPlaceBlock } = await import('@/components/lego_blocks/hooks/shared/useLeftPlaceBlock')
+/** Every look for unwritten words that a start began: a busy computer takes longer for one than any fixed wait. */
+const looks: Promise<unknown>[] = []
+vi.mock('@/services/lego_blocks/integrations/unwrittenDraftBlock', async (original) => {
+  const { unwrittenDraftBlock } = await original<typeof import('@/services/lego_blocks/integrations/unwrittenDraftBlock')>()
+  return { unwrittenDraftBlock: () => { const look = unwrittenDraftBlock(); looks.push(look); return look } }
+})
 const { unwrittenDraftBlock } = await import('@/services/lego_blocks/integrations/unwrittenDraftBlock')
 const { writeHotDraftBlock } = await import('@/services/lego_blocks/integrations/noteDraftJournalStoreBlock')
 const { useNoteComposerOrch } = await import('@/components/orchestrators/useNoteComposerOrch')
 
 beforeEach(() => { localStorage.clear(); sayOpenNoteBlock(null) })
-afterEach(cleanup)
+afterEach(async () => { cleanup(); await Promise.all(looks.splice(0)) })
 
 it('goes back to a note within a sitting, once, and not after it', () => {
   leavePlaceBlock('/thinking-space?file=a.md', 1000)
@@ -72,7 +78,7 @@ it.each([
 
 const DRAFT = { id: 'd1', targetPath: 'thoughts/2026-12-25.md', content: 'The words of the last moment\n', createdTarget: true, kind: 'note' as const }
 const startOnHome = () => { const goBackTo = vi.fn(); renderHook(() => useLeftPlaceBlock({ currentRoute: '/', goBackTo, needsVaultSetup: false })); return goBackTo }
-const settle = () => new Promise(resolve => setTimeout(resolve, 60))
+const settle = async () => { await Promise.all(looks); await new Promise(resolve => setTimeout(resolve, 60)) }
 
 it('a note that was never a file comes back in front with its words, and lands in its own file', async () => {
   vault = createMemoryVaultFsBlock({})
@@ -95,8 +101,7 @@ it('a long note is remembered by a short mark, not by its words', async () => {
 
 it('words the app ended on twice are offered from Home, not opened again', async () => {
   vault = createMemoryVaultFsBlock({})
-  // Words of its own: a start of the test before, still under way on a busy computer, brought the usual ones back
-  writeHotDraftBlock({ ...DRAFT, content: 'Words of two starts\n', updatedAt: new Date().toISOString() })
+  writeHotDraftBlock({ ...DRAFT, updatedAt: new Date().toISOString() })
   expect(await unwrittenDraftBlock()).toMatchObject({ id: 'd1' })
   const goBackTo = startOnHome()
   await settle()

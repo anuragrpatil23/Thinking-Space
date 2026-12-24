@@ -25,6 +25,13 @@ describe('what a test file leaves in its program', () => {
     expect(await after(() => { vi.stubGlobal('fetch', () => 1); vi.stubEnv('MADE_UP', 'x'); vi.useFakeTimers() })).toBeNull()
     expect([globalThis.fetch === fetch, process.env.MADE_UP, vi.isFakeTimers()]).toEqual([true, undefined, false])
   })
+  it('forgets a spy, which would else be put back once more over what the next file has there', async () => {
+    const page = { listen: () => 'this page' }
+    expect(await after(() => { vi.spyOn(page, 'listen') })).toBeNull()
+    page.listen = () => 'the next page'
+    vi.restoreAllMocks()
+    expect(page.listen()).toBe('the next page')
+  })
   it.each<[string, string, () => void]>([
     ['a global put in place of another', 'fetch', () => { const real = globalThis.fetch; back.push(() => { globalThis.fetch = real }); globalThis.fetch = (() => 1) as never }],
     ['a method given to every list', 'Array.prototype: madeUp', () => { Object.defineProperty(Array.prototype, 'madeUp', { value: 1, configurable: true }); back.push(() => { delete (Array.prototype as unknown as Record<string, unknown>).madeUp }) }],
