@@ -4,7 +4,8 @@
 // each, at the end and in the middle, 60 keys go in at a quick typist's pace. For each it says:
 //   key to paint   from the key to the frame that shows it: what the person feels. A frame is 16 ms,
 //                  so nothing reads below about 8
-//   work           processor time the page spent for each key, with all that follows it
+//   work           processor time the page spent for each key, with all that follows it, and how much of
+//                  that was our code, matching styles and placing things
 //   long tasks     how often, and for how long, the page was stuck for 50 ms or more
 // Then it reads the file, to be sure that what was typed was saved. `--profile short|long` lists
 // the functions the time went to, for that note (real names: a build made with --minify false).
@@ -48,10 +49,11 @@ function installTypingProbe() {
 
 const at = (sorted, share) => sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))]
 
-/** The processor time of the page's main thread so far, in ms. */
+/** The processor time of the page's main thread so far, in ms: all of it, and three parts of it. */
 async function workDone(cdp) {
   const { metrics } = await cdp.send('Performance.getMetrics')
-  return metrics.find((metric) => metric.name === 'TaskDuration').value * 1000
+  const ms = (name) => metrics.find((metric) => metric.name === name).value * 1000
+  return [ms('TaskDuration'), ms('ScriptDuration'), ms('RecalcStyleDuration'), ms('LayoutDuration')]
 }
 
 async function timeKeys(page, cdp, mark) {
@@ -63,11 +65,11 @@ async function timeKeys(page, cdp, mark) {
     await page.keyboard.type(key)
     await page.waitForTimeout(Math.max(0, GAP_MS - (Date.now() - started)))
   }
-  const work = (await workDone(cdp)) - before
+  const work = (await workDone(cdp)).map((ms, i) => (ms - before[i]) / KEYS)
   const { paints, tasks } = await page.evaluate(() => window.__typingProbe)
   if (paints.length !== KEYS) throw new Error(`${KEYS} keys were sent and ${paints.length} reached the page`)
   paints.sort((a, b) => a - b)
-  return { median: at(paints, 0.5), p95: at(paints, 0.95), worst: paints.at(-1), work: work / KEYS, tasks: tasks.length, longest: Math.max(0, ...tasks) }
+  return { median: at(paints, 0.5), p95: at(paints, 0.95), worst: paints.at(-1), work, tasks: tasks.length, longest: Math.max(0, ...tasks) }
 }
 
 /** The functions most time was spent in, their own time only. */
@@ -136,9 +138,9 @@ export async function benchTyping(opts, { openSession }) {
       const saved = await readNote(page, name)
       for (const { mark } of rows.filter((row) => row.name === name)) if (!saved.includes(mark)) throw new Error(`"${mark}" was typed and is not in ${name}.md`)
     }
-    console.log(`\n${''.padEnd(20)}${'key to paint, ms'.padStart(28)}${'work per key'.padStart(16)}${'long tasks'.padStart(20)}`)
-    console.log(`${''.padEnd(20)}${'median / p95 / worst'.padStart(28)}${'ms'.padStart(16)}${'count, longest'.padStart(20)}`)
-    for (const r of rows) console.log(`${r.note.padEnd(20)}${[r.median, r.p95, r.worst].map((ms) => ms.toFixed(0)).join(' / ').padStart(28)}${r.work.toFixed(1).padStart(16)}${`${r.tasks}, ${r.longest.toFixed(0)} ms`.padStart(20)}`)
+    console.log(`\n${''.padEnd(20)}${'key to paint, ms'.padStart(28)}${'work per key, ms'.padStart(32)}${'long tasks'.padStart(20)}`)
+    console.log(`${''.padEnd(20)}${'median / p95 / worst'.padStart(28)}${'all: script, style, layout'.padStart(32)}${'count, longest'.padStart(20)}`)
+    for (const r of rows) console.log(`${r.note.padEnd(20)}${[r.median, r.p95, r.worst].map((ms) => ms.toFixed(0)).join(' / ').padStart(28)}${`${r.work[0].toFixed(1)}: ${r.work.slice(1).map((ms) => ms.toFixed(1)).join(', ')}`.padStart(32)}${`${r.tasks}, ${r.longest.toFixed(0)} ms`.padStart(20)}`)
     console.log(`${KEYS} keys in each, ${GAP_MS} ms apart; all of it was saved`)
     reportErrors()
   } finally {

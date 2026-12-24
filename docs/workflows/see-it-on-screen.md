@@ -21,7 +21,7 @@ Its opening times grow with the folder because the browser is slow to list its p
 The real app opens 500 notes in 16 ms and 5,000 in 34 (61 and 111 slowed four times, 2026-12-24): compare runs, not sizes.
 
 `npm run look -- typing` times 60 keys, one by one, at the end and in the middle of a short note and of one of
-5,000 lines (about a minute): the time from a key to the frame that shows it, the work done for it, and long tasks.
+5,000 lines (about a minute): the time from a key to the frame that shows it, the work done for it (all, and how much of it was script, style and layout), and long tasks.
 Run it three times before and after a change to the editor or to `MarkdownDocumentBlock.tsx`, on a production
 build (`npx vite build --outDir DIR`, `npx vite preview --outDir DIR --port 5496`, then `--url http://localhost:5496`),
 and compare the long note with the short one of the same run: times on a busy machine move by half.
