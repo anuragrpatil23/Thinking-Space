@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type MouseEvent, type PointerEvent, type SetStateAction } from 'react'
 import { getParentPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 import { collectRefreshPaths, type ExplorerActionResult, type ExplorerMenuAtBlock, type ExplorerPathKind, type PendingRenameState } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
-import { hapticBlock } from '@/services/lego_blocks/units/hapticBlock'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { hapticBlock } from '@/services/lego_blocks/units/hapticBlock'
 
