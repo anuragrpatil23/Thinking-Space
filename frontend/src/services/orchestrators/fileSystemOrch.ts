@@ -7,7 +7,7 @@ import { getVaultFS, type VaultEntry } from '@/services/lego_blocks/integrations
 import { getAllFilePaths, getVaultFileIndexRecords, type VaultFileRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { moveWithLinksOrch } from './movedPathReferencesOrch'
 import { getStoredVaultRoot } from '../lego_blocks/units/storageKeyBlock'
-import { saveOpenFilesBlock } from '../lego_blocks/units/openFilesBlock'
+import { deleteOpenFilesBlock, saveOpenFilesBlock } from '../lego_blocks/units/openFilesBlock'
 import { vaultPlaceBlock } from '../lego_blocks/units/vaultPlaceBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { isCapacitorNative, isElectron } from '../lego_blocks/integrations/fsBlock'
@@ -463,7 +463,7 @@ export async function deleteVaultPathOrch(path: string): Promise<void> {
   if (isElectron()) {
     const api = window.electronAPI
     if (!api?.deletePath) throw new Error('Delete is unavailable in this desktop build')
-    await api.deletePath(getElectronVaultRoot(), targetPath, true)
+    await deleteOpenFilesBlock(targetPath, () => api.deletePath!(getElectronVaultRoot(), targetPath, true))
     return
   }
 
@@ -476,7 +476,7 @@ export async function trashVaultPathOrch(path: string): Promise<(() => Promise<v
   if (!targetPath) throw new Error('Your folder itself cannot be deleted')
   const fs = getVaultFS()
   if (!fs.trash) throw new Error('This device has no Trash for this folder, so nothing was deleted.')
-  const trashedAt = await fs.trash(targetPath)
+  const trashedAt = await deleteOpenFilesBlock(targetPath, () => fs.trash!(targetPath))
   return trashedAt && fs.untrash ? () => fs.untrash!(targetPath, trashedAt) : null
 }
 

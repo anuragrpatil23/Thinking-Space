@@ -18,7 +18,7 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', async (original) => ({
 }))
 const { useNoteComposerOrch } = await import('@/components/orchestrators/useNoteComposerOrch')
 const { holdOpenFileBlock, onFileMovedBlock, tellFileSavedBlock } = await import('@/services/lego_blocks/units/openFilesBlock')
-const { renameVaultPathOrch, moveVaultPathOrch } = await import('@/services/orchestrators/fileSystemOrch')
+const { renameVaultPathOrch, moveVaultPathOrch, trashVaultPathOrch } = await import('@/services/orchestrators/fileSystemOrch')
 
 const NOTE = 'thoughts/2026-12-17.md'
 
@@ -176,4 +176,39 @@ it('shows what another page saved into the note, and the next key goes onto that
   await settle()
   expect(vault.files.get(NOTE)!.match(/about the beans/g)).toHaveLength(1)
   expect(vault.files.get(NOTE)).toContain('and peas and corn')
+})
+
+it('deleted in the file list, the Trash has every word, the page is blank, and what is typed next is a new note', async () => {
+  const { result } = await open()
+  let trashed = ''
+  vault.fs.trash = async (path) => { trashed = vault.files.get(path)!; vault.files.delete(path); return 'trash/1' }
+  act(() => result.current.setEditorBody('about the beans'))
+  await settle()
+  act(() => result.current.setEditorBody('about the beans and peas'))
+  await act(async () => { await trashVaultPathOrch(NOTE) })
+  await settle()
+  expect(trashed).toContain('and peas')
+  expect(notes()).toEqual([])
+  expect(result.current.editorBody).toBe('')
+  expect(JSON.stringify({ ...localStorage })).not.toContain('and peas')
+
+  act(() => result.current.setEditorBody('corn'))
+  await settle()
+  expect(result.current.saveState).toBe('saved')
+  expect(vault.files.get(NOTE)).toContain('corn')
+  expect(vault.files.get(NOTE)).not.toContain('beans')
+})
+
+it('deleted by something else, it is written again whole at the next key, once', async () => {
+  const { result } = await open()
+  act(() => result.current.setEditorBody('about the beans'))
+  await settle()
+  vault.files.delete(NOTE)
+  act(() => result.current.setEditorBody(`${result.current.editorBody.trimEnd()} and peas`))
+  await settle(8000)
+  expect(notes()).toEqual([NOTE])
+  expect(vault.files.get(NOTE)!.match(/about the beans and peas/g)).toHaveLength(1)
+  expect(vault.files.get(NOTE)!.match(/uuid:/g)).toHaveLength(1)
+  expect(result.current.saveState).toBe('saved')
+  expect(result.current.editorBody.trim()).toBe('about the beans and peas')
 })

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { computeDraftRemainderBlock, mergeDraftBlock } from '@/services/lego_blocks/units/noteComposerBlock'
+import { computeDraftRemainderBlock, mergeDraftBlock, splitNoteFrontmatterBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { getThoughtForEdit } from '@/services/orchestrators/thoughtsOrch'
 
 /** A file as it was read. */
@@ -62,6 +62,11 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
     foundRef.current = onDisk?.content ?? ''
     hold(path, onDisk, content)
   }, [hold])
+
+  /** Its file is there no longer: the words on screen are those of a note without one, and the next save makes it. */
+  const startAnew = useCallback(() => {
+    if (knownRef.current) arrive(knownRef.current.path, null, splitNoteFrontmatterBlock(contentRef.current).body)
+  }, [arrive, contentRef])
 
   // The one editor takes turns with two documents, the note and the to-dos. A
   // toggle must not destroy, so the one that leaves is put aside, whole.
@@ -140,6 +145,7 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
     foundRef,
     hold,
     arrive,
+    startAnew,
     follow,
   }
 }
