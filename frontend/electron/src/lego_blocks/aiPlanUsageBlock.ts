@@ -212,12 +212,15 @@ interface PendingRequestBlock {
   timer: NodeJS.Timeout;
 }
 
+/** How long `codex app-server` stays open after its last answer. */
+const CODEX_REST_AFTER_MS_BLOCK = 60_000;
+
 /**
- * One long-lived `codex app-server` process.
+ * One `codex app-server` process, there while it is asked and for a minute after.
  *
- * Held open rather than spawned per read: the handshake costs a process launch,
- * and keeping the connection lets us take `account/rateLimits/updated` pushes
- * instead of polling — which is what keeps this off a timer.
+ * It answers 45 ms after it is started and holds 75 to 120 MB for as long as it
+ * is open, so it is not kept for the day (measured 2026-12-24). A minute, so
+ * going back and forth between two windows does not start it each time.
  */
 class CodexAppServerClientBlock {
   private child: ChildProcess | null = null;
@@ -225,6 +228,7 @@ class CodexAppServerClientBlock {
   private pending = new Map<number, PendingRequestBlock>();
   private buffer = '';
   private ready: Promise<void> | null = null;
+  private restTimer: NodeJS.Timeout | null = null;
   /** Last pushed snapshot, so a read can answer without a round trip. */
   latestRateLimits: unknown = null;
 
@@ -256,6 +260,8 @@ class CodexAppServerClientBlock {
   }
 
   private start(binary: string): Promise<void> {
+    if (this.restTimer) clearTimeout(this.restTimer);
+    this.restTimer = null;
     if (this.ready) return this.ready;
 
     this.ready = new Promise<void>((resolve, reject) => {
@@ -285,6 +291,7 @@ class CodexAppServerClientBlock {
       });
 
       const onGone = (cause?: unknown): void => {
+        if (this.child !== child) return; // Closed by us, and another may be open by now.
         if (cause) logPlanUsageBlock(`codex app-server gone: ${String(cause)}`);
         for (const [, entry] of this.pending) {
           clearTimeout(entry.timer);
@@ -326,10 +333,21 @@ class CodexAppServerClientBlock {
     await this.start(binary);
   }
 
+  /** Closes it once nobody has asked for a while. */
+  restSoon(): void {
+    if (this.restTimer) clearTimeout(this.restTimer);
+    this.restTimer = setTimeout(() => (this.pending.size > 0 ? this.restSoon() : this.dispose()), CODEX_REST_AFTER_MS_BLOCK);
+    this.restTimer.unref();
+  }
+
   dispose(): void {
+    if (this.restTimer) clearTimeout(this.restTimer);
+    this.restTimer = null;
     this.child?.kill();
     this.child = null;
     this.ready = null;
+    this.buffer = '';
+    this.latestRateLimits = null;
   }
 }
 
@@ -425,6 +443,8 @@ async function readCodexPlanUsageBlock(): Promise<AiPlanUsageProviderBlock> {
       `codex read failed (binary=${binary}): ${error instanceof Error ? error.message : String(error)}`,
     );
     return base;
+  } finally {
+    codexClientBlock.restSoon();
   }
 }
 
