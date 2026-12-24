@@ -143,3 +143,47 @@ export function chainsMarkdownBlock(
   )
   return lines.join('\n')
 }
+
+/** The sitting's session name. Its sessions share a file far more often than not, so the first name found is the sitting's. */
+export function chainAgentNameBlock(chain: ActivityChain): string | undefined {
+  return chain.sessions.find(s => s.sessionName)?.sessionName
+}
+
+/** Who started an agent's session. */
+export function chainSpawnedByBlock(chain: ActivityChain): string | undefined {
+  return chain.sessions.find(s => s.spawnedBy)?.spawnedBy
+}
+
+export interface DayTokensBlock {
+  totalCostUsd: number
+  totalFreshTokens: number
+  totalCachedTokens: number
+  chainsWithTokens: number
+  unpricedSessions: number
+}
+
+/**
+ * What a table's sittings used together. Fresh tokens (input and output) stand
+ * apart from cached ones: the cache is most of the volume and the cheap part of
+ * the bill, and as one number it hid the work. Cost goes by each session's own
+ * model; a session with a model we have no price for, or partly so, is counted,
+ * so the total can say that it is a floor.
+ */
+export function dayTokensBlock(chains: ActivityChain[]): DayTokensBlock {
+  const totals: DayTokensBlock = { totalCostUsd: 0, totalFreshTokens: 0, totalCachedTokens: 0, chainsWithTokens: 0, unpricedSessions: 0 }
+  for (const chain of chains) {
+    let chainHasTokens = false
+    for (const session of chain.sessions) {
+      const { tokens } = session
+      if (!hasTokenUsageBlock(tokens)) continue
+      chainHasTokens = true
+      const cost = estimateSessionCostUsd(session)
+      if (cost) totals.totalCostUsd += cost.usd
+      if (!cost || cost.unpricedModels.length > 0) totals.unpricedSessions += 1
+      totals.totalFreshTokens += tokens.input + tokens.output
+      totals.totalCachedTokens += tokens.cacheRead + tokens.cacheCreation
+    }
+    if (chainHasTokens) totals.chainsWithTokens += 1
+  }
+  return totals
+}
