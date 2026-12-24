@@ -43,6 +43,6 @@ export function useFeedAiReadBlock() {
 
 /** A day's topics the AI has sorted the news into, today by default (loaded from the vault once). */
 export function useRssTopicsBlock(day?: string) {
-  useEffect(() => { void loadRssTopicsOrch(day) }, [day])
+  useEffect(() => { loadRssTopicsOrch(day).catch(() => undefined) }, [day])
   return useSyncExternalStore(subscribeRssTopicsOrch, () => readRssTopicsOrch(day))
 }
