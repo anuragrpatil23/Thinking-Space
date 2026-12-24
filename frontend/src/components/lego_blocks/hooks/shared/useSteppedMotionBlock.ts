@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useVisibleIntervalBlock } from '@/components/lego_blocks/hooks/shared/useVisibleIntervalBlock'
 import { isSlowMotionBlock } from '@/services/lego_blocks/units/motionPaceBlock'
 import { pictureRateBlock } from '@/services/lego_blocks/units/pictureRateBlock'
+import { onUntouchedBlock } from '@/services/lego_blocks/units/untouchedBlock'
 
 /** A pause longer than this (the page was hidden) is not caught up with: the motion goes on from where it was. */
 const LONGEST_STEP_MS = 250
@@ -31,25 +32,7 @@ export function useSteppedMotionBlock(ref: RefObject<HTMLElement | null>): void 
   const lastRef = useRef<number | null>(null)
   const slowRef = useRef(false)
 
-  useEffect(() => {
-    let timer = 0
-    let touchedAt = -Infinity
-    const touched = () => {
-      // Many a second while the pointer moves: once a second is enough
-      if (performance.now() - touchedAt < 1000) return
-      touchedAt = performance.now()
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => { touchedAt = -Infinity; setResting(true) }, pace.restAfterMs)
-      setResting(false)
-    }
-    touched()
-    const signs = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'focus'] as const
-    for (const sign of signs) window.addEventListener(sign, touched, { passive: true, capture: true })
-    return () => {
-      window.clearTimeout(timer)
-      for (const sign of signs) window.removeEventListener(sign, touched, { capture: true })
-    }
-  }, [pace])
+  useEffect(() => onUntouchedBlock(pace.restAfterMs, setResting), [pace])
 
   useEffect(() => {
     const el = ref.current

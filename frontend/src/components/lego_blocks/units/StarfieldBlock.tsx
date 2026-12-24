@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { pictureRateBlock } from '@/services/lego_blocks/units/pictureRateBlock'
+import { onUntouchedBlock } from '@/services/lego_blocks/units/untouchedBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 
 type Star = {
@@ -24,7 +26,8 @@ interface StarfieldProps {
 
 // Tuning: stars are static — no twinkle animation, no per-frame redraw while
 // idle. The RAF loop only spins while a shooting star is in flight (~1.5s).
-// Shooting stars are deliberately rare; they're a flourish, not the focus.
+// Shooting stars are deliberately rare; they're a flourish, not the focus. They rest with the
+// moon: none once nobody has touched the app for a minute.
 const SHOOT_MIN_GAP_MS = 30_000
 const SHOOT_MAX_GAP_MS = 60_000
 
@@ -37,6 +40,29 @@ function toRgbTriple(color: string): [number, number, number] {
   if (full.length !== 6 || !/^[0-9a-f]{6}$/i.test(full)) return [31, 41, 55]
   const value = Number.parseInt(full, 16)
   return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff]
+}
+
+function drawShootingStar(ctx: CanvasRenderingContext2D, star: ShootingStar, color: string): void {
+  const t = 1 - star.life / star.maxLife
+  const tail = 40 + t * 40
+  const grad = ctx.createLinearGradient(
+    star.x,
+    star.y,
+    star.x - star.vx * (tail / 8),
+    star.y - star.vy * (tail / 8),
+  )
+  // Honor shootingColor/starColor. This used to hardcode the charcoal
+  // default, so a shooting star flashed near-black across the cream
+  // paper backdrop no matter what the theme asked for (2026-08-02).
+  const [sr, sg, sb] = toRgbTriple(color)
+  grad.addColorStop(0, `rgba(${sr},${sg},${sb},${0.55 * t})`)
+  grad.addColorStop(1, `rgba(${sr},${sg},${sb},0)`)
+  ctx.strokeStyle = grad
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(star.x, star.y)
+  ctx.lineTo(star.x - star.vx * (tail / 8), star.y - star.vy * (tail / 8))
+  ctx.stroke()
 }
 
 export default function Starfield({
@@ -80,6 +106,7 @@ export default function Starfield({
     let shooting: ShootingStar[] = []
     let raf = 0
     let shootTimer: ReturnType<typeof setTimeout> | null = null
+    let resting = false
 
     const stopRaf = () => {
       if (raf) {
@@ -136,26 +163,7 @@ export default function Starfield({
         star.y += star.vy
         star.life += 1
 
-        const t = 1 - star.life / star.maxLife
-        const tail = 40 + t * 40
-        const grad = ctx.createLinearGradient(
-          star.x,
-          star.y,
-          star.x - star.vx * (tail / 8),
-          star.y - star.vy * (tail / 8),
-        )
-        // Honor shootingColor/starColor. This used to hardcode the charcoal
-        // default, so a shooting star flashed near-black across the cream
-        // paper backdrop no matter what the theme asked for (2026-08-02).
-        const [sr, sg, sb] = toRgbTriple(shootingColorRef.current)
-        grad.addColorStop(0, `rgba(${sr},${sg},${sb},${0.55 * t})`)
-        grad.addColorStop(1, `rgba(${sr},${sg},${sb},0)`)
-        ctx.strokeStyle = grad
-        ctx.lineWidth = 2
-        ctx.beginPath()
-        ctx.moveTo(star.x, star.y)
-        ctx.lineTo(star.x - star.vx * (tail / 8), star.y - star.vy * (tail / 8))
-        ctx.stroke()
+        drawShootingStar(ctx, star, shootingColorRef.current)
 
         return star.life < star.maxLife && star.y < height + 80
       })
@@ -186,7 +194,7 @@ export default function Starfield({
 
     const scheduleNextShoot = () => {
       clearShootTimer()
-      if (reduced) return
+      if (reduced || resting) return
       const gap = SHOOT_MIN_GAP_MS + Math.random() * (SHOOT_MAX_GAP_MS - SHOOT_MIN_GAP_MS)
       shootTimer = setTimeout(() => {
         spawnShootingStar()
@@ -196,6 +204,13 @@ export default function Starfield({
 
     resize()
     if (!reduced) scheduleNextShoot()
+
+    // One in flight ends its way
+    const stopResting = onUntouchedBlock(pictureRateBlock().restAfterMs, (next) => {
+      resting = next
+      if (resting) clearShootTimer()
+      else if (!document.hidden) scheduleNextShoot()
+    })
 
     // Pause everything while the window is hidden — no animation, no shoot
     // scheduling. Resume on visibility.
@@ -213,6 +228,7 @@ export default function Starfield({
     window.addEventListener('resize', onResize)
 
     return () => {
+      stopResting()
       stopRaf()
       clearShootTimer()
       window.removeEventListener('resize', onResize)
