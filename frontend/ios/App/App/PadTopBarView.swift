@@ -168,10 +168,11 @@ struct PadTopBarView: View {
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(.primary)
                 .frame(width: 38, height: NativeChromeMetrics.padTabPillSegmentHeight)
-                .contentShape(Rectangle())
                 .padPointer()
+                .fingerRoom(height: NativeChromeMetrics.padTabPillSegmentHeight)
         }
         .buttonStyle(.plain)
+        .fingerRoomBack(height: NativeChromeMetrics.padTabPillSegmentHeight)
         .chromeName(accessibilityLabel, systemImage: systemName)
     }
 
@@ -217,10 +218,11 @@ struct PadTopBarView: View {
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.secondary)
                         .frame(width: 22, height: 22)
-                        .contentShape(Circle())
                         .padPointer()
+                        .fingerRoom(width: 22, height: 22)
                 }
                 .buttonStyle(.plain)
+                .fingerRoomBack(width: 22, height: 22)
                 .accessibilityLabel("Close \(tab.label)")
             }
 
@@ -241,11 +243,13 @@ struct PadTopBarView: View {
         }
         .contentShape(Capsule())
         .padPointer()
+        .fingerRoom(height: NativeChromeMetrics.padTabPillSegmentHeight)
         .onTapGesture {
             if !active {
                 actions.onSelectTab(tab.id)
             }
         }
+        .fingerRoomBack(height: NativeChromeMetrics.padTabPillSegmentHeight)
     }
 
     @Environment(\.colorScheme) private var padColorScheme
