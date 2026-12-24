@@ -169,7 +169,7 @@ function App() {
   const { compactNav, keyboardVisible, topInset, drawerBottomInset, mainStageStyle, commandPaletteTopPadding, commandPaletteBottomPadding, drawerTriggerStyle } = useShellInsetsBlock(layout, useNativeTopChrome)
   const showCapacitorTopChromeMenu = compactNav && !drawerOpen && isCapacitorSurface && !useNativeTopChrome
   const { topChromeLeftContentRef, syncToolsRef, topChromeMenuRef, syncToggleButtonRef, googleWorkspaceChromeLeftOffsetPx, activeSidebarChromeBlock, sidebarToggleShortcutHint, activeHeaderChromeBlock, headerToggleShortcutHint, inlineSidebarChromeButtons, capacitorMenuSidebarChromeButtons, leftAlignedSidebarChromeButtons, sidebarToggleLeftMarginPx, topChromeLeftWidth, topChromeRightWidth, topChromeBalancedWidth, topChromeRightAnchorInset, topChromePaddingLeft, topChromePaddingRight } = useTopBarLayoutBlock({ iPhoneMode, isMacDesktopSurface, isMacPlatform, needsVaultSetup, phoneMode, readingSidebarChromeState, settingsSidebarChromeState, showCapacitorTopChromeMenu, showGoogleWorkspaceChromeControls, showLeftAlignedGoogleWorkspaceChromeControls, showReadingSidebarChromeControl, showSettingsSidebarChromeControl, showSchedulesSidebarChromeControl, showWorkspaceTabSidebarChromeControl, thinkingSpaceGoogleWorkspaceChromeState, schedulesSidebarChromeState, useNativeTopChrome, workspaceTabSidebarChromeState })
-  useShellDocumentBlock({ iPhoneHandsetMode, isElectronDesktopSurface })
+  useShellDocumentBlock({ iPhoneHandsetMode, iPadNarrowMode, isElectronDesktopSurface })
 
   const openCommandPalette = useCallback(() => {
     setCommandPaletteOpenCount(count => count + 1)
@@ -277,7 +277,7 @@ function App() {
       data-ltm-surface={layout.surface}
       data-ltm-route={location.pathname}
       data-ltm-explorer-icon-style={explorerIconStyle}
-      data-ltm-ios-phone={iPhoneHandsetMode ? 'true' : 'false'} data-ltm-pad-narrow={iPadNarrowMode || undefined}
+      data-ltm-ios-phone={iPhoneHandsetMode ? 'true' : 'false'}
       data-ltm-native-chrome={useNativeTopChrome ? 'true' : 'false'}
       // Which top inset the ACTIVE page wants. Driven by the route, not by a
       // `:has(.ltm-page-flush-top)` probe on `.ltm-app-main`: persistent route

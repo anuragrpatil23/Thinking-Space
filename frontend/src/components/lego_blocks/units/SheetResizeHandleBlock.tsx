@@ -6,9 +6,9 @@ import { cn } from '@/lib/utils'
  * The grab strip on a slide-over's left edge; pair with useResizableSheetBlock.
  * Fixed to the window at the sheet's edge, so it works whether or not the
  * sheet itself scrolls. Hidden on phones, where sheets are full width.
- * On iPhone the sheet is a full screen (`data-ltm-sheet` in themes/touch.css), so
- * while this is mounted it holds the immersion lease: the native dock and top
- * veil hide rather than float over the sheet's header and footer.
+ * While this is mounted it holds the immersion lease, on iPhone (where the sheet is a
+ * full screen, `data-ltm-sheet` in themes/touch.css) and on iPad: the native bars and
+ * veil hide rather than lie over the sheet's header, its Close button and its footer.
  */
 export default function SheetResizeHandleBlock({ width, onPointerDown, onDoubleClick, resizing, inPane = false, edge = 'left' }: {
   width: number
@@ -21,7 +21,7 @@ export default function SheetResizeHandleBlock({ width, onPointerDown, onDoubleC
   edge?: 'left' | 'right'
 }) {
   const doubleClick = edge === 'right' ? 'for the usual width' : 'to widen'
-  useNativeChromeImmersionBlock(!inPane && typeof document !== 'undefined' && document.documentElement.getAttribute('data-ltm-ios-phone') === 'true')
+  useNativeChromeImmersionBlock(!inPane)
   return (
     <div
       role="separator"

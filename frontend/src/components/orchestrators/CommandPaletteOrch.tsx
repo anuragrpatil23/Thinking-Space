@@ -257,7 +257,7 @@ export default memo(function CommandPaletteOrch(props: CommandPaletteOrchProps) 
               getItemKey={item => `${item.group}:${item.to}`}
               getItemLabel={item => item.label}
               getItemDescription={item => item.description}
-              placeholder="Find a page, a file or anything in your tabs"
+              placeholder={phone ? 'Find a page or a file' : 'Find a page, a file or anything in your tabs'}
               open
               onEscapeKeyDown={onClose}
               inputRef={inputRef}
@@ -271,7 +271,7 @@ export default memo(function CommandPaletteOrch(props: CommandPaletteOrchProps) 
             />
           </div>
           <div className="ltm-shell-segment-footer shrink-0 px-3 py-2 text-caption text-muted-foreground">
-            Return opens · Esc closes
+            {phone ? 'Tap outside to close' : 'Return opens · Esc closes'}
           </div>
         </div>
       </div>
