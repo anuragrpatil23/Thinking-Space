@@ -71,6 +71,8 @@ export interface DataTableColumnBlock<T> {
   onCellClick?: (row: T) => (() => void) | undefined
   /** The value this column filters by, as stored ('' or null is a blank), when it is not the column's own value. */
   filterValue?: (row: T) => string | null | undefined
+  /** What that value is, when it is not what the heading says: "Business" for a column of names. For the Filter menu and what is said to be on. */
+  filterBy?: string
   /** How a stored value reads in the filter menu: a YYYY-MM-DD day as dd/mm/yyyy, a code as its name. Matching uses the stored value. */
   filterLabel?: (value: string) => string
   /** The column's name in the "Filtered:" line, when its `header` is not plain text. */

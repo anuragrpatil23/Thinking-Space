@@ -1,11 +1,8 @@
 import { memo, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp } from 'lucide-react'
-import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { TABLE_ROW_TONE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/DataTableRowBlock'
 import type { DataTableColumnBlock, DataTableRowPlaceBlock, DataTableRowToneBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
-import type { TableSortBlock } from '@/services/lego_blocks/units/dataTableRowsBlock'
 import type { TableColumnKindBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_ITEM_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
@@ -163,33 +160,3 @@ function DataTableCard<T>({ spec, row, rowId, depth, folds, open, line, position
  * reader counts them.
  */
 export const DataTableCardBlock = memo(DataTableCard) as typeof DataTableCard
-
-/** The headings of a phone's table: a line that scrolls sideways, each opening its sort and filter. */
-export function DataTableCardHeadBlock<T>({ columns, nameOf, sort, filteredKeys, menuKey, onMenu }: {
-  columns: Array<DataTableColumnBlock<T>>
-  nameOf: (column: DataTableColumnBlock<T>) => string
-  sort: TableSortBlock | null
-  filteredKeys: ReadonlySet<string>
-  menuKey: string | null
-  onMenu: (column: DataTableColumnBlock<T>, anchor: Element) => void
-}) {
-  return (
-    <div role="group" aria-label="Sort and filter" className="ltm-table-line border-b border-border/70 px-3 py-2.5">
-      {columns.map(column => (
-        <ChipBlock
-          key={column.key}
-          menu
-          size="sm"
-          on={filteredKeys.has(column.key)}
-          aria-label={`${nameOf(column)}: sort and filter${filteredKeys.has(column.key) ? ' (filtered)' : ''}`}
-          aria-haspopup="dialog"
-          aria-expanded={menuKey === column.key}
-          icon={sort?.key === column.key ? (sort.direction === 'asc' ? ArrowUp : ArrowDown) : undefined}
-          onClick={event => onMenu(column, event.currentTarget)}
-        >
-          {nameOf(column)}
-        </ChipBlock>
-      ))}
-    </div>
-  )
-}

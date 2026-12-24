@@ -16,6 +16,8 @@ A plain list of rows is never turned into a list of lines (`tableLinesBlock.ts`)
 
 `DataTableToolsBlock.tsx`: the left tab says which rows, the right one how to see them. What has to give way in a narrow table hangs on what the page put there, so it is measured, not guessed from a width: `useTableBarRoomBlock.ts` tries one step after another until the two tabs fit, and marks it on the bar (`data-room`, `themes/table.css`). It never answers to a selection, and opening Find never makes one line into two: both would push the rows down under the pointer.
 
+`useTableFiltersBlock.ts` holds what the headings' menus, the Filter menu and the line of filters share, so all three are one state. Only the open column's values are counted.
+
 A look of the page's own (`looks`) is drawn in place of the rows, which are hidden, as behind the chart. Only the table and the chart turn over; a page's look changes at once. Which look it is in is kept with the layout.
 
 ## Rows under rows

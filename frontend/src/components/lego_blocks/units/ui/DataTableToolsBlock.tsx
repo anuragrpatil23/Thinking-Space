@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import type { LucideIcon } from 'lucide-react'
+import { ListFilter, type LucideIcon } from 'lucide-react'
 import { useTableBarRoomBlock } from '@/components/lego_blocks/hooks/units/useTableBarRoomBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
@@ -23,11 +23,11 @@ export interface TableLookChoiceBlock { key: string; label: string; icon: Lucide
  * What stands over the shared table's card: two tabs that are part of it. The
  * left one says which rows: the page's one action and its views. The right one
  * is how to see them: how many rows (or what the selected cells come to) and
- * how many columns, always together, then Find, the looks (table, the page's
+ * how many columns, always together, then Filter, Find, the looks (table, the page's
  * own, chart) and a menu; of all these only what the table has. Where it is
  * narrow, useTableBarRoomBlock says what gives way.
  */
-export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding, columns, onColumns, isColumnsOpen, looks, look, onLook, isBare, views, action, menu }: {
+export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding, columns, onColumns, isColumnsOpen, filters, onFilter, isFilterOpen, looks, look, onLook, isBare, views, action, menu }: {
   count: ReactNode
   find: string
   onFind?: (words: string) => void
@@ -37,6 +37,10 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
   columns: { shown: number; all: number }
   onColumns?: (anchor: Element) => void
   isColumnsOpen: boolean
+  /** How many columns are filtered. */
+  filters: number
+  onFilter?: (anchor: Element) => void
+  isFilterOpen: boolean
   /** Left out where there is only the table. */
   looks?: TableLookChoiceBlock[]
   look: string
@@ -47,7 +51,7 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
   action?: DataTableActionBlock
   menu?: ContextMenuEntryBlock[]
 }) {
-  const hasTab = Boolean(onFind || onColumns || looks || menu)
+  const hasTab = Boolean(onFind || onColumns || onFilter || looks || menu)
   const hasLeft = Boolean(views || action)
   const bar = useRef<HTMLDivElement>(null)
   useTableBarRoomBlock(bar, isFinding)
@@ -92,6 +96,15 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
               </span>
             </ChipBlock>
           )}
+          {onFilter && (
+            <ChipBlock clear aria-label={filters > 0 ? `Filter, ${filters} on` : 'Filter'} title="Filter" aria-haspopup="dialog" aria-expanded={isFilterOpen} onClick={event => onFilter(event.currentTarget)} className="ltm-table-tool px-2 text-body">
+              <span className="flex items-center gap-1 font-normal text-muted-foreground">
+                <ListFilter aria-hidden className="ltm-table-tool-icon h-4 w-4" />
+                <span className="ltm-table-tool-word">Filter</span>
+                {filters > 0 && <b className="font-semibold text-foreground">{filters}</b>}
+              </span>
+            </ChipBlock>
+          )}
           {onFind && (
             <IconButtonBlock
               icon={APP_ICONS.search}
@@ -119,7 +132,7 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
           )}
           {looks && (
             <>
-              {(onFind || onColumns) && <span aria-hidden className="ltm-table-side mx-1.5 h-4 w-px shrink-0 bg-border" />}
+              {(onFind || onColumns || onFilter) && <span aria-hidden className="ltm-table-side mx-1.5 h-4 w-px shrink-0 bg-border" />}
               <span role="group" aria-label="Show as" className="ltm-table-side flex shrink-0 gap-0.5">
                 {looks.map(({ key, label, icon }) => (
                   <IconButtonBlock key={key} icon={icon} label={label} aria-pressed={key === look} onClick={() => onLook(key)} className={cn(ROUND, 'aria-pressed:bg-foreground/[0.06] aria-pressed:text-foreground')} />

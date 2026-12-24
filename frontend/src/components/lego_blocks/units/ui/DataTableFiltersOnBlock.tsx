@@ -2,14 +2,16 @@ import type { ReactNode } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 
-export interface TableFilterSaidBlock { key: string; name: string; words: string }
+export interface TableFilterSaidBlock { key: string; name: string; words: string; canOpen?: boolean }
 
 /** What the shared table is filtered by, in one line at the top of its card: each can be taken off. */
-export function DataTableFiltersOnBlock({ filters, count, isBare, onClear, onClearAll }: {
+export function DataTableFiltersOnBlock({ filters, count, isBare, onOpen, onClear, onClearAll }: {
   filters: TableFilterSaidBlock[]
   /** How many rows are left, where no bar says it. */
   count?: ReactNode
   isBare: boolean
+  /** Opens its values. Left out where they cannot be. */
+  onOpen?: (key: string, anchor: Element) => void
   onClear: (key: string) => void
   onClearAll: () => void
 }) {
@@ -17,7 +19,7 @@ export function DataTableFiltersOnBlock({ filters, count, isBare, onClear, onCle
     <div data-not-text="" className={`flex shrink-0 items-center gap-2 text-body ${isBare ? 'pb-2' : 'border-b border-border/70 px-3.5 py-2'}`}>
       <div role="group" aria-label="Filters" className="ltm-table-line min-w-0">
         {filters.map(filter => (
-          <ChipBlock key={filter.key} on size="sm" onRemove={() => onClear(filter.key)} removeLabel={`Clear the filter on ${filter.name}`}>
+          <ChipBlock key={filter.key} on size="sm" onClick={onOpen && filter.canOpen !== false ? event => onOpen(filter.key, event.currentTarget) : undefined} onRemove={() => onClear(filter.key)} removeLabel={`Clear the filter on ${filter.name}`}>
             {filter.name}: {filter.words}
           </ChipBlock>
         ))}

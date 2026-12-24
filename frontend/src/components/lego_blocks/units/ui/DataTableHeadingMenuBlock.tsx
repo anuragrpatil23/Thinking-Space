@@ -1,16 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChartColumn, Columns3, EyeOff, ListRestart, type LucideIcon } from 'lucide-react'
-import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
-import { CheckboxBlock, SearchFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
+import { CheckboxBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
+import { DataTableFilterPartBlock, TABLE_MENU_ROW_CLASS_BLOCK, type TableFilterPartBlock } from '@/components/lego_blocks/units/ui/DataTableFilterPartBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
-import type { TableFilterChoiceBlock, TableRangeBlock } from '@/services/lego_blocks/units/tableFiltersBlock'
 import type { TableColumnKindBlock } from '@/services/lego_blocks/units/tableValuesBlock'
 import { cn } from '@/lib/utils'
-
-/** More values than this are not listed at once: the search finds the rest. */
-const LISTED = 200
-/** Up to this many values are seen at a glance and need no search. */
-const NO_SEARCH = 10
 
 const SORT_WORDS: Record<TableColumnKindBlock, [string, string]> = {
   text: ['A to Z', 'Z to A'],
@@ -19,7 +13,7 @@ const SORT_WORDS: Record<TableColumnKindBlock, [string, string]> = {
 }
 export const tableSortWordsBlock = (kind: TableColumnKindBlock, direction: 'asc' | 'desc') => SORT_WORDS[kind][direction === 'asc' ? 0 : 1]
 
-const ROW = 'flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-body text-foreground hover:bg-muted focus-visible:bg-muted focus-visible:outline-none disabled:text-muted-foreground/70 disabled:hover:bg-transparent'
+const ROW = TABLE_MENU_ROW_CLASS_BLOCK
 const Part = ({ title, children }: { title?: string; children: ReactNode }) => (
   <div className="border-b border-border/70 py-1 last:border-b-0">
     {title && <p className="px-2.5 pb-0.5 pt-1 text-caption font-semibold text-muted-foreground">{title}</p>}
@@ -30,28 +24,6 @@ const Item = ({ icon: Icon, onClick, children }: { icon: LucideIcon; onClick: ()
   <button type="button" onClick={onClick} className={ROW}><Icon aria-hidden className="h-4 w-4 text-muted-foreground" />{children}</button>
 )
 
-/** "More than" and "less than" for a column of numbers. */
-function RangeFields({ range, onRange }: { range: TableRangeBlock; onRange: (next: TableRangeBlock) => void }) {
-  const [typed, setTyped] = useState({ more: range.more?.toString() ?? '', less: range.less?.toString() ?? '' })
-  const field = (side: 'more' | 'less', label: string) => (
-    <label className="flex items-center justify-between gap-3 px-2.5 py-1 text-body">
-      {label}
-      <InputBlock
-        inputMode="decimal"
-        className="w-28 text-right tabular-nums"
-        value={typed[side]}
-        onChange={(event) => {
-          const words = event.target.value
-          setTyped(before => ({ ...before, [side]: words }))
-          const value = Number(words.replace(/[,\s$€£%]/g, ''))
-          if (words.trim() === '' || Number.isFinite(value)) onRange({ ...range, [side]: words.trim() === '' ? undefined : value })
-        }}
-      />
-    </label>
-  )
-  return <>{field('more', 'More than')}{field('less', 'Less than')}</>
-}
-
 /**
  * What a heading's arrow opens: sort, filter, hide. A filter lists the
  * column's values with how many rows each has; ticking some shows only those,
@@ -60,21 +32,14 @@ function RangeFields({ range, onRange }: { range: TableRangeBlock; onRange: (nex
  * DataTableBlock opens it; nothing else should.
  */
 export default function DataTableHeadingMenuBlock({
-  title, kind, anchor, choices, ticked, label, onTick, range, onRange, direction, onSort, onChart, onHide, onColumns, onClose, asSheet,
+  title, kind, anchor, filter, direction, onSort, onChart, onHide, onColumns, onClose, asSheet,
 }: {
   title: string
   kind: TableColumnKindBlock
   /** The heading it hangs under. */
   anchor: Element
-  /** The column's values; left out for a column with none to tick. */
-  choices?: TableFilterChoiceBlock[]
-  /** The values ticked; `null` when the column is not filtered. */
-  ticked: readonly string[] | null
-  label: (value: string) => string
-  /** The values ticked now; `null` clears the column's filter. */
-  onTick: (next: string[] | null) => void
-  range?: TableRangeBlock
-  onRange?: (next: TableRangeBlock | null) => void
+  /** How it is filtered; left out for a column that cannot be. */
+  filter?: TableFilterPartBlock
   /** How this column is sorted now. */
   direction: 'asc' | 'desc' | null
   /** `null` goes back to the order the rows came in. */
@@ -86,13 +51,6 @@ export default function DataTableHeadingMenuBlock({
   onClose: () => void
   asSheet: boolean
 }) {
-  const [words, setWords] = useState('')
-  const named = (value: string) => (value === '' ? '(Blanks)' : label(value))
-  const visible = useMemo(() => {
-    const find = words.trim().toLowerCase()
-    return find ? (choices ?? []).filter(choice => named(choice.value).toLowerCase().includes(find)) : choices ?? []
-  }, [choices, words]) // eslint-disable-line react-hooks/exhaustive-deps -- `named` follows `label`, given once per open
-  const isFiltered = ticked !== null || range?.more !== undefined || range?.less !== undefined
   const then = (act: () => void) => () => { act(); onClose() }
 
   return (
@@ -113,31 +71,10 @@ export default function DataTableHeadingMenuBlock({
           {direction !== null && <Item icon={ListRestart} onClick={then(() => onSort(null))}>Original order</Item>}
         </Part>
       )}
-      {(choices || onRange) && (
+      {filter && (
         <div className="flex min-h-0 flex-1 flex-col border-b border-border/70 py-1 last:border-b-0">
           <p className="px-2.5 pb-0.5 pt-1 text-caption font-semibold text-muted-foreground">Filter</p>
-          {onRange && <RangeFields range={range ?? {}} onRange={onRange} />}
-          {choices && choices.length > NO_SEARCH && (
-            <div className="px-1 pb-1"><SearchFieldBlock value={words} onChange={setWords} placeholder="Search" autoFocus={!asSheet} className="max-w-none" /></div>
-          )}
-          {choices && (
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              {visible.slice(0, LISTED).map(choice => (
-                <label key={choice.value} className="flex items-center gap-2.5 rounded-control px-2.5 py-1.5 text-body hover:bg-muted">
-                  <CheckboxBlock
-                    checked={ticked?.includes(choice.value) ?? false}
-                    onChange={next => onTick(next ? [...(ticked ?? []), choice.value] : (ticked ?? []).filter(value => value !== choice.value))}
-                    ariaLabel={named(choice.value)}
-                  />
-                  <span className={cn('min-w-0 flex-1 truncate', choice.value === '' && 'text-muted-foreground')}>{named(choice.value)}</span>
-                  <span className="shrink-0 tabular-nums text-caption text-muted-foreground">{choice.count.toLocaleString()}</span>
-                </label>
-              ))}
-              {visible.length > LISTED && <p className="px-2.5 py-1.5 text-label text-muted-foreground">{(visible.length - LISTED).toLocaleString()} more: search to see them.</p>}
-              {visible.length === 0 && <p className="px-2.5 py-2 text-body text-muted-foreground">{choices.length ? 'Nothing matches.' : 'No values to filter by.'}</p>}
-            </div>
-          )}
-          <button type="button" disabled={!isFiltered} onClick={() => { onTick(null); onRange?.(null); onClose() }} className={ROW}>Clear filter</button>
+          <DataTableFilterPartBlock {...filter} asSheet={asSheet} onDone={onClose} />
         </div>
       )}
       {(onHide || onColumns || onChart) && (

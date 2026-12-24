@@ -4,7 +4,7 @@ import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react'
  * What gives way in the bar over the shared table, a step at a time, until it fits (themes/table.css says
  * how each looks): the words that have an icon, the views' own counts, one line for two, the words beside
  * the counts. While something is searched for it stays on as many lines as it had, so that the rows do not
- * move; the action and the looks step aside for the field.
+ * move; the action, the menus and the looks step aside for the field.
  */
 const ONE_LINE = ['', 'tight', 'tight few']
 const TWO_LINES = ['lines', 'lines few', 'lines tight few']
