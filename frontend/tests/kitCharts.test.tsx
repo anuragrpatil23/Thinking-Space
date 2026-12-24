@@ -30,7 +30,7 @@ describe('ChartCanvasBlock', () => {
   })
 
   it('shows a line of small amounts as it moves, and writes them', () => {
-    const { container } = render(<ChartCanvasBlock data={[{ day: 1, a: 0.01 }, { day: 2, a: 0.03 }, { day: 3, a: 0.0105 }]} xKey="day" series={[{ key: 'a', label: 'Rate', shape: 'straight' }]} />)
+    const { container } = render(<ChartCanvasBlock kind="line" data={[{ day: 1, a: 0.01 }, { day: 2, a: 0.03 }, { day: 3, a: 0.0105 }]} xKey="day" series={[{ key: 'a', label: 'Rate', shape: 'straight' }]} />)
     const heights = [...container.querySelector('.recharts-line-curve')!.getAttribute('d')!.matchAll(/,([\d.]+)/g)].map(([, y]) => Number(y))
     expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(100)
     expect(container.textContent).toContain('0.0150.02')
