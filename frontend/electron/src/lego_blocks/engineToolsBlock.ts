@@ -3,12 +3,12 @@
 // of it is reachable by a page except through a call an engine chose to offer. For
 // user-requested changes: explain the risk in plain language and get an explicit yes
 // first (docs/contracts/SECURITY.md § Security-critical files).
-import { app, safeStorage } from 'electron';
+import { app } from 'electron';
 import { execFile } from 'child_process';
-import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import { resolveChildCwdBlock } from './childProcessCwdBlock';
+import { createEncryptedStoreBlock } from './encryptedStoreBlock';
 import { createEnginePaceBlock } from './enginePaceBlock';
 import type { EngineEntryBlock } from './enginesBlock';
 import type { EngineCodeFolderBlock, EngineRunOptionsBlock, EngineRunResultBlock, EngineSecureStoreBlock, EngineToolsBlock } from './engineTypesBlock';
@@ -25,42 +25,10 @@ export function engineStoreFileBlock(entry: Pick<EngineEntryBlock, 'id' | 'asks'
   return `${name}.v1.json`;
 }
 
-/** One encrypted JSON value in userData/secure-storage, written whole or not at all, readable by this user only. */
+/** One value of an engine's own. Without secure storage there is nothing saved to read. */
 function secureStoreBlock<T>(fileName: string): EngineSecureStoreBlock<T> {
-  const file = () => path.join(app.getPath('userData'), 'secure-storage', fileName);
-  const available = () => safeStorage.isEncryptionAvailable();
-  return {
-    available,
-    async read() {
-      if (!available()) return null;
-      let raw: string;
-      try {
-        raw = await fs.readFile(file(), 'utf-8');
-      } catch (error) {
-        // A disk error must not look like "nothing saved": the next save would replace what is there
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
-        throw error;
-      }
-      try {
-        const { version, ciphertextBase64 } = JSON.parse(raw) as { version?: unknown; ciphertextBase64?: unknown };
-        if (version !== 1 || typeof ciphertextBase64 !== 'string') return null;
-        return JSON.parse(safeStorage.decryptString(Buffer.from(ciphertextBase64, 'base64'))) as T;
-      } catch (error) {
-        // Encrypted under a key this app no longer has: the next save replaces it
-        console.warn(`[engines] ${fileName} is unreadable, treated as empty:`, error instanceof Error ? error.name : 'unknown');
-        return null;
-      }
-    },
-    async write(value) {
-      if (!available()) throw new Error('Secure storage is unavailable on this device.');
-      const ciphertextBase64 = safeStorage.encryptString(JSON.stringify(value)).toString('base64');
-      await fs.mkdir(path.dirname(file()), { recursive: true });
-      const temp = `${file()}.${process.pid}.tmp`;
-      await fs.writeFile(temp, JSON.stringify({ version: 1, ciphertextBase64 }), { encoding: 'utf-8', mode: 0o600 });
-      await fs.rename(temp, file());
-    },
-    clear: () => fs.rm(file(), { force: true }),
-  };
+  const { available, read, write, clear } = createEncryptedStoreBlock<T>(fileName, 'logins saved for your tabs');
+  return { available, read: async () => (available() ? read() : null), write, clear };
 }
 
 function runBlock(file: string, args: string[], { timeoutMs, env }: EngineRunOptionsBlock): Promise<EngineRunResultBlock> {

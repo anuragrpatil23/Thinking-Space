@@ -56,6 +56,7 @@ before landing: `bad: 2219, minSeen: 0`.
   startup walk. A full sweep is a 20k-file walk to find nothing in the normal
   case; the realistic case is that the app died writing today's note and the
   next thing you do is write today's note again.
+- **Settings and schedules too** (2026-12-24): 27 writers renamed by hand and left out the `fsync`. The scheduler's runner cannot import the block and has the same steps in `schedulerStateBlock.mjs`.
 - Every backend needs its own answer — Electron via `fs.rename`, Capacitor via
   its `rename`, OPFS separately. Electron is where writing happens and ships first.
 
