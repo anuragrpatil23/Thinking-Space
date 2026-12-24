@@ -365,7 +365,7 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
 
     // 5. An hour's worth of use, squeezed: every place, several notes, over and over.
     await cdp.send('HeapProfiler.collectGarbage')
-    await sleep(3000)
+    await sleep(35_000)
     say('memory before use, collected', await processes(app, room))
     const pagePid = (await askMain(app, ({ app: main }) => main.getAppMetrics().find((each) => each.type === 'Tab')?.pid))
     say('the page before use, by kind', await memoryKinds(pagePid))
@@ -374,6 +374,14 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
       await go(fileRoute('Files/A page.pdf'))
       await go(fileRoute('Long note.md'))
       for (const place of ['/', '/thinking-organizer', '/reading', '/feed', '/vault-graph', '/settings', '/new-thought', '/']) await go(place)
+      if (isReal) {
+        // What is still held, round by round: read right after a collection, it needs no wait as the footprint does.
+        await cdp.send('HeapProfiler.collectGarbage')
+        const { usedSize, embedderHeapUsedSize = 0, backingStorageSize = 0 } = await cdp.send('Runtime.getHeapUsage')
+        const { nodes, jsEventListeners } = await cdp.send('Memory.getDOMCounters')
+        const inMb = (bytes) => Math.round(bytes / 1e5) / 10
+        say(`held after round ${i + 1}`, { js: inMb(usedSize), elements: inMb(embedderHeapUsedSize), buffers: inMb(backingStorageSize), nodes, listeners: jsEventListeners, main: Math.round((await processes(app, room)).Browser?.mb ?? 0) })
+      }
     }
     await quiet(app, page)
     if (memory && !wanted('start')) say('memory through all of it', await memory.stop())
@@ -382,9 +390,10 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
     say('the page after use', Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.filter(({ name }) => ['JSHeapUsedSize', 'Nodes', 'JSEventListeners'].includes(name)).map(({ name, value }) => [name, name === 'JSHeapUsedSize' ? Math.round(value / 1e6) : value])))
 
     // What was let go but not yet collected can be 200 MB a moment after use, and differs from run to run: compare this one.
+    // V8 gives a worker's or its own emptied heap back some 25 s after the last touch: looked at sooner, 100 MB and more seemed held.
     await sleep(6000)
     await cdp.send('HeapProfiler.collectGarbage')
-    await sleep(3000)
+    await sleep(35_000)
     say('memory after use, collected', await processes(app, room))
     say('the page after use, by kind', await memoryKinds(pagePid))
     if (making && !wanted('start')) console.log(`who made what is still held:\n  ${(await making()).join('\n  ')}`)
