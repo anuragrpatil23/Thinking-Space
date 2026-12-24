@@ -149,9 +149,10 @@ export default function AiActivityHeatmapBlock({
 
   // ── Selecting ──────────────────────────────────────────────────────────────
 
+  // The range last: no day selected means nothing selected to the panel, which would clear the range again.
   function selectDays(range: { startIso: string; endIso: string }) {
-    onSelectRange?.(range)
     onSelectDate?.(null)
+    onSelectRange?.(range)
   }
 
   /** The whole month, as far as it lies in the range. */
@@ -160,9 +161,7 @@ export default function AiActivityHeatmapBlock({
     const last = isoDayLocalBlock(new Date(year, month + 1, 0))
     const from = first < startIso ? startIso : first
     const to = last > endIso ? endIso : last
-    if (from > to) return
-    onSelectDate?.(null)
-    onSelectRange?.({ startIso: from, endIso: to })
+    if (from <= to) selectDays({ startIso: from, endIso: to })
   }
 
   function pressDay(date: string, event: ReactMouseEvent) {
