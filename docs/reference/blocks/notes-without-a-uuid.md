@@ -10,5 +10,7 @@ The app gives a note a `uuid`. A note a person writes elsewhere, or an agent, mo
 - The files the app writes for itself (`isAppGeneratedVaultPathBlock`: AI activity) get no row unless they have a `uuid` (`hasRowBlock`). They can be several times more than the notes; with rows for all, the database tripled and search took twice the memory. They stay in the list of files, so search finds them by name.
 - `updated_at` says "nothing changed" only for a note with a `uuid`: the app keeps that time, and nobody else does.
 - An epic without a `uuid` is not given a status by the app when its tasks change: it has no name to write it under.
+- **An index from before 2026-12-24 is put right by one slow reading of all notes** (`readNotesOnceOrch.ts`), since a sync reads only files that changed. In the Mac app only, from 10 s after the visit's first sync: eight files at a time with a rest between, in the queue of the syncs, so one that is asked for waits for eight files at most. It keeps the last path it read, stops with the app and goes on at the next start, and never begins again once done. A full sync counts as it. A file it cannot read is left to the next sync.
+- **On the iPhone and in the browser there is no such reading** (memory, battery, and files iCloud would first have to fetch). There an old index heals note by note, as each one changes or is saved, or all at once with "Rebuild the search index" in Settings. Opening a note does not index it.
 
-Rules: `tests/notesWithoutUuid.test.ts`.
+Rules: `tests/notesWithoutUuid.test.ts`, `tests/readNotesOnce.test.ts`.

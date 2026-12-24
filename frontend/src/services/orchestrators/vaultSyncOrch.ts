@@ -98,6 +98,27 @@ function setVaultIndexTrustMarker(trusted: boolean): void {
   }
 }
 
+const NOTES_READ_ONCE_KEY = 'thinkingspace:notesReadOnce'
+const ALL_NOTES_READ = 'done'
+
+/** How far the one reading of all notes has come (`readNotesOnceOrch`): the last path read, '' before it began, null once it is done. */
+export function getNotesReadUpTo(): string | null {
+  try {
+    const stored = localStorage.getItem(NOTES_READ_ONCE_KEY)
+    return stored === ALL_NOTES_READ ? null : stored ?? ''
+  } catch {
+    return null // it could not be remembered, and would begin at every visit
+  }
+}
+
+export function setNotesReadUpTo(path: string | null): void {
+  try {
+    localStorage.setItem(NOTES_READ_ONCE_KEY, path ?? ALL_NOTES_READ)
+  } catch {
+    // Storage unavailable: read as done above.
+  }
+}
+
 function normalizeRootPath(value: string | undefined): string | undefined {
   if (!value) return undefined
   const trimmed = value.replace(/^\/+|\/+$/g, '').trim()
@@ -151,7 +172,7 @@ async function walkVaultForSyncBlock(vaultFs: VaultFS, excludedPrefixes: string[
 // after that sync too, or the old list wins.
 let lastVaultSync: Promise<unknown> = Promise.resolve()
 
-function queueVaultSync<T>(run: () => Promise<T>): Promise<T> {
+export function queueVaultSync<T>(run: () => Promise<T>): Promise<T> {
   const sync = lastVaultSync.then(run)
   lastVaultSync = sync.catch(() => undefined)
   return sync
@@ -176,7 +197,7 @@ function asUnprocessed(records: VaultFileRecord[], paths: Set<string>): VaultFil
 }
 
 /** Give processed files their real (mtime, size) in the index. */
-async function markProcessed(entries: VaultEntry[], copyOf: ReadonlyMap<string, string>): Promise<void> {
+export async function markProcessed(entries: VaultEntry[], copyOf: ReadonlyMap<string, string>): Promise<void> {
   await applyFileIndexChanges({
     files: { put: toVaultFileRecords(entries, copyOf), remove: [] },
     assets: { put: [], remove: [] },
@@ -260,6 +281,7 @@ async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<Sy
       onProcessed: markProcessed,
       findNewer: findProcessedMeanwhile,
     })
+    if (!rootPath) setNotesReadUpTo(null) // this was that reading
 
     result.durationMs = Date.now() - start
     return result

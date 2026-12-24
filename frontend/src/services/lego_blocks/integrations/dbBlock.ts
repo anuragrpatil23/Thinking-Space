@@ -536,7 +536,7 @@ export async function applyFileIndexChanges(
     for (const [table, { put, remove }] of [[db.files, change.files], [db.assets, change.assets]] as const) {
       const before = await table.bulkGet(put.map(record => record.path))
       const changed = put.filter((record, i) =>
-        before[i]?.mtime !== record.mtime || before[i]?.size !== record.size)
+        before[i]?.mtime !== record.mtime || before[i]?.size !== record.size || before[i]?.copyOf !== record.copyOf)
       const gone = (await table.bulkGet(remove)).flatMap(record => record ? [record.path] : [])
       if (changed.length > 0) await table.bulkPut(changed)
       if (gone.length > 0) await table.bulkDelete(gone)

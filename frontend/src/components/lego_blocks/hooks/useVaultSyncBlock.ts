@@ -3,6 +3,7 @@ import type { SyncResult } from '@/services/lego_blocks/integrations/vaultNoteIn
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { startVaultLiveRefresh } from '@/services/orchestrators/vaultLiveRefreshOrch'
+import { startReadingNotesOnceOrch } from '@/services/orchestrators/readNotesOnceOrch'
 import { fullSync, getLastSyncTimestamp, setLastSyncTimestamp, smartSync } from '@/services/orchestrators/vaultSyncOrch'
 
 export interface SyncRunSummary {
@@ -96,6 +97,8 @@ export function useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority }: {
 
   useEffect(() => {
     if (needsVaultSetup || !isBackgroundAuthority) return
+    let isOver = false
+    let stopReading = () => {}
     smartSync()
       .then((result) => {
         setLastSyncedAt(getLastSyncTimestamp())
@@ -105,6 +108,7 @@ export function useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority }: {
           finishedAt: Date.now(),
           result,
         })
+        if (!isOver) stopReading = startReadingNotesOnceOrch()
       })
       .catch((err) => {
         setLastSyncAttemptAt(Date.now())
@@ -115,6 +119,10 @@ export function useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority }: {
         })
         console.warn('Failed to sync vault to IndexedDB cache', err) // the banner says it (App.tsx)
       })
+    return () => {
+      isOver = true
+      stopReading()
+    }
   }, [needsVaultSetup, isBackgroundAuthority])
 
   return { syncActionRunning, lastSyncedAt, lastSyncAttemptAt, lastSyncSummary, runSyncAction }
