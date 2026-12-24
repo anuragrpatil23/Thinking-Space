@@ -25,7 +25,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from 'node:path'
 import { CACHE, FRONTEND, makeRoom } from './copy.mjs'
 import { touchBusy, writeRealVault } from './realVault.mjs'
-import { watchMaking, watchMemory } from './watchMemory.mjs'
+import { memoryKinds, watchMaking, watchMemory } from './watchMemory.mjs'
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 const run = (file, args) => { try { return execFileSync(file, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) } catch (error) { return String(error.stdout ?? '') } }
@@ -366,6 +366,8 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
     await cdp.send('HeapProfiler.collectGarbage')
     await sleep(3000)
     say('memory before use, collected', await processes(app, room))
+    const pagePid = (await askMain(app, ({ app: main }) => main.getAppMetrics().find((each) => each.type === 'Tab')?.pid))
+    say('the page before use, by kind', await memoryKinds(pagePid))
     for (let i = 0; i < rounds; i++) {
       for (let n = 0; n < 6; n++) { const at = i * 6 + n; await go(fileRoute(`Areas/${1 + (at % 10)} ${['Understanding', 'Pictures', 'Books', 'Letters', 'Research', 'Engineering', 'Journal', 'Travel', 'Music', 'Garden'][at % 10]}/${['Understanding', 'Pictures', 'Books', 'Letters', 'Research', 'Engineering', 'Journal', 'Travel', 'Music', 'Garden'][at % 10]} note ${1 + (at % 4)}.md`), 500) }
       await go(fileRoute('Files/A page.pdf'))
@@ -383,6 +385,7 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
     await cdp.send('HeapProfiler.collectGarbage')
     await sleep(3000)
     say('memory after use, collected', await processes(app, room))
+    say('the page after use, by kind', await memoryKinds(pagePid))
     if (making && !wanted('start')) console.log(`who made what is still held:\n  ${(await making()).join('\n  ')}`)
 
     // 6. Nobody touches it: a minute in front, a minute hidden.

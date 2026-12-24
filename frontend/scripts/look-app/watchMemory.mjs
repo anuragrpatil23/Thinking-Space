@@ -10,6 +10,12 @@ async function held(pid) {
   return { mb: Math.round(inMb(/Footprint: ([\d.]+) (B|KB|MB|GB)/i.exec(text))), js: Math.round(inMb(/^\s*([\d.]+) (B|KB|MB|GB)[^\n]*App-Specific Tag 16\b/m.exec(text))) }
 }
 
+/** What a process's memory is, by macOS's own names, largest first. 16 is V8's heap, 14 is the page's elements and styles. */
+export async function memoryKinds(pid) {
+  const rows = [...(await footprint(pid)).matchAll(/^\s*([\d.]+) (B|KB|MB|GB)(?:\s+[\d.]+ (?:B|KB|MB|GB)){2}\s+\d+\s+(.+)$/gm)].map((row) => [row[3].trim(), Math.round(inMb(row))])
+  return Object.fromEntries(rows.filter(([name, mb]) => mb >= 3 && name !== 'TOTAL').slice(0, 10))
+}
+
 /** Starts to watch; `stop` gives the peak of each process and the line of the page over time. */
 export function watchMemory(app, room, every = 500) {
   const started = Date.now()
