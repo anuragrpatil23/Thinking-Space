@@ -3,7 +3,7 @@ import type { RssMoveToVaultBlock as MoveBlock } from '@/components/lego_blocks/
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import type { RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
-import CascadingFolderPicker, { type CascadingFolderPickerChange } from './CascadingFolderPickerBlock'
+import CascadingFolderPicker from './CascadingFolderPickerBlock'
 
 const MOVE_RECENTS_KEY = 'ltm-rss-move-to-vault-recents'
 
@@ -33,7 +33,7 @@ export default function RssMoveToVaultBlock({ item, move, onMove }: {
       {/* Picker */}
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         <CascadingFolderPicker
-          onChange={(change: CascadingFolderPickerChange) => move.choose(change.destinationPath)}
+          onChange={move.choose}
           storageKey={MOVE_RECENTS_KEY}
           previewLabel="Article will be saved to"
           maxRecents={8}
