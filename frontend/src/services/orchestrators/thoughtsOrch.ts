@@ -1,6 +1,8 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { getNodeByKey } from '@/services/lego_blocks/integrations/dbBlock'
 import { parseMarkdownFrontmatterBlock, splitMarkdownFrontmatterBlock } from '@/services/lego_blocks/units/markdownFrontmatterBlock'
+import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
+import { splitNoteContentExactBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { createNote, generateKey, stringifyNote, type YAMLNote } from '@/services/lego_blocks/units/yamlNoteBlock'
 import { syncSingleFile } from './vaultSyncOrch'
 import {
@@ -105,16 +107,17 @@ export async function createThought(params: {
  *  generated fields it lacks below its own: never a second header above it. Null when it has none that can be
  *  read, or when tags were chosen that it does not have. */
 function withOwnHeaderBlock(content: string, made: YAMLNote, chosenTags: string[]): string | null {
-  const { frontmatterBlock } = splitMarkdownFrontmatterBlock(content)
+  const text = editorLineEndingsBlock(content)
+  const { frontmatter, body } = splitNoteContentExactBlock(text)
   const own = parseNoteHeaderBlock(content)
-  if (!frontmatterBlock || !own || !content.startsWith(frontmatterBlock)) return null
+  if (!frontmatter || !own) return null
   const ownTags = Array.isArray(own.tags) ? own.tags : []
   if (chosenTags.some(tag => !ownTags.includes(tag))) return null
   const lacking = Object.fromEntries(Object.entries(made.frontmatter).filter(([field]) => !(field in own)))
   if (Object.keys(lacking).length === 0) return content
   const { frontmatterBlock: added } = splitMarkdownFrontmatterBlock(stringifyNote({ ...made, frontmatter: lacking as unknown as YAMLNote['frontmatter'], body: '' }))
   const lines = added.split('\n').slice(1, -2)
-  return `${frontmatterBlock.slice(0, -'---\n'.length)}${lines.join('\n')}\n---\n${content.slice(frontmatterBlock.length)}`
+  return restoreLineEndingsBlock(content, `${frontmatter.slice(0, -'---\n'.length)}${lines.join('\n')}\n---\n${body}`)
 }
 
 function parseNoteHeaderBlock(content: string): Record<string, unknown> | null {
