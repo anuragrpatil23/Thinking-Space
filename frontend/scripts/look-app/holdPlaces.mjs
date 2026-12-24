@@ -21,8 +21,8 @@ import { watchMaking } from './watchMemory.mjs'
 const PLACES = ['/', '/thinking-space', '/thinking-space?file=Every%20shape.md', '/new-thought', '/reading', '/feed', '/vault-graph', '/settings', '/ai/schedules', '/ai-activity', '/worked-on', '/board']
 const OTHER = 'any other place'
 /** How far one run is from the next, on five runs of all places (2026-12-24). The graphics process keeps one window-sized
- *  picture more or not, from run to run. */
-const NOISE = { made: (mb) => 4 + mb * 0.15, grows: () => 1.5, keeps: () => 2, graphics: () => 50 }
+ *  picture more or not, from run to run. What is still held went from 6 to 11 MB on the graph with nothing changed. */
+const NOISE = { made: (mb) => 4 + mb * 0.15, grows: () => 1.5, keeps: (mb) => 3 + mb * 0.5, graphics: () => 50 }
 const UNITS = Object.keys(NOISE)
 const ROOMS = 8
 const ROUNDS = 5
