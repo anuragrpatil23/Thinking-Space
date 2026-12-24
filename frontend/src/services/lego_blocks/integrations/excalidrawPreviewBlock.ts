@@ -1,4 +1,5 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { parseExcalidrawSceneRawBlock } from '@/services/lego_blocks/units/excalidrawSceneReadBlock'
 
 /**
  * Minimal Excalidraw element types for SVG preview generation.
@@ -24,36 +25,6 @@ interface ExcalidrawElement {
 interface ExcalidrawScene {
   elements?: ExcalidrawElement[]
   appState?: { viewBackgroundColor?: string }
-}
-
-/**
- * Parse an excalidraw file and extract the JSON scene.
- * Handles both pure .excalidraw (JSON) and .excalidraw.md (Obsidian plugin format).
- */
-function parseExcalidrawScene(content: string): ExcalidrawScene | null {
-  const json = extractExcalidrawJson(content)
-  if (json === null) return null
-  try {
-    return normalizeExcalidrawScene(JSON.parse(json))
-  } catch {
-    return null
-  }
-}
-
-function extractExcalidrawJson(content: string): string | null {
-  // Pure JSON format
-  const trimmed = content.trimStart()
-  if (trimmed.startsWith('{')) return trimmed
-
-  // Obsidian Excalidraw plugin format — JSON block is in a code fence
-  const jsonBlockMatch = content.match(/```json\s*\n([\s\S]*?)\n```/)
-  if (jsonBlockMatch) return jsonBlockMatch[1]
-
-  // Also try looking for the drawing section
-  const drawingMatch = content.match(/## Drawing\s*\n```json\s*\n([\s\S]*?)\n```/)
-  if (drawingMatch) return drawingMatch[1]
-
-  return null
 }
 
 function finiteNumber(value: unknown, fallback: number): number {
@@ -267,7 +238,7 @@ function renderSceneToSvg(scene: ExcalidrawScene): string | null {
 export async function loadExcalidrawSvgPreviewBlock(path: string): Promise<string> {
   const fs = getVaultFS()
   const content = await fs.read(path)
-  const scene = parseExcalidrawScene(content)
+  const scene = normalizeExcalidrawScene(parseExcalidrawSceneRawBlock(content))
   if (!scene) throw new Error('Could not parse Excalidraw file')
 
   const svg = renderSceneToSvg(scene)
