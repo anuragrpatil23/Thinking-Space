@@ -53,6 +53,8 @@ export interface ReadingLibrarySourceOrch {
 export interface ReadingLibraryOrch {
   sources: ReadingLibrarySourceOrch[]
   total: number
+  /** Documents of which some highlights could not be read just now: the list and the total are without them. */
+  unread: number
 }
 
 const READ_BATCH_ORCH = 6
@@ -61,11 +63,13 @@ export async function loadReadingLibraryOrch(): Promise<ReadingLibraryOrch> {
   const fs = getVaultFS()
   const ids = await listReadingMarkSourceIdsBlock(fs)
   const sources: ReadingLibrarySourceOrch[] = []
+  let unread = 0
   /* In small batches: on an iPad every read is a hop over the native bridge,
      and a few dozen at once is a spike nobody asked for. */
   for (let start = 0; start < ids.length; start += READ_BATCH_ORCH) {
     const batch = await Promise.all(ids.slice(start, start + READ_BATCH_ORCH).map(async (id) => {
-      const files = await readReadingMarkFilesBlock(fs, id)
+      const { files, unread: missed } = await readReadingMarkFilesBlock(fs, id).catch(() => ({ files: [], unread: [id] }))
+      if (missed.length > 0) unread += 1
       if (files.length === 0) return null
       const marks = liveReadingMarksBlock(mergeReadingMarkFilesBlock(files))
       if (marks.length === 0) return null
@@ -76,7 +80,7 @@ export async function loadReadingLibraryOrch(): Promise<ReadingLibraryOrch> {
     for (const entry of batch) if (entry) sources.push(entry)
   }
   sources.sort((a, b) => b.latest - a.latest)
-  return { sources, total: sources.reduce((count, entry) => count + entry.marks.length, 0) }
+  return { sources, total: sources.reduce((count, entry) => count + entry.marks.length, 0), unread }
 }
 
 export interface ReadingReviewItemOrch {

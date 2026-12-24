@@ -219,3 +219,15 @@ describe('isDraftCoveredByDiskBlock is the gate on all of this', () => {
     expect(isDraftCoveredByDiskBlock(TYPED, TYPED.slice(0, -5))).toBe(false)
   })
 })
+
+it('a draft forgotten while it is still being written does not come back', async () => {
+  const id = '2026-12-17T06-00-00-000Z-slowdisk'
+  const { write } = fakeVaultFS
+  fakeVaultFS.write = async (path, data) => { await new Promise(resolve => setTimeout(resolve, 10)); return write(path, data) }
+  try {
+    const writing = writeDurableDraftBlock({ id, kind: 'note', targetPath: 'notes/a.md', content: 'words', updatedAt: '2026-12-17T06:00:00.000Z', createdTarget: false })
+    await new Promise(resolve => setTimeout(resolve, 2))
+    await Promise.all([resolveDraftBlock(id), writing])
+  } finally { fakeVaultFS.write = write }
+  expect(files.has(draftFilePathBlock(id))).toBe(false)
+})

@@ -1,4 +1,4 @@
-import { getVaultFS, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   AI_ACTIVITY_SESSION_DIGEST_CACHE_TASK_ID,
   parseProjectSessionDigestJsonBlock,
@@ -16,6 +16,7 @@ import {
   readIntelligenceCacheBlock,
   writeIntelligenceCacheBlock,
 } from '@/services/lego_blocks/integrations/intelligence/intelligenceCacheBlock'
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { readOnceBlock, type ReadFolderBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
 import { getVaultWriteAiActivityEnabled } from '@/services/lego_blocks/units/vaultWritePrefsBlock'
@@ -34,19 +35,6 @@ const digestFiles = readOnceBlock(parseProjectSessionDigestMarkdownBlock)
 // one place a record can be, on every device, forever. If a lookup misses, the
 // record does not exist — no second guess, no `legacy` parameter threaded
 // through every caller.
-
-async function ensureVaultDir(fs: VaultFS, dir: string): Promise<void> {
-  const segments = dir.split('/').filter(Boolean)
-  let prefix = ''
-  for (const seg of segments) {
-    prefix = prefix ? `${prefix}/${seg}` : seg
-    try {
-      if (!(await fs.exists(prefix))) await fs.mkdir(prefix)
-    } catch {
-      // Concurrent create or already-exists — fine.
-    }
-  }
-}
 
 async function readFromCache(
   projectId: string,
@@ -82,15 +70,16 @@ const readFromVault = async (projectId: string, sessionId: string): Promise<Proj
   }
 }
 
+/** The lines on the file as it is at that moment stay on it. */
 async function writeToVault(digest: ProjectSessionDigest): Promise<void> {
   if (!(await getVaultWriteAiActivityEnabled())) return
-  const fs = getVaultFS()
-  if (!fs) return
   const relPath = sessionDigestVaultRelPathBlock(digest.projectId, digest.sessionId)
   try {
-    await ensureVaultDir(fs, relPath.slice(0, relPath.lastIndexOf('/')))
-    await fs.write(relPath, stringifyProjectSessionDigestMarkdownBlock(digest))
-    digestFiles.forget(fs, relPath)
+    await changeFileBlock(relPath, (text) => {
+      const filed = text === null ? null : parseProjectSessionDigestMarkdownBlock(text)
+      return stringifyProjectSessionDigestMarkdownBlock(filed ? { ...digest, undertaking: filed.undertaking } : digest)
+    })
+    digestFiles.forget(getVaultFS(), relPath)
   } catch {
     // Vault write is best-effort — cache remains the source of truth.
   }
@@ -172,9 +161,9 @@ export async function patchSessionUndertakingBlock(
   undertaking: string[],
 ): Promise<ProjectSessionDigest | null> {
   // The file first: this device's own copy can be older than what another one wrote.
-  const existing = await readBeforeWriting(projectId, sessionId) ?? await readFromCache(projectId, sessionId)
-  if (!existing) return null
-  const next: ProjectSessionDigest = { ...existing, undertaking }
+  const known = await readBeforeWriting(projectId, sessionId) ?? await readFromCache(projectId, sessionId)
+  if (!known) return null
+  let next: ProjectSessionDigest = { ...known, undertaking }
 
   // Writes the vault file DIRECTLY, deliberately bypassing
   // `getVaultWriteAiActivityEnabled`. That preference governs whether *derived*
@@ -185,11 +174,12 @@ export async function patchSessionUndertakingBlock(
   // nothing can reconstruct.
   // The index is read from the file, so a write that fails is said out loud: the
   // person would otherwise read "Filed" about something that did not happen.
-  const fs = getVaultFS()
   const relPath = sessionDigestVaultRelPathBlock(projectId, sessionId)
-  await ensureVaultDir(fs, relPath.slice(0, relPath.lastIndexOf('/')))
-  await fs.write(relPath, stringifyProjectSessionDigestMarkdownBlock(next))
-  digestFiles.forget(fs, relPath)
+  await changeFileBlock(relPath, (text) => {
+    next = { ...((text === null ? null : parseProjectSessionDigestMarkdownBlock(text)) ?? known), undertaking }
+    return stringifyProjectSessionDigestMarkdownBlock(next)
+  })
+  digestFiles.forget(getVaultFS(), relPath)
   await writeToCache(next)
   return next
 }

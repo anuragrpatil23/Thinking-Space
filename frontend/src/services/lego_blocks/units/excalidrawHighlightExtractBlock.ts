@@ -5,6 +5,8 @@
 // node (rectangle) the text is bound to. The node tree is reconstructed from
 // arrow bindings (startBinding → parent, endBinding → child).
 
+import { parseExcalidrawSceneRawBlock } from './excalidrawSceneReadBlock'
+
 interface ExcalidrawElement {
   id: string
   type: string
@@ -73,35 +75,6 @@ function colorName(hex: string | undefined): string {
   return COLOR_NAMES[hex.toLowerCase()] ?? hex
 }
 
-/** Parse the JSON scene out of a .excalidraw / .excalidraw.md file. */
-export function parseExcalidrawSceneBlock(content: string): ExcalidrawScene | null {
-  const trimmed = content.trimStart()
-  if (trimmed.startsWith('{')) {
-    try {
-      return JSON.parse(trimmed) as ExcalidrawScene
-    } catch {
-      return null
-    }
-  }
-  const drawingMatch = content.match(/## Drawing\s*\n```json\s*\n([\s\S]*?)\n```/)
-  if (drawingMatch) {
-    try {
-      return JSON.parse(drawingMatch[1]) as ExcalidrawScene
-    } catch {
-      return null
-    }
-  }
-  const jsonBlockMatch = content.match(/```json\s*\n([\s\S]*?)\n```/)
-  if (jsonBlockMatch) {
-    try {
-      return JSON.parse(jsonBlockMatch[1]) as ExcalidrawScene
-    } catch {
-      return null
-    }
-  }
-  return null
-}
-
 /** A freedraw stroke is a highlighter (not ink) when it's translucent and thick. */
 function isHighlightStroke(el: ExcalidrawElement): boolean {
   if (el.type !== 'freedraw') return false
@@ -140,7 +113,7 @@ function cleanTitle(raw: string): string {
 }
 
 export function extractExcalidrawHighlightsBlock(content: string): ExcalidrawHighlightsExtractBlock {
-  const scene = parseExcalidrawSceneBlock(content)
+  const scene = parseExcalidrawSceneRawBlock(content) as ExcalidrawScene | null
   if (!scene) {
     throw new Error('Could not parse Excalidraw scene from file content.')
   }

@@ -1,4 +1,4 @@
-import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import type { ListedFiles, VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 
 /** What Node says through the desktop's bridge, which passes only the words on, and what a browser says. */
 function saysNoSuchFileBlock(error: unknown): boolean {
@@ -65,4 +65,13 @@ export async function isCertainlyMissingBlock(fs: VaultFS, path: string): Promis
     return !fs.isMissing && saysNoSuchFileBlock(error) && !(await hasStandInBlock(fs, path))
       && await vaultIsThereBlock(fs).catch(() => false)
   }
+}
+
+/** What a folder holds, and nothing only when it certainly is not there (or is empty). Throws when nobody can say. */
+export async function listIfThereBlock(fs: VaultFS, dir: string): Promise<ListedFiles> {
+  if (!(await fs.exists(dir)) && await isCertainlyMissingBlock(fs, dir)) return { files: [], folders: [] }
+  const listed = await fs.list(dir)
+  // The phone lists a folder it could not reach as empty; asked outright, it throws then.
+  if (!listed.files.length && !listed.folders.length) await fs.isMissing?.(dir)
+  return listed
 }

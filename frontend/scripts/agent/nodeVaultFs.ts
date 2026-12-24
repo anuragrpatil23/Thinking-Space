@@ -2,10 +2,19 @@
 
 import * as fsPromises from 'node:fs/promises'
 import * as path from 'node:path'
-import { atomicWriteBytesBlock, atomicWriteFileBlock } from '../../electron/src/lego_blocks/atomicWriteBlock'
+import { atomicWriteForPageBlock, FILE_CHANGED_MARK_BLOCK } from '../../electron/src/lego_blocks/atomicWriteBlock'
 import type { ListedFiles, VaultEntry, VaultFS, VaultStat } from '../../src/services/lego_blocks/integrations/fsBlock'
 import { isCertainlyMissingBlock } from '../../src/services/lego_blocks/integrations/readIfThereBlock'
 import { EXCLUDED_DIRS } from '../../src/services/lego_blocks/units/vaultConstantsBlock'
+import { VaultFileChangedError, type VaultWriteBaseBlock } from '../../src/services/lego_blocks/units/vaultFileChangedBlock'
+
+/** The same refusal, in the words every backend uses (electronVaultFsBlock does this too). */
+function throwWriteRefusedBlock(error: unknown, path: string, expected: unknown): never {
+  const words = error instanceof Error ? error.message : ''
+  if (!words.includes(FILE_CHANGED_MARK_BLOCK)) throw error
+  if (expected === null) throw new Error(`File already exists: ${path}`)
+  throw new VaultFileChangedError(path, words.includes(`${FILE_CHANGED_MARK_BLOCK} (gone)`))
+}
 
 export class NodeVaultFS implements VaultFS {
   private readonly vaultRoot: string
@@ -19,16 +28,16 @@ export class NodeVaultFS implements VaultFS {
     return fsPromises.readFile(full, 'utf-8')
   }
 
-  async write(relPath: string, data: string): Promise<void> {
+  async write(relPath: string, data: string, { expected }: VaultWriteBaseBlock = {}): Promise<void> {
     const full = this.assertInsideVault(relPath)
-    await atomicWriteFileBlock(full, data)
+    await atomicWriteForPageBlock(full, data, expected).catch((error: unknown) => throwWriteRefusedBlock(error, relPath, expected))
   }
 
   async create(relPath: string, data: string): Promise<void> {
     if (!(await isCertainlyMissingBlock(this, relPath))) {
       throw new Error(`File already exists: ${relPath}`)
     }
-    await this.write(relPath, data)
+    await this.write(relPath, data, { expected: null })
   }
 
   async list(relPath: string): Promise<ListedFiles> {
@@ -116,16 +125,16 @@ export class NodeVaultFS implements VaultFS {
 
   async process(relPath: string, fn: (data: string) => string): Promise<void> {
     const content = await this.read(relPath)
-    await this.write(relPath, fn(content))
+    await this.write(relPath, fn(content), { expected: content })
   }
 
   async readBytes(relPath: string): Promise<Uint8Array> {
     return new Uint8Array(await fsPromises.readFile(this.assertInsideVault(relPath)))
   }
 
-  async writeBytes(relPath: string, data: Uint8Array): Promise<void> {
+  async writeBytes(relPath: string, data: Uint8Array, { expected }: VaultWriteBaseBlock<Uint8Array> = {}): Promise<void> {
     const full = this.assertInsideVault(relPath)
-    await atomicWriteBytesBlock(full, data)
+    await atomicWriteForPageBlock(full, data, expected).catch((error: unknown) => throwWriteRefusedBlock(error, relPath, expected))
   }
 
   async delete(relPath: string): Promise<void> {

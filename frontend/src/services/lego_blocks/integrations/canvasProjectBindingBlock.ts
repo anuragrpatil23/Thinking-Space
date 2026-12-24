@@ -1,6 +1,4 @@
-import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
-import { writeKeepingUnknownBlock } from '@/services/lego_blocks/integrations/writeKeepingUnknownBlock'
-import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { keptFileBlock } from '@/services/lego_blocks/integrations/keptFileBlock'
 
 /**
  * canvasProjectBindingBlock — persists which project a canvas surface is
@@ -38,39 +36,19 @@ function normalizeBindingsFileBlock(value: unknown): CanvasBindingsFileBlock {
   return { version: CANVAS_BINDINGS_VERSION_BLOCK, bindings: cleaned }
 }
 
-async function readBindingsFileBlock(): Promise<CanvasBindingsFileBlock> {
-  const raw = await readIfThereBlock(getVaultFS(), CANVAS_BINDINGS_PATH_BLOCK)
-  if (raw === null) return normalizeBindingsFileBlock(null)
-  const parsed = JSON.parse(raw) as Partial<CanvasBindingsFileBlock> | null
-  if (parsed?.version !== CANVAS_BINDINGS_VERSION_BLOCK) throw new Error(`"${CANVAS_BINDINGS_PATH_BLOCK}" is from another version of the app.`)
-  return normalizeBindingsFileBlock(parsed)
-}
-
-async function writeBindingsFileBlock(file: CanvasBindingsFileBlock): Promise<void> {
-  const fs = getVaultFS()
-  await fs.mkdir(CANVAS_BINDINGS_DIR_BLOCK)
-  await writeKeepingUnknownBlock(fs, CANVAS_BINDINGS_PATH_BLOCK, normalizeBindingsFileBlock, file)
-  if (typeof window !== 'undefined') {
-    try {
-      window.dispatchEvent(new CustomEvent(CANVAS_BINDINGS_CHANGE_EVENT_BLOCK))
-    } catch {
-      /* no-op */
-    }
-  }
-}
+const file = keptFileBlock(CANVAS_BINDINGS_PATH_BLOCK, normalizeBindingsFileBlock, (raw) => {
+  if ((raw as Partial<CanvasBindingsFileBlock> | null)?.version !== CANVAS_BINDINGS_VERSION_BLOCK) throw new Error(`"${CANVAS_BINDINGS_PATH_BLOCK}" is from another version of the app.`)
+  return raw
+})
 
 export async function readCanvasProjectBindingBlock(surfaceId: string): Promise<string | null> {
-  const file = await readBindingsFileBlock().catch(() => normalizeBindingsFileBlock(null))
-  return file.bindings[surfaceId] ?? null
+  return (await file.load().catch(() => null))?.bindings[surfaceId] ?? null
 }
 
 export async function setCanvasProjectBindingBlock(surfaceId: string, projectId: string | null): Promise<void> {
-  const file = await readBindingsFileBlock()
-  const nextBindings = { ...file.bindings }
-  if (!projectId) {
-    delete nextBindings[surfaceId]
-  } else {
-    nextBindings[surfaceId] = projectId
-  }
-  await writeBindingsFileBlock({ version: CANVAS_BINDINGS_VERSION_BLOCK, bindings: nextBindings })
+  await file.change((now) => {
+    const { [surfaceId]: _before, ...others } = now?.bindings ?? {}
+    return { version: CANVAS_BINDINGS_VERSION_BLOCK, bindings: projectId ? { ...others, [surfaceId]: projectId } : others }
+  })
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(CANVAS_BINDINGS_CHANGE_EVENT_BLOCK))
 }

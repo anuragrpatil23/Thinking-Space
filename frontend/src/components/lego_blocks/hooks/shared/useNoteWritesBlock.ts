@@ -1,9 +1,11 @@
 import { useCallback, useRef } from 'react'
 
+import { useFileChangedElsewhereBlock } from '@/components/lego_blocks/hooks/shared/useFileChangedElsewhereBlock'
 import type { NoteFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteFileBlock'
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import { useOpenFileToSaveBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileToSaveBlock'
 import { bufferHasUnsavedTextBlock } from '@/services/lego_blocks/units/noteComposerBlock'
+import { getThoughtForEdit } from '@/services/orchestrators/thoughtsOrch'
 
 /** What writes the note of New Note, one after the other. Two saves at once made a new note twice, and a save
  *  during a move wrote to the file it was moved from. `saveNow` is one save of the latest render. */
@@ -35,10 +37,26 @@ export function useNoteWritesBlock({ text: { contentRef, savedRef }, file, isTod
   /** Before the note goes elsewhere. False: some of what was typed is not in its file. */
   const saveFirst = useCallback(async (): Promise<boolean> => {
     const isUnsaved = () => bufferHasUnsavedTextBlock(contentRef.current, savedRef.current)
-    if (isUnsaved()) await saveRef.current()
+    // More than once: typing may go on during a save, and one just after a rename waits for the page to be drawn.
+    for (let tries = 0; tries < 3 && isUnsaved(); tries += 1) {
+      if (tries > 0) await new Promise<void>((resolve) => { setTimeout(resolve) })
+      await saveRef.current()
+    }
     return !isUnsaved()
   }, [contentRef, savedRef])
-  useOpenFileToSaveBlock(!isTodo && file.known?.version ? file.known.path : null, saveFirst)
+  // Also one that has no file yet: its first save must not end after its folder has another name
+  useOpenFileToSaveBlock(isTodo ? null : file.known?.path ?? null, saveFirst)
 
-  return { save, saveRef, saveFirst, alone }
+  /** Another page of this window, or another program, wrote the note: with nothing typed here that is not saved,
+   *  the page shows it. Otherwise the next key would go onto the old text, and the two would be joined line by line. */
+  const readAgain = useCallback(() => alone(async () => {
+    const path = file.knownRef.current?.path
+    const isSaved = () => contentRef.current === savedRef.current && file.knownRef.current?.path === path
+    if (isTodo || !path || !file.knownRef.current?.version || !isSaved()) return
+    const onDisk = await getThoughtForEdit(path).catch(() => null) // gone, or half written: the next change reads again
+    if (onDisk && onDisk.hash !== file.knownRef.current?.version?.hash && isSaved()) file.hold(path, onDisk, onDisk.content)
+  }), [alone, contentRef, file, isTodo, savedRef])
+  useFileChangedElsewhereBlock(isTodo ? '' : file.known?.path ?? '', () => { void readAgain() })
+
+  return { save, saveRef, saveFirst, alone, readAgain }
 }

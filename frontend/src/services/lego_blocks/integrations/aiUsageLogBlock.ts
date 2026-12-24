@@ -13,6 +13,7 @@
 // explain movement this machine did not cause. The rows this machine wrote
 // appear in both; `parseClaudeUsageLogBlock` drops the repeats.
 
+import { listIfThereBlock, readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 
 /** Where `aiUsageVaultMirrorBlock` lands the Claude usage log in the vault. */
@@ -34,19 +35,15 @@ async function readHomeUsageLogBlock(): Promise<string> {
 }
 
 async function readVaultUsageLogBlock(fs: VaultFS): Promise<string> {
-  try {
-    if (!(await fs.exists(VAULT_USAGE_DIR_BLOCK))) return ''
-    const { files } = await fs.list(VAULT_USAGE_DIR_BLOCK)
-    const months = await Promise.all(
-      files
-        .filter(name => name.endsWith('.jsonl'))
-        .map(name => fs.read(`${VAULT_USAGE_DIR_BLOCK}/${name}`).catch(() => '')),
-    )
-    return months.join('\n')
-  } catch {
-    // The mirror is opt-in; a vault without it is the common case.
-    return ''
-  }
+  // The mirror is opt-in; a vault without it is the common case. A month that is there and cannot be
+  // read throws: without it the shares would be too small.
+  const { files } = await listIfThereBlock(fs, VAULT_USAGE_DIR_BLOCK)
+  const months = await Promise.all(
+    files
+      .filter(name => name.endsWith('.jsonl'))
+      .map(name => readIfThereBlock(fs, `${VAULT_USAGE_DIR_BLOCK}/${name}`)),
+  )
+  return months.join('\n')
 }
 
 export async function readClaudeUsageLogTextBlock(fs: VaultFS): Promise<string> {

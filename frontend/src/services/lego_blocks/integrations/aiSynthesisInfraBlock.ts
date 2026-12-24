@@ -1,6 +1,7 @@
 import path from 'node:path'
 
 import { walkVaultFoldersBlock } from '@/services/lego_blocks/integrations/walkVaultFoldersBlock'
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
@@ -174,22 +175,20 @@ export async function patchNoteFrontmatterBlock(
   patched: true
   frontmatter: Record<string, unknown>
 }> {
-  const existing = await readNoteBlock(fs, input.path)
-  if (!existing.exists) throw new Error(`Note not found: ${existing.path}`)
-
-  const nextFrontmatter = patchFrontmatterValuesBlock(existing.frontmatter, {
-    set: input.set,
-    appendUnique: input.append_unique,
-  })
-  const normalizedFrontmatter = normalizeAiSynthesisFrontmatterBlock(nextFrontmatter)
-  const raw = stringifyMarkdownFrontmatterBlock({
-    frontmatter: normalizedFrontmatter,
-    body: existing.body,
-  })
-  await fs.write(existing.path, raw)
+  const path = normalizeVaultPathBlock(input.path)
+  let normalizedFrontmatter: Record<string, unknown> = {}
+  await changeFileBlock(path, (text) => {
+    if (text === null) throw new Error(`Note not found: ${path}`)
+    const { frontmatter, body } = parseMarkdownFrontmatterBlock(text)
+    normalizedFrontmatter = normalizeAiSynthesisFrontmatterBlock(patchFrontmatterValuesBlock(frontmatter, {
+      set: input.set,
+      appendUnique: input.append_unique,
+    }))
+    return stringifyMarkdownFrontmatterBlock({ frontmatter: normalizedFrontmatter, body })
+  }, fs)
 
   return {
-    path: existing.path,
+    path,
     patched: true,
     frontmatter: normalizedFrontmatter,
   }

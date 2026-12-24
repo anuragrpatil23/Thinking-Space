@@ -1,5 +1,5 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 
 // `.notebook.yaml` in a folder: the order of its files, for the kinds that cannot hold a
 // sort_order of their own too.
@@ -34,15 +34,16 @@ function mergeOrder(saved: string[], given: string[]): string[] {
 
 /** Saves a new order of these files and gives the whole order of the folder. Throws, and writes nothing, when the file is there and cannot be read. */
 export async function writeNotebookSidecarBlock(folderPath: string, orderedPaths: string[]): Promise<string[]> {
-  const fs = getVaultFS()
   const path = sidecarPath(folderPath)
-  const old = await readIfThereBlock(fs, path)
-  const { before, names, after } = splitSidecar(old ?? '')
-  if (before.some(line => /^order\s*:/.test(line))) throw new Error(`${path} holds an order this version of the app does not understand, so nothing was changed.`)
   const prefix = folderPath ? `${folderPath}/` : ''
-  const order = mergeOrder(names, orderedPaths.map(p => (p.startsWith(prefix) ? p.slice(prefix.length) : p)))
-  while (before.length > 0 && !before[before.length - 1].trim()) before.pop()
-  await fs.write(path, [...before, 'order:', ...order.map(name => `  - ${name}`), ...(after.length > 0 ? after : [''])].join('\n'), { expected: old })
+  let order: string[] = []
+  await changeFileBlock(path, (old) => {
+    const { before, names, after } = splitSidecar(old ?? '')
+    if (before.some(line => /^order\s*:/.test(line))) throw new Error(`${path} holds an order this version of the app does not understand, so nothing was changed.`)
+    order = mergeOrder(names, orderedPaths.map(p => (p.startsWith(prefix) ? p.slice(prefix.length) : p)))
+    while (before.length > 0 && !before[before.length - 1].trim()) before.pop()
+    return [...before, 'order:', ...order.map(name => `  - ${name}`), ...(after.length > 0 ? after : [''])].join('\n')
+  })
   return order
 }
 

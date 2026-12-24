@@ -9,7 +9,8 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { NodeVaultFS } from '../scripts/agent/nodeVaultFs'
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
-import { keptFileBlock, writeKeepingUnknownBlock } from '@/services/lego_blocks/integrations/writeKeepingUnknownBlock'
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
+import { keptFileBlock } from '@/services/lego_blocks/integrations/keptFileBlock'
 
 interface Choices { size: number; shelves: { id: string; name: string }[] }
 const read = (raw: unknown): Choices => {
@@ -34,27 +35,37 @@ afterEach(() => {
 
 it('is null when there is no file, and makes it with its folders on the first save', async () => {
   expect(await file.load()).toBeNull()
-  await file.save({ size: 2, shelves: [] })
+  await file.change(() => ({ size: 2, shelves: [] }))
   expect(await file.load()).toEqual({ size: 2, shelves: [] })
 })
 
 it('keeps fields and records it does not know, and takes out what was removed', async () => {
   put(JSON.stringify({ size: 1, colour: 'red', shelves: [{ id: 'a', name: 'A', lamp: true }, { id: 'b', name: 'B' }, { id: 'c', drawer: 4 }] }))
-  const now = (await file.load())!
-  await file.save({ size: 3, shelves: now.shelves.filter(shelf => shelf.id !== 'b').map(shelf => ({ ...shelf, name: 'Z' })) })
+  await file.change(now => ({ size: 3, shelves: now!.shelves.filter(shelf => shelf.id !== 'b').map(shelf => ({ ...shelf, name: 'Z' })) }))
   expect(JSON.parse(onDisk())).toEqual({ size: 3, colour: 'red', shelves: [{ id: 'a', name: 'Z', lamp: true }, { id: 'c', drawer: 4 }] })
 })
 
 it('writes nothing over a file that is damaged or holds something else', async () => {
   for (const text of ['{"size":1,"shelves":[{"id":"a"', '{"size":1,"shelves":{"a":"A"}}']) {
     put(text)
-    await expect(file.save({ size: 2, shelves: [{ id: 'n', name: 'N' }] })).rejects.toThrow()
+    await expect(file.change(() => ({ size: 2, shelves: [{ id: 'n', name: 'N' }] }))).rejects.toThrow()
     expect(onDisk()).toBe(text)
   }
 })
 
 it('lifts an earlier form of the file before it changes it', async () => {
   put('[{"id":"a","name":"A","lamp":true}]')
-  await writeKeepingUnknownBlock(new NodeVaultFS(vault), PATH, read, { size: 2, shelves: [{ id: 'a', name: 'A' }] }, raw => (Array.isArray(raw) ? { shelves: raw } : raw))
+  await keptFileBlock(PATH, read, raw => (Array.isArray(raw) ? { shelves: raw } : raw)).change(now => ({ ...now!, size: 2 }))
   expect(JSON.parse(onDisk())).toEqual({ size: 2, shelves: [{ id: 'a', name: 'A', lamp: true }] })
+})
+
+it.each([['', 'a\n'], [' of a file that was not there yet', null]])('what another program wrote meanwhile is read, and the change%s made to that', async (_, first) => {
+  if (first) put(first)
+  let isFirst = true
+  await changeFileBlock(PATH, (now) => {
+    if (isFirst) put('a\nb\n')
+    isFirst = false
+    return `${now ?? ''}c\n`
+  })
+  expect(onDisk()).toBe('a\nb\nc\n')
 })

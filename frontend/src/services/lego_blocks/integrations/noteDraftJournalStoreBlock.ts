@@ -92,7 +92,18 @@ function isDraftEntryBlock(value: unknown): value is HotDraftBlock {
 
 // ── Durable tier ──
 
-export async function writeDurableDraftBlock(entry: NoteDraftEntryBlock): Promise<boolean> {
+/** What is asked of one draft's file happens in that order. A removal that overtook a write still on its way to
+ *  the disk left the draft behind, to be offered though its words were in the note. */
+const underWay = new Map<string, Promise<unknown>>()
+function inOrderBlock<T>(id: string, work: () => Promise<T>): Promise<T> {
+  const run = (underWay.get(id) ?? Promise.resolve()).then(work)
+  underWay.set(id, run)
+  // Neither kind of work throws
+  void run.then(() => { if (underWay.get(id) === run) underWay.delete(id) })
+  return run
+}
+
+export const writeDurableDraftBlock = (entry: NoteDraftEntryBlock): Promise<boolean> => inOrderBlock(entry.id, async () => {
   try {
     const fs = getVaultFS()
     await fs.mkdir(DRAFT_JOURNAL_DIR_BLOCK).catch(() => {})
@@ -103,16 +114,16 @@ export async function writeDurableDraftBlock(entry: NoteDraftEntryBlock): Promis
     // always report.
     return false
   }
-}
+})
 
-export async function clearDurableDraftBlock(id: string): Promise<void> {
+export const clearDurableDraftBlock = (id: string): Promise<void> => inOrderBlock(id, async () => {
   try {
     await getVaultFS().delete(draftFilePathBlock(id))
   } catch {
     // Already gone, or the vault is unavailable. Either way there is nothing
     // to recover from a failure to *delete* a draft.
   }
-}
+})
 
 export async function listDurableDraftsBlock(): Promise<NoteDraftEntryBlock[]> {
   const fs = getVaultFS()
@@ -147,12 +158,16 @@ export async function resolveDraftBlock(id: string): Promise<void> {
   await clearDurableDraftBlock(id)
 }
 
-/** Every draft known to either tier, hot winning on id collision because it is
- *  written more often and is therefore never staler than its durable twin. */
+/** Every draft known to either tier, the later one where both have it. Hot is
+ *  written more often, but one too large for localStorage is only in the vault,
+ *  and hot then still holds an earlier one. */
 export async function readAllDraftsBlock(): Promise<NoteDraftEntryBlock[]> {
   const durable = await listDurableDraftsBlock()
   const byId = new Map<string, NoteDraftEntryBlock>()
   for (const entry of durable) byId.set(entry.id, entry)
-  for (const entry of readHotDraftsBlock()) byId.set(entry.id, entry)
+  for (const entry of readHotDraftsBlock()) {
+    const twin = byId.get(entry.id)
+    if (!twin || entry.updatedAt >= twin.updatedAt) byId.set(entry.id, entry)
+  }
   return [...byId.values()]
 }

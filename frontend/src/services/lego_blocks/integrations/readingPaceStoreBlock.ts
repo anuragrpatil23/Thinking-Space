@@ -1,5 +1,4 @@
-import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { addLinesBlock, changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { readingDayKeyBlock } from '@/services/lego_blocks/integrations/thinkingspaceReadingBlock'
 import { getReadingInstallIdBlock } from '@/services/lego_blocks/units/storageKeyBlock'
 
@@ -29,22 +28,7 @@ export interface ReadingPaceRecordBlock {
 
 export const READING_PACE_DIR = 'reading/pace'
 
-let chain: Promise<void> = Promise.resolve()
-
 export function appendReadingPaceBlock(record: ReadingPaceRecordBlock): Promise<void> {
-  const run = chain.then(async () => {
-    const fs = getVaultFS()
-    let prefix = ''
-    for (const segment of READING_PACE_DIR.split('/')) {
-      prefix = prefix ? `${prefix}/${segment}` : segment
-      if (!(await fs.exists(prefix))) await fs.mkdir(prefix).catch(() => undefined)
-    }
-    const path = `${READING_PACE_DIR}/${readingDayKeyBlock(record.startMs)}.${getReadingInstallIdBlock()}.jsonl`
-    const before = await readIfThereBlock(fs, path) ?? ''
-    const lines = before.split('\n').filter(line => line.trim())
-    if (lines.some(line => line.includes(`"key":${JSON.stringify(record.key)}`))) return
-    await fs.write(path, [...lines, JSON.stringify(record)].join('\n') + '\n')
-  })
-  chain = run.catch(() => undefined)
-  return run
+  const path = `${READING_PACE_DIR}/${readingDayKeyBlock(record.startMs)}.${getReadingInstallIdBlock()}.jsonl`
+  return changeFileBlock(path, now => (now?.includes(`"key":${JSON.stringify(record.key)}`) ? null : addLinesBlock(now, [JSON.stringify(record)])))
 }

@@ -7,8 +7,8 @@ import FolderPickDialogBlock from '@/components/lego_blocks/integrations/FolderP
 import { declaredTabFoldersBlock, type TabDataFolderBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 import {
   TAB_FOLDER_GRANTS_CHANGED_EVENT_ORCH,
+  changeTabFolderGrantsOrch,
   loadTabFolderGrantsOrch,
-  saveTabFolderGrantsOrch,
   tabFolderFoundOrch,
   tabFolderGrantsOrch,
   tabFolderGrantsProblemOrch,
@@ -45,17 +45,17 @@ export default function PersonalTabFoldersSettingsBlock({ tabId }: { tabId: stri
   }, [tabId])
 
   useEffect(() => {
-    void loadTabFolderGrantsOrch().then(refresh)
+    void loadTabFolderGrantsOrch().then(refresh, (cause: unknown) => setError(`The folders given could not be read just now: ${cause instanceof Error ? cause.message : String(cause)}`))
     const onChange = () => refresh()
     window.addEventListener(TAB_FOLDER_GRANTS_CHANGED_EVENT_ORCH, onChange)
     return () => window.removeEventListener(TAB_FOLDER_GRANTS_CHANGED_EVENT_ORCH, onChange)
   }, [refresh])
 
-  const save = async (next: TabDataFolderBlock[]) => {
+  const save = async (change: (now: TabDataFolderBlock[]) => TabDataFolderBlock[]) => {
     setBusy(true)
     setError(null)
     try {
-      await saveTabFolderGrantsOrch(tabId, next)
+      await changeTabFolderGrantsOrch(tabId, change)
       refresh()
       return true
     } catch (cause) {
@@ -72,7 +72,7 @@ export default function PersonalTabFoldersSettingsBlock({ tabId }: { tabId: stri
       setError(`The tab already has ${path}.`)
       return
     }
-    await save([...given, { path, indexed: true }])
+    await save(now => [...now.filter(folder => folder.path !== path), { path, indexed: true }])
   }
 
   const count = 1 + declared.length + given.length
@@ -101,10 +101,10 @@ export default function PersonalTabFoldersSettingsBlock({ tabId }: { tabId: stri
                   checked={folder.indexed !== false}
                   disabled={busy}
                   aria-label={`Keep ${folder.path} in search`}
-                  onCheckedChange={(checked) => { void save(given.map(item => (item.path === folder.path ? { ...item, indexed: checked } : item))) }}
+                  onCheckedChange={(checked) => { void save(now => now.map(item => (item.path === folder.path ? { ...item, indexed: checked } : item))) }}
                 />
               </label>
-              <Button type="button" variant="outline" disabled={busy} onClick={() => { void save(given.filter(item => item.path !== folder.path)) }}>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => { void save(now => now.filter(item => item.path !== folder.path)) }}>
                 Take back
               </Button>
             </div>

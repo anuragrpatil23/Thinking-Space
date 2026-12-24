@@ -57,7 +57,7 @@ import { writeJsonAtomic } from '../electron/resources/scheduler/schedulerStateB
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import { appendManualSession } from '@/services/lego_blocks/integrations/manualSessionBlock'
 import { addProjectBlock } from '@/services/lego_blocks/integrations/projectsStorageBlock'
-import { readReadingMarkFileBlock, writeReadingMarkFileBlock } from '@/services/lego_blocks/integrations/readingMarkStoreBlock'
+import { changeReadingMarkFileBlock } from '@/services/lego_blocks/integrations/readingMarkStoreBlock'
 import { appendReadingPaceBlock } from '@/services/lego_blocks/integrations/readingPaceStoreBlock'
 import { createTodo } from '@/services/lego_blocks/integrations/todoScannerBlock'
 import { emptyReadingMarkFileBlock } from '@/services/lego_blocks/units/readingMarkBlock'
@@ -130,12 +130,11 @@ const stores: Record<string, Store> = {
   'the reading pace': { file: vault('reading/pace/2026-01-05.aaaaaa.jsonl'), write: word => appendReadingPaceBlock({ kind: 'baseline', key: word, startMs: at, endMs: at + 1000, filePath: 'a.md' } as never), keeps: true, whole: lines },
   'the highlights of a book': {
     file: vault('reading/highlights/pdf-a/aaaaaa.json'), keeps: true,
-    write: async (word) => {
-      const fs = new NodeVaultFS(vault(''))
-      const file = await readReadingMarkFileBlock(fs, 'pdf-a', 'aaaaaa', 'text') ?? emptyReadingMarkFileBlock({ id: 'pdf-a', kind: 'pdf', path: 'a.pdf' })
+    write: word => changeReadingMarkFileBlock(new NodeVaultFS(vault('')), 'pdf-a', 'aaaaaa', 'text', (now) => {
+      const file = now ?? emptyReadingMarkFileBlock({ id: 'pdf-a', kind: 'pdf', path: 'a.pdf' })
       file.marks[word] = { kind: 'text', at, upd: at, quote: word, loc: { page: 1 }, color: 'yellow', del: 0 }
-      await writeReadingMarkFileBlock(fs, 'pdf-a', 'aaaaaa', 'text', file)
-    },
+      return file
+    }),
   },
   'the order of a folder': { file: vault('.notebook.yaml'), write: word => writeNotebookOrderBlock('', [`${word}.png`, 'the end']), keeps: true, whole: endsWell },
   'the person’s .gitignore': {
