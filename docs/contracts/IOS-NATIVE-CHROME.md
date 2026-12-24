@@ -27,7 +27,7 @@ Each line is a rule, and the design is locked. The whole of each: the bars, the 
 
 ## The keyboard
 
-- Its accessory bar is ours, one blue ✓. Whatever replaces it must still dismiss the keyboard. Never `object_setClass` the live view.
+- Its accessory bar is ours, one blue ✓. Whatever replaces it must still dismiss the keyboard: only Search goes without it, for its Cancel (`keyboardDone`). Never `object_setClass` the live view.
 - A full-bleed page owns the bottom edge too (`.ltm-page-flush-top`).
 
 ## Pages on the phone

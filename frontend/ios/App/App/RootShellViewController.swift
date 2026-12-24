@@ -24,6 +24,7 @@ final class RootShellViewController: UIViewController {
     private var personalTabsCancellable: AnyCancellable?
     private var optionalNavItemsCancellable: AnyCancellable?
     private var topBarDarkCancellable: AnyCancellable?
+    private var keyboardDoneCancellable: AnyCancellable?
     private var pageColorCancellable: AnyCancellable?
     private var bottomChromeHeightConstraint: NSLayoutConstraint?
 
@@ -232,6 +233,13 @@ final class RootShellViewController: UIViewController {
                     self.setNeedsStatusBarAppearanceUpdate()
                 }
                 self.bridgeVC.keyboardFollowsPage()
+            }
+        keyboardDoneCancellable = chromeState.$showsKeyboardDone
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] shown in
+                LTMKeyboardAccessoryBar.isShown = shown
+                self?.bridgeVC.keyboardFollowsPage()
             }
     }
 

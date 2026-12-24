@@ -23,6 +23,9 @@ final class TopChromeState: ObservableObject {
     /// (Home's night backdrop, dark app theme). Flips the status-bar glyphs
     /// to light and renders the top scrim in its dark appearance.
     @Published var isTopBarDark: Bool = false
+    /// False while the page has its own way to put the keyboard away (Search's Cancel): the blue ✓
+    /// would lie on what stands above the keyboard.
+    @Published var showsKeyboardDone: Bool = true
     /// Suppresses the status-bar scrim for pages that paint their own opaque
     /// strip up there (New Note). The scrim keeps the clock legible over
     /// content scrolling beneath it; over opaque paper it is just a smudge.
