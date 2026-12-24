@@ -4,6 +4,7 @@
 import 'fake-indexeddb/auto'
 // Loaded with the file, where no time limit applies; the import below then returns at once.
 import '@/components/orchestrators/useNoteComposerOrch'
+import '@/services/orchestrators/fileSystemOrch'
 
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

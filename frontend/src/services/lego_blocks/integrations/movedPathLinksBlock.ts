@@ -20,6 +20,12 @@ import {
   normalizeLinkPathBlock,
   relativeLinkPathBlock,
 } from '@/services/lego_blocks/units/linkPathBlock'
+import {
+  MARKDOWN_LINK_PATTERN_BLOCK,
+  markdownPathReadingsBlock,
+  parseMarkdownDestinationBlock,
+  writeMarkdownPathBlock,
+} from '@/services/lego_blocks/units/markdownDestinationBlock'
 import { isSameOrChildPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 
 /** A move, and the note whose links are being read. Paths are clean. */
@@ -253,39 +259,25 @@ export function rewriteMovedPathsInMarkdownBlock(
   }).join('')
 
   const rewrittenLinks = rewrittenWikilinks.replace(
-    /(!?)\[([^\]]*?)\]\(([^)\n]+)\)/g,
-    (full: string, bang: string, label: string, destination: string) => {
-      const rawDestination = destination.trim()
-      if (!rawDestination) return full
+    MARKDOWN_LINK_PATTERN_BLOCK,
+    (full: string, bang: string, label: string, raw: string) => {
+      const destination = parseMarkdownDestinationBlock(raw)
+      if (!destination || hasUriSchemeBlock(destination.path)) return full
 
-      const wrapped = rawDestination.startsWith('<') && rawDestination.endsWith('>')
-      const unwrappedDestination = wrapped ? rawDestination.slice(1, -1).trim() : rawDestination
-      const destinationMatch = /^(\S+)([\s\S]*)$/.exec(unwrappedDestination)
-      if (!destinationMatch) return full
+      const readings = markdownPathReadingsBlock(destination.path).map(path => ({
+        path,
+        absolute: path.startsWith('/')
+          ? normalizeLinkPathBlock(path.slice(1))
+          : normalizeLinkPathBlock(joinLinkPathBlock(dirnameLinkPathBlock(normalizedCurrentPath), path)),
+      }))
+      const meant = readings.find(({ absolute }) => absolute && isSameOrChildPathBlock(absolute, normalizedSourcePath))
+        ?? (hasMoved ? readings.find(({ path, absolute }) => absolute && !path.startsWith('/') && leadsToFile(absolute, filesBefore)) : undefined)
+      if (!meant) return full
 
-      const linkPathWithSuffix = destinationMatch[1] ?? ''
-      const trailing = destinationMatch[2] ?? ''
-      if (!linkPathWithSuffix || linkPathWithSuffix.startsWith('#') || hasUriSchemeBlock(linkPathWithSuffix)) {
-        return full
-      }
-
-      const hashIdx = linkPathWithSuffix.indexOf('#')
-      const pathPart = (hashIdx >= 0 ? linkPathWithSuffix.slice(0, hashIdx) : linkPathWithSuffix).trim()
-      const hashSuffix = hashIdx >= 0 ? linkPathWithSuffix.slice(hashIdx) : ''
-      if (!pathPart) return full
-
-      const absoluteLinkPath = pathPart.startsWith('/')
-        ? normalizeLinkPathBlock(pathPart.slice(1))
-        : normalizeLinkPathBlock(joinLinkPathBlock(dirnameLinkPathBlock(normalizedCurrentPath), pathPart))
-      if (!absoluteLinkPath) return full
-      if (!isSameOrChildPathBlock(absoluteLinkPath, normalizedSourcePath)
-        && !(hasMoved && !pathPart.startsWith('/') && leadsToFile(absoluteLinkPath, filesBefore))) return full
-
-      const movedAbsolutePath = remapPathAfterMoveBlock(absoluteLinkPath, normalizedSourcePath, normalizedTargetPath)
-      const rewrittenPath = formatMarkdownLinkPathLikeOriginal(pathPart, pathAfterMove, movedAbsolutePath)
-      const rewrittenDestinationCore = `${rewrittenPath}${hashSuffix}${trailing}`
-      const rewrittenDestination = wrapped ? `<${rewrittenDestinationCore}>` : rewrittenDestinationCore
-      return `${bang}[${label}](${rewrittenDestination})`
+      const movedAbsolutePath = remapPathAfterMoveBlock(meant.absolute, normalizedSourcePath, normalizedTargetPath)
+      const next = formatMarkdownLinkPathLikeOriginal(meant.path, pathAfterMove, movedAbsolutePath)
+      if (next === meant.path) return full
+      return `${bang}[${label}](${writeMarkdownPathBlock(next, destination)}${destination.trailing})`
     },
   )
 

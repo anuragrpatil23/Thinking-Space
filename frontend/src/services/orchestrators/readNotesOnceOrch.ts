@@ -1,5 +1,6 @@
 // Reads every note of the vault one time more, on the computer, so that an index made
-// before 2026-12-24 gets what it lacks: rows for notes without a uuid, and links to them.
+// before 2026-12-25 gets what it lacks: rows for notes without a uuid, and links to them; links
+// written `My%20note.md` or `<My note.md>`.
 // A sync would not: it reads only files that changed. A few files at a time with a rest
 // between, behind any sync; closing the app stops it, and the next visit goes on from there.
 // The iPhone has no such reading (memory, battery, and files iCloud would have to fetch):

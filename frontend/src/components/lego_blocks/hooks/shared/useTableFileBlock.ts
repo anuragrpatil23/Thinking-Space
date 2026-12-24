@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useFileChangedElsewhereBlock } from '@/components/lego_blocks/hooks/shared/useFileChangedElsewhereBlock'
 import { useOpenFileToSaveBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileToSaveBlock'
 import { useSaveOnLeaveBlock } from '@/components/lego_blocks/hooks/shared/useSaveOnLeaveBlock'
+import { useTableReadAgainBlock } from '@/components/lego_blocks/hooks/shared/useTableReadAgainBlock'
 import type { TableDocumentBlock as TableDocumentModelBlock } from '@/services/lego_blocks/units/tableDocumentSchemaBlock'
-import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { cloneDocumentBlock, sameTableBlock, unsavedTableTextBlock, withOpenSheetBlock } from '@/services/lego_blocks/units/tableDocumentEditBlock'
 import { readTableDocument, saveTableDocument, TableDocumentConflictError } from '@/services/orchestrators/tableDocumentsOrch'
 
@@ -97,30 +96,16 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
   const unsaved = isEditing && hasChanges
   useSaveOnLeaveBlock(unsaved, save, () => (draft ? unsavedTableTextBlock(path.split('/').pop() || path, draft) : ''))
 
-  // Something else wrote the file, or Refresh was pressed. Cells typed here are never put away for it: the person chooses.
-  const latest = { document, base, unsaved, busy: loading || saving || conflict !== null }
-  const latestRef = useRef(latest)
-  latestRef.current = latest
-  const readAgain = async () => {
-    if (latestRef.current.busy) return
-    const read = await readTableDocument(path).catch(() => null) // gone, or half written: the next change reads again
-    const now = latestRef.current
-    if (!read || now.busy || read.hash === now.base?.hash) return
-    if (now.unsaved) {
-      const other = new TableDocumentConflictError('This table changed on disk while you were editing.', { currentMtime: read.mtime, currentHash: read.hash, currentDocument: read.document })
-      setConflict(other)
-      setSaveError(other.message)
-      return
-    }
-    setError(null)
-    setDocument(read.document)
-    setDraft(current => (current ? withOpenSheetBlock(read.document, current) : read.document))
-    setBase({ mtime: read.mtime, hash: read.hash })
-  }
-  const readAgainRef = useRef(readAgain)
-  readAgainRef.current = readAgain
-  useFileChangedElsewhereBlock(path, () => { void readAgain() })
-  useEffect(() => addGlobalSyncRefreshListenerBlock(() => { void readAgainRef.current() }), [])
+  useTableReadAgainBlock(path, {
+    base, unsaved, busy: loading || saving || conflict !== null,
+    clash: (other) => { setConflict(other); setSaveError(other.message) },
+    take: (read) => {
+      setError(null)
+      setDocument(read.document)
+      setDraft(current => (current ? withOpenSheetBlock(read.document, current) : read.document))
+      setBase({ mtime: read.mtime, hash: read.hash })
+    },
+  })
 
   /* The same function for the life of the page, always saving what is there now. */
   const saveFirstRef = useRef(async () => true)

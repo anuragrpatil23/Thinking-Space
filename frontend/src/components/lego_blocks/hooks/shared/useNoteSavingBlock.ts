@@ -4,13 +4,13 @@
 // To-dos are never saved by themselves: `todos.create` appends, so a second try
 // would add every task again.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import type { NoteDestinationBlock } from '@/components/lego_blocks/hooks/shared/useNoteDestinationBlock'
 import type { NoteFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteFileBlock'
 import type { NoteJournalsBlock } from '@/components/lego_blocks/hooks/shared/useNoteJournalsBlock'
-import { useOpenFileToSaveBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileToSaveBlock'
 import { useNoteSaveTimesBlock } from '@/components/lego_blocks/hooks/shared/useNoteSaveTimesBlock'
+import { useNoteWritesBlock } from '@/components/lego_blocks/hooks/shared/useNoteWritesBlock'
 import type { NoteNoticesBlock } from '@/components/lego_blocks/hooks/shared/useNoteNoticesBlock'
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import type { CapabilityActor } from '@/services/lego_blocks/units/capabilityAreaBlock'
@@ -19,7 +19,6 @@ import { keepTextAsDraftBlock } from '@/services/lego_blocks/integrations/keepTe
 import { unsavedPartOfDraftBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 import {
-  bufferHasUnsavedTextBlock,
   noteEditorBodyBlock,
   rebaseBufferOntoWriteBlock,
   shouldRequestSaveBlock,
@@ -56,22 +55,17 @@ function keepWhatIsWrittenOverBlock(path: string, onDisk: string, next: string):
   return true
 }
 
+/** Something else wrote the file: what is typed goes onto its text, and what of that is lost by it is kept as a draft. */
+function joinOntoOtherBlock(path: string, { currentContent, currentMtime, currentHash }: ThoughtConflictError, { saved, typed }: { saved: string; typed: string }) {
+  const onDisk = { content: currentContent, mtime: currentMtime, hash: currentHash }
+  const next = rebaseBufferOntoWriteBlock({ submitted: saved, onDisk: currentContent, current: typed })
+  return { onDisk, next, isOtherKept: keepWhatIsWrittenOverBlock(path, currentContent, next) }
+}
+
 function saveStateOf({ saving, isDirty, hasFailed, isInFile }: Record<'saving' | 'isDirty' | 'hasFailed' | 'isInFile', boolean>): NoteSaveStateBlock {
   if (saving) return 'saving'
   if (isDirty) return hasFailed ? 'failed' : 'dirty'
   return isInFile ? 'saved' : 'idle'
-}
-
-/** Runs what writes the note one after the other. Two saves at once made a new note twice, and a save during a
- *  move wrote to the file it was moved from. */
-function useOneAtATime() {
-  const running = useRef<Promise<unknown> | null>(null)
-  return useCallback(async <T,>(work: () => Promise<T>): Promise<T> => {
-    while (running.current) await running.current.catch(() => undefined)
-    const run = work()
-    running.current = run
-    try { return await run } finally { running.current = null }
-  }, [])
 }
 
 /** What is saved with the text. */
@@ -188,11 +182,8 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
         // Something else wrote the file, or only touched it (iCloud does). What
         // is typed goes onto its text; the retry below writes the two.
         if (error instanceof ThoughtConflictError) {
-          const onDisk = { content: error.currentContent, mtime: error.currentMtime, hash: error.currentHash }
-          const next = rebaseBufferOntoWriteBlock({
-            submitted: savedRef.current, onDisk: onDisk.content, current: contentRef.current,
-          })
-          if (keepWhatIsWrittenOverBlock(targetPath, onDisk.content, next)) setStayingMessage(OTHER_TEXT_KEPT)
+          const { onDisk, next, isOtherKept } = joinOntoOtherBlock(targetPath, error, { saved: savedRef.current, typed: contentRef.current })
+          if (isOtherKept) setStayingMessage(OTHER_TEXT_KEPT)
           file.hold(targetPath, onDisk, next)
         }
         setSaveError(reason)
@@ -202,23 +193,7 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
       setSaving(false)
     }
   }
-  const saveNowRef = useRef(saveNow)
-  saveNowRef.current = saveNow
-  const alone = useOneAtATime()
-  const isUnsaved = useCallback(() => bufferHasUnsavedTextBlock(contentRef.current, savedRef.current), [contentRef, savedRef])
-  const save = async () => {
-    if (isTodo) return saveNow()
-    await alone(async () => { if (contentRef.current !== savedRef.current) await saveNowRef.current() })
-  }
-  const saveRef = useRef(save)
-  saveRef.current = save
-
-  /** Before the note goes elsewhere. False: some of what was typed is not in its file. */
-  const saveFirst = useCallback(async (): Promise<boolean> => {
-    if (isUnsaved()) await saveRef.current()
-    return !isUnsaved()
-  }, [isUnsaved])
-  useOpenFileToSaveBlock(!isTodo && file.known?.version ? file.known.path : null, saveFirst)
+  const { save, saveRef, saveFirst, alone } = useNoteWritesBlock({ text, file, isTodo, saveNow })
 
   /** ⌘S: now, instead of when typing rests. Silent when there is nothing to do:
    *  a reflex that raises an error teaches people to stop pressing it. */

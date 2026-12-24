@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
@@ -82,6 +82,30 @@ function usePhonePush(onPhone: boolean, steps: () => string[]) {
       }
     })()
   }, [onPhone, steps])
+}
+
+const sameShown = (one: Shown, other: Shown) => one.file === other.file && one.notebook === other.notebook && one.ruledNotebook === other.ruledNotebook
+
+/** A file or folder was renamed or moved, from the list, its own page or another tab: what is open follows at once. */
+function useFollowMoves({ shown, isInFront, show, setShown, setDocuments }: {
+  shown: Shown
+  /** The window's address is this stage's, and not that of the tab it stands behind. */
+  isInFront: boolean
+  show: (next: Shown) => void
+  setShown: (next: Shown) => void
+  setDocuments: Dispatch<SetStateAction<MountedDocumentBlock[]>>
+}) {
+  const followRef = useRef((_from: string, _to: string, _edited: string[]) => {})
+  followRef.current = (fromPath, toPath, edited) => {
+    setDocuments(prev => moveMountedDocumentsBlock(prev, fromPath, toPath, edited))
+    const follow = (path: string | null) => path && remapPathAfterMoveBlock(path, fromPath, toPath)
+    const next = { file: follow(shown.file), notebook: follow(shown.notebook), ruledNotebook: follow(shown.ruledNotebook) }
+    if (sameShown(next, shown)) return
+    // Behind another tab its own address follows by itself (useWorkspaceTabsOrch).
+    if (isInFront) show(next)
+    else setShown(next)
+  }
+  useEffect(() => onFileMovedBlock((from, to, edited) => followRef.current(from, to, edited)), [])
 }
 
 /**
@@ -212,20 +236,7 @@ export function useDocumentStageBlock({ onPhone, phoneSteps = LIST_ALONE, routeO
     },
   })
 
-  // A file or folder was renamed or moved, from the list, its own page or another tab: what is open follows at once.
-  const followRef = useRef((_from: string, _to: string, _edited: string[]) => {})
-  followRef.current = (fromPath, toPath, edited) => {
-    setDocuments(prev => moveMountedDocumentsBlock(prev, fromPath, toPath, edited))
-    const follow = (path: string | null) => path && remapPathAfterMoveBlock(path, fromPath, toPath)
-    const next = { file: follow(shown.file), notebook: follow(shown.notebook), ruledNotebook: follow(shown.ruledNotebook) }
-    if (next.file === shown.file && next.notebook === shown.notebook && next.ruledNotebook === shown.ruledNotebook) return
-    // Behind another tab the window's address is not this one's to change; the tab's own follows by itself (useWorkspaceTabsOrch).
-    const said = readShown(searchParams)
-    const isInFront = pathname === STAGE_ROUTE && said.file === shown.file && said.notebook === shown.notebook && said.ruledNotebook === shown.ruledNotebook
-    if (isInFront) show(next)
-    else setShown(next)
-  }
-  useEffect(() => onFileMovedBlock((from, to, edited) => followRef.current(from, to, edited)), [])
+  useFollowMoves({ shown, isInFront: pathname === STAGE_ROUTE && sameShown(readShown(searchParams), shown), show, setShown, setDocuments })
 
   /** After a file or folder was deleted: what was open of it closes. */
   const dropDeleted = useCallback((path: string) => {
