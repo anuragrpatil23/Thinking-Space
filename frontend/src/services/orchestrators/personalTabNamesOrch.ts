@@ -1,3 +1,4 @@
+import { writeKeepingUnknownBlock } from '@/services/lego_blocks/integrations/writeKeepingUnknownBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { cleanPersonalTabNameBlock, registerPersonalTabNamesBlock, type PersonalTabNameBlock } from '@/services/lego_blocks/units/personalTabNamesBlock'
 
@@ -40,6 +41,6 @@ export async function savePersonalTabNameOrch(id: string, name: PersonalTabNameB
   const cleaned = cleanPersonalTabNameBlock(name)
   const fs = getVaultFS()
   for (const folder of ['.thinking-space', PREFERENCES, FOLDER]) await fs.mkdir(folder).catch(() => undefined)
-  await fs.write(fileOf(id), `${JSON.stringify(cleaned, null, 2)}\n`)
+  await writeKeepingUnknownBlock(fs, fileOf(id), cleanPersonalTabNameBlock, cleaned)
   registerPersonalTabNamesBlock({ [id]: cleaned })
 }

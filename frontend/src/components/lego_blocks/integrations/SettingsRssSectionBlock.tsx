@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { SelectFieldBlock, TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
-import { ErrorStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { ErrorStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { SETTINGS_PANE_WIDTH_BLOCK, SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SettingsAddRowBlock, SettingsOpenRowBlock, SettingsPageLinkBlock, SettingsSubheadingBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
@@ -105,6 +105,7 @@ export function SettingsRssSectionBlock() {
           <SettingsTextInputBlock value={newUrl} onChange={setNewUrl} onCommit={() => { void follow() }} placeholder="Paste a feed’s address" ariaLabel="Feed address" inputMode="url" className="min-w-0 flex-1" />
           <Button type="button" variant="outline" onClick={() => { void follow() }} disabled={!adding && !newUrl.trim()} busy={adding}>Follow</Button>
         </div>
+        {!prefs && <StateLineBlock kind="waiting">Reading your feeds</StateLineBlock>}
         {loose.map(feedRow)}
         {groups.map(entry => (
           <div key={entry.id} className="divide-y divide-border/60">

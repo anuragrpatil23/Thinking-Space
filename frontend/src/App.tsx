@@ -29,7 +29,7 @@ import { useWorkspaceTabHistoryBlock } from './components/lego_blocks/hooks/useW
 import { useAmbientSyncActivityBlock } from './components/lego_blocks/hooks/useAmbientSyncActivityBlock'
 import { startStallDetector } from './services/lego_blocks/units/mainThreadStallBlock'
 import ClosedUnexpectedlyBlock from './components/lego_blocks/units/ClosedUnexpectedlyBlock'
-import { BannerBlock } from './components/lego_blocks/units/ui/StateBlock'
+import VaultUnreadableBannerBlock from './components/lego_blocks/integrations/VaultUnreadableBannerBlock'
 import DebugToastBlock from './components/lego_blocks/units/DebugToastBlock'
 import CommandPaletteOrch, { type CommandItem } from './components/orchestrators/CommandPaletteOrch'
 import { useUILayoutBlock } from './components/lego_blocks/hooks/shared/useUILayoutBlock'
@@ -904,9 +904,7 @@ function App() {
         {appContent}
         <BackgroundActivityBannerBlock />
         {lastSyncSummary?.error && !needsVaultSetup && (
-          <div className="fixed inset-x-4 bottom-[calc(var(--ltm-safe-bottom,0px)+1rem)] z-[90] mx-auto max-w-xl rounded-panel bg-card shadow-float">
-            <BannerBlock tone="bad" title="Your folder could not be read" action={{ label: 'Try again', onClick: handleNativeSync }}>{lastSyncSummary.error}</BannerBlock>
-          </div>
+          <VaultUnreadableBannerBlock error={lastSyncSummary.error} onRetry={handleNativeSync} />
         )}
         <ClosedUnexpectedlyBlock />
         <RuntimeErrorSurfaceBlock

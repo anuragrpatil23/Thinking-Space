@@ -1,4 +1,5 @@
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { writeKeepingUnknownBlock } from '@/services/lego_blocks/integrations/writeKeepingUnknownBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 
 /**
@@ -39,13 +40,16 @@ function normalizeBindingsFileBlock(value: unknown): CanvasBindingsFileBlock {
 
 async function readBindingsFileBlock(): Promise<CanvasBindingsFileBlock> {
   const raw = await readIfThereBlock(getVaultFS(), CANVAS_BINDINGS_PATH_BLOCK)
-  return normalizeBindingsFileBlock(raw === null ? null : JSON.parse(raw))
+  if (raw === null) return normalizeBindingsFileBlock(null)
+  const parsed = JSON.parse(raw) as Partial<CanvasBindingsFileBlock> | null
+  if (parsed?.version !== CANVAS_BINDINGS_VERSION_BLOCK) throw new Error(`"${CANVAS_BINDINGS_PATH_BLOCK}" is from another version of the app.`)
+  return normalizeBindingsFileBlock(parsed)
 }
 
 async function writeBindingsFileBlock(file: CanvasBindingsFileBlock): Promise<void> {
   const fs = getVaultFS()
   await fs.mkdir(CANVAS_BINDINGS_DIR_BLOCK)
-  await fs.write(CANVAS_BINDINGS_PATH_BLOCK, JSON.stringify(file, null, 2))
+  await writeKeepingUnknownBlock(fs, CANVAS_BINDINGS_PATH_BLOCK, normalizeBindingsFileBlock, file)
   if (typeof window !== 'undefined') {
     try {
       window.dispatchEvent(new CustomEvent(CANVAS_BINDINGS_CHANGE_EVENT_BLOCK))

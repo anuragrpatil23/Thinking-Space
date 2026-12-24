@@ -1,14 +1,13 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import {
-  PROJECTS_SCHEMA_VERSION_BLOCK,
   createProjectUuidBlock,
   isValidProjectKeyBlock,
   normalizeProjectRootBlock,
   normalizeProjectsFileBlock,
+  projectsFileToWriteBlock,
   relativizeProjectRootBlock,
   type ProjectBlock,
-  type ProjectsFileBlock,
 } from '@/services/lego_blocks/units/projectBlock'
 import {
   normalizeProjectKindBlock,
@@ -100,7 +99,7 @@ function normalizeAliasListBlock(value: string[] | undefined): string[] {
 type ProjectsReadStateBlock =
   | { status: 'ok'; projects: ProjectBlock[] }
   | { status: 'missing' }
-  | { status: 'unreadable' }
+  | { status: 'unreadable'; reason?: string }
 
 export async function readProjectsStateBlock(): Promise<ProjectsReadStateBlock> {
   try {
@@ -111,8 +110,8 @@ export async function readProjectsStateBlock(): Promise<ProjectsReadStateBlock> 
     const file = normalizeProjectsFileBlock(parsed)
     if (!file) return { status: 'unreadable' }
     return { status: 'ok', projects: file.projects }
-  } catch {
-    return { status: 'unreadable' }
+  } catch (error) {
+    return { status: 'unreadable', reason: error instanceof Error ? error.message : undefined }
   }
 }
 
@@ -143,11 +142,9 @@ export async function readProjectsBlock(): Promise<ProjectBlock[]> {
 async function writeProjectsBlock(projects: ProjectBlock[]): Promise<void> {
   const fs = getVaultFS()
   await fs.mkdir(PROJECTS_FILE_DIR_BLOCK)
-  const payload: ProjectsFileBlock = {
-    version: PROJECTS_SCHEMA_VERSION_BLOCK,
-    projects,
-  }
-  await fs.write(PROJECTS_FILE_PATH_BLOCK, JSON.stringify(payload, null, 2))
+  const raw = await readIfThereBlock(fs, PROJECTS_FILE_PATH_BLOCK)
+  const file = projectsFileToWriteBlock(raw === null ? null : JSON.parse(raw), projects)
+  await fs.write(PROJECTS_FILE_PATH_BLOCK, JSON.stringify(file, null, 2))
   await writeProjectsMirrorBlock(projects)
   dispatchProjectsChangeBlock()
 }

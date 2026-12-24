@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const files = vi.hoisted(() => new Map<string, string>())
 vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
   getVaultFS: () => ({
-    read: async (path: string) => { if (!files.has(path)) throw new Error('missing'); return files.get(path)! },
+    read: async (path: string) => { if (!files.has(path)) throw new Error('no such file'); return files.get(path)! },
     write: async (path: string, text: string) => { files.set(path, text) },
+    exists: async (path: string) => files.has(path),
+    list: async () => ({ files: [], folders: [] }),
     mkdir: async () => undefined,
   }),
 }))
