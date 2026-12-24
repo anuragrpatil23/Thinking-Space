@@ -4,6 +4,7 @@ import { checkHexColourBlock, textKindBlock, wordListKindBlock, type SettingKind
 import { generateFeedIdBlock, generateGroupIdBlock, normalizeRssFeedPreferencesBlock } from '../units/rssFeedBlock'
 import { SELECTION_STYLES_BLOCK } from '../units/selectionStyleBlock'
 import { USER_PROFILE_FILE_PATH_BLOCK, applyUserProfilePatchBlock, getDefaultUserProfileBlock, hasUserNameBlock, sanitizeUserProfileBlock, type UserProfilePatchBlock } from '../units/userProfileBlock'
+import { tidyFolderListBlock } from '../units/vaultSyncExclusionsBlock'
 import { normalizeExplorerFolderColorPreferencesBlock, normalizeGithubSourceReposPreferenceBlock, normalizeMoonSceneMessagesPreferenceBlock, normalizeVaultUiPreferencesBlock, type AiActivityRoamingPrefsBlock, type VaultUiPreferencesBlock } from '../units/vaultUiPreferencesBlock'
 import { buildWebSitePartitionBlock, generateWebSiteGroupIdBlock, generateWebSiteIdBlock } from '../units/webSiteBlock'
 import {
@@ -60,6 +61,11 @@ function uiSettingsBlock(vaultRoot: string): FileSettingBlock[] {
     }, now => now.aiActivityPrefs.restDays, (value: number[], now) => activity({ restDays: value }, now)),
     inUi('activity.agentOpenings', 'ai_activity', 'Count as an agent’s', wordListKindBlock('first words that mark a session as an agent\'s'), now => now.aiActivityPrefs.spawnPatterns, (value: string[], now) => activity({ spawnPatterns: value }, now)),
     inUi('activity.leftOut', 'ai_activity', 'Files left out of activity', wordListKindBlock('folders in the vault'), now => now.fileActivityIgnoredPaths, (value: string[]) => ({ fileActivityIgnoredPaths: value })),
+    inUi('folder.notIndexed', 'folder', 'Folders left out of search', wordListKindBlock('folders in the vault, such as code/old-app', (folder) => {
+      const [tidy] = tidyFolderListBlock([folder])
+      if (!tidy) throw new Error('Name a folder inside the vault, such as code/old-app.')
+      return tidy
+    }), now => now.foldersNotIndexed, (value: string[]) => ({ foldersNotIndexed: value })),
     inUi('ai.titles', 'ai', 'Session titles and day summaries', ON_OFF_KIND_BLOCK, now => now.aiActivityPrefs.aiTitlesEnabled, (value: boolean, now) => activity({ aiTitlesEnabled: value }, now)),
     inUi('accounts.githubRepos', 'accounts', 'GitHub',
       tidiedListKindBlock('a JSON list of {"owner","repo","branch"}', 'Repo', normalizeGithubSourceReposPreferenceBlock),

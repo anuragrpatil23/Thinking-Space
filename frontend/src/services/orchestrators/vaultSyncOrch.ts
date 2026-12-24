@@ -55,6 +55,7 @@ import {
   getSyncExcludedPathPrefixes,
   isPathSyncExcluded,
 } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
+import { loadFoldersNotIndexedOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
 import { loadTabFolderGrantsOrch } from '@/services/orchestrators/tabFolderGrantsOrch'
 import { notifyVaultIndexChangedBlock } from '@/services/lego_blocks/units/vaultIndexChangedBlock'
 
@@ -140,6 +141,11 @@ async function clearNodesAndLinksUnderPath(rootPath: string): Promise<void> {
     await bulkDeleteNodesByPaths(scoped)
     await bulkDeleteLinksForFiles(scoped)
   }
+}
+
+/** Before a walk: the folders given to tabs, which may be kept out of the index, and those left out in Settings. */
+async function readWhatIsLeftOut(fs: VaultFS): Promise<void> {
+  await Promise.all([loadTabFolderGrantsOrch(fs), loadFoldersNotIndexedOrch(fs)].map(read => withinReadLimit(read).catch(() => undefined)))
 }
 
 /**
@@ -239,8 +245,7 @@ async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<Sy
       await clearNodesAndLinksUnderPath(rootPath)
     }
 
-    // The folders the person gave tabs may be kept out of the index too: read them first.
-    await withinReadLimit(loadTabFolderGrantsOrch(vaultFs)).catch(() => undefined)
+    await readWhatIsLeftOut(vaultFs)
     const allEntries = await walkVaultForSyncBlock(vaultFs, getSyncExcludedPathPrefixes())
     const entries = rootPath
       ? allEntries.filter(e => e.path === rootPath || e.path.startsWith(`${rootPath}/`))
@@ -314,7 +319,7 @@ async function runIncrementalSync(
     detail: 'Checking for changes',
   })
   try {
-  await withinReadLimit(loadTabFolderGrantsOrch(vaultFs)).catch(() => undefined)
+  await readWhatIsLeftOut(vaultFs)
   const excludedPrefixes = getSyncExcludedPathPrefixes()
   const allEntries = await walkVaultForSyncBlock(vaultFs, excludedPrefixes)
 

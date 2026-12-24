@@ -13,9 +13,11 @@
 // `gaps/**/*.md` (`*` is anything in one name, `**` any folders). Those are indexed like any
 // other note. Say what is a note, not what is data: a new kind of data then stays out by itself.
 //
-// Two sources: the prefixes stored on this device (extensions and tabs
-// add them), and the data folders personal tabs declare `indexed: false`
-// (tabDataFoldersBlock.ts), which come with the tab's code on every device.
+// Three sources: the prefixes stored on this device (extensions and tabs
+// add them), the data folders personal tabs declare `indexed: false`
+// (tabDataFoldersBlock.ts), which come with the tab's code on every device, and
+// the folders the person left out in Settings, which are in the vault's ui.json
+// (`loadFoldersLeftOutOrch` reads them before each sync).
 // Only the stored ones go into the vault's managed .gitignore: a tab's data
 // stays in the vault's history unless the person says otherwise.
 
@@ -50,11 +52,26 @@ function writeRaw(prefixes: string[]): void {
   setJsonStorageItem(STORAGE_KEYS.vaultSyncExcludedPrefixes, prefixes)
 }
 
-/** Every prefix the indexer skips: the stored ones and the tabs' unindexed data folders. */
+let leftOut: string[] = []
+
+/** A list of vault folders as people and agents write it, tidied. What is no folder inside the vault is dropped. */
+export function tidyFolderListBlock(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const folders = value.map(entry => normalizePrefix(entry)).filter((entry): entry is string => entry !== null && !entry.split('/').some(part => part === '..' || part === '.'))
+  return [...new Set(folders)]
+}
+
+/** The folders the person left out, as last read from the vault. Answers whether that was news. */
+export function setFoldersLeftOutBlock(folders: string[]): boolean {
+  if (JSON.stringify(folders) === JSON.stringify(leftOut)) return false
+  leftOut = folders
+  return true
+}
+
+/** Every prefix the indexer skips: the stored ones, the tabs' unindexed data folders and the folders the person left out. */
 export function getSyncExcludedPathPrefixes(): string[] {
-  const stored = readRaw()
-  const fromTabs = unindexedTabDataFoldersBlock().filter(prefix => !stored.includes(prefix))
-  return fromTabs.length > 0 ? [...stored, ...fromTabs] : stored
+  const others = [...unindexedTabDataFoldersBlock(), ...leftOut]
+  return others.length > 0 ? [...new Set([...readRaw(), ...others])] : readRaw()
 }
 
 /** Only the prefixes stored on this device: what the managed .gitignore lists. */

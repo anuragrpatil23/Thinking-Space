@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { HardDrive } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
+import FoldersLeftOutSettingsBlock from '@/components/lego_blocks/integrations/FoldersLeftOutSettingsBlock'
 import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 import { requestAppBlock } from '@/services/lego_blocks/units/appRequestsBlock'
 import { timeAgoBlock } from '@/services/lego_blocks/units/timeAgoBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
+import { withAppSlashesBlock } from '@/services/lego_blocks/units/windowsPathBlock'
 import { getLastSyncTimestamp } from '@/services/orchestrators/vaultSyncOrch'
 
 /** When the folder was last read, in ms (the store keeps seconds); 0 for never. */
@@ -15,7 +17,7 @@ const readAtBlock = () => getLastSyncTimestamp() * 1000
 /** Settings ▸ Folder and sync: which folder is open, and whether the app has read it. */
 export default function SettingsVaultSectionBlock({ onRequestVaultSwitch }: { onRequestVaultSwitch: () => void }) {
   const { confirm, confirmDialog } = useConfirmDialogBlock()
-  const stored = (getStoredVaultRoot() ?? '').replace(/\/+$/, '')
+  const stored = withAppSlashesBlock(getStoredVaultRoot() ?? '', getStoredVaultRoot() ?? '').replace(/\/+$/, '')
   // A browser keeps a handle to the folder, not its path; what is stored then is only a marker.
   const root = stored.includes('/') ? stored : ''
   const name = root.split('/').pop() || 'Your folder'
@@ -40,7 +42,7 @@ export default function SettingsVaultSectionBlock({ onRequestVaultSwitch }: { on
   return (
     <>
     {confirmDialog}
-    <SettingsGroupBlock>
+    <SettingsGroupBlock scope="device">
       <SettingsRowBlock
         inline
         leading={<HardDrive className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />}
@@ -61,6 +63,7 @@ export default function SettingsVaultSectionBlock({ onRequestVaultSwitch }: { on
         )}
       />
     </SettingsGroupBlock>
+    <FoldersLeftOutSettingsBlock />
     </>
   )
 }

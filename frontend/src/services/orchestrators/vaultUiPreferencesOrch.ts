@@ -1,5 +1,7 @@
 import type { SelectionStyleBlock } from '@/services/lego_blocks/units/selectionStyleBlock'
-import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { getVaultFS, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { requestAppBlock } from '@/services/lego_blocks/units/appRequestsBlock'
+import { setFoldersLeftOutBlock, tidyFolderListBlock } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { keepUnknownBlock } from '@/services/lego_blocks/units/keepUnknownBlock'
@@ -174,6 +176,17 @@ export async function setFileActivityIgnoredPathsOrch(
   })
 }
 
+/** Leave folders out of the index, or take them in again. The next sync does it. */
+export async function setFoldersNotIndexedOrch(folders: string[]): Promise<string[]> {
+  return (await updateVaultUiPreferencesOrch({ foldersNotIndexed: folders })).foldersNotIndexed
+}
+
+/** Before a walk of the vault: which folders it leaves out. A file that cannot be read now changes nothing. */
+export async function loadFoldersNotIndexedOrch(fs: VaultFS = getVaultFS()): Promise<void> {
+  const text = await readIfThereBlock(fs, UI_PREFERENCES_FILE_ORCH)
+  setFoldersLeftOutBlock(tidyFolderListBlock(text?.trim() ? (JSON.parse(text) as { foldersNotIndexed?: unknown } | null)?.foldersNotIndexed : []))
+}
+
 export async function readMoonSceneMessagesPreferenceOrch(): Promise<
   MoonSceneMessagePreferenceBlock[]
 > {
@@ -314,6 +327,7 @@ export async function rereadVaultUiPreferencesOrch(): Promise<void> {
   const preferences = normalizeVaultUiPreferencesBlock(found)
   applyRoamedAiActivityPrefsOrch(preferences.aiActivityPrefs)
   applyRoamedGithubSourceReposOrch(preferences.githubSourceRepos)
+  if (!isFirst && setFoldersLeftOutBlock(preferences.foldersNotIndexed)) requestAppBlock('sync')
   if (!isFirst && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(VAULT_UI_PREFERENCES_CHANGED_EVENT_ORCH))
 }
 

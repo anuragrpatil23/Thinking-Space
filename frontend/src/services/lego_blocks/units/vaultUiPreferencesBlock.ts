@@ -1,5 +1,6 @@
 import { normalizeSelectionStyleBlock, type SelectionStyleBlock } from '@/services/lego_blocks/units/selectionStyleBlock'
 import { hashReadingMarkTextBlock } from '@/services/lego_blocks/units/readingMarkBlock'
+import { tidyFolderListBlock } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 
 export type ExplorerIconStyleBlock = 'outline' | 'filled'
 
@@ -74,6 +75,8 @@ export interface VaultUiPreferencesBlock {
   explorerSelectedColorPicked: boolean
   selectionStyle: SelectionStyleBlock
   fileActivityIgnoredPaths: string[]
+  /** Folders of the vault the app does not read into its index (`vaultSyncExclusionsBlock`). */
+  foldersNotIndexed: string[]
   schedulerTasks: VaultSchedulerTaskPreferenceBlock[]
   moonSceneMessages: MoonSceneMessagePreferenceBlock[]
   /** When on (default), idle sprites occasionally play a random animation
@@ -151,6 +154,7 @@ export const DEFAULT_VAULT_UI_PREFERENCES_BLOCK: VaultUiPreferencesBlock = {
   explorerSelectedColorPicked: false,
   selectionStyle: 'automatic',
   fileActivityIgnoredPaths: [],
+  foldersNotIndexed: [],
   schedulerTasks: [],
   moonSceneMessages: [],
   moonSceneIdleAnimationsEnabled: true,
@@ -173,6 +177,7 @@ export function createDefaultVaultUiPreferencesBlock(): VaultUiPreferencesBlock 
     explorerSelectedColorPicked: false,
   selectionStyle: 'automatic',
     fileActivityIgnoredPaths: [],
+    foldersNotIndexed: [],
     schedulerTasks: [],
     moonSceneMessages: [],
     moonSceneIdleAnimationsEnabled: true,
@@ -329,6 +334,7 @@ export function normalizeVaultUiPreferencesBlock(value: unknown): VaultUiPrefere
     explorerSelectedColorPicked: selectedColor.picked,
     selectionStyle: normalizeSelectionStyleBlock(record.selectionStyle),
     fileActivityIgnoredPaths: normalizeFileActivityIgnoredPathsBlock(record.fileActivityIgnoredPaths),
+    foldersNotIndexed: tidyFolderListBlock(record.foldersNotIndexed),
     schedulerTasks: normalizeSchedulerTasksPreferenceBlock(record.schedulerTasks),
     moonSceneMessages: normalizeMoonSceneMessagesPreferenceBlock(record.moonSceneMessages),
     moonSceneIdleAnimationsEnabled: typeof record.moonSceneIdleAnimationsEnabled === 'boolean'

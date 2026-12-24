@@ -52,6 +52,7 @@ Status (what is in progress or next) is in none of them. The person's own instru
 | [contracts/UI-STYLES.md](contracts/UI-STYLES.md) | named colours, font sizes and shadows; the style-drift check |
 | [contracts/APPLE-HIG.md](contracts/APPLE-HIG.md) | behaving like a Mac and iPhone app: pointer, focus, fields, sizes, menus and sheets, and the kit piece for each |
 | [contracts/IOS-NATIVE-CHROME.md](contracts/IOS-NATIVE-CHROME.md) | native iPhone chrome, sync indicator, settings roaming |
+| [contracts/PLATFORMS.md](contracts/PLATFORMS.md) | before main walks, watches or names files, or runs a program: what differs on Windows |
 
 ## Personal tabs (a workspace built for one person)
 
