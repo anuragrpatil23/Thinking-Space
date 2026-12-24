@@ -8,7 +8,7 @@ import { displayNameBlock, PLATFORM_NAME_BLOCK } from './appIdentityBlock';
 import { provisionCliBlock } from './cliProvisionBlock';
 import { showProblemsInFinderBlock } from './problemsBlock';
 
-interface PageKeyBlock { key: string; code: string; shiftKey?: boolean }
+interface PageKeyBlock { key: string; code: string; shiftKey?: boolean; altKey?: boolean }
 
 /** The page's own answer to a key, run in it. True when the page took it. Every value is written in this file. */
 export function pressKeyScriptBlock(key: PageKeyBlock, isMac: boolean): string {
@@ -124,6 +124,7 @@ export function appMenuBarTemplateBlock(openWindow: () => void): (MenuItemConstr
       submenu: [
         keyItem('Back', 'CmdOrCtrl+[', { key: '[', code: 'BracketLeft' }),
         keyItem('Forward', 'CmdOrCtrl+]', { key: ']', code: 'BracketRight' }),
+        keyItem('Start of Tab', 'Alt+CmdOrCtrl+[', { key: '[', code: 'BracketLeft', altKey: true }),
         { type: 'separator' },
         placeItem('Home', '/', openWindow, 'CmdOrCtrl+0'),
         placeItem('Thinking Space', '/thinking-space', openWindow),
