@@ -7,7 +7,7 @@ macOS app **without an Apple Developer account** — the fast "edit → build �
 sign → install → relaunch" loop used for personal builds of this fork.
 
 > This is for **local/personal** builds. It is **not** how official signed/
-> notarized releases are produced. See [build-ios.md](build-ios.md) for iOS.
+> notarized releases are produced ([make-a-release.md](make-a-release.md)). See [build-ios.md](build-ios.md) for iOS.
 
 ---
 
@@ -80,8 +80,8 @@ codesign --deep --force --sign "Thinking Space Local Signing" "$APP"
 codesign -dvv "$APP" 2>&1 | grep -iE "Authority|flags"
 ```
 
-`electron-builder.config.json` (read through `electron-builder.config.cjs`) also sets `mac.hardenedRuntime: false`, because
-Hardened Runtime blocks Keychain access unless the app is signed with a real
+Signing it again like this also takes off the Hardened Runtime that `electron-builder.config.json` asks for, which is wanted here:
+it blocks Keychain access unless the app is signed with a real
 Apple Developer ID (which local builds don't have).
 
 ### 4. Install to `~/Applications`, not `/Applications`
@@ -93,7 +93,8 @@ scripted copies are blocked.)
 
 ### 5. First launch: Gatekeeper
 A self-signed app isn't notarized, so the first open may warn about an
-"unidentified developer." Right-click the app → **Open → Open** once.
+"unidentified developer." On macOS 15 and later: System Settings → Privacy & Security → **Open Anyway**.
+Before that: right-click the app → **Open → Open** once.
 
 ### 6. Changing the signing identity invalidates saved secrets
 `safeStorage` ties its encryption key to the app's signature. If the signing

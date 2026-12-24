@@ -101,6 +101,6 @@ mkdir -p "$OUT"
 mv "$WORK"/out-*/*.dmg "$OUT/"
 cd "$OUT"
 shasum -a 256 -- *.dmg >SHA256SUMS.txt
-say "✓ $OUT"
+say "✓ $OUT (commit $SHA)"
 ls -lh "$OUT" | awk 'NR > 1 { print "    " $5 "  " $9 }'
 say "Not uploaded. Next: docs/workflows/make-a-release.md"

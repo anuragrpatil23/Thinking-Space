@@ -95,6 +95,7 @@ The steps your agent follows are in [Set up a person's own copy](docs/workflows/
 - macOS (Apple Silicon): [Thinking Space 2.10.0 arm64 DMG](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.10.0/Thinking.Space-2.10.0-arm64.dmg)
 - macOS (Intel): [Thinking Space 2.10.0 x64 DMG](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.10.0/Thinking.Space-2.10.0-x64.dmg)
 - Windows (x64): [Thinking Space 2.10.0 x64 Setup](https://github.com/anuragrpatil23/Thinking-Space/releases/download/v2.10.0/Thinking.Space.Setup.2.10.0-x64.exe)
+- Both Mac downloads need macOS 12 (Monterey) or later. macOS stops them the first time: open System Settings, Privacy & Security, and click Open Anyway.
 - iPhone and iPad: not in the App Store yet. [Build it from your own copy](docs/workflows/build-ios.md) with Xcode, on a Mac.
 - Everything else: [GitHub Releases](https://github.com/anuragrpatil23/Thinking-Space/releases)
 
