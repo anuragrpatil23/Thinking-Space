@@ -5,7 +5,7 @@
 // "Vault" is our word, not theirs, so the provider is named whenever the vault
 // path gives it away, and anything else synced is still called the cloud.
 
-/** Mirrors `BROWSER_VAULT_ROOT_BLOCK` (fsBlock); a unit can't import an integration. */
+/** Mirrors `BROWSER_VAULT_ROOT_BLOCK` (browserVaultFsBlock); a unit can't import an integration. */
 const BROWSER_VAULT_ROOT = 'browser-fs'
 
 export type SaveLocationKindBlock = 'icloud' | 'google-drive' | 'dropbox' | 'onedrive' | 'cloud' | 'folder' | 'device'

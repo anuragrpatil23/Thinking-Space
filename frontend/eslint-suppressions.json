@@ -154,10 +154,5 @@
     "@typescript-eslint/no-explicit-any": {
       "count": 3
     }
-  },
-  "src/services/lego_blocks/integrations/fsBlock.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 3
-    }
   }
 }

@@ -15,7 +15,7 @@ The model to copy is the power state, four small files:
 
 Between them is one line in `electron/src/preload.ts`.
 
-**Nothing goes in `electron/src/index.ts` or `fsBlock.ts`.** Both are at their longest allowed length, and `tests/fileSize.test.ts` fails when either grows by a line. The older handlers still in `index.ts` are not a pattern to copy.
+**Nothing goes in `electron/src/index.ts` or `units/electronApiBlock.ts`.** The first is at its longest allowed length, and `tests/fileSize.test.ts` fails when it grows by a line; the second only joins the areas' types with the oldest calls. Neither the older handlers nor those calls are a pattern to copy.
 
 ## Before you write
 

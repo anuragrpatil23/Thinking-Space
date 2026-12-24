@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest'
+import { rewriteMovedPathsInMarkdownBlock } from '@/services/lego_blocks/integrations/movedPathLinksBlock'
+import { joinLinkPathBlock, normalizeLinkPathBlock, relativeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
+
+const FILES = ['notes/home.md', 'notes/old/plan.md', 'notes/old/pic.png', 'other/plan-b.md']
+/** What `notes/home.md` says once `from` is called `to`. */
+const after = (text: string, from = 'notes/old', to = 'archive/new') => rewriteMovedPathsInMarkdownBlock(text, 'notes/home.md', from, to, FILES)
+
+describe('links after a move', () => {
+  it('keeps each wikilink in the form it was written in', () => {
+    expect(after('[[notes/old/plan]]')).toBe('[[archive/new/plan]]')
+    expect(after('[[notes/old/plan.md]]')).toBe('[[archive/new/plan.md]]')
+    expect(after('[[./old/plan]]')).toBe('[[../archive/new/plan]]')
+    expect(after('![[notes/old/pic.png]]')).toBe('![[archive/new/pic.png]]')
+    expect(after('[[plan]]', 'notes/old/plan.md', 'notes/old/idea.md')).toBe('[[idea]]')
+  })
+
+  it('keeps the heading, the block and the other name', () => {
+    expect(after('[[notes/old/plan#Next steps|the plan]]')).toBe('[[archive/new/plan#Next steps|the plan]]')
+    expect(after('[[notes/old/plan#^a1]]')).toBe('[[archive/new/plan#^a1]]')
+  })
+
+  it('follows markdown links, with their heading, title and brackets', () => {
+    expect(after('[p](old/plan.md#next "A title")')).toBe('[p](../archive/new/plan.md#next "A title")')
+    expect(after('![p](/notes/old/pic.png)')).toBe('![p](/archive/new/pic.png)')
+    expect(after('[p](<old/plan.md>)')).toBe('[p](<../archive/new/plan.md>)')
+  })
+
+  it('follows paths in the frontmatter, with their quotes and comment', () => {
+    expect(after('---\nsource: "notes/old/plan.md" # why\nfiles:\n  - notes/old/pic.png\ntitle: Old plans\n---\nbody\n'))
+      .toBe('---\nsource: "archive/new/plan.md" # why\nfiles:\n  - archive/new/pic.png\ntitle: Old plans\n---\nbody\n')
+  })
+
+  it('leaves everything else as it is', () => {
+    const text = '---\ntitle: x\n---\n[[plan-b]] [[nowhere]] [w](https://a.b/notes/old/plan.md) [h](#old) notes/old/plan.md\r\n'
+    expect(after(text)).toBe(text)
+  })
+})
+
+describe('link paths', () => {
+  it('work out dots and slashes', () => {
+    expect(normalizeLinkPathBlock(' ./a\\b/../c/ ')).toBe('a/c')
+    expect(normalizeLinkPathBlock('../../a')).toBe('a')
+    expect(joinLinkPathBlock('a/b', '../c.md')).toBe('a/c.md')
+    expect(relativeLinkPathBlock('A/b/c', 'a/d.md')).toBe('../../d.md')
+  })
+})
