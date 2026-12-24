@@ -1,0 +1,103 @@
+import { FileText } from 'lucide-react'
+import { openFileInNewTabOrch } from '@/services/orchestrators/fileSystemOrch'
+import { cn } from '@/lib/utils'
+import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
+import type { MarkdownDocumentHeaderProps } from './MarkdownDocumentHeaderBlock'
+
+/** The left side of the header: the name (and its renaming), where the document comes from, its path. */
+export default function MarkdownDocumentNameBlock({
+  breadcrumb,
+  canRenameInHeader,
+  commitHeaderRename,
+  filename,
+  filenameDraft,
+  headerRenameInputRef,
+  isEditing,
+  isExternalDocument,
+  isHeaderRenameActive,
+  isIosPhone,
+  isLinkedDocument,
+  onClose,
+  path,
+  renameError,
+  renaming,
+  saving,
+  setFilenameDraft,
+  setIsHeaderRenameActive,
+  setRenameError,
+  showCloseButton,
+  startHeaderRename,
+}: MarkdownDocumentHeaderProps) {
+  // On the phone the name goes without its icon and its .md.
+  const shownName = isIosPhone ? filename.replace(/\.md$/i, '') : filename
+  return (
+    <div className="min-w-0 flex-1">
+      <div className={cn('flex w-full min-w-0 items-center gap-2', !isIosPhone && 'min-h-9')}>
+        {!isIosPhone && <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />}
+        {isEditing && canRenameInHeader && isHeaderRenameActive ? (
+          <InputBlock bare
+            ref={headerRenameInputRef}
+            type="text"
+            value={filenameDraft}
+            onChange={(event) => {
+              setFilenameDraft(event.target.value)
+              if (renameError) setRenameError(null)
+            }}
+            onBlur={() => { void commitHeaderRename() }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                void commitHeaderRename()
+                return
+              }
+              if (event.key === 'Escape') {
+                event.preventDefault()
+                setFilenameDraft(filename)
+                setRenameError(null)
+                setIsHeaderRenameActive(false)
+              }
+            }}
+            disabled={renaming || saving}
+            className="h-8 min-w-0 flex-1 border-0 bg-transparent px-0 text-reading leading-5 font-medium"
+            aria-label="File name"
+          />
+        ) : isEditing && canRenameInHeader ? (
+          <button
+            type="button"
+            onClick={startHeaderRename}
+            className="min-w-0 flex-1 truncate text-left font-medium"
+            title="Rename file"
+          >
+            {filename}
+          </button>
+        ) : showCloseButton && onClose && !isExternalDocument ? (
+          // In a sheet, the name is the way out to the vault: it opens the
+          // file in Thinking Space in its own tab and closes the sheet.
+          <button
+            type="button"
+            onClick={() => { openFileInNewTabOrch(path); onClose() }}
+            className="ltm-touch-reach min-w-0 text-left font-medium underline-offset-4 hover:underline"
+            title="Open in vault"
+          >
+            <span className="block truncate">{shownName}</span>
+          </button>
+        ) : (
+          <span className="truncate font-medium">{shownName}</span>
+        )}
+        {isLinkedDocument && (
+          <ChipBadgeBlock tone="neutral" size="sm" title="From a linked folder. It can be read here and is never changed.">Read only</ChipBadgeBlock>
+        )}
+        {isExternalDocument && (
+          <ChipBadgeBlock tone="warn" size="sm" title="Opened from outside your vault. Edits save to this file; it is not part of your hierarchy or search.">Outside vault</ChipBadgeBlock>
+        )}
+      </div>
+      {breadcrumb && (
+        <div className="mt-0.5 truncate text-label leading-4 text-muted-foreground" title={isExternalDocument ? breadcrumb : undefined}>{breadcrumb}</div>
+      )}
+      {renameError && (
+        <div className="mt-1 truncate text-label leading-4 text-destructive">{renameError}</div>
+      )}
+    </div>
+  )
+}
