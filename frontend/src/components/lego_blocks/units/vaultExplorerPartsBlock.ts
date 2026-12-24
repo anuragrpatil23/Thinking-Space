@@ -1,6 +1,6 @@
 // What the file list is made of, apart from what it draws: the shapes it works with, what a dragged row
 // carries, and the small sums over folders. VaultExplorerBlock.tsx and its parts share it.
-import type { DragEvent as ReactDragEvent, ReactNode } from 'react'
+import type { Dispatch, DragEvent as ReactDragEvent, ReactNode, SetStateAction } from 'react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { explorerBaseFileIconBlock } from '@/components/lego_blocks/units/explorerFileIconBlock'
 import { getParentPath, joinPath, type PersistedExplorerState } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
@@ -210,4 +210,24 @@ export function buildNotebookEntriesFromLoadedNodes(
   }
 
   return buildFolderEntries('', 0)
+}
+
+/** Runs one of the page's actions, then shows what it changed: folders read again, the name of a new row open. */
+export type RunExplorerActionBlock = (
+  handler: (() => ExplorerActionResult) | undefined,
+  options?: { refresh?: boolean; refreshPath?: string; armRenameOnEnterKind?: ExplorerPathKind },
+) => Promise<void>
+
+/** What a header of the file list needs, in either of its looks: where new things go, and the view. */
+export interface ExplorerHeaderPropsBlock extends Pick<VaultExplorerBlockProps, 'onCreateFile' | 'onCreateFolder' | 'onCreateDrawing' | 'onCreateLink'> {
+  runContextAction: RunExplorerActionBlock
+  parentPath: string
+  viewMode: ExplorerViewModeBlock
+  setViewMode: (mode: ExplorerViewModeBlock) => void
+  folderLabelsAvailable: boolean
+  hideFolderLabels: boolean
+  setHideFolderLabels: Dispatch<SetStateAction<boolean>>
+  canShowInfo: boolean
+  showInfoPanel: boolean
+  setShowInfoPanel: Dispatch<SetStateAction<boolean>>
 }

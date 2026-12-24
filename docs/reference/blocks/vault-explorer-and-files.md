@@ -58,11 +58,25 @@ A person can give a folder an order and a reason for each file, by writing a not
 - **The folder is the truth, the map only arranges it.** A file the map does not name still shows, after the rest, under "Unmapped". A name with no file behind it draws no row. Named twice, the first wins. No map, an unreadable one, or a bad line means the ordinary alphabetical list. Keep it so: a typing mistake in a map must never hide a file.
 - Matching is by exact name, capitals included, and ignores the extension.
 - `_map.md` is pinned at the top, and numbers start again in each section. Without a map, only the folder the person is in is numbered, folders first (`numberedFolderBlock`); a map outranks that. A file's number is a pale disc with a darker digit, so the names stand out first (Anurag, 2026-12-17); a numbered folder stays a solid folder.
-- The file name is written in two places, `fileSystemOrch.ts` and `VaultExplorerBlock.tsx`. Change both. `tests/folderMapBlock.test.ts` holds the parsing rules.
+- The file name is written in two places, `fileSystemOrch.ts` and `vaultExplorerPartsBlock.ts`. Change both. `tests/folderMapBlock.test.ts` holds the parsing rules.
 
 ## The tree
 
 `components/lego_blocks/integrations/VaultExplorerBlock.tsx`, given its data and its actions by `components/orchestrators/ThinkingSpaceOrch.tsx`.
+
+The block holds what is open and picked, and puts its parts together. Each part has one job (split 2026-12-24, from 2,127 lines):
+
+| To change | Open |
+|---|---|
+| what a row looks like, and what pressing it does | `hooks/shared/useExplorerRowsBlock.tsx` |
+| which folders are read, and when again | `hooks/shared/useExplorerFoldersBlock.ts` |
+| renaming; dragging; the filter; one AI session's files | `hooks/shared/useExplorerRenameBlock.ts`, `useExplorerDropBlock.ts`, `useExplorerSearchBlock.ts`, `useExplorerTelemetryBlock.ts` |
+| when a row's menu opens, and what follows an action; what it offers | `hooks/shared/useExplorerMenuBlock.ts`; `units/explorerRowMenuBlock.ts` |
+| the header on the desktop and iPad; on the iPhone; how the greeting answers scrolling | `integrations/ExplorerCalmHeaderBlock.tsx`; `integrations/ExplorerToolbarBlock.tsx`; `hooks/shared/useExplorerGreetingBlock.ts` |
+| the grid view; the path bar; the file's tags | `integrations/ExplorerGridBlock.tsx`; `units/ExplorerPathBarBlock.tsx`; `units/ExplorerFileInfoBlock.tsx` |
+| the shapes and small sums they share | `units/vaultExplorerPartsBlock.ts` |
+
+What a person does to the rows is held by `tests/vaultExplorerActions.test.tsx`, the keys by `tests/fileTreeKeys.test.tsx`.
 
 - **Folders load when opened.** `nodes` holds only folders seen so far; the open paths, the selection and the view are kept in localStorage under `persistenceKey`. Anything that needs the whole vault must ask the index, not `nodes`.
 - **Only the rows near the view are drawn** (`WindowedRowsBlock`, 2026-12-18) once the tree has 400 rows or more. The tree is one flat list of sibling rows; it is cut into blocks of 100, and blocks more than 1,200 px from the view become an empty spacer of the same height (measured once drawn). There is no wrapper, so the selection boxes that join across neighbouring rows draw exactly as before (`npm run look -- explorer --out DIR`, then `compare`). The selected row, the one being renamed or dropped on, always keep their block, so `rowRefs` finds them. Anything that walks rows in the DOM sees only the drawn ones. Measured on a folder of 5,000 notes (headless Chrome): open 779 → 105 ms, 35,412 → 1,020 page elements, heap 70 → 56 MB, 46 of 120 scroll frames over 50 ms → none.
