@@ -1,6 +1,6 @@
 # Starter tabs and other references
 
-Do not start a tab from an empty file. Copy the nearest working one and change it.
+Do not start a tab from an empty file. Copy the nearest working one and change it. For things with dates that is `starter-plants`, and [FIRST-TAB.md](FIRST-TAB.md) is all you need to read.
 
 The starters are in `frontend/src/personal_extension/reference-tabs/`. They are real tabs, compiled and checked with the app and listed in no build. To see one, start the dev server with `SHOW_REFERENCE_TABS=1` and photograph it with `npm run look -- tab/starter-plants --references`. Their data goes to `personal-tabs/starter-…/` in the vault.
 
@@ -11,7 +11,7 @@ They are the standard: same frame, same sidebar, same panels as the workspaces t
 | The person wants… | Copy | Data shape | It shows |
 |---|---|---|---|
 | to keep track of a set of things: books, recipes, trips, job applications, contacts | `starter-reading-list/` | records (a note per thing) | sidebar with three views and the things grouped by status; a view with a month strip, a grouped table and a summary column; a board of columns; **a Map: the things on a canvas, joined by what led to what, with an inspector beside it and a record panel to read one**; a page per thing; one side panel to add and edit; remove with Undo |
-| things that each gather their own history: plants, cars, clients, projects, pets | `starter-plants/` | things (a folder per thing), each with a one-row-a-day log and a journal | a "Today" view answered across every thing's own files; a photo for each thing; a page per thing with a month strip of its log, the log's days to put right, and its journal; a button on the row that writes to one thing's file; set aside instead of remove; add and change in one dialog |
+| things that each gather their own history: plants, cars, clients, projects, pets | `starter-plants/` | things (a folder per thing), each with a one-row-a-day log and a journal | a "Today" view answered across every thing's own files; a photo for each thing; a page per thing with a month strip and a chart of its log, the log's days to put right, and its journal; a button on the row that writes to one thing's file; set aside instead of remove; add and change in one dialog |
 | to log a number over time and see how it is going: weight, spending, hours, mood | `starter-daily-log/` | a log (one CSV) and settings | sidebar with two views and no things; an overview with today's entry on the page, a chart with a range control, and a summary with a goal; the entries as a table; CSV download |
 | data that comes from the web by itself: weather, prices, a feed, an account | `starter-weather/` | things (a folder per thing) with a one-row-a-day log, written by a sync | the sync line at the foot of the sidebar; a table of every thing's latest; a page per thing with a chart; adding by looking a name up on a site |
 | to bring in files they already have: statements, receipts, exports, a mail's attachments | `starter-statements/` | two logs: the lines, and what came of each file | a drop that takes a spreadsheet, a zip or a PDF; nothing kept twice; a file that cannot be read says why and stops no other; a password asked for at the file; a mail label picked in Settings and marked only by a press; a workbook made from the lines |
@@ -23,19 +23,7 @@ A tab about **several kinds of thing that point at each other** (a band's rehear
 
 ## How to copy one
 
-```bash
-cd frontend/src/personal_extension
-cp -R reference-tabs/starter-reading-list my-tabs/recipes
-```
-
-Then, in `my-tabs/recipes/`:
-
-1. `tab.tsx`: set `id` to the folder's name (`recipes`), and the `label`, `icon`, `description`, `load`. Delete the `order` line.
-2. Rename the files to the new thing: `RecipesTabOrch.tsx`, `recipesBlock.ts`, `RecipePageBlock.tsx`, ….
-3. In the data file: set `tab` to the same id, rename the collection, replace the fields and the groups.
-4. Replace every `starter-reading-list` string (the `tab=` on `TabWorkspaceBlock`, session-state keys, panel keys).
-5. Delete the `STARTER` comments; keep the ones that explain a choice that still holds.
-6. `npm run tabs:check` until it prints `ok`.
+As in [FIRST-TAB.md](FIRST-TAB.md), step 2, with the starter's own folder and words in the command (`starter-reading-list`, `Book`, `Books`; its frame is `ReadingListTabOrch`). In `tab.tsx` set `id` to the folder's name and delete the `order` line.
 
 ## What each starter file teaches
 
@@ -61,6 +49,7 @@ Then, in `my-tabs/recipes/`:
 | `PlantsTabOrch.tsx` | reading one figure from each thing's own file for the sidebar and the Today view, followed when another device writes it |
 | `TodayPageBlock.tsx` | one question answered across all things; a button on the row that writes to one thing's log, and one that takes it back |
 | `PlantPageBlock.tsx` | a page that gives every file in the thing's folder a home; append-only journal; set aside and bring back |
+| `HowOftenChartBlock.tsx` | a chart worked out from the log, against what was meant |
 | `PlantDialogBlock.tsx` | adding and changing with three fields in one dialog |
 | `PhotoDialogBlock.tsx`, `PlantMarkBlock.tsx` | taking a photo in beside the thing, and showing it by its path |
 

@@ -11,7 +11,7 @@ Code that is for one person, kept apart from the shared product folders. Four th
 
 ## Personal tabs
 
-To build or change one, follow `.claude/skills/build-personal-tab/SKILL.md`. Everything about
+To build or change one, follow `docs/personal-tabs/FIRST-TAB.md`. Everything about
 them is in `docs/personal-tabs/`. In short: a tab is one folder with a `tab.tsx`; the app finds
 it on disk, gives it a rail icon and a route, and nothing outside the folder is edited.
 
