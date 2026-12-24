@@ -30,6 +30,11 @@ function formatBytes(n: number): string {
   return `${(n / 1024 / 1024).toFixed(2)} MB`
 }
 
+/** `18:04:05` on this Mac's clock: what comes with a line is UTC. */
+function formatLogTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString('en-GB', { hour12: false })
+}
+
 function formatTimestamp(iso: string): string {
   try {
     const d = new Date(iso)
@@ -134,7 +139,7 @@ function LiveLog({ run }: { run: ScheduleRunBlock }) {
         {liveLog.length === 0
           ? <span className="text-muted-foreground">(no output yet)</span>
           : liveLog.map((chunk, i) => {
-              const hhmmss = chunk.timestamp.slice(11, 19)
+              const hhmmss = formatLogTime(chunk.timestamp)
               return (
                 <div key={i} className="whitespace-pre-wrap break-words">
                   <span className="select-none pr-2 text-muted-foreground">{hhmmss}</span>
