@@ -9,6 +9,7 @@ import {
   formatTabDayTimeBlock,
   formatTabFullTimeBlock,
   formatTabHourBlock,
+  formatTabMoneyBlock,
   formatTabNumberBlock,
   formatTabTimeAgoBlock,
   formatTabTimeBlock,
@@ -49,6 +50,9 @@ describe('tab formatting', () => {
 
   it('writes nothing as a dash and keeps decimals even when asked', () => {
     expect(formatTabNumberBlock(null)).toBe('—')
+    expect(formatTabMoneyBlock(1050, 'USD')).toBe('$1,050.00')
+    expect(formatTabMoneyBlock(1050, 'EUR', 0)).toBe('€1,050')
+    expect(formatTabMoneyBlock(1050, 'JPY')).toBe('¥1,050')
     expect(formatTabNumberBlock(Number.NaN)).toBe('—')
     expect(formatTabNumberBlock(72, 1, 1)).toMatch(/^72[.,]0$/)
     expect(formatTabCountBlock(1, 'book')).toBe('1 book')

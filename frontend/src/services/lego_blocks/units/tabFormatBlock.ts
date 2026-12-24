@@ -73,10 +73,10 @@ export function formatTabNumberBlock(value: number | null | undefined, maxDecima
   return value.toLocaleString(appLocaleBlock(), { maximumFractionDigits: Math.max(maxDecimals, minDecimals), minimumFractionDigits: minDecimals })
 }
 
-/** "$1,240.50"; "—" for nothing. */
-export function formatTabMoneyBlock(value: number | null | undefined, currency = 'USD'): string {
+/** "$1,240.50"; "—" for nothing. `decimals` 0 leaves the cents out: (1050, 'EUR', 0) is "€1,050". */
+export function formatTabMoneyBlock(value: number | null | undefined, currency = 'USD', decimals?: number): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
-  return value.toLocaleString(appLocaleBlock(), { style: 'currency', currency })
+  return value.toLocaleString(appLocaleBlock(), { style: 'currency', currency, minimumFractionDigits: decimals, maximumFractionDigits: decimals })
 }
 
 /** 0.42 as "42%"; "—" for nothing. */
