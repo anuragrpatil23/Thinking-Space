@@ -304,12 +304,18 @@ class CodexAppServerClientBlock {
       };
       child.on('exit', (code, signal) => onGone(`exit code=${code} signal=${signal}`));
       child.on('error', onGone);
+      // Asked in the moment it ends: `exit` says so, and unheard this would be an error dialog of the app
+      child.stdin?.on('error', () => {});
 
       this.request('initialize', {
         clientInfo: { name: 'thinking-space', title: 'Thinking Space', version: '1.0.0' },
       })
         .then(() => resolve())
-        .catch(reject);
+        .catch((error) => {
+          // One that never answered is let go, so that the next ask starts another
+          if (this.child === child) this.dispose();
+          reject(error);
+        });
     });
 
     return this.ready;
