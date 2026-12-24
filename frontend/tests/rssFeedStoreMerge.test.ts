@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  dropRssFeedItemsBlock,
-  patchRssFeedItemsBlock,
-  unionRssFeedItemsBlock,
-  type RssFeedItemBlock,
-  type RssFeedResultBlock,
-} from '@/services/lego_blocks/units/rssFeedBlock'
+import type { RssFeedItemBlock, RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import { dropRssFeedItemsBlock, patchRssFeedItemsBlock, unionRssFeedItemsBlock } from '@/services/lego_blocks/units/rssItemStateBlock'
 
 function itemBlock(id: string, pubDate: string | null, patch: Partial<RssFeedItemBlock> = {}): RssFeedItemBlock {
   return {

@@ -4,16 +4,10 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { Bookmark, CalendarDays, Check, Circle, Rss, X } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
-import {
-  buildRssTimelineDayGroupsBlock,
-  collapseDuplicateRssEntriesBlock,
-  pickRssTimelineAnchorBlock,
-  rssAlsoInLabelBlock,
-  rssItemDayKeyBlock,
-  type RssFeedItemBlock,
-  type RssFeedResultBlock,
-  type RssTimelineDayGroupBlock,
-} from '@/services/lego_blocks/units/rssFeedBlock'
+import { buildRssTimelineDayGroupsBlock, rssItemDayKeyBlock, type RssTimelineDayGroupBlock } from '@/services/lego_blocks/units/rssDayBlock'
+import { collapseDuplicateRssEntriesBlock, rssAlsoInLabelBlock } from '@/services/lego_blocks/units/rssDuplicateBlock'
+import type { RssFeedItemBlock, RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import { pickRssTimelineAnchorBlock } from '@/services/lego_blocks/units/rssRowsBlock'
 import { EmptyStateBlock, StateLineBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import RssSourceAvatarBlock from '@/components/lego_blocks/units/RssSourceAvatarBlock'
 import { cn } from '@/lib/utils'

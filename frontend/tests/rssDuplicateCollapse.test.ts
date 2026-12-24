@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import {
-  buildRssDeckEntriesBlock,
-  buildUnreadInboxItemsBlock,
-  collapseDuplicateRssEntriesBlock,
-  rssAlsoInLabelBlock,
-  rssArticleKeyBlock,
-  rssDuplicateItemsBlock,
-  rssReaderFeedsBlock,
-  type RssFeedItemBlock,
-  type RssFeedResultBlock,
-} from '@/services/lego_blocks/units/rssFeedBlock'
+import { buildRssDeckEntriesBlock } from '@/services/lego_blocks/units/rssDeckBlock'
+import { collapseDuplicateRssEntriesBlock, rssAlsoInLabelBlock, rssArticleKeyBlock, rssDuplicateItemsBlock } from '@/services/lego_blocks/units/rssDuplicateBlock'
+import { rssReaderFeedsBlock, type RssFeedItemBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import { buildUnreadInboxItemsBlock } from '@/services/lego_blocks/units/rssRowsBlock'
 
 function item(feedId: string, hash: string, link: string, patch: Partial<RssFeedItemBlock> = {}): RssFeedItemBlock {
   return {

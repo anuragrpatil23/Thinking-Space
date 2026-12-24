@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rssSettledCardIndexBlock } from '../src/services/lego_blocks/units/rssFeedBlock'
+import { rssSettledCardIndexBlock } from '../src/services/lego_blocks/units/rssDeckBlock'
 
 // A phone-sized deck: ten cards, one viewport tall.
 const uniform = Array.from({ length: 10 }, (_, i) => i * 844)

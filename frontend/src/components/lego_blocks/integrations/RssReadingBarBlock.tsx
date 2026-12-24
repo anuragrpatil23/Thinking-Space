@@ -9,7 +9,7 @@ import { Check, ChevronsDownUp, ChevronsUpDown, Layers, List } from 'lucide-reac
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
-import type { RssViewModeBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import type { RssViewModeBlock } from '@/services/lego_blocks/units/rssRowsBlock'
 import { cn } from '@/lib/utils'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'

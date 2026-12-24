@@ -10,18 +10,9 @@ import {
   unmarkRssItemReadOrch,
   updateRssItemMetaOrch,
 } from '@/services/orchestrators/rssFeedOrch'
-import {
-  dropRssFeedItemsBlock,
-  patchRssFeedItemsBlock,
-  rssDuplicateItemsBlock,
-  rssReaderFeedsBlock,
-  rssReadStateNeedsWriteBlock,
-  unionRssFeedItemsBlock,
-  type RssFeedConfigBlock,
-  type RssFeedItemBlock,
-  type RssFeedPreferencesBlock,
-  type RssFeedResultBlock,
-} from '@/services/lego_blocks/units/rssFeedBlock'
+import { rssDuplicateItemsBlock } from '@/services/lego_blocks/units/rssDuplicateBlock'
+import { rssReaderFeedsBlock, type RssFeedConfigBlock, type RssFeedItemBlock, type RssFeedPreferencesBlock, type RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import { dropRssFeedItemsBlock, patchRssFeedItemsBlock, rssReadStateNeedsWriteBlock, unionRssFeedItemsBlock } from '@/services/lego_blocks/units/rssItemStateBlock'
 import {
   hasTagBlock,
   normalizeTagBlock,
