@@ -25,11 +25,13 @@ import {
 import {
   getBacklinksForPathPrefix,
   getAllFilePaths,
+  getVaultFileIndexPaths,
   getVaultFileIndexRecords,
   updateLinkTargets,
   updateLinkSourcePaths,
   type VaultFileRecord,
 } from '@/services/lego_blocks/integrations/dbBlock'
+import { setCachedFilePaths } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
 import { syncSingleFile } from './vaultSyncOrch'
 import { getStoredVaultRoot } from './storageOrch'
 import { isCapacitorNative, isElectron } from './runtimeOrch'
@@ -543,11 +545,8 @@ export async function rewriteMovedPathReferencesOrch(
   }
 
   // Build candidate paths for link resolution (need pre-move paths)
-  const allPaths = await getAllFilePaths()
-  const markdownPathsAfterMove = [...allPaths]
-  const candidatePathsBeforeMove = [...new Set(markdownPathsAfterMove.map(
-    (path) => remapPathAfterMoveBlock(path, normalizedTargetPath, normalizedSourcePath),
-  ))]
+  const notePaths = await getVaultFileIndexPaths()
+  const candidatePathsBeforeMove = [...new Set(notePaths.map(path => remapPathAfterMoveBlock(path, normalizedTargetPath, normalizedSourcePath)))]
 
   const fs = getVaultFS()
   let updatedFiles = 0
@@ -576,7 +575,8 @@ export async function rewriteMovedPathReferencesOrch(
   await updateLinkTargets(normalizedSourcePath, normalizedTargetPath)
   await updateLinkSourcePaths(normalizedSourcePath, normalizedTargetPath)
 
-  // Re-index affected files to refresh their link records with new content
+  // Re-index affected files to refresh their link records with new content, which leads to the new paths
+  setCachedFilePaths(new Set(notePaths.map(path => remapPathAfterMoveBlock(path, normalizedSourcePath, normalizedTargetPath))))
   for (const filePath of affectedFiles) {
     await syncSingleFile(filePath).catch(() => {})
   }

@@ -25,6 +25,7 @@ import {
   replaceVaultAssetIndex,
   upsertVaultFileIndexEntry,
   UNPROCESSED_FILE_SIZE,
+  getVaultFileIndexPaths,
   getVaultFileIndexRecords,
   getVaultFileRecordsByPaths,
   applyFileIndexChanges,
@@ -102,8 +103,13 @@ function normalizeRootPath(value: string | undefined): string | undefined {
   return trimmed || undefined
 }
 
+/** Every note the cache has anything of: a row, or only links and a place in the file list. */
+async function cachedNotePaths(): Promise<Set<string>> {
+  return new Set([...await getAllFilePaths(), ...await getVaultFileIndexPaths()])
+}
+
 async function clearNodesAndLinksUnderPath(rootPath: string): Promise<void> {
-  const allPaths = await getAllFilePaths()
+  const allPaths = await cachedNotePaths()
   const scoped: string[] = []
   for (const p of allPaths) {
     if (p === rootPath || p.startsWith(`${rootPath}/`)) scoped.push(p)
@@ -315,7 +321,7 @@ async function runIncrementalSync(
   // personal tab has since declared `indexed: false`). It leaves the cache
   // here, quietly, without going through move reconciliation or the count.
   const currentPaths = new Set(allEntries.map(e => e.path))
-  const cachedPaths = await getAllFilePaths()
+  const cachedPaths = await cachedNotePaths()
   const suspectedDeletes: string[] = []
   const cachedButExcluded: string[] = []
   for (const cachedPath of cachedPaths) {
@@ -452,7 +458,7 @@ export async function syncSingleFile(
     if (copyOf.size === 0) await upsertNode(record)
 
     // Update link index for this file — use cached paths if available
-    const candidatePaths = getCachedFilePathsArray() ?? [...await getAllFilePaths()]
+    const candidatePaths = getCachedFilePathsArray() ?? await getVaultFileIndexPaths()
     const links = extractLinksFromContentBlock(content, filePath, candidatePaths)
     const linkRecords: Omit<LinkRecord, 'id'>[] = links.map(l => ({
       sourceFilePath: filePath,

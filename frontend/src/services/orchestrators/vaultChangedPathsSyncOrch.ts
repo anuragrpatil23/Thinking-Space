@@ -158,7 +158,7 @@ export async function syncChangedPaths(
   }
 
   // Moves and deletes, as incrementalSync does them.
-  const suspectedDeletes = [...(await getNodesByPaths(goneNotes)).keys()]
+  const suspectedDeletes = [...new Set([...(await getNodesByPaths(goneNotes)).keys(), ...(await getVaultFileRecordsByPaths(goneNotes)).keys()])]
   const { trueDeletes, deletedUuids, read: alreadyRead } = await reconcileMovesByUuid({
     fs: vaultFs,
     newEntries: notes.filter(entry => !indexed.has(entry.path)),

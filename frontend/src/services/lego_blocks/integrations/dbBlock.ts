@@ -565,11 +565,15 @@ export async function hasIndexedFileUnder(folder: string): Promise<boolean> {
   return inFiles > 0 || await db.assets.where('path').startsWith(`${folder}/`).limit(1).count() > 0
 }
 
-/** Key-only read — fastest way to get every known vault file path. */
+/**
+ * Every note's path, those without a row in `nodes` included: what a link may point
+ * at. Key-only, so fast. A cache with no file list (the command line tool's saved one
+ * has only rows and links) answers with the paths of its rows.
+ */
 export async function getVaultFileIndexPaths(): Promise<string[]> {
   const db = getDb()
   const keys = await db.files.orderBy('path').primaryKeys()
-  return keys as string[]
+  return keys.length > 0 ? keys as string[] : [...await getAllFilePaths()]
 }
 
 /** Full records (path + mtime) for ranking by recency. */

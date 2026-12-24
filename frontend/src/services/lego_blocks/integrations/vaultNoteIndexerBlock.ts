@@ -438,9 +438,10 @@ export async function reconcileMovesByUuid(params: {
   const { fs, gonePaths, maxFileSizeBytes } = params
   /** What was read here, so that indexing the same files does not read them again. */
   const read = new Map<string, string>()
-  // With nothing gone, nothing can have moved, and no file is read for it.
-  const newEntries = gonePaths.length === 0 ? [] : params.newEntries.filter(entry => entry.size <= maxFileSizeBytes)
   const goneNotes = await getNodesByPaths(gonePaths)
+  // With no note gone that can be followed, no file is read for it.
+  const canFollow = [...goneNotes.values()].some(note => note.uuid)
+  const newEntries = canFollow ? params.newEntries.filter(entry => entry.size <= maxFileSizeBytes) : []
   const newPathsByUuid = new Map<string, string[]>()
   for (let at = 0; at < newEntries.length; at += MOVE_READS_AT_ONCE) {
     await Promise.all(newEntries.slice(at, at + MOVE_READS_AT_ONCE).map(async ({ path }) => {

@@ -51,6 +51,7 @@ never regress, see the contracts in `CLAUDE.md`.
 | [training-picture.md](training-picture.md) | touching the picture of a real training run: its loop, Play, the numbers inside the model |
 | [vault-explorer-and-files.md](vault-explorer-and-files.md) | touching the explorer tree, reading or writing vault files on any platform, renaming, moving or deleting, or `_map.md` |
 | [vault-sync-search-and-graph.md](vault-sync-search-and-graph.md) | touching the YAML note block, the Dexie cache, vault sync, vault search, find-in-note, or the vault graph |
+| [notes-without-a-uuid.md](notes-without-a-uuid.md) | touching what decides which notes get a row in the index, or anything that asks "which notes are there" |
 | [linked-code-folders.md](linked-code-folders.md) | touching code folders linked from a disk or from GitHub |
 | [where-the-kit-came-from.md](where-the-kit-came-from.md) | wanting to know which file a kit piece is in, and which workspace it began in |
 
