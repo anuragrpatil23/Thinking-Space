@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { ParsedExcalidrawScene } from '@/services/lego_blocks/integrations/excalidrawFileBlock'
 import type { ExcalidrawCanvasApiBlock } from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
 import { readZoomFromAppState } from '@/services/lego_blocks/integrations/excalidrawViewportBlock'
+import { excalidrawSceneMarkBlock } from '@/services/lego_blocks/units/excalidrawSceneDeltaBlock'
 import { createPacedDeliveryBlock } from '@/services/lego_blocks/units/pacedDeliveryBlock'
 
 const INTERVAL_MS_BLOCK = 320
@@ -21,7 +22,9 @@ export interface ExcalidrawCanvasChangeBlock {
 
 /* Tells the owner that the drawing changed, which is what gets it saved
    (useDrawingSaveBlock). Excalidraw reports every move of the pointer and the
-   view; only a change of the shapes or pictures is news.
+   view; only a change of the shapes or pictures is news. A shape that is moved is
+   changed in place, in the list that was there: what is new is read from the
+   versions, at the pace of the telling and not at the pointer's.
 
    After every new `content` the next report is passed on even if nothing
    changed: the save counts on hearing the canvas once after it has put the
@@ -35,15 +38,17 @@ export function useExcalidrawSceneChangesBlock({ api, content, onSceneChange, la
 }): (change: ExcalidrawCanvasChangeBlock) => void {
   const tellRef = useRef(onSceneChange)
   tellRef.current = onSceneChange
-  const toldRef = useRef<ExcalidrawCanvasChangeBlock | null>(null)
+  const toldRef = useRef<{ mark: string; files: Record<string, unknown> } | null>(null)
   const restRef = useRef<number | null>(null)
   const zoomRef = useRef<number | null>(null)
 
   const paced = useMemo(() => createPacedDeliveryBlock<ExcalidrawCanvasChangeBlock>(
     large ? INTERVAL_LARGE_SCENE_MS_BLOCK : INTERVAL_MS_BLOCK,
     (change) => {
+      const mark = excalidrawSceneMarkBlock(change.elements)
+      if (toldRef.current?.mark === mark && toldRef.current.files === change.files) return
       tellRef.current?.({ elements: change.elements as unknown[], appState: change.appState, files: change.files })
-      toldRef.current = change
+      toldRef.current = { mark, files: change.files }
     },
   ), [large])
 
@@ -63,8 +68,7 @@ export function useExcalidrawSceneChangesBlock({ api, content, onSceneChange, la
   return useCallback((change) => {
     if (!tellRef.current) return
     if (!isIos) {
-      const told = toldRef.current
-      if (told?.elements !== change.elements || told.files !== change.files) paced.push(change)
+      paced.push(change)
       return
     }
     /* A pinch is not a change of the drawing. */

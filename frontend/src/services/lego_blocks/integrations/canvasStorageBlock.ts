@@ -1,5 +1,6 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { readCanvasTilesBlock } from '@/services/lego_blocks/units/canvasTilesReadBlock'
 import { mergeCanvasTilesBlock } from '@/services/lego_blocks/units/canvasTilesMergeBlock'
 import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
@@ -68,7 +69,7 @@ export function createCanvasStorageAdapter(config: CanvasStorageConfig): CanvasS
     if (parsed?.version !== config.version || !Array.isArray(parsed.tiles)) {
       throw new Error(`"${config.path}" is not a board this version of the app can read.`)
     }
-    return parsed
+    return { ...parsed, tiles: readCanvasTilesBlock(parsed.tiles) }
   }
 
   /** Written only over what was read: when another window or computer came in between, it is read again. */

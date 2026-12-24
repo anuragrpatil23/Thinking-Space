@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
-import { POST_IT_PALETTE } from './postItPaletteBlock'
+import { postItLookBlock } from './postItPaletteBlock'
 
 /** Half a dot, and as much as keeps a whole one inside the map. */
 const DOT = 2
@@ -87,7 +87,7 @@ export default function CanvasMinimapBlock({
       {tiles.map(tile => {
         const color =
           tile.type === 'post-it'
-            ? POST_IT_PALETTE[tile.color].cornerMark
+            ? postItLookBlock(tile.color).cornerMark
             : theme.isDark
               ? 'rgba(180, 200, 255, 0.85)'
               : 'rgba(80, 100, 200, 0.85)'

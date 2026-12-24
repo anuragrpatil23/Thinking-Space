@@ -9,7 +9,7 @@ import { DEFAULT_POST_IT_COLOR } from '@/components/lego_blocks/units/postItPale
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { ComposerBlock } from '@/components/lego_blocks/units/ui/ComposerBlock'
 import { useNavigate } from 'react-router-dom'
-import { POST_IT_PALETTE } from '@/components/lego_blocks/units/postItPaletteBlock'
+import { postItLookBlock } from '@/components/lego_blocks/units/postItPaletteBlock'
 import type {
   CanvasTile,
   CanvasPostItTile,
@@ -112,7 +112,7 @@ function postItFontSizePx(tile: CanvasPostItTile): number {
 }
 
 function PostItCard({ tile, theme }: { tile: CanvasPostItTile; theme: CanvasThemeTokens }) {
-  const palette = POST_IT_PALETTE[tile.color] ?? POST_IT_PALETTE.yellow
+  const palette = postItLookBlock(tile.color)
   const [expanded, setExpanded] = useState(false)
   const text = cleanPostItText(tile.text)
   // Rough heuristic for "is this tall enough to clip" — avoids a fade on short
@@ -134,7 +134,7 @@ function PostItCard({ tile, theme }: { tile: CanvasPostItTile; theme: CanvasThem
         borderRadius: 12,
         padding: '22px 16px 16px',
         background: theme.tileBg,
-        color: tile.textColor ? POST_IT_PALETTE[tile.textColor].cornerMark : theme.tileText,
+        color: tile.textColor ? postItLookBlock(tile.textColor).cornerMark : theme.tileText,
         border: `1px solid ${theme.tileBorder}`,
         boxShadow: theme.tileShadow,
         whiteSpace: 'pre-wrap',
@@ -335,7 +335,7 @@ export default function HomeBoardFeedBlock({ surface = 'feed', onOpen }: HomeBoa
                   style={{
                     background:
                       t.type === 'post-it'
-                        ? (POST_IT_PALETTE[(t as CanvasPostItTile).color] ?? POST_IT_PALETTE.yellow).cornerMark
+                        ? postItLookBlock((t as CanvasPostItTile).color).cornerMark
                         : 'rgba(148,163,184,0.5)',
                   }}
                 />

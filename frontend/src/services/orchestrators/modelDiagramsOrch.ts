@@ -238,6 +238,7 @@ async function expandLoadedSpec(spec: ModelSpec): Promise<{ spec: ModelSpec | nu
 export async function loadModelDiagramOrch(specPath: string): Promise<LoadedModelDiagramBlock | null> {
   if (!specPath.endsWith(SPEC_SUFFIX)) return null
   const folder = folderOf(specPath)
+  forgetNumbersOf(folder)
   const name = baseOf(specPath).slice(0, -SPEC_SUFFIX.length)
   const kindFolder = folderOf(folder)
   const kind = baseOf(kindFolder)
@@ -285,6 +286,13 @@ export class ModelValuesProblemError extends Error {
 const valuesCache = new Map<string, Promise<ModelValues>>()
 const weightsCache = new Map<string, Promise<ModelWeightsBlock | null>>()
 
+/** Opened again, a model shows what its files say now: they may have been made anew since. */
+function forgetNumbersOf(folder: string): void {
+  for (const cache of [valuesCache, weightsCache]) {
+    for (const path of [...cache.keys()]) if (path.startsWith(`${folder}/`)) cache.delete(path)
+  }
+}
+
 /** The model's `weights.json`, shared by every input; null when the model has none. */
 function loadModelWeightsOrch(specPath: string, spec: ModelSpec): Promise<ModelWeightsBlock | null> {
   return loadModelWeightsFileOrch(folderOf(specPath), 'weights.json', spec)
@@ -292,8 +300,8 @@ function loadModelWeightsOrch(specPath: string, spec: ModelSpec): Promise<ModelW
 
 /**
  * A weights file of a folder (`weights.json` for a model; a training run keeps
- * one for each saved step), read and checked against the model, and kept for
- * the visit; null when the folder has no such file. The one place a weights
+ * one for each saved step), read and checked against the model, and kept until
+ * the model is opened again; null when the folder has no such file. The one place a weights
  * file is read.
  */
 export function loadModelWeightsFileOrch(folder: string, file: string, spec: ModelSpec): Promise<ModelWeightsBlock | null> {
@@ -331,7 +339,7 @@ export function parseModelValuesFileOrch(source: string, input: string, spec: Mo
 /**
  * One input's values with the model's weight slices merged in (the input's
  * own slices win on a clash), read the first time the engine asks and kept
- * for the visit. The export inlines the same merged object.
+ * for as long as the model is open. The export inlines the same merged object.
  */
 export function loadModelValuesOrch(specPath: string, input: string, spec: ModelSpec): Promise<ModelValues> {
   const path = `${folderOf(specPath)}/values/${input}.json`
