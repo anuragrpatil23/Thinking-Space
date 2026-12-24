@@ -62,6 +62,9 @@ export interface VaultSyncOptions {
 // lookups (WeakMap), so reusing the same array across single-file syncs keeps
 // those caches warm.
 let _cachedFilePathsArray: string[] | null = null
+/** The last list, also past its time: read again and found the same, it stays the same array, or each
+ *  look half a minute later would build every lookup of a large vault anew (60 MB of it, for nothing). */
+let _lastFilePaths: string[] = []
 let _cachedFilePathsAge = 0
 const FILE_PATHS_CACHE_TTL_MS = 30_000
 
@@ -74,7 +77,8 @@ export function getCachedFilePathsArray(): string[] | null {
 }
 
 export function setCachedFilePaths(paths: Set<string>): string[] {
-  _cachedFilePathsArray = [...paths]
+  if (paths.size !== _lastFilePaths.length || !_lastFilePaths.every(path => paths.has(path))) _lastFilePaths = [...paths]
+  _cachedFilePathsArray = _lastFilePaths
   _cachedFilePathsAge = Date.now()
   return _cachedFilePathsArray
 }

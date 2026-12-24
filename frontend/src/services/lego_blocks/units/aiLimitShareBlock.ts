@@ -427,11 +427,12 @@ function intervalsForKindBlock(
     // Another window's reading in between (a second account) ends the stretch:
     // what was spent before it may be the other meter's.
     const from = fresh || instance !== lastInstance ? lower : Math.min(lower, movedT)
-    active = active.filter((c) => c.lastT >= from)
+    if (active.some((c) => c.lastT < from)) active = active.filter((c) => c.lastT >= from)
 
     const spenders = spendersBetweenBlock(active, lower, s.t)
     const since = delta > 0 && from < lower ? spendersBetweenBlock(active, from, s.t, lower) : spenders
-    out.push({ t: s.t, kind, delta, fresh, resetsAt: instance.resetsAt, spenders, since })
+    // A reading that moved nothing says something only where one session spent (`fitRatesBlock`).
+    if (delta > 0 || (!fresh && spenders.length === 1)) out.push({ t: s.t, kind, delta, fresh, resetsAt: instance.resetsAt, spenders, since })
     if (delta > 0 || instance !== lastInstance || instance.hwm < heldBefore) movedT = s.t
     lastInstance = instance
     prevT = s.t
@@ -693,9 +694,16 @@ export const USAGE_COMMAND_SAMPLE_SID_BLOCK = 'usage-command'
  */
 export function parseClaudeUsageLogBlock(text: string): LimitSampleBlock[] {
   const out: LimitSampleBlock[] = []
-  const seen = new Set<string>()
-  for (const line of text.split('\n')) {
-    if (!line) continue
+  const seen = new Map<string, Set<number>>()
+  // Line by line, and a line that was here already is not parsed again: the log is megabytes, and
+  // the mirror holds most of it a second time.
+  const lines = new Set<string>()
+  for (let from = 0, to = 0; from <= text.length; from = to + 1) {
+    to = text.indexOf('\n', from)
+    if (to < 0) to = text.length
+    const line = text.slice(from, to)
+    if (!line || lines.has(line)) continue
+    lines.add(line)
     let row: Record<string, unknown>
     try {
       row = JSON.parse(line) as Record<string, unknown>
@@ -744,9 +752,10 @@ export function parseClaudeUsageLogBlock(text: string): LimitSampleBlock[] {
 
     // The same month reaches us from home and from the vault mirror, and a
     // mirror of this machine's own file repeats every row.
-    const key = `${sample.t}|${sample.sid}`
-    if (seen.has(key)) continue
-    seen.add(key)
+    const times = seen.get(sample.sid)
+    if (times?.has(sample.t)) continue
+    if (times) times.add(sample.t)
+    else seen.set(sample.sid, new Set([sample.t]))
     out.push(sample)
   }
   return out
