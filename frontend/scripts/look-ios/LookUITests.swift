@@ -109,6 +109,13 @@ final class LookUITests: XCTestCase {
             app.activate()
             pause(0.8)
         case "again": app.terminate(); app.launch(); pause(3)
+        // cut:0.3,words: types them, and ends the app that many seconds after the last key.
+        case "cut":
+            let given = rest.split(separator: ",", maxSplits: 1).map(String.init)
+            guard given.count == 2, let after = Double(given[0]) else { throw Failed(says: "cut:SECONDS,words") }
+            app.typeText(given[1])
+            if after > 0 { Thread.sleep(forTimeInterval: after) }
+            app.terminate(); app.launch(); pause(3)
         // As iOS does it: ended while it is behind something else, not in front of the person.
         case "ended": XCUIDevice.shared.press(.home); pause(2); app.terminate(); app.launch(); pause(3)
         case "go": _ = try ask(["go": rest], within: 10)

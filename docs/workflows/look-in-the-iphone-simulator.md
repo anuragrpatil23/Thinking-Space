@@ -39,6 +39,7 @@ A page is a route, then steps, each after an `@`. A picture is kept after each.
 | `see:words` `gone:words` `wait:2` | waits |
 | `turn:landscape` `leave:2` `again` | turns it; goes to the home screen and back; ends the app in front and starts it |
 | `ended` | leaves the app, and starts it after iOS has ended it |
+| `cut:0.3,words` | types them, ends the app that many seconds after the last key, and starts it |
 | `go:/route` `set:key=value` | the address, or a setting in the web storage, without a finger |
 | `names` | writes what is on the screen, by name, to `frontend/.cache/look-ios/look.log` |
 
