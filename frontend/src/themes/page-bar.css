@@ -1,0 +1,32 @@
+/* The small title over a page once the large one has scrolled away (PageBarBlock). */
+.ltm-page-bar-holder { position: sticky; top: 0; z-index: 20; height: 0; }
+/* In a column with a gap it takes none. */
+.gap-4 > .ltm-page-bar-holder { margin-bottom: -1rem; }
+.ltm-page-bar {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--page-bar-left, 0px));
+  width: var(--page-bar-width, 100%);
+  border-bottom: 1px solid hsl(var(--border) / 0.6);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 150ms ease-out, visibility 0s 150ms;
+}
+.ltm-page-bar[data-shown] { opacity: 1; visibility: visible; transition: opacity 150ms ease-out; }
+.ltm-page-bar-title {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  max-width: 100%;
+  padding-inline: var(--page-bar-words, 16px) 16px;
+  cursor: default;
+}
+.ltm-page-bar[data-centred] .ltm-page-bar-title { width: 100%; padding-inline: 56px; justify-content: center; }
+.ltm-page-bar-words { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation: ltm-page-bar-words 180ms ease-out; }
+.ltm-page-bar-below { padding: 0 16px 8px var(--page-bar-words, 16px); }
+@keyframes ltm-page-bar-words { from { opacity: 0; transform: translateY(5px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ltm-page-bar, .ltm-page-bar[data-shown] { transition: none; }
+  .ltm-page-bar-words { animation: none; }
+}
+@media print { .ltm-page-bar-holder { display: none; } }
