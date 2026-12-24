@@ -53,6 +53,18 @@ describe('loading anything', () => {
     expect(again.result.current.value).toBe('new')
   })
 
+  it('gives the same object back when a look found nothing new, so that nothing is drawn again', async () => {
+    let rows = [{ bed: 1 }]
+    const { result } = renderHook(() => useTabLoadBlock({ tab: 'garden', name: 'same-object', load: async () => ({ rows: rows.map(row => ({ ...row })) }) }))
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    const before = result.current.value
+    await act(() => result.current.reload())
+    expect(result.current.value).toBe(before)
+    rows = [{ bed: 2 }]
+    await act(() => result.current.reload())
+    expect(result.current.value).toEqual({ rows: [{ bed: 2 }] })
+  })
+
   it('keeps the answer on the device only when asked to', async () => {
     const [here, visit] = [fresh(), fresh()]
     const keep = renderHook(() => ({ here: useTabLoadBlock({ tab: 'garden', name: here, keep: 'device', load: async () => 'kept' }), visit: useTabLoadBlock({ tab: 'garden', name: visit, load: async () => 'gone' }) }))
