@@ -8,6 +8,7 @@ import type {
 } from '@/services/lego_blocks/units/googleDocDocumentSchemaBlock'
 import {
   extractGoogleDocIdFromUrlBlock,
+  googleFileFieldsBlock,
   parseGoogleDriveShortcutBlock,
 } from '@/services/lego_blocks/units/googleDriveShortcutBlock'
 
@@ -53,9 +54,13 @@ export function decodeGoogleDocDocumentBlock(path: string, input: { text?: strin
   }
 }
 
-export function encodeGoogleDocDocumentBlock(document: GoogleDocDocumentModelBlock): EncodedGoogleDocDocumentBlock {
+/** `before`: the file's text until now. What Google Drive wrote there (whose account it is, the key a shared
+ *  document opens with) stays in it, but not beside another document's id. */
+export function encodeGoogleDocDocumentBlock(document: GoogleDocDocumentModelBlock, before = ''): EncodedGoogleDocDocumentBlock {
   const normalized = normalizeDescriptorBlock(document.descriptor)
-  const text = `${JSON.stringify(normalized, null, 2)}\n`
+  const known = decodeDescriptorFromTextBlock(before, document.kind)
+  const kept = known.fileId === normalized.fileId ? googleFileFieldsBlock(before, known.openUrl === normalized.openUrl) : {}
+  const text = `${JSON.stringify({ ...kept, ...normalized }, null, 2)}\n`
   const bytes = new TextEncoder().encode(text)
   return { text, bytes }
 }

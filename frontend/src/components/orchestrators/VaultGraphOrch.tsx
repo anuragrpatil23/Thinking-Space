@@ -104,6 +104,20 @@ function useGraphCounts({ data, focusedProjects, isDark, emphasis, scrubMs }: {
   return { hiddenProjects, projectColors, projectCounts, visibleBirths, bornCount, unabsorbedCount, emphasisCount }
 }
 
+/** How many files and links are drawn, and what is missing from it. */
+function GraphCount({ data, lit, born, shown }: { data: VaultGraphData; lit: number | null; born: number; shown: number }) {
+  return (
+    <>
+      <span className="text-label tabular-nums text-muted-foreground">
+        {lit !== null
+          ? `${lit.toLocaleString()} lit`
+          : `${born === shown ? '' : `${born.toLocaleString()} of `}${formatTabCountBlock(shown, 'file')}, ${formatTabCountBlock(data.links.length, 'link')}`}
+      </span>
+      {data.sessionsUnread && <span className="text-label text-muted-foreground">The AI sessions could not be read, so no note is marked as theirs.</span>}
+    </>
+  )
+}
+
 // 3) Orchestrator component
 export default function VaultGraphOrch() {
   // 4) State and data hooks
@@ -211,13 +225,7 @@ export default function VaultGraphOrch() {
       {/* One line: the folders' names and colours are on the graph itself */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2">
         <h1 className="text-reading leading-5 font-semibold">{VAULT_GRAPH_NAV_ITEM.label}</h1>
-        {data && !empty && (
-          <span className="text-label tabular-nums text-muted-foreground">
-            {emphasisCount !== null
-              ? `${emphasisCount.toLocaleString()} lit`
-              : `${bornCount === visibleBirths.length ? '' : `${bornCount.toLocaleString()} of `}${formatTabCountBlock(visibleBirths.length, 'file')}, ${formatTabCountBlock(data.links.length, 'link')}`}
-          </span>
-        )}
+        {data && !empty && <GraphCount data={data} lit={emphasisCount} born={bornCount} shown={visibleBirths.length} />}
         {!empty && <div className="ml-auto flex min-w-0 flex-wrap items-center gap-1.5">
           {cardSelection && (
             <ChipBlock

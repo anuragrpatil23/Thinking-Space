@@ -4,7 +4,7 @@
 // knows nothing of the method it is in or of where any other part stands. Pure.
 import type { MethodPartBlock } from './methodDiagramFormatBlock'
 import type { ModelDiagramCardItemBlock, ModelDiagramColBlock, ModelDiagramVec3Block } from './modelDiagramSceneBlock'
-import type { MethodPartContextBlock, MethodPartKindBlock, MethodPartSizingBlock, MethodShapeBlock } from './methodDiagramPartsBlock'
+import { methodNumberBlock, type MethodPartContextBlock, type MethodPartKindBlock, type MethodPartSizingBlock, type MethodShapeBlock } from './methodDiagramPartsBlock'
 import { TRAINING_AREA_SLOT_BLOCK, TRAINING_SLOPE_COLOUR_BLOCK, trainingMethodPenBlock, trainingReadsOnlyBlock } from './trainingMethodPenBlock'
 import { TRAINING_PICK_BASE_BLOCK, TRAINING_PICK_KEY_BLOCK, trainingWrapBlock, type TrainingMethodRunBlock } from './trainingMethodSourceBlock'
 import { TRAINING_AREA_ORDER } from './trainingRunFormatBlock'
@@ -231,23 +231,23 @@ function drawLadder(_: MethodPartBlock, cx: number, cy: number, c: MethodPartCon
   if (floor !== null) {
     const y = depthY(targetRight!)
     rod([LX - 1.5, y, 0.1], [LX + 1.5, y, 0.1], 0.11, 'bar')
-    lab(tag, 'or', LX + 6.4, y + 0.36, 0.2, [['', focus?.part === 'a' ? 'the floor: the maths gives the right piece 100%' : `the floor: counted share ${formatShareBlock(targetRight!)}, ${floor.toFixed(2)} down`]])
+    lab(tag, 'or', LX + 6.4, y + 0.36, 0.2, [['', focus?.part === 'a' ? 'the floor: the maths gives the right piece 100%' : `the floor: counted share ${formatShareBlock(targetRight!)}, ${methodNumberBlock(floor)} down`]])
   } else if (focus) lab(tag, 'or', LX + 6.4, LT + 0.36, 0.2, [['', 'the floor for this piece was not recorded']])
   if (lossNow !== null) {
     const y = depthY(guessedRight!)
     scene.dots.push({ p: [LX, y, 0.2], r: 0.42, color: 'neuron' })
-    lab(tag, 'pill', LX + 5.6, y - 0.4, 0.4, [['', `guessed ${formatShareBlock(guessedRight!)}: ${lossNow.toFixed(2)} down`]], { mode: 'nudge' })
+    lab(tag, 'pill', LX + 5.6, y - 0.4, 0.4, [['', `guessed ${formatShareBlock(guessedRight!)}: ${methodNumberBlock(lossNow)} down`]], { mode: 'nudge' })
     if (floor !== null && lossNow - floor > 0.02) {
       const a: V3 = [LX, depthY(targetRight!), 0.2], b: V3 = [LX, y, 0.2]
       rod(a, b, 0.11, TRAINING_SLOPE_COLOUR_BLOCK)
-      lab(tag, 'pill', LX - 8.2, (a[1] + b[1]) / 2, 0.4, [['', `the gap: ${(lossNow - floor).toFixed(2)}`]], { slot: 2, mode: 'nudge' })
+      lab(tag, 'pill', LX - 8.2, (a[1] + b[1]) / 2, 0.4, [['', `the gap: ${methodNumberBlock(lossNow - floor)}`]], { slot: 2, mode: 'nudge' })
     }
   }
 }
 function cardLadder(_: MethodPartBlock, c: MethodPartContextBlock): Card {
   const r = c.run!, out: Card = []
-  if (r.guessedRight !== null) out.push({ t: 'formula', text: `loss = −ln( ${formatShareBlock(r.guessedRight)} ) = ${(-Math.log(Math.max(r.guessedRight, 1e-12))).toFixed(2)}`, })
-  if (r.snapshot && r.snapshot.drawn_loss !== null) out.push({ t: 'sizes', lines: [`averaged over the saved batch at ${r.stepWords}: ${r.snapshot.drawn_loss.toFixed(2)}`] })
+  if (r.guessedRight !== null) out.push({ t: 'formula', text: `loss = −ln( ${formatShareBlock(r.guessedRight)} ) = ${methodNumberBlock(-Math.log(Math.max(r.guessedRight, 1e-12)))}`, })
+  if (r.snapshot && r.snapshot.drawn_loss !== null) out.push({ t: 'sizes', lines: [`averaged over the saved batch at ${r.stepWords}: ${methodNumberBlock(r.snapshot.drawn_loss)}`] })
   return out
 }
 
@@ -281,7 +281,7 @@ function drawCurve(_: MethodPartBlock, cx: number, cy: number, c: MethodPartCont
   if (snapshot) {
     const x = P(snapshot.step, 0)[0]
     rod([x, y0, 0.15], [x, y0 + H, 0.15], 0.05, 'fg')
-    if (snapshot.drawn_loss !== null) { scene.dots.push({ p: [x, P(0, snapshot.drawn_loss)[1], 0.2], r: 0.3, color: 'neuron' }); lab('*', 'pill', x + 2.4, P(0, snapshot.drawn_loss)[1] + 0.7, 0.4, [['', `loss ${snapshot.drawn_loss.toFixed(2)}`]], { mode: 'nudge', rank: 97 }) }
+    if (snapshot.drawn_loss !== null) { scene.dots.push({ p: [x, P(0, snapshot.drawn_loss)[1], 0.2], r: 0.3, color: 'neuron' }); lab('*', 'pill', x + 2.4, P(0, snapshot.drawn_loss)[1] + 0.7, 0.4, [['', `loss ${methodNumberBlock(snapshot.drawn_loss)}`]], { mode: 'nudge', rank: 97 }) }
   }
   lab('*', 'pu', x0 + W / 2, y0 + H + 0.8, 0.2, [['', 'the loss, over the whole run']], { mode: 'slide', rank: 96 })
   lab(tag, 'ruler', x0 - 1.0, y0 + H, 0.2, [['', top.toFixed(1)]]); lab(tag, 'ruler', x0 - 0.8, y0 + 0.35, 0.2, [['', '0']])

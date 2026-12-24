@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
 import { useFileChangedElsewhereBlock } from '@/components/lego_blocks/hooks/shared/useFileChangedElsewhereBlock'
 import type { NoteFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteFileBlock'
@@ -57,6 +57,16 @@ export function useNoteWritesBlock({ text: { contentRef, savedRef }, file, isTod
     if (onDisk && onDisk.hash !== file.knownRef.current?.version?.hash && isSaved()) file.hold(path, onDisk, onDisk.content)
   }), [alone, contentRef, file, isTodo, savedRef])
   useFileChangedElsewhereBlock(isTodo ? '' : file.known?.path ?? '', () => { void readAgain() }, { onReturn: true })
+
+  // Back from To Do: the note that waited aside heard of nothing
+  const wasAside = useRef(isTodo)
+  useEffect(() => {
+    if (isTodo) wasAside.current = true
+    else if (wasAside.current && file.known) {
+      wasAside.current = false
+      void readAgain()
+    }
+  }, [file.known, isTodo, readAgain])
 
   return { save, saveRef, saveFirst, alone, readAgain }
 }

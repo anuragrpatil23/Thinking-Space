@@ -4,16 +4,17 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { useNoteAsideBlock } from '@/components/lego_blocks/hooks/shared/useNoteAsideBlock'
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { computeDraftRemainderBlock, mergeDraftBlock, splitNoteFrontmatterBlock, withoutSentTasksBlock } from '@/services/lego_blocks/units/noteComposerBlock'
+import { computeDraftRemainderBlock, mergeDraftBlock, splitNoteFrontmatterBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { getThoughtForEdit } from '@/services/orchestrators/thoughtsOrch'
 
 /** A file as it was read. */
 export interface FileOnDiskBlock { content: string; mtime: number; hash: string }
 
 /** The file the text belongs to. `version` is what a save checks against; null when there is no file yet. */
-interface KnownFileBlock { path: string; version: { mtime: number; hash: string } | null }
+export interface KnownFileBlock { path: string; version: { mtime: number; hash: string } | null }
 
 export type NoteFileBlock = ReturnType<typeof useNoteFileBlock>
 
@@ -68,23 +69,7 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
     if (knownRef.current) arrive(knownRef.current.path, null, splitNoteFrontmatterBlock(contentRef.current).body)
   }, [arrive, contentRef])
 
-  // The one editor takes turns with two documents, the note and the to-dos. A
-  // toggle must not destroy, so the one that leaves is put aside, whole.
-  const asideNoteRef = useRef<{ content: string; saved: string; known: KnownFileBlock | null } | null>(null)
-  const asideTasksRef = useRef('')
-
-  /** Tasks that are on their list leave the page, or the text put aside when the note has the editor again: the next
-   *  time they were added once more. Gives back what is left. */
-  const tasksWereSent = useCallback((sent: string[]): string => {
-    if (asideNoteRef.current === null) {
-      asideTasksRef.current = withoutSentTasksBlock(asideTasksRef.current, sent)
-      return asideTasksRef.current
-    }
-    const left = withoutSentTasksBlock(contentRef.current, sent)
-    putContent(left)
-    return left
-  }, [contentRef, putContent])
-
+  const { asideNoteRef, asideTasksRef, tasksWereSent, followAside, deleteAside } = useNoteAsideBlock(text)
   const knownPath = known?.path ?? null
   useEffect(() => {
     if (isTodo) {
@@ -142,7 +127,7 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
       }
     })()
     return () => { cancelled = true }
-  }, [arrive, contentRef, isTodo, knownPath, onError, putContent, savedRef, targetPath])
+  }, [arrive, asideNoteRef, asideTasksRef, contentRef, isTodo, knownPath, onError, putContent, savedRef, targetPath])
 
   const isRead = isTodo || (targetPath !== null && targetPath === knownPath)
   return {
@@ -160,5 +145,7 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
     startAnew,
     tasksWereSent,
     follow,
+    followAside,
+    deleteAside,
   }
 }

@@ -55,6 +55,8 @@ export interface VaultGraphData {
   maxBirthMs: number
   /** Projects present, largest first — drives the legend. */
   projects: string[]
+  /** Set when the AI sessions could not be read: no note is marked as theirs, which is then not to be believed. */
+  sessionsUnread?: true
 }
 
 // Transcript archives and app internals would drown the real notes.

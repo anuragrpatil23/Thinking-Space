@@ -58,6 +58,16 @@ describe('the files of the graph', () => {
     expect(await app.nodes()).toEqual(all)
   })
 
+  it('say when the AI sessions could not be read, and that graph is not kept for the next visit', async () => {
+    const app = await openApp(createDiskVaultBlock(files))
+    const activity = await import('@/services/lego_blocks/integrations/aiActivityCacheBlock')
+    const load = vi.spyOn(activity, 'loadAiActivity').mockRejectedValueOnce(new Error('Operation timed out')).mockResolvedValueOnce({ sessions: [], reparsed: 0 } as never)
+    expect(await app.loadVaultGraph()).toMatchObject({ sessionsUnread: true })
+    expect((await app.loadVaultGraph()).sessionsUnread).toBeUndefined()
+    expect(load).toHaveBeenCalledTimes(2)
+    load.mockRestore()
+  })
+
   it('are the vault\'s own at a later start, before and after its sync', async () => {
     const vault = createDiskVaultBlock(files)
     await (await openApp(vault)).sync()

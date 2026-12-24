@@ -1,5 +1,6 @@
 import { ChartBlock, type ChartMarkBlock, type ChartRowBlock, type ChartSeriesBlock } from '@/components/lego_blocks/units/ui/ChartBlock'
 import { CHART_SERIES_COLORS_BLOCK } from '@/components/lego_blocks/units/ui/ChartCanvasBlock'
+import { chartFineDecimalsBlock } from '@/services/lego_blocks/units/chartScaleBlock'
 import {
   sayTableChartTotalBlock,
   tableChartNameBlock,
@@ -84,7 +85,7 @@ function Plot<T>({ chart, measure, at, height, isTilted, hasFew }: { chart: Tabl
   // Pinned to the bar's own place: a label hung on one part of a stack goes astray where that part is empty.
   const totals = hasFew && choice.kind === 'stack' && !data.hasNegative
     ? data.bars.flatMap((bar): ChartMarkBlock[] => (bar.totals[at] ? [{ kind: 'dot', key: bar.id, x: bar.id, y: bar.totals[at]!, size: 0, label: measure.say(bar.totals[at]!) }] : [])) : undefined
-  const axis = (value: number) => (choice.kind === 'share' ? `${Math.round(value)}%` : value.toLocaleString(undefined, { notation: Math.abs(value) >= 10_000 ? 'compact' : 'standard', maximumFractionDigits: 1 }))
+  const axis = (value: number) => (choice.kind === 'share' ? `${Math.round(value)}%` : value.toLocaleString(undefined, { notation: Math.abs(value) >= 10_000 ? 'compact' : 'standard', maximumFractionDigits: chartFineDecimalsBlock(value, Math.abs(value) < 100 ? 2 : 1) }))
   return (
     <div>
       {y.length > 1 && <h4 className="mt-3 text-body font-semibold">{measure.name}</h4>}

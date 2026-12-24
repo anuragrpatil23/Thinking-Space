@@ -29,7 +29,7 @@ export function scienceDecimalsBlock(amounts: ReadonlyArray<ChartEstimateBlock |
   const halves = own.map(amount => (amount.high - amount.low) / 2).filter(half => half > least).sort((a, b) => a - b)
   const span = Math.max(...own.map(amount => amount.value)) - Math.min(...own.map(amount => amount.value)) || Math.abs(own[0].value) || 1
   const places = halves.length > 0 ? 1 - Math.floor(Math.log10(halves[Math.floor(halves.length / 2)])) : 2 - Math.floor(Math.log10(span))
-  return Math.max(0, Math.min(5, places))
+  return Math.max(0, Math.min(12, places))
 }
 
 /** One line on the places all the lines share; `null` where it has nothing. */

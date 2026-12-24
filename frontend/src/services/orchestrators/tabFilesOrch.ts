@@ -1,6 +1,6 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { readImageBlobOrch } from '@/services/orchestrators/imageDocumentsOrch'
-import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { isCertainlyMissingBlock, listIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { insideTabDataFoldersBlock, tabDataFoldersBlock } from '@/services/lego_blocks/units/tabDataFoldersBlock'
 
 // Any file in a tab's data folders, whatever its kind: list it, fingerprint
@@ -33,17 +33,17 @@ function inside(tab: string, path: string, kind: string): string {
 
 const parentOf = (path: string): string => path.split('/').slice(0, -1).join('/')
 
-/** Every file directly in a folder, of any kind, by name. Hidden files are left out. An absent folder has none. */
+/** Every file directly in a folder, of any kind, by name. Hidden files are left out. An absent folder has none; one that cannot be reached throws. */
 export async function listTabFilesOrch(tab: string, folder: string): Promise<TabFileBlock[]> {
   const clean = inside(tab, folder, 'Folder')
   const fs = getVaultFS()
-  if (!(await fs.exists(clean).catch(() => false))) return []
+  const { files: names } = await listIfThereBlock(fs, clean)
+  if (names.length === 0) return []
   let files: TabFileBlock[]
   if (fs.listFileStats) {
     const stats = await fs.listFileStats(clean)
     files = stats.map(stat => ({ path: `${clean}/${stat.name}`, name: stat.name, size: stat.size, modified: new Date(stat.mtimeMs).toISOString() }))
   } else {
-    const { files: names } = await fs.list(clean)
     files = await Promise.all(names.filter(name => !name.startsWith('.')).map(async (name) => {
       const stat = await fs.stat(`${clean}/${name}`)
       return { path: `${clean}/${name}`, name, size: stat.size, modified: new Date(stat.mtime * 1000).toISOString() }
