@@ -44,7 +44,7 @@ The type everything shares is `ParsedSession`, in `services/lego_blocks/units/ai
 | … what a sitting spent | `units/transcriptSpendBlock.ts` | In all and by model |
 | Subagents' spend → their session's sitting | `services/lego_blocks/units/aiActivitySubagentRowsBlock.ts` | Run on load, after the parse cache, so the cache keeps every file's own rows |
 | Saved markdown → sittings | `services/lego_blocks/units/aiActivityParserBlock.ts` | Saved sessions and ChatGPT or Grok exports. Which folders: `aiActivitySourcesBlock` |
-| Put all sources together | `services/lego_blocks/integrations/aiActivityCacheBlock.ts` | `loadAiActivity` is the only way in. Also adds sessions rebuilt from Claude's prompt log, when the transcript is gone, and drops duplicates |
+| Put all sources together | `services/lego_blocks/integrations/aiActivityCacheBlock.ts` | `loadAiActivity` is the only way in. Also adds sessions rebuilt from Claude's prompt log, when the transcript is gone, and drops duplicates. Reading the files is `aiActivityGatherBlock`, one record a session `units/aiActivityOneRecordBlock` |
 | Project names | `units/aiActivityMappingBlock.ts`, the project registry | Applied when read, never stored. A rename or a merge needs no new parse |
 | Sittings → chains | `buildChains` in `aiActivityParserBlock.ts` | Groups by project and time, never by topic. Change it only against `tests/aiActivityBuildChains.test.ts` |
 | Filters and totals for the screen | `components/lego_blocks/hooks/shared/useAiActivityBlock.ts` | Source, whose time, range (`useAiActivityFiltersBlock`), over the sessions `useAiActivitySessionsBlock` keeps current; then per day and per project (`aiActivityFiguresBlock`, pure) |
