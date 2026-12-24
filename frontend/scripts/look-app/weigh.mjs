@@ -19,7 +19,7 @@
 //
 // The first run prepares a room (a minute and a half: the search index is written a minute after a
 // start); later runs begin there. Parts can run side by side, but take times from a run alone. Compare the counts between runs (requests of main, reads, programs): times move on a busy machine.
-/* global window, document, location, performance, requestAnimationFrame, PerformanceObserver, Event -- used in the page */
+/* global window, document, localStorage, location, performance, requestAnimationFrame, PerformanceObserver, Event -- used in the page */
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
