@@ -14,14 +14,15 @@
 //          Claude Code sessions at work meanwhile, their made-up transcripts (24 MB each) growing every second
 //
 //   --vault real   on a vault and transcripts of the size a real one reached (realVault.mjs; 4 GB in .cache/look-app while kept):
-//          `start` then also says each process's peak, and with --profile who asked for the memory
+//          `start` then also says each process's peak, and with --profile who asked for the memory.
+//          It fails when the page held more than 700 MB. --anew: every transcript is parsed again, as after a new CACHE_VERSION (not held to it)
 //
 // The first run prepares a room (a minute and a half: the search index is written a minute after a
 // start); later runs begin there. Parts can run side by side, but take times from a run alone. Compare the counts between runs (requests of main, reads, programs): times move on a busy machine.
 /* global window, document, location, performance, requestAnimationFrame, PerformanceObserver, Event -- used in the page */
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CACHE, FRONTEND, makeRoom } from './copy.mjs'
 import { touchBusy, writeRealVault } from './realVault.mjs'
@@ -183,7 +184,10 @@ function moving() {
 
 const PARTS = ['start', 'page', 'places', 'use', 'rest']
 
-export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, rounds = 4, idleSeconds, profile = false, places = null, outFile = null, sessions = 0, vault = 'lived' }) {
+/** The most the page may hold at any moment of a start with `--vault real`. Never raised to make a run pass. */
+const MOST_AT_START_MB = 700
+
+export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, rounds = 4, idleSeconds, profile = false, places = null, outFile = null, sessions = 0, vault = 'lived', anew = false }) {
   const wanted = (part) => !parts.length || parts.includes(part)
   const unknown = parts.filter((part) => !PARTS.includes(part))
   if (unknown.length) throw new Error(`No such part: ${unknown.join(', ')}. There are: ${PARTS.join(', ')}`)
@@ -191,6 +195,10 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
   idleSeconds ??= 15
   const slowness = { LOOK_APP_DISK_MS: String(disk), LOOK_APP_PROGRAM_MS: String(program) }
   const isReal = vault === 'real'
+  let pagePeak = 0
+  // It was 1,600 to 1,860 MB until 2026-12-24, and 450 to 475 since: transcripts carried whole to the page.
+  // Parsing every transcript anew is above it still, for some seconds after a new CACHE_VERSION.
+  const checkPeak = () => { if (!anew && pagePeak > MOST_AT_START_MB) throw new Error(`The page held ${pagePeak} MB during the start; ${MOST_AT_START_MB} is the most it may. --profile says who asked for it.`) }
   const maker = isReal ? join(FRONTEND, 'scripts', 'look-app', 'realVault.mjs') : join(FRONTEND, 'scripts', 'look', 'fixtureVault.mjs')
   const lived = join(CACHE, `${vault}-${createHash('sha1').update(readFileSync(maker)).digest('hex').slice(0, 10)}`)
   if (!existsSync(lived)) await prepare(lived, isReal)
@@ -200,6 +208,7 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
   mkdirSync(schedules, { recursive: true })
   for (const n of [1, 2, 3]) writeFileSync(join(schedules, `look-${n}.json`), JSON.stringify({ key: `look-${n}`, label: `look.job-${n}`, title: `Job ${n}`, enabled: true, managedBy: 'thinking-space', schedule: { kind: 'calendar', entries: [{ hour: 6 + n, minute: 0 }] }, execution: { kind: 'shell', command: '/bin/echo', args: [] } }))
   if (isReal) touchBusy(room)
+  if (anew) for (const each of ['ai-activity-cache', 'ai-activity-cache.json']) rmSync(join(room.vault, '.thinking-space', each), { recursive: true, force: true })
   const stopSessions = sessions ? busySessions(room, sessions) : () => undefined
   const report = { throttle, disk, program, sessions, vault }
   const say = (name, value) => { report[name] = value; console.log(`${name}: ${JSON.stringify(value)}`) }
@@ -241,7 +250,9 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
     say('start, quiet after ms', await quiet(app, page))
     if (memory) {
       await sleep(Math.max(0, 40_000 - await page.evaluate(() => performance.now())))
-      say('memory through the first 40 s', await memory.stop())
+      const through = await memory.stop()
+      say('memory through the first 40 s', through)
+      pagePeak = through.peak.Tab?.mb ?? Infinity
       say('transcripts read (ms since the process began)', (await counted(app)).pieces ?? 'none')
       say('longest tasks of the page (ms)', await page.evaluate(() => (window.__long ?? []).sort((a, b) => b - a).slice(0, 5)))
       if (making) console.log(`who asked for it:\n  ${(await making()).join('\n  ')}`)
@@ -361,6 +372,7 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
         if (profile && cpu.Tab > 0.25) say(`busy on ${place}`, await profiled(cdp, 2000))
       }
     }
+    checkPeak()
     if (!wanted('use')) return
 
     // 5. An hour's worth of use, squeezed: every place, several notes, over and over.
