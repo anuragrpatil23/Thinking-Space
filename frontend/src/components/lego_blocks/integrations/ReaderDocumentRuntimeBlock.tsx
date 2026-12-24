@@ -12,6 +12,7 @@ import { DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentSta
 import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentInSheetContextBlock'
 import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/DocumentExplorerButtonBlock'
 import { cn } from '@/lib/utils'
+import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedDocumentPathBlock, linkedDocumentBreadcrumbBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
 
 import type { MarkdownDocumentBlockProps } from '@/components/lego_blocks/integrations/MarkdownDocumentBlock'
@@ -147,6 +148,16 @@ export function ReaderDocumentRuntimeBlock({
   // iPhone: the header and the reader's row are 44pt controls, inset as the note header is.
   const isIosPhone = layout.surface === 'capacitor-ios' && layout.mode === 'phone'
   const phoneTap = isIosPhone ? 'ltm-touch-target inline-flex items-center justify-center rounded-full active:bg-muted' : undefined
+  const canClose = showCloseButton && !!onClose
+  const explorerRef = useRef<HTMLSpanElement | null>(null)
+  const menuEntries: ContextMenuEntryBlock[] = isIosPhone && canClose
+    ? [
+        ...pdfHeaderMenuEntries,
+        { key: 'phone-close-sep', kind: 'separator' },
+        ...(inSheet && !isLinkedDocumentPathBlock(path) && !isExternalDocumentPathBlock(path) ? [{ key: 'phone-explorer', label: 'Open in Explorer', onClick: () => explorerRef.current?.querySelector('button')?.click() }] : []),
+        { key: 'phone-close', label: 'Close', onClick: onClose },
+      ]
+    : pdfHeaderMenuEntries
   return (
     <div ref={paneRef} className={cn('relative flex h-full min-h-0 flex-col overflow-hidden bg-paper p-2', className)}>
       {topBarHidden && !peeking && (
@@ -164,7 +175,7 @@ export function ReaderDocumentRuntimeBlock({
           {...(topBarHidden ? regionProps : {})}
           className={cn(
             'ts-doc-header border-b border-border/50 bg-paper',
-            isIosPhone ? 'py-2 pl-4 pr-1' : 'px-6 py-5',
+            isIosPhone ? 'py-0 pl-4 pr-1' : 'px-6 py-5',
             !(topBarHidden && !peeking) && !titleAway && 'pointer-events-auto',
             !topBarHidden && 'transition-opacity duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
             titleAway && 'opacity-0',
@@ -172,10 +183,10 @@ export function ReaderDocumentRuntimeBlock({
             topBarHidden && !peeking && 'pointer-events-none -translate-y-[calc(100%+0.5rem)] opacity-0',
           )}
         >
-          <div className="flex items-start justify-between gap-3">
+          <div className={cn('flex justify-between gap-3', isIosPhone ? 'items-center' : 'items-start')}>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                {format === 'epub'
+                {isIosPhone ? null : format === 'epub'
                   ? <BookOpenText className="h-4 w-4 shrink-0 text-muted-foreground" />
                   : <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />}
                 <span className="truncate font-medium">{filename}</span>
@@ -187,11 +198,10 @@ export function ReaderDocumentRuntimeBlock({
                   of individually surfaced file actions is a different vocabulary
                   from every other document surface in the app, and none of these
                   is used often enough to earn a permanent button. */}
-              <OverflowMenuButtonBlock entries={pdfHeaderMenuEntries} title="File actions" className={phoneTap} />
-              {showCloseButton && onClose && <DocumentExplorerButtonBlock path={path} onClose={onClose} className={phoneTap} />}
-              {showCloseButton && onClose && (
-                <IconButtonBlock icon={X} label="Close" size="sm" className={phoneTap} onClick={onClose} />
-              )}
+              <OverflowMenuButtonBlock entries={menuEntries} title="File actions" className={phoneTap} />
+              {/* On the phone both are in the menu, which presses the first where it stands out of sight. */}
+              {canClose && <span ref={explorerRef} className={isIosPhone ? 'hidden' : 'contents'}><DocumentExplorerButtonBlock path={path} onClose={onClose} /></span>}
+              {canClose && !isIosPhone && <IconButtonBlock icon={X} label="Close" size="sm" onClick={onClose} />}
             </div>
           </div>
         </div>

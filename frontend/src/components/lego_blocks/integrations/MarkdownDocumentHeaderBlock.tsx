@@ -169,10 +169,7 @@ export default function MarkdownDocumentHeaderBlock({
   const menuEntries: ContextMenuEntryBlock[] = isIosPhone
     ? [
         ...(isReadingNote ? [{ key: 'phone-contents', label: 'Contents', disabled: meta?.headings === 0, onClick: press('Contents') }] : []),
-        ...(isReadingDrawing ? [
-          { key: 'phone-find', label: 'Find in the drawing', onClick: press('Find in the drawing') },
-          { key: 'phone-help', label: 'Drawing help', onClick: press('Drawing help') },
-        ] : []),
+        ...(isReadingDrawing ? [{ key: 'phone-find', label: 'Find in the drawing', onClick: press('Find in the drawing') }] : []),
         { key: 'phone-details', label: showMeta ? 'Hide details' : 'Details', onClick: () => setShowMeta(v => !v) },
         ...(canOpenAsNotebook ? [{ key: 'phone-notebook', label: 'Notebook view', disabled: loading || !!error, onClick: () => onOpenAsNotebook?.(path) }] : []),
         ...(isReadingNote ? [{ key: 'phone-mindmap', label: mindmapOpen ? 'Hide mindmap' : 'Mindmap', onClick: () => setMindmapOpen(open => !open) }] : []),

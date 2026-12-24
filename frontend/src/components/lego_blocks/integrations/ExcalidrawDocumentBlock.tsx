@@ -124,7 +124,7 @@ interface ExcalidrawDocumentBlockProps {
    *  reading attention can record *where* on the canvas it went. Called with
    *  null on unmount. See canvasAttentionBlock. */
   onViewportSamplerChange?: (sampler: ExcalidrawViewportSamplersBlock | null) => void
-  /** Where Find and Help stand while the drawing is read: the header's row. */
+  /** Where Find stands while the drawing is read: the header's row. */
   toolsHost?: HTMLElement | null
   className?: string
 }
