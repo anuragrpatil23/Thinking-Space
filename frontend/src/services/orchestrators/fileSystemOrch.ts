@@ -415,7 +415,8 @@ export async function renameVaultPathOrch(path: string, nextName: string): Promi
   return targetPath
 }
 
-export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: string): Promise<string> {
+/** `nextName`: another name on the way. */
+export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: string, nextName?: string): Promise<string> {
   const currentPath = normalizeVaultRelPathBlock(sourcePath)
   const targetFolder = normalizeVaultRelPathBlock(targetFolderPath)
   if (!currentPath) throw new Error('Your folder itself cannot be moved')
@@ -431,7 +432,7 @@ export async function moveVaultPathOrch(sourcePath: string, targetFolderPath: st
 
   const { name } = splitParent(currentPath)
   if (!name) throw new Error('Invalid source path')
-  const targetPath = joinRel(targetFolder, name)
+  const targetPath = joinRel(targetFolder, nextName === undefined ? name : normalizeNewName(nextName))
   if (targetPath === currentPath) return currentPath
 
   if (!(await isCertainlyMissingBlock(getVaultFS(), targetPath))) {
