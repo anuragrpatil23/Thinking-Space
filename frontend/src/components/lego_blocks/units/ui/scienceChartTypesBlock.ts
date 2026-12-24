@@ -17,14 +17,16 @@ export interface ScienceAxisBlock {
   /** How an amount is written. Left out, with as many decimals as it takes. */
   format?: (value: number) => string
   /** Along the bottom only: names in place of round amounts, for a few set places ("1 to 4"), each with a quiet line under it. */
-  places?: ReadonlyArray<{ at: number; label: string; under?: string }>
+  places?: ReadonlyArray<{ at: number; label: string; under?: string; /** It does not follow from the ones before it ("only", past the last ratio): two strokes stand between. */ afterBreak?: boolean }>
 }
 
-/** A measured amount: one figure, a figure with its interval, or the runs it comes from (their mean and 95% interval are worked out). */
+/** A measured amount: one figure, a figure with its interval, a count out of a whole, or the runs it comes from (the mean, the share and the 95% interval are worked out). */
 export interface ScienceAmountBlock {
   value?: number | null
   low?: number
   high?: number
+  /** For a share: `value` counts, out of this many. The interval is worked out (Wilson). */
+  of?: number
   /** One figure a run, in the same order everywhere (seed 1, seed 2, …). */
   runs?: readonly number[]
 }
@@ -49,9 +51,9 @@ export interface ScienceRowBlock extends ScienceAmountBlock {
   name: string
   /** Rows with the same words stand under them as a heading, and are compared within it. */
   group?: string
-  /** For a share: `value` counts, out of this many. The interval is worked out (Wilson). */
-  of?: number
   isBaseline?: boolean
+  /** The one the page is about: it stands on a soft bar. */
+  isPicked?: boolean
   /** In place of an amount there is none of ("not run"). */
   none?: string
 }
@@ -67,6 +69,8 @@ interface Common {
   note?: ReactNode
   /** What one run is called: "seeds". */
   runWord?: string
+  /** The picture alone, for a page that has the title and the words itself: no card, no tabs. */
+  bare?: boolean
   className?: string
 }
 

@@ -38,7 +38,7 @@ Two charts, for two uses. `ChartBlock` ([tables, lists, days and charts](uikit-t
 | You have | Write | It draws |
 |---|---|---|
 | several runs of the same thing | `runs: [0.71, 0.74, 0.70]`, in the same order everywhere | the mean, its 95% interval (Student's t), every run |
-| a share of a count | `value: 41, of: 60` (on a row of `compare`) | the share and its 95% interval (Wilson) |
+| a share of a count | `value: 41, of: 60` | the share and its 95% interval (Wilson) |
 | a figure and its 95% interval | `value`, `low`, `high` | the same |
 | one figure | `value` | the figure, with nothing said about how sure it is |
 | nothing | `value: null`, on a row `none: 'not run'` | the words |
@@ -52,7 +52,9 @@ Two charts, for two uses. `ChartBlock` ([tables, lists, days and charts](uikit-t
 | start on a log scale | `log: true` on the axis. A person changes it by pressing the axis, where every amount is above zero |
 | fix the ends, as for a share | `range: [0, 1]` on the axis |
 | write amounts your way | `format` on the axis |
-| name a few set places along the bottom ("none", "1 to 4") | `places` on `x`, each with `under` for a quiet second line |
+| name a few set places along the bottom ("none", "1 to 4") | `places` on `x`, each with `under` for a quiet second line; `afterBreak` where one does not follow from the last |
+| pick out the row the page is about | `isPicked` on it |
+| draw it under a title of the page's own, without a card | `bare` |
 | draw a level to be held against, such as before training | `levels` |
 | show a point that does not belong to the line | `apart: 'on fewer examples'` on it: a ring, not joined |
 | say more about a point when it is pointed at | `said: '41 of 60'` |

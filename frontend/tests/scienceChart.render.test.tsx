@@ -54,6 +54,7 @@ describe('ScienceChartBlock', () => {
     const container = await show({ kind: 'compare', measure: { name: 'Right' }, rows: [...rows, { key: 'none', name: 'Later', value: null, none: 'not run' }] })
     expect(container.textContent).toContain('+37')
     expect(container.textContent).toContain('not run')
+    expect(container.textContent).toContain('10 of 60')
     fireEvent.click(screen.getByRole('button', { name: /^New:/ }))
     expect(container.textContent).toContain('Compared with New')
     expect(container.textContent).toContain('−37')

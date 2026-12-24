@@ -3,7 +3,7 @@ import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/W
 import type { ScienceChartPropsBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { cn } from '@/lib/utils'
 
-const Drawn = lazy(() => import('@/components/lego_blocks/integrations/ScienceChartDrawnBlock'))
+const Drawn = lazy(() => import('@/components/lego_blocks/units/ui/ScienceChartDrawnBlock'))
 
 /**
  * A chart to work with: for results, where how sure one is matters as much as
@@ -20,7 +20,7 @@ const Drawn = lazy(() => import('@/components/lego_blocks/integrations/ScienceCh
  */
 export function ScienceChartBlock(props: ScienceChartPropsBlock) {
   return (
-    <Suspense fallback={<div className={cn(WORKSPACE_PANEL_CLASS_BLOCK, 'h-[420px]', props.className)}><div className="h-full animate-pulse rounded-panel bg-muted/40" /></div>}>
+    <Suspense fallback={<div className={cn(props.bare ? 'h-60' : [WORKSPACE_PANEL_CLASS_BLOCK, 'h-[420px]'], props.className)} />}>
       <Drawn {...props} />
     </Suspense>
   )

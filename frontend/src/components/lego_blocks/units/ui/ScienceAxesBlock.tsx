@@ -91,6 +91,7 @@ export function ScienceAxisXBlock({ scale, axis, place, count = chartRoomBlock(s
           {one.under && <tspan x={scale(one.at)} dy={15} style={{ fill: 'var(--science-quiet)' }}>{one.under}</tspan>}
         </text>
       ))}
+      {axis.places?.map((one, at, all) => (one.afterBreak && at > 0 ? <path key={`#${one.at}`} className="science-mark science-mark-strong" d={`M${(scale(one.at) + scale(all[at - 1].at)) / 2 - 5} ${bottom + 16}l4 -11m2 11l4 -11`} /> : null))}
       <Name axis={axis} isLog={isLog} canSwitch={Boolean(onSwitch)} x={to + 12} y={bottom + 51 + under} textAnchor="end" />
       {onSwitch && (
         <rect

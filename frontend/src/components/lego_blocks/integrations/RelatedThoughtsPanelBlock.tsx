@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Button } from '@/components/lego_blocks/units/ui/button'
+import { DataTableBlock } from '@/components/lego_blocks/units/ui/DataTableBlock'
+import { TableCellBlock } from '@/components/lego_blocks/units/ui/DataTableNameCellBlock'
 import { findRelated, type SimilarityMatch } from '@/services/lego_blocks/integrations/aiBlock'
 import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
@@ -87,6 +88,7 @@ export default function RelatedThoughtsPanelBlock({
     }
   }, [disabled, enabled, limit, minChars, resolvedSourcePath, resolvedText])
 
+  const isCurrent = (match: SimilarityMatch) => Boolean(resolvedSourcePath) && normalizePathForCompare(match.node.filePath) === normalizePathForCompare(resolvedSourcePath)
   return (
     <div className={cn('space-y-2', className)}>
       {showTitle && (
@@ -104,62 +106,20 @@ export default function RelatedThoughtsPanelBlock({
         <StateLineBlock kind="empty" inline>Keep typing, and notes that share its words appear here.</StateLineBlock>
       )}
       {!loading && !error && matches.length > 0 && (
-        <div className="overflow-x-auto rounded-control bg-card shadow-hairline">
-          <table className="w-full min-w-[640px] table-fixed text-left text-label leading-4">
-            <thead className="border-b border-border/50 bg-muted/20 text-caption text-muted-foreground">
-              <tr>
-                <th className="px-2.5 py-2 font-medium">Thought</th>
-                <th className="px-2.5 py-2 font-medium">Path</th>
-                <th className="px-2.5 py-2 font-medium">Score</th>
-                <th className="px-2.5 py-2 font-medium">Signals</th>
-                <th className="px-2.5 py-2 font-medium">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {matches.map((match) => {
-                const isCurrentFile = Boolean(resolvedSourcePath)
-                  && normalizePathForCompare(match.node.filePath) === normalizePathForCompare(resolvedSourcePath)
-                const openDisabled = !onOpenPath || isCurrentFile
-                return (
-                  <tr key={match.node.uuid} className="border-b border-border/40 last:border-b-0">
-                    <td className="px-2.5 py-2 align-top text-foreground">
-                    <div className="truncate font-medium" title={match.node.title}>{match.node.title}</div>
-                    </td>
-                    <td className="px-2.5 py-2 align-top text-muted-foreground">
-                    <div className="truncate" title={match.node.filePath}>{match.node.filePath}</div>
-                    </td>
-                    <td className="px-2.5 py-2 align-top text-muted-foreground">
-                    {Math.round(match.normalizedScore * 100)}%
-                    </td>
-                    <td className="px-2.5 py-2 align-top text-muted-foreground">
-                    <div className="line-clamp-2" title={match.reasons.join(', ') || 'lexical'}>
-                      {match.reasons.join(', ') || 'lexical'}
-                    </div>
-                    </td>
-                    <td className="px-2.5 py-2 align-top">
-                      <Button
-                        type="button"
-                        onClick={(event) => {
-                          if (openDisabled || !onOpenPath) return
-                          if ((event.metaKey || event.ctrlKey) && onOpenPathInNewTab) {
-                            onOpenPathInNewTab(match.node.filePath)
-                            return
-                          }
-                          onOpenPath(match.node.filePath)
-                        }}
-                        disabled={openDisabled}
-                        title={isCurrentFile ? 'Already open' : undefined}
-                        variant="outline" size="sm"
-                      >
-                        {isCurrentFile ? 'Current file' : 'Open'}
-                      </Button>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+        <DataTableBlock
+          dense
+          tools={false}
+          layoutId={false}
+          rows={matches}
+          rowKey={match => match.node.uuid}
+          onRowClick={onOpenPath && ((match) => { if (!isCurrent(match)) onOpenPath(match.node.filePath) })}
+          rowActions={onOpenPathInNewTab && (match => [{ key: 'tab', label: 'Open in a new tab', onClick: () => onOpenPathInNewTab(match.node.filePath) }])}
+          columns={[
+            { key: 'note', header: 'Note', value: match => match.node.title, cell: match => <TableCellBlock primary={`${match.node.title}${isCurrent(match) ? ' (open now)' : ''}`} secondary={match.node.filePath} /> },
+            { key: 'score', header: 'Alike', width: '72px', align: 'right', value: match => match.normalizedScore, cell: match => `${Math.round(match.normalizedScore * 100)}%` },
+            { key: 'why', header: 'Why', width: '34%', value: match => match.reasons.join(', '), cell: match => match.reasons.join(', ') || 'shared words' },
+          ]}
+        />
       )}
     </div>
   )

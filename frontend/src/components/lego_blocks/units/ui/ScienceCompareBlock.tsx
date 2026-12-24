@@ -10,6 +10,8 @@ export type ScienceSortBlock = 'given' | 'name' | 'amount'
 export interface ScienceCompareStateBlock { base: string | null; isDifference: boolean; sort: ScienceSortBlock }
 
 const ROW = 36
+/** On a phone a long name stands over its marks. */
+const STACKED = 54
 const HEADING = 34
 const TOP = 34
 const HIGHER = 'var(--science-1)'
@@ -26,11 +28,13 @@ export function scienceCompareWordsBlock(props: Props, amounts: ReadonlyArray<Ch
     say: (value: number) => `${plain(value)}${isShare ? '%' : ''}`,
     /** Without the unit: beside a figure that has it, or a difference in points. */
     plain,
-    signed: (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${plain(Math.abs(value))}`,
+    signed: (value: number) => { const said = plain(Math.abs(value)); return /[1-9]/.test(said) ? `${value > 0 ? '+' : '−'}${said}` : said },
   }
 }
 
 const half = (amount: ChartEstimateBlock) => (amount.high - amount.low) / 2
+/** Beside the amount: what a share is a share of, else how sure one is. */
+const besideOf = ({ row, amount }: ScienceComparedRowBlock, words: Words) => (!amount ? '' : row.of ? `${row.value!.toLocaleString('en-US')} of ${row.of.toLocaleString('en-US')}` : half(amount) > 0 ? `±${words.plain(half(amount))}` : '')
 
 type Words = ReturnType<typeof scienceCompareWordsBlock>
 const pressed = (press: () => void) => ({
@@ -41,7 +45,7 @@ const pressed = (press: () => void) => ({
 })
 
 /** The rows under their groups, in the order asked for, and where each stands. */
-function laidOut(rows: readonly ScienceComparedRowBlock[], sort: ScienceSortBlock) {
+function laidOut(rows: readonly ScienceComparedRowBlock[], sort: ScienceSortBlock, tall: number) {
   const tops = new Map<string, number>()
   let y = TOP
   const groups = [...new Set(rows.map(one => one.row.group ?? ''))].map((name) => {
@@ -51,7 +55,7 @@ function laidOut(rows: readonly ScienceComparedRowBlock[], sort: ScienceSortBloc
     const at = y
     if (name) y += HEADING
     const start = y
-    for (const one of own) { tops.set(one.row.key, y); y += ROW }
+    for (const one of own) { tops.set(one.row.key, y); y += tall }
     const end = y
     if (name) y += 6
     return { name, rows: own, at, start, end }
@@ -70,19 +74,20 @@ function runsOf(one: ScienceComparedRowBlock, rows: readonly ScienceComparedRowB
   return !from || one.isBase || from.length !== one.row.runs.length || !isPaired ? [] : one.row.runs.map((run, at) => run - from[at])
 }
 
-interface Columns { left: number; amount: number; difference: number | null; width: number }
+interface Columns { /** A row's height, and where in it the marks stand. */ tall: number; middle: number; isStacked: boolean; left: number; amount: number; difference: number | null; width: number }
 
 /** One thing compared: every run, both intervals, the amount in figures and how far it is from the baseline. */
 function Row({ one, top, amount, runs, x, columns, words, hasDifference, isDifference, isNarrow, onPick, onOn }: { one: ScienceComparedRowBlock; top: number; amount: ChartEstimateBlock | null; runs: readonly number[]; x: ChartScaleBlock; columns: Columns; words: Words; hasDifference: boolean; isDifference: boolean; isNarrow: boolean; onPick: () => void; onOn: () => void }) {
   const { row, isBase, isDifferent, difference } = one
   const color = !hasDifference ? HIGHER : isBase || !isDifferent ? SCIENCE_BASE_BLOCK : difference!.value > 0 ? HIGHER : LOWER
-  const middle = ROW / 2
+  const { middle, tall } = columns
   const inner = amount && chartHalfIntervalBlock(amount)
   const ink = { fill: 'var(--science-ink)', fontSize: 12.5 }
   return (
     <g {...pressed(onPick)} className="science-press science-slides" style={{ transform: `translateY(${top}px)` }} onFocus={onOn} onPointerEnter={onOn} aria-label={`${row.name}${row.group ? `, ${row.group}` : ''}: ${one.amount ? `${words.say(one.amount.value)}, 95% interval ${words.say(one.amount.low)} to ${words.say(one.amount.high)}` : row.none ?? 'nothing'}`}>
-      <rect className="science-wash" x={0} y={0} width={columns.width} height={ROW} rx={8} />
-      <text x={columns.left - 14} y={middle + 4} textAnchor="end" style={{ ...ink, fontWeight: isBase ? 700 : 500 }}>{row.name}</text>
+      {row.isPicked && <rect x={0} y={2} width={columns.width} height={tall - 4} rx={8} style={{ fill: 'var(--science-1)', opacity: 0.09 }} />}
+      <rect className="science-wash" x={0} y={0} width={columns.width} height={tall} rx={8} />
+      <text className={columns.isStacked ? 'science-over' : undefined} x={columns.isStacked ? 0 : columns.left - 14} y={columns.isStacked ? 18 : middle + 4} textAnchor={columns.isStacked ? 'start' : 'end'} style={{ ...ink, fontWeight: isBase ? 700 : 500 }}>{row.name}</text>
       {!amount && <text x={columns.left + 12} y={middle + 4} style={{ fontStyle: 'italic' }}>{row.none ?? (isDifference ? 'nothing to compare with' : 'no amount')}</text>}
       {runs.map((run, at) => <circle key={at} cx={x(run)} cy={middle + ((at * 7) % 12) - 5.5} r={1.9} style={{ fill: color, opacity: 0.3 }} />)}
       {amount && inner && amount.high > amount.low && (
@@ -93,7 +98,7 @@ function Row({ one, top, amount, runs, x, columns, words, hasDifference, isDiffe
       )}
       {amount && <ScienceDotMarkBlock x={x(amount.value)} y={middle} color={color} size={5} isHollow={hasDifference && !isDifferent && !isBase} />}
       {one.amount && <text x={columns.amount} y={middle + 4} textAnchor="end" style={{ ...ink, fontWeight: 600 }}>{isNarrow && isDifference ? (difference ? words.signed(difference.value) : '–') : words.say(one.amount.value)}</text>}
-      {!isNarrow && one.amount && half(one.amount) > 0 && <text x={columns.amount + 6} y={middle + 4}>{`±${words.plain(half(one.amount))}`}</text>}
+      {!isNarrow && <text x={columns.amount + 6} y={middle + 4}>{besideOf(one, words)}</text>}
       {columns.difference !== null && isBase && <text x={columns.width - 4} y={middle + 4} textAnchor="end">compared with</text>}
       {columns.difference !== null && difference && (
         <>
@@ -148,11 +153,16 @@ export function ScienceComparePictureBlock({ width, isNarrow, props, rows, state
   const { base, isDifference, sort } = state
   const [on, setOn] = useState<string | null>(null)
   const words = useMemo(() => scienceCompareWordsBlock(props, rows.map(one => one.amount)), [props, rows])
-  const { tops, groups, bottom } = useMemo(() => laidOut(rows, sort), [rows, sort])
+  const longest = Math.max(...rows.map(one => one.row.name.length), rowWord.length) * 7 + 26
+  const isStacked = isNarrow && longest > width * 0.34
+  const tall = isStacked ? STACKED : ROW
+  const middle = isStacked ? 36 : ROW / 2
+  const { tops, groups, bottom } = useMemo(() => laidOut(rows, sort, tall), [rows, sort, tall])
   const hasDifference = rows.some(one => one.difference)
-  const left = Math.min(isNarrow ? 110 : 220, 26 + Math.max(...rows.map(one => one.row.name.length), rowWord.length) * 7)
-  const right = width - (isNarrow ? 66 : hasDifference ? 240 : 124)
-  const columns: Columns = { left, width, amount: right + (isNarrow ? 60 : 78), difference: !isNarrow && hasDifference ? right + 186 : null }
+  const left = isStacked ? 0 : Math.min(longest, width * 0.4)
+  const beside = Math.max(44, ...rows.map(one => besideOf(one, words).length * 6.2 + 6))
+  const right = width - (isNarrow ? 66 : hasDifference ? 196 + beside : 80 + beside)
+  const columns: Columns = { tall, middle, isStacked, left, width, amount: right + (isNarrow ? 60 : 78), difference: !isNarrow && hasDifference ? width - 54 : null }
 
   const ends = useMemo((): [number, number] => {
     if (measure.range && !isDifference) return [measure.range[0], measure.range[1]]
@@ -179,7 +189,7 @@ export function ScienceComparePictureBlock({ width, isNarrow, props, rows, state
   return (
     <svg width={width} height={bottom + 58} viewBox={`0 0 ${width} ${bottom + 58}`} role="group" aria-label={`${props.title ?? measure.name}. ${rows.length} compared.`} style={{ cursor: 'default' }} onPointerLeave={() => setOn(null)}>
       <ScienceAxisXBlock scale={x} axis={axis} place={{ left, right, top: TOP - 2, bottom }} count={count} hasLines isLog={false} read={!reach || reach.high <= reach.low ? undefined : isReachApart(x, reach) ? [x(reach.low), x(reach.high)] : [x(reach.value) - 18, x(reach.value) + 18]} />
-      <SortHeading label={rowWord} x={left - 14} {...sortBy('name')} />
+      <SortHeading label={rowWord} x={isStacked ? rowWord.length * 7.4 + 2 : left - 14} {...sortBy('name')} />
       <SortHeading label={amountName} x={columns.amount} {...sortBy('amount')} />
       {columns.difference !== null && <text x={columns.difference} y={20} textAnchor="end" style={{ fontWeight: 500 }}>{words.isShare ? 'Points' : 'Difference'}</text>}
       {groups.map((group) => {
@@ -196,7 +206,7 @@ export function ScienceComparePictureBlock({ width, isNarrow, props, rows, state
       {rows.map(one => (
         <Row key={one.row.key} top={tops.get(one.row.key)!} one={one} amount={drawnOf(one, isDifference)} runs={runsOf(one, rows, isDifference, isPaired)} x={x} columns={columns} words={words} hasDifference={hasDifference} isDifference={isDifference} isNarrow={isNarrow} onPick={() => (onPick ? onPick(one.row) : change({ base: one.row.name }))} onOn={() => setOn(one.row.key)} />
       ))}
-      {pointed && reach && <Reach amount={reach} x={x} count={count} from={tops.get(pointed.row.key)! + ROW / 2} bottom={bottom} words={words} isDifference={isDifference} />}
+      {pointed && reach && <Reach amount={reach} x={x} count={count} from={tops.get(pointed.row.key)! + middle} bottom={bottom} words={words} isDifference={isDifference} />}
     </svg>
   )
 }

@@ -13,9 +13,10 @@ export function scienceLineHuesBlock(lines: readonly ScienceLineBlock[]): Array<
   return lines.map((line) => { if (line.isBaseline) return { color: SCIENCE_BASE_BLOCK }; place += 1; return scienceHueBlock(place) })
 }
 
-export function scienceAmountBlock({ value, low, high, runs }: ScienceAmountBlock): ChartEstimateBlock | null {
+export function scienceAmountBlock({ value, low, high, of, runs }: ScienceAmountBlock): ChartEstimateBlock | null {
   if (runs && runs.length > 0) return chartMeanIntervalBlock(runs)
   if (value === null || value === undefined || !Number.isFinite(value)) return null
+  if (of) return chartShareIntervalBlock(value, of)
   return { value, low: low ?? value, high: high ?? value }
 }
 
@@ -107,7 +108,7 @@ export interface ScienceComparedRowBlock {
 /** Each row's amount and its difference from the row called `base`, in its own group. */
 export function scienceComparedBlock(rows: readonly ScienceRowBlock[], base: string | null, isPaired: boolean): ScienceComparedRowBlock[] {
   const amounts = rows.map((row) => {
-    const amount = row.of && typeof row.value === 'number' ? chartShareIntervalBlock(row.value, row.of) : scienceAmountBlock(row)
+    const amount = scienceAmountBlock(row)
     return amount && { ...amount, runs: row.runs }
   })
   return rows.map((row, at) => {

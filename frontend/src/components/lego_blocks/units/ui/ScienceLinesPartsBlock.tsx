@@ -1,4 +1,5 @@
 import { memo, useMemo } from 'react'
+import { Button } from '@/components/lego_blocks/units/ui/button'
 import { ScienceDotMarkBlock, ScienceNeedleBlock, scienceNumberBlock, SciencePillBlock, ScienceRiseBlock } from '@/components/lego_blocks/units/ui/ScienceAxesBlock'
 import { ScienceTipBlock } from '@/components/lego_blocks/units/ui/ScienceFrameBlock'
 import type { ScienceLineBlock, ScienceLinesBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
@@ -201,7 +202,7 @@ export function ScienceStretchBlock({ words, onZoom }: { words: string; onZoom?:
     <div className="pointer-events-none absolute inset-x-0 top-1.5 flex justify-center">
       <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-popover py-1 pl-4 pr-1 text-label tabular-nums text-popover-foreground shadow-lg">
         <span className="pr-3"><b className="font-semibold">{words}</b> <span className="text-muted-foreground">the change is beside each name</span></span>
-        {onZoom && <button type="button" className="rounded-full bg-foreground px-3 py-1 font-medium text-background" onClick={onZoom}>Zoom in</button>}
+        {onZoom && <Button type="button" size="sm" onClick={onZoom}>Zoom in</Button>}
       </div>
     </div>
   )

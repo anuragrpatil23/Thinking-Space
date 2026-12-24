@@ -286,18 +286,21 @@ export function SparklineBlock({
   values,
   width = 88,
   height = 24,
+  zero = false,
   className,
 }: {
   /** Oldest first. Gaps (`null`) are skipped. */
   values: Array<number | null>
+  /** A gain or a loss: zero is always on it, as a faint line. */
+  zero?: boolean
   width?: number
   height?: number
   className?: string
 }) {
   const points = values.map((value, index) => ({ value, index })).filter((point): point is { value: number; index: number } => typeof point.value === 'number')
   if (points.length < 2) return <span className={className} style={{ display: 'inline-block', width, height }} />
-  const low = Math.min(...points.map(point => point.value))
-  const high = Math.max(...points.map(point => point.value))
+  const low = Math.min(...points.map(point => point.value), zero ? 0 : Infinity)
+  const high = Math.max(...points.map(point => point.value), zero ? 0 : -Infinity)
   const span = high - low || 1
   const last = values.length - 1 || 1
   const x = (index: number) => 2 + (index / last) * (width - 4)
@@ -306,6 +309,7 @@ export function SparklineBlock({
   const end = points[points.length - 1]
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className={cn('text-foreground/70', className)}>
+      {zero && <path d={`M0 ${y(0)}H${width}`} stroke="currentColor" strokeOpacity={0.25} strokeDasharray="2 2" />}
       <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
       <circle cx={x(end.index)} cy={y(end.value)} r={2} fill="currentColor" />
     </svg>

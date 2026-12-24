@@ -77,7 +77,7 @@ Posts with who, when and what: messages, a discussion, what AI sessions said to 
 | `ChartBlock` | A number over time (`line`), amounts across a few things or per period (`bar`), one total over time (`area`). Up to six series (`ChartSeriesBlock[]`; more if each has its own `color`), one scale. `band` shades a range to stay out of ("under 80%"), `yDomain` fixes the scale (0 to 100 for a percentage), `gaps` leaves a missing point as a break instead of joining across it. Show the same numbers as a table too. Everything else is in [What the chart can do](#what-the-chart-can-do). | One number, or two measures in different units (two charts). |
 | `ChartLegendBlock` | The key to a `bare` chart, in your own heading. `items` (`ChartLegendItemBlock[]`: `label`, `color`, `mark`: `dot`, `square`, `diamond`, `line`, `dashed`, `dotted`). | A chart with its own legend. |
 | `DonutChartBlock` | Shares of one whole, the point of it written in the hole (`children`). `slices` (`DonutSliceBlock[]`: `key, label, value, color, opacity`), `labelOf` names the large ones (one that would print over a larger one is left out), `onPick`, `inner` / `outer`, size by `className`. Put a list with every figure beside it. | Change over time; parts of nearly equal size (bars). |
-| `SparklineBlock` | A trend beside a number: a `StatCellBlock`'s `beside` (its `children` would take the number's place), or a table cell. | Reading exact values. |
+| `SparklineBlock` | A trend beside a number (`zero` for a gain or loss): a `StatCellBlock`'s `beside` (its `children` would take the number's place), or a table cell. | Reading exact values. |
 
 ### What the chart can do
 
