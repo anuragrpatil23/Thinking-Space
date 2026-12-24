@@ -6,6 +6,7 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { FIELD_FRAME_CLASS_BLOCK, InputBlock, NativeSelectBlock, PasswordInputBlock, fieldClassBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import type { UseTabSecretBlock } from '@/components/lego_blocks/hooks/useTabSecretBlock'
+import { readTabNumberBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { cn } from '@/lib/utils'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
@@ -194,15 +195,10 @@ export function NumberFieldBlock({
           disabled={disabled}
           aria-invalid={Boolean(chrome.error)}
           onChange={(event) => {
-            const text = event.target.value.replace(',', '.')
-            if (!/^-?\d*\.?\d*$/.test(text)) return
+            const text = event.target.value
+            if (!/^-?[\d.,]*$/.test(text)) return
             setDraft(text)
-            if (text === '' || text === '-' || text === '.') {
-              onChange(null)
-              return
-            }
-            const parsed = Number(text)
-            if (Number.isFinite(parsed)) onChange(parsed)
+            onChange(readTabNumberBlock(text))
           }}
           onBlur={() => {
             setDraft(null)
