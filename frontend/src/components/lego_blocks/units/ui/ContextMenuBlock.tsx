@@ -103,6 +103,9 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
   useEffect(() => { if (!shown) onClose() }, [shown, onClose])
 
   const atPoint = !('current' in position)
+  /* The finger that held a row to open the menu lifts over it: that is not a press on what came up under it.
+     It made a new drawing in the folder of a file held near the bottom of the screen. */
+  const pressedHere = useRef(false)
   useEffect(() => {
     if (!atPoint) return
     /* The page moving under the menu leaves it pointing at nothing (one hung on a button follows
@@ -141,7 +144,7 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
       maxWidth={480}
       className="context-menu-surface min-w-[220px] rounded-control p-[5px]"
     >
-      <div ref={listRef}>
+      <div ref={listRef} onPointerDownCapture={() => { pressedHere.current = true }}>
       {entries.map((entry) => {
         if ('kind' in entry && entry.kind === 'separator') {
           return <div key={entry.key} className="context-menu-divider my-1 border-t border-border/70" />
@@ -179,7 +182,11 @@ export default function ContextMenuBlock({ entries: givenEntries, position, alig
               !off && !item.destructive && 'text-foreground',
               !off && item.destructive && 'text-destructive',
             )}
-            onClick={() => { item.onClick(); onClose() }}
+            onClick={(event) => {
+              if (atPoint && event.detail > 0 && !pressedHere.current) return // detail 0: a key
+              item.onClick()
+              onClose()
+            }}
             data-label={item.label}
             onMouseDown={(e) => { if (!off) e.preventDefault() }}
             disabled={off}
