@@ -6,7 +6,7 @@
 //   npm run look:app -- weigh [start | page | places | use | rest]... [--throttle 4] [--disk MS] [--program MS] [--rounds 4] [--places /,/settings] [--idle SECONDS] [--sessions N] [--vault real] [--out-file FILE] [--pages kept]
 //
 //   start  the first start ever and an everyday one   page  a slow processor: load, scroll, type
-//   places what each place costs when nobody touches it: memory, and processor time in three seconds, what is moving
+//   places what each place and each personal tab costs, against its limit: made on opening, kept, graphics, what moves (holdPlaces.mjs)
 //   use    memory and processor time after use, in front and hidden (--profile says what is running)
 //   rest   nobody touches it, on each of --places (Home and a note): in front, behind another window and hidden,
 //          --idle SECONDS each (120). Processor time, memory, and by name which timers and frames ran,
@@ -26,6 +26,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileS
 import { join } from 'node:path'
 import { CACHE, FRONTEND, makeRoom } from './copy.mjs'
 import { touchBusy, writeRealVault } from './realVault.mjs'
+import { holdPlaces } from './holdPlaces.mjs'
 import { memoryKinds, watchMaking, watchMemory } from './watchMemory.mjs'
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
@@ -202,6 +203,8 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
   const maker = isReal ? join(FRONTEND, 'scripts', 'look-app', 'realVault.mjs') : join(FRONTEND, 'scripts', 'look', 'fixtureVault.mjs')
   const lived = join(CACHE, `${vault}-${createHash('sha1').update(readFileSync(maker)).digest('hex').slice(0, 10)}`)
   if (!existsSync(lived)) await prepare(lived, isReal)
+  if (wanted('places')) await holdPlaces({ from: lived, places, outFile: parts.length === 1 ? outFile : null })
+  if (parts.length === 1 && parts[0] === 'places') return
   const room = makeRoom({ from: lived, env: slowness })
   // Three daily schedules, as a person may have: main asks launchd and pmset about them at the start.
   const schedules = join(room.home, 'Library', 'Application Support', 'thinking-space', 'state', 'schedules')
@@ -362,16 +365,6 @@ export async function weigh({ parts = [], throttle = 4, disk = 0, program = 0, r
       }
     }
     const go = async (hash, wait = 900) => { await page.evaluate((to) => { location.hash = to }, hash); await sleep(wait) }
-    if (wanted('places')) {
-      for (const place of places ?? ['/', '/thinking-space', fileRoute('Every shape.md'), '/new-thought', '/reading', '/feed', '/vault-graph', '/settings', '/ai/schedules', '/']) {
-        await go(place, 1500)
-        await quiet(app, page, 12)
-        const { cpu, asked } = await idle(app, room, 3)
-        const held = await processes(app, room)
-        say(`place ${place}`, { page: held.Tab?.mb, gpu: held.GPU?.mb, cpu, asked, moving: await page.evaluate(moving) })
-        if (profile && cpu.Tab > 0.25) say(`busy on ${place}`, await profiled(cdp, 2000))
-      }
-    }
     checkPeak()
     if (!wanted('use')) return
 
