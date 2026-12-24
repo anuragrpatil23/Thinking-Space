@@ -60,6 +60,8 @@
   .ltm-waiting, .ltm-waiting-soon, .ltm-waiting-gap, .ltm-waiting-long { animation-duration: 1ms; }
   .ltm-opens, .ltm-scrim, .ltm-popover:not(.pointer-events-none) { animation: none; }
   /* Every transition too, so that no piece has to remember it: a sidebar, a chevron, a bar is where it goes at
-     once. 1ms, not none, for code that waits for the end of one. A filled-in field keeps its own (controls.css). */
-  *:not(:-webkit-autofill), *::before, *::after { transition-duration: 1ms !important; transition-delay: 0s !important; }
+     once. 0s, never 1ms: any time at all on every element makes each change of each element a transition, and the
+     editor, which measures its lines, then measured in circles (80 ms a key at the end of a long note, not 9).
+     Nothing waits for the end of one. A filled-in field keeps its own (controls.css). */
+  *:not(:-webkit-autofill), *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; }
 }
