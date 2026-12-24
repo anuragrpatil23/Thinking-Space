@@ -120,4 +120,18 @@ describe('typing in an open note', () => {
     await waitFor(() => expect(vault.files.get(PATH)).toMatch(/^---\na: 1\n(updated_at: .*\n)?---\nbody more$/), { timeout: 5000 })
     expect(screen.queryByText(/changed on disk/)).toBeNull()
   })
+
+  // docs/contracts/EDITOR.md, "The file stays what was typed".
+  it.each([
+    ['Windows', '---\r\ntitle: A\r\ncreated_at: "x"\r\n---\r\n\r\none\r\ntwo\r\nlast', '\r\n'],
+    ['its own', '---\ntitle: A\ncreated_at: "x"\n---\n\none\ntwo\nlast', '\n'],
+    ['both kinds of', '---\r\ntitle: A\r\ncreated_at: "x"\r\n---\r\n\none\r\ntwo\nlast', '\r\n'],
+    ['Windows (and no properties)', 'one\r\ntwo\r\nlast', ''],
+  ])('leaves a file with %s line ends as it is, but for the line typed on', async (_which, file, end) => {
+    const { vault } = await open(file)
+    type('!')
+    await waitFor(() => expect(vault.files.get(PATH)).toMatch(/last!$/), { timeout: 5000 })
+    const written = vault.files.get(PATH)!.replace(new RegExp(`updated_at: .*${end}`), '')
+    expect(written).toBe(`${file}!`)
+  })
 })

@@ -88,7 +88,7 @@ export default function MarkdownDocumentEditPaneBlock({
       typed: (next: string) => {
         const { draftFrontmatter } = now.current
         // Properties typed at the top of a note without any move to the header: the editor's text changes.
-        if (!draftFrontmatter && next.startsWith('---\n')) setDraft(next)
+        if (!draftFrontmatter && /^---\r?\n/.test(next)) setDraft(next)
         else typeDraft(`${draftFrontmatter}${next}`)
       },
       openWikilink: (target: string, openInNewTab: boolean) => {
