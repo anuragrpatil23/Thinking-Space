@@ -114,8 +114,6 @@
   .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='tablet'] [data-ltm-shell-region='command-stage'] {
     padding-left: max(1rem, calc(var(--ltm-safe-left) + 0.45rem));
     padding-right: max(1rem, calc(var(--ltm-safe-right) + 0.45rem));
-    padding-top: max(0.9rem, calc(var(--ltm-safe-top) + 0.45rem)) !important;
-    padding-bottom: max(0.9rem, calc(var(--ltm-safe-bottom) + 0.45rem)) !important;
   }
 
   .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] [data-ltm-shell-region='command-stage'] {
@@ -441,6 +439,12 @@
        frosted top-bar zone (the native veil covers status bar + buttons).
        The scroll container below owns the at-rest clearance instead. */
     padding-top: 0;
+  }
+
+  /* An iPad window as narrow as a phone: the pages are the phone's, but the bar is still the
+     iPad's, at the top. What a page keeps clear of the clock, it keeps clear of the bar too. */
+  .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-pad-narrow] {
+    --ltm-safe-top: calc(var(--safe-area-inset-top) + 64px);
   }
 
   .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-native-chrome='true'][data-ltm-mode='tablet'] .ltm-shell-content-stage {

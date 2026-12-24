@@ -15,6 +15,7 @@ interface InlineWebViewPlugin {
   getCurrentUrl(): Promise<{ url: string }>
   addListener(event: 'inlineWebViewEdgeSwipeOpen', handler: () => void): Promise<PluginListenerHandle>
   addListener(event: 'inlineWebViewEdgeSwipeClose', handler: () => void): Promise<PluginListenerHandle>
+  addListener(event: 'loadFailed', handler: (data: { message: string }) => void): Promise<PluginListenerHandle>
   addListener(event: 'urlChanged', handler: (data: { url: string }) => void): Promise<PluginListenerHandle>
 }
 
@@ -56,6 +57,11 @@ export async function updateInlineWebViewFrameBlock(rect: DOMRect): Promise<void
 
 export async function addInlineWebViewSwipeOpenListenerBlock(handler: () => void): Promise<PluginListenerHandle> {
   return InlineWebView.addListener('inlineWebViewEdgeSwipeOpen', handler)
+}
+
+/** The page never came. Its native view is gone by then. */
+export async function addInlineWebViewLoadFailedListenerBlock(handler: (message: string) => void): Promise<PluginListenerHandle> {
+  return InlineWebView.addListener('loadFailed', ({ message }) => handler(message))
 }
 
 export async function addInlineWebViewSwipeCloseListenerBlock(handler: () => void): Promise<PluginListenerHandle> {

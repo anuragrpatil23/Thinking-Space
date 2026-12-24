@@ -32,8 +32,10 @@ export function useShellInsetsBlock(layout: UILayoutState, useNativeTopChrome: b
     topInset,
     drawerBottomInset,
     mainStageStyle,
-    commandPaletteTopPadding: Math.max(80, topInset + 56),
-    commandPaletteBottomPadding: Math.max(16, bottomInset + 12),
+    // Search stands clear of the iPad's bar (64 high, in Swift) and of the keyboard, which opens with
+    // it: a card reaching under the keyboard was pushed up, and its field went behind the bar.
+    commandPaletteTopPadding: Math.max(80, topInset + (useNativeTopChrome && layout.mode !== 'phone' ? 72 : 56)),
+    commandPaletteBottomPadding: Math.max(16, bottomInset + 12, keyboardOverlayInset + 12),
     /** Where the round button that opens the navigation sits on a narrow window. */
     drawerTriggerStyle: {
       bottom: `${bottomInset + (onIos ? 24 : 16)}px`,

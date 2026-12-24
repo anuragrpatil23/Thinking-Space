@@ -805,6 +805,19 @@ public class InlineWebViewPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDeleg
         }
     }
 
+    /// The page never came: no network, no such site. The empty view goes, so that the app's own
+    /// page can say so in its place. A link that fails leaves the page it was on.
+    public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        let error = error as NSError
+        // Not failures: another page was asked for meanwhile, or the address is handed to another app.
+        let isReplaced = error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled
+        let isHandedOver = error.domain == "WebKitErrorDomain" && error.code == 102
+        guard webView === inlineWebView, webView.backForwardList.currentItem == nil,
+              !isReplaced, !isHandedOver else { return }
+        closeWebView()
+        notifyListeners("loadFailed", data: ["message": error.localizedDescription])
+    }
+
     // MARK: - getCurrentUrl
 
     @objc func getCurrentUrl(_ call: CAPPluginCall) {

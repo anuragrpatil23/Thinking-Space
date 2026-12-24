@@ -68,10 +68,12 @@ function ChapterMenuBlock({ starts, pageNumber, numPages, onJump }: {
 }
 
 export function PdfToolbarBlock({
-  host, focusMode, onToggleFocus, path, scrollRef, pageNumber, numPages, chapterStarts, goToPage, jumpToPage, zoom, marking, paper, onPaper, onFind,
+  host, onNight, focusMode, onToggleFocus, path, scrollRef, pageNumber, numPages, chapterStarts, goToPage, jumpToPage, zoom, marking, paper, onPaper, onFind,
 }: {
   /** The document header to dock into; null floats the controls over the page. */
   host: HTMLElement | null
+  /** They float over a dark page. */
+  onNight: boolean
   focusMode: boolean
   onToggleFocus: () => void
   path: string
@@ -99,6 +101,8 @@ export function PdfToolbarBlock({
       host={host}
       safeTop={focusMode && !isElectron() ? 'var(--ltm-safe-top, 0px)' : undefined}
       dockedClassName="[@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-1"
+      onNight={onNight}
+      end={<ReaderFocusButtonBlock focusMode={focusMode} onToggle={onToggleFocus} />}
     >
       <Button type="button" square disabled={pageNumber <= 1} onClick={() => goToPage(pageNumber - 1)} title="Previous page">
         <ChevronLeft strokeWidth={1.75} />
@@ -161,7 +165,6 @@ export function PdfToolbarBlock({
       <ReaderToolbarDividerBlock />
 
       <ReadingPacerBlock scrollRef={scrollRef} filePath={path} source="reading-pdf" />
-      <ReaderFocusButtonBlock focusMode={focusMode} onToggle={onToggleFocus} />
     </ReaderToolbarBlock>
   )
 }

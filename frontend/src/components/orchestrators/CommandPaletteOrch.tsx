@@ -237,7 +237,7 @@ export default memo(function CommandPaletteOrch(props: CommandPaletteOrchProps) 
         onClick={onClose}
       >
         <div
-          className={`outline-none ltm-cmd-card ltm-shell-command-card ltm-shell-command-surface ltm-shell-motion-modal flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl ${phone ? 'max-h-[55vh]' : 'max-h-full'}`}
+          className={`outline-none ltm-cmd-card ltm-shell-command-card ltm-shell-command-surface ltm-shell-motion-modal flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl ${phone ? 'max-h-[min(55vh,100%)]' : 'max-h-full'}`}
           role="dialog"
           aria-modal="true"
           aria-label="Quick search"
@@ -248,7 +248,7 @@ export default memo(function CommandPaletteOrch(props: CommandPaletteOrchProps) 
           <div className="flex min-h-0 flex-col p-3">
             <UniversalSearchBlock
               className="flex min-h-0 flex-col"
-              {...UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK}
+              {...UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK} {...(!query.trim() && { emptyMessage: 'Type a name, or a word in it.' })}
               items={phone && !query.trim() ? [] : paletteItems}
               preRanked
               query={query}

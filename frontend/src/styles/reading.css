@@ -229,3 +229,10 @@
     height: 0 !important;
   }
 }
+
+/* A note being written is one sheet to the end of the page. In dark the editor's own ground is
+   darker than the paper around it and ends with the words, which drew a line across the page.
+   Outside the layer: that ground is a utility class. */
+.ts-md-viewer-root :is(.ltm-markdown-rich-editor, .ltm-markdown-rich-editor-surface, .cm-theme-light, .cm-theme-dark) {
+  background: none;
+}

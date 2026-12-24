@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { Palette } from 'lucide-react'
 import { useExcalidrawMapBlock } from '@/components/lego_blocks/hooks/shared/useExcalidrawMapBlock'
+import { useDrawingBelowToolsBlock } from '@/components/lego_blocks/hooks/shared/useDrawingBelowToolsBlock'
 import { useExcalidrawOpeningViewBlock } from '@/components/lego_blocks/hooks/shared/useExcalidrawOpeningViewBlock'
 import { useExcalidrawPensBlock } from '@/components/lego_blocks/hooks/shared/useExcalidrawPensBlock'
 import { useExcalidrawSceneChangesBlock } from '@/components/lego_blocks/hooks/shared/useExcalidrawSceneChangesBlock'
@@ -171,6 +172,7 @@ function DrawingCanvasBlock({
   const pens = useExcalidrawPensBlock({ api, editable, content, filePath })
   const map = useExcalidrawMapBlock({ api, scene, size, editable, large, isIos })
   const opening = useExcalidrawOpeningViewBlock({ api, scene, documentKey, analysis, size, editable, compact: isCompact, isIos })
+  const keepBelowTools = useDrawingBelowToolsBlock({ api, containerRef, documentKey, on: editable && isIos })
   useExcalidrawViewportSamplerBlock(api, size, onViewportSamplerChange)
 
   const initialData = useMemo(() => buildExcalidrawInitialDataBlock(scene, editable), [editable, scene])
@@ -190,6 +192,7 @@ function DrawingCanvasBlock({
       && (isObjectLike(appState.newElement) || isObjectLike(appState.draggingElement))) return
     if (editable) {
       if (elements.length > 0) opening.onShapes()
+      keepBelowTools(elements)
       pens.onAppState(appState)
       map.onShapes(elements)
     }

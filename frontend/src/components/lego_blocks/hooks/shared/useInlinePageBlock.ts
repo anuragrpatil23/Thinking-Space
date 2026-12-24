@@ -1,6 +1,7 @@
 // The web page on iPhone and iPad: a native WKWebView laid over the element this gives the ref for.
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
+  addInlineWebViewLoadFailedListenerBlock,
   openInlineWebViewBlock,
   closeInlineWebViewBlock,
   suspendInlineWebViewBlock,
@@ -20,13 +21,16 @@ function whenAtRestBlock(el: Element, then: () => void): void {
   else void Promise.allSettled(moving.map((animation) => animation.finished)).then(then)
 }
 
-export function useInlinePageBlock({ enabled, url, suspended, theme }: {
+export function useInlinePageBlock({ enabled, url, suspended, theme, reloadKey }: {
   enabled: boolean
   url: string | null
   suspended: boolean
   theme: InlineWebViewTheme
+  /** Another number loads the page anew. */
+  reloadKey: number
 }) {
   const areaRef = useRef<HTMLDivElement | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
   // Latest theme, read at open time without re-triggering the mount effect.
   const themeRef = useRef(theme)
   themeRef.current = theme
@@ -53,12 +57,19 @@ export function useInlinePageBlock({ enabled, url, suspended, theme }: {
     const el = areaRef.current
     if (!el) return
 
+    let gone = false
+    setLoadError(null)
+    const failures = addInlineWebViewLoadFailedListenerBlock((message) => {
+      if (gone) return
+      mountedRef.current = false
+      setLoadError(message)
+    })
+
     const getRect = () => el.getBoundingClientRect()
 
     const observer = new ResizeObserver(() => {
       if (mountedRef.current) void updateInlineWebViewFrameBlock(getRect())
     })
-    let gone = false
     whenAtRestBlock(el, () => {
       if (gone) return
       if (mountedRef.current) {
@@ -77,12 +88,13 @@ export function useInlinePageBlock({ enabled, url, suspended, theme }: {
 
     return () => {
       gone = true
+      void failures.then((listener) => listener.remove())
       observer.disconnect()
       // Component unmounting — truly destroy the webview.
       void closeInlineWebViewBlock()
       mountedRef.current = false
     }
-  }, [enabled, url, suspended])
+  }, [enabled, url, suspended, reloadKey])
 
   // Push app theme changes to the live webview so an open article re-themes
   // when the user flips dark/light without needing a reload.
@@ -91,5 +103,5 @@ export function useInlinePageBlock({ enabled, url, suspended, theme }: {
     void setInlineWebViewThemeBlock(theme)
   }, [enabled, theme, suspended])
 
-  return areaRef
+  return { areaRef, loadError }
 }

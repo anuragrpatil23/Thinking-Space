@@ -203,7 +203,7 @@ function ShareOfUsable({ section, usableHours }: { section: Section; usableHours
   const pct = Math.round((section.totalMs / usableMs) * 100)
   return (
     <span
-      className="w-10 text-right text-caption tabular-nums text-muted-foreground/70"
+      className="w-10 text-right text-caption tabular-nums text-muted-foreground"
       title={`${section.summary.durLabel} of ${fmtDurationMsBlock(usableMs)} usable (${daysSoFar} day${daysSoFar === 1 ? '' : 's'} × ${usableHours}h · Settings ▸ AI Activity)`}
     >
       {pct}%
@@ -228,14 +228,14 @@ function DigestSection({ section, isFirst, usableHours, isDark }: { section: Sec
           <span className="text-label leading-4 font-semibold text-foreground/80">
             {section.heading}
           </span>
-          <span className="text-micro text-muted-foreground/70">{section.label}</span>
+          <span className="text-micro text-muted-foreground">{section.label}</span>
         </div>
         {section.summary.chains > 0 && (
           // Same columns as the project rows (time · % · chevron), so
           // the set total sits right above the project times.
           <span className="flex items-baseline gap-3">
             <span
-              className="w-14 text-right text-label tabular-nums text-foreground/70"
+              className="w-14 text-right text-label tabular-nums text-foreground/80"
               title={`${formatTabCountBlock(section.summary.chains, 'chain')} · ${formatTabCountBlock(section.summary.msgs, 'message')}`}
             >
               {section.summary.durLabel}

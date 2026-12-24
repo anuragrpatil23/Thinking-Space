@@ -21,8 +21,6 @@
   /* Names that always follow another one of the theme's. */
   :root,
   .dark {
-    /* A book's Night page (EpubDocumentBlock's `night`), and what stands behind a PDF read at night. */
-    --night-page: #0e0f12;
     --card-foreground: var(--foreground);
     --secondary: var(--muted);
     --secondary-foreground: var(--foreground);
@@ -32,6 +30,8 @@
 
   :root {
     --radius: 0.75rem;
+    /* What a book in the Night tone, and a PDF read at night, lies on. */
+    --ltm-night-desk: #0e0f12;
     /* What every theme shares: the tones' steps, shadows, the safe areas. Surfaces, lines, text
        and the status colours are the theme's (themes/named/). */
     --destructive-foreground: 0 0% 100%;

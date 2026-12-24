@@ -18,6 +18,8 @@ export function deriveAppSurfaceBlock(
     iPhoneMode,
     /** An iPhone in the hand, the app there or the website in its browser. */
     iPhoneHandsetMode: phoneMode && (iPhoneMode || /iPhone/i.test(userAgent)),
+    /** An iPad window as narrow as a phone: a phone's pages under the iPad's bar. */
+    iPadNarrowMode: iPhoneMode && !/iPhone|iPod/i.test(userAgent),
     isCapacitorSurface: layout.surface === 'capacitor-ios' || layout.surface === 'capacitor-android',
     // Native SwiftUI chrome on iPhone AND iPad (decided 2026-07-19): the web
     // top bar never matched the native Liquid Glass language on iPad no matter

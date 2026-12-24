@@ -58,6 +58,8 @@ interface PdfDocumentBlockProps {
   active?: boolean
   /** Where the document header wants the toolbar docked; null floats it. */
   toolbarHost?: HTMLElement | null
+  /** The header is away and the docked row floats over the page as a pill. */
+  toolbarIsPill?: boolean
   /** Height of header chrome laid over the top of this viewport, in px. The
    *  first page starts below it; later pages scroll under it. */
   topInset?: number
@@ -74,7 +76,7 @@ export default function PdfDocumentBlock({
   countsAsReading = false,
   page: askedPage,
   active = true,
-  toolbarHost = null,
+  toolbarHost = null, toolbarIsPill = false,
   topInset = 0,
   onChromeHiddenChange,
 }: PdfDocumentBlockProps) {
@@ -214,7 +216,7 @@ export default function PdfDocumentBlock({
            in this theme: as in Preview, the page stands out by its shadow
            alone. In dark mode a near-black desk with the sheets left white; a
            dark *page* is the Night paper tone's job. */
-        paper === 'night' && !isElectron() ? 'bg-[var(--night-page)]' : 'bg-white dark:bg-paper', // the desk stands behind an iPad's clock
+        paper === 'night' && !isElectron() ? 'bg-[var(--ltm-night-desk)]' : 'bg-white dark:bg-paper', // the desk stands behind an iPad's clock
         focusMode ? cn('fixed inset-0 z-[70]', !isElectron() && 'pt-[var(--ltm-safe-top,0px)]') : 'h-full', // below the clock: iOS smears what is behind it
         className,
       )}
@@ -228,7 +230,7 @@ export default function PdfDocumentBlock({
       )}
 
       <PdfToolbarBlock
-        host={docked ? toolbarHost : null}
+        host={docked ? toolbarHost : null} onNight={paper === 'night' && (!docked || toolbarIsPill)}
         focusMode={focusMode}
         onToggleFocus={toggleFocusMode}
         path={path}

@@ -289,6 +289,12 @@ final class RootShellViewController: UIViewController {
         if chromeState.isPadLandscape != landscape {
             chromeState.isPadLandscape = landscape
         }
+        let narrow = isPadChrome && view.bounds.width < nativeChromePadNarrowWidth
+        if chromeState.isPadNarrow != narrow { chromeState.isPadNarrow = narrow }
+        if #available(iOS 26.0, *), isPadChrome {
+            let controls = max(0, view.edgeInsets(for: .safeArea(cornerAdaptation: .horizontal)).left - view.safeAreaInsets.left)
+            if chromeState.padWindowControlsWidth != controls { chromeState.padWindowControlsWidth = controls }
+        }
         if landscape && isDrawerOpen {
             closeDrawer(animated: false)
         }

@@ -4,7 +4,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const env = vi.hoisted(() => ({ isWindowActive: true, isPhone: false, log: [] as string[] }))
+const env = vi.hoisted(() => ({ isWindowActive: true, isPhone: false, log: [] as string[], fail: (_message: string) => {} }))
 const say = vi.hoisted(() => (name: string) => (...args: unknown[]) => { env.log.push([name, ...args.filter(arg => typeof arg === 'string')].join(' ')); return Promise.resolve(true) })
 vi.mock('@/components/lego_blocks/hooks/shared/useWindowActivityBlock', () => ({ useWindowActivityBlock: () => env.isWindowActive }))
 vi.mock('@/components/lego_blocks/hooks/shared/useRouteActivityBlock', () => ({ useRouteActivityBlock: () => true }))
@@ -18,6 +18,7 @@ vi.mock('@/services/lego_blocks/units/clipboardBlock', () => ({ copyTextToClipbo
 vi.mock('@/services/lego_blocks/units/inlineWebViewBlock', () => ({
   openInlineWebViewBlock: say('open'), closeInlineWebViewBlock: say('close'), suspendInlineWebViewBlock: say('suspend'),
   resumeInlineWebViewBlock: say('resume'), updateInlineWebViewFrameBlock: say('frame'), setInlineWebViewThemeBlock: say('theme'),
+  addInlineWebViewLoadFailedListenerBlock: async (handler: (message: string) => void) => { env.fail = handler; return { remove: async () => {} } },
 }))
 
 import UrlDocumentBlock from '@/components/lego_blocks/integrations/UrlDocumentBlock'
@@ -150,6 +151,19 @@ describe('elsewhere', () => {
     unmount()
     // Putting it away also closes it, so it is opened anew after; the `resume` in the code is never reached.
     expect(env.log).toEqual([`open ${A} dark`, 'theme dark', 'theme light', 'suspend', 'close', `open ${A} light`, 'theme light', 'close'])
+  })
+
+  it('says on the phone that a page did not come, and asks for it again', () => {
+    delete (window as { electronAPI?: unknown }).electronAPI
+    env.isPhone = true
+    render(<UrlDocumentBlock url={A} />)
+    act(() => env.fail('A server with the specified hostname could not be found.'))
+    expect(screen.getByText(/could not be found/)).toBeTruthy()
+    fireEvent.click(button('Open in Safari'))
+    env.log.push('again')
+    fireEvent.click(button('Try again'))
+    expect(screen.queryByText(/could not be found/)).toBeNull()
+    expect(env.log.filter(line => !line.startsWith('theme'))).toEqual([`open ${A} dark`, `outside ${A}`, 'again', 'close', `open ${A} dark`])
   })
 
   it('is an iframe in the browser, made anew by Reload', () => {
