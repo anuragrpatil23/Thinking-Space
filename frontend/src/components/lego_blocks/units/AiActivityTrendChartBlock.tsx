@@ -263,7 +263,7 @@ export default function AiActivityTrendChartBlock({
                 const totalMs = rows.reduce((n, r) => n + (r.value as number) * HOUR_MS, 0)
                 if (rows.length === 0) return null
                 return (
-                  <div className="rounded-lg border border-border/60 bg-background/95 px-3 py-2 text-label leading-4 shadow-lg backdrop-blur">
+                  <div className="rounded-lg border border-border/60 bg-background px-3 py-2 text-label leading-4 shadow-lg">
                     <div className="flex items-baseline gap-2 text-foreground/70">
                       <span>{formatTooltipDate(dateIso)}</span>
                       <span className="ml-auto tabular-nums text-foreground/85">

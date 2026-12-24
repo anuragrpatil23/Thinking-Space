@@ -116,6 +116,7 @@ function DesktopSchedulesOrch({ active = true }: SchedulesOrchProps) {
           Refresh
         </button>
       )}
+      paneGround=""
       paneClassName=""
     >
         <div className="mx-auto w-full max-w-3xl px-6 py-6">

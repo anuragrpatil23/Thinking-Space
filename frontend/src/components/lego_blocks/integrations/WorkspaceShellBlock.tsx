@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils'
 //
 // Its behaviour comes from useWorkspaceShellBlock; this draws it.
 
-/** The soft grey ground a workspace page sits on, with its margins. White panels go on top of it. */
-export const WORKSPACE_GROUND_CLASS_BLOCK = 'bg-ground px-7 py-6'
+/** A page's margins on the soft grey ground. White panels go on top of it. */
+const PAGE_MARGINS = 'px-7 py-6'
 
 /** A sidebar that is shown steps in from its edge; one put away is gone at once, with its room (the explorer's too). */
 export const SIDEBAR_COMES_IN_CLASS_BLOCK = 'transition-[transform,opacity] duration-200 ease-out'
@@ -23,7 +23,8 @@ export function WorkspaceShellBlock({
   isSidebarWide = false,
   inspector,
   shellRef,
-  paneClassName = WORKSPACE_GROUND_CLASS_BLOCK,
+  paneClassName = PAGE_MARGINS,
+  paneGround,
   paneProps,
   children,
 }: {
@@ -37,14 +38,16 @@ export function WorkspaceShellBlock({
   /** A column at the right, beside the page, for what is selected on it (an InspectorPanelBlock). Null when nothing is. */
   inspector?: ReactNode
   shellRef?: Ref<HTMLDivElement>
-  /** The page pane's ground and margins. Defaults to the grey workspace ground. */
+  /** The page pane's margins and layout, never its colour: that is `paneGround`. */
   paneClassName?: string
+  /** What the pane is painted with: the soft grey unless told, '' for the frame's own page. */
+  paneGround?: string
   paneProps?: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string>
   children: ReactNode
 }) {
   const { phoneListMode, phoneDetailMode, collapsed } = shell
   // On the iPhone the page runs up to the clock, whose strip is the app's own ground: one colour, no seam.
-  const isGround = paneClassName === WORKSPACE_GROUND_CLASS_BLOCK
+  const ground = paneGround ?? (phoneDetailMode ? 'bg-background' : 'bg-ground')
   const width = isSidebarWide ? 'w-[300px]' : 'w-[220px]'
   return (
     <div ref={shellRef} className="ltm-workspace-shell flex h-full min-h-0 w-full">
@@ -85,13 +88,12 @@ export function WorkspaceShellBlock({
         </aside>
       )}
 
-      {/* data-workspace-pane: a board that is the whole page (BoardPageBlock) lays itself over this pane, edge to edge. */}
-      <div
-        data-workspace-pane=""
-        {...paneProps}
-        className={cn('relative min-w-0 overflow-auto', paneClassName, phoneListMode ? 'hidden' : 'flex-1', isGround && phoneDetailMode && 'bg-background')}
-      >
-        {children}
+      {/* The paint is on a box that neither clips nor scrolls: it is round in the frame's corners (themes/page-corners.css).
+          data-workspace-pane: a board that is the whole page (BoardPageBlock) lays itself over this pane, edge to edge. */}
+      <div data-ltm-corner-paper={inspector ? 'none' : 'page'} className={cn('min-w-0', ground, phoneListMode ? 'hidden' : 'flex flex-1')}>
+        <div data-workspace-pane="" {...paneProps} className={cn('relative min-w-0 flex-1 overflow-auto', paneClassName)}>
+          {children}
+        </div>
       </div>
       {!phoneListMode && inspector}
     </div>

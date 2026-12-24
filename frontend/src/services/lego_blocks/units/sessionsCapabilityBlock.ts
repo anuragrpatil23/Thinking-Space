@@ -8,7 +8,7 @@ import { flagWordsBlock } from './commandLineWordsBlock'
 // (docs/contracts/SECURITY.md).
 
 export interface SessionsCapabilityInputs {
-  'sessions.new': { name: string; folder?: string; brief?: string; model?: string }
+  'sessions.new': { name: string; folder?: string; brief?: string; model?: string; worktree?: string }
   'sessions.compact': { name: string }
   'sessions.type': { name: string; text?: string }
   /** One name on each line. */
@@ -56,7 +56,7 @@ export function sessionsArgsBlock(name: SessionsCapabilityName, args: string[]):
   if (args.some(arg => arg === '--help' || arg === '-h')) return args
   // What is typed is anything, also words that look like a flag.
   if (name === 'sessions.type') return args.slice(0, 2).map((arg, index) => `--${index === 0 ? 'name' : 'text'}=${arg}`)
-  const flags = name === 'sessions.new' ? ['--model'] : name === 'sessions.close' ? ['--anyway'] : []
+  const flags = name === 'sessions.new' ? ['--model', '--worktree'] : name === 'sessions.close' ? ['--anyway'] : []
   const unknown = args.find(arg => arg.startsWith('-') && !flags.includes(arg.split('=')[0]))
   if (unknown) throw new Error(`not known: ${unknown}`)
   if (name === 'sessions.close') {
@@ -64,5 +64,5 @@ export function sessionsArgsBlock(name: SessionsCapabilityName, args: string[]):
     return [...(names.length < args.length ? ['--anyway=true'] : []), ...(names.length > 0 ? [`--names=${names.join('\n')}`] : [])]
   }
   if (args[args.length - 1] === '--model') throw new Error('--model needs a model id')
-  return flagWordsBlock(name, { 'sessions.new': ['name', 'folder', 'brief'], 'sessions.compact': ['name'], 'sessions.done': [], 'sessions.restore': ['minutes'] }[name], args)
+  return flagWordsBlock(name, { 'sessions.new': ['name', 'folder', 'brief'], 'sessions.compact': ['name'], 'sessions.done': [], 'sessions.restore': ['minutes'] }[name], args, undefined, ['--worktree'])
 }

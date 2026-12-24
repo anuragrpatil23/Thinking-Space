@@ -48,7 +48,7 @@ export default function ExcalidrawImmersiveEditBlock({
     <>
     <div className="fixed inset-0 z-[70] flex flex-col bg-background">
       <div
-        className="relative z-20 flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/40 bg-background/95 px-3 py-2 backdrop-blur"
+        className="relative z-20 flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/40 bg-background px-3 py-2"
         style={{
           paddingTop: isElectronSurface ? '2.25rem' : isIosSurface ? 'calc(var(--ltm-safe-top, 0px) + 0.5rem)' : '0.5rem',
           ...isElectronSurface && { WebkitAppRegion: 'drag' } as React.CSSProperties,

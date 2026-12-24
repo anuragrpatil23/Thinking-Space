@@ -85,6 +85,14 @@ export function stepNavigationBlock(
   return { history: { entries: history.entries, index }, route: history.entries[index] }
 }
 
+/** How many places the menu on Back lists. */
+export const BACK_PLACES_LIMIT_BLOCK = 10
+
+/** The places Back steps through, the nearest first, and how many steps back each one is. */
+export function listBackPlacesBlock(history: NavigationHistoryBlock, limit: number = BACK_PLACES_LIMIT_BLOCK): Array<{ route: string; steps: number }> {
+  return history.entries.slice(0, Math.max(0, history.index)).reverse().slice(0, limit).map((route, at) => ({ route, steps: at + 1 }))
+}
+
 /** How many places the cross-tab "recently visited" list keeps (⌘K's Recent). */
 export const RECENT_VISITS_LIMIT_BLOCK = 30
 

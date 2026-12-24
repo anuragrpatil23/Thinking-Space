@@ -123,7 +123,7 @@ export default function FeedOrch() {
   )
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-paper">
+    <div data-ltm-corner-paper="page" className="flex h-full min-h-0 flex-col bg-paper">
       {!phone && <header className="flex min-h-[52px] shrink-0 items-center justify-between gap-x-4 border-b border-border py-2 pl-7 pr-5">
         <h1 className="min-w-0 text-heading font-bold leading-tight tracking-tight">Feed</h1>
         <Button variant="outline" onClick={() => navigate('/settings?tab=rss')}>
@@ -135,7 +135,8 @@ export default function FeedOrch() {
         <div className="min-h-0 flex-1 [container-type:inline-size]">
           <div className="grid h-full grid-cols-[clamp(480px,50%,620px)_minmax(0,1fr)] [@container(max-width:700px)]:grid-cols-[320px_minmax(0,1fr)]">
             {list}
-            <div className="min-h-0 min-w-0 border-l border-border">
+            {/* An article can be a web page, which is square: it is cut here, where it stands. */}
+            <div data-ltm-corner-paper="page" className="min-h-0 min-w-0 overflow-hidden border-l border-border">
               {reader ?? <EmptyStateBlock fill icon={APP_ICONS.feed} title="Pick an article on the left" />}
             </div>
           </div>

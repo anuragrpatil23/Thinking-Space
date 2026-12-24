@@ -122,6 +122,7 @@ export default function LibraryPageBlock({
           onRowClick={book => onOpenBook(book.id)}
           groups={view === 'all' ? BOOK_GROUPS : undefined}
           groupOf={book => book.status}
+          groupName="Status"
           initialSort={{ key: 'title', direction: 'asc' }}
           columns={[
             {

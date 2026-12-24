@@ -516,7 +516,7 @@ export default function RssReelsBlock({
           // into the card. Opening the picker turns it back into a sheet.
           floatBar
             ? 'absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/70 via-black/35 to-transparent pb-6 text-white'
-            : 'border-b border-border/60 bg-background/95 backdrop-blur-xl',
+            : 'border-b border-border/60 bg-background',
           // The clock above is light for the deck; keep the open sheet dark
           // under it so it stays readable.
           fullBleed && datePickerOpen && 'dark text-foreground',

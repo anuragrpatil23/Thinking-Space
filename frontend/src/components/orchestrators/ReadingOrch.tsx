@@ -185,9 +185,9 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
         />
       )}
       /* The textbooks' shelf and pages stand on white, and so does a drawing on them (it takes its ground from --background); the lists of marks keep the app's soft grey behind their white cards. */
+      paneGround={view === 'textbooks' ? 'bg-sheet [html:not(.dark):not([data-theme=dark])_&]:[--background:0_0%_100%]' : 'bg-ground'}
       paneClassName={cn(
         'flex flex-col',
-        view === 'textbooks' ? 'bg-sheet [html:not(.dark):not([data-theme=dark])_&]:[--background:0_0%_100%]' : 'bg-ground',
         // The native dock floats over the web view; the last row needs room to scroll clear of it.
         shell.phoneDetailMode && 'pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]',
       )}

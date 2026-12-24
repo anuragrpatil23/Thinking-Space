@@ -254,6 +254,7 @@ export default function SettingsOrch({
             }))}
         />
       )}
+      paneGround=""
       paneClassName={cn(
         'px-4 py-6 lg:px-6 overscroll-contain',
         // The native dock floats over the web view; the last row needs room to scroll clear of it.

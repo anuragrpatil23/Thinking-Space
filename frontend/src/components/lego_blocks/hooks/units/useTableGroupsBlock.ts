@@ -65,7 +65,7 @@ export function useTableGroupsBlock<T>({ view, columns, readOf, sort, own, choic
     })
   }, [grouping, isOwnShown, ownGroups, matched, rows, columns, readOf, isTotalRow])
 
-  const ownName = own.groupName ?? 'As it came'
+  const ownName = own.groupName ?? 'Page groups'
   const now = grouping ? choices.find(one => one.choice === choice)?.name ?? groupColumns.find(column => column.key === grouping.key)?.name : isOwnShown ? own.groupName : undefined
   return {
     rows,

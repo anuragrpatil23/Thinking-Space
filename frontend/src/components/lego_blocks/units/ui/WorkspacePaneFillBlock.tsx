@@ -24,6 +24,7 @@ export default function WorkspacePaneFillBlock({ fillRef, className, children, .
     <div
       {...rest}
       ref={fillRef}
+      data-ltm-corner-paper={pane ? 'page' : undefined}
       className={cn(
         'flex bg-sheet',
         // Outside a workspace pane it is a tall panel in the page.

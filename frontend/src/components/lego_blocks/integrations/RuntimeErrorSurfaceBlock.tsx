@@ -167,7 +167,7 @@ export default function RuntimeErrorSurfaceBlock({
 
   return (
     <div
-      className="fixed right-3 z-[95] w-[min(28rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-border/70 bg-background/95 shadow-lg shadow-black/5 ring-1 ring-black/5 backdrop-blur-xl"
+      className="fixed right-3 z-[95] w-[min(28rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-border/70 bg-background shadow-lg shadow-black/5 ring-1 ring-black/5"
       style={{ bottom: 'calc(var(--ltm-safe-bottom, 0px) + 5.5rem)' }}
     >
       <span className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-warning-vivid" aria-hidden />

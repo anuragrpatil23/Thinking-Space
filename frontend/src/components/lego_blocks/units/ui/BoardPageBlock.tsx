@@ -43,7 +43,7 @@ export default function BoardPageBlock({
   return (
     <WorkspacePaneFillBlock fillRef={shellRef} className={cn('flex-col', !panel && 'ltm-page-push-in')}>
       {/* On a phone the actions stand on a row of their own, moved sideways when they do not fit */}
-      <div className="flex min-h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] border-black/10 bg-sheet px-3 dark:border-white/10 max-sm:flex-wrap max-sm:gap-y-0">
+      <div className="flex min-h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] border-black/10 px-3 dark:border-white/10 max-sm:flex-wrap max-sm:gap-y-0">
         {back && <IconButtonBlock size="sm" icon={APP_ICONS.back} label={panel ? panel.backLabel : backLabel} onClick={back} />}
         {mark}
         <div className="min-w-0 flex-1 truncate text-reading max-sm:py-3 font-semibold tracking-tight first-letter:uppercase" title={title}>{title}</div>

@@ -3,13 +3,16 @@
 /* Everywhere else the ground is no box at all. */
 .ltm-shell-page-ground { display: contents; }
 
-/* The rounding painted, not clipped, where the page in front allows it (`data-ltm-page-rounds`,
- * AppRoutesBlock). A rounded clip has the whole page drawn into a picture of its own, again for
- * everything that moves in it, and the graphics process then holds some 200 MB more
- * (docs/reference/blocks/weak-computers.md). So the ground behind `main` paints the rounded
- * page, and a fill that reaches the page's edge takes `border-radius: var(--ltm-page-corners)`,
- * on an element that clips nothing. With the rail hidden the left corners are the page's too, and
- * only a page that rounds all of itself goes unclipped. */
+/* The page is never cut round: it is painted round. A rounded clip has the whole page drawn into a
+ * picture of its own, again for everything that moves in it, and the graphics process then holds some
+ * 270 MB more for one spinner (docs/reference/blocks/weak-computers.md). So the ground behind `main`
+ * paints the rounded page, and what fills a corner with a colour of its own says so where it is drawn:
+ *   data-ltm-corner-paper='page'  it reaches the page's right edge from top to bottom
+ *   data-ltm-corner-paper='bar'   it lies along the top
+ *   data-ltm-corner-paper='none'  something stands between it and the edge, for all that is in it
+ * on an element that neither clips nor scrolls. The tab shell, its panes and the page bar do it for
+ * every tab. With the rail hidden the left corners are the page's too, and only there a page that
+ * does not round all of itself (Home's canvas does) is still cut. */
 @media (min-width: 1024px) {
   /* A box in every place: a `display` that changed with the page would lay all of it out again. */
   .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground {
@@ -19,8 +22,9 @@
     min-height: 0;
   }
 
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground:is([data-ltm-page-rounds='itself'], [data-ltm-page-rounds='right']:not(:first-child)) {
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground:is([data-ltm-page-rounds='itself'], :not(:first-child)) {
     --ltm-page-corners: 0 var(--ltm-board-corner-radius) var(--ltm-board-corner-radius) 0;
+    --ltm-page-corner: var(--ltm-board-corner-radius);
     border-radius: var(--ltm-page-corners);
     background: var(--page-fill);
   }
@@ -29,24 +33,27 @@
     --ltm-page-corners: var(--ltm-board-corner-radius);
   }
 
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground:is([data-ltm-page-rounds='itself'], [data-ltm-page-rounds='right']:not(:first-child)) > .ltm-shell-content-stage {
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground:is([data-ltm-page-rounds='itself'], :not(:first-child)) > .ltm-shell-content-stage {
     border-radius: 0;
     background: transparent;
   }
+
+  [data-ltm-corner-paper='page'] { border-radius: var(--ltm-page-corners, 0); }
+  [data-ltm-corner-paper='bar'] { border-top-right-radius: var(--ltm-page-corner, 0); }
+  /* A sheet lies over the page and has the window's corners. */
+  [data-ltm-corner-paper='none'], [data-ltm-sheet] { --ltm-page-corners: 0; --ltm-page-corner: 0; }
 }
 
-/* The same in the pages with a caret in them. What reaches their corners is paper, marked where it
-   is drawn (`data-ltm-corner-paper`), and rounded here. Lose a mark and the page still looks right
-   or nearly so, and costs the 200 MB again: tests/paintedRounding.test.tsx holds each. */
+/* Two pages whose paper has a case of its own. */
 @media (min-width: 1024px) {
   /* A note in Files: everything on its paper lies inside a margin. An HTML page runs to the edge,
      has no mark, and is clipped by the document stage as ever. */
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) .ltm-thinking-space-shell .ltm-thinking-space-document-stage:has(> div > section > [data-ltm-corner-paper='note']) {
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground:not(:first-child) .ltm-thinking-space-shell .ltm-thinking-space-document-stage:has(> div > section > [data-ltm-corner-paper='note']) {
     border-radius: 0;
     background: none;
   }
 
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) [data-ltm-corner-paper='note'] {
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground:not(:first-child) .ltm-thinking-space-document-stage [data-ltm-corner-paper='note'] {
     border-radius: var(--ltm-page-corners);
   }
 
@@ -54,20 +61,16 @@
      times over; only the outermost, which clips nothing, may reach the corner. */
   /* As tall as the frame: a page's least height (.ltm-page) is 2 points more, and would put the
      round corner below the edge. */
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) .ltm-page:has(> [data-ltm-corner-paper='editor']) {
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground:not(:first-child) .ltm-page:has(> [data-ltm-corner-paper='editor']) {
     min-height: 0;
   }
 
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) [data-ltm-corner-paper='bar'] {
-    border-top-right-radius: var(--ltm-board-corner-radius);
-  }
-
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) [data-ltm-corner-paper='editor'] .ltm-markdown-rich-editor {
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground:not(:first-child) [data-ltm-corner-paper='editor'] .ltm-markdown-rich-editor {
     border-bottom-right-radius: var(--ltm-board-corner-radius);
   }
 
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) [data-ltm-corner-paper='editor'] .ltm-markdown-rich-editor-surface,
-  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground[data-ltm-page-rounds='right']:not(:first-child) [data-ltm-corner-paper='editor'] .ltm-markdown-rich-editor-surface > :is(.cm-theme-light, .cm-theme-dark) {
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground:not(:first-child) [data-ltm-corner-paper='editor'] .ltm-markdown-rich-editor-surface,
+  .ltm-app-shell[data-ltm-surface='electron'] .ltm-shell-page-ground:not(:first-child) [data-ltm-corner-paper='editor'] .ltm-markdown-rich-editor-surface > :is(.cm-theme-light, .cm-theme-dark) {
     background: none;
   }
 }

@@ -34,13 +34,6 @@ const PersonalTabPage = memo(PersonalTabHostBlock)
 // budget, with the same guards as every kept place.
 const ALWAYS_KEPT_TABS = new Set(PERSONAL_TABS_BLOCK.filter(tab => tab.keepMounted).map(tab => personalTabRouteBlock(tab.id)))
 
-/** Places that come out right in the frame's round corners without the Mac app clipping them there
- *  (themes/page-corners.css): nothing of theirs is painted into the right-hand ones, or that paper is
- *  marked `data-ltm-corner-paper` and rounded there. The
- *  Home canvas rounds its own ground, on both sides. Any other place is clipped, so a new page that
- *  fills its corners is round without knowing of this. */
-const ROUND_ON_THE_RIGHT = new Set(['/thinking-space', '/new-thought', '/settings', '/vault-graph', '/ai/schedules'])
-
 /** The shell's main area: every tab's route, and the tabs kept mounted while hidden. Moved out of App.tsx unchanged (2026-12-18). */
 export default function AppRoutesBlock({
   activeWorkspaceTabId,
@@ -140,7 +133,8 @@ export default function AppRoutesBlock({
       <Route path="*" element={<UnknownAddressBlock />} />
     </Routes>
   ), [explorerFolderColorRules, explorerIconStyle, explorerSelectedColor, handleExplorerFolderColorRulesChange, handleExplorerIconStyleChange, handleExplorerSelectedColorChange, handleRequestVaultSwitch, handleSchedulerSettingsChange, homeIsCanvas, schedulerSettings])
-  const rounds = pathname === '/' ? (homeIsCanvas ? 'itself' : undefined) : ROUND_ON_THE_RIGHT.has(pathname) ? 'right' : undefined
+  // The Home canvas rounds its own ground on both sides; every other place starts at the rail (themes/page-corners.css).
+  const rounds = pathname === '/' && homeIsCanvas ? 'itself' : 'right'
   return (
     <div className="ltm-shell-page-ground" data-ltm-page-rounds={rounds}>
     <main

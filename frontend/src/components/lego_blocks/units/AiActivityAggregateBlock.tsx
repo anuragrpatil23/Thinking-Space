@@ -501,7 +501,7 @@ export default function AiActivityAggregateBlock({
                     if (entries.length === 0) return null
                     const total = entries.reduce((a, e) => a + (e.value as number), 0)
                     return (
-                      <div className="rounded-lg border border-border/60 bg-background/95 px-3 py-2 text-label leading-4 shadow-lg backdrop-blur">
+                      <div className="rounded-lg border border-border/60 bg-background px-3 py-2 text-label leading-4 shadow-lg">
                         <div className="flex items-baseline gap-3 text-foreground/70">
                           {String(label)}
                           <span className="ml-auto tabular-nums text-foreground/85">

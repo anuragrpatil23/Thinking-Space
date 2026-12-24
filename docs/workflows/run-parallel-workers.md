@@ -1,16 +1,15 @@
 # Run parallel workers
 
-**Use when:** one session (the main session) hands pieces of work to other Claude Code sessions (workers) that run at the same time, each on its own branch. How to start, message and close a session in general is in the workspace's `kai-workspace/universal/other-sessions/claude-sessions.md`; this file is what Thinking Space adds on top.
+**Use when:** one session (the main session) hands pieces of work to other Claude Code sessions (workers) that run at the same time. How to start, message and close a session in general is a skill (`thinkspc skill get --name sessions`); this file is what Thinking Space adds on top.
 
-## 1. Make each worker's worktree with the script
+## 1. One worker in the folder itself, two or more each in a copy
 
-```
-scripts/new-worker-worktree.sh w-thinkingspace-<job>
-```
+- **One worker** works in the given folder itself: nothing to merge, nothing to clean up. The main session plans, answers the person and reviews, and changes no files there meanwhile. The worker commits small and finished pieces, since what is there is what the next ship takes.
+- **Two or more at the same time** each get a copy of their own with `--worktree`, because this is code. (In a vault of notes several work in the folder itself.) What the person says goes before this.
 
-It makes `.claude/worktrees/w-thinkingspace-<job>` on a branch of the same name from `origin/main`, links its `node_modules` (app and electron) to the main checkout's, and adds **the private repository** (`frontend/src/personal_extension/thinkingspace-personal`, the person's private tabs) as a worktree of its own inside it, on a branch with the same name from the private main. Do not make a worktree by hand: a plain `git worktree add` leaves out the private tabs, which are gitignored in the app, and a worker without them cannot see or fix screens that matter as much as the public ones. The private repository's work is committed there, on that branch, by the same rules as the app's.
+`--worktree` makes `.claude/worktrees/<name>` on a branch of that name, from what the given folder has checked out, links `node_modules` (app and electron), and adds **the private repository** (`frontend/src/personal_extension/thinkingspace-personal`, the person's private tabs) as a worktree of its own inside it, on a branch of the same name. Do not make a worktree by hand: a plain `git worktree add` leaves out the private tabs, which are gitignored in the app, and a worker without them cannot see or fix screens that matter as much as the public ones. The private repository's work is committed there, on that branch, by the same rules as the app's.
 
-Never base a worker on the main checkout's current branch: another session may be working there. Start from `origin/main` (the default) or a branch the main session has reviewed.
+Give the command a folder whose work the main session has reviewed: its own worktree, or the main checkout when that is on main. Another session may have switched the main checkout to a branch of its own; the command prints which branch it started from.
 
 ## 2. Write the briefs in the briefs folder
 
@@ -27,17 +26,18 @@ Give each worker its own dev server port (5181, 5182 and so on), so none stops a
 ## 3. Start them, all at once
 
 ```
-S="kai-workspace/scripts/sessions.sh"      # from the vault root
-SPAWNED_BY=<main session's name> $S new w-thinkingspace-<job> <worktree> <briefs folder>/<job>.md --model <id>
+SPAWNED_BY=<main session's name> thinkspc sessions new w-thinkingspace-<job> <folder> <briefs folder>/<job>.md --worktree --model <id>
 ```
 
-The model is the one the person names (for example `claude-opus-5-6`); ask when they have not said. Without `--model` the script uses `WORKER_MODEL`, else its own default.
+Without `--worktree` it works in `<folder>` itself (step 1).
+
+The model is the one the person names (for example `claude-opus-5-6`); ask when they have not said. Without `--model` the command uses `WORKER_MODEL`, else its own default.
 
 Then send each one an empty message with `notify_when_idle: true`. Parallel workers share the person's daily usage, so start them in parallel only when the person asks for it; otherwise one at a time.
 
 ## 4. Review, merge, ship: only the main session
 
-When a report comes, read the work it points to, not just the report. Merge a worker's branch into the main session's branch (or main), run `cd frontend && npm run -s check`, and ship only when the person says ([ship-a-checkpoint.md](ship-a-checkpoint.md)). Merge the private branch into the private main the same way. **Never merge in the main checkout while other sessions are about:** another session may have switched it to its own branch, and a fast-forward there moves that session's branch, not main (seen 2026-12-22). Update main by pushing a fast-forward of your own branch (`git merge-base --is-ancestor origin/main HEAD && git push origin HEAD:main`, then `git -C <main checkout> branch -f main origin/main` if main is not checked out there), and ship from a clean worktree that sits exactly at main, with its upstream set to `origin/main`. A ship refreshes `aiModelPrices.json`; commit that refresh to main so the next ship's tree is clean. Close a worker (`sessions.sh close <name>`) once its work is accepted.
+When a report comes, read the work it points to, not just the report. Merge a worker's branch into the main session's branch (or main), run `cd frontend && npm run -s check`, and ship only when the person says ([ship-a-checkpoint.md](ship-a-checkpoint.md)). Merge the private branch into the private main the same way. **Never merge in the main checkout while other sessions are about:** another session may have switched it to its own branch, and a fast-forward there moves that session's branch, not main (seen 2026-12-22). Update main by pushing a fast-forward of your own branch (`git merge-base --is-ancestor origin/main HEAD && git push origin HEAD:main`, then `git -C <main checkout> branch -f main origin/main` if main is not checked out there), and ship from a clean worktree that sits exactly at main, with its upstream set to `origin/main`. A ship refreshes `aiModelPrices.json`; commit that refresh to main so the next ship's tree is clean. Once a worker's work is on main and accepted, it removes its own worktree (the private one first, never with `--force`), and you close it (`thinkspc sessions close <name>`).
 
 ## Checks before saying it is done
 

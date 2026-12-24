@@ -49,7 +49,7 @@ export default function BackgroundActivityBannerBlock({ visibilityDelayMs = 300 
 
   return (
     <div
-      className="pointer-events-auto fixed right-3 z-[95] w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-border/70 bg-background/95 shadow-lg shadow-black/5 ring-1 ring-black/5 backdrop-blur-xl"
+      className="pointer-events-auto fixed right-3 z-[95] w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-border/70 bg-background shadow-lg shadow-black/5 ring-1 ring-black/5"
       style={{ top: 'calc(var(--ltm-safe-top, 0px) + 0.5rem)' }}
       role="status"
       aria-live="polite"

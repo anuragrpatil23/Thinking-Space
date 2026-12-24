@@ -140,7 +140,7 @@ export function RssDayListBlock({
               type="button"
               aria-expanded={!folded}
               onClick={() => toggleDayFolded(day.day)}
-              className="sticky top-0 z-10 flex h-9 w-full items-center gap-2 border-b-[0.5px] border-border/60 bg-background/95 px-3 text-left backdrop-blur"
+              className="sticky top-0 z-10 flex h-9 w-full items-center gap-2 border-b-[0.5px] border-border/60 bg-background px-3 text-left"
             >
               <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform', !folded && 'rotate-90')} />
               <span className="min-w-0 flex-1 truncate text-body font-semibold">{rssDayLabelBlock(day.day, now)}</span>
@@ -163,7 +163,7 @@ export function RssDayListBlock({
               <div key={source.feedId}>
                 {/* Stays under the day's header while its stories scroll, until the
                     next source (or theme) takes its place: it is sticky inside its own block */}
-                <div className="group sticky top-9 z-[9] flex items-center gap-1.5 bg-paper/95 px-3 pb-1 pt-2.5 backdrop-blur">
+                <div className="group sticky top-9 z-[9] flex items-center gap-1.5 bg-paper px-3 pb-1 pt-2.5">
                   <button
                     type="button"
                     aria-expanded={!sourceFolded}
