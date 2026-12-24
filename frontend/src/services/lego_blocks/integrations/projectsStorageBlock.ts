@@ -99,7 +99,7 @@ function normalizeAliasListBlock(value: string[] | undefined): string[] {
 type ProjectsReadStateBlock =
   | { status: 'ok'; projects: ProjectBlock[] }
   | { status: 'missing' }
-  | { status: 'unreadable' }
+  | { status: 'unreadable'; reason?: string }
 
 export async function readProjectsStateBlock(): Promise<ProjectsReadStateBlock> {
   try {
@@ -110,8 +110,8 @@ export async function readProjectsStateBlock(): Promise<ProjectsReadStateBlock> 
     const file = normalizeProjectsFileBlock(parsed)
     if (!file) return { status: 'unreadable' }
     return { status: 'ok', projects: file.projects }
-  } catch {
-    return { status: 'unreadable' }
+  } catch (error) {
+    return { status: 'unreadable', reason: error instanceof Error ? error.message : undefined }
   }
 }
 

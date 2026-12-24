@@ -18,11 +18,11 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 - Preserve the target's mode, and write through symlinks, never replacing them.
 - Sweep stale temps per directory, on the first write into it, never as a startup walk; leave the temp of a process that still runs.
 - Every backend needs its own answer: Electron, Capacitor, OPFS. On the phone the old file is moved aside, never deleted first.
-- No write before a good read (`readIfThereBlock`): "does not exist" or a failed read is not an empty file; null means certainly not there. With the vault's own folder gone (a disk taken out) nothing is "not there": it throws, after one look at the folder, and only when a file was missing.
+- No write before a good read (`readIfThereBlock`): a failed read is not an empty file, null means certainly not there, and with the vault gone it throws.
 - A name for a new, renamed or moved file is free only when `isCertainlyMissingBlock` says so; `create` refuses otherwise.
 - Writing a file others write too: apply this window's changes to the file as it is now. A tab's files are held while they are changed, and read once more before the write (`tabWritesBlock.ts`).
 - One writer per note, one write after another. After a write, compare what is there now with what was written.
-- A JSON file written whole again keeps what this version does not understand: an unknown record, field or setting (`writeKeepingUnknownBlock`, `keepUnknownBlock`), and a log its lines that cannot be read (`unreadLinesBlock`). Where that cannot be done, nothing is written. A new store gets a case in `tests/keepsWhatItDoesNotKnow.test.ts`.
+- What this version does not understand in a file stays in it (`writeKeepingUnknownBlock`; `tests/keepsWhatItDoesNotKnow.test.ts`).
 - Never write a file anew from a model that holds less than the file does: change the original, only where a person changed something, and say before saving what cannot be kept.
 
 ## Saving what is typed

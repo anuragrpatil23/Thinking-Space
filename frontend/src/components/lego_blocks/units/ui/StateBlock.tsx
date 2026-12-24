@@ -8,6 +8,7 @@ import type { TabUnreadableFileBlock } from '@/services/orchestrators/tabDataOrc
 import ClawdMomentBlock from '@/components/lego_blocks/units/ClawdMomentBlock'
 import { WORKSPACE_PANEL_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { errorWordsBlock } from '@/services/lego_blocks/units/errorWordsBlock'
+import { useSaidByBannerBlock } from '@/services/lego_blocks/units/appBannerBlock'
 import { cn } from '@/lib/utils'
 
 /** A system's message in words; anything else as it is. */
@@ -92,8 +93,8 @@ export function LoadingStateBlock({ shape = 'rows', rows = shape === 'text' ? 8 
     <div className="relative flex flex-col items-center">
       <ClawdMomentBlock kind="waiting" />
       {label && <p className="mt-2 text-body text-muted-foreground">{label}</p>}
-      {/* Under the rest, not in it: nothing moves when it comes. */}
-      <p className="ltm-waiting-long absolute top-full mt-1 w-max max-w-[30ch] text-label text-muted-foreground">This is taking longer than usual. A disk or iCloud may be slow to answer.</p>
+      {/* Under the rest, not in it: nothing moves when it comes. A short list has no room for it. */}
+      {(shape === 'pane' || rows >= 6) && <p className="ltm-waiting-long absolute top-full mt-1 w-max max-w-[30ch] text-label text-muted-foreground">This is taking longer than usual. A disk or iCloud may be slow to answer.</p>}
     </div>
   )
   // Room for Clawd and his words.
@@ -147,6 +148,8 @@ export function StateLineBlock({ kind, children, action, inline = false, classNa
   /** Where it stands (an indent), not how it looks. */
   className?: string
 }) {
+  const said = useSaidByBannerBlock(kind === 'failed' ? children : null, action?.label === 'Try again' ? action.onClick : undefined)
+  if (said) return null
   return (
     <span
       role={kind === 'failed' ? 'alert' : 'status'}
@@ -180,6 +183,7 @@ export function ErrorStateBlock({
   /** The whole pane failed: centred in all of it, with no box around it. */
   fill?: boolean
 }) {
+  if (useSaidByBannerBlock(description, onRetry)) return null
   return (
     <div role="alert" className={cn('flex flex-col items-center px-6 text-center', fill ? 'h-full min-h-0 flex-1 justify-center' : 'rounded-panel border border-destructive-vivid/30 bg-destructive-vivid/[0.04]', compact ? 'gap-2 py-5' : 'gap-3 py-10')}>
       <APP_ICONS.error className="h-6 w-6 text-destructive" />

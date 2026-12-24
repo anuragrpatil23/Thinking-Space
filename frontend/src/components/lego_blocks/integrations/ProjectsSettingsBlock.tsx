@@ -202,9 +202,9 @@ function ProjectTextAreaBlock({ label, value, onChange, placeholder, rows, mono,
 export default function ProjectsSettingsBlock() {
   const { projects, loading, refresh } = useProjectsBlock()
   // None to show: is there none, or could the list not be read?
-  const [unreadable, setUnreadable] = useState(false)
+  const [unreadable, setUnreadable] = useState<string | null>(null)
   useEffect(() => {
-    if (!loading) void readProjectsStateBlock().then(state => setUnreadable(state.status === 'unreadable'))
+    if (!loading) void readProjectsStateBlock().then(state => setUnreadable(state.status === 'unreadable' ? state.reason ?? 'It was written by a newer version of the app. Nothing in it was changed.' : null))
   }, [loading, projects])
   const [drafts, setDrafts] = useState<Record<string, ProjectDraft>>({})
   const [openId, setOpenId] = useState<string | null>(null)
@@ -472,7 +472,7 @@ export default function ProjectsSettingsBlock() {
     // A project with none matches no session, and that is the thing worth spotting.
     ? 'No folders, so no session finds it'
     : `${project.roots.length} ${project.roots.length === 1 ? 'folder' : 'folders'}`
-  if (unreadable) return <div className={SETTINGS_PANE_WIDTH_BLOCK}><ErrorStateBlock title="Your projects could not be read" description="The list is there, but it is damaged or has not come down from iCloud. Nothing in it was changed." onRetry={() => { void refresh() }} /></div>
+  if (unreadable) return <div className={SETTINGS_PANE_WIDTH_BLOCK}><ErrorStateBlock title="Your projects could not be read" description={unreadable} onRetry={() => { void refresh() }} /></div>
   return (
     <>
       {confirmDialog}
