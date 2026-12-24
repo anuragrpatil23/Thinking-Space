@@ -69,7 +69,6 @@
  "src/components/orchestrators/useNoteComposerOrch.ts › useNoteComposerOrch": 216,
  "src/components/orchestrators/useWorkspaceTabsOrch.ts › useWorkspaceTabsOrch": 191,
  "src/personal_extension/reference-tabs/starter-reading-list/ReadingListTabOrch.tsx › ReadingListTabOrch": 175,
- "src/services/lego_blocks/integrations/drawingComponentToolsBlock.ts › createDrawingComponentToolsBlock": 214,
  "src/services/lego_blocks/integrations/mindmapBuilderBlock.ts › buildScene": 175,
  "src/services/lego_blocks/integrations/modelDiagramRendererBlock.ts › createModelDiagramRendererBlock": 156,
  "src/services/lego_blocks/integrations/settingsToolsBlock.ts › createSettingsToolsBlock": 155,
