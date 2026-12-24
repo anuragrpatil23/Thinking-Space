@@ -61,10 +61,11 @@ export async function watchMaking(cdp, { onlyHeld = false } = {}) {
     const own = new Map()
     const walk = (node, way) => {
       const here = [place(node.callFrame), ...way]
-      if (node.selfSize) { const key = here.filter((each) => !/^\((root|program|no name)\)/.test(each)).slice(0, 4).join(' < '); own.set(key, (own.get(key) ?? 0) + node.selfSize) }
+      if (node.selfSize) { const key = here.filter((each) => !/^\((root|program)\)|^\(no name\) :/.test(each)).slice(0, 4).join(' < '); own.set(key, (own.get(key) ?? 0) + node.selfSize) }
       for (const child of node.children) walk(child, here)
     }
     walk(profile.head, [])
-    return [...own].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([key, size]) => `${Math.round(size / 1e6)} MB ${key}`)
+    const lines = [...own].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([key, size]) => `${Math.round(size / 1e6)} MB ${key}`)
+    return Object.assign(lines, { total: [...own.values()].reduce((sum, size) => sum + size, 0) / 1e6 })
   }
 }

@@ -12,8 +12,8 @@ const DAY_FILE_CHARS = 2 * 1024 * 1024;
 const DIFFERENT_ERRORS = 500;
 const REPORTS_A_RUN = 10;
 const RUN_FILE = 'last-run.json';
-/** How the last run ended, when nothing was wrong (problemsBlock.ts). It stands in the file and is not counted. */
-const NO_ERROR_LINE = /^\S+ {2}\S+ {2}main {2}The last run .* Not an error\./;
+/** How the last run ended, when nothing was wrong, and that the app was heavy (problemsBlock.ts, heavyWatchBlock.ts). It stands in the file and is not counted. */
+const NO_ERROR_LINE = /^\S+ {2}\S+ {2}(?:main {2}The last run|\S+ {2}Heavy for \d+ minutes:) .*Not an error\./;
 /** Only these names are ever read again or removed. */
 const OWN = /^(?:errors-(\d{4}-\d\d-\d\d)|crash-(\d{4}-\d\d-\d\d)-\d{6}-(?:page|helper|app|stopped)(?:-\d+)?)\.txt(?:\.\d+\.tmp)?$/;
 

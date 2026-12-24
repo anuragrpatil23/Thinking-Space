@@ -2,12 +2,15 @@
 // Main hears a page's errors from its console by itself, so the page has no way to write here;
 // what it says is untrusted text (problemTextBlock). Contract: docs/contracts/SECURITY.md,
 // "The error log". How it works and why: docs/reference/blocks/problems.md.
-import { app, shell, type WebContents } from 'electron';
+import { app, BrowserWindow, shell, type WebContents } from 'electron';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { displayNameBlock } from './appIdentityBlock';
+import { appMemoryPartsBlock } from './appMemoryPartsBlock';
 import { isAppPageUrlBlock, type AppPageBlock } from './appPageOnlyIpcBlock';
+import { onHeartbeatBlock } from './heartbeatBlock';
+import { heavyWatchBlock, heldMbBlock } from './heavyWatchBlock';
 import { findMacCrashBlock, judgeLastRunBlock } from './lastRunBlock';
 import { createProblemStoreBlock, type ProblemBlock, type ProblemRunBlock, type ProblemStoreBlock } from './problemStoreBlock';
 import { problemPageBlock, splitProblemBlock, toldProblemBlock } from './problemTextBlock';
@@ -41,7 +44,20 @@ function buildNow(): string {
   }).join(' ');
 }
 
+/** Electron's estimate, for a moment that cannot wait: it leaves out nearly all of the graphics. */
 const memoryMb = (): number | null => { try { return Math.round(app.getAppMetrics().reduce((sum, { memory }) => sum + memory.workingSetSize, 0) / 1024); } catch { return null; } };
+/** In MB, and shown to the watch. */
+async function heldNow(pages: Set<WebContents>, watch: ReturnType<typeof heavyWatchBlock>): Promise<number | undefined> {
+  const parts = await appMemoryPartsBlock(pages);
+  if (!parts) return memoryMb() ?? undefined;
+  watch(parts, Date.now());
+  return heldMbBlock(parts);
+}
+/** The page of the window in use, or of one that is seen; '' when it is not ours. */
+function pageInFront(ours: AppPageBlock): string {
+  const url = (BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows().find((each) => each.isVisible()))?.webContents.getURL() ?? '';
+  return isAppPageUrlBlock(url, ours) ? problemPageBlock(url) : '';
+}
 function openFor(ms: number): string {
   const minutes = Math.max(0, Math.round(ms / 60_000));
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
@@ -84,7 +100,7 @@ function start(appPage: () => AppPageBlock): void {
   };
 
   // ── What stopped ──
-  const facts = (what: string, why: string, uptimeMs: number, memory = memoryMb()): Array<[string, string]> => [
+  const facts = (what: string, why: string, uptimeMs: number, memory = run.memoryMb ?? memoryMb()): Array<[string, string]> => [
     ['What stopped', what], ['Why', why], ['Version', `${name} ${version}`], ['It had been open', openFor(uptimeMs)],
     ['Memory', memory === null ? 'not known' : `${memory} MB in all its processes`], ['System', `${process.platform} ${process.getSystemVersion()}, ${process.arch}`],
   ];
@@ -180,13 +196,17 @@ function start(appPage: () => AppPageBlock): void {
     if (isNew) log.report('helper', new Date(), 'A helper process stopped', facts(what, `${reason}, code ${exitCode}`, upFor()));
   });
 
-  // How much memory it had, for a run that cannot say it any more. When a window is left, not by a timer.
+  // ── How much memory it holds, by macOS's own count (Electron's where there is none) ──
+  const watchHeavy = heavyWatchBlock((message) => { writeSoon(log.note({ from: 'main', page: pageInFront(appPage()), message })); });
+  const measure = async (): Promise<void> => { run.memoryMb = await heldNow(pages, watchHeavy); };
+  onHeartbeatBlock(() => { measure().catch(() => undefined); });
+
+  // For a run that cannot say it any more: also when a window is left.
   let measuredAt = 0;
   app.on('browser-window-blur', () => {
     if (Date.now() - measuredAt < 5 * 60_000) return;
     measuredAt = Date.now();
-    run.memoryMb = memoryMb() ?? undefined;
-    log.writeRun(run);
+    measure().then(() => { log.writeRun(run); }, () => undefined);
   });
 
   // ── The end ──

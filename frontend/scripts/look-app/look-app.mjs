@@ -3,7 +3,7 @@
 // made-up home and vault. For what the web app cannot show: main, preload, windows, web views,
 // printing, files on disk, quitting. (docs/workflows/verify-a-change.md)
 //
-//   npm run look:app                     build, then every check
+//   npm run look:app                     build, then every check, then each place against its memory limit
 //   npm run look:app -- --pages kept     use the pages built last time (only main or preload changed)
 //   npm run look:app -- note quit        only these checks
 //   npm run look:app -- --out DIR        where the pictures go
@@ -36,7 +36,7 @@ if (args[0] === 'weigh') {
   if (at > 0) { args.splice(at, 1); asked.profile = true }
   asked.parts = args.slice(1)
   buildApp({ keepPages })
-  await weigh(asked)
+  try { await weigh(asked) } catch (error) { console.log(asked.parts.includes('places') ? `\n${error.message}` : error); process.exit(1) }
   process.exit(0)
 }
 const dark = args.includes('--dark')
@@ -436,4 +436,6 @@ try {
   end()
   if (left.length) console.log(`ended ${left.length} processes that were still there`)
 }
+// Before a ship each place is also held to its memory limit (holdPlaces.mjs).
+if (!only.length && !pages.length) try { await weigh({ parts: ['places'] }) } catch (error) { failed += 1; console.log(`FAIL  places\n${error.message}`) }
 process.exit(failed ? 1 : 0)

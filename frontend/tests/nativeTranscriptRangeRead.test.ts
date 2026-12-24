@@ -51,6 +51,39 @@ describe('reading a transcript by time, never whole', () => {
     expect(minutes(await readTranscriptBetweenBlock(heavy, Date.parse(at(270)), Date.parse(at(280))))).toEqual([270, 280])
   })
 
+  it('hands over the talk and not the pictures: their bytes, and the long texts of records nobody reads, stay out', async () => {
+    const bytes = 'iVBORw0KGgo'.repeat(20_000)
+    const words = 'What was said — in 東京 → whole. '.repeat(2000)
+    const lines = [
+      { type: 'api-request-blob', cwd: '/made/up', timestamp: at(0), body: words },
+      { type: 'user', timestamp: at(1), message: { content: [{ type: 'tool_result', content: [{ type: 'image', source: { data: bytes } }] }] }, toolUseResult: { file: { base64: bytes } } },
+      { type: 'user', timestamp: at(2), message: { content: words } },
+      { type: 'assistant', timestamp: at(3), message: { content: [{ type: 'tool_use', input: { data: words } }] } },
+      { type: 'user', timestamp: at(4), message: { content: [{ type: 'tool_result', content: words }] } },
+    ]
+    const talk = path.join(dir, 'talk.jsonl')
+    await writeFile(talk, `${lines.map(line => JSON.stringify(line)).join('\n')}\n`)
+    const got = (await readTranscriptBetweenBlock(talk, Date.parse(at(0)), Date.parse(at(9)))).split('\n').map(line => JSON.parse(line))
+    expect(got[0]).toEqual({ ...lines[0], body: '' })
+    expect(got[1]).toEqual({ type: 'user', timestamp: at(1), message: { content: [{ type: 'tool_result', content: [{ type: 'image', source: { data: '' } }] }] }, toolUseResult: { file: { base64: '' } } })
+    expect(got.slice(2)).toEqual(lines.slice(2))
+  })
+
+  it('leaves out only the pictures of a Codex transcript', async () => {
+    const line = (url: string) => ({ type: 'response_item', timestamp: at(1), payload: { type: 'message', content: [{ type: 'input_text', text: 'said '.repeat(1000) }, { type: 'input_image', image_url: url }] } })
+    const codex = path.join(dir, 'codex.jsonl')
+    await writeFile(codex, JSON.stringify(line(`data:image/png;base64,${'iVBORw0KGgo'.repeat(1000)}`)))
+    expect(JSON.parse(await readTranscriptBetweenBlock(codex, Date.parse(at(0)), Date.parse(at(9)), 'codex'))).toEqual(line(''))
+  })
+
+  it('breaks no letter where one read ends and the next begins', async () => {
+    const wide = path.join(dir, 'wide.jsonl')
+    const lines = Array.from({ length: 12 }, (_, n) => ({ type: 'user', timestamp: at(n), message: { content: `${'x'.repeat(n)}${'東京→'.repeat(50_000)}` } }))
+    await writeFile(wide, `${lines.map(line => JSON.stringify(line)).join('\n')}\n`)
+    const got = await readTranscriptBetweenBlock(wide, Date.parse(at(0)), Date.parse(at(20)))
+    expect(got.split('\n').map(line => JSON.parse(line))).toEqual(lines)
+  })
+
   it('reads only the latest lines from a time on', async () => {
     const got = minutes(await readTranscriptSinceBlock(file, Date.parse(at(39_900))))
     expect(got[0]).toBe(39_900)

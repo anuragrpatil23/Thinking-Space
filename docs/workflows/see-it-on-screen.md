@@ -95,11 +95,12 @@ One picture at the end of each page. Each page is loaded anew in the same made-u
 
 ```bash
 cd frontend
-npm run look:app                        # build, then every check (about two minutes)
+npm run look:app                        # build, every check, then each place against its memory limit (about two and a half minutes)
 npm run look:app -- --pages kept        # main or preload changed, the pages did not (under a minute)
 npm run look:app -- note quit           # only these checks
 npm run look:app -- --out /tmp/shots    # where the pictures go
-npm run look:app -- weigh places        # the app as a weak computer has it: start, page, places, use or rest
+npm run look:app -- weigh places        # each place and tab against its memory limit (70 s); --places /tab/<id> for one (under a minute)
+npm run look:app -- weigh page          # the app as a weak computer has it: start, page, use or rest
 npm run look:app -- weigh start --vault real --profile   # memory with years of notes and AI sessions, and who asked for it; keeps 4 GB in .cache/look-app
 npm run look:app -- weigh rest --sessions 30   # what it does while nobody touches it, by name: timers, frames, files, requests
 ```
