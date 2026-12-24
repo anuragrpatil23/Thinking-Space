@@ -86,6 +86,8 @@ export interface VaultFileRecord {
   mtime: number            // epoch seconds from the vault walk
   size: number
   ctime?: number           // epoch seconds; absent on a record written before 2026-12-24
+  /** The uuid of the note this file is a copy of, which has that note's row (`findNoteCopiesBlock`). */
+  copyOf?: string
 }
 
 export interface NodeKeyConflictBlock {
@@ -609,6 +611,18 @@ export async function getNodesByPaths(
   const out = new Map<string, NodeRecord>()
   for (const row of rows) out.set(row.filePath, row)
   return out
+}
+
+/** The path that has the row of each of these uuids. */
+export async function getNodePathsByUuids(uuids: string[]): Promise<Map<string, string>> {
+  const rows = await getDb().nodes.where('uuid').anyOf(uuids).toArray()
+  return new Map(rows.map(row => [row.uuid, row.filePath]))
+}
+
+/** Copies that can take the row of a note that is gone. */
+export async function getCopiesOfNotes(uuids: ReadonlySet<string>): Promise<string[]> {
+  if (uuids.size === 0) return []
+  return (await getDb().files.filter(file => file.copyOf !== undefined && uuids.has(file.copyOf)).toArray()).map(file => file.path)
 }
 
 /**
