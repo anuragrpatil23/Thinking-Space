@@ -20,8 +20,8 @@ thinkspc sessions restore
 ## Starting one
 
 - **The name** is what messages to it are addressed to. A worker's begins with `w-`, then its project, then its job.
-- **The folder** decides which CLAUDE.md it reads and where its files are. It works in that folder itself, also when others work there at the same time, and nothing has to be merged after.
-- **`--worktree` only when the person says so.** It gives the session a copy of its own, on a branch of its name, from what `<folder>` has checked out. When two are about to change the same files, say so and ask; do not decide it yourself.
+- **The folder** decides which CLAUDE.md it reads and where its files are.
+- **The folder itself, or a copy.** One worker works in the project's folder itself, and nothing has to be merged after. In a project that is code, two or more at the same time each get `--worktree`: a copy of its own, on a branch of its name, from what `<folder>` has checked out. In a folder of notes, as a vault, several work in the folder itself. What the person says goes before this.
 - **Several in one folder** go well when each brief says which files are its own, and that it commits those by name: never `git add -A`, no stash, no other branch, nothing undone that it did not write.
 - **The brief** is a file, because the new session knows nothing of your conversation. Say who it is from and whom to report to, what to read first, the work in full with the person's own words, what it must not touch, and what done means. Ask it to commit as it goes.
 - **The model** is the one the person named, with `--model`.

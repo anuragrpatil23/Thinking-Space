@@ -2,10 +2,10 @@
 
 **Use when:** one session (the main session) hands pieces of work to other Claude Code sessions (workers) that run at the same time. How to start, message and close a session in general is a skill (`thinkspc skill get --name sessions`); this file is what Thinking Space adds on top.
 
-## 1. The folder itself, or a copy when the person says so
+## 1. One worker in the folder itself, two or more each in a copy
 
-- **In the folder itself** is the usual way, also for several workers at once: nothing to merge, nothing to clean up. Each brief names the files that are its worker's, and the worker commits those by name: never `git add -A`, no stash, no other branch, nothing undone that it did not write. It commits small and finished pieces, since what is there is what the next ship takes.
-- **In a copy of its own** (`--worktree`) only when the person says so. When two workers are about to change the same files, or a change is risky enough to be looked at before it reaches main, tell the person and ask.
+- **One worker** works in the given folder itself: nothing to merge, nothing to clean up. The main session plans, answers the person and reviews, and changes no files there meanwhile. The worker commits small and finished pieces, since what is there is what the next ship takes.
+- **Two or more at the same time** each get a copy of their own with `--worktree`, because this is code. (In a vault of notes several work in the folder itself.) What the person says goes before this.
 
 `--worktree` makes `.claude/worktrees/<name>` on a branch of that name, from what the given folder has checked out, links `node_modules` (app and electron), and adds **the private repository** (`frontend/src/personal_extension/thinkingspace-personal`, the person's private tabs) as a worktree of its own inside it, on a branch of the same name. Do not make a worktree by hand: a plain `git worktree add` leaves out the private tabs, which are gitignored in the app, and a worker without them cannot see or fix screens that matter as much as the public ones. The private repository's work is committed there, on that branch, by the same rules as the app's.
 

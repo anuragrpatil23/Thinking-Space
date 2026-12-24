@@ -87,7 +87,7 @@ export const SESSIONS_COMMAND_FIELDS: Record<string, Field[]> = {
     { ...NAME, note: 'what messages to it are addressed to; a worker is called w-<project>-<job>. Say who starts it with SPAWNED_BY=<your session name> before the command: the first line it reads names you' },
     { flag: 'folder', required: true, note: 'where it runs, which decides the CLAUDE.md it reads; the flag itself can be left out' },
     { flag: 'brief', required: false, note: 'a file with its work; the flag itself can be left out' },
-    { flag: 'worktree', required: false, note: 'a word alone: the session gets a copy of the project of its own, on a branch of its name, which starts from what <folder> has checked out. Only when the person asks for it. Without it the session works in <folder> itself' },
+    { flag: 'worktree', required: false, note: 'a word alone: the session gets a copy of the project of its own, on a branch of its name, which starts from what <folder> has checked out. For code that two or more sessions change at the same time. Without it the session works in <folder> itself' },
     { flag: 'model', required: false, note: 'the one the person named; without it WORKER_MODEL, else claude-opus-5-6. It compacts at 50% of its context and runs in auto mode. It opens in the workers window of its project, which starts in the Dock; WORKER_WINDOW=<name> picks another, WORKER_WINDOW=here the one this is asked from' },
   ],
   'sessions.compact': [NAME],
