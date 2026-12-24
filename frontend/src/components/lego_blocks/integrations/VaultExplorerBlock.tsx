@@ -8,6 +8,7 @@ import { useFileTreeKeysBlock } from '@/components/lego_blocks/hooks/shared/useF
 import { useRevealOpenedFileBlock } from '@/components/lego_blocks/hooks/shared/useRevealOpenedFileBlock'
 import { useExplorerSearchBlock } from '@/components/lego_blocks/hooks/shared/useExplorerSearchBlock'
 import { useExplorerTelemetryBlock } from '@/components/lego_blocks/hooks/shared/useExplorerTelemetryBlock'
+import { useExplorerFoldersBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFoldersBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
@@ -55,14 +56,11 @@ import {
   type ExplorerPathKind,
   type ExplorerViewModeBlock,
   type InlineRenameState,
-  type NodeState,
   type PendingRenameState,
   type VaultExplorerBlockProps,
   type VaultExplorerHandle,
 } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
-import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
-import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
 import { ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 import { cn } from '@/lib/utils'
@@ -120,13 +118,13 @@ function VaultExplorerBlockInner({
   phoneLargeTitle = '',
   sessionTelemetry = null,
 }: VaultExplorerBlockProps, ref: Ref<VaultExplorerHandle>) {
+  const { nodes, getNode, loadPath, forgetFolders, loadedPaths } = useExplorerFoldersBlock(loadEntries, listenToGlobalSyncRefresh)
   const storageKey = `${EXPLORER_PERSISTENCE_PREFIX}:${persistenceKey}`
 
   const initialPersistedState = useMemo(
     () => readPersistedExplorerState(storageKey),
     [storageKey],
   )
-  const [nodes, setNodes] = useState<Record<string, NodeState>>({})
   const [expandedPaths, setExpandedPaths] = useState<string[]>(
     () => normalizePersistedExpandedPaths(initialPersistedState?.expandedPaths),
   )
@@ -169,68 +167,7 @@ function VaultExplorerBlockInner({
   // Tracks the latest inlineRename state as a ref so commitInlineRename always
   // reads the current value even when called from onBlur after unmount (stale closure).
   const inlineRenameRef = useRef<InlineRenameState | null>(null)
-  const nodesRef = useRef<Record<string, NodeState>>({})
-  nodesRef.current = nodes
   inlineRenameRef.current = inlineRename
-
-  const getNode = useCallback(
-    (path: string): NodeState =>
-      nodes[path] ?? { folders: [], files: [], loaded: false, loading: false, error: null },
-    [nodes],
-  )
-
-  const loadPath = useCallback(
-    async (path: string, force = false) => {
-      let shouldLoad = true
-
-      setNodes(prev => {
-        const existing = prev[path]
-        if (!force && existing?.loaded) {
-          shouldLoad = false
-          return prev
-        }
-
-        return {
-          ...prev,
-          [path]: {
-            ...(existing ?? { folders: [], files: [] }),
-            // Keep `loaded: true` when re-fetching so existing data stays
-            // visible (stale-while-revalidate). Only go to false on first load
-            // when there is no data yet.
-            loaded: existing?.loaded ?? false,
-            loading: true,
-            error: null,
-          },
-        }
-      })
-
-      if (!shouldLoad) return
-
-      try {
-        const entries = await loadEntries(path)
-        setNodes(prev => ({
-          ...prev,
-          [path]: {
-            ...entries,
-            loaded: true,
-            loading: false,
-            error: null,
-          },
-        }))
-      } catch (err) {
-        setNodes(prev => ({
-          ...prev,
-          [path]: {
-            ...(prev[path] ?? { folders: [], files: [] }),
-            loaded: false,
-            loading: false,
-            error: err instanceof Error ? err.message : 'Failed to load folder',
-          },
-        }))
-      }
-    },
-    [loadEntries],
-  )
 
   useEffect(() => {
     const persisted = readPersistedExplorerState(storageKey)
@@ -243,9 +180,9 @@ function VaultExplorerBlockInner({
     )
     setViewMode(normalizeExplorerViewMode(persisted?.viewMode))
     setHideFolderLabels(persisted?.hideFolderLabels === true)
-    setNodes({})
+    forgetFolders()
     void loadPath('', true)
-  }, [loadPath, storageKey])
+  }, [forgetFolders, loadPath, storageKey])
 
   const treeScrollRef = useRef<HTMLDivElement | null>(null)
   const showAsPicked = (path: string) => { setSelectedFilePath(path); setSelectedFolderPath(getParentPath(path)) }
@@ -357,13 +294,13 @@ function VaultExplorerBlockInner({
   )
 
   const refreshRoot = useCallback(() => {
-    setNodes({})
+    forgetFolders()
     setExpandedPaths([''])
     setSelectedFolderPath(null)
     setSelectedFilePath(null)
     setPendingRename(null)
     void loadPath('', true)
-  }, [loadPath])
+  }, [forgetFolders, loadPath])
 
   // Collapse every folder back to the root and clear selection. Keeps loaded
   // nodes cached (unlike refreshRoot) so re-expanding is instant — it's a view
@@ -376,51 +313,6 @@ function VaultExplorerBlockInner({
   }, [])
 
   useImperativeHandle(ref, () => ({ collapseAll }), [collapseAll])
-
-  useEffect(() => {
-    if (!listenToGlobalSyncRefresh) return undefined
-    return addGlobalSyncRefreshListenerBlock(() => {
-      // Reload all currently-loaded folder paths in-place so the tree stays
-      // expanded and selected state is preserved.  refreshRoot() would reset
-      // expandedPaths to [''] which collapses everything — avoid that here.
-      const currentNodes = nodesRef.current
-      void loadPath('', true)
-      for (const path of Object.keys(currentNodes)) {
-        if (path && currentNodes[path]?.loaded) {
-          void loadPath(path, true)
-        }
-      }
-    })
-  }, [listenToGlobalSyncRefresh, loadPath])
-
-  // Files created or removed outside the app (an agent, Obsidian, iCloud) show
-  // up without a manual refresh: re-list just the parent folder, and only if
-  // it is already loaded — an unopened folder lists fresh when it is opened.
-  // Content edits ('change') don't alter the tree, so they are ignored.
-  useEffect(() => {
-    if (!listenToGlobalSyncRefresh) return undefined
-    const pending = new Set<string>()
-    let timer: number | null = null
-    const unsubscribe = subscribeExternalVaultChangesBlock(change => {
-      if (change.kind === 'change' || change.relPath === null || change.relPath === '') return
-      const cut = change.relPath.lastIndexOf('/')
-      pending.add(cut > 0 ? change.relPath.slice(0, cut) : '')
-      if (timer !== null) window.clearTimeout(timer)
-      // Agents often write several files in a burst; list each folder once.
-      timer = window.setTimeout(() => {
-        timer = null
-        const loaded = nodesRef.current
-        for (const folder of pending) {
-          if (loaded[folder]?.loaded) void loadPath(folder, true)
-        }
-        pending.clear()
-      }, 250)
-    })
-    return () => {
-      unsubscribe()
-      if (timer !== null) window.clearTimeout(timer)
-    }
-  }, [listenToGlobalSyncRefresh, loadPath])
 
   const canDropNodes = !!onDropNode
   const canDropPaths = !!onMovePath
@@ -474,12 +366,7 @@ function VaultExplorerBlockInner({
         // move without the user needing to manually refresh.  We always
         // include root, source parent, and target; then sweep every other
         // loaded node so nested/sibling folders stay consistent too.
-        const currentNodes = nodesRef.current
-        const pathsToRefresh = new Set<string>(['', sourceParentPath, moveTargetFolderPath])
-        for (const path of Object.keys(currentNodes)) {
-          if (currentNodes[path]?.loaded) pathsToRefresh.add(path)
-        }
-        for (const refreshPath of pathsToRefresh) {
+        for (const refreshPath of new Set(['', sourceParentPath, moveTargetFolderPath, ...loadedPaths()])) {
           void loadPath(refreshPath, true)
         }
       } catch (err) {
@@ -494,7 +381,7 @@ function VaultExplorerBlockInner({
     if (nodeId) {
       void onDropNode(nodeId, nodeDropTargetPath)
     }
-  }, [canDropNodes, canDropPaths, loadPath, onDropNode, onMovePath])
+  }, [canDropNodes, canDropPaths, loadPath, loadedPaths, onDropNode, onMovePath])
 
   const isExpanded = useCallback((path: string) => expandedPaths.includes(path), [expandedPaths])
 
