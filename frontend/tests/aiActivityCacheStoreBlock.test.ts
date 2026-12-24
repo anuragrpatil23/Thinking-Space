@@ -1,15 +1,24 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The device's own copy of the files, which outlives a start; null: it has none.
-const mirror = vi.hoisted(() => ({ on: false, kept: null as { fingerprint: string; sessions: object; updatedAt: number; hashes?: object } | null }))
+// The device's own copy of the files, a row a month, which outlives a start; off: it has none.
+type Row = { month: string; fingerprint: string }
+const mirror = vi.hoisted(() => ({ on: false, rows: new Map<string, { month: string; fingerprint: string }>(), wrote: [] as string[] }))
 vi.mock('@/services/lego_blocks/integrations/aiActivitySnapshotStoreBlock', () => ({
-  readPersistedDiskCacheMirrorBlock: async (_v: number, _root: string, fingerprint: string) => (mirror.kept?.fingerprint === fingerprint ? structuredClone(mirror.kept) : null),
-  writePersistedDiskCacheMirrorBlock: async (_v: number, _root: string, fingerprint: string, sessions: object, updatedAt: number, hashes: object) => {
-    if (mirror.on) mirror.kept = structuredClone({ fingerprint, sessions, updatedAt, hashes })
+  readMirroredMonthsBlock: async (_v: number, _root: string, fingerprints: Map<string, string>) =>
+    structuredClone([...mirror.rows.values()].filter(row => fingerprints.get(row.month) === row.fingerprint)),
+  writeMirroredMonthsBlock: async (_v: number, _root: string, rows: Row[], there: Iterable<string>) => {
+    if (!mirror.on) return
+    const known = new Set(there)
+    for (const month of [...mirror.rows.keys()]) if (!known.has(month)) mirror.rows.delete(month)
+    for (const row of rows) { mirror.rows.set(row.month, structuredClone(row)); mirror.wrote.push(row.month) }
   },
 }))
+const quitting = vi.hoisted(() => [] as (() => unknown)[])
+vi.mock('@/services/lego_blocks/units/beforeQuitBlock', () => ({ beforeQuitBlock: (run: () => unknown) => { quitting.push(run); return () => undefined } }))
 
 import {
+  keepAiActivityCacheBlock,
   readAiActivityCacheStoreBlock,
   resetAiActivityCacheStoreBlock,
   writeAiActivityCacheStoreBlock,
@@ -53,7 +62,7 @@ function cacheOf(list: ParsedSession[], updatedAt = 100) {
 describe('aiActivityCacheStoreBlock', () => {
   beforeEach(() => {
     files.clear(); dirs.clear(); writes.length = 0; clock = 1
-    mirror.on = false; mirror.kept = null
+    mirror.on = false; mirror.rows.clear(); mirror.wrote.length = 0
     resetAiActivityCacheStoreBlock()
   })
 
@@ -131,5 +140,80 @@ describe('aiActivityCacheStoreBlock', () => {
     const behind = { ...fs, read: async () => { throw new Error('Unknown system error -11') } } as unknown as VaultFS
     await expect(readAiActivityCacheStoreBlock(behind, 22, '/vault', false)).rejects.toThrow('-11')
     expect(await readAiActivityCacheStoreBlock(behind, 22, '/vault', true)).toBeNull()
+  })
+
+  it('mirrors only the month that changed, and makes no text of the others', async () => {
+    mirror.on = true
+    const all = [s('a', '2026-08-03'), s('b', '2026-09-01'), s('c', '2026-10-01')]
+    await writeAiActivityCacheStoreBlock(fs, cacheOf(all), '/vault')
+    mirror.wrote.length = 0
+    const texts = vi.spyOn(JSON, 'stringify')
+    await writeAiActivityCacheStoreBlock(fs, cacheOf([all[0], all[1], s('c', '2026-10-01', { topic: 'new' })], 200), '/vault')
+    expect(texts).toHaveBeenCalledTimes(1)
+    texts.mockRestore()
+    expect(mirror.wrote).toEqual(['2026-10'])
+  })
+
+  describe('kept, and written now and then', () => {
+    const october = (topic: string) => cacheOf([s('a', '2026-09-03'), s('b', '2026-10-01', { topic })])
+    const topicNow = async () => (await readAiActivityCacheStoreBlock(fs, 22, '', true))!.sessions.b.topic
+    let days = 0
+    const FILE = '.thinking-space/ai-activity-cache/v22.2026-10.json'
+
+    beforeEach(async () => {
+      vi.useFakeTimers()
+      vi.setSystemTime(Date.now() + 86_400_000 * ++days)
+      mirror.on = true
+      await keepAiActivityCacheBlock(fs, october('one'), '')
+      writes.length = 0; mirror.wrote.length = 0
+      return () => { vi.useRealTimers() }
+    })
+
+    it('is read back at once, and written once for all that came meanwhile', async () => {
+      for (const topic of ['two', 'three', 'four']) {
+        await keepAiActivityCacheBlock(fs, october(topic), '')
+        expect(await topicNow()).toBe(topic)
+      }
+      expect(writes).toEqual([])
+      expect(mirror.wrote).toEqual([])
+      await vi.advanceTimersByTimeAsync(15 * 60_000)
+      expect(writes).toEqual([FILE])
+      expect(mirror.wrote).toEqual(['2026-10'])
+      expect(files.get(FILE)!.text).toContain('four')
+      expect(await topicNow()).toBe('four')
+    })
+
+    it('loses nothing by quitting: the next start reads back the same, from the mirror and from the files', async () => {
+      await keepAiActivityCacheBlock(fs, october('last'), '')
+      for (const run of quitting) await run()
+      expect(writes).toEqual([FILE])
+      for (const isMirrored of [true, false]) {
+        resetAiActivityCacheStoreBlock()
+        if (!isMirrored) mirror.rows.clear()
+        expect((await readAiActivityCacheStoreBlock(fs, 22, '', true))!.sessions).toEqual(october('last').sessions)
+      }
+    })
+
+    it('keeps what comes in during a write', async () => {
+      await keepAiActivityCacheBlock(fs, october('two'), '')
+      let isIn = false
+      const slow = { ...fs, write: async (path: string, text: string) => {
+        if (!isIn) { isIn = true; await keepAiActivityCacheBlock(fs, october('during'), '') }
+        await fs.write(path, text)
+      } } as unknown as VaultFS
+      await keepAiActivityCacheBlock(slow, october('three'), '')
+      await vi.advanceTimersByTimeAsync(15 * 60_000)
+      expect(files.get(FILE)!.text).toContain('three')
+      expect(await topicNow()).toBe('during')
+      await vi.advanceTimersByTimeAsync(15 * 60_000)
+      expect(files.get(FILE)!.text).toContain('during')
+    })
+
+    it('writes nothing that was forgotten', async () => {
+      await keepAiActivityCacheBlock(fs, october('two'), '')
+      resetAiActivityCacheStoreBlock()
+      await vi.advanceTimersByTimeAsync(60 * 60_000)
+      expect(writes).toEqual([])
+    })
   })
 })
