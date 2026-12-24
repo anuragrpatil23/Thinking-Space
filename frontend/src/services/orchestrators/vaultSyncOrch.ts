@@ -52,6 +52,7 @@ import {
 } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
 import { extractLinksFromContentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
 import { expectWalkedNotesBlock, keepWalkedNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
+import { withPassedOverBlock } from '@/services/lego_blocks/integrations/stillThereBlock'
 import { startActivity } from '@/services/lego_blocks/units/backgroundActivityBlock'
 import {
   getSyncExcludedPathPrefixes,
@@ -324,14 +325,15 @@ async function runIncrementalSync(
   try {
   await readWhatIsLeftOut(vaultFs)
   const excludedPrefixes = getSyncExcludedPathPrefixes()
-  const allEntries = await walkVaultForSyncBlock(vaultFs, excludedPrefixes)
+  const walked = await walkVaultForSyncBlock(vaultFs, excludedPrefixes)
+  const indexed = new Map((await getVaultFileIndexRecords()).map(record => [record.path, record]))
+  const allEntries = await withPassedOverBlock(vaultFs, walked, indexed, excludedPrefixes)
 
   // What to process: every file the index does not have at this very (mtime, size).
   // Not "modified since the last sync": iCloud keeps a file's time, so an edit made
   // on another device before that sync and downloaded after it looks old here.
   // The time counts only beside an index that cannot be relied on.
   const allRecords = toVaultFileRecords(allEntries)
-  const indexed = new Map((await getVaultFileIndexRecords()).map(record => [record.path, record]))
   const indexTrusted = isVaultIndexTrusted()
   const sinceSeconds = normalizeEpochSeconds(sinceTimestamp)
   const updatedEntries = allEntries.filter((_, i) => {
