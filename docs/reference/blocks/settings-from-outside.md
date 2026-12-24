@@ -2,7 +2,7 @@
 
 Part of the [key blocks reference](README.md). **Open when:** touching `thinkspc settings`, the queue of waiting changes, or how the app reads `ui.json` again.
 
-Who may change what is a rule: [SECURITY.md](../../contracts/SECURITY.md), "Who may change a setting". How to use the command: [THINKSPC-CLI.md](../THINKSPC-CLI.md).
+Who may change what is a rule: [who-may-change-a-setting.md](../../contracts/security/who-may-change-a-setting.md). How to use the command: [THINKSPC-CLI.md](../THINKSPC-CLI.md).
 
 - `frontend/electron/src/lego_blocks/settingValueBlock.ts`: what a value may be (choice, switch, number, text, JSON), its check, and how it is read from words. One check, used by the command, by main and by the page.
 - `frontend/electron/src/lego_blocks/pageSettingsCatalogBlock.ts`: the settings the page keeps in localStorage. It lives on main's side because main checks every change before a page sees it, and it imports nothing of the page.

@@ -6,7 +6,7 @@ Part of the [key blocks reference](README.md). **Open when:** touching scheduled
 
 - `frontend/electron/src/lego_blocks/schedulerProvisionBlock.ts`: at every start of the app and every save, copies the runner to `~/.thinking-space/scheduler/` and writes one launchd plist per schedule. It never reloads a schedule whose plist did not change, because a reload ends a run that is going on. It loads one that launchd lost.
 - `frontend/electron/resources/scheduler/runner.mjs`: does every run, from launchd, from catch-up and from Run now, with the app open or closed. Its parts: `schedulerStateBlock.mjs` (state and locks), `scheduleTimesBlock.mjs` (when something is due, pure), `schedulerNotifyBlock.mjs` (Telegram and ntfy). A new part must be added to `RUNNER_SIBLING_MODULES`; a test fails when it is not.
-- `frontend/electron/src/lego_blocks/scheduleSaveIpcBlock.ts`: `schedules:save`. The person is asked in main's own dialog when what a schedule runs is new or changed (`scheduleConsentBlock.ts`; [SECURITY.md](../../contracts/SECURITY.md)).
+- `frontend/electron/src/lego_blocks/scheduleSaveIpcBlock.ts`: `schedules:save`. The person is asked in main's own dialog when what a schedule runs is new or changed (`scheduleConsentBlock.ts`; [network-and-programs.md](../../contracts/security/network-and-programs.md)).
 - `frontend/electron/src/lego_blocks/pmsetWakeBlock.ts`: asks macOS to wake the Mac a minute before a run. `pmset` changes its queue only for root, so for an ordinary app this fails with a warning and the run waits until the Mac wakes.
 
 ## Rules, each from a fault that was reproduced
