@@ -1,7 +1,6 @@
 // How tall an open document's header is, and whether scrolling has put it away.
 
-import { useCallback, useLayoutEffect, useRef, useState, type UIEvent } from 'react'
-import { flushSync } from 'react-dom'
+import { useCallback, useEffect, useRef, useState, type UIEvent } from 'react'
 
 export function useDocumentHeaderHidingBlock({ hideTopBarInView, showMeta, isEditing, isIosPhone }: {
   hideTopBarInView: boolean
@@ -15,9 +14,7 @@ export function useDocumentHeaderHidingBlock({ hideTopBarInView, showMeta, isEdi
   const [isHeaderHidden, setIsHeaderHidden] = useState(false)
   const [headerHeight, setHeaderHeight] = useState(0)
 
-  // Known before the page is painted, at first and when the header wraps to another height: what
-  // stands under it is placed by this number, and would jump a frame later.
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = chromeContainerRef.current
     if (!el) {
       setHeaderHeight(0)
@@ -27,8 +24,9 @@ export function useDocumentHeaderHidingBlock({ hideTopBarInView, showMeta, isEdi
       setHeaderHeight(0)
       return
     }
-    setHeaderHeight(el.offsetHeight)
-    const ro = new ResizeObserver(() => flushSync(() => setHeaderHeight(el.offsetHeight)))
+    const measure = () => setHeaderHeight(el.offsetHeight)
+    measure()
+    const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
   }, [hideTopBarInView, showMeta, isEditing, isIosPhone])
