@@ -263,11 +263,13 @@ export async function loadAiActivity(
   const lastVisit = !force && !hadSnapshot
     ? readPersistedAiActivitySnapshotBlock(CACHE_VERSION, vaultRootKey()).catch(() => null)
     : null
-  const promise = (async () => {
+  const promise: Promise<LoadResult> = (async () => {
     if (!lastVisit) return performLoad(fs)
     if (await lastVisit) await startCalmed()
     return performLoad(fs, await walkedNotesBlock())
-  })().then(result => {
+  })().then((result): LoadResult | Promise<LoadResult> => {
+    // The sources changed while it ran (or a newer load was asked for): what it found is not what there is now.
+    if (_inflight !== promise) return _inflight ?? loadAiActivity(fs)
     setWakingTimesBlock(wakingTimesBlock(writingSpansBlock(result.sessions)))
     _snapshot = { result, ts: Date.now() }
     _inflight = null
@@ -275,7 +277,7 @@ export async function loadAiActivity(
     notifySnapshotListeners()
     return result
   }).catch(err => {
-    _inflight = null
+    if (_inflight === promise) _inflight = null
     throw err
   })
 
@@ -288,7 +290,7 @@ export async function loadAiActivity(
   // it lands.
   if (lastVisit) {
     const persisted = await lastVisit
-    if (persisted && !_snapshot) {
+    if (persisted && !_snapshot && _inflight === promise) {
       const seeded: LoadResult = { sessions: persisted, reparsed: 0 }
       setWakingTimesBlock(wakingTimesBlock(writingSpansBlock(persisted)))
       _snapshot = { result: seeded, ts: 0 }
