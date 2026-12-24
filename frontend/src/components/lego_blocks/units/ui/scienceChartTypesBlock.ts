@@ -118,5 +118,55 @@ export interface ScienceManyBlock extends Common {
   charts: ReadonlyArray<{ name: string; lines: readonly ScienceLineBlock[] }>
 }
 
-export type ScienceChartPropsBlock = ScienceLinesBlock | ScienceCompareBlock | ScienceRelationBlock | ScienceSpreadBlock | ScienceManyBlock
+/** One kind of thing inside the whole: "right", "wrong", "no usable reply". */
+export interface SciencePartBlock {
+  key: string
+  name: string
+  /** Parts with the same words are one colour, the first strong and the next light, and their share is written under the bar. */
+  group?: string
+  /** Neither good nor bad news: grey. */
+  isQuiet?: boolean
+  /** Not counted: striped. */
+  isLeftOut?: boolean
+}
+
+/** One upright bar: a whole, and how many of it are each part. What the parts leave of it stays grey. */
+export interface ScienceWholeBlock {
+  key: string
+  name: string
+  /** Bars with the same words stand together under them. */
+  group?: string
+  /** The same bars again, in another setting: a row of their own, on the same scale. */
+  panel?: string
+  whole: number
+  /** By the key of the part. */
+  parts: Readonly<Record<string, number>>
+  /** What the others are compared with: it stands a little apart. */
+  isBaseline?: boolean
+}
+
+/** A share written under each bar. */
+export interface ScienceShareBlock {
+  name: string
+  /** The key of the part it counts. */
+  part: string
+  /** Out of these parts together. Left out: of the whole. */
+  of?: readonly string[]
+}
+
+export interface SciencePartsBlock extends Common {
+  kind: 'parts'
+  /** What is counted: `{ name: 'Questions' }`. */
+  measure: ScienceAxisBlock
+  /** From the bottom up. At most three colours: groups, and parts without one. */
+  parts: readonly SciencePartBlock[]
+  /** What the grey is that no part fills: "the hint was its own answer". */
+  rest?: string
+  wholes: readonly ScienceWholeBlock[]
+  /** Left out: of each group of parts the first, or else the first part of the whole. */
+  shares?: readonly ScienceShareBlock[]
+  onPick?: (whole: ScienceWholeBlock) => void
+}
+
+export type ScienceChartPropsBlock = ScienceLinesBlock | ScienceCompareBlock | ScienceRelationBlock | ScienceSpreadBlock | ScienceManyBlock | SciencePartsBlock
 export type ScienceChartKindBlock = ScienceChartPropsBlock['kind']

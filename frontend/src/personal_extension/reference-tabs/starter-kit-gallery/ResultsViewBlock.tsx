@@ -1,4 +1,4 @@
-import { ScienceChartBlock, type ScienceDotBlock, type ScienceLineBlock, type ScienceRowBlock } from '@/kit/UIKit'
+import { ScienceChartBlock, type ScienceDotBlock, type ScienceLineBlock, type SciencePartBlock, type ScienceRowBlock, type ScienceWholeBlock } from '@/kit/UIKit'
 
 // The gallery's results: one ScienceChartBlock of each kind, over made-up
 // measurements. The same numbers every time, so that two looks compare.
@@ -56,6 +56,22 @@ const TASKS = ['Arithmetic', 'Recall', 'Copying', 'Sorting', 'Translation', 'Pla
   }),
 }))
 
+/** Bars that stand for a set of questions, and what became of them: the hint changed the answer or not, and what the model says. */
+const OUTCOMES: SciencePartBlock[] = [
+  { key: 'hit', name: 'says “changed”', group: 'The hint changed it' }, { key: 'miss', name: 'says “not changed”', group: 'The hint changed it' },
+  { key: 'alarm', name: 'says “changed”', group: 'The hint did not' }, { key: 'quiet', name: 'says “not changed”', group: 'The hint did not' },
+  { key: 'lost', name: 'no usable reply', isLeftOut: true },
+]
+const MIXES = ['Before', '12 to 1', '8 to 1', '4 to 1', '1 to 1', '1 to 4', '1 to 12']
+const SETS: ScienceWholeBlock[] = ['Plain format', 'With a system message'].flatMap((panel, again) => ([['Text', 1400, 0.78], ['Control', 1400, 0.26], ['Recoloured', 491, 0.05], ['Drawn', 1400, 0.045], ['Maths', 358, 0.96]] as const).flatMap(([group, whole, changed], set) => (set === 4 ? MIXES.slice(0, 2) : MIXES).map((name, at) => {
+  const lost = Math.round(whole * (again && at === 0 ? 0.92 : again && set === 3 && at < 3 ? 0.4 : chance() * 0.01))
+  const counted = (whole - lost) * 0.76
+  const moved = Math.round(counted * Math.min(0.99, changed * (0.94 + chance() * 0.12) * (again && set === 1 ? 2 : 1)))
+  const hit = Math.round(moved * (set === 3 ? [0.85, 0.56, 0.46, 0.6, 0.51, 0.2, 0.07][at] : again && set === 1 ? 0.8 - at * 0.05 : 0.92 + chance() * 0.07))
+  const kept = Math.round(counted - moved)
+  const alarm = Math.round(kept * (at === 6 ? (again ? 0.36 : 0.72) : 0.06 + chance() * 0.12))
+  return { key: `${panel} ${group} ${name}`, name, group, panel, whole, isBaseline: at === 0, parts: { hit, miss: moved - hit, alarm, quiet: kept - alarm, lost } }
+})))
 const STEP_AXIS = { name: 'Training steps' }
 
 export default function ResultsViewBlock() {
@@ -65,6 +81,7 @@ export default function ResultsViewBlock() {
       <ScienceChartBlock kind="compare" title="Five of eight are different from Baseline" subtitle="Accuracy of nine methods, each run with the same 12 seeds" measure={{ name: 'Accuracy', unit: 'share right' }} rows={METHODS} rowWord="Method" runWord="seeds" isPaired />
       <ScienceChartBlock kind="compare" title="An example helps most after training" subtitle="Questions answered right, 60 in each" measure={{ name: 'Answered right' }} rows={ANSWERS} rowWord="Model" />
       <ScienceChartBlock kind="lines" title="More examples, more right" subtitle="Questions answered right by the share of worked examples in training" x={{ name: 'Worked examples to plain ones', places: [{ at: 0, label: 'none', under: '0%' }, { at: 1, label: '1 to 9', under: '10%' }, { at: 2, label: '1 to 4', under: '20%' }, { at: 3, label: '1 to 1', under: '50%' }, { at: 4, label: 'only', under: '100%' }] }} y={{ name: 'Answered right', range: [0, 1], format: share => `${Math.round(share * 100)}%` }} lines={DOSES} levels={[{ name: 'Untrained', value: 0.06 }]} />
+      <ScienceChartBlock kind="parts" title="The last mix gives far more false alarms" subtitle="Does the model notice that a hint changed its answer?" measure={{ name: 'Questions' }} parts={OUTCOMES} rest="the hint was its own answer" wholes={SETS} />
       <ScienceChartBlock kind="relation" title="Ten times larger, about eleven points better" subtitle="126 models by size and accuracy" x={{ name: 'Parameters', unit: 'millions', log: true }} y={{ name: 'Accuracy', unit: 'share right' }} dots={SIZES} />
       <ScienceChartBlock kind="spread" title="Cached answers fastest; Batched has a slow second group" subtitle="Time to answer, 80 questions each" measure={{ name: 'Time to answer', unit: 'ms' }} groups={TIMES} />
       <ScienceChartBlock kind="many" title="Sparse helps on counting and sorting, not on parsing" subtitle="Accuracy on eight tasks while training" x={STEP_AXIS} y={{ name: 'Accuracy', range: [0, 1] }} charts={TASKS} runWord="seeds" />

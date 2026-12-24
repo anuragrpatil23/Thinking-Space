@@ -4,7 +4,7 @@ Two charts, for two uses. `ChartBlock` ([tables, lists, days and charts](uikit-t
 
 | Piece | Use it when | Not for |
 |---|---|---|
-| `ScienceChartBlock` | Experiments, measurements, runs of a model, survey answers: anything with an interval, with several runs of the same thing, or with a baseline. One piece, five kinds (below). It stands on a card of its own, with its title, what its marks mean in words, its numbers as a table and copying. | A trend in a summary, on Home or beside a number: `ChartBlock`, `SparklineBlock`. |
+| `ScienceChartBlock` | Experiments, measurements, runs of a model, survey answers: anything with an interval, with several runs of the same thing, or with a baseline. One piece, six kinds (below). It stands on a card of its own, with its title, what its marks mean in words, its numbers as a table and copying. | A trend in a summary, on Home or beside a number: `ChartBlock`, `SparklineBlock`. |
 
 ## Pick the kind by the question
 
@@ -12,6 +12,7 @@ Two charts, for two uses. `ChartBlock` ([tables, lists, days and charts](uikit-t
 |---|---|---|
 | how does it change along something (steps, dose, time)? | `lines` | `x`, `y` (`ScienceAxisBlock`), `lines` (`ScienceLineBlock[]`: `name`, `points`, `isBaseline`) |
 | which of these is better, and can one tell? | `compare` | `measure`, `rows` (`ScienceRowBlock[]`: `key, name`, an amount, `group`, `isBaseline`) |
+| what is each number made of, and what was left out? | `parts` | `measure`, `parts` (`SciencePartBlock[]`: `key, name, group`), `wholes` (`ScienceWholeBlock[]`: `key, name, whole, parts`), `rest` |
 | does one amount go with another? | `relation` | `x`, `y`, `dots` (`ScienceDotBlock[]`: `key, name, x, y, group`) |
 | how are the values spread? | `spread` | `measure`, `groups` (`name`, `values`) |
 | does it hold on every task, place or person? | `many` | `x`, `y`, `charts` (`name`, `lines`): small, on one scale; a press opens one large |
@@ -44,6 +45,17 @@ Two charts, for two uses. `ChartBlock` ([tables, lists, days and charts](uikit-t
 | nothing | `value: null`, on a row `none: 'not run'` | the words |
 
 **A baseline** (`isBaseline`) is grey, and everything is compared with it: a row is in colour only when the 95% interval of its difference leaves out zero. Rows with a `group` are compared within it. When the runs of two rows belong together (the same seeds, the same people), say `isPaired`: differences are then taken run by run, which finds smaller ones. The differences are not corrected for how many there are; the note under the chart says how many.
+
+## Parts of a whole
+
+Each upright bar is a whole, in grey, and its parts stand inside it: a share is seen with what it is a share of. Any whole that falls into parts: answers right, wrong and not given; tasks by how they ended.
+
+- **Parts** go from the bottom up. Those with the same `group` are one colour, the strong shade first: what the group is about ("says so"), then the other ("does not"). At most three colours. `isQuiet` is grey; `isLeftOut` is striped and stands at the top.
+- **The grey left over** is what no part has: say what it is with `rest`.
+- **Under each bar** stands the share of the strong part in its group, and fainter where it is of fewer than 20. For other shares: `shares` (`name`, `part`, `of` which parts; left out, of the whole).
+- **`group`** on a bar puts it with others under one heading; **`panel`** is the same bars in another setting, in a row under the first on the same scale. `isBaseline` stands a little apart.
+
+Where the wholes differ in size a person can turn them all to one height ("Share"). Too many bars for the width go on to a next line.
 
 ## When it must do more
 

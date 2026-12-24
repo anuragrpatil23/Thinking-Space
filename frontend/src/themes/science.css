@@ -17,8 +17,15 @@
   --science-pill: hsl(var(--foreground));
   --science-pill-ink: hsl(var(--card));
   --science-wash: 0.17;
+  --science-soft: 34%;
+  --science-1-soft: color-mix(in srgb, var(--science-1) var(--science-soft), var(--science-ground));
+  --science-2-soft: color-mix(in srgb, var(--science-2) var(--science-soft), var(--science-ground));
+  --science-3-soft: color-mix(in srgb, var(--science-3) var(--science-soft), var(--science-ground));
+  --science-base-soft: color-mix(in srgb, var(--science-base) 46%, var(--science-ground));
+  --science-whole: color-mix(in srgb, var(--science-base) 19%, var(--science-ground));
+  --science-stripe: color-mix(in srgb, var(--science-base) 66%, var(--science-ground));
 }
-.dark .ltm-science, .ltm-science[data-look='night'] { --science-base: #8b92a3; --science-1: #4b9fee; --science-2: #ec6f2c; --science-3: #14a57c; --science-wash: 0.2; }
+.dark .ltm-science, .ltm-science[data-look='night'] { --science-base: #8b92a3; --science-1: #4b9fee; --science-2: #ec6f2c; --science-3: #14a57c; --science-wash: 0.2; --science-soft: 38%; }
 .ltm-science[data-look='night'] {
   --science-ground: #10131b;
   --science-ink: #f3f5fa;

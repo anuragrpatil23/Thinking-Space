@@ -60,6 +60,25 @@ describe('ScienceChartBlock', () => {
     expect(container.textContent).toContain('−37')
   })
 
+  it('stands parts inside their whole, is read with the arrow keys and pressed, and has a share view only where wholes differ', async () => {
+    const onPick = vi.fn()
+    const wholes = [['Old', 100], ['New', 50]].map(([name, whole]) => ({ key: name as string, name: name as string, whole: whole as number, parts: { right: 20, wrong: 25 } }))
+    const parts = [{ key: 'right', name: 'Right' }, { key: 'wrong', name: 'Wrong' }]
+    const container = await show({ kind: 'parts', measure: { name: 'Questions' }, parts, rest: 'not asked', wholes, onPick })
+    const chart = container.querySelector<SVGSVGElement>('.ltm-science > svg')!
+    expect(container.textContent).toContain('40%')
+    fireEvent.keyDown(chart, { key: 'ArrowRight' })
+    fireEvent.keyDown(chart, { key: 'ArrowRight' })
+    expect(container.querySelector('.bg-popover')?.textContent).toMatch(/New.*Right.*40%.*20 of 50.*Wrong.*25.*not asked.*5/)
+    fireEvent.keyDown(chart, { key: 'Enter' })
+    expect(onPick).toHaveBeenCalledWith(wholes[1])
+    fireEvent.click(screen.getByText('Share'))
+    expect(container.textContent).toContain('100%')
+    cleanup()
+    await show({ kind: 'parts', measure: { name: 'Questions' }, parts, wholes: wholes.slice(0, 1) })
+    expect(screen.queryByText('Share')).toBeNull()
+  })
+
   it('turns to its numbers and back', async () => {
     const container = await show(LINES)
     fireEvent.click(screen.getByRole('button', { name: 'Numbers' }))
@@ -83,6 +102,7 @@ describe('ScienceChartBlock', () => {
       { kind: 'compare', measure: y, rows: [] }, { kind: 'compare', measure: y, rows: [{ key: 'a', name: 'A', value: 3 }] },
       { kind: 'relation', x, y, dots: [] }, { kind: 'relation', x, y, dots: [{ key: 'a', name: 'A', x: 0, y: 1 }, { key: 'b', name: 'B', x: 5, y: 1 }] },
       { kind: 'spread', measure: y, groups: [] }, { kind: 'spread', measure: y, groups: [{ name: 'A', values: [0] }, { name: 'B', values: [] }] },
+      { kind: 'parts', measure: y, parts: [], wholes: [] }, { kind: 'parts', measure: y, parts: [{ key: 'a', name: 'A' }], wholes: [{ key: 'z', name: 'Z', whole: 0, parts: {} }] },
       { kind: 'many', x, y, charts: [] }, { kind: 'many', x, y, charts: [{ name: 'A', lines: [{ name: 'One', points: [{ x: 0, value: 1 }] }] }] },
     ]
     wide = 340

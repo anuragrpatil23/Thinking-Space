@@ -8,11 +8,13 @@ import type { ScienceLinesShowBlock } from '@/components/lego_blocks/units/ui/Sc
 import { scienceGroupsBlock, ScienceRelationPictureBlock, type ScienceFitBlock, type ScienceRelationStateBlock } from '@/components/lego_blocks/units/ui/ScienceRelationBlock'
 import { ScienceManyPictureBlock } from '@/components/lego_blocks/units/ui/ScienceManyBlock'
 import { ScienceSpreadPictureBlock, type ScienceSpreadStateBlock } from '@/components/lego_blocks/units/ui/ScienceSpreadBlock'
-import type { ScienceChartPropsBlock, ScienceCompareBlock, ScienceLinesBlock, ScienceManyBlock, ScienceRelationBlock, ScienceSpreadBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
+import { SciencePartsPictureBlock } from '@/components/lego_blocks/units/ui/SciencePartsBlock'
+import type { ScienceChartPropsBlock, ScienceCompareBlock, ScienceLinesBlock, ScienceManyBlock, SciencePartsBlock, ScienceRelationBlock, ScienceSpreadBlock } from '@/components/lego_blocks/units/ui/scienceChartTypesBlock'
 import { chartQuantileBlock } from '@/services/lego_blocks/units/chartStatsBlock'
 import { scienceAmountBlock, scienceCanDifferBlock, scienceComparedBlock, scienceDrawnLinesBlock, sciencePlacesBlock } from '@/services/lego_blocks/units/scienceReadBlock'
+import { SCIENCE_FEW_BLOCK, scienceReadWholesBlock, scienceSharesBlock } from '@/services/lego_blocks/units/sciencePartsReadBlock'
 
-// The five kinds of ScienceChartBlock, each with its choices, what its marks
+// The six kinds of ScienceChartBlock, each with its choices, what its marks
 // mean in words, and its numbers. Loaded when one is first shown.
 
 const SHOWS: Array<{ key: ScienceLinesShowBlock; label: string }> = [{ key: 'band', label: 'Band' }, { key: 'runs', label: 'Every run' }, { key: 'line', label: 'Line only' }]
@@ -158,6 +160,35 @@ function Many(props: ScienceManyBlock) {
   )
 }
 
+function Parts(props: SciencePartsBlock) {
+  const { parts, wholes, measure, rest } = props
+  const [isShare, setIsShare] = useState(false)
+  const reads = useMemo(() => scienceReadWholesBlock(props), [props])
+  const shares = scienceSharesBlock(props)
+  const unit = measure.name.toLowerCase()
+  // Bars that are all as high as each other are shares already.
+  const canShare = new Set(reads.map(read => read.size)).size > 1
+  const isFew = reads.some(read => read.shares.some(own => own && own.of < SCIENCE_FEW_BLOCK))
+  const note = [
+    `Grey bar: all the ${unit}; its parts stand inside it.`,
+    shares.some(share => share.of) && !props.shares ? `Percentages: the strong part, of the ${unit} in both shades of its colour.` : shares.length > 0 ? `Percentages: ${shares.map(share => (share.of ? share.name : `${share.name}, of all`)).join('; ')}.` : '',
+    isFew ? `Faint: of fewer than ${SCIENCE_FEW_BLOCK}.` : '',
+  ].filter(Boolean).join(' ')
+  const has = { panel: wholes.some(one => one.panel), group: wholes.some(one => one.group) }
+  const numbers = () => ({
+    headings: [...(has.panel ? ['Setting'] : []), ...(has.group ? ['Group'] : []), 'Name', measure.name, ...parts.map(part => (part.group ? `${part.group}: ${part.name}` : part.name)), ...(rest ? [rest] : []), ...shares.flatMap(share => [`${share.name} %`, 'Low', 'High'])],
+    rows: reads.map(read => [
+      ...(has.panel ? [read.whole.panel ?? ''] : []), ...(has.group ? [read.whole.group ?? ''] : []), read.whole.name, read.size, ...parts.map(part => read.whole.parts[part.key] ?? 0), ...(rest ? [read.rest] : []),
+      ...read.shares.flatMap(own => (own ? [own.estimate.value, own.estimate.low, own.estimate.high].map(value => Number((value * 100).toFixed(1))) : [null, null, null])),
+    ]),
+  })
+  return (
+    <ScienceFrameBlock title={props.title} subtitle={props.subtitle} note={<>{note} {props.note}</>} numbers={numbers} bare={props.bare} className={props.className} options={canShare && <><ScienceChoiceBlock on={!isShare} onClick={() => setIsShare(false)}>Count</ScienceChoiceBlock><ScienceChoiceBlock on={isShare} onClick={() => setIsShare(true)}>Share</ScienceChoiceBlock></>}>
+      {(width, isNarrow) => (wholes.length === 0 || parts.length === 0 ? <Nothing /> : <SciencePartsPictureBlock width={width} isNarrow={isNarrow} props={props} state={{ isShare: isShare && canShare }} />)}
+    </ScienceFrameBlock>
+  )
+}
+
 export default function ScienceChartDrawnBlock(props: ScienceChartPropsBlock) {
   switch (props.kind) {
     case 'lines': return <Lines {...props} />
@@ -165,5 +196,6 @@ export default function ScienceChartDrawnBlock(props: ScienceChartPropsBlock) {
     case 'relation': return <Relation {...props} />
     case 'spread': return <Spread {...props} />
     case 'many': return <Many {...props} />
+    case 'parts': return <Parts {...props} />
   }
 }
