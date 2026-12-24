@@ -68,7 +68,7 @@ The block holds what is open and picked, and puts its parts together. Each part 
 
 | To change | Open |
 |---|---|
-| what a row looks like, and what pressing it does | `hooks/shared/useExplorerRowsBlock.tsx` |
+| a row's look, and what pressing it does; which rows there are | `units/explorerFolderRowBlock.tsx`, `explorerFileRowBlock.tsx`; `hooks/shared/useExplorerRowsBlock.tsx` |
 | which folders are read, and when again | `hooks/shared/useExplorerFoldersBlock.ts` |
 | renaming; dragging; the filter; one AI session's files | `hooks/shared/useExplorerRenameBlock.ts`, `useExplorerDropBlock.ts`, `useExplorerSearchBlock.ts`, `useExplorerTelemetryBlock.ts` |
 | when a row's menu opens, and what follows an action; what it offers | `hooks/shared/useExplorerMenuBlock.ts`; `units/explorerRowMenuBlock.ts` |
