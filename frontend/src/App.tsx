@@ -133,7 +133,7 @@ function App() {
     pendingWorkspaceTabNavigationRef,
     tabSwitchPerfRef,
     handleCreateWorkspaceTab,
-    openPlaceInTab,
+    openPlaceInTab, goBackTo,
     handleSelectWorkspaceTab,
     handleCloseWorkspaceTab,
   } = useWorkspaceTabsOrch({
@@ -216,7 +216,7 @@ function App() {
   useTabSwitchTimingBlock(location.pathname, tabSwitchPerfRef)
 
   useVaultSettingsInStepBlock(needsVaultSetup)
-  useLeftPlaceBlock({ currentRoute, navigate, needsVaultSetup })
+  useLeftPlaceBlock({ currentRoute, goBackTo, needsVaultSetup })
 
   // After useVaultSetupGateBlock: effects run in order, and on iOS the first
   // sync can only read the vault once access to its folder is restored.

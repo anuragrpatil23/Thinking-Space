@@ -281,7 +281,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     busy: saving.saving || file.awaited || moving || startingNewNote,
     canSave: saving.canSave,
     saveFailed: saving.hasFailed,
-    folder: destination.path,
+    folder: destination.path, drafts: recovery.recoverableDrafts,
     makeThisTodo: isTodo,
     switchTo: setNoteKind,
     save: saving.save,

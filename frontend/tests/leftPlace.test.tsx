@@ -14,6 +14,8 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', async (original) => ({
   isCapacitorNative: () => true,
 }))
 const { useLeftPlaceBlock } = await import('@/components/lego_blocks/hooks/shared/useLeftPlaceBlock')
+const { unwrittenDraftBlock } = await import('@/services/lego_blocks/integrations/unwrittenDraftBlock')
+const { writeHotDraftBlock } = await import('@/services/lego_blocks/integrations/noteDraftJournalStoreBlock')
 const { useNoteComposerOrch } = await import('@/components/orchestrators/useNoteComposerOrch')
 
 beforeEach(() => { localStorage.clear(); sayOpenNoteBlock(null) })
@@ -41,7 +43,7 @@ it('leaving the app is remembered, coming back ends that, and a page loaded agai
     document.dispatchEvent(new Event('visibilitychange'))
   }
   const navigate = vi.fn()
-  const start = () => renderHook(() => useLeftPlaceBlock({ currentRoute: '/new-thought', navigate, needsVaultSetup: false }))
+  const start = () => renderHook(() => useLeftPlaceBlock({ currentRoute: '/new-thought', goBackTo: navigate, needsVaultSetup: false }))
   start()
   show('hidden')
   expect(comeBackBlock()).toBe('/new-thought')
@@ -66,4 +68,56 @@ it.each([
   await waitFor(() => expect(result.current.editorBody).toContain('Half a thought'))
   expect(result.current.targetPath).toBe(path)
   expect(noteToOpenBlock()).toBeNull()
+})
+
+const DRAFT = { id: 'd1', targetPath: 'thoughts/2026-12-25.md', content: 'The words of the last moment\n', createdTarget: true, kind: 'note' as const }
+const startOnHome = () => { const goBackTo = vi.fn(); renderHook(() => useLeftPlaceBlock({ currentRoute: '/', goBackTo, needsVaultSetup: false })); return goBackTo }
+const settle = () => new Promise(resolve => setTimeout(resolve, 60))
+
+it('a note that was never a file comes back in front with its words, and lands in its own file', async () => {
+  vault = createMemoryVaultFsBlock({})
+  writeHotDraftBlock({ ...DRAFT, updatedAt: new Date().toISOString() })
+  const goBackTo = startOnHome()
+  await waitFor(() => expect(goBackTo).toHaveBeenCalledWith('/new-thought'))
+  const { result } = renderHook(() => useNoteComposerOrch())
+  await waitFor(() => expect(result.current.editorBody).toContain('The words of the last moment'))
+  expect(result.current.targetPath).toBe(DRAFT.targetPath)
+  await waitFor(async () => expect(await vault.fs.read(DRAFT.targetPath)).toContain('The words of the last moment'), { timeout: 4000 })
+})
+
+it('words the app ended on twice are offered from Home, not opened again', async () => {
+  vault = createMemoryVaultFsBlock({})
+  writeHotDraftBlock({ ...DRAFT, updatedAt: new Date().toISOString() })
+  expect(await unwrittenDraftBlock()).toMatchObject({ id: 'd1' })
+  const goBackTo = startOnHome()
+  await settle()
+  expect(goBackTo).not.toHaveBeenCalled()
+  writeHotDraftBlock({ ...DRAFT, content: 'The words of the last moment, and more\n', updatedAt: new Date().toISOString() })
+  expect(await unwrittenDraftBlock()).toMatchObject({ id: 'd1' })
+})
+
+it.each([
+  ['a file that is there, whatever is in it', { files: { [DRAFT.targetPath]: 'Newer words from the Mac\n' }, draft: {} }],
+  ['one from yesterday', { files: {}, draft: { updatedAt: new Date(Date.now() - 86_400_000).toISOString() } }],
+  ['tasks', { files: {}, draft: { kind: 'tasks' as const } }],
+])('leaves %s to be offered, and writes nothing', async (_what, { files, draft }) => {
+  vault = createMemoryVaultFsBlock(files)
+  writeHotDraftBlock({ ...DRAFT, updatedAt: new Date().toISOString(), ...draft })
+  const goBackTo = startOnHome()
+  await settle()
+  expect(goBackTo).not.toHaveBeenCalled()
+  for (const [path, text] of Object.entries(files)) expect(await vault.fs.read(path)).toBe(text)
+})
+
+it('a file that arrives before New Note opens keeps its text: the draft is only offered', async () => {
+  vault = createMemoryVaultFsBlock({})
+  writeHotDraftBlock({ ...DRAFT, updatedAt: new Date().toISOString() })
+  const goBackTo = startOnHome()
+  await waitFor(() => expect(goBackTo).toHaveBeenCalled())
+  await vault.fs.write(DRAFT.targetPath, 'Newer words from the Mac\n')
+  const { result } = renderHook(() => useNoteComposerOrch())
+  await waitFor(() => expect(result.current.recoverableDrafts).toHaveLength(1))
+  await settle()
+  expect(result.current.editorBody).not.toContain('last moment')
+  expect(await vault.fs.read(DRAFT.targetPath)).toBe('Newer words from the Mac\n')
 })

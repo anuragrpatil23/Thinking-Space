@@ -52,6 +52,7 @@ Each line is a rule. How they were learned, what was measured and what was fixed
 
 - Restore drops no line of either text: what is typed is saved first, then the two are joined; a step that cannot keep a text calls it off. Nothing is written before.
 - A restored draft goes only when a save was read back with its text in it. A restore that is undone keeps its draft.
+- At a start on the phone, words of this sitting whose note was never written are in front, in it (`unwrittenDraftBlock`); a file that is there is never touched. The same words are not opened twice.
 - The offer stays until the person chooses. Discard has an Undo.
 - A drawing's draft never goes into a note; tasks go only to To Do mode.
 

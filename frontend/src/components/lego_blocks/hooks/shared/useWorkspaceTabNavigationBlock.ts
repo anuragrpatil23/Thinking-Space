@@ -94,6 +94,13 @@ export function useWorkspaceTabNavigationBlock({ workspaceTabs, activeWorkspaceT
     else createTabAt(route)
   }, [activeWorkspaceTabId, createTabAt, currentRoute, handleSelectWorkspaceTab, workspaceTabs])
 
+  /** At a start, to where the app was left: the tab that shows it, or this one. */
+  const goBackTo = useCallback((route: string) => {
+    const there = workspaceTabs.find(tab => tab.route === normalizeTabRoute(route) && tab.id !== activeWorkspaceTabId)
+    if (there) handleSelectWorkspaceTab(there.id)
+    else navigate(route, { replace: true })
+  }, [activeWorkspaceTabId, handleSelectWorkspaceTab, navigate, workspaceTabs])
+
   const handleCloseWorkspaceTab = useCallback((tabId: string) => {
     if (workspaceTabs.length <= 1) return
     if (pendingRef.current?.tabId === tabId) {
@@ -116,5 +123,5 @@ export function useWorkspaceTabNavigationBlock({ workspaceTabs, activeWorkspaceT
     }
   }, [activeWorkspaceTabId, currentRoute, dispatch, navigate, pendingRef, workspaceTabs])
 
-  return { tabSwitchPerfRef, openPlaceInTab, handleCreateWorkspaceTab, handleSelectWorkspaceTab, handleCloseWorkspaceTab }
+  return { tabSwitchPerfRef, openPlaceInTab, goBackTo, handleCreateWorkspaceTab, handleSelectWorkspaceTab, handleCloseWorkspaceTab }
 }
