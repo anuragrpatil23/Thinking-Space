@@ -126,6 +126,7 @@ export { useTabTaskBlock, type TabTaskOptionsBlock, type UseTabTaskBlock } from 
 export { copyTabTextOrch } from '@/services/orchestrators/tabServicesOrch'
 export type { TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLoadedBlock'
 export { default as MoonStillBlock } from '@/components/lego_blocks/units/MoonStillBlock'
+export { ChecksBlock, type CheckStepBlock } from '@/components/lego_blocks/units/ui/ChecksBlock'
 
 // ── Numbers and days in words (uikit-words.md) ──
 export {
@@ -169,6 +170,7 @@ export { NumberGridBlock, type NumberGridColumnBlock, type NumberGridRowBlock, t
 // ── Lists ──
 export { ListGroupBlock, ListRowBlock } from '@/components/lego_blocks/units/ui/ListBlock'
 export { CardGridBlock, InfoCardBlock, InitialMarkBlock } from '@/components/lego_blocks/units/ui/CardGridBlock'
+export { NumberedNameBlock, NumberMarkBlock } from '@/components/lego_blocks/units/ui/NumberedNameBlock'
 export { ListAndReadingBlock, ReadingListGroupBlock, ReadingListRowBlock } from '@/components/lego_blocks/units/ui/ListAndReadingBlock'
 export { SwipeRowBlock, type SwipeActionBlock } from '@/components/lego_blocks/units/ui/SwipeRowBlock'
 export { usePullToRefreshBlock } from '@/components/lego_blocks/hooks/shared/usePullToRefreshBlock'
