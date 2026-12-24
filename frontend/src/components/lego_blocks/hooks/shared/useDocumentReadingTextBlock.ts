@@ -1,10 +1,10 @@
 // The text of an open document as the reading view shows it: without its
-// properties, a very long one in two steps, its headings tagged for the outline.
+// properties, a long one piece by piece, its headings tagged for the outline.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type RefObject } from 'react'
 
 import {
-  DEFERRED_RENDER_CHARS,
+  preserveExtraBlankLinesInMarkdown,
   scheduleDeferredWork,
   stripFrontmatter,
   yieldToNextFrame,
@@ -18,19 +18,19 @@ import {
   parseMarkdownTableOfContentsBlock,
   type MarkdownTableOfContentsItemBlock,
 } from '@/services/lego_blocks/units/markdownTableOfContentsBlock'
+import { markdownPiecesBlock } from '@/services/lego_blocks/units/markdownPiecesBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 
-export function useDocumentReadingTextBlock({ path, content, isEditing, isExcalidrawDoc, isHtmlDoc, contentScrollRef }: {
+export function useDocumentReadingTextBlock({ path, content, isProse, isEditing, isHtmlDoc, preserveNewlines, contentScrollRef }: {
   path: string
   content: string | null
+  /** Drawn as Markdown: not a drawing, a page of HTML or code. */
+  isProse: boolean
   isEditing: boolean
-  isExcalidrawDoc: boolean
   isHtmlDoc: boolean
+  preserveNewlines: boolean
   contentScrollRef: RefObject<HTMLDivElement | null>
 }) {
-  const [viewMarkdown, setViewMarkdown] = useState('')
-  const [pendingFullRender, setPendingFullRender] = useState(false)
-
   const displayContent = useMemo(
     () => {
       if (content === null) return ''
@@ -41,6 +41,27 @@ export function useDocumentReadingTextBlock({ path, content, isEditing, isExcali
     },
     [content],
   )
+  const renderedViewMarkdown = useMemo(
+    () => (preserveNewlines ? preserveExtraBlankLinesInMarkdown(displayContent) : displayContent),
+    [displayContent, preserveNewlines],
+  )
+
+  // What fits is drawn with the page, the rest one piece at a time when nothing else is asked for.
+  // Only as the note opens: one that is read and then changes keeps all of its text, and so its place.
+  const pieces = useMemo(() => (isProse ? markdownPiecesBlock(renderedViewMarkdown) : [renderedViewMarkdown]), [isProse, renderedViewMarkdown])
+  const [drawn, setDrawn] = useState({ path, pieces: 1 })
+  const shown = isEditing ? Infinity : drawn.path === path ? drawn.pieces : 1
+  const pendingFullRender = content !== null && shown < pieces.length
+  const shownPieces = useMemo(() => pieces.slice(0, shown), [pieces, shown])
+  useEffect(() => {
+    if (content === null || (drawn.path === path && drawn.pieces === Infinity)) return
+    if (!pendingFullRender) {
+      setDrawn({ path, pieces: Infinity })
+      return
+    }
+    return scheduleDeferredWork(() => setDrawn({ path, pieces: shown + 1 }))
+  }, [content, drawn, path, pendingFullRender, shown])
+
   const viewerTableOfContents = useMemo(
     () => (isHtmlDoc ? [] : parseMarkdownTableOfContentsBlock(displayContent)),
     [displayContent, isHtmlDoc],
@@ -63,8 +84,7 @@ export function useDocumentReadingTextBlock({ path, content, isEditing, isExcali
 
   const scrollViewToHeading = useCallback(async (heading: MarkdownTableOfContentsItemBlock) => {
     if (pendingFullRender) {
-      setViewMarkdown(displayContent)
-      setPendingFullRender(false)
+      setDrawn({ path, pieces: Infinity })
       await yieldToNextFrame()
       await yieldToNextFrame()
     }
@@ -88,35 +108,7 @@ export function useDocumentReadingTextBlock({ path, content, isEditing, isExcali
       const top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - window.innerHeight / 3)
       window.scrollTo({ top, behavior: 'smooth' })
     }
-  }, [contentScrollRef, displayContent, pendingFullRender])
+  }, [contentScrollRef, path, pendingFullRender])
 
-  useEffect(() => {
-    if (content === null || isEditing || isExcalidrawDoc || isHtmlDoc) {
-      setPendingFullRender(false)
-      setViewMarkdown(displayContent)
-      return
-    }
-
-    if (displayContent.length <= DEFERRED_RENDER_CHARS) {
-      setPendingFullRender(false)
-      setViewMarkdown(displayContent)
-      return
-    }
-
-    let cancelled = false
-    setViewMarkdown(displayContent.slice(0, DEFERRED_RENDER_CHARS))
-    setPendingFullRender(true)
-    const cancelDeferred = scheduleDeferredWork(() => {
-      if (cancelled) return
-      setViewMarkdown(displayContent)
-      setPendingFullRender(false)
-    })
-
-    return () => {
-      cancelled = true
-      cancelDeferred()
-    }
-  }, [content, displayContent, isEditing, isExcalidrawDoc, isHtmlDoc, path])
-
-  return { displayContent, viewMarkdown, pendingFullRender, scrollViewToHeading }
+  return { displayContent, renderedViewMarkdown, shownPieces, pendingFullRender, scrollViewToHeading }
 }
