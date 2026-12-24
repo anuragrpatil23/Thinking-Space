@@ -49,8 +49,13 @@ const CARDS_PER_PASS = 12
 /** Each day's topics in memory; one object per day until they change, so React can compare. */
 const states = new Map<string, RssTopicsDayBlock>()
 const loading = new Map<string, Promise<void>>()
-/** The text each day in memory was read from or written as. */
+/** The text the last days in memory were read from or written as: only those are read again. */
+const DAYS_READ_AGAIN = 3
 const texts = new Map<string, string>()
+function rememberTextBlock(day: string, text: string): void {
+  texts.set(day, text)
+  for (const old of [...texts.keys()].sort().slice(0, -DAYS_READ_AGAIN)) texts.delete(old)
+}
 /** A past day someone has opened: its topics are sorted after today's. */
 let askedDay: string | null = null
 const listeners = new Set<() => void>()
@@ -76,9 +81,6 @@ export function subscribeRssTopicsOrch(listener: () => void): () => void {
 
 const rereadWhenShownBlock = () => { if (document.visibilityState === 'visible') void rereadRssTopicsBlock() }
 
-/** Older days are not sorted any more. */
-const DAYS_READ_AGAIN = 3
-
 async function rereadRssTopicsBlock(): Promise<void> {
   const days = [...loading.keys()].sort().slice(-DAYS_READ_AGAIN)
   await Promise.all(days.map(async (day) => {
@@ -90,7 +92,7 @@ async function rereadRssTopicsBlock(): Promise<void> {
         if (text === null || text === texts.get(day)) return
         const found = parseTopicsBlock(text, day)
         if (!found) return
-        texts.set(day, text)
+        rememberTextBlock(day, text)
         setTopicsBlock(found)
         notifyBlock()
       })
@@ -138,7 +140,7 @@ export function loadRssTopicsOrch(day: string = todayBlock()): Promise<void> {
         try { found = parseTopicsBlock(await fs.read(LEGACY_TOPICS_PATH), day) } catch { /* none */ }
       }
       if (found) {
-        if (text !== null) texts.set(day, text)
+        if (text !== null) rememberTextBlock(day, text)
         setTopicsBlock(found)
         notifyBlock()
       }
@@ -163,7 +165,7 @@ async function changeRssTopicsBlock(day: string, change: (state: RssTopicsDayBlo
     written = `${JSON.stringify({ version: 1, ...next }, null, 1)}\n`
     return written
   })
-  texts.set(day, written)
+  rememberTextBlock(day, written)
   setTopicsBlock(next)
 }
 
