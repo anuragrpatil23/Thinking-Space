@@ -1,6 +1,7 @@
 import yaml from 'js-yaml'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
+import { listIfThereBlock, readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { readOnceBlock, type ReadFolderBlock, type ReadOnceBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
 import {
   parseUndertakingBlock,
@@ -62,14 +63,14 @@ export function sectionPathBlock(projectId: string, key: string): string {
   return `${sectionDirBlock(projectId)}/${fileNameFor(key)}`
 }
 
-async function readIfPresent(path: string): Promise<string | null> {
-  const fs = getVaultFS()
-  try {
-    if (!(await fs.exists(path))) return null
-    return await fs.read(path)
-  } catch {
-    return null
-  }
+/** Null when there certainly is no such file. One that is there and cannot be read throws: it is not a line that does not exist. */
+const readIfPresent = (path: string): Promise<string | null> => readIfThereBlock(getVaultFS(), path)
+
+/** What was looked for may be in one of the files that could not be read: that is not "there is none". */
+function throwUnreadBlock(unread: ReadFolderBlock<unknown>['unread']): void {
+  if (!unread.length) return
+  const [{ path, error }] = unread
+  throw new Error(`${path} cannot be read just now, so nothing was changed: ${error instanceof Error ? error.message : String(error)}`)
 }
 
 /** Every record there is a file of, merged ones as well: for whoever needs the keys in use, or where one leads. */
@@ -142,8 +143,10 @@ export async function listSectionsBlock(projectId: string): Promise<SectionEntry
 export async function getSectionBlock(projectId: string, key: string): Promise<SectionRecord | null> {
   const direct = await readIfPresent(sectionPathBlock(projectId, key))
   if (direct) return parseSectionBlock(direct)
-  const all = await listSectionRecordsBlock(projectId)
-  return all.find(record => record.key === key) ?? null
+  const { values, unread } = await readSectionRecordsBlock(projectId)
+  const found = values.find(record => record.key === key)
+  if (!found) throwUnreadBlock(unread)
+  return found ?? null
 }
 
 export async function writeSectionBlock(projectId: string, record: SectionRecord): Promise<string> {
@@ -173,8 +176,9 @@ export async function getUndertakingBlock(
   // The filename is derived from the key, but a hand-renamed file should still
   // be findable by the key its frontmatter actually carries; and a merged line
   // is found where it went.
-  const files = await listUndertakingFilesBlock(projectId)
+  const { values: files, unread } = await readUndertakingFilesBlock(projectId)
   const living = lineResolverBlock(files)(key)
+  if (!living) throwUnreadBlock(unread)
   return files.find(entry => entry.key === living) ?? null
 }
 
@@ -219,17 +223,16 @@ async function sectionPathsForKeyBlock(projectId: string, key: string): Promise<
 }
 
 async function pathsWithKeyBlock(dir: string, has: (text: string) => boolean): Promise<string[]> {
-  let names: string[] = []
-  try {
-    names = (await getVaultFS().list(dir)).files.filter(name => name.endsWith('.md'))
-  } catch {
-    return []
-  }
+  const names = (await listIfThereBlock(getVaultFS(), dir)).files.filter(name => name.endsWith('.md'))
   const found: string[] = []
+  const unread: ReadFolderBlock<never>['unread'] = []
   for (const name of names) {
-    const content = await readIfPresent(`${dir}/${name}`)
-    if (content && has(content)) found.push(`${dir}/${name}`)
+    const path = `${dir}/${name}`
+    const content = await readIfPresent(path).catch((error: unknown) => { unread.push({ path, error }); return null })
+    if (content && has(content)) found.push(path)
   }
+  // Taken for new, it would get a second file.
+  if (!found.length) throwUnreadBlock(unread)
   return found
 }
 
