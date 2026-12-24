@@ -1,5 +1,6 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { contentHashBlock } from '@/services/lego_blocks/units/contentHashBlock'
 import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import { decodeDelimitedTableBlock } from '@/services/lego_blocks/units/csvTableCodecBlock'
 import { decodeListCellBlock, encodeListCellBlock } from '@/services/lego_blocks/units/listCellBlock'
@@ -407,9 +408,29 @@ function parseLog(text: string): RawLog {
   const rows = cells.slice(1)
     .filter(row => row.some(value => value !== ''))
     .map(row => Object.fromEntries(header.map((name, index) => [name, row[index] ?? ''])))
+  nameRows(rows)
   return { header, rows }
 }
 
+/**
+ * A row written by hand has no id, and one copied in a spreadsheet has another's: a change would go to the first row
+ * with it. Such a row is named by what it holds, so that it has the same id at every reading; the next write keeps it.
+ */
+function nameRows(rows: RawLog['rows']): void {
+  const taken = new Set<string>()
+  const unnamed = rows.filter((row) => {
+    if (!row.id || taken.has(row.id)) return true
+    taken.add(row.id)
+    return false
+  })
+  for (const row of unnamed) {
+    const base = `row-${contentHashBlock(JSON.stringify(row))}`
+    let id = base
+    for (let next = 2; taken.has(id); next += 1) id = `${base}-${next}`
+    taken.add(id)
+    row.id = id
+  }
+}
 
 function stringifyLog(log: RawLog): string {
   return `${[log.header, ...log.rows.map(row => log.header.map(name => row[name] ?? ''))]
