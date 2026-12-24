@@ -1,4 +1,4 @@
-import { addRecent } from '@/components/lego_blocks/integrations/CascadingFolderPickerBlock'
+import { addRecent } from '@/services/lego_blocks/units/recentFoldersBlock'
 import type { CapabilityActor } from '@/services/lego_blocks/units/capabilityAreaBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'

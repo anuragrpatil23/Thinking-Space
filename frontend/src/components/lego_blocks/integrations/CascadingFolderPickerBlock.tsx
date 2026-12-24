@@ -6,57 +6,17 @@ import {
   getVaultPathKind,
   type VaultPathKind,
 } from '@/services/orchestrators/fileSystemOrch'
-// The folder cache used to live here. It moved to a unit block (2026-07-31)
-// when the destination browser's tree needed the same data — two private caches
-// walking one vault would double the filesystem calls and let the two pickers
-// disagree about what exists.
+import { normalizeSegments, parseRecents } from '@/services/lego_blocks/units/recentFoldersBlock'
 import { fetchFolderChildrenBlock } from '@/services/lego_blocks/integrations/folderChildrenCacheBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { cn } from '@/lib/utils'
 
-function parseRecents(raw: string | null): string[][] {
-  if (!raw) return []
-  try {
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    return parsed
-      .map(entry => normalizeSegments(entry))
-      .filter(segments => segments.length > 0)
-  } catch {
-    return []
-  }
-}
-
-export function addRecent(
-  storageKey: string,
-  segments: string[],
-  max: number = 10,
-) {
-  const raw = localStorage.getItem(storageKey)
-  let recents: string[][] = raw ? JSON.parse(raw) : []
-  const path = normalizeSegments(segments).join('/')
-  recents = recents.filter(r => normalizeSegments(r).join('/') !== path)
-  recents.unshift(normalizeSegments(segments))
-  if (recents.length > max) recents = recents.slice(0, max)
-  localStorage.setItem(storageKey, JSON.stringify(recents))
-  window.dispatchEvent(new CustomEvent('folder-recents-updated', { detail: storageKey }))
-}
-
 interface Level {
   options: string[]
   selected: string | null
   loading: boolean
-}
-
-function normalizeSegments(value: unknown): string[] {
-  const parts = Array.isArray(value)
-    ? value.flatMap(segment => (typeof segment === 'string' ? segment.split('/') : []))
-    : (typeof value === 'string' ? value.split('/') : [])
-  return parts
-    .map(segment => segment.trim())
-    .filter(Boolean)
 }
 
 function endsWithSegments(path: string[], suffix: string[]): boolean {

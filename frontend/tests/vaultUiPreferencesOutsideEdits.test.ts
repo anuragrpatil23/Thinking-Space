@@ -15,7 +15,8 @@ vi.mock('@/services/lego_blocks/integrations/fsBlock', () => ({
 }))
 
 import { STORAGE_KEYS, getAiActivityAiTitlesEnabled, getAiActivityRestDays, setAiActivityRestDays, setAiActivitySetMode } from '@/services/lego_blocks/units/storageKeyBlock'
-import { adoptFileActivityIgnoredPathsOrch, readFileActivityIgnoredPaths, writeFileActivityIgnoredPaths } from '@/services/orchestrators/fileActivityOrch'
+import { adoptFileActivityIgnoredPathsOrch, writeFileActivityIgnoredPaths } from '@/services/orchestrators/fileActivityOrch'
+import { readFileActivityIgnoredPaths } from '@/services/lego_blocks/integrations/fileActivityBlock'
 import { VAULT_UI_PREFERENCES_CHANGED_EVENT_ORCH, initAiActivityPrefsRoamingOrch, setExplorerIconStylePreferenceOrch, setShowDailyHighlightsPreferenceOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
 
 const PATH = '.thinking-space/preferences/ui.json'

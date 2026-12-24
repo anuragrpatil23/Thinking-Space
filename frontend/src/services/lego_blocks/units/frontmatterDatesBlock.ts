@@ -1,4 +1,4 @@
-import { parseFrontmatterObject, splitFrontmatter } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
+import { parseFrontmatterObject, splitFrontmatter } from '@/services/lego_blocks/units/frontmatterTextBlock'
 
 /* Resolve a markdown note's "created" / "updated" timestamps.
 

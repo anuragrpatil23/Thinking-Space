@@ -1,4 +1,4 @@
-// The app's pages as the shell loads them, moved out of App.tsx unchanged (2026-12-18).
+// The app's pages as the shell loads them.
 // The two homes are the first screen, so they are the only pages in the entry (AppRoutesBlock).
 import { lazy } from 'react'
 import { preloadableComponentBlock } from '@/components/lego_blocks/units/PreloadableComponentBlock'

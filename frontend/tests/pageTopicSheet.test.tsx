@@ -3,7 +3,8 @@
 import { act, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useContext } from 'react'
-import { MarkdownViewerProvider, useMarkdownViewer } from '@/components/orchestrators/MarkdownViewerOrch'
+import { MarkdownViewerProvider } from '@/components/orchestrators/MarkdownViewerOrch'
+import { useMarkdownViewer } from '@/components/lego_blocks/hooks/useMarkdownViewer'
 import { PageTopicContext } from '@/components/lego_blocks/units/pageTopicContextBlock'
 
 // the document in the sheet, down to what matters here: what it is given, and its way to another file

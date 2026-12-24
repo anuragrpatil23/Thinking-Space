@@ -3,13 +3,7 @@
 
 import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react'
 
-import {
-  buildFrontmatterMetaState,
-  frontmatterObjectToBlock,
-  frontmatterSourceBlock,
-  parseFrontmatterObject,
-  yamlTextToFrontmatterBlock,
-} from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
+import { buildFrontmatterMetaState, frontmatterObjectToBlock, frontmatterSourceBlock, parseFrontmatterObject, yamlTextToFrontmatterBlock } from '@/services/lego_blocks/units/frontmatterTextBlock'
 import { restoreLineEndingsBlock, editorLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
 import { splitNoteContentExactBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { readMemorizedSessions } from '@/services/lego_blocks/units/memorizedSessionsBlock'

@@ -4,7 +4,7 @@ import { Suspense, lazy, memo, useCallback, useEffect, useRef, useState } from '
 const DashboardChartsBlock = lazy(() => import('@/components/lego_blocks/integrations/DashboardChartsBlock'))
 import ThisWeekDigestBlock from '@/components/lego_blocks/integrations/ThisWeekDigestBlock'
 import AiActivityPanelBlock from '@/components/lego_blocks/integrations/AiActivityPanelBlock'
-import TodayFileActivityOrch from '@/components/orchestrators/TodayFileActivityOrch'
+import TodayFileActivityBlock from '@/components/lego_blocks/integrations/TodayFileActivityBlock'
 import HomeWelcomeBlock from '@/components/lego_blocks/integrations/HomeWelcomeBlock'
 import { useDashboardActivityBlock } from '@/components/lego_blocks/hooks/shared/useDashboardActivityBlock'
 import { readVaultUiPreferencesOrch } from '@/services/orchestrators/vaultUiPreferencesOrch'
@@ -288,7 +288,7 @@ function HomeAnchorTileBlockImpl({ centerX, centerY, onContentBottomChange }: An
 
       {SHOW_SECONDARY_PANELS && (
         <FloatingPanel {...today} theme={theme}>
-          <TodayFileActivityOrch
+          <TodayFileActivityBlock
             highlights={activity.series?.highlights ?? null}
             highlightsLoading={activity.loading}
           />

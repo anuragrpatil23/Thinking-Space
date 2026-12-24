@@ -70,7 +70,7 @@ piece that exists under a feature's own name should be made general, not written
 
 - **`App.tsx`** — routing (react-router `<Route>`), lazy page imports, app-level providers,
   vault-setup gate, tab shell. Big file; new pages plug in here.
-- **`pages/`** — thin page components; each mounts an orchestrator. Don't put feature logic here.
+- **`pages/`** — thin page components; each mounts an orchestrator. `AppRoutesBlock.tsx` says which address opens which. Don't put feature logic here.
 - **`components/orchestrators/`** — one per major surface: `ThinkingSpaceOrch` (markdown
   workspace), `HomeCanvasOrch`, `NewNoteOrch`,
   `VaultGraphOrch`, `SettingsOrch`, `SchedulesOrch`, `MarkdownViewerOrch` (the ONE shared

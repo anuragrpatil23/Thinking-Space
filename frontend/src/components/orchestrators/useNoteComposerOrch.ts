@@ -23,7 +23,7 @@
 //
 // Pure helpers live in `services/lego_blocks/units/noteComposerBlock`.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { addRecent } from '@/components/lego_blocks/integrations/CascadingFolderPickerBlock'
+import { addRecent } from '@/services/lego_blocks/units/recentFoldersBlock'
 import { useProjectsBlock } from '@/components/lego_blocks/hooks/shared/useProjectsBlock'
 import { useNoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import { useNoteDraftJournalBlock } from '@/components/lego_blocks/hooks/shared/useNoteDraftJournalBlock'

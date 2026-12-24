@@ -11,7 +11,7 @@ import { readVaultUiPreferencesOrch } from '@/services/orchestrators/vaultUiPref
 import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 import { LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
-interface TodayFileActivityOrchProps {
+interface TodayFileActivityBlockProps {
   highlights?: DashboardHighlights | null
   highlightsLoading?: boolean
 }
@@ -50,10 +50,10 @@ function formatRelativeDay(dateStr: string, today: string): string {
   return d.toLocaleDateString(appLocaleBlock(), { month: 'short', day: 'numeric' })
 }
 
-export default function TodayFileActivityOrch({
+export default function TodayFileActivityBlock({
   highlights,
   highlightsLoading,
-}: TodayFileActivityOrchProps = {}) {
+}: TodayFileActivityBlockProps = {}) {
   const [data, setData] = useState<DayDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

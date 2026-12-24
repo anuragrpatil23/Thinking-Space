@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dailyInsightsPathBlock } from '@/services/lego_blocks/integrations/dailyInsightsBlock'
+import { dailyInsightsPathBlock } from '@/services/orchestrators/dailyInsightsOrch'
 import { extractSection, projectContainerFoldersBlock } from '@/services/lego_blocks/units/vaultConstantsBlock'
 
 describe('sections of a vault', () => {

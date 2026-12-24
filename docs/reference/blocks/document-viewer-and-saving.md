@@ -8,7 +8,7 @@ Paths are under `frontend/src/`.
 
 ## From a path to a viewer
 
-Any part of the app opens a file with `useMarkdownViewer().openFile(path)`, from `components/orchestrators/MarkdownViewerOrch.tsx`. That shows a sheet at the side. The explorer, the notebook and canvas tiles mount the same viewer in place. All of them import `MarkdownDocumentLazyBlock`, never `MarkdownDocumentBlock`, so the viewer stays out of the startup code.
+Any part of the app opens a file with `useMarkdownViewer().openFile(path)`, from `components/lego_blocks/hooks/useMarkdownViewer.ts`. `MarkdownViewerOrch.tsx` shows it in a sheet at the side. The explorer, the notebook and canvas tiles mount the same viewer in place. All of them import `MarkdownDocumentLazyBlock`, never `MarkdownDocumentBlock`, so the viewer stays out of the startup code.
 
 `components/lego_blocks/integrations/MarkdownDocumentBlock.tsx` is, despite its name, **the viewer for every kind of file**. The function at the bottom picks by path, and the order matters:
 
@@ -84,7 +84,7 @@ The three save functions are in `services/orchestrators/` (`markdownDocumentsOrc
 
 ## The zoom corner, and the header on the phone
 
-- **Zoom and the map stand bottom right on every surface that zooms** (2026-12-24): `ZoomCornerBlock` (`units/ui`), used by the boards (`FreeformCanvasOrch`), Home's canvas (`CanvasSurfaceOrch`) and drawings (`ExcalidrawViewToolsBlock`). Each had its own, at three places and in three looks, over the content.
+- **Zoom and the map stand bottom right on every surface that zooms** (2026-12-24): `ZoomCornerBlock` (`units/ui`), used by the boards (`FreeformCanvasBlock`), Home's canvas (`CanvasSurfaceOrch`) and drawings (`ExcalidrawViewToolsBlock`). Each had its own, at three places and in three looks, over the content.
 - **What opens, opens clear of it.** `zoomCornerFitBlock` says where: a board moves aside first, then gets smaller, to 70% at most; one too large for that opens at full size, since it is moved about anyway. A drawing opens whole and never larger than it was drawn, unless its file says where it was left. Home opens on its middle column and has a small map instead of a different fit.
 - **Excalidraw's own zoom, "?" and, in reading, its menu button are hidden by a style.** Find stands among the header's icons; the help, a list of editing keys, is in the menu while editing. In editing its menu stays with its tools: resetting the drawing and its background can only be reached there.
 - **The fit of a drawing is held until a hand is on it**, not set once: Excalidraw puts its own beginning in place some time after it says it is ready, and undid it.

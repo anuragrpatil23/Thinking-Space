@@ -21,7 +21,7 @@ it('no page is cut round, whatever it is; only with the rail hidden', () => {
   const uncut = css.match(/[^{}]*> \.ltm-shell-content-stage \{\s*border-radius: 0;/g) ?? []
   expect(uncut).toHaveLength(1)
   expect(uncut[0]).toContain(".ltm-shell-page-ground:is([data-ltm-page-rounds='itself'], :not(:first-child))")
-  expect(read('components/lego_blocks/integrations/AppRoutesBlock.tsx'), 'a list of pages would leave a new tab out').toContain("const rounds = pathname === '/' && homeIsCanvas ? 'itself' : 'right'")
+  expect(read('pages/AppRoutesBlock.tsx'), 'a list of pages would leave a new tab out').toContain("const rounds = pathname === '/' && homeIsCanvas ? 'itself' : 'right'")
 })
 
 it('what a tab is drawn in paints its ground on a box that neither clips nor scrolls', () => {

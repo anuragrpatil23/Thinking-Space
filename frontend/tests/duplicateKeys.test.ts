@@ -3,7 +3,7 @@ import { createDiskVaultBlock, noteText, resetVaultCacheBlock } from './helpers/
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bulkUpsertNodes, deleteDb, getAllNodes, getChildren, getNodeByKey, getNodeByPath, searchNodes, type NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { isInBackupFolderBlock } from '@/services/lego_blocks/units/backupFolderBlock'
-import { updateYamlNode } from '@/services/lego_blocks/integrations/yamlHierarchyBlock'
+import { updateYamlNode } from '@/services/orchestrators/yamlHierarchyOrch'
 import { smartSync, syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
 
 const told = vi.hoisted(() => vi.fn())

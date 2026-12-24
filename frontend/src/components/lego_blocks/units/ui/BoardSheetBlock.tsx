@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import FreeformCanvasOrch from '@/components/orchestrators/FreeformCanvasOrch'
+import FreeformCanvasBlock from '@/components/lego_blocks/units/ui/FreeformCanvasBlock'
 import { BOARD_DOT_GRID_STYLE_BLOCK } from '@/components/lego_blocks/units/ui/boardPaletteBlock'
 import { usePagePanelBlock } from '@/components/lego_blocks/hooks/usePagePanelBlock'
 
-// The sheet a board sits on: a pan-and-zoom canvas (FreeformCanvasOrch), with
+// The sheet a board sits on: a pan-and-zoom canvas (FreeformCanvasBlock), with
 // the dotted background a person can turn off, remembered across every board.
 // First used by F9's gap and Noticed boards and si-research's maps.
 
@@ -54,10 +54,10 @@ export function BoardSheetBlock({ canvas, dots, onDotsChange, fill = false, bare
         {children}
       </div>
     )
-  if (canvas && fill) return <FreeformCanvasOrch fill inPanel={inPanel} bare={bare} dots={dots} onDotsChange={onDotsChange}>{sheet}</FreeformCanvasOrch>
+  if (canvas && fill) return <FreeformCanvasBlock fill inPanel={inPanel} bare={bare} dots={dots} onDotsChange={onDotsChange}>{sheet}</FreeformCanvasBlock>
   // Both run the page's full width, in a panel like the rest of it.
   return canvas
     // The full width of the page, in a panel like the rest of it
-    ? <div className="overflow-hidden rounded-panel shadow-hairline"><FreeformCanvasOrch dots={dots} onDotsChange={onDotsChange}>{sheet}</FreeformCanvasOrch></div>
+    ? <div className="overflow-hidden rounded-panel shadow-hairline"><FreeformCanvasBlock dots={dots} onDotsChange={onDotsChange}>{sheet}</FreeformCanvasBlock></div>
     : sheet
 }

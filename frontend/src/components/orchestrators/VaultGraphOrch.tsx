@@ -12,7 +12,7 @@ import VaultGraphCanvasBlock, {
 import { VaultGraphFolderMenuBlock } from '@/components/lego_blocks/units/VaultGraphFolderMenuBlock'
 import VaultGraphTimelineBlock from '@/components/lego_blocks/units/VaultGraphTimelineBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
-import { useMarkdownViewer } from '@/components/orchestrators/MarkdownViewerOrch'
+import { useMarkdownViewer } from '@/components/lego_blocks/hooks/useMarkdownViewer'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'

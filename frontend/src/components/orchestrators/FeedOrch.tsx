@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { SlidersHorizontal } from 'lucide-react'
-import { useMarkdownViewer } from '@/components/orchestrators/MarkdownViewerOrch'
+import { useMarkdownViewer } from '@/components/lego_blocks/hooks/useMarkdownViewer'
 import RssArticleViewBlock from '@/components/lego_blocks/integrations/RssArticleViewBlock'
 import RssFeedPanelBlock from '@/components/lego_blocks/integrations/RssFeedPanelBlock'
 import { FeedThemeDigestViewBlock } from '@/components/lego_blocks/integrations/FeedThemeDigestViewBlock'

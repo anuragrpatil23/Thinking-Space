@@ -53,11 +53,8 @@ import {
   readMarkdownEditorSettingsBlock,
   type MarkdownEditorSettingsBlock,
 } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
-import {
-  parseFrontmatterObject,
-  scheduleDeferredWork,
-  splitFrontmatter,
-} from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
+import { scheduleDeferredWork } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
+import { parseFrontmatterObject, splitFrontmatter } from '@/services/lego_blocks/units/frontmatterTextBlock'
 import NoteFindBarBlock from '@/components/lego_blocks/units/NoteFindBarBlock'
 import { useReaderFocusModeBlock } from '@/components/lego_blocks/hooks/shared/useReaderFocusModeBlock'
 import { useNoteFindBarBlock } from '@/components/lego_blocks/hooks/shared/useNoteFindBarBlock'

@@ -2,7 +2,7 @@
 import { act, render } from '@testing-library/react'
 import { useContext } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { UILayoutContext, UILayoutProviderBlock } from '@/components/lego_blocks/integrations/UILayoutBlock'
+import { UILayoutContext, UILayoutProviderBlock } from '@/components/lego_blocks/units/UILayoutBlock'
 
 // Nearly every screen reads the layout, so a new one draws the whole app again. It is measured each time the focus moves.
 

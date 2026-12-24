@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 // grey and dashed, the one mark of a branch that stopped. Only the title is a
 // button, so the rest of a box drags the canvas.
 //
-// It draws at the board's own size; put it inside a FreeformCanvasOrch (or a
+// It draws at the board's own size; put it inside a FreeformCanvasBlock (or a
 // BoardSheetBlock) to move and zoom it. The places come from
 // layoutLinkedBoardBlock. First built as si-research's project board.
 

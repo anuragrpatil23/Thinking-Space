@@ -7,7 +7,7 @@ import { assertWritableProjectRootBlock } from '@/services/lego_blocks/integrati
 import type { NodeRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { isTaskLikeNode, nodeStatusFromTaskStatus, normalizeTaskStatus } from '@/services/lego_blocks/integrations/statusPolicyBlock'
-import { createYamlNode, getYamlNode, updateYamlNode } from '@/services/lego_blocks/integrations/yamlHierarchyBlock'
+import { createYamlNode, getYamlNode, updateYamlNode } from '@/services/orchestrators/yamlHierarchyOrch'
 import { keepEpicStatusInStepOrch } from './organizerStatusOrch'
 
 export interface TaskCapabilityInputs {

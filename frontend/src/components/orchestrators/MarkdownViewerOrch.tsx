@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import { cn } from '@/lib/utils'
 import { STORAGE_KEYS } from '@/services/orchestrators/storageOrch'
@@ -6,41 +6,10 @@ import { PageTopicContext } from '@/components/lego_blocks/units/pageTopicContex
 import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentInSheetContextBlock'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'
 import SheetResizeHandleBlock from '@/components/lego_blocks/units/SheetResizeHandleBlock'
+import { MarkdownViewerContext, type MarkdownSavedCallback, type OpenMarkdownOptions } from '@/components/lego_blocks/hooks/useMarkdownViewer'
 import MarkdownDocumentBlock, {
   type MarkdownViewerMode,
 } from '@/components/lego_blocks/integrations/MarkdownDocumentLazyBlock'
-
-type MarkdownSavedCallback = (result: { output_path: string; revision_path: string | null }) => void
-
-interface OpenMarkdownOptions {
-  mode?: MarkdownViewerMode
-  onSaved?: MarkdownSavedCallback
-  /** Open the sheet for writing: New Note's editor surface (focus typography,
-   *  phone keyboard inset) instead of the plain editor. */
-  writing?: boolean
-  /** What opens a topic when this file is a live page that asks for one. For this file only: one opened from the sheet has none. */
-  onOpenTopic?: (name: string) => void
-}
-
-interface MarkdownViewerCtx {
-  openFile: (path: string, options?: OpenMarkdownOptions) => void
-  openFileForEdit: (path: string, options?: Omit<OpenMarkdownOptions, 'mode'>) => void
-  closeFile: () => void
-  currentPath: string | null
-  currentMode: MarkdownViewerMode
-}
-
-const Ctx = createContext<MarkdownViewerCtx>({
-  openFile: () => {},
-  openFileForEdit: () => {},
-  closeFile: () => {},
-  currentPath: null,
-  currentMode: 'view',
-})
-
-export function useMarkdownViewer() {
-  return useContext(Ctx)
-}
 
 // The sheet is resizable like every slide-over (useResizableSheetBlock); it
 // keeps the width key it has always had.
@@ -143,7 +112,7 @@ export function MarkdownViewerProvider({ children }: { children: ReactNode }) {
   }, [currentPath])
 
   return (
-    <Ctx.Provider value={{ openFile, openFileForEdit, closeFile, currentPath, currentMode }}>
+    <MarkdownViewerContext.Provider value={{ openFile, openFileForEdit, closeFile, currentPath, currentMode }}>
       {children}
       {currentPath && (
         <DocumentInSheetContext.Provider value>
@@ -162,8 +131,6 @@ export function MarkdownViewerProvider({ children }: { children: ReactNode }) {
         </PageTopicContext.Provider>
         </DocumentInSheetContext.Provider>
       )}
-    </Ctx.Provider>
+    </MarkdownViewerContext.Provider>
   )
 }
-
-export type { MarkdownViewerMode }

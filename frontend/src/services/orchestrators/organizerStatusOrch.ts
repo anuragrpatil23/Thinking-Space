@@ -10,7 +10,7 @@ import {
   normalizeTaskStatus,
   taskStatusFromNodeStatus,
 } from '@/services/lego_blocks/integrations/statusPolicyBlock'
-import { listAllYamlNodes, updateYamlNode } from '@/services/lego_blocks/integrations/yamlHierarchyBlock'
+import { listAllYamlNodes, updateYamlNode } from '@/services/orchestrators/yamlHierarchyOrch'
 import type { OrganizerCapabilityInputs } from './organizerCapabilitiesOrch'
 
 type CreateInput = OrganizerCapabilityInputs['organizer.node.create']
