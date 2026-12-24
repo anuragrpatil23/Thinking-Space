@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest'
 
 import { saveLocationBlock, saveStatusLabelBlock } from '@/services/lego_blocks/units/saveLocationBlock'
 
-const mac = { isMac: true }
+const mac = 'This Mac'
 
 describe('saveLocationBlock', () => {
   it('names the provider from the vault path', () => {
@@ -26,7 +26,7 @@ describe('saveLocationBlock', () => {
 
   it('says the note is on this machine otherwise', () => {
     expect(saveLocationBlock('/Users/a/Notes', mac).phrase).toBe('on this Mac')
-    expect(saveLocationBlock(null, { isMac: false }).phrase).toBe('on this device')
+    expect(saveLocationBlock(null, 'This iPhone').phrase).toBe('on this iPhone')
   })
 })
 

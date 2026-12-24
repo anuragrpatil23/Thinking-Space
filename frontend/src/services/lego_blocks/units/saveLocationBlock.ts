@@ -17,7 +17,8 @@ export interface SaveLocationBlock {
   synced: boolean
 }
 
-export function saveLocationBlock(vaultRoot: string | null, platform: { isMac: boolean }): SaveLocationBlock {
+/** `device`: what the app calls it, such as "This iPhone" (thisDeviceLabelBlock). */
+export function saveLocationBlock(vaultRoot: string | null, device: string): SaveLocationBlock {
   const root = vaultRoot ?? ''
   // The web build's vault is a folder the browser was handed (File System
   // Access). The browser never reveals its real path, so whether it is synced
@@ -31,7 +32,7 @@ export function saveLocationBlock(vaultRoot: string | null, platform: { isMac: b
   if (/CloudStorage|Box Sync|pCloud|Sync\.com|Nextcloud|Syncthing/i.test(root)) {
     return { kind: 'cloud', phrase: 'to the cloud', synced: true }
   }
-  return { kind: 'device', phrase: platform.isMac ? 'on this Mac' : 'on this device', synced: false }
+  return { kind: 'device', phrase: `on ${device.replace(/^This/, 'this')}`, synced: false }
 }
 
 /** The status line's states. `pending` is typed-but-not-yet-written: shown as

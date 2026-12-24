@@ -1,3 +1,4 @@
+import { thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
 import { useEffect, useId, useState } from 'react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -91,7 +92,6 @@ function SaveConfirmIcon({ className }: { className?: string }) {
   )
 }
 
-const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 
 export function SaveStatusBlock({
   status,
@@ -133,7 +133,7 @@ export function SaveStatusBlock({
   }, [confirmToken])
 
   if (status === 'idle' && !reserveWhenIdle) return null
-  const location = saveLocationBlock(getStoredVaultRoot(), { isMac: IS_MAC })
+  const location = saveLocationBlock(getStoredVaultRoot(), thisDeviceLabelBlock())
   const label = saveStatusLabelBlock(status, location)
   const shown: SaveStatusKindBlock = status === 'pending' ? 'saving' : status
   const iconClass = 'h-3.5 w-3.5 shrink-0'

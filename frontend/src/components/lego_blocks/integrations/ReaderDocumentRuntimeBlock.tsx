@@ -1,3 +1,4 @@
+import { usePaperTopInsetBlock } from '@/components/lego_blocks/hooks/shared/usePaperTopInsetBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { lazy, Suspense, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -145,8 +146,8 @@ export function ReaderDocumentRuntimeBlock({
   const titleAway = !topBarHidden && (scrolledAway || shortBook)
 
   const { layout } = useUILayoutBlock()
-  // iPhone: the header and the reader's row are 44pt controls, inset as the note header is.
-  const isIosPhone = layout.surface === 'capacitor-ios' && layout.mode === 'phone'
+  const isIosPhone = layout.surface === 'capacitor-ios' && layout.mode === 'phone' // 44pt controls, inset as a note's header is
+  usePaperTopInsetBlock(isIosPhone && active)
   const phoneTap = isIosPhone ? 'ltm-touch-target inline-flex items-center justify-center rounded-full active:bg-muted' : undefined
   const canClose = showCloseButton && !!onClose
   const explorerRef = useRef<HTMLSpanElement | null>(null)

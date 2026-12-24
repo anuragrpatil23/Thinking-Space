@@ -25,7 +25,7 @@
  "src/components/lego_blocks/integrations/LiveHtmlPageBlock.tsx › LiveHtmlPageBlock": 162,
  "src/components/lego_blocks/integrations/LocalModelSettingsBlock.tsx › LocalModelSettingsBlock": 159,
  "src/components/lego_blocks/integrations/ManualSessionEditModalBlock.tsx › ManualSessionEditModalBlock": 195,
- "src/components/lego_blocks/integrations/MarkdownDocumentBlock.tsx › MarkdownTextDocumentRuntimeBlock": 174,
+ "src/components/lego_blocks/integrations/MarkdownDocumentBlock.tsx › MarkdownTextDocumentRuntimeBlock": 167,
  "src/components/lego_blocks/integrations/MarkdownDocumentViewPaneBlock.tsx › MarkdownDocumentViewPaneBlock": 163,
  "src/components/lego_blocks/integrations/MarkdownSectionContentsBlock.tsx › MarkdownSectionContentsBlock": 166,
  "src/components/lego_blocks/integrations/MonthCalendarBlock.tsx › MonthCalendar": 223,
