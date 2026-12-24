@@ -16,7 +16,7 @@ function scrollReaderTo(el: HTMLElement, behavior: ScrollBehavior, travel?: (top
 /* Going to a page of the open PDF: by the reader's own controls (the returned
    function), because the owner asked for one (`askedPage`), or because the
    Reading tab was asked for a mark. */
-export function usePdfPageJumpsBlock({ path, numPages, pageRefs, setPageNumber, askedPage, travelTo }: {
+export function usePdfPageJumpsBlock({ path, numPages, pageRefs, setPageNumber, askedPage, travelTo, pageNumberRef, previewVersion = 0 }: {
   path: string
   numPages: number
   pageRefs: MutableRefObject<Map<number, HTMLDivElement>>
@@ -24,6 +24,9 @@ export function usePdfPageJumpsBlock({ path, numPages, pageRefs, setPageNumber, 
   askedPage?: number
   /** How the reader moves (usePdfPlaceBlock), so the page number holds until it arrives. */
   travelTo?: (top: number, page?: number, immediate?: boolean) => void
+  pageNumberRef?: MutableRefObject<number>
+  /** For a preview, which keeps no place: how often its file was replaced while it was open. */
+  previewVersion?: number
 }): (page: number, immediate?: boolean) => void {
   const scrollToPage = useCallback((page: number, immediate = false) => {
     const el = pageRefs.current.get(page)
@@ -36,6 +39,11 @@ export function usePdfPageJumpsBlock({ path, numPages, pageRefs, setPageNumber, 
        moved to include it. */
     requestAnimationFrame(() => requestAnimationFrame(() => scrollToPage(page, true)))
   }, [scrollToPage, setPageNumber])
+
+  /* A preview goes back to the page it was on. */
+  useEffect(() => {
+    if (previewVersion > 0 && numPages > 0 && pageNumberRef) scrollToPage(Math.min(pageNumberRef.current, numPages), true)
+  }, [numPages, pageNumberRef, previewVersion, scrollToPage])
 
   /* The page the owner asked for. Once per ask: the reader is then free to move. */
   useEffect(() => {

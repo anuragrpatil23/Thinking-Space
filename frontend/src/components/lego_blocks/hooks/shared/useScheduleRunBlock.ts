@@ -20,7 +20,7 @@ interface RunFeedback {
 const MAX_LIVE_LINES = 2000
 
 /** One schedule: turned on and off, fired now, deleted; what the run says as it goes, and the runs before it. */
-export function useScheduleRunBlock(spec: ScheduleSpecBlock, onChanged?: () => void) {
+export function useScheduleRunBlock(spec: ScheduleSpecBlock, onChanged?: () => void, onSaved?: (spec: ScheduleSpecBlock) => void) {
   const navigate = useNavigate()
   const [enabled, setEnabled] = useState(spec.enabled)
   const [status, setStatus] = useState<ScheduleStatusBlock>({ loaded: false, pid: null, lastExitCode: null })
@@ -84,7 +84,8 @@ export function useScheduleRunBlock(spec: ScheduleSpecBlock, onChanged?: () => v
     setEnabled(next)
     setFeedback({ state: 'running' })
     try {
-      await saveScheduleBlock({ ...spec, enabled: next, updatedAt: new Date().toISOString() })
+      const saved = await saveScheduleBlock({ ...spec, enabled: next, updatedAt: new Date().toISOString() })
+      onSaved?.(saved)
       const refreshed = await getLaunchctlStatusBlock(spec.label).catch(() => null)
       if (refreshed) setStatus(refreshed)
       setFeedback({ state: 'idle' })
@@ -94,7 +95,7 @@ export function useScheduleRunBlock(spec: ScheduleSpecBlock, onChanged?: () => v
     } finally {
       onChanged?.()
     }
-  }, [spec, onChanged])
+  }, [spec, onChanged, onSaved])
 
   const handleDelete = useCallback(async () => {
     if (!confirm(`Delete schedule "${spec.title}"? This removes the launchd plist.`)) return

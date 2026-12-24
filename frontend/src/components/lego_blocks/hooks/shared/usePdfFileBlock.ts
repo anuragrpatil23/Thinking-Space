@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
+import { useFileChangedElsewhereBlock } from '@/components/lego_blocks/hooks/shared/useFileChangedElsewhereBlock'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { configurePdfWorkerBlock } from '@/services/lego_blocks/integrations/pdfWorkerBlock'
+import { sameBytesBlock } from '@/services/lego_blocks/units/sameBytesBlock'
 import { readerProblemTextBlock } from '@/services/lego_blocks/units/readerProblemTextBlock'
 import { readPdfDocumentOrch } from '@/services/orchestrators/pdfDocumentsOrch'
 
@@ -21,6 +23,8 @@ export function usePdfFileBlock(path: string): {
   /** For <Document>. `openKey` changes when it has to start again. */
   file: { data: Uint8Array } | null
   openKey: string
+  /** How often the file was replaced while it was open. */
+  version: number
   doc: PDFDocumentProxy | null
   onOpened: (doc: PDFDocumentProxy) => void
   onOpenFailed: (error: unknown) => void
@@ -31,10 +35,16 @@ export function usePdfFileBlock(path: string): {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [version, setVersion] = useState(0)
+  /* The latest reading: one that comes back after another began says nothing. */
+  const readingRef = useRef(0)
+  const bytesRef = useRef(bytes)
+  bytesRef.current = bytes
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
 
   useEffect(() => {
     let cancelled = false
+    readingRef.current += 1
     setLoading(true)
     setError(null)
     setBytes(null)
@@ -58,6 +68,22 @@ export function usePdfFileBlock(path: string): {
       cancelled = true
     }
   }, [path])
+
+  /* Something else wrote the file. What is open stays until the new one is read. */
+  useFileChangedElsewhereBlock(path, () => {
+    const reading = readingRef.current += 1
+    void readPdfDocumentOrch(path).then((read) => {
+      if (reading !== readingRef.current || (bytesRef.current && sameBytesBlock(bytesRef.current, read.bytes))) return
+      setBytes(read.bytes)
+      setSizeBytes(read.size)
+      setUnlockedWith(read.unlockedWith && read.unlockedWith !== 'none' ? read.unlockedWith.label : null)
+      setError(null)
+      setLoading(false)
+      setAttempt(0)
+      setDoc(null)
+      setVersion((prev) => prev + 1)
+    }).catch(() => undefined)
+  })
 
   /* pdf.js takes the buffer over when it sends it to its worker, so each
      attempt gets a fresh copy. Not for a very large file in the desktop app,
@@ -89,7 +115,8 @@ export function usePdfFileBlock(path: string): {
     unlockedWith,
     large: isElectron() && sizeBytes >= LARGE_PDF_BYTES_THRESHOLD_BLOCK,
     file,
-    openKey: `${path}:${attempt}`,
+    openKey: `${path}:${version}:${attempt}`,
+    version,
     doc,
     onOpened: setDoc,
     onOpenFailed,

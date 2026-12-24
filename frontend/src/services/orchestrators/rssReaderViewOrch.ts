@@ -22,11 +22,17 @@ export function readerViewAvailableOrch(item: RssFeedItemBlock): boolean {
 /** The article with its text in place, or null when the page has none to give. */
 export async function loadReaderViewOrch(item: RssFeedItemBlock): Promise<RssFeedItemBlock | null> {
   if (!readerViewAvailableOrch(item)) return null
+  let page: { status: number; body: string }
   try {
-    const page = await Promise.race([
+    page = await Promise.race([
       window.electronAPI!.fetchText!(item.link),
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timed out')), FETCH_TIMEOUT_MS)),
     ])
+  } catch {
+    return null // offline or slow says nothing about the page: it can be asked again
+  }
+  if (page.status === 429 || page.status >= 500) return null
+  try {
     if (page.status < 200 || page.status >= 300) throw new Error(`HTTP ${page.status}`)
     const text = await extractArticleTextBlock(page.body, item.link)
     if (!text) throw new Error('no article')

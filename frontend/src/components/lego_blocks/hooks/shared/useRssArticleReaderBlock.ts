@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { rssLinkPaywalledBlock, type RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { rssItemHasFeedTextBlock } from '@/services/lego_blocks/units/rssFeedTextBlock'
 import { forgetSiteCheckBlock, rememberSiteCheckBlock, siteAsksForCheckBlock } from '@/services/lego_blocks/units/siteCheckMemoryBlock'
@@ -24,6 +24,10 @@ export function useRssArticleReaderBlock({ item, native, onItemUpdate }: {
   const [checkText, setCheckText] = useState(() => siteAsksForCheckBlock(item.link))
   const [preparingReader, setPreparingReader] = useState(false)
   const [readerNote, setReaderNote] = useState<string | null>(null)
+  const [hasFailed, setHasFailed] = useState(false)
+  // The text can take ten seconds: what was marked meanwhile is in the article as it is then
+  const now = useRef({ item, onItemUpdate })
+  now.current = { item, onItemUpdate }
   // The view stays from article to article: what belongs to one is set anew while drawing the next
   const [shownItemId, setShownItemId] = useState(item.id)
   if (shownItemId !== item.id) {
@@ -32,6 +36,7 @@ export function useRssArticleReaderBlock({ item, native, onItemUpdate }: {
     setCheckText(siteAsksForCheckBlock(item.link))
     setPreparingReader(false)
     setReaderNote(null)
+    setHasFailed(false)
   }
 
   // Text that came with the feed is read as it is, and never marked `textInCache`
@@ -51,14 +56,18 @@ export function useRssArticleReaderBlock({ item, native, onItemUpdate }: {
     let cancelled = false
     setPreparingReader(true)
     setReaderNote(null)
+    setHasFailed(false)
     void loadReaderViewOrch(item).then((withText) => {
       if (cancelled) return
       setPreparingReader(false)
-      if (withText) onItemUpdate?.(withText)
-      else if (!checkText) {
-        setReaderOn(false)
-        setReaderNote('No reader view for this page.')
+      if (withText) {
+        now.current.onItemUpdate({ ...now.current.item, description: withText.description, textInCache: true })
+        return
       }
+      setHasFailed(true)
+      if (checkText) return
+      setReaderOn(false)
+      setReaderNote(readerViewAvailableOrch(item) ? 'The page could not be read just now.' : 'No reader view for this page.')
     })
     return () => { cancelled = true }
     // One attempt per switch; a change of the article's text is what ends it
@@ -87,7 +96,7 @@ export function useRssArticleReaderBlock({ item, native, onItemUpdate }: {
     /** There is a reader view to switch to and from. */
     isPossible: hasText || readerViewAvailableOrch(item) || checkText,
     // Known while drawing, so the teaser never flashes before the page's text is asked for
-    isPreparing: preparingReader || (checkText && !hasText && readerViewAvailableOrch(item)),
+    isPreparing: preparingReader || (checkText && !hasText && !hasFailed && readerViewAvailableOrch(item)),
     isTextShown: checkText || (native ? readerOn && hasText : Boolean(item.textInCache)),
     isForCheck: checkText,
     hasText,
