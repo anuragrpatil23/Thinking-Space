@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { isPersonalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'
+import type { UILayoutSurface } from '@/services/lego_blocks/units/uiLayoutBlock'
 import { useChromeStateEventBlock } from '@/components/lego_blocks/hooks/shared/useChromeStateEventBlock'
 import { thinkingSpaceGoogleWorkspaceChromeBlock, type ThinkingSpaceGoogleWorkspaceChromeStateBlock } from '@/services/lego_blocks/units/thinkingSpaceGoogleWorkspaceChromeBlock'
 import { workspaceTabSidebarChromeBlock, type WorkspaceTabSidebarChromeStateBlock } from '@/services/lego_blocks/units/workspaceTabSidebarChromeBlock'
@@ -8,9 +10,9 @@ import { settingsSidebarChromeBlock, type SettingsSidebarChromeStateBlock } from
 
 /**
  * What each tab says about its side panel and header (shown, collapsed, label), heard from the
- * events the tabs send, for the shell's toggle buttons. Moved out of App.tsx unchanged (2026-12-18).
+ * events the tabs send, and which of the shell's toggle buttons the page at `pathname` has.
  */
-export function useSidebarChromeStatesBlock() {
+export function useSidebarChromeStatesBlock({ pathname, surface }: { pathname: string; surface: UILayoutSurface }) {
   const [thinkingSpaceGoogleWorkspaceChromeState, setThinkingSpaceGoogleWorkspaceChromeState] = useState<ThinkingSpaceGoogleWorkspaceChromeStateBlock>({
     enabled: false,
     explorerCollapsed: false,
@@ -93,5 +95,29 @@ export function useSidebarChromeStatesBlock() {
     },
   )
 
-  return { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, schedulesSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState }
+  const showGoogleWorkspaceChromeControls = pathname === '/thinking-space'
+    && thinkingSpaceGoogleWorkspaceChromeState.enabled
+  const showWorkspaceTabSidebarChromeControl = isPersonalTabRouteBlock(pathname) && workspaceTabSidebarChromeState.enabled
+  const showSchedulesSidebarChromeControl = schedulesSidebarChromeState.enabled
+    && (pathname === '/ai/schedules' || pathname.startsWith('/ai/schedules/'))
+  const showSettingsSidebarChromeControl = pathname === '/settings' && settingsSidebarChromeState.enabled
+  // Reading and AI Textbooks share one side menu, so they share its button.
+  const showReadingSidebarChromeControl = readingSidebarChromeState.enabled && (pathname === '/reading' || pathname === '/textbooks')
+  // On Capacitor, each of these tabs owns its own edge-swipe gesture.
+  // Suppress the global nav-drawer swipe so they don't conflict.
+  const tabOwnsSidebarSwipe = showGoogleWorkspaceChromeControls
+    || showWorkspaceTabSidebarChromeControl
+    || showSchedulesSidebarChromeControl
+    || showSettingsSidebarChromeControl
+  // Keep the explorer collapse button in the same left-cluster position as every
+  // other surface's chrome button (was previously right-aligned off Electron
+  // desktop, which made it jump position on web/PWA). Capacitor still uses its
+  // own top-chrome menu variant.
+  const showLeftAlignedGoogleWorkspaceChromeControls = showGoogleWorkspaceChromeControls
+    && surface !== 'capacitor-ios'
+    && surface !== 'capacitor-android'
+  const showThinkingSpaceHeaderToggle = showGoogleWorkspaceChromeControls
+    && thinkingSpaceGoogleWorkspaceChromeState.showHeaderToggle
+
+  return { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, schedulesSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showWorkspaceTabSidebarChromeControl, showSchedulesSidebarChromeControl, showSettingsSidebarChromeControl, showReadingSidebarChromeControl, tabOwnsSidebarSwipe, showLeftAlignedGoogleWorkspaceChromeControls, showThinkingSpaceHeaderToggle }
 }

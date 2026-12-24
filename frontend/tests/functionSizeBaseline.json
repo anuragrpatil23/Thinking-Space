@@ -2,7 +2,7 @@
  "src/components/lego_blocks/integrations/TableDocumentBlock.tsx › TableDocumentBlock": 913,
  "src/components/lego_blocks/units/ui/DataTableBlock.tsx › DataTableBlock": 903,
  "src/components/orchestrators/NewNoteOrch.tsx › NewNoteOrch": 843,
- "src/App.tsx › App": 842,
+ "src/App.tsx › App": 418,
  "src/components/lego_blocks/units/VaultGraphCanvasBlock.tsx › VaultGraphCanvasBlock": 798,
  "src/services/lego_blocks/integrations/modelDiagramMountBlock.ts › mountModelDiagram": 702,
  "src/components/lego_blocks/integrations/EpubDocumentBlock.tsx › EpubDocumentBlock": 687,
