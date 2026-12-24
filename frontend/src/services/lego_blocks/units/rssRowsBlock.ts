@@ -2,6 +2,7 @@
 // where the timeline was scrolled to, and which look comes next. Pure.
 import { collapseDuplicateRssEntriesBlock, type RssUnreadInboxEntryBlock } from '@/services/lego_blocks/units/rssDuplicateBlock'
 import type { RssFeedGroupTreeNodeBlock, RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
+import type { RssDayInboxBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 
 /** How the feed panel is rendering its articles.
  *  - `compact`  — dense explorer tree, the desktop default.
@@ -76,6 +77,8 @@ export function buildUnreadInboxItemsBlock(
 export interface RssVisibleRowBlock {
   rowId: string
   itemId: string
+  /** In the list by day: the day and the group it stands in, `day|feedId`. */
+  group?: string
 }
 
 export function rssRowIdBlock(sectionId: string, itemId: string): string {
@@ -135,6 +138,15 @@ export function flattenVisibleRssRowsBlock(params: {
   }
   walk(tree)
   return ordered
+}
+
+/** The same for the list by day: one row for each story of every day and group that is not folded. */
+export function flattenRssDayRowsBlock(days: RssDayInboxBlock[], foldedDays: Set<string>, foldedSources: Set<string>): RssVisibleRowBlock[] {
+  return days.filter(day => !foldedDays.has(day.day)).flatMap(day => day.sources.filter(source => !foldedSources.has(`${day.day}|${source.feedId}`)).flatMap(source => source.stories.map(story => ({
+    rowId: rssRowIdBlock(`day:${day.day}`, story.lead.item.id),
+    itemId: story.lead.item.id,
+    group: `${day.day}|${source.feedId}`,
+  }))))
 }
 
 /** One measured timeline card: where its top and bottom edges sit relative to
