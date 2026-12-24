@@ -187,6 +187,8 @@ export class CapacitorVaultFS implements VaultFS {
       const native = await walkVaultNativeBlock(this.vaultRoot, extensions)
       if (native) return native
     } catch (err) {
+      // Not an empty vault: nobody can say what is in it.
+      if ((err as { code?: string } | null)?.code === 'NO_FOLDER') throw err
       logDebug(
         'Native vault walk unavailable — falling back to readdir walk',
         err instanceof Error ? err.message : String(err),
