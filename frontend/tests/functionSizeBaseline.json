@@ -99,7 +99,7 @@
  "src/components/orchestrators/ReadingOrch.tsx › ReadingViewsOrch": 239,
  "src/components/orchestrators/SettingsOrch.tsx › SettingsOrch": 198,
  "src/components/orchestrators/ThinkingSpaceOrch.tsx › ThinkingSpaceOrch": 177,
- "src/components/orchestrators/VaultGraphOrch.tsx › VaultGraphOrch": 426,
+ "src/components/orchestrators/VaultGraphOrch.tsx › VaultGraphOrch": 230,
  "src/components/orchestrators/VaultSetupOrch.tsx › VaultSetup": 209,
  "src/components/orchestrators/useNoteComposerOrch.ts › useNoteComposerOrch": 216,
  "src/components/orchestrators/useWorkspaceTabsOrch.ts › useWorkspaceTabsOrch": 334,
