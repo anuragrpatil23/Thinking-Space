@@ -73,6 +73,7 @@ describe('on the desktop', () => {
     first.reload = () => { throw new Error('must be attached and dom-ready') }
     fireEvent.click(button('Reload'))
     expect(guest()).not.toBe(first)
+    expect(guest()!.getAttribute('src')).toBe(A)
     expect(button('Go back').disabled).toBe(true)
   })
 
@@ -85,7 +86,33 @@ describe('on the desktop', () => {
     act(() => { vi.advanceTimersByTime(1) })
     expect(guest()).toBeNull()
     fireEvent.click(button('Load it again'))
-    expect(guest()).toBeTruthy()
+    expect(guest()!.getAttribute('src')).toBe(A)
+    goes('https://a.example/two', true)
+    expect(screen.getByText('https://a.example/two')).toBeTruthy()
+  })
+
+  it('loads by itself when the person comes back after three hours, or first looks at a page opened behind', () => {
+    env.isWindowActive = false
+    const { rerender } = render(<UrlDocumentBlock url={A} />)
+    expect(guest()).toBeNull()
+    for (const className of ['x', 'y']) {
+      env.isWindowActive = true
+      rerender(<UrlDocumentBlock url={A} className={className} />)
+      expect(guest()!.getAttribute('src')).toBe(A)
+      env.isWindowActive = false
+      rerender(<UrlDocumentBlock url={A} className={`${className}-away`} />)
+      act(() => { vi.advanceTimersByTime(3 * 60 * 60 * 1000) })
+      expect(guest()).toBeNull()
+    }
+  })
+
+  it('says so when a page made anew does not come either', () => {
+    render(<UrlDocumentBlock url={A} />)
+    goes(A, true)
+    guest()!.reload = () => { throw new Error('must be attached and dom-ready') }
+    fireEvent.click(button('Reload'))
+    act(() => { guest()!.dispatchEvent(Object.assign(new Event('did-fail-load'), { errorCode: -105, errorDescription: 'ERR_NAME_NOT_RESOLVED', isMainFrame: true })) })
+    expect(screen.getByText('This page could not be loaded')).toBeTruthy()
   })
 
   it('takes a swipe back only when the page can go back', () => {

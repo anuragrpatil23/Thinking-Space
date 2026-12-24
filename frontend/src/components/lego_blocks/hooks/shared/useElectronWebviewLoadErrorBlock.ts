@@ -13,6 +13,8 @@ interface UseElectronWebviewLoadErrorBlockParams {
   webviewRef: RefObject<HTMLElement | null>
   resolvedUrl?: string | null
   logSource: string
+  /** Changes when the webview itself is made anew */
+  instance?: number
 }
 
 /** How long after a failure the guest's own error page may still be loading. */
@@ -39,6 +41,7 @@ export function useElectronWebviewLoadErrorBlock({
   webviewRef,
   resolvedUrl,
   logSource,
+  instance = 0,
 }: UseElectronWebviewLoadErrorBlockParams): string | null {
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -48,7 +51,7 @@ export function useElectronWebviewLoadErrorBlock({
       return
     }
     setLoadError(null)
-  }, [enabled, resolvedUrl])
+  }, [enabled, instance, resolvedUrl])
 
   useEffect(() => {
     if (!enabled) return
@@ -92,7 +95,7 @@ export function useElectronWebviewLoadErrorBlock({
       webview.removeEventListener('did-start-loading', clearLoadError as EventListener)
       webview.removeEventListener('did-finish-load', clearLoadError as EventListener)
     }
-  }, [enabled, logSource, resolvedUrl, webviewRef])
+  }, [enabled, instance, logSource, resolvedUrl, webviewRef])
 
   return loadError
 }

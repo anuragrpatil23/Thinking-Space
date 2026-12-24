@@ -149,6 +149,7 @@ function UrlDocumentBlock({
     webviewRef,
     resolvedUrl,
     logSource: 'webview',
+    instance: electronWebviewInstanceKey,
   })
   useWebviewColorSchemeBlock({ webviewRef, scheme: isElectronRuntime && electronGuestMounted ? pageColorScheme : undefined, instance: String(electronWebviewInstanceKey), url: resolvedUrl })
   useWebviewSiteCheckBlock({
