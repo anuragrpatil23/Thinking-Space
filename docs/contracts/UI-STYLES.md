@@ -26,6 +26,13 @@ adding a button, a line, a heading or a word, look whether a colour, a place or 
 is already there says it. When two things say the same, one goes. What only a screen
 reader needs stays in the label.
 
+## Plain elements
+
+What a bare `button`, `img`, `iframe` or `video` looks like before a class is `frontend/src/themes/elements.css`:
+a button is `inline-flex` and answers at once, a picture has the small corner. Every rule there names only an element, so any class
+wins. Never import someone else's whole theme: until 2026-12-24 one written for Obsidian (330 KB) reached in by
+accident, eased every plain button for a third of a second and hid the lines between table rows.
+
 ## The names
 
 | Need | Use | Not |

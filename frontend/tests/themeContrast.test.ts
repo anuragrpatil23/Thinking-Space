@@ -11,7 +11,7 @@ type Rgb = [number, number, number]
 type Vars = Map<string, string>
 
 const src = resolve(__dirname, '../src')
-const cssIn = (dir: string) => readdirSync(resolve(src, dir)).filter(name => name.endsWith('.css') && name !== 'obsidian-cupertino.css').map(name => `${dir}/${name}`)
+const cssIn = (dir: string) => readdirSync(resolve(src, dir)).filter(name => name.endsWith('.css')).map(name => `${dir}/${name}`)
 const themeFiles = [...cssIn('themes'), ...cssIn('themes/named')]
 const css = ['index.css', ...themeFiles]
   .map(file => readFileSync(resolve(src, file), 'utf8'))
