@@ -27,8 +27,16 @@ export function splitMarkdownFrontmatterBlock(content: string): { frontmatterBlo
   }
 }
 
-/** With `daysAsText`, a day written without quotes is read as text, not as a moment (which is written back with a time). */
-export function parseMarkdownFrontmatterBlock(content: string, { daysAsText = false } = {}): MarkdownFrontmatterNoteBlock {
+/** A number only when it is written as that number: `0123` (a phone) and `1.10` (a version) stay the text they are. */
+const plainNumber = (tag: string) => new yaml.Type(tag, {
+  kind: 'scalar',
+  resolve: (data: unknown) => typeof data === 'string' && data !== '' && String(Number(data)) === data && Number.isFinite(Number(data)),
+  construct: Number,
+})
+const AS_WRITTEN = yaml.CORE_SCHEMA.extend({ implicit: [plainNumber('tag:yaml.org,2002:int'), plainNumber('tag:yaml.org,2002:float')] })
+
+/** With `asWritten`, what would be written back in another way is read as text: a day (a moment, with a time), a number with a nought too many. */
+export function parseMarkdownFrontmatterBlock(content: string, { asWritten = false } = {}): MarkdownFrontmatterNoteBlock {
   const { frontmatterBlock, body } = splitMarkdownFrontmatterBlock(content)
   if (!frontmatterBlock) {
     return {
@@ -47,7 +55,7 @@ export function parseMarkdownFrontmatterBlock(content: string, { daysAsText = fa
     }
   }
 
-  const parsed = yaml.load(yamlText, daysAsText ? { schema: yaml.CORE_SCHEMA } : undefined)
+  const parsed = yaml.load(yamlText, asWritten ? { schema: AS_WRITTEN } : undefined)
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('Frontmatter must be a YAML object.')
   }
