@@ -2,7 +2,7 @@ import { humanDurationBlock } from '@/services/lego_blocks/units/localDateBlock'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
-import type { ActivityChain, ActivitySource } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { editThinkingspaceReadingRecord } from '@/services/lego_blocks/integrations/thinkingspaceReadingBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { BannerBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
@@ -71,18 +71,6 @@ function countAbsorbedChains(
     if (s <= winEnd && e >= winStart) n += 1
   }
   return n
-}
-
-const SUPPORTED_SOURCES: ReadonlySet<ActivitySource> = new Set<ActivitySource>([
-  'reading-md',
-  'reading-draw',
-  'reading-pdf',
-  'reading-epub',
-  'working-app',
-])
-
-export function isReadingSessionEditableBlock(source: ActivitySource): boolean {
-  return SUPPORTED_SOURCES.has(source)
 }
 
 export default function ReadingSessionEditModalBlock({

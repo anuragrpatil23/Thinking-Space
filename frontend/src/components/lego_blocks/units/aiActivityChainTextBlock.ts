@@ -1,4 +1,4 @@
-import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
+import type { ActivityChain, ActivitySource } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { fmtDurationMsBlock } from '@/services/lego_blocks/units/aiActivityStatsBlock'
 import { COST_BASIS_LABEL, estimateSessionCostUsd, formatTokens, formatUsd, sumTokens } from '@/services/lego_blocks/units/aiPriceTableBlock'
 import { clockTimeBlock } from '@/services/lego_blocks/units/localDateBlock'
@@ -186,4 +186,17 @@ export function dayTokensBlock(chains: ActivityChain[]): DayTokensBlock {
     if (chainHasTokens) totals.chainsWithTokens += 1
   }
   return totals
+}
+
+/** Attention the app measured itself, whose times a person may put right. */
+const EDITABLE_SOURCES: ReadonlySet<ActivitySource> = new Set<ActivitySource>([
+  'reading-md',
+  'reading-draw',
+  'reading-pdf',
+  'reading-epub',
+  'working-app',
+])
+
+export function isReadingSessionEditableBlock(source: ActivitySource): boolean {
+  return EDITABLE_SOURCES.has(source)
 }

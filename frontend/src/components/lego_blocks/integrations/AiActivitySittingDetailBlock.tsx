@@ -1,11 +1,11 @@
 import { Maximize2, Pencil, RefreshCw, Share2 } from 'lucide-react'
 import { useChainDigestBlock } from '@/components/lego_blocks/hooks/units/useChainDigestBlock'
-import { isReadingSessionEditableBlock } from '@/components/lego_blocks/integrations/ReadingSessionEditModalBlock'
 import {
   chainAgentNameBlock,
   chainCostUsdBlock,
   chainModelBlock,
   chainSpawnedByBlock,
+  isReadingSessionEditableBlock,
 } from '@/components/lego_blocks/units/aiActivityChainTextBlock'
 import AiActivitySourceChipBlock from '@/components/lego_blocks/units/AiActivitySourceChipBlock'
 import ChipBadgeBlock from '@/components/lego_blocks/units/ChipBadgeBlock'
