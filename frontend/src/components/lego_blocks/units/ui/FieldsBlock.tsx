@@ -381,12 +381,15 @@ export function SearchFieldBlock({
   placeholder = 'Search',
   className,
   autoFocus,
+  list,
 }: {
   value: string
   onChange: (next: string) => void
   placeholder?: string
   className?: string
   autoFocus?: boolean
+  /** The list under the field that the arrow keys move in, and its marked row: what a screen reader says while typing goes on. */
+  list?: { id: string; markedId?: string }
 }) {
   return (
     <div className={cn('relative w-full max-w-[280px]', className)}>
@@ -397,6 +400,7 @@ export function SearchFieldBlock({
         value={value}
         placeholder={placeholder}
         aria-label={placeholder}
+        {...(list && { role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': true, 'aria-controls': list.id, 'aria-activedescendant': list.markedId })}
         onChange={event => onChange(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && value) {
