@@ -118,7 +118,7 @@ thinkspc settings set writing.textSize 18 --profile Work
 ## Sessions: other Claude Code sessions in iTerm
 
 ```bash
-SPAWNED_BY=my-session thinkspc sessions new w-my-project-sidebar ~/code/my-project briefs/sidebar.md   # --model <id>
+SPAWNED_BY=my-session thinkspc sessions new w-my-project-sidebar ~/code/my-project briefs/sidebar.md   # --worktree, --model <id>
 thinkspc sessions compact w-my-project-sidebar         # types /compact; a message cannot run a slash command
 thinkspc sessions type w-my-project-sidebar "/model claude-sonnet-5-6"
 thinkspc sessions done                                 # the finished workers, and why the idle others are not
@@ -128,6 +128,7 @@ thinkspc sessions restore                              # brings back what was cu
 
 - How to hand work over well is a skill: `thinkspc skill get --name sessions`. It needs a Mac, iTerm and Claude Code.
 - **It prints what it did and nothing around it**: what went wrong on stderr, and exit code 1 when anything did. Sessions read both, so its words are an interface: do not reword them.
+- **Where it works.** In `<folder>` itself, or with `--worktree` in a copy of its own: a git worktree at `.claude/worktrees/<name>` of the main checkout, on a branch of the session's name, from what `<folder>` has checked out. A repository inside the project that git ignores (somebody's private part) gets one too, and `node_modules` is a link to the one that is there. It says how many files not committed are not in it. Give your own worktree as `<folder>` to have the worker start from your work. Code: `frontend/scripts/agent/sessionWorktree.ts`.
 - **A session it starts** runs on `--model`, else `WORKER_MODEL`, else claude-opus-5-6, in auto mode, and compacts at 50% of its context. That holds only for what the command starts.
 - **Its first line** is `[spawned-by: <SPAWNED_BY, or unknown> via sessions.sh]`. The name is of the shell script the command took the place of; the app and older records know the line that way.
 - **Window.** It opens in the window "<project> workers", which starts in the Dock. The project is the one the name says (`w-<project>-...`), else the one that holds the folder, both from the person's projects in Settings. `WORKER_WINDOW=<name>` picks another, `WORKER_WINDOW=here` the one it is asked from. The window in front stays in front.

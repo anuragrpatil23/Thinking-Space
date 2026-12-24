@@ -24,12 +24,12 @@ const MAINS = ['refs/heads/main', 'refs/heads/master', 'refs/remotes/origin/main
 const BRANCH = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 const countOf = (listed: string): number => listed.split('\0').filter(Boolean).length;
 
-/** The repository a folder is in, and those inside it that it ignores: git says nothing of what is unsaved there. */
-async function repositoriesOf(folder: string, git: RunGitBlock): Promise<string[]> {
+/** The repository a folder is in, and those inside it that it ignores: git says nothing of what is unsaved there. Not the worktrees that lie in it: each is another session's. */
+export async function claudeSessionRepositoriesBlock(folder: string, git: RunGitBlock): Promise<string[]> {
   const top = (await git(folder, ['rev-parse', '--show-toplevel'])).trim();
   const ignored = (await git(top, ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'])).split('\0');
   const inside = await Promise.all(ignored
-    .filter(entry => entry.endsWith('/') && !/(?:^|\/)node_modules\/$/.test(entry))
+    .filter(entry => entry.endsWith('/') && !entry.startsWith('.claude/worktrees/') && !/(?:^|\/)node_modules\/$/.test(entry))
     .map(async entry => (await fs.lstat(path.join(top, entry, '.git')).then(() => [path.join(top, entry)], () => []))));
   return [top, ...inside.flat()];
 }
@@ -68,7 +68,7 @@ async function isRemoved(folder: string, git: RunGitBlock): Promise<boolean> {
 export async function claudeSessionFilesLeftBlock(folder: string, startedBy: string | null, git: RunGitBlock, onProblem: () => void = () => undefined): Promise<Pick<ClaudeSessionLeftoversBlock, 'unsavedFiles' | 'unmergedCommits'>> {
   let repositories: string[];
   try {
-    repositories = await repositoriesOf(folder, git);
+    repositories = await claudeSessionRepositoriesBlock(folder, git);
   } catch (error) {
     return isNoRepository(error) || await isRemoved(folder, git) ? { unsavedFiles: 0, unmergedCommits: 0 } : { unsavedFiles: null, unmergedCommits: null };
   }
@@ -82,7 +82,7 @@ export async function claudeSessionFilesLeftBlock(folder: string, startedBy: str
 /** Files not committed, alone: what the person is told before one closes, so nothing else is looked up. Null when that could not be found out. */
 export async function claudeSessionUnsavedFilesBlock(folder: string, git: RunGitBlock): Promise<number | null> {
   try {
-    const repositories = await repositoriesOf(folder, git);
+    const repositories = await claudeSessionRepositoriesBlock(folder, git);
     return sum(await Promise.all(repositories.map(repository => unsavedIn(repository, git))));
   } catch (error) {
     return isNoRepository(error) || await isRemoved(folder, git) ? 0 : null;

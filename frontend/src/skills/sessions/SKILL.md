@@ -8,7 +8,7 @@ description: Hand a piece of work to another Claude Code session in an iTerm tab
 Another session does a long piece of work in a tab the person can open, read and talk to. It keeps what it learnt, and your own context stays free. Start one only when the person asked for it, or said yes to it: every session uses the same plan.
 
 ```bash
-SPAWNED_BY=<your session name> thinkspc sessions new w-<project>-<job> <folder> <brief file>
+SPAWNED_BY=<your session name> thinkspc sessions new w-<project>-<job> <folder> <brief file> [--worktree]
 thinkspc sessions compact <name>
 thinkspc sessions done
 thinkspc sessions close <name> ...
@@ -20,7 +20,7 @@ thinkspc sessions restore
 ## Starting one
 
 - **The name** is what messages to it are addressed to. A worker's begins with `w-`, then its project, then its job.
-- **The folder** decides which CLAUDE.md it reads and where its files are. Two sessions that change the same repository each need a worktree of their own.
+- **The folder** decides which CLAUDE.md it reads and where its files are. One writer in a folder: a single worker can work in the project's folder itself, and nothing has to be merged after. When you or another session change the same project meanwhile, add `--worktree`: it gets a copy of its own, on a branch of its name, from what `<folder>` has checked out.
 - **The brief** is a file, because the new session knows nothing of your conversation. Say who it is from and whom to report to, what to read first, the work in full with the person's own words, what it must not touch, and what done means. Ask it to commit as it goes.
 - **The model** is the one the person named, with `--model`.
 - It opens in a window of its project's workers, which waits in the Dock, and runs in auto mode.
