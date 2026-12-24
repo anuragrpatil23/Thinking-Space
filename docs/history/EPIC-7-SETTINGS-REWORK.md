@@ -195,7 +195,7 @@ calculation) and hides last-run (the evidence), for a job that only runs while t
 
 ### Cross-device sync
 
-Mechanism is locked in `contracts/IOS-NATIVE-CHROME.md:34-37`: `ui.json` via
+Mechanism is locked in `contracts/IOS-NATIVE-CHROME.md` ("Cross-Device Settings Roaming"): `ui.json` via
 `vaultUiPreferencesOrch` (typed, normalized, read-merge-write), startup pull through the
 public setters, debounced write-through push via `registerStorageWriteListenerBlock`;
 `profile.json` roams separately and predates it.
