@@ -286,7 +286,8 @@ export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityI
       { flag: 'undertakings', required: true, note: 'comma-separated undertaking keys; a session can feed several, and each becomes its own queue row' },
       { flag: 'newTitle', required: false, note: 'set when the session opened an undertaking that did not exist; describes exactly one new key, and without it an unknown key is refused as a typo' },
       { flag: 'head', required: false, note: 'one line of what came out; greedy, so put it last, no quotes needed' },
-      { flag: 'section', required: false },
+      { flag: 'section', required: false, note: 'needed with newTitle' },
+      { flag: 'why', required: false, note: 'needed with newTitle: why none of the lines there are fits' },
       { flag: 'projectId', required: false, note: 'inferred from the session digest when omitted' },
       { flag: 'dryRun', required: false, note: 'boolean flag; resolves keys, shows what a newTitle resembles and what each existing strand already holds (head, session count, recent sessions), and writes nothing. Run this first.' },
     ],
@@ -297,7 +298,7 @@ export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityI
       'thinkspc ai_activity.assignment.record --sessionId "3f3ea0fb-..." --undertakings garden-und-soil-tests',
       'thinkspc ai_activity.assignment.record --sessionId "3f3ea0fb-..." --undertakings "garden-und-compost,garden-und-watering"',
       '# A key that does not exist is refused unless --newTitle says it is a mint.',
-      'thinkspc ai_activity.assignment.record --dryRun --sessionId "3f3ea0fb-..." --undertakings garden-und-new-thing --newTitle "Raised bed plan" --projectId Garden',
+      'thinkspc ai_activity.assignment.record --dryRun --sessionId "3f3ea0fb-..." --undertakings garden-und-new-thing --newTitle "Raised bed plan" --section garden-sec-beds --why "No line there is about building beds" --projectId Garden',
       'thinkspc ai_activity.assignment.record --sessionId "3f3ea0fb-..." --undertakings garden-und-soil-tests --head Drainage is the whole question; the fertiliser is noise',
     ],
     run: async input => {
@@ -348,7 +349,7 @@ export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityI
     ],
     examples: [
       'thinkspc ai_activity.assignment.propose --proposals-file ./proposals.json --proposedBy kai',
-      'thinkspc ai_activity.assignment.propose --proposals \'[{"chainId":"abc","projectId":"Garden","target":{"kind":"existing","key":"garden-und-soil"},"confidence":0.9,"rationale":"same bed"}]\'',
+      'thinkspc ai_activity.assignment.propose --proposals \'[{"sessionId":"3f3ea0fb-...","projectId":"Garden","target":{"kind":"existing","key":"garden-und-soil"},"confidence":0.9,"rationale":"same bed"}]\'',
     ],
     run: async input => {
       if (!Array.isArray(input.proposals) || input.proposals.length === 0) {
@@ -386,6 +387,12 @@ export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityI
   'ai_activity.session.set_project': {
     description: 'Re-file a session under the correct project — the repair path for projectId misattribution.',
     readOnly: false,
+    flags: [
+      { flag: 'projectId', required: true, note: 'where the session is now' },
+      { flag: 'sessionId', required: true },
+      { flag: 'toProjectId', required: true, note: 'where it belongs' },
+    ],
+    examples: ['thinkspc ai_activity.session.set_project --projectId Garden --sessionId "3f3ea0fb-..." --toProjectId Kitchen'],
     run: async input => {
       assertNonEmptyString(input.projectId, 'projectId')
       assertNonEmptyString(input.sessionId, 'sessionId')
