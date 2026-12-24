@@ -1,0 +1,79 @@
+/* The iPhone's and iPad's "Increase contrast" and "Reduce transparency" (docs/contracts/APPLE-HIG.md).
+   The shell writes both on <html> (AppDelegate.swift, `seeingSettings`); without them nothing here holds,
+   and the Mac app and the browser never have them. After the named themes: these are their names again. */
+
+/* Quiet text is read as well as any (7:1), and an edge is seen (3:1), on every surface of every theme. */
+html[data-ltm-contrast='more'][data-ltm-theme]:not(.dark),
+html[data-ltm-contrast='more']:not(.dark) > body[data-ltm-theme] {
+  --muted-foreground: 0 0% 20%;
+  --sidebar-muted-foreground: 0 0% 20%;
+  --tile-muted-foreground: 0 0% 20%;
+  --border: 0 0% 42%;
+  --divider: hsl(var(--border));
+  --explorer-icon: hsl(var(--muted-foreground));
+  --explorer-icon-quiet: hsl(var(--muted-foreground));
+  --explorer-guide: hsl(var(--border));
+  --explorer-number: hsl(var(--muted-foreground));
+  --scrollbar: hsl(0 0% 0% / 0.5);
+  --shadow-press-edge: inset 0 0 0 1px rgb(20 20 30 / 0.62);
+  --shadow-press-edge-down: inset 0 0 0 1px rgb(20 20 30 / 0.8);
+  --shadow-press-off: inset 0 0 0 1px rgb(20 20 30 / 0.4);
+}
+/* Night, a dark window beside a lit page (Moon by day), and Ink, which says its names again on its own surfaces. */
+html[data-ltm-contrast='more'][data-ltm-theme].dark,
+html[data-ltm-contrast='more'].dark > body[data-ltm-theme],
+html[data-ltm-contrast='more'][data-ltm-theme] .dark,
+html[data-ltm-contrast='more'][data-ltm-theme][data-ltm-window='dark'] .ltm-window-part,
+html[data-ltm-contrast='more'][data-ltm-theme='ink'].dark :is(.ltm-shell-nav-surface, .ltm-shell-drawer-surface, .ltm-shell-command-surface, .ltm-shell-fab-surface, .ltm-shell-body-stage, .bg-paper, .dark\:bg-paper, .bg-paper .ltm-popover) {
+  --muted-foreground: 0 0% 90%;
+  --sidebar-muted-foreground: 0 0% 90%;
+  --border: 0 0% 66%;
+  --divider: hsl(var(--border));
+  --explorer-icon: hsl(var(--muted-foreground));
+  --explorer-icon-quiet: hsl(var(--muted-foreground));
+  --explorer-guide: hsl(var(--border));
+  --explorer-number: hsl(var(--muted-foreground));
+  --scrollbar: hsl(0 0% 100% / 0.55);
+  --shadow-press-edge: inset 0 0 0 1px rgb(255 255 255 / 0.62);
+  --shadow-press-edge-down: inset 0 0 0 1px rgb(255 255 255 / 0.8);
+  --shadow-press-off: inset 0 0 0 1px rgb(255 255 255 / 0.4);
+}
+/* The shell's lines are shares of one (window.css): here each is the whole. */
+html[data-ltm-contrast='more'] :is(.ltm-app-shell, .ltm-window-part) {
+  --edge: var(--divider);
+  --divider-strong: var(--divider);
+  --divider-soft: var(--divider);
+  --divider-group: var(--divider);
+}
+/* A share of a named colour, as a class says it at rest: text no fainter than quiet text, a line whole. */
+html[data-ltm-contrast='more'] :is([class^='text-muted-foreground/'], [class*=' text-muted-foreground/'], [class^='text-foreground/'], [class*=' text-foreground/']) {
+  color: hsl(var(--muted-foreground));
+}
+html[data-ltm-contrast='more'] :is([class^='border-border/'], [class*=' border-border/']) {
+  border-color: hsl(var(--border));
+}
+html[data-ltm-contrast='more'] :is([class^='bg-border'], [class*=' bg-border']):is(.h-px, .w-px),
+html[data-ltm-contrast='more'] [class*='after:bg-border/']::after {
+  background-color: hsl(var(--border));
+}
+/* The same name as a fill (the track of a segmented control) is no line: it stays quiet, so that the words on it read. */
+html[data-ltm-contrast='more'] :is([class^='bg-border'], [class*=' bg-border']):not(.h-px, .w-px) {
+  background-color: hsl(var(--foreground) / 0.12);
+}
+
+/* Nothing shows through: no blur, and what lay on one is solid. */
+html[data-ltm-solid][data-ltm-theme],
+html[data-ltm-solid] > body[data-ltm-theme],
+html[data-ltm-solid][data-ltm-theme] .dark {
+  --see-through: 0;
+}
+html[data-ltm-solid] :is([class*='backdrop-blur'], .ltm-ruled-notebook-toc-overlay) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-ltm-solid] [class*='backdrop-blur'][class*='bg-background/'] {
+  background-color: hsl(var(--background));
+}
+html[data-ltm-solid] [class*='backdrop-blur'][class*='bg-black/'] {
+  background-color: rgb(0 0 0 / 0.86);
+}

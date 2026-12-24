@@ -43,8 +43,11 @@ class TaskCheckboxWidgetBlock extends WidgetType {
     input.setAttribute('aria-label', this.checked ? 'Mark task not done' : 'Mark task done')
     // mousedown would move the editor selection onto the line (revealing raw
     // syntax and swallowing the click) — claim it first.
-    input.addEventListener('mousedown', (event) => event.preventDefault())
-    input.addEventListener('click', (event) => {
+    const box = document.createElement('span')
+    box.className = 'ltm-cm-task-box'
+    box.append(input)
+    box.addEventListener('mousedown', (event) => event.preventDefault())
+    box.addEventListener('click', (event) => {
       event.preventDefault()
       view.dispatch({
         changes: {
@@ -54,7 +57,7 @@ class TaskCheckboxWidgetBlock extends WidgetType {
         },
       })
     })
-    return input
+    return box
   }
 
   override ignoreEvent(): boolean {
@@ -80,6 +83,11 @@ export const markdownTaskCheckboxThemeBlock: Extension = EditorView.baseTheme({
     margin: '0 0.15em 0.15em 0',
     accentColor: 'hsl(var(--primary))',
     cursor: 'default',
+  },
+  // A finger's room around the small box: as wide as a finger, as tall as the line lets it be.
+  '@media (pointer: coarse)': {
+    '.ltm-cm-task-box': { position: 'relative' },
+    '.ltm-cm-task-box::after': { content: '""', position: 'absolute', inset: '-6px -12px -6px -20px' },
   },
   '.ltm-cm-task-done-line': {
     opacity: '0.55',

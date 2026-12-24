@@ -54,7 +54,10 @@ func resolvedKeyWindowSafeAreaTopInset() -> CGFloat {
 /// catches light at the top and dissolves at the bottom.
 struct FloatingGlassCapsuleView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
+    // "Reduce transparency" and "Increase contrast": the system's glass and its materials answer them
+    // by themselves; only the hand-drawn rim does not.
     var body: some View {
         if #available(iOS 26.0, *) {
             Color.clear
@@ -99,6 +102,9 @@ struct FloatingGlassCapsuleView: View {
                         lineWidth: 0.75
                     )
                     .allowsHitTesting(false)
+            }
+            .overlay {
+                if contrast == .increased { Capsule().stroke(Color.primary.opacity(0.6), lineWidth: 1).allowsHitTesting(false) }
             }
             .shadow(color: Color.black.opacity(dark ? 0.4 : 0.09), radius: 18, x: 0, y: 8)
     }

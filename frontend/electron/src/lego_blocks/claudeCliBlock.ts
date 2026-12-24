@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'child_process';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
+import { childEndsBlock } from './childEndsBlock';
 import { resolveChildCwdBlock } from './childProcessCwdBlock';
 import { resolveClaudeCodeBinaryBlock } from './claudeUsageCommandBlock';
 
@@ -202,6 +203,7 @@ export async function invokeClaudeCliChatBlock(
     }
 
     runningProcesses.set(requestId, proc);
+    const child = childEndsBlock(proc);
 
     let stdout = '';
     let stderr = '';
@@ -210,7 +212,7 @@ export async function invokeClaudeCliChatBlock(
 
     const timer = setTimeout(() => {
       timedOut = true;
-      proc.kill('SIGTERM');
+      child.end();
     }, request.timeoutMs);
 
     proc.stdout?.on('data', (d: Buffer) => { stdout += d.toString(); });
@@ -259,7 +261,7 @@ export async function invokeClaudeCliChatBlock(
     // arrives between spawn and listener setup would race the kill.
     ;(proc as ChildProcess & { _cancel?: () => void })._cancel = () => {
       cancelled = true;
-      proc.kill('SIGTERM');
+      child.end();
     };
   });
 }
@@ -273,33 +275,32 @@ export function cancelClaudeCliRequestBlock(requestId: string): void {
   else proc.kill('SIGTERM');
 }
 
-// Availability probe: does `claude` resolve on PATH? Result is cached for
-// the process lifetime — the binary either exists at boot or it doesn't.
-let cachedAvailable: boolean | null = null;
+/** `claude --version` answers in well under a second; one that is being updated may never. */
+const PROBE_LIMIT_MS = 15_000;
+
+// Availability probe: does `claude` resolve on PATH? Only a yes is kept: Claude Code may be
+// installed, or be done with an update, while the app is open.
 let cachedVersion: string | null = null;
 
 export async function probeClaudeCliBlock(): Promise<{ available: boolean; version: string | null }> {
-  if (cachedAvailable !== null) {
-    return { available: cachedAvailable, version: cachedVersion };
-  }
+  if (cachedVersion !== null) return { available: true, version: cachedVersion };
   return await new Promise((resolve) => {
     const proc = spawn(resolveClaudeBinaryBlock(), ['--version'], {
       cwd: resolveChildCwdBlock(),
       env: buildEnvBlock(),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
+    const limit = setTimeout(childEndsBlock(proc).end, PROBE_LIMIT_MS);
     let out = '';
     proc.stdout?.on('data', (d: Buffer) => { out += d.toString(); });
     proc.on('error', () => {
-      cachedAvailable = false;
-      cachedVersion = null;
+      clearTimeout(limit);
       resolve({ available: false, version: null });
     });
     proc.on('close', (code: number | null) => {
-      const ok = code === 0;
-      cachedAvailable = ok;
-      cachedVersion = ok ? out.trim() : null;
-      resolve({ available: ok, version: cachedVersion });
+      clearTimeout(limit);
+      if (code === 0) cachedVersion = out.trim();
+      resolve({ available: code === 0, version: code === 0 ? cachedVersion : null });
     });
   });
 }

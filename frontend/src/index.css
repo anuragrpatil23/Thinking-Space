@@ -15,6 +15,7 @@
 @import "./themes/named/kraft.css";
 @import "./themes/named/ink.css";
 @import "./themes/named/moon.css";
+@import "./themes/contrast.css";
 
 /* The app's own styles, area by area. The order is part of them: of two rules that weigh the same, the later one wins. */
 @import "./styles/base.css";

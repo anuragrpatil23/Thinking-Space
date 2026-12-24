@@ -120,6 +120,13 @@ struct PhoneBottomBarView: View {
         state.tabs.first(where: { $0.active })?.label ?? "Tabs"
     }
 
+    /// What the pill shows, in words: VoiceOver reads its name, and then this.
+    private var spokenTabs: String {
+        let count = max(state.tabs.count, 1)
+        let sync = !state.syncActive ? "" : state.syncTotal > 0 ? ", syncing \(state.syncCompleted) of \(state.syncTotal)" : ", syncing"
+        return "\(activeTabLabel), \(count) \(count == 1 ? "tab" : "tabs")\(sync)"
+    }
+
     /// A single pill that continuously morphs between the expanded state
     /// (full-width tab switcher + create button) and the collapsed state (a
     /// content-hugging "Tabs" chip). Keeping it one view tree — rather than
@@ -182,6 +189,7 @@ struct PhoneBottomBarView: View {
             }
             .buttonStyle(.plain)
             .chromeName(collapsed ? "Expand tab controls" : "Tab switcher", systemImage: "square.on.square")
+            .accessibilityValue(spokenTabs)
 
             if !collapsed {
                 bottomBarIconButton(

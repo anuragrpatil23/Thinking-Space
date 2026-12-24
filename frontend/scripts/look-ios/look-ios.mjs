@@ -8,6 +8,7 @@
 //     --build-shell only the Swift part, on the web part built last: a minute less
 //     --ipad        an iPad; --os 26.5 another system; --device NAME another device
 //     --dark        the app in dark; --landscape; --text SIZE (accessibility-large …)
+//     --contrast    "Increase contrast" is on; --solid  "Reduce transparency" is on
 //     --set key=value   a setting in the app's web storage, as often as needed
 //     --vault small|full|empty   (full without it), --add-files FILE.json
 //     --out DIR     where the pictures go; --sheet also puts 8 small ones on one sheet
@@ -39,7 +40,7 @@ function parseArgs(argv) {
   const opts = { pages: [], set: {}, vault: 'full', os: '27.0' }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
-    if (['--build', '--build-shell', '--ipad', '--dark', '--landscape', '--sheet', '--keep', '--all'].includes(a)) opts[a.slice(2)] = true
+    if (['--build', '--build-shell', '--ipad', '--dark', '--contrast', '--solid', '--landscape', '--sheet', '--keep', '--all'].includes(a)) opts[a.slice(2)] = true
     else if (['--os', '--device', '--text', '--vault', '--out', '--add-files'].includes(a)) opts[a.slice(2)] = argv[++i]
     else if (a === '--set') { const [, key, value] = /^([^=]+)=([\s\S]*)$/.exec(argv[++i]); opts.set[key] = value }
     else if (a.startsWith('--')) throw new Error(`no such option: ${a}`)
@@ -156,6 +157,8 @@ async function look(opts) {
     simctl('status_bar', id, 'override', '--time', '9:41', '--batteryLevel', '80')
     simctl('ui', id, 'appearance', 'light')
     simctl('ui', id, 'content_size', opts.text ?? 'large')
+    simctl('ui', id, 'increase_contrast', opts.contrast ? 'enabled' : 'disabled')
+    simctl('spawn', id, 'defaults', 'write', 'com.apple.Accessibility', 'EnhancedBackgroundContrastEnabled', '-bool', opts.solid ? 'true' : 'false')
     const bundleId = execFileSync('plutil', ['-extract', 'CFBundleIdentifier', 'raw', join(APP, 'Info.plist')], { encoding: 'utf8' }).trim()
     if (!on || building) spawnSync('xcrun', ['simctl', 'uninstall', id, bundleId])
     simctl('install', id, APP)

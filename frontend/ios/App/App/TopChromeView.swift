@@ -14,6 +14,8 @@ import UIKit
 struct TopChromeView: View {
     @ObservedObject var state: TopChromeState
     @Environment(\.colorScheme) private var colorScheme
+    /// "Reduce transparency": the page's colour is solid behind the clock, and ends there.
+    @Environment(\.accessibilityReduceTransparency) private var isSolid
 
     /// iPad: this view covers the whole top-bar button zone, not just the
     /// status strip — which since 2026-08-02 means it renders as Safari's flat
@@ -25,7 +27,8 @@ struct TopChromeView: View {
     /// bleeds through and the mask fades early. Same soft short mask at rest
     /// and while scrolling.
     private var maskStops: [Gradient.Stop] {
-        [
+        if isSolid, state.topScrimColor != nil { return [.init(color: .black, location: 0.7), .init(color: .clear, location: 0.72)] }
+        return [
             .init(color: .black, location: 0.0),
             .init(color: .black, location: 0.3),
             .init(color: .black.opacity(0.5), location: 0.6),
@@ -82,7 +85,7 @@ struct TopChromeView: View {
     /// colour laid UNDER it never shows. Over it, the strip lands on the page.
     @ViewBuilder private var pageWash: some View {
         if let color = state.topScrimColor {
-            Rectangle().fill(color.opacity(0.9))
+            Rectangle().fill(color.opacity(isSolid ? 1 : 0.9))
         }
     }
 

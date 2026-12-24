@@ -1,4 +1,5 @@
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
+import { chartColorBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import {
   Area,
@@ -61,10 +62,6 @@ export function chartShownSeriesBlock<S extends { color?: ChartColorBlock }>(ser
     const color = item.color ? chartColorBlock(item.color, isDark) : palette[index]
     return color ? [{ item, color }] : []
   })
-}
-
-export function chartColorBlock(color: ChartColorBlock, isDark: boolean): string {
-  return typeof color === 'string' ? color : isDark ? color.dark : color.light
 }
 
 /**

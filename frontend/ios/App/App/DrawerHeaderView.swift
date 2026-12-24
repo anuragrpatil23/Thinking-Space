@@ -17,9 +17,11 @@ struct DrawerHeaderView: View {
     // Follows the drawer container's trait override (dark when the web
     // reports a dark surface).
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     private var mutedTextColor: Color {
-        colorScheme == .dark ? Color(white: 0.62) : Color(white: 0.45)
+        if contrast == .increased { return .primary }
+        return colorScheme == .dark ? Color(white: 0.62) : Color(white: 0.45)
     }
 
     @ViewBuilder
@@ -52,7 +54,7 @@ struct DrawerHeaderView: View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 4) {
                 sectionLabelText
-                titleText
+                titleText.accessibilityAddTraits(.isHeader)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -68,7 +70,11 @@ struct DrawerHeaderView: View {
                             .stroke(colorScheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.12), lineWidth: 0.5)
                     )
                     .shadow(color: .black.opacity(0.04), radius: 2, y: 1)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
+            .padding(-2)
+            .chromeName("Close navigation", systemImage: "xmark")
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 12)

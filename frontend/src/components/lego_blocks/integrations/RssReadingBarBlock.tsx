@@ -47,7 +47,7 @@ export default function RssReadingBarBlock({
   /** Set while read articles are being removed */
   removal: RssReadingRemovalBlock | null
 }) {
-  const row = 'flex h-[30px] items-center'
+  const row = 'flex min-h-[30px] items-center largest-text:flex-wrap'
   const icon = 'h-[30px] min-h-0 w-[30px] min-w-0 shrink-0'
   if (removal) {
     const { picked, any } = removal
@@ -98,7 +98,7 @@ export default function RssReadingBarBlock({
         <IconButtonBlock className={icon} icon={APP_ICONS.delete} label="Remove read articles" onClick={onStartRemoval} />
         <Button square aria-label="Refresh feeds" title="Refresh feeds" className={cn(icon, '-mr-1.5')} disabled={refreshing} onClick={onRefresh}><SpinnerBlock icon={APP_ICONS.refresh} turning={refreshing} className="h-4 w-4" /></Button>
       </div>
-      <div className="flex h-7 items-center gap-1.5">
+      <div className="flex min-h-7 items-center gap-1.5 largest-text:flex-wrap">
         <ChipBlock on={unreadOnly} onClick={onToggleUnreadOnly} title={unreadOnly ? 'Showing unread only (click for everything)' : 'Show unread only'}>Unread</ChipBlock>
         {byTheme !== null && (
           <ChipBlock on={byTheme} onClick={onToggleByTheme} title={byTheme ? 'Grouped by theme, as the AI sorted the news (click to group by source)' : 'Group by theme, as the AI sorted the news'}>By theme</ChipBlock>

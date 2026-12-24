@@ -63,6 +63,8 @@ table[data-shared-table] > thead + tbody > tr:first-child { border-top-width: 0;
 .ltm-table-find { width: 190px; flex: 0 1 auto; animation: ltm-table-find 160ms ease; }
 @keyframes ltm-table-find { from { width: 90px; } }
 .ltm-table-views { scrollbar-width: none; }
+/* What scrolls cuts off a finger's room above and under the tabs (`ltm-touch-reach`): it gets that room, and takes none. */
+@media (pointer: coarse) { .ltm-table-views { padding-block: 8px; margin-block: -8px; } }
 .ltm-table-tabs[data-measuring] > * { flex: none; max-width: none; width: max-content; }
 .ltm-table-tabs[data-measuring] .ltm-table-find { width: 120px; animation: none; }
 [data-room~='tight'] .ltm-table-action:has(svg) { width: 28px; padding: 0 !important; }

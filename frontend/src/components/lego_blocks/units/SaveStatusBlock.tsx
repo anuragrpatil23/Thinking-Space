@@ -169,7 +169,7 @@ export function SaveStatusBlock({
         // The box reserves the widest label, so tinting *it* lit up empty
         // space beside short labels; the tint and the focus ring live on the
         // visible row instead (below), and the browser's own ring is off.
-        clickable && 'group outline-none hover:text-foreground',
+        clickable && 'ltm-touch-reach group outline-none hover:text-foreground',
         status === 'failed'
           ? 'font-medium text-warning'
           : confirming && status === 'saved'

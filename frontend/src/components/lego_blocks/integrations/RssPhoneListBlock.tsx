@@ -326,7 +326,7 @@ const PhoneStoryRowBlock = memo(function PhoneStoryRowBlock({ story, rowId, onTa
         <span className={cn('mt-0.5 block text-section leading-snug', story.read ? 'text-muted-foreground' : 'font-semibold text-foreground', mark === 'going' && 'line-through')}>{item.title}</span>
         {summary && (
           <span className="mt-0.5 line-clamp-2 text-body leading-snug text-muted-foreground">
-            {item.aiSummary && <span className="mr-1 rounded bg-tone-violet-vivid/15 px-1 text-micro font-semibold text-tone-violet">AI</span>}
+            {item.aiSummary && <span className="rounded bg-tone-violet-vivid/15 px-1 text-micro font-semibold text-tone-violet">AI</span>}{item.aiSummary && ' '}
             {summary}
           </span>
         )}

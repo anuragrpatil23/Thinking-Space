@@ -24,12 +24,12 @@ export function PhoneListSectionHeaderBlock({ children, className }: {
   className?: string
 }) {
   return (
-    <p className={cn(
+    <h2 className={cn(
       'px-4 pb-2 pt-6 text-body font-medium text-muted-foreground',
       className,
     )}>
       {children}
-    </p>
+    </h2>
   )
 }
 
@@ -183,8 +183,9 @@ export function PhoneLargeTitleBlock({ title, leading, trailing, compactTitle, b
           <span className={cn(
             'truncate text-section font-semibold text-foreground',
             leading && 'max-w-[45%]',
-            'transition-opacity duration-150 ease-out',
-            collapsed ? 'opacity-100' : 'opacity-0',
+            'transition-[opacity,visibility] duration-150 ease-out',
+            // Not only unseen: VoiceOver would read the title twice, and a menu in it could be pressed.
+            collapsed ? 'opacity-100' : 'invisible opacity-0',
           )}>
             {compactTitle ?? title}
           </span>

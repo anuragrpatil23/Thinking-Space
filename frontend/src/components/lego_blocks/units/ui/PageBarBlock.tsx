@@ -142,7 +142,7 @@ export function PageBarBlock({ title, ground = 'bg-ground', className, children 
       <div className={className}>
       <div ref={holder} className="ltm-page-bar-holder" data-stepped-into={isSteppedInto ? '' : undefined}>
         <div ref={bar} data-ltm-corner-paper="bar" className={cn('ltm-page-bar', ground)} data-shown={shown || isSteppedInto ? '' : undefined} data-over-page={shown ? '' : undefined} data-centred={isPhone ? '' : undefined}>
-          {needed && <button type="button" onClick={toTop} title="To the top" className="ltm-page-bar-title text-section font-semibold text-foreground">
+          {needed && <button type="button" onClick={toTop} title="To the top" aria-label={`${words}, to the top`} className="ltm-page-bar-title text-section font-semibold text-foreground">
             <span key={words} className="ltm-page-bar-words">{words}</span>
           </button>}
           {needed && <div ref={setRow} className="ltm-page-bar-row" />}

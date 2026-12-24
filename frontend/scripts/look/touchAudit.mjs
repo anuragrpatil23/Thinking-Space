@@ -54,7 +54,8 @@ export function auditPage(go) {
     // A link in a sentence is as tall as its line, as Apple's own are.
     if (el.tagName === 'A' && getComputedStyle(el).display === 'inline') continue
     if (go) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
-    const target = el.closest('label') ?? el
+    // The name in a table opens its row: the whole cell, or the whole card, answers.
+    const target = el.closest(el.matches('span[role=button]') ? '[data-opens], tr' : 'label') ?? el
     const box = el.getBoundingClientRect()
     if (!box.width || !box.height) continue
     const x = box.left + box.width / 2

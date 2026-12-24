@@ -57,7 +57,7 @@ export default function AiActivitySittingRowBlock({ chain, isDark, stacked, isEx
       className={cn(
         'transition-colors hover:bg-foreground/[0.04]',
         // No lines between rows: the times and the projects' colours carry them, all equally tall.
-        !stacked && 'h-8',
+        !stacked && 'h-8 [@media(pointer:coarse)]:h-11',
         // Stacked: the row is a two-column grid and each cell is
         // placed by line, whatever its order in the markup.
         stacked && 'border-b border-border/20 last:border-0 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 px-3 py-2.5',
@@ -231,7 +231,8 @@ function TopicCell({
             Rebuilt
           </ChipBadgeBlock>
         )}
-        <span className={cn(stacked ? 'line-clamp-2' : 'truncate', isAi && 'text-foreground/85')}>{title}</span>
+        {/* The row opens the session: its name says so to VoiceOver. */}
+        <span role="button" className={cn(stacked ? 'line-clamp-2' : 'truncate', isAi && 'text-foreground/85')}>{title}</span>
         {loading && (
           <span className="shrink-0 text-micro text-muted-foreground/60">
             …

@@ -55,10 +55,10 @@ describe('rebaseBufferOntoWriteBlock', () => {
     })).toBe('TOP\nmiddle\nbottom\nmine')
   })
 
-  it('lets typed text win when both edited the same span', () => {
+  it('keeps both when both edited the same line, theirs first', () => {
     expect(rebaseBufferOntoWriteBlock({
       submitted: 'abc', onDisk: 'aXc', current: 'aYc',
-    })).toBe('aYc')
+    })).toBe('aXc\naYc')
   })
 
   it('never loses a character the user typed', () => {

@@ -94,6 +94,9 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
     const blank = value === null || value === undefined || value === ''
     const onCell = column.onCellClick?.(row)
     const opens = !isWhole && index === opensAt && onOpen && !onCell
+    const words = blank ? (column.blank === undefined ? '—' : column.blank) : (value as ReactNode)
+    const isPlain = typeof words === 'string' || typeof words === 'number'
+    // The keyboard goes from cell to cell and opens with Enter (useTableCellsBlock); the role is for VoiceOver.
     const cell = (
       <td
         key={column.key}
@@ -115,7 +118,7 @@ function DataTableRow<T>({ spec, row, rowId, depth, folds, open, line, position,
           index < pins && ['sticky z-[1] bg-inherit', index === pins - 1 && 'ltm-table-pin-edge'],
         )}
       >
-        {blank ? (column.blank === undefined ? '—' : column.blank) : (value as ReactNode)}
+        {opens && !place.onFold ? <span role="button" className={isPlain ? undefined : 'contents'}>{words}</span> : words}
       </td>
     )
     const tip = column.tip?.(row)

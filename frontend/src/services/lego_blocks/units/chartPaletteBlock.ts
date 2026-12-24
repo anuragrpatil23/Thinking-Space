@@ -7,6 +7,13 @@
 
 export type RgbBlock = readonly [number, number, number]
 
+/** A colour, or one for each mode. Leave a series' colour out and it takes the next of the kit's six. */
+export type ChartColorBlock = string | { light: string; dark: string }
+
+export function chartColorBlock(color: ChartColorBlock, isDark: boolean): string {
+  return typeof color === 'string' ? color : isDark ? color.dark : color.light
+}
+
 export const rgbBlock = (colour: RgbBlock) => `rgb(${colour.join(',')})`
 export const rgbaBlock = (colour: RgbBlock, alpha: number) => `rgba(${colour.join(',')},${+alpha.toFixed(3)})`
 /** The channels of a `#rrggbb`, `rgb()` or `rgba()` colour; a note with no project's when it is none. */

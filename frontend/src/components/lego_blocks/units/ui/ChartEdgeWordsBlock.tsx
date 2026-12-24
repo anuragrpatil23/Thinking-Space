@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react'
 import { usePlotArea, useXAxisScale, useYAxisScale } from 'recharts'
-import { chartColorBlock } from '@/components/lego_blocks/units/ui/ChartCanvasBlock'
+import { chartColorBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 import type { ChartEdgeBlock, ChartStripBlock, ChartStripItemBlock } from '@/components/lego_blocks/units/ui/ChartBlock'
 import { chartEdgePlacesBlock, chartNotesShownBlock, chartStripRoomBlock } from '@/services/lego_blocks/units/chartEdgeBlock'
 

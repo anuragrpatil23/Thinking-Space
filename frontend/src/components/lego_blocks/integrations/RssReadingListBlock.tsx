@@ -39,7 +39,7 @@ export function RssReadingSourcesBlock({ sources, chosen, onChange }: {
       title={error ? `${title}: not loading (${error})` : title}
       onClick={pick}
       className={cn(
-        'flex h-[34px] w-full shrink-0 items-center gap-2 rounded-control px-2.5 text-left text-body',
+        'flex min-h-[34px] w-full shrink-0 items-center gap-2 rounded-control px-2.5 text-left text-body [@media(pointer:coarse)]:min-h-11',
         FOCUS_RING_CLASS_BLOCK,
         on ? SELECTED_ROW_CLASS_BLOCK : 'text-foreground hover:bg-border/50',
       )}
@@ -307,7 +307,7 @@ const RssReadingRowBlock = memo(function RssReadingRowBlock({
         {/* The AI's summary when it has read the article; otherwise the feed's own teaser */}
         {summary && (
           <span className={cn('mt-0.5 line-clamp-2 text-body leading-snug', soft)}>
-            {item.aiSummary && <span className="mr-1 rounded bg-tone-violet-vivid/15 px-1 py-px text-micro font-bold text-tone-violet-strong" title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI</span>}
+            {item.aiSummary && <span className="rounded bg-tone-violet-vivid/15 px-1 py-px text-micro font-bold text-tone-violet-strong" title={`Summary by ${item.aiSummary.model || 'AI'}`}>AI</span>}{item.aiSummary && ' '}
             {summary}
           </span>
         )}

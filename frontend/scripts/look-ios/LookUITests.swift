@@ -130,7 +130,8 @@ final class LookUITests: XCTestCase {
         case "set":
             let pair = rest.split(separator: "=", maxSplits: 1).map(String.init)
             _ = try ask(["set": [pair[0]: pair.count > 1 ? pair[1] : ""], "route": currentRoute()], within: 60)
-        case "names": print(app.debugDescription)
+        // What the system reads of the whole screen, the shell's bars too.
+        case "names": try app.debugDescription.write(toFile: "\(plan.out)/names-\(asked).txt", atomically: true, encoding: .utf8)
         default: try found(step).tap()
         }
     }
