@@ -38,6 +38,7 @@ import {
 } from '@/services/lego_blocks/units/sessionAuthorshipBlock'
 
 import { NIGHT_BREAK_MS, writingRunsBlock } from '@/services/lego_blocks/units/wakingDayBlock'
+import { readTranscriptLineBlock } from '@/services/lego_blocks/units/transcriptLineBlock'
 import { emptyScan, ingestUserBody, isAutoCommit, isTelegram } from '@/services/lego_blocks/units/nativeAiUserMessageScanBlock'
 import {
   readCodexRateLimitsBlock,
@@ -329,12 +330,8 @@ export function startNativeAiSessionParseBlock(env: Omit<ParseEnvelope, 'text'>)
 
   const line = (raw: string): void => {
     if (!raw) return
-    let evt: Record<string, unknown>
-    try {
-      evt = JSON.parse(raw) as Record<string, unknown>
-    } catch {
-      return
-    }
+    const evt = readTranscriptLineBlock(raw, env.source, cwd !== '' && sessionId !== '')
+    if (!evt) return
     const type = String(evt.type ?? '')
     const ts = typeof evt.timestamp === 'string' ? evt.timestamp : ''
 
