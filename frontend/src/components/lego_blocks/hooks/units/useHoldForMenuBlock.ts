@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, type MouseEvent, type PointerEvent } from 'react'
+import { hapticBlock } from '@/services/lego_blocks/units/hapticBlock'
 
 const HOLD_MS = 500
 const MOVED_PX = 10
@@ -35,6 +36,7 @@ export function useHoldForMenuBlock() {
           timer.current = null
           // Prevented means a menu took it; if none did, the tap still counts.
           opened.current = !target.dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY, button: 2 }))
+          if (opened.current) hapticBlock('hold')
         }, HOLD_MS)
       },
       onPointerMove: (event: PointerEvent) => {
