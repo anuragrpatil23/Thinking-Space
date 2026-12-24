@@ -321,3 +321,15 @@ describe('The same place changed here and on another device', () => {
     expect(drafts.filter(text => text.includes('Buy bread for Sunday') && text.includes(path))).toHaveLength(1)
   })
 })
+
+it('a whole note, restored where its file is gone, keeps its own header and gets no second', async () => {
+  const whole = '---\ntitle: "Garden plan"\nplanted: 2026-03-01\ntags: [garden]\n---\nBeans by the south wall.\n'
+  const { result } = await openComposer({}, [draft({ content: whole })])
+  act(() => result.current.recoverDraft(result.current.recoverableDrafts[0]))
+  await settle()
+  const text = vault.files.get(OLD_NOTE)!
+  expect(text.match(/^---$/gm)).toHaveLength(2)
+  expect(text.startsWith('---\ntitle: "Garden plan"\nplanted: 2026-03-01\ntags: [garden]\n')).toBe(true)
+  expect(text).toContain('\nuuid: ')
+  expect(text.endsWith('---\nBeans by the south wall.\n')).toBe(true)
+})
