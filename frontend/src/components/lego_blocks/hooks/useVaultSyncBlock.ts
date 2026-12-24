@@ -46,6 +46,9 @@ export function useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority }: {
   const [lastSyncSummary, setLastSyncSummary] = useState<SyncRunSummary | null>(null)
 
   useEffect(() => { setAppReportBlock({ unreadFiles: lastSyncSummary?.result?.errors ?? [] }) }, [lastSyncSummary])
+  // Another window than the one that syncs cannot tell, and does not wait
+  const indexWasRead = lastSyncedAt > 0 || lastSyncAttemptAt !== null || !isBackgroundAuthority
+  useEffect(() => { setAppReportBlock({ indexWasRead }) }, [indexWasRead])
 
   const runSyncAction = useCallback(async (
     mode: 'sync' | 'rebuild',

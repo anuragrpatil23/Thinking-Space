@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { FileText } from 'lucide-react'
-import { useLatestNotesBlock } from '@/components/lego_blocks/hooks/shared/useLatestNotesBlock'
+import { useIndexReadingBlock } from '@/components/lego_blocks/hooks/shared/useIndexReadingBlock'
 import LatelyListBlock from '@/components/lego_blocks/units/LatelyListBlock'
-import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { EmptyStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { useAppReportsBlock } from '@/services/lego_blocks/units/appReportsBlock'
+import { readLatestNotesOrch, type LatestNoteBlock } from '@/services/orchestrators/latestNotesOrch'
+
+const NONE: LatestNoteBlock[] = []
 
 /** As many rows as stand under each other without scrolling, on an iPad upright or turned. */
 const latelyCount = () => Math.max(4, Math.min(12, Math.floor((window.innerHeight - 220) / 74)))
@@ -13,9 +17,13 @@ function WhatToDo() {
 
 function LatelyStage({ onOpenFile }: { onOpenFile: (path: string) => void }) {
   const [count] = useState(latelyCount)
-  const lately = useLatestNotesBlock(count, true)
-  // Being read: nothing, and not a word that goes away again
-  if (!lately) return null
+  const { indexWasRead } = useAppReportsBlock()
+  // "None" counts only from a reading made after the index was read through: until then there is no answer.
+  const lately = useIndexReadingBlock<LatestNoteBlock[] | null>(useCallback(async () => {
+    const notes = await readLatestNotesOrch(count, true)
+    return notes.length > 0 || indexWasRead ? notes : null
+  }, [count, indexWasRead]), NONE)
+  if (!lately) return indexWasRead ? null : <LoadingStateBlock shape="pane" label="Reading your notes" />
   if (lately.length === 0) return <WhatToDo />
   return (
     <div className="h-full overflow-auto">
