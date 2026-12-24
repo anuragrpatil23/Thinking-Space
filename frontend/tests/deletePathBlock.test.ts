@@ -1,11 +1,16 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { deletePathBlock } from '../electron/src/lego_blocks/deletePathBlock'
 
+const trash = vi.hoisted(() => ({ item: vi.fn<(full: string) => Promise<void>>() }))
+const electronMock = vi.hoisted(() => () => ({ shell: { trashItem: trash.item } }))
+vi.mock('electron', electronMock)
+vi.mock('../electron/node_modules/electron', electronMock)
+
 let dir = ''
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'delete-path-')) })
+beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'delete-path-')); trash.item.mockReset().mockResolvedValue() })
 afterEach(() => { rmSync(dir, { recursive: true, force: true }) })
 
 describe('deleting a path in the vault', () => {
@@ -49,10 +54,24 @@ describe('deleting a path in the vault', () => {
     await deletePathBlock(join(dir, 'link'), false)
     expect(readFileSync(join(dir, 'real', 'mine.md'), 'utf8')).toBe('mine')
   })
-  it('says so when there is nothing there, and with `recursive` takes a whole folder', async () => {
+  it('says so when there is nothing there', async () => {
     await expect(deletePathBlock(join(dir, 'gone'), false)).rejects.toThrow()
+    await expect(deletePathBlock(join(dir, 'gone'), true)).rejects.toThrow(/ENOENT/)
+    expect(trash.item).not.toHaveBeenCalled()
+  })
+  it("with `recursive`, the person's own Delete, moves a file or a whole folder to the Trash and erases nothing", async () => {
     mkdirSync(join(dir, 'all', 'of', 'it'), { recursive: true })
+    writeFileSync(join(dir, 'mine.md'), 'mine')
     await deletePathBlock(join(dir, 'all'), true)
-    expect(existsSync(join(dir, 'all'))).toBe(false)
+    await deletePathBlock(join(dir, 'mine.md'), true)
+    expect(trash.item.mock.calls).toEqual([[join(dir, 'all')], [join(dir, 'mine.md')]])
+    // The made-up Trash took nothing, so what is still there was not erased beside it.
+    expect(existsSync(join(dir, 'all', 'of', 'it')) && readFileSync(join(dir, 'mine.md'), 'utf8')).toBe('mine')
+  })
+  it('leaves it where it is when there is no Trash, and says so', async () => {
+    trash.item.mockRejectedValue(new Error('no trash on this volume'))
+    writeFileSync(join(dir, 'mine.md'), 'mine')
+    await expect(deletePathBlock(join(dir, 'mine.md'), true)).rejects.toThrow(/left where it is/)
+    expect(readFileSync(join(dir, 'mine.md'), 'utf8')).toBe('mine')
   })
 })
