@@ -11,12 +11,8 @@ import {
   ensureMarkdownFenceRenderersBlock,
 } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
 import type { SaveStatusKindBlock } from '@/services/lego_blocks/units/saveLocationBlock'
-import {
-  MarkdownDocumentConflictError,
-} from '@/services/orchestrators/markdownDocumentsOrch'
-import type { ExcalidrawSaveTriggerBlock } from '@/services/lego_blocks/units/excalidrawSaveGuardBlock'
 import { isUnsupportedFilePathBlock } from '@/services/lego_blocks/units/supportedTextFileBlock'
-import { useDocumentTextSaveBlock } from '@/components/lego_blocks/hooks/shared/useDocumentTextSaveBlock'
+import { useDocumentSaveBlock } from '@/components/lego_blocks/hooks/shared/useDocumentSaveBlock'
 import { useOpenNoteDraftsBlock } from '@/components/lego_blocks/hooks/shared/useOpenNoteDraftsBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { useMarkdownHeaderMenuEntriesBlock } from '@/components/lego_blocks/hooks/useMarkdownHeaderMenuEntriesBlock'
@@ -151,8 +147,8 @@ function MarkdownTextDocumentRuntimeBlock({
   const isEditing = mode === 'edit'
   const file = useOpenFileBlock()
   const {
-    content, setContent, draft, setDraft, baseMtime, setBaseMtime, baseCtime, setBaseCtime, baseHash, setBaseHash, sizeBytes, setSizeBytes,
-    loading, error, saving, setSaving, autoSaving, setAutoSaving, saveError, setSaveError, conflict, setConflict, lastSavedAt, setLastSavedAt,
+    content, setContent, draft, setDraft, baseMtime, setBaseMtime, baseCtime, setBaseHash, sizeBytes,
+    loading, error, saving, autoSaving, setAutoSaving, saveError, setSaveError, conflict, setConflict, lastSavedAt,
   } = file
   const [navigationError, setNavigationError] = useState<string | null>(null)
   const [topBarHiddenInViewMode] = useState<boolean>(
@@ -184,27 +180,12 @@ function MarkdownTextDocumentRuntimeBlock({
   useNativeChromeImmersionBlock(excalidrawImmersive)
   const drawing = useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSurface, file, onSaved })
 
-  const { saveOnce, saveAll, setTextAside, adoptDraft, ownDraftId } = useDocumentTextSaveBlock({
-    path, editing: mode === 'edit' && !isExcalidrawDoc, draft, content, baseMtime, baseHash,
-  }, {
-    start: () => { setSaveError(null); setConflict(null) },
-    saved: (text, result) => {
-      setContent(text)
-      setBaseMtime(result.mtime)
-      setBaseCtime(result.ctime)
-      setBaseHash(result.hash)
-      setSizeBytes(result.size)
-      setLastSavedAt(Date.now())
-      onSaved?.(result)
-    },
-    failed: (err) => {
-      if (err instanceof MarkdownDocumentConflictError) setConflict(err)
-      setSaveError(err instanceof Error ? err.message : 'Failed to save file')
-    },
-  })
-
   const hasTextChanges = isEditing && content !== null && draft !== content
   const hasChanges = isExcalidrawDoc ? (isEditing && drawing.hasChanges) : hasTextChanges
+
+  const { save: handleSave, saveNow: flushEdits, saveAll, setTextAside, adoptDraft, ownDraftId } = useDocumentSaveBlock({
+    path, isExcalidrawDoc, isEditing, hasTextChanges, file, drawing, onSaved,
+  })
 
   useDocumentLoadBlock({
     path, initialMode, setMode, isEditing, hasChanges, isExcalidrawDoc, file,
@@ -467,19 +448,6 @@ function MarkdownTextDocumentRuntimeBlock({
     setExcalidrawImmersive(false)
   }
 
-  // Write whatever is unsaved now, text or drawing. False means it is still
-  // only in memory (and the journal), so nothing may leave editing.
-  const flushEdits = async (): Promise<boolean> => {
-    if (baseMtime === null) return false
-    if (isExcalidrawDoc) return drawing.saveNow()
-    setSaving(true)
-    try {
-      return await saveAll()
-    } finally {
-      setSaving(false)
-    }
-  }
-
   // Done = save, then back to the reading view. Nothing is written on the way
   // back: the file may by then hold someone else's edit.
   const finishEditing = async () => {
@@ -509,45 +477,6 @@ function MarkdownTextDocumentRuntimeBlock({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [active, mode, isExcalidrawDoc])
-
-  const handleSave = async (trigger: ExcalidrawSaveTriggerBlock = 'explicit') => {
-    if (baseMtime === null) return
-    if (!isExcalidrawDoc) {
-      setSaving(true)
-      await saveAll()
-      setSaving(false)
-      return
-    }
-    await drawing.save(trigger)
-  }
-
-  useEffect(() => {
-    if (!isEditing || isExcalidrawDoc || loading || error || baseMtime === null) return
-    if (!hasTextChanges || saving || autoSaving || conflict) return
-
-    const timeoutId = window.setTimeout(() => {
-      setAutoSaving(true)
-      void saveOnce().finally(() => {
-        setAutoSaving(false)
-      })
-    }, 900)
-
-    return () => {
-      window.clearTimeout(timeoutId)
-    }
-  }, [
-    baseMtime,
-    conflict,
-    error,
-    hasTextChanges,
-    isEditing,
-    isExcalidrawDoc,
-    loading,
-    saveOnce,
-    saving,
-    autoSaving,
-    setAutoSaving,
-  ])
 
   const handleOpenInSystem = useCallback(() => {
     if (!canOpenInSystem) return
