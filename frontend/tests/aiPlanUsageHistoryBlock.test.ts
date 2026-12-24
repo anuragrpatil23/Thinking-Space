@@ -8,6 +8,7 @@ import {
   weekUsedNoteBlock,
   providersWithPlanUsageHistoryBlock,
   type PlanUsageMoveBlock,
+  planUsageWeekLabelsBlock,
 } from '@/services/lego_blocks/units/aiPlanUsageHistoryBlock'
 
 /**
@@ -182,5 +183,17 @@ describe('weekUsedNoteBlock', () => {
     expect(weekUsedNoteBlock(63.4, 63)).toBeNull()
     expect(weekUsedNoteBlock(null, 63)).toBeNull()
     expect(weekUsedNoteBlock(140, undefined)).toBeNull()
+  })
+})
+
+describe('planUsageWeekLabelsBlock', () => {
+  it('says it in words where every week has room', () => {
+    expect(planUsageWeekLabelsBlock([{ pct: 100, widthPx: 170 }, { pct: 191, widthPx: 1000 }])).toEqual(['100% this week', '191% this week'])
+  })
+  it('gives the figures alone when one band is a single day on a phone, so no two run together', () => {
+    expect(planUsageWeekLabelsBlock([{ pct: 100, widthPx: 40 }, { pct: 191, widthPx: 240 }])).toEqual(['100%', '191%'])
+  })
+  it('leaves out a figure wider than its band, and a week with nothing to say', () => {
+    expect(planUsageWeekLabelsBlock([{ pct: 100, widthPx: 12 }, { pct: null, widthPx: 1 }, { pct: 44, widthPx: 40 }])).toEqual([null, null, '44%'])
   })
 })

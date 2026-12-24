@@ -7,8 +7,9 @@
 // Snapshot + in-flight dedupe mirror aiActivityCacheBlock so re-entering the
 // tab is instant.
 
-import { getVaultFS, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { getVaultFS, type VaultEntry, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { getAllLinks } from '@/services/lego_blocks/integrations/dbBlock'
+import { listSyncedNotesOrch } from '@/services/orchestrators/vaultSyncOrch'
 import { loadAiActivity } from '@/services/lego_blocks/integrations/aiActivityCacheBlock'
 import { loadGitFileBirthsBlock } from '@/services/lego_blocks/units/gitFileBirthBlock'
 import {
@@ -72,12 +73,20 @@ async function loadCodeLinks(
   return buildCodeGraphLinksBlock(contents, codeEntries.map(e => e.path))
 }
 
-async function performLoad(): Promise<VaultGraphData> {
+/** Every note and code file. The notes come from the index a sync has just listed, so only code
+ *  files are asked for their date and size; `force` goes through the whole vault. */
+async function listGraphFiles(fs: VaultFS, force: boolean): Promise<VaultEntry[]> {
+  const notes = force ? null : await listSyncedNotesOrch().catch(() => null)
+  if (notes) return [...notes, ...await fs.walkVault(CODE_GRAPH_NODE_EXTENSIONS)]
+  return fs.walkVault(['.md', ...CODE_GRAPH_NODE_EXTENSIONS])
+}
+
+async function performLoad(force: boolean): Promise<VaultGraphData> {
   const fs = getVaultFS()
   const vaultRoot = getStoredVaultRoot() ?? ''
   const vaultFolderName = vaultRoot.split('/').filter(Boolean).pop() ?? ''
 
-  const walked = await fs.walkVault(['.md', ...CODE_GRAPH_NODE_EXTENSIONS])
+  const walked = await listGraphFiles(fs, force)
   // Build outputs would drown the real files — for markdown too (dist/ docs).
   const entries = walked.filter(e => !isGeneratedCodePathBlock(e.path))
   const codeEntries = entries
@@ -150,7 +159,7 @@ export async function loadVaultGraph(options: { force?: boolean } = {}): Promise
     _inflight = null
   }
 
-  const promise = performLoad()
+  const promise = performLoad(force)
     .then(data => {
       _snapshot = { data, ts: Date.now() }
       _inflight = null

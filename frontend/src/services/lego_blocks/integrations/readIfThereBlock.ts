@@ -6,6 +6,12 @@ function saysNoSuchFileBlock(error: unknown): boolean {
   return error.name === 'NotFoundError' || /no such file/i.test(error.message)
 }
 
+/** iCloud on an older Mac keeps `.NAME.icloud` in the place of a file it has not brought down. `isMissing` looks for it itself. */
+function hasStandInBlock(fs: VaultFS, path: string): Promise<boolean> {
+  const at = path.lastIndexOf('/') + 1
+  return fs.exists(`${path.slice(0, at)}.${path.slice(at)}.icloud`)
+}
+
 /**
  * The file's text, or null only when there certainly is no such file. For code
  * that is about to write the whole file again: a read that failed is not an
@@ -19,8 +25,9 @@ export async function readIfThereBlock(fs: VaultFS, path: string): Promise<strin
   } catch (error) {
     // The phone's words are the system's own sentence, so there the folders are asked.
     const missing = fs.isMissing ? await fs.isMissing(path) : saysNoSuchFileBlock(error) && !(await fs.exists(path))
-    if (missing) return null
-    throw error
+    if (!missing) throw error
+    if (!fs.isMissing && await hasStandInBlock(fs, path)) throw new Error('it is in iCloud and not on this computer yet')
+    return null
   }
 }
 
@@ -31,6 +38,6 @@ export async function isCertainlyMissingBlock(fs: VaultFS, path: string): Promis
     await fs.stat(path)
     return false
   } catch (error) {
-    return !fs.isMissing && saysNoSuchFileBlock(error)
+    return !fs.isMissing && saysNoSuchFileBlock(error) && !(await hasStandInBlock(fs, path))
   }
 }

@@ -2,16 +2,12 @@ import { getJsonStorageItem, setJsonStorageItem, STORAGE_KEYS } from '@/services
 
 export interface CapabilityFeatureFlags {
   agent_capabilities_enabled: boolean
-  extension_host_enabled: boolean
-  extension_builder_enabled: boolean
   yaml_fields_auto_heal_enabled: boolean
   hybrid_sync_reconciliation_enabled: boolean
 }
 
 const DEFAULT_FLAGS: CapabilityFeatureFlags = {
   agent_capabilities_enabled: false,
-  extension_host_enabled: false,
-  extension_builder_enabled: false,
   yaml_fields_auto_heal_enabled: false,
   hybrid_sync_reconciliation_enabled: false,
 }

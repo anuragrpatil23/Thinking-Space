@@ -804,13 +804,8 @@ export function readLinkPreviewOrch(path: string): Promise<LinkPreviewOrch | nul
   return value
 }
 
-export async function listMarkdownEntries(): Promise<VaultEntry[]> {
-  const fs = getVaultFS()
-  return fs.walkVault(['.md'])
-}
-
 /**
- * Path-only variant of {@link listMarkdownEntries} served from the Dexie cache.
+ * Every note's path, served from the Dexie cache.
  * Falls back to a vault walk on cold start (before sync has populated IDB).
  * Prefer this in callers that only need paths — it skips the iCloud FS walk
  * on iPhone/iPad once the first sync has completed.

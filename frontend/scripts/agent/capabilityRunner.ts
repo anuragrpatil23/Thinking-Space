@@ -34,7 +34,7 @@ import { isDrawingCapabilityBlock, registerDrawingToolsBlock } from '../../src/s
 import { tabCommandExamplesBlock, tabCommandFieldsBlock } from '../../src/services/lego_blocks/units/tabCommandBlock'
 import { DRAWING_COMMAND_EXAMPLES, DRAWING_COMMAND_FIELDS } from './drawingCommandHelp'
 import { answersInWords, groupsInWords, plainAnswer } from './plainAnswer'
-import { WORD_COMMAND_EXAMPLES, WORD_COMMAND_FIELDS, isWordCommand, registerWordCommandTools, wordCommandArgs } from './wordCommands'
+import { WORD_COMMAND_EXAMPLES, WORD_COMMAND_FIELDS, isWordCommand, printGroupHelp, printLines, registerWordCommandTools, wordCommandArgs } from './wordCommands'
 
 interface InvokePayload {
   vaultRoot: string
@@ -1692,11 +1692,13 @@ async function main(): Promise<void> {
 
     writeCLIWarnings(warnings)
     const answer = await runCapabilityRunnerCommand('invoke', payload)
-    writeOutput(answer, outputFormat, 'invoke', outputVerbosity)
-    // a setting or a tab's own that was refused must not look done to the command after it
+    if (!printLines(answer, outputFormat)) writeOutput(answer, outputFormat, 'invoke', outputVerbosity)
+    // a setting, a session or a tab's own that was refused must not look done to the command after it
     if (isWordCommand(resolvedCommand) && asRecord(answer)?.ok !== true) process.exitCode = 1
     return
   }
+
+  if (printGroupHelp(resolvedCommand, listCapabilitiesOrch())) return
 
   throw new Error(`Unknown command: ${command ?? '<missing>'}. Use "list", "invoke", organizer shortcuts (e.g. search, claim, done), or a capability name (e.g. organizer.nodes.list_roots).`)
 }
@@ -1723,7 +1725,7 @@ export async function runCapabilityRunnerCommand(
   }
 
   const fs = new NodeVaultFS(payload.vaultRoot)
-  // a drawing, a skill, a setting and a tab's own ask nothing of the organizer, so the vault is not read for them
+  // a drawing, a skill, a setting, a session and a tab's own ask nothing of the organizer, so the vault is not read for them
   if (/^(drawing|skill)\./.test(payload.request.capability) || isWordCommand(payload.request.capability)) {
     registerWordCommandTools(payload.request.capability, path.resolve(payload.vaultRoot))
     registerDrawingToolsBlock(createDrawingToolsBlock(path.resolve(payload.vaultRoot)))

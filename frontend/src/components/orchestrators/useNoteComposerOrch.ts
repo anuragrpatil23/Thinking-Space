@@ -1,7 +1,7 @@
 // Note composer orchestrator — the headless half of New Note.
 //
 // Owns every piece of composer state that used to live inline in
-// `pages/NewThought.tsx`: destination selection, filename/title, todo mode,
+// the New Note page: destination selection, filename/title, todo mode,
 // note settings, content + canvas fence round-tripping, destination-note
 // load, and save. Extracted 2026-07-31.
 //

@@ -46,6 +46,7 @@ import {
   type VaultSyncOptions,
 } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
 import { extractLinksFromContentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
+import { walkVaultFoldersBlock } from '@/services/lego_blocks/integrations/walkVaultFoldersBlock'
 import { keepWalkedNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
 import { startActivity } from '@/services/lego_blocks/units/backgroundActivityBlock'
 import {
@@ -74,7 +75,34 @@ export function isVaultIndexTrusted(): boolean {
   }
 }
 
+// Set by the first whole-vault sync since the app opened: until then the index lists the vault as
+// the last visit left it.
+let listedThisVisit = false
+
+/**
+ * Every note in the vault, or null before this visit's first sync has listed it. From the index, but
+ * for the folders kept out of it: those are looked through. Only the desktop does that; on the phone
+ * and in the browser no walk goes into them either.
+ */
+export async function listSyncedNotesOrch(): Promise<VaultEntry[] | null> {
+  if (!listedThisVisit || !isVaultIndexTrusted()) return null
+  const fs = getVaultFS()
+  const excluded = getSyncExcludedPathPrefixes()
+  const [records, kept] = await Promise.all([
+    getVaultFileIndexRecords(),
+    fs.walkFolder ? walkVaultFoldersBlock(fs, excluded.map(folder => `${folder}/`)) : [],
+  ])
+  const notes = records.filter(({ path }) => !isPathSyncExcluded(path, excluded))
+  return [...notes.map(({ path, mtime, size, ctime = mtime }) => ({ path, mtime, size, ctime })), ...kept]
+}
+
+/** The path of every note, those in folders kept out of the index too. */
+export async function listAllNotePathsOrch(): Promise<string[]> {
+  return ((await listSyncedNotesOrch()) ?? await getVaultFS().walkVault(['.md'])).map(note => note.path)
+}
+
 function setVaultIndexTrustMarker(trusted: boolean): void {
+  listedThisVisit = trusted
   try {
     if (trusted) localStorage.setItem(VAULT_INDEX_TRUST_KEY, '2')
     else localStorage.removeItem(VAULT_INDEX_TRUST_KEY)
@@ -477,6 +505,7 @@ export async function syncSingleFile(
         path: filePath,
         mtime: normalizeEpochSeconds(stat.mtime),
         size: processed ? stat.size : UNPROCESSED_FILE_SIZE,
+        ctime: normalizeEpochSeconds(stat.ctime ?? 0),
       }).catch(() => {})
     }
     notifyVaultIndexChangedBlock()

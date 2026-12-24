@@ -115,6 +115,26 @@ thinkspc settings set writing.textSize 18 --profile Work
 - An iPhone or iPad follows what is kept in the vault. What such a device keeps itself is changed on it.
 - To try it without touching anything real, set `THINKSPC_HOME` and `THINKSPC_VAULT_ROOT` to empty folders.
 
+## Sessions: other Claude Code sessions in iTerm
+
+```bash
+SPAWNED_BY=my-session thinkspc sessions new w-my-project-sidebar ~/code/my-project briefs/sidebar.md   # --model <id>
+thinkspc sessions compact w-my-project-sidebar         # types /compact; a message cannot run a slash command
+thinkspc sessions type w-my-project-sidebar "/model claude-sonnet-5-6"
+thinkspc sessions done                                 # the finished workers, and why the idle others are not
+thinkspc sessions close w-my-project-sidebar           # several names at once; --anyway against a refusal
+thinkspc sessions restore                              # brings back what was cut off together last
+```
+
+- How to hand work over well is a skill: `thinkspc skill get --name sessions`. It needs a Mac, iTerm and Claude Code.
+- **It prints what it did and nothing around it**: what went wrong on stderr, and exit code 1 when anything did. Sessions read both, so its words are an interface: do not reword them.
+- **A session it starts** runs on `--model`, else `WORKER_MODEL`, else claude-opus-5-6, in auto mode, and compacts at 50% of its context. That holds only for what the command starts.
+- **Its first line** is `[spawned-by: <SPAWNED_BY, or unknown> via sessions.sh]`. The name is of the shell script the command took the place of; the app and older records know the line that way.
+- **Window.** It opens in the window "<project> workers", which starts in the Dock. The project is the one the name says (`w-<project>-...`), else the one that holds the folder, both from the person's projects in Settings. `WORKER_WINDOW=<name>` picks another, `WORKER_WINDOW=here` the one it is asked from. The window in front stays in front.
+- **iTerm profiles.** A tab closes with its session and a window has its title through a small profile, one file for each title, `thinking-space-*.json` in iTerm's `DynamicProfiles` folder. They can be deleted when no such window is open.
+- **`restore` needs a hook of the person's own.** Claude Code writes the same when a session is closed on purpose and when it is cut off, so only a SessionEnd hook knows which it was. The command reads what such a hook notes in `~/.cache/kai-sessions/ended.jsonl`, one JSON line for each end: `at` (seconds), `session`, `cwd`, `why`, `in_iterm`, `name`, `model`, `mode`. Without that file it says so. What `close` ended is noted beside it, and not brought back.
+- What it may do, and why the app's window may not: [SECURITY.md](../contracts/SECURITY.md), "Sessions from the command line".
+
 ## Browser URLs are not agent targets
 
 Organizer links like `http://localhost:5173/.../thinking-organizer?tab=backlog&projectRoot=...` are human navigation links. Translate them first, then run capability commands:

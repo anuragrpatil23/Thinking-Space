@@ -124,7 +124,7 @@
   "handMadeButton": 1,
   "handMadeLabel": 1
  },
- "pages/NewThought.tsx": {
+ "components/orchestrators/NewNoteOrch.tsx": {
   "handMadeButton": 2
  },
  "services/lego_blocks/units/outlineCounterBlock.ts": {

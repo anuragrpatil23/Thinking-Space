@@ -19,3 +19,4 @@ Part of the [key blocks reference](README.md). **Open when:** touching profiles,
 - `enginesBlock.ts` decides, with no Electron in it, so the rules are tested; `enginesIpcBlock.ts` is the door and the question; `engineToolsBlock.ts` and `enginePaceBlock.ts` are what an engine is handed.
 - `engineTypesBlock.ts` has no imports because pages use its types too (`src/kit/engine.ts`, `engineClientBlock.ts`). The preload repeats one of them: it may import nothing.
 - The list of engines is read synchronously, because pages ask "is it there?" while drawing.
+- `claudeSessionRecordsBlock.ts`, `claudeSessionTranscriptsBlock.ts` and `claudeSessionItermBlock.ts` were one file with `claudeSessionTabsBlock.ts` until 2026-12-23. They are apart because `thinkspc sessions` uses them too: they know what is open, what a transcript says and how iTerm is asked, and leave to the caller whether something may be done. They import no Electron, or the command could not load them.
