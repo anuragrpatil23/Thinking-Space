@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useOpenFileToSaveBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileToSaveBlock'
 import { useSaveOnLeaveBlock } from '@/components/lego_blocks/hooks/shared/useSaveOnLeaveBlock'
-import { useTableSaveBlock } from '@/components/lego_blocks/hooks/shared/useTableSaveBlock'
-import { useTableReadAgainBlock } from '@/components/lego_blocks/hooks/shared/useTableReadAgainBlock'
+import { useVersionedReadAgainBlock } from '@/components/lego_blocks/hooks/shared/useVersionedReadAgainBlock'
+import { useVersionedSaveBlock } from '@/components/lego_blocks/hooks/shared/useVersionedSaveBlock'
 import type { TableDocumentBlock as TableDocumentModelBlock } from '@/services/lego_blocks/units/tableDocumentSchemaBlock'
 import { cloneDocumentBlock, sameTableBlock, unsavedTableTextBlock, withOpenSheetBlock } from '@/services/lego_blocks/units/tableDocumentEditBlock'
 import { lastWordsAreInBlock } from '@/services/lego_blocks/units/openFilesBlock'
-import { readTableDocument } from '@/services/orchestrators/tableDocumentsOrch'
+import { readTableDocument, saveTableDocument, TableDocumentConflictError } from '@/services/orchestrators/tableDocumentsOrch'
 
 /* A table and its file: reading it, the copy being edited, and getting that
    copy into the file, by Save or on the way out. docs/contracts/DURABILITY.md. */
@@ -25,8 +25,9 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
   const [base, setBase] = useState<{ mtime: number; hash: string | null } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const { save, writtenRef, saving, saveError, saved, conflict, clash, forgetOutcome, typedOn } = useTableSaveBlock({
-    path, draftRef, base,
+  const { save, writtenRef, saving, saveError, saved, conflict, clash, forgetOutcome, typedOn } = useVersionedSaveBlock({
+    path, draftRef, base, clashes: TableDocumentConflictError,
+    write: (at, written: TableDocumentModelBlock, { mtime, hash }) => saveTableDocument({ path: at, document: written, baseMtime: mtime, baseHash: hash }),
     onLanded: (result, written) => {
       setDocument(result.document)
       setBase({ mtime: result.mtime, hash: result.hash })
@@ -79,9 +80,12 @@ export function useTableFileBlock({ path, initialMode, onSaved }: {
   const isUnsaved = () => isEditing && !!document && !!draftRef.current && draftRef.current !== writtenRef.current && !sameTableBlock(draftRef.current, document)
   useSaveOnLeaveBlock(isUnsaved, save, () => (draftRef.current ? unsavedTableTextBlock(path.split('/').pop() || path, draftRef.current) : ''), path)
 
-  useTableReadAgainBlock(path, {
+  useVersionedReadAgainBlock(path, {
+    read: readTableDocument,
     base, unsaved, busy: loading || saving || conflict !== null,
-    clash,
+    clash: read => clash(new TableDocumentConflictError('This table changed on disk while you were editing.', {
+      currentMtime: read.mtime, currentHash: read.hash, currentDocument: read.document,
+    })),
     take: (read) => {
       setError(null)
       setDocument(read.document)

@@ -71,7 +71,7 @@ export function encodeTableDocumentBlock(path: string, document: TableDocumentBl
       bytes: utf8ToBytesBlock(text),
     }
   }
-  const text = encodeGoogleSheetFileBlock(normalized)
+  const text = encodeGoogleSheetFileBlock(normalized, new TextDecoder().decode(original))
   return {
     kind,
     text,

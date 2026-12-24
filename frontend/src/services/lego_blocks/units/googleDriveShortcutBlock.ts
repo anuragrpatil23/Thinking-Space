@@ -168,3 +168,17 @@ function sanitizeBlock(value: string | undefined): string | undefined {
   const trimmed = value?.trim()
   return trimmed ? trimmed : undefined
 }
+
+/** Everything a Google file says, for the page that writes it again: what it does not know stays in it.
+ *  Without the other names for its address when that is another one by now. */
+export function googleFileFieldsBlock(text: string, sameAddress: boolean): Record<string, unknown> {
+  try {
+    const fields: unknown = JSON.parse(text.replace(/^\uFEFF/, ''))
+    if (!fields || typeof fields !== 'object' || Array.isArray(fields)) return {}
+    const kept: Record<string, unknown> = { ...fields }
+    if (!sameAddress) for (const name of ['url', 'webViewLink']) delete kept[name]
+    return kept
+  } catch {
+    return {}
+  }
+}
