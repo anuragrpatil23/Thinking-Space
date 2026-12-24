@@ -5,6 +5,8 @@ import { findInKit, readKit } from '../scripts/kit-find.mjs'
 import { whatFailed } from '../scripts/what-failed.mjs'
 // @ts-expect-error plain ES module script, no type declarations
 import { sheetPlaces } from '../scripts/look/sheet.mjs'
+// @ts-expect-error plain ES module script, no type declarations
+import { countSpent } from '../scripts/spent.mjs'
 
 // The tools that keep work on this app cheap for whoever pays for an AI's tokens (CLAUDE.md, "Spend Few Tokens").
 
@@ -41,5 +43,21 @@ describe('a sheet of pictures', () => {
     expect(places.slice(0, 3).map((one: { y: number }) => one.y)).toEqual([0, 0, 0])
     expect(places[3].y).toBeGreaterThan(300)
     for (const one of places) expect(one.x + one.w).toBeLessThanOrEqual(width)
+  })
+})
+
+describe('what a session spent', () => {
+  it('counts an answer written on two lines once, and a result in every turn after it', () => {
+    const usage = { input_tokens: 10, cache_creation_input_tokens: 100, cache_read_input_tokens: 1000, output_tokens: 20 }
+    const answer = (id: string, content: object[]) => JSON.stringify({ type: 'assistant', message: { id, usage, content } })
+    const spent = countSpent([
+      answer('one', [{ type: 'text', text: 'Looking' }]),
+      answer('one', [{ type: 'tool_use', id: 'call', name: 'Read', input: { file_path: 'a.ts' } }]),
+      JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'call', content: 'x'.repeat(3600) }] } }),
+      'half a li',
+      answer('two', []),
+    ])
+    expect(spent).toMatchObject({ turns: 2, fresh: 20, kept: 200, cached: 2000, written: 40, start: 1110, weight: 670 })
+    expect(spent.results).toEqual([{ call: 'Read a.ts', tokens: 1000, pictures: 0, turn: 1, carried: 1100 }])
   })
 })

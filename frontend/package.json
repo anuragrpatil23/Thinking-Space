@@ -27,6 +27,7 @@
     "agent:workspace:bootstrap": "vite-node scripts/agent/bootstrapAgentWorkspace.ts",
     "lint": "eslint . --quiet --pass-on-unpruned-suppressions --cache --cache-strategy content --cache-location .cache/eslint/",
     "kit": "node scripts/kit-find.mjs",
+    "spent": "node scripts/spent.mjs",
     "kit:imports": "node scripts/kit-imports.mjs",
     "tabs:check": "node scripts/personal-tabs-check.mjs",
     "tabs:init": "node scripts/personal-tabs-init.mjs",
