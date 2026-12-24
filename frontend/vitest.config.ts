@@ -3,6 +3,7 @@ import { BaseSequencer } from 'vitest/node'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
+import { NEW_FOR_EACH } from './scripts/test-pool/left-behind.mjs'
 import { modelDiagramEnginePlugin } from './modelDiagramEnginePlugin'
 
 // Starts the files that took longest last time first, so that a 10 s file does not
@@ -39,6 +40,9 @@ export default defineConfig({
   },
   test: {
     sequence: { sequencer: SlowestFirstSequencer },
+    // Programs that take one file after another; the file says what makes that safe.
+    pool: './scripts/test-pool/pool.mjs',
+    server: { deps: { inline: NEW_FOR_EACH } },
     // Without it each worker is registered with macOS as an app, over and over (the file says more).
     poolOptions: { forks: { execArgv: [`--import=${new URL('./scripts/quiet-process-title.mjs', import.meta.url).href}`] } },
     environment: 'node',
