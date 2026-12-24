@@ -85,6 +85,7 @@ export interface VaultFileRecord {
   path: string             // vault-relative path (primary key)
   mtime: number            // epoch seconds from the vault walk
   size: number
+  ctime?: number           // epoch seconds; absent on a record written before 2026-12-24
 }
 
 export interface NodeKeyConflictBlock {
@@ -511,7 +512,7 @@ async function replaceFileRecordTable(table: Table<VaultFileRecord>, records: Va
     const toPut: VaultFileRecord[] = []
     for (const rec of records) {
       const prev = existing.get(rec.path)
-      if (!prev || prev.mtime !== rec.mtime || prev.size !== rec.size) toPut.push(rec)
+      if (!prev || prev.mtime !== rec.mtime || prev.size !== rec.size || prev.ctime !== rec.ctime) toPut.push(rec)
       existing.delete(rec.path)
     }
     // Whatever is left in `existing` was not in this walk.

@@ -2,6 +2,7 @@ import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { csvCellBlock } from '@/services/lego_blocks/units/csvLineBlock'
 import { decodeDelimitedTableBlock } from '@/services/lego_blocks/units/csvTableCodecBlock'
+import { decodeListCellBlock, encodeListCellBlock } from '@/services/lego_blocks/units/listCellBlock'
 import {
   coerceTabFieldBlock,
   createTabRecordIdBlock,
@@ -94,6 +95,27 @@ async function writeVerified(path: string, text: string): Promise<void> {
 }
 
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
+const unreadError = (what: string, error: unknown) => new Error(`The ${what} cannot be read, so nothing was changed (${reasonOf(error)}).`)
+
+/**
+ * Write a file again with a change made to it. `change` gets the text there now, null when there
+ * is no file. It is asked again when something else wrote the file meanwhile (another profile's
+ * window, an agent, Obsidian), so its answer must rest on that text alone.
+ */
+async function rewriteFile(what: string, path: string, change: (now: string | null) => string): Promise<void> {
+  const read = () => readIfThereBlock(getVaultFS(), path).catch((error: unknown) => { throw unreadError(what, error) })
+  await inTurnBlock(path, async () => {
+    await ensureFolder(path.split('/').slice(0, -1).join('/'))
+    let now = await read()
+    for (let tries = 0; tries < 5; tries += 1) {
+      const next = change(now)
+      const still = await read()
+      if (still === now) return writeVerified(path, next)
+      now = still
+    }
+    throw new Error(`"${path}" is being changed by something else. Nothing was saved.`)
+  })
+}
 
 // ── records: one note per item ──
 
@@ -397,7 +419,7 @@ function stringifyLog(log: RawLog): string {
 
 function cellOf(value: unknown): string {
   if (value === null || value === undefined) return ''
-  if (Array.isArray(value)) return value.join('; ')
+  if (Array.isArray(value)) return encodeListCellBlock(value.map(String))
   return String(value)
 }
 
@@ -405,13 +427,12 @@ function rowOf<F extends TabFieldsBlock>(log: TabLogBlock<F>, raw: Record<string
   const out: Record<string, unknown> = { id: raw.id }
   for (const [name, field] of Object.entries(log.columns)) {
     const text = raw[name] ?? ''
-    out[name] = coerceTabFieldBlock(field, field.kind === 'list' ? text.split(';').map(item => item.trim()).filter(Boolean) : text)
+    out[name] = coerceTabFieldBlock(field, field.kind === 'list' ? decodeListCellBlock(text) : text)
   }
   return out as TabLogRowBlock<F>
 }
 
-async function readLog<F extends TabFieldsBlock>(log: TabLogBlock<F>): Promise<RawLog> {
-  const text = await readIfThereBlock(getVaultFS(), log.path)
+function logFrom<F extends TabFieldsBlock>(log: TabLogBlock<F>, text: string | null): RawLog {
   if (text === null) return { header: ['id', ...Object.keys(log.columns)], rows: [] }
   const raw = parseLog(text)
   // A column added to the tab later joins the file on its next write.
@@ -422,7 +443,8 @@ async function readLog<F extends TabFieldsBlock>(log: TabLogBlock<F>): Promise<R
 /** Every row, in the file's order (oldest first), or the file reported as unreadable. */
 export async function loadTabLogOrch<F extends TabFieldsBlock>(log: TabLogBlock<F>): Promise<TabLogLoadBlock<F>> {
   try {
-    return { rows: (await readLog(log)).rows.map(raw => rowOf(log, raw)), unreadable: [] }
+    const { rows } = logFrom(log, await readIfThereBlock(getVaultFS(), log.path))
+    return { rows: rows.map(raw => rowOf(log, raw)), unreadable: [] }
   } catch (error) {
     return { rows: [], unreadable: [{ path: log.path, reason: reasonOf(error) }] }
   }
@@ -434,20 +456,19 @@ export async function loadTabLogRowsOrch<F extends TabFieldsBlock>(log: TabLogBl
 }
 
 async function changeLog<F extends TabFieldsBlock, T>(log: TabLogBlock<F>, change: (raw: RawLog) => T): Promise<T> {
-  const result = await inTurnBlock(log.path, async () => {
-    await ensureFolder(log.path.split('/').slice(0, -1).join('/'))
+  let result: T | undefined
+  await rewriteFile('log\'s file', log.path, (now) => {
     let raw: RawLog
     try {
-      raw = await readLog(log)
+      raw = logFrom(log, now)
     } catch (error) {
-      throw new Error(`The log's file cannot be read, so nothing was changed (${reasonOf(error)}).`)
+      throw unreadError('log\'s file', error)
     }
-    const out = change(raw)
-    await writeVerified(log.path, stringifyLog(raw))
-    return out
+    result = change(raw)
+    return stringifyLog(raw)
   })
   announceTabWriteBlock(log.tab)
-  return result
+  return result as T
 }
 
 /** Add a row at the end. In a log with a `key`, a row with the same key is replaced in place instead. */
@@ -653,12 +674,10 @@ export async function appendTabJournalEntryOrch(journal: TabJournalBlock, entry:
   const now = new Date()
   const day = entry.day ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error('An entry\'s day is written YYYY-MM-DD.')
-  await inTurnBlock(journal.path, async () => {
-    const fs = getVaultFS()
-    await ensureFolder(journal.path.split('/').slice(0, -1).join('/'))
-    const before = (await readIfThereBlock(fs, journal.path)) ?? ''
+  await rewriteFile('journal\'s file', journal.path, (now) => {
+    const before = now ?? ''
     const joiner = before === '' ? '' : before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n'
-    await writeVerified(journal.path, `${before}${joiner}### ${day}\n${text}\n`)
+    return `${before}${joiner}### ${day}\n${text}\n`
   })
   announceTabWriteBlock(journal.tab)
 }
@@ -667,8 +686,7 @@ export async function appendTabJournalEntryOrch(journal: TabJournalBlock, entry:
 
 const settingsPath = (tab: string): string => `${TAB_DATA_ROOT_ORCH}/${tab}/settings.json`
 
-async function readSettings(tab: string): Promise<Record<string, unknown>> {
-  const text = await readIfThereBlock(getVaultFS(), settingsPath(tab))
+function settingsFrom(text: string | null): Record<string, unknown> {
   if (text === null) return {}
   const parsed: unknown = JSON.parse(text)
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('The settings file is not a list of names and values.')
@@ -679,7 +697,7 @@ async function readSettings(tab: string): Promise<Record<string, unknown>> {
 export async function loadTabSettingsOrch<S extends Record<string, unknown>>(tab: string, defaults: S): Promise<{ settings: S; unreadable: TabUnreadableFileBlock[] }> {
   assertTabName('Tab id', tab)
   try {
-    return { settings: { ...defaults, ...(await readSettings(tab)) } as S, unreadable: [] }
+    return { settings: { ...defaults, ...settingsFrom(await readIfThereBlock(getVaultFS(), settingsPath(tab))) } as S, unreadable: [] }
   } catch (error) {
     return { settings: defaults, unreadable: [{ path: settingsPath(tab), reason: reasonOf(error) }] }
   }
@@ -688,16 +706,14 @@ export async function loadTabSettingsOrch<S extends Record<string, unknown>>(tab
 /** Save some of the tab's choices; the rest of the file is kept. */
 export async function saveTabSettingsOrch<S extends Record<string, unknown>>(tab: string, patch: Partial<S>): Promise<void> {
   assertTabName('Tab id', tab)
-  const path = settingsPath(tab)
-  await inTurnBlock(path, async () => {
-    await ensureFolder(`${TAB_DATA_ROOT_ORCH}/${tab}`)
+  await rewriteFile('settings file', settingsPath(tab), (now) => {
     let current: Record<string, unknown>
     try {
-      current = await readSettings(tab)
+      current = settingsFrom(now)
     } catch (error) {
-      throw new Error(`The settings file cannot be read, so nothing was changed (${reasonOf(error)}).`)
+      throw unreadError('settings file', error)
     }
-    await writeVerified(path, `${JSON.stringify({ ...current, ...patch }, null, 2)}\n`)
+    return `${JSON.stringify({ ...current, ...patch }, null, 2)}\n`
   })
   announceTabWriteBlock(tab)
 }

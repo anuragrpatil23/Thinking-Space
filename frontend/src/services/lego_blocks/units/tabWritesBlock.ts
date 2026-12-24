@@ -1,11 +1,18 @@
 // What every kit function that writes for a tab shares: one queue for a file, whichever
-// function writes it, and one place that says a tab's data changed.
+// function or window of the app writes it, and one place that says a tab's data changed.
 
 const writeChains = new Map<string, Promise<unknown>>()
 
-/** Run `work` after every earlier write to `path` has finished. */
+/** The browser's own lock, which every window of a profile sees. Tests in Node have none. */
+function whileHeldBlock<T>(path: string, work: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
+  return locks ? locks.request(`tab-file:${path}`, work) as Promise<T> : work()
+}
+
+/** Run `work` after every earlier write to `path` has finished, in this window and the others. */
 export function inTurnBlock<T>(path: string, work: () => Promise<T>): Promise<T> {
-  const next = (writeChains.get(path) ?? Promise.resolve()).then(work, work)
+  const held = () => whileHeldBlock(path, work)
+  const next = (writeChains.get(path) ?? Promise.resolve()).then(held, held)
   const settled = next.catch(() => undefined)
   writeChains.set(path, settled)
   void settled.then(() => {

@@ -74,7 +74,19 @@ export function isVaultIndexTrusted(): boolean {
   }
 }
 
+// Set by the first whole-vault sync since the app opened: until then the index lists the vault as
+// the last visit left it.
+let listedThisVisit = false
+
+/** Every note as the index has it, or null before this visit's first sync has listed the vault. */
+export async function listSyncedNotesOrch(): Promise<VaultEntry[] | null> {
+  if (!listedThisVisit || !isVaultIndexTrusted()) return null
+  const records = await getVaultFileIndexRecords()
+  return records.map(({ path, mtime, size, ctime = mtime }) => ({ path, mtime, size, ctime }))
+}
+
 function setVaultIndexTrustMarker(trusted: boolean): void {
+  listedThisVisit = trusted
   try {
     if (trusted) localStorage.setItem(VAULT_INDEX_TRUST_KEY, '2')
     else localStorage.removeItem(VAULT_INDEX_TRUST_KEY)
@@ -477,6 +489,7 @@ export async function syncSingleFile(
         path: filePath,
         mtime: normalizeEpochSeconds(stat.mtime),
         size: processed ? stat.size : UNPROCESSED_FILE_SIZE,
+        ctime: normalizeEpochSeconds(stat.ctime ?? 0),
       }).catch(() => {})
     }
     notifyVaultIndexChangedBlock()

@@ -17,7 +17,7 @@
  "src/services/lego_blocks/units/modelDiagramLayoutBlock.ts": 1432,
  "src/services/lego_blocks/units/rssFeedBlock.ts": 1192,
  "src/services/orchestrators/capabilityRouterOrch.ts": 1505,
- "src/services/orchestrators/fileSystemOrch.ts": 1162,
+ "src/services/orchestrators/fileSystemOrch.ts": 1157,
  "src/services/orchestrators/rssFeedOrch.ts": 1031,
  "electron/src/index.ts": 1773,
  "electron/src/setup.ts": 1131

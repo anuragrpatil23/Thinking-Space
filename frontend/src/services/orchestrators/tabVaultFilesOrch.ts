@@ -25,18 +25,11 @@ const parentOf = (path: string): string => path.split('/').slice(0, -1).join('/'
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
 async function textIfThere(fs: VaultFS, path: string): Promise<string | null> {
-  let text: string | null
   try {
-    text = await readIfThereBlock(fs, path)
+    return await readIfThereBlock(fs, path)
   } catch (error) {
     throw new Error(`"${path}" is there but could not be read: ${reasonOf(error)}`)
   }
-  if (text !== null || fs.isMissing) return text // `isMissing` has already looked for the stand-in below
-  // An older Mac keeps `.NAME.icloud` in the place of a file iCloud has not brought down.
-  const folder = parentOf(path)
-  const standIn = `${folder ? `${folder}/` : ''}.${path.slice(folder ? folder.length + 1 : 0)}.icloud`
-  if (await fs.exists(standIn)) throw new Error(`"${path}" is in iCloud and not on this computer yet.`)
-  return null
 }
 
 /** The file's text, or null only when there certainly is no such file. Throws when it is there and cannot be read. */
