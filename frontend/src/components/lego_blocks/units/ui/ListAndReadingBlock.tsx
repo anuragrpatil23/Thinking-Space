@@ -185,7 +185,7 @@ export function ReadingListRowBlock({ dot = 'none', title, detail, hint, numbere
   detail?: ReactNode
   /** Shown when the pointer rests on it. */
   hint?: string
-  /** One of a numbered tree: its number, how deep it sits, and the quiet line that then stands over the title. Grey when it is dealt with. The dot then sits on the number. */
+  /** One of a numbered tree: its number, how deep it sits, and the quiet line that then stands over the title. Grey when it is dealt with. The dot then stands at the right end. */
   numbered?: { number: string | null; depth: number; over: ReactNode; isFaded?: boolean }
   /** At the right of the title: when. */
   meta?: ReactNode
