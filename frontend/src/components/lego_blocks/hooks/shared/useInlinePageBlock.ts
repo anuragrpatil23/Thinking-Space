@@ -1,0 +1,81 @@
+// The web page on iPhone and iPad: a native WKWebView laid over the element this gives the ref for.
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import {
+  openInlineWebViewBlock,
+  closeInlineWebViewBlock,
+  suspendInlineWebViewBlock,
+  resumeInlineWebViewBlock,
+  updateInlineWebViewFrameBlock,
+  setInlineWebViewThemeBlock,
+  type InlineWebViewTheme,
+} from '@/services/lego_blocks/units/inlineWebViewBlock'
+
+export function useInlinePageBlock({ enabled, url, suspended, theme }: {
+  enabled: boolean
+  url: string | null
+  suspended: boolean
+  theme: InlineWebViewTheme
+}) {
+  const areaRef = useRef<HTMLDivElement | null>(null)
+  // Latest theme, read at open time without re-triggering the mount effect.
+  const themeRef = useRef(theme)
+  themeRef.current = theme
+
+  // Track whether the native WKWebView was created by this component
+  // instance so we can use suspend/resume to preserve full session state
+  // (cookies, scroll, forms, auth) instead of destroying and recreating.
+  const mountedRef = useRef(false)
+
+  // Suspend the native WKWebView offscreen (before paint) when the
+  // component is hidden, preserving all session state.
+  useLayoutEffect(() => {
+    if (!enabled || !url || !suspended) return
+    if (mountedRef.current) {
+      void suspendInlineWebViewBlock()
+    }
+  }, [enabled, url, suspended])
+
+  // Overlay a native WKWebView over the content area div, kept in sync
+  // via ResizeObserver so it survives panel resizes and layout changes.
+  // Uses resume (no reload) if the webview was previously suspended.
+  useEffect(() => {
+    if (!enabled || !url || suspended) return
+    const el = areaRef.current
+    if (!el) return
+
+    const getRect = () => el.getBoundingClientRect()
+
+    if (mountedRef.current) {
+      // Webview was suspended — restore it at the correct frame (no reload).
+      void resumeInlineWebViewBlock(getRect()).then((resumed) => {
+        // If resume failed (webview was destroyed externally), fall back to open.
+        if (!resumed) void openInlineWebViewBlock(url, getRect(), themeRef.current)
+      })
+    } else {
+      // First open — create and load.
+      void openInlineWebViewBlock(url, getRect(), themeRef.current)
+      mountedRef.current = true
+    }
+
+    const observer = new ResizeObserver(() => {
+      void updateInlineWebViewFrameBlock(getRect())
+    })
+    observer.observe(el)
+
+    return () => {
+      observer.disconnect()
+      // Component unmounting — truly destroy the webview.
+      void closeInlineWebViewBlock()
+      mountedRef.current = false
+    }
+  }, [enabled, url, suspended])
+
+  // Push app theme changes to the live webview so an open article re-themes
+  // when the user flips dark/light without needing a reload.
+  useEffect(() => {
+    if (!mountedRef.current || suspended) return
+    void setInlineWebViewThemeBlock(theme)
+  }, [enabled, theme, suspended])
+
+  return areaRef
+}

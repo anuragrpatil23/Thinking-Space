@@ -68,7 +68,7 @@
  "src/components/lego_blocks/integrations/SourceEnvCheckBlock.tsx › SourceEnvCheckBlock": 198,
  "src/components/lego_blocks/integrations/ThisWeekDigestBlock.tsx › ThisWeekDigestBlock": 386,
  "src/components/lego_blocks/integrations/UniversalSearchBlock.tsx › UniversalSearchBlock": 198,
- "src/components/lego_blocks/integrations/UrlDocumentBlock.tsx › UrlDocumentBlock": 422,
+ "src/components/lego_blocks/integrations/UrlDocumentBlock.tsx › UrlDocumentBlock": 171,
  "src/components/lego_blocks/integrations/VaultExplorerBlock.tsx › VaultExplorerBlockInner": 394,
  "src/components/lego_blocks/units/AiActivityDayTimelineBlock.tsx › AiActivityDayTimelineBlock": 475,
  "src/components/lego_blocks/units/AiActivityHeatmapBlock.tsx › AiActivityHeatmapBlock": 173,
