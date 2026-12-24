@@ -81,7 +81,8 @@ All in `components/lego_blocks/`.
 
 | What you see | File |
 |---|---|
-| The AI Activity card or page: holds the selection, passes everything down | `integrations/AiActivityPanelBlock.tsx` |
+| The AI Activity card or page: its filters and its four views | `integrations/AiActivityPanelBlock.tsx` |
+| The days picked and the sittings in them; what docks below a view for them; Plan usage in the panel | `hooks/shared/useAiActivityDrillBlock.ts`; `integrations/AiActivityDrillDetailBlock.tsx`; `integrations/AiActivityPlanUsageBlock.tsx` |
 | Its three filters: whose time, which source, which days | `integrations/AiActivityFilterMenusBlock.tsx` |
 | The calendar and day strip | `units/AiActivityHeatmapBlock.tsx`; one day `AiActivityHeatmapDayBlock.tsx`, its rings `WorkMixRingsBlock.tsx`, the line below `AiActivityHeatmapReadoutBlock.tsx`; which days, how strong and how large: `services/lego_blocks/units/aiActivityHeatmapBlock.ts` |
 | One day on a clock, and time per project under it | `units/AiActivityDayTimelineBlock.tsx`, `units/AiActivityDrillProjectTotalsBlock.tsx` |
