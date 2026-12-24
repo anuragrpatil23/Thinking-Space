@@ -10,6 +10,8 @@ import { useExplorerSearchBlock } from '@/components/lego_blocks/hooks/shared/us
 import { useExplorerTelemetryBlock } from '@/components/lego_blocks/hooks/shared/useExplorerTelemetryBlock'
 import { useExplorerFoldersBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFoldersBlock'
 import { useExplorerRenameBlock } from '@/components/lego_blocks/hooks/shared/useExplorerRenameBlock'
+import { useExplorerMenuBlock } from '@/components/lego_blocks/hooks/shared/useExplorerMenuBlock'
+import { useExplorerDropBlock } from '@/components/lego_blocks/hooks/shared/useExplorerDropBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import {
@@ -35,37 +37,29 @@ import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBl
 import {
   EXPLORER_PERSISTENCE_PREFIX,
   getParentPath,
-  hasNodeDragType,
-  hasPathDragType,
   joinPath,
   normalizePersistedExpandedPaths,
   type PersistedExplorerState,
-  readDroppedPath,
-  readDroppedNodeId,
   readPersistedExplorerState,
 } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 import {
-  collectRefreshPaths,
   FOLDER_MAP_FILENAME,
   getFileIcon,
   normalizeExplorerViewMode,
   PINNED_MAP_TOOLTIP,
   setPathDragDataBlock,
-  type ExplorerActionResult,
-  type ExplorerMenuAtBlock,
   type ExplorerPathKind,
   type ExplorerViewModeBlock,
   type VaultExplorerBlockProps,
   type VaultExplorerHandle,
 } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
-import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 import { cn } from '@/lib/utils'
 import { SELECTED_FILE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
 import { explorerFileIconColorBlock } from '@/components/lego_blocks/units/explorerFileIconBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
-import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
+import InlineEditorBlock from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { TooltipProvider } from '@/components/lego_blocks/units/ui/tooltip'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
@@ -147,8 +141,7 @@ function VaultExplorerBlockInner({
   // In compact view the filter collapses to a toolbar button; this reveals it.
   const [compactSearchOpen, setCompactSearchOpen] = useState(false)
   const calmSearchInputRef = useRef<HTMLInputElement | null>(null)
-  const [dropOverPath, setDropOverPath] = useState<string | null>(null)
-  const [contextMenu, setContextMenu] = useState<ExplorerMenuAtBlock | null>(null)
+
   const [showInfoPanel, setShowInfoPanel] = useState(false)
   const numbersShown = useExplorerNumbersShownBlock()
   const { query, setQuery, normalizedQuery, filterActive, searchRanking, searchTokens, searchCollapsed, foldSearchBranch, isInMatchedFolder, searchListing, pathMatchesSearch } = useExplorerSearchBlock(listenToGlobalSyncRefresh)
@@ -287,206 +280,13 @@ function VaultExplorerBlockInner({
 
   useImperativeHandle(ref, () => ({ collapseAll }), [collapseAll])
 
-  const canDropNodes = !!onDropNode
-  const canDropPaths = !!onMovePath
-  const canDropOnRows = canDropNodes || canDropPaths
-  const canDragFiles = draggableFiles || canDropPaths
+  const { contextMenu, setContextMenu, runContextAction, openContextMenu, cancelLongPress, handleRowPointerDown, handleRowPointerMove, handleRowClickCapture } = useExplorerMenuBlock({ selectRow, setPendingRename, setExpandedPaths, loadPath, refreshRoot })
+
+  const canDragFiles = draggableFiles || !!onMovePath
   const canDragFolders = draggableFolders
-
-  const handleDragOverTarget = useCallback((event: React.DragEvent, dropTargetPath: string): boolean => {
-    const nodeDrop = canDropNodes && hasNodeDragType(event)
-    const pathDrop = canDropPaths && hasPathDragType(event)
-    if (!nodeDrop && !pathDrop) return false
-    event.preventDefault()
-    event.stopPropagation()
-    event.dataTransfer.dropEffect = pathDrop ? 'move' : 'link'
-    setDropOverPath(dropTargetPath)
-    return true
-  }, [canDropNodes, canDropPaths])
-
-  const handleDropOnTarget = useCallback(async (
-    event: React.DragEvent,
-    moveTargetFolderPath: string,
-    nodeDropTargetPath: string = moveTargetFolderPath,
-  ): Promise<void> => {
-    event.preventDefault()
-    event.stopPropagation()
-    setDropOverPath(null)
-
-    const droppedPath = canDropPaths ? readDroppedPath(event) : null
-    if (droppedPath && onMovePath) {
-      const sourcePath = droppedPath.path
-      const sourceKind = droppedPath.kind
-      if (sourceKind === 'folder' && sourcePath === moveTargetFolderPath) return
-      const sourceParentPath = getParentPath(sourcePath)
-      try {
-        const result = await onMovePath(sourcePath, sourceKind, moveTargetFolderPath)
-        const movedPath = typeof result === 'string' ? result : sourcePath
-
-        if (sourceKind === 'folder' && movedPath !== sourcePath) {
-          setExpandedPaths(prev => normalizePersistedExpandedPaths(prev.map(path => remapPathAfterMoveBlock(path, sourcePath, movedPath))))
-          setSelectedFolderPath(prev => (prev ? remapPathAfterMoveBlock(prev, sourcePath, movedPath) : prev))
-          setSelectedFilePath(prev => (prev ? remapPathAfterMoveBlock(prev, sourcePath, movedPath) : prev))
-        } else if (sourceKind === 'file') {
-          setSelectedFilePath(prev => (prev === sourcePath ? movedPath : prev))
-          setSelectedFolderPath(prev => {
-            if (prev === sourceParentPath) return getParentPath(movedPath)
-            return prev
-          })
-        }
-
-        // Reload all currently-loaded folder paths so the tree reflects the
-        // move without the user needing to manually refresh.  We always
-        // include root, source parent, and target; then sweep every other
-        // loaded node so nested/sibling folders stay consistent too.
-        for (const refreshPath of new Set(['', sourceParentPath, moveTargetFolderPath, ...loadedPaths()])) {
-          void loadPath(refreshPath, true)
-        }
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Move failed'
-        window.alert(message)
-      }
-      return
-    }
-
-    if (!canDropNodes || !onDropNode) return
-    const nodeId = readDroppedNodeId(event)
-    if (nodeId) {
-      void onDropNode(nodeId, nodeDropTargetPath)
-    }
-  }, [canDropNodes, canDropPaths, loadPath, loadedPaths, onDropNode, onMovePath])
+  const { canDropOnRows, dropOverPath, setDropOverPath, handleDragOverTarget, handleDropOnTarget } = useExplorerDropBlock({ onDropNode, onMovePath, loadPath, loadedPaths, setExpandedPaths, setSelectedFilePath, setSelectedFolderPath })
 
   const isExpanded = useCallback((path: string) => expandedPaths.includes(path), [expandedPaths])
-
-  const runContextAction = useCallback(
-    async (
-      handler: (() => ExplorerActionResult) | undefined,
-      options?: { refresh?: boolean; refreshPath?: string; armRenameOnEnterKind?: ExplorerPathKind },
-    ) => {
-      if (!handler) return
-      try {
-        const result = await handler()
-        if (result !== false && typeof result === 'string' && options?.armRenameOnEnterKind) {
-          const createdPath = result
-          const createdParent = getParentPath(createdPath)
-          preloadInlineEditorBlock()
-          setPendingRename({ path: createdPath, kind: options.armRenameOnEnterKind })
-          if (options.armRenameOnEnterKind === 'file') {
-            setSelectedFilePath(createdPath)
-            setSelectedFolderPath(createdParent)
-          } else {
-            setSelectedFolderPath(createdPath)
-          }
-          // Ensure parent folder (and all its ancestors) are expanded so the
-          // newly created item is immediately visible without manual clicking.
-          const ancestorsToExpand = collectRefreshPaths(createdParent).filter(p => p !== '')
-          if (ancestorsToExpand.length > 0) {
-            setExpandedPaths(prev => {
-              const set = new Set(prev)
-              for (const p of ancestorsToExpand) set.add(p)
-              return set.size === prev.length ? prev : [...set]
-            })
-          }
-        } else if (result === false) {
-          setPendingRename(null)
-        }
-        if (result !== false && typeof options?.refreshPath === 'string') {
-          const refreshPaths = collectRefreshPaths(options.refreshPath)
-          for (const refreshPath of refreshPaths) {
-            void loadPath(refreshPath, true)
-          }
-        } else if (options?.refresh && result !== false) {
-          refreshRoot()
-        }
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Action failed'
-        window.alert(message)
-      } finally {
-        setContextMenu(null)
-      }
-    },
-    [loadPath, refreshRoot, setExpandedPaths, setPendingRename],
-  )
-
-  const openContextMenu = useCallback(
-    (event: React.MouseEvent, path: string, kind: ExplorerPathKind) => {
-      event.preventDefault()
-      event.stopPropagation()
-      setPendingRename(null)
-      if (kind === 'file') {
-        setSelectedFilePath(path)
-        setSelectedFolderPath(getParentPath(path))
-      } else {
-        setSelectedFolderPath(path)
-      }
-      setContextMenu({
-        x: event.clientX,
-        y: event.clientY,
-        path,
-        kind,
-      })
-    },
-    [setPendingRename],
-  )
-
-  /* Long-press → context menu, primarily for iPad where there's no right-click.
-     Pointer events let us cover touch + pen without breaking mouse behavior. */
-  const longPressTimerRef = useRef<number | null>(null)
-  const longPressTargetRef = useRef<{ path: string; kind: ExplorerPathKind; x: number; y: number } | null>(null)
-  const longPressFiredRef = useRef(false)
-  const suppressNextClickRef = useRef(false)
-
-  const cancelLongPress = useCallback(() => {
-    if (longPressTimerRef.current !== null) {
-      window.clearTimeout(longPressTimerRef.current)
-      longPressTimerRef.current = null
-    }
-    longPressTargetRef.current = null
-  }, [])
-
-  useEffect(() => () => cancelLongPress(), [cancelLongPress])
-
-  const handleRowPointerDown = useCallback(
-    (event: React.PointerEvent, path: string, kind: ExplorerPathKind) => {
-      if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return
-      longPressFiredRef.current = false
-      longPressTargetRef.current = { path, kind, x: event.clientX, y: event.clientY }
-      if (longPressTimerRef.current !== null) window.clearTimeout(longPressTimerRef.current)
-      const startX = event.clientX
-      const startY = event.clientY
-      longPressTimerRef.current = window.setTimeout(() => {
-        const target = longPressTargetRef.current
-        if (!target) return
-        longPressFiredRef.current = true
-        suppressNextClickRef.current = true
-        setPendingRename(null)
-        if (target.kind === 'file') {
-          setSelectedFilePath(target.path)
-          setSelectedFolderPath(getParentPath(target.path))
-        } else {
-          setSelectedFolderPath(target.path)
-        }
-        setContextMenu({ x: startX, y: startY, path: target.path, kind: target.kind })
-      }, 500)
-    },
-    [setPendingRename],
-  )
-
-  const handleRowPointerMove = useCallback((event: React.PointerEvent) => {
-    const target = longPressTargetRef.current
-    if (!target) return
-    const dx = event.clientX - target.x
-    const dy = event.clientY - target.y
-    if (Math.hypot(dx, dy) > 10) cancelLongPress()
-  }, [cancelLongPress])
-
-  const handleRowClickCapture = useCallback((event: React.MouseEvent) => {
-    if (suppressNextClickRef.current) {
-      suppressNextClickRef.current = false
-      event.preventDefault()
-      event.stopPropagation()
-    }
-  }, [])
 
   const { available: folderLabelsAvailable, folderLabel } = useExplorerFolderLabelsBlock(hideFolderLabels)
   const renderPath = useCallback(
