@@ -13,6 +13,11 @@ export function setAppBannerBlock(...messages: string[]): void {
   listeners.forEach(listener => listener())
 }
 
+/** Whether the banner is there: the folder cannot be read now. */
+export function useAppBannerIsUpBlock(): boolean {
+  return useSyncExternalStore(listener => { listeners.add(listener); return () => { listeners.delete(listener) } }, () => words.length > 0)
+}
+
 /** Whether the banner says this already. Once it is gone, what stood behind it is tried again by itself. */
 export function useSaidByBannerBlock(message: unknown, retry?: () => void): boolean {
   const banner = useSyncExternalStore(listener => { listeners.add(listener); return () => { listeners.delete(listener) } }, () => words)
