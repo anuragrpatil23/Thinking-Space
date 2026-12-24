@@ -2,6 +2,23 @@
 
 `DataTableBlock` (`frontend/src/components/lego_blocks/units/ui/DataTableBlock.tsx`) is the app's one table for rows of data. What a tab can ask of it is in [UIKit: tables](../../personal-tabs/kit/uikit-tables.md); this is why it is built the way it is.
 
+## Its parts
+
+`DataTableBlock` only lays the parts out. A change goes into the one with that job; hooks are in `components/lego_blocks/hooks/units/`, the rest in `components/lego_blocks/units/ui/`.
+
+| Part | Its job |
+|---|---|
+| `dataTableTypesBlock`, `dataTableAskedBlock` | what a page can ask, and what stands in for what it leaves out |
+| `useDataTableBlock` | calls the hooks below in order, and works out what follows from several of them. What it gives is the `table` every drawing part takes |
+| `useTableColumnsBlock`, `useTablePinsBlock`, `useTableWidthsBlock` | which columns in what order; where the pinned ones stay; how wide each is, and which are drawn |
+| `useTableViewBlock`, `useTableFiltersBlock`, `useTableKeptViewsBlock` | the rows that sort, filters and Find leave; the filters in words; the views a person kept |
+| `useTableGroupsBlock`, `useTableLinesBlock` | what divides the rows; the lines that come of it, folded or not, and which are drawn |
+| `useTableSelectionBlock` (with `useTableCellsBlock`, `useTableEditsBlock`), `tableLineValuesBlock` | the selected cells and what is done with them; what those cells hold, copied or added up |
+| `useTableRowSpecBlock`, `useTableEdgesBlock`, `useTableMenusBlock` | the object each row hangs on; the marks at the edges; which menu is open |
+| `DataTableBarBlock`, `DataTableMenusBlock`, `DataTableCellMenuBlock`, `DataTableBoxBlock`, `DataTableBodyBlock` | the tabs over the card; the menus; a cell's menu; the box that scrolls, with the headings; the rows |
+
+The order of the hooks in `useDataTableBlock` is the order of their effects: columns are measured before rows, and the selection follows once the rows are drawn. Do not move one without looking at what it reads.
+
 ## What draws again on what
 
 The aim is that 100,000 rows feel like 100. Three things carry that:
