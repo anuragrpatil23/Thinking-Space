@@ -15,7 +15,7 @@ struct PadTopBarView: View {
     /// (active segment gets the soft highlight and its ✕), action buttons on
     /// the right. No scroll-collapse on iPad — the bar simply stays.
     /// In a window too narrow for that row the pill stands between the buttons with the active
-    /// tab alone, Refresh moves into the menu, and nothing lies over anything.
+    /// tab alone, a sync shows no count, and nothing lies over anything.
     var body: some View {
         ZStack {
             HStack(spacing: 8) {
@@ -57,11 +57,7 @@ struct PadTopBarView: View {
                     )
                 }
 
-                if !state.isPadNarrow {
-                    padRefreshButton
-                }
-
-                padOverflowMenu
+                padRefreshButton
             }
             .padding(.leading, state.padWindowControlsWidth)
 
@@ -254,40 +250,8 @@ struct PadTopBarView: View {
         padColorScheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.07)
     }
 
-    private var padOverflowMenu: some View {
-        Menu {
-            ChromeMenuItems(state: state, actions: actions, withSearch: false, withRefresh: state.isPadNarrow)
-        } label: {
-            ZStack(alignment: .topTrailing) {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(.primary)
-                    .frame(width: NativeChromeMetrics.padCompactButtonSize, height: NativeChromeMetrics.padCompactButtonSize)
-                    .contentShape(Rectangle())
-                    .padPointer()
-                .padPointer()
-
-                if state.toolsBadgeCount > 0 {
-                    Text(formatBadgeCount(state.toolsBadgeCount))
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 4)
-                        .frame(minWidth: 15, minHeight: 15)
-                        .background(Color.red)
-                        .clipShape(Capsule())
-                        .offset(x: 3, y: 0)
-                }
-            }
-        }
-        // Menus tint their label with the accent color regardless of the
-        // label's own foregroundStyle — force the neutral primary.
-        .buttonStyle(.plain)
-        .tint(.primary)
-        .background {
-            floatingChromeCapsule()
-        }
-        .chromeName("More options", systemImage: "ellipsis")
-    }
+    /// A narrow window has no room for the count.
+    private var showsSyncCount: Bool { state.syncActive && state.syncTotal > 0 && !state.isPadNarrow }
 
     /// Refresh + sync in one control: the arrow spins while a vault sync is
     /// in flight (state.syncActive from the web side), mirroring Electron's
@@ -304,7 +268,7 @@ struct PadTopBarView: View {
                 )
                 .frame(width: 28, height: NativeChromeMetrics.padCompactButtonSize)
 
-                if state.syncActive, state.syncTotal > 0 {
+                if showsSyncCount {
                     Text("\(state.syncCompleted)/\(state.syncTotal)")
                                 .lineLimit(1)
                                 .fixedSize()
@@ -313,7 +277,7 @@ struct PadTopBarView: View {
                         .transition(.scale(scale: 0.8).combined(with: .opacity))
                 }
             }
-            .padding(.horizontal, state.syncActive && state.syncTotal > 0
+            .padding(.horizontal, showsSyncCount
                 ? 10
                 : (NativeChromeMetrics.padCompactButtonSize - 28) / 2)
             .contentShape(Rectangle())
@@ -335,7 +299,7 @@ struct PadTopBarView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: state.syncActive)
-        .animation(.easeInOut(duration: 0.2), value: state.syncTotal > 0)
+        .animation(.easeInOut(duration: 0.2), value: showsSyncCount)
     }
 
     /// Safari-sized glass button — no outer padding halo; the glass capsule

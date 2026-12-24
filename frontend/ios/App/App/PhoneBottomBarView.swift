@@ -7,11 +7,10 @@ struct PhoneBottomBarView: View {
     let actions: ChromeActions
 
     @State private var tabSwitcherPresented = false
-    @State private var toolsMenuPresented = false
 
     var body: some View {
         // Safari model (decided 2026-07-19): at rest the bar is hamburger/back
-        // + tabs pill + side-panel toggle + chevron menu. On scroll everything
+        // + tabs pill + side-panel toggle + search. On scroll everything
         // except the pill scale-fades away and the pill shrinks into a single
         // small CENTERED chip (badge + current tab name) — one object, two
         // states, like Safari's minimized address bar. Tapping the chip (or
@@ -32,7 +31,7 @@ struct PhoneBottomBarView: View {
             if collapsed {
                 Spacer(minLength: 0)
             } else {
-                toolsMenuButton
+                searchButton
                     .padding(6)
                     .background {
                         floatingChromeCapsule()
@@ -50,34 +49,10 @@ struct PhoneBottomBarView: View {
         .scale(scale: 0.6).combined(with: .opacity)
     }
 
-    // MARK: - More menu (search + tools combined)
-
-    private var toolsMenuButton: some View {
-        Button(action: { toolsMenuPresented = true }) {
-            ZStack(alignment: .topTrailing) {
-                Image(systemName: toolsMenuPresented ? "chevron.down" : "chevron.up")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .frame(width: NativeChromeMetrics.iconButtonSize, height: NativeChromeMetrics.iconButtonSize)
-                    .contentShape(Rectangle())
-
-                if state.toolsBadgeCount > 0 {
-                    Text(formatBadgeCount(state.toolsBadgeCount))
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 5)
-                        .frame(minWidth: 18, minHeight: 18)
-                        .background(Color.red)
-                        .clipShape(Capsule())
-                        .offset(x: 5, y: -4)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .chromeName("More options", systemImage: "chevron.up")
-        .confirmationDialog("More Options", isPresented: $toolsMenuPresented, titleVisibility: .visible) {
-            ChromeMenuItems(state: state, actions: actions, withSearch: true, withRefresh: true)
-        }
+    /// Search, one touch from every page (Anurag, 2026-12-24). A menu of repairs stood here before,
+    /// with a red count only a developer could read: they are in Settings.
+    private var searchButton: some View {
+        bottomBarIconButton(systemName: "magnifyingglass", action: actions.onSearchTap, accessibilityLabel: "Search", enabled: true)
     }
 
     private var drawerToggleButton: some View {
@@ -134,6 +109,11 @@ struct PhoneBottomBarView: View {
         .animation(.easeInOut(duration: 0.22), value: state.sidebarToggleActive)
     }
 
+    /// Gone at once when a sync ends: the tab's name moves into its place, and a mark that faded there lay over it.
+    private func syncMarkTransition(_ arrival: AnyTransition) -> AnyTransition {
+        .asymmetric(insertion: arrival, removal: .identity)
+    }
+
     // MARK: - Tab controls
 
     private var activeTabLabel: String {
@@ -173,7 +153,7 @@ struct PhoneBottomBarView: View {
                             progress: state.syncProgress
                         )
                         .frame(width: collapsed ? 18 : 20, height: collapsed ? 18 : 20)
-                        .transition(.scale(scale: 0.5).combined(with: .opacity))
+                        .transition(syncMarkTransition(.scale(scale: 0.5).combined(with: .opacity)))
 
                         if !collapsed, state.syncTotal > 0 {
                             Text("\(state.syncCompleted)/\(state.syncTotal)")
@@ -181,7 +161,7 @@ struct PhoneBottomBarView: View {
                                 .fixedSize()
                                 .font(.system(size: 11, weight: .medium).monospacedDigit())
                                 .foregroundStyle(.secondary)
-                                .transition(.opacity)
+                                .transition(syncMarkTransition(.opacity))
                         }
                     }
 

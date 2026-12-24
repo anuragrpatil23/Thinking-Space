@@ -9,12 +9,13 @@ import SettingsSchedulerSectionBlock from '@/components/lego_blocks/integrations
 import { useConfirmDialogBlock } from '@/components/lego_blocks/hooks/useConfirmDialogBlock'
 import { useCacheSettingsBlock } from '@/components/lego_blocks/hooks/shared/useCacheSettingsBlock'
 import { PERSONAL_TAB_PROBLEMS_BLOCK } from '@/components/lego_blocks/units/personalTabsBlock'
+import { useAppReportsBlock } from '@/services/lego_blocks/units/appReportsBlock'
 import { requestAppBlock } from '@/services/lego_blocks/units/appRequestsBlock'
 import { isConsoleWarningsVisible, setConsoleWarningsVisible } from '@/services/lego_blocks/units/consoleNoiseFilterBlock'
 import { getCapabilityFeatureFlags, setCapabilityFeatureFlag } from '@/services/lego_blocks/integrations/capabilityFeatureFlagsBlock'
 import { thisDeviceLabelBlock } from '@/services/lego_blocks/units/thisDeviceLabelBlock'
 import type { SchedulerSettingsBlock } from '@/services/orchestrators/schedulerSettingsOrch'
-import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
+import { isCapacitorNative, isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 
 /** Settings ▸ Advanced: repairs, then what is only for changing the app, then the reset. Nothing here is needed day to day. */
 export default function SettingsAdvancedSectionBlock({ schedulerSettings, onSchedulerSettingsChange }: {
@@ -24,6 +25,7 @@ export default function SettingsAdvancedSectionBlock({ schedulerSettings, onSche
   const { confirm, confirmDialog } = useConfirmDialogBlock()
   const device = thisDeviceLabelBlock().replace(/^This /, 'this ')
   const repairs = useCacheSettingsBlock({ confirm, device })
+  const { consoleNew } = useAppReportsBlock()
   const [healing, setHealing] = useState(() => getCapabilityFeatureFlags().yaml_fields_auto_heal_enabled)
   const [consoleShown, setConsoleShown] = useState(isConsoleWarningsVisible)
   const [setupOpen, setSetupOpen] = useState(false)
@@ -56,7 +58,7 @@ export default function SettingsAdvancedSectionBlock({ schedulerSettings, onSche
         heading="For developers"
         scope="device"
       >
-        <SettingsRowBlock inline label="Debug console" description="What the app reported while running." control={<Button type="button" variant="outline" onClick={() => requestAppBlock('debug-console')}>Open</Button>} />
+        <SettingsRowBlock inline label="Debug console" description={consoleNew > 0 && isCapacitorNative() ? `${consoleNew > 99 ? '99+' : consoleNew} new` : 'What the app reported while running.'} control={<Button type="button" variant="outline" onClick={() => requestAppBlock('debug-console')}>Open</Button>} />
         <SettingsRowBlock
           as="label"
           label="Show console warnings"
