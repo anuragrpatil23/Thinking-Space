@@ -59,8 +59,9 @@ export default function DocumentPaneFrameBlock({
           <div aria-hidden="true" className="absolute inset-x-0 top-0 z-50 h-2" {...headerPeek.zoneProps} />
         )}
         {find.findBarOpen && (
-          <div className="absolute right-4 z-50" style={{ top: find.findBarTop }}>
+          <div className={cn('pointer-events-none absolute z-50 flex justify-end', isIosPhone ? 'inset-x-2' : 'inset-x-4')} style={{ top: find.findBarTop }}>
             <NoteFindBarBlock
+              className="pointer-events-auto max-w-full"
               value={find.findText ?? find.searchWords.join(' ')}
               onChange={find.setFindText}
               count={find.findQuery ? (find.findMatches?.count || (pendingFullRender ? null : find.findMatches?.count ?? null)) : 0}
