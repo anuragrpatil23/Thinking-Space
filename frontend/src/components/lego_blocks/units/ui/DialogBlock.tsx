@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
+import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
 import { useOpensFromBlock } from '@/components/lego_blocks/hooks/shared/useOpensFromBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { cn } from '@/lib/utils'
@@ -37,6 +38,8 @@ export function DialogBlock({
   const Surface = onSubmit ? 'form' : 'div'
   const surfaceRef = useRef<HTMLElement | null>(null)
   useOpensFromBlock(surfaceRef)
+  // The iPhone's and iPad's bars lie over the page and would not dim with it.
+  useNativeChromeImmersionBlock(true)
   // A form starts in its first field, so that typing goes on without a click. After the overlay's own
   // effect, which gave the surface the focus if it may have it; a field with `autoFocus` keeps its own.
   // Not under a finger: the keyboard would come up over what the dialog says.
