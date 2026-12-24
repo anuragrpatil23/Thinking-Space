@@ -33,11 +33,12 @@ import {
 
 export type NoteDestinationBlock = ReturnType<typeof useNoteDestinationBlock>
 
-export function useNoteDestinationBlock() {
+/** `firstKindFolder`: that of the kind the page opens with. */
+export function useNoteDestinationBlock(firstKindFolder: string | null) {
   // Empty: no project chosen, so a thought goes to `thoughts/` at the vault's root.
   const [base, setBase] = useState<string[]>(DEFAULT_BASE_PATH_BLOCK)
   /** The folder of the note's kind, under the base; empty for a folder picked by hand. */
-  const [kindFolder, setKindFolder] = useState<string[]>(['thoughts'])
+  const [kindFolder, setKindFolder] = useState<string[]>(() => normalizeSegmentsBlock(firstKindFolder))
   const segments = useMemo(() => withSuffixBlock(base, kindFolder), [base, kindFolder])
 
   // The person's own projects, as set up in Settings.

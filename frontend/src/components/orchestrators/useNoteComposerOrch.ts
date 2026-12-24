@@ -139,11 +139,11 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   const [message, setMessage] = useState<string | null>(null)
 
   // --- which note ---
-  const destination = useNoteDestinationBlock()
   const [noteKind, setNoteKindState] = useState<NoteKindBlock>(
     () => normalizePickableNoteKindBlock(readJsonStorageBlock<NoteKindBlock>(NOTE_KIND_PREF_KEY_BLOCK, 'thought')),
   )
   const isTodo = noteKind === 'todo'
+  const destination = useNoteDestinationBlock(noteKindFolderBlock(noteKind))
   const [filename, setFilename] = useState(todayFilenameBlock)
   const [todoDateStr, setTodoDateStr] = useState(todayDateStrBlock)
   const [emotions, setEmotions] = useState<string[]>([])
@@ -182,13 +182,13 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   }
 
   const [moving, setMoving] = useState(false)
-  const moveNote = async (base: string[], kind: Exclude<NoteKindBlock, 'todo'>) => {
+  const moveNote = async (base: string[], byHand: boolean, kind: Exclude<NoteKindBlock, 'todo'>) => {
     if (moving) return
     setMoving(true)
     setError(null)
     setMessage(null)
     try {
-      const folder = destination.under(base)
+      const folder = byHand ? base : destination.under(base)
       const moved = await moveNoteOrch({
         content: contentRef.current,
         folder: folder.join('/'),
@@ -203,7 +203,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
           createdHere: file.createdHereRef.current,
         },
       })
-      setBase(base, false)
+      setBase(base, byHand)
       setFilename(moved.filename)
       file.arrive(moved.path, moved.file, moved.file.content, true)
       saving.forgetFailures()
@@ -228,10 +228,9 @@ export function useNoteComposerOrch(): NoteComposerOrch {
       return
     }
     const hasText = contentRef.current.trim().length > 0
-    if (!hasText || base.join('/') === destination.base.join('/')) setBase(base, byHand)
     // Tasks are added to a list, so there is no file of theirs to move.
-    else if (noteKind === 'todo') setBase(base, false)
-    else await moveNote(base, noteKind)
+    if (!hasText || noteKind === 'todo' || base.join('/') === destination.base.join('/')) setBase(base, byHand)
+    else await moveNote(base, byHand, noteKind)
   }
 
   const applyDestinationPath = async (path: string) => {
