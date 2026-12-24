@@ -4,6 +4,7 @@
 // named here may stay loaded; any other one ends the program (add one after reading that it keeps nothing of a page).
 
 import { builtinModules, createRequire } from 'node:module'
+import { availableParallelism, totalmem } from 'node:os'
 
 const STAYS = new Set(`react react-dom scheduler react-markdown remark-gfm lucide-react @phosphor-icons/react @floating-ui/dom
   @radix-ui/react-slot @radix-ui/react-tooltip @radix-ui/react-switch class-variance-authority clsx tailwind-merge
@@ -13,6 +14,9 @@ const STAYS = new Set(`react react-dom scheduler react-markdown remark-gfm lucid
   vitest vite-node @vitest/runner`.split(/\s+/))
 /** Loaded anew for every file, like the app's own modules, because they do keep something: the page, the databases, the plug-ins. */
 export const NEW_FOR_EACH = [/@testing-library\//, /\/dexie\//, /fake-indexeddb/, /@capacitor\/core/, /\/react-router(-dom)?\//]
+
+/** One program for each core: together no more than half of a small Mac. */
+const MOST_MEMORY = Math.min(1.2e9, totalmem() / 2 / availableParallelism())
 
 const require = createRequire(import.meta.url)
 const NODE = builtinModules.filter((name) => !/^_|^(sys|punycode|wasi|inspector|trace_events|repl|domain)/.test(name))
@@ -86,7 +90,7 @@ export async function leftBehind(before, modules, asked) {
   if (process.cwd() !== before.folder) return 'another working folder'
   if (before.hears !== null && before.hears !== hears()) return `listeners: ${hears()}`
   before.hears ??= hears()
-  if (process.memoryUsage().rss > 1.2e9) return 'much memory'
+  if (process.memoryUsage().rss > MOST_MEMORY) return 'much memory'
   // A timer, a file, a program, a module still at work. What just ends gets a moment, and quiet counts when it
   // lasts: between two modules of a chain nothing is asked for an instant.
   let still
