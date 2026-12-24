@@ -17,6 +17,4 @@ it('asks once for a file that has not come yet, and again after it has', async (
   expect(await readVaultFileNativeBlock('/v', 'a.md')).toBe('two')
   read.mockRejectedValueOnce(new Error('gone'))
   await expect(readVaultFileNativeBlock('/v', 'a.md')).rejects.toThrow('gone')
-  read.mockRejectedValueOnce({ code: 'UNIMPLEMENTED' })
-  expect(await readVaultFileNativeBlock('/v', 'a.md')).toBeNull()
 })

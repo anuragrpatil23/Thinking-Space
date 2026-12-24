@@ -2,7 +2,7 @@ import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/extern
 import { isSameOrChildPathBlock, normalizeVaultRelPathBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { resolveFolderMapAgainstFilesBlock, type FolderMapOfFiles } from '@/services/lego_blocks/units/folderMapBlock'
-import { normalizeCapacitorStoredVaultRoot } from '@/services/lego_blocks/integrations/capacitorVaultFsBlock'
+import { CapacitorVaultFS, normalizeCapacitorStoredVaultRoot } from '@/services/lego_blocks/integrations/capacitorVaultFsBlock'
 import { getVaultFS, type VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
 import { getAllFilePaths, getVaultFileIndexRecords, type VaultFileRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { moveWithLinksOrch } from './movedPathReferencesOrch'
@@ -56,14 +56,6 @@ tags: [excalidraw]
 \`\`\`
 %%
 `
-
-function joinVaultPath(basePath: string, relPath: string): string {
-  const base = basePath.replace(/\/+$/g, '')
-  const rel = relPath.replace(/^\/+/g, '')
-  if (!base) return rel
-  if (!rel) return base
-  return `${base}/${rel}`
-}
 
 function splitParent(path: string): { parent: string; name: string } {
   const normalized = normalizeVaultRelPathBlock(path)
@@ -529,24 +521,8 @@ async function openVaultPathInFilesOrch(path: string): Promise<void> {
   if (!normalizedPath) throw new Error('Invalid path')
 
   const { vaultRoot } = normalizeCapacitorStoredVaultRoot(getStoredVaultRoot())
-  const targetPath = joinVaultPath(vaultRoot, normalizedPath)
-  const isAbsolute = vaultRoot.startsWith('/')
-  const { Filesystem, Directory } = await import('@capacitor/filesystem')
-  const { Capacitor } = await import('@capacitor/core')
-  // Capacitor absolute mode uses file:// URIs without a directory value.
-  // The runtime supports this, but GetUriOptions typing currently requires directory.
-  const absoluteGetUriOptions = { path: `file://${targetPath}` } as unknown as Parameters<typeof Filesystem.getUri>[0]
-  const uriResult = isAbsolute
-    ? await Filesystem.getUri(absoluteGetUriOptions)
-    : await Filesystem.getUri({ path: targetPath, directory: Directory.Documents })
-
-  const launchUri = uriResult.uri.startsWith('file://')
-    ? Capacitor.convertFileSrc(uriResult.uri)
-    : uriResult.uri
-
-  const opened = window.open(launchUri, '_blank')
-  if (opened) return
-  window.location.assign(launchUri)
+  // Not an address of the app's own: that one would come up in the app's place, with no way back to it.
+  window.location.assign(await new CapacitorVaultFS(vaultRoot).addressInFiles(normalizedPath))
 }
 
 export async function openVaultPathInSystemOrch(path: string): Promise<'finder' | 'files'> {

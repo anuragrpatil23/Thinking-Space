@@ -13,7 +13,7 @@ Paths are under `frontend/src/`.
   | Class | Used when | Reaches the disk through |
   |---|---|---|
   | `ElectronVaultFS` | the desktop app | `window.electronAPI`, main process |
-  | `CapacitorVaultFS` | iPhone and iPad | the Capacitor Filesystem plugin |
+  | `CapacitorVaultFS` | iPhone and iPad | `VaultWalkPlugin.swift` |
   | `BrowserVaultFS` | a browser where the person opened a folder | the File System Access API |
   | `NoVaultFolderFS` | a browser before a folder is opened | nothing: every call but `exists` refuses |
 

@@ -16,9 +16,10 @@ enum VaultFolder {
     static func choose(_ url: URL) { lock.withLock { picked = url } }
 
     /// The first call of a launch can come before the page has asked for the bookmark, so it is opened here too.
+    /// And again when the folder is not where it was: it may have been moved, or be back from there.
     static func chosen() -> URL? {
         lock.withLock {
-            if picked == nil, let data = UserDefaults.standard.data(forKey: bookmarkKey) {
+            if picked.map({ !FileManager.default.fileExists(atPath: $0.path) }) ?? true, let data = UserDefaults.standard.data(forKey: bookmarkKey) {
                 var isStale = false
                 if let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &isStale) {
                     _ = url.startAccessingSecurityScopedResource()
@@ -33,19 +34,24 @@ enum VaultFolder {
     static func root(_ given: String, chosen: URL? = VaultFolder.chosen(),
                      documents: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]) throws -> URL {
         if given.hasPrefix("/") {
-            guard let chosen, same(URL(fileURLWithPath: given, isDirectory: true), chosen) else {
-                throw Refused(says: "Not the folder that was chosen")
+            // Gone before the app was started, its bookmark leads nowhere, and there is none to compare with.
+            guard let chosen else { throw notReached }
+            guard same(URL(fileURLWithPath: given, isDirectory: true), chosen) else {
+                // The bookmark goes with a folder that was moved or renamed; the page still names the old place.
+                throw Refused(says: "Your Thinking Space folder was moved or renamed. Choose it again in Settings, under “Folder and sync”.", code: "NO_FOLDER")
             }
             // Gone, or not permitted any more. Never made again: an empty folder in its place reads as a vault
             // whose every note was deleted, and is in the way when the real one comes back.
             guard (try? FileManager.default.contentsOfDirectory(atPath: chosen.path)) != nil else {
-                throw Refused(says: "Your Thinking Space folder cannot be reached. It may have been moved, or iCloud Drive may be off.", code: "NO_FOLDER")
+                throw notReached
             }
             return chosen
         }
         // The app's own is made with its first file.
         return documents.appendingPathComponent(try clean(given), isDirectory: true)
     }
+
+    private static let notReached = Refused(says: "Your Thinking Space folder cannot be reached. It may have been moved, or iCloud Drive may be off. You can choose it again in Settings, under “Folder and sync”.", code: "NO_FOLDER")
 
     /// A file or folder inside the root, and never the root itself.
     static func place(_ path: String, in root: URL) throws -> URL {
@@ -65,6 +71,63 @@ enum VaultFolder {
             let type = try? FileManager.default.attributesOfItem(atPath: at.path)[.type] as? FileAttributeType
             if type == .typeSymbolicLink { throw Refused(says: "\(part) is a link to somewhere else, so nothing was changed there") }
         }
+    }
+
+    // MARK: - Looking (the plugin answers the page with these)
+
+    struct Entry { let name: String; let isFolder: Bool; let size: Int; let changed: Date; let made: Date }
+
+    /// Everything in one folder, hidden names too: iCloud's stand-ins are among them. Throws when it cannot be listed.
+    static func list(_ folder: URL) throws -> [Entry] {
+        do {
+            return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys)).map(entry)
+        } catch let error as NSError where isNotThere(error) {
+            throw notThere(folder)
+        }
+    }
+
+    static func stat(_ url: URL) throws -> Entry {
+        guard FileManager.default.fileExists(atPath: url.path) else { throw notThere(url) }
+        return entry(url)
+    }
+
+    /// Is there something under this name, counting what iCloud has not brought yet? False only when that is
+    /// certain: the nearest folder that exists could be listed and does not have it. Throws when nobody can say.
+    static func isThere(_ url: URL, in root: URL) throws -> Bool {
+        let fm = FileManager.default
+        let standIn = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).icloud")
+        if fm.fileExists(atPath: standIn.path) { return true }
+        if fm.fileExists(atPath: url.path) {
+            // Under other capitals it is another name, which may be free to rename to.
+            let real = (try? url.resourceValues(forKeys: [.canonicalPathKey]))?.canonicalPath.map { ($0 as NSString).lastPathComponent }
+            return real == nil || real == url.lastPathComponent || real?.lowercased() != url.lastPathComponent.lowercased()
+        }
+        var above = url.deletingLastPathComponent()
+        while !fm.fileExists(atPath: above.path), above.path.count > root.path.count { above.deleteLastPathComponent() }
+        // The app's own folder before its first file.
+        if !fm.fileExists(atPath: above.path) { return false }
+        _ = try fm.contentsOfDirectory(atPath: above.path)
+        return false
+    }
+
+    private static let keys: Set<URLResourceKey> = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey, .creationDateKey]
+
+    private static func entry(_ url: URL) -> Entry {
+        // A link says what it leads to, as reading it does.
+        let values = try? url.resolvingSymlinksInPath().resourceValues(forKeys: keys)
+        let changed = values?.contentModificationDate ?? Date(timeIntervalSince1970: 0)
+        return Entry(name: url.lastPathComponent, isFolder: values?.isDirectory ?? false, size: values?.fileSize ?? 0, changed: changed, made: values?.creationDate ?? changed)
+    }
+
+    /// The page's debug log leaves refusals with this code out (debugLogBlock.ts).
+    static let notThereCode = "NOT_THERE"
+
+    static func isNotThere(_ error: NSError) -> Bool {
+        error.domain == NSCocoaErrorDomain && (error.code == NSFileNoSuchFileError || error.code == NSFileReadNoSuchFileError)
+    }
+
+    private static func notThere(_ url: URL) -> Refused {
+        Refused(says: "“\(url.lastPathComponent)” does not exist: no such file or folder", code: notThereCode)
     }
 
     private static func clean(_ path: String) throws -> String {

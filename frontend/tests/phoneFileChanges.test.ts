@@ -20,24 +20,13 @@ const ROOT = '/private/var/mobile/Library/Mobile Documents/iCloud~x/Vault'
 async function reached(isThere: () => boolean | Promise<boolean>): Promise<void> {
   for (let turn = 0; turn < 2_000 && !await isThere(); turn += 1) await new Promise<void>((next) => { setImmediate(next) })
 }
-const rel = (path: string) => decodeURIComponent(path.replace('file://', '')).replace(`${ROOT}/`, '')
-
-vi.mock('@capacitor/filesystem', () => ({
-  Directory: { Documents: 'DOCUMENTS' },
-  Encoding: { UTF8: 'utf8' },
-  Filesystem: {
-    readdir: async ({ path }: { path: string }) => {
-      const folder = rel(path) === decodeURIComponent(path.replace('file://', '')) ? '' : `${rel(path)}/`
-      const names = [...phone.files.keys()].filter(name => name.startsWith(folder)).map(name => name.slice(folder.length))
-      return { files: [...new Set(names.map(name => name.split('/')[0]))].map(name => ({ name, type: names.includes(name) ? 'file' : 'directory' })) }
-    },
-    stat: async ({ path }: { path: string }) => { if (!phone.files.has(rel(path))) throw new Error('no such file'); return { size: 1, mtime: 1, type: 'file' } },
-  },
-}))
 
 // VaultWalkPlugin.swift, as it answers: a taken name is refused, and nothing is replaced.
-vi.mock('@capacitor/core', () => ({
-  registerPlugin: () => ({
+vi.mock('@capacitor/core', async () => {
+  const { madeUpLooksBlock } = await import('./helpers/madeUpPhoneBlock')
+  return { registerPlugin: () => ({
+    address: async ({ root, path }: { root: string; path: string }) => ({ url: `file://${encodeURI(`${root}/${path}`)}` }),
+    ...madeUpLooksBlock(() => new Map([...phone.files].map(([path, text]) => [`${ROOT}/${path}`, text]))),
     read: ({ path }: { path: string }) => (phone.neverComes.has(path) ? new Promise((resolve) => { phone.arrives.set(path, () => resolve({ data: phone.files.get(path)! })) }) : Promise.resolve({ data: phone.files.get(path)! })),
     move: async ({ path, newPath }: { path: string; newPath: string }) => {
       if (phone.refuse) throw new Error(phone.refuse)
@@ -56,8 +45,8 @@ vi.mock('@capacitor/core', () => ({
       return { trashedAt: `/trash/${path}` }
     },
     untrash: async ({ path, trashedAt }: { path: string; trashedAt: string }) => { phone.files.set(path, phone.trash.get(trashedAt)!); phone.trash.delete(trashedAt) },
-  }),
-}))
+  }) }
+})
 
 const { CapacitorVaultFS } = await import('@/services/lego_blocks/integrations/capacitorVaultFsBlock')
 // Its own way of writing has its own test (phoneFileWrite.test.ts).
@@ -182,4 +171,9 @@ describe('delete', () => {
     expect(canDeleteVaultPathsOrch()).toBe(false)
     await expect(trashVaultPathOrch('a.md')).rejects.toThrow('nothing was deleted')
   })
+})
+
+it('a file is shown in the Files app, and never opened in the place of the app itself', async () => {
+  expect(await vault.now.addressInFiles('in/x.md')).toBe(`shareddocuments://${encodeURI(ROOT)}/in/x.md`)
+  await expect(new Vault('LTM-Vault').addressInFiles('in/x.md')).rejects.toThrow('kept inside the app')
 })

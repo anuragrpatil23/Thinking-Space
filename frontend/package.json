@@ -54,7 +54,6 @@
     "@capacitor/browser": "^8.0.2",
     "@capacitor/cli": "^8.0.2",
     "@capacitor/core": "^8.0.2",
-    "@capacitor/filesystem": "^8.1.0",
     "@capacitor/ios": "^8.1.0",
     "@codemirror/lang-json": "^6.0.2",
     "@codemirror/lang-markdown": "^6.5.0",

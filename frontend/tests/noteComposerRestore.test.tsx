@@ -306,7 +306,7 @@ describe('switching between a note and To Do mode', () => {
 })
 
 describe('The same place changed here and on another device', () => {
-  it('what is typed is saved, and the other text is a draft that is offered', async () => {
+  it('both texts are in the note, the other one first', async () => {
     const { result } = await openComposer({}, [])
     act(() => result.current.setEditorBody('Buy milk'))
     await settle()
@@ -316,9 +316,7 @@ describe('The same place changed here and on another device', () => {
     await vault.fs.write(path, mine.replace('Buy milk', 'Buy bread for Sunday'))
     act(() => result.current.setEditorBody('Buy apples'))
     await settle()
-    expect(vault.files.get(path)).toContain('Buy apples')
-    const drafts = [...vault.files].filter(([file]) => file.startsWith('.thinking-space/drafts/')).map(([, text]) => text)
-    expect(drafts.filter(text => text.includes('Buy bread for Sunday') && text.includes(path))).toHaveLength(1)
+    expect(vault.files.get(path)).toContain('Buy bread for Sunday\nBuy apples')
   })
 })
 

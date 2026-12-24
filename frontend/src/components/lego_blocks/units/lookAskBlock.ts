@@ -9,7 +9,7 @@
 // From the moment it loads it also writes down every time the page's title moved though nobody
 // scrolled and it is the same page: that is a page that shifts. Each answer carries them.
 import { auditPage } from '../../../../scripts/look/touchAudit.mjs'
-import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
+import { readVaultFileNativeBlock, writeVaultFileNativeBlock } from '@/services/lego_blocks/integrations/vaultWalkPluginBlock'
 
 interface LookAskBlock {
   id: string
@@ -127,7 +127,7 @@ async function answerBlock(ask: LookAskBlock): Promise<void> {
 }
 
 async function sayBlock(id: string, more: object = {}) {
-  await Filesystem.writeFile({ path: 'look/answer.json', directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true, data: JSON.stringify({ id, ...stateBlock(), shifts: shifts.splice(0), ...more }) })
+  await writeVaultFileNativeBlock('look', 'answer.json', JSON.stringify({ id, ...stateBlock(), shifts: shifts.splice(0), ...more }))
 }
 
 export async function listenForLookBlock(): Promise<void> {
@@ -142,8 +142,7 @@ export async function listenForLookBlock(): Promise<void> {
   for (;;) {
     await pause(EVERY_MS)
     try {
-      const { data } = await Filesystem.readFile({ path: 'look/ask.json', directory: Directory.Documents, encoding: Encoding.UTF8 })
-      const ask = JSON.parse(String(data)) as LookAskBlock
+      const ask = JSON.parse(await readVaultFileNativeBlock('look', 'ask.json')) as LookAskBlock
       if (ask.id === done) continue
       done = ask.id
       localStorage.setItem(DONE_KEY, ask.id)

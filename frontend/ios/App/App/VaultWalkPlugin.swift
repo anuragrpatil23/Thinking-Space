@@ -21,6 +21,12 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "copy", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "write", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "leftovers", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "list", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stat", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "isThere", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "mkdir", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "address", returnType: CAPPluginReturnPromise),
     ]
 
     /// Reads for a vault sync. Reading a file iCloud has not downloaded blocks its
@@ -34,6 +40,14 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
         return queue
     }()
 
+    /// For what a person opens: never behind a sync's reads, which may all be waiting for iCloud.
+    private let openQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 16
+        queue.qualityOfService = .userInitiated
+        return queue
+    }()
+
     @objc func read(_ call: CAPPluginCall) {
         guard let root = call.getString("root"), !root.isEmpty,
               let path = call.getString("path"), !path.isEmpty,
@@ -41,14 +55,18 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("root and a path inside it are required")
             return
         }
-        readQueue.addOperation {
+        (call.getBool("forSync") ?? false ? readQueue : openQueue).addOperation {
             do {
                 let url = try VaultFolder.place(path, in: VaultFolder.root(root))
+                if call.getBool("bytes") ?? false {
+                    call.resolve(["data": try Data(contentsOf: url).base64EncodedString()])
+                    return
+                }
                 call.resolve(["data": try String(contentsOf: url, encoding: .utf8)])
             } catch let refused as VaultFolder.Refused {
                 call.reject(refused.says, refused.code)
             } catch {
-                call.reject("Cannot read \(path): \(error.localizedDescription)")
+                call.reject("Cannot read \(path): \(error.localizedDescription)", VaultFolder.isNotThere(error as NSError) ? VaultFolder.notThereCode : nil)
             }
         }
     }
@@ -73,6 +91,13 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private struct Refused: Error { let code: String?; let says: String }
 
+    /// The system's own words, but for a full device: those name the hidden file the text was being put in.
+    private static func said(_ error: Error) -> String {
+        let error = error as NSError
+        let isFull = error.domain == NSCocoaErrorDomain && error.code == NSFileWriteOutOfSpaceError || error.domain == NSPOSIXErrorDomain && error.code == Int(ENOSPC)
+        return isFull ? "There is no room left on this device." : error.localizedDescription
+    }
+
     /// A file or folder to change: inside the folder that was chosen, and by no link on the way.
     private func insideURL(_ call: CAPPluginCall, _ key: String = "path") throws -> URL {
         let root = try VaultFolder.root(call.getString("root") ?? "")
@@ -91,7 +116,7 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
             } catch let refused as VaultFolder.Refused {
                 call.reject(refused.says, refused.code)
             } catch {
-                call.reject(error.localizedDescription)
+                call.reject(Self.said(error))
             }
         }
     }
@@ -194,6 +219,78 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    // MARK: - Looking, folders, and removing the app's own files
+
+    private let lookQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 8
+        queue.qualityOfService = .userInitiated
+        return queue
+    }()
+
+    private func answering(_ call: CAPPluginCall, on queue: OperationQueue, _ work: @escaping (URL) throws -> [String: Any]) {
+        queue.addOperation {
+            do {
+                call.resolve(try work(try VaultFolder.root(call.getString("root") ?? "")))
+            } catch let refused as VaultFolder.Refused {
+                call.reject(refused.says, refused.code)
+            } catch {
+                call.reject(Self.said(error))
+            }
+        }
+    }
+
+    /// The root itself when no path is given.
+    private func looked(_ call: CAPPluginCall, in root: URL) throws -> URL {
+        let path = call.getString("path") ?? ""
+        return path.isEmpty ? root : try VaultFolder.place(path, in: root)
+    }
+
+    private func told(_ entry: VaultFolder.Entry) -> [String: Any] {
+        ["name": entry.name, "isFolder": entry.isFolder, "size": entry.size,
+         "mtime": entry.changed.timeIntervalSince1970, "ctime": entry.made.timeIntervalSince1970]
+    }
+
+    @objc func list(_ call: CAPPluginCall) {
+        answering(call, on: lookQueue) { ["entries": try VaultFolder.list(self.looked(call, in: $0)).map(self.told)] }
+    }
+
+    @objc func stat(_ call: CAPPluginCall) {
+        answering(call, on: lookQueue) { self.told(try VaultFolder.stat(self.looked(call, in: $0))) }
+    }
+
+    @objc func isThere(_ call: CAPPluginCall) {
+        answering(call, on: lookQueue) { ["isThere": try VaultFolder.isThere(self.looked(call, in: $0), in: $0)] }
+    }
+
+    @objc func mkdir(_ call: CAPPluginCall) {
+        answering(call, on: lookQueue) { root in
+            let url = try self.looked(call, in: root)
+            if url != root { try VaultFolder.refuseLinks(url, in: root) }
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            return [:]
+        }
+    }
+
+    /// Where the system finds it, for handing it to another app.
+    @objc func address(_ call: CAPPluginCall) {
+        answering(call, on: lookQueue) { ["url": try self.looked(call, in: $0).absoluteString] }
+    }
+
+    /// One file, for good: the app's own (a settled draft, an old revision). What a person deletes goes to `trash`.
+    @objc func remove(_ call: CAPPluginCall) {
+        changing(call) {
+            let url = try self.insideURL(call)
+            if try VaultFolder.stat(url).isFolder { throw Refused(code: nil, says: "Only a file is removed for good, never a folder") }
+            try self.coordinated { coordinator, error, run in
+                coordinator.coordinate(writingItemAt: url, options: .forDeleting, error: error) { at in
+                    run { try FileManager.default.removeItem(at: at) }
+                }
+            }
+            return [:]
+        }
+    }
+
     // MARK: - Writing (VaultFileWrite.swift)
 
     /// Of its own: a write that waits for iCloud must not hold up a move or a read, nor they a write.
@@ -244,26 +341,18 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
             } catch let refused as VaultFolder.Refused {
                 call.reject(refused.says, refused.code)
             } catch {
-                call.reject(error.localizedDescription)
+                call.reject(Self.said(error))
             }
         }
     }
 
     /// Texts a write that was ended left beside a name with nothing under it.
     @objc func leftovers(_ call: CAPPluginCall) {
-        guard let root = call.getString("root"), !root.isEmpty else {
-            call.reject("root is required")
-            return
-        }
         let excluded = Set(call.getArray("excludedDirNames", String.self) ?? [])
-        DispatchQueue.global(qos: .utility).async {
-            guard let folder = try? VaultFolder.root(root) else {
-                call.reject("Not the folder that was chosen")
-                return
-            }
-            call.resolve(["files": VaultFileWrite.leftovers(in: folder, notIn: excluded).map {
+        answering(call, on: readQueue) { root in
+            ["files": VaultFileWrite.leftovers(in: root, notIn: excluded).map {
                 ["temp": $0.temp, "target": $0.target, "at": $0.at.timeIntervalSince1970 * 1000]
-            }])
+            }]
         }
     }
 

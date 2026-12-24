@@ -4,42 +4,24 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const phone = vi.hoisted(() => ({ files: new Map<string, string>(), folders: new Set<string>(), answers: true }))
-vi.mock('@capacitor/filesystem', () => {
-  // As the iOS plugin words them (8.1.0): some errors are the system's own sentence.
-  const gone = (method: string) => new Error(`'${method}' failed with: The folder “x” doesn’t exist.`)
-  const ask = () => { if (!phone.answers) throw new Error("'readdir' failed with: The operation couldn’t be completed.") }
+const phone = vi.hoisted(() => ({ files: new Map<string, string>(), answers: true }))
+vi.mock('@capacitor/core', async original => {
+  const looks = (await import('./helpers/madeUpPhoneBlock')).madeUpLooksBlock(() => {
+    if (!phone.answers) throw new Error('The operation couldn’t be completed.')
+    return phone.files
+  })
   return {
-    Directory: { Documents: 'DOCUMENTS' },
-    Encoding: { UTF8: 'utf8' },
-    Filesystem: {
-      readFile: async ({ path }: { path: string }) => {
-        ask()
-        if (!phone.files.has(path)) throw gone('readFile')
-        return { data: phone.files.get(path) }
+    ...await original<object>(),
+    registerPlugin: () => ({
+      ...looks,
+      read: async ({ root, path }: { root: string; path: string }) => {
+        if (!phone.answers || !phone.files.has(`${root}/${path}`)) throw new Error(`Cannot read ${path}`)
+        return { data: phone.files.get(`${root}/${path}`) }
       },
-      readdir: async ({ path }: { path: string }) => {
-        ask()
-        if (path && !phone.folders.has(path)) throw gone('readdir')
-        const inside = (name: string) => (path ? name.startsWith(`${path}/`) : true) && !name.slice(path ? path.length + 1 : 0).includes('/')
-        return { files: [...phone.files.keys(), ...phone.folders].filter(inside).map(name => ({ name: name.slice(path ? path.length + 1 : 0) })) }
-      },
-      deleteFile: async ({ path }: { path: string }) => { phone.files.delete(path) },
-    },
+      write: async ({ root, path, data }: { root: string; path: string; data: string }) => { phone.files.set(`${root}/${path}`, data) },
+    }),
   }
 })
-
-// The shell's own writing (VaultFileWrite.swift), which makes the folders too.
-vi.mock('@capacitor/core', async original => ({
-  ...await original<object>(),
-  registerPlugin: () => ({
-    write: async ({ root, path, data }: { root: string; path: string; data: string }) => {
-      const parts = `${root}/${path}`.split('/'); parts.pop()
-      while (parts.length) { phone.folders.add(parts.join('/')); parts.pop() }
-      phone.files.set(`${root}/${path}`, data)
-    },
-  }),
-}))
 
 import { BrowserVaultFS } from '@/services/lego_blocks/integrations/browserVaultFsBlock'
 import { CapacitorVaultFS } from '@/services/lego_blocks/integrations/capacitorVaultFsBlock'
@@ -50,7 +32,7 @@ const PATH = 'log/2026/a.md'
 
 describe('on the phone', () => {
   const vault = () => new CapacitorVaultFS('vault')
-  beforeEach(() => { phone.files.clear(); phone.folders.clear(); phone.answers = true })
+  beforeEach(() => { phone.files.clear(); phone.answers = true })
 
   it('says no for a file, a folder or a whole vault that is not there yet, and the first write works', async () => {
     expect(await readIfThereBlock(vault(), PATH)).toBeNull()

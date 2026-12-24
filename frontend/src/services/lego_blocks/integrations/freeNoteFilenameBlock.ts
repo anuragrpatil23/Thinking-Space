@@ -19,6 +19,8 @@ export async function findFreeNoteFilenameBlock(folderPath: string, base: string
     // Serial on purpose: each answer decides whether the next name is even
     // worth asking about, and the loop almost always ends on the first.
     if (await isCertainlyMissingBlock(fs, candidatePath)) return candidate
+    // On the phone: with the whole folder out of reach no name is free, and it says so in its own words.
+    if (attempt === 1) await fs.isMissing?.('')
   }
   return null
 }
