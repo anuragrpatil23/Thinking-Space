@@ -328,7 +328,19 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
       }
       try {
       let content = slot.content
+      const collectLinks = () => {
+        pendingLinkSources.push(entry.path)
+        for (const link of extractLinksFromContentBlock(content, entry.path, candidatePaths)) {
+          pendingLinks.push({
+            sourceFilePath: entry.path,
+            targetFilePath: link.targetFilePath,
+            linkType: link.linkType,
+            rawText: link.rawText,
+          })
+        }
+      }
       if (!hasFrontmatter(content)) {
+        collectLinks() // it has no row, but a rename must find its links
         result.skippedFiles++
         continue
       }
@@ -351,6 +363,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
 
       const note = parseNote(content)
       if (!note) {
+        collectLinks()
         result.skippedFiles++
         continue
       }
@@ -364,17 +377,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
       if (hasRowBlock(record)) pendingNodes.push(record)
       result.parsedNodes++
 
-      // Extract links for the index
-      const extracted = extractLinksFromContentBlock(content, entry.path, candidatePaths)
-      pendingLinkSources.push(entry.path)
-      for (const link of extracted) {
-        pendingLinks.push({
-          sourceFilePath: entry.path,
-          targetFilePath: link.targetFilePath,
-          linkType: link.linkType,
-          rawText: link.rawText,
-        })
-      }
+      collectLinks()
 
       } catch (err) {
         result.errors.push({

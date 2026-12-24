@@ -80,6 +80,17 @@ describe('links to notes without a uuid or without properties', () => {
     expect(await linksFrom('notes/one.md')).toEqual([])
   })
 
+  it('inside a note without properties are rewritten too, after a sync and after a save', async () => {
+    const vault = await synced()
+    expect(await linksFrom('notes/plain.md')).toEqual(['notes/one.md'])
+    vault.put('notes/plain.md', 'No properties, [[one]] and [[home]]')
+    await syncSingleFile('notes/plain.md', vault.fs)
+    expect(await linksFrom('notes/plain.md')).toEqual(['home.md', 'notes/one.md'])
+    vault.move('home.md', 'house.md')
+    await rewriteMovedPathReferencesOrch('home.md', 'house.md')
+    expect(lastLine(vault, 'notes/plain.md')).toBe('No properties, [[one]] and [[house]]')
+  })
+
   it('are not doubled by a sync of one folder', async () => {
     const vault = await synced()
     await fullSync(vault.fs, { rootPath: 'notes' })

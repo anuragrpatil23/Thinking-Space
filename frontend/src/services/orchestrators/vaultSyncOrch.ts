@@ -441,7 +441,7 @@ async function runIncrementalSync(
 /**
  * Sync a single file — read, parse, and upsert into cache.
  * Useful when a file is saved/created.
- * Returns false when nothing was cached; that is not an error (a file in a folder
+ * Returns false when no row was written; that is not an error (a file in a folder
  * excluded from sync, a file without frontmatter, one over the size limit).
  */
 export async function syncSingleFile(
@@ -467,19 +467,17 @@ export async function syncSingleFile(
 
     let content = await vaultFs.read(filePath)
     const note = hasFrontmatter(content) ? parseNote(content) : null
-    if (!note) {
-      processed = true
-      return false
-    }
 
-    if (getCapabilityFeatureFlags().yaml_fields_auto_heal_enabled) {
+    if (note && getCapabilityFeatureFlags().yaml_fields_auto_heal_enabled) {
       const healed = await healWikiLinksForNote(vaultFs, filePath, note)
       if (healed) content = healed
     }
 
-    const record = frontmatterToRecord(note.frontmatter, filePath, note.body)
-    copyOf = await findNoteCopiesBlock(vaultFs, [record])
-    if (copyOf.size === 0 && hasRowBlock(record)) await upsertNode(record)
+    if (note) {
+      const record = frontmatterToRecord(note.frontmatter, filePath, note.body)
+      copyOf = await findNoteCopiesBlock(vaultFs, [record])
+      if (copyOf.size === 0 && hasRowBlock(record)) await upsertNode(record)
+    }
 
     // Update link index for this file — use cached paths if available
     const candidatePaths = getCachedFilePathsArray() ?? await getVaultFileIndexPaths()
@@ -493,7 +491,7 @@ export async function syncSingleFile(
     await replaceLinksForFile(filePath, linkRecords)
 
     processed = true
-    return true
+    return note !== null
   } catch {
     return false
   } finally {

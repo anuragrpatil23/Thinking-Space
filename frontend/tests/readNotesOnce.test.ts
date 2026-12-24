@@ -39,7 +39,7 @@ describe('reading all notes once', () => {
     const vault = await oldIndex()
     await read(vault.fs)
     expect(await rows()).toEqual(ALL_ROWS)
-    expect(await getAllLinks()).toHaveLength(COUNT + 1)
+    expect(await getAllLinks()).toHaveLength(COUNT + 2)
     expect([...vault.calls.read].sort()).toEqual([...ALL_ROWS, 'plain.md'].sort())
     expect(vault.calls.write).toEqual([])
     expect(getNotesReadUpTo()).toBeNull()
