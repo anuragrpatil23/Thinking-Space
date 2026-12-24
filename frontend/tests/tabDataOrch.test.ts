@@ -437,4 +437,14 @@ describe('what a person or an agent wrote in a note by hand', () => {
     expect(vault.files.get(path)).not.toContain('T00:00')
     expect((await loadTabRecordsOrch(books)).records[0]).toMatchObject(kept)
   })
+
+  it('keeps a value it cannot read when something else in the note is changed, until that field is', async () => {
+    vault.files.set(path, '---\ntitle: Dune\npages: about 400\nstatus: lent out\n---\n')
+    await updateTabRecordOrch(books, 'dune-0001', { author: 'Frank Herbert' })
+    expect(vault.files.get(path)).toContain('pages: about 400')
+    expect(vault.files.get(path)).toContain('status: lent out')
+    await updateTabRecordOrch(books, 'dune-0001', { pages: 412, status: 'to-read' })
+    expect(vault.files.get(path)).toContain('pages: 412')
+    expect(vault.files.get(path)).toContain('status: to-read')
+  })
 })

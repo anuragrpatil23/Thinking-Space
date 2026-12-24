@@ -291,6 +291,7 @@ export async function updateTabRecordOrch<F extends TabFieldsBlock>(
       marker: markerOf(collection),
       record,
       previousFrontmatter: decoded.frontmatter,
+      changed: Object.keys(change).filter(name => (change as Record<string, unknown>)[name] !== undefined),
     }))
     return record
   })

@@ -161,6 +161,13 @@ export function coerceTabFieldBlock<T>(field: TabFieldBlock<T>, raw: unknown): T
   }
 }
 
+const UNREAD = Symbol('unread')
+
+/** Whether the note holds something here that the field cannot be read from: "about 400" in a number. */
+function isUnreadBlock(field: TabFieldBlock<unknown>, raw: unknown): boolean {
+  return !isEmptyTabValue(raw) && coerceTabFieldBlock<unknown>({ ...field, fallback: UNREAD }, raw) === UNREAD
+}
+
 function isoTime(raw: unknown, fallback: string): string {
   if (raw instanceof Date && !Number.isNaN(raw.getTime())) return raw.toISOString()
   if (typeof raw === 'string' && !Number.isNaN(Date.parse(raw))) return raw
@@ -233,11 +240,17 @@ export function encodeTabRecordBlock<F extends TabFieldsBlock>(input: {
   record: TabRecordBlock<F>
   /** The frontmatter the note had when last read; unknown keys are kept. */
   previousFrontmatter?: Record<string, unknown>
+  /** The fields this save sets. Any other keeps what the note says, also when the tab cannot read it. */
+  changed?: readonly string[]
 }): string {
-  const { fields, marker, record, previousFrontmatter = {} } = input
+  const { fields, marker, record, previousFrontmatter = {}, changed = [] } = input
   const own = new Set<string>([...Object.keys(fields), ...OWN_FRONTMATTER_KEYS])
   const frontmatter: Record<string, unknown> = { title: record.title }
   for (const name of Object.keys(fields)) {
+    if (!changed.includes(name) && isUnreadBlock(fields[name], previousFrontmatter[name])) {
+      frontmatter[name] = previousFrontmatter[name]
+      continue
+    }
     const value = (record as Record<string, unknown>)[name]
     // An empty value is left out of the file rather than written as `null`, `""` or `[]`:
     // the note then lists only what is known, and reads back as the field's fallback.
