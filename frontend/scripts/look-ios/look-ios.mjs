@@ -164,7 +164,7 @@ async function look(opts) {
     const plan = join(out, 'plan.json')
     writeFileSync(plan, JSON.stringify({ bundleId, out, documents, settings, landscape: !!opts.landscape, pages }))
     const list = join(out, 'steps.jsonl')
-    await run('look', 'xcodebuild', ['test-without-building', '-xctestrun', testRun, '-destination', `id=${id}`, '-resultBundlePath', join(out, 'result.xcresult')], { env: { TEST_RUNNER_LOOK_PLAN: plan }, ok: () => existsSync(list) })
+    await run('look', 'xcodebuild', ['test-without-building', '-collect-test-diagnostics', 'never', '-xctestrun', testRun, '-destination', `id=${id}`, '-resultBundlePath', join(out, 'result.xcresult')], { env: { TEST_RUNNER_LOOK_PLAN: plan }, ok: () => existsSync(list) })
     rmSync(join(out, 'result.xcresult'), { recursive: true, force: true })
     const lines = readFileSync(list, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
     let wrong = 0
