@@ -10,7 +10,7 @@ import {
 // when the destination browser's tree needed the same data — two private caches
 // walking one vault would double the filesystem calls and let the two pickers
 // disagree about what exists.
-import { fetchFolderChildrenBlock } from '@/services/lego_blocks/units/folderChildrenCacheBlock'
+import { fetchFolderChildrenBlock } from '@/services/lego_blocks/integrations/folderChildrenCacheBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { FOCUS_RING_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'

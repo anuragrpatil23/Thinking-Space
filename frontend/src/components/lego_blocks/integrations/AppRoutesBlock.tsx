@@ -13,7 +13,7 @@ import { PERSONAL_TABS_BLOCK } from '@/components/lego_blocks/units/personalTabs
 import { KeptLayerBlock } from '@/components/lego_blocks/units/KeptLayerBlock'
 import { usePlaceScrollBlock } from '@/components/lego_blocks/hooks/units/usePlaceScrollBlock'
 import { PrivateTextbooksBlock } from '@/components/lego_blocks/units/privateFolderBlock'
-import { homeIsCanvasBlock } from '@/services/lego_blocks/units/homePageSettingBlock'
+import { homeIsCanvasBlock } from '@/services/lego_blocks/integrations/homePageSettingBlock'
 import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/useHomePageChoiceBlock'
 import { type SchedulerSettingsBlock } from '@/services/orchestrators/schedulerSettingsOrch'
 import { type ExplorerFolderColorPreferenceBlock, type ExplorerIconStyleBlock } from '@/services/orchestrators/vaultUiPreferencesOrch'

@@ -1,7 +1,7 @@
 import { createDiskVaultBlock, noteText, resetVaultCacheBlock } from './helpers/syncVaultBlock'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { deleteDb, getAllLinks, getAllNodes, getVaultAssetIndexRecords } from '@/services/lego_blocks/integrations/dbBlock'
-import { rewriteMovedPathReferencesOrch } from '@/services/orchestrators/fileSystemOrch'
+import { rewriteMovedPathReferencesOrch } from '@/services/orchestrators/movedPathReferencesOrch'
 import { syncChangedPaths } from '@/services/orchestrators/vaultChangedPathsSyncOrch'
 import { setLastSyncTimestamp, smartSync, syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
 

@@ -107,6 +107,14 @@ describe('picking another folder with a note on screen', () => {
     expect(vault.files.get(result.current.targetPath!)).toContain('mine')
   })
 
+  it('goes to the very folder that was picked by hand', async () => {
+    const { result } = await open()
+    act(() => result.current.setEditorBody('mine'))
+    await act(async () => { await result.current.applyDestinationPath('archive/2024') })
+    expect(result.current.targetPath).toBe('archive/2024/2026-12-17.md')
+    expect(notes()).toEqual(['archive/2024/2026-12-17.md'])
+  })
+
   it('stays where it was when the new file cannot be written', async () => {
     const { result } = await open()
     act(() => result.current.setEditorBody('mine'))
@@ -225,6 +233,7 @@ describe('a page that opens in To Do mode', () => {
     localStorage.setItem('ltm-new-note-kind', '"todo"')
     const { result } = await open({ [NOTE]: fileText('from this morning\n') })
     await settle(500)
+    expect(result.current.targetPath).toBe('todos/2026-12-17.md')
     act(() => result.current.setNoteKind('thought'))
     await waitFor(() => expect(result.current.editorBody).toBe('from this morning\n'))
     expect(result.current.readyForTyping).toBe(true)

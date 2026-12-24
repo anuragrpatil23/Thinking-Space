@@ -140,3 +140,71 @@ export function applyFolderMapBlock(
   const unmapped = folderFiles.filter(f => !mapped.has(f)).slice().sort((a, b) => a.localeCompare(b))
   return { sections, unmapped }
 }
+
+export interface FolderMapOfFilesEntry {
+  /** Actual file basename in the folder (with extension), or the raw wikilink key if missing. */
+  file: string
+  missing?: boolean
+  duplicate?: boolean
+}
+
+export interface FolderMapOfFilesSection {
+  title: string
+  entries: FolderMapOfFilesEntry[]
+}
+
+export interface FolderMapOfFiles {
+  sections: FolderMapOfFilesSection[]
+  /** Unmapped file basenames (with extension), alphabetical. */
+  unmapped: string[]
+}
+
+function stripMdExtension(name: string): string {
+  return name.replace(/\.md$/i, '')
+}
+
+/**
+ * Resolve a parsed `_map.md` against the folder's actual files.
+ * Map keys are wikilink form (no extension); folder files include extensions.
+ * We match by extensionless basename, case-sensitive.
+ */
+export function resolveFolderMapAgainstFilesBlock(
+  mapSource: string,
+  fileNames: readonly string[],
+): { orderedFiles: string[]; map: FolderMapOfFiles } {
+  const parsed = parseFolderMapBlock(mapSource)
+  const keyToFile = new Map<string, string>()
+  for (const name of fileNames) keyToFile.set(stripMdExtension(name), name)
+  const keys = [...keyToFile.keys()]
+  const display: FolderMapDisplay = applyFolderMapBlock(parsed, keys)
+
+  const orderedFiles: string[] = []
+  const seen = new Set<string>()
+  const sections: FolderMapOfFilesSection[] = display.sections.map(section => ({
+    title: section.title,
+    entries: section.entries.map(entry => {
+      const file = keyToFile.get(entry.key)
+      if (file && !entry.duplicate && !seen.has(file)) {
+        orderedFiles.push(file)
+        seen.add(file)
+      }
+      return {
+        file: file ?? entry.key,
+        ...(entry.missing ? { missing: true as const } : {}),
+        ...(entry.duplicate ? { duplicate: true as const } : {}),
+      }
+    }),
+  }))
+
+  const unmapped: string[] = []
+  for (const key of display.unmapped) {
+    const file = keyToFile.get(key)
+    if (file && !seen.has(file)) {
+      orderedFiles.push(file)
+      unmapped.push(file)
+      seen.add(file)
+    }
+  }
+
+  return { orderedFiles, map: { sections, unmapped } }
+}

@@ -1,6 +1,6 @@
 import { Suspense, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import RuntimeErrorBoundaryBlock from '@/components/lego_blocks/integrations/RuntimeErrorBoundaryBlock'
+import RuntimeErrorBoundaryBlock from '@/components/lego_blocks/units/RuntimeErrorBoundaryBlock'
 import { widgetBlock } from '@/components/lego_blocks/units/widgetsBlock'
 import { logWarn } from '@/services/lego_blocks/units/debugLogBlock'
 

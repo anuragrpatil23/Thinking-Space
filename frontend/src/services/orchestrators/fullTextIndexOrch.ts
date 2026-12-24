@@ -17,7 +17,7 @@
 import { getVaultFS, isElectron, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { getVaultFileIndexRecords, type VaultFileRecord } from '@/services/lego_blocks/integrations/dbBlock'
 import { onVaultIndexChangedBlock } from '@/services/lego_blocks/units/vaultIndexChangedBlock'
-import { isAppGeneratedVaultPathBlock } from '@/services/lego_blocks/units/vaultGitignoreBlock'
+import { isAppGeneratedVaultPathBlock } from '@/services/lego_blocks/integrations/vaultGitignoreBlock'
 import {
   decodePostingsBlock,
   encodePostingsBlock,

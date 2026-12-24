@@ -33,7 +33,7 @@ import { SettingsFindResultsBlock, SettingsListHeaderBlock } from '@/components/
 import { SETTINGS_CHANGED_OUTSIDE_EVENT_BLOCK } from '@/services/lego_blocks/units/settingsQueueApiBlock'
 import { SettingsTileBlock } from '@/components/lego_blocks/units/SettingsTileBlock'
 import { UI_COLOR_MODE_OPTIONS_BLOCK } from '@/components/lego_blocks/units/UIThemeBlock'
-import { HOME_PAGE_CHOICES_BLOCK } from '@/services/lego_blocks/units/homePageSettingBlock'
+import { HOME_PAGE_CHOICES_BLOCK } from '@/services/lego_blocks/integrations/homePageSettingBlock'
 import { useHomePageChoiceBlock } from '@/components/lego_blocks/hooks/shared/useHomePageChoiceBlock'
 import {
   DEFAULT_SETTINGS_PAGE_BLOCK,

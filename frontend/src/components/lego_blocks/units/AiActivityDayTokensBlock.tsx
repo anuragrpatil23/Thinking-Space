@@ -1,13 +1,6 @@
 import { ChevronDown } from 'lucide-react'
+import type { DayTokensBlock } from '@/components/lego_blocks/units/aiActivityChainTextBlock'
 import { COST_BASIS_LABEL, formatTokens, formatUsd } from '@/services/lego_blocks/units/aiPriceTableBlock'
-
-interface DayTokensBlock {
-  totalCostUsd: number
-  totalFreshTokens: number
-  totalCachedTokens: number
-  chainsWithTokens: number
-  unpricedSessions: number
-}
 
 /** Under a day's table: what its AI work took. `folded`, on a phone, says only the amount, and the rest when it is opened. */
 export default function AiActivityDayTokensBlock({ totals, chainCount, folded }: { totals: DayTokensBlock; chainCount: number; folded: boolean }) {

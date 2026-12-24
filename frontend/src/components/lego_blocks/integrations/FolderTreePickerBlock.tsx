@@ -8,7 +8,7 @@ import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
   fetchFolderChildrenBlock,
   invalidateFolderChildrenBlock,
-} from '@/services/lego_blocks/units/folderChildrenCacheBlock'
+} from '@/services/lego_blocks/integrations/folderChildrenCacheBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'

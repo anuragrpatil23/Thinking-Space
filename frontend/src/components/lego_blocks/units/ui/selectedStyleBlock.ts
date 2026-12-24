@@ -26,14 +26,6 @@ export const SELECTED_FILE_CLASS_BLOCK = `${SELECTED_ROW_CLASS_BLOCK} hover:bg-t
 /** Focus for the keyboard, on anything that can also be selected. */
 export const FOCUS_RING_CLASS_BLOCK = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
-/** A filter that is on or off, beside others on a white panel ("Unread", "By theme"). Off it is
- *  a grey chip; on it takes the `info` colour, since a tint alone would not tell it from the rest. */
-export const filterChipClassBlock = (on: boolean): string => [
-  'inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-control px-2.5 text-body font-medium transition-colors',
-  FOCUS_RING_CLASS_BLOCK,
-  on ? 'bg-info-vivid/15 text-info-strong hover:bg-info-vivid/25 active:bg-info-vivid/30' : 'bg-muted text-foreground hover:bg-border/70 active:bg-border',
-].join(' ')
-
 /** A row that goes from edge to edge of its rounded panel: the first and the last take the panel's
     corners, or the panel would cut a picked one's line off there. */
 export const EDGE_ROW_CLASS_BLOCK = 'first:rounded-t-[inherit] last:rounded-b-[inherit]'

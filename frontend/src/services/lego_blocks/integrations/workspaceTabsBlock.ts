@@ -5,7 +5,7 @@ import {
   STORAGE_KEYS,
   getJsonStorageItem,
   getStorageItem,
-} from '@/services/orchestrators/storageOrch'
+} from '@/services/lego_blocks/units/storageKeyBlock'
 import type { WindowContextBlock } from '@/services/lego_blocks/units/windowContextBlock'
 
 export interface AppWorkspaceTab {

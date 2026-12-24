@@ -35,7 +35,9 @@ vi.mock('@capacitor/filesystem', () => {
   }
 })
 
-import { BrowserVaultFS, CapacitorVaultFS, ElectronVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { BrowserVaultFS } from '@/services/lego_blocks/integrations/browserVaultFsBlock'
+import { CapacitorVaultFS } from '@/services/lego_blocks/integrations/capacitorVaultFsBlock'
+import { ElectronVaultFS } from '@/services/lego_blocks/integrations/electronVaultFsBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 
 const PATH = 'log/2026/a.md'

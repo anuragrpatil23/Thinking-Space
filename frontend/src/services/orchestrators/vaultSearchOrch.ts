@@ -17,7 +17,7 @@ import {
   onCacheTablesWrittenBlock,
 } from '@/services/lego_blocks/integrations/dbBlock'
 import { onVaultIndexChangedBlock } from '@/services/lego_blocks/units/vaultIndexChangedBlock'
-import { isAppGeneratedVaultPathBlock } from '@/services/lego_blocks/units/vaultGitignoreBlock'
+import { isAppGeneratedVaultPathBlock } from '@/services/lego_blocks/integrations/vaultGitignoreBlock'
 import { foldSearchTextBlock, nearestSearchWordBlock, writtenDateBlock } from '@/services/lego_blocks/units/vaultSearchWordsBlock'
 import {
   isSearchWordKnownBlock,

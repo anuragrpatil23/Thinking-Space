@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { HOME_PAGE_CHANGED_EVENT_BLOCK, readHomePageChoiceBlock, type HomePageChoiceBlock } from '@/services/lego_blocks/units/homePageSettingBlock'
+import { HOME_PAGE_CHANGED_EVENT_BLOCK, readHomePageChoiceBlock, type HomePageChoiceBlock } from '@/services/lego_blocks/integrations/homePageSettingBlock'
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener(HOME_PAGE_CHANGED_EVENT_BLOCK, onChange)

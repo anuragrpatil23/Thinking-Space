@@ -24,7 +24,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import type { VaultGraphData, VaultGraphNode } from '@/services/orchestrators/vaultGraphOrch'
 import { nodeRadiusBlock, regionGroupOf } from '@/services/lego_blocks/units/vaultGraphForcesBlock'
-import { readFileSummaryOrch } from '@/services/orchestrators/fileSystemOrch'
+import { readFileSummaryOrch } from '@/services/orchestrators/linkPreviewOrch'
 import { GRAPH_LINK_BLOCK, GRAPH_LINK_LIT_BLOCK, GRAPH_NODE_BLOCK, colourChannelsBlock, graphColoursBlock, rgbBlock, rgbaBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 /** An emphasis lens: matching notes stay lit, the rest recede. */

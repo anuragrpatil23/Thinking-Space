@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { mergeStoredRssItemsBlock, type RssFeedItemBlock } from '../src/services/lego_blocks/units/rssFeedBlock'
+import type { RssFeedItemBlock } from '../src/services/lego_blocks/units/rssFeedBlock'
+import { mergeStoredRssItemsBlock } from '../src/services/lego_blocks/units/rssItemStateBlock'
 
 function item(patch: Partial<RssFeedItemBlock> = {}): RssFeedItemBlock {
   return {

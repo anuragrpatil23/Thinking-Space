@@ -29,7 +29,7 @@ vi.mock('@capacitor/filesystem', () => ({
   },
 }))
 
-const { CapacitorVaultFS } = await import('@/services/lego_blocks/integrations/fsBlock')
+const { CapacitorVaultFS } = await import('@/services/lego_blocks/integrations/capacitorVaultFsBlock')
 const texts = () => [...phone.files.values()]
 const vault = () => new CapacitorVaultFS('vault')
 

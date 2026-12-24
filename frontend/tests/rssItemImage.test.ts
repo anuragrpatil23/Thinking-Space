@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  extractFirstHtmlImageBlock,
-  extractRssItemImageBlock,
-} from '@/services/lego_blocks/units/rssFeedBlock'
+import { extractFirstHtmlImageBlock, extractRssItemImageBlock } from '@/services/lego_blocks/units/rssItemImageBlock'
 
 const LINK = 'https://example.com/posts/hello'
 
