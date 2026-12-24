@@ -21,18 +21,28 @@ import { notifyVaultIndexChangedBlock } from '@/services/lego_blocks/units/vault
 import { getNotesReadUpTo, listSyncedNotesOrch, markProcessed, queueVaultSync, setNotesReadUpTo } from './vaultSyncOrch'
 
 const FILES_AT_ONCE = 8
-const START_AFTER_MS = 10_000
-const REST_MS = 100
+const PACE = { startAfterMs: 10_000, restMs: 100 }
+/** Another pace, as JSON, for the check that watches this in the real app (`npm run look:app -- once`). */
+const PACE_KEY = 'thinkingspace:notesReadOncePace'
+
+function pace(): typeof PACE {
+  try {
+    return { ...PACE, ...JSON.parse(localStorage.getItem(PACE_KEY) ?? '{}') }
+  } catch {
+    return PACE
+  }
+}
 
 const wait = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve, ms) })
 
 /** Begin once the visit's first sync has ended. Answers with what stops it. */
 export function startReadingNotesOnceOrch(): () => void {
   if (!isElectron() || getNotesReadUpTo() === null) return () => undefined
+  const { startAfterMs, restMs } = pace()
   let stopped = false
   const timer = setTimeout(() => {
-    readNotesOnceOrch({ isStopped: () => stopped, restMs: REST_MS }).catch(err => console.warn('Reading all notes once stopped; the next start goes on with it', err))
-  }, START_AFTER_MS)
+    readNotesOnceOrch({ isStopped: () => stopped, restMs }).catch(err => console.warn('Reading all notes once stopped; the next start goes on with it', err))
+  }, startAfterMs)
   return () => {
     stopped = true
     clearTimeout(timer)
