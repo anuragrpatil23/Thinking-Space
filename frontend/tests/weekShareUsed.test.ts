@@ -17,6 +17,15 @@ describe('how much of the week was used', () => {
     expect(used([])).toEqual({ percent: 0, isMeasured: true, endsAt: new Date(END * 1000).toISOString(), isOver: false })
   })
 
+  it('counts a session only for the time it is given with, and no time twice', () => {
+    const at = (minute: number) => new Date((T + minute * 60) * 1000).toISOString()
+    const used = (...sessionIds: string[]) => weekShareUsedBlock(log, { since, sessionIds, now: (T + 3600) * 1000 }).percent
+    expect(used(`a|${at(5)}|${at(12)}`)).toBeGreaterThan(1)
+    expect(used(`a|${at(5)}|${at(12)}`) + used(`a|${at(15)}|`)).toBeCloseTo(used('a'), 5)
+    expect(used(`a|${at(5)}|${at(12)}`, `A|${at(8)}|`)).toBeCloseTo(used('a'), 5)
+    expect(used(`a|${at(40)}|`)).toBe(0)
+  })
+
   it('says when nothing was measured, and when that week has ended', () => {
     expect(weekShareUsedBlock('', { since, sessionIds: ['a'], now: T * 1000 })).toMatchObject({ percent: 0, isMeasured: false, isOver: false })
     expect(weekShareUsedBlock(log, { since, sessionIds: ['a'], now: (END + 60) * 1000 }).isOver).toBe(true)

@@ -6,7 +6,8 @@ const LOOK_AGAIN_MS = 60_000
 
 /**
  * How much of the week's usage some Claude Code sessions have taken since a
- * moment (ISO), in percent of the week. Null until it is read, and while
+ * moment (ISO), in percent of the week. One given as `id|from|until` counts
+ * only for that time (`until` empty: until now). Null until it is read, and while
  * `since` is null, when nothing is read at all. It looks again once a minute
  * while on screen.
  */
