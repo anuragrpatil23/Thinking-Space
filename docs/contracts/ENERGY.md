@@ -36,7 +36,7 @@ What is not needed is let go of; what has not changed is not made again. `script
 - **A page behind another does nothing.** It stays mounted: `useReadSeldomBlock` for what is dear, `useRouteActivityBlock` to know.
 - Keep what makes coming back instant. A kept page costs 2 MB; throwing it away wins nothing.
 
-What each of these cost, and how it was found: [weak-computers.md](../reference/blocks/weak-computers.md).
+What each of these cost: [weak-computers.md](../reference/blocks/weak-computers.md). How to find the next one: [find-what-holds-memory.md](../workflows/find-what-holds-memory.md).
 
 ## Files and disk
 
