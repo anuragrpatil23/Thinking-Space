@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import {
-  buildRssDeckEntriesBlock,
-  rssDayDateLabelBlock,
-  rssDeckDayCountsBlock,
-  type RssFeedItemBlock,
-  type RssFeedResultBlock,
-} from '../src/services/lego_blocks/units/rssFeedBlock'
+import { rssDayDateLabelBlock } from '../src/services/lego_blocks/units/rssDayBlock'
+import { buildRssDeckEntriesBlock, rssDeckDayCountsBlock } from '../src/services/lego_blocks/units/rssDeckBlock'
+import type { RssFeedItemBlock, RssFeedResultBlock } from '../src/services/lego_blocks/units/rssFeedBlock'
 
 function item(id: string, pubDate: string | null, read = false): RssFeedItemBlock {
   return {

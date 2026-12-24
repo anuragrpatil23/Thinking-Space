@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { homeIsCanvasBlock, readHomePageChoiceBlock, setHomePageChoiceBlock } from '@/services/lego_blocks/units/homePageSettingBlock'
+import { homeIsCanvasBlock, readHomePageChoiceBlock, setHomePageChoiceBlock } from '@/services/lego_blocks/integrations/homePageSettingBlock'
 
 describe('homePageSettingBlock', () => {
   beforeEach(() => localStorage.clear())

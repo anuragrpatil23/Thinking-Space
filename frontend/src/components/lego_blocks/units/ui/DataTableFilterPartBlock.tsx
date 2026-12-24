@@ -40,10 +40,13 @@ export interface TableFilterPartBlock {
   /** The values ticked; `null` when the column is not filtered. */
   ticked: readonly string[] | null
   label: (value: string) => string
+  /** The colour a value has elsewhere on the page: a dot before its name. */
+  color?: (value: string) => string | undefined
   /** The values ticked now; `null` clears the column's filter. */
   onTick: (next: string[] | null) => void
   range?: TableRangeBlock
   onRange?: (next: TableRangeBlock | null) => void
+  clearLabel?: string
 }
 
 /**
@@ -51,7 +54,7 @@ export interface TableFilterPartBlock {
  * each has, or "More than" and "Less than". What is ticked holds at once, and
  * the menu it is in stays open. In a column that scrolls by itself.
  */
-export function DataTableFilterPartBlock({ choices, ticked, label, onTick, range, onRange, asSheet, onDone }: TableFilterPartBlock & { asSheet: boolean; onDone: () => void }) {
+export function DataTableFilterPartBlock({ choices, ticked, label, color, onTick, range, onRange, clearLabel = 'Clear filter', asSheet, onDone }: TableFilterPartBlock & { asSheet: boolean; onDone: () => void }) {
   const [words, setWords] = useState('')
   const named = (value: string) => (value === '' ? '(Blanks)' : label(value))
   const visible = useMemo(() => {
@@ -74,6 +77,7 @@ export function DataTableFilterPartBlock({ choices, ticked, label, onTick, range
                 onChange={next => onTick(next ? [...(ticked ?? []), choice.value] : (ticked ?? []).filter(value => value !== choice.value))}
                 ariaLabel={named(choice.value)}
               />
+              {color && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-muted-foreground/40" style={{ backgroundColor: color(choice.value) }} />}
               <span className={cn('min-w-0 flex-1 truncate', choice.value === '' && 'text-muted-foreground')}>{named(choice.value)}</span>
               <span className="shrink-0 tabular-nums text-caption text-muted-foreground">{choice.count.toLocaleString()}</span>
             </label>
@@ -82,7 +86,7 @@ export function DataTableFilterPartBlock({ choices, ticked, label, onTick, range
           {visible.length === 0 && <p className="px-2.5 py-2 text-body text-muted-foreground">{choices.length ? 'Nothing matches.' : 'No values to filter by.'}</p>}
         </div>
       )}
-      <button type="button" disabled={!isFiltered} onClick={() => { onTick(null); onRange?.(null); onDone() }} className={TABLE_MENU_ROW_CLASS_BLOCK}>Clear filter</button>
+      <button type="button" disabled={!isFiltered} onClick={() => { onTick(null); onRange?.(null); onDone() }} className={TABLE_MENU_ROW_CLASS_BLOCK}>{clearLabel}</button>
     </>
   )
 }

@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parseModelSpecBlock, type ModelSpec, type ModelValues } from '../src/services/lego_blocks/units/modelDiagramFormatBlock'
-import {
-  layoutModelDiagramBlock, modelDiagramColumnsBlock, modelDiagramStopsBlock, MODEL_DIAGRAM_START_STATE_BLOCK,
-} from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
+import { layoutModelDiagramBlock, modelDiagramStopsBlock } from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
+import { modelDiagramColumnsBlock } from '../src/services/lego_blocks/units/modelDiagramNumbersBlock'
+import { MODEL_DIAGRAM_START_STATE_BLOCK } from '../src/services/lego_blocks/units/modelDiagramSceneBlock'
 
 const read = (name: string) => readFileSync(fileURLToPath(new URL(`./fixtures/model-diagram-engine/${name}`, import.meta.url)), 'utf8')
 const parsed = parseModelSpecBlock(read('gpt-2.model.yaml'))

@@ -85,9 +85,8 @@ Events:
   - `locationX?: number`
   - `locationY?: number`
 
-Frontend integration path:
-- `frontend/src/services/orchestrators/pencilBridgeOrch.ts`
-- `frontend/src/components/lego_blocks/integrations/ExcalidrawDocumentBlock.tsx`
+Frontend integration path: `frontend/src/services/orchestrators/pencilBridgeOrch.ts`. Nothing calls
+it: drawings had it behind a switch that was always off, taken out 2026-12-24.
 
 ## Building for Simulator
 

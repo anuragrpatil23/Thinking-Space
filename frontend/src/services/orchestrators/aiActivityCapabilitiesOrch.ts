@@ -1,0 +1,303 @@
+// The `ai_activity.*` capabilities: So Far's lines, and which session fed which.
+
+import { assertNonEmptyString, type CapabilityAreaBlock } from '@/services/lego_blocks/units/capabilityAreaBlock'
+import type { DensityBucket } from '@/services/lego_blocks/units/aiActivityDensityBlock'
+import type { UndertakingRecord } from '@/services/lego_blocks/units/aiActivityUndertakingBlock'
+import { listSectionsBlock, type SectionEntry } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
+import type { ProjectChainRollup } from './aiActivityChainsOrch'
+import {
+  getUndertakingDensityOrch,
+  getUndertakingOrch,
+  listChainsOrch,
+  listUndertakingsOrch,
+  setSessionProjectOrch,
+  tagUndertakingOrch,
+  updateUndertakingHeadOrch,
+  type UndertakingView,
+} from './aiActivityUndertakingOrch'
+import { getAssignmentQueueOrch, proposeAssignmentsOrch, type AssignmentQueue } from './assignmentQueueOrch'
+import { previewAssignmentRecordOrch, recordAssignmentOrch } from './assignmentRecordOrch'
+
+export interface AiActivityCapabilityInputs {
+  'ai_activity.undertakings.list': {
+    projectId: string
+    section?: string
+  }
+  'ai_activity.undertaking.get': {
+    projectId: string
+    key: string
+  }
+  'ai_activity.undertaking.density': {
+    projectId: string
+    key: string
+    /** Number of equal-width buckets. Defaults to 10 when omitted. */
+    buckets?: number
+    /** Shared window bounds (`YYYY-MM-DD`) so a column of strips aligns. */
+    from?: string
+    to?: string
+  }
+  'ai_activity.undertaking.update_head': {
+    projectId: string
+    key: string
+    text: string
+  }
+  'ai_activity.undertaking.tag': {
+    projectId: string
+    key: string
+    add?: string[]
+    remove?: string[]
+    accept?: string[]
+    reject?: string[]
+    /** Add tags outside the vocabulary. Off by default — see the tag rule. */
+    allowNew?: boolean
+  }
+  'ai_activity.assignment.record': {
+    sessionId: string
+    /** One or more undertaking keys — a session commonly feeds several. */
+    undertakings: string[]
+    /** Set when the session opened an undertaking that did not exist before. */
+    newTitle?: string
+    /** One-line "what came out", captured now rather than batched later. */
+    head?: string
+    section?: string
+    /** Why none of the lines there are fits; needed with `newTitle`. */
+    why?: string
+    projectId?: string
+  }
+  'ai_activity.assignment.queue': {
+    /** Omit to sweep every project that has chains, unadopted keys included. */
+    projectId?: string
+  }
+  'ai_activity.assignment.propose': {
+    proposals: Array<{
+      sessionId: string
+      projectId: string
+      target:
+        | { kind: 'existing'; key: string }
+        | { kind: 'new'; title: string; section?: string; head?: string }
+        | { kind: 'bucket' }
+      /** 0-1. Be honest: the verdict log grades these, and an inflated score
+       *  costs the band its right to auto-apply later. */
+      confidence: number
+      /** One line of why, checkable at a glance from the queue row. */
+      rationale: string
+    }>
+    /** Who is proposing, so a bad batch is attributable to a pass. */
+    proposedBy?: string
+  }
+  'ai_activity.chains.list': {
+    projectId: string
+    from?: string
+    to?: string
+    undertaking?: string
+  }
+  'ai_activity.session.set_project': {
+    projectId: string
+    sessionId: string
+    toProjectId: string
+  }
+}
+
+export interface AiActivityCapabilityOutputs {
+  'ai_activity.undertakings.list': {
+    undertakings: UndertakingView[]
+    /** The project's sections, in So Far's order. */
+    sections: SectionEntry[]
+  }
+  'ai_activity.undertaking.get': {
+    undertaking: UndertakingView | null
+  }
+  'ai_activity.undertaking.density': {
+    buckets: DensityBucket[]
+    firstDate: string
+    lastDate: string
+  }
+  'ai_activity.undertaking.update_head': {
+    path: string
+    record: UndertakingRecord
+  }
+  'ai_activity.undertaking.tag': {
+    path: string
+    record: UndertakingRecord
+    /** Tags refused for not being in the vocabulary. Empty on a clean call. */
+    rejected: string[]
+    /** Tags newly appended to the vocabulary because `allowNew` was set. */
+    added: string[]
+  }
+  'ai_activity.assignment.record': {
+    path: string
+    /** Proposals written — one per undertaking the session fed. Under
+     *  `--dryRun`, the number that *would* be written. */
+    written: number
+    /** Keys refused: they named no undertaking and no `newTitle` justified a
+     *  mint. Surfaced rather than swallowed so the agent can fix the key while
+     *  it still remembers what it meant. */
+    rejected: Array<{ key: string; reason: string }>
+    /** Existing undertakings a `newTitle` resembles. Advisory, never a block. */
+    similar: Array<{ key: string; title: string }>
+    /** What each existing target is joining: the strand's head, how many
+     *  sessions already fed it, and the most recent few — the answer to "did
+     *  other sessions contribute to this?", returned while the caller can still
+     *  choose a different key. */
+    context: Array<{
+      key: string
+      title: string
+      head: string
+      sessionCount: number
+      recentSessions: Array<{ sessionId: string; title: string; date: string }>
+    }>
+    projectId: string
+    /** The line this answer added; the person sees it marked new. */
+    newLine: { key: string; title: string } | null
+    /** Sittings filed now; one without a record yet is filed when it has one. */
+    filed: string[]
+    /** True when `--dryRun` was passed and nothing was written. */
+    dryRun: boolean
+  }
+  /** The whole queue shape, not a restatement of it: a field added to
+   *  `AssignmentQueue` and forgotten here would silently stop crossing the
+   *  capability boundary, which is how `orphanedProposals` nearly shipped
+   *  invisible to every agent that reads the queue. */
+  'ai_activity.assignment.queue': AssignmentQueue
+  'ai_activity.assignment.propose': {
+    written: number
+    paths: string[]
+  }
+  'ai_activity.chains.list': {
+    chains: ProjectChainRollup[]
+  }
+  'ai_activity.session.set_project': {
+    sessionId: string
+  }
+}
+
+export const AI_ACTIVITY_CAPABILITIES: CapabilityAreaBlock<AiActivityCapabilityInputs, AiActivityCapabilityOutputs> = {
+  'ai_activity.undertakings.list': {
+    description: 'List a project\'s undertakings with their derived tails — the Thinking Organizer index view.',
+    readOnly: true,
+    run: async input => {
+      assertNonEmptyString(input.projectId, 'projectId')
+      return { undertakings: await listUndertakingsOrch(input.projectId, input.section), sections: await listSectionsBlock(input.projectId) }
+    },
+  },
+  'ai_activity.undertaking.get': {
+    description: 'Get one undertaking: stored head plus the tail derived from its chains.',
+    readOnly: true,
+    run: async input => {
+      assertNonEmptyString(input.projectId, 'projectId')
+      assertNonEmptyString(input.key, 'key')
+      const undertaking = await getUndertakingOrch(input.projectId, input.key)
+      return { undertaking }
+    },
+  },
+  'ai_activity.undertaking.density': {
+    description: 'Pre-bucketed density (active work per bucket) for one undertaking\'s sparkline, over a shared window so a column of strips aligns.',
+    readOnly: true,
+    run: async input => {
+      assertNonEmptyString(input.projectId, 'projectId')
+      assertNonEmptyString(input.key, 'key')
+      return await getUndertakingDensityOrch(input.projectId, input.key, {
+        buckets: input.buckets ?? 10,
+        from: input.from,
+        to: input.to,
+      })
+    },
+  },
+  'ai_activity.undertaking.update_head': {
+    description: 'Rewrite an undertaking\'s head — the one line stating what came out.',
+    readOnly: false,
+    run: async input => {
+      assertNonEmptyString(input.projectId, 'projectId')
+      assertNonEmptyString(input.key, 'key')
+      assertNonEmptyString(input.text, 'text')
+      return await updateUndertakingHeadOrch(input.projectId, input.key, input.text)
+    },
+  },
+  'ai_activity.undertaking.tag': {
+    description: 'Add, remove, accept, or reject tags on an undertaking, validated against the project vocabulary.',
+    readOnly: false,
+    run: async input => {
+      assertNonEmptyString(input.projectId, 'projectId')
+      assertNonEmptyString(input.key, 'key')
+      return await tagUndertakingOrch(input.projectId, input.key, {
+        add: input.add,
+        remove: input.remove,
+        accept: input.accept,
+        reject: input.reject,
+        allowNew: input.allowNew,
+      })
+    },
+  },
+  'ai_activity.assignment.record': {
+    description:
+      'Answer, from inside the session, which undertaking(s) it fed. Run it with --dryRun first: that resolves the keys, shows what a --newTitle resembles, and shows what each existing strand already holds (its head and the sessions that fed it) — all before anything is written. Then run it again without --dryRun to record. It is filed by itself, and the person can change it. A new line needs --newTitle, --section and --why, and only when none there is fits.',
+    readOnly: false,
+    run: async input => {
+      assertNonEmptyString(input.sessionId, 'sessionId')
+      if (!Array.isArray(input.undertakings) || input.undertakings.length === 0) {
+        throw new Error('Missing required field: undertakings')
+      }
+      return await recordAssignmentOrch(input)
+    },
+    // The one write whose preview is the point rather than a courtesy: an agent
+    // answering mid-session cannot see which keys exist or which strand it is
+    // about to duplicate, and after the write it is too late to choose
+    // differently. Shares its steps with the real path, so the two cannot drift.
+    preview: async input => {
+      assertNonEmptyString(input.sessionId, 'sessionId')
+      if (!Array.isArray(input.undertakings) || input.undertakings.length === 0) {
+        throw new Error('Missing required field: undertakings')
+      }
+      return await previewAssignmentRecordOrch(input)
+    },
+  },
+  'ai_activity.assignment.queue': {
+    description:
+      'List chains that still owe a disposition, with what has been proposed for each. Read this before proposing.',
+    readOnly: true,
+    run: async input => {
+      return await getAssignmentQueueOrch(input.projectId)
+    },
+  },
+  'ai_activity.assignment.propose': {
+    description:
+      'Propose which undertaking each chain belongs to. A proposal is a claim awaiting a human verdict, never an assignment — it changes nothing a reader depends on, which is why a pass may write one unattended.',
+    readOnly: false,
+    run: async input => {
+      if (!Array.isArray(input.proposals) || input.proposals.length === 0) {
+        throw new Error('Missing required field: proposals')
+      }
+      const proposedBy = input.proposedBy?.trim() || 'agent'
+      return await proposeAssignmentsOrch(
+        input.proposals.map(proposal => {
+          assertNonEmptyString(proposal.sessionId, 'sessionId')
+          assertNonEmptyString(proposal.projectId, 'projectId')
+          return { ...proposal, proposedBy }
+        }),
+      )
+    },
+  },
+  'ai_activity.chains.list': {
+    description: 'List stored chain digests for a project, optionally by date range or undertaking.',
+    readOnly: true,
+    run: async input => {
+      assertNonEmptyString(input.projectId, 'projectId')
+      const chains = await listChainsOrch(input)
+      return { chains }
+    },
+  },
+  'ai_activity.session.set_project': {
+    description: 'Re-file a session under the correct project — the repair path for projectId misattribution.',
+    readOnly: false,
+    run: async input => {
+      assertNonEmptyString(input.projectId, 'projectId')
+      assertNonEmptyString(input.sessionId, 'sessionId')
+      assertNonEmptyString(input.toProjectId, 'toProjectId')
+      return await setSessionProjectOrch(
+        input.projectId,
+        input.sessionId,
+        input.toProjectId,
+      )
+    },
+  },
+}

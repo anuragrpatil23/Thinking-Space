@@ -6,13 +6,12 @@ import { useNavigate } from 'react-router-dom'
 import { Activity, Flame, Info } from 'lucide-react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import VaultGraphCanvasBlock, {
-  VAULT_GRAPH_FALLBACK_COLOR,
   vaultGraphEmphasisMatch,
   type VaultGraphEmphasis,
 } from '@/components/lego_blocks/units/VaultGraphCanvasBlock'
+import { VaultGraphFolderMenuBlock } from '@/components/lego_blocks/units/VaultGraphFolderMenuBlock'
 import VaultGraphTimelineBlock from '@/components/lego_blocks/units/VaultGraphTimelineBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
-import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import { useMarkdownViewer } from '@/components/orchestrators/MarkdownViewerOrch'
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
@@ -27,7 +26,6 @@ import {
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import { EmptyStateBlock, ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
-import { cn } from '@/lib/utils'
 
 // The AI-activity card pulls the heatmap/table stack (and recharts through its
 // own lazy boundaries); load it only when the drawer opens so it never lands in
@@ -58,8 +56,7 @@ export default function VaultGraphOrch() {
   const [error, setError] = useState<string | null>(null)
   const [scrubMs, setScrubMs] = useState<number | null>(null)
   const [playing, setPlaying] = useState(false)
-  // Projects the chips have isolated to. Empty = show everything; otherwise only
-  // these projects' nodes are shown (chips act as an include filter, not hide).
+  // The folders ticked in the menu: only they are shown. None ticked = everything.
   const [focusedProjects, setFocusedProjects] = useState<ReadonlySet<string>>(new Set())
   const [unabsorbedLens, setUnabsorbedLens] = useState(false)
   // On a phone the card would lie over the whole graph, so there it opens from its pill.
@@ -84,8 +81,8 @@ export default function VaultGraphOrch() {
   const empty = data?.nodes.length === 0
   const effectiveScrubMs = scrubMs ?? data?.maxBirthMs ?? Date.now()
 
-  // The canvas still filters by a hidden set; derive it by inverting the chip
-  // isolation — every project not in focus is hidden (none, when focus empty).
+  // The canvas still filters by a hidden set; every folder not ticked is hidden
+  // (none, when none is ticked).
   const hiddenProjects = useMemo<ReadonlySet<string>>(() => {
     if (focusedProjects.size === 0) return new Set()
     const hidden = new Set<string>()
@@ -319,15 +316,6 @@ export default function VaultGraphOrch() {
     [openFile, navigate],
   )
 
-  const handleToggleProject = useCallback((project: string) => {
-    setFocusedProjects(prev => {
-      const next = new Set(prev)
-      if (next.has(project)) next.delete(project)
-      else next.add(project)
-      return next
-    })
-  }, [])
-
   const handleRefresh = useCallback(() => {
     fetchData(true)
   }, [fetchData])
@@ -357,33 +345,17 @@ export default function VaultGraphOrch() {
   // 9) Return JSX
   return (
     <div ref={hostRef} className="flex h-full min-h-0 flex-col">
-      {/* Header: identity, live counts, lenses, project legend */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-2">
-        <div className="flex items-baseline gap-3">
-          <h1 className="text-reading leading-5 font-semibold">Thinking Space Graph</h1>
-          {data && !empty && (
-            <span className="text-label tabular-nums text-muted-foreground">
-              {emphasisCount !== null
-                ? `${emphasisCount.toLocaleString()} lit`
-                : `${bornCount === visibleBirths.length ? '' : `${bornCount.toLocaleString()} of `}${formatTabCountBlock(visibleBirths.length, 'file')}, ${formatTabCountBlock(data.links.length, 'link')}`}
-            </span>
-          )}
-        </div>
-
-        {/* Lens controls */}
-        {!empty && <div className="flex items-center gap-1.5">
-          {(unabsorbedCount > 0 || unabsorbedLens) && <ChipBlock
-            on={unabsorbedLens}
-            icon={Flame}
-            count={unabsorbedCount}
-            onClick={() => {
-              setCardSelection(null)
-              setUnabsorbedLens(prev => !prev)
-            }}
-            title="Notes AI built that no human edit has touched since"
-          >
-            Unabsorbed
-          </ChipBlock>}
+      {/* One line: the folders' names and colours are on the graph itself */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2">
+        <h1 className="text-reading leading-5 font-semibold">Thinking Space Graph</h1>
+        {data && !empty && (
+          <span className="text-label tabular-nums text-muted-foreground">
+            {emphasisCount !== null
+              ? `${emphasisCount.toLocaleString()} lit`
+              : `${bornCount === visibleBirths.length ? '' : `${bornCount.toLocaleString()} of `}${formatTabCountBlock(visibleBirths.length, 'file')}, ${formatTabCountBlock(data.links.length, 'link')}`}
+          </span>
+        )}
+        {!empty && <div className="ml-auto flex min-w-0 flex-wrap items-center gap-1.5">
           {cardSelection && (
             <ChipBlock
               on
@@ -400,40 +372,26 @@ export default function VaultGraphOrch() {
               {cardSelection.kind === 'session' ? 'Session' : 'Day'} · {cardSelection.label}{cardSelection.approximate && ' ~approx'}
             </ChipBlock>
           )}
-        </div>}
-
-        {!empty && <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          {data?.projects.map(project => {
-            const label = projectLabelBlock(project)
-            const filtering = focusedProjects.size > 0
-            const focused = focusedProjects.has(project)
-            // Shown when nothing is isolated, or when this project is in focus.
-            const shown = !filtering || focused
-            return (
-              <ChipBlock
-                key={project}
-                on={focused}
-                count={projectCounts.get(project)}
-                onClick={() => handleToggleProject(project)}
-                title={
-                  focused
-                    ? `Showing only ${label} — click to remove`
-                    : filtering
-                      ? `Add ${label} to the view`
-                      : `Show only ${label}`
-                }
-              >
-                <span className={cn('inline-flex items-center gap-1.5', !shown && 'opacity-50')}>
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: projectColors.get(project) ?? VAULT_GRAPH_FALLBACK_COLOR }}
-                  />
-                  {label}
-                </span>
-              </ChipBlock>
-            )
-          })}
+          {data && data.projects.length > 1 && (
+            <VaultGraphFolderMenuBlock folders={data.projects} counts={projectCounts} colors={projectColors} ticked={focusedProjects} onTick={setFocusedProjects} />
+          )}
+          {(unabsorbedCount > 0 || unabsorbedLens) && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              on={unabsorbedLens}
+              onClick={() => {
+                setCardSelection(null)
+                setUnabsorbedLens(prev => !prev)
+              }}
+              title="Notes AI built that no human edit has touched since"
+            >
+              <Flame />
+              Unabsorbed
+              <span className="tabular-nums text-muted-foreground">{unabsorbedCount.toLocaleString()}</span>
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"

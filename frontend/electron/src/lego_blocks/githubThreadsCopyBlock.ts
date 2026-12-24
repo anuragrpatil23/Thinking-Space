@@ -10,6 +10,7 @@
 import { app, safeStorage } from 'electron';
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
+import { atomicWriteBytesBlock } from './atomicWriteBlock';
 import type { GithubThreadsCopyBlock, GithubThreadsCopyStoreBlock } from './githubThreadsBlock';
 
 const copyPath = () => path.join(app.getPath('userData'), 'secure-storage', 'github-threads-copy.v1.bin');
@@ -30,10 +31,7 @@ export const githubThreadsCopyStoreBlock: GithubThreadsCopyStoreBlock = {
   },
   write: copy => inTurn(async () => {
     if (!safeStorage.isEncryptionAvailable()) return;
-    const temp = `${copyPath()}.${process.pid}.tmp`;
-    await fsPromises.mkdir(path.dirname(copyPath()), { recursive: true });
-    await fsPromises.writeFile(temp, safeStorage.encryptString(JSON.stringify(copy)), { mode: 0o600 });
-    await fsPromises.rename(temp, copyPath());
+    await atomicWriteBytesBlock(copyPath(), safeStorage.encryptString(JSON.stringify(copy)), 0o600);
   }),
   drop: () => inTurn(() => fsPromises.rm(copyPath(), { force: true })),
 };

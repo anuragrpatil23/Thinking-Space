@@ -12,7 +12,7 @@ import { NoteSettingsPanelBlock } from '@/components/lego_blocks/integrations/No
 import ProjectDestinationListBlock from '@/components/lego_blocks/units/ProjectDestinationListBlock'
 import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
 import DestinationPickerSheetBlock from '@/components/lego_blocks/integrations/DestinationPickerSheetBlock'
-import NoteDraftBannerBlock from '@/components/lego_blocks/integrations/NoteDraftBannerBlock'
+import NoteDraftBannerBlock from '@/components/lego_blocks/units/NoteDraftBannerBlock'
 import MoodPickerBlock, { moodDotClassForLabelBlock } from '@/components/lego_blocks/integrations/MoodPickerBlock'
 import NoteTagsPopoverBlock from '@/components/lego_blocks/integrations/NoteTagsPopoverBlock'
 import InfoPanelToggleButtonBlock from '@/components/lego_blocks/units/InfoPanelToggleButtonBlock'

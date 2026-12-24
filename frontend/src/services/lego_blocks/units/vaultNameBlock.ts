@@ -31,7 +31,7 @@ export function configuredVaultNameBlock(): string | null {
   return vaultNameFromRootBlock(vaultRoot)
 }
 
-/** Mirrors `BROWSER_VAULT_ROOT_BLOCK` (fsBlock); a unit can't import an integration. */
+/** Mirrors `BROWSER_VAULT_ROOT_BLOCK` (browserVaultFsBlock); a unit can't import an integration. */
 const BROWSER_VAULT_ROOT = 'browser-fs'
 let browserVaultFolderName: string | null = null
 

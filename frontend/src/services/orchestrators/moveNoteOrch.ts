@@ -1,0 +1,77 @@
+// Moves the note on New Note to another folder. See docs/contracts/DURABILITY.md.
+//
+// Ordered so that no failure can destroy: write the new file, read it back, and
+// only then touch the one it came from. A failure before the last step leaves a
+// duplicate, which a person fixes in seconds; the other order leaves nothing.
+
+import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
+import type { CapabilityActor } from '@/services/lego_blocks/units/capabilityAreaBlock'
+import {
+  originCleanupActionBlock,
+  splitNoteFrontmatterBlock,
+  type NoteKindBlock,
+} from '@/services/lego_blocks/units/noteComposerBlock'
+import { invokeCapabilityOrThrow } from '@/services/orchestrators/capabilityRouterOrch'
+import { getThoughtForEdit } from '@/services/orchestrators/thoughtsOrch'
+
+const ACTOR: CapabilityActor = { kind: 'human', id: 'ui.new-note' }
+
+/** The file a note is moved away from, as the page knows it. */
+export interface NoteOriginOrch {
+  path: string | null
+  /** What the page last wrote or read there. */
+  lastWritten: string
+  /** What was there when the page first came to it. */
+  sessionStart: string
+  /** Did the page bring the file into existence? */
+  createdHere: boolean
+}
+
+/** What is left to say of the origin, or '' when it is as it should be. */
+async function cleanUpOrigin(origin: NoteOriginOrch): Promise<string> {
+  if (!origin.path) return ''
+  try {
+    const fs = getVaultFS()
+    if (!(await fs.exists(origin.path))) return ''
+    const action = originCleanupActionBlock({ ...origin, onDisk: await fs.read(origin.path) })
+    if (action === 'delete') await fs.delete(origin.path)
+    else if (action === 'restore') await fs.write(origin.path, origin.sessionStart)
+    else if (action === 'changed-elsewhere') return ' The original was changed elsewhere, so it was left in place.'
+    return ''
+  } catch {
+    return ' The original could not be cleaned up and is still there.'
+  }
+}
+
+/** Throws when nothing was moved. Never appends: a folder that already holds
+ *  the name gets a `-2` beside it, so one move is always one file. */
+export async function moveNoteOrch({ content, folder, filename, kind, emotions, tags, origin }: {
+  content: string
+  folder: string
+  filename: string
+  kind: Exclude<NoteKindBlock, 'todo'>
+  emotions: string[]
+  tags: string[]
+  origin: NoteOriginOrch
+}) {
+  const chosen = await findFreeNoteFilenameBlock(folder, filename)
+  if (!chosen) throw new Error(`Could not find a free file name in ${folder}.`)
+  const { output_path: path } = await invokeCapabilityOrThrow({
+    capability: 'thoughts.create',
+    input: {
+      folder_path: folder,
+      filename: chosen,
+      // The capability writes its own frontmatter, so only the body travels.
+      content: splitNoteFrontmatterBlock(content).body,
+      title: null,
+      date_header: false,
+      emotions,
+      tags,
+      note_kind: kind,
+    },
+    actor: ACTOR,
+  })
+  const file = await getThoughtForEdit(path)
+  return { path, file, filename: chosen, originNote: await cleanUpOrigin(origin) }
+}

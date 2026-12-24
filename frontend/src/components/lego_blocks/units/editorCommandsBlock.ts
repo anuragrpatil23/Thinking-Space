@@ -23,7 +23,7 @@ import {
   buildMarkdownTableTemplateBlock,
   formatMarkdownTableAtSelectionBlock,
 } from '@/services/orchestrators/markdownTableOrch'
-import { toObsidianWikilinkTargetBlock } from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
+import { toObsidianWikilinkTargetBlock } from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 
 // One catalog for every markdown-editing command the editor offers.
 //

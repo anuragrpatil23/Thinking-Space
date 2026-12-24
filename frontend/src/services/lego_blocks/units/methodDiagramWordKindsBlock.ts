@@ -2,7 +2,7 @@
 // its size, its drawing, its card and its numbers. The four kinds laid out on the words (text, chances, pick,
 // mark) share one drawing, so a word is in the same place in every one. Pure.
 import { methodLimitedBlock, type MethodGivesBlock, type MethodPartBlock, type MethodUpdateValuesBlock } from './methodDiagramFormatBlock'
-import type { ModelDiagramCardItemBlock, ModelDiagramColBlock, ModelDiagramSceneBlock, ModelDiagramVec3Block } from './modelDiagramLayoutBlock'
+import type { ModelDiagramCardItemBlock, ModelDiagramColBlock, ModelDiagramSceneBlock, ModelDiagramVec3Block } from './modelDiagramSceneBlock'
 import {
   methodChanceBlock, methodChanceInSumBlock, methodExactBlock, methodLimitsBlock, methodLogFloorBlock, methodMarkBlock, methodNumberBlock, methodPairBlock, methodPartToolsBlock, methodRangeBlock,
   methodRatioTopBlock, methodSpreadBlock,

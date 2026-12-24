@@ -6,7 +6,9 @@
 // The shares come from saved numbers by fixed names: `<smear>.gate` (the sum before the sigmoid, one a row; the first row
 // has none and is written as masked), `<smear>.scale`, `<blend>.scale` (one number for each input, or one for the second
 // alone) and `<attention>.table_gate` (one sum for each head). A missing one leaves the working out, never a guess.
-import type { ModelDiagramTermBlock, ModelDiagramExplainBlock, ModelDiagramStopPlanBlock, ModelDiagramVec3Block } from './modelDiagramLayoutBlock'
+import type { ModelDiagramStopPlanBlock } from './modelDiagramPlanBlock'
+import type { ModelDiagramVec3Block } from './modelDiagramSceneBlock'
+import type { ModelDiagramTermBlock, ModelDiagramExplainBlock } from './modelDiagramWorkingsBlock'
 
 type V3 = ModelDiagramVec3Block
 

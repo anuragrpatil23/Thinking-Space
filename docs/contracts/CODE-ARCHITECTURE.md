@@ -84,13 +84,22 @@ Code architecture follows lego blocks + orchestrators: reusable primitives in co
 - A direct import must not pull a heavy library into startup or into opening a note ([STARTUP-PERFORMANCE.md](STARTUP-PERFORMANCE.md)).
 - Caution: keep service orchestrators thin. Move shared algorithms, scanners, adapters, and transformation logic into service lego blocks.
 
+## Layers
+
+- The folder says what a file rests on. Lowest first: `services/lego_blocks/units`, `services/lego_blocks/integrations`, `services/orchestrators`, `components/lego_blocks/units` and `hooks` (these two may use each other), `components/lego_blocks/integrations`, `components/orchestrators`, `pages`. A file imports from its own layer and the ones before it, never from a later one, also not with `import()`. A type may come from anywhere.
+- No circles: two files that need each other to load share something that belongs in a third.
+- No file that only hands on another. The kit is the exception, and so is a file in `services/` that hands on one beside the main process (`electron/src/`), because both sides use the same code.
+- `frontend/tests/layers.test.ts`, part of `npm run check`, compares the app with `frontend/tests/layersBaseline.json`, the places where this is not true yet. That list gets shorter, never longer; the check takes off what was mended. `npm run layers` says what to do about each.
+
 ## File Size
 
-- A source file (`.ts`, `.tsx`, `.css` in `frontend/src` and `frontend/electron/src`) stays at or under 1,000 lines. A longer one cannot be read in one go, so people and agents change it from a part of it.
-- The files already over that may shrink, never grow. `frontend/tests/fileSize.test.ts`, part of `npm run check`, compares each with its number in `frontend/tests/fileSizeBaseline.json`.
+- A source file (in `frontend/src`, `frontend/electron/src` and `frontend/scripts`) stays at or under 1,000 lines. A longer one cannot be read in one go, so people and agents change it from a part of it.
+- A function stays at or under 150 lines, a component and a hook too. One inside another counts with the outer one. A file of 900 lines that is one function is no easier to change than a longer file.
+- The files and functions already over that may shrink, never grow. `frontend/tests/fileSize.test.ts`, part of `npm run check`, compares each with its number in `frontend/tests/fileSizeBaseline.json` and `frontend/tests/functionSizeBaseline.json`. A long function that moves to another file keeps its number.
 - **It says a file is too long:** move a part with one job into its own block, hook or orchestrator. Do not raise the number, and do not cut a file in two at an arbitrary line.
-- **A file got shorter:** `npm run check` saves the lower number itself and says so in a line. Commit the list with your change.
-- `npm run size` lists the files over the limit. Private folders are not in that count; they are separate repositories. The owner's keeps the same limit with its own list, `tests/fileSizeBaseline.json` in that folder, which `npm run check` reads when it is there.
+- **It says a function is too long:** a part with its own state, or its own job, becomes its own hook, block or function. Moving helpers out while the state stays does not make it easier to read.
+- **A file or function got shorter:** `npm run check` saves the lower number itself and says so in a line. Commit the list with your change.
+- `npm run size` lists the files and functions over the limit. Private folders are not in that count; they are separate repositories. The owner's keeps the same limit with its own lists, `tests/fileSizeBaseline.json` and `tests/functionSizeBaseline.json` in that folder, which `npm run check` reads when it is there.
 
 ## Past the Kit
 

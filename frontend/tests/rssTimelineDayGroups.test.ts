@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  buildRssTimelineDayGroupsBlock,
-  rssItemDayKeyBlock,
-} from '@/services/lego_blocks/units/rssFeedBlock'
+import { buildRssTimelineDayGroupsBlock, rssItemDayKeyBlock } from '@/services/lego_blocks/units/rssDayBlock'
 
 /** Local-time ISO string for a given local calendar day + hour. */
 function localAt(year: number, month: number, day: number, hour: number): string {

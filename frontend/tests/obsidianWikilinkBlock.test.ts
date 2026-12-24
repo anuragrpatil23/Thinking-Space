@@ -7,7 +7,7 @@ import {
   resolveWikilinkPathBlock,
   splitTextByWikilinksBlock,
   toObsidianWikilinkTargetBlock,
-} from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
+} from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 
 describe('obsidianWikilinkBlock', () => {
   it('parses wikilink tokens with alias and embed markers', () => {

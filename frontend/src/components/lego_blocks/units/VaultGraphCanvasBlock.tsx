@@ -16,14 +16,15 @@
 
 import { fitGraphToIdsBlock } from '@/components/lego_blocks/units/vaultGraphFitBlock'
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
-import { placeRegionLabelsBlock, rectsOverlap, wrapLabelLines, type LabelRect } from '@/components/lego_blocks/units/canvasLabelBlock'
+import { REGION_MAX_COUNT, REGION_MIN_MEMBERS, buildClusterRegionDefs, projectNamesBlock, spotOfRegionBlock, type ClusterRegionFrame } from '@/components/lego_blocks/units/vaultGraphRegionsBlock'
+import { placeNamesBlock, rectsOverlap, wrapLabelLines, type LabelRect } from '@/components/lego_blocks/units/canvasLabelBlock'
 import { restingGraphBlock } from '@/components/lego_blocks/units/restingGraphBlock'
 import { useRouteActivityListenerBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
 import type { VaultGraphData, VaultGraphNode } from '@/services/orchestrators/vaultGraphOrch'
 import { nodeRadiusBlock, regionGroupOf } from '@/services/lego_blocks/units/vaultGraphForcesBlock'
-import { readFileSummaryOrch } from '@/services/orchestrators/fileSystemOrch'
+import { readFileSummaryOrch } from '@/services/orchestrators/linkPreviewOrch'
 import { GRAPH_LINK_BLOCK, GRAPH_LINK_LIT_BLOCK, GRAPH_NODE_BLOCK, colourChannelsBlock, graphColoursBlock, rgbBlock, rgbaBlock } from '@/services/lego_blocks/units/chartPaletteBlock'
 
 /** An emphasis lens: matching notes stay lit, the rest recede. */
@@ -82,75 +83,8 @@ function truncateTitle(title: string): string {
 
 // Folder-gravity clustering: vaultGraphForcesBlock.ts.
 
-// ── Cluster regions: soft glow + name for the big folder neighborhoods ──
-// Only clusters that earn it get chrome: at least REGION_MIN_MEMBERS notes,
-// capped at the REGION_MAX_COUNT largest — labeling every folder would bury
-// the map in noise. Glows draw under the nodes (pre-render pass); labels fade
-// as you zoom in and node labels take over, and both recede under hover
-// focus / lens emphasis so they never compete with active inspection.
-const REGION_MIN_MEMBERS = 5
-const REGION_MAX_COUNT = 14
 /** Region labels start fading past this zoom; nodes' own labels take over. */
 const REGION_LABEL_ZOOM_FADE_START = 1.4
-
-interface ClusterRegionDef {
-  key: string
-  label: string
-  members: VaultGraphNode[]
-  /** Dominant project among members — tints the glow with the legend color. */
-  project: string
-}
-
-/** Per-frame resolved geometry of a drawn region (visible members only). */
-interface ClusterRegionFrame {
-  key: string
-  cx: number
-  cy: number
-  r: number
-  label: string
-  project: string
-}
-
-/** Pick the neighborhoods worth marking (project top-level folders, see
- *  regionGroupOf). Labels pair project with folder — "sfdl / thoughts",
- *  "sfai / AI Synthesis" — so templated folders read against the project they
- *  belong to; a note-in-project-root cluster is labeled by the project alone. */
-function buildClusterRegionDefs(nodes: VaultGraphNode[]): ClusterRegionDef[] {
-  const byRegion = new Map<string, { key: string; members: VaultGraphNode[]; folder: string }>()
-  for (const node of nodes) {
-    const { key, folder } = regionGroupOf(node)
-    if (!key) continue // loose root files are not a neighborhood
-    const region = byRegion.get(key)
-    if (region) region.members.push(node)
-    else byRegion.set(key, { key, members: [node], folder })
-  }
-  const picked = [...byRegion.values()]
-    .filter(r => r.members.length >= REGION_MIN_MEMBERS)
-    .sort((a, b) => b.members.length - a.members.length)
-    .slice(0, REGION_MAX_COUNT)
-
-  return picked.map(({ key, members, folder }) => {
-    const projectCounts = new Map<string, number>()
-    for (const m of members) projectCounts.set(m.project, (projectCounts.get(m.project) ?? 0) + 1)
-    let project = members[0].project
-    let bestCount = 0
-    for (const [p, count] of projectCounts) {
-      if (count > bestCount) {
-        project = p
-        bestCount = count
-      }
-    }
-    // Pair project with folder ("sfdl / thoughts"); drop the folder when it just
-    // restates the project (a project whose canonical name is its own folder,
-    // e.g. kai-workspace/F9 → "F9") so the label never reads "F9 / F9".
-    const projectLabel = projectLabelBlock(project)
-    const label =
-      folder && folder.toLowerCase() !== projectLabel.toLowerCase()
-        ? `${projectLabel} / ${folder}`
-        : projectLabel
-    return { key, label, members, project }
-  })
-}
 
 // force-graph types link endpoints as string | number | node | undefined
 // (ids before ingestion, node refs after).
@@ -369,17 +303,23 @@ export default function VaultGraphCanvasBlock({
         // Regions are ambient chrome: recede under hover focus and lenses.
         const fade = (1 - view.dimEase * 0.75) * (view.emphasis.mode === 'none' ? 1 : 0.4)
         if (fade < 0.05) return
-        for (const region of clusterRegions) {
+        for (const [at, region] of clusterRegions.entries()) {
           let sx = 0
           let sy = 0
+          let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity]
           let n = 0
           for (const m of region.members) {
             if (!nodeVisible(m)) continue
             sx += m.x ?? 0
             sy += m.y ?? 0
+            const reach = nodeRadiusBlock(m)
+            left = Math.min(left, (m.x ?? 0) - reach)
+            right = Math.max(right, (m.x ?? 0) + reach)
+            top = Math.min(top, (m.y ?? 0) - reach)
+            bottom = Math.max(bottom, (m.y ?? 0) + reach)
             n += 1
           }
-          if (n < 4) continue // scrubbed/filtered down to nothing — no blob
+          if (n === 0) continue
           const cx = sx / n
           const cy = sy / n
           let sd = 0
@@ -390,6 +330,9 @@ export default function VaultGraphCanvasBlock({
             sd += dx * dx + dy * dy
           }
           const r = Math.max(26, Math.sqrt(sd / n) * 1.8 + 14)
+          frameRegions.push({ key: region.key, cx, cy, r, left: Math.max(left, cx - r), right: Math.min(right, cx + r), top: Math.max(top, cy - r), bottom: Math.min(bottom, cy + r), count: n, label: region.label, project: region.project })
+          // Named, but no glow; nor when scrubbed or filtered down to nearly nothing.
+          if (at >= REGION_MAX_COUNT || region.members.length < REGION_MIN_MEMBERS || n < 4) continue
           const glowRgb = colourChannelsBlock(view.colors.get(region.project) ?? VAULT_GRAPH_FALLBACK_COLOR)
           const base = (view.isDark ? 0.09 : 0.07) * fade
           const glow = ctx.createRadialGradient(cx, cy, r * 0.12, cx, cy, r)
@@ -410,7 +353,6 @@ export default function VaultGraphCanvasBlock({
           ctx.arc(cx, cy, r, 0, 2 * Math.PI)
           ctx.fillStyle = sheen
           ctx.fill()
-          frameRegions.push({ key: region.key, cx, cy, r, label: region.label, project: region.project })
         }
       }
 
@@ -474,7 +416,7 @@ export default function VaultGraphCanvasBlock({
         // Region names first: they claim their rects so node labels route
         // around them. Small caps with light tracking, fading out as you zoom
         // in and note labels take over — map-style, not UI-style.
-        // A crowded spot has one name; the folder of the note under the pointer is named by itself.
+        // A project has one name; the folder of the note under the pointer is named by itself.
         const focused = view.focusId === null || view.dimEase < 0.5 ? undefined : nodes.find(n => n.id === view.focusId)
         const own = focused && frameRegions.find(({ key }) => key === regionGroupOf(focused).key)
         if (frameRegions.length > 0 && (own || view.dimEase < 0.5)) {
@@ -497,8 +439,13 @@ export default function VaultGraphCanvasBlock({
             const maxWidth = REGION_LABEL_MAX_WIDTH_PX / scale
             ctx.font = `600 ${fontSize}px ui-sans-serif, system-ui, sans-serif`
             const measure = (text: string) => wrapLabelLines(ctx, text.toUpperCase(), maxWidth)
-            const names = own ? [own] : frameRegions
-            for (const { lines, x, rect } of placeRegionLabelsBlock(names.map(({ label, cx, cy, r }) => ({ label, x: cx, bottom: cy - r - 3 / scale })), measure, lineHeight, 3 / scale)) {
+            const seen = frameRegions.filter(({ cx, top, bottom }) => cx > tl.x && cx < br.x && bottom > tl.y && top < br.y)
+            const dots = nodes.filter(n => nodeVisible(n) && onScreen(n))
+            const dotsUnder = (rect: LabelRect) => dots.filter(n => {
+              const reach = nodeRadiusBlock(n)
+              return (n.x ?? 0) + reach > rect.x0 && (n.x ?? 0) - reach < rect.x1 && (n.y ?? 0) + reach > rect.y0 && (n.y ?? 0) - reach < rect.y1
+            }).length
+            for (const { lines, x, rect } of placeNamesBlock(own ? [{ name: own.label, spots: [spotOfRegionBlock(own)] }] : projectNamesBlock(seen), measure, lineHeight, 3 / scale, dotsUnder)) {
               if (rect.x1 < tl.x || rect.x0 > br.x || rect.y1 < tl.y || rect.y0 > br.y) continue
               placedRects.push(rect)
               ctx.textAlign = 'center'

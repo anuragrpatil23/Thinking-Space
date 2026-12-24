@@ -5,10 +5,8 @@
 // drawingModelBlock). Pure: ids go in, and what to light comes out.
 //
 // Notes: docs/reference/blocks/model-diagram-layout.md, "Lighting parts".
-import {
-  modelDiagramPlanOfBlock,
-  type ModelDiagramRodBlock, type ModelDiagramSceneBlock, type ModelDiagramVec3Block,
-} from './modelDiagramLayoutBlock'
+import { modelDiagramPlanOfBlock } from './modelDiagramPlanBlock'
+import type { ModelDiagramRodBlock, ModelDiagramSceneBlock, ModelDiagramVec3Block } from './modelDiagramSceneBlock'
 import type { ModelSpec } from './modelDiagramFormatBlock'
 
 /** What the layout is asked to colour in place of the one step in focus. Each list holds stop ids. */

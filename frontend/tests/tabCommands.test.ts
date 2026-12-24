@@ -6,8 +6,8 @@ import { buildCLIInvokePayload, renderRunnerHelp, resolveCommandShortcut } from 
 import { answersInWords } from '../scripts/agent/plainAnswer'
 import { createSettingsFilesBlock } from '@/services/lego_blocks/integrations/settingsFilesBlock'
 import { registerTabCommandHostBlock, registerTabCommandsBlock, type TabCommandBlock } from '@/services/lego_blocks/units/tabCommandBlock'
-import { CAPABILITY_REGISTRY } from '@/services/lego_blocks/integrations/capabilityRegistryBlock'
-import { invokeCapabilityOrch, listCapabilitiesOrch } from '@/services/orchestrators/capabilityRouterOrch'
+import { CAPABILITY_REGISTRY, listCapabilitiesOrch } from '@/services/orchestrators/capabilityRegistryOrch'
+import { invokeCapabilityOrch } from '@/services/orchestrators/capabilityRouterOrch'
 
 // What a personal tab brings to `thinkspc` with a `command.ts` (docs/personal-tabs/COMMANDS.md),
 // with a made-up tab. A checkout has none, and then nothing of it is there.

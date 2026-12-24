@@ -8,7 +8,7 @@
 // version this runs on.
 import type * as ThreeNS from 'three'
 import type { ModelDiagramLitLinesBlock } from './modelDiagramLightBlock'
-import type { ModelDiagramColBlock, ModelDiagramSceneBlock, ModelDiagramVec3Block } from './modelDiagramLayoutBlock'
+import type { ModelDiagramColBlock, ModelDiagramSceneBlock, ModelDiagramVec3Block } from './modelDiagramSceneBlock'
 import { MODEL_DIAGRAM_SURFACE_SHADE_BLOCK, modelDiagramSurfaceMeshBlock, modelDiagramSurfaceStopBlock, type ModelDiagramSurfaceBlock } from './modelDiagramSurfaceBlock'
 
 type V3 = ModelDiagramVec3Block

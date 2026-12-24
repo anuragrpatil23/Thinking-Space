@@ -23,7 +23,7 @@ import { readBackgroundSyncOffBlock, writeBackgroundSyncOffBlock } from '@/servi
 import { isConsoleWarningsVisible, setConsoleWarningsVisible } from '@/services/lego_blocks/units/consoleNoiseFilterBlock'
 import { shownExampleTabsBlock, writeShownExampleTabsBlock } from '@/services/lego_blocks/units/exampleTabsShownBlock'
 import { areExplorerNumbersShownBlock, setExplorerNumbersShownBlock } from '@/services/lego_blocks/units/explorerNumbersSettingBlock'
-import { readHomePageChoiceBlock, setHomePageChoiceBlock, type HomePageChoiceBlock } from '@/services/lego_blocks/units/homePageSettingBlock'
+import { readHomePageChoiceBlock, setHomePageChoiceBlock, type HomePageChoiceBlock } from '@/services/lego_blocks/integrations/homePageSettingBlock'
 import { areNavRailLabelsShownBlock, setNavRailLabelsShownBlock } from '@/services/lego_blocks/units/navRailLabelsSettingBlock'
 import { getNavRailPrefsBlock, setNavRailPrefsBlock, type NavRailHomePosition } from '@/services/lego_blocks/units/navRailPrefsBlock'
 import { readRegionFormatBlock, setRegionFormatBlock } from '@/services/lego_blocks/units/regionFormatBlock'

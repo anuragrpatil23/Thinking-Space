@@ -1,14 +1,18 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import {
   computeMiniMapProjection,
+  MINIMAP_MAX_RECTS,
+  readMiniMapSceneElementRect,
   type MiniMapBounds,
 } from '@/services/lego_blocks/integrations/excalidrawSceneAnalysisBlock'
 import type { ExcalidrawCanvasApiBlock } from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
 import { resolveViewportWorldSize } from '@/services/lego_blocks/integrations/excalidrawViewportBlock'
 
-export const MINIMAP_BOX_WIDTH = 100
-export const MINIMAP_BOX_HEIGHT = 72
+const MINIMAP_BOX_WIDTH = 100
+const MINIMAP_BOX_HEIGHT = 72
+// eslint-disable-next-line react-refresh/only-export-components -- its own size, for the corner it stands in
+export const MINIMAP_SIZE = { w: MINIMAP_BOX_WIDTH, h: MINIMAP_BOX_HEIGHT }
 
 interface MiniMapRect {
   x: number
@@ -21,23 +25,42 @@ interface MiniMapRect {
 
 interface ExcalidrawMiniMapBlockProps {
   bounds: MiniMapBounds
-  rects: MiniMapRect[]
+  /** The drawing's shapes; of a large one, every so many. */
+  elements: readonly unknown[]
   scrollState: { scrollX: number; scrollY: number; zoom: number }
   excalidrawApi: ExcalidrawCanvasApiBlock | null
   containerSize: { width: number; height: number }
 }
 
-export type { MiniMapRect }
+function miniMapRects(elements: readonly unknown[], bounds: MiniMapBounds): MiniMapRect[] {
+  const projection = computeMiniMapProjection(bounds, MINIMAP_BOX_WIDTH, MINIMAP_BOX_HEIGHT)
+  const rects: MiniMapRect[] = []
+  const step = Math.max(1, Math.ceil(elements.length / MINIMAP_MAX_RECTS))
+  for (let index = 0; index < elements.length; index += step) {
+    const rect = readMiniMapSceneElementRect(elements[index])
+    if (!rect) continue
+    rects.push({
+      key: `nav-${index}`,
+      x: (rect.left - bounds.minX) * projection.scale + projection.offsetX,
+      y: (rect.top - bounds.minY) * projection.scale + projection.offsetY,
+      width: Math.max(rect.width * projection.scale, 0.5),
+      height: Math.max(rect.height * projection.scale, 0.5),
+      color: rect.backgroundColor ?? rect.strokeColor,
+    })
+  }
+  return rects
+}
 
 export default function ExcalidrawMiniMapBlock({
   bounds,
-  rects,
+  elements,
   scrollState,
   excalidrawApi,
   containerSize,
 }: ExcalidrawMiniMapBlockProps) {
   const svgRef = useRef<SVGSVGElement | null>(null)
   const [dragging, setDragging] = useState(false)
+  const rects = useMemo(() => miniMapRects(elements, bounds), [bounds, elements])
   const projection = computeMiniMapProjection(bounds, MINIMAP_BOX_WIDTH, MINIMAP_BOX_HEIGHT)
 
   const panToPointer = useCallback((clientX: number, clientY: number) => {

@@ -12,19 +12,6 @@
 
 import { editorLineEndingsBlock, restoreLineEndingsBlock } from '@/services/lego_blocks/units/lineEndingsBlock'
 
-export interface DestinationShortcutBlock {
-  id: string
-  label: string
-  pathSegments: string[]
-  builtIn?: boolean
-}
-
-export interface QuickDestinationBlock {
-  id: string
-  label: string
-  pathSegments: string[]
-}
-
 /** Ambient save state for the editing badge — mirrors the explorer's pattern,
  *  which is why New Note needs no Save button while auto-save is on. */
 export type NoteSaveStateBlock = 'idle' | 'dirty' | 'saving' | 'saved' | 'failed'
@@ -77,7 +64,6 @@ export const BROWSED_DESTINATIONS_KEY_BLOCK = 'ltm-new-note-browsed-destinations
 /** Enough to hold the handful of odd corners a vault has, short enough that the
  *  list stays scannable without a search field. */
 export const BROWSED_DESTINATIONS_LIMIT_BLOCK = 6
-export const CUSTOM_SHORTCUTS_KEY_BLOCK = 'ltm-new-note-custom-shortcuts'
 export const LEGACY_QUICK_DESTINATIONS_KEY_BLOCK = 'ltm-new-note-quick-destinations'
 export const DESTINATION_USAGE_COUNTS_KEY_BLOCK = 'ltm-new-note-destination-usage-counts'
 /** Where a note goes before you have said anything about where it goes: the
@@ -88,30 +74,18 @@ export const DESTINATION_USAGE_COUNTS_KEY_BLOCK = 'ltm-new-note-destination-usag
  *  does not exist. Empty is the honest default: no project chosen yet. */
 export const DEFAULT_BASE_PATH_BLOCK: string[] = []
 
-export const BUILT_IN_SHORTCUTS_BLOCK: DestinationShortcutBlock[] = [
-  { id: 'thoughts', label: 'Thoughts', pathSegments: ['thoughts'], builtIn: true },
-  { id: 'meetings', label: 'Meetings', pathSegments: ['meetings'], builtIn: true },
-  { id: 'todo', label: 'To Do', pathSegments: ['todos'], builtIn: true },
-  { id: 'none', label: 'None', pathSegments: [], builtIn: true },
-]
-
-/** The built-in shortcut a note kind seeds the destination with, or `null` for
- *  "leave the folder where it is".
+/** The folder a note kind seeds the destination with, or `null` for "leave the
+ *  folder where it is".
  *
- *  Kind and folder are *not* the same question — the kind is a tag (or, for
- *  `todo`, a different capability), the folder is a place, and the 2026-07-31
- *  decision to stop showing folder shortcuts named Thought/Meeting/To Do was
- *  about exactly that confusion. So this is a seed, not a lock: picking a kind
- *  moves the folder, and picking a folder afterwards overrides it and sticks.
- *  Last action wins.
+ *  A seed, not a lock: the kind is a tag (or, for `todo`, a different
+ *  capability), the folder is a place. Picking a kind moves the folder, and
+ *  picking a folder afterwards overrides it and sticks.
  *
- *  `none` seeds nothing. It means "no kind tag", not "no folder" — a note that
- *  is untagged still belongs somewhere, and dumping it at the project root
- *  would make the least-opinionated choice the most destructive one. */
-export function noteKindShortcutIdBlock(kind: NoteKindBlock): string | null {
+ *  `none` seeds nothing: it means "no kind tag", not "no folder". */
+export function noteKindFolderBlock(kind: NoteKindBlock): string | null {
   if (kind === 'thought') return 'thoughts'
   if (kind === 'meeting') return 'meetings'
-  if (kind === 'todo') return 'todo'
+  if (kind === 'todo') return 'todos'
   return null
 }
 
@@ -200,8 +174,8 @@ export function unreachableQuickDestinationPathsBlock(
   const reachable = new Set<string>()
   for (const destination of destinations) {
     reachable.add(destination.segments.join('/'))
-    for (const shortcut of BUILT_IN_SHORTCUTS_BLOCK) {
-      reachable.add(withSuffixBlock(destination.segments, shortcut.pathSegments).join('/'))
+    for (const { id } of NOTE_KINDS_BLOCK) {
+      reachable.add(withSuffixBlock(destination.segments, normalizeSegmentsBlock(noteKindFolderBlock(id))).join('/'))
     }
   }
   const out: string[] = []
@@ -287,7 +261,7 @@ function endsWithSegments(path: string[], suffix: string[]): boolean {
 }
 
 /** Append `suffix` unless `path` already ends with it — so selecting the
- *  "Thoughts" shortcut twice doesn't yield `.../thoughts/thoughts`. */
+ *  same folder twice doesn't yield `.../thoughts/thoughts`. */
 export function withSuffixBlock(path: string[], suffix: string[]): string[] {
   return endsWithSegments(path, suffix) ? [...path] : [...path, ...suffix]
 }
@@ -321,46 +295,13 @@ export function writeJsonStorageBlock<T>(key: string, value: T): void {
   }
 }
 
-export function readCustomShortcutsBlock(): DestinationShortcutBlock[] {
-  const parsed = readJsonStorageBlock<Array<{ id: string; label: string; pathSegments: string[] }>>(
-    CUSTOM_SHORTCUTS_KEY_BLOCK,
-    [],
-  )
-  return parsed
-    .map(shortcut => ({
-      id: shortcut.id,
-      label: shortcut.label.trim(),
-      pathSegments: normalizeSegmentsBlock(shortcut.pathSegments),
-      builtIn: false,
-    }))
-    .filter(shortcut => shortcut.id && shortcut.label && shortcut.pathSegments.length > 0)
-}
-
-export function writeCustomShortcutsBlock(shortcuts: DestinationShortcutBlock[]): void {
-  writeJsonStorageBlock(
-    CUSTOM_SHORTCUTS_KEY_BLOCK,
-    shortcuts
-      .filter(shortcut => !shortcut.builtIn)
-      .map(shortcut => ({
-        id: shortcut.id,
-        label: shortcut.label,
-        pathSegments: shortcut.pathSegments,
-      })),
-  )
-}
-
-export function readLegacyQuickDestinationsBlock(): QuickDestinationBlock[] {
-  const parsed = readJsonStorageBlock<Array<{ id: string; label: string; pathSegments: string[] }>>(
+export function readLegacyQuickDestinationsBlock(): Array<{ pathSegments: string[] }> {
+  return readJsonStorageBlock<Array<{ id: string; label: string; pathSegments: string[] }>>(
     LEGACY_QUICK_DESTINATIONS_KEY_BLOCK,
     [],
   )
-  return parsed
-    .map(destination => ({
-      id: destination.id,
-      label: destination.label.trim(),
-      pathSegments: normalizeSegmentsBlock(destination.pathSegments),
-    }))
-    .filter(destination => destination.id && destination.label && destination.pathSegments.length > 0)
+    .map(destination => ({ ...destination, pathSegments: normalizeSegmentsBlock(destination.pathSegments) }))
+    .filter(destination => destination.id && destination.label.trim() && destination.pathSegments.length > 0)
 }
 
 export function clearLegacyQuickDestinationsBlock(): void {
@@ -417,10 +358,6 @@ export function topUsedDestinationsBlock(
     .map(([path, count]) => ({ path, count }))
 }
 
-export function createShortcutIdBlock(prefix: 'custom' | 'quick'): string {
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-}
-
 // ---------------------------------------------------------------------------
 // Content derivation
 // ---------------------------------------------------------------------------
@@ -475,13 +412,9 @@ export function splitTodoItemsBlock(content: string): string[] {
   return content.split('\n').map(line => line.trim()).filter(Boolean)
 }
 
-export function resolveNoteTitleBlock(options: {
-  useCustomTitle: boolean
-  title: string
-  normalizedFilename: string
-}): string {
-  if (options.useCustomTitle && options.title.trim()) return options.title.trim()
-  return options.normalizedFilename
+/** The title a note gets from its file's name. */
+export function noteTitleFromFilenameBlock(filename: string): string {
+  return filename
     .replace(/\.md$/i, '')
     .replace(/[-_]+/g, ' ')
     .trim() || 'untitled'

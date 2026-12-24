@@ -40,7 +40,7 @@ Capability naming:
 - `organizer.node.*` for single-node CRUD/read operations.
 
 Execution source of truth:
-- `frontend/src/services/lego_blocks/integrations/capabilityRegistryBlock.ts`
+- `frontend/src/services/orchestrators/*CapabilitiesOrch.ts` (one file for each area), joined by `capabilityRegistryOrch.ts`
 - `frontend/src/services/orchestrators/capabilityRouterOrch.ts`
 
 Audit + safety requirements:

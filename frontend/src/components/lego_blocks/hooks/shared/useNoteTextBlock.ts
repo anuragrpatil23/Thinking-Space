@@ -7,7 +7,7 @@
 // saved. The editor holds the text itself and takes one in only when
 // `contentTurn` goes up (useEditorTextBlock). See docs/contracts/DURABILITY.md.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 
 import { appendCanvasFence, parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 import { noteEditorBodyBlock, typeOntoContentBlock } from '@/services/lego_blocks/units/noteComposerBlock'
@@ -15,9 +15,11 @@ import { noteEditorBodyBlock, typeOntoContentBlock } from '@/services/lego_block
 /** How long typing rests before the page is told the text. */
 const TYPING_REST_MS = 400
 
+export type NoteTextBlock = ReturnType<typeof useNoteTextBlock>
+
 export function useNoteTextBlock({ savedRef, everyKey }: {
   /** The text the file holds, as far as the page knows. */
-  savedRef: RefObject<string>
+  savedRef: MutableRefObject<string>
   /** Tell the page at every key: a list of tasks is short, and what is counted and sent is the list on screen. */
   everyKey: boolean
 }) {
@@ -92,5 +94,5 @@ export function useNoteTextBlock({ savedRef, everyKey }: {
    *  belongs to the next render (a note and its to-dos take turns in the one editor). */
   const textNow = useCallback(() => (aheadRef.current ? contentRef.current : told.current.content), [])
 
-  return { content, contentRef, contentTurn, editorBody, lastKeyAtRef, onKeyRef, putContent, setEditorBody, showContent, textNow }
+  return { content, contentRef, contentTurn, editorBody, lastKeyAtRef, onKeyRef, putContent, savedRef, setEditorBody, showContent, textNow }
 }

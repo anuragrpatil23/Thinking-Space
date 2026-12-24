@@ -6,7 +6,19 @@ The engine around this is in [model-diagram-engine.md](model-diagram-engine.md).
 
 | File | Holds |
 |---|---|
-| `modelDiagramLayoutBlock` | the scene's types, the planner (`planOf`), the scene (`layoutOnce`), addresses and overlays, part boxes |
+| `modelDiagramLayoutBlock` | the way in: `layoutModelDiagramBlock` calls the files below in their order |
+| `modelDiagramSceneBlock` | the scene's types, and the state it is laid out for |
+| `modelDiagramPlanBlock` | the planner: every step and bar and where it stands, before any number is read |
+| `modelDiagramReadingsBlock` | what the saved numbers of one input say: words, row names, each bar's rows, the head, example and pass |
+| `modelDiagramWorkingsBlock` | the arithmetic behind the number each step shows |
+| `modelDiagramPenBlock` | putting lines and labels into the scene, and the drawing handed from file to file |
+| `modelDiagramBarsBlock` | the bars, and a layer's table of weights |
+| `modelDiagramRoomBlock` | the room a step takes, and where the camera looks |
+| `modelDiagramUnitsBlock` | the working part of each step |
+| `modelDiagramRoutesBlock` | ghosts, lines from row to row, region names, the way back to the start |
+| `modelDiagramCardsBlock` | the cards under the drawing, and the table of a clicked bar |
+| `modelDiagramOverlayBlock`, `modelDiagramPartsBlock` | addresses and numbers put on a drawn model; a model inside a model as a box |
+| `modelDiagramNumbersBlock` | how a number is written, and how many columns a row is drawn with |
 | `modelDiagramOpKindsBlock` | one entry per op kind: how it is planned into bars and steps |
 | `modelDiagramMixStepsBlock` | the sums of the steps that mix rows by a share, and the path of rows kept for later |
 | `modelDiagramSurfaceBlock` | surfaces: the type, the geometry, the light |
@@ -19,7 +31,7 @@ The layout is pure: the same spec, values and state always give the same scene. 
 
 - **`modelDiagramOpKindsBlock` holds everything the planner knows about a kind**: how it opens the stream, stands in a block's branch, closes a branch, or stands on the stream after the blocks; which branch a block holding it is; whether it starts a tower. The planner walks the ops and asks `MODEL_OP_REGISTRY_BLOCK`. Do not put a kind's name in the planner.
 - A new kind is an entry there, plus its name in `MODEL_OP_KINDS` (`modelDiagramFormatBlock`) and in the schema, which changes first ([DIAGRAM-FORMATS.md](../../contracts/DIAGRAM-FORMATS.md)).
-- What a step looks like and what its card says belong to its unit (sum, lookup, linear, softmax), because several kinds share one. Two kinds are still checked by name in the drawing half (a `position` op's sum, an `attention` op's heads), and the planner finds the first attention and first MLP for the model's facts.
+- What a step looks like and what its card says belong to its unit (sum, lookup, linear, softmax), because several kinds share one. Two kinds are still checked by name after the plan (a `position` op's sum, an `attention` op's heads), and the planner finds the first attention and first MLP for the model's facts.
 - **The guard is `tests/modelDiagramOpKinds.test.ts`**: it hashes the whole view and every step of five real models. `MODEL_SCENES_WRITE=1` takes the hashes again. Never do that to make a change pass; do it only when the drawing was meant to change. Models that live in the vault are skipped where the vault is absent.
 
 ## Where things stand
@@ -28,7 +40,7 @@ The layout is pure: the same spec, values and state always give the same scene. 
 - **Columns are drawn on a log scale.** Every doubling of a row's true size adds four columns: 768 draws 8, 3,072 draws 16, at most 32. A size of 32 or less is drawn as it is. The true size is written under the bar. Rulers are to one scale up to 3,072 and broken above it, and the legend says so.
 - **A tower is a lane.** An op of a kind with a `tower` (`patchify`, `embed`) that reads only inputs starts a lane to the right of the last one. A `join` gets an orange line from the other tower.
 - **Rows.** A long branch, or one with another branch of the same block to come, hands the stream to a new row. Each new kind of block starts one too, and so does a hand-over: four or more steps after a tower's blocks. The drop to a row whose branch is attention or a memory is 44, any other 30, because those stand taller over the stream. A block is drawn once and its repeats are ghosts with a count.
-- **The step in focus takes the room it needs.** Inside its `focusBox` a neighbour keeps its bar and gives up its circle, fan of lines and title. A bar that still sits inside the view steps back, up or down, until it is clear (`layoutShifted` lays the scene out a second time for this).
+- **The step in focus takes the room it needs.** Inside that room (`openModelDiagramStepBlock`) a neighbour keeps its bar and gives up its circle, fan of lines and title. A bar that still sits inside the view steps back, up or down, until it is clear (`layoutShifted` lays the scene out a second time for this).
 - **Spacing depends on the stage.** The mount passes the stage's size (`state.stage`, to the nearest 5 px) and lays the focused step out again when it changes, so numbers do not run together in a small window.
 - More than 24 stops makes a model `dense`: titles are set on one line.
 

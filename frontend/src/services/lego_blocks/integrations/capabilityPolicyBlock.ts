@@ -1,75 +1,7 @@
 import type { NodeType } from '@/services/lego_blocks/units/yamlNoteBlock'
-import { isTabWriteBlock } from '@/services/lego_blocks/units/tabCommandBlock'
-import type { CapabilityActor, CapabilityName } from '@/services/lego_blocks/integrations/capabilityRegistryBlock'
+import type { CapabilityActor, CapabilityEntryBlock } from '@/services/lego_blocks/units/capabilityAreaBlock'
 
 const MAX_INPUT_BYTES = 64_000
-
-const DESTRUCTIVE_CAPABILITIES = new Set<CapabilityName>([
-  'organizer.node.delete',
-])
-
-/**
- * Every capability that writes. The single source of truth for that question.
- *
- * It was not single. `capabilityRouterOrch` kept a second hand-maintained list
- * with the same name for its dry-run gate, and the two drifted in both
- * directions: the router's was missing all five `ai_activity` writes, and this
- * one was missing `daily.log_insight`.
- *
- * The consequence was not a cosmetic mismatch. The router only *considers* a
- * dry run for a capability in its list, so `--dryRun` on
- * `ai_activity.assignment.record` fell straight through to the real write —
- * and still returned `dryRun: true` in the envelope. A dry run that writes and
- * says it didn't is worse than having no dry run at all, and nothing failed
- * loudly enough for anyone to notice.
- *
- * One list, exported, used by both.
- */
-export const WRITE_CAPABILITIES = new Set<CapabilityName>([
-  'drawing.new',
-  'drawing.build',
-  'drawing.adopt',
-  'drawing.add',
-  'drawing.update',
-  'drawing.share',
-  'settings.set',
-  'sessions.new',
-  'sessions.compact',
-  'sessions.type',
-  'sessions.close',
-  'sessions.restore',
-  'daily.log_insight',
-  'write_note',
-  'patch_note_frontmatter',
-  'create_ai_synthesis_note',
-  'update_ai_synthesis_compile_state',
-  'organizer.node.create',
-  'organizer.node.rename',
-  'organizer.node.update',
-  'organizer.node.move',
-  'organizer.node.delete',
-  'task.claim',
-  'task.update_status',
-  'run.log',
-  'handoff.create',
-  'comment.add',
-  'thoughts.create',
-  'todos.create',
-  'todos.toggle',
-  'tools.excalidraw.format',
-  'tools.transcript.clean_save',
-  'telegram.send_message',
-  'telegram.open_conversation',
-  'telegram.close_conversation',
-  'ai_activity.undertaking.update_head',
-  'ai_activity.undertaking.tag',
-  'ai_activity.assignment.record',
-  'ai_activity.assignment.propose',
-  'ai_activity.session.set_project',
-])
-
-/** Whether it writes: one of the app's, or one a tab brings, which says so itself. */
-export const isWriteCapabilityBlock = (name: CapabilityName): boolean => WRITE_CAPABILITIES.has(name) || isTabWriteBlock(name)
 
 const STORAGE_KEY = 'ltm-capability-policy'
 
@@ -84,7 +16,9 @@ export interface CapabilityPolicy {
 }
 
 export function validateCapabilityPolicy(params: {
-  capability: CapabilityName
+  capability: string
+  /** The capability's own word for what it does, so that no second list can disagree with it. */
+  does: Pick<CapabilityEntryBlock<never, unknown>, 'readOnly' | 'destructive'>
   input: unknown
   actor: CapabilityActor
 }): void {
@@ -95,11 +29,11 @@ export function validateCapabilityPolicy(params: {
   }
 
   if (params.actor.kind === 'agent') {
-    if (!policy.allowAgentWrites && isWriteCapabilityBlock(params.capability)) {
+    if (!policy.allowAgentWrites && !params.does.readOnly) {
       throw new Error(`Agent writes are blocked by policy for capability: ${params.capability}`)
     }
 
-    if (!policy.allowAgentDestructive && DESTRUCTIVE_CAPABILITIES.has(params.capability)) {
+    if (!policy.allowAgentDestructive && params.does.destructive) {
       throw new Error(`Agent destructive action is blocked by policy for capability: ${params.capability}`)
     }
   }
@@ -119,9 +53,7 @@ export function validateCapabilityPolicy(params: {
     policy.allowedProjectRoots &&
     policy.allowedProjectRoots.length > 0
   ) {
-    const normalized = normalizePath(projectRoot)
-    const allow = policy.allowedProjectRoots.some(root => normalizePath(root) === normalized)
-    if (!allow) {
+    if (!isAmongRoots(projectRoot, policy.allowedProjectRoots)) {
       throw new Error(`Project root "${projectRoot}" is blocked by policy.`)
     }
   }
@@ -129,13 +61,11 @@ export function validateCapabilityPolicy(params: {
   if (
     projectRoot &&
     typeof projectRoot === 'string' &&
-    isWriteCapabilityBlock(params.capability) &&
+    !params.does.readOnly &&
     policy.allowedWritableProjectRoots &&
     policy.allowedWritableProjectRoots.length > 0
   ) {
-    const normalized = normalizePath(projectRoot)
-    const allow = policy.allowedWritableProjectRoots.some(root => normalizePath(root) === normalized)
-    if (!allow) {
+    if (!isAmongRoots(projectRoot, policy.allowedWritableProjectRoots)) {
       throw new Error(`Writable project root "${projectRoot}" is blocked by policy.`)
     }
   }
@@ -149,6 +79,14 @@ export function validateCapabilityPolicy(params: {
   ) {
     throw new Error(`record_kind "${recordKind}" is blocked by policy.`)
   }
+}
+
+/** For a capability whose input names a node, so its project is known only once the node is read. */
+export function assertWritableProjectRootBlock(projectRoot: string | undefined, capability: string): void {
+  if (!projectRoot) return
+  const allowed = getCapabilityPolicy().allowedWritableProjectRoots
+  if (!allowed || allowed.length === 0 || isAmongRoots(projectRoot, allowed)) return
+  throw new Error(`Writable project root "${projectRoot}" is blocked for ${capability}.`)
 }
 
 export function getCapabilityPolicy(): CapabilityPolicy {
@@ -186,6 +124,11 @@ export function getCapabilityPolicy(): CapabilityPolicy {
 
 function encodeUtf8Size(value: string): number {
   return new TextEncoder().encode(value).length
+}
+
+function isAmongRoots(projectRoot: string, roots: string[]): boolean {
+  const normalized = normalizePath(projectRoot)
+  return roots.some(root => normalizePath(root) === normalized)
 }
 
 function normalizePath(value: string): string {

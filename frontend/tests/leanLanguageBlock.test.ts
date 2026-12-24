@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { StringStream } from '@codemirror/language'
 import { createLowlight } from 'lowlight'
 import { leanStreamParserBlock } from '@/components/lego_blocks/units/leanLanguageBlock'
-import { leanHighlightJsLanguageBlock } from '@/components/lego_blocks/units/leanHighlightJsBlock'
+import { leanHighlightJsLanguageBlock } from '@/services/lego_blocks/units/leanHighlightJsBlock'
 import {
   resolveEditorLanguageBlock,
   resolveFencedCodeLanguageBlock,

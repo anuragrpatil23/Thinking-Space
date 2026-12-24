@@ -3,7 +3,7 @@
 // one reads all of it. `--json` still gives everything.
 
 import { tabCommandsBlock } from '../../src/services/lego_blocks/units/tabCommandBlock'
-import type { CapabilityOutputMap } from '../../src/services/lego_blocks/integrations/capabilityRegistryBlock'
+import type { CapabilityOutputMap } from '../../src/services/orchestrators/capabilityRegistryOrch'
 
 type Listed = CapabilityOutputMap['ai_activity.undertakings.list']
 

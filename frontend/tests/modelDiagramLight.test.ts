@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { mergeModelWeightsBlock, parseModelSpecBlock, parseModelValuesBlock } from '../src/services/lego_blocks/units/modelDiagramFormatBlock'
-import { layoutModelDiagramBlock, MODEL_DIAGRAM_START_STATE_BLOCK, type ModelDiagramSceneBlock } from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
+import { layoutModelDiagramBlock } from '../src/services/lego_blocks/units/modelDiagramLayoutBlock'
+import { MODEL_DIAGRAM_START_STATE_BLOCK, type ModelDiagramSceneBlock } from '../src/services/lego_blocks/units/modelDiagramSceneBlock'
 import { lightModelDiagramSceneBlock, modelDiagramLightBlock, modelDiagramPieceAtBlock, modelDiagramPiecesBlock } from '../src/services/lego_blocks/units/modelDiagramLightBlock'
 
 const at = (f: string) => readFileSync(join(__dirname, 'fixtures/model-diagram-engine', f), 'utf8')

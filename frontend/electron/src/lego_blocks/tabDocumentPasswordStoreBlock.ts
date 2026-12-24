@@ -5,20 +5,17 @@
 // them only to the document reader window (documentReaderWindowBlock.ts),
 // which answers with the label of the one that worked.
 // Contract: docs/contracts/SECURITY.md, "A personal tab's document passwords".
-import { app, safeStorage } from 'electron';
-import * as fsPromises from 'fs/promises';
-import * as path from 'path';
-
-const STORE_RELATIVE_PATH = path.join('secure-storage', 'tab-document-passwords.v1.json');
+import { createEncryptedStoreBlock } from './encryptedStoreBlock';
 
 export interface DocumentPasswordBlock {
   label: string;
   value: string;
 }
 
-type StoredState = Record<string, Record<string, { value: string; updatedAt: string }>>;
+/** Tab, then label. */
+type StoredPasswords = Record<string, Record<string, { value: string; updatedAt: string }>>;
 
-const storePath = () => path.join(app.getPath('userData'), STORE_RELATIVE_PATH);
+const store = createEncryptedStoreBlock<{ tabs: StoredPasswords }>('tab-document-passwords.v1.json', 'saved document passwords');
 
 /** Any character below a space, or DEL: a line break, a tab, a NUL. */
 const hasControlCharacter = (text: string): boolean => [...text].some((char) => char.charCodeAt(0) < 0x20 || char.charCodeAt(0) === 0x7f);
@@ -45,54 +42,29 @@ function assertTab(tab: unknown): string {
   return tab;
 }
 
-async function readState(): Promise<StoredState> {
-  if (!safeStorage.isEncryptionAvailable()) return {};
-  let raw: string;
-  try {
-    raw = await fsPromises.readFile(storePath(), 'utf-8');
-  } catch {
-    return {};
-  }
-  try {
-    const envelope = JSON.parse(raw) as { version?: unknown; ciphertextBase64?: unknown };
-    if (envelope.version !== 1 || typeof envelope.ciphertextBase64 !== 'string') return {};
-    const state = JSON.parse(safeStorage.decryptString(Buffer.from(envelope.ciphertextBase64, 'base64'))) as { tabs?: unknown };
-    return state.tabs && typeof state.tabs === 'object' ? (state.tabs as StoredState) : {};
-  } catch (error) {
-    // Never the contents: only that it could not be read.
-    console.warn('[tab-document-passwords] secure store unreadable:', error instanceof Error ? error.name : 'unknown');
-    throw new Error('The saved document passwords could not be read on this computer.');
-  }
-}
-
-async function writeState(tabs: StoredState): Promise<void> {
-  if (!safeStorage.isEncryptionAvailable()) throw new Error('This computer offers no secure storage, so no password can be saved.');
-  const ciphertextBase64 = safeStorage.encryptString(JSON.stringify({ tabs })).toString('base64');
-  const file = storePath();
-  await fsPromises.mkdir(path.dirname(file), { recursive: true });
-  const temp = `${file}.${process.pid}.tmp`;
-  await fsPromises.writeFile(temp, JSON.stringify({ version: 1, ciphertextBase64 }), { encoding: 'utf-8', mode: 0o600 });
-  await fsPromises.rename(temp, file);
+/** What is kept; nothing on a computer without secure storage, where nothing can be. */
+async function readPasswords(): Promise<StoredPasswords> {
+  return store.available() ? ((await store.read())?.tabs ?? {}) : {};
 }
 
 export function canKeepDocumentPasswordsBlock(): boolean {
-  return safeStorage.isEncryptionAvailable();
+  return store.available();
 }
 
 /** The labels a tab has saved, in order. Never the values. */
 export async function documentPasswordLabelsBlock(tab: unknown): Promise<string[]> {
-  return Object.keys((await readState())[assertTab(tab)] ?? {}).sort((a, b) => a.localeCompare(b));
+  return Object.keys((await readPasswords())[assertTab(tab)] ?? {}).sort((a, b) => a.localeCompare(b));
 }
 
 /** The tab's passwords with their values, for the document reader only. Main-only: never return these over IPC. */
 export async function documentPasswordsForReaderBlock(tab: unknown): Promise<DocumentPasswordBlock[]> {
-  const saved = (await readState())[assertTab(tab)] ?? {};
+  const saved = (await readPasswords())[assertTab(tab)] ?? {};
   return Object.keys(saved).sort((a, b) => a.localeCompare(b)).map((label) => ({ label, value: saved[label].value }));
 }
 
 /** Every tab's passwords, for unlocking a PDF that belongs to no tab (Explorer). Main-only, like the one above. */
 export async function documentPasswordsOfEveryTabBlock(): Promise<DocumentPasswordBlock[]> {
-  const state = await readState();
+  const state = await readPasswords();
   const seen = new Set<string>();
   const out: DocumentPasswordBlock[] = [];
   for (const tab of Object.keys(state).sort()) {
@@ -111,22 +83,23 @@ export async function saveDocumentPasswordBlock(tab: unknown, label: unknown, va
   const id = assertTab(tab);
   const cleanLabel = cleanDocumentPasswordLabelBlock(label);
   const cleanValue = cleanDocumentPasswordValueBlock(value);
-  const state = await readState();
-  const tabPasswords = state[id] ?? {};
-  const isNew = !tabPasswords[cleanLabel];
-  if (!isNew && options.onlyIfNew) return false;
-  tabPasswords[cleanLabel] = { value: cleanValue, updatedAt: new Date().toISOString() };
-  state[id] = tabPasswords;
-  await writeState(state);
+  let isNew = false;
+  await store.change((now) => {
+    const tabs = now?.tabs ?? {};
+    isNew = !tabs[id]?.[cleanLabel];
+    if (!isNew && options.onlyIfNew) return null;
+    return { tabs: { ...tabs, [id]: { ...tabs[id], [cleanLabel]: { value: cleanValue, updatedAt: new Date().toISOString() } } } };
+  });
   return isNew;
 }
 
 export async function removeDocumentPasswordBlock(tab: unknown, label: unknown): Promise<void> {
   const id = assertTab(tab);
   const cleanLabel = cleanDocumentPasswordLabelBlock(label);
-  const state = await readState();
-  if (!state[id]?.[cleanLabel]) return;
-  delete state[id][cleanLabel];
-  if (Object.keys(state[id]).length === 0) delete state[id];
-  await writeState(state);
+  await store.change((now) => {
+    if (!now?.tabs[id]?.[cleanLabel]) return null;
+    const { [cleanLabel]: _removed, ...others } = now.tabs[id];
+    const { [id]: _tab, ...otherTabs } = now.tabs;
+    return { tabs: Object.keys(others).length > 0 ? { ...otherTabs, [id]: others } : otherTabs };
+  });
 }
