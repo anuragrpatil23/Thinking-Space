@@ -44,6 +44,8 @@ const TAB_THING_LIMIT = 20
 const RECENT_FILES = 30
 // Notes you visited lately (any tab), listed first when ⌘K opens empty.
 const RECENT_VISITS = 8
+// On a phone, before anything is typed: what fits over the keyboard. Its pages are in the drawer.
+const PHONE_RECENT = 5
 
 /** A palette command as a search doc: label is its name, keywords its tags. */
 function commandItemSearchDocBlock(item: CommandItem): VaultSearchDoc {
@@ -140,7 +142,7 @@ function useRecentItems({ open, vaultReady, currentRoute, getRecentVisits }: Pic
 }
 
 /** What the palette shows for these words: pages, files and things in tabs on one scale; before any, where you were. */
-function usePaletteItems({ open, openCount, commands, currentRoute, getRecentVisits, vaultReady }: CommandPaletteOrchProps, query: string): CommandItem[] {
+function usePaletteItems({ open, openCount, commands, currentRoute, getRecentVisits, vaultReady, phone }: CommandPaletteOrchProps, query: string): CommandItem[] {
   const { recentVisitItems, recentFileItems } = useRecentItems({ open, vaultReady, currentRoute, getRecentVisits })
   // ⌘K asks the shared vault search engine for files, and ranks its own
   // commands with the same scorer, so pages and files sort on one scale.
@@ -155,7 +157,7 @@ function usePaletteItems({ open, openCount, commands, currentRoute, getRecentVis
   const tabThings = useTabFindBlock(open && vaultReady && query.trim() ? openCount : 0, shownTabs)
   return useMemo<CommandItem[]>(() => {
     const trimmed = query.trim()
-    if (!trimmed) return [...recentVisitItems, ...commands, ...recentFileItems]
+    if (!trimmed) return phone ? [...recentVisitItems, ...recentFileItems].slice(0, PHONE_RECENT) : [...recentVisitItems, ...commands, ...recentFileItems]
     const scored = [
       ...rankVaultSearchBlock(commandDocs, trimmed).hits
         .map(hit => ({ score: hit.score, item: commandByKey.get(hit.path)! })),
@@ -168,7 +170,7 @@ function usePaletteItems({ open, openCount, commands, currentRoute, getRecentVis
       })),
     ]
     return scored.sort((a, b) => b.score - a.score).map(entry => entry.item)
-  }, [commandByKey, commands, commandDocs, fileRanking, query, recentFileItems, recentVisitItems, tabThings])
+  }, [commandByKey, commands, commandDocs, fileRanking, phone, query, recentFileItems, recentVisitItems, tabThings])
 }
 
 function PaletteRow({ item }: { item: CommandItem }) {
@@ -253,7 +255,7 @@ export default memo(function CommandPaletteOrch(props: CommandPaletteOrchProps) 
             <UniversalSearchBlock
               className="flex min-h-0 flex-col"
               {...UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK} {...(!query.trim() && { emptyMessage: 'Type a name, or a word in it.' })}
-              items={phone && !query.trim() ? [] : paletteItems}
+              items={paletteItems}
               preRanked
               query={query}
               onQueryChange={setQuery}

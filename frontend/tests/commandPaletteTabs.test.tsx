@@ -14,7 +14,7 @@ vi.mock('@/components/lego_blocks/units/personalTabsBlock', () => ({
   ],
 }))
 vi.mock('@/services/orchestrators/vaultSearchOrch', () => ({
-  listRecentVaultFilesOrch: async () => [],
+  listRecentVaultFilesOrch: async () => Array.from({ length: 9 }, (_, n) => ({ path: `log/day ${n}.md`, mtime: 9 - n })),
   onVaultSearchStaleOrch: () => () => undefined,
   searchVaultOrch: async () => ({ total: 2, hits: [
     { path: 'garden/fern.md', kind: 'file', score: 95, reason: 'name' },
@@ -28,11 +28,11 @@ const commands: CommandItem[] = [
   { to: '/tab/plants', label: 'My plants', group: 'Core' },
 ]
 const Where = () => { const { pathname, search } = useLocation(); return <output>{pathname + search}</output> }
-const none = () => []
+const none = (): string[] => []
 const same = (route: string) => route
-const show = (openCount: number) => (
+const show = (openCount: number, phone = false, visits = none) => (
   <MemoryRouter>
-    <CommandPaletteOrch open openCount={openCount} onClose={vi.fn()} commands={commands} currentRoute="/" getRecentVisits={none} resolveRoute={same} vaultReady topPadding={0} bottomPadding={0} phone={false} asSheet={false} />
+    <CommandPaletteOrch open openCount={openCount} onClose={vi.fn()} commands={commands} currentRoute="/" getRecentVisits={visits} resolveRoute={same} vaultReady topPadding={0} bottomPadding={0} phone={phone} asSheet={false} />
     <Where />
   </MemoryRouter>
 )
@@ -73,4 +73,10 @@ it('reads again each time it is opened', async () => {
   rerender(show(2))
   type('fern')
   await waitFor(() => expect(loads.plants).toHaveBeenCalledTimes(2))
+})
+
+it('on a phone shows the five notes you had last before anything is typed, and no pages', async () => {
+  render(show(1, true, () => ['/', '/thinking-space?file=garden%2Ffern.md']))
+  await screen.findByText('day 3')
+  expect(screen.getAllByRole('option').map(row => row.textContent)).toEqual(['ferngardenRecent', 'day 0log', 'day 1log', 'day 2log', 'day 3log'])
 })
