@@ -1,5 +1,5 @@
 /* Focus, and what makes a control a control rather than text on a web page
-   (docs/contracts/UI-STYLES.md, "Focus, fields and pressed"). */
+   (docs/contracts/UI-STYLES.md, "Fields, focus and pressed"). */
 
 /* The browser's own focus outline, under the same rule as the focus-visible:
    classes: only while moving around with the keyboard (keyboardNavBlock.ts).
