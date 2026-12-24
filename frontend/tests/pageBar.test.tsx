@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { HeadingBlock, PageBarBlock, TabSectionBlock } from '@/kit/UIKit'
+import { HeadingBlock, PageBarBlock, PageBarRowBlock, TabSectionBlock } from '@/kit/UIKit'
 
 // The browser's own watcher, told by hand which headings have gone up under the bar.
 let tell: (words: string, isGone: boolean) => void
@@ -63,4 +63,11 @@ it('goes to the top on a click', () => {
   tell('Plants', true)
   fireEvent.click(screen.getByTitle('To the top'))
   expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' })
+})
+
+it('keeps one row under the small title, there only once the bar has come', () => {
+  render(<div style={{ overflowY: 'auto' }}><PageBarBlock title="Plants"><HeadingBlock level="page">Plants</HeadingBlock><PageBarRowBlock><button>Kitchen only</button></PageBarRowBlock></PageBarBlock></div>)
+  expect(screen.queryByText('Kitchen only')).toBeNull()
+  tell('Plants', true)
+  expect(screen.getByTitle('To the top').parentElement!.contains(screen.getByText('Kitchen only'))).toBe(true)
 })
