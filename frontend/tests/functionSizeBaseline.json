@@ -42,7 +42,6 @@
  "src/components/lego_blocks/integrations/ManualSessionEditModalBlock.tsx › ManualSessionEditModalBlock": 195,
  "src/components/lego_blocks/integrations/MarkdownDocumentBlock.tsx › MarkdownTextDocumentRuntimeBlock": 174,
  "src/components/lego_blocks/integrations/MarkdownDocumentViewPaneBlock.tsx › MarkdownDocumentViewPaneBlock": 163,
- "src/components/lego_blocks/integrations/MarkdownMindmapPanelBlock.tsx › MarkdownMindmapPanelBlock": 407,
  "src/components/lego_blocks/integrations/MarkdownMiniNavBlock.tsx › MarkdownMiniNavBlock": 387,
  "src/components/lego_blocks/integrations/MarkdownRichEditorBlock.tsx › MarkdownRichEditorBlock": 295,
  "src/components/lego_blocks/integrations/MarkdownSectionContentsBlock.tsx › MarkdownSectionContentsBlock": 166,
