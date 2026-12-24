@@ -1,299 +1,51 @@
-import { type ComponentType, type CSSProperties, type DragEvent as ReactDragEvent, forwardRef, type ReactNode, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
-import { Button } from '@/components/lego_blocks/units/ui/button'
-import ExplorerFolderIconBlock from '@/components/lego_blocks/units/ExplorerFolderIconBlock'
-import ExplorerNumberBlock from '@/components/lego_blocks/units/ExplorerNumberBlock'
-import { guideDepthsBlock, guidedFoldersBlock, numberedFolderBlock } from '@/services/lego_blocks/units/explorerGuidesBlock'
+import { forwardRef, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { useFileTreeKeysBlock } from '@/components/lego_blocks/hooks/shared/useFileTreeKeysBlock'
 import { useRevealOpenedFileBlock } from '@/components/lego_blocks/hooks/shared/useRevealOpenedFileBlock'
+import { useExplorerSearchBlock } from '@/components/lego_blocks/hooks/shared/useExplorerSearchBlock'
+import { useExplorerTelemetryBlock } from '@/components/lego_blocks/hooks/shared/useExplorerTelemetryBlock'
+import { useExplorerFoldersBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFoldersBlock'
+import { useExplorerRenameBlock } from '@/components/lego_blocks/hooks/shared/useExplorerRenameBlock'
+import { useExplorerMenuBlock } from '@/components/lego_blocks/hooks/shared/useExplorerMenuBlock'
+import { useExplorerDropBlock } from '@/components/lego_blocks/hooks/shared/useExplorerDropBlock'
+import { useExplorerRowsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerRowsBlock'
+import { useExplorerGreetingBlock } from '@/components/lego_blocks/hooks/shared/useExplorerGreetingBlock'
+import { explorerRowMenuEntriesBlock } from '@/components/lego_blocks/units/explorerRowMenuBlock'
+import ExplorerCalmHeaderBlock from '@/components/lego_blocks/integrations/ExplorerCalmHeaderBlock'
+import ExplorerToolbarBlock from '@/components/lego_blocks/integrations/ExplorerToolbarBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
-import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
-import {
-  Captions,
-  ChevronRight,
-  FilePlus,
-  FolderPlus,
-  Info,
-  Link,
-  Plus,
-} from 'lucide-react'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
-import NotebookTocBlock from '@/components/lego_blocks/integrations/NotebookTocBlock'
+import ExplorerFileInfoBlock from '@/components/lego_blocks/units/ExplorerFileInfoBlock'
+import ExplorerPathBarBlock from '@/components/lego_blocks/units/ExplorerPathBarBlock'
+import ExplorerGridBlock from '@/components/lego_blocks/integrations/ExplorerGridBlock'
 import { UNIVERSAL_SEARCH_INLINE_FILTER_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
-import { useVaultSearchBlock } from '@/components/lego_blocks/hooks/units/useVaultSearchBlock'
 import { useExplorerFolderLabelsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFolderLabelsBlock'
-import HighlightedNameBlock from '@/components/lego_blocks/units/HighlightedNameBlock'
 import SearchResultSummaryBlock from '@/components/lego_blocks/units/SearchResultSummaryBlock'
-import { setSearchHighlightQueryBlock } from '@/services/lego_blocks/units/searchHighlightTermsBlock'
-import {
-  buildVaultSearchTreeBlock,
-  vaultSearchTokensBlock,
-  type VaultSearchTreeNode,
-} from '@/services/lego_blocks/units/vaultSearchRankBlock'
-import { countNotebookPages, type NotebookEntry } from '@/components/lego_blocks/hooks/shared/useNotebookEntriesBlock'
 import { WindowedRowsBlock } from '@/components/lego_blocks/units/WindowedRowsBlock'
-import { isExcalidrawPathBlock } from '@/services/lego_blocks/units/excalidrawPathBlock'
-import TagChipListBlock from '@/components/lego_blocks/units/TagChipListBlock'
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
 import {
   EXPLORER_PERSISTENCE_PREFIX,
-  getLeafName,
   getParentPath,
-  hasNodeDragType,
-  hasPathDragType,
-  joinPath,
   normalizePersistedExpandedPaths,
   type PersistedExplorerState,
-  readDroppedPath,
-  readDroppedNodeId,
   readPersistedExplorerState,
 } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
-import { normalizeVaultRelPathBlock, remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
-import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
-import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
+import {
+  normalizeExplorerViewMode,
+  type ExplorerPathKind,
+  type ExplorerViewModeBlock,
+  type VaultExplorerBlockProps,
+  type VaultExplorerHandle,
+} from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import { ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
-import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
 import { cn } from '@/lib/utils'
-import { SELECTED_FILE_CLASS_BLOCK } from '@/components/lego_blocks/units/ui/selectedStyleBlock'
-import { explorerBaseFileIconBlock, explorerFileIconColorBlock } from '@/components/lego_blocks/units/explorerFileIconBlock'
-import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
-import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
-import { NativeSelectBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
-import { TooltipProvider } from '@/components/lego_blocks/units/ui/tooltip'
-import type { SessionTelemetry } from '@/services/orchestrators/sessionTelemetryOrch'
+import ContextMenuBlock, {  } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
-import ExplorerGreetingBlock from '@/components/lego_blocks/units/ExplorerGreetingBlock'
-import { createTopNudgeCounterBlock } from '@/services/lego_blocks/units/topNudgeCounterBlock'
-import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
-import { useUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useUserProfileBlock'
-import { useShownUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useShownUserProfileBlock'
-import { useTimeOfDayBlock } from '@/components/lego_blocks/hooks/shared/useTimeOfDayBlock'
-import { sessionProjectsBlock, sessionProjectsLabelBlock } from '@/services/lego_blocks/units/sessionProjectsBlock'
-import { writeSortOrdersBlock } from '@/services/lego_blocks/units/notebookOrderBlock'
-import { writeNotebookSidecarBlock } from '@/services/lego_blocks/units/notebookSidecarBlock'
-import { getAbsolutePathForClipboardOrch } from '@/services/orchestrators/fileSystemOrch'
-
-/** Filter hits drawn in the tree; past this, ranking decides what shows. */
-const SEARCH_TREE_LIMIT = 400
-const EMPTY_SEARCH_LISTING: VaultSearchTreeNode = { folders: [], files: [] }
-
-// Internal drop targets read the explicit application/x-ltm-path types; text/plain
-// and text/uri-list carry the absolute path so dragging out of the app (Terminal,
-// editors, chat inputs) drops the full filesystem path, like dragging from Finder.
-function setPathDragDataBlock(event: ReactDragEvent, path: string, kind: 'file' | 'folder'): void {
-  event.dataTransfer.setData('application/x-ltm-path', `ltm-path:${path}`)
-  event.dataTransfer.setData('application/x-ltm-path-kind', kind)
-  event.dataTransfer.setData('text/ltm-file-path', path)
-  const absolute = getAbsolutePathForClipboardOrch(path)
-  event.dataTransfer.setData('text/plain', absolute ?? path)
-  if (absolute?.startsWith('/')) {
-    event.dataTransfer.setData('text/uri-list', `file://${encodeURI(absolute)}`)
-  }
-  event.dataTransfer.effectAllowed = 'copyMove'
-}
-
-interface FolderMapEntryInfo {
-  file: string
-  missing?: boolean
-  duplicate?: boolean
-}
-
-interface FolderMapSectionInfo {
-  title: string
-  entries: FolderMapEntryInfo[]
-}
-
-interface FolderMapInfo {
-  sections: FolderMapSectionInfo[]
-  unmapped: string[]
-}
-
-interface FolderEntries {
-  folders: string[]
-  files: string[]
-  map?: FolderMapInfo
-}
-
-interface NodeState extends FolderEntries {
-  loaded: boolean
-  loading: boolean
-  error: string | null
-}
-
-const FOLDER_MAP_FILENAME = '_map.md'
-
-const PINNED_MAP_TOOLTIP = 'Reading map for this folder — controls the display order below.'
-
-type ExplorerPathKind = 'file' | 'folder'
-type ExplorerActionResult = void | boolean | string | Promise<void | boolean | string>
-
-interface PendingRenameState {
-  path: string
-  kind: ExplorerPathKind
-}
-
-interface InlineRenameState {
-  path: string
-  kind: ExplorerPathKind
-  value: string
-}
-
-type ExplorerViewModeBlock = 'tree' | 'compact' | 'grid'
-
-// The legacy 'list' (Numbered list) view is subsumed by compact mode; migrate
-// any persisted 'list' to 'compact'.
-function normalizeExplorerViewMode(value: PersistedExplorerState['viewMode']): ExplorerViewModeBlock {
-  if (value === 'list' || value === 'compact') return 'compact'
-  if (value === 'grid') return 'grid'
-  return 'tree'
-}
-
-interface VaultExplorerBlockProps {
-  loadEntries: (path: string) => Promise<FolderEntries>
-  onOpenFile: (path: string) => void
-  onOpenFileAsRuledNotebook?: (path: string) => void
-  onCreateFolder?: (parentPath: string) => ExplorerActionResult
-  onCreateFile?: (parentPath: string) => ExplorerActionResult
-  onCreateCsvFile?: (parentPath: string) => ExplorerActionResult
-  onCreateDrawing?: (parentPath: string) => ExplorerActionResult
-  onCreateLink?: (parentPath: string) => ExplorerActionResult
-  onCopyAbsolutePath?: (path: string) => ExplorerActionResult
-  onOpenInNewTab?: (path: string) => ExplorerActionResult
-  onOpenInNewWindow?: (path: string) => ExplorerActionResult
-  onDuplicateFile?: (path: string) => ExplorerActionResult
-  onRenamePath?: (path: string, kind: ExplorerPathKind, nextName: string) => ExplorerActionResult
-  onDeleteFile?: (path: string) => ExplorerActionResult
-  onDeleteFolder?: (path: string) => ExplorerActionResult
-  onOpenInFinder?: (path: string) => ExplorerActionResult
-  loadFileTags?: (path: string) => Promise<string[]>
-  selectedPath?: string | null
-  onSelectFile?: (path: string) => void
-  onDropNode?: (nodeUuid: string, targetPath: string) => Promise<void>
-  onMovePath?: (sourcePath: string, sourceKind: ExplorerPathKind, targetFolderPath: string) => ExplorerActionResult
-  draggableFiles?: boolean
-  draggableFolders?: boolean
-  title?: string
-  persistenceKey?: string
-  listenToGlobalSyncRefresh?: boolean
-  className?: string
-  onOpenFolderAsNotebook?: (path: string) => void
-  /** Open the vault graph lensed to a note (+ its linked neighbors) or to every
-   *  note under a folder. */
-  onShowInGraph?: (path: string, kind: 'file' | 'folder') => void
-  belowToolbarSlot?: ReactNode
-  /** Draw the calm header (moon sliver, greeting, session line, ＋ and ⋯)
-   *  in place of the title and icon toolbar. */
-  calmHeader?: boolean
-  /**
-   * Collapse the always-visible filter input into a toolbar search button in
-   * EVERY view mode (compact mode already does this). Used on iPhone, where
-   * a permanently-open input spends ~56px of tree height on something rarely
-   * touched; tapping the button expands the input, clearing it collapses back.
-   */
-  collapseSearchToButton?: boolean
-  /**
-   * iPhone only: render an iOS large-title nav bar at the top and fold the
-   * whole component into ONE scroller, so the title scrolls away and hands off
-   * to a compact blurred bar (the same shape the other phone tabs got on
-   * 2026-08-02). Empty/undefined keeps the desktop two-box layout, where the
-   * search+toolbar strip is fixed and only the tree scrolls.
-   *
-   * It is also what gives the Explorer a status-bar backdrop — without it the
-   * tree scrolls under the clock with nothing behind it.
-   */
-  phoneLargeTitle?: string
-  /**
-   * Latest AI-session telemetry: dots the touched files/folders and shows a
-   * count strip above the tree. Ephemeral by design — the session's trail in
-   * AI Activity is the durable record. Omit/null → no telemetry chrome.
-   */
-  sessionTelemetry?: SessionTelemetry | null
-}
-
-/** Imperative handle so an external footer (the vault bar) can reset the tree. */
-export interface VaultExplorerHandle {
-  collapseAll: () => void
-}
-
-function getFileIcon(name: string) {
-  return isExcalidrawPathBlock(name.toLowerCase()) ? APP_ICONS.drawing : explorerBaseFileIconBlock(name)
-}
-
-
-function collectRefreshPaths(path: string): string[] {
-  const trimmed = normalizeVaultRelPathBlock(path.trim())
-  const chain = new Set<string>([''])
-  let current = trimmed
-  while (current) {
-    chain.add(current)
-    current = getParentPath(current)
-  }
-  return [...chain]
-}
-
-function buildNotebookEntriesFromLoadedNodes(
-  nodes: Record<string, NodeState>,
-  expandedPaths: string[],
-): NotebookEntry[] {
-  const expandedPathSet = new Set(expandedPaths.filter((path) => path.length > 0))
-  let position = 0
-
-  function buildFolderEntries(path: string, depth: number): NotebookEntry[] {
-    const node = nodes[path]
-    if (!node?.loaded) return []
-
-    const result: NotebookEntry[] = []
-
-    for (const folderName of node.folders) {
-      const folderPath = joinPath(path, folderName)
-      if (!expandedPathSet.has(folderPath)) continue
-      position += 1
-      result.push({
-        path: folderPath,
-        name: folderName,
-        kind: 'folder',
-        depth,
-        sortOrder: null,
-        position,
-        children: buildFolderEntries(folderPath, depth + 1),
-      })
-    }
-
-    for (const fileName of node.files) {
-      position += 1
-      result.push({
-        path: joinPath(path, fileName),
-        name: fileName,
-        kind: 'file',
-        depth,
-        sortOrder: null,
-        position,
-      })
-    }
-
-    return result
-  }
-
-  return buildFolderEntries('', 0)
-}
 
 function VaultExplorerBlockInner({
   loadEntries,
   onOpenFile,
-  onOpenFileAsRuledNotebook,
-  onCreateFolder,
-  onCreateFile,
-  onCreateCsvFile,
-  onCreateDrawing,
-  onCreateLink,
-  onCopyAbsolutePath,
   onOpenInNewTab,
-  onOpenInNewWindow,
-  onDuplicateFile,
   onRenamePath,
-  onDeleteFile,
-  onDeleteFolder,
-  onOpenInFinder,
   loadFileTags,
   selectedPath = null,
   onSelectFile,
@@ -304,22 +56,21 @@ function VaultExplorerBlockInner({
   title = 'Thinking Space Explorer',
   persistenceKey = 'global',
   listenToGlobalSyncRefresh = false,
-  onOpenFolderAsNotebook,
-  onShowInGraph,
   className,
   belowToolbarSlot = null,
   collapseSearchToButton = false,
   calmHeader: calmHeaderProp = false,
   phoneLargeTitle = '',
   sessionTelemetry = null,
+  ...handlers
 }: VaultExplorerBlockProps, ref: Ref<VaultExplorerHandle>) {
+  const { nodes, getNode, loadPath, forgetFolders, loadedPaths } = useExplorerFoldersBlock(loadEntries, listenToGlobalSyncRefresh)
   const storageKey = `${EXPLORER_PERSISTENCE_PREFIX}:${persistenceKey}`
 
   const initialPersistedState = useMemo(
     () => readPersistedExplorerState(storageKey),
     [storageKey],
   )
-  const [nodes, setNodes] = useState<Record<string, NodeState>>({})
   const [expandedPaths, setExpandedPaths] = useState<string[]>(
     () => normalizePersistedExpandedPaths(initialPersistedState?.expandedPaths),
   )
@@ -346,90 +97,10 @@ function VaultExplorerBlockInner({
   // In compact view the filter collapses to a toolbar button; this reveals it.
   const [compactSearchOpen, setCompactSearchOpen] = useState(false)
   const calmSearchInputRef = useRef<HTMLInputElement | null>(null)
-  const [query, setQuery] = useState('')
-  const [dropOverPath, setDropOverPath] = useState<string | null>(null)
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; path: string; kind: ExplorerPathKind } | null>(null)
-  const [pendingRename, setPendingRename] = useState<PendingRenameState | null>(null)
-  const [inlineRename, setInlineRename] = useState<InlineRenameState | null>(null)
+
   const [showInfoPanel, setShowInfoPanel] = useState(false)
-  const [infoPanelTags, setInfoPanelTags] = useState<string[] | null>(null)
-  const [infoPanelLoading, setInfoPanelLoading] = useState(false)
-  // Count-strip toggle: restrict the tree to the latest session's touched files.
-  const [telemetryFilterOn, setTelemetryFilterOn] = useState(false)
   const numbersShown = useExplorerNumbersShownBlock()
-  // Which recent AI session the dots/filter describe; null = all of them.
-  const [telemetrySessionKey, setTelemetrySessionKey] = useState<string | null>(null)
-  const [telemetryListOpen, setTelemetryListOpen] = useState(false)
-
-  const rowRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
-  const renameSubmittingRef = useRef(false)
-  // Prevents the Enter keydown that opened the rename from immediately committing it
-  const renameJustOpenedRef = useRef(false)
-  // Tracks the latest inlineRename state as a ref so commitInlineRename always
-  // reads the current value even when called from onBlur after unmount (stale closure).
-  const inlineRenameRef = useRef<InlineRenameState | null>(null)
-  const nodesRef = useRef<Record<string, NodeState>>({})
-  nodesRef.current = nodes
-  inlineRenameRef.current = inlineRename
-
-  const getNode = useCallback(
-    (path: string): NodeState =>
-      nodes[path] ?? { folders: [], files: [], loaded: false, loading: false, error: null },
-    [nodes],
-  )
-
-  const loadPath = useCallback(
-    async (path: string, force = false) => {
-      let shouldLoad = true
-
-      setNodes(prev => {
-        const existing = prev[path]
-        if (!force && existing?.loaded) {
-          shouldLoad = false
-          return prev
-        }
-
-        return {
-          ...prev,
-          [path]: {
-            ...(existing ?? { folders: [], files: [] }),
-            // Keep `loaded: true` when re-fetching so existing data stays
-            // visible (stale-while-revalidate). Only go to false on first load
-            // when there is no data yet.
-            loaded: existing?.loaded ?? false,
-            loading: true,
-            error: null,
-          },
-        }
-      })
-
-      if (!shouldLoad) return
-
-      try {
-        const entries = await loadEntries(path)
-        setNodes(prev => ({
-          ...prev,
-          [path]: {
-            ...entries,
-            loaded: true,
-            loading: false,
-            error: null,
-          },
-        }))
-      } catch (err) {
-        setNodes(prev => ({
-          ...prev,
-          [path]: {
-            ...(prev[path] ?? { folders: [], files: [] }),
-            loaded: false,
-            loading: false,
-            error: err instanceof Error ? err.message : 'Failed to load folder',
-          },
-        }))
-      }
-    },
-    [loadEntries],
-  )
+  const { query, setQuery, normalizedQuery, filterActive, searchRanking, searchTokens, searchCollapsed, foldSearchBranch, isInMatchedFolder, searchListing, pathMatchesSearch } = useExplorerSearchBlock(listenToGlobalSyncRefresh)
 
   useEffect(() => {
     const persisted = readPersistedExplorerState(storageKey)
@@ -442,13 +113,22 @@ function VaultExplorerBlockInner({
     )
     setViewMode(normalizeExplorerViewMode(persisted?.viewMode))
     setHideFolderLabels(persisted?.hideFolderLabels === true)
-    setNodes({})
+    forgetFolders()
     void loadPath('', true)
-  }, [loadPath, storageKey])
+  }, [forgetFolders, loadPath, storageKey])
+
+  const selectRow = useCallback((path: string, kind: ExplorerPathKind) => {
+    if (kind === 'file') {
+      setSelectedFilePath(path)
+      setSelectedFolderPath(getParentPath(path))
+    } else {
+      setSelectedFolderPath(path)
+    }
+  }, [])
+  const { pendingRename, setPendingRename, inlineRename, setInlineRename, renameJustOpenedRef, bindRowRef, beginInlineRename, cancelInlineRename, commitInlineRename } = useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePath })
 
   const treeScrollRef = useRef<HTMLDivElement | null>(null)
-  const showAsPicked = (path: string) => { setSelectedFilePath(path); setSelectedFolderPath(getParentPath(path)) }
-  useRevealOpenedFileBlock({ openedPath: selectedPath, selectedFilePath, onOpened: showAsPicked, nodes, expandedPaths, setExpandedPaths, treeRef: treeScrollRef })
+  useRevealOpenedFileBlock({ openedPath: selectedPath, selectedFilePath, onOpened: path => selectRow(path, 'file'), nodes, expandedPaths, setExpandedPaths, treeRef: treeScrollRef })
 
   useEffect(() => {
     for (const path of expandedPaths) {
@@ -476,115 +156,16 @@ function VaultExplorerBlockInner({
     }
   }, [expandedPaths, hideFolderLabels, selectedFilePath, selectedFolderPath, storageKey, viewMode])
 
+  const { telemetrySession, activeTelemetry, telemetryFilterOn, telemetryListOpen, toggleTelemetryFilter, toggleTelemetryList, selectTelemetrySession, describeTelemetryTouch } = useExplorerTelemetryBlock(sessionTelemetry, setExpandedPaths)
+
   const activeFilePath = selectedFilePath ?? selectedPath ?? null
 
-  useEffect(() => {
-    if (!showInfoPanel || !activeFilePath || !loadFileTags) {
-      setInfoPanelTags(null)
-      return
-    }
-    let cancelled = false
-    setInfoPanelLoading(true)
-    void loadFileTags(activeFilePath).then(tags => {
-      if (!cancelled) {
-        setInfoPanelTags(tags)
-        setInfoPanelLoading(false)
-      }
-    }).catch(() => {
-      if (!cancelled) {
-        setInfoPanelTags([])
-        setInfoPanelLoading(false)
-      }
-    })
-    return () => { cancelled = true }
-  }, [showInfoPanel, activeFilePath, loadFileTags])
-
-  // The chosen session, if it is still recent; otherwise fall back to all.
-  const telemetrySession = useMemo(
-    () => (telemetrySessionKey
-      ? sessionTelemetry?.sessions.find(s => s.sessionKey === telemetrySessionKey) ?? null
-      : null),
-    [sessionTelemetry, telemetrySessionKey],
-  )
-  // What the dots, folder dots and filter paint: one session, or the union.
-  const activeTelemetry = sessionTelemetry ? telemetrySession ?? sessionTelemetry.all : null
-
-  // Telemetry is session-scoped: when the sessions age out (or a vault without
-  // activity loads), the filter must not keep hiding the whole tree; a chosen
-  // session that aged out drops back to "all".
-  useEffect(() => {
-    if (!sessionTelemetry) {
-      setTelemetryFilterOn(false)
-      setTelemetryListOpen(false)
-    }
-    if (telemetrySessionKey && !sessionTelemetry?.sessions.some(s => s.sessionKey === telemetrySessionKey)) {
-      setTelemetrySessionKey(null)
-    }
-  }, [sessionTelemetry, telemetrySessionKey])
-
-  // Expand every folder on the touched paths so the filtered tree shows the
-  // files immediately instead of a wall of collapsed folders.
-  const expandTelemetryFolders = useCallback((folders: ReadonlySet<string>) => {
-    setExpandedPaths(prevPaths => {
-      const set = new Set(prevPaths)
-      for (const folder of folders) set.add(folder)
-      return set.size === prevPaths.length ? prevPaths : [...set]
-    })
-  }, [])
-
-  const toggleTelemetryFilter = useCallback(() => {
-    setTelemetryFilterOn(prev => {
-      const next = !prev
-      if (next && activeTelemetry) expandTelemetryFolders(activeTelemetry.folders)
-      return next
-    })
-  }, [activeTelemetry, expandTelemetryFolders])
-
-  // Picking one session is a request to see its files, so it filters too.
-  const selectTelemetrySession = useCallback((sessionKey: string | null) => {
-    setTelemetrySessionKey(sessionKey)
-    setTelemetryListOpen(false)
-    const scope = sessionKey
-      ? sessionTelemetry?.sessions.find(s => s.sessionKey === sessionKey)
-      : sessionTelemetry?.all
-    if (sessionKey) setTelemetryFilterOn(true)
-    if (scope && (sessionKey || telemetryFilterOn)) expandTelemetryFolders(scope.folders)
-  }, [expandTelemetryFolders, sessionTelemetry, telemetryFilterOn])
-
-  // Dot tooltip: name the most recently active session that touched the file.
-  const describeTelemetryTouch = useCallback((filePath: string, touch: 'created' | 'edited') => {
-    const verb = touch === 'created' ? 'Created' : 'Edited'
-    const session = telemetrySession ?? sessionTelemetry?.sessions.find(s => s.files.has(filePath))
-    return session?.topic ? `${verb} by AI session: ${session.topic}` : `${verb} by a recent AI session`
-  }, [sessionTelemetry, telemetrySession])
-
-  const normalizedQuery = query.trim().toLowerCase()
   const hasTitle = title.trim().length > 0
   /* The calm header (desktop and iPad sidebar): a greeting (Clawd says hello
      once per session), the session line, a soft search pill — and one ＋ and
      one ⋯ instead of a row of five look-alike icons. The iPhone keeps its own
      large-title header. */
-  const profile = useShownUserProfileBlock(useUserProfileBlock().profile)
-  /* Re-renders the greeting as the day moves on (visibility-aware, 60s). */
-  useTimeOfDayBlock()
-  /* Easter egg: already at the top of the tree, keep scrolling up — three
-     separate scrolls, each within 2s of the last — and Clawd comes back to
-     the greeting row to say hello (ExplorerGreetingBlock draws it). The
-     scroll that brings you to the top doesn't count, scrolling down starts
-     over, and the explorer itself never moves: a visible pull (the whole
-     explorer sliding with the fingers) was here before, and plain scrolling
-     felt smoother without it. Telling one scroll from the next is
-     topNudgeCounterBlock's job. */
-  const [helloNonce, setHelloNonce] = useState(0)
-  /* iOS-style large title: big at rest at the top, small once the tree
-     scrolls. Once small it stays small for the session — coming back up
-     never grows it again. */
-  const [largeGreeting, setLargeGreeting] = useState(true)
-  const largeGreetingRef = useRef(true)
-  largeGreetingRef.current = largeGreeting
-  const topNudgeRef = useRef(createTopNudgeCounterBlock())
-  const topTouchRef = useRef({ y: null as number | null, counted: false })
-  const sayTopHelloBlock = useCallback(() => setHelloNonce((count) => count + 1), [])
+  const { largeGreeting, helloNonce, treeScrollProps } = useExplorerGreetingBlock()
   const largeTitle = phoneLargeTitle.trim()
   const hasLargeTitle = largeTitle.length > 0
   const calmHeader = calmHeaderProp && !collapseSearchToButton && !hasLargeTitle
@@ -593,68 +174,12 @@ function VaultExplorerBlockInner({
      the greeting row and opens in place when asked. */
   const calmSessionLine = calmHeader && !!sessionTelemetry && sessionTelemetry.all.files.size > 0
   const calmSearchFolded = calmSessionLine && !compactSearchOpen && !query
-  const inlineRenameSession = inlineRename ? `${inlineRename.kind}:${inlineRename.path}` : null
-
-  // Filtering asks the shared vault search engine, which knows the whole vault
-  // (not just folders opened so far) and ranks name > title > tags > folder >
-  // content. Hits are laid out as a tree whose branches open on their own, so
-  // every match is seen inside the folder it lives in.
-  const filterActive = normalizedQuery.length > 0
-  const searchRanking = useVaultSearchBlock(query, { limit: SEARCH_TREE_LIMIT })
-  const searchTree = useMemo(
-    () => (searchRanking ? buildVaultSearchTreeBlock(searchRanking.hits) : null),
-    [searchRanking],
-  )
-  const searchTokens = useMemo(() => vaultSearchTokensBlock(query), [query])
-  // Notes opened while filtering light up these words. The explorer that
-  // owns app-wide refresh speaks for the app; skip the first, empty render
-  // so mounting doesn't wipe words ⌘K just set.
-  const lastPublishedQueryRef = useRef(normalizedQuery)
-  useEffect(() => {
-    if (!listenToGlobalSyncRefresh || lastPublishedQueryRef.current === normalizedQuery) return
-    lastPublishedQueryRef.current = normalizedQuery
-    setSearchHighlightQueryBlock(normalizedQuery || null)
-  }, [listenToGlobalSyncRefresh, normalizedQuery])
-  const searchHitPaths = useMemo(
-    () => new Set(searchRanking?.hits.map(hit => hit.path) ?? []),
-    [searchRanking],
-  )
-  // Branches the user folded while filtering; a new query unfolds everything.
-  const [searchCollapsed, setSearchCollapsed] = useState<ReadonlySet<string>>(() => new Set())
-  useEffect(() => { setSearchCollapsed(new Set()) }, [normalizedQuery])
-
-  /** At or under a folder that matched by name — shown whole, unfiltered. */
-  const isInMatchedFolder = useCallback((path: string): boolean => {
-    if (!searchTree || searchTree.matchedFolders.size === 0) return false
-    let p = path
-    while (p) {
-      if (searchTree.matchedFolders.has(p)) return true
-      const cut = p.lastIndexOf('/')
-      p = cut > 0 ? p.slice(0, cut) : ''
-    }
-    return false
-  }, [searchTree])
-
-  /** The filtered listing for a folder, or null when it shows its real contents. */
-  const searchListing = useCallback((path: string): VaultSearchTreeNode | null => {
-    if (!filterActive || isInMatchedFolder(path)) return null
-    return searchTree?.nodes.get(path) ?? EMPTY_SEARCH_LISTING
-  }, [filterActive, isInMatchedFolder, searchTree])
-
-  const pathMatchesSearch = useCallback(
-    (path: string): boolean => !filterActive || searchHitPaths.has(path) || isInMatchedFolder(path),
-    [filterActive, isInMatchedFolder, searchHitPaths],
-  )
 
   const toggleFolder = useCallback(
     (path: string) => {
       // A search branch folds without touching the tree's real expand state.
       if (filterActive && !isInMatchedFolder(path)) {
-        setSearchCollapsed(prev => {
-          const next = new Set(prev)
-          if (!next.delete(path)) next.add(path)
-          return next
-        })
+        foldSearchBranch(path)
         return
       }
       setExpandedPaths(prev => {
@@ -665,17 +190,17 @@ function VaultExplorerBlockInner({
         void loadPath(path)
       }
     },
-    [filterActive, getNode, isInMatchedFolder, loadPath],
+    [filterActive, foldSearchBranch, getNode, isInMatchedFolder, loadPath],
   )
 
   const refreshRoot = useCallback(() => {
-    setNodes({})
+    forgetFolders()
     setExpandedPaths([''])
     setSelectedFolderPath(null)
     setSelectedFilePath(null)
     setPendingRename(null)
     void loadPath('', true)
-  }, [loadPath])
+  }, [forgetFolders, loadPath, setPendingRename])
 
   // Collapse every folder back to the root and clear selection. Keeps loaded
   // nodes cached (unlike refreshRoot) so re-expanding is instant — it's a view
@@ -685,925 +210,27 @@ function VaultExplorerBlockInner({
     setSelectedFolderPath(null)
     setSelectedFilePath(null)
     setPendingRename(null)
-  }, [])
+  }, [setPendingRename])
 
   useImperativeHandle(ref, () => ({ collapseAll }), [collapseAll])
 
-  useEffect(() => {
-    if (!listenToGlobalSyncRefresh) return undefined
-    return addGlobalSyncRefreshListenerBlock(() => {
-      // Reload all currently-loaded folder paths in-place so the tree stays
-      // expanded and selected state is preserved.  refreshRoot() would reset
-      // expandedPaths to [''] which collapses everything — avoid that here.
-      const currentNodes = nodesRef.current
-      void loadPath('', true)
-      for (const path of Object.keys(currentNodes)) {
-        if (path && currentNodes[path]?.loaded) {
-          void loadPath(path, true)
-        }
-      }
-    })
-  }, [listenToGlobalSyncRefresh, loadPath])
+  const { contextMenu, setContextMenu, runContextAction, openContextMenu, cancelLongPress, handleRowPointerDown, handleRowPointerMove, handleRowClickCapture } = useExplorerMenuBlock({ selectRow, setPendingRename, setExpandedPaths, loadPath, refreshRoot })
 
-  // Files created or removed outside the app (an agent, Obsidian, iCloud) show
-  // up without a manual refresh: re-list just the parent folder, and only if
-  // it is already loaded — an unopened folder lists fresh when it is opened.
-  // Content edits ('change') don't alter the tree, so they are ignored.
-  useEffect(() => {
-    if (!listenToGlobalSyncRefresh) return undefined
-    const pending = new Set<string>()
-    let timer: number | null = null
-    const unsubscribe = subscribeExternalVaultChangesBlock(change => {
-      if (change.kind === 'change' || change.relPath === null || change.relPath === '') return
-      const cut = change.relPath.lastIndexOf('/')
-      pending.add(cut > 0 ? change.relPath.slice(0, cut) : '')
-      if (timer !== null) window.clearTimeout(timer)
-      // Agents often write several files in a burst; list each folder once.
-      timer = window.setTimeout(() => {
-        timer = null
-        const loaded = nodesRef.current
-        for (const folder of pending) {
-          if (loaded[folder]?.loaded) void loadPath(folder, true)
-        }
-        pending.clear()
-      }, 250)
-    })
-    return () => {
-      unsubscribe()
-      if (timer !== null) window.clearTimeout(timer)
-    }
-  }, [listenToGlobalSyncRefresh, loadPath])
-
-  const canDropNodes = !!onDropNode
-  const canDropPaths = !!onMovePath
-  const canDropOnRows = canDropNodes || canDropPaths
-  const canDragFiles = draggableFiles || canDropPaths
+  const canDragFiles = draggableFiles || !!onMovePath
   const canDragFolders = draggableFolders
-
-  const handleDragOverTarget = useCallback((event: React.DragEvent, dropTargetPath: string): boolean => {
-    const nodeDrop = canDropNodes && hasNodeDragType(event)
-    const pathDrop = canDropPaths && hasPathDragType(event)
-    if (!nodeDrop && !pathDrop) return false
-    event.preventDefault()
-    event.stopPropagation()
-    event.dataTransfer.dropEffect = pathDrop ? 'move' : 'link'
-    setDropOverPath(dropTargetPath)
-    return true
-  }, [canDropNodes, canDropPaths])
-
-  const handleDropOnTarget = useCallback(async (
-    event: React.DragEvent,
-    moveTargetFolderPath: string,
-    nodeDropTargetPath: string = moveTargetFolderPath,
-  ): Promise<void> => {
-    event.preventDefault()
-    event.stopPropagation()
-    setDropOverPath(null)
-
-    const droppedPath = canDropPaths ? readDroppedPath(event) : null
-    if (droppedPath && onMovePath) {
-      const sourcePath = droppedPath.path
-      const sourceKind = droppedPath.kind
-      if (sourceKind === 'folder' && sourcePath === moveTargetFolderPath) return
-      const sourceParentPath = getParentPath(sourcePath)
-      try {
-        const result = await onMovePath(sourcePath, sourceKind, moveTargetFolderPath)
-        const movedPath = typeof result === 'string' ? result : sourcePath
-
-        if (sourceKind === 'folder' && movedPath !== sourcePath) {
-          setExpandedPaths(prev => normalizePersistedExpandedPaths(prev.map(path => remapPathAfterMoveBlock(path, sourcePath, movedPath))))
-          setSelectedFolderPath(prev => (prev ? remapPathAfterMoveBlock(prev, sourcePath, movedPath) : prev))
-          setSelectedFilePath(prev => (prev ? remapPathAfterMoveBlock(prev, sourcePath, movedPath) : prev))
-        } else if (sourceKind === 'file') {
-          setSelectedFilePath(prev => (prev === sourcePath ? movedPath : prev))
-          setSelectedFolderPath(prev => {
-            if (prev === sourceParentPath) return getParentPath(movedPath)
-            return prev
-          })
-        }
-
-        // Reload all currently-loaded folder paths so the tree reflects the
-        // move without the user needing to manually refresh.  We always
-        // include root, source parent, and target; then sweep every other
-        // loaded node so nested/sibling folders stay consistent too.
-        const currentNodes = nodesRef.current
-        const pathsToRefresh = new Set<string>(['', sourceParentPath, moveTargetFolderPath])
-        for (const path of Object.keys(currentNodes)) {
-          if (currentNodes[path]?.loaded) pathsToRefresh.add(path)
-        }
-        for (const refreshPath of pathsToRefresh) {
-          void loadPath(refreshPath, true)
-        }
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Move failed'
-        window.alert(message)
-      }
-      return
-    }
-
-    if (!canDropNodes || !onDropNode) return
-    const nodeId = readDroppedNodeId(event)
-    if (nodeId) {
-      void onDropNode(nodeId, nodeDropTargetPath)
-    }
-  }, [canDropNodes, canDropPaths, loadPath, onDropNode, onMovePath])
+  const { canDropOnRows, dropOverPath, setDropOverPath, handleDragOverTarget, handleDropOnTarget } = useExplorerDropBlock({ onDropNode, onMovePath, loadPath, loadedPaths, setExpandedPaths, setSelectedFilePath, setSelectedFolderPath })
 
   const isExpanded = useCallback((path: string) => expandedPaths.includes(path), [expandedPaths])
 
-  const filteredNotebookEntries = useMemo(() => {
-    const notebookEntries = buildNotebookEntriesFromLoadedNodes(nodes, expandedPaths)
-    if (!normalizedQuery) return notebookEntries
-
-    function filterEntries(items: NotebookEntry[]): NotebookEntry[] {
-      const next: NotebookEntry[] = []
-
-      for (const item of items) {
-        if (item.kind === 'file') {
-          if (pathMatchesSearch(item.path)) next.push(item)
-          continue
-        }
-
-        const children = item.children ? filterEntries(item.children) : []
-        if (pathMatchesSearch(item.path) || children.length > 0) {
-          next.push({ ...item, children })
-        }
-      }
-
-      return next
-    }
-
-    return filterEntries(notebookEntries)
-  }, [expandedPaths, nodes, normalizedQuery, pathMatchesSearch])
-
-  const handleNotebookReorderFiles = useCallback(async (folderPath: string, orderedPaths: string[]) => {
-    try {
-      await writeSortOrdersBlock(orderedPaths)
-      await writeNotebookSidecarBlock(folderPath, orderedPaths)
-      void loadPath(folderPath, true)
-    } catch (err) {
-      console.error('Failed to persist explorer notebook reorder:', err)
-    }
-  }, [loadPath])
-
-  const handleNotebookSelectPage = useCallback((path: string) => {
-    setSelectedFilePath(path)
-    setSelectedFolderPath(getParentPath(path))
-    onSelectFile?.(path)
-    onOpenFile(path)
-  }, [onOpenFile, onSelectFile])
-
-  const handleNotebookSelectFolder = useCallback((path: string) => {
-    setSelectedFilePath(null)
-    setSelectedFolderPath(path)
-  }, [])
-
-  const handleNotebookEntryContextMenu = useCallback((entry: NotebookEntry, event: React.MouseEvent) => {
-    event.preventDefault()
-    event.stopPropagation()
-    if (entry.kind === 'file') {
-      setSelectedFilePath(entry.path)
-      setSelectedFolderPath(getParentPath(entry.path))
-    } else {
-      setSelectedFolderPath(entry.path)
-    }
-    setContextMenu({
-      x: event.clientX,
-      y: event.clientY,
-      path: entry.path,
-      kind: entry.kind,
-    })
-  }, [])
-
-  const handleNotebookEntryContextMenuRequest = useCallback((entry: NotebookEntry, anchorRect: DOMRect) => {
-    if (entry.kind === 'file') {
-      setSelectedFilePath(entry.path)
-      setSelectedFolderPath(getParentPath(entry.path))
-    } else {
-      setSelectedFilePath(null)
-      setSelectedFolderPath(entry.path)
-    }
-    setContextMenu({
-      x: anchorRect.left + Math.min(anchorRect.width / 2, 24),
-      y: anchorRect.top + Math.min(anchorRect.height / 2, 16),
-      path: entry.path,
-      kind: entry.kind,
-    })
-  }, [])
-
-  const rowRefKey = useCallback((kind: ExplorerPathKind, path: string) => `${kind}:${path}`, [])
-
-  const bindRowRef = useCallback(
-    (kind: ExplorerPathKind, path: string) => (node: HTMLButtonElement | null) => {
-      const key = rowRefKey(kind, path)
-      if (node) rowRefs.current.set(key, node)
-      else rowRefs.current.delete(key)
-    },
-    [rowRefKey],
-  )
-
-  const beginInlineRename = useCallback((path: string, kind: ExplorerPathKind) => {
-    setPendingRename(null)
-    preloadInlineEditorBlock()
-    renameJustOpenedRef.current = true
-    setInlineRename({
-      path,
-      kind,
-      value: getLeafName(path),
-    })
-    if (kind === 'file') {
-      setSelectedFilePath(path)
-      setSelectedFolderPath(getParentPath(path))
-    } else {
-      setSelectedFolderPath(path)
-    }
-  }, [])
-
-  const cancelInlineRename = useCallback(() => {
-    if (!inlineRename) return
-    const key = rowRefKey(inlineRename.kind, inlineRename.path)
-    const row = rowRefs.current.get(key)
-    setInlineRename(null)
-    setPendingRename(null)
-    if (row) {
-      window.requestAnimationFrame(() => row.focus())
-    }
-  }, [inlineRename, rowRefKey])
-
-  const commitInlineRename = useCallback(async () => {
-    // Use inlineRenameRef.current (not inlineRename from closure) so that if onBlur
-    // fires after a successful Enter-commit (when the input unmounts while focused),
-    // we see the already-cleared null and bail out instead of double-committing.
-    if (!inlineRenameRef.current || renameSubmittingRef.current) return
-    const currentPath = inlineRenameRef.current.path
-    const currentKind = inlineRenameRef.current.kind
-    const trimmed = inlineRenameRef.current.value.trim()
-    const original = getLeafName(currentPath)
-
-    if (!trimmed || trimmed === original) {
-      cancelInlineRename()
-      return
-    }
-
-    if (!onRenamePath) {
-      cancelInlineRename()
-      return
-    }
-
-    renameSubmittingRef.current = true
-    try {
-      const result = await onRenamePath(currentPath, currentKind, trimmed)
-      const nextPath = typeof result === 'string' ? result : currentPath
-      const parentPath = getParentPath(nextPath)
-      if (currentKind === 'file') {
-        setSelectedFilePath(nextPath)
-        setSelectedFolderPath(parentPath)
-      } else {
-        setSelectedFolderPath(nextPath)
-      }
-      setInlineRename(null)
-      void loadPath(parentPath, true)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Rename failed'
-      window.alert(message)
-    } finally {
-      renameSubmittingRef.current = false
-    }
-  }, [cancelInlineRename, loadPath, onRenamePath])
-
-  const runContextAction = useCallback(
-    async (
-      handler: (() => ExplorerActionResult) | undefined,
-      options?: { refresh?: boolean; refreshPath?: string; armRenameOnEnterKind?: ExplorerPathKind },
-    ) => {
-      if (!handler) return
-      try {
-        const result = await handler()
-        if (result !== false && typeof result === 'string' && options?.armRenameOnEnterKind) {
-          const createdPath = result
-          const createdParent = getParentPath(createdPath)
-          preloadInlineEditorBlock()
-          setPendingRename({ path: createdPath, kind: options.armRenameOnEnterKind })
-          if (options.armRenameOnEnterKind === 'file') {
-            setSelectedFilePath(createdPath)
-            setSelectedFolderPath(createdParent)
-          } else {
-            setSelectedFolderPath(createdPath)
-          }
-          // Ensure parent folder (and all its ancestors) are expanded so the
-          // newly created item is immediately visible without manual clicking.
-          const ancestorsToExpand = collectRefreshPaths(createdParent).filter(p => p !== '')
-          if (ancestorsToExpand.length > 0) {
-            setExpandedPaths(prev => {
-              const set = new Set(prev)
-              for (const p of ancestorsToExpand) set.add(p)
-              return set.size === prev.length ? prev : [...set]
-            })
-          }
-        } else if (result === false) {
-          setPendingRename(null)
-        }
-        if (result !== false && typeof options?.refreshPath === 'string') {
-          const refreshPaths = collectRefreshPaths(options.refreshPath)
-          for (const refreshPath of refreshPaths) {
-            void loadPath(refreshPath, true)
-          }
-        } else if (options?.refresh && result !== false) {
-          refreshRoot()
-        }
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Action failed'
-        window.alert(message)
-      } finally {
-        setContextMenu(null)
-      }
-    },
-    [loadPath, refreshRoot, setExpandedPaths],
-  )
-
-  const openContextMenu = useCallback(
-    (event: React.MouseEvent, path: string, kind: ExplorerPathKind) => {
-      event.preventDefault()
-      event.stopPropagation()
-      setPendingRename(null)
-      if (kind === 'file') {
-        setSelectedFilePath(path)
-        setSelectedFolderPath(getParentPath(path))
-      } else {
-        setSelectedFolderPath(path)
-      }
-      setContextMenu({
-        x: event.clientX,
-        y: event.clientY,
-        path,
-        kind,
-      })
-    },
-    [],
-  )
-
-  /* Long-press → context menu, primarily for iPad where there's no right-click.
-     Pointer events let us cover touch + pen without breaking mouse behavior. */
-  const longPressTimerRef = useRef<number | null>(null)
-  const longPressTargetRef = useRef<{ path: string; kind: ExplorerPathKind; x: number; y: number } | null>(null)
-  const longPressFiredRef = useRef(false)
-  const suppressNextClickRef = useRef(false)
-
-  const cancelLongPress = useCallback(() => {
-    if (longPressTimerRef.current !== null) {
-      window.clearTimeout(longPressTimerRef.current)
-      longPressTimerRef.current = null
-    }
-    longPressTargetRef.current = null
-  }, [])
-
-  useEffect(() => () => cancelLongPress(), [cancelLongPress])
-
-  const handleRowPointerDown = useCallback(
-    (event: React.PointerEvent, path: string, kind: ExplorerPathKind) => {
-      if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return
-      longPressFiredRef.current = false
-      longPressTargetRef.current = { path, kind, x: event.clientX, y: event.clientY }
-      if (longPressTimerRef.current !== null) window.clearTimeout(longPressTimerRef.current)
-      const startX = event.clientX
-      const startY = event.clientY
-      longPressTimerRef.current = window.setTimeout(() => {
-        const target = longPressTargetRef.current
-        if (!target) return
-        longPressFiredRef.current = true
-        suppressNextClickRef.current = true
-        setPendingRename(null)
-        if (target.kind === 'file') {
-          setSelectedFilePath(target.path)
-          setSelectedFolderPath(getParentPath(target.path))
-        } else {
-          setSelectedFolderPath(target.path)
-        }
-        setContextMenu({ x: startX, y: startY, path: target.path, kind: target.kind })
-      }, 500)
-    },
-    [],
-  )
-
-  const handleRowPointerMove = useCallback((event: React.PointerEvent) => {
-    const target = longPressTargetRef.current
-    if (!target) return
-    const dx = event.clientX - target.x
-    const dy = event.clientY - target.y
-    if (Math.hypot(dx, dy) > 10) cancelLongPress()
-  }, [cancelLongPress])
-
-  const handleRowClickCapture = useCallback((event: React.MouseEvent) => {
-    if (suppressNextClickRef.current) {
-      suppressNextClickRef.current = false
-      event.preventDefault()
-      event.stopPropagation()
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!pendingRename) return
-    const key = rowRefKey(pendingRename.kind, pendingRename.path)
-    const node = rowRefs.current.get(key)
-    if (!node) return
-    // Auto-open the rename input immediately instead of just focusing the
-    // button and waiting for the user to press Enter.
-    const rafId = window.requestAnimationFrame(() => {
-      beginInlineRename(pendingRename.path, pendingRename.kind)
-    })
-    return () => window.cancelAnimationFrame(rafId)
-  }, [nodes, pendingRename, rowRefKey, beginInlineRename])
-
-  useEffect(() => {
-    if (!inlineRenameSession) return
-    // The editor focuses and selects itself (autoFocus + selectOnFocus); this
-    // only lets Enter commit once the keystroke that opened it has passed.
-    const rafId = window.requestAnimationFrame(() => {
-      renameJustOpenedRef.current = false
-    })
-    return () => window.cancelAnimationFrame(rafId)
-  }, [inlineRenameSession])
-
-
   const { available: folderLabelsAvailable, folderLabel } = useExplorerFolderLabelsBlock(hideFolderLabels)
-  const renderPath = useCallback(
-    (path: string, depth: number): JSX.Element[] => {
-      const node = getNode(path)
-      const rows: JSX.Element[] = []
-
-      const isCompact = viewMode === 'compact'
-      // The folder whose indent guide should read as "active" — the parent of
-      // the currently selected file (falls back to the selected folder).
-      const activeGuideFolder = selectedFilePath
-        ? getParentPath(selectedFilePath)
-        : (selectedFolderPath || null)
-      // One vertical guide per ancestor level. `basePath` is the row's
-      // containing folder (files) or the row's own path (folders); either way
-      // its first `count` prefixes are the ancestor folders to draw.
-      const renderGuides = (count: number, basePath: string): JSX.Element | null => {
-        if (!isCompact || count <= 0) return null
-        const segments = basePath ? basePath.split('/') : []
-        return (
-          <span aria-hidden="true">
-            {Array.from({ length: count }, (_, level) => {
-              const ancestor = segments.slice(0, level + 1).join('/')
-              return (
-                <span
-                  key={level}
-                  className="ltm-explorer-guide-line"
-                  data-active={ancestor && ancestor === activeGuideFolder ? 'true' : undefined}
-                  style={{ left: `${15 + level * 14}px` }}
-                />
-              )
-            })}
-          </span>
-        )
-      }
-
-      /* The folder holding the open file is not a choice still being made, even
-         when it was the last thing clicked. */
-      const atOpenFile = selectedFilePath !== null && getParentPath(selectedFilePath) === selectedFolderPath
-      const guided = pickingFolder && !atOpenFile && !isCompact && selectedFolderPath
-        ? guidedFoldersBlock(selectedFolderPath, filterActive ? !searchCollapsed.has(selectedFolderPath) : isExpanded(selectedFolderPath))
-        : []
-      const renderPickingGuides = (rowPath: string) => guideDepthsBlock(guided, rowPath).map(level => (
-        <span
-          key={`guide-${level}`}
-          aria-hidden="true"
-          className="ltm-explorer-picking-guide"
-          /* The picked folder's own guide has no line above it to carry on from. */
-          data-start={level === depth - 1 && rows.length === 0 && path === selectedFolderPath ? 'true' : undefined}
-          style={{ left: `${15 + level * 14}px` }}
-        />
-      ))
-      /* No height: only the round end of a guide, under the last row inside. */
-      const pushGuideEnd = (folderPath: string) => {
-        if (!guided.includes(folderPath)) return
-        rows.push(
-          <div key={`guide-end-${folderPath}`} aria-hidden="true" className="ltm-explorer-picking-guide-end" style={{ marginLeft: `${14 + depth * 14}px` }} />,
-        )
-      }
-
-      const isNumbered = numbersShown && !filterActive && !telemetryFilterOn && path !== '' && path === numberedFolderBlock(
-        selectedFolderPath,
-        folder => isExpanded(folder),
-        folder => {
-          const { folders, files, map } = getNode(folder)
-          return { count: folders.length + files.length, hasMap: Boolean(map) }
-        },
-      )
-
-      const telemetryFilterActive = telemetryFilterOn && activeTelemetry !== null
-
-      const listing = searchListing(path) ?? node
-
-      const visibleFolders = telemetryFilterActive
-        ? listing.folders.filter(name => activeTelemetry.folders.has(joinPath(path, name)))
-        : listing.folders
-
-      const visibleFiles = telemetryFilterActive
-        ? listing.files.filter(name => activeTelemetry.files.has(joinPath(path, name)))
-        : listing.files
-
-      /* One line down the way to the folder picked, an L per step: drawn by the
-         lower folder, up past the rows between. */
-      const renderRouteHook = (folderPath: string, goesOn: boolean) => (
-        depth > 0 && (selectedFolderPath === folderPath || selectedFolderPath?.startsWith(`${folderPath}/`)) && (
-          <span
-            aria-hidden="true"
-            className="ltm-explorer-route-hook"
-            data-first={depth === 1 ? 'true' : undefined}
-            data-last={!goesOn || selectedFolderPath === folderPath ? 'true' : undefined}
-            style={{ left: `${15 + (depth - 1) * 14}px`, '--rows': rows.length + 1 } as CSSProperties}
-          />
-        )
-      )
-
-      visibleFolders.forEach((folderName, folderIndex) => {
-        const folderPath = joinPath(path, folderName)
-        // A search branch is drawn from the hits, so it needs no disk listing.
-        const searchBranch = filterActive && !isInMatchedFolder(folderPath)
-        const expanded = searchBranch ? !searchCollapsed.has(folderPath) : isExpanded(folderPath)
-        const folderNode = getNode(folderPath)
-        const isInlineEditing = inlineRename?.kind === 'folder' && inlineRename.path === folderPath
-        const inSelectionTrail = selectedFolderPath === folderPath
-          || (selectedFolderPath?.startsWith(`${folderPath}/`) ?? false)
-
-        if (isInlineEditing) {
-          rows.push(
-            <div
-              key={`folder-${folderPath}`}
-              className={cn(
-                'ltm-explorer-row ltm-explorer-folder-row ltm-touch-row relative flex w-full items-center gap-1 rounded-md bg-muted/85 px-2 ring-1 ring-inset ring-border/60 py-1.5 text-body text-foreground',
-                canDropOnRows && dropOverPath === folderPath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/5',
-              )}
-              style={{ paddingLeft: `${8 + depth * 14}px` }}
-              data-path={folderPath}
-              data-selected={inSelectionTrail ? 'true' : undefined}
-            >
-              {renderRouteHook(folderPath, expanded && (searchBranch || folderNode.loaded))}
-              <ChevronRight
-                className={cn(
-                  'h-3.5 w-3.5 text-muted-foreground transition-transform',
-                  expanded && 'rotate-90',
-                  inSelectionTrail && 'invisible',
-                )}
-              />
-              <ExplorerFolderIconBlock open={expanded} className="text-foreground/85" />
-              <InlineEditorBlock
-                autoFocus
-                selectOnFocus
-                markdown={false}
-                value={inlineRename.value}
-                onChange={next => setInlineRename(prev => prev ? { ...prev, value: next } : prev)}
-                onCommit={() => { if (!renameJustOpenedRef.current) void commitInlineRename() }}
-                onCancel={cancelInlineRename}
-                onBlur={() => { void commitInlineRename() }}
-                className="-ml-1 flex h-5 min-w-0 flex-1 items-center overflow-hidden rounded px-1.5 text-body"
-                ariaLabel="Rename folder"
-              />
-            </div>,
-          )
-        } else {
-          rows.push(
-            <button
-              key={`folder-${folderPath}`}
-              type="button"
-              role="treeitem"
-              tabIndex={-1}
-              aria-level={depth + 1}
-              aria-expanded={expanded}
-              draggable={canDragFolders}
-              onDragStart={event => {
-                if (!canDragFolders) return
-                setPathDragDataBlock(event, folderPath, 'folder')
-              }}
-              onDragOver={canDropOnRows ? (event => {
-                void handleDragOverTarget(event, folderPath)
-              }) : undefined}
-              onDragLeave={canDropOnRows ? (() => {
-                setDropOverPath(prev => prev === folderPath ? null : prev)
-              }) : undefined}
-              onDrop={canDropOnRows ? (event => {
-                void handleDropOnTarget(event, folderPath)
-              }) : undefined}
-              onContextMenu={event => openContextMenu(event, folderPath, 'folder')}
-              onPointerDown={event => handleRowPointerDown(event, folderPath, 'folder')}
-              onPointerMove={handleRowPointerMove}
-              onPointerUp={cancelLongPress}
-              onPointerCancel={cancelLongPress}
-              onClickCapture={handleRowClickCapture}
-              onClick={() => {
-                /* Closing a folder is stepping out of it, into the one around it. */
-                setSelectedFolderPath(expanded ? getParentPath(folderPath) || null : folderPath)
-                setPickingFolder(true)
-                setPendingRename(prev => (
-                  prev?.kind === 'folder' && prev.path === folderPath ? prev : null
-                ))
-                toggleFolder(folderPath)
-              }}
-              ref={bindRowRef('folder', folderPath)}
-              className={cn(
-                'ltm-explorer-row ltm-explorer-folder-row ltm-touch-row group relative flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-left text-body text-foreground/90 transition-colors hover:bg-muted/70',
-                /* The pill below is the fill, and takes the focus ring. */
-                inSelectionTrail && 'text-foreground outline-none hover:bg-transparent focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0',
-                expanded && !inSelectionTrail && 'bg-muted/50',
-                canDropOnRows && dropOverPath === folderPath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/5',
-              )}
-              style={{ paddingLeft: `${8 + depth * 14}px` }}
-              data-path={folderPath}
-              data-selected={inSelectionTrail ? 'true' : undefined}
-            >
-              <ChevronRight
-                className={cn(
-                  'h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform',
-                  expanded && 'rotate-90',
-                  /* The route's hook runs here; the folder icon says open or shut. */
-                  inSelectionTrail && 'invisible',
-                )}
-              />
-              {renderGuides(depth, folderPath)}
-              {renderPickingGuides(folderPath)}
-              {renderRouteHook(folderPath, expanded && (searchBranch || folderNode.loaded))}
-              <span
-                className={cn(
-                  'flex min-w-0 flex-1 items-center gap-1.5',
-                  inSelectionTrail && 'ltm-explorer-route-pill bg-border/60 group-focus-visible:ring-2 group-focus-visible:ring-ring',
-                )}
-              >
-                {isNumbered ? (
-                  <ExplorerNumberBlock value={folderIndex + 1} kind={expanded ? 'folder-open' : 'folder'} />
-                ) : (
-                  <ExplorerFolderIconBlock open={expanded} className={inSelectionTrail ? 'text-foreground/85' : 'text-tone-blue-vivid'} />
-                )}
-                <HighlightedNameBlock className={folderLabel(folderPath) ? 'shrink-0' : 'truncate'} text={folderName} tokens={filterActive ? searchTokens : []} />
-                {folderLabel(folderPath) && <span className="min-w-0 truncate text-muted-foreground" title={folderLabel(folderPath) ?? undefined}>{folderLabel(folderPath)}</span>}
-                {activeTelemetry?.folders.has(folderPath) && (
-                  <span
-                    aria-hidden="true"
-                    title="Contains files touched by a recent AI session"
-                    className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-success-vivid/70"
-                  />
-                )}
-                {folderNode.loading && <SpinnerBlock className="ml-auto" />}
-              </span>
-            </button>,
-          )
-        }
-
-        if (expanded && searchBranch) {
-          rows.push(...renderPath(folderPath, depth + 1))
-          pushGuideEnd(folderPath)
-        } else if (expanded) {
-          if (folderNode.error) {
-            rows.push(
-              <div key={`folder-error-${folderPath}`} className="py-1 pr-2" style={{ paddingLeft: `${26 + depth * 14}px` }}>
-                <StateLineBlock kind="failed" inline>{folderNode.error}</StateLineBlock>
-              </div>,
-            )
-          }
-
-          if (folderNode.loading && !folderNode.loaded) {
-            rows.push(
-              <div key={`folder-loading-${folderPath}`} className="py-1 pr-2" style={{ paddingLeft: `${26 + depth * 14}px` }}>
-                <StateLineBlock kind="waiting" inline>Reading the folder</StateLineBlock>
-              </div>,
-            )
-          }
-
-          if (folderNode.loaded) {
-            const inside = renderPath(folderPath, depth + 1)
-            rows.push(...inside)
-            if (inside.length > 0) pushGuideEnd(folderPath)
-          }
-        }
-      })
-
-      // Build a render plan that interleaves section headers, mapped files, and unmapped
-      // files. When no _map.md is present, plan is a flat list of files — identical to the
-      // pre-map behavior (Rule 2: degrade gracefully).
-      type FilePlanRow =
-        | { kind: 'header'; title: string; key: string }
-        | {
-            kind: 'file'
-            name: string
-            missing?: boolean
-            unmapped?: boolean
-            pinned?: boolean
-            index?: number
-          }
-
-      const plan: FilePlanRow[] = []
-      const map = node.map
-      const visibleFileSet = new Set(visibleFiles)
-      if (map) {
-        // Pin _map.md at the top with a distinct visual (rule from spec: "pinning is
-        // probably better than hiding — hiding things creates mystery").
-        if (visibleFileSet.has(FOLDER_MAP_FILENAME)) {
-          plan.push({ kind: 'file', name: FOLDER_MAP_FILENAME, pinned: true })
-        }
-        // Numbering restarts at 1 under each section heading.
-        for (const section of map.sections) {
-          const rendered = section.entries.filter(
-            e => !e.missing && !e.duplicate && visibleFileSet.has(e.file),
-          )
-          if (rendered.length === 0) continue
-          if (section.title) plan.push({ kind: 'header', title: section.title, key: `sec-${section.title}` })
-          rendered.forEach((entry, idx) => {
-            plan.push({
-              kind: 'file',
-              name: entry.file,
-              index: idx + 1,
-            })
-          })
-        }
-        const unmappedVisible = map.unmapped.filter(
-          f => visibleFileSet.has(f) && f !== FOLDER_MAP_FILENAME,
-        )
-        if (unmappedVisible.length > 0) {
-          plan.push({ kind: 'header', title: 'Unmapped', key: 'sec-unmapped' })
-          for (const f of unmappedVisible) plan.push({ kind: 'file', name: f, unmapped: true })
-        }
-      } else {
-        visibleFiles.forEach((name, i) => {
-          plan.push({ kind: 'file', name, index: isNumbered ? visibleFolders.length + i + 1 : undefined })
-        })
-      }
-
-      plan.forEach(row => {
-        if (row.kind === 'header') {
-          rows.push(
-            <div
-              key={`hdr-${path}-${row.key}`}
-              className="ltm-explorer-row ltm-explorer-map-section-header relative px-2 py-1 text-label font-semibold text-muted-foreground"
-              style={{ paddingLeft: `${26 + depth * 14}px` }}
-            >
-              {renderPickingGuides(`${path}/`)}
-              {row.title}
-            </div>,
-          )
-          return
-        }
-
-        const fileName = row.name
-        const filePath = joinPath(path, fileName)
-        const Icon = row.pinned ? Info : getFileIcon(fileName)
-        const isInlineEditing = inlineRename?.kind === 'file' && inlineRename.path === filePath
-        const isSelected = selectedFilePath === filePath
-        if (isInlineEditing) {
-          rows.push(
-            <div
-              key={`file-${filePath}`}
-              className={cn(
-                'ltm-explorer-row ltm-explorer-file-row ltm-touch-row relative flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-body',
-                SELECTED_FILE_CLASS_BLOCK,
-                canDropOnRows && dropOverPath === filePath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/10',
-              )}
-              style={{ paddingLeft: `${26 + depth * 14}px` }}
-              data-path={filePath}
-              data-selected={isSelected ? 'true' : undefined}
-            >
-              <Icon className="ltm-explorer-glyph ltm-explorer-file-icon h-3.5 w-3.5 shrink-0 text-selected-accent-icon" />
-              <InlineEditorBlock
-                autoFocus
-                selectOnFocus
-                markdown={false}
-                value={inlineRename.value}
-                onChange={next => setInlineRename(prev => prev ? { ...prev, value: next } : prev)}
-                onCommit={() => { if (!renameJustOpenedRef.current) void commitInlineRename() }}
-                onCancel={cancelInlineRename}
-                onBlur={() => { void commitInlineRename() }}
-                className="-ml-1.5 flex h-5 min-w-0 flex-1 items-center overflow-hidden rounded px-1.5 text-body"
-                ariaLabel="Rename file"
-              />
-            </div>,
-          )
-        } else {
-          rows.push(
-            <button
-              key={`file-${filePath}`}
-              title={row.pinned ? PINNED_MAP_TOOLTIP : undefined}
-              type="button"
-              role="treeitem"
-              tabIndex={-1}
-              aria-level={depth + 1}
-              aria-selected={isSelected}
-              draggable={canDragFiles}
-              onDragStart={event => {
-                if (!canDragFiles) return
-                setPathDragDataBlock(event, filePath, 'file')
-              }}
-              onDragOver={canDropOnRows ? (event => {
-                void handleDragOverTarget(event, filePath)
-              }) : undefined}
-              onDragLeave={canDropOnRows ? (() => {
-                setDropOverPath(prev => prev === filePath ? null : prev)
-              }) : undefined}
-              onDrop={canDropOnRows ? (event => {
-                void handleDropOnTarget(event, getParentPath(filePath), filePath)
-              }) : undefined}
-              onContextMenu={event => openContextMenu(event, filePath, 'file')}
-              onPointerDown={event => handleRowPointerDown(event, filePath, 'file')}
-              onPointerMove={handleRowPointerMove}
-              onPointerUp={cancelLongPress}
-              onPointerCancel={cancelLongPress}
-              onClickCapture={handleRowClickCapture}
-              onClick={(event) => {
-                setSelectedFilePath(filePath)
-                setPickingFolder(false)
-                setSelectedFolderPath(getParentPath(filePath))
-                setPendingRename(prev => (
-                  prev?.kind === 'file' && prev.path === filePath ? prev : null
-                ))
-                onSelectFile?.(filePath)
-                if ((event.metaKey || event.ctrlKey) && onOpenInNewTab) {
-                  void onOpenInNewTab(filePath)
-                  return
-                }
-                onOpenFile(filePath)
-              }}
-              ref={bindRowRef('file', filePath)}
-              className={cn(
-                'ltm-explorer-row ltm-explorer-file-row ltm-touch-row group relative flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-body text-foreground/80 transition-colors hover:bg-muted/70',
-                isSelected && SELECTED_FILE_CLASS_BLOCK,
-                canDropOnRows && dropOverPath === filePath && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/5',
-                row.unmapped && !isSelected && 'opacity-60',
-                row.pinned && !isSelected && 'text-foreground/95',
-              )}
-              style={{ paddingLeft: `${26 + depth * 14}px` }}
-              data-path={filePath}
-              data-selected={isSelected ? 'true' : undefined}
-              data-map-unmapped={row.unmapped ? 'true' : undefined}
-              data-map-pinned={row.pinned ? 'true' : undefined}
-            >
-              {renderGuides(depth, path)}
-              {!isSelected && renderPickingGuides(filePath)}
-              {row.index != null ? (
-                <ExplorerNumberBlock value={row.index} kind="file" selected={isSelected} />
-              ) : (
-                <Icon className={cn(
-                  'ltm-explorer-glyph ltm-explorer-file-icon h-3.5 w-3.5 shrink-0',
-                  row.pinned && !isSelected ? 'text-warning-vivid/70' : explorerFileIconColorBlock(fileName, isSelected),
-                )} />
-              )}
-              <HighlightedNameBlock className="truncate" text={fileName} tokens={filterActive ? searchTokens : []} />
-              {(() => {
-                const touch = activeTelemetry?.files.get(filePath)
-                if (!touch) return null
-                return (
-                  <span
-                    aria-hidden="true"
-                    title={describeTelemetryTouch(filePath, touch)}
-                    className={cn(
-                      'ml-auto h-1.5 w-1.5 shrink-0 rounded-full',
-                      touch === 'created' ? 'bg-success-vivid' : 'bg-warning-vivid',
-                    )}
-                  />
-                )
-              })()}
-            </button>,
-          )
-        }
-      })
-
-      return rows
-    },
-    [
-      beginInlineRename,
-      bindRowRef,
-      canDragFiles,
-      canDragFolders,
-      canDropOnRows,
-      cancelInlineRename,
-      commitInlineRename,
-      dropOverPath,
-      getNode,
-      handleDragOverTarget,
-      handleDropOnTarget,
-      inlineRename,
-      isExpanded,
-      normalizedQuery,
-      onOpenFile,
-      onOpenInNewTab,
-      onSelectFile,
-      openContextMenu,
-      filterActive,
-      isInMatchedFolder,
-      searchCollapsed,
-      folderLabel,
-      searchListing,
-      searchTokens,
-      pendingRename,
-      selectedFilePath,
-      selectedFolderPath,
-      pickingFolder,
-      activeTelemetry,
-      describeTelemetryTouch,
-      telemetryFilterOn,
-      numbersShown,
-      toggleFolder,
-      viewMode,
-    ],
-  )
+  const renderPath = useExplorerRowsBlock({
+    getNode, isExpanded, viewMode, numbersShown, folderLabel, selectedFilePath, selectedFolderPath, pickingFolder,
+    filterActive, searchTokens, searchCollapsed, isInMatchedFolder, searchListing, telemetryFilterOn, activeTelemetry, describeTelemetryTouch,
+    canDragFiles, canDragFolders, canDropOnRows, dropOverPath, setDropOverPath, handleDragOverTarget, handleDropOnTarget,
+    inlineRename, setInlineRename, renameJustOpenedRef, bindRowRef, commitInlineRename, cancelInlineRename, setPendingRename,
+    openContextMenu, handleRowPointerDown, handleRowPointerMove, handleRowClickCapture, cancelLongPress,
+    toggleFolder, setSelectedFilePath, setSelectedFolderPath, setPickingFolder, onSelectFile, onOpenFile, onOpenInNewTab,
+  })
 
   const rootNode = getNode('')
 
@@ -1627,53 +254,16 @@ function VaultExplorerBlockInner({
   }, [filterActive, loadPath, renderPath, rootNode.error, rootNode.loaded, rootNode.loading, searchRanking])
   const { treeProps, wantedPath } = useFileTreeKeysBlock({ rows: treeContent, selectedPaths: [selectedFilePath, selectedFolderPath], onToggle: toggleFolder, onRename: beginInlineRename })
 
-  const notebookContent = useMemo(() => {
-    if (viewMode !== 'grid') return null
-    if (filteredNotebookEntries.length === 0) {
-      return (
-        <div className="px-3 py-4 text-sm text-muted-foreground">
-          {normalizedQuery
-            ? 'No matching files in the expanded folders.'
-            : 'Expand one or more folders to use grid view.'}
-        </div>
-      )
-    }
-
-    return (
-      <NotebookTocBlock
-        entries={filteredNotebookEntries}
-        activeEntryPath={selectedFilePath ?? selectedFolderPath}
-        activePagePath={activeFilePath}
-        onScrollToPage={() => {}}
-        onSelectPage={handleNotebookSelectPage}
-        onSelectFolder={handleNotebookSelectFolder}
-        onToggleFolder={toggleFolder}
-        onOpenFile={onOpenFile}
-        onReorderFiles={handleNotebookReorderFiles}
-        viewMode="grid"
-        onViewModeChange={() => {}}
-        totalPages={countNotebookPages(filteredNotebookEntries)}
-        showHeader={false}
-        onEntryContextMenu={handleNotebookEntryContextMenu}
-        onEntryContextMenuRequest={handleNotebookEntryContextMenuRequest}
-      />
-    )
-  }, [
-    activeFilePath,
-    filteredNotebookEntries,
-    handleNotebookEntryContextMenu,
-    handleNotebookEntryContextMenuRequest,
-    handleNotebookReorderFiles,
-    handleNotebookSelectPage,
-    handleNotebookSelectFolder,
-    normalizedQuery,
-    onOpenFile,
-    selectedFilePath,
-    selectedFolderPath,
-    toggleFolder,
-    viewMode,
-  ])
-
+  /** What the menus can do: every action the page gave. */
+  const actions = { ...handlers, onOpenInNewTab, onRenamePath }
+  const viewProps = {
+    ...actions,
+    runContextAction,
+    /* New things are made where the person is: the selected folder, or the open file's folder. */
+    parentPath: selectedFolderPath ?? (selectedFilePath ? getParentPath(selectedFilePath) : ''),
+    viewMode, setViewMode, folderLabelsAvailable, hideFolderLabels, setHideFolderLabels,
+    canShowInfo: !!loadFileTags && !!activeFilePath, showInfoPanel, setShowInfoPanel,
+  }
 
   return (
     <div
@@ -1702,121 +292,21 @@ function VaultExplorerBlockInner({
           </div>
         )}
 
-        {calmHeader && (() => {
-          const parentPath = selectedFolderPath ?? (selectedFilePath ? getParentPath(selectedFilePath) : '')
-          /* ＋ creates where you are working — the selected folder, or the
-             open file's folder — and says so, so it never needs scrolling
-             back to a folder row and never surprises. */
-          const where = parentPath ? parentPath.split('/').pop() : 'the vault'
-          const createEntries: ContextMenuEntryBlock[] = [
-            {
-              key: 'note',
-              label: `New note in ${where}`,
-              disabled: !onCreateFile,
-              onClick: () => { void runContextAction(onCreateFile ? () => onCreateFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) },
-            },
-            {
-              key: 'folder',
-              label: `New folder in ${where}`,
-              disabled: !onCreateFolder,
-              onClick: () => { void runContextAction(onCreateFolder ? () => onCreateFolder(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'folder' }) },
-            },
-            {
-              key: 'drawing',
-              label: `New drawing in ${where}`,
-              disabled: !onCreateDrawing,
-              onClick: () => { void runContextAction(onCreateDrawing ? () => onCreateDrawing(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) },
-            },
-            {
-              key: 'link',
-              label: `Add link in ${where}`,
-              disabled: !onCreateLink,
-              onClick: () => { void runContextAction(onCreateLink ? () => onCreateLink(parentPath) : undefined, { refreshPath: parentPath }) },
-            },
-          ]
-          const optionEntries: ContextMenuEntryBlock[] = [
-            { key: 'tree', label: 'Tree view', checked: viewMode === 'tree', onClick: () => setViewMode('tree') },
-            /* Labelled by what it shows — indent guides and the path bar —
-               not by density: with search always visible in the calm header
-               it is no longer compact. The stored value stays 'compact'. */
-            { key: 'compact', label: 'Outline view', checked: viewMode === 'compact', onClick: () => setViewMode('compact') },
-            { key: 'grid', label: 'Grid view', checked: viewMode === 'grid', onClick: () => setViewMode('grid') },
-            { key: 'sep', kind: 'separator' },
-            ...(folderLabelsAvailable ? [{ key: 'folder-titles', label: 'Show folder titles', checked: !hideFolderLabels, onClick: () => setHideFolderLabels(prev => !prev) }] : []),
-            {
-              key: 'info',
-              label: showInfoPanel ? 'Hide file info' : 'Show file info',
-              disabled: !loadFileTags || !activeFilePath,
-              onClick: () => setShowInfoPanel((prev) => !prev),
-            },
-          ]
-          return (
-            <>
-              <div className={cn(
-                'mb-2 mt-1 flex items-center gap-0.5 transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
-                largeGreeting ? 'h-12' : 'h-9',
-              )}>
-                <ExplorerGreetingBlock
-                  name={profile.name}
-                  large={largeGreeting}
-                  helloNonce={helloNonce}
-                  className="flex-1 pl-1"
-                />
-                {calmSessionLine && (
-                  /* Stays while search is open (highlighted), so there is
-                     always a way to see and close it. Pressing it must not
-                     blur the field first — the blur would fold search away
-                     and this click would reopen it. */
-                  <Button
-                    type="button"
-                    title={calmSearchFolded ? 'Search files' : 'Close search'}
-                    aria-label={calmSearchFolded ? 'Search files' : 'Close search'}
-                    square
-                    on={!calmSearchFolded}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                      if (!calmSearchFolded) {
-                        setQuery('')
-                        setCompactSearchOpen(false)
-                        return
-                      }
-                      setCompactSearchOpen(true)
-                      window.requestAnimationFrame(() => calmSearchInputRef.current?.focus())
-                    }}
-                                      >
-                    <APP_ICONS.search />
-                  </Button>
-                )}
-                <OverflowMenuButtonBlock icon={Plus} title="New…" entries={createEntries} />
-                <OverflowMenuButtonBlock title="Explorer options" entries={optionEntries} />
-              </div>
-              {sessionTelemetry && sessionTelemetry.all.files.size > 0 && (() => {
-                const touched = sessionProjectsBlock(
-                  (telemetrySession ? [telemetrySession] : sessionTelemetry.sessions)
-                    .map((session) => ({ project: session.project, fileCount: session.files.size })),
-                )
-                return (
-                <div className="mb-2">
-                  <SessionTelemetryStripBlock
-                    projectLabel={sessionProjectsLabelBlock(touched)}
-                    /* The AI Activity panel's colour for the project, so the
-                       same project reads the same everywhere. */
-                    project={touched[0]?.name}
-                    projectDetail={touched.length > 0 ? touched.map((p) => `${p.name} (${p.count})`).join(', ') : null}
-                    telemetry={sessionTelemetry}
-                    selected={telemetrySession}
-                    filterOn={telemetryFilterOn}
-                    listOpen={telemetryListOpen}
-                    onToggleFilter={toggleTelemetryFilter}
-                    onToggleList={() => setTelemetryListOpen(prev => !prev)}
-                    onSelectSession={selectTelemetrySession}
-                  />
-                </div>
-                )
-              })()}
-            </>
-          )
-        })()}
+        {calmHeader && (
+          <ExplorerCalmHeaderBlock
+            {...viewProps}
+            {...{ largeGreeting, helloNonce, sessionTelemetry, telemetrySession, telemetryFilterOn, telemetryListOpen, toggleTelemetryFilter, toggleTelemetryList, selectTelemetrySession, calmSessionLine, calmSearchFolded }}
+            onToggleSearch={() => {
+              if (!calmSearchFolded) {
+                setQuery('')
+                setCompactSearchOpen(false)
+                return
+              }
+              setCompactSearchOpen(true)
+              window.requestAnimationFrame(() => calmSearchInputRef.current?.focus())
+            }}
+          />
+        )}
 
         {((calmHeader && !calmSearchFolded) || (!calmHeader && ((viewMode !== 'compact' && !collapseSearchToButton) || compactSearchOpen || query))) && (
           <div data-ltm-page-search
@@ -1851,106 +341,17 @@ function VaultExplorerBlockInner({
         )}
         {filterActive && <SearchResultSummaryBlock ranking={searchRanking} />}
 
-        {!calmHeader && <div className={cn(
-          'flex items-center gap-1 px-1',
-          (viewMode !== 'compact' && !collapseSearchToButton) ? 'mt-2' : (compactSearchOpen || query) ? 'mt-1' : 'mt-0',
-        )}>
-          {(() => {
-            const parentPath = selectedFolderPath ?? (selectedFilePath ? getParentPath(selectedFilePath) : '')
-            const ToolbarBtn = ({
-              icon: Icon,
-              label,
-              onClick,
-              disabled = false,
-              active = false,
-            }: {
-              icon: ComponentType<{ className?: string }>
-              label: string
-              onClick: () => void
-              disabled?: boolean
-              active?: boolean
-            }) => (
-              <IconButtonBlock icon={Icon} label={label} side="bottom" disabled={disabled} active={active} onClick={onClick} />
-            )
-            return (
-              <TooltipProvider delayDuration={200}>
-                {(viewMode === 'compact' || collapseSearchToButton) && (
-                  <ToolbarBtn
-                    icon={APP_ICONS.search}
-                    label="Filter files"
-                    active={compactSearchOpen || !!query}
-                    onClick={() => setCompactSearchOpen(prev => {
-                      const next = !prev
-                      if (!next) setQuery('')
-                      return next
-                    })}
-                  />
-                )}
-                <ToolbarBtn
-                  icon={FolderPlus}
-                  label="New folder"
-                  disabled={!onCreateFolder}
-                  onClick={() => { void runContextAction(onCreateFolder ? () => onCreateFolder(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'folder' }) }}
-                />
-                <ToolbarBtn
-                  icon={FilePlus}
-                  label="New file"
-                  disabled={!onCreateFile}
-                  onClick={() => { void runContextAction(onCreateFile ? () => onCreateFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) }}
-                />
-                <ToolbarBtn
-                  icon={Link}
-                  label="Add link here…"
-                  disabled={!onCreateLink}
-                  onClick={() => { void runContextAction(onCreateLink ? () => onCreateLink(parentPath) : undefined, { refreshPath: parentPath }) }}
-                />
-                <ToolbarBtn
-                  icon={APP_ICONS.drawing}
-                  label="New drawing"
-                  disabled={!onCreateDrawing}
-                  onClick={() => { void runContextAction(onCreateDrawing ? () => onCreateDrawing(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) }}
-                />
-                <div className="ml-auto flex items-center gap-1">
-                  {/* Short names: "Tree view" overflowed the toolbar row on iPad and was cut to "Tre…". */}
-                  <NativeSelectBlock
-                    bare
-                    value={viewMode}
-                    onChange={event => setViewMode(event.target.value as ExplorerViewModeBlock)}
-                    className="ltm-select-pill h-8 rounded-md bg-background/80 pl-2 text-xs text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
-                    title="Explorer view"
-                    aria-label="Explorer view"
-                  >
-                    <option value="tree">Tree</option>
-                    <option value="compact">Outline</option>
-                    <option value="grid">Grid</option>
-                  </NativeSelectBlock>
-                  {folderLabelsAvailable && !collapseSearchToButton && (
-                    <ToolbarBtn
-                      icon={Captions}
-                      label={hideFolderLabels ? 'Show folder titles' : 'Hide folder titles'}
-                      active={!hideFolderLabels}
-                      onClick={() => setHideFolderLabels(prev => !prev)}
-                    />
-                  )}
-                  {/* File-info panel is desktop-only chrome: on iPhone the
-                      toolbar is already full-width (this button overflowed
-                      off-screen) and the hover-style info panel isn't a
-                      touch pattern. collapseSearchToButton doubles as the
-                      phone-surface flag here. */}
-                  {!collapseSearchToButton && (
-                    <ToolbarBtn
-                      icon={Info}
-                      label="File info"
-                      disabled={!loadFileTags || !activeFilePath}
-                      active={showInfoPanel}
-                      onClick={() => setShowInfoPanel(prev => !prev)}
-                    />
-                  )}
-                </div>
-              </TooltipProvider>
-            )
-          })()}
-        </div>}
+        {!calmHeader && (
+          <ExplorerToolbarBlock
+            {...viewProps}
+            {...{ query, collapseSearchToButton, compactSearchOpen }}
+            onToggleSearch={() => setCompactSearchOpen(prev => {
+              const next = !prev
+              if (!next) setQuery('')
+              return next
+            })}
+          />
+        )}
 
         {!calmHeader && sessionTelemetry && sessionTelemetry.all.files.size > 0 && (
           <SessionTelemetryStripBlock
@@ -1959,25 +360,12 @@ function VaultExplorerBlockInner({
             filterOn={telemetryFilterOn}
             listOpen={telemetryListOpen}
             onToggleFilter={toggleTelemetryFilter}
-            onToggleList={() => setTelemetryListOpen(prev => !prev)}
+            onToggleList={toggleTelemetryList}
             onSelectSession={selectTelemetrySession}
           />
         )}
 
-        {showInfoPanel && loadFileTags && activeFilePath && (
-          <div className="mt-1.5 min-h-[24px] rounded-control bg-muted/60 px-2 py-1.5">
-            {infoPanelLoading ? (
-              <StateLineBlock kind="waiting" inline>Reading the tags</StateLineBlock>
-            ) : (
-              <TagChipListBlock
-                tags={infoPanelTags ?? []}
-                variant="solid"
-                emptyMessage="No tags"
-                keyPrefix={`explorer-info-${activeFilePath}`}
-              />
-            )}
-          </div>
-        )}
+        {showInfoPanel && loadFileTags && activeFilePath && <ExplorerFileInfoBlock path={activeFilePath} loadFileTags={loadFileTags} />}
 
         {belowToolbarSlot ? (
           <div className="mt-2 px-1">
@@ -1986,39 +374,15 @@ function VaultExplorerBlockInner({
         ) : null}
       </div>
 
-      {viewMode === 'compact' && activeFilePath && (() => {
-        const parent = getParentPath(activeFilePath)
-        if (!parent) return null
-        const segments = parent.split('/')
-        return (
-          <div className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border/40 px-2 py-1 text-caption text-muted-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {segments.map((segment, index) => {
-              const segmentPath = segments.slice(0, index + 1).join('/')
-              return (
-                <span key={segmentPath} className="flex shrink-0 items-center gap-0.5">
-                  {index > 0 && <ChevronRight className="h-3 w-3 shrink-0 opacity-40" />}
-                  <button
-                    type="button"
-                    className="ltm-touch-reach shrink-0 truncate rounded-sm underline-offset-2 hover:text-foreground hover:underline"
-                    onClick={() => {
-                      setSelectedFolderPath(segmentPath)
-                      setExpandedPaths(prev => {
-                        const set = new Set(prev)
-                        for (let depth = 0; depth < segments.length; depth += 1) {
-                          set.add(segments.slice(0, depth + 1).join('/'))
-                        }
-                        return [...set]
-                      })
-                    }}
-                  >
-                    {segment}
-                  </button>
-                </span>
-              )
-            })}
-          </div>
-        )
-      })()}
+      {viewMode === 'compact' && activeFilePath && (
+        <ExplorerPathBarBlock
+          folder={getParentPath(activeFilePath)}
+          onPick={(path, way) => {
+            setSelectedFolderPath(path)
+            setExpandedPaths(prev => [...new Set([...prev, ...way])])
+          }}
+        />
+      )}
 
       <div
         ref={treeScrollRef}
@@ -2037,31 +401,7 @@ function VaultExplorerBlockInner({
           hasLargeTitle && 'flex-none overflow-visible pb-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]',
           canDropOnRows && dropOverPath === '' && 'ring-2 ring-tone-blue-vivid/60 bg-tone-blue-vivid/5',
         )}
-        onScroll={calmHeader ? (event) => {
-          if (event.currentTarget.scrollTop > 8 && largeGreetingRef.current) {
-            largeGreetingRef.current = false
-            setLargeGreeting(false)
-          }
-        } : undefined}
-        onWheel={calmHeader ? (event) => {
-          const tree = event.currentTarget
-          if (topNudgeRef.current.wheel(event.deltaY, tree.scrollTop <= 0, performance.now())) sayTopHelloBlock()
-        } : undefined}
-        onTouchStart={calmHeader ? (event) => {
-          topTouchRef.current = { y: event.touches[0]?.clientY ?? null, counted: false }
-        } : undefined}
-        onTouchMove={calmHeader ? (event) => {
-          const state = topTouchRef.current
-          const y = event.touches[0]?.clientY
-          if (state.y === null || y === undefined || state.counted) return
-          /* A finger moving down is a scroll up; 24px so a tap isn't one. */
-          const moved = y - state.y
-          if (Math.abs(moved) < 24) return
-          state.counted = true
-          const tree = event.currentTarget
-          if (topNudgeRef.current.touch(moved > 0, tree.scrollTop <= 0, performance.now())) sayTopHelloBlock()
-        } : undefined}
-
+        {...(calmHeader && treeScrollProps)}
         onDragOver={canDropOnRows ? (event) => {
           void handleDragOverTarget(event, '')
         } : undefined}
@@ -2073,52 +413,29 @@ function VaultExplorerBlockInner({
         } : undefined}
       >
         {viewMode === 'grid'
-          ? notebookContent
+          ? (
+            <ExplorerGridBlock
+              {...{ nodes, expandedPaths, normalizedQuery, pathMatchesSearch, selectedFilePath, selectedFolderPath, activeFilePath, setSelectedFilePath, setSelectedFolderPath, setContextMenu, loadPath, onSelectFile, onOpenFile }}
+              onToggleFolder={toggleFolder}
+            />
+          )
           : (
             <div {...(Array.isArray(treeContent) && treeProps)} className={cn(viewMode === 'compact' && 'ltm-explorer-compact')}>
               {Array.isArray(treeContent) ? <WindowedRowsBlock rows={treeContent} keepPaths={[selectedFilePath, selectedFolderPath, inlineRename?.path, pendingRename?.path, dropOverPath, wantedPath]} /> : treeContent}
             </div>
           )}
       </div>
-      {contextMenu && (() => {
-        const parentPath = contextMenu.kind === 'folder' ? contextMenu.path : getParentPath(contextMenu.path)
-        const filePath = contextMenu.path
-        const showFileActions = contextMenu.kind === 'file'
-        const onDelete = showFileActions ? onDeleteFile : onDeleteFolder
-        const canOpenFileAsRuledNotebook = filePath.toLowerCase().endsWith('.md') && !isExcalidrawPathBlock(filePath)
-        const entries: ContextMenuEntryBlock[] = [
-          { key: 'new-folder', label: 'New folder', disabled: !onCreateFolder, onClick: () => { void runContextAction(onCreateFolder ? () => onCreateFolder(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'folder' }) } },
-          { key: 'new-file', label: 'New file', disabled: !onCreateFile, onClick: () => { void runContextAction(onCreateFile ? () => onCreateFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
-          { key: 'new-csv', label: 'New CSV file', disabled: !onCreateCsvFile, onClick: () => { void runContextAction(onCreateCsvFile ? () => onCreateCsvFile(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
-          { key: 'new-drawing', label: 'New drawing', disabled: !onCreateDrawing, onClick: () => { void runContextAction(onCreateDrawing ? () => onCreateDrawing(parentPath) : undefined, { refreshPath: parentPath, armRenameOnEnterKind: 'file' }) } },
-          { key: 'add-link', label: 'Add link here…', disabled: !onCreateLink, onClick: () => { void runContextAction(onCreateLink ? () => onCreateLink(parentPath) : undefined, { refreshPath: parentPath }) } },
-          { key: 'copy-path', label: 'Copy path', disabled: !onCopyAbsolutePath, onClick: () => { void runContextAction(onCopyAbsolutePath ? () => onCopyAbsolutePath(filePath) : undefined) } },
-          { key: 'rename', label: 'Rename', disabled: !onRenamePath, onClick: () => { beginInlineRename(filePath, contextMenu.kind) } },
-          { key: 'sep1', kind: 'separator' },
-          ...(showFileActions ? [
-            { key: 'open-tab', label: 'Open in new tab', disabled: !onOpenInNewTab, onClick: () => { void runContextAction(onOpenInNewTab ? () => onOpenInNewTab(filePath) : undefined) } },
-            ...(onOpenInNewWindow ? [{ key: 'open-win', label: 'Open in new window', onClick: () => { void runContextAction(() => onOpenInNewWindow(filePath)) } }] : []),
-            { key: 'open-ruled-notebook', label: 'Notebook view', disabled: !onOpenFileAsRuledNotebook || !canOpenFileAsRuledNotebook, onClick: () => { if (onOpenFileAsRuledNotebook && canOpenFileAsRuledNotebook) onOpenFileAsRuledNotebook(filePath) } },
-            { key: 'duplicate', label: 'Duplicate', disabled: !onDuplicateFile, onClick: () => { void runContextAction(onDuplicateFile ? () => onDuplicateFile(filePath) : undefined, { refreshPath: parentPath }) } },
-          ] : [
-            { key: 'open-notebook', label: 'Open as notebook', disabled: !onOpenFolderAsNotebook, onClick: () => { if (onOpenFolderAsNotebook) onOpenFolderAsNotebook(filePath) } },
-          ]),
-          { key: 'show-in-graph', label: 'Show in graph', disabled: !onShowInGraph, onClick: () => { if (onShowInGraph) onShowInGraph(filePath, contextMenu.kind) } },
-          { key: 'finder', label: 'Open in Finder', disabled: !onOpenInFinder, onClick: () => { void runContextAction(onOpenInFinder ? () => onOpenInFinder(filePath) : undefined) } },
-          { key: 'sep2', kind: 'separator' },
-          { key: 'delete', label: 'Delete', disabled: !onDelete, destructive: true, onClick: () => { void runContextAction(onDelete ? () => onDelete(filePath) : undefined, { refreshPath: getParentPath(filePath) }) } },
-        ]
-        return (
-          <ContextMenuBlock
-            entries={entries}
-            position={{ x: contextMenu.x, y: contextMenu.y }}
-            onClose={() => setContextMenu(null)}
-          />
-        )
-      })()}
+      {contextMenu && (
+        <ContextMenuBlock
+          entries={explorerRowMenuEntriesBlock(contextMenu, { ...actions, runContextAction, beginInlineRename })}
+          position={{ x: contextMenu.x, y: contextMenu.y }}
+          onClose={() => setContextMenu(null)}
+        />
+      )}
     </div>
   )
 }
 
+export type { VaultExplorerHandle }
 const VaultExplorerBlock = forwardRef(VaultExplorerBlockInner)
 export default VaultExplorerBlock
