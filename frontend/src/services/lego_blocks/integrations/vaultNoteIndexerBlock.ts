@@ -122,12 +122,15 @@ export interface ReadMarksBlock {
 
 export const textMarkBlock = (text: string): string => listMarkBlock([text])
 
-/** The mark a file's text must have to be left as it is in the index; a copy is always read, it may have to take the row. */
-export function knownTextMarksBlock(records: Iterable<VaultFileRecord>): Map<string, string> {
+/** The mark a file's text must have to be left as it is in the index. A copy is always read, it may have to take the row,
+ *  and so is a note whose key is another note's: that key can be free now. */
+export async function knownTextMarksBlock(records: ReadonlyMap<string, VaultFileRecord>, paths: string[]): Promise<Map<string, string>> {
   const known = new Map<string, string>()
-  for (const { path, size, copyOf, textMark } of records) {
-    if (textMark && copyOf === undefined && size !== UNPROCESSED_FILE_SIZE) known.set(path, textMark)
+  for (const path of paths) {
+    const record = records.get(path)
+    if (record?.textMark && record.copyOf === undefined && record.size !== UNPROCESSED_FILE_SIZE) known.set(path, record.textMark)
   }
+  for (const [path, note] of await getNodesByPaths([...known.keys()])) if (note.takenKey) known.delete(path)
   return known
 }
 

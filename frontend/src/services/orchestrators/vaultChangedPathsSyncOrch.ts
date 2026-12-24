@@ -186,7 +186,7 @@ export async function syncChangedPaths(
     entries: toProcess,
     alreadyRead,
     onProcessed: async (_done, read) => { marks = read },
-    knownTextMarks: trusted ? knownTextMarksBlock(indexed.values()) : undefined,
+    knownTextMarks: trusted ? await knownTextMarksBlock(indexed, toProcess.map(entry => entry.path)) : undefined,
     options,
     candidatePaths: await currentNotePaths(notes, goneNotes),
     linksStartEmpty: false,

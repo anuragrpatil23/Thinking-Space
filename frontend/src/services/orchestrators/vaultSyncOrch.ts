@@ -416,7 +416,7 @@ async function runIncrementalSync(
     linksStartEmpty: false,
     autoHealEnabled,
     onProgress: (completed) => activity.update({ completed }),
-    knownTextMarks: indexTrusted ? knownTextMarksBlock(indexed.values()) : undefined,
+    knownTextMarks: indexTrusted ? await knownTextMarksBlock(indexed, updatedEntries.map(entry => entry.path)) : undefined,
     onProcessed: markProcessed,
     findNewer: findProcessedMeanwhile,
   })

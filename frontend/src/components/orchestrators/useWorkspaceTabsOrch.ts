@@ -76,14 +76,10 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
     routeLabelByPath,
   } = inputs
 
-  const initialContextRef = useRef(windowContext)
-  const initialRouteRef = useRef(currentRoute)
-  const initialPathnameRef = useRef(location.pathname)
-
   const [state, dispatch] = useReducer(
     reduceWorkspaceTabsBlock,
     null,
-    () => openWorkspaceTabsBlock(initialContextRef.current, initialRouteRef.current, initialPathnameRef.current),
+    () => openWorkspaceTabsBlock(windowContext, currentRoute, location.pathname),
   )
 
   const {
@@ -94,7 +90,7 @@ export function useWorkspaceTabsOrch(inputs: WorkspaceTabsOrchInputs): Workspace
     persistentRouteMounts,
   } = state
 
-  const [startNavigation] = useState(() => startNavigationBlock(state, initialRouteRef.current))
+  const [startNavigation] = useState(() => startNavigationBlock(state, currentRoute))
   const pendingWorkspaceTabNavigationRef = useRef<PendingTabNavigationBlock>(startNavigation)
   const activeWorkspaceTabIdRef = useRef(activeWorkspaceTabId)
   const currentRouteRef = useRef(currentRoute)
