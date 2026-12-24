@@ -206,16 +206,6 @@ export async function listPdfFiles(limit = 500): Promise<string[]> {
     .slice(0, limit)
 }
 
-export async function listChildFolders(path: string): Promise<string[]> {
-  const fs = getVaultFS()
-  try {
-    const { folders } = await fs.list(path)
-    return folders.sort()
-  } catch {
-    return []
-  }
-}
-
 export async function listFolderEntries(path: string): Promise<FolderEntries> {
   const fs = getVaultFS()
   try {

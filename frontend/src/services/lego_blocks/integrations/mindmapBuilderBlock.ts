@@ -3,7 +3,7 @@
 import type { ParsedExcalidrawScene } from '@/services/lego_blocks/integrations/excalidrawFileBlock'
 import { normalizeExcalidrawSceneForInteropBlock } from '@/services/lego_blocks/integrations/excalidrawSceneCompatBlock'
 import { extractFirstWikilinkTargetBlock, buildTextElementsSectionBlock } from '@/services/lego_blocks/units/excalidrawWikilinkBlock'
-import { buildThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
+import { buildThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 import { layoutMindmapBlock } from '@/services/lego_blocks/units/mindmapLayoutBlock'
 import { MINDMAP_ROOT_ID, mindmapNodesBlock, type MindmapNodeBlock } from '@/services/lego_blocks/units/mindmapNodesBlock'
 import { isMindmapVerticalBlock, type MindmapArrowType, type MindmapBuildOptions, type MindmapFontFamily, type MindmapGrowthMode } from '@/services/lego_blocks/units/mindmapOptionsBlock'

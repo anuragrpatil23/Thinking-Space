@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { buildThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
+import { buildThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 
 // A note opened before the first sync has listed the files says "not found", and shows the picture once they are listed.
 const vault = vi.hoisted(() => ({ path: null as string | null, listeners: new Set<() => void>() }))
@@ -11,7 +11,7 @@ vi.mock('@/services/orchestrators/obsidianLinkOrch', () => ({
 }))
 vi.mock('@/services/orchestrators/imageDocumentsOrch', () => ({ readImageDocumentOrch: async () => ({ bytes: new Uint8Array([1]), mime: 'image/png' }) }))
 
-const { MarkdownWikilinkImageBlock } = await import('@/components/lego_blocks/integrations/MarkdownWikilinkImageBlock')
+const { MarkdownWikilinkImageBlock } = await import('@/components/lego_blocks/units/MarkdownWikilinkImageBlock')
 
 it('a picture not found looks again when the list of files changes, and stops once it is there', async () => {
   Object.assign(URL, { createObjectURL: () => 'blob:picture', revokeObjectURL: () => undefined })

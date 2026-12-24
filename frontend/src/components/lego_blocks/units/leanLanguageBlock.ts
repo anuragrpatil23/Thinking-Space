@@ -2,7 +2,7 @@ import { StreamLanguage, type StreamParser } from '@codemirror/language'
 
 import {
   LEAN_DECLARERS_BLOCK, LEAN_HOLES_BLOCK, LEAN_KEYWORDS_BLOCK, LEAN_LITERALS_BLOCK, LEAN_TACTICS_BLOCK,
-} from './leanTokensBlock'
+} from '@/services/lego_blocks/units/leanTokensBlock'
 
 // Lean 4 highlighting for the editor and the code-file view: a CM6 stream
 // tokenizer. ```lean fences in rendered markdown use leanHighlightJsBlock.

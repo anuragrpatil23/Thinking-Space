@@ -1,6 +1,6 @@
 import yaml from 'js-yaml'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { writeNotebookSidecarBlock } from '@/services/lego_blocks/units/notebookSidecarBlock'
+import { writeNotebookSidecarBlock } from '@/services/lego_blocks/integrations/notebookSidecarBlock'
 
 /**
  * Update or insert `sort_order` in a markdown file's YAML frontmatter; nothing else in the

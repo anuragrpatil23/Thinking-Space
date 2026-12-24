@@ -5,7 +5,7 @@ import { parseExcalidrawScene, type ParsedExcalidrawScene } from '@/services/leg
 import {
   isThinkingSpaceWikilinkHrefBlock,
   parseThinkingSpaceWikilinkHrefBlock,
-} from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
+} from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 import { resolveWikilinkTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
 import {
   buildExcalidrawInitialDataBlock,

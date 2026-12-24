@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { listFolderEntries } from '@/services/orchestrators/fileSystemOrch'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { getNodeByPath } from '@/services/lego_blocks/integrations/dbBlock'
-import { readNotebookSidecarBlock } from '@/services/lego_blocks/units/notebookSidecarBlock'
+import { readNotebookSidecarBlock } from '@/services/lego_blocks/integrations/notebookSidecarBlock'
 import { isImageDocumentPathBlock } from '@/services/lego_blocks/units/imageDocumentPathBlock'
 
 interface NotebookEntryBase {

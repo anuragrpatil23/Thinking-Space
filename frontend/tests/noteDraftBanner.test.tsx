@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import NoteDraftBannerBlock from '@/components/lego_blocks/integrations/NoteDraftBannerBlock'
+import NoteDraftBannerBlock from '@/components/lego_blocks/units/NoteDraftBannerBlock'
 import { DISCARD_AFTER_MS_BLOCK } from '@/components/lego_blocks/hooks/shared/useDelayedDiscardBlock'
 import { RouteActivityContextBlock } from '@/components/lego_blocks/units/RouteActivityProviderBlock'
 import { appendCanvasFence } from '@/services/lego_blocks/units/noteCanvasBlock'

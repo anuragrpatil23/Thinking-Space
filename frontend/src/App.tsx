@@ -17,7 +17,7 @@ import {
   perfReport,
   perfTraceEnabled,
 } from './services/lego_blocks/units/perfTraceBlock'
-import RuntimeErrorBoundaryBlock from './components/lego_blocks/integrations/RuntimeErrorBoundaryBlock'
+import RuntimeErrorBoundaryBlock from '@/components/lego_blocks/units/RuntimeErrorBoundaryBlock'
 import RuntimeErrorSurfaceBlock from './components/lego_blocks/integrations/RuntimeErrorSurfaceBlock'
 import DebugPanelBlock from './components/lego_blocks/integrations/DebugPanelBlock'
 import { onAppRequestBlock } from './services/lego_blocks/units/appRequestsBlock'

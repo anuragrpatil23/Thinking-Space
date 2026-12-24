@@ -7,7 +7,7 @@ import { APP_WIDGETS_BLOCK, tabWidgetBlock, type WidgetBlock } from '@/component
 import WidgetCardBlock from '@/components/lego_blocks/units/WidgetCardBlock'
 import { mergeCanvasTilesBlock } from '@/services/lego_blocks/units/canvasTilesMergeBlock'
 import { HOME_SEED_TILES_BLOCK, isUntouchedBoardBlock } from '@/services/lego_blocks/units/homeSeedTilesBlock'
-import { isOwnNotePathBlock } from '@/services/lego_blocks/units/ownNoteBlock'
+import { isOwnNotePathBlock } from '@/services/lego_blocks/integrations/ownNoteBlock'
 
 afterEach(cleanup)
 

@@ -17,7 +17,7 @@
   "src/components/orchestrators/CanvasSurfaceOrch.tsx › CanvasSurfaceOrch": 626,
   "src/components/lego_blocks/integrations/RssReelsBlock.tsx › RssReelsBlock": 622,
   "src/components/lego_blocks/hooks/shared/useEpubReadingMarksBlock.ts › useEpubReadingMarksBlock": 604,
-  "src/services/orchestrators/syncEngineOrch.ts › createSyncEngineOrch": 558,
+  "src/services/orchestrators/syncEngineOrch.ts › createSyncEngineOrch": 556,
   "src/components/lego_blocks/integrations/GoogleDocDocumentBlock.tsx › GoogleDocDocumentBlock": 546,
   "src/components/lego_blocks/integrations/RssArticleViewBlock.tsx › RssArticleViewBlock": 540,
   "src/components/orchestrators/FreeformCanvasOrch.tsx › FreeformCanvasOrch": 524,
@@ -66,7 +66,6 @@
   "src/components/orchestrators/HomeFlatOrch.tsx › HomeFlatOrch": 274,
   "electron/src/lego_blocks/githubRepoSourceCoreBlock.ts › createGithubRepoSourceBlock": 272,
   "src/components/lego_blocks/hooks/shared/usePdfZoomBlock.ts › usePdfZoomBlock": 269,
-  "src/components/lego_blocks/units/CanvasWebWidgetPickerBlock.tsx › CanvasWebWidgetPickerBlock": 268,
   "src/services/lego_blocks/integrations/aiActivityCacheBlock.ts › performLoad": 268,
   "src/components/lego_blocks/hooks/shared/useDrawingSaveBlock.ts › useDrawingSaveBlock": 263,
   "electron/src/lego_blocks/githubThreadsBlock.ts › createGithubThreadsBlock": 263,
@@ -120,7 +119,6 @@
   "src/components/lego_blocks/hooks/units/useTableEditsBlock.ts › useTableEditsBlock": 190,
   "src/components/lego_blocks/integrations/HomeBoardFeedBlock.tsx › HomeBoardFeedBlock": 190,
   "src/components/lego_blocks/units/StarfieldBlock.tsx › Starfield": 190,
-  "src/components/lego_blocks/units/CanvasTileBlock.tsx › CanvasTileBlockImpl": 188,
   "src/components/orchestrators/CommandPaletteOrch.tsx › CommandPaletteOrch": 187,
   "src/components/lego_blocks/hooks/shared/useTopBarLayoutBlock.ts › useTopBarLayoutBlock": 186,
   "src/components/lego_blocks/integrations/HtmlDocumentBlock.tsx › HtmlDocumentBlock": 182,
@@ -157,5 +155,7 @@
   "src/components/lego_blocks/integrations/AppMobileDrawerBlock.tsx › AppMobileDrawerBlock": 153,
   "src/components/lego_blocks/units/PdfMarkSettingsBlock.tsx › PdfMarkSettingsBlock": 151,
   "src/components/lego_blocks/units/ui/WorkspaceSidebarBlock.tsx › WorkspaceSidebarBlock": 151,
-  "src/services/orchestrators/stewardMetadataOrch.ts › generateStewardMetadataSuggestionForFileOrch": 151
+  "src/services/orchestrators/stewardMetadataOrch.ts › generateStewardMetadataSuggestionForFileOrch": 151,
+  "src/components/lego_blocks/integrations/CanvasTileBlock.tsx › CanvasTileBlockImpl": 188,
+  "src/components/lego_blocks/integrations/CanvasWebWidgetPickerBlock.tsx › CanvasWebWidgetPickerBlock": 268
 }

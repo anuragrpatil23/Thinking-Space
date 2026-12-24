@@ -3,9 +3,9 @@ import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvas
 import { useCanvasThemeBlock } from '@/components/lego_blocks/hooks/shared/useCanvasThemeBlock'
 import MarkdownDocumentBlock from '@/components/lego_blocks/integrations/MarkdownDocumentLazyBlock'
 import CanvasWebWidgetBlock from './CanvasWebWidgetBlock'
-import WidgetCardBlock from './WidgetCardBlock'
-import { widgetBlock } from './widgetsBlock'
-import { POST_IT_PALETTE } from './postItPaletteBlock'
+import WidgetCardBlock from '@/components/lego_blocks/units/WidgetCardBlock'
+import { widgetBlock } from '@/components/lego_blocks/units/widgetsBlock'
+import { POST_IT_PALETTE } from '@/components/lego_blocks/units/postItPaletteBlock'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { ComposerBlock, type ComposerBlockHandle } from '@/components/lego_blocks/units/ui/ComposerBlock'
 

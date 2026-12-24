@@ -8,7 +8,7 @@ import {
   splitTextByWikilinksBlock,
   type ResolveWikilinkPathBlockResult,
   type WikilinkSuggestionBlock,
-} from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
+} from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 import { listMarkdownPaths } from './fileSystemOrch'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { getVaultAssetIndexRecords, onCacheTablesWrittenBlock } from '@/services/lego_blocks/integrations/dbBlock'

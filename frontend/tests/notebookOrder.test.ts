@@ -8,8 +8,8 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { NodeVaultFS } from '../scripts/agent/capabilityRunner'
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
-import { updateSortOrderInContentBlock, writeNotebookOrderBlock } from '@/services/lego_blocks/units/notebookOrderBlock'
-import { readNotebookSidecarBlock } from '@/services/lego_blocks/units/notebookSidecarBlock'
+import { updateSortOrderInContentBlock, writeNotebookOrderBlock } from '@/services/lego_blocks/integrations/notebookOrderBlock'
+import { readNotebookSidecarBlock } from '@/services/lego_blocks/integrations/notebookSidecarBlock'
 
 describe('a note’s place in its frontmatter', () => {
   it('changes one line and nothing else', () => {

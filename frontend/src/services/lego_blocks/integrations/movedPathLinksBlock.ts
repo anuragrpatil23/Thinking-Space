@@ -5,7 +5,7 @@ import {
   parseWikilinkTargetBlock,
   resolveWikilinkPathBlock,
   splitTextByWikilinksBlock,
-} from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
+} from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 import {
   findYamlCommentStartIndexBlock,
   isLikelyYamlPathScalarBlock,

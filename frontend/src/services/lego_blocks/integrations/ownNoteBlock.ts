@@ -1,4 +1,4 @@
-import { isAppGeneratedVaultPathBlock } from '@/services/lego_blocks/units/vaultGitignoreBlock'
+import { isAppGeneratedVaultPathBlock } from '@/services/lego_blocks/integrations/vaultGitignoreBlock'
 
 /** Whether a file is a note somebody writes: markdown, and not the app's records of AI sessions, a tab's data, a
  *  template, a drawing or something hidden. `leftOut` are the starts of paths the person leaves out of their activity

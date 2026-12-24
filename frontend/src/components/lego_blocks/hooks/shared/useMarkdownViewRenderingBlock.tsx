@@ -5,7 +5,7 @@ import { markdownCodeHighlightRehypePluginsBlock } from '@/services/lego_blocks/
 import TikzDiagramBlock from '@/components/lego_blocks/units/TikzDiagramBlock'
 import { markdownFenceRendererBlock, markdownFenceRenderersVersionBlock, subscribeMarkdownFenceRenderersBlock } from '@/services/lego_blocks/units/markdownFenceRendererBlock'
 import { resolveWikilinkAssetTargetOrch, remarkObsidianWikilinksOrch, resolveWikilinkTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
-import { isThinkingSpaceWikilinkHrefBlock, parseThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
+import { isThinkingSpaceWikilinkHrefBlock, parseThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 import { openFileInNewTabOrch, openExternalUrlOrch, openFileInNewWindowOrch } from '@/services/orchestrators/fileSystemOrch'
 import { cn } from '@/lib/utils'
 import { classifyMarkdownLinkTargetBlock, linkOpenPlaceBlock } from '@/services/lego_blocks/units/markdownLinkTargetBlock'
@@ -13,7 +13,7 @@ import { useLinkPreviewBlock } from '@/components/lego_blocks/hooks/useLinkPrevi
 import { extractTextFromNode, isBlankLineMarkerText, rehypeNameTaskBoxesBlock, rehypeTrimBlockWhitespaceBlock } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import { dateCellStyleBlock } from '@/components/lego_blocks/units/ui/markdownTableBlock'
 import { NoteTableBlock } from '@/components/lego_blocks/units/ui/NoteTableBlock'
-import { MarkdownWikilinkImageBlock } from '@/components/lego_blocks/integrations/MarkdownWikilinkImageBlock'
+import { MarkdownWikilinkImageBlock } from '@/components/lego_blocks/units/MarkdownWikilinkImageBlock'
 
 /** A paragraph that is one picture and nothing else, which may be wider than the words. */
 function isPictureAloneBlock(node: unknown): boolean {

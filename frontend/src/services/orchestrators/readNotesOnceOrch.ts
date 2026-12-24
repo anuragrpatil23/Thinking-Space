@@ -16,7 +16,7 @@ import {
   UNPROCESSED_FILE_SIZE,
 } from '@/services/lego_blocks/integrations/dbBlock'
 import { getCachedFilePathsArray, hasRowBlock, setCachedFilePaths, syncEntries } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
-import { isAppGeneratedVaultPathBlock } from '@/services/lego_blocks/units/vaultGitignoreBlock'
+import { isAppGeneratedVaultPathBlock } from '@/services/lego_blocks/integrations/vaultGitignoreBlock'
 import { notifyVaultIndexChangedBlock } from '@/services/lego_blocks/units/vaultIndexChangedBlock'
 import { getNotesReadUpTo, listSyncedNotesOrch, markProcessed, queueVaultSync, setNotesReadUpTo } from './vaultSyncOrch'
 

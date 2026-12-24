@@ -4,7 +4,7 @@ import { countNotebookPages, type NotebookEntry } from '@/components/lego_blocks
 import { getParentPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 import { buildNotebookEntriesFromLoadedNodes, type ExplorerMenuAtBlock, type NodeState } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
-import { writeNotebookOrderBlock } from '@/services/lego_blocks/units/notebookOrderBlock'
+import { writeNotebookOrderBlock } from '@/services/lego_blocks/integrations/notebookOrderBlock'
 
 interface ExplorerGridBlockProps {
   nodes: Record<string, NodeState>

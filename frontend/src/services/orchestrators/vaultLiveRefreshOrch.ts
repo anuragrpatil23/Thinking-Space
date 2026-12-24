@@ -23,7 +23,7 @@ import { syncChangedPaths, type VaultPathChange } from './vaultChangedPathsSyncO
 import { smartSync } from './vaultSyncOrch'
 import { isElectron } from '@/services/lego_blocks/integrations/fsBlock'
 import { toVaultRelative } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
-import { setManagedVaultGitignorePrefixes } from '@/services/lego_blocks/units/vaultGitignoreBlock'
+import { setManagedVaultGitignorePrefixes } from '@/services/lego_blocks/integrations/vaultGitignoreBlock'
 import { getStoredSyncExcludedPathPrefixes } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 
 type Trigger = 'focus' | 'visibility' | 'fs'
