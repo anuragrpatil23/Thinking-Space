@@ -36,6 +36,7 @@ export function useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePat
 
   const beginInlineRename = useCallback((path: string, kind: ExplorerPathKind) => {
     setPendingRename(null)
+    if (!onRenamePath) return // nothing here can be renamed (the iPhone): no field that could not keep what is typed
     preloadInlineEditorBlock()
     renameJustOpenedRef.current = true
     setInlineRename({
@@ -44,7 +45,7 @@ export function useExplorerRenameBlock({ nodes, selectRow, loadPath, onRenamePat
       value: getLeafName(path),
     })
     selectRow(path, kind)
-  }, [selectRow])
+  }, [onRenamePath, selectRow])
 
   const cancelInlineRename = useCallback(() => {
     if (!inlineRename) return

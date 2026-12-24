@@ -136,6 +136,11 @@ function resolveAbsoluteVaultRoot(rawRoot: string | null): string | null {
 }
 
 /** Rename, move, delete and copy run in the desktop app. Elsewhere they went to the Python backend, removed 2026-12-18. */
+/** Whether a file here can be renamed, moved, duplicated and deleted. Where it cannot, nothing offers it: each of the four would only throw. */
+export function canChangeVaultPathsOrch(): boolean {
+  return isElectron()
+}
+
 function desktopOnlyBlock(action: string): never {
   throw new Error(`${action} works in the desktop app.`)
 }

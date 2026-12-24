@@ -6,6 +6,7 @@ import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/Docu
 import InlineEditorBlock, { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
+import { canChangeVaultPathsOrch } from '@/services/orchestrators/fileSystemOrch'
 
 /** A table's name, which can be changed while editing, and its buttons. */
 export function TableDocumentHeaderBlock({ path, file, outside, google, onOpenPath, onOpenPathForEdit, onClose }: {
@@ -22,7 +23,7 @@ export function TableDocumentHeaderBlock({ path, file, outside, google, onOpenPa
   const { isEditing, saveFirst } = file
   const folders = path.split('/')
   const filename = folders.pop() || path
-  const canRename = !!(onOpenPathForEdit || onOpenPath)
+  const canRename = canChangeVaultPathsOrch() && !!(onOpenPathForEdit || onOpenPath)
   const rename = useDocumentRenameBlock({
     path, filename, isEditing, canRenameInHeader: canRename, saveAll: saveFirst, onOpenPath, onOpenPathForEdit, what: 'table',
   })

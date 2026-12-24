@@ -77,12 +77,12 @@ interface ContextMenuBlockProps {
 }
 
 /**
- * On the iPhone a disabled item is something this device cannot do (open in Finder, copy an
+ * On the iPhone and iPad a disabled item is something this device cannot do (open in Finder, copy an
  * absolute path), so it is left out, as an iOS menu leaves it out; separators that end up at an
  * edge or next to each other go with it.
  */
-export function entriesForThisDeviceBlock(entries: ContextMenuEntryBlock[], phone: boolean): ContextMenuEntryBlock[] {
-  if (!phone) return entries
+export function entriesForThisDeviceBlock(entries: ContextMenuEntryBlock[], ios: boolean): ContextMenuEntryBlock[] {
+  if (!ios) return entries
   const kept: ContextMenuEntryBlock[] = []
   for (const entry of entries) {
     const separator = isSeparatorBlock(entry)
@@ -95,8 +95,8 @@ export function entriesForThisDeviceBlock(entries: ContextMenuEntryBlock[], phon
 }
 
 export default function ContextMenuBlock({ entries: givenEntries, position, align, onClose, maxShare = 0.7 }: ContextMenuBlockProps) {
-  const phone = typeof document !== 'undefined' && document.documentElement.getAttribute('data-ltm-ios-phone') === 'true'
-  const entries = entriesForThisDeviceBlock(givenEntries, phone)
+  const ios = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-ltm-ios')
+  const entries = entriesForThisDeviceBlock(givenEntries, ios)
   const listRef = useRef<HTMLDivElement | null>(null)
   // Its place hidden behind another (a key switched places): closed, as a click elsewhere would.
   const shown = useRouteActivityBlock()

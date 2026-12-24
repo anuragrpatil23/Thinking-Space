@@ -23,6 +23,7 @@ vi.mock('@/services/lego_blocks/integrations/vaultExternalChangeBlock', async (o
 }))
 vi.mock('@/services/orchestrators/fileSystemOrch', async (original) => ({
   ...await original<object>(),
+  canChangeVaultPathsOrch: () => true,
   renameVaultPathOrch: async (path: string, name: string) => {
     const next = path.replace(/[^/]+$/, name)
     await vault.fs.write(next, await vault.fs.read(path))

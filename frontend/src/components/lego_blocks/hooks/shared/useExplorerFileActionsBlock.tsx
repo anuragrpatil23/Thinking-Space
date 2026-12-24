@@ -5,6 +5,7 @@ import type { VaultExplorerBlockProps } from '@/components/lego_blocks/units/vau
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import {
+  canChangeVaultPathsOrch,
   createDrawingOrch,
   createFileOrch,
   createFolderOrch,
@@ -68,6 +69,7 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
       return url?.trim()
     }
 
+    const canChange = canChangeVaultPathsOrch()
     return {
       // No tellAppOfFileChange: the explorer reloads the parent itself, and the
       // app-wide refresh reads every loaded folder again, which froze the
@@ -80,7 +82,7 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
         const url = await askForLink()
         return url ? made(await createUrlShortcutOrch(parentPath, url)) : false
       },
-      onDuplicateFile: async (path) => {
+      onDuplicateFile: !canChange ? undefined : async (path) => {
         made(await duplicateFileOrch(path))
         return true
       },
@@ -103,27 +105,27 @@ export function useExplorerFileActionsBlock({ openFile, followMove, dropDeleted 
         await revealVaultPathOrch(path)
         return true
       },
-      onRenamePath: async (path, _kind, nextName) => {
+      onRenamePath: !canChange ? undefined : async (path, _kind, nextName) => {
         const nextPath = await renameVaultPathOrch(path, nextName)
         followMove(path, nextPath)
         tellAppOfFileChange()
         return nextPath
       },
-      onMovePath: async (sourcePath, _kind, targetFolderPath) => {
+      onMovePath: !canChange ? undefined : async (sourcePath, _kind, targetFolderPath) => {
         const nextPath = await moveVaultPathOrch(sourcePath, targetFolderPath)
         if (nextPath === sourcePath) return sourcePath
         followMove(sourcePath, nextPath)
         tellAppOfFileChange()
         return nextPath
       },
-      onDeleteFile: async (path) => {
+      onDeleteFile: !canChange ? undefined : async (path) => {
         if (!await confirm({ title: `Delete file "${leafNameOf(path)}"?`, confirmLabel: 'Delete file', destructive: true })) return false
         await deleteVaultPathOrch(path)
         dropDeleted(path)
         tellAppOfFileChange()
         return true
       },
-      onDeleteFolder: async (path) => {
+      onDeleteFolder: !canChange ? undefined : async (path) => {
         if (!await confirm({ title: `Delete folder "${leafNameOf(path)}" and all its contents?`, confirmLabel: 'Delete folder', destructive: true })) return false
         await deleteVaultPathOrch(path)
         dropDeleted(path)
