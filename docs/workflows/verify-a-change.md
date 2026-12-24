@@ -33,11 +33,14 @@ until you have shown otherwise. The parts, when you want one alone (from `fronte
 | `npm run look:app -- weigh places --places /tab/<id>` | what one place or tab holds in memory, against its limit; not part of `check`: for a change to a cache, a canvas or thousands of rows, and with `look:app` before a ship | 3 min | under a minute |
 | `npm test` | vitest: `tests/` and the private folder's tests | 13 s | 11 s |
 
-`npm run check` (`frontend/scripts/check.mjs`) also splits the tests into up to four parts and runs the
-private style-drift count when the private folder is there. It prints one line per part, its time
-and test count, and what broke in any part that failed, short, with the file that has all of it. About 22 s on an 18-core Mac (2026-12-18),
-the same as the old one-after-another order (`npm run check:serial`, 23 s): the tests set the
-time either way. What it buys is every failure in one run.
+`npm run check` (`frontend/scripts/check.mjs`) runs them side by side, and the private style-drift count when the
+private folder is there. It prints one line per part, its time and test count, and what broke in any part that
+failed, short, with the file that has all of it. What it buys is every failure in one run.
+
+**Test files share a program.** One takes the next file when nothing of the last one is left in it, and is ended when
+something is (`frontend/scripts/test-pool/`); the app's modules, the mocks and the page are new for each file. A test
+that fails only in the check: `OWN_PROCESS=1 npx vitest run` gives each file its own program and shows whether sharing
+is why. `TEST_POOL_SAYS=1` prints what each file left and what it cost.
 
 It keeps every core busy, and often several agents work on one computer. So only one runs at a time (the next one waits and says for whom), it gives way to what the person is doing, and commits that passed on this computer in the last twelve hours are not checked again: it says so and ends well. That holds only when everything is committed, in the personal tabs' repositories too. So commit first, then check: whoever merges those commits as they are need not check them a second time. `npm run check -- --again` runs it all the same.
 
