@@ -28,7 +28,21 @@ it('waits for the sync’s list, and walks no folder', async () => {
   expect(walkFolder).not.toHaveBeenCalled()
 })
 
-it('reads the folders itself when it is asked to look again, or nothing was left from last time', async () => {
+it('takes the sync’s list also when nothing was left from last time', async () => {
+  vi.resetModules()
+  const anew = await import('@/services/lego_blocks/integrations/aiActivityCacheBlock')
+  const notes = await import('@/services/lego_blocks/integrations/recentNotesBlock')
+  vi.mocked((await import('@/services/lego_blocks/integrations/aiActivitySnapshotStoreBlock')).readPersistedAiActivitySnapshotBlock).mockResolvedValueOnce(null)
+  notes.expectWalkedNotesBlock(new Promise(() => undefined))
+  const real = anew.loadAiActivity(fs)
+  await new Promise(resolve => setTimeout(resolve, 20))
+  notes.keepWalkedNotesBlock([session])
+  await real
+  expect(read).toHaveBeenCalledWith(session.path)
+  expect(walkFolder).not.toHaveBeenCalled()
+})
+
+it('reads the folders itself when it is asked to look again, or nobody makes that list', async () => {
   await loadAiActivity(fs, { force: true })
   expect(walkFolder).toHaveBeenCalled()
   walkFolder.mockClear()
