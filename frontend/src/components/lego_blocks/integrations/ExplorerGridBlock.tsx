@@ -3,8 +3,7 @@ import NotebookTocBlock from '@/components/lego_blocks/integrations/NotebookTocB
 import { countNotebookPages, type NotebookEntry } from '@/components/lego_blocks/hooks/shared/useNotebookEntriesBlock'
 import { getParentPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 import { buildNotebookEntriesFromLoadedNodes, type ExplorerMenuAtBlock, type NodeState } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
-import { writeSortOrdersBlock } from '@/services/lego_blocks/units/notebookOrderBlock'
-import { writeNotebookSidecarBlock } from '@/services/lego_blocks/units/notebookSidecarBlock'
+import { writeNotebookOrderBlock } from '@/services/lego_blocks/units/notebookOrderBlock'
 
 interface ExplorerGridBlockProps {
   nodes: Record<string, NodeState>
@@ -55,8 +54,7 @@ export default function ExplorerGridBlock({
 
   const handleNotebookReorderFiles = useCallback(async (folderPath: string, orderedPaths: string[]) => {
     try {
-      await writeSortOrdersBlock(orderedPaths)
-      await writeNotebookSidecarBlock(folderPath, orderedPaths)
+      await writeNotebookOrderBlock(folderPath, orderedPaths)
       void loadPath(folderPath, true)
     } catch (err) {
       console.error('Failed to persist explorer notebook reorder:', err)

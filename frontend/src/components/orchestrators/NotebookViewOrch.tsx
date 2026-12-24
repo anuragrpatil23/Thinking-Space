@@ -14,8 +14,7 @@ import {
 import NotebookPageBlock from '@/components/lego_blocks/integrations/NotebookPageBlock'
 import NotebookTocBlock, { type NotebookTocViewMode } from '@/components/lego_blocks/integrations/NotebookTocBlock'
 import MarkdownDocumentBlock from '@/components/lego_blocks/integrations/MarkdownDocumentLazyBlock'
-import { writeSortOrdersBlock } from '@/services/lego_blocks/units/notebookOrderBlock'
-import { writeNotebookSidecarBlock } from '@/services/lego_blocks/units/notebookSidecarBlock'
+import { writeNotebookOrderBlock } from '@/services/lego_blocks/units/notebookOrderBlock'
 
 const TOC_MIN_WIDTH = 160
 const TOC_MAX_WIDTH = 480
@@ -143,10 +142,9 @@ export default function NotebookViewOrch({
     }
   }, [activePagePath, fileEntries, selectedPagePath])
 
-  const handleReorderFiles = useCallback(async (_folderPath: string, orderedPaths: string[]) => {
+  const handleReorderFiles = useCallback(async (folderPath: string, orderedPaths: string[]) => {
     try {
-      await writeSortOrdersBlock(orderedPaths)
-      await writeNotebookSidecarBlock(_folderPath, orderedPaths)
+      await writeNotebookOrderBlock(folderPath, orderedPaths)
       await reload()
     } catch (err) {
       console.error('Failed to persist reorder:', err)
