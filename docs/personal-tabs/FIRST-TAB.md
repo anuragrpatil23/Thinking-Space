@@ -11,7 +11,7 @@ Something else? Open one page, then come back here for the steps, which are the 
 | a piece the starter does not have | [KIT.md](KIT.md): find it by what you need, open the one page it names |
 | a page laid out differently from the starter's | [DESIGN.md](DESIGN.md) |
 
-Talk in plain words; never ask about layout, files or git. Ask at most three questions, only for what you cannot guess. Then say in two or three sentences what you will build, and start.
+Talk in plain words; never ask about layout, files or git. Ask at most three questions, only for what you cannot guess. Then say in two sentences what you will build.
 
 ## 1. A place for the code
 
@@ -79,7 +79,7 @@ From `frontend/`, after every round of changes:
 npm run tabs:check && npm run typecheck:src
 ```
 
-Do what each `do:` line says. Then see it, in a hidden Chrome on a made-up vault, never the person's. Write five or more things with real names into `/tmp/things.json`, in the files the tab itself writes. The clock there always says 18 December 2026. A photo: `"…/photos/a.jpg": { "base64": "…" }`, and `photo: a.jpg` in the note. With the starter's own names, one thing is:
+Do what each `do:` says. Then see it, in a hidden Chrome on a made-up vault, never the person's. Write five or more things with real names into `/tmp/things.json`, in the files the tab itself writes. The clock there always says 18 December 2026. A photo: `"…/photos/a.jpg": { "base64": "…" }`, and `photo: a.jpg` in the note. With the starter's own names, one thing is:
 
 ```json
 {
