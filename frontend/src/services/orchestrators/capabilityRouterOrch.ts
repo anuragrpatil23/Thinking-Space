@@ -1285,7 +1285,7 @@ async function applyEpicStatusPolicyForAffectedNodes(params: {
   for (const epicKey of candidateEpicKeys) {
     if (skipEpicKeys.has(epicKey)) continue
     const epic = nodesByKey.get(epicKey)
-    if (!epic || epic.type !== 'epic') continue
+    if (!epic?.uuid || epic.type !== 'epic') continue // without a uuid it is not the app's to write
     const taskStatuses = collectDescendantTaskStatuses(epic.key, childrenByParent)
     const derivedStatus = deriveEpicStatusFromTaskStatuses(taskStatuses)
     if (!derivedStatus) continue

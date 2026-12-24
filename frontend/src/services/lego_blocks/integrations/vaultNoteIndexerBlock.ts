@@ -26,6 +26,7 @@ import {
   type VaultFileRecord,
 } from '@/services/lego_blocks/integrations/dbBlock'
 import { extractLinksFromContentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
+import { isAppGeneratedVaultPathBlock } from '@/services/lego_blocks/units/vaultGitignoreBlock'
 import { logError } from '@/services/lego_blocks/units/debugLogBlock'
 import {
   mergeWikiLinksIntoFrontmatterBlock,
@@ -147,6 +148,12 @@ function unansweredLast(fs: VaultFS, entries: VaultEntry[]): VaultEntry[] {
 
 // ── Indexing ──
 
+/** Which notes get a row: all but the files the app writes for itself (AI activity), unless one has a uuid. There can be
+ *  several times more of those than notes, nobody looks for them by title or tag, and search finds them by name. */
+export function hasRowBlock(record: Pick<NodeRecord, 'uuid' | 'filePath'>): boolean {
+  return Boolean(record.uuid) || !isAppGeneratedVaultPathBlock(record.filePath)
+}
+
 interface SyncEntriesParams {
   fs: VaultFS
   entries: VaultEntry[]
@@ -179,10 +186,17 @@ export async function findNoteCopiesBlock(fs: VaultFS, notes: Array<{ uuid: stri
   for (const { uuid, filePath } of notes) {
     if (!uuid) continue
     const owner = owners.get(uuid)
-    if (owner !== undefined && owner !== filePath && await fs.exists(owner)) copies.set(filePath, uuid)
+    if (owner !== undefined && owner !== filePath && await isStillThere(fs, owner, uuid)) copies.set(filePath, uuid)
     else owners.set(uuid, filePath)
   }
   return copies
+}
+
+/** Whether a note is where the index has it. Another one can have taken its place; one that cannot be read counts as there. */
+async function isStillThere(fs: VaultFS, path: string, uuid: string): Promise<boolean> {
+  if (!await fs.exists(path)) return false
+  const content = await readForSync(fs, path).catch(() => null)
+  return content === null || peekFrontmatterUuid(content) === uuid
 }
 
 export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult> {
@@ -314,7 +328,19 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
       }
       try {
       let content = slot.content
+      const collectLinks = () => {
+        pendingLinkSources.push(entry.path)
+        for (const link of extractLinksFromContentBlock(content, entry.path, candidatePaths)) {
+          pendingLinks.push({
+            sourceFilePath: entry.path,
+            targetFilePath: link.targetFilePath,
+            linkType: link.linkType,
+            rawText: link.rawText,
+          })
+        }
+      }
       if (!hasFrontmatter(content)) {
+        collectLinks() // it has no row, but a rename must find its links
         result.skippedFiles++
         continue
       }
@@ -337,6 +363,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
 
       const note = parseNote(content)
       if (!note) {
+        collectLinks()
         result.skippedFiles++
         continue
       }
@@ -347,20 +374,10 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
       }
 
       const record = frontmatterToRecord(note.frontmatter, entry.path, note.body)
-      pendingNodes.push(record)
+      if (hasRowBlock(record)) pendingNodes.push(record)
       result.parsedNodes++
 
-      // Extract links for the index
-      const extracted = extractLinksFromContentBlock(content, entry.path, candidatePaths)
-      pendingLinkSources.push(entry.path)
-      for (const link of extracted) {
-        pendingLinks.push({
-          sourceFilePath: entry.path,
-          targetFilePath: link.targetFilePath,
-          linkType: link.linkType,
-          rawText: link.rawText,
-        })
-      }
+      collectLinks()
 
       } catch (err) {
         result.errors.push({
@@ -438,9 +455,10 @@ export async function reconcileMovesByUuid(params: {
   const { fs, gonePaths, maxFileSizeBytes } = params
   /** What was read here, so that indexing the same files does not read them again. */
   const read = new Map<string, string>()
-  // With nothing gone, nothing can have moved, and no file is read for it.
-  const newEntries = gonePaths.length === 0 ? [] : params.newEntries.filter(entry => entry.size <= maxFileSizeBytes)
   const goneNotes = await getNodesByPaths(gonePaths)
+  // With no note gone that can be followed, no file is read for it.
+  const canFollow = [...goneNotes.values()].some(note => note.uuid)
+  const newEntries = canFollow ? params.newEntries.filter(entry => entry.size <= maxFileSizeBytes) : []
   const newPathsByUuid = new Map<string, string[]>()
   for (let at = 0; at < newEntries.length; at += MOVE_READS_AT_ONCE) {
     await Promise.all(newEntries.slice(at, at + MOVE_READS_AT_ONCE).map(async ({ path }) => {

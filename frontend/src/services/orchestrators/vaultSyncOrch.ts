@@ -25,6 +25,7 @@ import {
   replaceVaultAssetIndex,
   upsertVaultFileIndexEntry,
   UNPROCESSED_FILE_SIZE,
+  getVaultFileIndexPaths,
   getVaultFileIndexRecords,
   getVaultFileRecordsByPaths,
   applyFileIndexChanges,
@@ -40,6 +41,7 @@ import {
   toVaultFileRecords,
   syncEntries,
   findNoteCopiesBlock,
+  hasRowBlock,
   reconcileMovesByUuid,
   buildParentKeyToPathIndex,
   healWikiLinksForNote,
@@ -96,14 +98,40 @@ function setVaultIndexTrustMarker(trusted: boolean): void {
   }
 }
 
+const NOTES_READ_ONCE_KEY = 'thinkingspace:notesReadOnce'
+const ALL_NOTES_READ = 'done'
+
+/** How far the one reading of all notes has come (`readNotesOnceOrch`): the last path read, '' before it began, null once it is done. */
+export function getNotesReadUpTo(): string | null {
+  try {
+    const stored = localStorage.getItem(NOTES_READ_ONCE_KEY)
+    return stored === ALL_NOTES_READ ? null : stored ?? ''
+  } catch {
+    return null // it could not be remembered, and would begin at every visit
+  }
+}
+
+export function setNotesReadUpTo(path: string | null): void {
+  try {
+    localStorage.setItem(NOTES_READ_ONCE_KEY, path ?? ALL_NOTES_READ)
+  } catch {
+    // Storage unavailable: read as done above.
+  }
+}
+
 function normalizeRootPath(value: string | undefined): string | undefined {
   if (!value) return undefined
   const trimmed = value.replace(/^\/+|\/+$/g, '').trim()
   return trimmed || undefined
 }
 
+/** Every note the cache has anything of: a row, or only links and a place in the file list. */
+async function cachedNotePaths(): Promise<Set<string>> {
+  return new Set([...await getAllFilePaths(), ...await getVaultFileIndexPaths()])
+}
+
 async function clearNodesAndLinksUnderPath(rootPath: string): Promise<void> {
-  const allPaths = await getAllFilePaths()
+  const allPaths = await cachedNotePaths()
   const scoped: string[] = []
   for (const p of allPaths) {
     if (p === rootPath || p.startsWith(`${rootPath}/`)) scoped.push(p)
@@ -144,7 +172,7 @@ async function walkVaultForSyncBlock(vaultFs: VaultFS, excludedPrefixes: string[
 // after that sync too, or the old list wins.
 let lastVaultSync: Promise<unknown> = Promise.resolve()
 
-function queueVaultSync<T>(run: () => Promise<T>): Promise<T> {
+export function queueVaultSync<T>(run: () => Promise<T>): Promise<T> {
   const sync = lastVaultSync.then(run)
   lastVaultSync = sync.catch(() => undefined)
   return sync
@@ -169,7 +197,7 @@ function asUnprocessed(records: VaultFileRecord[], paths: Set<string>): VaultFil
 }
 
 /** Give processed files their real (mtime, size) in the index. */
-async function markProcessed(entries: VaultEntry[], copyOf: ReadonlyMap<string, string>): Promise<void> {
+export async function markProcessed(entries: VaultEntry[], copyOf: ReadonlyMap<string, string>): Promise<void> {
   await applyFileIndexChanges({
     files: { put: toVaultFileRecords(entries, copyOf), remove: [] },
     assets: { put: [], remove: [] },
@@ -253,6 +281,7 @@ async function runFullSync(fs?: VaultFS, options?: VaultSyncOptions): Promise<Sy
       onProcessed: markProcessed,
       findNewer: findProcessedMeanwhile,
     })
+    if (!rootPath) setNotesReadUpTo(null) // this was that reading
 
     result.durationMs = Date.now() - start
     return result
@@ -315,7 +344,7 @@ async function runIncrementalSync(
   // personal tab has since declared `indexed: false`). It leaves the cache
   // here, quietly, without going through move reconciliation or the count.
   const currentPaths = new Set(allEntries.map(e => e.path))
-  const cachedPaths = await getAllFilePaths()
+  const cachedPaths = await cachedNotePaths()
   const suspectedDeletes: string[] = []
   const cachedButExcluded: string[] = []
   for (const cachedPath of cachedPaths) {
@@ -362,13 +391,14 @@ async function runIncrementalSync(
   // content is unchanged even though the OS bumped their mtime (typical on
   // iCloud-backed vaults). Not for a moved file, whose links must be rebuilt at the
   // new path, nor for one a sync began and did not finish: its note can be in the
-  // cache without its links.
+  // cache without its links. Nor for a note without a uuid: the app never wrote that
+  // time, and who edits such a note mostly leaves it as it was.
   const cachedNodes = await getNodesByPaths(updatedEntries
     .map(entry => entry.path)
     .filter(path => !movedNewPaths.has(path) && indexed.get(path)?.size !== UNPROCESSED_FILE_SIZE))
   const cachedUpdatedAtByPath = new Map<string, string>()
   for (const [path, node] of cachedNodes) {
-    if (node.updatedAt) cachedUpdatedAtByPath.set(path, node.updatedAt)
+    if (node.updatedAt && node.uuid) cachedUpdatedAtByPath.set(path, node.updatedAt)
   }
 
   const movedCount = movedNewPaths.size
@@ -411,7 +441,7 @@ async function runIncrementalSync(
 /**
  * Sync a single file — read, parse, and upsert into cache.
  * Useful when a file is saved/created.
- * Returns false when nothing was cached; that is not an error (a file in a folder
+ * Returns false when no row was written; that is not an error (a file in a folder
  * excluded from sync, a file without frontmatter, one over the size limit).
  */
 export async function syncSingleFile(
@@ -437,22 +467,20 @@ export async function syncSingleFile(
 
     let content = await vaultFs.read(filePath)
     const note = hasFrontmatter(content) ? parseNote(content) : null
-    if (!note) {
-      processed = true
-      return false
-    }
 
-    if (getCapabilityFeatureFlags().yaml_fields_auto_heal_enabled) {
+    if (note && getCapabilityFeatureFlags().yaml_fields_auto_heal_enabled) {
       const healed = await healWikiLinksForNote(vaultFs, filePath, note)
       if (healed) content = healed
     }
 
-    const record = frontmatterToRecord(note.frontmatter, filePath, note.body)
-    copyOf = await findNoteCopiesBlock(vaultFs, [record])
-    if (copyOf.size === 0) await upsertNode(record)
+    if (note) {
+      const record = frontmatterToRecord(note.frontmatter, filePath, note.body)
+      copyOf = await findNoteCopiesBlock(vaultFs, [record])
+      if (copyOf.size === 0 && hasRowBlock(record)) await upsertNode(record)
+    }
 
     // Update link index for this file — use cached paths if available
-    const candidatePaths = getCachedFilePathsArray() ?? [...await getAllFilePaths()]
+    const candidatePaths = getCachedFilePathsArray() ?? await getVaultFileIndexPaths()
     const links = extractLinksFromContentBlock(content, filePath, candidatePaths)
     const linkRecords: Omit<LinkRecord, 'id'>[] = links.map(l => ({
       sourceFilePath: filePath,
@@ -463,7 +491,7 @@ export async function syncSingleFile(
     await replaceLinksForFile(filePath, linkRecords)
 
     processed = true
-    return true
+    return note !== null
   } catch {
     return false
   } finally {

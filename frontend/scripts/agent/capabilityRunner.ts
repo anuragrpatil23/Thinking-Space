@@ -1782,7 +1782,8 @@ interface CliCacheSnapshot {
   links: Omit<LinkRecord, 'id'>[]
 }
 
-const CLI_CACHE_VERSION = 1
+/** 2: notes without a uuid have rows (2026-12-24); a snapshot from before lacks them, so it is made anew. */
+const CLI_CACHE_VERSION = 2
 
 function getCliCachePath(): string {
   return path.join(homedir(), '.thinking-space', 'cli-cache.json')

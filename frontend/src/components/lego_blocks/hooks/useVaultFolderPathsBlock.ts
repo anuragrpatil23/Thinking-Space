@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getAllFilePaths } from '@/services/lego_blocks/integrations/dbBlock'
+import { getVaultFileIndexPaths } from '@/services/lego_blocks/integrations/dbBlock'
 
 // Every folder in the vault that could hold a note, as a flat sorted list.
 //
@@ -10,8 +10,8 @@ import { getAllFilePaths } from '@/services/lego_blocks/integrations/dbBlock'
 // full vault traversal — slow enough on iOS to read as broken.
 //
 // The cache already knows every file path, and a folder is just a parent of one.
-// So the set falls out of `getAllFilePaths()` for free, and it covers exactly the
-// folders that actually contain notes — which is the set anyone would save into.
+// So the set falls out of `getVaultFileIndexPaths()` for free, and it covers exactly the
+// folders that actually contain notes, whatever is in those notes — which is the set anyone would save into.
 // Folders that exist but hold nothing are missing by construction; that is the
 // deliberate tradeoff, and the tree is still there to reach them.
 
@@ -48,7 +48,7 @@ export function useVaultFolderPathsBlock(enabled: boolean): VaultFolderPathsBloc
 
     void (async () => {
       try {
-        const paths = await getAllFilePaths()
+        const paths = await getVaultFileIndexPaths()
         const unique = new Set<string>()
         for (const path of paths) {
           for (const folder of ancestorFoldersOfBlock(path)) unique.add(folder)
