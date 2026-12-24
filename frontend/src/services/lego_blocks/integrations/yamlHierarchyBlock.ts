@@ -174,7 +174,7 @@ export async function createYamlNode(params: {
   await syncSingleFile(filePath, fs)
 
   // Return the cached record
-  const record = uncachedRecord(filePath, content) ?? await getNodeByKey(note.frontmatter.key)
+  const record = uncachedRecord(filePath, content) ?? await getNodeByUuid(note.frontmatter.uuid)
   if (!record) throw new Error(`Failed to sync created node: ${note.frontmatter.key}`)
   return record
 }

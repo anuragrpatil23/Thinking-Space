@@ -392,13 +392,13 @@ async function runIncrementalSync(
   // iCloud-backed vaults). Not for a moved file, whose links must be rebuilt at the
   // new path, nor for one a sync began and did not finish: its note can be in the
   // cache without its links. Nor for a note without a uuid: the app never wrote that
-  // time, and who edits such a note mostly leaves it as it was.
+  // time, and who edits such a note mostly leaves it as it was. Nor for one whose key is another note's: that key can be free now.
   const cachedNodes = await getNodesByPaths(updatedEntries
     .map(entry => entry.path)
     .filter(path => !movedNewPaths.has(path) && indexed.get(path)?.size !== UNPROCESSED_FILE_SIZE))
   const cachedUpdatedAtByPath = new Map<string, string>()
   for (const [path, node] of cachedNodes) {
-    if (node.updatedAt && node.uuid) cachedUpdatedAtByPath.set(path, node.updatedAt)
+    if (node.updatedAt && node.uuid && !node.takenKey) cachedUpdatedAtByPath.set(path, node.updatedAt)
   }
 
   const movedCount = movedNewPaths.size
@@ -456,6 +456,7 @@ export async function syncSingleFile(
   const maxFileSizeBytes = resolveMaxSyncFileSizeBytes(options)
   let stat: VaultStat | null = null
   let processed = false
+  let hasItsKey = true
   let copyOf: ReadonlyMap<string, string> | undefined
 
   try {
@@ -476,7 +477,7 @@ export async function syncSingleFile(
     if (note) {
       const record = frontmatterToRecord(note.frontmatter, filePath, note.body)
       copyOf = await findNoteCopiesBlock(vaultFs, [record])
-      if (copyOf.size === 0 && hasRowBlock(record)) await upsertNode(record)
+      if (copyOf.size === 0 && hasRowBlock(record)) hasItsKey = await upsertNode(record)
     }
 
     // Update link index for this file — use cached paths if available
@@ -490,7 +491,8 @@ export async function syncSingleFile(
     }))
     await replaceLinksForFile(filePath, linkRecords)
 
-    processed = true
+    // Without its key it is read again at the next sync, which says so and gives it the key once that is free.
+    processed = hasItsKey
     return note !== null
   } catch {
     return false

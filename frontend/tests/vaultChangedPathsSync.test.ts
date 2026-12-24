@@ -288,13 +288,13 @@ describe('syncChangedPaths', () => {
     await firstSync(vault)
     vault.put('notes/copy.md', noteText({ uuid: 'copy', key: 'a' }))
     expect((await syncChangedPaths([{ kind: 'add', path: 'notes/copy.md' }], vault.fs)).status).toBe('synced')
-    expect(await getNodeByPath('notes/copy.md')).toBeUndefined()
+    expect((await getNodeByPath('notes/copy.md'))?.takenKey).toBe('a')
 
-    // Once the other note gives the key up, the next whole sync takes this one.
+    // Once the other note gives the key up, the next whole sync gives it to this one.
     vault.put('notes/a.md', noteText({ uuid: 'a', key: 'a-renamed', updated: 2 }))
     await syncChangedPaths([{ kind: 'change', path: 'notes/a.md' }], vault.fs)
     await smartSync(vault.fs)
-    expect(await getNodeByPath('notes/copy.md')).toBeDefined()
+    expect(await getNodeByPath('notes/copy.md')).toMatchObject({ key: 'a' })
   })
 
   it('does not hide a file nobody processed from the next whole-vault sync', async () => {

@@ -1267,7 +1267,7 @@ async function applyEpicStatusPolicyForAffectedNodes(params: {
   }
 
   for (const node of params.changedNodes) {
-    if (node.type === 'epic') candidateEpicKeys.add(node.key)
+    if (node.type === 'epic' && node.key) candidateEpicKeys.add(node.key)
     visitAncestors(node.parent)
   }
   for (const parentKey of params.changedParentKeys ?? []) {

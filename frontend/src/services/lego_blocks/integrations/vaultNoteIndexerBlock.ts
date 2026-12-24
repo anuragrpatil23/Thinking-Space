@@ -2,6 +2,7 @@
 // and its links, and follow a note that moved. The sync orchestrators decide which
 // files; this is what happens to them.
 
+import { isInBackupFolderBlock } from '@/services/lego_blocks/units/backupFolderBlock'
 import { NoAnswerError, withinReadLimit } from '@/services/lego_blocks/units/readLimitBlock'
 import { getPlatformName, type VaultFS, type VaultEntry } from '@/services/lego_blocks/integrations/fsBlock'
 import {
@@ -40,7 +41,7 @@ export interface SyncResult {
   parsedNodes: number
   skippedFiles: number
   deletedNodes: number
-  /** `keyConflict`: the file was read, but its key belongs to another note. */
+  /** `keyConflict`: the note is in the index, but without its key, which belongs to another one. It is read again at each sync. */
   errors: Array<{ path: string; error: string; keyConflict?: true }>
   durationMs: number
 }
@@ -501,7 +502,8 @@ export async function buildParentKeyToPathIndex(
       if (!hasFrontmatter(content)) continue
       const match = FRONTMATTER_KEY_RE.exec(content)
       const key = match?.[1]?.trim()
-      if (!key) continue
+      // Its children are linked to the note, never to an old copy of it.
+      if (!key || (keyToPath.has(key) && isInBackupFolderBlock(entry.path))) continue
       keyToPath.set(key, entry.path)
     } catch {
       // Ignore index misses; sync will report file-level issues separately.
