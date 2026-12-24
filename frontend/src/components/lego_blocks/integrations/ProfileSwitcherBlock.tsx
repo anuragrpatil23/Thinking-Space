@@ -11,6 +11,7 @@ import { useLateBlock } from '@/components/lego_blocks/hooks/shared/useLateBlock
 import { useTabTaskBlock } from '@/components/lego_blocks/hooks/useTabTaskBlock'
 import { showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { SpinnerBlock } from '@/components/lego_blocks/units/ui/SpinnerBlock'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/lego_blocks/units/ui/tooltip'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import { ProfileAvatarIconBlock } from '@/components/lego_blocks/units/ProfileAvatarIconBlock'
 
@@ -81,29 +82,39 @@ export function ProfileSwitcherBlock() {
 
   if (!supported) {
     return (
-      <Link
-        to="/settings?tab=space_profiles"
-        aria-label="Profiles"
-        className="ltm-motion-fast ltm-rail-item inline-flex h-10 w-full items-center justify-center rounded-lg transition-colors"
-      >
-        <ProfileAvatarFaceBlock profile={currentProfile} sizeClassName="h-7 w-7" />
-      </Link>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Link
+            to="/settings?tab=space_profiles"
+            aria-label="Profiles"
+            className="ltm-motion-fast ltm-rail-item inline-flex h-10 w-full items-center justify-center rounded-lg transition-colors"
+          >
+            <ProfileAvatarFaceBlock profile={currentProfile} sizeClassName="h-7 w-7" />
+          </Link>
+        </TooltipTrigger>
+        <TooltipContent side="right">Profiles</TooltipContent>
+      </Tooltip>
     )
   }
 
   return (
     <>
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={toggleMenu}
-        aria-label={`Profile: ${currentProfile.name}`}
-        aria-expanded={open}
-        aria-busy={opening.busy || undefined}
-        className="ltm-motion-fast ltm-rail-item inline-flex h-10 w-full items-center justify-center rounded-lg transition-transform hover:scale-105"
-      >
-        <ProfileAvatarFaceBlock profile={currentProfile} sizeClassName="h-7 w-7" waiting={openingLate} />
-      </button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            ref={triggerRef}
+            type="button"
+            onClick={toggleMenu}
+            aria-label={`Profile: ${currentProfile.name}`}
+            aria-expanded={open}
+            aria-busy={opening.busy || undefined}
+            className="ltm-motion-fast ltm-rail-item inline-flex h-10 w-full items-center justify-center rounded-lg transition-transform hover:scale-105"
+          >
+            <ProfileAvatarFaceBlock profile={currentProfile} sizeClassName="h-7 w-7" waiting={openingLate} />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="right">{`Profile: ${currentProfile.name}`}</TooltipContent>
+      </Tooltip>
 
       {open && (
         <PopoverBlock
