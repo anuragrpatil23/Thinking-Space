@@ -725,8 +725,11 @@ export async function loadTabSettingsOrch<S extends object>(tab: string, default
   }
 }
 
-/** Save some of the tab's choices; the rest of the file is kept. */
-export async function saveTabSettingsOrch<S extends object>(tab: string, patch: Partial<S>): Promise<void> {
+/** The choices to save, or a function that works them out from all of them as they are now. */
+export type TabSettingsPatchBlock<S extends object> = Partial<S> | ((now: S) => Partial<S>)
+
+/** Save some of the tab's choices; the rest of the file is kept. A function gets what the file says, over `defaults`. */
+export async function saveTabSettingsOrch<S extends object>(tab: string, patch: TabSettingsPatchBlock<S>, defaults?: S): Promise<void> {
   assertTabName('Tab id', tab)
   await rewriteFile('settings file', settingsPath(tab), (now) => {
     let current: Record<string, unknown>
@@ -735,7 +738,8 @@ export async function saveTabSettingsOrch<S extends object>(tab: string, patch: 
     } catch (error) {
       throw unreadError('settings file', error)
     }
-    return `${JSON.stringify({ ...current, ...patch }, null, 2)}\n`
+    const change = typeof patch === 'function' ? patch({ ...defaults, ...current } as S) : patch
+    return `${JSON.stringify({ ...current, ...change }, null, 2)}\n`
   })
   announceTabWriteBlock(tab)
 }

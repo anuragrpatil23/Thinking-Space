@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef } from 'react'
 import { useTabLoadedBlock, type TabLoadStatusBlock } from '@/components/lego_blocks/hooks/useTabLoadedBlock'
 import { showTabErrorNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
-import { loadTabSettingsOrch, saveTabSettingsOrch } from '@/services/orchestrators/tabDataOrch'
+import { loadTabSettingsOrch, saveTabSettingsOrch, type TabSettingsPatchBlock } from '@/services/orchestrators/tabDataOrch'
 
 /**
  * The tab's own choices (a goal, a unit, which view was open), kept in the
@@ -9,13 +9,18 @@ import { loadTabSettingsOrch, saveTabSettingsOrch } from '@/services/orchestrato
  *
  *   const [settings, setSettings] = useTabSettingsBlock('health', { unit: 'kg', goal: 68 })
  *   setSettings({ goal: 66 })
+ *   setSettings(now => ({ hidden: { ...now.hidden, [id]: true } }))
+ *
+ * A choice that is itself a list or a map is changed the second way: what this device shows can be older
+ * than the vault, and the whole list would take the place of what was added elsewhere. The function is
+ * asked for the page and again for the file, so it only works out its answer.
  *
  * `defaults` must be written outside the component (or memoised).
  */
 export function useTabSettingsBlock<S extends object>(
   tab: string,
   defaults: S,
-): [S, (patch: Partial<S>) => void, TabLoadStatusBlock] {
+): [S, (patch: TabSettingsPatchBlock<S>) => void, TabLoadStatusBlock] {
   const defaultsRef = useRef(defaults)
   const loaded = useTabLoadedBlock(tab, defaultsRef.current, async () => {
     const { settings, unreadable } = await loadTabSettingsOrch(tab, defaultsRef.current)
@@ -23,9 +28,9 @@ export function useTabSettingsBlock<S extends object>(
   }, '', 'settings')
   const { setValue, reload } = loaded
 
-  const setSettings = useCallback((patch: Partial<S>) => {
-    setValue(current => ({ ...current, ...patch }))
-    void saveTabSettingsOrch<S>(tab, patch).catch(async (error) => {
+  const setSettings = useCallback((patch: TabSettingsPatchBlock<S>) => {
+    setValue(current => ({ ...current, ...(typeof patch === 'function' ? patch({ ...defaultsRef.current, ...current }) : patch) }))
+    void saveTabSettingsOrch<S>(tab, patch, defaultsRef.current).catch(async (error) => {
       showTabErrorNoticeBlock('Could not save the setting', error)
       await reload()
     })

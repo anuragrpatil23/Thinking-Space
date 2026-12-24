@@ -199,6 +199,7 @@ There is no edit and no remove. A change of mind is a new entry. Text written ab
 const DEFAULTS = { goalKg: null as number | null, range: '90' as '30' | '90' | 'all' }   // outside the component
 const [settings, setSettings] = useTabSettingsBlock('daily-log', DEFAULTS)
 setSettings({ goalKg: 68 })      // saves that one value; the rest is kept
+setSettings(now => ({ hidden: [...now.hidden, id] }))   // a list or a map: added to what the vault holds by then
 ```
 
 ## Files that are not notes
