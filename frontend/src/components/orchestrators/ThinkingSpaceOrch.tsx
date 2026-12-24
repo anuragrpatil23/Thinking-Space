@@ -1143,7 +1143,7 @@ export default function ThinkingSpaceOrch({ routeOverride }: ThinkingSpaceOrchPr
       {!showInlineSidebar && mobileExplorerOpen && (
         <>
           <div
-            className="ltm-shell-motion-overlay fixed inset-0 z-40 bg-background/70 backdrop-blur-sm"
+            className="ltm-scrim fixed inset-0 z-40"
             onClick={() => setMobileExplorerOpen(false)}
           />
           <aside

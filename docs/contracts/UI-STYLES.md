@@ -89,7 +89,7 @@ accident, eased every plain button for a third of a second and hid the lines bet
 
 ## Motion
 
-- Things open once, 140 to 190 ms, not at all with reduced motion. Nothing loops, nothing moves because of data.
+- Things open once, 140 to 220 ms, and are gone at once. With reduced motion nothing moves: one rule in `themes/motion.css` stops every transition. Nothing loops, nothing moves because of data.
 
 ## Type: four levels
 

@@ -780,7 +780,7 @@ export default function NewNoteOrch() {
   const composerSheetBlock = (isPhoneSurface && composerPanelOpen) ? (
     <>
       <div
-        className="fixed inset-0 z-40 bg-background/60 backdrop-blur-sm"
+        className="ltm-scrim fixed inset-0 z-40"
         onClick={() => setComposerPanelOpen(false)}
       />
       <div

@@ -6,7 +6,6 @@
  "src/components/lego_blocks/integrations/VaultExplorerBlock.tsx": 2127,
  "src/components/lego_blocks/units/AiActivityDayTableBlock.tsx": 1025,
  "src/components/lego_blocks/units/AiActivityHeatmapBlock.tsx": 1390,
- "src/components/lego_blocks/units/VaultGraphCanvasBlock.tsx": 1019,
  "src/components/orchestrators/ThinkingSpaceOrch.tsx": 1262,
  "src/components/orchestrators/useNoteComposerOrch.ts": 1543,
  "src/index.css": 2633,

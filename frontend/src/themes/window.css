@@ -18,6 +18,12 @@
   --divider-group: color-mix(in srgb, var(--divider) 72%, transparent);
 }
 
+/* The drawer lies over the page itself, not the window's frame: nothing may show through its words. */
+.ltm-mobile-drawer {
+  --panel-fill: hsl(var(--panel));
+  --panel-sunken-fill: hsl(var(--panel-sunken));
+}
+
 /* A page's own sidebar is the rail's colour. It lies on the page, so a see-through theme (whose
    sidebar is the page's colour) lays only as much over it as it always did. */
 .ltm-app-shell .ltm-window-part.ltm-thinking-space-explorer-surface {
