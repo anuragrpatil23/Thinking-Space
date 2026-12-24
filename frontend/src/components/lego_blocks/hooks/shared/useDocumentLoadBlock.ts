@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } fr
 import { useFileChangedElsewhereBlock } from '@/components/lego_blocks/hooks/shared/useFileChangedElsewhereBlock'
 import { useJoinVersionsBlock } from '@/components/lego_blocks/hooks/shared/useJoinVersionsBlock'
 import type { OpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileBlock'
+import { lastWordsAreInBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { addGlobalSyncRefreshListenerBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import {
   documentErrorWordsBlock,
@@ -47,24 +48,26 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
   const pathRef = useRef(path)
   pathRef.current = path
 
-  const loadDocument = useCallback(async (seedDraft = false) => {
+  const loadDocument = useCallback(async () => {
     setLoading(true)
     setError(null)
     setSaveError(null)
     setConflict(null)
     onLoadRef.current()
     try {
+      await lastWordsAreInBlock(path)
       const data = await readMarkdownDocument(path, { includeHash: false })
       setContent(data.content)
-      setDraft(seedDraft && !isExcalidrawDoc ? data.content : '')
+      // Also when it is only shown: the editor's text is the file's unless someone typed
+      setDraft(isExcalidrawDoc ? '' : data.content)
       setBaseMtime(data.mtime)
       setBaseCtime(data.ctime)
       setBaseHash(data.hash)
       setSizeBytes(data.size)
     } catch (err) {
       setError(documentErrorWordsBlock(err))
+      // The editor's text stays: emptied here, a page that goes away in the same step took it for typed, and saved it.
       setContent(null)
-      setDraft('')
       setBaseMtime(null)
       setBaseCtime(null)
       setBaseHash(null)
@@ -79,12 +82,20 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
     const snap = latestRef.current
     if (snap.loading || snap.saving || snap.autoSaving || snap.hasConflict) return true
     if (snap.isEditing && snap.isExcalidrawDoc) return true
+    // It could not be read before. A whole read then: with only its text put in place the editor stayed empty beside
+    // it, and that emptiness was saved over the note.
+    if (snap.content === null) {
+      await loadDocument()
+      return true
+    }
     try {
       const current = await readMarkdownDocument(path)
       if (pathRef.current !== path) return true
       if (current.content === snap.content || current.hash === snap.baseHash) return true
       const now = latestRef.current
       if (now.saving || now.autoSaving) return true
+      // Saved here during the read
+      if (current.content === now.content || current.hash === now.baseHash) return true
       if (now.isEditing && now.hasChanges) {
         setConflict(changedOnDiskBlock(current))
         setSaveError(CHANGED_ON_DISK)
@@ -94,7 +105,7 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
       setContent(current.content)
       // Only follow the disk if the editor still holds what we last loaded —
       // a keystroke that landed during the read wins.
-      if (now.isEditing) setDraft(draft => (draft === previous ? current.content : draft))
+      setDraft(draft => (draft === previous ? current.content : draft))
       setBaseMtime(current.mtime)
       setBaseCtime(current.ctime)
       setBaseHash(current.hash)
@@ -104,7 +115,7 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
       // Gone or unreadable mid-write — the next event (or refresh) retries.
       return false
     }
-  }, [path, setContent, setDraft, setBaseMtime, setBaseCtime, setBaseHash, setSizeBytes, setConflict, setSaveError])
+  }, [loadDocument, path, setContent, setDraft, setBaseMtime, setBaseCtime, setBaseHash, setSizeBytes, setConflict, setSaveError])
 
   const joinVersions = useJoinVersionsBlock(path, () => {
     const snap = latestRef.current
@@ -113,7 +124,7 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
 
   useEffect(() => {
     setMode(initialMode)
-    void loadDocument(initialMode === 'edit').then(joinVersions)
+    void loadDocument().then(joinVersions)
   }, [initialMode, joinVersions, loadDocument, path, setMode])
 
   useEffect(() => {
@@ -125,18 +136,13 @@ export function useDocumentLoadBlock({ path, initialMode, setMode, isEditing, ha
       if (snap.content !== null && !snap.hasChanges && !(snap.isEditing && snap.isExcalidrawDoc)) {
         void reloadInPlace().then(async (isRead) => {
           // It cannot be read: that is said, unless something was typed meanwhile
-          if (!isRead && !latestRef.current.hasChanges) await loadDocument(latestRef.current.isEditing)
+          if (!isRead && !latestRef.current.hasChanges) await loadDocument()
         }).then(joinVersions)
         return
       }
 
-      if (!snap.isEditing) {
-        void loadDocument(false).then(joinVersions)
-        return
-      }
-
-      if (!snap.hasChanges) {
-        void loadDocument(true).then(joinVersions)
+      if (!snap.isEditing || !snap.hasChanges) {
+        void loadDocument().then(joinVersions)
         return
       }
 
