@@ -4,7 +4,6 @@
  "src/components/lego_blocks/hooks/shared/useCanvasTilesBlock.ts › useCanvasTilesBlock": 220,
  "src/components/lego_blocks/hooks/shared/useDocumentLoadBlock.ts › useDocumentLoadBlock": 156,
  "src/components/lego_blocks/hooks/shared/useDrawingSaveBlock.ts › useDrawingSaveBlock": 263,
- "src/components/lego_blocks/hooks/shared/useInfiniteCanvasBlock.ts › useInfiniteCanvasBlock": 400,
  "src/components/lego_blocks/hooks/shared/useMarkdownViewRenderingBlock.tsx › useMarkdownViewRenderingBlock": 215,
  "src/components/lego_blocks/hooks/shared/useNativeChromeBridgeBlock.ts › useNativeChromeBridgeBlock": 431,
  "src/components/lego_blocks/hooks/shared/useNativeTopChromeBlock.ts › useNativeTopChromeBlock": 213,

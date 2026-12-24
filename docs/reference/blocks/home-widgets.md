@@ -23,7 +23,9 @@ A new person's board starts with it (`homeSeedTilesBlock.ts`). A board that exis
 
 | To change… | Read |
 |---|---|
-| moving and zooming; what is on the board | `useInfiniteCanvasBlock`; `useCanvasTilesBlock` |
+| where the canvas is, how far it may go and zoom | `useInfiniteCanvasBlock` (the sums in `canvasViewBlock`; `tests/infiniteCanvas.test.tsx`) |
+| what a mouse, fingers or a wheel do to it | `useCanvasPointersBlock`, `useCanvasWheelBlock` |
+| what is on the board | `useCanvasTilesBlock` |
 | when the board is written | `useCanvasSavingBlock` |
 | notes jotted on the phone, which wait to join it | `useCanvasInboxBlock` (their files go only after the board is written) |
 | Escape, and a post-it left without words | `useCanvasFocusLeavingBlock` |
