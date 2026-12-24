@@ -27,6 +27,27 @@ type PagePropsBlock = Pick<Parameters<typeof PdfPageCanvasBlock>[0],
   'penTool' | 'onCommitHighlight' | 'onErase' | 'eraserRadius' | 'annotations' | 'inkColor' | 'highlightColor'
   | 'inkThickness' | 'onCommitInk' | 'beforeRender' | 'onTapPage'>
 
+/* The mark whose action bar is open, and where it was tapped. */
+function useActiveMarkBlock(viewportRef: MutableRefObject<HTMLElement | null>) {
+  const [activeMark, setActiveMark] = useState<{ id: string; x: number; y: number } | null>(null)
+  const closeActiveMark = useCallback(() => setActiveMark(null), [])
+
+  /* The bar is pinned to the screen, not the page, so it would be left
+     pointing at nothing once the page moved under it. Typing a note is the
+     exception: the keyboard arriving scrolls the page by itself. */
+  useEffect(() => {
+    const viewport = viewportRef.current
+    if (!activeMark || !viewport) return
+    const onScroll = () => {
+      if (!(document.activeElement instanceof HTMLTextAreaElement)) setActiveMark(null)
+    }
+    viewport.addEventListener('scroll', onScroll, { passive: true })
+    return () => viewport.removeEventListener('scroll', onScroll)
+  }, [activeMark, viewportRef])
+
+  return { activeMark, setActiveMark, closeActiveMark }
+}
+
 /* Marking a PDF: what the Pencil draws, highlights and rubs out, what is
    highlighted from a selection, and the mark that was tapped. Where marks are
    kept is `usePdfReadingMarksBlock`. */
@@ -59,9 +80,7 @@ export function usePdfMarkingBlock({ doc, path, enabled, readable, fileSizeBytes
     marks, annotations, addMark, updateMark, removeMark, undoLastMark, canUndo, saveState, readMarks, source, beforePageRender,
   } = usePdfReadingMarksBlock({ doc, path, enabled, fileSizeBytes })
 
-  /* The mark whose action bar is open, and where it was tapped. */
-  const [activeMark, setActiveMark] = useState<{ id: string; x: number; y: number } | null>(null)
-  const closeActiveMark = useCallback(() => setActiveMark(null), [])
+  const { activeMark, setActiveMark, closeActiveMark } = useActiveMarkBlock(viewportRef)
   const activeEntry = activeMark ? marks.find((entry) => entry.id === activeMark.id) ?? null : null
 
   const { rect, rects, text, range, clearSelection, holdSelection } = useTextSelectionBlock({
@@ -125,20 +144,7 @@ export function usePdfMarkingBlock({ doc, path, enabled, readable, fileSizeBytes
   const onTapPage = useCallback((page: number, point: PointBlock, client: PointBlock) => {
     const id = hitTestPdfMarksOrch(annotations, page, point, TAP_RADIUS_CSS_PX_BLOCK / geometryOf(page).scale)
     setActiveMark(id ? { id, x: client.x, y: client.y } : null)
-  }, [annotations, geometryOf])
-
-  /* The bar is pinned to the screen, not the page, so it would be left
-     pointing at nothing once the page moved under it. Typing a note is the
-     exception: the keyboard arriving scrolls the page by itself. */
-  useEffect(() => {
-    const viewport = viewportRef.current
-    if (!activeMark || !viewport) return
-    const onScroll = () => {
-      if (!(document.activeElement instanceof HTMLTextAreaElement)) setActiveMark(null)
-    }
-    viewport.addEventListener('scroll', onScroll, { passive: true })
-    return () => viewport.removeEventListener('scroll', onScroll)
-  }, [activeMark, viewportRef])
+  }, [annotations, geometryOf, setActiveMark])
 
   return {
     style,
@@ -164,7 +170,7 @@ export function usePdfMarkingBlock({ doc, path, enabled, readable, fileSizeBytes
       updateMark,
       removeMark: (id) => {
         removeMark(id)
-        setActiveMark(null)
+        closeActiveMark()
       },
       closeActiveMark,
     },

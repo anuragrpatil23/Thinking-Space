@@ -11,7 +11,6 @@
  "src/components/lego_blocks/hooks/shared/useMarkdownViewRenderingBlock.tsx › useMarkdownViewRenderingBlock": 215,
  "src/components/lego_blocks/hooks/shared/useNativeChromeBridgeBlock.ts › useNativeChromeBridgeBlock": 431,
  "src/components/lego_blocks/hooks/shared/useNativeTopChromeBlock.ts › useNativeTopChromeBlock": 213,
- "src/components/lego_blocks/hooks/shared/usePdfMarkingBlock.ts › usePdfMarkingBlock": 153,
  "src/components/lego_blocks/hooks/shared/usePdfReadingPositionBlock.ts › usePdfReadingPositionBlock": 193,
  "src/components/lego_blocks/hooks/shared/usePictureZoomBlock.ts › usePictureZoomBlock": 245,
  "src/components/lego_blocks/hooks/shared/useReadingAttentionBlock.ts › useReadingAttentionBlock": 360,
