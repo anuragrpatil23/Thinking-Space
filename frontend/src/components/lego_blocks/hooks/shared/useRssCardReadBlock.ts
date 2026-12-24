@@ -22,6 +22,17 @@ export function useRssCardReadBlock({ cardRef, item, autoViewSuppressed, onViewe
   const markReadTimerRef = useRef<number | null>(null)
   const [viewedDuringVisit, setViewedDuringVisit] = useState(false)
   const [markedRead, setMarkedRead] = useState(false)
+  // The list hands over new functions each time it redraws. Read from here, a redraw starts no timer over.
+  const answers = useRef({ onViewed, onMarkRead })
+  useEffect(() => { answers.current = { onViewed, onMarkRead } })
+
+  // A mark still waiting when the card goes (scrolled away, the page left) is written, not dropped.
+  useEffect(() => () => {
+    if (markReadTimerRef.current === null) return
+    window.clearTimeout(markReadTimerRef.current)
+    markReadTimerRef.current = null
+    answers.current.onMarkRead()
+  }, [])
 
   useEffect(() => {
     if (autoViewSuppressed || item.viewedAt || item.dismissedAt || !cardRef.current || typeof IntersectionObserver === 'undefined') return
@@ -31,7 +42,7 @@ export function useRssCardReadBlock({ cardRef, item, autoViewSuppressed, onViewe
         if (timerRef.current === null) timerRef.current = window.setTimeout(() => {
           timerRef.current = null
           setViewedDuringVisit(true)
-          onViewed()
+          answers.current.onViewed()
         }, VIEW_DWELL_MS)
       } else if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current)
@@ -42,9 +53,9 @@ export function useRssCardReadBlock({ cardRef, item, autoViewSuppressed, onViewe
     return () => {
       observer.disconnect()
       if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-      if (markReadTimerRef.current !== null) window.clearTimeout(markReadTimerRef.current)
+      timerRef.current = null
     }
-  }, [cardRef, autoViewSuppressed, item.viewedAt, item.dismissedAt, onViewed])
+  }, [cardRef, autoViewSuppressed, item.viewedAt, item.dismissedAt])
 
   const wasViewed = Boolean(item.viewedAt || viewedDuringVisit)
   // Only an EXPLICIT dismissal counts as "handled". Auto-view fires ~900ms after
@@ -73,7 +84,7 @@ export function useRssCardReadBlock({ cardRef, item, autoViewSuppressed, onViewe
     setMarkedRead(true)
     markReadTimerRef.current = window.setTimeout(() => {
       markReadTimerRef.current = null
-      onMarkRead()
+      answers.current.onMarkRead()
     }, 360)
   }
 

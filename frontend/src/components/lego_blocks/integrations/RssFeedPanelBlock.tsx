@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, type ReactNode } from 'react'
 import { Layers, ListFilter, Plus, Rss, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
@@ -35,7 +35,7 @@ import RssReelsBlock from './RssReelsBlock'
 import RssTimelineBlock from './RssTimelineBlock'
 import type { RssArticleNavStateBlock, RssFeedItemBlock, RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { rssItemRemovableBlock } from '@/services/lego_blocks/units/rssRemovalBlock'
-import { flattenRssDayRowsBlock, rssRowIdBlock, type RssViewModeBlock } from '@/services/lego_blocks/units/rssRowsBlock'
+import { flattenRssDayRowsBlock, rssRowIdBlock } from '@/services/lego_blocks/units/rssRowsBlock'
 import { cn } from '@/lib/utils'
 
 interface RssFeedPanelBlockProps {
@@ -95,31 +95,24 @@ export default function RssFeedPanelBlock({
   const reading = appearance === 'reading'
   const navigate = useNavigate()
   const view = useRssPanelViewBlock({ phone: !reading, articleOpen: Boolean(articleOpen) })
-  const { viewMode, setViewMode, cycleViewMode, reelsFullBleed } = view
+  const { cycleViewMode, reelsFullBleed } = view
   // Feed data, read state and every article mutation live in one module-level
   // store shared by every RSS surface — see useRssFeedsBlock.
   const { preferences, loading, refreshing, loadingFeedIds, hasFeedsConfigured, configError, refresh } = useRssFeedsBlock()
   const choices = useRssListChoicesBlock()
   const { readableTab, chooseReadableTab, unreadOnly: unreadChosen, toggleUnreadOnly, sourceFilter, chooseSourceFilter, groupBy, toggleGroupBy } = choices
-  // "Remove read articles" works on the list as it is narrowed now, and shows each one it
-  // would take: Unread is off while it runs, and a timeline gives way to the list.
-  const [viewBefore, setViewBefore] = useState<RssViewModeBlock | null>(null)
-  const endRemoval = useCallback(() => {
-    setViewBefore(null)
-    if (viewBefore) setViewMode(viewBefore)
-  }, [viewBefore, setViewMode])
-  const removal = useRssRemovalBlock([day, readableTab, sourceFilter.join(',')].join('|'), endRemoval)
+  // "Remove read articles" works on the list as it is narrowed now, and shows each one it would take: Unread is off
+  // while it runs, and the list stands where cards were, which have no place for its two answers. Choosing a source,
+  // a side, a day or a view is another list, and ends it.
+  const removal = useRssRemovalBlock([day, readableTab, sourceFilter.join(','), view.viewMode].join('|'))
   const deleteMode = removal.active
+  const viewMode = deleteMode ? 'compact' : view.viewMode
   const list = useRssPanelListBlock({ reading, day, removing: deleteMode, choices })
   const { unreadOnly, byTheme, feeds, inboxFeeds, filteredInboxFeeds, columnSources, chosenSources, dayInbox, dayTotals, listed } = list
   const folds = useRssPanelFoldsBlock(dayInbox)
   const { foldedSources, toggleSourceFolded, foldedDays, toggleDayFolded, anythingExpanded, toggleExpandAll } = folds
 
   const { picks: pendingDeleteIds, toggle: togglePick } = useRssRemovalPicksBlock(removal, listed)
-  const startRemoval = () => {
-    if (viewMode === 'timeline') { setViewBefore(viewMode); setViewMode('compact') }
-    removal.start()
-  }
   const confirmRemoval = () => {
     removeRssItemsBlock([...pendingDeleteIds])
     removal.end()
@@ -201,7 +194,7 @@ export default function RssFeedPanelBlock({
             viewMode={viewMode}
             onToggleViewMode={cycleViewMode}
             onMarkAllRead={() => markAllRssItemsReadBlock()}
-            onStartRemoval={startRemoval}
+            onStartRemoval={removal.start}
             refreshing={refreshing}
             onRefresh={refresh}
             removal={deleteMode ? { picked: pendingDeleteIds.size, any: listed.some(rssItemRemovableBlock), onConfirm: confirmRemoval, onCancel: removal.end } : null}
@@ -234,7 +227,7 @@ export default function RssFeedPanelBlock({
     )
   }
 
-  const filterEntries = rssPhoneFilterEntriesBlock({ choices, view, refreshing, onRefresh: refresh, onStartRemoval: startRemoval, more: phoneTitle.menuEntries })
+  const filterEntries = rssPhoneFilterEntriesBlock({ choices, view, refreshing, onRefresh: refresh, onStartRemoval: removal.start, more: phoneTitle.menuEntries })
   const filterOn = readableTab === 'other' || unreadChosen || groupBy === 'themes'
   if (viewMode === 'compact') {
     return (
@@ -267,15 +260,6 @@ export default function RssFeedPanelBlock({
         <div className="flex h-11 shrink-0 items-center gap-2 border-b-[0.5px] border-border/60 px-4">
           <span className="min-w-0 flex-1 truncate text-section font-semibold">{phoneTitle.compactTitle ?? phoneTitle.title}</span>
           <OverflowMenuButtonBlock entries={filterEntries} title="Filter and view" icon={ListFilter} on={filterOn} className="ltm-touch-target rounded-full !p-1.5 !text-link [&_svg]:h-5 [&_svg]:w-5" />
-        </div>
-      )}
-
-      {/* Delete-mode hint */}
-      {deleteMode && (
-        <div className="shrink-0 border-b border-destructive-vivid/20 bg-destructive-vivid/5 px-3 py-1.5 text-caption text-destructive-strong">
-          {pendingDeleteIds.size === 0
-            ? 'Nothing selected. Tap an article to pick it, or cancel.'
-            : `${pendingDeleteIds.size} article${pendingDeleteIds.size === 1 ? '' : 's'} selected. Tap any to deselect, then tap trash to delete.`}
         </div>
       )}
 

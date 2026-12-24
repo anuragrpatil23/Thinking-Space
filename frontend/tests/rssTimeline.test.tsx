@@ -64,6 +64,18 @@ it('a card is seen after 0.9 seconds on the screen, not when it passes by', () =
   expect(titles()[0]).toBe('alpha story 0')
 })
 
+it('a list that redraws while a card is looked at, or was just marked, loses neither', () => {
+  const list = () => <RssTimelineBlock feeds={[...feeds]} loadingFeedIds={new Set()} refreshing={false} {...calls} onViewed={one => calls.onViewed(one)} onMarkRead={some => calls.onMarkRead(some)} />
+  const view = render(list())
+  see(0); wait(500); view.rerender(list()); wait(400)
+  expect(calls.onViewed.mock.calls.map(([one]) => one.id)).toEqual(['alpha::0'])
+  const press = (n: number) => fireEvent.click(within(card(n)).getByRole('button', { name: 'Mark read' }))
+  press(3); wait(200); view.rerender(list()); wait(200)
+  expect(calls.onMarkRead).toHaveBeenCalledTimes(1)
+  press(4); view.unmount()
+  expect(calls.onMarkRead).toHaveBeenLastCalledWith([feeds[0].items[4]])
+})
+
 it('Mark read waits a moment, a second press takes it back, a later one makes it unread', () => {
   show()
   const press = () => fireEvent.click(within(card(3)).getByRole('button', { name: /Mark read|^Read$/ }))
