@@ -24,3 +24,17 @@ it('takes back iOS’s push of the window once a dialog stands clear of the keyb
   rerender({ inset: 336 })
   expect(scrollTo).toHaveBeenCalledWith(0, 0)
 })
+
+it('does so for an open note too, and brings the line that is written on into view', () => {
+  document.body.innerHTML = '<div class="ts-md-viewer-root"><div id="text" contenteditable="true" tabindex="0"><p>one</p><p id="last">two</p></div></div>'
+  const text = document.getElementById('text')!
+  Object.defineProperty(text, 'isContentEditable', { value: true }) // jsdom has none
+  const shown: Element[] = []
+  Element.prototype.scrollIntoView = function () { shown.push(this) }
+  const { rerender } = renderHook(({ inset }) => useShellInsetsBlock(phone(inset), true), { initialProps: { inset: 0 } })
+  text.focus()
+  document.getSelection()!.collapse(document.getElementById('last')!.firstChild, 3)
+  rerender({ inset: 336 })
+  expect(scrollTo).toHaveBeenCalledWith(0, 0)
+  expect(shown).toEqual([document.getElementById('last')])
+})
