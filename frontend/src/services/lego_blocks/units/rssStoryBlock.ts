@@ -304,23 +304,3 @@ export function rssStoryOthersLabelBlock(story: RssStoryBlock): { label: string;
   if (names.length === 0) return null
   return { label: `+${names.length} ${names.length === 1 ? 'source' : 'sources'}`, title: names.join(', ') }
 }
-
-/**
- * Stories many are telling: from the newest two days of the inbox, the ones
- * at least two publishers carry, most publishers first (then the lead's
- * trust, then the newest). The Overview shows these and the AI writes their
- * story cards in this order.
- */
-export function rssLoudStoriesBlock(
-  days: RssDayInboxBlock[],
-  configs: Array<Pick<RssFeedConfigBlock, 'id' | 'trust'>> = [],
-): Array<{ story: RssStoryBlock; publishers: number }> {
-  const trustByFeedId = new Map(configs.map(c => [c.id, rssTrustBlock(c)]))
-  return days.filter(d => d.day !== 'undated').slice(0, 2)
-    .flatMap(d => d.sources.flatMap(s => s.stories))
-    .map(story => ({ story, publishers: rssStoryPublishersBlock(story).length }))
-    .filter(entry => entry.publishers >= 2)
-    .sort((a, b) => (b.publishers - a.publishers)
-      || (TRUST_RANK_BLOCK[trustByFeedId.get(a.story.lead.feedId) ?? 'normal'] - TRUST_RANK_BLOCK[trustByFeedId.get(b.story.lead.feedId) ?? 'normal'])
-      || (timeOfBlock(b.story.lead.item) - timeOfBlock(a.story.lead.item)))
-}

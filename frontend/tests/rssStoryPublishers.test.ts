@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { groupRssStoriesBlock, rssPublisherBlock, rssStoryPublishersBlock, type RssStoryMemberBlock } from '@/services/lego_blocks/units/rssStoryBlock'
 import { splitStoryKeyBlock } from '@/services/lego_blocks/units/intelligence/contracts/articleSummaryContractBlock'
-import { parseStoryCardBlock } from '@/services/lego_blocks/units/intelligence/contracts/storyCardContractBlock'
-import { storyNeedsCardBlock, type RssStoryCardBlock } from '@/services/orchestrators/rssStoryCardOrch'
 import type { RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 
 const at = '2026-10-23T12:00:00Z'
@@ -39,35 +37,9 @@ describe('grouping by the AI story key', () => {
   })
 })
 
-describe('contract outputs', () => {
+describe('the AI summary', () => {
   it('takes the story line off the summary', () => {
     expect(splitStoryKeyBlock('Meta shares fell 7% on Thursday.\nStory: Meta; shares fall after earnings')).toEqual({ body: 'Meta shares fell 7% on Thursday.', storyKey: 'Meta; shares fall after earnings' })
     expect(splitStoryKeyBlock('No key here.').storyKey).toBeNull()
-  })
-
-  it('parses a story card, with or without differences', () => {
-    expect(parseStoryCardBlock('Reported: Comcast lost 300,000 broadband customers in the third quarter.\nDiffers: Ars names the CEO; WSJ gives the share price.'))
-      .toEqual({ common: 'Comcast lost 300,000 broadband customers in the third quarter.', differ: 'Ars names the CEO; WSJ gives the share price.' })
-    expect(parseStoryCardBlock('Reported: Comcast lost 300,000 broadband customers in the third quarter.\nDiffers: none')?.differ).toBeNull()
-    expect(parseStoryCardBlock('nonsense')).toBeNull()
-  })
-})
-
-describe('when a story needs a card', () => {
-  const story = {
-    lead: member('1', 't', 'https://arstechnica.com/a', 'Ars'),
-    others: [member('2', 't', 'https://theregister.com/a', 'Register')],
-    read: false,
-  }
-  const card = (publishers: string[], version = 1): RssStoryCardBlock => ({ members: ['1', '2'], publishers, common: 'c', differ: null, model: 'm', version, at })
-
-  it('needs one when there is none, or a new publisher joined', () => {
-    expect(storyNeedsCardBlock(story, [])).toBe(true)
-    expect(storyNeedsCardBlock(story, [card(['arstechnica.com', 'theregister.com'])])).toBe(false)
-    expect(storyNeedsCardBlock(story, [card(['arstechnica.com'])])).toBe(true)
-  })
-
-  it('never for one publisher', () => {
-    expect(storyNeedsCardBlock({ ...story, others: [] }, [])).toBe(false)
   })
 })

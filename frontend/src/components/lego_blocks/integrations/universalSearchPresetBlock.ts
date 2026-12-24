@@ -52,37 +52,3 @@ export const UNIVERSAL_SEARCH_PILL_FILTER_PRESET_BLOCK: UniversalSearchPresetKey
   closeOnSelect: false,
   inputClassName: 'h-9 w-56 rounded-full pl-10 pr-4',
 }
-
-function appendUniqueCandidateBlock(target: string[], value: string): void {
-  const normalized = value.trim()
-  if (!normalized) return
-  if (!target.includes(normalized)) target.push(normalized)
-}
-
-export function buildPathSearchCandidatesBlock(pathValue: string): string[] {
-  const path = pathValue.trim()
-  if (!path) return []
-
-  const normalizedPath = path.replace(/\\/g, '/')
-  const segments = normalizedPath.split('/').filter(Boolean)
-  const filename = segments.length > 0 ? segments[segments.length - 1] : normalizedPath
-  const stem = filename.replace(/\.[^/.]+$/, '')
-  const folderPath = segments.slice(0, -1).join('/')
-  const stemTokens = stem.split(/[\s._-]+/).filter(Boolean)
-
-  const candidates: string[] = []
-  appendUniqueCandidateBlock(candidates, normalizedPath)
-  appendUniqueCandidateBlock(candidates, filename)
-  appendUniqueCandidateBlock(candidates, stem)
-  appendUniqueCandidateBlock(candidates, folderPath)
-
-  for (const segment of segments) {
-    appendUniqueCandidateBlock(candidates, segment)
-  }
-
-  for (const token of stemTokens) {
-    appendUniqueCandidateBlock(candidates, token)
-  }
-
-  return candidates
-}
