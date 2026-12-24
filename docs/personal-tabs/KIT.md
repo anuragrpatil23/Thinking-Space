@@ -97,7 +97,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | I need to… | Use |
 |---|---|
 | handle loading, empty and failed | `DataStateBlock` (wraps all three); in one line, `StateLineBlock` |
-| say something that passes | `showTabNoticeBlock` / `showTabErrorNoticeBlock` |
+| say what passes | `showTabNoticeBlock` / `showTabErrorNoticeBlock` |
 | let the person undo for a few seconds before something is sent | `openTabUndoBlock` |
 | say something that stays | `BannerBlock` |
 | show progress toward something | `ProgressBarBlock` |
