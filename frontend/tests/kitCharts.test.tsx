@@ -4,7 +4,7 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChartLegendBlock } from '@/kit/UIKit'
 import ChartCanvasBlock, { CHART_SERIES_COLORS_BLOCK, chartBarLabelYBlock, chartShownSeriesBlock } from '@/components/lego_blocks/units/ui/ChartCanvasBlock'
-import DonutCanvasBlock, { donutLabelPlaceBlock } from '@/components/lego_blocks/units/ui/DonutCanvasBlock'
+import DonutCanvasBlock, { donutLabelPlaceBlock, donutLabelsShownBlock } from '@/components/lego_blocks/units/ui/DonutCanvasBlock'
 
 // jsdom measures every box as zero, and a chart in a box of no size draws nothing.
 vi.mock('recharts', async (original) => ({
@@ -74,6 +74,11 @@ describe('DonutCanvasBlock and the legend', () => {
     expect(container.textContent).not.toContain('MU')
     expect(donutLabelPlaceBlock(0, 0, 0, 86)).toMatchObject({ x: 100, anchor: 'start' })
     expect(donutLabelPlaceBlock(0, 0, 180, 86).anchor).toBe('end')
+  })
+
+  it('leaves out the words of a slice that would print over a larger one', () => {
+    const slices = [60, 2, 3, 35].map((value, index) => ({ key: String(index), label: '', value, color: 'teal' }))
+    expect([...donutLabelsShownBlock(slices, slice => ({ primary: 'ABCD', secondary: `${slice.value}.0%` }), 100).keys()].sort()).toEqual(['0', '2', '3'])
   })
 
   it('draws the key as the chart draws the thing', () => {

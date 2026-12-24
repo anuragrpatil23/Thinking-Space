@@ -16,6 +16,28 @@ export function donutLabelPlaceBlock(cx: number, cy: number, midAngle: number, o
   }
 }
 
+type DonutWordsBlock = { primary: string; secondary?: string }
+
+/** The slices that get their words, by key. Two that would print over each other: the larger slice keeps its own. */
+export function donutLabelsShownBlock<S extends DonutSliceBlock>(slices: S[], labelOf: (slice: S) => DonutWordsBlock | null, outer: number): Map<string, DonutWordsBlock> {
+  const total = slices.reduce((sum, slice) => sum + slice.value, 0)
+  let before = 0
+  const named = slices.flatMap((slice) => {
+    const { x, y, anchor } = donutLabelPlaceBlock(0, 0, ((before + slice.value / 2) / total) * 360, outer)
+    before += slice.value
+    const words = labelOf(slice)
+    if (!words) return []
+    // Close enough to their size at 11 and 10 pixels, without measuring.
+    const width = Math.max(words.primary.length * 7.5, (words.secondary?.length ?? 0) * 6)
+    return [{ slice, words, left: anchor === 'start' ? x : x - width, width, top: y - (words.secondary ? 12 : 6), height: words.secondary ? 25 : 12 }]
+  })
+  const shown: typeof named = []
+  for (const label of named.sort((a, b) => b.slice.value - a.slice.value)) {
+    if (!shown.some(at => label.left < at.left + at.width && at.left < label.left + label.width && label.top < at.top + at.height && at.top < label.top + label.height)) shown.push(label)
+  }
+  return new Map(shown.map(({ slice, words }) => [slice.key, words]))
+}
+
 export default function DonutCanvasBlock({
   slices,
   inner = 66,
@@ -27,16 +49,17 @@ export default function DonutCanvasBlock({
 }: Omit<DonutChartBlockProps, 'className' | 'children'>) {
   const total = slices.reduce((sum, slice) => sum + slice.value, 0)
   const sliceOf = (key: unknown) => slices.find(slice => slice.key === key)
+  const words = labelOf && donutLabelsShownBlock(slices, labelOf, outer)
   const drawLabel = (props: { cx?: number; cy?: number; midAngle?: number; outerRadius?: number; payload?: DonutSliceBlock }) => {
     const { cx, cy, midAngle, outerRadius, payload } = props
     const slice = sliceOf(payload?.key)
-    const words = slice && labelOf?.(slice)
-    if (!slice || !words || cx === undefined || cy === undefined || midAngle === undefined || outerRadius === undefined) return null
+    const label = slice && words?.get(slice.key)
+    if (!slice || !label || cx === undefined || cy === undefined || midAngle === undefined || outerRadius === undefined) return null
     const { x, y, anchor } = donutLabelPlaceBlock(cx, cy, midAngle, outerRadius)
     return (
       <g>
-        <text x={x} y={words.secondary ? y - 6 : y} textAnchor={anchor} dominantBaseline="central" fontSize={11} fontWeight={600} fill={slice.color}>{words.primary}</text>
-        {words.secondary && <text x={x} y={y + 7} textAnchor={anchor} dominantBaseline="central" fontSize={10} fill="hsl(var(--muted-foreground))">{words.secondary}</text>}
+        <text x={x} y={label.secondary ? y - 6 : y} textAnchor={anchor} dominantBaseline="central" fontSize={11} fontWeight={600} fill={slice.color}>{label.primary}</text>
+        {label.secondary && <text x={x} y={y + 7} textAnchor={anchor} dominantBaseline="central" fontSize={10} fill="hsl(var(--muted-foreground))">{label.secondary}</text>}
       </g>
     )
   }
