@@ -9,8 +9,8 @@
 //
 // Live: the AI Activity snapshot is up to 5 minutes old, and forcing it would
 // walk the whole vault and rewrite its cache file into iCloud on every save.
-// Instead, each load re-parses only the native transcripts whose mtime moved
-// past that snapshot — in practice the one or two agents still running — and
+// Instead, each load reads on in the native transcripts that grew, from where
+// it stopped the last time, and
 // an external vault write (an agent saving a note) triggers a load, so the
 // strip follows the agent within a couple of seconds. Event-driven: no timer
 // runs unless the vault actually changes (Energy contract).
@@ -20,13 +20,13 @@ import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock
 import { selectRecentVaultSessionsBlock, SESSION_TELEMETRY_MAX_AGE_MS } from '@/services/lego_blocks/integrations/sessionTelemetryBlock'
 import {
   listNativeAiSessions,
-  readNativeAiSessionSince,
+  followTranscriptBlock,
   runNativeSessionReads,
   nativeAiSourcesAvailable,
+  type TranscriptFollowerBlock,
 } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
 import { subscribeExternalVaultChangesBlock } from '@/services/lego_blocks/integrations/vaultExternalChangeBlock'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
-import { parseNativeAiSession } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
 
 export type SessionTouch = 'created' | 'edited'
 
@@ -97,34 +97,39 @@ function buildView(files: Map<string, SessionTouch>): SessionTelemetryView {
   return { files, folders, createdCount, editedCount: files.size - createdCount }
 }
 
-/** Each recent session's parsed lines from inside the window, kept until its transcript changes, keyed by `native/<source>/<relPath>`. */
-const _tails = new Map<string, { mtime: number; sessions: ParsedSession[] }>()
+/** A follower keeps what it has read; started again this often, so that what has left the window goes. */
+const FOLLOW_ANEW_MS = 60 * 60_000
+
+/** Each recent transcript as far as it was read, keyed by `native/<source>/<relPath>`. */
+const _tails = new Map<string, { state: string; sinceMs: number; follower: TranscriptFollowerBlock; sessions: ParsedSession[] }>()
 
 /**
  * The sessions active within telemetry's window, read from the transcripts themselves: each one's lines inside
- * the window (cut by timestamp, read backwards from the end), and
- * only when its file changed since the last read, so a quiet vault costs one directory listing.
+ * the window, and after that only what was added to it, so a quiet vault costs one directory listing.
  */
 async function readRecentSessions(nowMs: number): Promise<ParsedSession[]> {
   if (!nativeAiSourcesAvailable()) return []
-  const cutoffSec = (nowMs - SESSION_TELEMETRY_MAX_AGE_MS) / 1000
-  const entries = (await listNativeAiSessions()).filter(e => e.mtime >= cutoffSec)
+  const cutoffMs = nowMs - SESSION_TELEMETRY_MAX_AGE_MS
+  const entries = (await listNativeAiSessions()).filter(e => e.mtime >= cutoffMs / 1000)
   const live = new Set<string>()
   await runNativeSessionReads(entries, async (entry) => {
     const key = `native/${entry.source}/${entry.relPath}`
-    const mtime = Math.floor(entry.mtime)
+    const state = `${Math.floor(entry.mtime)} ${entry.size}`
     live.add(key)
-    if (_tails.get(key)?.mtime === mtime) return
+    const before = _tails.get(key)
+    if (before?.state === state) return
+    // Never the whole transcript, which for busy sessions (100 MB) crashed the app (2026-12-04).
+    const known = before && cutoffMs - before.sinceMs < FOLLOW_ANEW_MS ? before : null
+    const sinceMs = known?.sinceMs ?? cutoffMs
+    const follower = known?.follower ?? followTranscriptBlock(entry.source, entry.relPath, sinceMs)
+    if (!follower) return
     try {
-      // Only its lines inside telemetry's window, cut by their timestamps: never the whole transcript, which
-      // for busy sessions (100 MB) crashed the app when read whole on every vault change (2026-12-04).
-      const text = await readNativeAiSessionSince(entry.source, entry.relPath, cutoffSec * 1000)
-      if (text === null) return
-      const parsed = parseNativeAiSession({ source: entry.source, relPath: entry.relPath, mtime: entry.mtime, text })
+      const sessions = await follower.read(entry)
       // A failed parse keeps the last good one rather than blanking the session.
-      if (parsed.length > 0 || !_tails.has(key)) _tails.set(key, { mtime, sessions: parsed })
+      _tails.set(key, { state, sinceMs, follower, sessions: sessions.length > 0 || !before ? sessions : before.sessions })
     } catch {
-      // Unreadable now: keep what was read before.
+      // Unreadable now: keep what was read before, and start over the next time.
+      if (before) _tails.set(key, { ...before, state: '', sinceMs: 0 })
     }
   })
   for (const key of _tails.keys()) if (!live.has(key)) _tails.delete(key)
@@ -193,40 +198,35 @@ async function performLoad(): Promise<SessionTelemetry | null> {
   return { sessions: live, all: buildView(union) }
 }
 
-/**
- * Recent-session telemetry for the explorer (dots + count strip). Null when no
- * recent session wrote into the vault. Safe to poll — concurrent callers share
- * one load, and an unchanged result keeps its previous object identity.
- */
-export async function loadSessionTelemetry(
-  options: { force?: boolean } = {},
-): Promise<SessionTelemetry | null> {
-  const { force = false } = options
+/** One load asked for while another runs, which may have listed the transcripts before the change. */
+let _next: Promise<SessionTelemetry | null> | null = null
 
-  if (!force && _snapshot && Date.now() - _snapshot.ts < SNAPSHOT_TTL_MS) {
-    return _snapshot.value
-  }
-  if (!force && _inflight) return _inflight
-  if (force) {
-    _snapshot = null
-    _inflight = null
-  }
-
-  const promise = performLoad()
+function startLoad(): Promise<SessionTelemetry | null> {
+  const load = performLoad()
     .then(value => {
       const previous = _snapshot?.value ?? null
       const next = sameTelemetry(previous, value) ? previous : value
       _snapshot = { value: next, ts: Date.now() }
-      _inflight = null
       return next
     })
-    .catch(err => {
-      _inflight = null
-      throw err
-    })
+    .finally(() => { _inflight = null })
+  _inflight = load
+  return load
+}
 
-  _inflight = promise
-  return promise
+/**
+ * Recent-session telemetry for the explorer (dots + count strip). Null when no
+ * recent session wrote into the vault. Safe to poll — never two loads at the
+ * same time, and an unchanged result keeps its previous object identity.
+ */
+export function loadSessionTelemetry(
+  { force = false }: { force?: boolean } = {},
+): Promise<SessionTelemetry | null> {
+  if (!force && _snapshot && Date.now() - _snapshot.ts < SNAPSHOT_TTL_MS) return Promise.resolve(_snapshot.value)
+  if (!_inflight) return startLoad()
+  if (!force) return _inflight
+  _next ??= _inflight.catch(() => null).then(() => { _next = null; return startLoad() })
+  return _next
 }
 
 // ── Live updates ─────────────────────────────────────────────────────────────
@@ -238,15 +238,25 @@ const CHANGE_DEBOUNCE_MS = 1_500
 const CHANGE_FOLLOWUP_MS = 5_000
 
 type TelemetryListener = (value: SessionTelemetry | null) => void
-const _listeners = new Set<TelemetryListener>()
+/** Each listener, and whether anyone sees what it shows. */
+const _listeners = new Map<TelemetryListener, () => boolean>()
+/** Something changed while nobody saw it. */
+let _isBehind = false
 let _unsubscribeVault: (() => void) | null = null
 let _debounceTimer: ReturnType<typeof setTimeout> | null = null
 let _followupTimer: ReturnType<typeof setTimeout> | null = null
 
 function publish(): void {
+  _isBehind = ![..._listeners.values()].some(isSeen => isSeen())
+  if (_isBehind) return
   void loadSessionTelemetry({ force: true })
-    .then(value => { for (const listener of _listeners) listener(value) })
+    .then(value => { for (const listener of _listeners.keys()) listener(value) })
     .catch(() => undefined)
+}
+
+/** Back on screen: look now if something changed meanwhile. */
+export function catchUpSessionTelemetry(): void {
+  if (_isBehind) publish()
 }
 
 function onVaultChange(): void {
@@ -264,11 +274,12 @@ function onVaultChange(): void {
 
 /**
  * Push telemetry to `listener` whenever something outside the app writes into
- * the vault. One vault subscription is shared by every listener and released
- * with the last one.
+ * the vault. While `isSeen` says no for every listener nothing is read; what was
+ * missed comes with `catchUpSessionTelemetry`. One vault subscription is shared
+ * by every listener and released with the last one.
  */
-export function subscribeSessionTelemetry(listener: TelemetryListener): () => void {
-  _listeners.add(listener)
+export function subscribeSessionTelemetry(listener: TelemetryListener, isSeen: () => boolean = () => true): () => void {
+  _listeners.set(listener, isSeen)
   if (!_unsubscribeVault) _unsubscribeVault = subscribeExternalVaultChangesBlock(onVaultChange)
   return () => {
     _listeners.delete(listener)
