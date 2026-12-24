@@ -15,6 +15,7 @@ import { useUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useUs
 import { cn } from '@/lib/utils'
 import { sessionProjectsBlock, sessionProjectsLabelBlock } from '@/services/lego_blocks/units/sessionProjectsBlock'
 import type { SessionTelemetry } from '@/services/orchestrators/sessionTelemetryOrch'
+import { configuredVaultNameBlock } from '@/services/lego_blocks/units/vaultNameBlock'
 
 interface ExplorerCalmHeaderBlockProps extends ExplorerHeaderPropsBlock,
   Pick<ReturnType<typeof useExplorerTelemetryBlock>, 'telemetrySession' | 'telemetryFilterOn' | 'telemetryListOpen' | 'toggleTelemetryFilter' | 'toggleTelemetryList' | 'selectTelemetrySession'> {
@@ -43,7 +44,7 @@ export default function ExplorerCalmHeaderBlock({
   /* ＋ creates where you are working — the selected folder, or the
      open file's folder — and says so, so it never needs scrolling
      back to a folder row and never surprises. */
-  const where = parentPath ? parentPath.split('/').pop() : 'the vault'
+  const where = parentPath ? parentPath.split('/').pop() : configuredVaultNameBlock() ?? 'your folder'
   const createEntries: ContextMenuEntryBlock[] = [
     {
       key: 'note',
@@ -117,7 +118,7 @@ export default function ExplorerCalmHeaderBlock({
           </Button>
         )}
         <OverflowMenuButtonBlock icon={Plus} title="New…" entries={createEntries} />
-        <OverflowMenuButtonBlock title="Explorer options" entries={optionEntries} />
+        <OverflowMenuButtonBlock title="List options" entries={optionEntries} />
       </div>
       {sessionTelemetry && sessionTelemetry.all.files.size > 0 && (() => {
         const touched = sessionProjectsBlock(

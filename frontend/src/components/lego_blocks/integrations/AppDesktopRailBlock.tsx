@@ -126,7 +126,7 @@ const HomeRailItemBlock = memo(function HomeRailItemBlock({ tip, handling, railE
           onClick={(event) => { if (railEditMode) event.preventDefault() }}
           onDragStart={() => { handling.railDraggedIdRef.current = '/' }}
           onDragEnd={handling.clearRailDraggedId}
-          className={`ltm-shell-logo ltm-motion-fast ltm-rail-item ltm-rail-manageable inline-flex w-full items-center justify-center rounded-lg transition-colors ${labelsShown ? 'flex-col gap-0.5 py-1.5' : 'h-10'}`}
+          className={`ltm-shell-logo ltm-motion-fast ltm-rail-item ltm-rail-manageable inline-flex w-full items-center justify-center rounded-lg transition-colors ${labelsShown ? 'flex-col gap-0.5 py-1.5' : 'h-10 [@media(pointer:coarse)]:h-11'}`}
         >
           <span className="inline-flex h-7 w-7 items-center justify-center overflow-hidden rounded-full">
             <AppBrandGlyph className="h-full w-full" />

@@ -162,7 +162,7 @@ export function getTabLabel(route: string, labelByPath: Map<string, string>): st
     if (filePath) {
       const decoded = safeDecodeURIComponent(filePath)
       const name = decoded.split('/').filter(Boolean).pop() || 'File'
-      return isExternalDocumentPathBlock(decoded) ? `External · ${name}` : `Space · ${name}`
+      return isExternalDocumentPathBlock(decoded) ? `External · ${name}` : name
     }
   }
 
@@ -183,15 +183,18 @@ export function tabPlaceBlock(route: string): string {
 /** What a tab's card is known by, beside its name. */
 export const tabCardBlock = (tab: AppWorkspaceTab) => ({ id: tab.id, place: tabPlaceBlock(tab.route) })
 
+/** A tab saved before 2026-12-25 can still carry "Space · " before its note's name. */
+export const ownTabNameBlock = (label: string): string => label.replace(/^Space · /, '')
+
 export function resolvePreferredSameRouteTabLabel(cachedLabel: string | undefined, derivedLabel: string): string {
   // A tab saved before 2026-12-23 can still carry the word every page without a name had.
-  return cachedLabel === 'Workspace' ? derivedLabel : cachedLabel?.trim() || derivedLabel
+  return cachedLabel === 'Workspace' ? derivedLabel : ownTabNameBlock(cachedLabel?.trim() ?? '') || derivedLabel
 }
 
 /**
  * The name of the place a route shows, for the iPhone's one tab pill, which names what is on
  * screen rather than the tab: the Feed even when a tab shows it inside its own page
- * (feedAddressBlock), and a note by its own name, without the desktop strip's "Space ·".
+ * (feedAddressBlock), and a note by its own name.
  */
 export function getPlaceLabelBlock(route: string, labelByPath: Map<string, string>, feedAddress: string = feedAddressBlock()): string {
   const { pathname, search } = parseTabRoute(route)

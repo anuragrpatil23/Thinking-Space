@@ -373,7 +373,7 @@ function ToolbarCardActions({
     return (
       <>
         {onSaveToVault && (
-          <button style={style} onClick={() => onSaveToVault(tile.id)} title="Save to vault">
+          <button style={style} onClick={() => onSaveToVault(tile.id)} title="Save to your folder">
             <FolderInput size={ICON_SIZE} />
           </button>
         )}

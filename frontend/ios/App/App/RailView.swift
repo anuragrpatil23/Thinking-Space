@@ -147,7 +147,7 @@ final class RailState: ObservableObject {
         // Vault Graph is a primary rail destination on Electron
         // (VAULT_GRAPH_NAV_ITEM, under the tabs). RailGraphIcon is
         // the same lucide Waypoints glyph the Electron rail renders.
-        RailTab(id: "/vault-graph",        title: "Thinking Space Graph", icon: .template("RailGraphIcon"),              activePaths: []),
+        RailTab(id: "/vault-graph",        title: "Graph",              icon: .template("RailGraphIcon"),              activePaths: []),
         // Settings is a fixed anchor on the Electron rail (not part of
         // PRIMARY_NAV_ITEMS), but the phone needs it reachable from the main
         // drawer — the top pull-down menu was its only entry point before.

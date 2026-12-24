@@ -83,8 +83,8 @@ export function useVaultGraphLensBlock(data: VaultGraphData | null) {
         const hadProvenance = (chain.touchedPaths?.length ?? 0) > 0
         setNotice(
           hadProvenance
-            ? 'This session worked outside the vault — no vault notes touched'
-            : 'No vault notes matched this session',
+            ? 'This session worked outside your folder and touched none of your notes'
+            : 'None of your notes matched this session',
         )
         return
       }

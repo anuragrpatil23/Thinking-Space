@@ -14,6 +14,7 @@ vi.mock('@/services/lego_blocks/units/profileContextBlock', () => ({
 vi.mock('@/components/lego_blocks/hooks/useWorkspaceProfileBlock', () => ({ useWorkspaceProfileBlock: () => profile('a', 'Home') }))
 vi.mock('@/services/lego_blocks/units/tabNoticeBlock', () => ({ showTabErrorNoticeBlock: notice }))
 
+import { TooltipProvider } from '@/components/lego_blocks/units/ui/tooltip'
 import { ProfileSwitcherBlock } from '@/components/lego_blocks/integrations/ProfileSwitcherBlock'
 
 afterEach(() => { cleanup(); vi.clearAllMocks() })
@@ -27,7 +28,7 @@ async function pickWork() {
 it('the avatar shows a window coming, and the same profile is not opened twice meanwhile', async () => {
   let finish = () => {}
   open.mockImplementation(() => new Promise<void>(resolve => { finish = resolve }))
-  render(<MemoryRouter><ProfileSwitcherBlock /></MemoryRouter>)
+  render(<MemoryRouter><TooltipProvider><ProfileSwitcherBlock /></TooltipProvider></MemoryRouter>)
   await pickWork()
   expect(trigger().getAttribute('aria-busy')).toBe('true')
   await pickWork()
@@ -38,7 +39,14 @@ it('the avatar shows a window coming, and the same profile is not opened twice m
 
 it('a window that does not open says so', async () => {
   open.mockRejectedValue(new Error('no'))
-  render(<MemoryRouter><ProfileSwitcherBlock /></MemoryRouter>)
+  render(<MemoryRouter><TooltipProvider><ProfileSwitcherBlock /></TooltipProvider></MemoryRouter>)
   await pickWork()
   await vi.waitFor(() => expect(notice).toHaveBeenCalledWith('Work could not be opened', expect.any(Error)))
+})
+
+it('says whose circle it is, as every place in the rail does', async () => {
+  render(<MemoryRouter><TooltipProvider delayDuration={0}><ProfileSwitcherBlock /></TooltipProvider></MemoryRouter>)
+  fireEvent.keyDown(document.body, { key: 'Tab' })
+  fireEvent.focus(trigger())
+  expect((await screen.findByRole('tooltip')).textContent).toBe('Profile: Home')
 })

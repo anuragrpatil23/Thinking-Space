@@ -224,13 +224,13 @@ describe("the page's own buttons", () => {
   it('stand in the bar over the story with its address, which stays when it turns to text', async () => {
     show(item('a'))
     expect(screen.getByTitle(`${SITE}/a`).textContent).toBe('news.check.example/a')
-    expect(more()).toEqual(['Reload the page', 'Copy link', 'Open in the browser', 'Move to vault folder…'])
+    expect(more()).toEqual(['Reload the page', 'Copy link', 'Open in the browser', 'Move to a folder…'])
     fireEvent.click(screen.getByText('Open in the browser'))
     expect(openExternal).toHaveBeenCalledWith(`${SITE}/a`)
     expect(screen.queryByRole('button', { name: 'Back in the page' })).toBeNull() // nowhere to go back to
     expect(document.querySelector('.ts-doc-header')).toBeNull()
     fireEvent.keyDown(window, { key: 'r' })
-    expect(more()).toEqual(['Copy link', 'Open in the browser', 'Move to vault folder…']) // no page to load again
+    expect(more()).toEqual(['Copy link', 'Open in the browser', 'Move to a folder…']) // no page to load again
     expect(screen.getByRole('button', { name: 'Close (Esc)' })).toBeTruthy()
     expect(screen.getByTitle(`${SITE}/a`)).toBeTruthy()
   })

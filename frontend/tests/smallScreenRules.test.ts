@@ -22,6 +22,16 @@ describe('small screens', () => {
     expect(css.lastIndexOf('min-height: 100%;')).toBeGreaterThan(css.indexOf('min-height: calc(100dvh - 3.5rem)'))
   })
 
+  it('the iPad has a density of its own: nothing read is under 13, larger with the system, and never on an iPhone', () => {
+    const start = touch.indexOf("html[data-ltm-ios]:not([data-ltm-ios-phone='true']) {")
+    expect(start).toBeGreaterThan(-1)
+    const pad = touch.slice(start, touch.indexOf('--sidebar-width', start))
+    for (const step of ['caption', 'label', 'xs', 'body', 'reading', 'title', 'lead', 'section']) {
+      const size = pad.match(new RegExp(`--type-${step}: calc\\((\\d+)px \\* var\\(--grow-(small|text), 1\\)\\)`))
+      expect(Number(size?.[1]), step).toBeGreaterThanOrEqual(13)
+    }
+  })
+
   it('a control with a small look takes a touch 44 points tall', () => {
     const reach = touch.slice(touch.indexOf('.ltm-touch-reach:not(:disabled)::after {'))
     expect(reach.slice(0, reach.indexOf('}'))).toContain('height: max(100%, 2.75rem)')

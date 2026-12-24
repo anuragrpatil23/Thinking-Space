@@ -15,6 +15,9 @@ describe('Home before the first note', () => {
     expect(await ask(EMPTY)).toBe(true)
     expect(await ask(EMPTY, HOME_SEED_TILES_BLOCK.map(tile => ({ ...tile })))).toBe(true)
   })
+  it('is also for a board from when a starter lay over the moon', async () => {
+    expect(await ask(EMPTY, HOME_SEED_TILES_BLOCK.map(tile => tile.id === 'seed-2' ? { ...tile, x: 2080, y: 780 } : { ...tile }))).toBe(true)
+  })
   it('is over with the first file, however deep, and with one that iCloud has not brought down', async () => {
     expect(await ask({ ...EMPTY, Ideas: { files: ['a.md'], folders: [] } })).toBe(false)
     expect(await ask({ ...EMPTY, Ideas: { files: ['.a.md.icloud'], folders: [] } })).toBe(false)

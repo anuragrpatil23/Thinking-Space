@@ -45,7 +45,7 @@ it('a new file does not open a name field that could not keep the name', async (
   render(<Explorer />)
   fireEvent.contextMenu(await row('top.md'))
   files = ['New File.md', 'top.md']
-  fireEvent.click(screen.getByText('New file'))
+  fireEvent.click(screen.getByText('New note'))
   await row('New File.md')
   await act(async () => { await new Promise(done => setTimeout(done, 40)) })
   expect(screen.queryByLabelText('Rename file')).toBeNull()

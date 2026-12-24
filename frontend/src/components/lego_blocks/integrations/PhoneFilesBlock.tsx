@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { FileText } from 'lucide-react'
 import { useExplorerFoldersBlock } from '@/components/lego_blocks/hooks/shared/useExplorerFoldersBlock'
 import { useLatestNotesBlock } from '@/components/lego_blocks/hooks/shared/useLatestNotesBlock'
 import { useMoreOnScrollBlock } from '@/components/lego_blocks/hooks/shared/useMoreOnScrollBlock'
@@ -16,7 +17,7 @@ import { phoneFilesMenuEntriesBlock } from '@/components/lego_blocks/units/phone
 import { PhoneListGroupBlock, PhoneListSectionHeaderBlock } from '@/components/lego_blocks/units/PhoneListBlock'
 import { getLeafName, joinPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 import type { FolderEntries, NodeState, VaultExplorerBlockProps } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
-import { ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { EmptyStateBlock, ErrorStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import type { PhoneFileGroupBlock } from '@/services/lego_blocks/units/phoneFileWordsBlock'
 
 /** Drawn at first, and again each time the end comes near: a folder can hold thousands. */
@@ -157,7 +158,12 @@ export default function PhoneFilesBlock({ place, actions, loadEntries, onOpenFil
             </div>
           ))}
           {groups && count < fileCount && <div ref={endRef} aria-hidden="true" className="h-px" />}
-          {isEmpty && <p className="px-4 py-6 text-section text-muted-foreground">Nothing here yet. Press the pencil to write the first note.</p>}
+          {isEmpty && (
+            <EmptyStateBlock
+              fill icon={FileText} title={isTop ? 'No notes yet' : 'Nothing in this folder yet'}
+              action={{ label: isTop ? 'Write your first note' : 'New note', onClick: () => { void place.writeHere() } }}
+            />
+          )}
         </>
       )}
       {menu}

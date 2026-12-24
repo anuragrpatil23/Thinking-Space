@@ -128,7 +128,7 @@ export default function AiActivityAggregateBlock({
         {display === 'table' && rows.some(r => r.chainsWithDuration < r.chains) && (
           <>
             {' '}· <span className="text-warning-vivid/80">*</span> partial data — some chains
-            in that period exist only as vault markdown (no time/token data), so
+            in that period exist only as notes in your folder (no time/token data), so
             Time, Tok and At list undercount
           </>
         )}
