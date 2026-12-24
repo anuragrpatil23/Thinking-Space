@@ -34,6 +34,8 @@ export interface UILayoutDeriveInput {
   platformName?: 'electron' | 'ios' | 'android' | 'web'
   keyboardInset?: number
   safeAreaInsets?: Partial<UISafeAreaInsets> | null
+  /** An iPhone stays a phone when it is turned: wide as a small iPad then, and not half as high. */
+  isPhoneDevice?: boolean
 }
 
 export const DESKTOP_MIN_WIDTH = 1200
@@ -92,7 +94,7 @@ export function deriveUILayoutStateBlock(input: UILayoutDeriveInput): UILayoutSt
   const viewportHeight = normalizeDimension(input.viewportHeight, 800)
   const keyboardInset = normalizeKeyboardInset(input.keyboardInset)
   const keyboardVisible = keyboardInset > 0
-  const mode = deriveLayoutModeFromWidthBlock(viewportWidth)
+  const mode = input.isPhoneDevice ? 'phone' : deriveLayoutModeFromWidthBlock(viewportWidth)
   const orientation: UILayoutOrientation = viewportHeight >= viewportWidth ? 'portrait' : 'landscape'
   const hasSidebar = mode === 'desktop'
     || (mode === 'tablet' && orientation === 'landscape' && viewportWidth >= TABLET_SIDEBAR_MIN_WIDTH)

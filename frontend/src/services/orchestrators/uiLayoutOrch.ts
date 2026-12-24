@@ -180,6 +180,7 @@ export function getUILayoutStateOrch(options: UILayoutSnapshotOptions = {}): UIL
     platformName: runtime.platformName,
     keyboardInset,
     safeAreaInsets,
+    isPhoneDevice: !runtime.isElectron && typeof navigator !== 'undefined' && /iPhone|iPod/i.test(navigator.userAgent),
   })
 }
 
