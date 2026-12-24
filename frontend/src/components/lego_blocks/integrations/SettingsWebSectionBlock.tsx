@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { DialogBlock } from '@/components/lego_blocks/units/ui/DialogBlock'
 import { SelectFieldBlock, TextFieldBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
@@ -6,10 +6,12 @@ import { SettingsGroupBlock } from '@/components/lego_blocks/units/SettingsGroup
 import { SettingsAddRowBlock, SettingsOpenRowBlock, SettingsSubheadingBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
 import { showTabErrorNoticeBlock, showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 import { orderGroupsBlock, groupPathLabelBlock } from '@/services/lego_blocks/units/groupTreeBlock'
-import { addWebSiteOrch, addWebSiteGroupOrch, readWebSitePreferencesOrch, removeWebSiteOrch, removeWebSiteGroupOrch, updateWebSiteOrch, updateWebSiteGroupOrch } from '@/services/orchestrators/webSiteOrch'
+import { addWebSiteOrch, addWebSiteGroupOrch, removeWebSiteOrch, removeWebSiteGroupOrch, updateWebSiteOrch, updateWebSiteGroupOrch } from '@/services/orchestrators/webSiteOrch'
+import { useWebSitesBlock, WEB_SITES_UNREADABLE_BLOCK } from '@/components/lego_blocks/hooks/shared/useWebSitesBlock'
 import { type WebSitePreferencesBlock } from '@/services/lego_blocks/units/webSiteBlock'
 
 const NO_GROUP = '__none__'
+const NONE: WebSitePreferencesBlock = { bookmarks: [], groups: [] }
 interface SiteDraftBlock { id: string | null; url: string; name: string; groupId: string }
 interface GroupDraftBlock { id: string | null; name: string; parentGroupId: string }
 
@@ -17,19 +19,18 @@ const hostOf = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(
 
 /** Settings ▸ Home, the sites a web card can show: one list under its groups; a site or a group opens to be changed. */
 export function SettingsWebSectionBlock() {
-  const [prefs, setPrefs] = useState<WebSitePreferencesBlock>({ bookmarks: [], groups: [] })
+  const { prefs: read, isUnreadable, readAgain } = useWebSitesBlock()
+  const prefs = read ?? NONE
   const [site, setSite] = useState<SiteDraftBlock | null>(null)
   const [group, setGroup] = useState<GroupDraftBlock | null>(null)
 
-  const refresh = async () => setPrefs(await readWebSitePreferencesOrch())
-  useEffect(() => { void readWebSitePreferencesOrch().then(setPrefs) }, [])
   /** Does it, closes the sheet, and shows the list as it now is; a failure leaves the sheet open. */
   const run = async (what: () => Promise<unknown>) => {
     try {
       await what()
       setSite(null)
       setGroup(null)
-      await refresh()
+      await readAgain()
     } catch (error) {
       showTabErrorNoticeBlock('Could not save the sites', error)
     }
@@ -64,7 +65,7 @@ export function SettingsWebSectionBlock() {
 
   return (
     <>
-      <SettingsGroupBlock heading="Web card sites" footnote="Each site keeps its own sign-in. Add a site twice to use two accounts.">
+      <SettingsGroupBlock heading="Web card sites" footnote={isUnreadable ? WEB_SITES_UNREADABLE_BLOCK : 'Each site keeps its own sign-in. Add a site twice to use two accounts.'}>
         {loose.map(siteRow)}
         {groups.map(entry => (
           <div key={entry.id} className="divide-y divide-border/60">

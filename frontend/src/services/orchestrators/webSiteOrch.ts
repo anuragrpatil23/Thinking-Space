@@ -30,12 +30,13 @@ async function ensureWebDirOrch(): Promise<void> {
   try { await fs.mkdir(WEB_DIR) } catch { /* exists */ }
 }
 
+/** Empty when it cannot be read: only for what does not say so to a person (`useWebSitesBlock` does). */
 export async function readWebSitePreferencesOrch(): Promise<WebSitePreferencesBlock> {
-  return prefsToChangeOrch().catch(() => normalizeWebSitePreferencesBlock(null))
+  return readWebSitesOrThrowOrch().catch(() => normalizeWebSitePreferencesBlock(null))
 }
 
 /** Throws when the file is there and cannot be read: a change to nothing would replace every site in it. */
-async function prefsToChangeOrch(): Promise<WebSitePreferencesBlock> {
+export async function readWebSitesOrThrowOrch(): Promise<WebSitePreferencesBlock> {
   const fs = getVaultFS()
   const raw = await readIfThereBlock(fs, WEB_FILE)
   if (raw !== null) return normalizeWebSitePreferencesBlock(JSON.parse(raw))
@@ -62,7 +63,7 @@ async function savePrefsOrch(prefs: WebSitePreferencesBlock): Promise<void> {
 }
 
 export async function addWebSiteOrch(name: string, url: string, groupId: string | null): Promise<WebSiteBlock> {
-  const prefs = await prefsToChangeOrch()
+  const prefs = await readWebSitesOrThrowOrch()
   const id = generateWebSiteIdBlock()
   const entry: WebSiteBlock = {
     id,
@@ -77,19 +78,19 @@ export async function addWebSiteOrch(name: string, url: string, groupId: string 
 }
 
 export async function removeWebSiteOrch(id: string): Promise<void> {
-  const prefs = await prefsToChangeOrch()
+  const prefs = await readWebSitesOrThrowOrch()
   prefs.bookmarks = prefs.bookmarks.filter(b => b.id !== id)
   await savePrefsOrch(prefs)
 }
 
 export async function updateWebSiteOrch(id: string, patch: Partial<Pick<WebSiteBlock, 'name' | 'url' | 'groupId'>>): Promise<void> {
-  const prefs = await prefsToChangeOrch()
+  const prefs = await readWebSitesOrThrowOrch()
   prefs.bookmarks = prefs.bookmarks.map(b => b.id === id ? { ...b, ...patch } : b)
   await savePrefsOrch(prefs)
 }
 
 export async function addWebSiteGroupOrch(name: string, parentGroupId: string | null = null): Promise<WebSiteGroupBlock> {
-  const prefs = await prefsToChangeOrch()
+  const prefs = await readWebSitesOrThrowOrch()
   const group: WebSiteGroupBlock = { id: generateWebSiteGroupIdBlock(), name: name.trim(), parentGroupId }
   prefs.groups.push(group)
   await savePrefsOrch(prefs)
@@ -97,7 +98,7 @@ export async function addWebSiteGroupOrch(name: string, parentGroupId: string | 
 }
 
 export async function removeWebSiteGroupOrch(groupId: string): Promise<void> {
-  const prefs = await prefsToChangeOrch()
+  const prefs = await readWebSitesOrThrowOrch()
   // Cascade: collect group + all descendants
   const idsToRemove = new Set<string>()
   function collect(id: string) {
@@ -111,7 +112,7 @@ export async function removeWebSiteGroupOrch(groupId: string): Promise<void> {
 }
 
 export async function updateWebSiteGroupOrch(groupId: string, name: string): Promise<void> {
-  const prefs = await prefsToChangeOrch()
+  const prefs = await readWebSitesOrThrowOrch()
   prefs.groups = prefs.groups.map(g => g.id === groupId ? { ...g, name: name.trim() } : g)
   await savePrefsOrch(prefs)
 }
