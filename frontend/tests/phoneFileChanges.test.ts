@@ -102,6 +102,7 @@ describe('rename and move', () => {
     phone.files.delete('in/A.md')
     expect(all()).toEqual(before)
     expect(await renameVaultPathOrch('a.md', 'A.md')).toBe('A.md') // its own capitals may change
+    await vi.waitFor(() => expect(phone.files.get('two.md')).toBe('and [[A]]'))
   })
 
   it('refused in the middle, everything is as it was', async () => {
