@@ -522,15 +522,20 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
     const low: string[] = []
     const isDarkWindow = DARK_WINDOW_THEMES_BLOCK.has(theme as UIThemeId)
     const mix = share(isDarkWindow ? declared([":root[data-ltm-window='dark']"]).find(([name]) => name === '--selected-flat')![1] : declared([':root']).find(([name]) => name === '--selected-flat')![1])
-    const [over, under] = [rgb(page, isDarkWindow ? '--tile' : '--tile-foreground'), rgb(page, '--sidebar')]
-    const fill = over.map((part, i) => part * mix + under[i] * (1 - mix)) as Rgb
+    const over = rgb(page, isDarkWindow ? '--tile' : '--tile-foreground')
+    // The window's top strip takes its grey from the wallpaper: a light one and a darker one stand for it.
+    const strips: Rgb[] = isDarkWindow ? [] : [[0.94, 0.94, 0.95], [0.86, 0.86, 0.86], [0.8, 0.8, 0.8]]
     const inside = new Map([...page, ...declared([":root[data-selection='flat'] .ltm-tile", ":root[data-selection='flat']:not(.dark) .ltm-tile"]).filter(([name]) => !name.startsWith('--shadow'))])
-    for (const name of ['--tile-foreground', '--muted-foreground', '--destructive', '--success', '--warning', '--info', '--tone-orange', '--tone-teal', '--tone-lime']) {
-      const ratio = contrast(rgb(inside, name), fill)
-      if (ratio < 4.5) low.push(`${name}: ${ratio.toFixed(2)}`)
+    for (const [at, under] of [rgb(page, '--sidebar'), ...strips].entries()) {
+      const fill = over.map((part, i) => part * mix + under[i] * (1 - mix)) as Rgb
+      // A tab in the strip holds its name alone.
+      for (const name of at ? ['--tile-foreground'] : ['--tile-foreground', '--muted-foreground', '--destructive', '--success', '--warning', '--info', '--tone-orange', '--tone-teal', '--tone-lime']) {
+        const ratio = contrast(rgb(inside, name), fill)
+        if (ratio < 4.5) low.push(`${name} on ground ${at}: ${ratio.toFixed(2)}`)
+      }
+      const shows = contrast(fill, under)
+      if (shows < 1.12) low.push(`on ground ${at}: ${shows.toFixed(2)}`)
     }
-    const shows = contrast(fill, under)
-    if (shows < 1.12) low.push(`on its ground: ${shows.toFixed(2)}`)
     expect(low).toEqual([])
   })
 

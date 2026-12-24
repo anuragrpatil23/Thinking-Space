@@ -97,10 +97,11 @@
 :root[data-selection='colour']:not(.dark) :is(.ltm-tile, .ltm-picked) { --muted-foreground: 225 10% 34%; --destructive: var(--destructive-strong); }
 :root[data-selection='colour'].dark .ltm-picked { --muted-foreground: 225 8% 80%; --destructive: 0 94% 85%; }
 
-/* Flat by day: a little of the words' colour in the sidebar's own, so it is warm in Kraft. On a window that is
-   dark by day (Moon) it is the tile, a step quieter. */
-:root { --selected-flat: color-mix(in srgb, hsl(var(--tile-foreground)) 8%, hsl(var(--sidebar))); }
-:root[data-ltm-window='dark'] { --selected-flat: color-mix(in srgb, hsl(var(--tile)) 84%, hsl(var(--sidebar))); }
+/* Flat by day: a little of the words' colour over whatever lies under it, so it is warm in Kraft and still a step
+   darker on the window's top strip, whose grey comes from the wallpaper. Never a fixed grey: that one was lost
+   there. On a window that is dark by day (Moon) it is the tile, a step quieter. */
+:root { --selected-flat: color-mix(in srgb, hsl(var(--tile-foreground)) 8%, transparent); }
+:root[data-ltm-window='dark'] { --selected-flat: color-mix(in srgb, hsl(var(--tile)) 84%, transparent); }
 .dark { --selected-flat: hsl(var(--raised)); }
 :root[data-selection='flat'] .ltm-tile { --shadow-picked-row: 0 0 0 0 transparent; --shadow-picked: 0 0 0 0 transparent; }
 :root[data-selection='flat']:not(.dark) .ltm-tile { background-color: var(--selected-flat); }
