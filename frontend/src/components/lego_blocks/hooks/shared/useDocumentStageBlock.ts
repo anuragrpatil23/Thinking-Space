@@ -226,6 +226,8 @@ export function useDocumentStageBlock({ onPhone, phoneSteps = LIST_ALONE, routeO
   // is the phone's to change here.
   useNativeBackHandlerBlock({
     active: onPhone && Boolean(shown.file || shown.notebook || shown.ruledNotebook),
+    route: STAGE_ROUTE,
+    steps: () => phoneSteps().length,
     onBack: () => {
       if (shown.ruledNotebook) setShown({ ...shown, ruledNotebook: null })
       else if (shown.notebook) setShown({ ...shown, notebook: null })
