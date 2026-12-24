@@ -4,6 +4,7 @@ import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { phoneTreeMenuEntriesBlock } from '@/components/lego_blocks/units/phoneFilesMenuBlock'
 import PhoneFilesBlock from '@/components/lego_blocks/integrations/PhoneFilesBlock'
 import { usePhoneFilesPlaceBlock } from '@/components/lego_blocks/hooks/shared/usePhoneFilesPlaceBlock'
 import { invokeNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
@@ -205,5 +206,20 @@ describe('when, and under which heading', () => {
     expect(groups.map(group => group.paths)).toEqual([['new.md'], ['b.md'], ['a.md'], ['c.md']])
     expect(groups.map(group => group.heading)).toEqual([null, 'This week', expect.stringMatching(/^October$/), expect.stringMatching(/October.*2025/)])
     expect(phoneFileGroupsBlock(['a.md', 'b.md', 'x.md'], lines, [{ heading: 'Read first', paths: ['b.md', 'a.md'] }], today)).toEqual([{ heading: null, paths: ['x.md'] }, { heading: 'Read first', paths: ['b.md', 'a.md'] }])
+  })
+})
+
+describe('the three dots of the whole tree', () => {
+  it('lead back to one folder at a time, and choose how the tree is shown', () => {
+    const back = vi.fn()
+    const show = vi.fn()
+    const rows = phoneTreeMenuEntriesBlock(back, 'compact', show).filter((row) => row.kind !== 'separator')
+    expect(rows.map((row) => [row.label, row.checked])).toEqual([
+      ['One folder at a time', false], ['Tree view', false], ['Outline view', true], ['Grid view', false],
+    ])
+    rows[0].onClick?.()
+    rows[3].onClick?.()
+    expect(back).toHaveBeenCalledOnce()
+    expect(show).toHaveBeenCalledWith('grid')
   })
 })

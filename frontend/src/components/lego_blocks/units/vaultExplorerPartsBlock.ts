@@ -140,8 +140,8 @@ export interface VaultExplorerBlockProps {
    * tree scrolls under the clock with nothing behind it.
    */
   phoneLargeTitle?: string
-  /** What stands at the end of that title's bar. */
-  phoneTitleTrailing?: ReactNode
+  /** The iPhone's whole tree: back to one folder at a time, a choice behind the three dots in that title's bar. */
+  onByFolder?: () => void
   /**
    * Latest AI-session telemetry: dots the touched files/folders and shows a
    * count strip above the tree. Ephemeral by design — the session's trail in
