@@ -35,6 +35,8 @@ export interface ExcalidrawSceneDeltaBlock {
   order: string[]
   /** Elements that are new or whose `version` moved. */
   changed: ExcalidrawElementLikeBlock[]
+  /** Ids the person deleted. Not in drafts written before 2026-12-24. */
+  removed?: string[]
 }
 
 function byIdBlock(
@@ -49,8 +51,8 @@ function byIdBlock(
 
 /** Everything `current` has that `baseline` does not.
  *
- *  Deletions need no explicit list: `order` is the complete membership of the
- *  current scene, so anything absent from it is gone by construction. */
+ *  Deletions are named: the file may have other elements by the time this is put
+ *  back, and one that is merely unknown here was drawn since, not deleted. */
 export function computeExcalidrawDeltaBlock(
   baseline: readonly ExcalidrawElementLikeBlock[],
   current: readonly ExcalidrawElementLikeBlock[],
@@ -74,10 +76,15 @@ export function computeExcalidrawDeltaBlock(
       && element.version === previous.version
     if (!sameVersion && element !== previous) changed.push(element)
   }
-  return { order, changed }
+  const kept = new Set(order)
+  return { order, changed, removed: [...baseById.keys()].filter(id => !kept.has(id)) }
 }
 
 /** Rebuild the current scene from the file on disk plus the delta.
+ *
+ *  The file may have been drawn on since, here or on another device. What it has
+ *  and the delta does not know stays, right above what it lay on, and of an
+ *  element both changed the later version counts.
  *
  *  Ids in `order` with no element anywhere are dropped rather than throwing:
  *  a recovery path that refuses to produce anything is worse than one that
@@ -90,10 +97,27 @@ export function applyExcalidrawDeltaBlock(
   const changedById = byIdBlock(delta.changed)
   const out: ExcalidrawElementLikeBlock[] = []
   for (const id of delta.order) {
-    const element = changedById.get(id) ?? baseById.get(id)
+    const element = laterBlock(baseById.get(id), changedById.get(id))
     if (element) out.push(element)
   }
+  const known = new Set([...delta.order, ...(delta.removed ?? [])])
+  baseline.forEach((element, at) => {
+    if (typeof element?.id !== 'string' || known.has(element.id)) return
+    const below = out.findIndex(({ id }) => id === baseline[at - 1]?.id)
+    out.splice(below < 0 && at > 0 ? out.length : below + 1, 0, element)
+  })
   return out
+}
+
+function laterBlock(inFile?: ExcalidrawElementLikeBlock, inDelta?: ExcalidrawElementLikeBlock): ExcalidrawElementLikeBlock | undefined {
+  return inFile && inDelta && (inFile.version ?? 0) > (inDelta.version ?? 0) ? inFile : inDelta ?? inFile
+}
+
+/** Is everything drawn or deleted in this delta in the file already? Then there is nothing to offer. */
+export function isExcalidrawDeltaInFileBlock(inFile: readonly ExcalidrawElementLikeBlock[], delta: ExcalidrawSceneDeltaBlock): boolean {
+  const byId = byIdBlock(inFile)
+  return delta.removed !== undefined && !delta.removed.some(id => byId.has(id))
+    && delta.changed.every(element => (byId.get(element.id)?.version ?? -1) >= (element.version ?? 0))
 }
 
 /** Does this delta represent any real work? An `order`-only delta (pure

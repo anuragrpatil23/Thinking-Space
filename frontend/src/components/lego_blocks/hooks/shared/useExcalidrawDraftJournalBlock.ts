@@ -47,6 +47,8 @@ export interface ExcalidrawDraftJournalBlock {
   flushSync: () => void
   /** Forget the draft. Only once a save's read-back confirms the write. */
   resolve: () => void
+  /** This drawing now holds the strokes of an earlier session's draft, which is forgotten together with this one. */
+  adopt: (id: string) => void
 }
 
 export function useExcalidrawDraftJournalBlock(
@@ -56,6 +58,7 @@ export function useExcalidrawDraftJournalBlock(
   const targetPathRef = useRef<string | null>(null)
   const baselineRef = useRef<readonly ExcalidrawElementLikeBlock[]>([])
   const timerRef = useRef<number | null>(null)
+  const adoptedRef = useRef<string[]>([])
 
   const buildEntry = useCallback((): NoteDraftEntryBlock | null => {
     const targetPath = targetPathRef.current
@@ -95,6 +98,8 @@ export function useExcalidrawDraftJournalBlock(
         timerRef.current = null
       }
       draftIdRef.current = createDraftIdBlock()
+      // Put back into the other drawing and not saved there: still its draft.
+      adoptedRef.current = []
     }
     targetPathRef.current = targetPath
     baselineRef.current = elements
@@ -130,8 +135,10 @@ export function useExcalidrawDraftJournalBlock(
     // what is now on disk rather than re-reporting work already written.
     const current = getElements()
     if (current) baselineRef.current = current
-    void resolveDraftBlock(id)
+    for (const done of [id, ...adoptedRef.current.splice(0)]) void resolveDraftBlock(done)
   }, [getElements])
+
+  const adopt = useCallback((id: string) => { adoptedRef.current.push(id) }, [])
 
   useEffect(() => {
     const onExit = () => { flushSync() }
@@ -151,7 +158,7 @@ export function useExcalidrawDraftJournalBlock(
   // One object for as long as the drawing is open. The page points the journal at the file from an
   // effect that depends on it: a new object each time ran that again, and cancelled the first stroke's timer.
   return useMemo(
-    () => ({ setBaseline, noteSceneChanged, flushSync, resolve }),
-    [flushSync, noteSceneChanged, resolve, setBaseline],
+    () => ({ setBaseline, noteSceneChanged, flushSync, resolve, adopt }),
+    [adopt, flushSync, noteSceneChanged, resolve, setBaseline],
   )
 }

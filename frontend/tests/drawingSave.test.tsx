@@ -16,7 +16,7 @@ const canvas = vi.hoisted(() => ({ elements: [] as Array<Record<string, unknown>
 vi.mock('@/components/lego_blocks/integrations/ExcalidrawDocumentLoaderBlock', () => {
   const Canvas = ({ onApiChange, onSceneChange }: { onApiChange?: (api: unknown) => void; onSceneChange?: (scene: unknown) => void }) => {
     useEffect(() => {
-      onApiChange?.({ getSceneElementsBlock: () => canvas.elements, getAppStateBlock: () => ({}), getFilesBlock: () => ({}) })
+      onApiChange?.({ getSceneElementsBlock: () => canvas.elements, getAppStateBlock: () => ({}), getFilesBlock: () => ({}), replaceSceneElementsBlock: (next: typeof canvas.elements) => { canvas.elements = [...next]; return true } })
     }, [onApiChange])
     canvas.changed = () => onSceneChange?.({ elements: [...canvas.elements], appState: {}, files: {} })
     return <div>canvas</div>
@@ -234,4 +234,31 @@ it('a stroke after something else wrote the file does not go over what that wrot
   await pass(5000)
   expect(saved()).toEqual(['one', 'elsewhere'])
   expect(drafts()).toContain('two')
+})
+
+const strokesOf = async (inFile: Array<Record<string, unknown>>, drawn: Array<Record<string, unknown>>, id = 'earlier') => {
+  const { computeExcalidrawDeltaBlock } = await import('@/services/lego_blocks/units/excalidrawSceneDeltaBlock')
+  const { writeDurableDraftBlock } = await import('@/services/lego_blocks/integrations/noteDraftJournalStoreBlock')
+  await writeDurableDraftBlock({ id, kind: 'excalidraw-delta', targetPath: PATH, createdTarget: false, updatedAt: '2026-12-23T10:00:00.000Z', content: JSON.stringify(computeExcalidrawDeltaBlock(inFile as never, drawn as never)) })
+}
+
+it('strokes put back leave what was drawn since on another device, and are not offered again', async () => {
+  await strokesOf([line('one'), line('gone')], [line('one'), line('mine')])
+  await open([line('one'), line('gone'), line('from the Mac')])
+  fireEvent.click(await screen.findByText('Restore them'))
+  await pass(4000)
+  expect(saved().sort()).toEqual(['from the Mac', 'mine', 'one'])
+  expect([...vault.files.keys()].filter(file => file.includes('/drafts/'))).toEqual([])
+  cleanup()
+  render(<MemoryRouter><MarkdownDocumentBlock path={PATH} initialMode="edit" /></MemoryRouter>)
+  await pass(1000)
+  expect(screen.queryByText('Restore them')).toBeNull()
+})
+
+it('strokes that did reach the file are not offered, and their draft goes', async () => {
+  await strokesOf([line('one')], [line('one'), line('mine')])
+  await open([line('one'), line('mine')])
+  await pass(500)
+  expect(screen.queryByText('Restore them')).toBeNull()
+  expect([...vault.files.keys()].filter(file => file.includes('/drafts/'))).toEqual([])
 })

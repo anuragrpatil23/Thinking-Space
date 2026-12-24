@@ -109,7 +109,7 @@ export function useDrawingSaveBlock({ path, isExcalidrawDoc, isEditing, isIosSur
 
   const recovery = useAnnotationRecoveryBlock({
     path, isExcalidrawDoc, apiRef,
-    onRestored: () => { setHasChanges(true); setAutoSaveBlocked(false) },
+    onRestored: (draftId) => { journal.adopt(draftId); sceneRef.current = null; setHasChanges(true); setAutoSaveBlocked(false) },
     onFailed: setSaveError,
   })
 
