@@ -172,12 +172,15 @@ export function ErrorStateBlock({
   title = 'This could not be loaded',
   description,
   onRetry,
+  action,
   compact = false,
   fill = false,
 }: {
   title?: string
   description?: ReactNode
   onRetry?: () => void
+  /** Another way on, beside trying again. */
+  action?: { label: string; onClick: () => void }
   /** Inside a panel or a column, where the full size would shout. */
   compact?: boolean
   /** The whole pane failed: centred in all of it, with no box around it. */
@@ -191,11 +194,16 @@ export function ErrorStateBlock({
         <p className="text-reading leading-5 font-medium text-foreground">{title}</p>
         {description && <p title={typeof description === 'string' && errorWordsBlock(description) !== description ? description : undefined} className="mx-auto mt-1 max-w-[52ch] text-body leading-relaxed text-muted-foreground">{inWords(description)}</p>}
       </div>
-      {onRetry && (
-        <Button type="button" variant="outline" onClick={onRetry}>
-          <APP_ICONS.refresh />
-          Try again
-        </Button>
+      {(onRetry || action) && (
+        <div className="flex flex-wrap justify-center gap-2">
+          {onRetry && (
+            <Button type="button" variant="outline" onClick={onRetry}>
+              <APP_ICONS.refresh />
+              Try again
+            </Button>
+          )}
+          {action && <Button type="button" variant="outline" onClick={action.onClick}>{action.label}</Button>}
+        </div>
       )}
     </div>
   )

@@ -13,7 +13,7 @@ import { useUIThemeBlock } from '@/components/lego_blocks/units/UIThemeBlock'
 import UrlHeaderBlock from '@/components/lego_blocks/units/UrlHeaderBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
-import { EmptyStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
+import { EmptyStateBlock, ErrorStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
 import type { InlineWebViewTheme } from '@/services/lego_blocks/units/inlineWebViewBlock'
 import { openOutsideBlock } from '@/services/lego_blocks/units/openOutsideBlock'
@@ -137,7 +137,7 @@ function UrlDocumentBlock({
     () => resolvedUrl !== null && isValidHttpUrlBlock(resolvedUrl),
     [resolvedUrl],
   )
-  const pageLoadError = useElectronWebviewLoadErrorBlock({
+  const electronLoadError = useElectronWebviewLoadErrorBlock({
     enabled: isElectronRuntime && isTrusted && electronGuestMounted,
     webviewRef,
     resolvedUrl,
@@ -169,7 +169,8 @@ function UrlDocumentBlock({
     catch { return 'Website' }
   }, [displayUrl])
   useElectronPageEventsBlock(page, { url: resolvedUrl, isTrusted, scrollerRef })
-  const contentAreaRef = useInlinePageBlock({ enabled: isCapacitorRuntime && isTrusted, url: resolvedUrl, suspended: Boolean(suspended), theme: inlineWebViewTheme })
+  const { areaRef: contentAreaRef, loadError: inlineLoadError } = useInlinePageBlock({ enabled: isCapacitorRuntime && isTrusted, url: resolvedUrl, suspended: Boolean(suspended), theme: inlineWebViewTheme, reloadKey })
+  const pageLoadError = electronLoadError ?? inlineLoadError
 
   const reloadElectronPage = page.reload
   const handleReload = useCallback(() => {
@@ -223,15 +224,14 @@ function UrlDocumentBlock({
       <div ref={contentAreaRef} className={cn('relative min-h-0 flex-1 overflow-hidden', roomy && 'dark:mx-3 dark:mb-3 dark:mt-2 dark:rounded-xl')}>
         {/* The site would not load: say so here, with the ways out */}
         {pageLoadError && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background p-6">
-            <div className="w-full max-w-sm text-center">
-              <div className="text-reading leading-5 font-medium text-foreground">This page did not load</div>
-              <p className="mt-1.5 text-label leading-4 text-muted-foreground">{pageLoadError}</p>
-              <div className="mt-4 flex justify-center gap-2">
-                <Button type="button" onClick={handleReload} variant="outline" size="sm">Try again</Button>
-                <Button type="button" onClick={openExternal} variant="outline" size="sm">Open in browser</Button>
-              </div>
-            </div>
+          <div className="absolute inset-0 z-10 flex bg-background">
+            <ErrorStateBlock
+              fill
+              title="This page did not load"
+              description={pageLoadError}
+              onRetry={handleReload}
+              action={{ label: isCapacitorRuntime ? 'Open in Safari' : 'Open in browser', onClick: openExternal }}
+            />
           </div>
         )}
         {isElectronRuntime ? (

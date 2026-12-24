@@ -178,7 +178,7 @@ export default function ProjectWorkRowBlock({
           <span className="w-14 shrink-0 text-right text-label tabular-nums text-foreground/80">
             {fmtDurationMsBlock(durationMs)}
           </span>
-          <span className="w-10 shrink-0 text-right text-caption tabular-nums text-muted-foreground/70">
+          <span className="w-10 shrink-0 text-right text-caption tabular-nums text-muted-foreground">
             {fmtPct(share)}
           </span>
           <ChevronRight
@@ -209,18 +209,18 @@ export default function ProjectWorkRowBlock({
                       so every number in the card sits in one of two columns. A
                       theme's meta line ends where the times end. */}
                   {row.meta ? (
-                    <span className="shrink-0 text-right text-caption tabular-nums text-muted-foreground/60">
+                    <span className="shrink-0 text-right text-caption tabular-nums text-muted-foreground">
                       {row.meta}
                     </span>
                   ) : (
                     <>
                       <span className="w-[60px] shrink-0 max-sm:hidden" aria-hidden />
-                      <span className="w-14 shrink-0 text-right text-caption tabular-nums text-muted-foreground/70">
+                      <span className="w-14 shrink-0 text-right text-caption tabular-nums text-muted-foreground">
                         {row.dur}
                       </span>
                     </>
                   )}
-                  <span className="w-10 shrink-0 text-right text-caption tabular-nums text-muted-foreground/50">
+                  <span className="w-10 shrink-0 text-right text-caption tabular-nums text-muted-foreground">
                     {row.pct}
                   </span>
                   <span className="w-3.5 shrink-0" aria-hidden />
@@ -234,7 +234,7 @@ export default function ProjectWorkRowBlock({
               </div>
             ))}
             {whatMore > 0 && (
-              <div className="pl-4 text-caption text-muted-foreground/60">+{whatMore} more</div>
+              <div className="pl-4 text-caption text-muted-foreground">+{whatMore} more</div>
             )}
           </div>
         )}
@@ -249,7 +249,7 @@ export default function ProjectWorkRowBlock({
                 <LightMarkdownTextBlock
                   key={extra}
                   text={extra}
-                  className="text-label leading-relaxed text-muted-foreground/80"
+                  className="text-label leading-relaxed text-muted-foreground"
                 />
               ))}
             </div>
@@ -267,7 +267,7 @@ export default function ProjectWorkRowBlock({
               </Button>
             </div>
           )}
-          {loading && !hasArcs && <p className="pl-4 text-caption text-muted-foreground/60">Summarizing…</p>}
+          {loading && !hasArcs && <p className="pl-4 text-caption text-muted-foreground">Summarizing…</p>}
         </div>
       )}
     </div>

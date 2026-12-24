@@ -30,6 +30,8 @@
 
   :root {
     --radius: 0.75rem;
+    /* What a book in the Night tone lies on. */
+    --ltm-night-desk: #0e0f12;
     /* What every theme shares: the tones' steps, shadows, the safe areas. Surfaces, lines, text
        and the status colours are the theme's (themes/named/). */
     --destructive-foreground: 0 0% 100%;

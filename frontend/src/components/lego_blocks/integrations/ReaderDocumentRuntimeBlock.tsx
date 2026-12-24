@@ -222,10 +222,10 @@ export function ReaderDocumentRuntimeBlock({
             className={cn(
               /* Centred by margins, not justify-center, which in a narrow pane
                  pushes the first controls out past the edge it scrolls from.
-                 The controls themselves scroll, not this strip: as the pill
+                 The controls themselves scroll (ReaderToolbarBlock), not this strip: as the pill
                  the strip lets clicks through and must not clip its shadow,
                  and the controls past the edge were then out of reach. */
-              'flex border-b [&>div]:mx-auto [&>div]:max-w-full [&>div]:overflow-x-auto [&>div]:[scrollbar-width:none] [&>div>*]:shrink-0',
+              'flex border-b [&>div]:mx-auto [&>div]:max-w-full',
               isIosPhone ? 'px-1 py-0 [&>div]:py-0' : 'px-6 py-2',
               'transition-[background-color,border-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
               '[&>div]:pointer-events-auto [&>div]:rounded-full [&>div]:border [&>div]:px-1.5 [&>div]:py-1',

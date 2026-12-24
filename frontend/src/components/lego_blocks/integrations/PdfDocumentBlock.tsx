@@ -214,7 +214,7 @@ export default function PdfDocumentBlock({
            in this theme: as in Preview, the page stands out by its shadow
            alone. In dark mode a near-black desk with the sheets left white; a
            dark *page* is the Night paper tone's job. */
-        paper === 'night' && !isElectron() ? 'bg-[#0e0f12]' : 'bg-white dark:bg-paper', // the desk stands behind an iPad's clock
+        paper === 'night' && !isElectron() ? 'bg-[var(--ltm-night-desk)]' : 'bg-white dark:bg-paper', // the desk stands behind an iPad's clock
         focusMode ? cn('fixed inset-0 z-[70]', !isElectron() && 'pt-[var(--ltm-safe-top,0px)]') : 'h-full', // below the clock: iOS smears what is behind it
         className,
       )}

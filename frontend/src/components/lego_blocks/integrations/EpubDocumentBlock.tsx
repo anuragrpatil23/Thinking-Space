@@ -23,7 +23,7 @@ import DocumentFindBlock from '@/components/lego_blocks/units/DocumentFindBlock'
 import { EpubBookFrameBlock } from '@/components/lego_blocks/units/EpubBookFrameBlock'
 import { EpubOpeningBlock } from '@/components/lego_blocks/units/EpubOpeningBlock'
 import ReaderBackChipBlock from '@/components/lego_blocks/units/ReaderBackChipBlock'
-import { ReaderToolbarBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
+import { ReaderFocusButtonBlock, ReaderToolbarBlock } from '@/components/lego_blocks/units/ReaderToolbarPartsBlock'
 import { isTouchPhoneBlock } from '@/components/lego_blocks/units/epubPageFlipBlock'
 import { epubPacerSurfaceBlock } from '@/components/lego_blocks/units/epubPacerSurfaceBlock'
 import { cn } from '@/lib/utils'
@@ -58,7 +58,7 @@ const DESK_BLOCK: Record<PdfPaperThemeBlock, string> = {
   original: '#ffffff',
   warm: '#ffffff',
   sepia: '#ffffff',
-  night: '#0e0f12',
+  night: 'var(--ltm-night-desk)',
 }
 const DESK_PADDING_PX_BLOCK = 20
 
@@ -223,7 +223,10 @@ export default function EpubDocumentBlock({
       {focusMode && isElectron() && (
         <div aria-hidden="true" className="absolute inset-x-0 top-0 z-10 h-9 [-webkit-app-region:drag]" />
       )}
-      <ReaderToolbarBlock host={docked ? toolbarHost : null} safeTop={safeTop}>
+      <ReaderToolbarBlock
+        host={docked ? toolbarHost : null} safeTop={safeTop}
+        end={<ReaderFocusButtonBlock focusMode={focusMode} onToggle={toggleFocusMode} />}
+      >
         <EpubToolbarBlock
           path={path}
           onTurn={turnPage}
@@ -236,8 +239,6 @@ export default function EpubDocumentBlock({
           paper={{ value: paperTheme, shown: look, onChange: setPaperTheme }}
           marks={loadFile ? null : { style: markStyle, onStyle: setMarkStyle, onUndo: marks.undoLastMark, canUndo: marks.canUndo }}
           pacerSurface={pacerSurface}
-          focusMode={focusMode}
-          onToggleFocus={toggleFocusMode}
         />
       </ReaderToolbarBlock>
 

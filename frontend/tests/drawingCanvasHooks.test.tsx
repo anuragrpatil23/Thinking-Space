@@ -2,6 +2,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { useExcalidrawMapBlock } from '@/components/lego_blocks/hooks/shared/useExcalidrawMapBlock'
+import { useDrawingBelowToolsBlock } from '@/components/lego_blocks/hooks/shared/useDrawingBelowToolsBlock'
 import { useExcalidrawOpeningViewBlock } from '@/components/lego_blocks/hooks/shared/useExcalidrawOpeningViewBlock'
 import { useExcalidrawPensBlock } from '@/components/lego_blocks/hooks/shared/useExcalidrawPensBlock'
 import type { ExcalidrawCanvasApiBlock } from '@/services/lego_blocks/integrations/excalidrawIntegrationBlock'
@@ -71,5 +72,20 @@ it('a drawing left at a view with shapes in it opens there, and one left beside 
     rerender({ ...base, analysis: analyzeScene(scene) })
     await frame()
     expect(vi.mocked(api.updateViewportBlock).mock.calls.length > 0).toBe(moved)
+  }
+})
+
+it('on iOS a first row under the tools comes out from under them, once, and one further down stays', async () => {
+  const container = document.createElement('div')
+  container.innerHTML = '<div class="App-toolbar"></div>'
+  Object.defineProperty(container, 'clientHeight', { value: 800 })
+  container.firstElementChild!.getBoundingClientRect = () => ({ top: 60, bottom: 110, height: 50 }) as DOMRect
+  for (const [y, scrollY] of [[100, 26], [300, null], [-50, null]] as const) {
+    const elements = [{ ...shape(0), y }]
+    const api = canvas(elements)
+    const { result } = renderHook(() => useDrawingBelowToolsBlock({ api, containerRef: { current: container }, documentKey: 'a', on: true }))
+    act(() => { result.current(elements); result.current(elements) })
+    await frame()
+    expect(vi.mocked(api.updateViewportBlock).mock.calls.map(([view]) => view.scrollY)).toEqual(scrollY === null ? [] : [scrollY])
   }
 })

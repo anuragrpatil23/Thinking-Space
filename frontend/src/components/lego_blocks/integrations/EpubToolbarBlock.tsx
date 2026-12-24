@@ -3,7 +3,6 @@ import { ALargeSmall, ChevronLeft, ChevronRight, Undo2 } from 'lucide-react'
 import PdfMarkSettingsBlock from '@/components/lego_blocks/units/PdfMarkSettingsBlock'
 import PdfToolbarMenuBlock from '@/components/lego_blocks/units/PdfToolbarMenuBlock'
 import {
-  ReaderFocusButtonBlock,
   ReaderPaperMenuBlock,
   ReaderToolbarDividerBlock,
   ReadingPacerBlock,
@@ -22,7 +21,7 @@ import {
 import type { PdfMarkStyleBlock } from '@/services/lego_blocks/units/pdfMarkStyleBlock'
 
 /** An EPUB's controls, docked or in the pill. */
-export function EpubToolbarBlock({ path, onTurn, location, toc, onGoTo, prefs, onPrefs, onFind, paper, marks, pacerSurface, focusMode, onToggleFocus }: {
+export function EpubToolbarBlock({ path, onTurn, location, toc, onGoTo, prefs, onPrefs, onFind, paper, marks, pacerSurface }: {
   path: string
   onTurn: (direction: 1 | -1) => void
   location: { fraction: number; chapter: string; href: string | null }
@@ -36,8 +35,6 @@ export function EpubToolbarBlock({ path, onTurn, location, toc, onGoTo, prefs, o
   /** Null for a book that keeps no marks. */
   marks: { style: PdfMarkStyleBlock; onStyle: (next: PdfMarkStyleBlock) => void; onUndo: () => void; canUndo: boolean } | null
   pacerSurface: ComponentProps<typeof ReadingPacerBlock>['surface']
-  focusMode: boolean
-  onToggleFocus: () => void
 }) {
   const tocEntries = useMemo<ContextMenuEntryBlock[]>(() => toc.map((entry, index) => {
     /* Numbers get their column at the top level; below it the indent does. */
@@ -147,7 +144,6 @@ export function EpubToolbarBlock({ path, onTurn, location, toc, onGoTo, prefs, o
       <ReaderToolbarDividerBlock />
 
       <ReadingPacerBlock surface={pacerSurface} filePath={path} source="reading-epub" />
-      <ReaderFocusButtonBlock focusMode={focusMode} onToggle={onToggleFocus} />
     </>
   )
 }
