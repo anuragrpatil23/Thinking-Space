@@ -24,6 +24,12 @@ import type { ElectronCapacitorApp } from '../setup';
 
 const assertInsideVault = resolveInsideVaultBlock;
 
+/** What a page sends as `expected`: text, null or nothing. Anything else is refused, not guessed at. */
+function checkedExpectedBlock(expected: unknown): string | null | undefined {
+  if (expected === undefined || expected === null || typeof expected === 'string') return expected as string | null | undefined;
+  throw new Error('What the file is expected to hold must be text, null or left out. Nothing was written.');
+}
+
 export function registerVaultFilesIpcBlock(myCapacitorApp: Pick<ElectronCapacitorApp, 'getCustomURLScheme'>): void {
   // -- Read file --
   ipcMain.handle('vault:read', async (_event, vaultRoot: string, relPath: string) => {
@@ -36,12 +42,12 @@ export function registerVaultFilesIpcBlock(myCapacitorApp: Pick<ElectronCapacito
   });
 
   // -- Write file; with `expected`, only over exactly that text (null: only where no file is) --
-  ipcMain.handle('vault:write', async (_event, vaultRoot: string, relPath: string, data: string, expected?: string | null) => {
-    const full = resolveVaultChangeBlock(vaultRoot, relPath);
+  ipcMain.handle('vault:write', async (_event, vaultRoot: string, relPath: string, data: string, expected?: unknown) => {
+    const [base, full] = [checkedExpectedBlock(expected), resolveVaultChangeBlock(vaultRoot, relPath)];
     // Atomic: a crash mid-write must never leave a truncated note. See
     // docs/contracts/DURABILITY.md — plain writeFile O_TRUNCs first, so the
     // failure mode was losing the whole file, not just the newest keystrokes.
-    await atomicWriteForPageBlock(full, data, expected);
+    await atomicWriteForPageBlock(full, data, base);
   });
 
   // -- Read bytes (base64) --
@@ -56,10 +62,10 @@ export function registerVaultFilesIpcBlock(myCapacitorApp: Pick<ElectronCapacito
   });
 
   // -- Write bytes (base64) --
-  ipcMain.handle('vault:writeBytesBase64', async (_event, vaultRoot: string, relPath: string, base64Data: string, expected?: string | null) => {
-    const full = resolveVaultChangeBlock(vaultRoot, relPath);
+  ipcMain.handle('vault:writeBytesBase64', async (_event, vaultRoot: string, relPath: string, base64Data: string, expected?: unknown) => {
+    const [base, full] = [checkedExpectedBlock(expected), resolveVaultChangeBlock(vaultRoot, relPath)];
     const bytes = Buffer.from(base64Data, 'base64');
-    await atomicWriteForPageBlock(full, bytes, typeof expected === 'string' ? Buffer.from(expected, 'base64') : expected);
+    await atomicWriteForPageBlock(full, bytes, typeof base === 'string' ? Buffer.from(base, 'base64') : base);
   });
 
   // -- List a folder's files with their modification times --
