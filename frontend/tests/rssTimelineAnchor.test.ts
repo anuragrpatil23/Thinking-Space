@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  pickRssTimelineAnchorBlock,
-  type RssTimelineCardRectBlock,
-} from '@/services/lego_blocks/units/rssFeedBlock'
+import { pickRssTimelineAnchorBlock, type RssTimelineCardRectBlock } from '@/services/lego_blocks/units/rssRowsBlock'
 
 /** Cards stacked from `firstTop`, each `height` tall, in viewport coordinates. */
 function stackBlock(firstTop: number, height: number, count: number): RssTimelineCardRectBlock[] {

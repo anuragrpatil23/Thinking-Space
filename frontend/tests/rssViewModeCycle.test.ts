@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextRssViewModeBlock, type RssViewModeBlock } from '../src/services/lego_blocks/units/rssFeedBlock'
+import { nextRssViewModeBlock, type RssViewModeBlock } from '../src/services/lego_blocks/units/rssRowsBlock'
 
 describe('nextRssViewModeBlock', () => {
   it('cycles compact -> timeline -> reels -> compact on a phone', () => {

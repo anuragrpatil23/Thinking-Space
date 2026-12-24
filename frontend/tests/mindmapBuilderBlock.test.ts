@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildMindmapSceneFromMarkdownBlock,
-  DEFAULT_MINDMAP_BUILD_OPTIONS,
   suggestMindmapOutputPathBlock,
 } from '../src/services/lego_blocks/integrations/mindmapBuilderBlock'
+import { DEFAULT_MINDMAP_BUILD_OPTIONS } from '../src/services/lego_blocks/units/mindmapOptionsBlock'
 
 function extractTextElements(scene: { elements: unknown[] }): string[] {
   return scene.elements

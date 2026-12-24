@@ -3,8 +3,8 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   buildMindmapSceneFromMarkdownBlock,
-  DEFAULT_MINDMAP_BUILD_OPTIONS,
 } from '../src/services/lego_blocks/integrations/mindmapBuilderBlock'
+import { DEFAULT_MINDMAP_BUILD_OPTIONS } from '../src/services/lego_blocks/units/mindmapOptionsBlock'
 import {
   parseExcalidrawScene,
   type ParsedExcalidrawScene,

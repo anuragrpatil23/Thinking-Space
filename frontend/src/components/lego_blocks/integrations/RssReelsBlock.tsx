@@ -1,21 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { CalendarDays, Check, ChevronLeft, ChevronRight } from 'lucide-react'
-import {
-  buildRssDeckEntriesBlock,
-  buildRssTimelineDayGroupsBlock,
-  buildRssCalendarWeeksBlock,
-  rssDayDateLabelBlock,
-  rssDeckDayCountsBlock,
-  rssMonthLabelBlock,
-  rssMonthOfDayKeyBlock,
-  rssSettledCardIndexBlock,
-  rssTraversalStepBlock,
-  rssItemDayKeyBlock,
-  type RssFeedItemBlock,
-  type RssDeckFilterBlock,
-  type RssFeedResultBlock,
-} from '@/services/lego_blocks/units/rssFeedBlock'
+import { buildRssTimelineDayGroupsBlock, buildRssCalendarWeeksBlock, rssDayDateLabelBlock, rssMonthLabelBlock, rssMonthOfDayKeyBlock, rssItemDayKeyBlock } from '@/services/lego_blocks/units/rssDayBlock'
+import { buildRssDeckEntriesBlock, rssDeckDayCountsBlock, rssSettledCardIndexBlock, rssTraversalStepBlock, type RssDeckFilterBlock } from '@/services/lego_blocks/units/rssDeckBlock'
+import type { RssFeedItemBlock, RssFeedResultBlock } from '@/services/lego_blocks/units/rssFeedBlock'
 import { EmptyStateBlock, LoadingStateBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import RssReelCardBlock from './RssReelCardBlock'

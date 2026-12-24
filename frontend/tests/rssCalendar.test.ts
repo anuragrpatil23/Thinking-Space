@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  buildRssCalendarWeeksBlock,
-  rssMonthLabelBlock,
-  rssMonthOfDayKeyBlock,
-} from '../src/services/lego_blocks/units/rssFeedBlock'
+import { buildRssCalendarWeeksBlock, rssMonthLabelBlock, rssMonthOfDayKeyBlock } from '../src/services/lego_blocks/units/rssDayBlock'
 
 const counts = new Map([
   ['2026-08-21', { unread: 3, total: 82 }],
