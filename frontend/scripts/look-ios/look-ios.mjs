@@ -34,7 +34,7 @@ const APP = join(BUILT, 'app/Build/Products/Debug-iphonesimulator/App.app')
 const FINGER = join(BUILT, 'finger/Build/Products')
 /** What a build writes over, and git keeps: put back as it was. */
 const PUT_BACK = ['ios/App/CapApp-SPM/Package.swift', 'src/data/aiModelPrices.json'].map((path) => join(FRONTEND, path))
-const EXAMPLES = ['example-interviews', 'example-asked-for', 'example-past-papers', 'starter-reading-list', 'starter-daily-log', 'starter-plants', 'starter-weather', 'starter-statements', 'starter-kit-gallery']
+const EXAMPLES = ['example-interviews', 'example-asked-for', 'example-past-papers', 'starter-reading-list', 'starter-daily-log', 'starter-plants', 'starter-weather', 'starter-statements', 'starter-laptops', 'starter-kit-gallery']
 
 function parseArgs(argv) {
   const opts = { pages: [], set: {}, vault: 'full', os: '27.0' }

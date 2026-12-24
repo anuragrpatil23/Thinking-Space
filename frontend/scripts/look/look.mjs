@@ -283,7 +283,7 @@ async function openSession(opts) {
     // --samples: the example tabs, which every build hides until one is tried in Settings ▸ Your tabs.
     // --references: those, and the reference tabs, which no build lists at all.
     const examples = opts.vault === 'full' ? [] : ['example-interviews', 'example-asked-for', 'example-past-papers']
-    if (opts.samples) await page.evaluate((shown) => localStorage.setItem('ltm-example-tabs-shown', JSON.stringify([...shown, 'starter-reading-list', 'starter-daily-log', 'starter-plants', 'starter-weather', 'starter-statements', 'starter-kit-gallery'])), examples)
+    if (opts.samples) await page.evaluate((shown) => localStorage.setItem('ltm-example-tabs-shown', JSON.stringify([...shown, 'starter-reading-list', 'starter-daily-log', 'starter-plants', 'starter-weather', 'starter-statements', 'starter-laptops', 'starter-kit-gallery'])), examples)
     // The app follows the hour of the day, not the system, unless told.
     if (opts.dark) await page.evaluate(() => localStorage.setItem('ltm-app-color-mode', 'dark'))
     if (opts.homeCanvas) await page.evaluate(() => localStorage.setItem('ltm-home-page-choice', 'canvas'))
