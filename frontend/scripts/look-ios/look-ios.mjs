@@ -160,6 +160,10 @@ async function look(opts) {
     simctl('ui', id, 'content_size', opts.text ?? 'large')
     simctl('ui', id, 'increase_contrast', opts.contrast ? 'enabled' : 'disabled')
     simctl('spawn', id, 'defaults', 'write', 'com.apple.Accessibility', 'EnhancedBackgroundContrastEnabled', '-bool', opts.solid ? 'true' : 'false')
+    // iOS's own "Speed up your typing" lies over the keyboard the first time a device types.
+    simctl('spawn', id, 'defaults', 'write', 'com.apple.keyboard.preferences', 'DidShowContinuousPathIntroduction', '-bool', 'true')
+    // A `key:` step is a keyboard on a cable to iOS: it keeps its own one down from then on, in later runs too.
+    simctl('spawn', id, 'defaults', 'write', 'com.apple.keyboard.preferences', 'AutomaticMinimizationEnabled', '-bool', 'false')
     const bundleId = execFileSync('plutil', ['-extract', 'CFBundleIdentifier', 'raw', join(APP, 'Info.plist')], { encoding: 'utf8' }).trim()
     if (!on || building) spawnSync('xcrun', ['simctl', 'uninstall', id, bundleId])
     simctl('install', id, APP)
