@@ -9,6 +9,7 @@ import { RssSourceFilterBlock } from '@/components/lego_blocks/integrations/RssD
 import NoteFindBarBlock from '@/components/lego_blocks/units/NoteFindBarBlock'
 import RssTimelineCardBlock from '@/components/lego_blocks/units/RssTimelineCardBlock'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
+import { CheckboxBlock } from '@/components/lego_blocks/units/ui/FieldsBlock'
 import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
 import { DataTableBlock } from '@/kit/UIKit'
 import type { RssFeedItemBlock } from '@/services/lego_blocks/units/rssFeedBlock'
@@ -113,4 +114,9 @@ it('takes the focus into the list of sources, and gives it back at Escape', asyn
   fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
   await waitFor(() => expect(document.activeElement).toBe(chip))
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('names a tick box by the words beside it', () => {
+  render(<CheckboxBlock label="Watered today" checked={false} onChange={() => undefined} />)
+  expect(screen.getByRole('checkbox', { name: 'Watered today' })).toBeTruthy()
 })
