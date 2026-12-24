@@ -112,7 +112,7 @@ export default function VaultGraphOrch() {
   const [error, setError] = useState<string | null>(null)
   // The folders ticked in the menu: only they are shown. None ticked = everything.
   const [focusedProjects, setFocusedProjects] = useState<ReadonlySet<string>>(new Set())
-  const { scrubMs, playing, setScrubMs, stop, handleTogglePlay, handleScrub } = useVaultGraphReplayBlock(data)
+  const { scrubMs, playing, toEnd, stop, handleTogglePlay, handleScrub } = useVaultGraphReplayBlock(data)
   const { emphasis, cardSelection, unabsorbedLens, zoomReq, notice, deselectNonce, handleCardSelection, handleCardSelectChain, handleClearCardSelection, toggleUnabsorbed, dropCardLens } = useVaultGraphLensBlock(data)
   // On a phone the card would lie over the whole graph, so there it opens from its pill.
   const [cardOpen, setCardOpen] = useState(() => window.innerWidth >= 768)
@@ -131,14 +131,14 @@ export default function VaultGraphOrch() {
     loadVaultGraph({ force })
       .then(result => {
         setData(result)
-        setScrubMs(result.maxBirthMs)
+        toEnd()
         setLoading(false)
       })
       .catch(err => {
         setError(err instanceof Error ? err.message : 'Your notes could not be read for the graph.')
         setLoading(false)
       })
-  }, [setScrubMs])
+  }, [toEnd])
 
   useEffect(() => {
     fetchData(false)
