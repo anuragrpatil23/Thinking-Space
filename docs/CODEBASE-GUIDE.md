@@ -115,10 +115,12 @@ A personal tab takes its helpers from the kit, not from these paths.
 
 ## Electron main tour (`frontend/electron/src/`)
 
-- **`index.ts`** — startup, window/CSP/session setup, Widevine, and the older IPC handlers. It may
-  not grow: a new channel goes in its area's `lego_blocks/*IpcBlock.ts`
-  ([add-ipc-channel.md](workflows/add-ipc-channel.md)). Vault-scoped handlers must use
-  `vaultPathGuardBlock` (see Security in ARCHITECTURE.md).
+- **`index.ts`** — the start of the app in order, then the list of what is registered. It holds no
+  handler: a channel is in its area's `lego_blocks/*IpcBlock.ts`
+  ([add-ipc-channel.md](workflows/add-ipc-channel.md)), such as `vaultFilesIpcBlock` (reading and changing
+  files), `vaultFolderIpcBlock` (which folder, and watching it), `linkedFoldersIpcBlock`, `schedulesIpcBlock`,
+  `sourceIpcBlock` (Live Source and the rebuild), `profilesIpcBlock`, `windowsIpcBlock`, `networkIpcBlock`.
+  Vault-scoped handlers must use `vaultPathGuardBlock` (see Security in ARCHITECTURE.md).
 - **`preload.ts`** — the contextBridge. Sandboxed: single file, only `require('electron')`.
 - **`setup.ts`** — BrowserWindow creation (multi-window), security flags.
 - **`lego_blocks/`** — one block per concern; the names say it all: `vaultPathGuardBlock`,

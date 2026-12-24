@@ -15,11 +15,11 @@ The model to copy is the power state, four small files:
 
 Between them is one line in `electron/src/preload.ts`.
 
-**Nothing goes in `electron/src/index.ts` or `units/electronApiBlock.ts`.** The first is at its longest allowed length, and `tests/fileSize.test.ts` fails when it grows by a line; the second only joins the areas' types with the oldest calls. Neither the older handlers nor those calls are a pattern to copy.
+**No handler goes in `electron/src/index.ts`**: it is the start of the app and the list of what is registered. **No call goes in `units/electronApiBlock.ts`**, which only joins the areas' types with the oldest calls; those are not a pattern to copy.
 
 ## Before you write
 
-- **Ask first.** `preload.ts` is on the list of [security-critical files](../contracts/SECURITY.md#security-critical-files): say in plain words what the new call lets the page do, what could go wrong and for whom, and get a yes. So are some `…IpcBlock.ts` files (`aiKeysIpcBlock`, `scheduleSaveIpcBlock`, `settingsQueueIpcBlock`, `enginesIpcBlock`); do not put an unrelated channel in one. Of SECURITY.md, read that section and the bullets for your area, not the whole file.
+- **Ask first.** `preload.ts` is on the list of [security-critical files](../contracts/SECURITY.md#security-critical-files): say in plain words what the new call lets the page do, what could go wrong and for whom, and get a yes. So are most `…IpcBlock.ts` files: the header says so. Do not put an unrelated channel in one. Of SECURITY.md, read that section and the bullets for your area, not the whole file.
 - **Find its area.** `grep -rnE "ipcMain\.(handle|on)\(" electron/src` lists every channel there is. It may exist already.
 
 ## The steps
@@ -51,14 +51,15 @@ Between them is one line in `electron/src/preload.ts`.
 5. **The caller:** one service block in `src/services/lego_blocks/integrations/` calls `window.electronAPI?.thingGet?.(…)` and says what comes back when there is no desktop app. Components and hooks use that block. Some components still call `window.electronAPI` themselves; do not add another.
 6. **A test** of the work (step 1) in `frontend/tests/`, and, in a file of its own that starts with `// @vitest-environment jsdom`, of the caller without a desktop app. Without that line a test has no `window`.
 
+`tests/ipcChannels.test.ts` fails when a channel is registered before the guard that answers only the app's own page, or takes a `vaultRoot` and does not check it.
+
 ## No area fits
 
-Make the area: `electron/src/lego_blocks/<area>IpcBlock.ts` with one `register<Area>IpcBlock()`, and `src/services/lego_blocks/units/<area>ApiBlock.ts`. Neither needs a line in the two full files:
+Make the area: `electron/src/lego_blocks/<area>IpcBlock.ts` with one `register<Area>IpcBlock()`, and `src/services/lego_blocks/units/<area>ApiBlock.ts`. Neither needs a line in `fsBlock.ts`:
 
 - **The type:** add `<Area>ApiBlock` to what `SystemApiBlock` extends, as `LocalModelControlApiBlock` is. `ElectronAPI` gets it from there.
-- **The handlers:** call `register<Area>IpcBlock()` from the `register…IpcBlock` nearest to it, as `tabServicesIpcBlock.ts` does for a tab's mail and its files.
-
-If it has to start from `index.ts` itself (it needs something only that file has), that file is security-critical too: ask, and move at least as many lines out of it as you put in.
+- **The handlers:** call `register<Area>IpcBlock()` from the `register…IpcBlock` nearest to it, as `tabServicesIpcBlock.ts` does for a tab's mail and its files. Only when none is near, add it to the list at the end of `index.ts`: that file is security-critical, so ask.
+- **What it needs of the windows** (whose window asks, the main window for a dialog) is passed in, no more than it uses: `Pick<ElectronCapacitorApp, 'getMainWindow'>`, as in `linkedFoldersIpcBlock.ts`.
 
 ## What a handler may reach
 

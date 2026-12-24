@@ -26,7 +26,10 @@ it('the Mac is woken for schedules only once they are installed', () => {
 })
 
 it('a schedule is deleted only once no provisioning runs', () => {
-  const remove = main.slice(at("ipcMain.handle('schedules:delete'"))
+  const schedules = readFileSync(resolve(__dirname, '../electron/src/lego_blocks/schedulesIpcBlock.ts'), 'utf8')
+  const start = schedules.indexOf("ipcMain.handle('schedules:delete'")
+  expect(start).toBeGreaterThan(0)
+  const remove = schedules.slice(start)
   expect(remove.indexOf('await provisionSettledBlock()')).toBeGreaterThan(0)
   expect(remove.indexOf('await provisionSettledBlock()')).toBeLessThan(remove.indexOf('await removePlistBlock('))
 })

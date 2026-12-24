@@ -143,7 +143,24 @@ upstream PRs touching them require maintainer review (`.github/CODEOWNERS`).
 |---|---|
 | `electron/src/preload.ts` | the only renderer↔main bridge; must import nothing but `electron` |
 | `electron/src/setup.ts` | window sandbox flags, CSP, webview permissions |
-| `electron/src/index.ts` | the IPC surface; all handlers validate untrusted renderer input |
+| `electron/src/index.ts` | what runs at the start, and the list of every channel, behind the guard; the handlers are in the `*IpcBlock.ts` files below, and all validate untrusted renderer input |
+| `electron/src/lego_blocks/vaultFilesIpcBlock.ts` | what a page may read and change in a vault |
+| `electron/src/lego_blocks/vaultFolderIpcBlock.ts` | which folder is a window's vault: picked or confirmed in a dialog main shows |
+| `electron/src/lego_blocks/externalFilesIpcBlock.ts` | markdown files outside every vault: only the ones macOS handed over |
+| `electron/src/lego_blocks/linkedFoldersIpcBlock.ts` | the folders outside the vault that the person linked, and which channels answer which kind |
+| `electron/src/lego_blocks/githubSourceIpcBlock.ts` | linked GitHub repos and the saved token, which no handler gives back |
+| `electron/src/lego_blocks/schedulesIpcBlock.ts` | what runs on a schedule and after the daily pass |
+| `electron/src/lego_blocks/sourceIpcBlock.ts` | the folder with the app's code, where `npm install` and the build run, and which app is installed |
+| `electron/src/lego_blocks/nativeAiSessionsIpcBlock.ts` | the Claude Code and Codex transcripts, and the folders they are read from |
+| `electron/src/lego_blocks/profilesIpcBlock.ts` | the workspace profiles: which vault a window gets |
+| `electron/src/lego_blocks/windowsIpcBlock.ts` | a new window, in the profile of the one that asked |
+| `electron/src/lego_blocks/capabilitiesIpcBlock.ts` | the capabilities, run as a child process in a vault the person chose |
+| `electron/src/lego_blocks/googleRequestBlock.ts` | the only hosts a Google request goes to |
+| `electron/src/lego_blocks/networkIpcBlock.ts` | what main fetches or opens for a page |
+| `electron/src/lego_blocks/aiPlanUsageIpcBlock.ts` | the one place the app writes to another program's settings, without arguments |
+| `electron/src/lego_blocks/intelligenceIpcBlock.ts` | questions to the person's own `claude`, and the cache of answers |
+| `electron/src/lego_blocks/appIpcBlock.ts` | the app's version, the debug panel and the restart that clears the GPU cache |
+| `electron/src/lego_blocks/flushBeforeQuitBlock.ts` | the one answer main waits for when the app quits |
 | `electron/src/lego_blocks/vaultPathGuardBlock.ts` | the vault boundary — full-disk access if weakened |
 | `electron/src/lego_blocks/appPageOnlyIpcBlock.ts`, `windowGuardBlock.ts` | which page the bridge answers, what the app's windows may load and open, what a webview is given |
 | `electron/src/lego_blocks/vaultGitBlock.ts`, `openVaultPathBlock.ts` | what a page can make git and the system run |
