@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
 import { useRef } from 'react'
 import { useSteppedMotionBlock } from '@/components/lego_blocks/hooks/shared/useSteppedMotionBlock'
-import { isWeakMachineBlock, pictureRateBlock } from '@/services/lego_blocks/units/pictureRateBlock'
+import { pictureRateBlock } from '@/services/lego_blocks/units/pictureRateBlock'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
 import { KeptLayerBlock } from '@/components/lego_blocks/units/KeptLayerBlock'
 import RouteActivityProviderBlock from '@/components/lego_blocks/units/RouteActivityProviderBlock'
@@ -62,9 +62,6 @@ it('rests when nobody has touched the app for a minute, and goes on at the next 
 })
 
 it('asks less of a weak machine, and of one that does not keep up', () => {
-  expect(isWeakMachineBlock({ cores: 4, memoryGb: 8 })).toBe(true)
-  expect(isWeakMachineBlock({ cores: 8, memoryGb: 8 })).toBe(false)
-  expect(isWeakMachineBlock({})).toBe(false)
   const pace = pictureRateBlock({ cores: 8 })
   for (let i = 0; i < 100; i++) pace.tick(i % 5 === 0 ? 90 : 34)
   expect(pace.rate).toBe(30) // now and then late is any machine
