@@ -33,6 +33,10 @@ vi.mock('@capacitor/filesystem', () => {
 vi.mock('@capacitor/core', async original => ({
   ...await original<object>(),
   registerPlugin: () => ({
+    read: async ({ root, path }: { root: string; path: string }) => {
+      if (!phone.answers || !phone.files.has(`${root}/${path}`)) throw new Error(`Cannot read ${path}`)
+      return { data: phone.files.get(`${root}/${path}`) }
+    },
     write: async ({ root, path, data }: { root: string; path: string; data: string }) => {
       const parts = `${root}/${path}`.split('/'); parts.pop()
       while (parts.length) { phone.folders.add(parts.join('/')); parts.pop() }

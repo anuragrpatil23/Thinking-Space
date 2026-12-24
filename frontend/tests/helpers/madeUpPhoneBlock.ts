@@ -14,6 +14,9 @@ export function madeUpPhoneBlock() {
     beforeSwap: null as null | ((path: string) => void),
     /** Held up by iCloud, by path. */
     waits: new Set<string>(),
+    /** Read, and iCloud never brings it. */
+    neverComes: new Set<string>(),
+    readDelays: [] as number[],
     writes: [] as string[],
     /** Ended writes that left a text beside its name. */
     left: [] as { temp: string; target: string; at: number }[],
@@ -22,7 +25,13 @@ export function madeUpPhoneBlock() {
   }
   const need = (path: string) => { if (!files.has(path)) throw new Error(`'readFile' failed with: The file “${path}” doesn’t exist.`) }
   const shell = {
-    read: async ({ root, path }: { root: string; path: string }) => { need(`${root}/${path}`); return { data: files.get(`${root}/${path}`) } },
+    read: async ({ root, path }: { root: string; path: string }) => {
+      if (phone.neverComes.has(path)) return new Promise<never>(() => {})
+      need(`${root}/${path}`)
+      const data = files.get(`${root}/${path}`)
+      await new Promise(done => setTimeout(done, phone.readDelays.shift() ?? 0))
+      return { data }
+    },
     write: async ({ root, path, data, bytes, expected, mustBeNew }: { root: string; path: string; data: string; bytes: boolean; expected?: string; mustBeNew: boolean }) => {
       const at = `${root}/${path}`
       await new Promise(done => setTimeout(done, phone.delays.shift() ?? 0))

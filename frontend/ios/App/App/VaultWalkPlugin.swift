@@ -34,6 +34,14 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
         return queue
     }()
 
+    /// For what a person opens: never behind a sync's reads, which may all be waiting for iCloud.
+    private let openQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 16
+        queue.qualityOfService = .userInitiated
+        return queue
+    }()
+
     @objc func read(_ call: CAPPluginCall) {
         guard let root = call.getString("root"), !root.isEmpty,
               let path = call.getString("path"), !path.isEmpty,
@@ -41,7 +49,7 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("root and a path inside it are required")
             return
         }
-        readQueue.addOperation {
+        (call.getBool("forSync") ?? false ? readQueue : openQueue).addOperation {
             do {
                 let url = try VaultFolder.place(path, in: VaultFolder.root(root))
                 call.resolve(["data": try String(contentsOf: url, encoding: .utf8)])

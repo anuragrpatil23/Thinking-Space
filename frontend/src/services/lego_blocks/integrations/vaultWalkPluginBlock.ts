@@ -21,7 +21,7 @@ interface VaultWalkPluginBlock {
     excludedDirNames: string[]
     excludedPrefixes: string[]
   }): Promise<{ files: VaultWalkNativeFileBlock[] }>
-  read(options: { root: string; path: string }): Promise<{ data: string }>
+  read(options: { root: string; path: string; forSync: boolean }): Promise<{ data: string }>
   move(options: { root: string; path: string; newPath: string }): Promise<void>
   copy(options: { root: string; path: string; newPath: string }): Promise<void>
   trash(options: { root: string; path: string }): Promise<{ trashedAt: string | null }>
@@ -104,7 +104,11 @@ export function inOrderBlock<T>(root: string, path: string, change: () => Promis
   const key = `${root}\n${path}`
   const before = changing.get(key)
   const now = before ? before.then(change, change) : change()
-  const end = now.then(() => undefined, () => undefined).then(() => { if (changing.get(key) === end) changing.delete(key) })
+  const end = now.then(() => undefined, () => undefined).then(() => {
+    // A read that began before this change may still give the text from before it: nobody joins that one now.
+    for (const way of [true, false]) reading.delete(readKey(root, path, way))
+    if (changing.get(key) === end) changing.delete(key)
+  })
   changing.set(key, end)
   return now
 }
@@ -141,12 +145,14 @@ export async function vaultLeftoversNativeBlock(root: string): Promise<VaultLeft
 /** Reads the plugin has not answered yet. Each holds one of its few places until the file has come. */
 const reading = new Map<string, Promise<string>>()
 
+const readKey = (root: string, path: string, forSync: boolean) => `${root}\n${path}\n${forSync}`
+
 /** One read of a file at a time: asked for again at every sync, a file that never comes would take all the places. */
-function readOnce(plugin: VaultWalkPluginBlock, root: string, path: string): Promise<string> {
-  const key = `${root}\n${path}`
+function readOnce(plugin: VaultWalkPluginBlock, root: string, path: string, forSync: boolean): Promise<string> {
+  const key = readKey(root, path, forSync)
   const before = reading.get(key)
   if (before) return before
-  const read = plugin.read({ root, path }).then(({ data }) => data).finally(() => { reading.delete(key) })
+  const read: Promise<string> = plugin.read({ root, path, forSync }).then(({ data }) => data).finally(() => { if (reading.get(key) === read) reading.delete(key) })
   reading.set(key, read)
   return read
 }
@@ -155,13 +161,15 @@ function readOnce(plugin: VaultWalkPluginBlock, root: string, path: string): Pro
  * One file's text, or null when the installed shell is older than this bundle.
  * Capacitor runs all plugin calls one after another, and `Filesystem.readFile` holds that
  * line until the file is there: a file iCloud has yet to download then keeps every save
- * and every walk waiting. This one is read beside the line.
+ * and every walk waiting. This one is read beside the line, a sync's reads (`forSync`) in places of
+ * their own, and after the changes of this file that were asked for before it.
  */
-export async function readVaultFileNativeBlock(root: string, path: string): Promise<string | null> {
+export async function readVaultFileNativeBlock(root: string, path: string, forSync = false): Promise<string | null> {
   const plugin = (await vaultWalkPluginBlock())?.plugin
   if (!plugin) return null
+  await changing.get(`${root}\n${path}`)?.catch(() => undefined)
   try {
-    return await readOnce(plugin, root, path)
+    return await readOnce(plugin, root, path, forSync)
   } catch (err) {
     if ((err as { code?: string } | null)?.code === 'UNIMPLEMENTED') return null
     throw err

@@ -31,7 +31,7 @@ const landing = (file: string) => { phone().beforeSwap = at => { if (at === file
 beforeEach(async () => {
   await import('@capacitor/core')
   Object.assign(phone(), { beforeSwap: null, writes: [], left: [], delays: [] })
-  phone().files.clear(); phone().waits.clear(); localStorage.clear()
+  phone().files.clear(); phone().waits.clear(); phone().neverComes.clear(); localStorage.clear()
   setVaultFSInstance(vault)
 })
 
@@ -97,6 +97,25 @@ describe('one file, one change after the other', () => {
     await vault.write('b.md', 'quick')
     expect(phone().files.has(NOTE)).toBe(false)
     await slow
+  })
+})
+
+describe('a note iCloud has yet to bring', () => {
+  it('holds up no save, no other note and no sync', async () => {
+    phone().files.set('vault/b.md', 'here'); phone().neverComes.add('far.md')
+    void vault.read('far.md')
+    await vault.write('a.md', 'typed')
+    expect(await vault.read('b.md')).toBe('here')
+    expect(await vault.readAside('b.md')).toBe('here')
+    expect(phone().byFilesystem).not.toHaveBeenCalled()
+  })
+  it('what is read after a save is never the text from before it', async () => {
+    phone().files.set(NOTE, 'old'); phone().readDelays = [30]
+    const early = vault.read('a.md')
+    await new Promise(done => setTimeout(done, 5))
+    const saved = vault.write('a.md', 'new')
+    expect(await vault.read('a.md')).toBe('new')
+    await Promise.all([early, saved])
   })
 })
 

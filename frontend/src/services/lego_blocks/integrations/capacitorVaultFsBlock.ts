@@ -96,14 +96,19 @@ export class CapacitorVaultFS implements VaultFS {
     const linked = remoteLinkedCodeTargetBlock(path)
     if (linked) return remoteLinkedCodeReadBlock(linked)
     const safePath = assertValidVaultPathBlock('read', path)
+    return await readVaultFileNativeBlock(this.vaultRoot, safePath) ?? this.readInLine(safePath)
+  }
+
+  /** With an older shell: holds up every other plugin call until the file has come. */
+  private async readInLine(path: string): Promise<string> {
     const { Filesystem, Encoding } = await import('@capacitor/filesystem')
-    const opts = await this.fsOpts(safePath)
-    const result = await Filesystem.readFile({ ...opts, encoding: Encoding.UTF8 })
+    const result = await Filesystem.readFile({ ...await this.fsOpts(path), encoding: Encoding.UTF8 })
     return result.data as string
   }
 
   async readAside(path: string): Promise<string> {
-    return await readVaultFileNativeBlock(this.vaultRoot, assertValidVaultPathBlock('read', path)) ?? this.read(path)
+    const safePath = assertValidVaultPathBlock('read', path)
+    return await readVaultFileNativeBlock(this.vaultRoot, safePath, true) ?? this.readInLine(safePath)
   }
 
   /** In one step, over what `expected` says, and after what was asked of this file before (`writeVaultFileNativeBlock`). */
