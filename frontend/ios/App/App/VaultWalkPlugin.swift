@@ -280,11 +280,11 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
     /// One file, for good: the app's own (a settled draft, an old revision). What a person deletes goes to `trash`.
     @objc func remove(_ call: CAPPluginCall) {
         changing(call) {
+            let root = try VaultFolder.root(call.getString("root") ?? "")
             let url = try self.insideURL(call)
-            if try VaultFolder.stat(url).isFolder { throw Refused(code: nil, says: "Only a file is removed for good, never a folder") }
             try self.coordinated { coordinator, error, run in
                 coordinator.coordinate(writingItemAt: url, options: .forDeleting, error: error) { at in
-                    run { try FileManager.default.removeItem(at: at) }
+                    run { try VaultFolder.removeFile(at, in: root) }
                 }
             }
             return [:]

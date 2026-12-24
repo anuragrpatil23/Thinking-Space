@@ -73,6 +73,16 @@ enum VaultFolder {
         }
     }
 
+    /// One file, for good, and never a folder, whatever takes its place in the same moment: `unlink` itself refuses
+    /// one, where `FileManager.removeItem` would take all that is in it.
+    static func removeFile(_ url: URL, in root: URL) throws {
+        try refuseLinks(url, in: root)
+        guard unlink(url.path) != 0 else { return }
+        if errno == ENOENT { throw notThere(url) }
+        if errno == EPERM || errno == EISDIR { throw Refused(says: "Only a file is removed for good, never a folder") }
+        throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
+    }
+
     // MARK: - Looking (the plugin answers the page with these)
 
     struct Entry { let name: String; let isFolder: Bool; let size: Int; let changed: Date; let made: Date }

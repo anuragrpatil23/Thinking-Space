@@ -135,6 +135,14 @@ put(root.appendingPathComponent("Deep.md"), "theirs")
 check(write("x", root.appendingPathComponent("deep.md"), .nothing) == "exists" && text(root.appendingPathComponent("Deep.md")) == "theirs", "other capitals: the file that is there is not written over")
 check([nil, root.path].contains(rooted(root.path.uppercased(), root)), "the folder in other capitals: the chosen one or none")
 
+let full = root.appendingPathComponent("full", isDirectory: true), empty = root.appendingPathComponent("empty", isDirectory: true)
+for made in [full, empty] { try! fm.createDirectory(at: made, withIntermediateDirectories: true) }
+put(full.appendingPathComponent("a.md"), "x"); put(root.appendingPathComponent("one.md"), "x")
+if !fm.fileExists(atPath: root.appendingPathComponent("link.md").path) { try! fm.createSymbolicLink(at: root.appendingPathComponent("link.md"), withDestinationURL: outside.appendingPathComponent("b.md")) }
+check([full, empty, root.appendingPathComponent("link.md")].allSatisfy { url in isRefused { try VaultFolder.removeFile(url, in: root) } }
+    && fm.fileExists(atPath: full.appendingPathComponent("a.md").path) && fm.fileExists(atPath: empty.path) && text(outside.appendingPathComponent("b.md")) == "theirs", "removing for good takes no folder, full or empty, and no link")
+check(refusal { try VaultFolder.removeFile(root.appendingPathComponent("one.md"), in: root) } == "written" && refusal { try VaultFolder.removeFile(root.appendingPathComponent("one.md"), in: root) }.contains("NOT_THERE"), "a file goes, and is then not there")
+
 for size in [2_000, 300_000, 3_000_000] {
     note = fresh(); var now = String(repeating: "a", count: size); put(note, now)
     var took: [Double] = []
