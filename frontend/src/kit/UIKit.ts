@@ -204,6 +204,8 @@ export {
   type ChartEdgeBlock,
   type ChartStripBlock,
   type ChartStripItemBlock,
+  type ChartSpanBlock,
+  type ChartCalloutBlock,
   type ChartColorBlock,
   type ChartLegendItemBlock,
   type DonutSliceBlock,

@@ -22,6 +22,7 @@ import {
 import { useDarkModeClassBlock } from '@/components/lego_blocks/hooks/shared/useDarkModeClassBlock'
 import { ChartLegendBlock, type ChartBlockProps, type ChartColorBlock, type ChartMarkBlock, type ChartRowBlock, type ChartSeriesBlock } from '@/components/lego_blocks/units/ui/ChartBlock'
 import { CHART_NARROW_BLOCK, CHART_STRIP_HEIGHT_BLOCK, chartEdgeWidthBlock, ChartEdgeWordsBlock, ChartHeldCardBlock, ChartStripMarksBlock, type ChartHeldBlock } from '@/components/lego_blocks/units/ui/ChartEdgeWordsBlock'
+import { ChartCalloutsBlock, ChartSpansBlock } from '@/components/lego_blocks/units/ui/ChartCalloutsBlock'
 import { cn } from '@/lib/utils'
 
 // The drawing half of ChartBlock, in its own file so the charting library is
@@ -162,10 +163,14 @@ function drawSeries({ item, color }: ShownSeries, chart: SeriesChart): ReactNode
     connectNulls: join,
     isAnimationActive: false,
   } as const
+  if (draw === 'area' && item.from) return <Area key={item.key} {...line} dataKey={(row: ChartRowBlock) => (typeof row[item.key] === 'number' && typeof row[item.from!] === 'number' ? [row[item.from!], row[item.key]] : null)} fill={color} fillOpacity={item.opacity ?? 0.13} stroke="none" dot={false} activeDot={false} />
   if (draw === 'area') return <Area key={item.key} {...line} fill={item.fade ? `url(#${gradientId}-${item.key})` : color} fillOpacity={item.solid ? item.opacity ?? 1 : item.fade ? 1 : 0.12} stroke={item.solid ? CARD : color} dot={false} activeDot={activeDot} />
   const dots = item.dots ?? (data.length <= 31 ? 2.5 : false)
   return <Line key={item.key} {...line} dot={dots === false ? false : item.dots === undefined ? { r: dots, strokeWidth: 0, fill: color } : { r: dots }} activeDot={activeDot} />
 }
+
+/** Every point of the chart's lines: what a dot's words must not cover. */
+const linePoints = (data: ChartRowBlock[], xKey: string, keys: string[]) => data.flatMap(row => keys.flatMap(key => (typeof row[key] === 'number' && row[xKey] !== null ? [{ x: row[xKey], y: row[key] }] : [])))
 
 /** The colours that fade to nothing under an area. */
 function drawFades(shown: ShownSeries[], gradientId: string): ReactNode {
@@ -266,11 +271,14 @@ export default function ChartCanvasBlock({
   marks = [],
   edge,
   strip,
+  spans,
+  callouts,
   yDomain,
   x = {},
   y = {},
   gaps = false,
   tooltip,
+  tooltipOnTop = false,
   onPick,
   bars = {},
   bare = false,
@@ -294,13 +302,15 @@ export default function ChartCanvasBlock({
   const body = (
     <>
       {shown.some(({ item }) => item.fade) && drawFades(shown, gradientId)}
-      {grid && <CartesianGrid vertical={false} stroke={faint} syncWithTicks={!!edge} />}
+      {grid && <CartesianGrid vertical={false} stroke={faint} syncWithTicks={!!edge || !!spans || !!callouts} />}
       {drawXAxis({ xKey, x: strip ? { ...x, labelGap: CHART_STRIP_HEIGHT_BLOCK + 4 } : x, formatX, bare }, look)}
       {drawYAxis({ y, yDomain, formatValue }, anyBars, look)}
       {band && <ReferenceArea y1={band.from} y2={band.to} fill={tint} stroke="none" ifOverflow="extendDomain" label={{ value: band.label, position: 'insideBottomLeft', fontSize: 11, fill: INK }} />}
+      {spans && <ChartSpansBlock spans={spans} isDark={isDark} fontSize={look.tick.fontSize} />}
       {marks.map((mark, index) => drawMark(mark, index, look))}
       <Tooltip
         cursor={allBars ? { fill: faint } : { stroke: INK, strokeWidth: 1, strokeDasharray: '3 3' }}
+        position={tooltipOnTop ? { y: 0 } : undefined} offset={tooltipOnTop ? 18 : undefined}
         isAnimationActive={false} filterNull={!tooltip} // words of its own speak for the whole row, so also for one this line has no amount on
         content={({ active, payload, label }) => {
           rowNow.current = active && payload?.length ? payload[0].payload as ChartRowBlock : null
@@ -312,11 +322,12 @@ export default function ChartCanvasBlock({
       />
       {shown.map(one => drawSeries(one, { kind, data, isDark, gaps, maxBarWidth: bars.maxWidth, gradientId }))}
       {edge && <ChartEdgeWordsBlock items={edge} isNarrow={isNarrow} isDark={isDark} fontSize={look.tick.fontSize} />}
+      {callouts && <ChartCalloutsBlock callouts={callouts} line={linePoints(data, xKey, shown.filter(({ item }) => drawOf(item) === 'line').map(({ item }) => item.key))} isDark={isDark} fontSize={look.tick.fontSize} />}
       {strip && <ChartStripMarksBlock strip={strip} isDark={isDark} fontSize={look.tick.fontSize} onHold={setHeld} />}
     </>
   )
 
-  const labelled = !!edge || shown.some(({ item }) => item.valueLabel) || marks.some(mark => mark.label && (mark.kind === 'dot' || overPlot(mark)))
+  const labelled = !!edge || !!spans || !!callouts || shown.some(({ item }) => item.valueLabel) || marks.some(mark => mark.label && (mark.kind === 'dot' || overPlot(mark)))
   const common = {
     data,
     'aria-label': data.length > 0 ? chartNameBlock(kind, shown.map(({ item }) => item.label), formatXTitle(data[0][xKey] ?? ''), formatXTitle(data[data.length - 1][xKey] ?? ''), !!onPick) : undefined,

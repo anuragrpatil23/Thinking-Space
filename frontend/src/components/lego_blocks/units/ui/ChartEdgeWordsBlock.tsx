@@ -2,7 +2,7 @@ import { type ReactNode } from 'react'
 import { usePlotArea, useXAxisScale, useYAxisScale } from 'recharts'
 import { chartColorBlock } from '@/components/lego_blocks/units/ui/ChartCanvasBlock'
 import type { ChartEdgeBlock, ChartStripBlock, ChartStripItemBlock } from '@/components/lego_blocks/units/ui/ChartBlock'
-import { chartEdgePlacesBlock, chartStripRoomBlock } from '@/services/lego_blocks/units/chartEdgeBlock'
+import { chartEdgePlacesBlock, chartNotesShownBlock, chartStripRoomBlock } from '@/services/lego_blocks/units/chartEdgeBlock'
 
 // What stands around a ChartBlock's plot: words at its right edge, and a row of marks under it.
 // Part of the drawing half: only ChartCanvasBlock imports it.
@@ -77,27 +77,33 @@ export function ChartStripMarksBlock({ strip, isDark, fontSize, onHold }: { stri
     return x === undefined || x < plot.x - 1 || x > right + 1 ? [] : [{ item, x }]
   }).sort((a, b) => a.x - b.x)
   const room = chartStripRoomBlock(shown.map(({ x }) => x))
+  // Dots of one kind have no letters to lose: each note is written where it has room.
+  const areDots = shown.every(({ item }) => !item.mark)
+  const noted = shown.filter(({ item }) => item.note)
+  const isRoomy = chartNotesShownBlock(noted.map(({ item, x }) => ({ at: x, width: item.note!.length * fontSize * 0.6 })))
+  const written = new Set(areDots ? noted.filter((_, index) => isRoomy[index]) : room === 'full' ? noted : [])
   const top = plot.y + plot.height
   return (
     <g fontSize={fontSize}>
       {shown.length > 0 && <text x={plot.x - 8} y={top + 17} textAnchor="end" fill={INK}>{strip.label}</text>}
-      {shown.map(({ item, x }, index) => {
+      {shown.map((one, index) => {
+        const { item, x } = one
         // Each one's reach goes half way to its neighbours, and no further than a thumb needs.
         const left = Math.max(x - 22, index > 0 ? (shown[index - 1].x + x) / 2 : -Infinity)
         const end = Math.min(x + 22, index < shown.length - 1 ? (x + shown[index + 1].x) / 2 : Infinity)
         const hold = () => onHold({ item, x, top: plot.y, bottom: top, width: right })
         return (
-          <g key={`${item.x}`} role="img" aria-label={item.name} onPointerEnter={hold} onPointerDown={hold} onPointerLeave={() => onHold(null)}>
+          <g key={`${item.x}-${index}`} role="img" aria-label={item.name} onPointerEnter={hold} onPointerDown={hold} onPointerLeave={() => onHold(null)}>
             <rect x={left} y={top + 1} width={end - left} height={CHART_STRIP_HEIGHT_BLOCK} fill="transparent" />
-            {room === 'dots'
-              ? <circle cx={x} cy={top + 13} r={3} fill={INK} />
+            {areDots || room === 'dots'
+              ? <circle cx={x} cy={top + 13} r={areDots ? 4 : 3} fill={item.color && areDots ? chartColorBlock(item.color, isDark) : INK} fillOpacity={areDots ? 0.8 : 1} />
               : (
                 <>
                   <circle cx={x} cy={top + 13} r={8.5} fill="hsl(var(--muted))" />
                   <text x={x} y={top + 16.5} textAnchor="middle" fontSize={10} fontWeight={600} fill={INK}>{item.mark}</text>
                 </>
               )}
-            {room === 'full' && item.note && <text x={x} y={top + 34} textAnchor="middle" fill={item.color ? chartColorBlock(item.color, isDark) : INK}>{item.note}</text>}
+            {written.has(one) && <text x={x} y={top + (areDots ? 30 : 34)} textAnchor="middle" fill={item.color && !areDots ? chartColorBlock(item.color, isDark) : INK}>{item.note}</text>}
           </g>
         )
       })}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chartEdgePlacesBlock, chartStripRoomBlock } from '@/services/lego_blocks/units/chartEdgeBlock'
+import { chartCalloutPlacesBlock, chartEdgePlacesBlock, chartNotesShownBlock, chartStripRoomBlock } from '@/services/lego_blocks/units/chartEdgeBlock'
 
 describe('words around a chart', () => {
   it('keeps the first in its place; the others make way, in the order of their amounts', () => {
@@ -13,5 +13,16 @@ describe('words around a chart', () => {
   })
   it('drops the notes of a row of marks, then their letters', () => {
     expect([[0, 40, 90], [0, 25, 90], [0, 9], [5], []].map(chartStripRoomBlock)).toEqual(['full', 'marks', 'dots', 'full', 'full'])
+  })
+  it('writes each note that clears the one before', () => {
+    expect(chartNotesShownBlock([{ at: 0, width: 20 }, { at: 15, width: 20 }, { at: 40, width: 20 }])).toEqual([true, false, true])
+  })
+  it('puts a dot\'s words where nothing is, the first ones first, and none where there is no room', () => {
+    const plot = { left: 0, top: 0, width: 200, height: 100 }
+    const dot = (x: number, y: number) => ({ x, y, width: 60, height: 20 })
+    expect(chartCalloutPlacesBlock([dot(100, 50), dot(104, 48), dot(10, 90)], plot).map(place => place && [place.side, place.left])).toEqual([['left', 31], ['right', 113], ['right', 19]])
+    expect(chartCalloutPlacesBlock([dot(20, 10)], { ...plot, width: 40 })).toEqual([null])
+    // The chart's own line runs where the first choice would be
+    expect(chartCalloutPlacesBlock([dot(100, 50)], plot, [{ x: 60, y: 40 }])[0]).toMatchObject({ side: 'right', isFar: false })
   })
 })

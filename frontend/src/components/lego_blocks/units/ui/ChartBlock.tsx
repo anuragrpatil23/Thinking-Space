@@ -31,6 +31,8 @@ export interface ChartSeriesBlock<T extends object = ChartRowBlock> {
   dots?: number | false
   /** The mark of a `points` series. */
   mark?: 'circle' | 'square' | 'diamond'
+  /** An area between this and another property of the row, instead of down to zero: above a price, below it. */
+  from?: string
   /** An area that fades out downward instead of one flat tint. */
   fade?: boolean
   /** Parts of one sum, each standing on the one below: an area filled with its colour whole, a bar with a thin gap to the next part. */
@@ -95,15 +97,43 @@ export interface ChartStripBlock {
 
 export interface ChartStripItemBlock {
   x: string | number
-  /** One letter. */
-  mark: string
-  /** A few characters under it ("+16%"); left out when they would touch. */
+  /** One letter. Left out, a dot in `color`: for many of the same kind. */
+  mark?: string
+  /** A few characters under it ("+16%"); left out where they would touch. */
   note?: string
   color?: ChartColorBlock
   /** What it is, for a screen reader. */
   name: string
   /** What pointing at it says, in the kit's tooltip card. */
   tip?: ReactNode
+}
+
+/** A block behind the lines, as wide as what it stands for (a year) and as high as its amount; more on one another for its parts. */
+export interface ChartSpanBlock {
+  key: string
+  x: [string | number, string | number]
+  y: [number, number]
+  color: ChartColorBlock
+  /** Expected, not in yet. */
+  hatched?: boolean
+  /** Inside it, where there is room. */
+  label?: string
+  /** The colour of those words, on a dark block. */
+  words?: ChartColorBlock
+  /** Over it. */
+  title?: string
+  /** Leaves the title out where it is wider than the block. */
+  titleFits?: boolean
+}
+
+/** A dot with words of its own: an amount, and what it stands for. */
+export interface ChartCalloutBlock {
+  key: string
+  x: string | number
+  y: number
+  label: string
+  note?: string
+  color: ChartColorBlock
 }
 
 export interface ChartXAxisBlock {
@@ -173,6 +203,9 @@ export interface ChartBlockProps<T extends object = ChartRowBlock> {
   /** Words at the right edge. The first keep their place; one that would touch another makes way. */
   edge?: ChartEdgeBlock[]
   strip?: ChartStripBlock
+  spans?: ChartSpanBlock[]
+  /** The first choose their place first; one without room keeps its dot and loses its words. */
+  callouts?: ChartCalloutBlock[]
   /** A fixed scale (a percentage from 0 to 100) instead of one fitted to the data. */
   yDomain?: [number, number]
   x?: ChartXAxisBlock
@@ -184,6 +217,8 @@ export interface ChartBlockProps<T extends object = ChartRowBlock> {
   gaps?: boolean
   /** Your own tooltip body for a point, in the kit's tooltip card. `null` shows none. */
   tooltip?: (row: T) => ReactNode
+  /** The tooltip stays at the top, beside the pointer: a large one does not cover what it is about. */
+  tooltipOnTop?: boolean
   /** Clicking a point or its column: for a page that goes to that day or thing. */
   onPick?: (row: T) => void
   /** How bars sit: pixels between two in a group, the widest one may be, the share of each place left empty. */
