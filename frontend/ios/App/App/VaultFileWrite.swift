@@ -44,6 +44,12 @@ enum VaultFileWrite {
 
     static func write(_ data: Data, to url: URL, over base: Base, within seconds: Double, step: (Step) -> Void = { _ in }) throws {
         step(.begun)
+        switch base {
+        case .text, .bytes:
+            // Gone, or not brought down yet: no folder is made again for it either.
+            guard FileManager.default.fileExists(atPath: url.path) || isNotDownloaded(url) else { throw Refused.gone }
+        case .anything, .nothing: break
+        }
         let made = try makeBeside(url, data)
         step(.made)
         do {

@@ -46,6 +46,8 @@ try! fm.removeItem(at: note)
 check(write("x", note, .nothing, step: { if $0 == .compared { put(note, "from the Mac") } }) == "exists" && text(note) == "from the Mac", "a name taken after the look: the file system refuses")
 try! fm.removeItem(at: note)
 check(write("x", note, .text("old")) == "gone" && names().isEmpty, "a file that is gone is not made again")
+let away = root.appendingPathComponent("away/b.md")
+check(write("x", away, .text("old")) == "gone" && names().isEmpty, "nor its folder")
 put(note, "\u{feff}cafe\u{301}")
 check(write("x", note, .text("\u{feff}caf\u{e9}")) == "changed", "the same letters spelled otherwise are another text")
 let read = text(note)!
