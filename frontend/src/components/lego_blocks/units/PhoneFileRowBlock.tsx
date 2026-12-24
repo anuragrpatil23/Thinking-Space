@@ -48,7 +48,7 @@ export function PhoneFileRowBlock({ path, line, where, tokens, onOpen, actions, 
             {!isNote && <Icon aria-hidden="true" className={cn('h-4 w-4 shrink-0', explorerFileIconColorBlock(name, false))} />}
             <HighlightedNameBlock className="truncate text-section font-semibold text-foreground" text={shownFileNameBlock(name)} tokens={tokens} />
           </span>
-          <span className="mt-0.5 block truncate text-title font-normal text-muted-foreground">
+          <span className="mt-0.5 line-clamp-1 text-title font-normal text-muted-foreground">
             {says.map((said, at) => <span key={at} className={cn(at > 0 && 'ml-2')}>{said}</span>)}&nbsp;
           </span>
         </button>
