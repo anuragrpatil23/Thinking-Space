@@ -70,6 +70,14 @@ describe('a drawing opens where there is something to see', () => {
     expect(two.view().scrollX).toBe(99)
   })
 
+  it("the map of a drawing that is read stands over the iPhone's dock", () => {
+    const { container } = render(
+      <ExcalidrawViewToolsBlock api={canvas().api} bounds={null} elements={[]} size={{ width: 390, height: 700 }} container={{ current: document.createElement('div') }} editable={false} compact
+        minFitZoom={0.1} keepsOwnView={false} onFit={vi.fn()} map={<i>map</i>} mapSize={{ w: 120, h: 80 }} />,
+    )
+    expect(container.querySelector('i')!.parentElement!.className).toContain('[html[data-ltm-ios-phone=true]_&]:bottom-[calc(var(--ltm-safe-bottom,0px)+4.75rem)]')
+  })
+
   it('shows the root of a tree too large for the frame, not its empty corner', () => {
     const bounds = { minX: 0, minY: 0, width: 20000, height: 9000 }
     const root = { type: 'rectangle', x: 9800, y: 0, width: 400, height: 100 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { Search } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
 import { ZoomCornerBlock } from '@/components/lego_blocks/units/ui/ZoomCornerBlock'
 import { fitClearOfCornerBlock } from '@/services/lego_blocks/units/zoomCornerFitBlock'
@@ -14,6 +15,9 @@ const MAX_ZOOM = 30
 const ZOOM_STEP = 0.1
 const FIT_MARGIN_PX = 24
 const CONTROLS_PX = 145
+/** Where a phone's map stands: over Excalidraw's bar, not on its undo and redo; while reading, over the iPhone's dock (64pt). */
+const OVER_DRAWING_BAR = 'bottom-[calc(var(--ltm-safe-bottom,0px)+5rem)]'
+const OVER_DOCK = 'bottom-[calc(var(--ltm-safe-bottom,0px)+0.5rem)] [html[data-ltm-ios-phone=true]_&]:bottom-[calc(var(--ltm-safe-bottom,0px)+4.75rem)]'
 const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 
 /** What stands round a drawing in place of Excalidraw's own zoom, "?" and menu button, which lay over its
@@ -105,7 +109,7 @@ export function ExcalidrawViewToolsBlock({ api, bounds, elements, size, containe
   return (
     <>
       {compact
-        ? map && <div className="absolute right-3 z-30 w-[6.75rem] rounded-lg border border-border bg-card/95 p-1 shadow-sm" style={{ bottom: `calc(var(--ltm-safe-bottom, 0px) + ${editable ? '5rem' : '0.5rem'})` /* over Excalidraw's bar, not on its undo and redo */ }}>{map}</div>
+        ? map && <div className={cn('absolute right-3 z-30 w-[6.75rem] rounded-lg border border-border bg-card/95 p-1 shadow-sm', editable ? OVER_DRAWING_BAR : OVER_DOCK)}>{map}</div>
         : <ZoomCornerBlock scale={zoom} minScale={MIN_ZOOM} maxScale={MAX_ZOOM} onZoomOut={() => zoomTo(zoom - ZOOM_STEP)} onZoomIn={() => zoomTo(zoom + ZOOM_STEP)} onReset={() => zoomTo(1)} map={map} className={editable && isNarrow ? 'bottom-20' : undefined} />}
       {!editable && toolsHost && createPortal(
         <IconButtonBlock size="sm" side="bottom" icon={Search} label="Find in the drawing" onClick={find} />,
