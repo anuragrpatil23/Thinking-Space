@@ -3,12 +3,16 @@
 // What must never happen then is that the page's older text comes back over what was typed.
 // See docs/reference/blocks/notes-and-editor.md and docs/contracts/DURABILITY.md.
 
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { EditorView } from '@codemirror/view'
 import { Profiler } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import 'fake-indexeddb/auto'
+import { useNoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
+import { useOpenFileBlock } from '@/components/lego_blocks/hooks/shared/useOpenFileBlock'
+import { useNoteComposerOrch } from '@/components/orchestrators/useNoteComposerOrch'
 import MarkdownRichEditorBlock from '@/components/lego_blocks/integrations/MarkdownRichEditorBlock'
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
@@ -53,7 +57,7 @@ describe('an editor that keeps its own text', () => {
     await wait(1500)
     expect(text()).toBe('one two')
     type('!')
-    expect(onChange).toHaveBeenLastCalledWith('one two!')
+    expect(onChange).toHaveBeenLastCalledWith('one two!', expect.any(Function))
   })
 
   it('takes a text that something else put there, also the one it began with, and does not call that typing', async () => {
@@ -78,7 +82,7 @@ describe('an editor that keeps its own text', () => {
   it('keeps the line ends of a Windows file on lines nobody touched', async () => {
     await open('one\r\ntwo')
     type('!')
-    expect(onChange).toHaveBeenLastCalledWith('one\r\ntwo!')
+    expect(onChange).toHaveBeenLastCalledWith('one\r\ntwo!', expect.any(Function))
   })
 })
 
@@ -119,5 +123,110 @@ describe('typing in an open note', () => {
     type(' more')
     await waitFor(() => expect(vault.files.get(PATH)).toMatch(/^---\na: 1\n(updated_at: .*\n)?---\nbody more$/), { timeout: 5000 })
     expect(screen.queryByText(/changed on disk/)).toBeNull()
+  })
+
+  // docs/contracts/EDITOR.md, "The file stays what was typed".
+  it.each([
+    ['Windows', '---\r\ntitle: A\r\ncreated_at: "x"\r\n---\r\n\r\none\r\ntwo\r\nlast', '\r\n'],
+    ['its own', '---\ntitle: A\ncreated_at: "x"\n---\n\none\ntwo\nlast', '\n'],
+    ['both kinds of', '---\r\ntitle: A\r\ncreated_at: "x"\r\n---\r\n\none\r\ntwo\nlast', '\r\n'],
+    ['Windows (and no properties)', 'one\r\ntwo\r\nlast', ''],
+  ])('leaves a file with %s line ends as it is, but for the line typed on', async (_which, file, end) => {
+    const { vault } = await open(file)
+    type('!')
+    await waitFor(() => expect(vault.files.get(PATH)).toMatch(/last!$/), { timeout: 5000 })
+    const written = vault.files.get(PATH)!.replace(new RegExp(`updated_at: .*${end}`), '')
+    expect(written).toBe(`${file}!`)
+  })
+})
+
+// The text of a file that changed, or was read late, is set; the editor shows it a moment later.
+describe('a key in the moment between a new text and the editor showing it', () => {
+  it('goes onto the new text in the Explorer, and not the old text over it', () => {
+    const { result } = renderHook(() => useOpenFileBlock())
+    act(() => { result.current.setContent('one'); result.current.setDraft('one') })
+    act(() => {
+      result.current.setContent('from elsewhere\none')
+      result.current.setDraft('from elsewhere\none')
+      result.current.typeDraft('one!', () => 'one')
+    })
+    expect(result.current.typedRef.current).toBe('from elsewhere\none!')
+    expect(result.current.draft).toBe('from elsewhere\none!')
+  })
+
+  it('does so on New Note', () => {
+    const { result } = renderHook(() => useNoteTextBlock({ savedRef: { current: '' }, everyKey: false }))
+    act(() => result.current.setEditorBody('typed', () => ''))
+    act(() => {
+      result.current.putContent('from the file\ntyped')
+      result.current.setEditorBody('typed!', () => 'typed')
+    })
+    expect(result.current.contentRef.current).toBe('from the file\ntyped!')
+    expect(result.current.editorBody).toBe('from the file\ntyped!')
+  })
+})
+
+it('New Note hears at once that there are words, and that there are none, and of the rest later', () => {
+  const { result } = renderHook(() => useNoteTextBlock({ savedRef: { current: '' }, everyKey: false }))
+  act(() => result.current.setEditorBody('a'))
+  expect(result.current.content).toBe('a')
+  act(() => result.current.setEditorBody('ab'))
+  expect(result.current.content).toBe('a')
+  expect(result.current.contentRef.current).toBe('ab')
+  act(() => result.current.setEditorBody(''))
+  expect(result.current.content).toBe('')
+})
+
+describe('typing on New Note', () => {
+  const drawn = vi.fn()
+  function Page() {
+    const composer = useNoteComposerOrch()
+    drawn()
+    return <>
+      <MarkdownRichEditorBlock value={composer.editorBody} valueTurn={composer.contentTurn} onChange={composer.setEditorBody} currentPath={composer.targetPath ?? ''} enableAiAssist={false} />
+      <p data-testid="state">{composer.loadingTargetContent ? 'reading' : composer.saveState}</p>
+      <p data-testid="path">{composer.targetPath}</p>
+    </>
+  }
+  const open = async (files: Record<string, string>, hold = false) => {
+    const vault = createMemoryVaultFsBlock(files)
+    let arrive = () => {}
+    const there = hold ? new Promise<void>(done => { arrive = done }) : Promise.resolve()
+    const { read, exists } = vault.fs
+    const isNote = (path: string) => /^thoughts\/.*\.md$/.test(path)
+    vault.fs.read = async path => { if (isNote(path)) await there; return read(path) }
+    vault.fs.exists = async path => { if (isNote(path)) await there; return exists(path) }
+    setVaultFSInstance(vault.fs)
+    render(<MemoryRouter><Page /></MemoryRouter>)
+    await waitFor(() => expect(document.querySelector('.cm-editor')).toBeTruthy(), { timeout: 5000 })
+    return { vault, arrive: async () => { await act(async () => { arrive() }) } }
+  }
+  const state = () => screen.getByTestId('state').textContent
+  const today = () => { const now = new Date(); return `thoughts/${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.md` }
+
+  it('does not draw the page at every key, keeps a copy, and saves all of it', async () => {
+    const { vault } = await open({})
+    await waitFor(() => expect(state()).toBe('idle'))
+    drawn.mockClear()
+    type('thirty letters are typed in this')
+    expect(drawn.mock.calls.length).toBeLessThanOrEqual(4)
+    await wait(300)
+    expect(Object.values({ ...localStorage }).join('')).toContain('typed in this')
+    await waitFor(() => expect(vault.files.get(screen.getByTestId('path').textContent!)).toContain('thirty letters are typed in this'), { timeout: 6000 })
+    expect(text()).toBe('thirty letters are typed in this')
+  })
+
+  it('keeps what is typed while the file is still being read, and the file', async () => {
+    const file = '---\ntitle: "A day"\nuuid: "u-1"\n---\n\nWritten this morning.\n'
+    const { vault, arrive } = await open({ [today()]: file }, true)
+    expect(screen.getByTestId('path').textContent).toBe(today())
+    type('Typed')
+    await wait(700)
+    type(' meanwhile')
+    await arrive()
+    await waitFor(() => expect(text()).toBe('Written this morning.\nTyped meanwhile'))
+    type(' and after')
+    await waitFor(() => expect(vault.files.get(today())).toContain('Written this morning.\nTyped meanwhile and after'), { timeout: 6000 })
+    expect(text()).toBe('Written this morning.\nTyped meanwhile and after')
   })
 })

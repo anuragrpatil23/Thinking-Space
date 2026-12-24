@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as fsPromises from 'fs/promises'
 import * as os from 'os'
 import * as path from 'path'
 import { readTranscriptPieceBlock } from '../electron/src/lego_blocks/transcriptPieceBlock'
+import { followTranscriptBlock } from '@/services/lego_blocks/integrations/nativeAiSessionsBlock'
 import { parseNativeAiSession, startNativeAiSessionParseBlock } from '@/services/lego_blocks/units/nativeAiSessionParserBlock'
 
 // A transcript read a piece at a time must give exactly what a whole read gives: the same text, and the same parse.
@@ -60,5 +61,63 @@ describe('reading a transcript a piece at a time', () => {
     await expect(readTranscriptPieceBlock(file, -1)).rejects.toThrow()
     await expect(readTranscriptPieceBlock(file, 0.5)).rejects.toThrow()
     expect(await readTranscriptPieceBlock(file, 2)).toEqual({ text: '', next: null })
+  })
+})
+
+describe('following a transcript that grows', () => {
+  let bytes = 0
+  beforeEach(() => {
+    bytes = 0
+    vi.stubGlobal('window', { electronAPI: {
+      nativeAiSessionsList: () => undefined,
+      nativeAiSessionRead: () => undefined,
+      nativeAiSessionReadPiece: async (_source: string, relPath: string, offset: number) => {
+        const piece = await readTranscriptPieceBlock(path.join(dir, relPath), offset, 97)
+        bytes += Buffer.byteLength(piece.text)
+        return piece
+      },
+    } })
+  })
+  afterEach(() => { vi.unstubAllGlobals() })
+  const entryOf = async (file: string, mtime: number) => ({ source: 'claude' as const, relPath: path.basename(file), mtime, size: (await fsPromises.stat(file)).size })
+  const whole = async (file: string, mtime: number) => JSON.stringify(parseNativeAiSession({ source: 'claude', relPath: path.basename(file), mtime, text: await fsPromises.readFile(file, 'utf-8') }))
+
+  it('gives after every step what a whole read gives, and reads only what is new', async () => {
+    const file = path.join(dir, 'g.jsonl')
+    // The first turn is a launcher's and later ones a person's: an answer given early must not change a later one.
+    const turns = Array.from({ length: 40 }, (_, at) => line(at * 400, at % 3 ? 'assistant' : 'user', at === 0 ? '[spawned-by: garden via start.sh] go' : `turn ${at} — 東京`))
+    await fsPromises.writeFile(file, '')
+    const follower = followTranscriptBlock('claude', 'g.jsonl', 0)!
+    for (const [at, turn] of turns.entries()) {
+      // Half a line, as it can be caught while it is written, then the rest of it.
+      await fsPromises.appendFile(file, turn.slice(0, 30))
+      await follower.read(await entryOf(file, at))
+      await fsPromises.appendFile(file, `${turn.slice(30)}\n`)
+      expect(JSON.stringify(await follower.read(await entryOf(file, at)))).toBe(await whole(file, at))
+    }
+    const { size } = await fsPromises.stat(file)
+    expect(bytes).toBeLessThan(size + turns.length * 31)
+  })
+
+  it('leaves out what is older than its window', async () => {
+    const file = path.join(dir, 'w.jsonl')
+    const old = line(0, 'user', 'long ago')
+    const recent = [line(3000, 'user', 'today'), line(3010, 'assistant', 'yes')].join('\n')
+    await fsPromises.writeFile(file, `${old}\n${recent}\n`)
+    const since = Date.UTC(2026, 11, 18, 9, 0, 2000)
+    const sessions = await followTranscriptBlock('claude', 'w.jsonl', since)!.read(await entryOf(file, 1))
+    expect(JSON.stringify(sessions)).toBe(JSON.stringify(parseNativeAiSession({ source: 'claude', relPath: 'w.jsonl', mtime: 1, text: recent })))
+  })
+
+  it('starts over when the file became shorter or is another one now', async () => {
+    const file = path.join(dir, 'n.jsonl')
+    const write = (count: number, word: string) => fsPromises.writeFile(file, Array.from({ length: count }, (_, at) => `${line(at * 20, 'user', word)}\n`).join(''))
+    await write(5, 'first')
+    const follower = followTranscriptBlock('claude', 'n.jsonl', 0)!
+    await follower.read(await entryOf(file, 1))
+    await write(2, 'shorter')
+    expect(JSON.stringify(await follower.read(await entryOf(file, 2)))).toBe(await whole(file, 2))
+    await write(9, 'longer than before')
+    expect(JSON.stringify(await follower.read(await entryOf(file, 3)))).toBe(await whole(file, 3))
   })
 })

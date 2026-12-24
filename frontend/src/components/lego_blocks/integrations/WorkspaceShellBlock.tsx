@@ -12,6 +12,10 @@ import { cn } from '@/lib/utils'
 /** The soft grey ground a workspace page sits on, with its margins. White panels go on top of it. */
 export const WORKSPACE_GROUND_CLASS_BLOCK = 'bg-ground px-7 py-6'
 
+/** A sidebar that is shown steps in from its edge; one put away is gone at once, with its room (the explorer's too). */
+export const SIDEBAR_COMES_IN_CLASS_BLOCK = 'transition-[transform,opacity] duration-200 ease-out'
+export const SIDEBAR_AWAY_CLASS_BLOCK = '-translate-x-3.5 opacity-0'
+
 export function WorkspaceShellBlock({
   shell,
   sidebar,
@@ -53,13 +57,14 @@ export function WorkspaceShellBlock({
             phoneListMode
               ? 'flex-1'
               : cn(
-                  'shrink-0 transition-[width,opacity] duration-200 ease-out',
-                  collapsed ? 'w-0 opacity-0' : cn(width, 'opacity-100'),
+                  // The page beside it takes its new width at once, so its lines break anew once, not on every frame
+                  'shrink-0',
+                  collapsed ? 'w-0' : width,
                 ),
           )}
           aria-hidden={!phoneListMode && collapsed}
         >
-          <div className={cn('flex h-full flex-col', phoneListMode ? 'w-full' : cn(width, 'ltm-window-part border-r border-border/60'))}>
+          <div className={cn('flex h-full flex-col', phoneListMode ? 'w-full' : cn(width, SIDEBAR_COMES_IN_CLASS_BLOCK, collapsed && SIDEBAR_AWAY_CLASS_BLOCK, 'ltm-window-part border-r border-border/60'))}>
             <div className={cn(
               'min-h-0 flex-1 overflow-y-auto px-3 py-4',
               // `overscroll-none`: WebKit rubber-bands a pane on a wheel gesture even when

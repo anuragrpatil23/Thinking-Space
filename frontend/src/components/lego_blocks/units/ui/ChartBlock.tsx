@@ -245,7 +245,8 @@ export interface DonutChartBlockProps<S extends DonutSliceBlock = DonutSliceBloc
   /** The ring's inner and outer radius, in pixels. */
   inner?: number
   outer?: number
-  /** Words beside a slice, in its colour with a quieter second line. `null` for a slice too thin to name. */
+  /** Words beside a slice, in its colour with a quieter second line. `null` for a slice too thin to name.
+   *  Words that would print over a larger slice's are left out, so the list beside it has every figure. */
   labelOf?: (slice: S) => { primary: string; secondary?: string } | null
   formatValue?: (value: number) => string
   /** The tooltip's words for a slice. Left out: its label, amount and share. */
@@ -265,8 +266,10 @@ export interface DonutChartBlockProps<S extends DonutSliceBlock = DonutSliceBloc
  */
 export function DonutChartBlock<S extends DonutSliceBlock = DonutSliceBlock>({ className, children, ...props }: DonutChartBlockProps<S>) {
   const Canvas = DonutCanvasBlock as unknown as ComponentType<Omit<DonutChartBlockProps<S>, 'className' | 'children'>>
+  // Never so low that the words at the top and the bottom are cut off.
+  const minHeight = props.labelOf && 2 * ((props.outer ?? 100) + 28)
   return (
-    <div className={cn('relative', className ?? 'h-[240px] w-[300px]')}>
+    <div className={cn('relative', className ?? 'h-[240px] w-[300px]')} style={{ minHeight }}>
       <Suspense fallback={<div className="h-full w-full animate-pulse rounded-full bg-muted/60" />}>
         <Canvas {...props} />
       </Suspense>

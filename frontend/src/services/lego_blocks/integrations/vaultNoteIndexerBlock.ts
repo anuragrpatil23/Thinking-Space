@@ -17,6 +17,7 @@ import {
   bulkDeleteLinksForFiles,
   getNodeByKey,
   getNodesByPaths,
+  getNodePathsByUuids,
   moveNotesInCache,
   bulkUpsertLinks,
   type NodeRecord,
@@ -104,12 +105,13 @@ export const SEARCHABLE_ASSET_EXTENSIONS = [
   '.docx', '.xlsx', '.pptx', '.epub',
 ]
 
-export function toVaultFileRecords(entries: VaultEntry[]): VaultFileRecord[] {
+export function toVaultFileRecords(entries: VaultEntry[], copyOf?: ReadonlyMap<string, string>): VaultFileRecord[] {
   return entries.map(e => ({
     path: e.path,
     mtime: normalizeEpochSeconds(e.mtime),
     size: e.size,
     ctime: normalizeEpochSeconds(e.ctime),
+    ...(copyOf?.has(e.path) && { copyOf: copyOf.get(e.path) }),
   }))
 }
 
@@ -160,9 +162,27 @@ interface SyncEntriesParams {
   onProgress?: (completed: number) => void
   skipIfUpdatedAtMatches?: Map<string, string>
   /** Called with files that are done, after their notes and links are written; never with one that failed. */
-  onProcessed?: (entries: VaultEntry[]) => Promise<void>
+  onProcessed?: (entries: VaultEntry[], copyOf: ReadonlyMap<string, string>) => Promise<void>
   /** Which of these files something else (a save) brought up to date since they were read here. */
   findNewer?: (paths: string[]) => Promise<Set<string>>
+}
+
+/**
+ * Which of these notes are copies: two files with one uuid (a duplicate made in
+ * Finder), and the index has one row for it. The file that has the row keeps it
+ * while it exists. The index keeps whose copy the other is (`copyOf`), and it takes
+ * the row when that note is deleted. Answers with each copy's uuid, by its path.
+ */
+export async function findNoteCopiesBlock(fs: VaultFS, notes: Array<{ uuid: string; filePath: string }>): Promise<Map<string, string>> {
+  const owners = await getNodePathsByUuids(notes.map(note => note.uuid).filter(Boolean))
+  const copies = new Map<string, string>()
+  for (const { uuid, filePath } of notes) {
+    if (!uuid) continue
+    const owner = owners.get(uuid)
+    if (owner !== undefined && owner !== filePath && await fs.exists(owner)) copies.set(filePath, uuid)
+    else owners.set(uuid, filePath)
+  }
+  return copies
 }
 
 export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult> {
@@ -181,6 +201,8 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
     durationMs: 0,
   }
 
+  /** The copies among these files, and whose. */
+  const copyOf = new Map<string, string>()
   const pendingLinks: Omit<LinkRecord, 'id'>[] = []
   const pendingLinkSources: string[] = []
   const pendingNodes: Omit<NodeRecord, 'id'>[] = []
@@ -192,7 +214,10 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
 
   async function flushNodes() {
     if (pendingNodes.length === 0) return
-    const batch = pendingNodes.splice(0)
+    const copies = await findNoteCopiesBlock(fs, pendingNodes)
+    for (const [path, uuid] of copies) copyOf.set(path, uuid)
+    result.parsedNodes -= copies.size
+    const batch = pendingNodes.splice(0).filter(node => !copies.has(node.filePath))
     const { conflicts } = await bulkUpsertNodes(batch)
     if (conflicts.length > 0) {
       for (const conflict of conflicts) {
@@ -238,7 +263,7 @@ export async function syncEntries(params: SyncEntriesParams): Promise<SyncResult
     }
     const failed = new Set(result.errors.map(error => error.path))
     const done = batch.filter(entry => !failed.has(entry.path))
-    if (done.length > 0) await onProcessed?.(done)
+    if (done.length > 0) await onProcessed?.(done, copyOf)
   }
 
   // Process entries in small batches: parallelize the per-file fs.read
@@ -409,13 +434,12 @@ export async function reconcileMovesByUuid(params: {
   newEntries: VaultEntry[]
   gonePaths: string[]
   maxFileSizeBytes: number
-}): Promise<{ movedNewPaths: Set<string>; trueDeletes: string[]; read: Map<string, string> }> {
+}): Promise<{ movedNewPaths: Set<string>; trueDeletes: string[]; deletedUuids: Set<string>; read: Map<string, string> }> {
   const { fs, gonePaths, maxFileSizeBytes } = params
   /** What was read here, so that indexing the same files does not read them again. */
   const read = new Map<string, string>()
-  const newEntries = params.newEntries.filter(entry => entry.size <= maxFileSizeBytes)
-  if (gonePaths.length === 0 || newEntries.length === 0) return { movedNewPaths: new Set(), trueDeletes: gonePaths, read }
-
+  // With nothing gone, nothing can have moved, and no file is read for it.
+  const newEntries = gonePaths.length === 0 ? [] : params.newEntries.filter(entry => entry.size <= maxFileSizeBytes)
   const goneNotes = await getNodesByPaths(gonePaths)
   const newPathsByUuid = new Map<string, string[]>()
   for (let at = 0; at < newEntries.length; at += MOVE_READS_AT_ONCE) {
@@ -430,18 +454,20 @@ export async function reconcileMovesByUuid(params: {
   }
 
   const trueDeletes: string[] = []
+  const deletedUuids = new Set<string>()
   const moves = new Map<string, string>()
   for (const oldPath of gonePaths) {
     const uuid = goneNotes.get(oldPath)?.uuid
     const newPaths = (uuid && newPathsByUuid.get(uuid)) || []
     if (!uuid || newPaths.length !== 1) {
       trueDeletes.push(oldPath)
+      if (uuid) deletedUuids.add(uuid)
       continue
     }
     moves.set(oldPath, newPaths[0])
   }
   await moveNotesInCache(moves)
-  return { movedNewPaths: new Set(moves.values()), trueDeletes, read }
+  return { movedNewPaths: new Set(moves.values()), trueDeletes, deletedUuids, read }
 }
 
 export async function buildParentKeyToPathIndex(

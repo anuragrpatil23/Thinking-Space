@@ -73,7 +73,7 @@ export default function MarkdownDocumentEditPaneBlock({
   setShowAiPanel: Dispatch<SetStateAction<boolean>>
   showAiPanel: boolean
   /** The text as typed: kept and saved, and the page is not drawn for it. */
-  typeDraft: (next: string) => void
+  typeDraft: (next: string, before?: () => string) => void
   typographyProfile: EditorTypographyProfileBlock | undefined
   useLatestConflictVersion: () => void
 }) {
@@ -85,11 +85,11 @@ export default function MarkdownDocumentEditPaneBlock({
     const isThisNote = (other: string) => normalizePathForCompare(other) === normalizePathForCompare(now.current.path)
     return {
       saveNow: () => { void now.current.handleSave().then(() => setSaveConfirmToken(Date.now())) },
-      typed: (next: string) => {
+      typed: (next: string, before?: () => string) => {
         const { draftFrontmatter } = now.current
         // Properties typed at the top of a note without any move to the header: the editor's text changes.
-        if (!draftFrontmatter && next.startsWith('---\n')) setDraft(next)
-        else typeDraft(`${draftFrontmatter}${next}`)
+        if (!draftFrontmatter && /^---\r?\n/.test(next)) setDraft(next)
+        else typeDraft(`${draftFrontmatter}${next}`, before && (() => `${draftFrontmatter}${before()}`))
       },
       openWikilink: (target: string, openInNewTab: boolean) => {
         void (async () => {

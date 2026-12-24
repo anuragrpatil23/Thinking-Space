@@ -372,7 +372,7 @@ export default function VaultGraphOrch() {
 
         {/* Lens controls */}
         {!empty && <div className="flex items-center gap-1.5">
-          <ChipBlock
+          {(unabsorbedCount > 0 || unabsorbedLens) && <ChipBlock
             on={unabsorbedLens}
             icon={Flame}
             count={unabsorbedCount}
@@ -383,7 +383,7 @@ export default function VaultGraphOrch() {
             title="Notes AI built that no human edit has touched since"
           >
             Unabsorbed
-          </ChipBlock>
+          </ChipBlock>}
           {cardSelection && (
             <ChipBlock
               on

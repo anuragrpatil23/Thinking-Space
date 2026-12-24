@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { deleteDb, getAllLinks, getAllNodes, getVaultAssetIndexRecords } from '@/services/lego_blocks/integrations/dbBlock'
 import { rewriteMovedPathReferencesOrch } from '@/services/orchestrators/fileSystemOrch'
 import { syncChangedPaths } from '@/services/orchestrators/vaultChangedPathsSyncOrch'
-import { setLastSyncTimestamp, smartSync } from '@/services/orchestrators/vaultSyncOrch'
+import { setLastSyncTimestamp, smartSync, syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
 
 // The debug panel needs a window; a key conflict is reported there.
 vi.mock('@/services/lego_blocks/units/debugLogBlock', async original => ({ ...await original<object>(), logError: () => undefined }))
@@ -71,12 +71,59 @@ describe('a note moved outside the app', () => {
 describe('a copy with the same uuid', () => {
   const copy: Move = v => v.put('notes/b copy.md', v.files.get('notes/b.md')!)
 
-  it('is not where the note went, when the note goes after it', async () => {
+  const hasRow = async (path: string) => (await paths()).includes(path)
+
+  it('does not take the note\'s place, and leaves nothing behind when it goes', async () => {
     const vault = await known()
     await sync(vault, copy)
+    expect(await paths()).toEqual(['home.md', 'notes/b.md', 'notes/z.md'])
+    // Known as a copy, it is not read again.
+    vault.resetCalls()
+    await smartSync(vault.fs)
+    expect(vault.calls.read).toEqual([])
+    // Saved in the app, it is a copy still.
+    expect(await syncSingleFile('notes/b copy.md', vault.fs)).toBe(true)
+    expect(await hasRow('notes/b.md')).toBe(true)
+    await sync(vault, v => v.remove('notes/b copy.md'))
+    expect(await paths()).toEqual(['home.md', 'notes/b.md', 'notes/z.md'])
     expect(await linksTo('home.md', '[[b]]')).toEqual(['notes/b.md'])
+  })
+
+  it.each([
+    ['a whole sync', (vault: Vault) => smartSync(vault.fs)],
+    ['the watcher', (vault: Vault) => syncChangedPaths([{ kind: 'unlink', path: 'notes/b.md' }], vault.fs)],
+  ])('takes the row when the note is deleted, but not the links to it: seen by %s', async (_name, look) => {
+    const vault = await known()
+    await sync(vault, copy)
+    vault.remove('notes/b.md')
+    await look(vault)
+    expect(await paths()).toEqual(['home.md', 'notes/b copy.md', 'notes/z.md'])
+    expect(await linksTo('home.md', '[[b]]')).toEqual(['notes/b.md'])
+    // It is an ordinary note now: nothing is left to try again.
+    vault.resetCalls()
+    await smartSync(vault.fs)
+    expect(vault.calls.read).toEqual([])
+  })
+
+  it('of three, one has the row until the last is gone', async () => {
+    const vault = await known()
+    await sync(vault, v => { copy(v); v.put('notes/b copy 2.md', v.files.get('notes/b.md')!) })
     await sync(vault, v => v.remove('notes/b.md'))
-    expect(await linksTo('home.md', '[[b]]')).not.toContain('notes/b copy.md')
+    const [next, ...none] = (await paths()).filter(path => path.startsWith('notes/b'))
+    expect(none).toEqual([])
+    await sync(vault, v => v.remove(next))
+    expect((await paths()).filter(path => path.startsWith('notes/b'))).toEqual([next === 'notes/b copy.md' ? 'notes/b copy 2.md' : 'notes/b copy.md'])
+  })
+
+  it('there from the first sync on: one has the row, and either may go', async () => {
+    for (const gone of ['notes/b.md', 'notes/b copy.md']) {
+      const vault = await known({ ...FILES, 'notes/b copy.md': FILES['notes/b.md'] })
+      expect((await paths()).filter(path => path.startsWith('notes/b'))).toHaveLength(1)
+      await sync(vault, v => v.remove(gone))
+      expect((await paths()).filter(path => path.startsWith('notes/b'))).toEqual([gone === 'notes/b.md' ? 'notes/b copy.md' : 'notes/b.md'])
+      await deleteDb()
+      resetVaultCacheBlock()
+    }
   })
 
   it('does not hand its links on to the note, when the copy goes', async () => {

@@ -100,7 +100,7 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 
 interface MarkdownRichEditorBlockProps {
   value: string
-  onChange: (next: string) => void
+  onChange: (next: string, before?: () => string) => void // `before`: what the editor showed until now, which may be behind `value`
   /** Give this when `onChange` does not come back as `value` at every key. The editor then keeps its own
    *  text, and takes `value` in only when this number changes; in between `value` may lag behind the typing.
    *  Without it, `value` is the text, always. */
@@ -1343,8 +1343,8 @@ const MarkdownRichEditorBlockInner = forwardRef<MarkdownRichEditorBlockHandle, M
     view.focus()
   }, [])
 
-  const handleEditorChange = useCallback((next: string) => {
-    takeTyped(next)
+  const handleEditorChange = useCallback((next: string, update: { startState: EditorState }) => {
+    takeTyped(next, () => update.startState.doc.toString())
     if (assistSuggestion || assistError) clearAssistState()
   }, [assistError, assistSuggestion, clearAssistState, takeTyped])
 

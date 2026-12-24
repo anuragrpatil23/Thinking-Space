@@ -26,7 +26,7 @@ function stampUpdatedAtBlock(content: string, nowIso: string): string {
     return frontmatter.replace(/^updated_at:.*$/m, line) + body
   }
   if (/^created_at:.*$/m.test(frontmatter)) {
-    return frontmatter.replace(/^(created_at:.*)$/m, `$1\n${line}`) + body
+    return frontmatter.replace(/^(created_at:.*)$/m, `$1${frontmatter.includes('\r\n') ? '\r\n' : '\n'}${line}`) + body
   }
   const withLine = frontmatter.replace(/(\r?\n)(---\r?\n?)$/, `$1${line}$1$2`)
   return withLine === frontmatter ? content : withLine + body
