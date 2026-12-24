@@ -63,6 +63,9 @@
   --destructive: 0 72% 48%;
 }
 
+/* The sidebar is brown paper, darker than the page: a project's name on it is deeper (tones.css). */
+[data-ltm-theme='kraft']:not(.dark) .ltm-window-part { --project-name-day: 0.44; }
+
 .dark[data-ltm-theme='kraft'],
 [data-ltm-theme='kraft'] .dark {
   /* Text */

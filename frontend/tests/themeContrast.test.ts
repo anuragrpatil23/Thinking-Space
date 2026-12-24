@@ -108,6 +108,18 @@ function contrast(a: Rgb, b: Rgb): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
+/** `oklch(from colour bound(l) c h)`: on a wide screen as it is, and cut to what an sRGB one can show. */
+function relit(colour: Rgb, bound: (l: number) => number): Rgb[] {
+  const [r, g, b] = colour.map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  const [l, m, s] = [0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b, 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b, 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b].map(Math.cbrt)
+  const L = bound(0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s)
+  const [A, B] = [1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]
+  const [x, y, z] = [L + 0.3963377774 * A + 0.2158037573 * B, L - 0.1055613458 * A - 0.0638541728 * B, L - 0.0894841775 * A - 1.291485548 * B].map(c => c ** 3)
+  const wide = [4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z, -1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z, -0.0041960863 * x - 0.7034186147 * y + 1.707614701 * z]
+    .map(c => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055)) as Rgb
+  return [wide, wide.map(c => Math.min(1, Math.max(0, c))) as Rgb]
+}
+
 /** What macOS fills a selected row with, for each accent in System Settings. */
 const MAC_ACCENTS = {
   light: { blue: '#0064e1', purple: '#7d2a7e', pink: '#d93b86', red: '#c4262b', orange: '#d96b0a', yellow: '#e1ac15', green: '#4da033', graphite: '#808080' },
@@ -539,30 +551,34 @@ describe.each(CASES)('$theme, dark: $dark', ({ theme, dark }) => {
   // Yellow, mint and pale blue names on light grey could not be read (2026-12-24).
   it("a project's name reads in every colour of the palette", () => {
     const low: string[] = []
-    const mixed = (stroke: string, isNight: boolean): Rgb => {
-      const [, share] = new RegExp(`--project-${isNight ? 'dark' : 'light'}\\) (\\d+)%, ${isNight ? 'white' : 'black'}`).exec(css)!
+    const shownAs = (vars: Vars, stroke: string, isNight: boolean): Rgb[] => {
+      const [shade, end, bound, when] = isNight ? ['dark', 'white', 'max', 'night'] : ['light', 'black', 'min', 'day']
+      const [, share] = new RegExp(`--project-${shade}\\) (\\d+)%, ${end}`).exec(css)!
+      const [, usual] = new RegExp(`oklch\\(from var\\(--project-${shade}\\) ${bound}\\(l, var\\(--project-name-${when}, ([\\d.]+)\\)\\) c h\\)`).exec(css)!
+      const limit = vars.get(`--project-name-${when}`) ?? usual
       const own = stroke.match(/\d+/g)!.map(part => Number(part) / 255) as Rgb
-      return over(own, Number(share) / 100, isNight ? [1, 1, 1] : [0, 0, 0])
+      return [...relit(own, l => (isNight ? Math.max(l, Number(limit)) : Math.min(l, Number(limit)))), over(own, Number(share) / 100, isNight ? [1, 1, 1] : [0, 0, 0])]
     }
     const names = Array.from({ length: 60 }, (_, at) => `project-${at}`)
     setCachedProjectKeysBlock(names)
     const check = (vars: Vars, isNight: boolean, surfaces: string[]) => {
       for (const name of [...names, '[noise]', '<unknown>']) {
         const { stroke } = getProjectColor(name, isNight)
-        const words = mixed(stroke, isNight)
+        const words = shownAs(vars, stroke, isNight)
         for (const surface of surfaces) {
           const ground = rgb(vars, surface)
           // On the plain surface, and on a wash of its own colour as a picked chip on a page has it
           const wash = over(stroke.match(/\d+/g)!.map(part => Number(part) / 255) as Rgb, 0.15, ground)
           for (const under of surface === '--popover' ? [ground] : [ground, wash]) {
-            const ratio = contrast(words, under)
+            const ratio = Math.min(...words.map(colour => contrast(colour, under)))
             if (ratio < 4.5) low.push(`${stroke} on ${surface}: ${ratio.toFixed(2)}`)
           }
         }
       }
     }
     check(page, dark, ['--background', '--card', '--ground', '--paper', '--popover'])
-    check(windowVars(page, theme, dark), dark || DARK_WINDOW_THEMES_BLOCK.has(theme as UIThemeId), ['--sidebar']) // no name stands on the frame
+    const inWindow = dark ? [] : declared([`[data-ltm-theme='${theme}']:not(.dark) .ltm-window-part`])
+    check(new Map([...windowVars(page, theme, dark), ...inWindow]), dark || DARK_WINDOW_THEMES_BLOCK.has(theme as UIThemeId), ['--sidebar']) // no name stands on the frame
     setCachedProjectKeysBlock([])
     expect(low).toEqual([])
   })

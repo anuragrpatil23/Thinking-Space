@@ -19,7 +19,7 @@ export function ProjectColorMarkBlock({ project, width, className }: { project: 
   return <span aria-hidden className={cn('block h-2 w-2 shrink-0 rounded-[2.5px] bg-[var(--project-light)] dark:bg-[var(--project-dark)]', className)} style={{ ...shadesOf(project), width }} />
 }
 
-/** A project's name in its colour, or an amount of its own, mixed with enough of black or white to be read as text (themes/tones.css). The only place that colours one: a plain `stroke` as text was pale yellow on light grey. */
+/** A project's name in its colour, or an amount of its own, made only as dark or as light as it takes to be read as text (themes/tones.css). The only place that colours one: a plain `stroke` as text was pale yellow on light grey. */
 export function ProjectColorNameBlock({ project, className, title, children }: { project: string; className?: string; title?: string; children: ReactNode }) {
   return <span title={title} style={shadesOf(project)} className={cn('ltm-project-name', className)}>{children}</span>
 }
