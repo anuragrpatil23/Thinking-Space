@@ -63,8 +63,9 @@ export function createFocusTypographyThemeBlock(
   return cachedEditorThemeBlock({
     '.cm-scroller': {
       fontFamily: reading ? DOCUMENT_FONT_STACKS_BLOCK[reading.documentFontFamily] : FOCUS_FONT_STACK_BLOCK,
-      fontSize: reading ? `${reading.documentFontSizePx}px` : compact ? '16px' : '17px',
-      lineHeight: reading ? '1.75' : '1.8',
+      // Both follow the system's text size on iOS; without the variables they are 1.
+      fontSize: reading ? `calc(${reading.documentFontSizePx}px * var(--grow-read, 1))` : compact ? '16px' : '17px',
+      lineHeight: reading ? 'calc(1.3 + 0.45 * var(--grow-ease, 1))' : '1.8',
       // Plex Mono's default figures are fine, but disabling ligatures keeps
       // `->` and `!=` from fusing mid-sentence in prose.
       fontVariantLigatures: 'none',

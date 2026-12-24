@@ -173,7 +173,7 @@ it('moved elsewhere by another app since, it says so and changes nothing', async
   const before = files()
   await restart()
   expect(files()).toEqual(before)
-  expect(told.join()).toContain('old was becoming new')
+  expect(told.join()).toContain('old became new')
   expect(localStorage.length).toBe(0)
 })
 
@@ -199,6 +199,29 @@ it('with the vault away it waits for the next start', async () => {
   vault = createMemoryVaultFsBlock(whole)
   await restart()
   expect(files()).toEqual(MOVED)
+})
+
+it('a note that could not be written is tried again at the next start, and led to where the file went since', async () => {
+  const write = vault.fs.write.bind(vault.fs)
+  vault.fs.write = async (path, data) => { if (path === 'a.md') throw new Error('disk full'); return write(path, data) }
+  await (await moveWithLinksOrch('old', 'mid', async () => relocate('old', 'mid'))).mended
+  expect(told).toHaveLength(1)
+  await (await moveWithLinksOrch('mid', 'x/y/new', async () => relocate('mid', 'x/y/new'))).mended
+  expect(vault.files.get('a.md')).toBe(START['a.md'])
+  expect(unfinishedMovesBlock().map(move => move.notes)).toEqual([['a.md'], []]) // the second stays, for the way on
+  await restart()
+  expect(files()).toEqual(MOVED)
+  expect(localStorage.length).toBe(0)
+  expect(told).toHaveLength(1) // said once, when it happened
+})
+
+it('what it still owed goes, without a word, when the file itself is gone', async () => {
+  vault.fs.write = async () => { throw new Error('disk full') }
+  await (await moveWithLinksOrch('old/plan.md', 'old/next.md', async () => relocate('old/plan.md', 'old/next.md'))).mended
+  vault.files.delete('old/next.md')
+  await restart()
+  expect(localStorage.length).toBe(0)
+  expect(told).toHaveLength(1)
 })
 
 it('a move another window is at is left to it', async () => {

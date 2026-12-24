@@ -1,3 +1,4 @@
+import { grownSizeBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
 import { useUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useUserProfileBlock'
 import { useShownUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useShownUserProfileBlock'
 import { useCanvasProjectBindingBlock } from '@/components/lego_blocks/hooks/shared/useCanvasProjectBindingBlock'
@@ -62,7 +63,7 @@ export default function HomeWelcomeBlock({ showQuote = false, airy = false, stag
       <p
         className={fadeClass}
         style={{
-          fontSize: 12,
+          fontSize: grownSizeBlock(12, 'small'),
           color: theme.anchorEyebrow,
           letterSpacing: '0.24em',
           textTransform: 'uppercase',
@@ -74,7 +75,7 @@ export default function HomeWelcomeBlock({ showQuote = false, airy = false, stag
       <h1
         className={stage ? 'ltm-home-title' : undefined}
         style={{
-          fontSize: 36,
+          fontSize: grownSizeBlock(36, 'title'),
           fontWeight: 600,
           color: theme.anchorHeading,
           margin: '10px 0 0',
@@ -87,7 +88,7 @@ export default function HomeWelcomeBlock({ showQuote = false, airy = false, stag
         <p
           className={fadeClass}
           style={{
-            fontSize: 14,
+            fontSize: grownSizeBlock(14),
             color: theme.anchorEyebrow,
             // Airy: the greeting, the mission and the quote are three separate
             // beats with the same wide gap between them (positions marked up
@@ -111,7 +112,7 @@ export default function HomeWelcomeBlock({ showQuote = false, airy = false, stag
         <p
           className={fadeClass}
           style={{
-            fontSize: 13,
+            fontSize: grownSizeBlock(13),
             color: theme.anchorEyebrow,
             maxWidth: airy ? 300 : 460,
             fontStyle: 'italic',

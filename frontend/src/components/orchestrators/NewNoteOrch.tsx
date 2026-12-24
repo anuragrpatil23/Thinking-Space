@@ -241,7 +241,7 @@ export default function NewNoteOrch() {
     enabled: !isPhoneSurface && layout.surface !== 'capacitor-ios',
   })
 
-  const startNote = useStartNoteBlock({ isTodo: composer.makeThisTodo, startNewNote: composer.startNewNote, takeTyping: typing.takeTyping })
+  const startNote = useStartNoteBlock({ isTodo: composer.makeThisTodo, showNote: () => composer.setNoteKind('thought'), startNewNote: composer.startNewNote, takeTyping: typing.takeTyping })
 
   // Note settings live behind the filename button in the title bar: the panel
   // is a popover on desktop, a bottom sheet on phone (the native bottom chrome

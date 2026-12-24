@@ -128,21 +128,23 @@ export default {
         /* Older names of micro, kept for tabs that use them. */
         mini: "10px",
         nano: "10px",
-        micro: "10px",
-        /* The iPhone raises these three to 13px (themes/touch.css). */
+        micro: "var(--type-micro, 10px)",
+        /* The iPhone raises these three to 13px (themes/touch.css). All that follow grow with the
+           system's text size there and on the iPad (themes/text-size.css). */
         caption: "var(--type-caption, 11px)",
         label: "var(--type-label, 12px)",
-        xs: ["var(--type-xs, 0.75rem)", { lineHeight: "1rem" }],
-        body: "13px",
-        reading: "14px",
-        title: "15px",
-        lead: "16px",
-        section: "17px",
-        heading: "20px",
-        page: "24px",
-        display: "26px",
-        hero: "40px",
+        xs: ["var(--type-xs, 0.75rem)", { lineHeight: "calc(1rem * var(--grow-line, 1))" }],
+        body: "var(--type-body, 13px)",
+        reading: "var(--type-reading, 14px)",
+        title: "var(--type-title, 15px)",
+        lead: "var(--type-lead, 16px)",
+        section: "var(--type-section, 17px)",
+        heading: "var(--type-heading, 20px)",
+        page: "var(--type-page, 24px)",
+        display: "var(--type-display, 26px)",
+        hero: "var(--type-hero, 40px)",
       },
+      lineHeight: Object.fromEntries([3, 4, 5, 6, 7, 8].map((step) => [step, `calc(${step / 4}rem * var(--grow-line, 1))`])),
       boxShadow: {
         hairline: "var(--shadow-hairline)",
         "press-filled": "var(--shadow-press-filled)",
@@ -188,6 +190,8 @@ export default {
   plugins: [
     plugin(({ addVariant }) => {
       addVariant('focus-visible', [`${KEYS} &:focus-visible`, `&${TEXT_FIELD}:focus-visible`])
+      addVariant('large-text', ':where(html:is([data-ltm-text="large"], [data-ltm-text="largest"])) &')
+      addVariant('largest-text', ':where(html[data-ltm-text="largest"]) &')
       addVariant('group-focus-visible', `${KEYS} :merge(.group):focus-visible &`)
     }),
   ],

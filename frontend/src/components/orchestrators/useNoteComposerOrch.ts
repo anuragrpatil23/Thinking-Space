@@ -119,7 +119,7 @@ export interface NoteComposerOrch {
    *  closes, not on every click inside it. */
   rememberBrowsedDestination: () => void
   /** Start a blank note in the *current* folder, on a filename nothing occupies. */
-  startNewNote: () => Promise<void>
+  startNewNote: (where?: string | null) => Promise<void>
   /** False while `startNewNote` is looking for a free filename. */
   startingNewNote: boolean
   save: () => Promise<void>
@@ -201,14 +201,12 @@ export function useNoteComposerOrch(): NoteComposerOrch {
 
   // --- a new one ---
 
-  /** A blank note in the same folder. The composer opens the note a path already
+  /** A blank note: in the same folder, or in `where` for this one note, or with null where notes usually go. The composer opens the note a path already
    *  has, one a day per folder, so this looks for a name nothing has. */
   const [startingNewNote, setStartingNewNote] = useState(false)
-  const startNewNote = async () => {
-    if (!destination.path) {
-      setError('Pick a destination folder first.')
-      return
-    }
+  const startNewNote = async (where?: string | null) => {
+    const { folder, go } = destination.forNewNote(where)
+    if (!folder) return setError('Pick a destination folder first.')
     if (bufferHasUnsavedTextBlock(contentRef.current, savedRef.current)) {
       await saving.saveRef.current()
       if (contentRef.current !== savedRef.current) {
@@ -222,9 +220,9 @@ export function useNoteComposerOrch(): NoteComposerOrch {
     }
     setStartingNewNote(true)
     try {
-      const free = await findFreeNoteFilenameBlock(destination.path, todayFilenameBlock())
+      const free = await findFreeNoteFilenameBlock(folder, todayFilenameBlock())
       if (!free) {
-        setError(`Could not find a free file name in ${destination.path}.`)
+        setError(`Could not find a free file name in ${folder}.`)
         return
       }
       // Cleared before the path changes: text on screen is carried along to another file.
@@ -232,6 +230,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
       savedRef.current = ''
       setEmotions([])
       setTags([])
+      go()
       setFilename(free)
       setError(null)
       // No message: the title bar and the blank page say it.

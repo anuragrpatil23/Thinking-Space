@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useNativeBackHandlerBlock } from '@/components/lego_blocks/hooks/shared/useNativeBackHandlerBlock'
 import { useRouteActivityBlock } from '@/components/lego_blocks/hooks/shared/useRouteActivityBlock'
 import { isCapacitorNative } from '@/services/lego_blocks/integrations/fsBlock'
-import { popNativeNavigationBlock, pushNativeWithForwardBlock, setNativeNavigationStackBlock } from '@/services/lego_blocks/units/topChromeNativeBridgeBlock'
+import { askForNewNoteBlock } from '@/services/lego_blocks/units/newNoteRequestBlock'
+import { popNativeNavigationBlock, pushNativeNavigationBlock, pushNativeWithForwardBlock, setNativeNavigationStackBlock } from '@/services/lego_blocks/units/topChromeNativeBridgeBlock'
 
 const ROUTE = '/thinking-space'
+const NEW_NOTE_ROUTE = '/new-thought'
 const KEY = 'ltm.phoneFiles.v1'
 const SLIDE_MS = 450
 
@@ -48,13 +51,39 @@ export function usePhoneFilesPlaceBlock(onPhone: boolean, fileShown: boolean) {
   /** The phone's steps up to the list as it is now. Only their number counts for Back. */
   const steps = useCallback(() => Array<string>(now.current.depth + 1).fill(ROUTE), [])
 
+  /* A note written from here (the pencil) slides in over the folder and is a step of its own: Back comes
+     here, and the phone counts both ways itself. */
+  const writing = useRef<'no' | 'yes' | 'over'>('no')
+  const [isWriting, setWriting] = useState(false)
+  useNativeBackHandlerBlock({ active: isWriting, onBack: () => { writing.current = 'over'; setWriting(false) } })
+  const navigate = useNavigate()
+  const writeHere = useCallback(async () => {
+    askForNewNoteBlock(folder || null)
+    if (!isNative) return navigate(NEW_NOTE_ROUTE)
+    try {
+      await setNativeNavigationStackBlock(steps())
+      writing.current = 'yes'
+      setWriting(true)
+      await pushNativeNavigationBlock(NEW_NOTE_ROUTE)
+    } catch {
+      navigate(NEW_NOTE_ROUTE)
+    }
+  }, [folder, isNative, navigate, steps])
+  const leave = useCallback(() => {
+    if (writing.current === 'no' && now.current.depth > 0) void setNativeNavigationStackBlock([ROUTE]).catch(() => undefined)
+  }, [])
+
   // The app starts, or this page comes to the front, inside a folder: Back must know the way out. Not at any
   // other time, for a step that is still sliding counts itself when it ends.
   useEffect(() => {
     if (!isNative || !inFront) return undefined
+    const cameBack = writing.current === 'over'
+    writing.current = 'no'
+    setWriting(false)
+    if (cameBack) return leave
     if (now.current.depth > 0) void setNativeNavigationStackBlock([...steps(), ...(now.current.fileShown ? [ROUTE] : [])]).catch(() => undefined)
-    return () => { if (now.current.depth > 0) void setNativeNavigationStackBlock([ROUTE]).catch(() => undefined) }
-  }, [inFront, isNative, steps])
+    return leave
+  }, [inFront, isNative, leave, steps])
 
   const goOut = useCallback(() => setPlace(was => ({ ...was, trail: was.trail.slice(0, -1) })), [])
   useNativeBackHandlerBlock({ active: onPhone && inFront && !fileShown && depth > 0, onBack: goOut })
@@ -94,8 +123,8 @@ export function usePhoneFilesPlaceBlock(onPhone: boolean, fileShown: boolean) {
 
   return useMemo(() => ({
     folder, cameFrom: trail.length > 0 ? trail[trail.length - 2] ?? '' : null, unfolded, wholeTree,
-    enter, back, steps, setUnfolded, setWholeTree,
-  }), [back, enter, folder, setUnfolded, setWholeTree, steps, trail, unfolded, wholeTree])
+    enter, back, writeHere, steps, setUnfolded, setWholeTree,
+  }), [back, enter, writeHere, folder, setUnfolded, setWholeTree, steps, trail, unfolded, wholeTree])
 }
 
 export type PhoneFilesPlaceBlock = ReturnType<typeof usePhoneFilesPlaceBlock>

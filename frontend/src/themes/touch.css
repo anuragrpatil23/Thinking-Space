@@ -67,3 +67,15 @@ html[data-ltm-ios-phone='true'] [data-ltm-sheet] {
   html[data-ltm-ios] :is([data-reader-part='word'], [data-reader-part='line']) { display: none; }
   html[data-ltm-ios] [data-reader-part='mark'] { display: block; }
 }
+
+/* A row of controls that scrolls sideways fades out at the end where more of it lies. The scroll itself moves the
+   fade: no script, and a row that fits has none. */
+@property --more-beside { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll()) {
+  html[data-ltm-ios] .ltm-more-beside {
+    mask-image: linear-gradient(to left, transparent, #000 var(--more-beside));
+    animation: ltm-more-beside linear both;
+    animation-timeline: scroll(self inline);
+  }
+  @keyframes ltm-more-beside { from, 90% { --more-beside: 32px; } to { --more-beside: 0px; } }
+}

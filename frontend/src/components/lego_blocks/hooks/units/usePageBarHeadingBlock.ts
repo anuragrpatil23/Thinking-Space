@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, type RefObject } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef, type RefObject } from 'react'
 
 // What a page's heading and the bar on top of it (PageBarBlock) say to each other.
 
@@ -37,6 +37,9 @@ export function headingWordsBlock(heading: Node): string {
   return nodes.slice(first, end < 0 ? undefined : end).map(node => node.textContent).join('').trim()
 }
 
+/** Whether the page was stepped into on the iPhone, from a list. Such a page has one small centred title, in its bar; only a place of its own has a large one. */
+export const SteppedIntoContext = createContext(false)
+
 export interface PageBarPlaces { add: (element: Element, kind: 'title' | 'section') => () => void }
 export const PageBarContext = createContext<PageBarPlaces | null>(null)
 
@@ -44,7 +47,7 @@ export const PageBarContext = createContext<PageBarPlaces | null>(null)
 export function usePageBarHeadingBlock<T extends Element>(kind: 'title' | 'section' | null): RefObject<T> {
   const ref = useRef<T>(null)
   const places = useContext(PageBarContext)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (kind && ref.current) return places?.add(ref.current, kind)
   }, [kind, places])
   return ref

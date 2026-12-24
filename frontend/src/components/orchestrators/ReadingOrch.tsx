@@ -11,6 +11,7 @@ import ReadingMarkCardBlock, { readingMarkWhereBlock } from '@/components/lego_b
 import { useMakeReadingThoughtBlock } from '@/components/lego_blocks/hooks/shared/useMakeReadingThoughtBlock'
 import { useWorkspaceShellBlock } from '@/components/lego_blocks/hooks/useWorkspaceShellBlock'
 import { readingSidebarChromeBlock } from '@/services/lego_blocks/units/readingSidebarChromeBlock'
+import { PageBarBlock } from '@/components/lego_blocks/units/ui/PageBarBlock'
 import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 import { panelClassBlock, WorkspacePanelBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import {
@@ -203,7 +204,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
         )}
 
         {view === 'review' && library && review && (
-          <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 py-8 sm:px-7">
+          <PageBarBlock title="Review" className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 py-8 max-sm:pt-0 sm:px-7">
             <HeadingBlock
               level="page"
               trailing={review.items.length > 0 && (
@@ -242,8 +243,8 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                     </button>
                   </WorkspacePanelBlock>
                 </SwipeRowBlock>
-                {/* On the phone two and two, each as wide as the next. */}
-                <div className="mt-5 flex items-center gap-2 max-sm:grid max-sm:grid-cols-2">
+                {/* On the phone two and two, each as wide as the next; one under another with the system's largest text. */}
+                <div className="mt-5 flex items-center gap-2 max-sm:grid max-sm:grid-cols-2 largest-text:grid largest-text:!grid-cols-1">
                   <Button type="button" onClick={() => gradeOrch('keep')} size="lg">Keep</Button>
                   <Button type="button" onClick={() => gradeOrch('less')} variant="outline" size="lg">Show less often</Button>
                   <Button type="button" onClick={() => gradeOrch('never')} variant="outline" size="lg">Don’t show again</Button>
@@ -252,7 +253,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                     disabled={thought.busy}
                     onClick={() => void thought.makeThought(current.source, current.id, current.mark)}
                     variant="outline" size="lg"
-                    className="sm:ml-auto"
+                    className="sm:ml-auto largest-text:!ml-0"
                   >
                     Make a thought
                   </Button>
@@ -274,11 +275,11 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                     : 'New highlights come up the day after you make them.'}
               />
             )}
-          </div>
+          </PageBarBlock>
         )}
 
         {view === 'highlights' && library && (
-          <div className="mx-auto w-full max-w-3xl px-5 py-8 sm:px-7">
+          <PageBarBlock title="Highlights" className="mx-auto w-full max-w-3xl px-5 py-8 max-sm:pt-0 sm:px-7">
             <HeadingBlock level="page">Highlights</HeadingBlock>
             {library.sources.length === 0 && (
               <EmptyStateBlock icon={Highlighter} title="No highlights yet" description="They appear here as you mark what you read." />
@@ -313,7 +314,7 @@ function ReadingViewsOrch({ textbooksAvailable = false, children }: ReadingProps
                 </ul>
               </section>
             ))}
-          </div>
+          </PageBarBlock>
         )}
     </WorkspaceShellBlock>
   )

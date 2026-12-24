@@ -1,6 +1,7 @@
 import { ChevronsDownUp, Plus } from 'lucide-react'
 import ExplorerGreetingBlock from '@/components/lego_blocks/units/ExplorerGreetingBlock'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
+import { explorerViewEntriesBlock } from '@/components/lego_blocks/units/phoneFilesMenuBlock'
 import type { ExplorerHeaderPropsBlock } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
@@ -69,12 +70,7 @@ export default function ExplorerCalmHeaderBlock({
     },
   ]
   const optionEntries: ContextMenuEntryBlock[] = [
-    { key: 'tree', label: 'Tree view', checked: viewMode === 'tree', onClick: () => setViewMode('tree') },
-    /* Labelled by what it shows — indent guides and the path bar —
-       not by density: with search always visible in the calm header
-       it is no longer compact. The stored value stays 'compact'. */
-    { key: 'compact', label: 'Outline view', checked: viewMode === 'compact', onClick: () => setViewMode('compact') },
-    { key: 'grid', label: 'Grid view', checked: viewMode === 'grid', onClick: () => setViewMode('grid') },
+    ...explorerViewEntriesBlock(viewMode, setViewMode),
     { key: 'sep', kind: 'separator' },
     ...(folderLabelsAvailable ? [{ key: 'folder-titles', label: 'Show folder titles', checked: !hideFolderLabels, onClick: () => setHideFolderLabels(prev => !prev) }] : []),
     {
