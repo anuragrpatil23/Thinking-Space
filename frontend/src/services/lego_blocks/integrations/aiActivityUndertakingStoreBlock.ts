@@ -1,7 +1,8 @@
 import yaml from 'js-yaml'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
-import { readOnceBlock, type ReadFolderBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
+import { listIfThereBlock, readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { readOnceBlock, type ReadFolderBlock, type ReadOnceBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
 import {
   parseUndertakingBlock,
   serializeUndertakingBlock,
@@ -62,14 +63,14 @@ export function sectionPathBlock(projectId: string, key: string): string {
   return `${sectionDirBlock(projectId)}/${fileNameFor(key)}`
 }
 
-async function readIfPresent(path: string): Promise<string | null> {
-  const fs = getVaultFS()
-  try {
-    if (!(await fs.exists(path))) return null
-    return await fs.read(path)
-  } catch {
-    return null
-  }
+/** Null when there certainly is no such file. One that is there and cannot be read throws: it is not a line that does not exist. */
+const readIfPresent = (path: string): Promise<string | null> => readIfThereBlock(getVaultFS(), path)
+
+/** What was looked for may be in one of the files that could not be read: that is not "there is none". */
+function throwUnreadBlock(unread: ReadFolderBlock<unknown>['unread']): void {
+  if (!unread.length) return
+  const [{ path, error }] = unread
+  throw new Error(`${path} cannot be read just now, so nothing was changed: ${error instanceof Error ? error.message : String(error)}`)
 }
 
 /** Every record there is a file of, merged ones as well: for whoever needs the keys in use, or where one leads. */
@@ -142,8 +143,10 @@ export async function listSectionsBlock(projectId: string): Promise<SectionEntry
 export async function getSectionBlock(projectId: string, key: string): Promise<SectionRecord | null> {
   const direct = await readIfPresent(sectionPathBlock(projectId, key))
   if (direct) return parseSectionBlock(direct)
-  const all = await listSectionRecordsBlock(projectId)
-  return all.find(record => record.key === key) ?? null
+  const { values, unread } = await readSectionRecordsBlock(projectId)
+  const found = values.find(record => record.key === key)
+  if (!found) throwUnreadBlock(unread)
+  return found ?? null
 }
 
 export async function writeSectionBlock(projectId: string, record: SectionRecord): Promise<string> {
@@ -173,8 +176,9 @@ export async function getUndertakingBlock(
   // The filename is derived from the key, but a hand-renamed file should still
   // be findable by the key its frontmatter actually carries; and a merged line
   // is found where it went.
-  const files = await listUndertakingFilesBlock(projectId)
+  const { values: files, unread } = await readUndertakingFilesBlock(projectId)
   const living = lineResolverBlock(files)(key)
+  if (!living) throwUnreadBlock(unread)
   return files.find(entry => entry.key === living) ?? null
 }
 
@@ -219,17 +223,16 @@ async function sectionPathsForKeyBlock(projectId: string, key: string): Promise<
 }
 
 async function pathsWithKeyBlock(dir: string, has: (text: string) => boolean): Promise<string[]> {
-  let names: string[] = []
-  try {
-    names = (await getVaultFS().list(dir)).files.filter(name => name.endsWith('.md'))
-  } catch {
-    return []
-  }
+  const names = (await listIfThereBlock(getVaultFS(), dir)).files.filter(name => name.endsWith('.md'))
   const found: string[] = []
+  const unread: ReadFolderBlock<never>['unread'] = []
   for (const name of names) {
-    const content = await readIfPresent(`${dir}/${name}`)
-    if (content && has(content)) found.push(`${dir}/${name}`)
+    const path = `${dir}/${name}`
+    const content = await readIfPresent(path).catch((error: unknown) => { unread.push({ path, error }); return null })
+    if (content && has(content)) found.push(path)
   }
+  // Taken for new, it would get a second file.
+  if (!found.length) throwUnreadBlock(unread)
   return found
 }
 
@@ -247,10 +250,53 @@ export async function writeUndertakingBlock(
   return path
 }
 
+/**
+ * Change a line as its file is now, after every change before it: a remark, a topic and a result can come
+ * at once. `change` answers null to leave it. Null when there is no such line; one that was merged is
+ * changed where it went.
+ */
+export async function changeUndertakingBlock(
+  projectId: string,
+  key: string,
+  change: (record: UndertakingRecord) => UndertakingRecord | null,
+): Promise<{ path: string; record: UndertakingRecord } | null> {
+  const found = await getUndertakingBlock(projectId, key)
+  const path = found && await existingPathForKeyBlock(projectId, found.key)
+  if (!found || !path) return null
+  return { path, record: await changeRecordBlock(path, parseUndertakingBlock, serializeUndertakingBlock, change, lineFiles) }
+}
+
+/** The same for a section. */
+export async function changeSectionBlock(
+  projectId: string,
+  key: string,
+  change: (record: SectionRecord) => SectionRecord | null,
+): Promise<{ path: string; record: SectionRecord } | null> {
+  const [path] = await sectionPathsForKeyBlock(projectId, key)
+  return path ? { path, record: await changeRecordBlock(path, parseSectionBlock, serializeSectionBlock, change, sectionFiles) } : null
+}
+
+async function changeRecordBlock<T>(path: string, parse: (text: string) => T | null, serialize: (record: T) => string, change: (record: T) => T | null, files: ReadOnceBlock<T>): Promise<T> {
+  let record!: T
+  await changeFileBlock(path, (text) => {
+    const now = text === null ? null : parse(text)
+    // Written anew, one that was taken away meanwhile would be back.
+    if (!now) throw new Error(`${path} is not there any more, or cannot be made out. Nothing was changed.`)
+    const next = change(now)
+    record = next ?? now
+    return next && serialize(next)
+  })
+  files.forget(getVaultFS(), path)
+  return record
+}
+
 const DEFAULT_VOCABULARY: TagVocabulary = { tags: [] }
 
 export async function readTagVocabularyBlock(projectId: string): Promise<TagVocabulary> {
-  const content = await readIfPresent(tagVocabularyPathBlock(projectId))
+  return vocabularyInBlock(await readIfPresent(tagVocabularyPathBlock(projectId)))
+}
+
+function vocabularyInBlock(content: string | null): TagVocabulary {
   if (!content) return DEFAULT_VOCABULARY
   try {
     const parsed = yaml.load(content) as unknown
@@ -270,20 +316,19 @@ export async function readTagVocabularyBlock(projectId: string): Promise<TagVoca
   return DEFAULT_VOCABULARY
 }
 
-export async function writeTagVocabularyBlock(
+export async function changeTagVocabularyBlock(
   projectId: string,
-  vocabulary: TagVocabulary,
+  change: (vocabulary: TagVocabulary) => TagVocabulary,
 ): Promise<string> {
-  const fs = getVaultFS()
-  await fs.mkdir(`${ROOT}/${projectId}`)
   const path = tagVocabularyPathBlock(projectId)
-  // A list that cannot be read, or not made out, reads as empty above: it is never written over.
-  const before = await readIfThereBlock(fs, path)
-  if (before !== null) yaml.load(before)
   const header =
     '# Tag vocabulary for this project.\n' +
     '# Anurag owns this list. Tagging refuses anything not named here unless\n' +
     '# explicitly forced, which is what stops near-duplicates accumulating.\n'
-  await fs.write(path, header + yaml.dump({ tags: vocabulary.tags }, { lineWidth: -1 }))
+  await changeFileBlock(path, (before) => {
+    // One that cannot be made out reads as empty above, and throws here: it is never written over.
+    if (before !== null) yaml.load(before)
+    return header + yaml.dump({ tags: change(vocabularyInBlock(before)).tags }, { lineWidth: -1 })
+  })
   return path
 }

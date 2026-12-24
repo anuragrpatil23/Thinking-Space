@@ -8,14 +8,14 @@ import {
 import { sessionRootBlock } from '@/services/lego_blocks/units/assignmentSweepBlock'
 import {
   deleteSectionBlock,
-  getSectionBlock,
+  changeSectionBlock,
+  changeTagVocabularyBlock,
+  changeUndertakingBlock,
   getUndertakingBlock,
   listSectionRecordsBlock,
   listUndertakingsBlock,
   readTagVocabularyBlock,
   writeSectionBlock,
-  writeTagVocabularyBlock,
-  writeUndertakingBlock,
 } from '@/services/lego_blocks/integrations/aiActivityUndertakingStoreBlock'
 import {
   sectionKeyFromTitleBlock,
@@ -274,6 +274,13 @@ export async function getUndertakingDensityOrch(
   }
 }
 
+/** Change a line as it is in its file now, and say that it changed today. */
+async function changeLine(projectId: string, key: string, change: (record: UndertakingRecord) => UndertakingRecord): Promise<{ path: string; record: UndertakingRecord }> {
+  const changed = await changeUndertakingBlock(projectId, key, record => ({ ...change(record), updatedAt: isoDayLocalBlock(new Date()) }))
+  if (!changed) throw new Error(`Undertaking not found: ${key}`)
+  return changed
+}
+
 /**
  * Sharpen the head.
  *
@@ -286,14 +293,7 @@ export async function updateUndertakingHeadOrch(
   key: string,
   head: string,
 ): Promise<{ path: string; record: UndertakingRecord }> {
-  const record = await getUndertakingBlock(projectId, key)
-  if (!record) throw new Error(`Undertaking not found: ${key}`)
-  const next: UndertakingRecord = {
-    ...record,
-    head: head.trim(),
-    updatedAt: isoDayLocalBlock(new Date()),
-  }
-  return { path: await writeUndertakingBlock(projectId, next), record: next }
+  return changeLine(projectId, key, record => ({ ...record, head: head.trim() }))
 }
 
 /**
@@ -313,16 +313,8 @@ export async function addUndertakingCommentOrch(
 ): Promise<{ path: string; record: UndertakingRecord }> {
   const trimmed = text.trim()
   if (!trimmed) throw new Error('Empty comment')
-  const record = await getUndertakingBlock(projectId, key)
-  if (!record) throw new Error(`Undertaking not found: ${key}`)
-  const today = isoDayLocalBlock(new Date())
-  const comment: UndertakingComment = { date: today, author: author.trim(), text: trimmed }
-  const next: UndertakingRecord = {
-    ...record,
-    comments: [comment, ...record.comments],
-    updatedAt: today,
-  }
-  return { path: await writeUndertakingBlock(projectId, next), record: next }
+  const comment: UndertakingComment = { date: isoDayLocalBlock(new Date()), author: author.trim(), text: trimmed }
+  return changeLine(projectId, key, record => ({ ...record, comments: [comment, ...record.comments] }))
 }
 
 /** Editable non-tag fields on an undertaking. Everything here is Anurag's
@@ -345,10 +337,8 @@ export async function updateUndertakingFieldsOrch(
   key: string,
   patch: UndertakingFieldPatch,
 ): Promise<{ path: string; record: UndertakingRecord }> {
-  const record = await getUndertakingBlock(projectId, key)
-  if (!record) throw new Error(`Undertaking not found: ${key}`)
   if (patch.title !== undefined && !patch.title.trim()) throw new Error('Title cannot be empty')
-  const next: UndertakingRecord = {
+  return changeLine(projectId, key, record => ({
     ...record,
     ...(patch.title !== undefined ? { title: patch.title.trim() } : {}),
     ...(patch.section !== undefined ? { section: patch.section } : {}),
@@ -356,9 +346,7 @@ export async function updateUndertakingFieldsOrch(
     ...(patch.produced !== undefined ? { produced: patch.produced } : {}),
     // Changed by the person, so they have seen it.
     isNew: false,
-    updatedAt: isoDayLocalBlock(new Date()),
-  }
-  return { path: await writeUndertakingBlock(projectId, next), record: next }
+  }))
 }
 
 // ── Section management (CRUD) ─────────────────────────────────────────────
@@ -408,10 +396,9 @@ export async function renameSectionOrch(
 ): Promise<{ path: string; record: SectionRecord }> {
   const t = title.trim()
   if (!t) throw new Error('Section title cannot be empty')
-  const record = await getSectionBlock(projectId, key)
-  if (!record) throw new Error(`Section not found: ${key}`)
-  const next: SectionRecord = { ...record, title: t }
-  return { path: await writeSectionBlock(projectId, next), record: next }
+  const changed = await changeSectionBlock(projectId, key, record => ({ ...record, title: t }))
+  if (!changed) throw new Error(`Section not found: ${key}`)
+  return changed
 }
 
 /** Move a section one place up or down. Renumbers sort_order to 1..n so the
@@ -432,8 +419,8 @@ export async function reorderSectionOrch(
   await Promise.all(
     reordered.map((s, idx) =>
       s.sortOrder === idx + 1
-        ? Promise.resolve('')
-        : writeSectionBlock(projectId, { ...s, sortOrder: idx + 1 }),
+        ? null
+        : changeSectionBlock(projectId, s.key, now => ({ ...now, sortOrder: idx + 1 })),
     ),
   )
 }
@@ -469,25 +456,18 @@ export async function tagUndertakingOrch(
   key: string,
   options: TagUndertakingOptions,
 ): Promise<{ path: string; record: UndertakingRecord; rejected: string[]; added: string[] }> {
-  const record = await getUndertakingBlock(projectId, key)
-  if (!record) throw new Error(`Undertaking not found: ${key}`)
-
   const vocabulary = await readTagVocabularyBlock(projectId)
-  const result = applyTagsBlock(record, options, vocabulary)
-
-  const next: UndertakingRecord = {
-    ...record,
-    tags: result.tags,
-    proposedTags: result.proposedTags,
-    updatedAt: isoDayLocalBlock(new Date()),
-  }
-  const path = await writeUndertakingBlock(projectId, next)
+  let result!: ReturnType<typeof applyTagsBlock>
+  const changed = await changeLine(projectId, key, (record) => {
+    result = applyTagsBlock(record, options, vocabulary)
+    return { ...record, tags: result.tags, proposedTags: result.proposedTags }
+  })
 
   if (result.added.length) {
-    await writeTagVocabularyBlock(projectId, extendVocabularyBlock(vocabulary, result.added))
+    await changeTagVocabularyBlock(projectId, now => extendVocabularyBlock(now, result.added))
   }
 
-  return { path, record: next, rejected: result.rejected, added: result.added }
+  return { ...changed, rejected: result.rejected, added: result.added }
 }
 
 /**

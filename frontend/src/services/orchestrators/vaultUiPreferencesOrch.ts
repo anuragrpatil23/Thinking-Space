@@ -3,7 +3,9 @@ import { getVaultFS, type VaultFS } from '@/services/lego_blocks/integrations/fs
 import { requestAppBlock } from '@/services/lego_blocks/units/appRequestsBlock'
 import { setFoldersLeftOutBlock, tidyFolderListBlock } from '@/services/lego_blocks/units/vaultSyncExclusionsBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { inTurnBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 import { keepUnknownBlock } from '@/services/lego_blocks/units/keepUnknownBlock'
 import {
   createDefaultVaultUiPreferencesBlock,
@@ -59,23 +61,12 @@ export type {
 }
 export { DEFAULT_EXPLORER_SELECTED_COLOR_BLOCK }
 
-async function ensurePreferencesDirOrch(): Promise<void> {
-  const fs = getVaultFS()
-  try {
-    await fs.mkdir(THINK_SPACE_DIR_ORCH)
-  } catch {
-    // Directory likely exists.
-  }
-  try {
-    await fs.mkdir(UI_PREFERENCES_DIR_ORCH)
-  } catch {
-    // Directory likely exists.
-  }
-}
-
 /** The file as it is, or null when there is none. Throws when it is there and cannot be read. */
 async function readPreferencesFileOrch(): Promise<Record<string, unknown> | null> {
-  const raw = await readIfThereBlock(getVaultFS(), UI_PREFERENCES_FILE_ORCH)
+  return preferencesInOrch(await readIfThereBlock(getVaultFS(), UI_PREFERENCES_FILE_ORCH))
+}
+
+function preferencesInOrch(raw: string | null): Record<string, unknown> | null {
   if (!raw?.trim()) return null
   const parsed = JSON.parse(raw) as unknown
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('it is not a list of names and values')
@@ -90,40 +81,39 @@ export async function readVaultUiPreferencesOrch(): Promise<VaultUiPreferencesBl
   }
 }
 
-let updateChainOrch: Promise<unknown> = Promise.resolve()
 /** The file as this page last read or wrote it. */
 let lastSeenPreferencesOrch: string | null = null
 
 /**
  * Change some of the file and keep the rest as it is on disk now: other devices and agents write it too.
- * One change at a time, so two at once cannot each keep the other's old value. A file that cannot be read
+ * One change at a time in every window (`changeFileBlock`), so two at once cannot each keep the other's old value. A file that cannot be read
  * (half written by hand, not downloaded yet) is left alone and the save fails, or it would be replaced
  * with defaults.
  */
-function updateVaultUiPreferencesOrch(
+async function updateVaultUiPreferencesOrch(
   change: Partial<VaultUiPreferencesBlock> | ((current: VaultUiPreferencesBlock) => Partial<VaultUiPreferencesBlock>),
 ): Promise<VaultUiPreferencesBlock> {
-  const run = updateChainOrch.then(async () => {
-    let onDisk: Record<string, unknown> | null
-    try {
-      onDisk = await readPreferencesFileOrch()
-    } catch (error) {
-      throw new Error(`${UI_PREFERENCES_FILE_ORCH} cannot be read, so nothing was changed (${error instanceof Error ? error.message : String(error)}).`)
-    }
+  try {
+    await readPreferencesFileOrch()
+  } catch (error) {
+    throw new Error(`${UI_PREFERENCES_FILE_ORCH} cannot be read, so nothing was changed (${error instanceof Error ? error.message : String(error)}).`)
+  }
+  let onDisk: Record<string, unknown> | null = null
+  let next!: VaultUiPreferencesBlock
+  let written!: VaultUiPreferencesBlock
+  await changeFileBlock(UI_PREFERENCES_FILE_ORCH, (text) => {
+    onDisk = preferencesInOrch(text)
     const current = normalizeVaultUiPreferencesBlock(onDisk)
-    const next = normalizeVaultUiPreferencesBlock({ ...current, ...(typeof change === 'function' ? change(current) : change) })
+    next = normalizeVaultUiPreferencesBlock({ ...current, ...(typeof change === 'function' ? change(current) : change) })
     // The file roams between devices on different versions: what this one does not know is kept.
     // A list of colour rules read as empty was nobody's choice (readFolderColorRulesBlock), so it is not kept.
     const nobodysRules = current.explorerFolderColorRules.length === 0 && normalizeExplorerFolderColorPreferencesBlock(onDisk?.explorerFolderColorRules).length > 0
-    const written = keepUnknownBlock(nobodysRules ? { ...onDisk, explorerFolderColorRules: [] } : onDisk, current, next) as VaultUiPreferencesBlock
-    await ensurePreferencesDirOrch()
-    await getVaultFS().write(UI_PREFERENCES_FILE_ORCH, serializeVaultUiPreferencesBlock(written))
-    // This page's own save is no news to it, unless what it found on the way was.
-    if (lastSeenPreferencesOrch === JSON.stringify(onDisk)) lastSeenPreferencesOrch = JSON.stringify(written)
-    return next
+    written = keepUnknownBlock(nobodysRules ? { ...onDisk, explorerFolderColorRules: [] } : onDisk, current, next) as VaultUiPreferencesBlock
+    return serializeVaultUiPreferencesBlock(written)
   })
-  updateChainOrch = run.catch(() => undefined)
-  return run
+  // This page's own save is no news to it, unless what it found on the way was.
+  if (lastSeenPreferencesOrch === JSON.stringify(onDisk)) lastSeenPreferencesOrch = JSON.stringify(written)
+  return next
 }
 
 export async function setExplorerIconStylePreferenceOrch(
@@ -313,10 +303,9 @@ export const VAULT_UI_PREFERENCES_CHANGED_EVENT_ORCH = 'thinkingspace:vault-ui-p
 export async function rereadVaultUiPreferencesOrch(): Promise<void> {
   if (!getStoredVaultRoot()?.trim()) return
   // After a save of this page's own that is under way, or its old value would come back.
-  await updateChainOrch
   let found: Record<string, unknown> | null
   try {
-    found = await readPreferencesFileOrch()
+    found = await inTurnBlock(UI_PREFERENCES_FILE_ORCH, readPreferencesFileOrch)
   } catch {
     return // being written by hand, or not downloaded: what the page has stays
   }

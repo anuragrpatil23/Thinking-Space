@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // The Feed's reading notes, when their file cannot be read for a moment (iCloud, a disk that sleeps).
 import { beforeEach, expect, it, vi } from 'vitest'
 import { setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'

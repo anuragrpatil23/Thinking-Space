@@ -1,8 +1,8 @@
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { readCanvasTilesBlock } from '@/services/lego_blocks/units/canvasTilesReadBlock'
 import { mergeCanvasTilesBlock } from '@/services/lego_blocks/units/canvasTilesMergeBlock'
-import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
 import type { CanvasTile } from '@/components/lego_blocks/hooks/shared/useCanvasTilesBlock'
 
 export interface CanvasStorageAdapter {
@@ -72,23 +72,14 @@ export function createCanvasStorageAdapter(config: CanvasStorageConfig): CanvasS
     return { ...parsed, tiles: readCanvasTilesBlock(parsed.tiles) }
   }
 
-  /** Written only over what was read: when another window or computer came in between, it is read again. */
-  async function put(next: (disk: CanvasTile[] | null) => CanvasTile[] | null): Promise<void> {
-    const fs = getVaultFS()
-    for (let attempt = 1; ; attempt += 1) {
-      const raw = await readIfThereBlock(fs, config.path)
-      const disk = parse(raw)
-      const tiles = next(disk?.tiles ?? null)
-      if (tiles === null || (disk && JSON.stringify(tiles) === JSON.stringify(disk.tiles))) return
-      const payload: CanvasFile = { ...disk, version: config.version, tiles }
-      await fs.mkdir(config.dir)
-      try {
-        return await fs.write(config.path, JSON.stringify(payload, null, 2), { expected: raw })
-      } catch (error) {
-        if (!(error instanceof VaultFileChangedError) || attempt === 5) throw error
-      }
-    }
-  }
+  /** The change is made to the board as it is in the file, after every other window's. Null leaves it. */
+  const put = (next: (disk: CanvasTile[] | null) => CanvasTile[] | null): Promise<void> => changeFileBlock(config.path, (raw) => {
+    const disk = parse(raw)
+    const tiles = next(disk?.tiles ?? null)
+    if (tiles === null || (disk && JSON.stringify(tiles) === JSON.stringify(disk.tiles))) return null
+    const payload: CanvasFile = { ...disk, version: config.version, tiles }
+    return JSON.stringify(payload, null, 2)
+  })
 
   return {
     read: () => inTurn(async () => {

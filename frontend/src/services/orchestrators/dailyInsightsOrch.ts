@@ -1,3 +1,4 @@
+import { changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
 import { getVaultFS, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { getNodesByRecordKind } from '@/services/lego_blocks/integrations/dbBlock'
 import {
@@ -116,14 +117,13 @@ export async function logDailyInsight(
     conversation: typeof params.conversation === 'string' ? params.conversation.trim() : '',
   }
 
-  const folder = outputPath.slice(0, -filename.length - 1)
-  if (folder) await fs.mkdir(folder)
-
-  const existed = await fs.exists(outputPath)
-  let note
-  if (existed && mode === 'append') {
-    const raw = await fs.read(outputPath)
-    const parsed = parseNote(raw)
+  let note!: ReturnType<typeof createNote>
+  let existed = false
+  await changeFileBlock(outputPath, (raw) => {
+    existed = raw !== null
+    const parsed = raw !== null && mode === 'append' ? parseNote(raw) : null
+    // Made anew, what the person wrote in it would be gone.
+    if (raw?.trim() && mode === 'append' && !parsed) throw new Error(`${outputPath} cannot be made out, so nothing was added to it.`)
     if (parsed) {
       const fm = parsed.frontmatter
       const existingInsights = Array.isArray(fm.insights) ? (fm.insights as string[]) : []
@@ -144,28 +144,25 @@ export async function logDailyInsight(
       fm.record_kind = 'insight'
       parsed.body = renderBody(fm)
       note = parsed
+    } else {
+      note = createNote({
+        type: 'thought',
+        title: `Insights — ${date}`,
+        body: '',
+      })
+      note.frontmatter.record_kind = 'insight'
+      note.frontmatter.date = date
+      note.frontmatter.insights = incoming.insights
+      note.frontmatter.files_touched = incoming.files_touched
+      note.frontmatter.linked_notes = incoming.linked_notes
+      if (incoming.teachers_note) note.frontmatter.teachers_note = incoming.teachers_note
+      if (incoming.conversation) note.frontmatter.conversation = incoming.conversation
+      note.frontmatter.created_at = now
+      note.frontmatter.updated_at = now
+      note.body = renderBody(note.frontmatter)
     }
-  }
-
-  if (!note) {
-    note = createNote({
-      type: 'thought',
-      title: `Insights — ${date}`,
-      body: '',
-    })
-    note.frontmatter.record_kind = 'insight'
-    note.frontmatter.date = date
-    note.frontmatter.insights = incoming.insights
-    note.frontmatter.files_touched = incoming.files_touched
-    note.frontmatter.linked_notes = incoming.linked_notes
-    if (incoming.teachers_note) note.frontmatter.teachers_note = incoming.teachers_note
-    if (incoming.conversation) note.frontmatter.conversation = incoming.conversation
-    note.frontmatter.created_at = now
-    note.frontmatter.updated_at = now
-    note.body = renderBody(note.frontmatter)
-  }
-
-  await fs.write(outputPath, stringifyNote(note))
+    return stringifyNote(note)
+  }, fs)
   await syncSingleFile(outputPath, fs)
 
   const insightsCount = Array.isArray(note.frontmatter.insights)

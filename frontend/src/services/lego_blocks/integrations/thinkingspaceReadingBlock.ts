@@ -25,7 +25,8 @@
 // measured spans would silently mix two methods in one total. The file is left
 // on disk untouched.
 
-import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
+import { addLinesBlock, changeFileBlock } from '@/services/lego_blocks/integrations/changeFileBlock'
+import { listIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { unreadLinesBlock } from '@/services/lego_blocks/units/keepUnknownBlock'
 import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import type { ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
@@ -78,33 +79,7 @@ function serializeLog(before: string, records: ThinkingspaceReadingRecord[]): st
   return lines.length === 0 ? '' : lines.join('\n') + '\n'
 }
 
-async function ensureReadingDir(fs: VaultFS): Promise<void> {
-  // mkdir each segment progressively; ignore "already exists". Cheap, and
-  // avoids assuming a recursive mkdir across the four VaultFS backends.
-  const segments = READING_DIR.split('/')
-  let prefix = ''
-  for (const seg of segments) {
-    prefix = prefix ? `${prefix}/${seg}` : seg
-    try {
-      if (!(await fs.exists(prefix))) await fs.mkdir(prefix)
-    } catch {
-      // Concurrent create or already-exists — fine.
-    }
-  }
-}
-
-// Appends are read-modify-write, so serialize them through a module-level
-// promise chain. Two near-simultaneous document closes then can't clobber each
-// other's line even when they land in the same day file.
-let _writeChain: Promise<void> = Promise.resolve()
-
-async function readDayFile(
-  fs: VaultFS,
-  path: string,
-): Promise<{ text: string; records: ThinkingspaceReadingRecord[] }> {
-  const text = (await readIfThereBlock(fs, path)) ?? ''
-  return { text, records: parseLogText(text) }
-}
+interface ReadingOutcome { outcome: 'wrote' | 'merged' | 'unchanged'; activeMs?: number }
 
 /**
  * Append one reading span, deduped by key within its day file (idempotent —
@@ -131,55 +106,44 @@ export async function appendReadingSpan(
   // File under the sitting's *start*, so a span running past midnight stays
   // whole rather than splitting across two files.
   const path = dayFilePath(readingDayKeyBlock(record.startMs), getReadingInstallIdBlock())
-  let durable = false
-  _writeChain = _writeChain.then(async () => {
-    try {
-      const { text, records } = await readDayFile(fs, path)
+  let outcome: ReadingOutcome = { outcome: 'unchanged' }
+  try {
+    await changeFileBlock(path, (text) => {
+      const records = parseLogText(text ?? '')
       const at = records.findIndex(r => r.key === record.key)
       if (at === -1) {
-        if (!text) await ensureReadingDir(fs)
-        const line = JSON.stringify(record)
-        const next = text && !text.endsWith('\n') ? `${text}\n${line}\n` : `${text}${line}\n`
-        await fs.write(path, next)
-        invalidateDayCacheBlock(path.slice(READING_DIR.length + 1))
-        durable = true
-        traceReadingBlock({
-          outcome: 'wrote', path: record.filePath, activeMs: record.activeMs, file: path,
-        })
-        return
+        outcome = { outcome: 'wrote', activeMs: record.activeMs }
+        return addLinesBlock(text, [JSON.stringify(record)])
       }
       // Already present — this is the hide-flush being upgraded by the real
       // close, or the reverse. mergeReadingRecordsBlock decides; rewriting a
       // day file costs nothing at this size.
       const merged = mergeReadingRecordsBlock(records[at], record)
+      // The stored row can cover this span already (a longer measurement, or a
+      // human's correction). Durable either way.
       if (merged === records[at]) {
-        // The stored row already covers this span (a longer measurement, or a
-        // human's correction). Durable either way.
-        durable = true
-        traceReadingBlock({ outcome: 'unchanged', path: record.filePath, file: path })
-        return
+        outcome = { outcome: 'unchanged' }
+        return null
       }
       const next = [...records]
       next[at] = merged
-      await fs.write(path, serializeLog(text, next))
-      invalidateDayCacheBlock(path.slice(READING_DIR.length + 1))
-      durable = true
-      traceReadingBlock({
-        outcome: 'merged', path: record.filePath, activeMs: merged.activeMs, file: path,
-      })
-    } catch (err) {
-      // Still never throws into the caller — but silence is what made a broken
-      // write path indistinguishable from "nothing to write".
-      traceReadingBlock({
-        outcome: 'error',
-        path: record.filePath,
-        file: path,
-        detail: err instanceof Error ? err.message : String(err),
-      })
-    }
-  })
-  await _writeChain
-  return durable
+      outcome = { outcome: 'merged', activeMs: merged.activeMs }
+      return serializeLog(text ?? '', next)
+    }, fs)
+    invalidateDayCacheBlock(path.slice(READING_DIR.length + 1))
+    traceReadingBlock({ ...outcome, path: record.filePath, file: path })
+    return true
+  } catch (err) {
+    // Still never throws into the caller — but silence is what made a broken
+    // write path indistinguishable from "nothing to write".
+    traceReadingBlock({
+      outcome: 'error',
+      path: record.filePath,
+      file: path,
+      detail: err instanceof Error ? err.message : String(err),
+    })
+    return false
+  }
 }
 
 /** Same-doc rows overlapping an edited window with this much grace on each
@@ -194,7 +158,7 @@ const ABSORB_GRACE_MS = 5 * 60_000
  *
  * Scoped to the span's own day file. A sitting and its fragments are on the
  * same local day by construction, so a whole-history scan would buy nothing.
- * Serialized through the same chain as the append path.
+ * In turn with the appends (`changeFileBlock`).
  */
 export async function editThinkingspaceReadingRecord(
   fs: VaultFS,
@@ -203,24 +167,25 @@ export async function editThinkingspaceReadingRecord(
   let result = { ok: false, absorbed: 0, total: 0 }
   if (!(await getVaultWriteAiActivityAnyEnabled())) return result
   const installId = getReadingInstallIdBlock()
-  _writeChain = _writeChain.then(async () => {
-    try {
-      if (
-        !Number.isFinite(input.startMs)
-        || !Number.isFinite(input.endMs)
-        || input.endMs - input.startMs < 60_000
-      ) return
+  if (
+    !Number.isFinite(input.startMs)
+    || !Number.isFinite(input.endMs)
+    || input.endMs - input.startMs < 60_000
+  ) return result
 
-      // Locate the row by the start it was FILED under, not the edited one.
-      // Dragging a sitting back across midnight changes input.startMs while
-      // the record stays in the original day's file; using the new value would
-      // look in the wrong file, find nothing, and silently no-op.
-      const filedStartMs = readingRecordStartFromKeyBlock(input.key)
-      if (filedStartMs === null) return
-      const path = dayFilePath(readingDayKeyBlock(filedStartMs), installId)
-      const { text, records } = await readDayFile(fs, path)
+  // Locate the row by the start it was FILED under, not the edited one.
+  // Dragging a sitting back across midnight changes input.startMs while
+  // the record stays in the original day's file; using the new value would
+  // look in the wrong file, find nothing, and silently no-op.
+  const filedStartMs = readingRecordStartFromKeyBlock(input.key)
+  if (filedStartMs === null) return result
+  const path = dayFilePath(readingDayKeyBlock(filedStartMs), installId)
+  try {
+    await changeFileBlock(path, (text) => {
+      result = { ok: false, absorbed: 0, total: 0 }
+      const records = parseLogText(text ?? '')
       const idx = records.findIndex(r => r.key === input.key)
-      if (idx === -1) return
+      if (idx === -1) return null
       const target = records[idx]
 
       const updated: ThinkingspaceReadingRecord = {
@@ -248,27 +213,25 @@ export async function editThinkingspaceReadingRecord(
       }
       survivors.splice(Math.min(idx, survivors.length), 0, updated)
 
-      await fs.write(path, serializeLog(text, survivors))
-      invalidateDayCacheBlock(path.slice(READING_DIR.length + 1))
       result = { ok: true, absorbed, total: survivors.length }
-    } catch {
-      // Best-effort; leave result with ok:false.
-    }
-  })
-  await _writeChain
+      return serializeLog(text ?? '', survivors)
+    }, fs)
+    invalidateDayCacheBlock(path.slice(READING_DIR.length + 1))
+  } catch {
+    // Best-effort: said by `ok: false`.
+    result = { ok: false, absorbed: 0, total: 0 }
+  }
   return result
 }
 
-// Parsed day files, keyed by filename. A sealed day cannot change — that is
-// the whole point of naming files after the day they cover — so re-reading and
-// re-parsing every one of them on each load is pure waste. The first load pays
-// for the history; every later one reads only the day still being written to.
+// Parsed day files, keyed by filename, each with the time and size its file had.
+// The first load pays for the history; every later one reads only the files that
+// changed. A past day's can: iCloud may bring the rest of another device's
+// evening the next morning (until 2026-12-25 it was not looked at again).
 //
 // Without this the cost grows without bound: the panel has an "all" preset, so
-// a horizon would silently truncate history rather than bound the work. The
-// only entry that can go stale is one an edit rewrote, which invalidates it
-// explicitly.
-const _dayCache = new Map<string, ThinkingspaceReadingRecord[]>()
+// a horizon would silently truncate history rather than bound the work.
+const _dayCache = new Map<string, { stamp: string | null; records: ThinkingspaceReadingRecord[] }>()
 
 function invalidateDayCacheBlock(fileName: string): void {
   _dayCache.delete(fileName)
@@ -295,39 +258,42 @@ export async function loadThinkingspaceReadingSessions(
   fs: VaultFS,
   options: LoadReadingSpansOptions = {},
 ): Promise<ParsedSession[]> {
+  const sinceDayKey = options.sinceMs !== undefined
+    ? readingDayKeyBlock(options.sinceMs)
+    : null
+  const isAsked = (name: string) => {
+    const match = DAY_FILE_PATTERN.exec(name)
+    return match !== null && (sinceDayKey === null || match[1] >= sinceDayKey)
+  }
+  const known = (names: string[]) =>
+    parseThinkingspaceReadingLog(names.flatMap(name => _dayCache.get(name)?.records ?? []))
   try {
-    if (!(await fs.exists(READING_DIR))) return []
-    const listed = await fs.list(READING_DIR)
-    const sinceDayKey = options.sinceMs !== undefined
-      ? readingDayKeyBlock(options.sinceMs)
+    const { files: listed } = await listIfThereBlock(fs, READING_DIR)
+    const names = listed.filter(isAsked)
+    if (names.length === 0) return []
+    // Null where the platform does not tell when a file changed: then only a day that is over is not read again.
+    const stamps = fs.listFileStats
+      ? new Map((await fs.listFileStats(READING_DIR)).map(({ name, mtimeMs, size }) => [name, `${mtimeMs} ${size}`]))
       : null
 
-    const names = listed.files.filter(name => {
-      const match = DAY_FILE_PATTERN.exec(name)
-      if (!match) return false
-      return sinceDayKey === null || match[1] >= sinceDayKey
-    })
-    if (names.length === 0) return []
-
-    // Any file for *today* is still live and is never served from the cache —
-    // including another install's, which iCloud can deliver more rows into
-    // while this session runs. Only a day that has closed everywhere is sealed.
     const todayKey = readingDayKeyBlock(Date.now())
-    const isLive = (name: string) => name.startsWith(`${todayKey}.`)
-    const cold = names.filter(name => isLive(name) || !_dayCache.has(name))
-    // A file that cannot be read just now is not an empty day: nothing is kept for it, so the next load asks again.
+    const isKnown = (name: string) => {
+      const kept = _dayCache.get(name)
+      return kept !== undefined && !name.startsWith(`${todayKey}.`) && kept.stamp === (stamps?.get(name) ?? null)
+    }
+    const cold = names.filter(name => !isKnown(name))
+    // A file that cannot be read just now is not an empty day: what was known of it stays, and the next load asks again.
     const texts = await Promise.all(
       cold.map(name => fs.read(`${READING_DIR}/${name}`).catch(() => null)),
     )
     cold.forEach((name, i) => {
       const text = texts[i]
-      if (text !== null) _dayCache.set(name, parseLogText(text))
+      if (text !== null) _dayCache.set(name, { stamp: stamps?.get(name) ?? null, records: parseLogText(text) })
     })
 
-    const records: ThinkingspaceReadingRecord[] = []
-    for (const name of names) records.push(...(_dayCache.get(name) ?? []))
-    return parseThinkingspaceReadingLog(records)
+    return known(names)
   } catch {
-    return []
+    // The folder cannot be read just now: what was read of it before still holds.
+    return known([..._dayCache.keys()].filter(isAsked))
   }
 }
