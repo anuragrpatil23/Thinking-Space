@@ -12,7 +12,7 @@
 //
 // Nothing real is touched: sandbox.mjs is the walls, entry.cjs what stands in for the system. The
 // walls are tried before every start; one that is open means the app is not started.
-/* global window, document, location -- used inside evaluate, which runs in the page or in main */
+/* global window, document, location, localStorage, indexedDB -- used inside evaluate, which runs in the page or in main */
 import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -178,6 +178,52 @@ const checks = {
     const bytes = Buffer.from(made.bytesBase64, 'base64')
     if (bytes.subarray(0, 5).toString() !== '%PDF-' || bytes.length < 2000) fail(`no PDF came back (${bytes.length} bytes)`)
     writeFileSync(join(out, 'export.pdf'), bytes)
+  },
+  /** The one reading of all notes (readNotesOnceOrch.ts): begins after the first sync, goes on after a quit, ends, and never begins again. */
+  async once() {
+    const readTo = () => live.page.evaluate(() => localStorage.getItem('thinkingspace:notesReadOnce'))
+    const isDone = async () => (await readTo()) === 'done'
+    /** The paths that have a row, after taking away the rows of `drop` ('all' of them, or one path). */
+    const rows = (drop = null) => live.page.evaluate((drop) => new Promise((done, fail) => {
+      const ask = indexedDB.open('ThinkingSpaceDB')
+      ask.onerror = () => fail(ask.error)
+      ask.onsuccess = () => {
+        const paths = []
+        const change = ask.result.transaction('nodes', 'readwrite')
+        change.objectStore('nodes').openCursor().onsuccess = ({ target: { result: at } }) => {
+          if (!at) return
+          if (drop === 'all' || at.value.filePath === drop) at.delete()
+          else paths.push(at.value.filePath)
+          at.continue()
+        }
+        change.oncomplete = () => { ask.result.close(); done(paths.sort()) }
+      }
+    }), drop)
+    const restart = async () => { await live.page.reload(); await live.page.locator('a[href*="/settings"]').first().waitFor() }
+
+    await until('the first sync', isDone) // a full sync counts as the reading
+    const all = await rows()
+    if (all.length < 40) fail(`only ${all.length} notes have a row`)
+    // As an older version left it: the files are known, the rows are not.
+    await rows('all')
+    await live.page.evaluate(() => { localStorage.removeItem('thinkingspace:notesReadOnce'); localStorage.setItem('thinkingspace:notesReadOncePace', '{"startAfterMs":300,"restMs":500}') })
+    await restart()
+    await until('the reading begun', readTo)
+    await quit()
+    await open()
+    const stoppedAt = await readTo()
+    if (!stoppedAt || stoppedAt === 'done') fail(`it was not stopped in the middle but at ${stoppedAt}`)
+    const readBefore = (await rows())[0]
+    await rows(readBefore) // comes back only if the reading begins from the start
+    await until('the reading ended', isDone, 12_000)
+    const missing = all.filter((path) => path !== readBefore)
+    const now = await rows(all.at(-1))
+    if (missing.slice(0, -1).some((path) => !now.includes(path))) fail(`${missing.length - now.length} notes got no row`)
+    if (now.includes(readBefore)) fail('it began from the start after the quit')
+    await restart()
+    await sleep(1500)
+    if ((await rows()).includes(all.at(-1)) || !(await isDone())) fail('it began again after it had ended')
+    console.log(`      stopped after ${stoppedAt}; ${all.length} notes`)
   },
   async settings() {
     await go(live.page, '/settings')
