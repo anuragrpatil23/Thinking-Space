@@ -117,6 +117,15 @@ export async function writeReadingMarkFileBlock(
   await fs.write(`${dir}/${readingMarkFileNameBlock(install, kind)}`, serializeReadingMarkFileBlock(file))
 }
 
+/** Two copies of one device's file as one: of each mark the newest. Null when one of them cannot be read. */
+function joinedFilesBlock(there: string, coming: string): string | null {
+  const [kept, added] = [parseReadingMarkFileBlock(there), parseReadingMarkFileBlock(coming)]
+  if (!kept || !added) return null
+  const marks = { ...kept.marks }
+  for (const [id, mark] of Object.entries(added.marks)) if (!marks[id] || marks[id].upd < mark.upd) marks[id] = mark
+  return serializeReadingMarkFileBlock({ ...kept, marks, unread: { ...added.unread, ...kept.unread } })
+}
+
 /** Every device's file of a source goes to another folder. All are read before the first is written, and each is
  *  taken away only once it is there: cut off in between, marks are there twice and never gone. */
 export async function moveReadingMarkFolderBlock(fs: VaultFS, fromId: string, toId: string): Promise<void> {
@@ -125,9 +134,13 @@ export async function moveReadingMarkFolderBlock(fs: VaultFS, fromId: string, to
   const files = await Promise.all(names.map(async (name) => ({ name, text: await fs.read(`${from}/${name}`) })))
   await ensureDirBlock(fs, to)
   for (const { name, text } of files) {
-    if (!(await isCertainlyMissingBlock(fs, `${to}/${name}`))) continue
-    await fs.write(`${to}/${name}`, text)
-    await fs.delete(`${from}/${name}`)
+    await inTurnBlock(`${to}/${name}`, async () => {
+      const there = await readIfThereBlock(fs, `${to}/${name}`)
+      const next = there === null ? text : joinedFilesBlock(there, text)
+      if (next === null) return
+      await fs.write(`${to}/${name}`, next)
+      await fs.delete(`${from}/${name}`)
+    })
   }
 }
 
