@@ -16,6 +16,7 @@ import {
   readIntelligenceCacheBlock,
   writeIntelligenceCacheBlock,
 } from '@/services/lego_blocks/integrations/intelligence/intelligenceCacheBlock'
+import { readIfThereBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { readOnceBlock, type ReadFolderBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
 import { getVaultWriteAiActivityEnabled } from '@/services/lego_blocks/units/vaultWritePrefsBlock'
 
@@ -68,8 +69,8 @@ async function readBeforeWriting(
   const fs = getVaultFS()
   if (!fs) return null
   const relPath = sessionDigestVaultRelPathBlock(projectId, sessionId)
-  if (!(await fs.exists(relPath))) return null
-  return parseProjectSessionDigestMarkdownBlock(await fs.read(relPath))
+  const text = await readIfThereBlock(fs, relPath)
+  return text === null ? null : parseProjectSessionDigestMarkdownBlock(text)
 }
 
 const readFromVault = (projectId: string, sessionId: string): Promise<ProjectSessionDigest | null> =>

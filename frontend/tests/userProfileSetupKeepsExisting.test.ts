@@ -11,7 +11,7 @@ vi.mock('@/services/orchestrators/runtimeOrch', () => ({
     read: async (path: string) => {
       if (unreadable) throw new Error('placeholder not downloaded')
       const data = files.get(path)
-      if (data === undefined) throw new Error('missing')
+      if (data === undefined) throw new Error('no such file')
       return data
     },
     write: async (path: string, data: string) => { files.set(path, data) },
