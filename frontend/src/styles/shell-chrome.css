@@ -114,8 +114,6 @@
   .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='tablet'] [data-ltm-shell-region='command-stage'] {
     padding-left: max(1rem, calc(var(--ltm-safe-left) + 0.45rem));
     padding-right: max(1rem, calc(var(--ltm-safe-right) + 0.45rem));
-    padding-top: max(0.9rem, calc(var(--ltm-safe-top) + 0.45rem)) !important;
-    padding-bottom: max(0.9rem, calc(var(--ltm-safe-bottom) + 0.45rem)) !important;
   }
 
   .ltm-app-shell[data-ltm-surface='capacitor-ios'][data-ltm-mode='phone'] [data-ltm-shell-region='command-stage'] {

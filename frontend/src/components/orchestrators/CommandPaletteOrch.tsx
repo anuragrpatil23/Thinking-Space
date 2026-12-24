@@ -218,7 +218,7 @@ export default memo(function CommandPaletteOrch({
         onClick={onClose}
       >
         <div
-          className={`outline-none ltm-cmd-card ltm-shell-command-card ltm-shell-command-surface ltm-shell-motion-modal flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl ${phone ? 'max-h-[55vh]' : 'max-h-full'}`}
+          className={`outline-none ltm-cmd-card ltm-shell-command-card ltm-shell-command-surface ltm-shell-motion-modal flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl ${phone ? 'max-h-[min(55vh,100%)]' : 'max-h-full'}`}
           role="dialog"
           aria-modal="true"
           aria-label="Quick search"
