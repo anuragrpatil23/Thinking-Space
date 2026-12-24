@@ -60,6 +60,8 @@ export function auditNames() {
       between.setStart(last, last.data.length); between.setEnd(node, 0)
       const inline = (one, top) => { for (let at = one.parentElement; at && at !== top; at = at.parentElement) if (getComputedStyle(at).display !== 'inline') return false; return true }
       const top = between.commonAncestorContainer
+      // What was searched for is marked in the middle of a word: there it is one.
+      if (last.parentElement.closest('mark') || node.parentElement.closest('mark')) continue
       if (between.toString() === '' && inline(last, top) && inline(node, top) && getComputedStyle(top).display.includes('flex') === false && !between.cloneContents().querySelector('br')) {
         const gap = node.parentElement.getBoundingClientRect().left - last.parentElement.getBoundingClientRect().right
         add('glued', `"${last.data.slice(-20)}|${node.data.slice(0, 20)}" in ${what(el)}${gap > 1 ? '' : ' (no gap seen)'}`)
