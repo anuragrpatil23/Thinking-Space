@@ -1,5 +1,5 @@
 // `thinkspc settings ...` on this computer: where its files are, and what
-// `--help` says. Kept apart from capabilityRunner.ts, which is long enough.
+// `--help` says.
 
 import * as os from 'node:os'
 import * as path from 'node:path'

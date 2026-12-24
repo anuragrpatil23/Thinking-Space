@@ -138,6 +138,11 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     description: 'List root nodes in the organizer hierarchy, optionally filtered by type.',
     readOnly: true,
     label: 'Loading organizer roots…',
+    flags: [{ flag: 'typeFilter', required: false, note: 'e.g. program, epic, task' }],
+    examples: [
+      'thinkspc organizer.nodes.list_roots',
+      'thinkspc organizer.nodes.list_roots --typeFilter program',
+    ],
     run: async input => {
       const nodes = await listYamlRootNodes(input.typeFilter)
       return { nodes }
@@ -147,6 +152,10 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     description: 'List children for a parent node key.',
     readOnly: true,
     label: 'Loading children…',
+    flags: [{ flag: 'parentKey', required: true }],
+    examples: [
+      'thinkspc organizer.nodes.list_children --parentKey task-backlog',
+    ],
     run: async input => {
       assertNonEmptyString(input.parentKey, 'parentKey')
       const nodes = await listYamlChildren(input.parentKey)
@@ -157,6 +166,10 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     description: 'List all organizer nodes from cache.',
     readOnly: true,
     label: 'Loading organizer…',
+    flags: [],
+    examples: [
+      'thinkspc organizer.nodes.list_all',
+    ],
     run: async () => {
       const nodes = await listAllYamlNodes()
       return { nodes }
@@ -166,6 +179,14 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     description: 'Search organizer nodes by lexical query.',
     readOnly: true,
     label: 'Searching organizer…',
+    flags: [
+      { flag: 'query', required: true },
+      { flag: 'limit', required: false, note: 'default 10' },
+    ],
+    examples: [
+      'thinkspc organizer.nodes.search --query "status active" --limit 10',
+      'thinkspc organizer.nodes.search --query "taskStatus ready"',
+    ],
     run: async input => {
       assertNonEmptyString(input.query, 'query')
       const nodes = await searchYamlNodes(input.query, input.limit)
@@ -175,6 +196,10 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
   'organizer.node.get': {
     description: 'Get an organizer node by uuid.',
     readOnly: true,
+    flags: [{ flag: 'uuid', required: true }],
+    examples: [
+      'thinkspc organizer.node.get --uuid "abc-123"',
+    ],
     run: async input => {
       assertNonEmptyString(input.uuid, 'uuid')
       const node = await getYamlNode(input.uuid)
@@ -184,6 +209,10 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
   'organizer.node.get_by_key': {
     description: 'Get an organizer node by key.',
     readOnly: true,
+    flags: [{ flag: 'key', required: true }],
+    examples: [
+      'thinkspc organizer.node.get_by_key --key "task-backlog"',
+    ],
     run: async input => {
       assertNonEmptyString(input.key, 'key')
       const node = await getYamlNodeByKey(input.key)
@@ -193,6 +222,10 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
   'organizer.node.read_frontmatter': {
     description: 'Read YAML frontmatter by file path.',
     readOnly: true,
+    flags: [{ flag: 'filePath', required: true }],
+    examples: [
+      'thinkspc organizer.node.read_frontmatter --filePath "coding-projects/thinking-space/some-note.md"',
+    ],
     run: async (input, fs) => {
       assertNonEmptyString(input.filePath, 'filePath')
       const frontmatter = await readYamlFrontmatterByPath(input.filePath, fs)
@@ -203,6 +236,18 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     description: 'Create a hierarchy node and persist it to YAML + cache.',
     readOnly: false,
     label: 'Creating node…',
+    flags: [
+      { flag: 'type', required: true, note: 'e.g. task, epic, idea' },
+      { flag: 'title', required: true },
+      { flag: 'parentKey', required: false },
+      { flag: 'projectRoot', required: false },
+      { flag: 'description', required: false },
+      { flag: 'tags', required: false, note: 'comma-separated' },
+      { flag: 'extra-record_kind', required: false, note: 'e.g. task, run, handoff' },
+    ],
+    examples: [
+      'thinkspc organizer.node.create --type task --title "My task" --parentKey task-backlog --projectRoot coding-projects/thinking-space --description "Short description" --extra-record_kind task',
+    ],
     touched: touchedNodeBlock,
     run: async (input, fs) => {
       assertNonEmptyString(input.title, 'title')
@@ -223,6 +268,13 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     description: 'Rename a node title.',
     readOnly: false,
     label: 'Renaming node…',
+    flags: [
+      { flag: 'uuid', required: true },
+      { flag: 'newTitle', required: true },
+    ],
+    examples: [
+      'thinkspc organizer.node.rename --uuid "abc-123" --newTitle "Better title"',
+    ],
     touched: touchedNodeBlock,
     run: async (input, fs) => {
       assertNonEmptyString(input.uuid, 'uuid')
@@ -235,6 +287,17 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     description: 'Update node metadata fields.',
     readOnly: false,
     label: 'Updating node…',
+    flags: [
+      { flag: 'uuid', required: true },
+      { flag: 'status', required: false },
+      { flag: 'priority', required: false },
+      { flag: 'description', required: false },
+      { flag: 'tags', required: false, note: 'comma-separated' },
+    ],
+    examples: [
+      'thinkspc organizer.node.update --uuid "abc-123" --status active --priority high',
+      'thinkspc organizer.node.update --uuid "abc-123" --description "Updated description"',
+    ],
     touched: touchedNodeBlock,
     run: async (input, fs) => {
       assertNonEmptyString(input.uuid, 'uuid')
@@ -262,6 +325,13 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     description: 'Move a node to a new parent key.',
     readOnly: false,
     label: 'Moving node…',
+    flags: [
+      { flag: 'uuid', required: true },
+      { flag: 'newParentKey', required: true },
+    ],
+    examples: [
+      'thinkspc organizer.node.move --uuid "abc-123" --newParentKey "epic-auth"',
+    ],
     touched: touchedNodeBlock,
     run: async (input, fs) => {
       assertNonEmptyString(input.uuid, 'uuid')
@@ -319,6 +389,11 @@ export const ORGANIZER_CAPABILITIES: CapabilityAreaBlock<OrganizerCapabilityInpu
     readOnly: false,
     destructive: true,
     label: 'Deleting node…',
+    flags: [{ flag: 'uuid', required: true }],
+    examples: [
+      'thinkspc organizer.node.delete --uuid "abc-123"',
+      'thinkspc organizer.node.delete --uuid "abc-123" --dryRun',
+    ],
     touched: ({ preview }) => preview?.touchedPaths ?? [],
     run: async (input, fs) => {
       assertNonEmptyString(input.uuid, 'uuid')

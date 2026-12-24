@@ -88,6 +88,16 @@ export const TASK_CAPABILITIES: CapabilityAreaBlock<TaskCapabilityInputs, TaskCa
     description: 'Claim a task node for an owner and set task status.',
     readOnly: false,
     label: 'Claiming task…',
+    flags: [
+      { flag: 'uuid', required: true },
+      { flag: 'owner', required: true },
+      { flag: 'taskStatus', required: false, note: 'default in_progress' },
+      { flag: 'note', required: false },
+    ],
+    examples: [
+      'thinkspc task.claim --uuid "abc-123" --owner claude-code',
+      'thinkspc task.claim --uuid "abc-123" --owner codex-cli --taskStatus in_progress',
+    ],
     touched: touchedNodeBlock,
     run: async (input, fs) => {
       assertNonEmptyString(input.uuid, 'uuid')
@@ -103,6 +113,15 @@ export const TASK_CAPABILITIES: CapabilityAreaBlock<TaskCapabilityInputs, TaskCa
     description: 'Update status of an existing task node.',
     readOnly: false,
     label: 'Updating task…',
+    flags: [
+      { flag: 'uuid', required: true },
+      { flag: 'taskStatus', required: true, note: 'e.g. in_progress, done, blocked' },
+      { flag: 'note', required: false },
+    ],
+    examples: [
+      'thinkspc task.update_status --uuid "abc-123" --taskStatus done',
+      'thinkspc task.update_status --uuid "abc-123" --taskStatus blocked --note "Waiting on API key"',
+    ],
     touched: touchedNodeBlock,
     run: async (input, fs) => {
       assertNonEmptyString(input.uuid, 'uuid')
@@ -114,6 +133,16 @@ export const TASK_CAPABILITIES: CapabilityAreaBlock<TaskCapabilityInputs, TaskCa
     description: 'Create a run log node with traceability metadata.',
     readOnly: false,
     label: 'Logging run…',
+    flags: [
+      { flag: 'title', required: true },
+      { flag: 'projectRoot', required: true },
+      { flag: 'agentName', required: false },
+      { flag: 'result', required: false, note: 'e.g. success, failure' },
+      { flag: 'parentKey', required: false },
+    ],
+    examples: [
+      'thinkspc run.log --title "Session log" --projectRoot coding-projects/thinking-space --agentName claude-code --result success',
+    ],
     touched: touchedNodeBlock,
     run: async (input, fs) => {
       assertNonEmptyString(input.title, 'title')
@@ -154,6 +183,17 @@ export const TASK_CAPABILITIES: CapabilityAreaBlock<TaskCapabilityInputs, TaskCa
     description: 'Create a handoff node with source and artifact references.',
     readOnly: false,
     label: 'Creating handoff…',
+    flags: [
+      { flag: 'title', required: true },
+      { flag: 'projectRoot', required: true },
+      { flag: 'summary', required: true },
+      { flag: 'fromAgent', required: false },
+      { flag: 'toAgent', required: false },
+      { flag: 'parentKey', required: false },
+    ],
+    examples: [
+      'thinkspc handoff.create --title "Auth handoff" --projectRoot coding-projects/thinking-space --summary "Completed login flow" --fromAgent claude-code --toAgent human --parentKey handoffs-agent-operations',
+    ],
     touched: touchedNodeBlock,
     run: async (input, fs) => {
       assertNonEmptyString(input.title, 'title')
@@ -203,6 +243,15 @@ export const TASK_CAPABILITIES: CapabilityAreaBlock<TaskCapabilityInputs, TaskCa
     description: 'Append a comment entry to an existing organizer node.',
     readOnly: false,
     label: 'Adding comment…',
+    flags: [
+      { flag: 'uuid', required: true },
+      { flag: 'text', required: true, note: 'or use --text-stdin to pipe from stdin' },
+      { flag: 'addedBy', required: false },
+    ],
+    examples: [
+      'thinkspc comment.add --uuid "abc-123" --text "Implemented parser hardening" --addedBy claude-code',
+      'echo "Long comment" | thinkspc comment.add --uuid "abc-123" --addedBy claude-code --text-stdin',
+    ],
     touched: touchedNodeBlock,
     run: async (input, fs) => {
       assertNonEmptyString(input.uuid, 'uuid')

@@ -66,6 +66,17 @@ export const CAPTURE_CAPABILITIES: CapabilityAreaBlock<CaptureCapabilityInputs, 
     description: 'Create a thought markdown note with YAML metadata.',
     readOnly: false,
     label: 'Saving thought…',
+    flags: [
+      { flag: 'folder_path', required: true },
+      { flag: 'filename', required: true },
+      { flag: 'content', required: true },
+      { flag: 'title', required: false },
+      { flag: 'date_header', required: false, note: 'boolean flag' },
+      { flag: 'emotions', required: false, note: 'comma-separated' },
+    ],
+    examples: [
+      'thinkspc thoughts.create --folder_path "journal" --filename "reflection" --content "Today I learned..." --title "Daily reflection" --date_header --emotions "curious,focused"',
+    ],
     touched: ({ output_path }) => output_path ? [output_path] : [],
     run: async input => {
       assertNonEmptyString(input.folder_path, 'folder_path')
@@ -78,6 +89,19 @@ export const CAPTURE_CAPABILITIES: CapabilityAreaBlock<CaptureCapabilityInputs, 
     description: 'Upsert today’s daily insights note (record_kind: insight) with insights, files touched, linked notes, and a teacher’s note.',
     readOnly: false,
     label: 'Saving daily insights…',
+    flags: [
+      { flag: 'insights', required: true, note: 'newline-separated via --insights-file, or JSON array' },
+      { flag: 'files_touched', required: false, note: 'comma-separated or JSON array' },
+      { flag: 'linked_notes', required: false, note: 'comma-separated or JSON array' },
+      { flag: 'teachers_note', required: false, note: 'prefer --teachers_note-file for long text' },
+      { flag: 'conversation', required: false, note: 'verbatim transcript; prefer --conversation-file' },
+      { flag: 'date', required: false, note: 'YYYY-MM-DD, defaults to today' },
+      { flag: 'mode', required: false, note: 'append (default) or replace' },
+    ],
+    examples: [
+      'thinkspc daily.log_insight --insights-file ./today-insights.txt --teachers_note-file ./teacher.md',
+      'thinkspc daily.log_insight --insights \'["First insight","Second insight"]\' --files_touched "src/foo.ts,src/bar.ts"',
+    ],
     touched: ({ output_path }) => output_path ? [output_path] : [],
     run: async (input, fs) => {
       if (!Array.isArray(input.insights)) {
@@ -90,6 +114,14 @@ export const CAPTURE_CAPABILITIES: CapabilityAreaBlock<CaptureCapabilityInputs, 
     description: 'Create or append todos into a daily todo markdown note.',
     readOnly: false,
     label: 'Saving todo…',
+    flags: [
+      { flag: 'folderPath', required: true },
+      { flag: 'date', required: true, note: 'YYYY-MM-DD' },
+      { flag: 'items', required: true, note: 'comma-separated' },
+    ],
+    examples: [
+      'thinkspc todos.create --folderPath "todos" --date "2025-01-15" --items "Buy groceries,Fix bug,Review PR"',
+    ],
     touched: ({ output_path }) => output_path ? [output_path] : [],
     run: async input => {
       assertNonEmptyString(input.folderPath, 'folderPath')
@@ -101,6 +133,13 @@ export const CAPTURE_CAPABILITIES: CapabilityAreaBlock<CaptureCapabilityInputs, 
     description: 'Toggle a single todo checkbox in a file.',
     readOnly: false,
     label: 'Updating todo…',
+    flags: [
+      { flag: 'filePath', required: true },
+      { flag: 'lineNumber', required: true, note: 'positive integer' },
+    ],
+    examples: [
+      'thinkspc todos.toggle --filePath "todos/2025-01-15.md" --lineNumber 3',
+    ],
     touched: ({ filePath }) => filePath ? [filePath] : [],
     run: async input => {
       assertNonEmptyString(input.filePath, 'filePath')
