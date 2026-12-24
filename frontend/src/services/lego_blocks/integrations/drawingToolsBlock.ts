@@ -19,6 +19,7 @@ import {
   DRAWING_BLANK_BELOW_BLOCK, DRAWING_SLOW_MS_BLOCK, DRAWING_STAGE_SCRIPT_BLOCK, DRAWING_TEXT_SCRIPT_BLOCK,
   DRAWING_BUTTONS_SCRIPT_BLOCK, DRAWING_WATCH_GPU_SCRIPT_BLOCK, DRAWING_KEEP_STAGE_SCRIPT_BLOCK, drawingCoverPlanBlock, drawingHideCssBlock, drawingPressScriptBlock, drawingStepsBlock, isDrawingOpeningBlock, drawingReportBlock, drawnShareBlock, stackPngsBlock, overlappingDrawingTextsBlock, readPngBlock, type DrawingCheckFindings, type DrawingTextBlock,
 } from '../units/drawingCheckBlock'
+import { atomicWriteFileSyncBlock } from '../../../../electron/src/lego_blocks/atomicWriteBlock'
 import { latestPackageVersionBlock, readPackageFileBlock } from './npmPackageCacheBlock'
 import { createDrawingComponentToolsBlock } from './drawingComponentToolsBlock'
 import { ChromePictureStalledError, openHeadlessChromeBlock, type HeadlessChromeBlock } from './headlessChromeBlock'
@@ -135,7 +136,7 @@ export function createDrawingToolsBlock(vaultRoot: string): DrawingToolsBlock {
   const pack = async (d: Found, newKit = false, standalone = false): Promise<DrawingPackResult> => {
     const notes: string[] = [], within = path.dirname(d.folder), kitFile = path.join(d.folder, KIT_FILE)
     const html = fs.readFileSync(d.source, 'utf8')
-    if (html.includes(KIT_FILE) && (newKit || !isFile(kitFile))) { fs.writeFileSync(kitFile, kitSource()); notes.push(`the kit of this thinkspc was put in as ${KIT_FILE}; rebuilds keep it`) }
+    if (html.includes(KIT_FILE) && (newKit || !isFile(kitFile))) { atomicWriteFileSyncBlock(kitFile, kitSource()); notes.push(`the kit of this thinkspc was put in as ${KIT_FILE}; rebuilds keep it`) }
     const got = await packDrawingBlock({
       html,
       readLocal: async (rel) => {
@@ -263,9 +264,8 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
     // a page with a model's weights inside never goes in the vault: the weights stay in their repo
     if (input.standalone) {
       const away = input.to && path.relative(vaultRoot, path.resolve(input.to)).startsWith('..') ? path.resolve(input.to) : path.join(os.homedir(), 'Downloads')
-      fs.mkdirSync(away, { recursive: true })
-      const file = path.join(away, `${d.name}.html`), part = path.join(away, `.${d.name}.${process.pid}.part`)
-      fs.writeFileSync(part, got.html); fs.renameSync(part, file)
+      const file = path.join(away, `${d.name}.html`)
+      atomicWriteFileSyncBlock(file, got.html)
       return { path: file, report: [`Built ${file}, with the model inside, outside the vault (a page that carries weights never goes in it)`,
         `${kb(bytes)}: ${partsLine(got.parts)}`,
         ...got.notes.map((n) => `- ${n}`), ...notes.map((n) => `- ${n}`)].join('\n') }
@@ -276,9 +276,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
     const inVault = !path.relative(vaultRoot, path.resolve(out)).startsWith('..'), over = inVault && bytes > VAULT_LIMIT
     if (over) out = path.join(os.homedir(), 'Downloads')
     const file = path.join(out, `${d.name}.html`)
-    fs.mkdirSync(out, { recursive: true })
-    const part = path.join(out, `.${d.name}.${process.pid}.part`)
-    fs.writeFileSync(part, got.html); fs.renameSync(part, file)
+    atomicWriteFileSyncBlock(file, got.html)
     return { path: file, report: [
       over ? `The page is ${kb(bytes)}, and no file a drawing puts in the vault may be over 20 MB, because the vault syncs to every device. So it was written outside the vault: ${file}\nTo keep it in the vault, carry less: see what takes the room below.` : `Built ${file}`,
       `${kb(bytes)}: ${partsLine(got.parts)}`,
@@ -342,7 +340,7 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
       try { back = drawingRecoverScriptsBlock(html, finished) } catch (e) { return refuse([`its source names ${lost.join(', ')}, which are not beside it`, (e as Error).message]) }
       const missing = lost.filter((f) => !back.has(f) || path.resolve(folder, f).startsWith(folder + path.sep) === false)
       if (missing.length) refuse([`its source names ${missing.join(', ')}, and neither its folder nor the finished page holds a copy`])
-      for (const f of lost) { const to = path.resolve(folder, f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, back.get(f)!) }
+      for (const f of lost) atomicWriteFileSyncBlock(path.resolve(folder, f), back.get(f)!)
       return { path: source, report: [`${name} has its source at ${source}, which names ${lost.join(', ')} without holding ${lost.length > 1 ? 'them' : 'it'}.`,
         `Put back from the finished page, as build had packed ${lost.length > 1 ? 'them' : 'it'}: ${lost.map((f) => path.join(folder, f)).join(', ')}`, next].join('\n') }
     }
@@ -355,10 +353,10 @@ const d = kit.drawing({ THREE, scene, camera, renderer, controls })
       : isAddress(a) ? `it loads ${a}, which is not an npm address with a whole version (like https://unpkg.com/three@0.160.0/...), so which file it is cannot be told` : `it names ${a}, and there is no such file beside it`))
     for (const a of drawingRuntimeAddressesBlock(finished)) why.push(`its code names ${a}, which it may fetch while it runs; build cannot pack that`)
     if (why.length) refuse(why)
-    fs.mkdirSync(folder, { recursive: true })
-    fs.copyFileSync(page, source)
     const copied = [...new Set(read)].filter((f) => f !== path.basename(page))
-    for (const f of copied) { const to = path.join(folder, f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(path.join(subject, f), to) }
+    // The page last: a source that is there is trusted, and built over the finished page
+    for (const f of copied) atomicWriteFileSyncBlock(path.join(folder, f), fs.readFileSync(path.join(subject, f)))
+    atomicWriteFileSyncBlock(source, fs.readFileSync(page))
     const beside = fs.readdirSync(concepts, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.') && isFile(path.join(concepts, e.name, `${name}.html`)))
     return { path: source, report: [
       `Adopted ${page}`,
