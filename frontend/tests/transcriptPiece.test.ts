@@ -21,7 +21,7 @@ async function readAll(file: string, pieceBytes: number) {
   const pieces: string[] = []
   let offset: number | null = 0
   while (offset !== null) {
-    const piece = await readTranscriptPieceBlock(file, offset, pieceBytes)
+    const piece = await readTranscriptPieceBlock(file, offset, 'claude', pieceBytes)
     pieces.push(piece.text)
     offset = piece.next
   }
@@ -29,16 +29,17 @@ async function readAll(file: string, pieceBytes: number) {
 }
 
 describe('reading a transcript a piece at a time', () => {
-  it('cuts only at line ends, keeps characters whole, and joins back to the file', async () => {
+  it('cuts only at line ends, keeps characters whole, and joins back to the file but for a line still being written', async () => {
     // Long lines and characters of two to four bytes, so pieces of a few bytes land inside both.
     // Few of them: at one byte a piece, every byte is a read of its own.
     const lines = Array.from({ length: 8 }, (_, at) => line(at, at % 2 ? 'assistant' : 'user', `naïve 東京 🙂 ${'x'.repeat(at * 35)}`))
-    const text = `${lines.join('\n')}\n{"type":"user","partial":tr`
+    const whole = `${lines.join('\n')}\n`
+    const text = `${whole}{"type":"user","partial":tr`
     const file = path.join(dir, 's.jsonl')
     await fsPromises.writeFile(file, text, 'utf-8')
     for (const size of [1, 5, 64, 1000, 1 << 20]) {
       const pieces = await readAll(file, size)
-      expect(pieces.join('')).toBe(text)
+      expect(pieces.join('')).toBe(whole)
       for (const piece of pieces.slice(0, -1)) expect(piece.endsWith('\n')).toBe(true)
     }
   })
@@ -58,9 +59,9 @@ describe('reading a transcript a piece at a time', () => {
   it('refuses an offset that is not a whole number of bytes', async () => {
     const file = path.join(dir, 'u.jsonl')
     await fsPromises.writeFile(file, 'a\n', 'utf-8')
-    await expect(readTranscriptPieceBlock(file, -1)).rejects.toThrow()
-    await expect(readTranscriptPieceBlock(file, 0.5)).rejects.toThrow()
-    expect(await readTranscriptPieceBlock(file, 2)).toEqual({ text: '', next: null })
+    await expect(readTranscriptPieceBlock(file, -1, 'claude')).rejects.toThrow()
+    await expect(readTranscriptPieceBlock(file, 0.5, 'claude')).rejects.toThrow()
+    expect(await readTranscriptPieceBlock(file, 2, 'claude')).toEqual({ text: '', next: null, end: 2, isCut: false })
   })
 })
 
@@ -72,8 +73,8 @@ describe('following a transcript that grows', () => {
       nativeAiSessionsList: () => undefined,
       nativeAiSessionRead: () => undefined,
       nativeAiSessionReadPiece: async (_source: string, relPath: string, offset: number) => {
-        const piece = await readTranscriptPieceBlock(path.join(dir, relPath), offset, 97)
-        bytes += Buffer.byteLength(piece.text)
+        const piece = await readTranscriptPieceBlock(path.join(dir, relPath), offset, 'claude', 97)
+        bytes += piece.end - offset
         return piece
       },
     } })

@@ -18,7 +18,7 @@ import * as path from 'path';
 
 import { atomicWriteFileSyncBlock } from './atomicWriteBlock';
 import { readJsonToChangeSyncBlock } from './jsonFileBlock';
-import { readTranscriptPieceBlock } from './transcriptPieceBlock';
+import { readTranscriptPieceBlock, type TranscriptPieceBlock } from './transcriptPieceBlock';
 
 export type NativeAiSource = 'claude' | 'codex';
 
@@ -229,16 +229,16 @@ export async function readNativeAiSessionBlock(
   return fsPromises.readFile(abs, 'utf-8');
 }
 
-/** One piece of a transcript, cut at a line's end (`readTranscriptPieceBlock`): what a full read gives, a
+/** One piece of a transcript (`readTranscriptPieceBlock`): the lines of it that the session parse reads, a
  *  piece at a time, so neither side holds a large transcript whole. Same root lock as a full read. */
 export async function readNativeAiSessionPieceBlock(
   source: NativeAiSource,
   relPath: string,
   offset: number,
-): Promise<{ text: string; next: number | null }> {
+): Promise<TranscriptPieceBlock> {
   const abs = safeResolveBlock(source, relPath);
   if (!abs) throw new Error(`Rejected unsafe native session path: ${source}:${relPath}`);
-  return readTranscriptPieceBlock(abs, offset);
+  return readTranscriptPieceBlock(abs, offset, source);
 }
 
 /** How far back a read-since may go, whatever the window: a session writing enormous amounts can't fill memory. */
