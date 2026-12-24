@@ -33,7 +33,6 @@ import {
 import {
   dueReadingReviewsBlock,
   readingReviewKeyBlock,
-  type ReadingReviewEventBlock,
   type ReadingReviewGradeBlock,
 } from '@/services/lego_blocks/units/readingReviewBlock'
 
@@ -113,12 +112,7 @@ export async function loadReadingReviewOrch(
   library: ReadingLibraryOrch,
   now: number = Date.now(),
 ): Promise<ReadingReviewOrch> {
-  let events: ReadingReviewEventBlock[] = []
-  try {
-    events = await readReadingReviewEventsBlock(getVaultFS())
-  } catch {
-    events = []
-  }
+  const events = await readReadingReviewEventsBlock(getVaultFS())
   const byKey = new Map<string, ReadingReviewItemOrch>()
   for (const { source, marks } of library.sources) {
     for (const entry of marks) {
