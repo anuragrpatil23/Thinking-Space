@@ -6,7 +6,6 @@ import type { ParsedExcalidrawScene } from '@/services/lego_blocks/integrations/
 
 export const LARGE_SCENE_ELEMENT_THRESHOLD = 1200
 export const MEDIAN_SORT_THRESHOLD = 2000
-export const PERF_EVENTS_LIMIT = 400
 export const MINIMAP_MAX_RECTS = 400
 export const PARSED_SCENE_CACHE_MAX_ENTRIES = 4
 const MINIMAP_HIDDEN_ELEMENT_TYPES = new Set(['line', 'arrow', 'freedraw'])
@@ -80,14 +79,6 @@ export function computeMiniMapProjection(
     offsetX: (boxWidth - bounds.width * scale) / 2,
     offsetY: (boxHeight - bounds.height * scale) / 2,
   }
-}
-
-export interface ExcalidrawPerfEvent {
-  name: string
-  durationMs: number
-  elementCount: number
-  ts: string
-  meta?: Record<string, unknown>
 }
 
 export const EMPTY_SCENE_ANALYSIS: SceneAnalysis = {
@@ -171,24 +162,6 @@ export function computeMiniMapBounds(elements: readonly unknown[]): MiniMapBound
 
   if (!found) return null
   return { minX, minY, width: Math.max(maxX - minX, 1), height: Math.max(maxY - minY, 1) }
-}
-
-// ---------------------------------------------------------------------------
-// Performance event tracking
-// ---------------------------------------------------------------------------
-
-export function pushGlobalExcalidrawPerfEvent(event: ExcalidrawPerfEvent): void {
-  const state = globalThis as {
-    __ltmExcalidrawPerfEvents?: ExcalidrawPerfEvent[]
-    __ltmExcalidrawPerfLast?: ExcalidrawPerfEvent
-  }
-  const events = Array.isArray(state.__ltmExcalidrawPerfEvents)
-    ? state.__ltmExcalidrawPerfEvents
-    : []
-  events.push(event)
-  if (events.length > PERF_EVENTS_LIMIT) events.shift()
-  state.__ltmExcalidrawPerfEvents = events
-  state.__ltmExcalidrawPerfLast = event
 }
 
 // ---------------------------------------------------------------------------
