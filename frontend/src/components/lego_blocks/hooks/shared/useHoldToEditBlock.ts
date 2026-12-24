@@ -1,10 +1,20 @@
-// Holding on a note that is being read, to start editing at that place.
+// Holding on a note that is being read, to start editing at that place; a finger's tap under its last line, to go on at the end.
 // See docs/contracts/EDITOR.md, "Live preview + hold-to-edit".
 
-import { useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, type PointerEvent, type RefObject } from 'react'
 
-export function useHoldToEditBlock({ enabled, startEditing }: { enabled: boolean; startEditing: () => void }) {
-  const pendingEditCaretHintRef = useRef<{ before: string; after: string } | null>(null)
+import { useTapBelowToWriteBlock } from '@/components/lego_blocks/hooks/shared/useTapBelowToWriteBlock'
+import type { EditorCursorHintBlock } from '@/components/lego_blocks/units/editorCursorHintBlock'
+
+export function useHoldToEditBlock({ enabled, startEditing, isEditing, tapBelow, scrollRef }: {
+  enabled: boolean
+  startEditing: () => void
+  isEditing: boolean
+  /** The whole text is there to be read, so what is under it is its end. */
+  tapBelow: boolean
+  scrollRef: RefObject<HTMLElement | null>
+}) {
+  const pendingEditCaretHintRef = useRef<EditorCursorHintBlock | null>(null)
   const longPressTimerRef = useRef<number | null>(null)
   const longPressStartRef = useRef<{ x: number; y: number } | null>(null)
 
@@ -60,6 +70,17 @@ export function useHoldToEditBlock({ enabled, startEditing }: { enabled: boolean
       clearLongPressTimer()
     }
   }
+
+  useTapBelowToWriteBlock({
+    on: tapBelow, scrollRef,
+    write: () => {
+      clearLongPressTimer()
+      pendingEditCaretHintRef.current = 'end'
+      startEditing()
+    },
+  })
+  // A place is for the one time it was asked for, not for the pencil afterwards.
+  useEffect(() => { if (!isEditing) pendingEditCaretHintRef.current = null }, [isEditing])
 
   return { pendingEditCaretHintRef, clearLongPressTimer, handleViewPointerDown, handleViewPointerMove }
 }
