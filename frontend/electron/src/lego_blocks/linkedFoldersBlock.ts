@@ -3,6 +3,7 @@ import { promises as fs, watch as fsWatch } from 'fs';
 import os from 'os';
 import path from 'path';
 import { atomicWriteFileBlock } from './atomicWriteBlock';
+import { readJsonToChangeSyncBlock } from './jsonFileBlock';
 
 // Folders outside the vault that the user has chosen to link, such as a papers
 // library or a code repo. The main process owns the list: a folder joins it only
@@ -74,12 +75,15 @@ export function parseLinkedFoldersBlock(text: string): LinkedFolderBlock[] {
 export async function readLinkedFoldersBlock(file: string): Promise<LinkedFolderBlock[]> {
   try {
     return parseLinkedFoldersBlock(await fs.readFile(file, 'utf8'));
-  } catch {
+  } catch (error) {
+    // Taken for "none linked", the next change would be written over all of them.
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw new Error('The list of linked folders could not be read just now. Try again.');
     return [];
   }
 }
 
 export async function writeLinkedFoldersBlock(file: string, folders: LinkedFolderBlock[]): Promise<void> {
+  readJsonToChangeSyncBlock(file); // a damaged list is moved aside, not written over
   await atomicWriteFileBlock(file, JSON.stringify(folders, null, 2));
 }
 

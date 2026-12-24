@@ -9,6 +9,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { atomicWriteFileSyncBlock } from './atomicWriteBlock';
 
 export interface ThreadsSettingsBlock {
   /** `owner/name`; empty until chosen. */
@@ -65,11 +66,7 @@ export function readThreadsSettingsBlock(home: string = os.homedir()): ThreadsSe
 }
 
 export function writeThreadsSettingsBlock(next: ThreadsSettingsBlock, home: string = os.homedir()): void {
-  const file = threadsSettingsPathBlock(home);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const temp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(temp, `${JSON.stringify(next, null, 2)}\n`, { encoding: 'utf-8', mode: 0o600 });
-  fs.renameSync(temp, file);
+  atomicWriteFileSyncBlock(threadsSettingsPathBlock(home), `${JSON.stringify(next, null, 2)}\n`, 0o600);
 }
 
 /** What a change opens up, each in a line for the person to say yes to; none for one that only closes. */

@@ -4,7 +4,7 @@
 // Rules: docs/reference/blocks/schedules.md
 
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, closeSync, mkdirSync, openSync, readdirSync, readFileSync,
+import { appendFileSync, closeSync, fsyncSync, mkdirSync, openSync, readdirSync, readFileSync,
          renameSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -34,11 +34,15 @@ export function readJsonOr(path, fallback) {
   catch { return fallback; }
 }
 
-export function writeJsonAtomic(path, value) {
+export const writeJsonAtomic = (path, value) => writeTextAtomic(path, JSON.stringify(value, null, 2));
+
+// The steps of the app's atomicWriteBlock.ts, which this program cannot import: on disk before the rename.
+export function writeTextAtomic(path, text, mode = 0o600) {
   ensureDir(dirname(path));
   const tmp = `${path}.${process.pid}.tmp`;
   try {
-    writeFileSync(tmp, JSON.stringify(value, null, 2), { encoding: 'utf-8', mode: 0o600 });
+    const fd = openSync(tmp, 'w', mode);
+    try { writeFileSync(fd, text, { encoding: 'utf-8' }); fsyncSync(fd); } finally { closeSync(fd); }
     renameSync(tmp, path);
   } catch (err) {
     rmSync(tmp, { force: true });
