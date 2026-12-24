@@ -72,6 +72,8 @@ export interface ReadingMarkFileBlock {
   marks: Record<string, ReadingMarkBlock>
   /** Marks of a kind this version does not know. Never shown, always written back. */
   unread?: Record<string, unknown>
+  /** What else stands in the file. Always written back. */
+  rest?: Record<string, unknown>
 }
 
 /** Which of an install's two files a mark belongs in. */
@@ -193,27 +195,24 @@ export function parseReadingMarkFileBlock(raw: string): ReadingMarkFileBlock | n
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
   const file = parsed as Record<string, unknown>
-  const source = file.source as Partial<ReadingMarkSourceBlock> | undefined
+  const { v: _v, source: from, marks: list, ...rest } = file
+  const source = from as Partial<ReadingMarkSourceBlock> | undefined
   if (!source || typeof source.id !== 'string' || typeof source.kind !== 'string') return null
+  /* Marks that are not a list of marks: damaged, not empty. */
+  if (list !== undefined && (!list || typeof list !== 'object' || Array.isArray(list))) return null
   const marks: Record<string, ReadingMarkBlock> = {}
   const unread: Record<string, unknown> = {}
-  if (file.marks && typeof file.marks === 'object' && !Array.isArray(file.marks)) {
-    for (const [id, value] of Object.entries(file.marks as Record<string, unknown>)) {
-      const mark = parseMarkBlock(value)
-      if (mark) marks[id] = mark
-      else unread[id] = value
-    }
+  for (const [id, value] of Object.entries((list ?? {}) as Record<string, unknown>)) {
+    const mark = parseMarkBlock(value)
+    if (mark) marks[id] = mark
+    else unread[id] = value
   }
   return {
     v: 1,
-    source: {
-      id: source.id,
-      kind: source.kind as ReadingMarkSourceKindBlock,
-      path: typeof source.path === 'string' ? source.path : '',
-      ...(typeof source.title === 'string' && source.title ? { title: source.title } : {}),
-    },
+    source: { ...source, path: typeof source.path === 'string' ? source.path : '' } as ReadingMarkSourceBlock,
     marks,
     ...(Object.keys(unread).length > 0 ? { unread } : {}),
+    ...(Object.keys(rest).length > 0 ? { rest } : {}),
   }
 }
 
@@ -222,7 +221,8 @@ export function parseReadingMarkFileBlock(raw: string): ReadingMarkFileBlock | n
 export function serializeReadingMarkFileBlock(file: ReadingMarkFileBlock): string {
   const marks: Record<string, unknown> = { ...file.unread, ...file.marks }
   const lines = Object.keys(marks).sort().map((id) => `${JSON.stringify(id)}:${JSON.stringify(marks[id])}`)
-  return `{"v":1,"source":${JSON.stringify(file.source)},"marks":{\n${lines.join(',\n')}\n}}\n`
+  const rest = Object.entries(file.rest ?? {}).map(([key, value]) => `,${JSON.stringify(key)}:${JSON.stringify(value)}`).join('')
+  return `{"v":1,"source":${JSON.stringify(file.source)}${rest},"marks":{\n${lines.join(',\n')}\n}}\n`
 }
 
 export function emptyReadingMarkFileBlock(source: ReadingMarkSourceBlock): ReadingMarkFileBlock {

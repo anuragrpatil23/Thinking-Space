@@ -11,6 +11,7 @@
 
 import * as fs from 'node:fs'
 import * as zlib from 'node:zlib'
+import { atomicWriteFileSyncBlock } from '../../../../electron/src/lego_blocks/atomicWriteBlock'
 import { pathToFileURL } from 'node:url'
 import { drawingAnswerKeyBlock, packDrawingAnswersBlock, readDrawingAnswersBlock, type DrawingAnswer, type DrawingRecordedBlock } from '../units/drawingAnswersBlock'
 import { openHeadlessChromeBlock } from './headlessChromeBlock'
@@ -76,11 +77,10 @@ export async function recordDrawingAnswersBlock(page: string, dataFile: string, 
     const gz = zlib.gzipSync(raw, { level: 9 })
     if (o.limit && o.outside && gz.length > o.limit) {
       const away = `${o.outside}/${dataFile.split('/').pop()}`
-      fs.writeFileSync(away, gz)
+      atomicWriteFileSyncBlock(away, gz)
       throw new Error(`The recorded answers come to ${(gz.length / 1048576).toFixed(1)} MB packed, over the 20 MB a drawing may put in the vault, so they were written outside it: ${away}. Record fewer (which is yours to choose), or store them smaller (kit.answers store.shrink).`)
     }
-    const part = `${dataFile}.${process.pid}.part`
-    fs.writeFileSync(part, gz); fs.renameSync(part, dataFile)
+    atomicWriteFileSyncBlock(dataFile, gz)
     const mixed = before && (before.about.weights !== fresh.about.weights || before.about.source !== fresh.about.source)
     return [
       `recorded ${fresh.answers.size} answers in ${((Date.now() - t) / 1000).toFixed(1)} s from ${fresh.about.source}${fresh.about.weights ? ` (weights ${fresh.about.weights.slice(0, 12)})` : ''}; ${kept.length} in all, ${(raw.length / 1048576).toFixed(1)} MB, ${(gz.length / 1048576).toFixed(1)} MB packed`,
