@@ -265,7 +265,7 @@ function App() {
 
   const { handleSchedulerSettingsChange } = useSchedulerBlock({ lastSyncAttemptAt, lastSyncedAt, needsVaultSetup, runSyncAction, schedulerSettings, setSchedulerSettings, syncActionRunning, windowContext })
 
-  useScrollbarActivityBlock(appShellRef)
+  useScrollbarActivityBlock(appShellRef, !needsVaultSetup)
 
   const appContent = needsVaultSetup ? (
     <VaultSetup onComplete={finishVaultSetup} />

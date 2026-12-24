@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from 'react'
 
-/** Marks the shell while anything in it scrolls, so the scrollbars show then and fade after (styles/shell.css). */
-export function useScrollbarActivityBlock(shellRef: RefObject<HTMLElement>) {
+/** Marks the shell while anything in it scrolls, so the scrollbars show then and fade after (styles/shell.css). Looks for the shell again when `shellShown` changes: the setup screen has none. */
+export function useScrollbarActivityBlock(shellRef: RefObject<HTMLElement>, shellShown: boolean) {
   useEffect(() => {
     const shell = shellRef.current
     if (!shell) return
@@ -28,5 +28,5 @@ export function useScrollbarActivityBlock(shellRef: RefObject<HTMLElement>) {
       shell.classList.remove('ltm-scrollbar-scrolling')
       shell.removeEventListener('scroll', markScrollActivity, true)
     }
-  }, [shellRef])
+  }, [shellRef, shellShown])
 }
