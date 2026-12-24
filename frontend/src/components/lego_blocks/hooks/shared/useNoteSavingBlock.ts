@@ -7,16 +7,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import type { NoteDestinationBlock } from '@/components/lego_blocks/hooks/shared/useNoteDestinationBlock'
+import { useNoteDeletedBlock } from '@/components/lego_blocks/hooks/shared/useNoteDeletedBlock'
 import type { NoteFileBlock } from '@/components/lego_blocks/hooks/shared/useNoteFileBlock'
 import type { NoteJournalsBlock } from '@/components/lego_blocks/hooks/shared/useNoteJournalsBlock'
 import { useNoteSaveTimesBlock } from '@/components/lego_blocks/hooks/shared/useNoteSaveTimesBlock'
+import { useNoteSaveRefusedBlock } from '@/components/lego_blocks/hooks/shared/useNoteSaveRefusedBlock'
 import { useNoteWritesBlock } from '@/components/lego_blocks/hooks/shared/useNoteWritesBlock'
 import type { NoteNoticesBlock } from '@/components/lego_blocks/hooks/shared/useNoteNoticesBlock'
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import type { CapabilityActor } from '@/services/lego_blocks/units/capabilityAreaBlock'
-import { findFreeNoteFilenameBlock } from '@/services/lego_blocks/integrations/freeNoteFilenameBlock'
-import { keepTextAsDraftBlock } from '@/services/lego_blocks/integrations/keepTextAsDraftBlock'
-import { unsavedPartOfDraftBlock } from '@/services/lego_blocks/units/noteDraftJournalBlock'
 import { parseNoteCanvasBlock } from '@/services/lego_blocks/units/noteCanvasBlock'
 import {
   noteEditorBodyBlock,
@@ -27,7 +26,6 @@ import {
   type NoteSaveStateBlock,
 } from '@/services/lego_blocks/units/noteComposerBlock'
 import { invokeCapabilityOrThrow } from '@/services/orchestrators/capabilityRouterOrch'
-import { ThoughtConflictError } from '@/services/orchestrators/thoughtsOrch'
 import { writeNoteOrch } from '@/services/orchestrators/writeNoteOrch'
 
 const TASKS_SAVED_SHOWN_MS = 1600
@@ -43,23 +41,6 @@ function useShortTick(): [boolean, () => void] {
     return () => window.clearTimeout(timer)
   }, [at])
   return [at !== null, useCallback(() => setAt(Date.now()), [])]
-}
-
-const OTHER_TEXT_KEPT = 'This note was changed elsewhere in the same place. That text is kept as a draft, offered when you open the note again.'
-
-/** Both changed the same place, and what is typed won: the next save writes over the other text. It is kept and
- *  offered, since a revision of it is gone after a few pauses in typing. False: `next` has all of it. */
-function keepWhatIsWrittenOverBlock(path: string, onDisk: string, next: string): boolean {
-  if (unsavedPartOfDraftBlock(onDisk, next) === null) return false
-  keepTextAsDraftBlock(onDisk, path)
-  return true
-}
-
-/** Something else wrote the file: what is typed goes onto its text, and what of that is lost by it is kept as a draft. */
-function joinOntoOtherBlock(path: string, { currentContent, currentMtime, currentHash }: ThoughtConflictError, { saved, typed }: { saved: string; typed: string }) {
-  const onDisk = { content: currentContent, mtime: currentMtime, hash: currentHash }
-  const next = rebaseBufferOntoWriteBlock({ submitted: saved, onDisk: currentContent, current: typed })
-  return { onDisk, next, isOtherKept: keepWhatIsWrittenOverBlock(path, currentContent, next) }
 }
 
 function saveStateOf({ saving, isDirty, hasFailed, isInFile }: Record<'saving' | 'isDirty' | 'hasFailed' | 'isInFile', boolean>): NoteSaveStateBlock {
@@ -91,7 +72,7 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
   notices: NoteNoticesBlock
 }) {
   const { content, contentRef, editorBody, savedRef } = text
-  const { setError, setMessage, setStayingMessage } = notices
+  const { setError, setMessage } = notices
   const { targetPath } = note
   const isTodo = note.kind === 'todo'
 
@@ -108,15 +89,15 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
   const isDirty = !isTodo && content.trim().length > 0 && content !== savedRef.current
   const state = saveStateOf({ saving, isDirty, hasFailed: failures > 0, isInFile: savedRef.current !== '' })
 
-  const addTasks = async (submitted: string, items: string[]) => {
+  const addTasks = async (items: string[]) => {
     const data = await invokeCapabilityOrThrow({
       capability: 'todos.create',
       input: { folderPath: destination.path, date: note.todoDate, items },
       actor: TASKS_ACTOR,
     })
-    // What was sent, which is not what is on screen if typing went on.
-    journals.addedTasksRef.current = submitted
-    if (contentRef.current === submitted) journals.tasks.resolve()
+    const left = file.tasksWereSent(items)
+    if (left === '') journals.tasks.resolve()
+    else journals.tasks.record({ content: left, targetPath, createdTarget: false })
     setMessage(`${data.items_added} task${data.items_added !== 1 ? 's' : ''} saved to ${data.output_path}.`)
     tickTasksSaved()
   }
@@ -139,26 +120,13 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
     // No message: the title bar says "Saved", and a banner would push the page down at every pause.
   }
 
-  /** The name was taken while this note was unwritten: by another window, another
-   *  device or by hand. Creating it can never succeed. The two are different notes,
-   *  so this one takes the next free name, and auto-save writes it there. */
-  const takeNextName = async (error: unknown): Promise<boolean> => {
-    if (file.knownRef.current?.version || !(error instanceof Error) || !error.message.startsWith('File already exists')) return false
-    const taken = note.filename
-    const free = await findFreeNoteFilenameBlock(destination.path, taken).catch(() => null)
-    if (!free || free === taken) return false
-    setFilename(free)
-    setSaveError(null)
-    setFailures(0)
-    setStayingMessage(`${taken} was already taken, so this note is ${free}.`)
-    return true
-  }
-
   const saveNow = async () => {
     // Moved or renamed a moment ago: this render still has the old place. The page saves again once it is drawn.
     if (!isTodo && file.knownRef.current?.path !== targetPath) return
     // The text as it is now: the page is told it only when typing rests.
     const submitted = text.textNow()
+    // Tasks sent a moment ago have left the page, which this render does not know yet
+    if (isTodo && submitted !== contentRef.current) return
     const items = isTodo ? splitTodoItemsBlock(noteEditorBodyBlock(submitted, parseNoteCanvasBlock)) : []
     if (!targetPath || (isTodo ? items.length === 0 : file.loading || !submitted.trim())) return
 
@@ -168,7 +136,7 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
     // A note saves by itself, so its save takes no message away. To-dos are sent by a person.
     if (isTodo) setMessage(null)
     try {
-      if (note.kind === 'todo') await addTasks(submitted, items)
+      if (note.kind === 'todo') await addTasks(items)
       else await writeNote(submitted, targetPath, note.kind)
       setFailures(0)
       destination.rememberUse(destination.segments)
@@ -178,13 +146,9 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
         // To-dos have no status line, so theirs is a notice.
         setError(reason)
       } else {
-        if (await takeNextName(error)) return
-        // Something else wrote the file, or only touched it (iCloud does). What
-        // is typed goes onto its text; the retry below writes the two.
-        if (error instanceof ThoughtConflictError) {
-          const { onDisk, next, isOtherKept } = joinOntoOtherBlock(targetPath, error, { saved: savedRef.current, typed: contentRef.current })
-          if (isOtherKept) setStayingMessage(OTHER_TEXT_KEPT)
-          file.hold(targetPath, onDisk, next)
+        if (await settle(error)) {
+          setSaveError(null)
+          return setFailures(0)
         }
         setSaveError(reason)
       }
@@ -193,6 +157,8 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
       setSaving(false)
     }
   }
+  const settle = useNoteSaveRefusedBlock({ note, text, file, destination, setFilename, notices })
+  useNoteDeletedBlock({ text, file, forgetDraft: journals.note.resolve })
   const writes = useNoteWritesBlock({ text, file, isTodo, saveNow })
 
   /** ⌘S: now, instead of when typing rests. Silent when there is nothing to do:
@@ -206,7 +172,6 @@ export function useNoteSavingBlock({ note, text, file, journals, destination, se
       loadingTargetContent: file.loading,
       canSave,
       todoItemCount,
-      lastTodoSubmit: journals.addedTasksRef.current,
     })) await writes.saveRef.current()
   }
 

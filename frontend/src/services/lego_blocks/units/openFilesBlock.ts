@@ -74,6 +74,23 @@ export function tellFileMovedBlock(from: string, to: string, edited: string[] = 
   otherWindows?.postMessage({ from, to })
 }
 
+const deletedListeners = new Set<(path: string) => void>()
+
+/** Hears of every file and folder this window deleted. */
+export function onFileDeletedBlock(listener: (path: string) => void): () => void {
+  deletedListeners.add(listener)
+  return () => { deletedListeners.delete(listener) }
+}
+
+/** Deletes with `remove`: what is typed in `path` is saved first, so that the Trash has all of it, and open pages hear
+ *  of it. Words that cannot be saved do not hold it up: they stay on their page, or as a draft. */
+export async function deleteOpenFilesBlock<T>(path: string, remove: () => Promise<T>): Promise<T> {
+  await saveOpenFilesBlock(path).catch(() => undefined)
+  const answer = await remove()
+  for (const listener of [...deletedListeners]) listener(path)
+  return answer
+}
+
 const savedListeners = new Set<(path: string) => void>()
 
 /** Hears of every file a page of this window saved, its own too: the same file can be open in another app tab or

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { NoteTextBlock } from '@/components/lego_blocks/hooks/shared/useNoteTextBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import { computeDraftRemainderBlock, mergeDraftBlock } from '@/services/lego_blocks/units/noteComposerBlock'
+import { computeDraftRemainderBlock, mergeDraftBlock, splitNoteFrontmatterBlock, withoutSentTasksBlock } from '@/services/lego_blocks/units/noteComposerBlock'
 import { getThoughtForEdit } from '@/services/orchestrators/thoughtsOrch'
 
 /** A file as it was read. */
@@ -63,10 +63,27 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
     hold(path, onDisk, content)
   }, [hold])
 
+  /** Its file is there no longer: the words on screen are those of a note without one, and the next save makes it. */
+  const startAnew = useCallback(() => {
+    if (knownRef.current) arrive(knownRef.current.path, null, splitNoteFrontmatterBlock(contentRef.current).body)
+  }, [arrive, contentRef])
+
   // The one editor takes turns with two documents, the note and the to-dos. A
   // toggle must not destroy, so the one that leaves is put aside, whole.
   const asideNoteRef = useRef<{ content: string; saved: string; known: KnownFileBlock | null } | null>(null)
   const asideTasksRef = useRef('')
+
+  /** Tasks that are on their list leave the page, or the text put aside when the note has the editor again: the next
+   *  time they were added once more. Gives back what is left. */
+  const tasksWereSent = useCallback((sent: string[]): string => {
+    if (asideNoteRef.current === null) {
+      asideTasksRef.current = withoutSentTasksBlock(asideTasksRef.current, sent)
+      return asideTasksRef.current
+    }
+    const left = withoutSentTasksBlock(contentRef.current, sent)
+    putContent(left)
+    return left
+  }, [contentRef, putContent])
 
   const knownPath = known?.path ?? null
   useEffect(() => {
@@ -140,6 +157,8 @@ export function useNoteFileBlock({ text, targetPath, isTodo, onError }: {
     foundRef,
     hold,
     arrive,
+    startAnew,
+    tasksWereSent,
     follow,
   }
 }

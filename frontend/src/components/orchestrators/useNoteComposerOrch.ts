@@ -258,7 +258,7 @@ export function useNoteComposerOrch(): NoteComposerOrch {
   }
 
   const adoptTasks = (entry: NoteDraftEntryBlock) => {
-    const list = tasksWithDraftBlock(content === journals.addedTasksRef.current ? '' : content, entry)
+    const list = tasksWithDraftBlock(content, entry)
     if (list.target) {
       setBase(normalizeSegmentsBlock(list.target.folder), true)
       setTodoDateStr(list.target.day)

@@ -26,7 +26,7 @@ import {
   writeDownMoveBlock,
   type MovedLinksBlock,
 } from '@/services/lego_blocks/integrations/movedLinksJournalBlock'
-import { saveOpenFilesBlock, tellFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
+import { onFileSavedBlock, saveOpenFilesBlock, tellFileMovedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { inTurnBlock } from '@/services/lego_blocks/units/tabWritesBlock'
 import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { moveReadingMarkSourcesOrch } from './readingMarksOrch'
@@ -62,6 +62,11 @@ function finishSoon(): void {
   clearTimeout(soon)
   soon = setTimeout(() => { finishMovedLinksOrch().catch(error => console.warn('[files] a move is not finished; the next start tries again', error)) }, 1_000)
 }
+
+/** The notes this window saved since its last move, where they were then. A link just written is not in the index yet:
+ *  that hears of a save from the folder's watcher, and on the phone, which has none, when the app is come back to. */
+const justSaved = new Set<string>()
+onFileSavedBlock((path) => { if (/\.md$/i.test(path)) justSaved.add(normalizeLinkPathBlock(path)) })
 
 /** The notes that link to what is at `path`, and those that move with it: their `../` links lead from elsewhere then. */
 async function notesTouchedByMove(path: string): Promise<{ notes: string[]; inside: string[] }> {
@@ -234,6 +239,9 @@ export async function moveWithLinksOrch(sourcePath: string, targetPath: string, 
   } catch (error) {
     console.warn('[files] the index could not say which notes link here', error)
   }
+  // Looked through like the others; one without the link stays as it is
+  const alsoSaved = [...justSaved]
+  notes = [...new Set([...notes, ...alsoSaved])]
   await writeDownMoveBlock({ id, from, to, notes })
   await forgetReusedPlaces(getVaultFS()) // before the move: after it, this place is gone too
   try {
@@ -244,6 +252,7 @@ export async function moveWithLinksOrch(sourcePath: string, targetPath: string, 
     letGo()
     throw error
   }
+  for (const path of alsoSaved) justSaved.delete(path)
   void moveReadingPositionsOrch(from, to).catch(error => console.warn('[files] the reading places did not follow', error))
   void moveReadingMarkSourcesOrch(from, to).catch(error => console.warn('[files] the highlights did not follow', error))
   tellFileMovedBlock(from, to, edited)

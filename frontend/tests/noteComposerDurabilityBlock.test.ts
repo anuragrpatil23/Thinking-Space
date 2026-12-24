@@ -104,7 +104,6 @@ describe('shouldRequestSaveBlock', () => {
     loadingTargetContent: false,
     canSave: true,
     todoItemCount: 0,
-    lastTodoSubmit: null as string | null,
   }
 
   it('saves unsaved prose', () => {
@@ -134,15 +133,8 @@ describe('shouldRequestSaveBlock', () => {
   describe('todo mode', () => {
     const todo = { ...base, makeThisTodo: true, content: 'task one\ntask two', todoItemCount: 2 }
 
-    it('submits a changed list', () => {
+    it('submits a list', () => {
       expect(shouldRequestSaveBlock(todo)).toBe(true)
-      expect(shouldRequestSaveBlock({ ...todo, lastTodoSubmit: 'task one' })).toBe(true)
-    })
-
-    // `todos.create` appends. Pressing Cmd+S twice on an unchanged list would
-    // add every task a second time, which is why auto-save skips todo mode.
-    it('refuses to re-submit an unchanged list', () => {
-      expect(shouldRequestSaveBlock({ ...todo, lastTodoSubmit: todo.content })).toBe(false)
     })
 
     it('refuses an empty list', () => {
