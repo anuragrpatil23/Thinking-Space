@@ -159,6 +159,7 @@ export {
   type DataTableGroupBlock,
   type DataTableRowPlaceBlock,
   type DataTableRowToneBlock,
+  type DataTableSideBlock,
 } from '@/components/lego_blocks/units/ui/DataTableBlock'
 export { TableBarBlock, type TableBarPartBlock } from '@/components/lego_blocks/units/ui/TableBarBlock'
 export { NumberGridBlock, type NumberGridColumnBlock, type NumberGridRowBlock, type NumberGridCellBlock, type NumberGridOverBlock } from '@/components/lego_blocks/units/ui/NumberGridBlock'

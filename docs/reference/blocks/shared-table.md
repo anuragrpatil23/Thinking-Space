@@ -12,6 +12,12 @@ The aim is that 100,000 rows feel like 100. Three things carry that:
 
 A plain list of rows is never turned into a list of lines (`tableLinesBlock.ts`): a line is made when it is asked for.
 
+## The bar over the card
+
+`DataTableToolsBlock.tsx`: the left tab says which rows, the right one how to see them. What has to give way in a narrow table hangs on what the page put there, so it is measured, not guessed from a width: `useTableBarRoomBlock.ts` tries one step after another until the two tabs fit, and marks it on the bar (`data-room`, `themes/table.css`). It never answers to a selection, and opening Find never makes one line into two: both would push the rows down under the pointer.
+
+A look of the page's own (`looks`) is drawn in place of the rows, which are hidden, as behind the chart. Only the table and the chart turn over; a page's look changes at once. Which look it is in is kept with the layout.
+
 ## Rows under rows
 
 `tableTreeBlock.ts` goes through the whole tree once (`childrenOf(row, true)`), and `useTableViewBlock.ts` filters and searches that list; the kinds of the columns are read from it too, since a column may be filled only in the rows below. From the matches follows what is in sight, by key and not by object: a page may make the children anew each time it is asked. A flat table takes none of this.

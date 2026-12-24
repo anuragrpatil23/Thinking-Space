@@ -25,13 +25,13 @@ export function useTableLayoutBlock(layoutId: string | false | undefined, column
   // The columns came later (they hang on the rows): what is kept for them is read now.
   if (state.id !== id && columnKeys.join() !== '') setState({ id, layout: readKept(id) })
   const layout = state.id === id ? state.layout : readKept(id)
-  const change = useCallback((patch: Partial<TableLayoutBlock> | null) => {
+  const change = useCallback((patch: Partial<TableLayoutBlock>) => {
     setState((before) => {
-      const next = patch === null ? {} : { ...before.layout, ...patch }
+      const next = { ...before.layout, ...patch }
       if (before.id !== null) {
         const { [before.id]: _, ...others } = getJsonStorageItem<Kept>(STORAGE_KEYS.tableLayouts, {})
         const rest = Object.entries(others).slice(-KEPT + 1)
-        setJsonStorageItem(STORAGE_KEYS.tableLayouts, Object.fromEntries(patch === null ? rest : [...rest, [before.id, next]]))
+        setJsonStorageItem(STORAGE_KEYS.tableLayouts, Object.fromEntries([...rest, [before.id, next]]))
       }
       return { ...before, layout: next }
     })

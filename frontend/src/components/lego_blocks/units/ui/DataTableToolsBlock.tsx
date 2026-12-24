@@ -1,31 +1,33 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChartNoAxesColumn, Rows3 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { useTableBarRoomBlock } from '@/components/lego_blocks/hooks/units/useTableBarRoomBlock'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { InputBlock } from '@/components/lego_blocks/units/ui/ControlsBlock'
+import { DataTableViewsBlock as ViewChoices } from '@/components/lego_blocks/units/ui/DataTableViewsBlock'
 import { PopoverBlock } from '@/components/lego_blocks/units/ui/PopoverBlock'
 import type { DataTableActionBlock, DataTableColumnBlock, DataTableViewsBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
-import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import { cn } from '@/lib/utils'
-
-export interface TableFilterSaidBlock { key: string; name: string; words: string }
 
 /** The round behind an icon stays clear of the card's line; what can be pressed is as large as ever. */
 const ROUND = 'rounded-full border-2 border-transparent bg-clip-padding'
 const TAB = 'rounded-t-panel bg-card px-2 pt-1 shadow-hairline'
 
+/** One way to look at the rows, among the icons at the bar's end. */
+export interface TableLookChoiceBlock { key: string; label: string; icon: LucideIcon }
+
 /**
- * What stands over the shared table's card: what it is filtered by, and two
- * tabs that are part of the card. The left one says which rows: the page's
- * views and its action. The right one is how to see them: how many rows (or
- * what the selected cells come to), the columns, Find, the switch between table
- * and chart, and a menu; of all these only what the table has.
+ * What stands over the shared table's card: two tabs that are part of it. The
+ * left one says which rows: the page's one action and its views. The right one
+ * is how to see them: how many rows (or what the selected cells come to) and
+ * how many columns, always together, then Find, the looks (table, the page's
+ * own, chart) and a menu; of all these only what the table has. Where it is
+ * narrow, useTableBarRoomBlock says what gives way.
  */
-export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding, columns, onColumns, isColumnsOpen, filters, onClear, onClearAll, isChart, onSide, isBare, views, action, menu }: {
-  /** `null` where the views say it. */
+export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding, columns, onColumns, isColumnsOpen, looks, look, onLook, isBare, views, action, menu }: {
   count: ReactNode
   find: string
   onFind?: (words: string) => void
@@ -35,20 +37,20 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
   columns: { shown: number; all: number }
   onColumns?: (anchor: Element) => void
   isColumnsOpen: boolean
-  filters: TableFilterSaidBlock[]
-  onClear: (key: string) => void
-  onClearAll: () => void
-  isChart: boolean
-  /** Turns the card to its table or its chart. */
-  onSide?: (side: 'table' | 'chart') => void
+  /** Left out where there is only the table. */
+  looks?: TableLookChoiceBlock[]
+  look: string
+  onLook: (key: string) => void
   /** The table has no card for the tab to be part of. */
   isBare: boolean
   views?: DataTableViewsBlock
   action?: DataTableActionBlock
   menu?: ContextMenuEntryBlock[]
 }) {
-  const hasTab = Boolean(onFind || onColumns || onSide || menu)
+  const hasTab = Boolean(onFind || onColumns || looks || menu)
   const hasLeft = Boolean(views || action)
+  const bar = useRef<HTMLDivElement>(null)
+  useTableBarRoomBlock(bar, isFinding)
   const more = useRef<HTMLButtonElement>(null)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const closeMenu = useCallback(() => setIsMenuOpen(false), [])
@@ -65,54 +67,28 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
     // Back to where the keyboard was: the table, or the icon.
     if (from.current instanceof HTMLElement) from.current.focus({ preventScroll: true })
   }
-  const side = (value: 'table' | 'chart', label: string, icon: typeof Rows3) => (
-    <IconButtonBlock
-      icon={icon}
-      label={label}
-      aria-pressed={isChart === (value === 'chart')}
-      onClick={() => onSide?.(value)}
-      className={cn(ROUND, 'aria-pressed:bg-foreground/[0.06] aria-pressed:text-foreground')}
-    />
-  )
-  const filtersSaid = filters.length > 0 && (
-    <div className="flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-2 pb-2">
-      {filters.map(filter => (
-        <ChipBlock key={filter.key} on size="sm" onRemove={() => onClear(filter.key)} removeLabel={`Clear the filter on ${filter.name}`}>
-          {filter.name}: {filter.words}
-        </ChipBlock>
-      ))}
-      <Button variant="link" size="sm" onClick={onClearAll}>Clear all</Button>
-      {!hasTab && <span className="ml-auto text-muted-foreground">{count}</span>}
-    </div>
-  )
   return (
     <div data-table-tools="" data-not-text="" className="ltm-table-top text-body">
-      {hasLeft && filtersSaid}
-      <div className={cn('ltm-table-tabs flex items-end gap-x-4', !hasLeft && 'flex-wrap')}>
-      {!hasLeft && filtersSaid}
+      <div ref={bar} className="ltm-table-tabs flex items-end gap-x-4">
       {hasLeft && (
         <div className={cn('ltm-table-left flex min-w-0 items-center gap-2', isBare ? 'pb-1' : cn(TAB, 'min-h-9 pb-1'))}>
-          {views && (
-            <span className="ltm-table-views min-w-0 overflow-x-auto rounded-[7px]">
-              <WorkspaceSegmentedBlock ariaLabel={views.label} value={views.value} onChange={value => views.onChange(value)} options={views.options} />
-            </span>
-          )}
           {action && (
-            <Button variant="outline" size="sm" aria-label={action.label} onClick={action.onClick} onPointerEnter={action.onPointerEnter} className="ltm-table-action">
-              {action.icon && <action.icon className="ltm-table-action-icon" />}
+            <Button size="sm" aria-label={action.label} onClick={action.onClick} onPointerEnter={action.onPointerEnter} className="ltm-table-action shrink-0">
+              {action.icon && <action.icon />}
               <span className={cn(action.icon && 'ltm-table-action-word')}>{action.label}</span>
             </Button>
           )}
+          {views && <ViewChoices views={views} />}
         </div>
       )}
       {hasTab && (
-        <div data-finding={isFinding ? '' : undefined} className={cn('ltm-table-tab ml-auto flex shrink-[1000] max-w-[calc(100%-1rem)] items-center gap-0.5 text-muted-foreground', isBare ? 'pb-1' : TAB)}>
-          <span className="min-w-0 truncate px-1.5 has-[.ltm-table-rows:empty]:px-0">{count}</span>
+        <div data-finding={isFinding ? '' : undefined} className={cn('ltm-table-tab ml-auto flex min-w-0 max-w-full items-center gap-0.5 text-muted-foreground', isBare ? 'pb-1' : cn(TAB, hasLeft && 'min-h-9'))}>
+          <span className="min-w-0 truncate pl-1.5 pr-0.5">{count}</span>
           {onColumns && (
-            <ChipBlock clear menu aria-label="Columns" aria-haspopup="dialog" aria-expanded={isColumnsOpen} onClick={event => onColumns(event.currentTarget)} className="px-2 text-body">
+            <ChipBlock clear menu aria-label="Columns" aria-haspopup="dialog" aria-expanded={isColumnsOpen} onClick={event => onColumns(event.currentTarget)} className="px-1.5 text-body">
               <span className="font-normal text-muted-foreground">
                 <b className="font-semibold text-foreground">{columns.shown}</b>
-                <span className="ltm-table-columns-word">{columns.shown < columns.all && ` of ${columns.all}`} columns</span>
+                {columns.shown < columns.all && ` of ${columns.all}`}<span className="ltm-table-count-word"> columns</span>
               </span>
             </ChipBlock>
           )}
@@ -141,12 +117,13 @@ export function DataTableToolsBlock({ count, find, onFind, isFinding, onFinding,
               className="ltm-table-find min-w-[60px] px-1.5 text-body"
             />
           )}
-          {onSide && (
+          {looks && (
             <>
               {(onFind || onColumns) && <span aria-hidden className="ltm-table-side mx-1.5 h-4 w-px shrink-0 bg-border" />}
-              <span role="group" aria-label="Show as" className="ltm-table-side flex gap-0.5">
-                {side('table', 'Table', Rows3)}
-                {side('chart', 'Chart', ChartNoAxesColumn)}
+              <span role="group" aria-label="Show as" className="ltm-table-side flex shrink-0 gap-0.5">
+                {looks.map(({ key, label, icon }) => (
+                  <IconButtonBlock key={key} icon={icon} label={label} aria-pressed={key === look} onClick={() => onLook(key)} className={cn(ROUND, 'aria-pressed:bg-foreground/[0.06] aria-pressed:text-foreground')} />
+                ))}
               </span>
             </>
           )}

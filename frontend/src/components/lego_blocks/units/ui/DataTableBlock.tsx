@@ -1,7 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
+import { ChartNoAxesColumn, Rows3 } from 'lucide-react'
 import ContextMenuBlock, { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import type DataTableChart from '@/components/lego_blocks/units/ui/DataTableChartBlock'
+import { DataTableFiltersOnBlock } from '@/components/lego_blocks/units/ui/DataTableFiltersOnBlock'
 import { DataTableGroupRowBlock } from '@/components/lego_blocks/units/ui/DataTableGroupRowBlock'
 import { DataTableHeadBlock } from '@/components/lego_blocks/units/ui/DataTableHeadBlock'
 import { DataTableCardBlock, DataTableCardHeadBlock, tableCardPlacesBlock, type DataTableCardSpecBlock } from '@/components/lego_blocks/units/ui/DataTableCardsBlock'
@@ -11,7 +13,7 @@ import { DataTableRowBlock, type DataTableRowSpecBlock } from '@/components/lego
 import { DataTableSelectionBlock,  type TableBlockPlaceBlock } from '@/components/lego_blocks/units/ui/DataTableSelectionBlock'
 import { DataTableSumBlock } from '@/components/lego_blocks/units/ui/DataTableSumBlock'
 import { DataTableLookBlock, DataTableToolsBlock } from '@/components/lego_blocks/units/ui/DataTableToolsBlock'
-import type { DataTableActionBlock, DataTableColumnBlock, DataTableEditBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock, DataTableViewsBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
+import type { DataTableActionBlock, DataTableColumnBlock, DataTableEditBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock, DataTableSideBlock, DataTableViewsBlock } from '@/components/lego_blocks/units/ui/dataTableTypesBlock'
 import { useWheelScrollCaptureBlock } from '@/components/lego_blocks/hooks/shared/useWheelScrollCaptureBlock'
 import { useWindowedColumnsBlock } from '@/components/lego_blocks/hooks/shared/useWindowedColumnsBlock'
 import { useWindowedRowsBlock } from '@/components/lego_blocks/hooks/shared/useWindowedRowsBlock'
@@ -37,7 +39,7 @@ import { cn } from '@/lib/utils'
 
 const DataTableChartBlock = lazy(() => import('@/components/lego_blocks/units/ui/DataTableChartBlock')) as unknown as typeof DataTableChart
 
-export type { DataTableColumnBlock, DataTableEditBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock }
+export type { DataTableColumnBlock, DataTableEditBlock, DataTableGroupBlock, DataTableRowPlaceBlock, DataTableRowToneBlock, DataTableSideBlock }
 export { TableCellBlock, TableNameCellBlock, TableTreeCellBlock } from '@/components/lego_blocks/units/ui/DataTableNameCellBlock'
 
 /** Past this many lines, only the ones on screen are drawn (useWindowedRowsBlock). */
@@ -95,6 +97,7 @@ export function DataTableBlock<T>({
   rowStartsOpen,
   foldsBy,
   isTotalRow,
+  countsTotalRows = false,
   groups,
   groupOf,
   foldGroups = false,
@@ -112,6 +115,7 @@ export function DataTableBlock<T>({
   action,
   menu: ownEntries,
   chart = true,
+  looks,
   onEdit,
   phone = cells ? 'cards' : 'table',
   initialSort,
@@ -180,8 +184,13 @@ export function DataTableBlock<T>({
    * rows charted, so that nothing is added up twice.
    */
   isTotalRow?: (row: T) => boolean
-  /** Divides the rows under headings ("● Reading 3"), in this order. Sorting then happens within each group. */
-  groups?: DataTableGroupBlock[]
+  /** Such a row is also a thing of its own (a theme that is a gap itself): it is one more in the number of rows, and still in no sum. */
+  countsTotalRows?: boolean
+  /**
+   * Divides the rows under headings ("● Reading 3"), in this order. Sorting then happens within each group.
+   * A function is given the rows that the filters and Find leave, at any depth: for counts and totals of those.
+   */
+  groups?: DataTableGroupBlock[] | ((rows: T[]) => DataTableGroupBlock[])
   /** Which group a row is in (the id of one of `groups`). Required with `groups`. Asked of top rows only. */
   groupOf?: (row: T) => string
   /** Each group's line folds its rows away: years of a long record. */
@@ -225,6 +234,8 @@ export function DataTableBlock<T>({
   menu?: ContextMenuEntryBlock[]
   /** `false` for a table whose rows make no sense as a chart. One inside something of yours has none. */
   chart?: boolean
+  /** More ways to look at the same rows, beside the table and its chart: a board, cards. The one picked is remembered. */
+  looks?: Array<DataTableSideBlock<T>>
   /**
    * Lets the cells of columns with `edit` be changed: a double-click, F2 or
    * typing on a selected cell, pasting from a sheet, Delete, and Cmd+Z. Called
@@ -306,7 +317,7 @@ export function DataTableBlock<T>({
   const hasCells = cells && !isPhone
   const isCards = isPhone && phone === 'cards' && !scrollsInParent && !columns.some(column => column.span)
   const filterable = asksFilter ?? sortable
-  const { layout, change } = useTableLayoutBlock(isPhone ? false : layoutId, columns.map(column => column.key))
+  const { layout, change } = useTableLayoutBlock(layoutId, columns.map(column => column.key))
   const sort = layout.sort === undefined ? initialSort ?? null : layout.sort
   const setSort = useCallback((next: TableSortBlock | null) => change({ sort: next }), [change])
   const fixedColumns = Math.max(1, pinColumns)
@@ -331,7 +342,7 @@ export function DataTableBlock<T>({
   })
   const { sorted, filters, ranges, filterColumns, reads } = view
   // Every row, folded away or not; one that only says what others come to is none.
-  const rowTotal = useMemo(() => (isTotalRow ? view.all.filter(row => !isTotalRow(row)).length : view.all.length), [view.all, isTotalRow])
+  const rowTotal = useMemo(() => (isTotalRow && !countsTotalRows ? view.all.filter(row => !isTotalRow(row)).length : view.all.length), [view.all, isTotalRow, countsTotalRows])
 
   const chartSide = useTableChartBlock({
     card: cardRef,
@@ -343,6 +354,9 @@ export function DataTableBlock<T>({
     formatOf: key => columns.find(column => column.key === key)?.formatValue,
   })
   const { isChart } = chartSide
+  const ownLook = isChart ? undefined : looks?.find(one => one.key === layout.look)
+  /** The rows themselves are away behind another look. */
+  const isAway = isChart || Boolean(ownLook)
 
   const pins = isCards ? 0 : Math.min(pinColumns, shown.length)
   const lefts = pins === 0 ? [] : pins === 1 ? [0] : measured
@@ -368,6 +382,7 @@ export function DataTableBlock<T>({
   const openedKeys = useMemo(() => new Set(sight ? Array.from(sight.opened, key => `row:${key}`) : []), [sight])
   const foldId = (id: string) => (search !== null && (id.startsWith('group:') || openedKeys.has(id)) ? `${search}${id}` : id)
   foldIdOf.current = foldId
+  const groupsNow = useMemo(() => (typeof groups === 'function' ? groups(view.matched) : groups), [groups, view.matched])
   const lines = useMemo(() => tableLinesBlock({
     rows: sorted,
     rowKey,
@@ -379,14 +394,14 @@ export function DataTableBlock<T>({
     rowFolds,
     rowStartsOpen: sight ? row => sight.opened.has(rowKey(row)) || (rowStartsOpen?.(row) ?? false) : rowStartsOpen,
     isFlipped: id => flipped.has(foldId(id)),
-    groups: grouped ? groups : undefined,
+    groups: grouped ? groupsNow : undefined,
     groupOf,
     // Sorted by a column the groups go by, they come in the rows' order; else in their own.
     groupsFollowRows: Boolean(sortedColumn && groupSorts),
     foldGroups,
     groupStartsOpen: search !== null ? undefined : groupStartsOpen,
   // `foldId` hangs on the search and what it opened.
-  }), [sorted, view.inOrder, sight, search, openedKeys, flipped, rowKey, childrenOf, rowFolds, rowStartsOpen, grouped, groups, groupOf, sortedColumn, groupSorts, foldGroups, groupStartsOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+  }), [sorted, view.inOrder, sight, search, openedKeys, flipped, rowKey, childrenOf, rowFolds, rowStartsOpen, grouped, groupsNow, groupOf, sortedColumn, groupSorts, foldGroups, groupStartsOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const over = limit !== undefined && lines.rowCount > limit
   const count = over && !showAll ? lines.countFor(limit) : lines.count
@@ -394,12 +409,12 @@ export function DataTableBlock<T>({
     body: bodyRef,
     clip: maxHeight ? scrollRef : undefined,
     count,
-    enabled: !inText && count > WINDOWED_FROM_LINES && !scrollsInParent && !isChart,
+    enabled: !inText && count > WINDOWED_FROM_LINES && !scrollsInParent && !isAway,
     estimate: isCards ? 66 : compact ? 28 : dense ? 33 : 40,
   })
 
   // A table with a height of its own has its headings sticky in it. An empty one has none.
-  const headStays = headings && !maxHeight && !isCards && !isChart && !(inText && bare)
+  const headStays = headings && !maxHeight && !isCards && !isAway && !(inText && bare)
   useStayingHeadBlock({ frame: frameRef, enabled: headStays && rows.length > 0 })
 
   // Widths the person set: every column has one then, and the table is as wide as they are.
@@ -412,7 +427,7 @@ export function DataTableBlock<T>({
     cells: headCells,
     count: shown.length,
     pins: lefts.length,
-    enabled: !inText && hasCells && isFixed && !scrollsInParent && shown.length > WINDOWED_FROM_COLUMNS && canArrange && !isChart && pixelWidths.every(width => width !== null),
+    enabled: !inText && hasCells && isFixed && !scrollsInParent && shown.length > WINDOWED_FROM_COLUMNS && canArrange && !isAway && pixelWidths.every(width => width !== null),
   })
 
   // A phone's table is squeezed, not wide: its first column, the name, takes what the others leave.
@@ -512,7 +527,7 @@ export function DataTableBlock<T>({
     focus: () => scrollRef.current?.focus({ preventScroll: true }),
   })
   // Another order or other columns end the selection. The same table with its rows read anew keeps it, on the rows it was on.
-  const arrangement = `${isChart}|${grouped}|${sort?.key}|${sort?.direction}|${columnKeys}`
+  const arrangement = `${isAway}|${grouped}|${sort?.key}|${sort?.direction}|${columnKeys}`
   const stood = useRef({ arrangement, lines })
   useEffect(() => {
     const was = stood.current
@@ -608,7 +623,7 @@ export function DataTableBlock<T>({
     ].filter(Boolean)
     return words.length ? [{ key: column.key, name: tableColumnNameBlock(column), words: words.join(', ') }] : []
   })
-  const hasCardHead = isCards && !isChart && (rowTotal >= TOOLS_FROM_ROWS || Boolean(asksFilter) || filtersSaid.length > 0)
+  const hasCardHead = isCards && !isAway && (rowTotal >= TOOLS_FROM_ROWS || Boolean(asksFilter) || filtersSaid.length > 0)
   const narrowed = view.picked ? [...filtersSaid, { key: PICKED, name: 'From the chart', words: view.picked.label }] : filtersSaid
   const hidden = layout.hidden ?? []
   const allColumns = canArrange ? laidOutColumnsBlock(columns, { order: layout.order }, fixedColumns) : columns
@@ -624,7 +639,7 @@ export function DataTableBlock<T>({
   const hasTools = !isEmpty && (tools ?? ((!isPhone || isCards) && cells && !bare && !scrollsInParent && rowTotal >= TOOLS_FROM_ROWS))
   const size = isPhone || !ownEntries ? TABLE_SIZE_BLOCK.usual : layout.size ?? TABLE_SIZE_BLOCK.usual
   const sizeTo = (next: number) => (next < TABLE_SIZE_BLOCK.least || next > TABLE_SIZE_BLOCK.most ? undefined : () => change({ size: next }))
-  const menuEntries: ContextMenuEntryBlock[] = [...(ownEntries ?? []), ...(!ownEntries || isPhone || isEmpty || isChart ? [] : [{
+  const menuEntries: ContextMenuEntryBlock[] = [...(ownEntries ?? []), ...(!ownEntries || isPhone || isEmpty || isAway ? [] : [{
     key: '#size', kind: 'stepper' as const, label: 'Size', value: `${size}%`, onLess: sizeTo(size - TABLE_SIZE_BLOCK.step), onMore: sizeTo(size + TABLE_SIZE_BLOCK.step), onReset: size === TABLE_SIZE_BLOCK.usual ? undefined : sizeTo(TABLE_SIZE_BLOCK.usual),
   }])]
 
@@ -764,10 +779,18 @@ export function DataTableBlock<T>({
   )
   const isNarrowed = narrowed.length > 0 || view.words.trim() !== ''
   // The tab over the card's right corner is there when it has something to press.
-  const hasTab = hasTools || isChart || view.words !== '' || menuEntries.length > 0
-  // The views say how many rows there are; of what is searched for, they do not know.
-  const isCounted = !isNarrowed && Boolean(views?.options.some(option => option.count !== undefined))
-  const rowsSaid = isCounted ? null : <><b className="font-semibold text-foreground">{(isNarrowed ? view.counted.length : rowTotal).toLocaleString()}</b>{isNarrowed && ` of ${rowTotal.toLocaleString()}`} {rowWord ?? 'rows'}</>
+  const hasTab = hasTools || isAway || view.words !== '' || menuEntries.length > 0
+  const rowsSaid = <><b className="font-semibold text-foreground">{(isNarrowed ? (countsTotalRows ? view.matched : view.counted).length : rowTotal).toLocaleString()}</b>{isNarrowed && ` of ${rowTotal.toLocaleString()}`}<span className="ltm-table-count-word"> {rowWord ?? 'rows'}</span></>
+  const noneSaid = `No ${rowWord ?? 'rows'} match${narrowed.length > 0 ? ' these filters' : ` “${view.words.trim()}”`}.`
+  const plainCount = <span className="ltm-table-rows tabular-nums">{rowsSaid}</span>
+  const canChart = isChart || (hasTools && chartSide.canChart)
+  const lookChoices = [{ key: 'table', label: 'Table', icon: Rows3 }, ...(looks ?? []), ...(canChart ? [{ key: 'chart', label: 'Chart', icon: ChartNoAxesColumn }] : [])]
+  /** Only the table and its chart turn into one another; the page's own looks change at once. */
+  const showAs = (key: string) => {
+    if (key === 'chart') { view.setPicked(null); chartSide.open(ownLook && { keys: [], atOnce: true }); return }
+    change({ look: key === 'table' ? undefined : key })
+    chartSide.close(key !== 'table' || Boolean(ownLook))
+  }
 
   return (
     <div
@@ -780,21 +803,19 @@ export function DataTableBlock<T>({
         frameRef.current?.parentElement?.parentElement?.querySelector<HTMLInputElement>('.ltm-table-find')?.select()
       } : undefined}
     >
-      {(hasTab || hasLeft || narrowed.length > 0) && (
+      {(hasTab || hasLeft) && (
         <DataTableToolsBlock
-          count={hasTab && hasCells && !isChart ? <DataTableSumBlock store={store} frame={frameRef} sumOf={sumOf} said={cellsNow.said}>{rowsSaid}</DataTableSumBlock> : <span className="ltm-table-rows tabular-nums">{rowsSaid}</span>}
+          count={hasTab && hasCells && !isAway ? <DataTableSumBlock store={store} frame={frameRef} sumOf={sumOf} said={cellsNow.said}>{rowsSaid}</DataTableSumBlock> : plainCount}
           find={view.words}
           onFind={hasTools || view.words ? view.setWords : undefined}
           isFinding={isFinding || view.words !== ''}
           onFinding={setIsFinding}
           columns={{ shown: allColumns.filter(column => !hidden.includes(column.key)).length, all: columns.length }}
-          onColumns={hasTools && !isChart && canArrange && columns.length > 1 ? anchor => setMenu(now => (now ? null : { kind: 'columns', key: '', anchor })) : undefined}
+          onColumns={hasTools && canArrange && columns.length > 1 ? anchor => setMenu(now => (now ? null : { kind: 'columns', key: '', anchor })) : undefined}
           isColumnsOpen={menu?.kind === 'columns'}
-          isChart={isChart}
-          onSide={isChart || (hasTools && chartSide.canChart) ? side => { if (side === 'table') chartSide.close(); else { view.setPicked(null); chartSide.open() } } : undefined}
-          filters={narrowed}
-          onClear={(key) => { if (key === PICKED) view.setPicked(null); else { setFilter(key, null); setRange(key, null) } }}
-          onClearAll={view.clear}
+          looks={lookChoices.length > 1 && (hasTools || isAway) ? lookChoices : undefined}
+          look={isChart ? 'chart' : ownLook?.key ?? 'table'}
+          onLook={showAs}
           isBare={bare}
           views={views && { ...views, onChange: (value) => { view.setPicked(null); chartSide.allRows(); views.onChange(value) } }}
           action={action}
@@ -828,7 +849,7 @@ export function DataTableBlock<T>({
           columns={allColumns.slice(fixedColumns).map(column => ({ key: column.key, name: tableColumnNameBlock(column) }))}
           hidden={hidden}
           onToggle={(key, isShown) => change({ hidden: isShown ? hidden.filter(entry => entry !== key) : [...hidden, key] })}
-          onReset={layout.order || layout.hidden || layout.widths || layout.sort !== undefined ? () => change(layout.size ? { order: undefined, hidden: undefined, widths: undefined, sort: undefined } : null) : undefined}
+          onReset={layout.order || layout.hidden || layout.widths || layout.sort !== undefined ? () => change({ order: undefined, hidden: undefined, widths: undefined, sort: undefined }) : undefined}
           onClose={closeMenu}
         />
       )}
@@ -836,6 +857,16 @@ export function DataTableBlock<T>({
       {look && lookLine?.kind === 'row' && (
         <DataTableLookBlock row={lookLine.item.row} columns={allColumns} nameOf={tableColumnNameBlock} anchor={look.anchor} onOpen={onRowClick && rowOpens?.(lookLine.item.row) !== false && (!lookLine.item.folds || foldsBy?.(lookLine.item.row) === 'arrow') ? () => { closeLook(); openLine(look.line) } : undefined} onClose={closeLook} />
       )}
+      {narrowed.length > 0 && (
+        <DataTableFiltersOnBlock
+          filters={narrowed}
+          count={hasTab ? undefined : plainCount}
+          isBare={bare}
+          onClear={(key) => { if (key === PICKED) view.setPicked(null); else { setFilter(key, null); setRange(key, null) } }}
+          onClearAll={view.clear}
+        />
+      )}
+      {ownLook && !isEmpty && (view.matched.length > 0 ? ownLook.draw(childrenOf ? view.matched : sorted) : <p className="px-3.5 py-6 text-body text-muted-foreground">{noneSaid}</p>)}
       {isChart && !isEmpty && chartSide.choice && (
         <Suspense fallback={<div className="h-[520px]" />}>
           <DataTableChartBlock
@@ -848,7 +879,7 @@ export function DataTableBlock<T>({
             measures={chartSide.measures}
             choice={chartSide.choice}
             onChoice={chartSide.setChoice}
-            onShowRows={(some, label) => { view.setPicked({ label, keys: new Set(some.map(rowKey)) }); chartSide.close() }}
+            onShowRows={(some, label) => { change({ look: undefined }); view.setPicked({ label, keys: new Set(some.map(rowKey)) }); chartSide.close() }}
           />
         </Suspense>
       )}
@@ -863,7 +894,7 @@ export function DataTableBlock<T>({
         />
       )}
       {isEmpty && empty}
-      <div ref={frameRef} style={size === TABLE_SIZE_BLOCK.usual ? undefined : { zoom: size / 100 }} className={cn('ltm-table-fades relative', fills && 'min-h-0 flex-1', headStays && 'ltm-table-stays', (isChart || isEmpty) && 'hidden')}>
+      <div ref={frameRef} style={size === TABLE_SIZE_BLOCK.usual ? undefined : { zoom: size / 100 }} className={cn('ltm-table-fades relative', fills && 'min-h-0 flex-1', headStays && 'ltm-table-stays', (isAway || isEmpty) && 'hidden')}>
         <div
           ref={scrollRef}
           data-editing={editor ? '' : undefined}
@@ -932,7 +963,7 @@ export function DataTableBlock<T>({
               })}
               {windowed.below > 0 && <tr aria-hidden data-stand-in="below" style={{ height: windowed.below }}><td colSpan={width} className="p-0" /></tr>}
               {count === 0 && isNarrowed && (
-                <tr data-not-text="" className="border-t border-border/70"><td colSpan={width} className="px-3.5 py-6 text-body text-muted-foreground">No rows match{filtersSaid.length > 0 ? ' these filters' : ` “${view.words.trim()}”`}.</td></tr>
+                <tr data-not-text="" className="border-t border-border/70"><td colSpan={width} className="px-3.5 py-6 text-body text-muted-foreground">{noneSaid}</td></tr>
               )}
               {over && (
                 <tr className="border-t border-border/70">
@@ -947,7 +978,7 @@ export function DataTableBlock<T>({
           </table>
         </div>
       </div>
-      {footer && !isChart && (
+      {footer && !isAway && (
         <div className={cn('border-t border-border/60 px-3.5 py-2 text-label text-muted-foreground', !bare && 'bg-muted/30')}>{footer}</div>
       )}
       </div>

@@ -81,7 +81,7 @@ describe('DataTableBlock: filters in the headings', () => {
     expect(ids()).toEqual(['n2'])
     expect(told).toHaveBeenLastCalledWith({ state: [''] }, [ROWS[1]])
     act(() => { fireEvent.pointerDown(document.body) })
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
     expect(ids()).toEqual(['n1', 'n2', 'n3', 'n4'])
     expect(told).toHaveBeenLastCalledWith({}, ROWS)
   })

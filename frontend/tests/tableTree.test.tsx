@@ -69,7 +69,7 @@ describe('a table with rows under rows looks at all of them', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /Stored/ }))
     expect(names()).toEqual(['north', 'tomato', 'second picking', 'trellis', 'bean'])
     expect(document.querySelector('.ltm-table-rows')?.textContent).toBe('2 of 6 rows')
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
     fireEvent.keyDown(document.body, { key: 'Escape' })
     fireEvent.click(screen.getByRole('button', { name: /^Harvest: sort/ }))
     fireEvent.change(screen.getByLabelText('More than'), { target: { value: '8' } })

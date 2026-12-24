@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from 'react'
+import { Sprout } from 'lucide-react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DataTableBlock } from '@/kit/UIKit'
@@ -59,9 +60,9 @@ describe('the two tabs over a table', () => {
     expect(names()).toHaveLength(3)
   })
 
-  it('does not say the number of rows twice, but says how many of them match', () => {
+  it('always says how many rows and how many columns, side by side, and how many of them match', () => {
     render(<Garden />)
-    expect(tools().textContent).not.toContain('3 plants')
+    expect(tools().textContent).toContain('3 plants2 columns')
     fireEvent.click(screen.getByRole('button', { name: 'Find in the table' }))
     fireEvent.change(screen.getByRole('searchbox', { name: 'Find' }), { target: { value: 'leek' } })
     expect(tools().textContent).toContain('1 of 3 plants')
@@ -84,8 +85,44 @@ describe('the two tabs over a table', () => {
     render(<Garden action={{ label: 'Add plant…', onClick: add }} menu={[]} />)
     fireEvent.click(screen.getByRole('button', { name: 'Add plant…' }))
     expect(add).toHaveBeenCalledOnce()
-    const order = [screen.getByRole('button', { name: /Growing/ }), screen.getByRole('button', { name: 'Add plant…' }), screen.getByRole('button', { name: 'Find in the table' }), screen.getByRole('button', { name: 'More' }), screen.getByRole('group', { name: /^Table:/ })]
+    const order = [screen.getByRole('button', { name: 'Add plant…' }), screen.getByRole('button', { name: /Growing/ }), screen.getByRole('button', { name: 'Find in the table' }), screen.getByRole('button', { name: 'More' }), screen.getByRole('group', { name: /^Table:/ })]
     for (let at = 1; at < order.length; at += 1) expect(order[at - 1].compareDocumentPosition(order[at]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('the looks a page gives beside the table and its chart', () => {
+  const looks = [{ key: 'beds', label: 'Beds', icon: Sprout, draw: (plants: typeof GROWING) => <p data-beds="">{plants.map(plant => plant.name).join(' ')}</p> }]
+  const beds = () => document.querySelector('[data-beds]')?.textContent
+  const show = (name: string) => fireEvent.click(within(screen.getByRole('group', { name: 'Show as' })).getByRole('button', { name }))
+
+  it('stand between the two, and draw the rows that the views and Find leave', () => {
+    render(<Garden looks={looks} />)
+    expect(within(screen.getByRole('group', { name: 'Show as' })).getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual(['Table', 'Beds', 'Chart'])
+    show('Beds')
+    expect(beds()).toBe('Tomato Basil Leek')
+    expect(tools().textContent).toContain('3 plants2 columns')
+    fireEvent.click(within(views()).getByRole('button', { name: /Picked/ }))
+    expect(beds()).toBe('Carrot Pea')
+    fireEvent.click(screen.getByRole('button', { name: 'Find in the table' }))
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Find' }), { target: { value: 'pea' } })
+    expect(beds()).toBe('Pea')
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Find' }), { target: { value: 'zzz' } })
+    expect(beds()).toBeUndefined()
+    expect(document.querySelector('.ltm-table-card')?.textContent).toContain('No plants match “zzz”.')
+  })
+
+  it('stay as they were left, on a phone too, and a look that is gone is the table', () => {
+    render(<Garden looks={looks} />)
+    show('Beds')
+    cleanup()
+    layoutOf.isPhone = true
+    render(<Garden looks={looks} />)
+    expect(beds()).toBe('Tomato Basil Leek')
+    cleanup()
+    layoutOf.isPhone = false
+    render(<Garden />)
+    expect(names()).toHaveLength(3)
+    expect(document.querySelector('.ltm-table-fades')!.className).not.toContain('hidden')
   })
 })
 
