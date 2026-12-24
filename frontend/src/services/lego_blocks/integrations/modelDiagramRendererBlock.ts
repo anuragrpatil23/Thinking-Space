@@ -13,14 +13,11 @@
 // plane, so it costs nothing per frame (docs/contracts/ENERGY.md).
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { HorizontalBlurShader } from 'three/examples/jsm/shaders/HorizontalBlurShader.js'
-import { VerticalBlurShader } from 'three/examples/jsm/shaders/VerticalBlurShader.js'
-import type { ModelDiagramFrameBlock, ModelDiagramLabelBlock, ModelDiagramSceneBlock, ModelDiagramVec3Block } from '../units/modelDiagramSceneBlock'
-import { modelDiagramSurfacePointBlock } from '../units/modelDiagramSurfaceBlock'
-import { createModelDiagramObjectsBlock } from '../units/modelDiagramObjectsBlock'
-import { placeModelDiagramLabelsBlock, type ModelDiagramLabelBoxBlock } from '../units/modelDiagramLabelsBlock'
-
-type V3 = ModelDiagramVec3Block
+import type { ModelDiagramFrameBlock, ModelDiagramSceneBlock } from '../units/modelDiagramSceneBlock'
+import { createModelDiagramGroundBlock } from '../units/modelDiagramGroundBlock'
+import { createModelDiagramLabelLayerBlock } from '../units/modelDiagramLabelLayerBlock'
+import { createModelDiagramObjectsBlock, type ModelDiagramObjectsStateBlock } from '../units/modelDiagramObjectsBlock'
+import { pickModelDiagramBlock } from '../units/modelDiagramPickBlock'
 
 export interface ModelDiagramRendererStatsBlock {
   drawCalls: number
@@ -57,11 +54,24 @@ export interface ModelDiagramRendererEventsBlock {
   obstacles?(): { x0: number; y0: number; x1: number; y1: number }[]
 }
 
-// The ground shadow: how far a point's shadow falls on the ground per unit of its height (away from the
-// light, which sits up and to the left), its softness in tile pitches, and the texture's longest side.
-const SHADOW_SHEAR: [number, number] = [0.3, -0.45]
-const SHADOW_SOFT = 1.6
-const SHADOW_TEXELS = 1024
+function addLight(scene3: THREE.Scene): void {
+  // Faces turned to the viewer come out a little lighter than their colour (the pale look the drawings have
+  // always had); faces turned from the light fall to about four-fifths of it. No tone curve: one would pull
+  // the data's colours toward grey.
+  // (three.js r155 and later no longer multiply a light by pi themselves, so these do: the same light as under r128)
+  scene3.add(new THREE.AmbientLight(0xffffff, 0.62 * Math.PI))
+  const sun = new THREE.DirectionalLight(0xffffff, 0.95 * Math.PI); sun.position.set(-6, 9, 12); scene3.add(sun)
+}
+
+/** The dots at `kk` of one run (0 to 1): into the step, then out of it. Returns how large the step's circle stands between the two. */
+function movePulses(state: ModelDiagramObjectsStateBlock, kk: number): number {
+  state.pulses.forEach((p, n) => {
+    const l = state.plines[n]
+    if (l[2]) { if (kk >= 0.72 && kk < 1) { p.visible = true; p.position.copy(l[0]).lerp(l[1], (kk - 0.72) / 0.28) } else p.visible = false }
+    else if (kk < 0.55) { p.visible = true; p.position.copy(l[0]).lerp(l[1], kk / 0.55) } else p.visible = false
+  })
+  return kk >= 0.55 && kk < 0.72 ? 1 + 0.2 * Math.sin((Math.PI * (kk - 0.55)) / 0.17) : 1
+}
 
 export function createModelDiagramRendererBlock(
   stage: HTMLElement, labelLayer: HTMLElement, tokenRoot: HTMLElement, events: ModelDiagramRendererEventsBlock,
@@ -78,16 +88,13 @@ export function createModelDiagramRendererBlock(
   const controls = new OrbitControls(camera, renderer.domElement)
   controls.enableDamping = true; controls.enablePan = true; controls.screenSpacePanning = true; controls.enableZoom = false
   controls.minPolarAngle = 0.75; controls.maxPolarAngle = 1.75; controls.minAzimuthAngle = -0.95; controls.maxAzimuthAngle = 0.7
-  // Faces turned to the viewer come out a little lighter than their colour (the pale look the drawings have
-  // always had); faces turned from the light fall to about four-fifths of it. No tone curve: one would pull
-  // the data's colours toward grey.
-  // (three.js r155 and later no longer multiply a light by pi themselves, so these do: the same light as under r128)
-  scene3.add(new THREE.AmbientLight(0xffffff, 0.62 * Math.PI))
-  const sun = new THREE.DirectionalLight(0xffffff, 0.95 * Math.PI); sun.position.set(-6, 9, 12); scene3.add(sun)
+  addLight(scene3)
   // the drawing itself is made by the objects part, with this three.js; this part owns the canvas
   const objs = createModelDiagramObjectsBlock(THREE)
   const { root, detail, state, K } = objs
   scene3.add(root); scene3.add(detail)
+  const ground = createModelDiagramGroundBlock({ renderer, stage3: scene3, root, detail })
+  const labels = createModelDiagramLabelLayerBlock({ stage, labelLayer, camera, onStop: (id) => events.onStop(id), obstacles: () => events.obstacles?.() ?? [] })
 
   // ---- state
   let scene: ModelDiagramSceneBlock | null = null
@@ -100,190 +107,24 @@ export function createModelDiagramRendererBlock(
   let lastFrameAt = 0
   let lastFrame: ModelDiagramFrameBlock | null = null
   const stat = { frames: 0, frameMs: [] as number[] }
-  interface Lab { l: ModelDiagramLabelBlock; el: HTMLElement; on: boolean; w: number; h: number; sw: number; sh: number; p: THREE.Vector3; shown: string; tx: string }
-  let labs: Lab[] = []
   let labelsDirty = true
 
   const invalidate = () => { if (!raf && !disposed) raf = requestAnimationFrame(tick) }
-  const v = (p: V3) => new THREE.Vector3(p[0], p[1], p[2])
-
-  // ---- the ground shadow: the drawing's solid parts, seen from above, each point slid away from the light by
-  // its height, blurred, and laid on the ground under everything. Made once per scene, never per frame.
-  let ground: { mesh: THREE.Mesh; target: THREE.WebGLRenderTarget } | null = null
-  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide, toneMapped: false })
-  const dropGround = () => {
-    if (!ground) return
-    scene3.remove(ground.mesh); ground.mesh.geometry.dispose(); (ground.mesh.material as THREE.Material).dispose(); ground.target.dispose()
-    ground = null
-  }
-  const buildGround = () => {
-    dropGround()
-    const s = scene
-    if (!s) return
-    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity
-    const add = (x: number, y: number, z: number, r = 0) => {
-      x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); z0 = Math.min(z0, z - r); z1 = Math.max(z1, z + r)
-    }
-    for (const g of s.grids) { add(g.cx - g.w / 2, g.cy - g.h / 2, 0); add(g.cx + g.w / 2, g.cy + g.h / 2, Math.max(0, ...g.heights)) }
-    for (const x of s.slabs) { add(x.c[0] - x.w / 2, x.c[1] - x.h / 2, x.c[2] - x.d / 2); add(x.c[0] + x.w / 2, x.c[1] + x.h / 2, x.c[2] + x.d / 2) }
-    for (const r of s.rods) { add(r.a[0], r.a[1], r.a[2], r.r); add(r.b[0], r.b[1], r.b[2], r.r) }
-    for (const d of s.dots) add(d.p[0], d.p[1], d.p[2], d.r)
-    for (const f of s.surfaces ?? []) for (const h of [Math.min(0, ...f.heights), Math.max(0, ...f.heights)]) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const p = modelDiagramSurfacePointBlock(f, a, b, h); add(p[0], p[1], p[2]) }
-    if (!Number.isFinite(x0)) return
-    const zG = z0 - 0.02, tall = z1 - zG
-    const [sx, sy] = SHADOW_SHEAR
-    const pitches = s.grids.map((g) => g.p).sort((a, b) => a - b)
-    const soft = (pitches.length ? pitches[pitches.length >> 1] : 0.3) * SHADOW_SOFT, pad = soft * 2.5
-    const gx0 = x0 + Math.min(0, sx * tall) - pad, gx1 = x1 + Math.max(0, sx * tall) + pad
-    const gy0 = y0 + Math.min(0, sy * tall) - pad, gy1 = y1 + Math.max(0, sy * tall) + pad
-    const gw = gx1 - gx0, gh = gy1 - gy0, gcx = (gx0 + gx1) / 2, gcy = (gy0 + gy1) / 2
-    const k = SHADOW_TEXELS / Math.max(gw, gh)
-    const tw = Math.max(16, Math.round(gw * k)), th = Math.max(16, Math.round(gh * k))
-    const opts = { depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }
-    const target = new THREE.WebGLRenderTarget(tw, th, opts), spare = new THREE.WebGLRenderTarget(tw, th, opts)
-
-    // a camera straight above, sheared so a point at height z lands (sx, sy) * z away on the ground
-    const camZ = zG + tall + 1
-    const cam = new THREE.OrthographicCamera(-gw / 2, gw / 2, gh / 2, -gh / 2, 0, tall + 2)
-    cam.position.set(gcx, gcy, camZ); cam.updateMatrixWorld()
-    const lift = camZ - zG
-    cam.projectionMatrix.multiply(new THREE.Matrix4().set(1, 0, sx, sx * lift, 0, 1, sy, sy * lift, 0, 0, 1, 0, 0, 0, 0, 1))
-    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
-
-    const was = { target: renderer.getRenderTarget(), clear: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), bg: scene3.background }
-    const hidden = root.children.filter((o) => (o as THREE.LineSegments).isLineSegments || (o as THREE.Sprite).isSprite)
-    for (const o of hidden) o.visible = false
-    detail.visible = false
-    scene3.background = null; scene3.overrideMaterial = shadowMat
-    renderer.setClearColor(0x000000, 0)
-    renderer.setRenderTarget(target); renderer.render(scene3, cam)
-    scene3.overrideMaterial = null; scene3.background = was.bg
-    for (const o of hidden) o.visible = true
-    detail.visible = true
-
-    // blur: twice across and down, the second pass finer
-    const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
-    const blurH = new THREE.ShaderMaterial({ ...HorizontalBlurShader, uniforms: THREE.UniformsUtils.clone(HorizontalBlurShader.uniforms), depthTest: false, depthWrite: false })
-    const blurV = new THREE.ShaderMaterial({ ...VerticalBlurShader, uniforms: THREE.UniformsUtils.clone(VerticalBlurShader.uniforms), depthTest: false, depthWrite: false })
-    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blurH)
-    const quadScene = new THREE.Scene(); quadScene.add(quad)
-    for (const share of [1, 0.45]) {
-      quad.material = blurH; blurH.uniforms.tDiffuse.value = target.texture; blurH.uniforms.h.value = (soft * share) / 4 / gw
-      renderer.setRenderTarget(spare); renderer.render(quadScene, quadCam)
-      quad.material = blurV; blurV.uniforms.tDiffuse.value = spare.texture; blurV.uniforms.v.value = (soft * share) / 4 / gh
-      renderer.setRenderTarget(target); renderer.render(quadScene, quadCam)
-    }
-    quad.geometry.dispose(); blurH.dispose(); blurV.dispose(); spare.dispose()
-    renderer.setRenderTarget(was.target); renderer.setClearColor(was.clear, was.alpha)
-
-    // darker on a light page, lighter on a dark one, where a black shadow would sink into the page
-    const lum = 0.2126 * K.bg.r + 0.7152 * K.bg.g + 0.0722 * K.bg.b
-    const mat = new THREE.MeshBasicMaterial({ color: 0x000000, map: target.texture, transparent: true, opacity: 0.1 + 0.16 * lum, depthWrite: false, toneMapped: false })
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(gw, gh), mat)
-    mesh.position.set(gcx, gcy, zG); mesh.renderOrder = -2; mesh.frustumCulled = false
-    scene3.add(mesh)
-    ground = { mesh, target }
-  }
 
   const build = () => {
-    dropGround()
+    ground.drop()
     objs.build(scene)
     if (!scene) return
     // the background is drawn as a linear colour and written out as sRGB, like everything else
     scene3.background = K.bg.clone().convertSRGBToLinear()
-    buildLabels(); buildDetail(); buildGround()
+    labels.build(scene, focus); labelsDirty = true
+    buildDetail(); ground.build(scene, K.bg)
   }
 
   // Thick dashed lines and moving dots for the step in focus only.
   const buildDetail = () => {
     if (!objs.buildDetail(scene, focus)) { runAt = null; return }
     if (!still) runAt = performance.now() + 700
-  }
-
-  // ---- labels: one overlay layer, built when the scene changes, moved only when the camera does
-  const buildLabels = () => {
-    labelLayer.textContent = ''
-    labelLayer.classList.toggle('dense', Boolean(scene?.dense))
-    labelLayer.appendChild(leaders); leaderPath.setAttribute('d', ''); leaderD = ''
-    labs = []
-    if (!scene) return
-    const st = focus ? scene.stops.find((x) => x.id === focus) : null
-    const show = new Set<string>(['*'])
-    if (st) { show.add(`step:${st.id}`); for (const k of st.bars) show.add(`bar:${k}`) }
-    const frag = document.createDocumentFragment()
-    for (const l of scene.labels) {
-      if (!show.has(l.tag)) continue
-      const el = document.createElement('div')
-      el.className = `lab ${l.cls}${l.stop && l.stop === focus ? ' cur' : ''}`
-      for (const [cls, text] of l.parts) { const sp = document.createElement('span'); if (cls) sp.className = cls; sp.textContent = text; el.appendChild(sp) }
-      if (l.slot) el.style.borderColor = `var(--c${l.slot})`
-      if (l.stop) { const id = l.stop; el.addEventListener('click', () => events.onStop(id)) }
-      el.style.visibility = 'hidden'
-      frag.appendChild(el)
-      labs.push({ l, el, on: true, w: 0, h: 0, sw: 0, sh: 0, p: v(l.p), shown: '', tx: '' })
-    }
-    labelLayer.appendChild(frag)
-    // one read pass for every size, after one write pass
-    for (const b of labs) { b.w = b.el.offsetWidth; b.h = b.el.offsetHeight }
-    for (const b of labs) if (b.l.short) { b.sw = 12 + 8 * b.l.short.length; b.sh = b.h }
-    labelsDirty = true
-  }
-  // Thin lines from a title that had to move back to the step it names.
-  const SVG = 'http://www.w3.org/2000/svg'
-  const leaders = document.createElementNS(SVG, 'svg'), leaderPath = document.createElementNS(SVG, 'path')
-  leaders.setAttribute('class', 'leaders'); leaders.appendChild(leaderPath)
-  let leaderD = ''
-  const q3 = new THREE.Vector3()
-  const placeLabels = () => {
-    const w = stage.clientWidth, h = stage.clientHeight
-    const boxes: ModelDiagramLabelBoxBlock[] = []
-    const tight = true
-    const idx: number[] = []
-    labs.forEach((b, n) => {
-      q3.copy(b.p).project(camera)
-      const vis = b.l.mode === 'dock' || (q3.z < 1 && Math.abs(q3.x) < 1.15 && Math.abs(q3.y) < 1.15)
-      if (!vis) { if (b.shown !== 'hidden') { b.el.style.visibility = 'hidden'; b.shown = 'hidden' } return }
-      boxes.push({ x: (q3.x * 0.5 + 0.5) * w, y: (-q3.y * 0.5 + 0.5) * h - (b.l.anchor === 'bottom' ? b.h / 2 : 0), w: b.l.mode === 'slide' ? b.w + 2 : b.l.mode && !tight ? Math.max(1, b.w - 2) : b.w, h: b.l.mode === 'slide' ? b.h + 1 : b.l.mode && !(tight && b.l.mode === 'nudge') ? Math.max(1, b.h - 5) : b.h, rank: b.l.rank + (b.l.stop && b.l.stop === focus ? 50 : 0) + (b.l.cls.includes(' on') ? 10 : 0), shortW: b.sw || undefined, shortH: b.sh || undefined, mode: b.l.mode, thin: b.l.mode === 'fixed' && (b.l.cls.startsWith('word') || b.l.cls.startsWith('ruler')), keep: b.l.cls.includes(' on') })
-      idx.push(n)
-    })
-    const real = boxes.length
-    for (const o of events.obstacles?.() ?? []) boxes.push({ x: (o.x0 + o.x1) / 2, y: (o.y0 + o.y1) / 2, w: o.x1 - o.x0 + 6, h: o.y1 - o.y0 + 6, rank: 1000, mode: 'fixed' })
-    // the drawing's own bars and circles, as rectangles on screen
-    const walls: { x0: number; y0: number; x1: number; y1: number }[] = []
-    if (scene) {
-      const px = (x: number, y: number, z: number): [number, number] | null => { q3.set(x, y, z).project(camera); return q3.z < 1 ? [(q3.x * 0.5 + 0.5) * w, (-q3.y * 0.5 + 0.5) * h] : null }
-      const wall = (pts: ([number, number] | null)[], inset: number) => {
-        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
-        for (const p of pts) { if (!p) return; if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1] }
-        if (x1 < 0 || y1 < 0 || x0 > w || y0 > h || x1 - x0 < 2 * inset + 2 || y1 - y0 < 2 * inset + 2) return
-        walls.push({ x0: x0 + inset, y0: y0 + inset, x1: x1 - inset, y1: y1 - inset })
-      }
-      for (const g of scene.grids) {
-        const a = g.cx - g.w / 2, b = g.cx + g.w / 2, c = g.cy - g.h / 2, d = g.cy + g.h / 2
-        wall([px(a, c, 0), px(b, c, 0), px(a, d, 0), px(b, d, 0), px(a, c, 0.5), px(b, c, 0.5), px(a, d, 0.5), px(b, d, 0.5)], 3)
-      }
-      for (const sp of scene.sprites) wall([px(sp.p[0] - 0.7, sp.p[1] - 0.7, sp.p[2]), px(sp.p[0] + 0.7, sp.p[1] + 0.7, sp.p[2])], 2)
-      // a surface: the four corners of its ground, and the same four at its greatest height
-      for (const f of scene.surfaces ?? []) {
-        const top = Math.max(0, ...f.heights)
-        wall([0, top].flatMap((h) => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => { const p = modelDiagramSurfacePointBlock(f, a, b, h); return px(p[0], p[1], p[2]) })), 6)
-      }
-    }
-    const place = placeModelDiagramLabelsBlock(boxes, walls, { w, h })
-    let d = ''
-    place.forEach(({ fate: f, dx, dy }, k) => {
-      if (k >= real) return
-      const b = labs[idx[k]], box = boxes[k]
-      if (f !== b.shown) {
-        if (b.l.short && (f === 'short') !== (b.shown === 'short')) (b.el.firstChild as HTMLElement).textContent = f === 'short' ? b.l.short : b.l.parts[0][1]
-        b.el.style.visibility = f === 'hidden' ? 'hidden' : 'visible'; b.shown = f
-      }
-      if (f === 'hidden') return
-      const tx = `translate(${(box.x + dx).toFixed(1)}px,${(box.y + dy).toFixed(1)}px) translate(-50%,-50%)`
-      if (tx !== b.tx) { b.el.style.transform = tx; b.tx = tx }
-      if (b.l.stop && (dx || Math.abs(dy) > 1)) d += `M${(box.x + dx).toFixed(1)} ${(box.y + dy).toFixed(1)}L${box.x.toFixed(1)} ${(box.y + b.h / 2).toFixed(1)}`
-    })
-    if (d !== leaderD) { leaderPath.setAttribute('d', d); leaderD = d }
   }
 
   // ---- camera
@@ -323,12 +164,7 @@ export function createModelDiagramRendererBlock(
       moving = true
       if (now >= runAt) {
         const kk = (now - runAt) / 1500
-        state.pulses.forEach((p, n) => {
-          const l = state.plines[n]
-          if (l[2]) { if (kk >= 0.72 && kk < 1) { p.visible = true; p.position.copy(l[0]).lerp(l[1], (kk - 0.72) / 0.28) } else p.visible = false }
-          else if (kk < 0.55) { p.visible = true; p.position.copy(l[0]).lerp(l[1], kk / 0.55) } else p.visible = false
-        })
-        if (kk >= 0.55 && kk < 0.72) pop = 1 + 0.2 * Math.sin((Math.PI * (kk - 0.55)) / 0.17)
+        pop = movePulses(state, kk)
         if (kk >= 1) { runAt = null; for (const p of state.pulses) p.visible = false }
       }
     }
@@ -337,7 +173,7 @@ export function createModelDiagramRendererBlock(
     const reach = Math.max(FAR, camera.position.distanceTo(controls.target) * 1.25)
     if (camera.far !== reach) { camera.far = reach; camera.updateProjectionMatrix(); labelsDirty = true }
     camera.updateMatrixWorld()
-    if (labelsDirty || !camWas.equals(camera.matrixWorld)) { placeLabels(); camWas.copy(camera.matrixWorld); labelsDirty = false }
+    if (labelsDirty || !camWas.equals(camera.matrixWorld)) { labels.place(); camWas.copy(camera.matrixWorld); labelsDirty = false }
     renderer.render(scene3, camera)
     stat.frames++
     if (lastFrameAt && now - lastFrameAt < 100) stat.frameMs.push(now - lastFrameAt)
@@ -357,27 +193,10 @@ export function createModelDiagramRendererBlock(
     if (d > 6 || !scene || (!state.tiles && !state.pickable.length && !state.pickSheets.length)) return
     const r = canvas.getBoundingClientRect()
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera)
-    const hit = state.tiles ? ray.intersectObject(state.tiles)[0] : undefined
-    if (state.pickable.length || state.pickSheets.length) {
-      // the nearest clickable slab or surface, unless a tile stands in front of it
-      const near = [
-        ...state.pickable.flatMap(({ mesh, slabs }) => ray.intersectObject(mesh).map((h) => ({ d: h.distance, pick: slabs[h.instanceId ?? -1]?.pick }))),
-        ...state.pickSheets.flatMap(({ mesh, pick, of }) => ray.intersectObject(mesh).map((h) => {
-          // which height the click was nearest: the nearest corner of the triangle that was hit
-          const pos = (mesh.geometry as THREE.BufferGeometry).getAttribute('position')
-          let best = -1, bestD = Infinity
-          if (h.face) for (const n of [h.face.a, h.face.b, h.face.c]) { const dd = q3.fromBufferAttribute(pos as THREE.BufferAttribute, n).distanceToSquared(h.point); if (dd < bestD) { bestD = dd; best = n } }
-          const sel = pick.sel && best >= 0 ? { key: pick.sel.key, value: of[best] } : undefined
-          return { d: h.distance, pick: { stop: pick.stop, ...(sel ? { sel } : {}) } as NonNullable<ModelDiagramSceneBlock['slabs'][number]['pick']> | undefined }
-        })),
-      ].filter((h) => h.pick).sort((a, b) => a.d - b.d)[0]
-      if (near?.pick && !(hit && hit.distance < near.d)) { events.onPickSlab?.(near.pick); return }
-    }
-    if (!hit || hit.instanceId === undefined) return
-    let g = 0
-    while (g + 1 < state.tileStarts.length && state.tileStarts[g + 1] <= hit.instanceId) g++
-    const grid = scene.grids[g], k = hit.instanceId - state.tileStarts[g]
-    events.onPick(grid, Math.floor(k / grid.nC), k % grid.nC)
+    const picked = pickModelDiagramBlock(ray, state, scene)
+    if (!picked) return
+    if ('slab' in picked) events.onPickSlab?.(picked.slab)
+    else events.onPick(picked.grid, picked.row, picked.col)
   }
   canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointerup', onUp)
   controls.addEventListener('change', invalidate)
@@ -397,18 +216,16 @@ export function createModelDiagramRendererBlock(
       if (reset) { stat.frames = 0; stat.frameMs = [] }
       return out
     },
-    labelRects() {
-      return labs.filter((b) => b.shown === 'full' || b.shown === 'short').map((b) => { const r = b.el.getBoundingClientRect(); return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom, text: b.el.textContent ?? '' } })
-    },
+    labelRects: labels.rects,
     dispose() {
       disposed = true
       if (raf) cancelAnimationFrame(raf)
       ro?.disconnect()
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp)
       controls.removeEventListener('change', invalidate); controls.dispose()
-      objs.dispose(); dropGround(); shadowMat.dispose()
+      objs.dispose(); ground.dispose()
       renderer.dispose(); renderer.forceContextLoss()
-      canvas.remove(); labelLayer.textContent = ''; labs = []; scene = null
+      canvas.remove(); labels.clear(); scene = null
     },
   }
 }
