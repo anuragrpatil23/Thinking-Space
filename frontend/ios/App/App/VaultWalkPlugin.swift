@@ -15,6 +15,10 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "walk", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "trash", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "untrash", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "move", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "copy", returnType: CAPPluginReturnPromise),
     ]
 
     /// Reads for a vault sync. Reading a file iCloud has not downloaded blocks its
@@ -49,6 +53,147 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
             } catch {
                 call.reject("Cannot read \(path): \(error.localizedDescription)")
             }
+        }
+    }
+
+    // MARK: - Changing files: trash, untrash, move, copy
+    //
+    // Each inside NSFileCoordinator, so that iCloud and any other app with the file open know of it,
+    // and at the addresses the coordinator gives. It may wait until iCloud has brought the file down,
+    // so never on Capacitor's queue. Nothing here removes or replaces a file of the person's.
+
+    private let fileQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 4
+        queue.qualityOfService = .userInitiated
+        return queue
+    }()
+
+    /// Where `trash` put things in this run. Only these come back: the page cannot name any other
+    /// file on the device and have it moved into the vault.
+    private var trashed: Set<String> = []
+    private let trashedLock = NSLock()
+
+    private struct Refused: Error { let code: String?; let says: String }
+
+    /// A file or folder inside the root, and never the root itself.
+    private func insideURL(_ call: CAPPluginCall, _ key: String = "path") throws -> URL {
+        let parts = (call.getString(key) ?? "").split(separator: "/")
+        guard let root = call.getString("root"), !root.isEmpty,
+              !parts.isEmpty, !parts.contains("."), !parts.contains("..") else {
+            throw Refused(code: nil, says: "root and a \(key) inside it are required")
+        }
+        return rootURL(root).appendingPathComponent(parts.joined(separator: "/"))
+    }
+
+    /// Runs `work` beside the plugin queue and answers the call with what came of it.
+    private func changing(_ call: CAPPluginCall, _ work: @escaping () throws -> [String: Any]) {
+        fileQueue.addOperation {
+            do {
+                call.resolve(try work())
+            } catch let refused as Refused {
+                call.reject(refused.says, refused.code)
+            } catch {
+                call.reject(error.localizedDescription)
+            }
+        }
+    }
+
+    /// One coordinated access: the coordinator's own error, then the work's.
+    private func coordinated(_ access: (NSFileCoordinator, NSErrorPointer, (() throws -> Void) -> Void) -> Void) throws {
+        var refused: NSError?
+        var failed: Error?
+        access(NSFileCoordinator(), &refused) { work in
+            do { try work() } catch { failed = error }
+        }
+        if let error = refused ?? failed { throw error }
+    }
+
+    /// Something else has that name. The same file under other capitals is not something else.
+    private func refuseTaken(_ url: URL, by source: URL? = nil) throws {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: url.path) else { return }
+        if let source,
+           let one = try? fm.attributesOfItem(atPath: source.path)[.systemFileNumber] as? Int,
+           let other = try? fm.attributesOfItem(atPath: url.path)[.systemFileNumber] as? Int,
+           one == other { return }
+        throw Refused(code: "EXISTS", says: "Something else has that name")
+    }
+
+    /// Into the Trash or not at all: what cannot go there stays where it is.
+    @objc func trash(_ call: CAPPluginCall) {
+        changing(call) {
+            var result: NSURL?
+            let url = try self.insideURL(call)
+            try self.coordinated { coordinator, error, run in
+                coordinator.coordinate(writingItemAt: url, options: .forDeleting, error: error) { at in
+                    run { try FileManager.default.trashItem(at: at, resultingItemURL: &result) }
+                }
+            }
+            guard let path = result?.path else { return ["trashedAt": NSNull()] }
+            self.trashedLock.withLock { _ = self.trashed.insert(path) }
+            return ["trashedAt": path]
+        }
+    }
+
+    @objc func untrash(_ call: CAPPluginCall) {
+        changing(call) {
+            let url = try self.insideURL(call)
+            guard let trashedAt = call.getString("trashedAt"), self.trashedLock.withLock({ self.trashed.contains(trashedAt) }) else {
+                throw Refused(code: nil, says: "Not something deleted since the app was started")
+            }
+            try self.refuseTaken(url)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try self.moveCoordinated(URL(fileURLWithPath: trashedAt), to: url)
+            self.trashedLock.withLock { _ = self.trashed.remove(trashedAt) }
+            return [:]
+        }
+    }
+
+    @objc func move(_ call: CAPPluginCall) {
+        changing(call) {
+            let (from, to) = (try self.insideURL(call), try self.insideURL(call, "newPath"))
+            try self.refuseTaken(to, by: from)
+            try self.moveCoordinated(from, to: to)
+            return [:]
+        }
+    }
+
+    private func moveCoordinated(_ from: URL, to: URL) throws {
+        try coordinated { coordinator, error, run in
+            coordinator.coordinate(writingItemAt: from, options: .forMoving, writingItemAt: to, options: .forReplacing, error: error) { source, target in
+                run {
+                    try self.refuseTaken(target, by: source)
+                    coordinator.item(at: source, willMoveTo: target)
+                    try FileManager.default.moveItem(at: source, to: target)
+                    coordinator.item(at: source, didMoveTo: target)
+                }
+            }
+        }
+    }
+
+    /// Made whole in the system's own temporary place and then moved in: a copy that stops halfway
+    /// leaves nothing in the vault.
+    @objc func copy(_ call: CAPPluginCall) {
+        changing(call) {
+            let (from, to) = (try self.insideURL(call), try self.insideURL(call, "newPath"))
+            try self.refuseTaken(to)
+            try self.coordinated { coordinator, error, run in
+                coordinator.coordinate(readingItemAt: from, options: [], writingItemAt: to, options: [], error: error) { source, target in
+                    run {
+                        try self.refuseTaken(target)
+                        let fm = FileManager.default
+                        let made = (try? fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: target, create: true))
+                            ?? fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+                        try fm.createDirectory(at: made, withIntermediateDirectories: true)
+                        defer { try? fm.removeItem(at: made) }
+                        let whole = made.appendingPathComponent(target.lastPathComponent)
+                        try fm.copyItem(at: source, to: whole)
+                        try fm.moveItem(at: whole, to: target)
+                    }
+                }
+            }
+            return [:]
         }
     }
 
