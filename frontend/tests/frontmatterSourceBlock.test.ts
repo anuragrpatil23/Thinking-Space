@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildFrontmatterMetaState, frontmatterSourceBlock } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
+import { buildFrontmatterMetaState, frontmatterSourceBlock } from '@/services/lego_blocks/units/frontmatterTextBlock'
 import { readMemorizedSessions } from '@/services/lego_blocks/units/memorizedSessionsBlock'
 
 const YAML = 'title: A\ntags: [x, y]\nmemorized_sessions:\n  - 2026-01-02\n  - date: "2026-01-03"\n    started_at: "2026-01-03T10:00:00Z"'

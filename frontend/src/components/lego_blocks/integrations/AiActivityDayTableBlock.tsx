@@ -8,7 +8,7 @@ import { isReadingSource, isManualSource, type ActivityChain } from '@/services/
 import { getManualSession } from '@/services/lego_blocks/integrations/manualSessionBlock'
 import type { ManualSessionRecord } from '@/services/lego_blocks/units/manualSessionParserBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
-import AiActivitySittingDetailBlock from '@/components/lego_blocks/units/AiActivitySittingDetailBlock'
+import AiActivitySittingDetailBlock from '@/components/lego_blocks/integrations/AiActivitySittingDetailBlock'
 import AiActivitySittingRowBlock from '@/components/lego_blocks/units/AiActivitySittingRowBlock'
 import { chainsMarkdownBlock, dayTokensBlock } from '@/components/lego_blocks/units/aiActivityChainTextBlock'
 import ChainTranscriptSlideOverBlock from '@/components/lego_blocks/integrations/ChainTranscriptSlideOverBlock'

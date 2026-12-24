@@ -1,19 +1,14 @@
 import type { DayDetail, MonthData, SectionMonthData } from '@/services/lego_blocks/units/typesBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import {
+  readFileActivityIgnoredPaths,
   getMonthActivity as scanMonthActivity,
   getDayActivity as scanDayActivity,
   getSectionMonthActivity as scanSectionMonthActivity,
 } from '@/services/lego_blocks/integrations/fileActivityBlock'
-import { getJsonStorageItem, getStorageItem, setJsonStorageItem, setStorageItem, STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
+import { getStorageItem, setJsonStorageItem, setStorageItem, STORAGE_KEYS } from '@/services/lego_blocks/units/storageKeyBlock'
 
 // ── Ignored paths settings ──
-
-export function readFileActivityIgnoredPaths(): string[] {
-  const raw = getJsonStorageItem<string[]>(STORAGE_KEYS.fileActivityIgnoredPaths, [])
-  if (!Array.isArray(raw)) return []
-  return raw.filter(p => typeof p === 'string' && p.trim().length > 0).map(p => p.trim())
-}
 
 export function writeFileActivityIgnoredPaths(paths: string[]): void {
   const sanitized = paths.filter(p => typeof p === 'string' && p.trim().length > 0).map(p => p.trim())

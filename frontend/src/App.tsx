@@ -6,7 +6,7 @@ import { CalendarClock, Menu } from 'lucide-react'
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 // The two homes are the first screen, so they are the only pages in the entry.
 import { preloadWhenIdleBlock } from './components/lego_blocks/units/PreloadableComponentBlock'
-import { PRELOADED_PAGES } from '@/components/lego_blocks/units/appPagesBlock'
+import { PRELOADED_PAGES } from '@/pages/appPagesBlock'
 
 import { isPersonalTabRouteBlock } from './components/lego_blocks/units/personalTabManifestBlock'
 import VaultSetup from './components/orchestrators/VaultSetupOrch'
@@ -84,7 +84,7 @@ import AppMobileDrawerBlock from '@/components/lego_blocks/integrations/AppMobil
 import AppTopBarBlock from '@/components/lego_blocks/integrations/AppTopBarBlock'
 import AppDesktopRailBlock from '@/components/lego_blocks/integrations/AppDesktopRailBlock'
 import BackgroundSyncBlock from '@/components/lego_blocks/integrations/BackgroundSyncBlock'
-import AppRoutesBlock from '@/components/lego_blocks/integrations/AppRoutesBlock'
+import AppRoutesBlock from '@/pages/AppRoutesBlock'
 import { useNativeChromeBridgeBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeBridgeBlock'
 import { useNavRailEditBlock } from '@/components/lego_blocks/hooks/shared/useNavRailEditBlock'
 import { useTopBarLayoutBlock } from '@/components/lego_blocks/hooks/shared/useTopBarLayoutBlock'

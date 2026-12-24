@@ -17,7 +17,7 @@ import {
 import { cn } from '@/lib/utils'
 import TranscriptViewBlock, { type TranscriptFileOpenerBlock } from '@/components/lego_blocks/units/TranscriptViewBlock'
 import ChainFilesSummaryBlock from '@/components/lego_blocks/units/ChainFilesSummaryBlock'
-import { useMarkdownViewer } from '@/components/orchestrators/MarkdownViewerOrch'
+import { useMarkdownViewer } from '@/components/lego_blocks/hooks/useMarkdownViewer'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import TranscriptRailBlock from '@/components/lego_blocks/units/TranscriptRailBlock'
 import { useResizableSheetBlock } from '@/components/lego_blocks/hooks/useResizableSheetBlock'

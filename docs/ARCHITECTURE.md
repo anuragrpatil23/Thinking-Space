@@ -86,7 +86,7 @@ Special vault directories the app owns (all optional/opt-in):
 ## Major subsystems
 
 ### Hierarchy
-YAML CRUD lives in `yamlHierarchyBlock.ts` (renderer), which writes files over the ordinary
+YAML CRUD lives in `yamlHierarchyOrch.ts` (renderer), which writes files over the ordinary
 `vault:*` IPC. Agent capabilities and `thinkspc` reach it through `capabilityRouterOrch`.
 Reparenting = editing YAML `parent` fields + resync. The app has no page of its own for the tree:
 the Thinking Organizer left for the owner's private repository (2026-12-22, its tab So Far), and a

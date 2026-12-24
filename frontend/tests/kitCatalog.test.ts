@@ -72,14 +72,14 @@ describe('kit catalogue', () => {
   })
 
   it('describes every piece on a page of the kit that has it', () => {
-    // uikit-pages.md, uikit-tables.md and uikit-boards.md are UIKit's; datakit.md is DataKit's.
+    // Every uikit-….md is UIKit's; datakit.md is DataKit's.
     const words = new Map((KITS as string[]).map(kit => [kit, wordsIn(pages.filter(page => page.name.startsWith(`kit/${kit.toLowerCase()}`)).map(page => page.text).join('\n'))]))
     expect(names.filter(name => !words.get(kitOf.get(name)!)!.has(name)).map(name => `${name} (${kitOf.get(name)})`)).toEqual([])
   })
 
   it('says in the map which kit to import from: a piece stands under its kit, or its row names the kit', () => {
     let kit = ''
-    const astray = map.slice(0, map.indexOf('## Adding a piece')).split('\n').flatMap((line) => {
+    const astray = map.split('\n').flatMap((line) => {
       kit = /^### (\w+Kit)/.exec(line)?.[1] ?? kit
       return line.startsWith('|') && kit ? [...wordsIn(line)].filter(name => kitOf.has(name) && kitOf.get(name) !== kit && !line.includes(kitOf.get(name)!)) : []
     })

@@ -15,7 +15,7 @@ import {
   type DashboardSeries,
 } from '@/services/lego_blocks/integrations/dashboardActivityBlock'
 import { getDayActivity as scanDayActivity } from '@/services/lego_blocks/integrations/fileActivityBlock'
-import { readFileActivityIgnoredPaths } from '@/services/orchestrators/fileActivityOrch'
+import { readFileActivityIgnoredPaths } from '@/services/lego_blocks/integrations/fileActivityBlock'
 import { hasRecentNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
 import type { DayDetail } from '@/services/lego_blocks/units/typesBlock'
 

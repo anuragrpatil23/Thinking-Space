@@ -70,7 +70,7 @@ piece that exists under a feature's own name should be made general, not written
 
 - **`App.tsx`** — routing (react-router `<Route>`), lazy page imports, app-level providers,
   vault-setup gate, tab shell. Big file; new pages plug in here.
-- **`pages/`** — thin page components; each mounts an orchestrator. Don't put feature logic here.
+- **`pages/`** — thin page components; each mounts an orchestrator. `AppRoutesBlock.tsx` says which address opens which. Don't put feature logic here.
 - **`components/orchestrators/`** — one per major surface: `ThinkingSpaceOrch` (markdown
   workspace), `HomeCanvasOrch`, `NewNoteOrch`,
   `VaultGraphOrch`, `SettingsOrch`, `SchedulesOrch`, `MarkdownViewerOrch` (the ONE shared
@@ -122,7 +122,9 @@ A personal tab takes its helpers from the kit, not from these paths.
   `sourceIpcBlock` (Live Source and the rebuild), `profilesIpcBlock`, `windowsIpcBlock`, `networkIpcBlock`.
   Vault-scoped handlers must use `vaultPathGuardBlock` (see Security in ARCHITECTURE.md).
 - **`preload.ts`** — the contextBridge. Sandboxed: single file, only `require('electron')`.
-- **`setup.ts`** — BrowserWindow creation (multi-window), security flags.
+- **`setup.ts`** — the app's windows: creating them (multi-window), their security flags, whose profile each
+  is. Beside it: `contentPolicyBlock` (what the page may run and reach), `webviewRulesBlock` (what a web page
+  in the app may do), `windowGuardBlock` (where a window may go), `contextMenusBlock`, `windowShapeBlock`.
 - **`lego_blocks/`** — one block per concern; the names say it all: `vaultPathGuardBlock`,
   `vaultWatcherBlock`, `scheduleRunnerBlock`/`launchdPlistBlock`/`schedulerProvisionBlock`, `aiCredentialBlock`, `aiKeysCoreBlock`/`aiKeysStoreBlock`/`aiKeysIpcBlock`,
   `nativeAiSessionsBlock`, `claudeCliBlock`, `intelligenceCacheStoreBlock`,

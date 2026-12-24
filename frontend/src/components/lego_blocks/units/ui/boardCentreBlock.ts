@@ -1,5 +1,5 @@
 // Bringing one box on a board to the middle of the view, as after a search picks it.
-// The canvas (FreeformCanvasOrch) moves the board under it; a sheet that scrolls is scrolled.
+// The canvas (FreeformCanvasBlock) moves the board under it; a sheet that scrolls is scrolled.
 // The box asks by an event that bubbles up to whatever holds it, so a board needs no handle on its canvas.
 
 /** The event a box sends up to the canvas holding it; the canvas cancels it once it has moved. */

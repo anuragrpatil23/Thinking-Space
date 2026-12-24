@@ -8,7 +8,7 @@ import type { NavIcon } from '@/components/lego_blocks/units/appShellNavIconsBlo
 import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySurfaceBlock'
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
-import { UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
+import { UNIVERSAL_SEARCH_COMMAND_MODAL_PRESET_BLOCK } from '@/components/lego_blocks/units/universalSearchPresetBlock'
 import { useVaultSearchBlock } from '@/components/lego_blocks/hooks/units/useVaultSearchBlock'
 import { useTabFindBlock } from '@/components/lego_blocks/hooks/useTabFindBlock'
 import { isPersonalTabRouteBlock, personalTabPlaceRouteBlock, personalTabRouteBlock } from '@/components/lego_blocks/units/personalTabManifestBlock'

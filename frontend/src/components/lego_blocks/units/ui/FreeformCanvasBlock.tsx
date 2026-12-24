@@ -100,7 +100,7 @@ const SETTLE_MS = 160
 // again (reading them walks every box on the board).
 const MAP_READ_MS = 250
 
-export default function FreeformCanvasOrch({
+export default function FreeformCanvasBlock({
   dots,
   onDotsChange,
   fill = false,

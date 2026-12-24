@@ -5,7 +5,7 @@ import {
 } from '@/services/lego_blocks/units/pictureZoomBlock'
 
 // A picture under the hand: pinch, wheel, drag, double-click and keys, as in Preview. The boards'
-// canvases (useInfiniteCanvasBlock, FreeformCanvasOrch) are places to be in, with room past their
+// canvases (useInfiniteCanvasBlock, FreeformCanvasBlock) are places to be in, with room past their
 // edges and things on them to press; a picture is one thing, held inside its room.
 //
 // A move writes the style itself and tells React only the percentage: a trackpad sends more events

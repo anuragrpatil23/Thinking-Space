@@ -182,10 +182,10 @@ afterEach(async () => {
   await deleteDb()
 })
 
-describe('yamlHierarchyBlock project storage', () => {
+describe('yamlHierarchyOrch project storage', () => {
   it('stores a program under the selected project thinking-organizer folder', async () => {
     const fs = new FakeVaultFS()
-    const { createYamlNode } = await import('@/services/lego_blocks/integrations/yamlHierarchyBlock')
+    const { createYamlNode } = await import('@/services/orchestrators/yamlHierarchyOrch')
 
     const program = await createYamlNode({
       type: 'program',
@@ -205,7 +205,7 @@ describe('yamlHierarchyBlock project storage', () => {
 
   it('inherits project_root for child nodes and stores them in the same project organizer folder', async () => {
     const fs = new FakeVaultFS()
-    const { createYamlNode } = await import('@/services/lego_blocks/integrations/yamlHierarchyBlock')
+    const { createYamlNode } = await import('@/services/orchestrators/yamlHierarchyOrch')
 
     const program = await createYamlNode({
       type: 'program',
@@ -238,7 +238,7 @@ describe('yamlHierarchyBlock project storage', () => {
 
   it('writes description and comments into frontmatter and markdown body when creating a node', async () => {
     const fs = new FakeVaultFS()
-    const { createYamlNode } = await import('@/services/lego_blocks/integrations/yamlHierarchyBlock')
+    const { createYamlNode } = await import('@/services/orchestrators/yamlHierarchyOrch')
 
     const thought = await createYamlNode({
       type: 'thought',
@@ -267,7 +267,7 @@ describe('yamlHierarchyBlock project storage', () => {
 
   it('updates description and comments after create', async () => {
     const fs = new FakeVaultFS()
-    const { createYamlNode, updateYamlNode } = await import('@/services/lego_blocks/integrations/yamlHierarchyBlock')
+    const { createYamlNode, updateYamlNode } = await import('@/services/orchestrators/yamlHierarchyOrch')
 
     const idea = await createYamlNode({
       type: 'idea',
@@ -311,7 +311,7 @@ describe('yamlHierarchyBlock project storage', () => {
 
   it('updates generated obsidian hierarchy links when a node is moved', async () => {
     const fs = new FakeVaultFS()
-    const { createYamlNode, moveYamlNode } = await import('@/services/lego_blocks/integrations/yamlHierarchyBlock')
+    const { createYamlNode, moveYamlNode } = await import('@/services/orchestrators/yamlHierarchyOrch')
 
     const programA = await createYamlNode({
       type: 'program',
@@ -371,7 +371,7 @@ describe('organizer items in a folder excluded from sync', () => {
 
   it('create writes the file and returns its record, and caches nothing', async () => {
     const fs = new FakeVaultFS()
-    const { createYamlNode } = await import('@/services/lego_blocks/integrations/yamlHierarchyBlock')
+    const { createYamlNode } = await import('@/services/orchestrators/yamlHierarchyOrch')
     const { getAllNodes } = await import('@/services/lego_blocks/integrations/dbBlock')
 
     const inside = await createYamlNode({ ...input, projectRoot: 'trading/exec', fs })
@@ -392,7 +392,7 @@ describe('organizer items in a folder excluded from sync', () => {
 
   it('create beside the excluded folder still caches the item and returns the cached record', async () => {
     const fs = new FakeVaultFS()
-    const { createYamlNode } = await import('@/services/lego_blocks/integrations/yamlHierarchyBlock')
+    const { createYamlNode } = await import('@/services/orchestrators/yamlHierarchyOrch')
     const { getAllNodes } = await import('@/services/lego_blocks/integrations/dbBlock')
 
     const beside = await createYamlNode({ ...input, projectRoot: 'trading/exec-notes', fs })
@@ -403,7 +403,7 @@ describe('organizer items in a folder excluded from sync', () => {
 
   it('rename, update and move of an item cached before its folder was excluded return what was written', async () => {
     const fs = new FakeVaultFS()
-    const { createYamlNode, moveYamlNode, renameYamlNode, updateYamlNode } = await import('@/services/lego_blocks/integrations/yamlHierarchyBlock')
+    const { createYamlNode, moveYamlNode, renameYamlNode, updateYamlNode } = await import('@/services/orchestrators/yamlHierarchyOrch')
     const { addSyncExcludedPathPrefix } = await import('@/services/lego_blocks/units/vaultSyncExclusionsBlock')
     const parent = await createYamlNode({ type: 'program', title: 'Elsewhere', projectRoot: 'projects/delta', fs })
     const item = await createYamlNode({ ...input, projectRoot: 'late', fs })

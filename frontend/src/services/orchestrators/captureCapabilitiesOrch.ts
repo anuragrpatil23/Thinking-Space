@@ -1,7 +1,7 @@
 // The capabilities that put something down quickly: a thought, the day's insights, a todo.
 
 import { assertNonEmptyString, type CapabilityAreaBlock } from '@/services/lego_blocks/units/capabilityAreaBlock'
-import { logDailyInsight } from '@/services/lego_blocks/integrations/dailyInsightsBlock'
+import { logDailyInsight } from '@/services/orchestrators/dailyInsightsOrch'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { createThought } from './thoughtsOrch'
 import { createTodos, toggleTodo } from './todosOrch'

@@ -6,9 +6,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type RefObj
 import {
   preserveExtraBlankLinesInMarkdown,
   scheduleDeferredWork,
-  stripFrontmatter,
   yieldToNextFrame,
 } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
+import { stripFrontmatter } from '@/services/lego_blocks/units/frontmatterTextBlock'
 import {
   buildMarkdownSectionRowsBlock,
   shouldNumberMarkdownHeadingsBlock,

@@ -13,7 +13,7 @@ import { Button } from '@/components/lego_blocks/units/ui/button'
 import TikzDiagramBlock from '@/components/lego_blocks/units/TikzDiagramBlock'
 import { DocumentFailedBlock, DocumentOpeningBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { cn } from '@/lib/utils'
-import { splitFrontmatter } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
+import { splitFrontmatter } from '@/services/lego_blocks/units/frontmatterTextBlock'
 import { useNotebookWritesBlock } from '@/components/lego_blocks/hooks/shared/useNotebookWritesBlock'
 import { readMarkdownDocument } from '@/services/orchestrators/markdownDocumentsOrch'
 import {

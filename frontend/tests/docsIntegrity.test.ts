@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 //   - every repo path the core docs name in code type exists
 //   - every doc can be found from docs/README.md, and every workflow, blocks and history file
 //     from its own folder's index
-//   - no workflow or blocks file grows into a monolith an agent has to load whole
+//   - no workflow, blocks or kit page grows into a monolith an agent has to load whole
 //   - no contract grows past what can be read before a job, and one that puts its rules first keeps them short
 //   - the tabs-repository template's own links hold
 //   - every contract is in CLAUDE.md's contracts table
@@ -106,10 +106,11 @@ describe('docs integrity', () => {
     expect(unlisted).toEqual([])
   })
 
-  it('keeps every workflow and blocks file small enough to load on its own', () => {
+  it('keeps every workflow, blocks and kit page small enough to load on its own', () => {
     // An agent opens one of these for one job. Past this size, split it by area or by job.
     const tooBig = DOCS
-      .filter(path => path.startsWith('docs/workflows/') || path.startsWith('docs/reference/blocks/'))
+      .filter(path => path.startsWith('docs/workflows/') || path.startsWith('docs/reference/blocks/')
+        || path === 'docs/personal-tabs/KIT.md' || path.startsWith('docs/personal-tabs/kit/'))
       .filter(path => read(path).length > 16_000)
     expect(tooBig).toEqual([])
   })

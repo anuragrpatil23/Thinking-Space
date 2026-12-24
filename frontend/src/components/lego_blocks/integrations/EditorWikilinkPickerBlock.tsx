@@ -1,5 +1,5 @@
 import UniversalSearchBlock from '@/components/lego_blocks/integrations/UniversalSearchBlock'
-import { UNIVERSAL_SEARCH_DROPDOWN_PRESET_BLOCK } from '@/components/lego_blocks/integrations/universalSearchPresetBlock'
+import { UNIVERSAL_SEARCH_DROPDOWN_PRESET_BLOCK } from '@/components/lego_blocks/units/universalSearchPresetBlock'
 import type { useWikilinkPickerBlock } from '@/components/lego_blocks/hooks/shared/useWikilinkPickerBlock'
 import { deriveWikilinkLabelBlock, type WikilinkSuggestionBlock } from '@/services/lego_blocks/units/obsidianWikilinkBlock'
 

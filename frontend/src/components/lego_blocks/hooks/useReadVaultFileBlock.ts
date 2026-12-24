@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { useMarkdownViewer } from '@/components/orchestrators/MarkdownViewerOrch'
+import { useMarkdownViewer } from '@/components/lego_blocks/hooks/useMarkdownViewer'
 
 export interface ReadVaultFileOptionsBlock {
   /** `edit` opens it ready to type in. Default `view`; the person can go from one to the other in the sheet. */

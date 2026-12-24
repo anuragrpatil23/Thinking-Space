@@ -17,7 +17,7 @@ import {
   renameYamlNode,
   searchYamlNodes,
   updateYamlNode,
-} from '@/services/lego_blocks/integrations/yamlHierarchyBlock'
+} from '@/services/orchestrators/yamlHierarchyOrch'
 import { keepEpicStatusInStepOrch, withStatusInStepOnCreate, withStatusInStepOnUpdate } from './organizerStatusOrch'
 
 export interface OrganizerCapabilityInputs {

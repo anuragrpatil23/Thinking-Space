@@ -5,8 +5,15 @@ import type { VaultFS, VaultEntry } from '@/services/lego_blocks/integrations/fs
 import { recentNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
 import { readProjectsBlock } from '@/services/lego_blocks/integrations/projectsStorageBlock'
 import { relativizeProjectRootBlock } from '@/services/lego_blocks/units/projectBlock'
-import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
+import { STORAGE_KEYS, getJsonStorageItem, getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { extractSection, projectContainerFoldersBlock } from '@/services/lego_blocks/units/vaultConstantsBlock'
+
+/** The starts of paths the person leaves out of their activity, in Settings. */
+export function readFileActivityIgnoredPaths(): string[] {
+  const raw = getJsonStorageItem<string[]>(STORAGE_KEYS.fileActivityIgnoredPaths, [])
+  if (!Array.isArray(raw)) return []
+  return raw.filter(p => typeof p === 'string' && p.trim().length > 0).map(p => p.trim())
+}
 
 // ── Helpers ──
 

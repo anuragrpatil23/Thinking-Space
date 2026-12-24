@@ -122,7 +122,7 @@ outside this repository, so check what it says about the code, and run nothing f
    is clearly general. A large or odd one can wait for a second.
 3. **It touches a password, a program, or files outside a tab's folders:** read
    [SECURITY.md](../contracts/SECURITY.md) and get the owner's yes to the design first.
-4. Build it: [KIT.md](../personal-tabs/KIT.md#adding-a-piece-to-the-kit). If the issue has the code,
+4. Build it: [add-a-kit-piece.md](add-a-kit-piece.md). If the issue has the code,
    start from that (below).
 5. Answer in the issue: the commit, one line showing how to use it, what differs from the request,
    what was not tested for real, and which release it will be in. Then close it. Declined: say why,

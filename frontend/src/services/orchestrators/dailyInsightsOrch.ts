@@ -7,10 +7,6 @@ import {
   type YAMLFrontmatter,
 } from '@/services/lego_blocks/units/yamlNoteBlock'
 import { todayIsoDate } from '@/services/lego_blocks/units/memorizedSessionsBlock'
-// Cross-layer import (integration depending on orchestrator) is intentional
-// here: syncSingleFile is the contract for "refresh the IndexedDB cache for
-// one path after a write." If multiple integrations end up needing it, lift
-// it down into an integration of its own.
 import { syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
 
 /** Where the first insights note goes. After that they stay where the person keeps them. */

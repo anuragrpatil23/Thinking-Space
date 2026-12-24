@@ -6,7 +6,9 @@ import {
 } from '@/services/lego_blocks/integrations/dbBlock'
 import { getVaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { rewriteMovedPathsInMarkdownBlock } from '@/services/lego_blocks/integrations/movedPathLinksBlock'
+import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { setCachedFilePaths } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
+import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
 import { normalizeLinkPathBlock } from '@/services/lego_blocks/units/linkPathBlock'
 import { remapPathAfterMoveBlock } from '@/services/lego_blocks/units/vaultRelPathBlock'
 import { syncSingleFile } from './vaultSyncOrch'
@@ -39,25 +41,27 @@ export async function rewriteMovedPathReferencesOrch(
 
   const fs = getVaultFS()
   let updatedFiles = 0
+  const missed: string[] = []
+  let reason: unknown = null
   for (const filePath of affectedFiles) {
-    let content: string
+    // A note inside what moved is at its new place already
+    const isNow = remapPathAfterMoveBlock(filePath, normalizedSourcePath, normalizedTargetPath)
     try {
-      content = await fs.read(filePath)
-    } catch {
-      continue
+      const content = await fs.read(isNow)
+      const rewritten = rewriteMovedPathsInMarkdownBlock(content, filePath, normalizedSourcePath, normalizedTargetPath, candidatePathsBeforeMove)
+      if (rewritten === content) continue
+      await fs.write(isNow, rewritten)
+      updatedFiles += 1
+    } catch (error) {
+      // The index can name a note that is gone; that one has no links to mend
+      if (await isCertainlyMissingBlock(fs, isNow)) continue
+      missed.push(isNow)
+      reason ??= error
     }
-
-    const rewritten = rewriteMovedPathsInMarkdownBlock(
-      content,
-      filePath,
-      normalizedSourcePath,
-      normalizedTargetPath,
-      candidatePathsBeforeMove,
-    )
-    if (rewritten === content) continue
-
-    await fs.write(filePath, rewritten)
-    updatedFiles += 1
+  }
+  if (missed.length > 0) {
+    const more = missed.length > 5 ? ` and ${missed.length - 5} more` : ''
+    tellFailureBlock(`${normalizedSourcePath} is now ${normalizedTargetPath}, but these notes still link to the old name: ${missed.slice(0, 5).join(', ')}${more}.`, reason, 'Files')
   }
 
   // Update the link index to reflect the path changes
@@ -67,7 +71,7 @@ export async function rewriteMovedPathReferencesOrch(
   // Re-index affected files to refresh their link records with new content, which leads to the new paths
   setCachedFilePaths(new Set(notePaths.map(path => remapPathAfterMoveBlock(path, normalizedSourcePath, normalizedTargetPath))))
   for (const filePath of affectedFiles) {
-    await syncSingleFile(filePath).catch(() => {})
+    await syncSingleFile(remapPathAfterMoveBlock(filePath, normalizedSourcePath, normalizedTargetPath)).catch(() => {})
   }
 
   return { updatedFiles }
