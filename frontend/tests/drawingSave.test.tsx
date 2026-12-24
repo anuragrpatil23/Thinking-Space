@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// A stroke drawn while the drawing is being saved. docs/contracts/DURABILITY.md.
+// Saving a drawing: what was drawn is in its file or in a draft, whatever happens around the save.
+// See docs/contracts/DURABILITY.md.
 
-import { act, cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useEffect } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -24,11 +25,36 @@ vi.mock('@/components/lego_blocks/integrations/ExcalidrawDocumentLoaderBlock', (
 })
 
 const { default: MarkdownDocumentBlock } = await import('@/components/lego_blocks/integrations/MarkdownDocumentBlock')
-const PATH = 'drawings/a.excalidraw.md'
+// Its own name in each test: what was read of a file is remembered for some seconds.
+let PATH = ''
+let count = 0
 const line = (id: string) => ({ id, type: 'rectangle', x: 0, y: 0, width: 10, height: 10, version: 1 })
 const draw = (id: string) => act(() => { canvas.elements.push(line(id)); canvas.changed() })
-const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+/** In small steps, so that the page is drawn between a save's start and its end, as it is for a person. */
+const pass = async (ms: number) => {
+  for (let left = ms; left > 0; left -= 100) await act(async () => { await vi.advanceTimersByTimeAsync(Math.min(left, 100)) })
+}
 let vault: ReturnType<typeof createMemoryVaultFsBlock>
+let outside: ((change: { kind: string; relPath: string }) => void) | null = null
+vi.mock('@/services/lego_blocks/integrations/vaultExternalChangeBlock', async (original) => ({
+  ...await original<object>(),
+  subscribeExternalVaultChangesBlock: (listener: typeof outside) => { outside = listener; return () => { outside = null } },
+}))
+const drawing = (elements: Array<Record<string, unknown>>) => serializeExcalidrawScene('---\nexcalidraw-plugin: parsed\n---\n\n```json\n{}\n```\n', { elements, appState: {}, files: {} })
+const drafts = () => [...vault.files].filter(([path]) => path.includes('/drafts/')).map(([, text]) => text).join('\n') + Object.values({ ...localStorage }).join('\n')
+const failWrites = () => {
+  const write = vault.fs.write
+  vault.fs.write = async (path, data) => { if (path === PATH) { await new Promise(done => setTimeout(done, 150)); throw new Error('disk full') } await write.call(vault.fs, path, data) }
+  return () => { vault.fs.write = write }
+}
+async function open(elements: Array<Record<string, unknown>>, props: Record<string, unknown> = {}) {
+  canvas.elements = [...elements]
+  vault.files.set(PATH, drawing(elements))
+  const view = render(<MemoryRouter><MarkdownDocumentBlock path={PATH} initialMode="edit" showCloseButton {...props} /></MemoryRouter>)
+  await waitFor(() => view.getByText('canvas'))
+  act(() => canvas.changed()) // the canvas says "changed" once as it opens, which is no stroke
+  return view
+}
 const saved = () => parseExcalidrawScene(vault.files.get(PATH)!)!.elements.map(element => (element as { id: string }).id)
 
 beforeEach(() => {
@@ -36,19 +62,15 @@ beforeEach(() => {
   window.matchMedia ??= (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver
   resetVaultFSInstance()
-  canvas.elements = [line('one')]
-  vault = createMemoryVaultFsBlock({
-    [PATH]: serializeExcalidrawScene('---\nexcalidraw-plugin: parsed\n---\n\n```json\n{}\n```\n', { elements: canvas.elements, appState: {}, files: {} }),
-  })
+  PATH = `drawings/${count += 1}.excalidraw.md`
+  vault = createMemoryVaultFsBlock()
   setVaultFSInstance(vault.fs)
   vi.useFakeTimers({ shouldAdvanceTime: true })
 })
-afterEach(() => { cleanup(); resetVaultFSInstance(); vi.useRealTimers() })
+afterEach(async () => { cleanup(); await pass(100); resetVaultFSInstance(); vi.useRealTimers() })
 
-it('is saved too, and saving then stops', async () => {
-  const view = render(<MemoryRouter><MarkdownDocumentBlock path={PATH} initialMode="edit" /></MemoryRouter>)
-  await waitFor(() => view.getByText('canvas'))
-  act(() => canvas.changed())
+it('a stroke drawn during a save is saved too, and saving then stops', async () => {
+  await open([line('one')])
   draw('two')
   const write = vault.fs.write
   let release = () => {}
@@ -68,4 +90,131 @@ it('is saved too, and saving then stops', async () => {
   vault.fs.write = async (path, data) => { if (path === PATH) writes += 1; await write.call(vault.fs, path, data) }
   await pass(8000)
   expect(writes).toBe(0)
+})
+
+const many = Array.from({ length: 40 }, (_, at) => line(`old-${at}`))
+
+it('opening one writes nothing', async () => {
+  let writes = 0
+  const write = vault.fs.write
+  vault.fs.write = async (path, data) => { writes += 1; await write.call(vault.fs, path, data) }
+  await open([line('one')])
+  await pass(6000)
+  expect(writes).toBe(0)
+})
+
+it('one that suddenly holds almost nothing is not saved by itself, once and not every two seconds, but is when the person asks', async () => {
+  await open(many)
+  const { read } = vault.fs
+  let looks = 0
+  vault.fs.read = async (path) => { looks += 1; return read.call(vault.fs, path) }
+  act(() => { canvas.elements = [line('left')]; canvas.changed() })
+  await pass(2500)
+  expect(screen.getByText(/Auto-save was skipped/)).toBeTruthy()
+  looks = 0
+  const told = screen.getByText(/Auto-save was skipped/)
+  await pass(6000)
+  expect(looks).toBe(0)
+  expect(screen.getByText(/Auto-save was skipped/)).toBe(told)
+  expect(saved()).toHaveLength(40)
+  act(() => { fireEvent.click(screen.getByTitle('Back to reading (Esc)')) })
+  await waitFor(() => expect(saved()).toEqual(['left']))
+})
+
+it('after a refusal, the next stroke is a new reason to try', async () => {
+  await open(many)
+  act(() => { canvas.elements = [line('left')]; canvas.changed() })
+  await pass(2500)
+  act(() => { canvas.elements = [...many, line('new')]; canvas.changed() })
+  await pass(2500)
+  await waitFor(() => expect(saved()).toHaveLength(41))
+})
+
+it('a save that fails is tried again by itself', async () => {
+  await open([line('one')])
+  const mend = failWrites()
+  draw('two')
+  await pass(2500)
+  expect(saved()).toEqual(['one'])
+  mend()
+  await pass(2500)
+  await waitFor(() => expect(saved()).toEqual(['one', 'two']))
+})
+
+it('Done and ✕ save first, and stay when that fails', async () => {
+  const onClose = vi.fn()
+  await open([line('one')], { onClose })
+  const mend = failWrites()
+  draw('two')
+  act(() => { fireEvent.click(screen.getByTitle('Back to reading (Esc)')) })
+  await pass(300)
+  expect(screen.getByTitle('Back to reading (Esc)')).toBeTruthy()
+  act(() => { fireEvent.click(screen.getByLabelText('Close')) })
+  await pass(300)
+  expect(onClose).not.toHaveBeenCalled()
+  mend()
+  act(() => { fireEvent.click(screen.getByLabelText('Close')) })
+  await waitFor(() => expect(onClose).toHaveBeenCalled())
+  expect(saved()).toEqual(['one', 'two'])
+})
+
+it('leaving before the save keeps the strokes as a draft', async () => {
+  const view = await open([line('one')])
+  draw('two')
+  view.unmount()
+  expect(Object.values({ ...localStorage }).join('')).toContain('two')
+})
+
+it('one changed by something else is not written over, nor taken off the screen', async () => {
+  await open([line('one')])
+  draw('two')
+  await vault.fs.write(PATH, drawing([line('one'), line('elsewhere')]))
+  act(() => outside?.({ kind: 'change', relPath: PATH }))
+  await pass(400)
+  expect(canvas.elements.map(element => element.id)).toEqual(['one', 'two'])
+  await pass(5000)
+  expect(saved()).toEqual(['one', 'elsewhere'])
+  expect(drafts()).toContain('two')
+  act(() => { fireEvent.click(screen.getByText('Load latest file version')) })
+  await pass(3000)
+  expect(saved()).toEqual(['one', 'elsewhere'])
+})
+
+it('strokes that are not in the file yet have a copy, which goes once they are', async () => {
+  await open([line('one')])
+  const mend = failWrites()
+  draw('two')
+  await pass(300)
+  draw('three')
+  await pass(2500)
+  expect(drafts()).toContain('three')
+  mend()
+  await pass(2500)
+  await waitFor(() => expect(saved()).toEqual(['one', 'two', 'three']))
+  await waitFor(() => expect(drafts()).not.toContain('three'))
+})
+
+it('so does the first stroke, before a second one follows', async () => {
+  await open([line('one')])
+  failWrites()
+  draw('two')
+  await pass(1500)
+  expect(drafts()).toContain('two')
+})
+
+it('and so does a stroke drawn while a save ran, before the next save', async () => {
+  await open([line('one')])
+  draw('two')
+  const write = vault.fs.write
+  let release = () => {}
+  vault.fs.write = async (path, data) => {
+    if (path === PATH) { vault.fs.write = write; await new Promise<void>(resolve => { release = resolve }) }
+    await write.call(vault.fs, path, data)
+  }
+  await pass(2300)
+  draw('three')
+  release()
+  await pass(1300)
+  expect(saved()).toEqual(['one', 'two'])
+  expect(drafts()).toContain('three')
 })
