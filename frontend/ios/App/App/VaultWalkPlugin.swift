@@ -34,13 +34,6 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
         return queue
     }()
 
-    private func rootURL(_ root: String) -> URL {
-        root.hasPrefix("/")
-            ? URL(fileURLWithPath: root, isDirectory: true)
-            : FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent(root, isDirectory: true)
-    }
-
     @objc func read(_ call: CAPPluginCall) {
         guard let root = call.getString("root"), !root.isEmpty,
               let path = call.getString("path"), !path.isEmpty,
@@ -48,10 +41,12 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("root and a path inside it are required")
             return
         }
-        let url = rootURL(root).appendingPathComponent(path)
         readQueue.addOperation {
             do {
+                let url = try VaultFolder.place(path, in: VaultFolder.root(root))
                 call.resolve(["data": try String(contentsOf: url, encoding: .utf8)])
+            } catch let refused as VaultFolder.Refused {
+                call.reject(refused.says, refused.code)
             } catch {
                 call.reject("Cannot read \(path): \(error.localizedDescription)")
             }
@@ -78,14 +73,12 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private struct Refused: Error { let code: String?; let says: String }
 
-    /// A file or folder inside the root, and never the root itself.
+    /// A file or folder to change: inside the folder that was chosen, and by no link on the way.
     private func insideURL(_ call: CAPPluginCall, _ key: String = "path") throws -> URL {
-        let parts = (call.getString(key) ?? "").split(separator: "/")
-        guard let root = call.getString("root"), !root.isEmpty,
-              !parts.isEmpty, !parts.contains("."), !parts.contains("..") else {
-            throw Refused(code: nil, says: "root and a \(key) inside it are required")
-        }
-        return rootURL(root).appendingPathComponent(parts.joined(separator: "/"))
+        let root = try VaultFolder.root(call.getString("root") ?? "")
+        let url = try VaultFolder.place(call.getString(key) ?? "", in: root)
+        try VaultFolder.refuseLinks(url, in: root)
+        return url
     }
 
     /// Runs `work` beside the plugin queue and answers the call with what came of it.
@@ -94,6 +87,8 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
             do {
                 call.resolve(try work())
             } catch let refused as Refused {
+                call.reject(refused.says, refused.code)
+            } catch let refused as VaultFolder.Refused {
                 call.reject(refused.says, refused.code)
             } catch {
                 call.reject(error.localizedDescription)
@@ -218,7 +213,7 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func write(_ call: CAPPluginCall) {
         writeQueue.addOperation {
             do {
-                let url = try self.insideURL(call)
+                let root = try VaultFolder.root(call.getString("root") ?? "")
                 let isBytes = call.getBool("bytes") ?? false
                 guard let given = call.getString("data"), let data = isBytes ? Data(base64Encoded: given) : Data(given.utf8) else {
                     throw Refused(code: nil, says: "data is required")
@@ -234,7 +229,7 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
                         base = .text(expected)
                     }
                 }
-                try VaultFileWrite.write(data, to: url, over: base, within: Self.writeWaits)
+                try VaultFileWrite.write(data, to: call.getString("path") ?? "", in: root, over: base, within: Self.writeWaits)
                 call.resolve()
             } catch let refused as VaultFileWrite.Refused {
                 switch refused {
@@ -245,6 +240,8 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
                 case .waited(notDownloaded: false): call.reject("Not saved yet: iCloud or another app is busy with this file.", "WAITED")
                 }
             } catch let refused as Refused {
+                call.reject(refused.says, refused.code)
+            } catch let refused as VaultFolder.Refused {
                 call.reject(refused.says, refused.code)
             } catch {
                 call.reject(error.localizedDescription)
@@ -260,7 +257,11 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         let excluded = Set(call.getArray("excludedDirNames", String.self) ?? [])
         DispatchQueue.global(qos: .utility).async {
-            call.resolve(["files": VaultFileWrite.leftovers(in: self.rootURL(root), notIn: excluded).map {
+            guard let folder = try? VaultFolder.root(root) else {
+                call.reject("Not the folder that was chosen")
+                return
+            }
+            call.resolve(["files": VaultFileWrite.leftovers(in: folder, notIn: excluded).map {
                 ["temp": $0.temp, "target": $0.target, "at": $0.at.timeIntervalSince1970 * 1000]
             }])
         }
@@ -277,13 +278,14 @@ public class VaultWalkPlugin: CAPPlugin, CAPBridgedPlugin {
 
         DispatchQueue.global(qos: .userInitiated).async {
             let fm = FileManager.default
-            let rootURL = self.rootURL(root)
-
-            // The enumerator gives no files and no error for a folder that is gone or not permitted any more,
-            // which a sync would take for a vault whose every note was deleted. A folder picked by the person
-            // exists; the app's own is made with the first file.
-            if root.hasPrefix("/"), (try? fm.contentsOfDirectory(atPath: rootURL.path)) == nil {
-                call.reject("Your Thinking Space folder cannot be reached. It may have been moved, or iCloud Drive may be off.", "NO_FOLDER")
+            // Also says when the folder is gone: the enumerator gives no files and no error then, which a sync
+            // would take for a vault whose every note was deleted.
+            let rootURL: URL
+            do {
+                rootURL = try VaultFolder.root(root)
+            } catch {
+                let refused = error as? VaultFolder.Refused
+                call.reject(refused?.says ?? error.localizedDescription, refused?.code)
                 return
             }
 

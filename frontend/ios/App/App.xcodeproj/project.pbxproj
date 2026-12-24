@@ -24,6 +24,7 @@
 		119A5F662C20000100C0D001 /* PushNavigationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119A5F672C20000100C0D001 /* PushNavigationCoordinator.swift */; };
 		11AB0002250718AB00C0D001 /* VaultWalkPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AB0001250718AB00C0D001 /* VaultWalkPlugin.swift */; };
 		11AB00F2250718AB00C0D001 /* VaultFileWrite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AB00F1250718AB00C0D001 /* VaultFileWrite.swift */; };
+		11AB00F4250718AB00C0D001 /* VaultFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AB00F3250718AB00C0D001 /* VaultFolder.swift */; };
 		11AB0004250718AB00C0D001 /* IdleTimerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AB0003250718AB00C0D001 /* IdleTimerPlugin.swift */; };
 		11AB0006250718AB00C0D001 /* SecretStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AB0005250718AB00C0D001 /* SecretStorePlugin.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
@@ -54,6 +55,7 @@
 		119A5F672C20000100C0D001 /* PushNavigationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNavigationCoordinator.swift; sourceTree = "<group>"; };
 		11AB0001250718AB00C0D001 /* VaultWalkPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultWalkPlugin.swift; sourceTree = "<group>"; };
 		11AB00F1250718AB00C0D001 /* VaultFileWrite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultFileWrite.swift; sourceTree = "<group>"; };
+		11AB00F3250718AB00C0D001 /* VaultFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultFolder.swift; sourceTree = "<group>"; };
 		11AB0003250718AB00C0D001 /* IdleTimerPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdleTimerPlugin.swift; sourceTree = "<group>"; };
 		11AB0005250718AB00C0D001 /* SecretStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecretStorePlugin.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -109,6 +111,7 @@
 				119A5F5A2C20000100C0D001 /* TopChromeState.swift */,
 				11AB0001250718AB00C0D001 /* VaultWalkPlugin.swift */,
 				11AB00F1250718AB00C0D001 /* VaultFileWrite.swift */,
+				11AB00F3250718AB00C0D001 /* VaultFolder.swift */,
 				11AB0003250718AB00C0D001 /* IdleTimerPlugin.swift */,
 				11AB0005250718AB00C0D001 /* SecretStorePlugin.swift */,
 				119A5F5B2C20000100C0D001 /* TopChromeView.swift */,
@@ -219,6 +222,7 @@
 				119A5F5E2C20000100C0D001 /* TopChromeState.swift in Sources */,
 				11AB0002250718AB00C0D001 /* VaultWalkPlugin.swift in Sources */,
 				11AB00F2250718AB00C0D001 /* VaultFileWrite.swift in Sources */,
+				11AB00F4250718AB00C0D001 /* VaultFolder.swift in Sources */,
 				11AB0004250718AB00C0D001 /* IdleTimerPlugin.swift in Sources */,
 				11AB0006250718AB00C0D001 /* SecretStorePlugin.swift in Sources */,
 				119A5F5F2C20000100C0D001 /* TopChromeView.swift in Sources */,

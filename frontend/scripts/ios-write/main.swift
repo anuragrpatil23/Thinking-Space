@@ -8,7 +8,7 @@ let root = URL(fileURLWithPath: args[1], isDirectory: true)
 // The app that ends: a process of its own, gone without a goodbye at the step it is told.
 if args.count > 3, args[2] == "end" {
     let base: VaultFileWrite.Base = args[4] == "new" ? .nothing : .text("old")
-    try? VaultFileWrite.write(Data("new".utf8), to: root.appendingPathComponent("a.md"), over: base, within: 5) { if $0.rawValue == args[3] { _exit(9) } }
+    try? VaultFileWrite.write(Data("new".utf8), to: "a.md", in: root, over: base, within: 5) { if $0.rawValue == args[3] { _exit(9) } }
     _exit(0)
 }
 
@@ -20,7 +20,7 @@ func text(_ url: URL) -> String? { try? String(contentsOf: url, encoding: .utf8)
 func names() -> [String] { try! fm.contentsOfDirectory(atPath: root.path).sorted() }
 func refusal(_ work: () throws -> Void) -> String { do { try work(); return "written" } catch { return "\(error)" } }
 func write(_ new: String, _ url: URL, _ base: VaultFileWrite.Base, within: Double = 5, step: (VaultFileWrite.Step) -> Void = { _ in }) -> String {
-    refusal { try VaultFileWrite.write(Data(new.utf8), to: url, over: base, within: within, step: step) }
+    refusal { try VaultFileWrite.write(Data(new.utf8), to: String(url.path.dropFirst(root.path.count + 1)), in: root, over: base, within: within, step: step) }
 }
 
 for made in ["old", "new"] {
@@ -74,6 +74,25 @@ check(text(note) == "newer" && names() == ["a.md"], "and it does not write later
 note = fresh(); put(note, "old"); try! fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: root.path)
 check(write("new", note, .text("old")) != "written" && text(note) == "old", "a folder that may not be written: the old text stays")
 try! fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.path)
+
+// Only the folder that was chosen, and no way out of it.
+note = fresh()
+let outside = root.deletingLastPathComponent().appendingPathComponent("outside", isDirectory: true)
+try! fm.createDirectory(at: outside, withIntermediateDirectories: true); put(outside.appendingPathComponent("b.md"), "theirs")
+func isRefused(_ work: () throws -> Void) -> Bool { do { try work(); return false } catch { return error is VaultFolder.Refused } }
+func rooted(_ given: String, _ chosen: URL?) -> String? { (try? VaultFolder.root(given, chosen: chosen, documents: outside))?.path }
+check(rooted(root.path, root) == root.path && rooted(root.path + "/", root) == root.path, "the chosen folder, as the page names it")
+check(rooted(outside.path, root) == nil && rooted("/", root) == nil && rooted(root.path, nil) == nil, "a foreign root, or none chosen: refused")
+check(rooted(root.deletingLastPathComponent().path, root) == nil && rooted(root.path + "/a", root) == nil && rooted(root.path + "/../outside", root) == nil, "nor what is above it, below it or reached through it")
+check(rooted("My Vault", nil) == outside.path + "/My Vault" && rooted("../x", nil) == nil && rooted("", nil) == nil, "a name is in the app's own Documents, and nowhere else")
+let goneFolder = root.deletingLastPathComponent().appendingPathComponent("gone", isDirectory: true)
+check(refusal { _ = try VaultFolder.root(goneFolder.path, chosen: goneFolder) }.contains("NO_FOLDER") && !fm.fileExists(atPath: goneFolder.path), "a chosen folder that is gone is said, and not made again")
+check(["../outside/b.md", "a/../../outside/b.md", "", "/", "./a.md"].allSatisfy { path in isRefused { _ = try VaultFolder.place(path, in: root) } }, "no .. in a path, and never the folder itself")
+try! fm.createSymbolicLink(at: root.appendingPathComponent("way out"), withDestinationURL: outside)
+try! fm.createSymbolicLink(at: root.appendingPathComponent("link.md"), withDestinationURL: outside.appendingPathComponent("b.md"))
+check(["way out/b.md", "way out/new.md", "link.md", "way out"].allSatisfy { path in isRefused { try VaultFileWrite.write(Data("x".utf8), to: path, in: root, over: .anything, within: 1) } }
+    && text(outside.appendingPathComponent("b.md")) == "theirs" && (try! fm.contentsOfDirectory(atPath: outside.path)) == ["b.md"], "a link that leads out: refused, and nothing written there")
+check(isRefused { try VaultFolder.refuseLinks(outside.appendingPathComponent("b.md"), in: root) }, "a file that coordination says has moved out: refused")
 
 for size in [2_000, 300_000, 3_000_000] {
     note = fresh(); var now = String(repeating: "a", count: size); put(note, now)
