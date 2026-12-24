@@ -76,6 +76,10 @@ async function build(shellOnly) {
   const kept = PUT_BACK.map((path) => [path, readFileSync(path)])
   try {
     if (!shellOnly) await run('web', 'npm', ['run', 'build:ios'], { env: { PRICES_CHECK: 'off', VITE_LTM_LOOK_START: '1' } })
+    const page = join(FRONTEND, 'ios/App/App/public/index.html')
+    const html = readFileSync(page, 'utf8')
+    writeFileSync(join(dirname(page), 'look-weigh.js'), readFileSync(join(HERE, 'weigh.js')))
+    if (!html.includes('look-weigh.js')) writeFileSync(page, html.replace('<head>', '<head><script src="./look-weigh.js"></script>'))
     await run('app', 'xcodebuild', ['-project', 'ios/App/App.xcodeproj', '-scheme', 'App', '-configuration', 'Debug', '-sdk', 'iphonesimulator', '-destination', 'generic/platform=iOS Simulator', '-derivedDataPath', join(BUILT, 'app'), 'ONLY_ACTIVE_ARCH=NO', 'ARCHS=arm64', 'CODE_SIGNING_ALLOWED=NO', 'build'])
   } finally {
     for (const [path, text] of kept) writeFileSync(path, text)

@@ -15,7 +15,6 @@ import {
   upsertNode,
   bulkDeleteNodesByPaths,
   bulkDeleteLinksForFiles,
-  getAllFilePaths,
   clearAll,
   clearAllLinks,
   getNodeCount,
@@ -53,6 +52,7 @@ import {
 } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
 import { extractLinksFromContentBlock } from '@/services/lego_blocks/units/linkIndexBlock'
 import { expectWalkedNotesBlock, keepWalkedNotesBlock } from '@/services/lego_blocks/integrations/recentNotesBlock'
+import { cachedNotePathsBlock, notePathsForSyncBlock } from '@/services/lego_blocks/integrations/cachedNotePathsBlock'
 import { passedOverBlock } from '@/services/lego_blocks/integrations/stillThereBlock'
 import { startActivity } from '@/services/lego_blocks/units/backgroundActivityBlock'
 import {
@@ -131,11 +131,6 @@ function normalizeRootPath(value: string | undefined): string | undefined {
   return trimmed || undefined
 }
 
-/** Every note the cache has anything of: a row, or only links and a place in the file list. */
-async function cachedNotePaths(): Promise<Set<string>> {
-  return new Set([...await getAllFilePaths(), ...await getVaultFileIndexPaths()])
-}
-
 /** Empties the cache, or what it has under `rootPath`, but for `keep`: notes that cannot be read again now. */
 async function clearNotes(rootPath: string | undefined, keep: Set<string>): Promise<void> {
   if (!rootPath && keep.size === 0) {
@@ -143,7 +138,7 @@ async function clearNotes(rootPath: string | undefined, keep: Set<string>): Prom
     await clearAllLinks()
     return
   }
-  const scoped = [...await cachedNotePaths()].filter(p => !keep.has(p) && (!rootPath || p === rootPath || p.startsWith(`${rootPath}/`)))
+  const scoped = [...await cachedNotePathsBlock()].filter(p => !keep.has(p) && (!rootPath || p === rootPath || p.startsWith(`${rootPath}/`)))
   if (scoped.length > 0) {
     await bulkDeleteNodesByPaths(scoped)
     await bulkDeleteLinksForFiles(scoped)
@@ -170,7 +165,7 @@ async function walkVaultForSyncBlock(vaultFs: VaultFS, excludedPrefixes: string[
     else assets.push(entry)
   }
   void getVaultAssetIndexRecords()
-    .then(async indexed => replaceVaultAssetIndex(toVaultFileRecords([...assets, ...await passedOverBlock(vaultFs, assets, indexed, excludedPrefixes)])))
+    .then(async indexed => replaceVaultAssetIndex(toVaultFileRecords([...assets, ...await passedOverBlock(vaultFs, assets, indexed, excludedPrefixes)]), new Map(indexed.map(record => [record.path, record]))))
     .catch(() => undefined)
   return markdown
 }
@@ -350,7 +345,7 @@ async function runIncrementalSync(
   // personal tab has since declared `indexed: false`). It leaves the cache
   // here, quietly, without going through move reconciliation or the count.
   const currentPaths = new Set(allEntries.map(e => e.path))
-  const cachedPaths = await cachedNotePaths()
+  const { paths: cachedPaths, worked: cachedPathsWorked } = await notePathsForSyncBlock(indexTrusted ? indexed.keys() : null)
   const suspectedDeletes: string[] = []
   const cachedButExcluded: string[] = []
   for (const cachedPath of cachedPaths) {
@@ -378,6 +373,7 @@ async function runIncrementalSync(
     await bulkDeleteNodesByPaths(deletedPaths)
     await bulkDeleteLinksForFiles(deletedPaths)
   }
+  cachedPathsWorked()
   const deletedCount = deletedPaths.length
 
   // Whose copy a file is stays known, and the mark of its text; the copy of a note that is gone takes its row.
@@ -391,7 +387,7 @@ async function runIncrementalSync(
 
   const candidatePaths = allEntries.map(e => e.path)
   setCachedFilePaths(new Set(candidatePaths))
-  await replaceVaultFileIndex(asUnprocessed(allRecords, new Set(updatedEntries.map(e => e.path))))
+  await replaceVaultFileIndex(asUnprocessed(allRecords, new Set(updatedEntries.map(e => e.path))), indexed)
   setVaultIndexTrustMarker(true)
 
   const movedCount = movedNewPaths.size

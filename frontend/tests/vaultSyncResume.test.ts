@@ -5,8 +5,11 @@ import {
   getAllLinks,
   getNodeByPath,
   getNodeCount,
+  upsertNode,
   upsertVaultFileIndexEntry,
 } from '@/services/lego_blocks/integrations/dbBlock'
+import { frontmatterToRecord } from '@/services/lego_blocks/integrations/nodeRecordBlock'
+import { parseNote } from '@/services/lego_blocks/units/yamlNoteBlock'
 import { fullSync, getLastSyncTimestamp, smartSync, syncSingleFile } from '@/services/orchestrators/vaultSyncOrch'
 
 // How many files a sync reads when the app comes back to the front. On a phone every
@@ -64,6 +67,32 @@ describe('coming back after a sync that finished', () => {
     const vault = bigVault()
     await smartSync(vault.fs)
     expect((await comeBack(vault)).read).toEqual([])
+  })
+
+  it('goes through the rows once a week, not at every return, and reads the file list once', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const vault = bigVault()
+      await smartSync(vault.fs)
+      await comeBack(vault) // the week begins
+      const steps = vi.spyOn(IDBIndex.prototype, 'openKeyCursor')
+      const lists = vi.spyOn(IDBObjectStore.prototype, 'getAll')
+      await comeBack(vault)
+      expect(steps.mock.contexts.filter(index => (index as IDBIndex).name === 'filePath')).toEqual([])
+      expect(lists.mock.contexts.filter(store => (store as IDBObjectStore).name === 'files')).toHaveLength(1)
+
+      // The app was ended after a save had written the row and before the file list: then the file went.
+      await upsertNode(frontmatterToRecord(parseNote(noteText({ uuid: 'left', title: 'Left' }))!.frontmatter, 'left.md', ''))
+      await comeBack(vault)
+      expect(await getNodeByPath('left.md')).toBeTruthy()
+      vi.setSystemTime(Date.now() + 8 * 24 * 60 * 60 * 1000)
+      await comeBack(vault)
+      expect(await getNodeByPath('left.md')).toBeFalsy()
+      expect(await getNodeCount()).toBe(NOTES)
+    } finally {
+      vi.restoreAllMocks()
+      vi.useRealTimers()
+    }
   })
 
   it('reads nothing when a file\'s time comes back a fraction of a millisecond off', async () => {

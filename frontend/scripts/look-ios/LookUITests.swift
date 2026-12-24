@@ -133,6 +133,10 @@ final class LookUITests: XCTestCase {
             app.terminate(); app.launch(); pause(3)
         // As iOS does it: ended while it is behind something else, not in front of the person.
         case "ended": XCUIDevice.shared.press(.home); pause(2); app.terminate(); app.launch(); pause(3)
+        // What was asked and done since the last one, or since the page came up (weigh.js), to weigh-N.json.
+        case "weigh":
+            let said = try ask(["weigh": true], within: 60)
+            try JSONSerialization.data(withJSONObject: said["weighed"] ?? [:], options: [.prettyPrinted, .sortedKeys]).write(to: URL(fileURLWithPath: "\(plan.out)/weigh-\(asked).json"))
         case "go": _ = try ask(["go": rest], within: 10)
         case "set":
             let pair = rest.split(separator: "=", maxSplits: 1).map(String.init)
