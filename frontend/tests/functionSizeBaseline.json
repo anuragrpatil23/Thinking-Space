@@ -90,7 +90,6 @@
  "src/services/lego_blocks/units/lzStringBlock.ts › lzDecompress": 174,
  "src/services/lego_blocks/units/methodDiagramLayoutBlock.ts › layoutMethodDiagramBlock": 229,
  "src/services/lego_blocks/units/modelDiagramComposeBlock.ts › expand": 203,
- "src/services/lego_blocks/units/modelDiagramFormatBlock.ts › parseModelSpecBlock": 255,
  "src/services/lego_blocks/units/modelDiagramObjectsBlock.ts › createModelDiagramObjectsBlock": 247,
  "src/services/lego_blocks/units/parseTranscriptEventsBlock.ts › parseTranscriptEventsBlock": 171,
  "src/services/orchestrators/aiActivitySessionDigestOrch.ts › ensureSessionDigestOrch": 200,
