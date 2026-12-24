@@ -8,7 +8,7 @@ import {
   type ViewUpdate,
   WidgetType,
 } from '@codemirror/view'
-import { resolveWikilinkAssetTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
+import { onVaultAssetsListedOrch, resolveWikilinkAssetTargetOrch } from '@/services/orchestrators/obsidianLinkOrch'
 import { parseThinkingSpaceWikilinkHrefBlock } from '@/services/lego_blocks/integrations/obsidianWikilinkBlock'
 import { readImageDocumentOrch } from '@/services/orchestrators/imageDocumentsOrch'
 
@@ -145,6 +145,12 @@ function loadImageBlock(
       trimImageCacheBlock(notePath)
     } catch {
       imageCacheBlock.set(cacheKey, 'error')
+      // It may only not be listed yet: forget the miss when the list of files changes, and look again.
+      const stop = onVaultAssetsListedOrch(() => {
+        stop()
+        if (imageCacheBlock.get(cacheKey) === 'error') imageCacheBlock.delete(cacheKey)
+        onSettled()
+      })
     } finally {
       pendingLoadsBlock.delete(cacheKey)
       onSettled()
