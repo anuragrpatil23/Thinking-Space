@@ -89,65 +89,14 @@ interface CommandPaletteOrchProps {
   phone: boolean
 }
 
-export default memo(function CommandPaletteOrch({
-  open,
-  openCount,
-  onClose,
-  commands,
-  currentRoute,
-  getRecentVisits,
-  resolveRoute,
-  vaultReady,
-  topPadding,
-  bottomPadding,
-  phone,
-}: CommandPaletteOrchProps) {
-  const { pathname } = useLocation()
-  const navigate = useNavigate()
-  const [query, setQuery] = useState('')
+/** The notes visited lately in any tab, and the files changed lately: read again each time the palette opens. */
+function useRecentItems({ open, vaultReady, currentRoute, getRecentVisits }: Pick<CommandPaletteOrchProps, 'open' | 'vaultReady' | 'currentRoute' | 'getRecentVisits'>) {
   const [recentFileItems, setRecentFileItems] = useState<CommandItem[]>([])
   const [recentVisitItems, setRecentVisitItems] = useState<CommandItem[]>([])
-  const inputRef = useRef<HTMLInputElement | null>(null)
   const currentRouteRef = useRef(currentRoute)
   useEffect(() => {
     currentRouteRef.current = currentRoute
   }, [currentRoute])
-
-  // Emptied while rendering, not in an effect, so the old words never reach the
-  // screen or the search engine.
-  const [seenOpenCount, setSeenOpenCount] = useState(openCount)
-  if (openCount !== seenOpenCount) {
-    setSeenOpenCount(openCount)
-    setQuery('')
-  }
-
-  // ⌘K asks the shared vault search engine for files, and ranks its own
-  // commands with the same scorer, so pages and files sort on one scale.
-  const fileRanking = useVaultSearchBlock(open ? query : '', {
-    kind: 'file',
-    limit: FILE_LIMIT,
-  })
-  const commandDocs = useMemo(() => commands.map(commandItemSearchDocBlock), [commands])
-  const commandByKey = useMemo(() => new Map(commands.map(item => [item.to, item])), [commands])
-  // Only of tabs that are on the rail: what the person hid stays out of here too.
-  const shownTabs = useMemo(() => new Set(commands.filter(item => isPersonalTabRouteBlock(item.to)).map(item => item.to.slice(personalTabRouteBlock('').length))), [commands])
-  const tabThings = useTabFindBlock(open && vaultReady && query.trim() ? openCount : 0, shownTabs)
-  const paletteItems = useMemo<CommandItem[]>(() => {
-    const trimmed = query.trim()
-    if (!trimmed) return [...recentVisitItems, ...commands, ...recentFileItems]
-    const scored = [
-      ...rankVaultSearchBlock(commandDocs, trimmed).hits
-        .map(hit => ({ score: hit.score, item: commandByKey.get(hit.path)! })),
-      ...(fileRanking?.hits ?? [])
-        .filter(hit => !isTabFindRecordBlock(tabThings, hit.path))
-        .map(hit => ({ score: hit.score, item: fileCommandItemBlock(hit) })),
-      ...rankTabFindBlock(tabThings, trimmed, TAB_THING_LIMIT).map(({ tabId, item, score }) => ({
-        score,
-        item: { to: personalTabPlaceRouteBlock(tabId, item.place), label: item.title, description: item.description, group: 'In a tab' as const, from: commandByKey.get(personalTabRouteBlock(tabId))?.label, icon: commandByKey.get(personalTabRouteBlock(tabId))?.icon },
-      })),
-    ]
-    return scored.sort((a, b) => b.score - a.score).map(entry => entry.item)
-  }, [commandByKey, commands, commandDocs, fileRanking, query, recentFileItems, recentVisitItems, tabThings])
 
   const loadRecent = useCallback(async () => {
     if (!vaultReady) return
@@ -169,6 +118,91 @@ export default memo(function CommandPaletteOrch({
       .map(file => fileCommandItemBlock({ path: file.path })))
   }, [getRecentVisits, vaultReady])
 
+  useEffect(() => {
+    if (!open) return
+    if (!vaultReady) return
+    let cancelled = false
+    void loadRecent()
+      .catch((error) => {
+        if (!cancelled) {
+          console.warn('[CommandPalette] Failed to load command palette files:', error)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open, loadRecent, vaultReady])
+
+  return { recentVisitItems, recentFileItems }
+}
+
+/** What the palette shows for these words: pages, files and things in tabs on one scale; before any, where you were. */
+function usePaletteItems({ open, openCount, commands, currentRoute, getRecentVisits, vaultReady }: CommandPaletteOrchProps, query: string): CommandItem[] {
+  const { recentVisitItems, recentFileItems } = useRecentItems({ open, vaultReady, currentRoute, getRecentVisits })
+  // ⌘K asks the shared vault search engine for files, and ranks its own
+  // commands with the same scorer, so pages and files sort on one scale.
+  const fileRanking = useVaultSearchBlock(open ? query : '', {
+    kind: 'file',
+    limit: FILE_LIMIT,
+  })
+  const commandDocs = useMemo(() => commands.map(commandItemSearchDocBlock), [commands])
+  const commandByKey = useMemo(() => new Map(commands.map(item => [item.to, item])), [commands])
+  // Only of tabs that are on the rail: what the person hid stays out of here too.
+  const shownTabs = useMemo(() => new Set(commands.filter(item => isPersonalTabRouteBlock(item.to)).map(item => item.to.slice(personalTabRouteBlock('').length))), [commands])
+  const tabThings = useTabFindBlock(open && vaultReady && query.trim() ? openCount : 0, shownTabs)
+  return useMemo<CommandItem[]>(() => {
+    const trimmed = query.trim()
+    if (!trimmed) return [...recentVisitItems, ...commands, ...recentFileItems]
+    const scored = [
+      ...rankVaultSearchBlock(commandDocs, trimmed).hits
+        .map(hit => ({ score: hit.score, item: commandByKey.get(hit.path)! })),
+      ...(fileRanking?.hits ?? [])
+        .filter(hit => !isTabFindRecordBlock(tabThings, hit.path))
+        .map(hit => ({ score: hit.score, item: fileCommandItemBlock(hit) })),
+      ...rankTabFindBlock(tabThings, trimmed, TAB_THING_LIMIT).map(({ tabId, item, score }) => ({
+        score,
+        item: { to: personalTabPlaceRouteBlock(tabId, item.place), label: item.title, description: item.description, group: 'In a tab' as const, from: commandByKey.get(personalTabRouteBlock(tabId))?.label, icon: commandByKey.get(personalTabRouteBlock(tabId))?.icon },
+      })),
+    ]
+    return scored.sort((a, b) => b.score - a.score).map(entry => entry.item)
+  }, [commandByKey, commands, commandDocs, fileRanking, query, recentFileItems, recentVisitItems, tabThings])
+}
+
+function PaletteRow({ item }: { item: CommandItem }) {
+  const Icon = item.icon ?? APP_ICONS.note
+  const end = item.from ?? (item.group === 'Recent' ? 'Recent' : null)
+  return (
+    <div className="ltm-motion-fast ltm-touch-row flex w-full items-center rounded-control px-0 py-0 text-left text-reading leading-5 transition-colors">
+      <Icon className="mr-3 h-4 w-4 shrink-0 text-muted-foreground" />
+      <div className="min-w-0 flex-1">
+        <div className="truncate" title={item.label}>{item.label}</div>
+        {item.description && (
+          <div className="mt-0.5 truncate text-caption text-muted-foreground">
+            {item.description}
+          </div>
+        )}
+      </div>
+      {end && <span className="ml-3 shrink-0 text-label text-muted-foreground">{end}</span>}
+    </div>
+  )
+}
+
+export default memo(function CommandPaletteOrch(props: CommandPaletteOrchProps) {
+  const { open, openCount, onClose, resolveRoute, topPadding, bottomPadding, phone } = props
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const [query, setQuery] = useState('')
+  const inputRef = useRef<HTMLInputElement | null>(null)
+  // Emptied while rendering, not in an effect, so the old words never reach the
+  // screen or the search engine.
+  const [seenOpenCount, setSeenOpenCount] = useState(openCount)
+  if (openCount !== seenOpenCount) {
+    setSeenOpenCount(openCount)
+    setQuery('')
+  }
+
+  const paletteItems = usePaletteItems(props, query)
+
   const runItem = useCallback((item: CommandItem) => {
     // A file opened from a search shows where the words are inside it.
     if (item.group === 'Files' && query.trim()) setSearchHighlightQueryBlock(query)
@@ -187,21 +221,6 @@ export default memo(function CommandPaletteOrch({
     }, 0)
     return () => window.clearTimeout(handle)
   }, [open])
-
-  useEffect(() => {
-    if (!open) return
-    if (!vaultReady) return
-    let cancelled = false
-    void loadRecent()
-      .catch((error) => {
-        if (!cancelled) {
-          console.warn('[CommandPalette] Failed to load command palette files:', error)
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [open, loadRecent, vaultReady])
 
   if (!open) return null
 
@@ -248,24 +267,7 @@ export default memo(function CommandPaletteOrch({
                 // colour is the main button's look (UI-STYLES), and read as a black flash.
                 return active ? 'rounded-control font-semibold' : 'rounded-control hover:bg-muted'
               }}
-              renderItem={(item) => {
-                const Icon = item.icon ?? APP_ICONS.note
-                const end = item.from ?? (item.group === 'Recent' ? 'Recent' : null)
-                return (
-                  <div className="ltm-motion-fast ltm-touch-row flex w-full items-center rounded-control px-0 py-0 text-left text-reading leading-5 transition-colors">
-                    <Icon className="mr-3 h-4 w-4 shrink-0 text-muted-foreground" />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate" title={item.label}>{item.label}</div>
-                      {item.description && (
-                        <div className="mt-0.5 truncate text-caption text-muted-foreground">
-                          {item.description}
-                        </div>
-                      )}
-                    </div>
-                    {end && <span className="ml-3 shrink-0 text-label text-muted-foreground">{end}</span>}
-                  </div>
-                )
-              }}
+              renderItem={item => <PaletteRow item={item} />}
             />
           </div>
           <div className="ltm-shell-segment-footer shrink-0 px-3 py-2 text-caption text-muted-foreground">
