@@ -18,6 +18,8 @@ type MovedBlock = (from: string, to: string, edited: string[]) => void
 
 const open = new Set<() => OpenFileToSaveBlock>()
 const listeners = new Set<MovedBlock>()
+/** Saves of pages that went away, by the file they go to. */
+const lastWords = new Map<string, Promise<unknown>>()
 
 /** `ask` answers for as long as the file is open. Gives back what ends it. */
 export function holdOpenFileBlock(ask: () => OpenFileToSaveBlock): () => void {
@@ -28,6 +30,8 @@ export function holdOpenFileBlock(ask: () => OpenFileToSaveBlock): () => void {
 /** Saves what is typed in `path`, a file or a folder of them. Gives back those being edited. Throws when some of it could not be saved. */
 export async function saveOpenFilesBlock(path: string): Promise<string[]> {
   const edited: string[] = []
+  // Those of a page that has just gone away too: saved after the move they would go to a name that is gone
+  await Promise.all([...lastWords].filter(([file]) => isSameOrChildPathBlock(file, path)).map(([, saving]) => saving))
   for (const ask of [...open]) {
     const file = ask()
     if (file.path === null || !isSameOrChildPathBlock(file.path, path)) continue
@@ -48,4 +52,30 @@ export function onFileMovedBlock(listener: MovedBlock): () => void {
 
 export function tellFileMovedBlock(from: string, to: string, edited: string[] = []): void {
   for (const listener of [...listeners]) listener(from, to, edited)
+}
+
+const savedListeners = new Set<(path: string) => void>()
+
+/** Hears of every file a page of this window saved, its own too: the same file can be open in another app tab or
+ *  on New Note, and the folder's watcher passes over what the app wrote itself. */
+export function onFileSavedBlock(listener: (path: string) => void): () => void {
+  savedListeners.add(listener)
+  return () => { savedListeners.delete(listener) }
+}
+
+export function tellFileSavedBlock(path: string): void {
+  for (const listener of [...savedListeners]) listener(path)
+}
+
+/** A page that went away still saves what was typed in `path`. */
+export function lastWordsOnTheirWayBlock(path: string, saving: Promise<unknown>): void {
+  const done = saving.catch(() => undefined).then(() => { if (lastWords.get(path) === done) lastWords.delete(path) })
+  lastWords.set(path, done)
+}
+
+/** For a page that comes to `path`: read before the last words of a page that went away, or of another that has it
+ *  open (New Note), are in it, the file would have the older text, and the next key here would clash with them. */
+export async function lastWordsAreInBlock(path: string): Promise<void> {
+  await lastWords.get(path)
+  await Promise.all([...open].map(ask => ask()).filter(file => file.path === path).map(file => file.saveFirst().catch(() => false)))
 }

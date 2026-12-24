@@ -4,6 +4,7 @@ import {
   writeRevisionSnapshotBlock,
 } from '@/services/lego_blocks/integrations/revisionHistoryBlock'
 import { VaultFileChangedError } from '@/services/lego_blocks/units/vaultFileChangedBlock'
+import { tellFileSavedBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { contentHashBlock } from '@/services/lego_blocks/units/contentHashBlock'
 import {
   decodeTableDocumentBlock,
@@ -120,6 +121,7 @@ export async function saveTableDocument(params: {
     })
   }
   const savedStat = await fs.stat(params.path)
+  tellFileSavedBlock(params.path)
   return {
     output_path: params.path,
     revision_path: revisionPath,
