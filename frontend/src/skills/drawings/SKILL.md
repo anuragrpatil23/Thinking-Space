@@ -42,6 +42,19 @@ thinkspc drawing build jet-engine
 - **Walls**: things the titles should keep off (a circle, a panel, the controls) go to `kit.labels({ ..., avoid: () => [circle, panelEl] })`, as 3D things or page elements, or as boxes to `kit.placeLabels(boxes, walls, stage)`. Titles that read as a row take `crowded: 'row'`: they step sideways a little before they move to another line.
 - **Fonts**: link the npm package, as in `https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5.2.8/latin-400.css`, and the font travels with the page. A Google Fonts link stays outside.
 
+## Loading files beside a drawing
+
+`build` packs everything into the page, and that is the default: such a page opens anywhere, also by double-click. Keep a file beside the finished page only when it would make the page too large, or when several pages share it. Then ask for it like this, and the same page works in the desktop app, the web app and on the iPhone and iPad:
+```js
+const answer = await fetch('./jet-engine.body.js')      // or 'parts/rotor.json'
+if (!answer.ok) throw new Error('jet-engine.body.js is not beside this page')   // 404 when it is not there
+const code = await answer.text()                         // or .json(), .arrayBuffer(), .blob()
+```
+- **The same folder or one below it**, by a relative path. Never `..`, never from `/`, and no name with a leading dot.
+- **Only `fetch`, from the page itself.** `<script src>`, `<img src>`, CSS `url()`, `import()` and a worker's own `fetch` find nothing beside the page on the web and the iPhone. For a script, fetch its text and add a `<script>` with that text; for a picture, `URL.createObjectURL(await answer.blob())`.
+- **At most 20 MB a file**, 200 MB and 2,000 files while the page is open. Read only. A refused path makes `fetch` throw, with the reason.
+- **Not when the page is opened as a file** in a browser: there it reaches nothing beside it, so say so in the page.
+
 ## Components: pieces drawings share
 
 The drawing kit is a shelf of components: pieces that more than one drawing uses, like packages in a program (a table of weights, a row of tokens, a whole drawing). Each drawing holds its own copy, at the version it chose, so a finished page never changes by itself. The shelf is its own repo (`drawing-kit`, linked in the app, or `THINKSPC_DRAWING_KIT`); its `CONVENTIONS.md` is what every component keeps to.

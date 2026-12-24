@@ -67,7 +67,7 @@ What `thinkspc drawing check` looks at and why: [drawing-check.md](drawing-check
 
 - **Opened from a file:** a page asks a server on 127.0.0.1 with `Origin: null`, and reads the answer only when the server allows that origin (tested in Chrome: GET and a JSON POST, `127.0.0.1` and `localhost`; no further private-network step was asked for). The guide gives a server pattern that allows `null` and the desktop page origin only, never `*`.
 - **In the desktop app:** a page is served from `ltm-app://page-<hash of its folder>`, one origin per folder, and nothing in its partition filters requests; a server allowing that origin can be read. Seen only in code: check in the desktop app.
-- **In the web build:** the page is a sandboxed blob frame and inherits the app's `connect-src 'self' data: blob:`, so it reaches nothing on the computer and uses its recorded answers. That is not loosened for drawings.
+- **In the web build:** the page is a sandboxed blob frame and reaches nothing on the computer, so it uses its recorded answers ([files-beside-a-page.md](files-beside-a-page.md)).
 
 ## kit.transformer: the model inside the page
 
