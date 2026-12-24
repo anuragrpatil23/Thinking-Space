@@ -1,10 +1,11 @@
 // The page's half of `npm run look:ios` (VITE_LTM_LOOK_START=1, which no ship sets). The other half
 // is a finger from outside the app (scripts/look-ios/LookUITests.swift). Between them lie two small
 // files in the app's own Documents: `look/ask.json`, what is wanted, and `look/answer.json`, what
-// the page looks like now. Four things only the page can do or say:
+// the page looks like now. Five things only the page can do or say:
 //   { id, set: { key: value | null }, route, fresh }  put settings in place and load the app again there
 //                   (fresh: with nothing remembered from the page before)
 //   { id, go }        change the address as a link does
+//   { id, weigh }     what the page asked for and did since the last one (scripts/look-ios/weigh.js)
 //   { id, settle }    answer once nothing on the page says it is loading, with what a thumb and an eye run into
 // From the moment it loads it also writes down every time the page's title moved though nobody
 // scrolled and it is the same page: that is a page that shifts. Each answer carries them.
@@ -18,6 +19,7 @@ interface LookAskBlock {
   fresh?: boolean
   go?: string
   settle?: boolean
+  weigh?: boolean
 }
 
 
@@ -136,7 +138,8 @@ async function answerBlock(ask: LookAskBlock): Promise<void> {
   if (ask.go) window.location.hash = `#${ask.go}`
   if (ask.settle) await settledBlock()
   const audit = ask.settle ? auditPage(false) : undefined
-  await sayBlock(ask.id, { audit })
+  const weighed = ask.weigh ? (window as { __ltmWeigh?: () => object }).__ltmWeigh?.() : undefined
+  await sayBlock(ask.id, { audit, weighed })
 }
 
 async function sayBlock(id: string, more: object = {}) {
