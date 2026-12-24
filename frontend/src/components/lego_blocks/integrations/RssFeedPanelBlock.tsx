@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ListFilter, Plus, Rss } from 'lucide-react'
+import { Layers, ListFilter, Plus, Rss, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import * as APP_ICONS from '@/components/lego_blocks/units/ui/appIconsBlock'
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
 import { ChipBlock } from '@/components/lego_blocks/units/ui/ChipBlock'
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
@@ -33,7 +34,6 @@ import { RssDayListBlock, RssSourceFilterBlock, type RssThemeDigestEntryBlock } 
 import RssPhoneListBlock from './RssPhoneListBlock'
 import RssReadingBarBlock from './RssReadingBarBlock'
 import { RssReadingListBlock, RssReadingSourcesBlock } from './RssReadingListBlock'
-import RssReelsActionsBlock from './RssReelsActionsBlock'
 import RssReelsBlock from './RssReelsBlock'
 import RssTimelineBlock from './RssTimelineBlock'
 import RssUnreadInboxBlock from './RssUnreadInboxBlock'
@@ -395,7 +395,7 @@ export default function RssFeedPanelBlock({
           onToggleSaved={toggleRssItemSavedBlock}
           onToggleTag={toggleRssItemTagBlock}
           fullBleed={reelsFullBleed}
-          headerActions={reelsFullBleed ? <RssReelsActionsBlock onCycleView={cycleViewMode} onRefresh={refresh} refreshing={refreshing} onClose={onClose} /> : undefined}
+          headerActions={reelsFullBleed ? <RssReelsActions onCycleView={cycleViewMode} onRefresh={refresh} refreshing={refreshing} onClose={onClose} /> : undefined}
         />
       ) : viewMode === 'timeline' ? timeline(inboxFeeds) : <div className="min-h-0 flex-1 overflow-y-auto">
         {showUnreadInbox && !native && (
@@ -473,5 +473,43 @@ export default function RssFeedPanelBlock({
         ))}
       </div>}
     </div>
+  )
+}
+
+/** The bar's buttons, floating over the reels where these take the whole screen. */
+function RssReelsActions({ onCycleView, onRefresh, refreshing, onClose }: {
+  onCycleView: () => void
+  onRefresh: () => void
+  refreshing: boolean
+  onClose: () => void
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onCycleView}
+        className="ltm-touch-target shrink-0 rounded-full p-2 text-white/85 hover:bg-white/10 hover:text-white"
+        title="Use compact feed view"
+      >
+        <Layers className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onClick={onRefresh}
+        disabled={refreshing}
+        className="ltm-touch-target shrink-0 rounded-full p-2 text-white/85 hover:bg-white/10 hover:text-white disabled:opacity-40"
+        title="Refresh feeds"
+      >
+        <APP_ICONS.refresh className={cn('h-4 w-4', refreshing && 'animate-spin')} />
+      </button>
+      <button
+        type="button"
+        onClick={onClose}
+        className="ltm-touch-target shrink-0 rounded-full p-2 text-white/85 hover:bg-white/10 hover:text-white"
+        title="Close the feed"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </>
   )
 }
