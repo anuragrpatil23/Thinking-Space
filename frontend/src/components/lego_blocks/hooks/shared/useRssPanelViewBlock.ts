@@ -47,10 +47,6 @@ export function useRssPanelViewBlock({ phone, articleOpen }: { phone: boolean; a
   const reelsFullBleed = viewMode === 'reels' && reelsAvailable && layout.mode === 'phone'
   const reelsOnScreen = reelsFullBleed && routeActive && !articleOpen
   useEffect(() => {
-    // TEMP: why the deck drops out of full-screen ("half white frames").
-    console.info(`[reels] full-screen ${reelsOnScreen ? 'on' : 'off'} · view=${viewMode} mode=${layout.mode} route=${routeActive} article=${articleOpen}`)
-  }, [reelsOnScreen, viewMode, layout.mode, routeActive, articleOpen])
-  useEffect(() => {
     if (!reelsOnScreen) return
     const releaseInset = claimPageTopInsetBlock('flush')
     dispatchTopChromeAppearanceBlock({ dark: true })
