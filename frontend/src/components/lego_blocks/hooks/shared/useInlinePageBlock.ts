@@ -11,12 +11,13 @@ import {
 } from '@/services/lego_blocks/units/inlineWebViewBlock'
 
 /** Once nothing around `el` moves any more: a page slides in from the side, and a place taken on the way is the wrong one. */
-async function atRestBlock(el: Element): Promise<void> {
-  const moving = document.getAnimations().filter((animation) => {
+function whenAtRestBlock(el: Element, then: () => void): void {
+  const moving = (document.getAnimations?.() ?? []).filter((animation) => {
     const effect = animation.effect
     return effect instanceof KeyframeEffect && effect.target?.contains(el) && effect.getComputedTiming().endTime !== Infinity
   })
-  await Promise.allSettled(moving.map((animation) => animation.finished))
+  if (moving.length === 0) then()
+  else void Promise.allSettled(moving.map((animation) => animation.finished)).then(then)
 }
 
 export function useInlinePageBlock({ enabled, url, suspended, theme }: {
@@ -58,7 +59,7 @@ export function useInlinePageBlock({ enabled, url, suspended, theme }: {
       if (mountedRef.current) void updateInlineWebViewFrameBlock(getRect())
     })
     let gone = false
-    void atRestBlock(el).then(() => {
+    whenAtRestBlock(el, () => {
       if (gone) return
       if (mountedRef.current) {
         // Webview was suspended — restore it at the correct frame (no reload).
