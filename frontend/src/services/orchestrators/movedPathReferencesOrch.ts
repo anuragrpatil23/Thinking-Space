@@ -8,6 +8,7 @@ import {
 } from '@/services/lego_blocks/integrations/dbBlock'
 import { getVaultFS, type VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
 import { rewriteMovedPathsInMarkdownBlock } from '@/services/lego_blocks/integrations/movedPathLinksBlock'
+import { moveNotesOnHomeBoardBlock } from '@/services/lego_blocks/integrations/homeCanvasStorageBlock'
 import { isCertainlyMissingBlock } from '@/services/lego_blocks/integrations/readIfThereBlock'
 import { setCachedFilePaths } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
 import { tellFailureBlock } from '@/services/lego_blocks/units/debugLogBlock'
@@ -157,6 +158,9 @@ export async function rewriteMovedPathReferencesOrch(
       tellFailureBlock(`${from} is now ${to}, but these notes still link to the old name: ${said.slice(0, 5).join(', ')}${more}. They are tried again when they can be read.`, reason, 'Files')
     }
   }
+  await moveNotesOnHomeBoardBlock(from, to).catch((error: unknown) => {
+    if (!isLate) tellFailureBlock(`${from} is now ${to}, but its card on Home still says the old name.`, error, 'Files')
+  })
   // The notes are done; what follows is the index, which can be made again
   if (id) await settleMoveBlock(id, missed)
   if (!isLate) lastFinished = [...lastFinished.slice(-19), { from, to }]

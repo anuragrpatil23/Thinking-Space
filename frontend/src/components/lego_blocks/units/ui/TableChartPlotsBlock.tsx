@@ -1,6 +1,7 @@
 import { ChartBlock, type ChartMarkBlock, type ChartRowBlock, type ChartSeriesBlock } from '@/components/lego_blocks/units/ui/ChartBlock'
 import { CHART_SERIES_COLORS_BLOCK } from '@/components/lego_blocks/units/ui/ChartCanvasBlock'
 import {
+  sayTableChartTotalBlock,
   tableChartNameBlock,
   type TableChartBarBlock,
   type TableChartChoiceBlock,
@@ -40,7 +41,7 @@ const inUseOf = <T,>({ data, off }: TableChartDrawnBlock<T>) => data.series.flat
 function BarFacts<T>({ chart, bar, measure, at }: { chart: TableChartDrawnBlock<T>; bar: TableChartBarBlock; measure: TableChartMeasureBlock<T>; at: number }) {
   const { split, choice, labelOf } = chart
   const inUse = inUseOf(chart)
-  const parts = split ? inUse.map(one => ({ ...one, value: bar.values[at][one.at] })).filter(one => one.value !== 0).reverse() : []
+  const parts = split ? inUse.map(one => ({ ...one, value: bar.values[at][one.at] })).filter((one): one is typeof one & { value: number } => one.value !== null && one.value !== 0).reverse() : []
   const hasTotal = !split || !(choice.how === 'average' && measure.of)
   return (
     <div className="min-w-[140px] tabular-nums">
@@ -49,10 +50,10 @@ function BarFacts<T>({ chart, bar, measure, at }: { chart: TableChartDrawnBlock<
         <p key={one.key} className="flex items-center gap-2 text-muted-foreground">
           <i aria-hidden className="h-2.5 w-2.5 rounded-[3px] dark:hidden" style={{ background: colours.light[one.at] }} />
           <i aria-hidden className="hidden h-2.5 w-2.5 rounded-[3px] dark:block" style={{ background: colours.dark[one.at] }} />
-          {one.label}<span className="ml-auto pl-4 text-foreground">{measure.say(one.value)}{choice.kind === 'share' && bar.totals[at] ? ` (${Math.round(one.value / bar.totals[at] * 100)}%)` : ''}</span>
+          {one.label}<span className="ml-auto pl-4 text-foreground">{measure.say(one.value)}{choice.kind === 'share' && bar.totals[at] ? ` (${Math.round(one.value / bar.totals[at]! * 100)}%)` : ''}</span>
         </p>
       ))}
-      {hasTotal && <p className="flex pt-0.5 font-semibold">{split ? 'Total' : measure.name}<span className="ml-auto pl-4">{measure.say(bar.totals[at])}</span></p>}
+      {hasTotal && <p className="flex pt-0.5 font-semibold">{split ? 'Total' : measure.name}<span className="ml-auto pl-4">{sayTableChartTotalBlock(measure, bar.totals[at])}</span></p>}
     </div>
   )
 }
@@ -64,11 +65,11 @@ function Plot<T>({ chart, measure, at, height, isTilted, hasFew }: { chart: Tabl
   const bars = new Map(data.bars.map(bar => [bar.id, bar]))
   const isPiled = choice.kind === 'stack' || choice.kind === 'share' || choice.kind === 'area'
   const isLast = at === y.length - 1
-  const shareOf = (bar: TableChartBarBlock, value: number) => (choice.kind === 'share' ? (bar.totals[at] ? value / bar.totals[at] * 100 : 0) : value)
+  const shareOf = (bar: TableChartBarBlock, value: number | null) => (choice.kind === 'share' ? (bar.totals[at] ? (value ?? 0) / bar.totals[at]! * 100 : 0) : value)
   const points: ChartRowBlock[] = data.bars.map(bar => ({ id: bar.id, ...Object.fromEntries(inUse.map(one => [`s${one.at}`, shareOf(bar, bar.values[at][one.at])])) }))
   // An area stands on the ones below it: the sums are piled here, the largest drawn first.
   const isArea = choice.kind === 'area'
-  if (isArea) data.bars.forEach((bar, index) => { let below = 0; for (const one of inUse) { below += bar.values[at][one.at]; points[index][`s${one.at}`] = below } })
+  if (isArea) data.bars.forEach((bar, index) => { let below = 0; for (const one of inUse) { below += bar.values[at][one.at] ?? 0; points[index][`s${one.at}`] = below } })
   const series = inUse.map((one, order): ChartSeriesBlock => ({
     key: `s${one.at}`,
     label: one.label || measure.name,
@@ -82,7 +83,7 @@ function Plot<T>({ chart, measure, at, height, isTilted, hasFew }: { chart: Tabl
   }))
   // Pinned to the bar's own place: a label hung on one part of a stack goes astray where that part is empty.
   const totals = hasFew && choice.kind === 'stack' && !data.hasNegative
-    ? data.bars.flatMap((bar): ChartMarkBlock[] => (bar.totals[at] ? [{ kind: 'dot', key: bar.id, x: bar.id, y: bar.totals[at], size: 0, label: measure.say(bar.totals[at]) }] : [])) : undefined
+    ? data.bars.flatMap((bar): ChartMarkBlock[] => (bar.totals[at] ? [{ kind: 'dot', key: bar.id, x: bar.id, y: bar.totals[at]!, size: 0, label: measure.say(bar.totals[at]!) }] : [])) : undefined
   const axis = (value: number) => (choice.kind === 'share' ? `${Math.round(value)}%` : value.toLocaleString(undefined, { notation: Math.abs(value) >= 10_000 ? 'compact' : 'standard', maximumFractionDigits: 1 }))
   return (
     <div>

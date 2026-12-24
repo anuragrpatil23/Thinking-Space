@@ -39,8 +39,8 @@ interface CodeFenceMatch {
 
 export function findExcalidrawCodeFencesBlock(content: string): CodeFenceMatch[] {
   const matches: CodeFenceMatch[] = []
-  const openFenceRe = /(^|\n)```([a-zA-Z0-9_-]+)?[ \t]*\n/gm
-  const closeFenceRe = /\n```[ \t]*(?=\n|$)/g
+  const openFenceRe = /(^|\n)```([a-zA-Z0-9_-]+)?[ \t]*\r?\n/gm
+  const closeFenceRe = /\r?\n```[ \t]*(?=\r?\n|$)/g
 
   let openMatch: RegExpExecArray | null
   while ((openMatch = openFenceRe.exec(content)) !== null) {

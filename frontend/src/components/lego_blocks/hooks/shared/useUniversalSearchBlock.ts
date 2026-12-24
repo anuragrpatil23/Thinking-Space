@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { rankFuzzyItemsBlock } from '@/services/lego_blocks/units/fuzzySearchBlock'
 
 export interface UseUniversalSearchBlockOptions<T> {
   items: T[]
   query: string
   getCandidates: (item: T) => string | string[]
+  /** Which item it is: the mark stays on the one the keys stand on when others come in above it. */
+  getKey?: (item: T) => string
   /** Optional additive rank boost (e.g. recency) — see rankFuzzyItemsBlock. */
   getBoost?: (item: T) => number
   limit?: number
@@ -35,6 +37,7 @@ export function useUniversalSearchBlock<T>({
   items,
   query,
   getCandidates,
+  getKey,
   getBoost,
   limit = 50,
   rank = true,
@@ -57,16 +60,26 @@ export function useUniversalSearchBlock<T>({
     return ranked.map(r => r.item)
   }, [items, query, limit, rank, getCandidates, getBoost])
 
+  /** How things stood after the last look, to tell what changed: the words, the results, or the mark by hand. */
+  const last = useRef({ query, count: -1, index: -1, key: null as string | null })
   useEffect(() => {
-    if (filteredItems.length === 0) {
-      setHighlightIndex(-1)
-      return
+    const was = last.current
+    const count = filteredItems.length
+    const inRange = highlightIndex < count ? highlightIndex : 0
+    const next = () => {
+      if (count === 0) return -1
+      // Other words, other results: the third of them is not the third there was.
+      if (query !== was.query) return 0
+      if (highlightIndex !== was.index) return inRange
+      if (highlightIndex < 0) return count === was.count ? -1 : 0
+      const at = getKey && was.key !== null && highlightIndex > 0 ? filteredItems.findIndex(item => getKey(item) === was.key) : -1
+      return at >= 0 ? at : inRange
     }
-    setHighlightIndex(prev => {
-      if (prev >= 0 && prev < filteredItems.length) return prev
-      return 0
-    })
-  }, [filteredItems.length, query])
+    const index = next()
+    const item = filteredItems[index]
+    last.current = { query, count, index, key: item !== undefined && getKey ? getKey(item) : null }
+    if (index !== highlightIndex) setHighlightIndex(index)
+  }, [filteredItems, getKey, highlightIndex, query])
 
   const selectItem = useCallback(
     (item: T) => {
