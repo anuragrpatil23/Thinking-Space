@@ -1,5 +1,5 @@
 // What a thumb runs into on the page as it stands (`npm run look -- PAGE --phone --audit`): controls
-// smaller than 44 points, text under 13, faint text, things past the screen's edge, one scroller in another.
+// smaller than 44 points, text under 13, faint text, things past the screen's edge, a page wider than the screen, one scroller in another.
 // A control is measured by where a touch lands on it, so a larger invisible touch area counts.
 
 /* global window, document, getComputedStyle, HTMLElement, NodeFilter, VisualViewport, Event, setTimeout -- runs in the browser */
@@ -45,9 +45,19 @@ export function auditPage(go) {
   }
   const seen = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !el.closest('[inert],[aria-hidden="true"]')
   const typing = document.getElementById('look-keyboard')?.checkVisibility() ? document.activeElement : null
-  const found = { underKeyboard: [], small: [], tinyText: [], faint: [], pastEdge: [], nestedScroll: [] }
+  const found = { underKeyboard: [], small: [], tinyText: [], faint: [], pastEdge: [], widerThanScreen: [], nestedScroll: [] }
   if (typing && typing.getBoundingClientRect().bottom > height - 336) found.underKeyboard.push(`${label(typing)} ends at ${Math.round(typing.getBoundingClientRect().bottom)} of ${height - 336}`)
   const add = (kind, line) => { if (!found[kind].includes(line)) found[kind].push(line) }
+
+  // The page itself can be pushed sideways: said with the outermost pieces that make it so wide. Before anything is scrolled.
+  for (const frame of [document.documentElement, document.querySelector('main.ltm-app-main')]) {
+    const over = frame ? frame.scrollWidth - frame.clientWidth : 0
+    if (over <= 1) continue
+    const edge = frame.getBoundingClientRect().left + frame.clientWidth
+    const past = [...frame.querySelectorAll('*')].filter((el) => el.getBoundingClientRect().right > edge + 1 && el.getClientRects().length > 0)
+    const outer = past.filter((el) => !past.includes(el.parentElement))
+    add('widerThanScreen', `${over} in ${frame.tagName.toLowerCase()}: ${outer.slice(0, 4).map((el) => `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').slice(0, 60)}`).join(' | ')}`)
+  }
 
   for (const el of document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=option]')) {
     if (!seen(el) || el.disabled) continue
