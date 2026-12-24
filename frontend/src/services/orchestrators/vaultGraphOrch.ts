@@ -27,6 +27,7 @@ import {
   CODE_GRAPH_NODE_EXTENSIONS,
   CODE_SCAN_MAX_BYTES,
 } from '@/services/lego_blocks/units/codeImportScanBlock'
+import { keptForBlock } from '@/services/lego_blocks/units/keptForBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import {
   readAiActivityMappingBlock,
@@ -35,7 +36,8 @@ import {
 
 export type { VaultGraphData, VaultGraphNode } from '@/services/lego_blocks/integrations/vaultGraphBlock'
 
-const SNAPSHOT_TTL_MS = 5 * 60_000
+/** The graph last built; one on the screen is held by its page. */
+const built = keptForBlock<VaultGraphData>(5 * 60_000)
 
 /** Hard ceiling on scanned code files — beyond this the force sim degrades
  *  anyway; most-recently-modified wins so active code survives the cut. */
@@ -44,7 +46,6 @@ const CODE_SCAN_MAX_FILES = 6000
 /** Parallel content reads — each is one small IPC round-trip. */
 const CODE_READ_CONCURRENCY = 24
 
-let _snapshot: { data: VaultGraphData; ts: number } | null = null
 let _inflight: Promise<VaultGraphData> | null = null
 
 /** Import edges for the vault's code files: read the scannable ones with
@@ -153,18 +154,17 @@ async function performLoad(force: boolean): Promise<VaultGraphData> {
 export async function loadVaultGraph(options: { force?: boolean } = {}): Promise<VaultGraphData> {
   const { force = false } = options
 
-  if (!force && _snapshot && Date.now() - _snapshot.ts < SNAPSHOT_TTL_MS) {
-    return _snapshot.data
-  }
+  const known = force ? null : built.get()
+  if (known) return known
   if (!force && _inflight) return _inflight
   if (force) {
-    _snapshot = null
+    built.clear()
     _inflight = null
   }
 
   const promise = performLoad(force)
     .then(data => {
-      _snapshot = { data, ts: Date.now() }
+      built.set(data)
       _inflight = null
       return data
     })

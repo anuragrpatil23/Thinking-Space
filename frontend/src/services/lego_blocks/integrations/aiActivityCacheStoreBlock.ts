@@ -38,18 +38,20 @@ const SHARD_DIR = '.thinking-space/ai-activity-cache'
 interface MonthMemo {
   fingerprint: string
   sessions: Record<string, ParsedSession>
-  /** What the file says, as a short hash (monthHash) — kept only where this device writes, so a
-   *  write can skip months whose content did not change. Never the text: that was 31 MB of the page
-   *  with 16 MB of files, since one dash or arrow in a text makes every letter two bytes. */
-  hash?: string
 }
 
 let _months = new Map<string, MonthMemo>()
+/** Month → a short hash of what its file says (monthHash), only where this device writes, so a write can skip
+ *  months whose content did not change. It is kept with the mirror, or the first write after a start would put
+ *  every month into iCloud again. Never the text: that was 31 MB of the page with 16 MB of files, since one
+ *  dash or arrow in a text makes every letter two bytes. */
+let _hashes = new Map<string, string>()
 let _whole: { fingerprint: string; cache: AiActivityCacheFile } | null = null
 
 /** Forget every parse held in memory (e.g. when session sources change). */
 export function resetAiActivityCacheStoreBlock(): void {
   _months = new Map()
+  _hashes = new Map()
   _whole = null
 }
 
@@ -120,17 +122,21 @@ export async function readAiActivityCacheStoreBlock(
     if (mirrored) {
       const cache = { version, sessions: mirrored.sessions, updatedAt: mirrored.updatedAt }
       _whole = { fingerprint: combined, cache }
+      _hashes = new Map(Object.entries(mirrored.hashes ?? {}))
       return cache
     }
   }
 
   const next = new Map<string, MonthMemo>()
+  const hashes = new Map<string, string>()
   let updatedAt = 0
   try {
     for (const [month, fingerprint] of fingerprints) {
       const known = _months.get(month)
       if (known && known.fingerprint === fingerprint) {
         next.set(month, known)
+        const hash = _hashes.get(month)
+        if (hash) hashes.set(month, hash)
         continue
       }
       const raw = await fs.read(`${SHARD_DIR}/${fileName(version, month)}`)
@@ -139,7 +145,8 @@ export async function readAiActivityCacheStoreBlock(
         throw new Error(`bad month file ${month}`)
       }
       updatedAt = Math.max(updatedAt, parsed.updatedAt ?? 0)
-      next.set(month, { fingerprint, sessions: parsed.sessions, hash: willWrite ? monthHash(raw) : undefined })
+      next.set(month, { fingerprint, sessions: parsed.sessions })
+      if (willWrite) hashes.set(month, monthHash(raw))
     }
   } catch (error) {
     resetAiActivityCacheStoreBlock()
@@ -147,12 +154,13 @@ export async function readAiActivityCacheStoreBlock(
     return null
   }
   _months = next
+  _hashes = hashes
 
   const sessions: Record<string, ParsedSession> = {}
   for (const memo of next.values()) Object.assign(sessions, memo.sessions)
   const cache = { version, sessions, updatedAt: updatedAt || Math.floor(Date.now() / 1000) }
   _whole = { fingerprint: combined, cache }
-  void writePersistedDiskCacheMirrorBlock(version, vaultRoot, combined, sessions, cache.updatedAt)
+  void writePersistedDiskCacheMirrorBlock(version, vaultRoot, combined, sessions, cache.updatedAt, Object.fromEntries(hashes))
   return cache
 }
 
@@ -191,9 +199,10 @@ export async function writeAiActivityCacheStoreBlock(
     for (const [month, sessions] of byMonth) {
       const raw = monthText(cache.version, sessions, cache.updatedAt)
       const hash = monthHash(raw)
-      if (_months.get(month)?.hash === hash) continue
+      if (_hashes.get(month) === hash) continue
       await fs.write(`${SHARD_DIR}/${fileName(cache.version, month)}`, raw)
-      _months.set(month, { fingerprint: '', sessions, hash })
+      _months.set(month, { fingerprint: '', sessions })
+      _hashes.set(month, hash)
       wrote = true
     }
 
@@ -204,8 +213,8 @@ export async function writeAiActivityCacheStoreBlock(
         if (!keep.has(file)) await fs.delete(`${SHARD_DIR}/${file}`).catch(() => undefined)
       }
     } catch { /* nothing to clean */ }
-    for (const month of [..._months.keys()]) {
-      if (!byMonth.has(month)) _months.delete(month)
+    for (const held of [_months, _hashes]) {
+      for (const month of [...held.keys()]) if (!byMonth.has(month)) held.delete(month)
     }
 
     // Fresh fingerprints, so the next read doesn't re-read what was just written.
@@ -217,7 +226,7 @@ export async function writeAiActivityCacheStoreBlock(
     const combined = combine(fingerprints)
     _whole = { fingerprint: combined, cache }
     if (wrote) {
-      void writePersistedDiskCacheMirrorBlock(cache.version, vaultRoot, combined, cache.sessions, cache.updatedAt)
+      void writePersistedDiskCacheMirrorBlock(cache.version, vaultRoot, combined, cache.sessions, cache.updatedAt, Object.fromEntries(_hashes))
     }
   } catch {
     // Cache write failures are silent — the next launch just re-parses.

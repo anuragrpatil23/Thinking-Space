@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+// The device's own copy of the files, which outlives a start; null: it has none.
+const mirror = vi.hoisted(() => ({ on: false, kept: null as { fingerprint: string; sessions: object; updatedAt: number; hashes?: object } | null }))
 vi.mock('@/services/lego_blocks/integrations/aiActivitySnapshotStoreBlock', () => ({
-  readPersistedDiskCacheMirrorBlock: async () => null,
-  writePersistedDiskCacheMirrorBlock: async () => undefined,
+  readPersistedDiskCacheMirrorBlock: async (_v: number, _root: string, fingerprint: string) => (mirror.kept?.fingerprint === fingerprint ? structuredClone(mirror.kept) : null),
+  writePersistedDiskCacheMirrorBlock: async (_v: number, _root: string, fingerprint: string, sessions: object, updatedAt: number, hashes: object) => {
+    if (mirror.on) mirror.kept = structuredClone({ fingerprint, sessions, updatedAt, hashes })
+  },
 }))
 
 import {
@@ -49,6 +53,7 @@ function cacheOf(list: ParsedSession[], updatedAt = 100) {
 describe('aiActivityCacheStoreBlock', () => {
   beforeEach(() => {
     files.clear(); dirs.clear(); writes.length = 0; clock = 1
+    mirror.on = false; mirror.kept = null
     resetAiActivityCacheStoreBlock()
   })
 
@@ -84,6 +89,20 @@ describe('aiActivityCacheStoreBlock', () => {
     expect(writes).toEqual([])
     await writeAiActivityCacheStoreBlock(fs, { version: 22, updatedAt: 600, sessions: { ...sessions, b: { ...sessions.b, topic: 'two' } } }, '/vault')
     expect(writes).toEqual(['.thinking-space/ai-activity-cache/v22.2026-10.json'])
+  })
+
+  it('after a start from the device\'s own copy, the first write still writes only the month that changed', async () => {
+    mirror.on = true
+    await writeAiActivityCacheStoreBlock(fs, cacheOf([s('a', '2026-08-03'), s('b', '2026-09-01'), s('c', '2026-10-01')]), '/vault')
+    for (const [topic, wrote] of [['new', 1], ['new', 0], ['newer', 1]] as const) {
+      resetAiActivityCacheStoreBlock()
+      writes.length = 0
+      const read = vi.fn(fs.read)
+      const { sessions } = (await readAiActivityCacheStoreBlock({ ...fs, read } as VaultFS, 22, '/vault', true))!
+      expect(read).not.toHaveBeenCalled()
+      await writeAiActivityCacheStoreBlock(fs, { version: 22, updatedAt: 700, sessions: { ...sessions, c: { ...sessions.c, topic } } }, '/vault')
+      expect(writes).toEqual(Array(wrote).fill('.thinking-space/ai-activity-cache/v22.2026-10.json'))
+    }
   })
 
   it('migrates from the legacy single file and leaves it in place', async () => {

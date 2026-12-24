@@ -1,9 +1,11 @@
 import { setFlagsFromString } from 'node:v8'
 import { runInNewContext } from 'node:vm'
 import { expect, it } from 'vitest'
+import type { VaultFS } from '@/services/lego_blocks/integrations/fsBlock'
+import { readOnceBlock } from '@/services/lego_blocks/integrations/readOnceBlock'
 import { parseVaultSessionsBlock, type ParsedSession } from '@/services/lego_blocks/units/aiActivityParserBlock'
 
-// The rows of parsed transcripts stay for as long as the app runs, so nothing in them may hold on to the text they came from.
+// The rows of parsed transcripts and the records in the vault stay for as long as the app runs, so nothing in them may hold on to the text they came from.
 
 setFlagsFromString('--expose-gc')
 const collect = runInNewContext('gc') as () => void
@@ -22,4 +24,18 @@ it.each([['a mirrored transcript', mirrored], ['a chat export', exported]])('%s 
   expect(kept).toHaveLength(40)
   expect(kept[7].sessionId).toBe(id(7))
   expect(kept[7].topic).toMatch(/beans by the wall/)
+})
+
+it('a record that is kept by its reader lets go of its file', async () => {
+  const fs = {
+    listFileStats: async () => Array.from({ length: 40 }, (_, n) => ({ name: `${n}.md`, mtimeMs: 1, size: 1 })),
+    read: async (path: string) => `title: The beans by the wall, ${path}\n${talk(1)}`,
+  } as unknown as VaultFS
+  const records = readOnceBlock(text => ({ title: text.slice(7, text.indexOf('\n')) }))
+  const before = heldMb()
+  const first = await records.folder(fs, 'garden', '.md')
+  expect(heldMb() - before).toBeLessThan(5)
+  expect(first.values[0].title).toBe('The beans by the wall, garden/0.md')
+  // Still the very same record at the next look, so that nothing is drawn again
+  expect((await records.folder(fs, 'garden', '.md')).values[0]).toBe(first.values[0])
 })

@@ -60,6 +60,14 @@ export interface ReadOnceBlock<T> {
   forget: (fs: VaultFS, path: string) => void
 }
 
+/**
+ * The record by itself. What a parse cuts out of a text is, in V8, a window on that text, so each record kept
+ * its whole file as well: So Far's 5,600 summaries were 22 MB, and are 12 (2026-12-24).
+ */
+function apart<T>(value: T): T {
+  try { return structuredClone(value) } catch { return value } // something in it cannot be copied: kept as it is
+}
+
 /** `parse` answers null, or throws, for a file that is no such record. */
 export function readOnceBlock<T>(parse: (text: string, path: string) => T | null): ReadOnceBlock<T> {
   const known = new WeakMap<VaultFS, Map<string, Kept<T>>>()
@@ -73,7 +81,8 @@ export function readOnceBlock<T>(parse: (text: string, path: string) => T | null
     known.set(fs, kept)
     const before = kept.get(path)
     if (stamp && before?.stamp === stamp) return before.value
-    const value = parsed(await inTurn(() => fs.read(path)), path)
+    const read = parsed(await inTurn(() => fs.read(path)), path)
+    const value = stamp ? apart(read) : read
     // Not when it was written here meanwhile: what was read is then from before that.
     if (stamp && kept.get(path) === before) kept.set(path, { stamp, value })
     return value
