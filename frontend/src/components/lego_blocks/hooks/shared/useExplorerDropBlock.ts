@@ -81,5 +81,12 @@ export function useExplorerDropBlock({ onDropNode, onMovePath, loadPath, loadedP
     }
   }, [canDropNodes, canDropPaths, loadPath, loadedPaths, onDropNode, onMovePath, setExpandedPaths, setSelectedFilePath, setSelectedFolderPath])
 
-  return { canDropOnRows, dropOverPath, setDropOverPath, handleDragOverTarget, handleDropOnTarget }
+  /** Beside the rows, below the last one: what is let go there goes to the top folder. */
+  const groundDrop = canDropOnRows ? {
+    onDragOver: (event: DragEvent) => { handleDragOverTarget(event, '') },
+    onDragLeave: () => setDropOverPath(prev => (prev === '' ? null : prev)),
+    onDrop: (event: DragEvent) => { void handleDropOnTarget(event, '') },
+  } : {}
+
+  return { canDropOnRows, dropOverPath, setDropOverPath, handleDragOverTarget, handleDropOnTarget, groundDrop }
 }

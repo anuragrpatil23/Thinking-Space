@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   rssDailyVolumeBlock,
+  rssFeedIdsExcludedFromAllUnreadBlock,
   rssFeedHealthBlock,
   rssItemReadableBlock,
   rssReaderFeedsBlock,
+  type RssFeedConfigBlock,
+  type RssFeedGroupBlock,
   type RssFeedItemBlock,
   type RssFeedResultBlock,
 } from '@/services/lego_blocks/units/rssFeedBlock'
@@ -82,5 +85,22 @@ describe('a source in the merged views', () => {
     // Given the reading list, the articles in full that are in it
     const listed = rssDailyVolumeBlock([feed('x', [item('1', 'x', { cached: true, days: 0 }), item('4', 'x', { cached: true, days: 0 })])], NOW, 30, new Set(['1']))
     expect(listed[listed.length - 1]).toMatchObject({ readable: 2, inList: 1 })
+  })
+})
+
+describe('rssFeedIdsExcludedFromAllUnreadBlock', () => {
+  it('leaves out feeds in a flagged group and in its subgroups', () => {
+    const groups: RssFeedGroupBlock[] = [
+      { id: 'g1', name: 'Mine', parentGroupId: null },
+      { id: 'g2', name: 'Tool', parentGroupId: null, excludeFromAllUnread: true },
+      { id: 'g3', name: 'Tool child', parentGroupId: 'g2' },
+    ]
+    const feeds: RssFeedConfigBlock[] = [
+      { id: 'a', url: 'u', title: 'A', groupId: 'g1' },
+      { id: 'b', url: 'u', title: 'B', groupId: 'g2' },
+      { id: 'c', url: 'u', title: 'C', groupId: 'g3' },
+      { id: 'd', url: 'u', title: 'D', groupId: null },
+    ]
+    expect([...rssFeedIdsExcludedFromAllUnreadBlock(groups, feeds)].sort()).toEqual(['b', 'c'])
   })
 })

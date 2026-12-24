@@ -60,6 +60,7 @@ beforeEach(() => {
   store.remove.mockClear()
   Element.prototype.scrollIntoView = () => {}
   Element.prototype.scrollTo = () => {}
+  globalThis.IntersectionObserver ??= class { observe() {} disconnect() {} } as unknown as typeof IntersectionObserver
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver
   store.state = {
     feeds, preferences: { schemaVersion: 2, feeds: feeds.map(f => ({ id: f.feedId, title: f.feedTitle, url: '', inMergedViews: 'show' })), groups: [], presetTags: [], tagColors: {} },
@@ -156,10 +157,11 @@ describe('removing read articles', () => {
     expect((button(/^Remove$/) as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('the iPhone panel follows the same rule and marks the rows', async () => {
+  it('the iPhone panel follows the same rule', async () => {
     localStorage.setItem('ltm-rss-source-filter', '["alpha"]')
-    show({ appearance: 'native' }); await start()
-    expect(screen.getByText(/1 article selected/)).toBeTruthy()
-    fireEvent.click(button('1')); expect(removed()).toEqual([IDS.alpha])
+    show({ appearance: 'native' })
+    fireEvent.click(button('Filter and view')); fireEvent.click(await screen.findByText('Remove read articles'))
+    await screen.findByText('1 will go')
+    fireEvent.click(button('Remove')); expect(removed()).toEqual([IDS.alpha])
   })
 })

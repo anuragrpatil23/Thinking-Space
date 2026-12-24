@@ -34,6 +34,11 @@ export const PROJECTS_MIRROR_PATH_BLOCK = '.thinking-space/projects.md'
 export const PROJECTS_FILE_DIR_BLOCK = '.thinking-space'
 export const PROJECTS_CHANGE_EVENT_BLOCK = 'thinking-space:projects-changed'
 
+/** What to say when adding or updating gives null: silence would look like a save. */
+export const PROJECTS_NOT_WRITTEN_BLOCK =
+  'Could not read projects.json — it may have been written by a newer version on another device. ' +
+  'Nothing was changed. Open the app on that device, or fix the file, then retry.'
+
 export interface CreateProjectInputBlock {
   name: string
   /** Chosen once here; ignored later. Invalid or taken → left empty. */
