@@ -17,13 +17,8 @@
 // of its feeds (the Guardian's Business and Technology) is one voice.
 
 import { appLocaleBlock } from '@/services/lego_blocks/units/regionFormatBlock'
-import {
-  rssArticleKeyBlock,
-  rssItemReadableBlock,
-  type RssFeedConfigBlock,
-  type RssFeedItemBlock,
-  type RssFeedResultBlock,
-} from './rssFeedBlock'
+import { rssArticleKeyBlock } from './rssDuplicateBlock'
+import { rssItemReadableBlock, type RssFeedConfigBlock, type RssFeedItemBlock, type RssFeedResultBlock } from './rssFeedBlock'
 
 export type RssTrustBlock = 'high' | 'normal' | 'low'
 

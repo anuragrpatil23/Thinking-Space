@@ -584,7 +584,7 @@ function App() {
     else void runSyncAction('sync')
   }), [openDebugPanel, runSyncAction])
 
-  const { handleDrawerTouchStart, handleDrawerTouchMove, handleDrawerTouchEnd } = useDrawerGesturesBlock({ commandPaletteOpen, compactNav, currentRoute, drawerOpen, iPhoneMode, keyboardVisible, setCommandPaletteOpen, setDrawerOpen, tabOwnsSidebarSwipe, useNativeTopChrome })
+  const drawerSwipeAway = useDrawerGesturesBlock({ commandPaletteOpen, compactNav, currentRoute, drawerOpen, iPhoneMode, keyboardVisible, setCommandPaletteOpen, setDrawerOpen, tabOwnsSidebarSwipe, useNativeTopChrome })
 
   useAppShortcutsBlock({
     activeHeaderChromeBlock,
@@ -806,9 +806,7 @@ function App() {
         compactNav={compactNav}
         drawerBottomInset={drawerBottomInset}
         drawerOpen={drawerOpen}
-        handleDrawerTouchEnd={handleDrawerTouchEnd}
-        handleDrawerTouchMove={handleDrawerTouchMove}
-        handleDrawerTouchStart={handleDrawerTouchStart}
+        swipeAway={drawerSwipeAway}
         iPhoneMode={iPhoneMode}
         location={location}
         openCommandPalette={openCommandPalette}
