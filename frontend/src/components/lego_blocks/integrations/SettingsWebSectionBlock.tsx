@@ -69,7 +69,7 @@ export function SettingsWebSectionBlock() {
         {loose.map(siteRow)}
         {groups.map(entry => (
           <div key={entry.id} className="divide-y divide-border/60">
-            <SettingsSubheadingBlock action={<Button type="button" variant="outline" onClick={() => setGroup({ id: entry.id, name: entry.name, parentGroupId: entry.parentGroupId ?? NO_GROUP })}>Edit group</Button>}>
+            <SettingsSubheadingBlock action={<Button type="button" variant="outline" aria-label={`Edit group ${entry.name}`} onClick={() => setGroup({ id: entry.id, name: entry.name, parentGroupId: entry.parentGroupId ?? NO_GROUP })}>Edit group</Button>}>
               {groupPathLabelBlock(prefs.groups, entry.id)}
             </SettingsSubheadingBlock>
             {prefs.bookmarks.filter(bookmark => bookmark.groupId === entry.id).map(siteRow)}

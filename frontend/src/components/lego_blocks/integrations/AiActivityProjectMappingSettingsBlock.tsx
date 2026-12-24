@@ -362,14 +362,14 @@ function ProjectRow({
         {/* An override wins over the project's own color, so it must always be
             clearable — otherwise a stale one is invisible and permanent. */}
         {hasColorOverride && (
-          <Button variant="outline" size="sm" onClick={onResetColor} title="Use the project's color">
+          <Button variant="outline" size="sm" aria-label={`Reset the color of ${label}`} onClick={onResetColor} title="Use the project's color">
             Reset color
           </Button>
         )}
         {isDefined ? (
           <span className="shrink-0 text-label leading-4 text-muted-foreground">In Projects</span>
         ) : isBucket ? null : (
-          <Button variant="outline" size="sm" onClick={onAdopt} busy={busy}>
+          <Button variant="outline" size="sm" aria-label={`Add ${label}`} onClick={onAdopt} busy={busy}>
             Add
           </Button>
         )}

@@ -158,7 +158,7 @@ export function RssReadingListBlock({
                         size="sm"
                         onClick={() => onSourceFilter([source.feedId])}
                         className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
-                        title="Show only this source, on every day"
+                        aria-label={`Only this: ${source.feedTitle}`} title="Show only this source, on every day"
                       >
                         only this
                       </Button>

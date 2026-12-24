@@ -60,7 +60,7 @@ const MARK_WORD: Record<SyncMarkStateBlock, string> = { fresh: 'up to date', due
 function SyncMarksBlock({ marks }: { marks: SyncMarkBlock[] }) {
   return (
     <div className="mt-1.5 flex flex-wrap gap-[2px]" role="img" aria-label={`${marks.filter(m => m.state === 'fresh').length} of ${marks.length} up to date`}>
-      {marks.map(m => <span key={m.key} title={`${m.title}: ${MARK_WORD[m.state]}`} className={cn('h-[9px] w-[5px] rounded-[1.5px]', MARK[m.state])} />)}
+      {marks.map(m => <span key={m.key} role="img" aria-label={`${m.title}: ${MARK_WORD[m.state]}`} title={`${m.title}: ${MARK_WORD[m.state]}`} className={cn('h-[9px] w-[5px] rounded-[1.5px]', MARK[m.state])} />)}
     </div>
   )
 }

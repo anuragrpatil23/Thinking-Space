@@ -6,7 +6,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import NoteFindBarBlock from '@/components/lego_blocks/units/NoteFindBarBlock'
 import { SaveStatusBlock } from '@/components/lego_blocks/units/SaveStatusBlock'
+import { TabNoticeHostBlock } from '@/components/lego_blocks/units/ui/TabPageBlock'
 import { DataTableBlock } from '@/kit/UIKit'
+import { showTabNoticeBlock } from '@/services/lego_blocks/units/tabNoticeBlock'
 
 beforeEach(() => { vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }) })
 afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals() })
@@ -61,4 +63,27 @@ it('moves and widens a table\u2019s column from its menu, which stays open and s
   expect(wide()).toBe(width + 20)
   step('Narrower')
   expect(wide()).toBe(width)
+})
+
+it('puts a notice into a place that was there before it, which is what makes it heard', () => {
+  render(<TabNoticeHostBlock />)
+  const place = document.querySelector('[aria-live="polite"]')!
+  expect(place.textContent).toBe('')
+  act(() => { showTabNoticeBlock({ text: 'Moved to Notes' }) })
+  expect(place.textContent).toContain('Moved to Notes')
+  expect(place.isConnected).toBe(true)
+})
+
+it('keeps a notice while the focus is on its Undo, and lets it go afterwards', () => {
+  vi.useFakeTimers()
+  try {
+    render(<TabNoticeHostBlock />)
+    act(() => { showTabNoticeBlock({ text: 'Deleted Milk', action: { label: 'Undo', onClick: () => undefined }, durationMs: 5000 }) })
+    screen.getByRole('button', { name: 'Undo' }).focus()
+    act(() => { vi.advanceTimersByTime(9000) })
+    expect(screen.queryByText('Deleted Milk')).toBeTruthy()
+    screen.getByRole('button', { name: 'Undo' }).blur()
+    act(() => { vi.advanceTimersByTime(2500) })
+    expect(screen.queryByText('Deleted Milk')).toBeNull()
+  } finally { vi.useRealTimers() }
 })

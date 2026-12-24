@@ -13,7 +13,7 @@ const NOTICE_TONE_CLASS: Record<TabNoticeToneBlock, string> = {
 /** Where such lines stand: over everything, at the foot of the window. */
 export const NOTICE_PLACE_CLASS_BLOCK = 'pointer-events-none fixed inset-x-0 bottom-[calc(var(--ltm-safe-bottom,0px)+1.25rem)] z-[140] flex flex-col items-center gap-2 px-4 max-sm:bottom-[calc(var(--ltm-safe-bottom,0px)+5.5rem)]'
 
-/** One line at the foot of the window: what happened, one thing to do about it, and a way to put it away. */
+/** One line at the foot of the window: what happened, one thing to do about it, and a way to put it away. Its place says it aloud. */
 export function NoticeLineBlock({ text, tone = 'plain', action, onDismiss }: {
   text: string
   tone?: TabNoticeToneBlock
@@ -22,7 +22,7 @@ export function NoticeLineBlock({ text, tone = 'plain', action, onDismiss }: {
 }) {
   return (
     <div
-      role={tone === 'bad' ? 'alert' : 'status'}
+      role={tone === 'bad' ? 'alert' : 'group'}
       className={cn(
         'pointer-events-auto flex max-w-[min(92vw,520px)] items-center gap-3 rounded-panel border px-3.5 py-2.5 text-body shadow-float ltm-animate-fade-in',
         NOTICE_TONE_CLASS[tone],

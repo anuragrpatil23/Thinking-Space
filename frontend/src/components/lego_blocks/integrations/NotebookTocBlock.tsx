@@ -26,6 +26,21 @@ function getEntryIconColor(entry: NotebookEntry): string {
   return 'text-muted-foreground'
 }
 
+const isOrdered = (entry: NotebookEntry) => entry.kind === 'file' && /\.md$/i.test(entry.name)
+
+/** The pages of the folder a page is in, in their order. */
+function pagesBeside(items: NotebookEntry[], path: string): string[] | null {
+  const own = items.filter(item => item.kind === 'file').map(item => item.path)
+  if (own.includes(path)) return own
+  for (const item of items) {
+    const found = item.children && pagesBeside(item.children, path)
+    if (found) return found
+  }
+  return null
+}
+
+const folderOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf('/')))
+
 type DropEdge = 'before' | 'after'
 
 interface NotebookTocBlockProps {
@@ -200,6 +215,8 @@ function TocEntry({
         onContextMenu={onEntryContextMenu ? (event) => onEntryContextMenu(entry, event) : undefined}
         onKeyDown={(event) => onEntryKeyDown(entry, event)}
         draggable={isMarkdown}
+        title={isMarkdown ? 'Drag to move, or Option+↑ and ↓' : undefined}
+        aria-keyshortcuts={isMarkdown ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
         onDragStart={(event) => onDragStart(entry.path, event)}
         onDragEnd={onDragEnd}
       >
@@ -303,6 +320,7 @@ function GridThumbnail({
     <button
       type="button"
       ref={(node) => registerEntryButton(entry.path, node)}
+      aria-current={isActive ? 'page' : undefined}
       className={cn(
         'group flex flex-col overflow-hidden text-left',
         panelClassBlock({ press: true, picked: isActive }),
@@ -463,6 +481,7 @@ function NotebookTocBlock({
   const [draggingPath, setDraggingPath] = useState<string | null>(null)
   const [dragOverPath, setDragOverPath] = useState<string | null>(null)
   const [dragOverEdge, setDragOverEdge] = useState<DropEdge | null>(null)
+  const [moved, setMoved] = useState('')
   const pageNumbers = useMemo(() => notebookPageNumbersBlock(entries), [entries])
   const entryButtonRefs = useRef(new Map<string, HTMLButtonElement>())
   const longPressTimerRef = useRef<number | null>(null)
@@ -541,6 +560,19 @@ function NotebookTocBlock({
   const onEntryKeyDown = useCallback((entry: NotebookEntry, event: React.KeyboardEvent<HTMLButtonElement>) => {
     const currentIndex = visibleEntries.findIndex((item) => item.path === entry.path)
 
+    // As a line moves in an editor: what a drag does, by keyboard.
+    if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+      event.preventDefault()
+      const pages = isOrdered(entry) && onReorderFiles ? pagesBeside(entries, entry.path) : null
+      const from = pages?.indexOf(entry.path) ?? 0
+      const to = from + (event.key === 'ArrowUp' ? -1 : 1)
+      if (!pages || to < 0 || to >= pages.length) return
+      const ordered = pages.filter(path => path !== entry.path)
+      ordered.splice(to, 0, entry.path)
+      onReorderFiles?.(folderOf(entry.path), ordered)
+      setMoved(`${entry.name}, ${to + 1} of ${pages.length}`)
+      return
+    }
     if (event.key === 'ArrowDown') {
       event.preventDefault()
       focusEntry(visibleEntries[currentIndex + 1])
@@ -576,7 +608,7 @@ function NotebookTocBlock({
       event.preventDefault()
       openEntryContextMenuFromKeyboard(entry)
     }
-  }, [focusEntry, onSelectFolder, onSelectPage, onToggleFolder, openEntryContextMenuFromKeyboard, visibleEntries])
+  }, [entries, focusEntry, onReorderFiles, onSelectFolder, onSelectPage, onToggleFolder, openEntryContextMenuFromKeyboard, visibleEntries])
 
   const handleDragStart = useCallback((path: string, event: React.DragEvent) => {
     setDraggingPath(path)
@@ -608,38 +640,8 @@ function NotebookTocBlock({
       return
     }
 
-    const sourceDir = draggingPath.includes('/') ? draggingPath.slice(0, draggingPath.lastIndexOf('/')) : ''
-    const targetDir = targetPath.includes('/') ? targetPath.slice(0, targetPath.lastIndexOf('/')) : ''
-    if (sourceDir !== targetDir) {
-      setDraggingPath(null)
-      setDragOverPath(null)
-      setDragOverEdge(null)
-      return
-    }
-
-    function getFilePaths(items: NotebookEntry[]): string[] | null {
-      for (const item of items) {
-        if (item.kind === 'folder' && item.children) {
-          const directFiles = item.children.filter((child) => child.kind === 'file').map((child) => child.path)
-          if (draggingPath && directFiles.includes(draggingPath) && directFiles.includes(targetPath)) {
-            return directFiles
-          }
-          const nested = getFilePaths(item.children)
-          if (nested) return nested
-        }
-      }
-      return null
-    }
-
-    let filePaths = getFilePaths(entries)
-    if (!filePaths) {
-      const rootFiles = entries.filter((entry) => entry.kind === 'file').map((entry) => entry.path)
-      if (rootFiles.includes(draggingPath) && rootFiles.includes(targetPath)) {
-        filePaths = rootFiles
-      }
-    }
-
-    if (!filePaths) {
+    const filePaths = pagesBeside(entries, draggingPath)
+    if (!filePaths?.includes(targetPath)) {
       setDraggingPath(null)
       setDragOverPath(null)
       setDragOverEdge(null)
@@ -650,7 +652,7 @@ function NotebookTocBlock({
     const targetIdx = ordered.indexOf(targetPath)
     const insertIdx = dragOverEdge === 'before' ? targetIdx : targetIdx + 1
     ordered.splice(insertIdx, 0, draggingPath)
-    onReorderFiles(sourceDir, ordered)
+    onReorderFiles(folderOf(draggingPath), ordered)
 
     setDraggingPath(null)
     setDragOverPath(null)
@@ -664,7 +666,8 @@ function NotebookTocBlock({
   }, [])
 
   return (
-    <nav className="flex h-full min-h-0 flex-col">
+    <nav aria-label="Pages" className="flex h-full min-h-0 flex-col">
+      <span role="status" className="sr-only">{moved}</span>
       {showHeader ? (
         <div className="flex shrink-0 items-center gap-1 border-b border-border/50 px-2 py-1.5">
           <h3 className="flex-1 text-label font-medium text-muted-foreground">

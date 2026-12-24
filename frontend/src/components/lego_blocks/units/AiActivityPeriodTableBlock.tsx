@@ -265,7 +265,7 @@ function PeriodRow({ row, withTokens, isCurrent, isExpanded, barShare, barColor,
       <td className="whitespace-nowrap px-3 py-1.5 text-foreground/85">
         <HoldActionsBlock of={row.label} className="-my-1 mr-1 align-middle" />
         <span {...PRESS_BY_KEYS_BLOCK} aria-expanded={isExpanded}>{row.label}</span>
-        {isCurrent && <span className="ml-1.5 text-micro text-muted-foreground">Now</span>}
+        {isCurrent && <span className="sr-only">, </span>}{isCurrent && <span className="ml-1.5 text-micro text-muted-foreground">Now</span>}
       </td>
       <td className="px-2 py-1.5">
         <div className="h-[6px] w-full overflow-hidden rounded-full bg-muted/30">
