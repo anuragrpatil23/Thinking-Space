@@ -15,11 +15,26 @@ function hasStandInBlock(fs: VaultFS, path: string): Promise<boolean> {
 /**
  * With the whole folder gone (a disk taken out, a share dropped) every file in it is "not there", and
  * comes back with the disk. Throws then. The phone's `isMissing` asks the folders itself.
+ * A page may ask for hundreds of files that are not there: they share one look, and a yes holds for a
+ * second. A no is never kept: the next one asks again.
  */
-async function vaultIsThereBlock(fs: VaultFS): Promise<true> {
-  await fs.list('')
-  return true
+function vaultIsThereBlock(fs: VaultFS): Promise<true> {
+  const last = looks.get(fs)
+  if (last && performance.now() < last.until) return last.answer
+  const look: VaultLookBlock = {
+    until: Infinity,
+    answer: fs.list('').then(
+      () => { look.until = performance.now() + YES_HOLDS_MS; return true as const },
+      (error: unknown) => { look.until = 0; throw error },
+    ),
+  }
+  looks.set(fs, look)
+  return look.answer
 }
+
+interface VaultLookBlock { answer: Promise<true>; /** Until when it may be used; no end while it is still being asked. */ until: number }
+const YES_HOLDS_MS = 1_000
+const looks = new WeakMap<VaultFS, VaultLookBlock>()
 
 /**
  * The file's text, or null only when there certainly is no such file. For code
