@@ -228,8 +228,13 @@ function MarkdownTextDocumentRuntimeBlock({
 
   // HTML in a linked code folder is source to read, so it never runs as a page.
   const isHtmlDoc = isHtmlDocumentPathBlock(path) && !isLinkedCodeDocumentPathBlock(path)
-  const { displayContent, viewMarkdown, pendingFullRender, scrollViewToHeading } = useDocumentReadingTextBlock({
-    path, content, isEditing, isExcalidrawDoc, isHtmlDoc, contentScrollRef,
+  // Code files (.ts/.py/.json/…) are read/edited as code, never as markdown —
+  // the prose renderer wraps comments/imports as paragraphs. In view mode they
+  // get a read-only syntax-highlighted CM6 surface instead of ReactMarkdown.
+  const isCodeDoc = !isExcalidrawDoc && !isHtmlDoc && editorLanguageKindBlock(path).kind === 'code'
+  const { displayContent, renderedViewMarkdown, shownPieces, pendingFullRender, scrollViewToHeading } = useDocumentReadingTextBlock({
+    path, content, isProse: !isExcalidrawDoc && !isHtmlDoc && !isCodeDoc, isEditing, isHtmlDoc,
+    preserveNewlines: editorSettings.preserveNewlinesInViewMode, contentScrollRef,
   })
 
   // Reading holds the display awake. Scoped to the *active*
@@ -310,10 +315,6 @@ function MarkdownTextDocumentRuntimeBlock({
     startEditing: () => startEditing(),
   })
 
-  // Code files (.ts/.py/.json/…) are read/edited as code, never as markdown —
-  // the prose renderer wraps comments/imports as paragraphs. In view mode they
-  // get a read-only syntax-highlighted CM6 surface instead of ReactMarkdown.
-  const isCodeDoc = !isExcalidrawDoc && !isHtmlDoc && editorLanguageKindBlock(path).kind === 'code'
   // What this file is about to need, started while it is still being read. The
   // editor waits until the note is on screen, so it costs the first paint
   // nothing and is there before anyone can reach the pencil.
@@ -386,7 +387,7 @@ function MarkdownTextDocumentRuntimeBlock({
   } = useDocumentRenameBlock({ path, filename, isEditing, canRenameInHeader, saveAll, onOpenPath, onOpenPathForEdit })
   // Fences an optional module draws (markdownFenceRendererBlock); a module loading redraws them.
   useEffect(() => { ensureMarkdownFenceRenderersBlock() }, [])
-  const { markdownRemarkPlugins, markdownRehypePlugins, renderedViewMarkdown, shouldRelaxWhitespacePreservation, linkPreview, markdownComponents } = useMarkdownViewRenderingBlock({ editorSettings, openLinkedPath, path, setNavigationError, viewMarkdown })
+  const { markdownRemarkPlugins, markdownRehypePlugins, shouldRelaxWhitespacePreservation, linkPreview, markdownComponents } = useMarkdownViewRenderingBlock({ openLinkedPath, path, setNavigationError, renderedViewMarkdown })
 
   const startEditing = () => {
     if (loading || error || isLinkedDocument) return
@@ -516,7 +517,7 @@ function MarkdownTextDocumentRuntimeBlock({
             <NoteFindBarBlock
               value={findText ?? searchWords.join(' ')}
               onChange={setFindText}
-              count={findQuery ? (findMatches?.count ?? null) : 0}
+              count={findQuery ? (findMatches?.count || (pendingFullRender ? null : findMatches?.count ?? null)) : 0}
               current={findMatches?.current ?? -1}
               emptyLabel={findText === null ? 'not in the text' : 'no matches'}
               onStep={stepFind}
@@ -655,6 +656,7 @@ function MarkdownTextDocumentRuntimeBlock({
               readingTextRef={readingTextRef}
               readingTextSource={readingTextSource}
               renderedViewMarkdown={renderedViewMarkdown}
+              shownPieces={shownPieces}
               scrollViewToHeading={scrollViewToHeading}
               setReadingTextElement={setReadingTextElement}
               setViewMindmapPanelOpen={setViewMindmapPanelOpen}
@@ -741,7 +743,7 @@ function MarkdownTextDocumentRuntimeBlock({
 
         {!loading && !error && content !== null && !isExcalidrawDoc && !pendingFullRender && showMiniNavRail && (
           <MarkdownMiniNavBlock
-            content={isEditing ? displayDraft : viewMarkdown}
+            content={isEditing ? displayDraft : displayContent}
             container={contentScrollRef.current}
             useRenderedHeadings={!isEditing}
             renderRootSelector="[data-markdown-nav-root]"

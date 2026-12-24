@@ -39,6 +39,7 @@ export default function MarkdownDocumentViewPaneBlock({
   readingTextSource,
   renderedViewMarkdown,
   scrollViewToHeading,
+  shownPieces,
   setReadingTextElement,
   setViewMindmapPanelOpen,
   shouldRelaxWhitespacePreservation,
@@ -69,6 +70,8 @@ export default function MarkdownDocumentViewPaneBlock({
   readingTextRef: MutableRefObject<HTMLElement | null>
   readingTextSource: ReadingMarkSourceBlock
   renderedViewMarkdown: string
+  /** The text as far as it is drawn, each piece parsed for itself. */
+  shownPieces: string[]
   scrollViewToHeading: (heading: MarkdownTableOfContentsItemBlock) => Promise<void>
   setReadingTextElement: (element: HTMLElement | null) => void
   setViewMindmapPanelOpen: Dispatch<SetStateAction<boolean>>
@@ -133,9 +136,6 @@ export default function MarkdownDocumentViewPaneBlock({
         onPointerCancel={clearLongPressTimer}
         onPointerLeave={clearLongPressTimer}
       >
-        {pendingFullRender && (
-          <StateLineBlock kind="waiting" inline>Laying out the rest of the note</StateLineBlock>
-        )}
         <div
           ref={setReadingTextElement}
           className={cn(
@@ -149,15 +149,22 @@ export default function MarkdownDocumentViewPaneBlock({
           }}
           data-markdown-nav-root
         >
-          <MarkdownRenderedBodyBlock
-            remarkPlugins={markdownRemarkPlugins}
-            rehypePlugins={markdownRehypePlugins as any}
-            components={markdownComponents}
-            urlTransform={thinkingSpaceMarkdownUrlTransformBlock}
-          >
-            {renderedViewMarkdown}
-          </MarkdownRenderedBodyBlock>
+          {shownPieces.map((piece, index) => (
+            <MarkdownRenderedBodyBlock
+              key={index}
+              remarkPlugins={markdownRemarkPlugins}
+              rehypePlugins={markdownRehypePlugins as any}
+              components={markdownComponents}
+              urlTransform={thinkingSpaceMarkdownUrlTransformBlock}
+            >
+              {piece}
+            </MarkdownRenderedBodyBlock>
+          ))}
         </div>
+        {/* Under the text, where the rest comes: over it, the text would jump up when it is done. */}
+        {pendingFullRender && (
+          <StateLineBlock kind="waiting" inline>Laying out the rest of the note</StateLineBlock>
+        )}
         {/* Highlights on what is being read. Only for a document that
             counts as reading (not a preview or a tile) and lives in
             the vault. Nothing is written into the note itself. */}

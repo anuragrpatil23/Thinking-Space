@@ -10,29 +10,26 @@ import { openFileInNewTabOrch, openExternalUrlOrch, openFileInNewWindowOrch } fr
 import { cn } from '@/lib/utils'
 import { classifyMarkdownLinkTargetBlock, linkOpenPlaceBlock } from '@/services/lego_blocks/units/markdownLinkTargetBlock'
 import { useLinkPreviewBlock } from '@/components/lego_blocks/hooks/useLinkPreviewBlock'
-import { type MarkdownEditorSettingsBlock } from '@/services/lego_blocks/integrations/markdownEditorSettingsBlock'
-import { extractTextFromNode, isBlankLineMarkerText, preserveExtraBlankLinesInMarkdown, rehypeNameTaskBoxesBlock, rehypeTrimBlockWhitespaceBlock } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
+import { extractTextFromNode, isBlankLineMarkerText, rehypeNameTaskBoxesBlock, rehypeTrimBlockWhitespaceBlock } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import { dateCellStyleBlock } from '@/components/lego_blocks/units/ui/markdownTableBlock'
 import { NoteTableBlock } from '@/components/lego_blocks/units/ui/NoteTableBlock'
 import { MarkdownWikilinkImageBlock } from '@/components/lego_blocks/integrations/MarkdownWikilinkImageBlock'
 
 /**
- * How a markdown document is rendered for reading: the remark and rehype plugins, the text as
- * shown, the link preview, and the elements links, paragraphs and images become. Moved out of
+ * How a markdown document is rendered for reading: the remark and rehype plugins,
+ * the link preview, and the elements links, paragraphs and images become. Moved out of
  * MarkdownDocumentBlock.tsx unchanged (2026-12-18).
  */
 export function useMarkdownViewRenderingBlock({
-  editorSettings,
   openLinkedPath,
   path,
   setNavigationError,
-  viewMarkdown,
+  renderedViewMarkdown,
 }: {
-  editorSettings: MarkdownEditorSettingsBlock
   openLinkedPath: ((path: string) => void) | undefined
   path: string
   setNavigationError: Dispatch<SetStateAction<string | null>>
-  viewMarkdown: string
+  renderedViewMarkdown: string
 }) {
   const markdownRemarkPlugins = useMemo(
     () => [
@@ -44,14 +41,6 @@ export function useMarkdownViewRenderingBlock({
   const markdownRehypePlugins = useMemo(
     () => [rehypeTrimBlockWhitespaceBlock, rehypeNameTaskBoxesBlock, ...markdownMathRehypePluginsBlock, ...markdownCodeHighlightRehypePluginsBlock],
     [],
-  )
-  const renderedViewMarkdown = useMemo(
-    () => (
-      editorSettings.preserveNewlinesInViewMode
-        ? preserveExtraBlankLinesInMarkdown(viewMarkdown)
-        : viewMarkdown
-    ),
-    [editorSettings.preserveNewlinesInViewMode, viewMarkdown],
   )
   const shouldRelaxWhitespacePreservation = useMemo(
     () => /```tikz\b|(^|[^\\])\$\$|(^|[^\\])\$[^$\n]+\$/m.test(renderedViewMarkdown),
@@ -88,7 +77,7 @@ export function useMarkdownViewRenderingBlock({
 
   const markdownComponents = useMemo(() => {
     return {
-      a: ({ href, children, ...props }: MarkdownAnchorProps) => {
+      a: ({ node: _node, href, children, ...props }: MarkdownAnchorProps) => {
         const isWikilink = isThinkingSpaceWikilinkHrefBlock(href)
 
         const onClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
@@ -210,7 +199,7 @@ export function useMarkdownViewRenderingBlock({
           </a>
         )
       },
-      p: ({ children, ...props }: MarkdownParagraphProps) => {
+      p: ({ node: _node, children, ...props }: MarkdownParagraphProps) => {
         const text = extractTextFromNode(children).replace(/\u00a0/g, ' ').trim()
         if (isBlankLineMarkerText(text)) {
           return <div className="ltm-markdown-blank-line" aria-hidden="true" />
@@ -244,5 +233,5 @@ export function useMarkdownViewRenderingBlock({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, fenceRenderersVersion, showLinkPreview, hideLinkPreview])
 
-  return { markdownRemarkPlugins, markdownRehypePlugins, renderedViewMarkdown, shouldRelaxWhitespacePreservation, linkPreview, markdownComponents }
+  return { markdownRemarkPlugins, markdownRehypePlugins, shouldRelaxWhitespacePreservation, linkPreview, markdownComponents }
 }

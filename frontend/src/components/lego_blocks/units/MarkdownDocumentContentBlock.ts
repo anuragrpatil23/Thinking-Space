@@ -9,7 +9,6 @@ const LEGACY_MARKDOWN_BLANK_LINE_MARKERS = new Set([
   'LTM PRESERVE BLANK LINE',
 ])
 
-export const DEFERRED_RENDER_CHARS = 180_000
 
 export interface MarkdownMeta {
   lines: number | null
