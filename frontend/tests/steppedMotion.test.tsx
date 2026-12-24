@@ -90,6 +90,13 @@ it('a place kept behind another is marked so that the stylesheet holds its anima
   expect(css).toMatch(/\[data-ltm-place-hidden\] \*[^{]*\{ animation-play-state: paused !important; \}/)
 })
 
+it('Reduce Motion ends every transition with no time at all, for 1ms on every element makes each change of each one a transition', () => {
+  const css = readFileSync(resolve(__dirname, '../src/themes/motion.css'), 'utf8')
+  const everywhere = [...css.matchAll(/^\s*\*[^{]*\{([^}]*)\}/gm)].map((rule) => rule[1])
+  expect(everywhere.length).toBeGreaterThan(0)
+  for (const rule of everywhere) expect(rule).toMatch(/transition-duration: 0s !important; transition-delay: 0s !important;/)
+})
+
 it('the canvas’s edge glows run only while one shows', () => {
   const read = (file: string) => readFileSync(resolve(__dirname, '../src', file), 'utf8')
   expect(read('themes/motion.css')).toMatch(/\[data-canvas-edge\]\[data-active='false'\] \{ animation-play-state: paused !important; \}/)

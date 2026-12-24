@@ -11,6 +11,10 @@
 // the functions the time went to, for that note (real names: a build made with --minify false).
 // `--throttle 4` makes the page four times slower, as an old computer is.
 //
+// It fails when a key in the long note takes more than three times the work it takes in the short one:
+// something then goes over the whole note for each key. The page has Reduce Motion on, as every look
+// has; `--motion` types without it. Run both: a rule for one of them has cost 80 ms a key before.
+//
 // The same code gave 9 to 18 ms of work for the short note on one busy afternoon. So run it three
 // times, and compare the long note with the short one of the same run, not one run with another.
 
@@ -18,6 +22,7 @@
 
 const KEYS = 60
 const GAP_MS = 90
+const LONG_NOTE_AT_MOST = 3 // times the short note's work; it is 1.2 to 1.5
 const WORDS = 'the tide turns over the grey stones and the harbour lights come on one by one before supper'
 const NOTES = {
   short: { name: 'Typing short', lines: 40 },
@@ -142,6 +147,10 @@ export async function benchTyping(opts, { openSession }) {
     console.log(`${''.padEnd(20)}${'median / p95 / worst'.padStart(28)}${'all: script, style, layout'.padStart(32)}${'count, longest'.padStart(20)}`)
     for (const r of rows) console.log(`${r.note.padEnd(20)}${[r.median, r.p95, r.worst].map((ms) => ms.toFixed(0)).join(' / ').padStart(28)}${`${r.work[0].toFixed(1)}: ${r.work.slice(1).map((ms) => ms.toFixed(1)).join(', ')}`.padStart(32)}${`${r.tasks}, ${r.longest.toFixed(0)} ms`.padStart(20)}`)
     console.log(`${KEYS} keys in each, ${GAP_MS} ms apart; all of it was saved`)
+    for (const where of ['end', 'middle']) {
+      const [short, long] = Object.values(NOTES).map(({ lines }) => rows.find((row) => row.note === `${lines} lines, ${where}`).work[0])
+      if (long > short * LONG_NOTE_AT_MOST) throw new Error(`a key at the ${where} of the long note takes ${long.toFixed(1)} ms of work, in the short one ${short.toFixed(1)}: something goes over the whole note`)
+    }
     reportErrors()
   } finally {
     await close()
