@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { SettingsGroupBlock, SettingsRowBlock } from '@/components/lego_blocks/units/SettingsGroupBlock'
 import { SettingsStepperBlock } from '@/components/lego_blocks/units/SettingsRowPartsBlock'
+import { useTabLayoutBlock } from '@/components/lego_blocks/hooks/useTabLayoutBlock'
 import { Switch } from '@/components/lego_blocks/units/ui/switch'
 import { WorkspaceSegmentedBlock } from '@/components/lego_blocks/units/ui/WorkspacePartsBlock'
 import {
@@ -23,6 +24,7 @@ const SAMPLE_FONT_CLASS: Record<MarkdownEditorSettingsBlock['documentFontFamily'
 
 /** Settings ▸ Reading and writing: the document font, how markdown is drawn, and the screen while reading. None of it changes a file. */
 export default function SettingsWritingSectionBlock() {
+  const { isPhone } = useTabLayoutBlock()
   const [settings, setSettings] = useState<MarkdownEditorSettingsBlock>(readMarkdownEditorSettingsBlock)
   const [keepAwake, setKeepAwake] = useState(getReadingKeepScreenAwake)
   const update = (patch: Partial<MarkdownEditorSettingsBlock>) => {
@@ -59,23 +61,26 @@ export default function SettingsWritingSectionBlock() {
           label="Text size"
           control={<SettingsStepperBlock label="Text size" unit="px" value={settings.documentFontSizePx} min={MIN_FONT_PX} max={MAX_FONT_PX} onChange={(next) => update({ documentFontSizePx: next })} />}
         />
-        <SettingsRowBlock
-          label="Note width"
-          description="For notes opened in Files. Tables and pictures may be wider than the text."
-          control={(
-            <WorkspaceSegmentedBlock
-              ariaLabel="Note width"
-              size="md"
-              value={settings.noteInMiddle ? 'middle' : 'none'}
-              onChange={(next) => update({ noteInMiddle: next === 'middle' })}
-              options={[
-                { value: 'none', label: 'None' },
-                { value: 'middle', label: 'In the middle' },
-              ]}
-            />
-          )}
-        />
-        {settings.noteInMiddle && (
+        {/* A phone's window is never wider than the text. */}
+        {!isPhone && (
+          <SettingsRowBlock
+            label="Note width"
+            description="For notes opened in Files. Tables and pictures may be wider than the text."
+            control={(
+              <WorkspaceSegmentedBlock
+                ariaLabel="Note width"
+                size="md"
+                value={settings.noteInMiddle ? 'middle' : 'none'}
+                onChange={(next) => update({ noteInMiddle: next === 'middle' })}
+                options={[
+                  { value: 'none', label: 'None' },
+                  { value: 'middle', label: 'In the middle' },
+                ]}
+              />
+            )}
+          />
+        )}
+        {!isPhone && settings.noteInMiddle && (
           <SettingsRowBlock
             label="Widest text"
             control={<SettingsStepperBlock label="Widest text" unit="px" value={settings.noteWidthPx} min={NOTE_WIDTH_BLOCK.min} max={NOTE_WIDTH_BLOCK.max} step={NOTE_WIDTH_BLOCK.step} onChange={(next) => update({ noteWidthPx: next })} />}
