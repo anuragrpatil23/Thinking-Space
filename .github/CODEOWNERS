@@ -9,6 +9,7 @@
 /frontend/electron/src/lego_blocks/vaultFolderIpcBlock.ts            @anuragrpatil23
 /frontend/electron/src/lego_blocks/externalFilesIpcBlock.ts          @anuragrpatil23
 /frontend/electron/src/lego_blocks/linkedFoldersIpcBlock.ts          @anuragrpatil23
+/frontend/electron/src/lego_blocks/githubSourceIpcBlock.ts           @anuragrpatil23
 /frontend/electron/src/lego_blocks/vaultPathGuardBlock.ts            @anuragrpatil23
 /frontend/electron/src/lego_blocks/cspWhitelistBlock.ts              @anuragrpatil23
 /frontend/electron/src/lego_blocks/aiCredentialBlock.ts              @anuragrpatil23
