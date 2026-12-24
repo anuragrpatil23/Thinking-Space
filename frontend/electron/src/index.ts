@@ -17,9 +17,6 @@ import { registerPagePrintIpcBlock } from './lego_blocks/pagePrintIpcBlock';
 import { netFetchBytesBlock, netFetchTextBlock } from './lego_blocks/netFetchBytesBlock';
 import { assertPublicFetchUrlBlock } from './lego_blocks/publicFetchUrlBlock';
 import { guardIpcForAppPageBlock } from './lego_blocks/appPageOnlyIpcBlock';
-import { openVaultPathBlock } from './lego_blocks/openVaultPathBlock';
-import { runVaultGitBlock } from './lego_blocks/vaultGitBlock';
-import { deletePathBlock } from './lego_blocks/deletePathBlock';
 import electronIsDev from 'electron-is-dev';
 import unhandled from 'electron-unhandled';
 import { autoUpdater } from 'electron-updater';
@@ -68,23 +65,13 @@ import {
 } from './lego_blocks/aiPlanUsageBlock';
 import { promoteAiUsageToVaultBlock } from './lego_blocks/aiUsageVaultMirrorBlock';
 import { readPersistedVaultRootBlock } from './lego_blocks/vaultRootPersistenceBlock';
-import {
-  VAULT_HTML_PAGE_PARTITION_BLOCK,
-  mintVaultHtmlPageUrlBlock,
-  setupVaultHtmlPageSessionBlock,
-} from './lego_blocks/vaultHtmlPageBlock';
+import { VAULT_HTML_PAGE_PARTITION_BLOCK, setupVaultHtmlPageSessionBlock } from './lego_blocks/vaultHtmlPageBlock';
 import {
   authorizeVaultRootBlock,
   isAuthorizedVaultRootBlock,
   assertAuthorizedVaultRootBlock,
-  resolveInsideVaultBlock,
-  resolveVaultChangeBlock,
-  makeVaultFolderBlock,
 } from './lego_blocks/vaultPathGuardBlock';
-import {
-  atomicWriteBytesBlock,
-  atomicWriteFileBlock,
-} from './lego_blocks/atomicWriteBlock';
+import { atomicWriteFileBlock } from './lego_blocks/atomicWriteBlock';
 import {
   DEFAULT_PROFILE_ID_BLOCK,
   createProfileBlock,
@@ -144,6 +131,7 @@ import {
 } from './lego_blocks/pmsetWakeBlock';
 import { installAtStartBlock } from './lego_blocks/startInstallsBlock';
 import { registerSystemIpcBlock } from './lego_blocks/systemIpcBlock';
+import { registerVaultFilesIpcBlock } from './lego_blocks/vaultFilesIpcBlock';
 import { runScheduleBlock, type ScheduleRunChunkBlock } from './lego_blocks/scheduleRunnerBlock';
 import { listTranscriptsBlock, readTranscriptBlock } from './lego_blocks/transcriptStoreBlock';
 import {
@@ -180,8 +168,6 @@ import {
   nodeMeetsAppBuildMinimumBlock,
 } from './lego_blocks/nodeEnvCheckBlock';
 import { readDebugPerformanceSnapshotBlock } from './lego_blocks/debugMetricsBlock';
-import { EXCLUDED_DIRS } from './lego_blocks/vaultConstantsBlock';
-import { walkVaultBlock } from './lego_blocks/vaultWalkBlock';
 
 // Graceful handling of unhandled errors.
 unhandled();
@@ -1085,8 +1071,6 @@ function requestGoogleTextOverHttpsBlock(
   });
 }
 
-const assertInsideVault = resolveInsideVaultBlock;
-
 // -- Capability adapter list --
 ipcMain.handle('capabilities:list', async () => {
   return runCapabilityRunnerViaViteNode('list');
@@ -1316,14 +1300,7 @@ ipcMain.handle('claudeCli:probe', async () => {
   return probeClaudeCliBlock();
 });
 
-// URL a vault HTML page loads from in its webview. The path guard runs inside
-// the mint; only the page's own folder becomes readable (vaultHtmlPageBlock).
-ipcMain.handle('vault:htmlPage:url', async (_event, vaultRoot: string, pagePath: string) => {
-  if (typeof pagePath !== 'string' || !pagePath.trim()) {
-    throw new Error('vault:htmlPage:url requires a page path.');
-  }
-  return mintVaultHtmlPageUrlBlock(myCapacitorApp.getCustomURLScheme(), vaultRoot, pagePath);
-});
+registerVaultFilesIpcBlock(myCapacitorApp);
 
 ipcMain.handle('vault:watch:start', async (_event, vaultRoot: string) => {
   try {
@@ -1471,111 +1448,6 @@ registerPagePrintIpcBlock(assertPublicFetchUrlBlock);
 // resources like the parqet logo CDN that don't send Access-Control headers.
 ipcMain.handle('net:fetchBytes', async (_event, url: unknown, options?: { userAgent?: string }) => netFetchBytesBlock(url, options, { assertPublicFetchUrl: assertPublicFetchUrlBlock }));
 
-// -- Read file --
-ipcMain.handle('vault:read', async (_event, vaultRoot: string, relPath: string) => {
-  const full = assertInsideVault(vaultRoot, relPath);
-  const stat = await fsPromises.stat(full);
-  if (stat.isDirectory()) {
-    throw new Error(`Path is a directory, expected a file: ${relPath}`);
-  }
-  return fsPromises.readFile(full, 'utf-8');
-});
-
-// -- Write file --
-ipcMain.handle('vault:write', async (_event, vaultRoot: string, relPath: string, data: string) => {
-  const full = resolveVaultChangeBlock(vaultRoot, relPath);
-  // Atomic: a crash mid-write must never leave a truncated note. See
-  // docs/contracts/DURABILITY.md — plain writeFile O_TRUNCs first, so the
-  // failure mode was losing the whole file, not just the newest keystrokes.
-  await atomicWriteFileBlock(full, data);
-});
-
-// -- Read bytes (base64) --
-ipcMain.handle('vault:readBytesBase64', async (_event, vaultRoot: string, relPath: string) => {
-  const full = assertInsideVault(vaultRoot, relPath);
-  const stat = await fsPromises.stat(full);
-  if (stat.isDirectory()) {
-    throw new Error(`Path is a directory, expected a file: ${relPath}`);
-  }
-  const bytes = await fsPromises.readFile(full);
-  return bytes.toString('base64');
-});
-
-// -- Write bytes (base64) --
-ipcMain.handle('vault:writeBytesBase64', async (_event, vaultRoot: string, relPath: string, base64Data: string) => {
-  const full = resolveVaultChangeBlock(vaultRoot, relPath);
-  const bytes = Buffer.from(base64Data, 'base64');
-  await atomicWriteBytesBlock(full, bytes);
-});
-
-// -- List directory (returns { files, folders }) --
-// -- List a folder's files with their modification times --
-// For caches that re-read only what changed (the feed's article index). Files
-// only, same path validation as vault:list; hidden files skipped.
-ipcMain.handle('vault:listFileStats', async (_event, vaultRoot: string, relPath: string) => {
-  const full = assertInsideVault(vaultRoot, relPath || '.');
-  const entries = await fsPromises.readdir(full, { withFileTypes: true }).catch(() => []);
-  const files = entries.filter((e) => e.isFile() && !e.name.startsWith('.'));
-  return Promise.all(files.map(async (e) => {
-    const st = await fsPromises.stat(path.join(full, e.name));
-    return { name: e.name, mtimeMs: st.mtimeMs, size: st.size };
-  }));
-});
-
-ipcMain.handle('vault:list', async (_event, vaultRoot: string, relPath: string) => {
-  const full = assertInsideVault(vaultRoot, relPath || '.');
-  const entries = await fsPromises.readdir(full, { withFileTypes: true });
-  const files: string[] = [];
-  const folders: string[] = [];
-  for (const e of entries) {
-    if (e.name.startsWith('.') || EXCLUDED_DIRS.has(e.name)) continue;
-    if (e.isDirectory()) {
-      folders.push(e.name);
-      continue;
-    }
-    if (e.isFile()) {
-      files.push(e.name);
-      continue;
-    }
-    if (e.isSymbolicLink()) {
-      try {
-        const targetStat = await fsPromises.stat(path.join(full, e.name));
-        if (targetStat.isDirectory()) folders.push(e.name);
-        else if (targetStat.isFile()) files.push(e.name);
-      } catch {
-        // skip broken symlink
-      }
-      continue;
-    }
-    // Fallback for unknown dirent types (Windows/junction edge cases).
-    try {
-      const targetStat = await fsPromises.stat(path.join(full, e.name));
-      if (targetStat.isDirectory()) folders.push(e.name);
-      else if (targetStat.isFile()) files.push(e.name);
-    } catch {
-      // skip unreadable entry
-    }
-  }
-  return { files, folders };
-});
-
-// -- Walk vault --
-ipcMain.handle('vault:walk', async (_event, vaultRoot: string, extensions: string[], under?: unknown) => (
-  walkVaultBlock(assertAuthorizedVaultRootBlock(vaultRoot), extensions, under as string | undefined)
-));
-
-// -- Stat --
-ipcMain.handle('vault:stat', async (_event, vaultRoot: string, relPath: string) => {
-  const full = assertInsideVault(vaultRoot, relPath);
-  const st = await fsPromises.stat(full);
-  return {
-    size: st.size,
-    mtime: st.mtimeMs / 1000,
-    ctime: st.birthtimeMs / 1000,
-    isDirectory: st.isDirectory(),
-  };
-});
-
 // -- External markdown files (macOS `open-file` outside every vault) --
 // Serve only the exact files main granted when macOS handed them over; the
 // renderer can never name a new one. See docs/contracts/SECURITY.md.
@@ -1599,17 +1471,6 @@ ipcMain.handle('externalFile:stat', async (_event, filePath: unknown) => {
     ctime: st.birthtimeMs / 1000,
     isDirectory: false,
   };
-});
-
-// -- Exists --
-ipcMain.handle('vault:exists', async (_event, vaultRoot: string, relPath: string) => {
-  const full = assertInsideVault(vaultRoot, relPath);
-  try {
-    await fsPromises.access(full);
-    return true;
-  } catch {
-    return false;
-  }
 });
 
 // -- Native AI session stores (read-only, locked to the configured roots;
@@ -1649,37 +1510,6 @@ ipcMain.handle('nativeAiSessions:readClaudeHistory', async () => {
   return readClaudeHistoryBlock();
 });
 
-// -- Mkdir --
-ipcMain.handle('vault:mkdir', async (_event, vaultRoot: string, relPath: string) => makeVaultFolderBlock(vaultRoot, relPath));
-
-// -- Rename path --
-ipcMain.handle('vault:rename', async (_event, vaultRoot: string, fromRelPath: string, toRelPath: string) => {
-  const fromFull = resolveVaultChangeBlock(vaultRoot, fromRelPath);
-  const toFull = resolveVaultChangeBlock(vaultRoot, toRelPath);
-  await fsPromises.mkdir(path.dirname(toFull), { recursive: true });
-  await fsPromises.rename(fromFull, toFull);
-});
-
-// -- Delete path --
-ipcMain.handle('vault:delete', async (_event, vaultRoot: string, relPath: string, recursive = true) => {
-  await deletePathBlock(resolveVaultChangeBlock(vaultRoot, relPath), Boolean(recursive));
-});
-
-// -- Copy path --
-ipcMain.handle('vault:copy', async (_event, vaultRoot: string, fromRelPath: string, toRelPath: string) => {
-  const fromFull = assertInsideVault(vaultRoot, fromRelPath);
-  const toFull = resolveVaultChangeBlock(vaultRoot, toRelPath);
-  await fsPromises.mkdir(path.dirname(toFull), { recursive: true });
-  await fsPromises.cp(fromFull, toFull, { recursive: true, force: false, errorOnExist: true });
-});
-
-// -- Show a path in the file manager, or open it with its app; what would run is only shown (openVaultPathBlock.ts) --
-ipcMain.handle('vault:reveal', async (_event, vaultRoot: string, relPath: string) => openVaultPathBlock(assertInsideVault(vaultRoot, relPath), true));
-ipcMain.handle('vault:openPath', async (_event, vaultRoot: string, relPath: string) => openVaultPathBlock(assertInsideVault(vaultRoot, relPath)));
-
-// -- Git: the few whole commands the app gives (vaultGitBlock.ts) --
-ipcMain.handle('vault:git', async (_event, vaultRoot: string, args: unknown) => runVaultGitBlock(assertAuthorizedVaultRootBlock(vaultRoot), args));
-
 // -- User hook: after the daily pass --
 // Runs ~/.thinking-space/hooks/after-daily-pass.sh when it exists (e.g. to snapshot
 // data into a git repo of its own). It runs as a child of the app, so it can reach
@@ -1697,10 +1527,6 @@ ipcMain.handle('hooks:afterDailyPass', async (): Promise<{ ran: boolean; code: n
     proc.on('error', (err) => resolve({ ran: true, code: null, output: String(err) }));
   });
 });
-
-// =====================================================================
-// IPC Handlers — AI keys
-// =====================================================================
 
 registerAiKeysIpcBlock((sender) => myCapacitorApp.getProfileIdForWebContents(sender));
 
