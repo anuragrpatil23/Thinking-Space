@@ -1,6 +1,6 @@
 # The kit
 
-Everything a personal tab is built from, in five kits. Import a piece from the kit that has it:
+Everything a personal tab is built from, in five kits:
 
 ```tsx
 import { TabPageBlock, DataTableBlock } from '@/kit/UIKit'
@@ -23,7 +23,7 @@ A tab imports from the five, `react`, `lucide-react` (icons) and its own folder.
 
 **UIKit here is Thinking Space's own, imported from `@/kit/UIKit`. It is not Apple's UIKit, which only the Swift files in `frontend/ios` use (`import UIKit`).**
 
-The pieces came from the app owner's F9 workspace (private), made general: it and every personal tab are built from the same ones, which is why a tab looks like part of the app. To see every piece working, open the kit gallery, one of the tabs to copy from ([STARTERS.md](STARTERS.md)). Each piece's own file has a comment saying what it is for; the paths are in the kits' files, `frontend/src/kit/UIKit.ts` and its four siblings.
+The pieces came from the app owner's F9 workspace (private), made general: it and every personal tab are built from the same ones, which is why a tab looks like part of the app. Every piece working: the kit gallery ([STARTERS.md](STARTERS.md)). Each piece's own file says what it is for; the paths are in `frontend/src/kit/`.
 
 ## Find a piece by what you need
 
@@ -32,7 +32,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | I need to… | Use |
 |---|---|
 | start a tab | `TabWorkspaceBlock` (always, exactly one): the frame with the sidebar |
-| list the tab's views and things in the sidebar | `sections` on `TabWorkspaceBlock` (`WorkspaceNavSectionBlock[]`; `waiting` while its things are still being read) |
+| list the tab's views and things in the sidebar | `sections` on `TabWorkspaceBlock` (`WorkspaceNavSectionBlock[]`; `waiting`: the words to show while its things are read) |
 | switch between the tab's views | sidebar items (`sections`) |
 | open one thing | its own page: select it in the sidebar (`TabWorkspaceBlock`) |
 | give the tab a page in Settings | `settings` in `tab.tsx`, drawn with `SettingsGroupBlock` + `SettingsRowBlock` |
@@ -67,6 +67,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show several things side by side as small tiles, each opening one | `TileBlock` |
 | take typed input | the fields: `TextFieldBlock`, `NumberFieldBlock`, `DateFieldBlock`, … (a time of day: a `TextFieldBlock`, kept as `19:30` in a `text()` field) |
 | show text that is written over by clicking it (a summary, a description) | `TextInPlaceBlock` |
+| let the person weigh one thing against another (a slider) | `InputBlock` with `type="range"` |
 
 ### UIKit: asking and floating: [open its page](kit/uikit-asking.md)
 
@@ -119,6 +120,7 @@ The pieces came from the app owner's F9 workspace (private), made general: it an
 | show rows that sit under other rows | `childrenOf` on `DataTableBlock`, first cell a `TableNameCellBlock` |
 | show a value with a quieter line under it, in a table | `TableCellBlock` |
 | show a small grid of figures (years across, measures down), nothing to sort or open | `NumberGridBlock` |
+| show two or three things next to each other, with photos, lists or buttons | `NumberGridBlock`, a thing a column |
 | show things with a name and one detail | `ListGroupBlock` + `ListRowBlock` |
 | tick several of a list (songs to play), or give each one an answer (coming, can't, no answer) | `ListRowBlock`s with a `CheckboxBlock` in `leading`, or a `WorkspaceSegmentedBlock` in `trailing` |
 | show things browsed by sight | `CardGridBlock` + `InfoCardBlock` |

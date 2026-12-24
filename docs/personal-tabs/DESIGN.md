@@ -57,7 +57,7 @@ Every page is a `TabPageBlock`: a title, one line under it, and then, top to bot
 | `description` | What the page is for, in one plain line ("Every book, and where each one stands."). For a thing, its most identifying detail (the author, the room). |
 | `meta` | One small fact on the right: how many, how fresh ("11 books", "Watered 2 days ago"). |
 | `actions` | Everything the page can do. The everyday verb is the one `primary`. |
-| `aside` | The page's answer in a few numbers: one or two `SummaryPanelBlock`s. On a thing's page, the facts about it. |
+| `aside` | The page's answer in a few numbers: one or two `SummaryPanelBlock`s. On a thing's page, the facts about it. On a phone and in a narrow window it comes before the content; what must stand above it there is the page's `lead`. |
 | the content | Most important first. Pick from the table below. |
 
 How the things are shown, on a view's page. Take the first row that fits:

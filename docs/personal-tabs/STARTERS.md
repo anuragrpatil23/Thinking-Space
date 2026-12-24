@@ -17,7 +17,7 @@ They are the standard: same frame, same sidebar, same panels as the workspaces t
 | to bring in files they already have: statements, receipts, exports, a mail's attachments | `starter-statements/` | two logs: the lines, and what came of each file | a drop that takes a spreadsheet, a zip or a PDF; nothing kept twice; a file that cannot be read says why and stops no other; a password asked for at the file; a mail label picked in Settings and marked only by a press; a workbook made from the lines |
 | a piece not in those five: cards, a calendar, a timeline, AI, a web service, a key | `starter-kit-gallery/`, the relevant function | none | every remaining piece, each working with sample data. Not a tab to copy whole. |
 
-A tab that is both (books, and pages read per day) takes its frame from one and a data file from the other.
+A tab that is both (books, and pages read per day) takes its frame from one and a data file from the other. Things with photos that also move through stages (flats, job offers): copy `starter-plants` and add the board from `starter-reading-list`.
 
 A tab about **several kinds of thing that point at each other** (a band's rehearsals, songs and people; trips, places and bookings) starts from `starter-reading-list/`. Declare one collection per kind in the one data file, and call `useTabRecordsBlock` once for each in the frame. Give each kind a view in the sidebar, and list under the views only the kind the person opens most. Keep the links on that kind, as `list()` fields of ids (`songs`, `coming`); its own page is where they are ticked. Delete the Map, the inspector and the record panel from the copy unless how things led to one another is the question.
 

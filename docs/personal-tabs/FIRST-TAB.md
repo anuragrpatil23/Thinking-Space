@@ -79,7 +79,7 @@ From `frontend/`, after every round of changes:
 npm run tabs:check && npm run typecheck:src
 ```
 
-Do what each `do:` line says. Then see it, in a hidden Google Chrome on a made-up vault, never the person's. Write five or more things with real names into `/tmp/things.json`, in the files the tab itself writes. The clock there always says 18 December 2026. With the starter's own names, one thing is:
+Do what each `do:` line says. Then see it, in a hidden Chrome on a made-up vault, never the person's. Write five or more things with real names into `/tmp/things.json`, in the files the tab itself writes. The clock there always says 18 December 2026. A photo: `"…/photos/a.jpg": { "base64": "…" }`, and `photo: a.jpg` in the note. With the starter's own names, one thing is:
 
 ```json
 {
@@ -94,7 +94,7 @@ npm run look -- tab/bikes --out /tmp/look/empty
 npm run look -- tab/bikes@Today "tab/bikes@Today@Red tourer" "tab/bikes@Today@Red tourer@Add photo@drop:$PWD/../docs/screenshots/note.jpg" --add-files /tmp/things.json --height 1400 --out /tmp/look/light
 ```
 
-Again with `--dark`, then `--phone`. After `@` stands what to click, by the words on it; `type:words` types into the field clicked just before, `see:words` waits for them; press the everyday button this way too. Begin each walk with the first view, since a tab opens where it was left. One `look` at a time: two at once break each other's pages, unless each has `--url` to a server you started (`npx vite --port 5199`). Look at every picture.
+Again with `--dark`, then `--phone`. After `@` stands what to click, by its words; `type:words` types into the field clicked before, `see:words` waits for them; press the everyday button this way too. Begin each walk with the first view: a tab opens where it was left. One `look` at a time, or give each `--url` to a server you started (`npx vite --port 5199`). See every picture.
 
 ## 5. What must be true
 
