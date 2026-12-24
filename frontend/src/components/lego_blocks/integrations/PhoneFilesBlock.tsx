@@ -126,7 +126,7 @@ export default function PhoneFilesBlock({ place, actions, loadEntries, onOpenFil
       />
       {isSearching ? (
         <PhoneFilesSearchBlock {...{ folder, query, rowProps, onOpenFile }} countOf={path => facts?.counts.get(path) ?? null} onEnter={(path) => { void enter(path) }} />
-      ) : node.error ? (
+      ) : node.error && (!node.loaded || isEmpty) ? (
         <ErrorStateBlock compact title="This folder could not be read" description={node.error} onRetry={() => { void loadPath(folder, true) }} />
       ) : !node.loaded ? (
         <LoadingStateBlock bare rows={8} label="Reading your files" />

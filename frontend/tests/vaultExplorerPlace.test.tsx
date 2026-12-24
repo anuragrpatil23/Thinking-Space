@@ -4,6 +4,7 @@ import { createRef, type ComponentProps } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import VaultExplorerBlock from '@/components/lego_blocks/integrations/VaultExplorerBlock'
 import type { VaultExplorerHandle } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
+import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 
 // Where the person is in the file list is kept for each list, and the search that folds away.
 
@@ -55,4 +56,25 @@ it("with a session's line the search folds into its button, and back when it is 
   await open(); fireEvent.change(field(), { target: { value: 'top' } })
   fireEvent.click(screen.getByRole('button', { name: 'Close search' }))
   expect(field()).toBeNull()
+})
+
+it('a folder that cannot be read says so and is asked once; what was read of it before stays', async () => {
+  const handle = createRef<VaultExplorerHandle>()
+  render(list({ ref: handle, listenToGlobalSyncRefresh: true } as Partial<Props>))
+  await seen('a')
+  loadEntries.mockImplementation(async (path) => { if (path === 'a') throw new Error('Operation timed out'); return vault[path] })
+  fireEvent.click(await seen('a'))
+  await screen.findByText('Operation timed out')
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)) })
+  expect(loadEntries.mock.calls.filter(([path]) => path === 'a').length).toBeLessThanOrEqual(2)
+  const refresh = () => act(() => dispatchGlobalSyncRefreshBlock({ source: 'topbar', requestedAt: 0, vaultSyncAttempted: true, vaultSyncSucceeded: true }))
+  loadEntries.mockImplementation(async path => vault[path])
+  refresh()
+  await seen('a/x.md')
+  expect(screen.queryByText('Operation timed out')).toBeNull()
+  loadEntries.mockImplementation(async (path) => { if (path === 'a') throw new Error('Operation timed out'); return vault[path] })
+  refresh()
+  await screen.findByText('Operation timed out')
+  expect(row('a/x.md')).not.toBeNull()
+  loadEntries.mockImplementation(async path => vault[path])
 })

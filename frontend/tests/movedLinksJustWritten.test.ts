@@ -8,6 +8,7 @@ import { clearAllLinks, replaceVaultAssetIndex, replaceVaultFileIndex } from '@/
 import { resetVaultFSInstance, setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import { renameVaultPathOrch } from '@/services/orchestrators/fileSystemOrch'
 import { readMarkdownDocument, saveMarkdownDocument } from '@/services/orchestrators/markdownDocumentsOrch'
+import { holdOpenFileBlock } from '@/services/lego_blocks/units/openFilesBlock'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
 let vault = createMemoryVaultFsBlock()
@@ -30,4 +31,14 @@ it('a link saved in the editor just before leads to the new name', async () => {
   vault.fs.rename = rename
   await renameVaultPathOrch('notes/plan.md', 'big plan.md')
   await vi.waitFor(() => expect(vault.files.get('notes/a.md')).toContain('[[notes/big plan]]'))
+})
+
+it('a link typed in an open note and not saved yet leads to the new name too; one that cannot be saved holds nothing up', async () => {
+  const end = [
+    holdOpenFileBlock(() => ({ path: 'notes/a.md', isEditing: true, saveFirst: async () => { vault.files.set('notes/a.md', 'A, see [[notes/plan]]\n'); return true } })),
+    holdOpenFileBlock(() => ({ path: 'notes/b.md', isEditing: true, saveFirst: async () => { throw new Error('disk full') } })),
+  ]
+  await renameVaultPathOrch('notes/plan.md', 'big plan.md')
+  await vi.waitFor(() => expect(vault.files.get('notes/a.md')).toContain('[[notes/big plan]]'))
+  for (const stop of end) stop()
 })

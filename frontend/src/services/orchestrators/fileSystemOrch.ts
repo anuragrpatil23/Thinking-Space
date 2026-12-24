@@ -226,6 +226,7 @@ export async function listPdfFiles(limit = 500): Promise<string[]> {
     .slice(0, limit)
 }
 
+/** What is in a folder; nothing when it is not there. Throws when it is there and cannot be read: that is not an empty folder. */
 export async function listFolderEntries(path: string): Promise<FolderEntries> {
   const fs = getVaultFS()
   try {
@@ -235,6 +236,8 @@ export async function listFolderEntries(path: string): Promise<FolderEntries> {
 
     // No map → alphabetical, exactly like before. (Rule 2: degrade gracefully.)
     if (!visibleFiles.includes(FOLDER_MAP_FILENAME)) {
+      // The phone lists a folder it could not reach as empty; asked outright, it throws then.
+      if (folders.length + files.length === 0) await fs.isMissing?.(path)
       return { folders: visibleFolders, files: visibleFiles }
     }
 
@@ -249,7 +252,8 @@ export async function listFolderEntries(path: string): Promise<FolderEntries> {
     const { orderedFiles, map } = resolveFolderMapAgainstFilesBlock(mapSource, visibleFiles)
     return { folders: visibleFolders, files: orderedFiles, map }
   } catch (error) {
-    if (!path) throw error // The vault itself is never honestly missing.
+    // The vault itself is never honestly missing.
+    if (!path || !(await isCertainlyMissingBlock(fs, path))) throw error
     return { folders: [], files: [] }
   }
 }
