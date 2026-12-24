@@ -27,7 +27,7 @@ struct TopChromeView: View {
     /// bleeds through and the mask fades early. Same soft short mask at rest
     /// and while scrolling.
     private var maskStops: [Gradient.Stop] {
-        if isSolid { return [.init(color: .black, location: 0.7), .init(color: .clear, location: 0.72)] }
+        if isSolid, state.topScrimColor != nil { return [.init(color: .black, location: 0.7), .init(color: .clear, location: 0.72)] }
         return [
             .init(color: .black, location: 0.0),
             .init(color: .black, location: 0.3),

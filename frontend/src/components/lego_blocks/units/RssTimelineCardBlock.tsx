@@ -138,7 +138,7 @@ function CardSourceLineBlock({ item, feedTitle, alsoInLabel, wasViewed }: { item
     })
     : ''
   return (
-    <div className="flex items-center gap-1.5 text-body leading-5">
+    <div className="flex items-center gap-1.5 largest-text:flex-wrap text-body leading-5">
       <span className="min-w-0 truncate font-semibold">{feedTitle}</span>
       {dateLabel && (
         <>

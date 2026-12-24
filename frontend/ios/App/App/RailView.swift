@@ -191,7 +191,8 @@ struct RailView: View {
                 }
                 .padding(.horizontal, 8)
                 .padding(.top, 8)
-                .padding(.bottom, 24)
+                // On the iPhone the dock stays over the drawer: its last row scrolls clear of it.
+                .padding(.bottom, UIDevice.current.userInterfaceIdiom == .phone ? 76 : 24)
             }
         }
         // Frosted material in BOTH schemes (was an opaque beige sheet in
