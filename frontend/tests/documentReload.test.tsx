@@ -119,7 +119,12 @@ describe('a file changed by something else', () => {
     await change('from elsewhere')
     await pass(400)
     expect(conflict()).not.toBeNull()
+    // And nothing is tried meanwhile: an attempt takes the choice off the screen while it runs.
+    let looks = 0
+    const { stat } = vault.fs
+    vault.fs.stat = async (of) => { if (of === path) looks += 1; return stat.call(vault.fs, of) }
     await pass(5000)
+    expect(looks).toBe(0)
     expect(editor().value).toBe('first, typed here')
     expect(vault.files.get(path)).toBe('from elsewhere')
   })
