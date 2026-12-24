@@ -95,7 +95,8 @@ it('a long note is remembered by a short mark, not by its words', async () => {
 
 it('words the app ended on twice are offered from Home, not opened again', async () => {
   vault = createMemoryVaultFsBlock({})
-  writeHotDraftBlock({ ...DRAFT, updatedAt: new Date().toISOString() })
+  // Words of its own: a start of the test before, still under way on a busy computer, brought the usual ones back
+  writeHotDraftBlock({ ...DRAFT, content: 'Words of two starts\n', updatedAt: new Date().toISOString() })
   expect(await unwrittenDraftBlock()).toMatchObject({ id: 'd1' })
   const goBackTo = startOnHome()
   await settle()
