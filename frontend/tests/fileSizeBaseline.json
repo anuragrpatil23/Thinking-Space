@@ -10,7 +10,6 @@
  "src/services/lego_blocks/integrations/fsBlock.ts": 1291,
  "src/services/lego_blocks/integrations/mindmapBuilderBlock.ts": 1239,
  "src/services/lego_blocks/units/rssFeedBlock.ts": 1182,
- "src/services/orchestrators/capabilityRouterOrch.ts": 1496,
  "src/services/orchestrators/fileSystemOrch.ts": 1156,
  "src/services/orchestrators/rssFeedOrch.ts": 1003,
  "electron/src/index.ts": 1750,

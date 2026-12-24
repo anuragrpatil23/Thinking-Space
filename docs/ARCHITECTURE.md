@@ -121,7 +121,7 @@ force-directed map (`/vault-graph`). The force-graph vendor is dynamically impor
 `VaultGraphCanvasBlock` only (startup contract).
 
 ### Agent capabilities
-Typed operation registry (`capabilityRegistryBlock.ts`, 55+ ops) routed through
+Typed operation registry (`capabilityRegistryOrch.ts`, 55+ ops) routed through
 `capabilityRouterOrch.ts` with policy, audit logging, and dry-run. Reached from: the app UI,
 and the `thinkspc` CLI. Contract: [ADR-005](ADR-005-Agent-Capabilities.md);
 workspace schema: [ADR-006](ADR-006-Agent-Workspace-Schema.md). Feature-flagged

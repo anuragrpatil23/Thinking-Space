@@ -121,7 +121,7 @@ Folders are convenience groupings only. The app never enforces or relies on fold
 ## Agent Capability Transport
 
 Organizer operations are exposed through one capability contract in frontend TypeScript:
-- Registry: `frontend/src/services/lego_blocks/integrations/capabilityRegistryBlock.ts`
+- Registry: `frontend/src/services/orchestrators/capabilityRegistryOrch.ts`
 - Router: `frontend/src/services/orchestrators/capabilityRouterOrch.ts`
 - Contract ADR: `docs/ADR-005-Agent-Capabilities.md`
 - Agent workspace schema ADR: `docs/ADR-006-Agent-Workspace-Schema.md`

@@ -11,11 +11,8 @@ import { EXCLUDED_DIRS } from '../../src/services/lego_blocks/units/vaultConstan
 import type { ListedFiles, VaultEntry, VaultFS, VaultStat } from '../../src/services/lego_blocks/integrations/fsBlock'
 import { isCertainlyMissingBlock } from '../../src/services/lego_blocks/integrations/readIfThereBlock'
 import { STORAGE_KEYS } from '../../src/services/lego_blocks/units/storageKeyBlock'
-import {
-  invokeCapabilityOrch,
-  listCapabilitiesOrch,
-  type CapabilityInvokeRequest,
-} from '../../src/services/orchestrators/capabilityRouterOrch'
+import { listCapabilitiesOrch } from '../../src/services/orchestrators/capabilityRegistryOrch'
+import { invokeCapabilityOrch, type CapabilityInvokeRequest } from '../../src/services/orchestrators/capabilityRouterOrch'
 import { fullSync, incrementalSync } from '../../src/services/orchestrators/vaultSyncOrch'
 import {
   bulkUpsertLinks,
