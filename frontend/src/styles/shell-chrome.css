@@ -98,7 +98,7 @@
   }
 
   .ltm-app-shell[data-ltm-surface='capacitor-ios'] .ltm-explorer-row {
-    font-size: 0.875rem;
+    font-size: calc(0.875rem * var(--grow-text, 1));
     line-height: 1.3;
   }
 

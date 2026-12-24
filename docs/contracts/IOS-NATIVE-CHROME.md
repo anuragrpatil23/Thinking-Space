@@ -10,11 +10,13 @@ Each line is a rule, and the design is locked. The whole of each: the bars, the 
 - The shell writes the safe areas into the page (`tellSafeArea`). CSS uses `--ltm-safe-*`, never `env(safe-area-inset-*)` and never a copy in pixels.
 - A native material can never blur web content. Do not bring back any of the four compensations that were tried.
 - Bottom chrome collapses Safari-style into one small centred chip; no half-pill fragments.
-- The iPad top bar is one row with a centred tab pill, 64pt high: keep its three places in sync. Sync is in ⋯.
+- The dock's right button is **Search**, one touch from every page with the keyboard up (Anurag, 2026-12-24). Neither bar has a ⋯ menu: its repairs are in Settings. Do not bring back the menu, nor a red count on a bar for what only a developer reads.
+- A sync that fails is said outside the bars: a folder that cannot be read by the banner over every page, files that cannot be read on Settings' Folder and sync row, and on its page by name.
+- The iPad top bar is one row with a centred tab pill, 64pt high: keep its three places in sync. Search and Refresh stand at its right.
 - iPad portrait and landscape reserve the bar's height in different places; do not unify them.
 - Tabs are switched in a card grid: a sheet on the phone, a popover off the pill on the iPad.
-- The side-panel button shows only where native chrome is the sole way to the panel. New Note has no side panel; ⋯ has no drawer entry.
-- A full-screen overlay or a modal sheet takes the immersion lease; it does not dodge the dock.
+- The side-panel button shows only where native chrome is the sole way to the panel. New Note has no side panel.
+- A full-screen overlay, a modal sheet or a dialog takes the immersion lease (`DialogBlock` for every dialog): the bars go, and the page dims as one.
 
 ## The drawer and gestures
 
@@ -34,6 +36,7 @@ Each line is a rule, and the design is locked. The whole of each: the bars, the 
 - A desktop sidebar used as a phone page draws `PhoneListBlock` rows, inputs `h-11 text-base`, no active-row highlight and no sidebar toggle.
 - The large title is web (`PhoneLargeTitleBlock`), a fragment whose parent is the scroller, never a `UINavigationBar`.
 - A centred title bar has flanks of a fixed width.
+- Two headings on the iPhone: a place of its own has the large title; a page stepped into from a list has one small centred title, by itself (`PageBarBlock` inside `WorkspaceShellBlock`). A note's name is not said twice (`useNameSaidBelowBlock`).
 - Home on iPhone is tiles, not documents: each opens a full-screen page. Its transition is scroll-driven CSS, never React state for each frame.
 - The explorer's header is one row of icons. The reels deck runs under the clock and gives the edge back when it leaves.
 - Electron's corner treatments do not cross to the iPhone.

@@ -18,6 +18,12 @@ import {
 
 export { ReadingPacerBlock } from '@/components/lego_blocks/units/ReadingPacerBlock'
 
+/** The Mac's window still needs a handle while the reader owns all of it, and the pill is too small to be one:
+ *  a clear strip along the top, the same 2.25rem the traffic lights sit in. */
+export function FullPageWindowHandleBlock() {
+  return isElectron() ? <div aria-hidden="true" className="absolute inset-x-0 top-0 z-10 h-9 [-webkit-app-region:drag]" /> : null
+}
+
 /** A file opened as a full page on the iPhone and iPad: what its header would say and offer, for the one bar there is. */
 export interface ReaderFullPageBlock {
   name: string
@@ -25,6 +31,10 @@ export interface ReaderFullPageBlock {
   /** The iPhone, where the list is another screen. Without it, the way out shows the list beside the file. */
   onClose?: () => void
 }
+
+/** The controls, scrolling sideways where there are too many. With the system's larger text that would put half of them
+ *  out of sight, so they take a second row instead. */
+const ROW_CLASS = 'ltm-more-beside flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] large-text:flex-wrap large-text:overflow-visible [&>*]:shrink-0'
 
 /** Where the controls are: docked into the document header (`host`), or a pill
  *  floating over the page when there is none. Floating under a visible header
@@ -44,7 +54,7 @@ export function ReaderToolbarBlock({ host, safeTop = '0px', dockedClassName, onN
 }) {
   const controls = (
     <>
-      <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0">{children}</div>
+      <div data-one-line className={ROW_CLASS}>{children}</div>
       {end}
     </>
   )
@@ -61,7 +71,7 @@ export function ReaderToolbarBlock({ host, safeTop = '0px', dockedClassName, onN
         aria-hidden={!shown}
         {...(shown ? null : { inert: '' })}
         className={cn(
-          'absolute inset-x-0 top-0 z-20 flex items-center gap-2 border-b border-border/60 bg-glass px-2 pb-1 transition-opacity duration-200 ease-out motion-reduce:transition-none',
+          'absolute inset-x-0 top-0 z-20 flex items-center gap-2 large-text:items-start border-b border-border/60 bg-glass px-2 pb-1 transition-opacity duration-200 ease-out motion-reduce:transition-none',
           '[&_button]:min-h-11',
           !shown && 'pointer-events-none opacity-0',
           night,
@@ -72,7 +82,7 @@ export function ReaderToolbarBlock({ host, safeTop = '0px', dockedClassName, onN
           {onClose ? <X strokeWidth={1.75} /> : <PanelLeft strokeWidth={1.75} />}
         </Button>
         <span className="min-w-0 flex-1 truncate text-body font-medium max-lg:hidden">{name}</span>
-        <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] max-lg:flex-1 [&>*]:shrink-0">{children}</div>
+        <div data-one-line className={cn(ROW_CLASS, 'max-lg:flex-1')}>{children}</div>
         <OverflowMenuButtonBlock entries={menu} title="File actions" className="shrink-0" />
       </div>
     )
@@ -80,7 +90,7 @@ export function ReaderToolbarBlock({ host, safeTop = '0px', dockedClassName, onN
   return (
     <div
       className={cn(
-        'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-full border border-border/60 bg-glass px-1.5 py-1 shadow-float',
+        'absolute left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-full large-text:rounded-2xl border border-border/60 bg-glass px-1.5 py-1 shadow-float',
         '[&_button]:h-8',
         night,
         isElectron() && '[-webkit-app-region:no-drag]',

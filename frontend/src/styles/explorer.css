@@ -65,7 +65,7 @@
     position: relative;
     padding-top: 0.14rem;
     padding-bottom: 0.14rem;
-    font-size: 12px;
+    font-size: calc(12px * var(--grow-text, 1));
     line-height: 1.25;
   }
   .ltm-explorer-compact .ltm-explorer-map-section-header {

@@ -89,6 +89,7 @@ function NoteTitleBar({
   onNewNote: () => void
 }) {
   const [showMetaPanel, setShowMetaPanel] = useState(false)
+  const [moodOpen, setMoodOpen] = useState(false)
   const [tagsPopoverOpen, setTagsPopoverOpen] = useState(false)
   const titleBarRef = useRef<HTMLDivElement | null>(null)
   /** On a phone the bar's popovers centre under the bar. */
@@ -112,11 +113,6 @@ function NoteTitleBar({
       confirmToken={saveConfirmToken}
     />
   )
-
-  // 28px in a 44px bar with a cursor; on the phone the HIG's 44pt, which `lg` gives a finger. At ~28pt
-  // hitting mood instead of tags was routine (2026-08-01). The room comes from the status-bar strip,
-  // which the bar owns rather than sitting below.
-  const barButtonSize = phone ? 'lg' : 'sm'
 
   // Nothing to leave behind on an empty note, so no button; its room stays, so the others keep their place.
   const emptyNote = !composer.editorBody.trim()
@@ -200,13 +196,15 @@ function NoteTitleBar({
             controls was tried and read as a layout bug once Mindmap left the
             bar and only two tools remained (2026-10-29). */}
         {!isTodoMode && (
-          <NoteMoodButtonBlock emotions={composer.emotions} onChange={composer.setEmotions} phoneBar={phoneBar} buttonSize={barButtonSize} />
+          <NoteMoodButtonBlock emotions={composer.emotions} onChange={composer.setEmotions} open={moodOpen} onOpenChange={setMoodOpen} phoneBar={phoneBar} />
         )}
         <NoteTagsButtonBlock tags={composer.tags} onChange={composer.setTags} open={tagsPopoverOpen} onOpenChange={setTagsPopoverOpen} phoneBar={phoneBar} />
         {isTodoMode && <AddTasksButton composer={composer} />}
         <NoteMetadataButtonBlock counts={composer.contentMeta} yaml={composer.frontmatterPreview} open={showMetaPanel} onOpenChange={setShowMetaPanel} phoneBar={phoneBar} />
         {phone && (
           <NotePhoneMenuBlock
+            emotions={composer.emotions}
+            onToggleMood={isTodoMode ? undefined : () => setMoodOpen(open => !open)}
             tagCount={composer.tags.length}
             onToggleTags={() => setTagsPopoverOpen(open => !open)}
             onToggleMetadata={() => setShowMetaPanel(open => !open)}
@@ -243,7 +241,7 @@ export default function NewNoteOrch() {
     enabled: !isPhoneSurface && layout.surface !== 'capacitor-ios',
   })
 
-  const startNote = useStartNoteBlock({ isTodo: composer.makeThisTodo, startNewNote: composer.startNewNote, takeTyping: typing.takeTyping })
+  const startNote = useStartNoteBlock({ isTodo: composer.makeThisTodo, showNote: () => composer.setNoteKind('thought'), startNewNote: composer.startNewNote, takeTyping: typing.takeTyping })
 
   // Note settings live behind the filename button in the title bar: the panel
   // is a popover on desktop, a bottom sheet on phone (the native bottom chrome

@@ -113,10 +113,6 @@ func floatingChromeCapsule() -> some View {
 // in a GlassEffectContainer (washed every button into a translucent ghost).
 // The Safari-style segmented tab bar avoids both by being flat translucency.
 
-func formatBadgeCount(_ count: Int) -> String {
-    count > 99 ? "99+" : "\(max(0, count))"
-}
-
 /// What the bars ask of the shell.
 struct ChromeActions {
     let onDrawerToggleTap: () -> Void
@@ -128,13 +124,7 @@ struct ChromeActions {
     let onTabSwitcherWillPresent: () -> Void
     let onSelectTab: (String) -> Void
     let onCloseTab: (String) -> Void
-    let onDebugTap: () -> Void
     let onRefreshTap: () -> Void
-    let onSyncTap: () -> Void
-    let onRebuildTap: () -> Void
-    let onGitCommitTap: () -> Void
-    let onGitPushTap: () -> Void
-    let onHeaderToggleTap: () -> Void
 }
 
 /// The hamburger, or the way back once a page was gone into: one place in the bar does both.

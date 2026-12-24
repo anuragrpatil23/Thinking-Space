@@ -36,7 +36,7 @@ the default; 30 for a real answer) after a change to anything that stays mounted
 
 `--keys` goes through each page with Tab and lists what someone without a mouse cannot see, name or reach, and faint text
 (add `--dark` for the night). It judges the page as it opens: try its menus and dialogs yourself.
-`--pad` does the same for an upright iPad (820x1180). `--audit` lists, for each page, what a thumb runs into:
+`--pad` does the same for an upright iPad (820x1180). `--text accessibility-large` gives either the system's larger text, by the Simulator's names. `--audit` lists, for each page, what a thumb runs into:
 controls under 44 points (measured by where a touch lands), text under 13, faint text, things past the edge,
 one scroller inside another (`frontend/scripts/look/touchAudit.mjs`). `--keyboard` stands in for the on-screen keyboard
 while a field has the focus, and with `--audit` says when that field is under it. `--empty` opens a folder with
@@ -73,6 +73,7 @@ A page is its address, then steps after `@`, in both tools: `tab/choir@Songs@Add
 | `Songs`, `Edit file`, `Every shape.md` | clicks what reads exactly that: a button or a field by its name (an icon's too), then a row, tab or link, then any other text; in the open dialog, panel or menu first, then behind it. So `Songs` is the sidebar's row, not a heading that says the same |
 | `drop:made-up` | gives the page a file, or every file in a folder, as if dropped or chosen: to the last place for files on screen |
 | `type:some words` | types into the field that has the focus, or the open dialog's first when none in it has |
+| `press:Meta+k` | presses a key or a shortcut (search, here) |
 | `see:7 meter readings` | waits up to 30 seconds until the words are there; the page fails when they never come |
 | `hold:Garden plan.md`, `hold:200,460` | holds a finger on that text or place, for a menu (`look` only) |
 

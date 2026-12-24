@@ -1,0 +1,32 @@
+# UIKit: what the chart can do
+
+`ChartBlock` for more than a plain line or bars. When to use a chart, and the other pieces: [uikit-tables.md](uikit-tables.md).
+
+A chart names itself to a screen reader from its series' labels and its first and last point, so give each series a `label` that says what it is. The arrow keys move along it and Enter does what a click does (`onPick`). A ring is one picture with every slice in its name: what `onPick` opens must be in a list beside it too.
+
+On `ChartBlock`, beyond `kind`, `data`, `xKey` and `series`:
+
+| To… | Use |
+|---|---|
+| mix bars, lines and points | `draw` on a series |
+| show what is expected or compared against | `dash` (`dashed`, `dotted`), a thinner `width`, `opacity` |
+| show something that holds until it changes | `shape: 'step'` |
+| colour each bar by what it is, or light the one picked | `colorOf`, `opacityOf` |
+| write the amounts on the bars | `valueLabel` |
+| pile parts into one bar | the same `stack` name on each, `round` on the top and bottom ones |
+| mark a day, an average, a target range or an act | `marks` (`ChartMarkBlock[]`: `kind` `line`, `area` or `dot`) |
+| write an amount at the right edge: the figure now, a target, a high | `edge` (`ChartEdgeBlock[]`: `y`, `label`, `note`, `filled` for the one that matters, `from` for a fine line from its day). The first keep their place, the others make way |
+| say when things happened, under the plot | `strip` (`ChartStripBlock`: `label` and `items`, each a `ChartStripItemBlock` with a letter, a short `note`, a `name`, and a `tip` for pointing at it). Close together they lose their notes, then their letters. Without a letter, a dot |
+| draw a year as wide as a year, built of its quarters | `spans` (`ChartSpanBlock[]`: `x` and `y` from and to, `color`, `hatched` for what is expected, a `label` inside where it fits, a `title` over it, or several to take the longest that fits); `halo` on a line that runs over them |
+| say what a few points are | `callouts` (`ChartCalloutBlock[]`: a dot with a `label` and a `note`, which make way for each other; the first choose first) |
+| shade between two lines | `from` on an area: the property it starts at |
+| place points by value, so a gap in time looks like one | `x={{ scale: 'time' }}` (or `'number'`) |
+| shorten the axis words | `y={{ format }}`, `formatXTitle` for the tooltip |
+| name many bars | `x={{ tilt: true }}` writes every label on a slant; `x={{ hide: true }}` when a chart right below has the same ones |
+| write a stack's total over it | a mark `{ kind: 'dot', x, y: total, size: 0, label }`, never a label on its top part, which goes astray where that part is empty |
+| fill parts of one sum as areas | `solid` on each series, their amounts added up beforehand, the largest first |
+| say more on hover, empty points too | `tooltip`; `tooltipOnTop` keeps a large one clear of the lines |
+| go somewhere on a click | `onPick` |
+| draw it in a panel of your own | `bare`, with a `ChartLegendBlock`; `height="fill"` |
+
+A colour is one value or a `ChartColorBlock` with one for each mode.

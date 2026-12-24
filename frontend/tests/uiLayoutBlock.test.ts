@@ -79,4 +79,10 @@ describe('uiLayoutBlock', () => {
     expect(layout.keyboardVisible).toBe(true)
     expect(layout.keyboardInset).toBe(312)
   })
+
+  it('keeps a turned iPhone a phone, and an iPad of that width a tablet', () => {
+    const turned = { viewportWidth: 874, viewportHeight: 402, isElectron: false, isCapacitorNative: true, platformName: 'ios' as const }
+    expect(deriveUILayoutStateBlock({ ...turned, isPhoneDevice: true })).toMatchObject({ mode: 'phone', orientation: 'landscape', hasSidebar: false, hasBottomBar: true })
+    expect(deriveUILayoutStateBlock(turned).mode).toBe('tablet')
+  })
 })

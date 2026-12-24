@@ -190,7 +190,7 @@ function ArticlePoints({ itemId, summary, isOpen, onToggle }: {
     <div className="shrink-0 border-b border-border/50 bg-tone-violet-vivid/5 px-4 py-2 text-body leading-snug text-foreground/80">
       <div className={cn('flex gap-2', isOpen && more ? 'items-start' : 'items-center')}>
         <span className="shrink-0 rounded bg-tone-violet-vivid/15 px-1 py-px text-micro font-semibold text-tone-violet" title={`Summary by ${summary.model || 'AI'}`}>AI read</span>
-        {!(isOpen && more) && <span className={cn('min-w-0 flex-1', !isOpen && 'truncate')}>{points[0]}</span>}
+        {!(isOpen && more) && <span data-one-line={more || undefined} className={cn('min-w-0 flex-1', !isOpen && 'truncate')}>{points[0]}</span>}
         {isOpen && more && <span className="min-w-0 flex-1 text-muted-foreground">{points.length} points</span>}
         {more && (
           <Button

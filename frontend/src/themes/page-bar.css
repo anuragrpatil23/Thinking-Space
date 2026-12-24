@@ -1,7 +1,16 @@
 /* The small title over a page once the large one has scrolled away (PageBarBlock). */
 .ltm-page-bar-holder { position: sticky; top: 0; z-index: 20; height: 0; }
+/* A page stepped into on the iPhone: the small centred title is all the title there is, and has its own room. */
+.ltm-page-bar-holder[data-stepped-into] { height: 44px; margin-bottom: 12px; }
+.ltm-page-bar-holder[data-stepped-into] .ltm-page-bar:not([data-over-page]) { border-bottom-color: transparent; }
+[data-title-in-bar] { position: absolute; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The line the large title stood on goes with it, unless something stands beside it, which keeps its side. */
+div:has(> [data-title-in-bar]) { justify-content: flex-end; }
+div:has(> [data-title-in-bar]:only-child) { margin: 0; padding: 0; }
+header:has(> div:only-child > [data-title-in-bar]:only-child) { margin-bottom: -16px; padding: 0; }
 /* In a column with a gap it takes none. */
 .gap-4 > .ltm-page-bar-holder { margin-bottom: -1rem; }
+.gap-4 > .ltm-page-bar-holder[data-stepped-into] { margin-bottom: 0; }
 .ltm-page-bar {
   position: absolute;
   top: 0;

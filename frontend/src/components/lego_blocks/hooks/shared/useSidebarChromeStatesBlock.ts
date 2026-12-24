@@ -116,8 +116,6 @@ export function useSidebarChromeStatesBlock({ pathname, surface }: { pathname: s
   const showLeftAlignedGoogleWorkspaceChromeControls = showGoogleWorkspaceChromeControls
     && surface !== 'capacitor-ios'
     && surface !== 'capacitor-android'
-  const showThinkingSpaceHeaderToggle = showGoogleWorkspaceChromeControls
-    && thinkingSpaceGoogleWorkspaceChromeState.showHeaderToggle
 
-  return { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, schedulesSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showWorkspaceTabSidebarChromeControl, showSchedulesSidebarChromeControl, showSettingsSidebarChromeControl, showReadingSidebarChromeControl, tabOwnsSidebarSwipe, showLeftAlignedGoogleWorkspaceChromeControls, showThinkingSpaceHeaderToggle }
+  return { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, schedulesSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showWorkspaceTabSidebarChromeControl, showSchedulesSidebarChromeControl, showSettingsSidebarChromeControl, showReadingSidebarChromeControl, tabOwnsSidebarSwipe, showLeftAlignedGoogleWorkspaceChromeControls }
 }

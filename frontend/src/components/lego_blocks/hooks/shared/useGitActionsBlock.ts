@@ -107,9 +107,5 @@ export function useGitActionsBlock({ needsVaultSetup, gitSyncToolsSupported }: {
     }
   }, [gitActionRunning, gitSyncToolsSupported, needsVaultSetup])
 
-  const handleNativeGitPush = useCallback(() => {
-    void runGitAction('push')
-  }, [runGitAction])
-
-  return { gitActionRunning, lastGitCommitAt, lastGitPushAt, lastGitActionSummary, gitCommitDialogOpen, setGitCommitDialogOpen, gitCommitMessageDraft, setGitCommitMessageDraft, gitCommitMessageInputRef, openGitCommitDialog, runGitAction, handleNativeGitPush }
+  return { gitActionRunning, lastGitCommitAt, lastGitPushAt, lastGitActionSummary, gitCommitDialogOpen, setGitCommitDialogOpen, gitCommitMessageDraft, setGitCommitMessageDraft, gitCommitMessageInputRef, openGitCommitDialog, runGitAction }
 }

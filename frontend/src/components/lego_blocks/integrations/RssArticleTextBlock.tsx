@@ -29,7 +29,7 @@ export default function RssArticleTextBlock({ item, native = false, titled = tru
   if (native) {
     return (
       <div ref={textScrollRef} className="absolute inset-0 overflow-y-auto">
-        <article className={cn('pb-16', titled ? 'mx-auto max-w-[680px] px-6 pt-10' : 'max-w-[736px] px-7 pt-5')}>
+        <article className={cn('ltm-read pb-16', titled ? 'mx-auto max-w-[680px] px-6 pt-10' : 'max-w-[736px] px-7 pt-5')}>
           {titled && (
             <>
               <p className="text-label font-medium text-muted-foreground">
@@ -38,7 +38,7 @@ export default function RssArticleTextBlock({ item, native = false, titled = tru
               <h1 className="mb-7 mt-2 font-serif text-3xl leading-[1.15] tracking-[-0.01em] text-foreground">{item.title}</h1>
             </>
           )}
-          <div className="space-y-5 font-serif text-section leading-[1.65] text-foreground/90">
+          <div className="space-y-5 font-serif text-section leading-[calc(1.3+0.35*var(--grow-ease,1))] text-foreground/90">
             {paragraphs.map((p, i) => <p key={i}>{p}</p>)}
           </div>
           {item.link && (
@@ -52,7 +52,7 @@ export default function RssArticleTextBlock({ item, native = false, titled = tru
   }
   return (
     <div ref={textScrollRef} className="absolute inset-0 overflow-y-auto">
-      <article className="mx-auto max-w-[680px] px-6 py-8">
+      <article className="ltm-read mx-auto max-w-[680px] px-6 py-8">
         <h1 className="text-page font-semibold leading-tight text-foreground">{item.title}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-3 text-label text-muted-foreground">
           {when && <span>{when}</span>}
@@ -62,7 +62,7 @@ export default function RssArticleTextBlock({ item, native = false, titled = tru
             </a>
           )}
         </div>
-        <div className="mt-6 space-y-4 text-title leading-relaxed text-foreground">
+        <div className="mt-6 space-y-4 text-title leading-[calc(1.3+0.325*var(--grow-ease,1))] text-foreground">
           {paragraphs.map((p, i) => <p key={i}>{p}</p>)}
         </div>
       </article>

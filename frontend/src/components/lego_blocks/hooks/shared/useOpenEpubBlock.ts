@@ -149,13 +149,13 @@ export function useOpenEpubBlock(params: {
 
   /* Look changes restyle the open book in place; no re-open, and the CFI
      keeps the reader on the same sentence through the reflow. */
-  const { prefs, look, spread } = setting
+  const { prefs, look, spread, ease } = setting
   useEffect(() => {
     const view = viewRef.current
     if (!view?.renderer) return
     view.renderer.setAttribute('flow', prefs.flow)
-    applyEpubSettingBlock(view.renderer, { prefs, look, spread })
-  }, [prefs, look, spread, viewRef])
+    applyEpubSettingBlock(view.renderer, { prefs, look, spread, ease })
+  }, [prefs, look, spread, ease, viewRef])
 
   return { loading, error, toc }
 }

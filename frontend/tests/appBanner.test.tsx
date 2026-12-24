@@ -10,7 +10,7 @@ it('says once that the folder is gone, and tries the pages again when it is back
   const page = vi.fn(), line = vi.fn(), other = vi.fn()
   const shown = (gone: boolean) => (
     <>
-      {gone && <VaultUnreadableBannerBlock error="ENOENT: no such file or directory, scandir '/vault'" onRetry={() => {}} />}
+      {gone && <VaultUnreadableBannerBlock error="ENOENT: no such file or directory, scandir '/vault'" action={{ label: 'Try again', onClick: () => {} }} />}
       <ErrorStateBlock title="The list could not be read" description="ENOENT: no such file or directory, open 'a.md'" onRetry={page} />
       <StateLineBlock kind="failed" action={{ label: 'Try again', onClick: line }}>ENOENT: no such file or directory, open 'b.md'</StateLineBlock>
       <ErrorStateBlock title="Another trouble" description="The disk is full." onRetry={other} />

@@ -53,7 +53,7 @@ export default function PdfPageJumpBlock({
         value={shown}
         style={{ width }}
         // Under 16px a touch browser zooms the page on focus.
-        className="rounded-control bg-transparent py-1 text-center text-foreground transition-colors hover:bg-muted focus:bg-muted [@media(pointer:coarse)]:text-lead [@media(pointer:coarse)]:leading-6"
+        className="rounded-control bg-transparent py-1 text-center text-foreground transition-colors hover:bg-muted focus:bg-muted [@media(pointer:coarse)]:text-[max(16px,1em)] [@media(pointer:coarse)]:leading-6"
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => setDraft(event.target.value.replace(/[^0-9]/g, ''))}
         onBlur={commitBlock}

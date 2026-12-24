@@ -14,6 +14,12 @@ export function isoDayLocalBlock(value: Date | string | number): string {
   return `${y}-${m}-${day}`
 }
 
+/** `on Jun 12`, or `across Jun 10 → Jun 12`, from days as `YYYY-MM-DD`. */
+export function daysInWordsBlock(startIso: string, endIso: string): string {
+  const words = (iso: string) => { const [, month, day] = iso.split('-').map(Number); return month && day ? `${MONTH_SHORT_BLOCK[month - 1]} ${day}` : iso }
+  return startIso === endIso ? `on ${words(startIso)}` : `across ${words(startIso)} → ${words(endIso)}`
+}
+
 /** Local midnight of the Monday that starts the date's week. */
 export function mondayOfBlock(date: Date): Date {
   const d = new Date(date)

@@ -172,6 +172,8 @@ export async function selectAndSetVaultRoot(): Promise<string | null> {
   if (!isElectron()) return null
   const selected = await window.electronAPI!.selectVaultFolder()
   if (selected) {
+    // Kept by main first: the next look asks main where the vault is, and must not get the old place.
+    await window.electronAPI!.vaultRootSetPersisted?.(selected)
     setVaultRoot(selected)
   }
   return selected

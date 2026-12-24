@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
 import { ensureChainDigestOrch } from '@/services/orchestrators/aiActivityChainDigestOrch'
 import { isRangeSettledBlock, isSettledBlock } from '@/services/lego_blocks/units/aiActivityLivenessBlock'
-import { ensureRangeSummaryOrch } from '@/services/orchestrators/aiActivityRangeSummaryOrch'
+import { ensureRangeSummaryOrch, type RangeSummaryDigestInput } from '@/services/orchestrators/aiActivityRangeSummaryOrch'
 import type { AiActivityRangeSummaryProvider } from '@/services/lego_blocks/units/storageKeyBlock'
 import type { ProjectRangeSummary } from '@/services/lego_blocks/units/aiActivityRangeSummaryBlock'
+import { workedSpansBlock } from '@/services/lego_blocks/units/workedSpansBlock'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
 
 // Load-or-generate the range summary for one project over one date range.
@@ -28,6 +29,32 @@ export interface UseProjectRangeSummaryResult {
   error: string | null
   run: (refresh: boolean, providerOverride?: AiActivityRangeSummaryProvider) => Promise<void>
 }
+
+/**
+ * What a summary is made from. Digests first, and we wait for them: read only if there, the narration jumped the queue
+ * and summarised a range from titles alone while the digests it needed waited behind it.
+ *
+ * Newest first, all the way through. The queue is FIFO, so enqueue order is run order: the days just worked on come
+ * before six months of backlog. The model sees the same order. Fingerprints sort their own input.
+ */
+const digestedChains = (chains: ActivityChain[]): Promise<RangeSummaryDigestInput[]> => Promise.all(
+  [...chains].sort((a, b) => Date.parse(b.startedIso) - Date.parse(a.startedIso)).map(async (chain) => {
+    const digest = (await ensureChainDigestOrch(chain).catch(() => null))?.digest ?? null
+    return {
+      chainKey: chain.key,
+      // Live chains are pinned out of the fingerprints, so the session you are working in does not
+      // regenerate this summary on every message.
+      settled: isSettledBlock(chain.endedIso ?? chain.startedIso),
+      date: wakingDayBlock(chain.startedIso),
+      startedIso: chain.startedIso,
+      endedIso: chain.endedIso,
+      title: digest?.title || chain.topic || '(untitled chain)',
+      summary: digest?.summary ?? '',
+      spans: workedSpansBlock([chain]),
+      msgCount: chain.msgCount,
+    }
+  }),
+)
 
 export function useProjectRangeSummaryBlock({
   projectId,
@@ -55,43 +82,7 @@ export function useProjectRangeSummaryBlock({
       setLoading(true)
       setError(null)
       try {
-        // Digests first, and we wait for them.
-        //
-        // This used to be a read-only lookup with "missing digests never
-        // block" — which meant that whenever digests were actually being
-        // generated, the narration jumped the queue and summarised a range
-        // from titles alone while the digests it needed waited behind it. The
-        // cost of waiting is a slower first summary; the cost of not waiting
-        // was a summary built from nothing.
-        // Newest first, all the way through.
-        //
-        // The queue is FIFO, so enqueue order is run order: the digests worth
-        // having soonest are for the days you were just working on, not six
-        // months of backlog first. The model sees the same order, which is also
-        // the order the summary reads in. Fingerprints sort their own input, so
-        // reordering here cannot invalidate a cached summary.
-        const byNewest = [...chains].sort(
-          (a, b) => Date.parse(b.startedIso) - Date.parse(a.startedIso),
-        )
-        const enriched = await Promise.all(
-          byNewest.map(async chain => {
-            const digest = (await ensureChainDigestOrch(chain).catch(() => null))?.digest ?? null
-            return {
-              chainKey: chain.key,
-              // Live chains are pinned out of the fingerprints, so the session
-              // you are working in does not regenerate this summary on every
-              // message.
-              settled: isSettledBlock(chain.endedIso ?? chain.startedIso),
-              date: wakingDayBlock(chain.startedIso),
-              startedIso: chain.startedIso,
-              endedIso: chain.endedIso,
-              title: digest?.title || chain.topic || '(untitled chain)',
-              summary: digest?.summary ?? '',
-              durationMs: Math.max(0, Date.parse(chain.endedIso) - Date.parse(chain.startedIso)),
-              msgCount: chain.msgCount,
-            }
-          }),
-        )
+        const enriched = await digestedChains(chains)
         const result = await ensureRangeSummaryOrch({
           projectId,
           projectLabel: projectLabel ?? projectId,
@@ -124,37 +115,7 @@ export function useProjectRangeSummaryBlock({
           if (!cancelled) setSummary(null)
           return
         }
-        // Same rule as the manual path above: the digests the narration reads
-        // are generated first, not raced.
-        // Newest first, all the way through.
-        //
-        // The queue is FIFO, so enqueue order is run order: the digests worth
-        // having soonest are for the days you were just working on, not six
-        // months of backlog first. The model sees the same order, which is also
-        // the order the summary reads in. Fingerprints sort their own input, so
-        // reordering here cannot invalidate a cached summary.
-        const byNewest = [...chains].sort(
-          (a, b) => Date.parse(b.startedIso) - Date.parse(a.startedIso),
-        )
-        const enriched = await Promise.all(
-          byNewest.map(async chain => {
-            const digest = (await ensureChainDigestOrch(chain).catch(() => null))?.digest ?? null
-            return {
-              chainKey: chain.key,
-              // Live chains are pinned out of the fingerprints, so the session
-              // you are working in does not regenerate this summary on every
-              // message.
-              settled: isSettledBlock(chain.endedIso ?? chain.startedIso),
-              date: wakingDayBlock(chain.startedIso),
-              startedIso: chain.startedIso,
-              endedIso: chain.endedIso,
-              title: digest?.title || chain.topic || '(untitled chain)',
-              summary: digest?.summary ?? '',
-              durationMs: Math.max(0, Date.parse(chain.endedIso) - Date.parse(chain.startedIso)),
-              msgCount: chain.msgCount,
-            }
-          }),
-        )
+        const enriched = await digestedChains(chains)
         const result = await ensureRangeSummaryOrch({
           projectId,
           projectLabel: projectLabel ?? projectId,

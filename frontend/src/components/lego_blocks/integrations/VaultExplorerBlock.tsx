@@ -11,7 +11,7 @@ import { useExplorerMenuBlock } from '@/components/lego_blocks/hooks/shared/useE
 import { useExplorerDropBlock } from '@/components/lego_blocks/hooks/shared/useExplorerDropBlock'
 import { useExplorerRowsBlock } from '@/components/lego_blocks/hooks/shared/useExplorerRowsBlock'
 import { useExplorerGreetingBlock } from '@/components/lego_blocks/hooks/shared/useExplorerGreetingBlock'
-import { explorerRowMenuEntriesBlock } from '@/components/lego_blocks/units/explorerRowMenuBlock'
+import ExplorerOpenMenuBlock from '@/components/lego_blocks/units/ExplorerOpenMenuBlock'
 import ExplorerCalmHeaderBlock from '@/components/lego_blocks/integrations/ExplorerCalmHeaderBlock'
 import ExplorerToolbarBlock from '@/components/lego_blocks/integrations/ExplorerToolbarBlock'
 import { useExplorerNumbersShownBlock } from '@/components/lego_blocks/hooks/shared/useExplorerNumbersShownBlock'
@@ -26,9 +26,10 @@ import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILay
 import { PhoneLargeTitleBlock } from '@/components/lego_blocks/units/PhoneListBlock'
 import { getParentPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 import type { VaultExplorerBlockProps, VaultExplorerHandle } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
+import OverflowMenuButtonBlock from '@/components/lego_blocks/units/ui/OverflowMenuButtonBlock'
+import { phoneTreeMenuEntriesBlock } from '@/components/lego_blocks/units/phoneFilesMenuBlock'
 import { ErrorStateBlock, LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 import { cn } from '@/lib/utils'
-import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import SessionTelemetryStripBlock from '@/components/lego_blocks/units/SessionTelemetryStripBlock'
 
 function VaultExplorerBlockInner({
@@ -51,6 +52,7 @@ function VaultExplorerBlockInner({
   collapseSearchToButton = false,
   calmHeader: calmHeaderProp = false,
   phoneLargeTitle = '',
+  onByFolder,
   sessionTelemetry = null,
   ...handlers
 }: VaultExplorerBlockProps, ref: Ref<VaultExplorerHandle>) {
@@ -202,7 +204,7 @@ function VaultExplorerBlockInner({
       hasLargeTitle && 'overflow-auto',
       className,
     )}>
-      {hasLargeTitle && <PhoneLargeTitleBlock title={largeTitle} />}
+      {hasLargeTitle && <PhoneLargeTitleBlock title={largeTitle} trailing={onByFolder && <OverflowMenuButtonBlock title="How the files are shown" className="ltm-touch-target" entries={phoneTreeMenuEntriesBlock(onByFolder, viewMode, setViewMode)} />} />}
       <div className={cn(
         'ltm-vault-explorer-search-wrap px-3',
         // Second sticky row, parked directly under the compact bar's 44pt, so
@@ -312,13 +314,7 @@ function VaultExplorerBlockInner({
             </div>
           )}
       </div>
-      {contextMenu && (
-        <ContextMenuBlock
-          entries={explorerRowMenuEntriesBlock(contextMenu, { ...actions, runContextAction, beginInlineRename }, onIos)}
-          position={{ x: contextMenu.x, y: contextMenu.y }}
-          onClose={() => setContextMenu(null)}
-        />
-      )}
+      <ExplorerOpenMenuBlock at={contextMenu} actions={{ ...actions, runContextAction, beginInlineRename }} onIos={onIos} onClose={() => setContextMenu(null)} />
     </div>
   )
 }

@@ -117,7 +117,8 @@ export default function MarkdownDocumentHeaderBlock(props: MarkdownDocumentHeade
       <div
         className={cn(
           'ts-md-header ts-doc-header flex items-start justify-between gap-3 border-b border-border/50',
-          isIosPhone ? 'items-center py-0 pl-4 pr-1' : 'px-6 py-5',
+          // Under a finger the buttons are 44pt high, and the name stands level with them.
+          isIosPhone ? 'items-center py-0 pl-4 pr-1' : 'px-6 py-5 [@media(pointer:coarse)]:items-center',
           htmlRunsToEdges && (isIosPhone ? 'pr-1' : 'pr-8'),
           htmlRunsToEdges && !besideSidebar && (isIosPhone ? 'pl-6' : 'pl-8'),
         )}

@@ -156,9 +156,10 @@ export interface ElectronAPI extends GithubThreadsApiBlock, WebPageApiBlock, Sys
   claudeCliCancel?(requestId: string): Promise<void>
   claudeCliProbe?(): Promise<{ available: boolean; version: string | null }>
   read(vaultRoot: string, relPath: string): Promise<string>
-  write(vaultRoot: string, relPath: string, data: string): Promise<void>
+  /** With `expected`, only over exactly that (null: only where no file is). */
+  write(vaultRoot: string, relPath: string, data: string, expected?: string | null): Promise<void>
   readBytesBase64?(vaultRoot: string, relPath: string): Promise<string>
-  writeBytesBase64?(vaultRoot: string, relPath: string, base64Data: string): Promise<void>
+  writeBytesBase64?(vaultRoot: string, relPath: string, base64Data: string, expected?: string | null): Promise<void>
   list(vaultRoot: string, relPath: string): Promise<ListedFiles>
   listFileStats?(vaultRoot: string, relPath: string): Promise<VaultFileStatBlock[]>
   walkVault(vaultRoot: string, extensions: string[], under?: string): Promise<VaultEntry[]>

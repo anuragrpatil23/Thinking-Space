@@ -1,3 +1,4 @@
+import { useReaderPageMenuBlock } from '@/components/lego_blocks/hooks/shared/useReaderPageMenuBlock'
 import { usePaperTopInsetBlock } from '@/components/lego_blocks/hooks/shared/usePaperTopInsetBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import { IconButtonBlock } from '@/components/lego_blocks/units/ui/TabActionsBlock'
@@ -12,9 +13,7 @@ import { type ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/Co
 import { DocumentProblemBlock } from '@/components/lego_blocks/units/DocumentStateBlock'
 import { DocumentInSheetContext } from '@/components/lego_blocks/units/documentInSheetContextBlock'
 import { DocumentExplorerButtonBlock } from '@/components/lego_blocks/units/DocumentExplorerButtonBlock'
-import { shownFileNameBlock } from '@/services/lego_blocks/units/shownFileNameBlock'
 import { cn } from '@/lib/utils'
-import { isExternalDocumentPathBlock } from '@/services/lego_blocks/units/externalDocumentPathBlock'
 import { isLinkedDocumentPathBlock, linkedDocumentBreadcrumbBlock } from '@/services/lego_blocks/units/linkedDocumentPathBlock'
 
 import type { MarkdownDocumentBlockProps } from '@/components/lego_blocks/integrations/MarkdownDocumentBlock'
@@ -152,20 +151,7 @@ export function ReaderDocumentRuntimeBlock({
   const phoneTap = isIosPhone ? 'ltm-touch-target inline-flex items-center justify-center rounded-full active:bg-muted' : undefined
   const canClose = showCloseButton && !!onClose
   const onIos = layout.surface === 'capacitor-ios'
-  const shownName = onIos ? shownFileNameBlock(filename) : filename
-  const explorerRef = useRef<HTMLSpanElement | null>(null)
-  const menuEntries: ContextMenuEntryBlock[] = isIosPhone && canClose
-    ? [
-        ...pdfHeaderMenuEntries,
-        { key: 'phone-close-sep', kind: 'separator' },
-        ...(inSheet && !isLinkedDocumentPathBlock(path) && !isExternalDocumentPathBlock(path) ? [{ key: 'phone-explorer', label: 'Open in Explorer', onClick: () => explorerRef.current?.querySelector('button')?.click() }] : []),
-        { key: 'phone-close', label: 'Close', onClick: onClose },
-      ]
-    : pdfHeaderMenuEntries
-  /* On the iPhone and iPad a book or PDF opened to be read has the whole screen, and what this header holds is in the reader's own bar. */
-  const fullPage = onIos && countsAsReading && !inSheet
-    ? { name: shownName, menu: menuEntries, onClose: isIosPhone ? onClose : undefined }
-    : undefined
+  const { explorerRef, shownName, menuEntries, fullPage } = useReaderPageMenuBlock({ path, filename, entries: pdfHeaderMenuEntries, onIos, isPhone: isIosPhone, canClose, onClose, inSheet, countsAsReading })
   return (
     <div ref={paneRef} className={cn('relative flex h-full min-h-0 flex-col overflow-hidden bg-paper p-2', className)}>
       {topBarHidden && !peeking && (

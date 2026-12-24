@@ -39,7 +39,7 @@ async function writeSortOrderToFile(path: string, sortOrder: number): Promise<vo
   const fs = getVaultFS()
   const content = await fs.read(path)
   const updated = updateSortOrderInContentBlock(content, sortOrder)
-  if (updated !== content) await fs.write(path, updated)
+  if (updated !== content) await fs.write(path, updated, { expected: content })
 }
 
 /**

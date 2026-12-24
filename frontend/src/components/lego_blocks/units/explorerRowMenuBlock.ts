@@ -3,7 +3,8 @@ import type { ExplorerMenuAtBlock, ExplorerPathKind, RunExplorerActionBlock, Vau
 import type { ContextMenuEntryBlock } from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { isExcalidrawPathBlock } from '@/services/lego_blocks/units/excalidrawPathBlock'
 
-type RowMenuActions = Pick<VaultExplorerBlockProps,
+/** What the menu can do: what the page gave, renaming in place, and how one of them is run. */
+export type ExplorerRowMenuActionsBlock = Pick<VaultExplorerBlockProps,
   | 'onOpenFileAsRuledNotebook'
   | 'onCreateFolder'
   | 'onCreateFile'
@@ -28,7 +29,7 @@ export function explorerRowMenuEntriesBlock(at: ExplorerMenuAtBlock, {
   onOpenFileAsRuledNotebook, onCreateFolder, onCreateFile, onCreateCsvFile, onCreateDrawing, onCreateLink, onCopyAbsolutePath, onOpenInNewTab,
   onOpenInNewWindow, onDuplicateFile, onRenamePath, onMoveTo, onDeleteFile, onDeleteFolder, onOpenInFinder, onOpenFolderAsNotebook, onShowInGraph,
   runContextAction, beginInlineRename,
-}: RowMenuActions, ios = false): ContextMenuEntryBlock[] {
+}: ExplorerRowMenuActionsBlock, ios = false): ContextMenuEntryBlock[] {
   const parentPath = at.kind === 'folder' ? at.path : getParentPath(at.path)
   const filePath = at.path
   const showFileActions = at.kind === 'file'

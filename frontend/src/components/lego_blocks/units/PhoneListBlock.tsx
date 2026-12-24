@@ -1,3 +1,4 @@
+import { isShortValueBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -90,10 +91,13 @@ export function PhoneListRowBlock({
     >
       {icon}
       {/* A name goes on over a second line: a phone has no hover to show the rest of it. */}
-      <span className={cn('min-w-0 flex-1', typeof label === 'string' ? 'line-clamp-2 leading-snug' : 'truncate')}>{label}</span>
-      {trailing !== undefined && trailing !== null && (
-        <span className="shrink-0 text-title tabular-nums text-muted-foreground">{trailing}</span>
-      )}
+      {/* With the system's larger text a value that does not fit beside its name goes under it. */}
+      <span className={cn('contents', !isShortValueBlock(trailing) && 'large-text:flex large-text:min-w-0 large-text:flex-1 large-text:flex-wrap large-text:gap-x-3')}>
+        <span className={cn('min-w-0 flex-1 large-text:flex-auto', typeof label === 'string' ? 'line-clamp-2 leading-snug' : 'truncate')}>{label}</span>
+        {trailing !== undefined && trailing !== null && (
+          <span className="shrink-0 text-title tabular-nums text-muted-foreground">{trailing}</span>
+        )}
+      </span>
       {showChevron && (
         <ChevronRight className="-mr-1 h-4 w-4 shrink-0 text-muted-foreground/45" />
       )}
@@ -124,8 +128,10 @@ export function PhoneListRowBlock({
  * `.ltm-app-main` by `--ltm-safe-top`, and padding here too stacked two status
  * bars' worth of dead space above the title.
  */
-export function PhoneLargeTitleBlock({ title, trailing, compactTitle, below }: {
+export function PhoneLargeTitleBlock({ title, leading, trailing, compactTitle, below }: {
   title: ReactNode
+  /** The way back, at the bar's leading edge, always visible. */
+  leading?: ReactNode
   /** Optional action rendered at the bar's trailing edge, always visible. */
   trailing?: ReactNode
   /** What the bar shows once the large title has gone under it, when that is
@@ -173,8 +179,10 @@ export function PhoneLargeTitleBlock({ title, trailing, compactTitle, below }: {
           )}
         />
         <div className="relative z-10 flex h-11 items-center justify-center px-4">
+          {leading && <div className="absolute left-1 flex max-w-[45%] items-center">{leading}</div>}
           <span className={cn(
             'truncate text-section font-semibold text-foreground',
+            leading && 'max-w-[45%]',
             'transition-opacity duration-150 ease-out',
             collapsed ? 'opacity-100' : 'opacity-0',
           )}>

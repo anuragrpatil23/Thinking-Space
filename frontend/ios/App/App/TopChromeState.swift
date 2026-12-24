@@ -35,13 +35,9 @@ final class TopChromeState: ObservableObject {
     @Published var topScrimColor: Color? = nil
     @Published var isBottomBarCollapsed: Bool = false
     @Published var showSearch: Bool = true
-    @Published var showTools: Bool = true
-    @Published var toolsBadgeCount: Int = 0
     @Published var canToggleSidebar: Bool = true
     @Published var sidebarToggleActive: Bool = false
     @Published var sidebarToggleLabel: String = "Show Navigation"
-    @Published var canToggleHeader: Bool = false
-    @Published var headerToggleLabel: String = "Toggle Header"
     @Published var tabs: [TopChromeTabItem] = []
 
     /// Live thumbnails for the Safari-style tab grid, keyed by tab id.
@@ -68,10 +64,6 @@ final class TopChromeState: ObservableObject {
         guard syncTotal > 0 else { return nil }
         return min(1, max(0, Double(syncCompleted) / Double(syncTotal)))
     }
-    @Published var canSync: Bool = true
-    @Published var canRebuild: Bool = true
-    @Published var canGitCommit: Bool = false
-    @Published var canGitPush: Bool = false
     @Published var drawerProgress: CGFloat = 0
 
     /// The person's own tabs as JSON (PersonalRailTab). nil until React

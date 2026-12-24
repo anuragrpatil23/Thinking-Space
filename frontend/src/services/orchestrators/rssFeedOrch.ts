@@ -213,7 +213,7 @@ async function patchRssItemFrontmatterOrch(
         : 'What you marked in this story could not be saved: its file in the vault has a header that cannot be read.', patched.error ?? path, 'Feed')
       return
     }
-    await fs.write(path, patched.content)
+    await fs.write(path, patched.content, { expected: content })
   } catch (error) {
     if (await fs.exists(path).catch(() => true)) {
       tellFailureBlock('What you marked in this story could not be saved to the vault.', error, 'Feed')
@@ -246,7 +246,7 @@ export async function setRssItemFullTextOrch(itemId: string, text: string): Prom
   }
   const filled = fillRssItemFileBlock(content, text)
   if (filled === null) return false
-  await fs.write(path, filled)
+  await fs.write(path, filled, { expected: content })
   return true
 }
 

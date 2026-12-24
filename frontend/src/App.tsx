@@ -12,7 +12,7 @@ import AppRoutesBlock from '@/pages/AppRoutesBlock'
 import AppTopBarBlock from '@/components/lego_blocks/integrations/AppTopBarBlock'
 import BackgroundActivityBannerBlock from '@/components/lego_blocks/integrations/BackgroundActivityBannerBlock'
 import BackgroundSyncBlock from '@/components/lego_blocks/integrations/BackgroundSyncBlock'
-import VaultUnreadableBannerBlock from '@/components/lego_blocks/integrations/VaultUnreadableBannerBlock'
+import VaultAwayBannerBlock from '@/components/lego_blocks/integrations/VaultAwayBannerBlock'
 import { useAiEngineStatusBlock } from '@/components/lego_blocks/hooks/shared/useAiEngineStatusBlock'
 import { useAppPlacesBlock } from '@/components/lego_blocks/hooks/shared/useAppPlacesBlock'
 import { useAppShortcutsBlock } from '@/components/lego_blocks/hooks/shared/useAppShortcutsBlock'
@@ -94,7 +94,7 @@ function App() {
   // Counts every ask to open ⌘K; asking while it is open clears what was typed.
   const [commandPaletteOpenCount, setCommandPaletteOpenCount] = useState(0)
   const [refreshRunning, setRefreshRunning] = useState(false)
-  const { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, schedulesSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showWorkspaceTabSidebarChromeControl, showSchedulesSidebarChromeControl, showSettingsSidebarChromeControl, showReadingSidebarChromeControl, tabOwnsSidebarSwipe, showLeftAlignedGoogleWorkspaceChromeControls, showThinkingSpaceHeaderToggle } = useSidebarChromeStatesBlock({ pathname: location.pathname, surface: layout.surface })
+  const { thinkingSpaceGoogleWorkspaceChromeState, workspaceTabSidebarChromeState, schedulesSidebarChromeState, readingSidebarChromeState, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showWorkspaceTabSidebarChromeControl, showSchedulesSidebarChromeControl, showSettingsSidebarChromeControl, showReadingSidebarChromeControl, tabOwnsSidebarSwipe, showLeftAlignedGoogleWorkspaceChromeControls } = useSidebarChromeStatesBlock({ pathname: location.pathname, surface: layout.surface })
   const [syncPanelOpen, setSyncPanelOpen] = useState(false)
   const [schedulerSettings, setSchedulerSettings] = useState<SchedulerSettingsBlock>(
     () => readSchedulerSettingsBlock(),
@@ -206,7 +206,7 @@ function App() {
     window.setTimeout(() => setRefreshRunning(false), 500)
   }, [refreshRunning])
 
-  const { gitActionRunning, lastGitCommitAt, lastGitPushAt, lastGitActionSummary, gitCommitDialogOpen, setGitCommitDialogOpen, gitCommitMessageDraft, setGitCommitMessageDraft, gitCommitMessageInputRef, openGitCommitDialog, runGitAction, handleNativeGitPush } = useGitActionsBlock({ needsVaultSetup, gitSyncToolsSupported })
+  const { gitActionRunning, lastGitCommitAt, lastGitPushAt, lastGitActionSummary, gitCommitDialogOpen, setGitCommitDialogOpen, gitCommitMessageDraft, setGitCommitMessageDraft, gitCommitMessageInputRef, openGitCommitDialog, runGitAction } = useGitActionsBlock({ needsVaultSetup, gitSyncToolsSupported })
 
   // iPhone dock: the + means "create note". iPad pill: the + sits beside the tabs (Safari
   // semantics), a plain new tab, which lands on Home.
@@ -220,15 +220,11 @@ function App() {
 
   // After useVaultSetupGateBlock: effects run in order, and on iOS the first
   // sync can only read the vault once access to its folder is restored.
-  const { syncActionRunning, lastSyncedAt, lastSyncAttemptAt, lastSyncSummary, runSyncAction } =
+  const { syncActionRunning, lastSyncedAt, lastSyncAttemptAt, lastSyncSummary, runSyncAction, startSyncAgain } =
     useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority: windowContext.isBackgroundAuthority })
 
   const handleNativeSync = useCallback(() => {
     void runSyncAction('sync')
-  }, [runSyncAction])
-
-  const handleNativeRebuild = useCallback(() => {
-    void runSyncAction('rebuild')
   }, [runSyncAction])
 
   // What a page asks of the app around it (Settings: open AI Runs, the debug console, read the folder again).
@@ -262,7 +258,7 @@ function App() {
     totalCount: ambientSyncTotal,
   } = useAmbientSyncActivityBlock(useNativeTopChrome)
 
-  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel: shellTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, debugUnreadCount, drawerOpen, gitActionRunning, gitSyncToolsSupported, handleCloseWorkspaceTab, handleGlobalRefresh, handleNativeGitPush, handleNativeRebuild, handleNativeSync, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openDebugPanel, openGitCommitDialog, openNativeCreateSurface, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showSettingsSidebarChromeControl, showThinkingSpaceHeaderToggle, showWorkspaceTabSidebarChromeControl, syncActionRunning, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, workspaceTabItems, workspaceTabSidebarChromeState })
+  const { pageTopInsetMode, pageWantsPaperTopInset } = useNativeChromeBridgeBlock({ activeWorkspaceTabId, activeWorkspaceTabLabel: shellTabLabel, ambientSyncCompleted, ambientSyncRunning, ambientSyncTotal, appShellRef, compactNav, currentRoute, drawerOpen, handleCloseWorkspaceTab, handleGlobalRefresh, handleSelectWorkspaceTab, iPhoneMode, isCapacitorSurface, isNewThoughtRoute, keyboardVisible, layout, location, navigate, needsVaultSetup, openCommandPalette, openNativeCreateSurface, refreshRunning, resolveWorkspaceNavigationRoute, setDrawerOpen, settingsSidebarChromeState, showGoogleWorkspaceChromeControls, showSettingsSidebarChromeControl, showWorkspaceTabSidebarChromeControl, thinkingSpaceGoogleWorkspaceChromeState, useNativeTopChrome, workspaceTabItems, workspaceTabSidebarChromeState })
 
   useVaultBackgroundWorkBlock(!needsVaultSetup && windowContext.isBackgroundAuthority)
 
@@ -451,7 +447,7 @@ function App() {
         vaultReady={!needsVaultSetup}
         topPadding={commandPaletteTopPadding}
         bottomPadding={commandPaletteBottomPadding}
-        phone={iPhoneMode}
+        phone={iPhoneMode} asSheet={useNativeTopChrome}
       />
 
       <AppGitCommitDialogBlock
@@ -471,9 +467,7 @@ function App() {
     <AppErrorFrameBlock currentRoute={currentRoute} errors={runtimeErrors} aiRunsOpen={aiRunsOpen} onCloseAiRuns={closeAiRuns}>
       {appContent}
       <BackgroundActivityBannerBlock />
-        {lastSyncSummary?.error && !needsVaultSetup && (
-          <VaultUnreadableBannerBlock error={lastSyncSummary.error} onRetry={handleNativeSync} />
-        )}
+        {!needsVaultSetup && <VaultAwayBannerBlock syncError={lastSyncSummary?.error} onRetry={handleNativeSync} onBack={startSyncAgain} />}
         <ClosedUnexpectedlyBlock />
     </AppErrorFrameBlock>
   )

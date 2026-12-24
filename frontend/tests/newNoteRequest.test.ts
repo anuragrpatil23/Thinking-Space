@@ -11,4 +11,8 @@ it('a new note asked for before the page was there is started once, when it come
   leave()
   answerNewNoteBlock(start)()
   expect(start).toHaveBeenCalledTimes(2)
+  askForNewNoteBlock('Projects/Garden')
+  leave()
+  answerNewNoteBlock(start)()
+  expect(start.mock.calls).toEqual([[null], [null], ['Projects/Garden']])
 })

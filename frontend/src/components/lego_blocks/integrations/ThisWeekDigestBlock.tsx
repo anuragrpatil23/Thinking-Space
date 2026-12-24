@@ -7,7 +7,6 @@ import { useAiActivityBlock } from '@/components/lego_blocks/hooks/shared/useAiA
 import {
   fmtDurationMsBlock,
   mergedDurationMsBlock,
-  projectDigestBlock,
 } from '@/services/lego_blocks/units/aiActivityStatsBlock'
 import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { projectLabelBlock } from '@/services/lego_blocks/units/projectRegistryBlock'
@@ -23,8 +22,8 @@ import {
   getAiActivitySetMode,
   type AiActivityRangeSummaryProvider,
 } from '@/services/lego_blocks/units/storageKeyBlock'
-import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
-import { isoLocalDateBlock, localDaysBetweenBlock, weekDigestWindowsBlock, type WeekDigestWindowBlock } from '@/services/lego_blocks/units/weekDigestWindowsBlock'
+import { weekDigestSectionBlock, type WeekDigestSectionBlock } from '@/services/lego_blocks/units/weekDigestSectionBlock'
+import { weekDigestWindowsBlock } from '@/services/lego_blocks/units/weekDigestWindowsBlock'
 import { HeadingBlock } from '@/components/lego_blocks/units/ui/HeadingBlock'
 import { LoadingStateBlock, StateLineBlock } from '@/components/lego_blocks/units/ui/StateBlock'
 
@@ -71,43 +70,10 @@ function useStoredChoice<T>(event: string, read: () => T): T {
   return value
 }
 
-// One window: its chains (excluding noise buckets), project digest, and
-// a compact summary.
-// Also captures the range-summary inputs (top project + iso date bounds)
-// so the range-summary card can render at the top of each section without
-// reshaping state per-render.
-function digestSection(w: WeekDigestWindowBlock, all: ActivityChain[]) {
-  const chains = all.filter(c => {
-    if (c.project.startsWith('[') && c.project.endsWith(']')) return false
-    const t = Date.parse(c.startedIso)
-    return Number.isFinite(t) && t >= w.startMs && t <= w.endMs
-  })
-  const digest = projectDigestBlock(chains)
-  const msgs = chains.reduce((n, c) => n + c.msgCount, 0)
-  return {
-    ...w,
-    digest,
-    summary: {
-      durLabel: fmtDurationMsBlock(mergedDurationMsBlock(chains)),
-      chains: chains.length,
-      msgs,
-    },
-    /** Non-noise ActivityChain objects in this window — the per-project
-     *  range-summary card needs them to hand into the orchestrator. */
-    rawChains: chains,
-    rangeStartDate: isoLocalDateBlock(w.startMs),
-    rangeEndDate: isoLocalDateBlock(w.endMs),
-    totalMs: mergedDurationMsBlock(chains),
-    days: localDaysBetweenBlock(w.startMs, w.endMs),
-  }
-}
-
-type Section = ReturnType<typeof digestSection>
-
 // Scroll affordance: the digest list often overflows the card, but the
 // overflow isn't visible without a hint. Track edge positions to show
 // top/bottom chevrons only when there's more content in that direction.
-function useDigestScroll(sections: Section[]) {
+function useDigestScroll(sections: WeekDigestSectionBlock[]) {
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [canUp, setCanUp] = useState(false)
   const [canDown, setCanDown] = useState(false)
@@ -138,7 +104,7 @@ function useDigestScroll(sections: Section[]) {
 
 /** The phone Home tile: the totals only. */
 function WorkedOnTile({ sections, totals, durLabel, loading, setMode, isDark, onOpen }: {
-  sections: Section[]
+  sections: WeekDigestSectionBlock[]
   totals: { chains: number; msgs: number }
   durLabel: string
   loading: boolean
@@ -150,7 +116,7 @@ function WorkedOnTile({ sections, totals, durLabel, loading, setMode, isDark, on
   // thin stacked bar, so the tile shows what the hours were made of.
   const perProject = new Map<string, number>()
   for (const section of sections) {
-    for (const d of section.digest) {
+    for (const d of section.projects) {
       perProject.set(d.project, (perProject.get(d.project) ?? 0) + d.durationMs)
     }
   }
@@ -191,27 +157,24 @@ function WorkedOnTile({ sections, totals, durLabel, loading, setMode, isDark, on
 }
 
 /** Share of the usable time the set has had so far. */
-function ShareOfUsable({ section, usableHours }: { section: Section; usableHours: number }) {
-  // Only days that have started (a week in progress counts Mon→today,
-  // not the days still ahead), each worth the user's
-  // usable hours. Today counts as a whole day, so it fills
-  // up honestly as the day goes.
-  const today = isoLocalDateBlock(Date.now())
-  const daysSoFar = section.days.filter(d => d <= today).length
+function ShareOfUsable({ section, usableHours }: { section: WeekDigestSectionBlock; usableHours: number }) {
+  // Every day of the window has started: it ends today. Each is worth the user's usable hours,
+  // today too, so it fills up honestly as the day goes.
+  const daysSoFar = section.days.length
   const usableMs = daysSoFar * usableHours * 3_600_000
-  if (usableMs <= 0) return <span className="w-10" aria-hidden />
+  if (usableMs <= 0) return <span className="w-[calc(2.5rem*var(--grow-small,1))]" aria-hidden />
   const pct = Math.round((section.totalMs / usableMs) * 100)
   return (
     <span
-      className="w-10 text-right text-caption tabular-nums text-muted-foreground"
-      title={`${section.summary.durLabel} of ${fmtDurationMsBlock(usableMs)} usable (${daysSoFar} day${daysSoFar === 1 ? '' : 's'} × ${usableHours}h · Settings ▸ AI Activity)`}
+      className="w-[calc(2.5rem*var(--grow-small,1))] text-right text-caption tabular-nums text-muted-foreground"
+      title={`${fmtDurationMsBlock(section.totalMs)} of ${fmtDurationMsBlock(usableMs)} usable (${daysSoFar} day${daysSoFar === 1 ? '' : 's'} × ${usableHours}h · Settings ▸ AI Activity)`}
     >
       {pct}%
     </span>
   )
 }
 
-function DigestSection({ section, isFirst, usableHours, isDark }: { section: Section; isFirst: boolean; usableHours: number; isDark: boolean }) {
+function DigestSection({ section, isFirst, usableHours, isDark }: { section: WeekDigestSectionBlock; isFirst: boolean; usableHours: number; isDark: boolean }) {
   return (
     <div className="space-y-2">
       {/* Section header renders in every mode now — the card's own
@@ -224,32 +187,32 @@ function DigestSection({ section, isFirst, usableHours, isDark }: { section: Sec
             : 'flex items-baseline justify-between gap-3'
         }
       >
-        <div className="flex items-baseline gap-2">
+        <div className="flex items-baseline gap-2 large-text:flex-wrap large-text:gap-y-0">
           <span className="text-label leading-4 font-semibold text-foreground/80">
             {section.heading}
           </span>
-          <span className="text-micro text-muted-foreground">{section.label}</span>
+          <span className="whitespace-nowrap text-micro text-muted-foreground">{section.label}</span>
         </div>
-        {section.summary.chains > 0 && (
+        {section.chains.length > 0 && (
           // Same columns as the project rows (time · % · chevron), so
           // the set total sits right above the project times.
           <span className="flex items-baseline gap-3">
             <span
-              className="w-14 text-right text-label tabular-nums text-foreground/80"
-              title={`${formatTabCountBlock(section.summary.chains, 'chain')} · ${formatTabCountBlock(section.summary.msgs, 'message')}`}
+              className="w-[calc(3.5rem*var(--grow-small,1))] text-right text-label tabular-nums text-foreground/80"
+              title={`${formatTabCountBlock(section.chains.length, 'chain')} · ${formatTabCountBlock(section.msgs, 'message')}`}
             >
-              {section.summary.durLabel}
+              {fmtDurationMsBlock(section.totalMs)}
             </span>
             <ShareOfUsable section={section} usableHours={usableHours} />
             <span className="w-3.5" aria-hidden />
           </span>
         )}
       </div>
-      {section.digest.length === 0 ? (
+      {section.projects.length === 0 ? (
         <p className="text-label text-muted-foreground">Nothing in these days.</p>
       ) : (
         <div className="space-y-1">
-          {section.digest.map(d => (
+          {section.projects.map(d => (
             <ProjectWorkRowBlock
               key={d.project}
               projectId={d.project}
@@ -258,11 +221,14 @@ function DigestSection({ section, isFirst, usableHours, isDark }: { section: Sec
               durationMs={d.durationMs}
               sectionMs={section.totalMs}
               days={section.days}
-              chains={section.rawChains.filter(c => c.project === d.project)}
-              rangeStartDate={section.rangeStartDate}
-              rangeEndDate={section.rangeEndDate}
+              chains={section.chains.filter(c => c.project === d.project)}
+              rangeStartDate={section.startIso}
+              rangeEndDate={section.endIso}
             />
           ))}
+          {section.isSideBySide && (
+            <p className="pt-1 text-caption text-muted-foreground">Some of this ran at the same time. Each line has its own time in full, so lines can add up to more than what they are part of; a project and the total count such time once.</p>
+          )}
         </div>
       )}
     </div>
@@ -288,28 +254,20 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
 
   const windows = useMemo(() => weekDigestWindowsBlock(activity.todayIso, setMode), [setMode, activity.todayIso])
 
-  const sections = useMemo(() => windows.map(w => digestSection(w, activity.chains)), [windows, activity.chains])
+  const sections = useMemo(() => windows.map(w => weekDigestSectionBlock(w, activity.chains)), [windows, activity.chains])
 
   // Header numbers roll up across all windows so the top-line stays a
   // single glance at the current rhythm unit(s).
   const totalSummary = useMemo(() => {
     return sections.reduce(
       (acc, s) => ({
-        chains: acc.chains + s.summary.chains,
-        msgs: acc.msgs + s.summary.msgs,
+        chains: acc.chains + s.chains.length,
+        msgs: acc.msgs + s.msgs,
       }),
       { chains: 0, msgs: 0 },
     )
   }, [sections])
-  const totalDurLabel = useMemo(() => {
-    const allChains = activity.chains.filter(c => {
-      if (c.project.startsWith('[') && c.project.endsWith(']')) return false
-      const t = Date.parse(c.startedIso)
-      if (!Number.isFinite(t)) return false
-      return sections.some(s => t >= s.startMs && t <= s.endMs)
-    })
-    return fmtDurationMsBlock(mergedDurationMsBlock(allChains))
-  }, [activity.chains, sections])
+  const totalDurLabel = useMemo(() => fmtDurationMsBlock(mergedDurationMsBlock(sections.flatMap(s => s.chains))), [sections])
 
   const { scrollRef, syncScroll, canUp, canDown, scrollByPage } = useDigestScroll(sections)
 
@@ -347,8 +305,8 @@ export default function ThisWeekDigestBlock({ surface = 'card', onOpen }: ThisWe
           // In the time column the set lines and project rows use, so all the
           // hours on the card sit right-aligned on one line.
           <span className="flex items-baseline gap-3">
-            <strong className="min-w-14 whitespace-nowrap text-right text-label leading-4 tabular-nums text-foreground/85">{totalDurLabel}</strong>
-            <span className="w-10" aria-hidden />
+            <strong className="min-w-[calc(3.5rem*var(--grow-small,1))] whitespace-nowrap text-right text-label leading-4 tabular-nums text-foreground/85">{totalDurLabel}</strong>
+            <span className="w-[calc(2.5rem*var(--grow-small,1))]" aria-hidden />
             <span className="w-3.5" aria-hidden />
           </span>
         )}

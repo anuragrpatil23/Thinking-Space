@@ -587,12 +587,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Filesystem operations (all take vaultRoot as first arg)
   read: (vaultRoot: string, relPath: string) =>
     ipcRenderer.invoke('vault:read', vaultRoot, relPath),
-  write: (vaultRoot: string, relPath: string, data: string) =>
-    ipcRenderer.invoke('vault:write', vaultRoot, relPath, data),
+  write: (vaultRoot: string, relPath: string, data: string, expected?: string | null) =>
+    ipcRenderer.invoke('vault:write', vaultRoot, relPath, data, expected),
   readBytesBase64: (vaultRoot: string, relPath: string) =>
     ipcRenderer.invoke('vault:readBytesBase64', vaultRoot, relPath),
-  writeBytesBase64: (vaultRoot: string, relPath: string, base64Data: string) =>
-    ipcRenderer.invoke('vault:writeBytesBase64', vaultRoot, relPath, base64Data),
+  writeBytesBase64: (vaultRoot: string, relPath: string, base64Data: string, expected?: string | null) =>
+    ipcRenderer.invoke('vault:writeBytesBase64', vaultRoot, relPath, base64Data, expected),
   list: (vaultRoot: string, relPath: string) =>
     ipcRenderer.invoke('vault:list', vaultRoot, relPath),
   listFileStats: (vaultRoot: string, relPath: string) =>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { localDaysBetweenBlock, weekDigestWindowsBlock } from '@/services/lego_blocks/units/weekDigestWindowsBlock'
+import { daysOfWindowBlock, weekDigestWindowsBlock } from '@/services/lego_blocks/units/weekDigestWindowsBlock'
 
 const labels = (today: string, setMode: boolean) => weekDigestWindowsBlock(today, setMode).map(w => `${w.heading}: ${w.label}`)
 
@@ -17,6 +17,6 @@ describe('the days "What you worked on" is about', () => {
 
   it('names every day of a window', () => {
     const [week] = weekDigestWindowsBlock('2026-12-23', false)
-    expect(localDaysBetweenBlock(week.startMs, week.endMs)).toEqual(['2026-12-21', '2026-12-22', '2026-12-23'])
+    expect(daysOfWindowBlock(week)).toEqual(['2026-12-21', '2026-12-22', '2026-12-23'])
   })
 })

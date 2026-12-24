@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { SyncResult } from '@/services/lego_blocks/integrations/vaultNoteIndexerBlock'
+import { setAppReportBlock } from '@/services/lego_blocks/units/appReportsBlock'
 import { dispatchGlobalSyncRefreshBlock } from '@/services/lego_blocks/units/globalSyncRefreshBlock'
 import { getStoredVaultRoot } from '@/services/lego_blocks/units/storageKeyBlock'
 import { startVaultLiveRefresh } from '@/services/orchestrators/vaultLiveRefreshOrch'
+import { finishMovedLinksOrch } from '@/services/orchestrators/movedPathReferencesOrch'
 import { startReadingNotesOnceOrch } from '@/services/orchestrators/readNotesOnceOrch'
 import { fullSync, getLastSyncTimestamp, setLastSyncTimestamp, smartSync } from '@/services/orchestrators/vaultSyncOrch'
 
@@ -23,6 +25,8 @@ export interface UseVaultSyncBlock {
   lastSyncAttemptAt: number | null
   lastSyncSummary: SyncRunSummary | null
   runSyncAction: (mode: 'sync' | 'rebuild', options?: { source?: 'topbar' | 'background' }) => Promise<void>
+  /** The folder came back, or is in another place: the sync and the watch of the start, once more. */
+  startSyncAgain: () => void
 }
 
 /**
@@ -34,10 +38,14 @@ export function useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority }: {
   needsVaultSetup: boolean
   isBackgroundAuthority: boolean
 }): UseVaultSyncBlock {
+  const [turn, setTurn] = useState(0)
+  const startSyncAgain = useCallback(() => setTurn(last => last + 1), [])
   const [syncActionRunning, setSyncActionRunning] = useState<'sync' | 'rebuild' | null>(null)
   const [lastSyncedAt, setLastSyncedAt] = useState(() => getLastSyncTimestamp())
   const [lastSyncAttemptAt, setLastSyncAttemptAt] = useState<number | null>(null)
   const [lastSyncSummary, setLastSyncSummary] = useState<SyncRunSummary | null>(null)
+
+  useEffect(() => { setAppReportBlock({ unreadFiles: lastSyncSummary?.result?.errors ?? [] }) }, [lastSyncSummary])
 
   const runSyncAction = useCallback(async (
     mode: 'sync' | 'rebuild',
@@ -93,7 +101,7 @@ export function useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority }: {
         setLastSyncSummary(last => (last?.error ? null : last)) // it can be read again
       },
     })
-  }, [needsVaultSetup, isBackgroundAuthority])
+  }, [needsVaultSetup, isBackgroundAuthority, turn])
 
   useEffect(() => {
     if (needsVaultSetup || !isBackgroundAuthority) return
@@ -108,6 +116,7 @@ export function useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority }: {
           finishedAt: Date.now(),
           result,
         })
+        finishMovedLinksOrch().catch(error => console.warn('A move is not finished; the next start tries again', error))
         if (!isOver) stopReading = startReadingNotesOnceOrch()
       })
       .catch((err) => {
@@ -123,7 +132,7 @@ export function useVaultSyncBlock({ needsVaultSetup, isBackgroundAuthority }: {
       isOver = true
       stopReading()
     }
-  }, [needsVaultSetup, isBackgroundAuthority])
+  }, [needsVaultSetup, isBackgroundAuthority, turn])
 
-  return { syncActionRunning, lastSyncedAt, lastSyncAttemptAt, lastSyncSummary, runSyncAction }
+  return { syncActionRunning, lastSyncedAt, lastSyncAttemptAt, lastSyncSummary, runSyncAction, startSyncAgain }
 }

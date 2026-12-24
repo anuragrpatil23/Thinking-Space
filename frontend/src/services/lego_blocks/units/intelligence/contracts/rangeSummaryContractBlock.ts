@@ -1,6 +1,7 @@
 import { defineContractBlock, type ContractOutput } from '../promptContractBlock'
 import { s } from '../schemaBlock'
-import { humanDurationMin1Block } from '@/services/lego_blocks/units/localDateBlock'
+import { mergedSpansMsBlock, type WorkedSpanBlock } from '@/services/lego_blocks/units/workedSpansBlock'
+import { daysInWordsBlock, humanDurationMin1Block } from '@/services/lego_blocks/units/localDateBlock'
 
 // Contract that composes chain-level digests across a date range into a
 // project range summary — a numbered list of arcs ordered by wall-clock
@@ -37,7 +38,8 @@ export interface RangeSummaryChainInput {
    *  shape produced by the chain-digest contract. */
   title: string
   summary: string
-  durationMs: number
+  /** Its sittings: a chain's own first and last moment hold its breaks. */
+  spans: ReadonlyArray<WorkedSpanBlock>
   msgCount: number
 }
 
@@ -78,15 +80,17 @@ const SYSTEM_PROMPT = [
   'line-start (bullet body may span multiple lines). Each ARC bullet',
   'follows this shape:',
   '',
-  '  N. **<theme>** — <M sessions> across <date range>, **~Xh Ym** (raw',
-  '     durations shown compactly). <One or two sentences on what the arc',
+  '  N. **<theme>** — [S<n>, S<n>]. <One or two sentences on what the arc',
   '     was actually about, naming concrete files/companies/decisions.>',
+  '',
+  'In the brackets: every session of the arc, by its number in the input.',
+  'Each session belongs to one arc at most. Do NOT write how many sessions,',
+  'which dates or how long: that is worked out from the brackets.',
   '',
   'Rank arcs by total time DESCENDING. After the arcs, add tail bullets',
   '(also numbered, continuing the sequence) in this fixed order:',
   '',
-  '  - one bullet counting bugs fixed across the range (with rough combined',
-  '    time if you can estimate it),',
+  '  - one bullet counting bugs fixed across the range,',
   '  - one bullet counting features/artifacts shipped or filed,',
   '  - a final "**Also worked on:**" bullet for small cross-cutting items',
   '    that don\'t deserve their own arc (blocked/deferred work, one-off',
@@ -96,17 +100,14 @@ const SYSTEM_PROMPT = [
   'Example (payments-system engineering range):',
   '  Range: 2026-04-08 → 2026-04-21 · 11 chains · ~8h 40m',
   '',
-  '  1. **Stripe → Adyen migration** — 4 sessions across Apr 8 → Apr 15,',
-  '     **~3h 30m**. New charge/refund endpoints wired, webhook signature',
+  '  1. **Stripe → Adyen migration** — [S1, S2, S5, S8]. New charge/refund endpoints wired, webhook signature',
   '     verification ported, backwards-compat shim for the two callers',
   '     still on Stripe. Rollout gated on `PAYMENTS_ADYEN_ENABLED`.',
-  '  2. **Idempotency-key rework** — 3 sessions across Apr 10 → Apr 18,',
-  '     **~2h 15m**. Moved from request-ID to hash-of-body, storage swapped',
+  '  2. **Idempotency-key rework** — [S3, S4, S9]. Moved from request-ID to hash-of-body, storage swapped',
   '     to Redis with 24h TTL, replay-safety proof added to the docs page.',
-  '  3. **Payment-failure taxonomy** — 2 sessions on Apr 12, **~1h 20m**.',
-  '     Named 6 canonical failure modes, wired the mapping table, dashboards',
+  '  3. **Payment-failure taxonomy** — [S6, S7]. Named 6 canonical failure modes, wired the mapping table, dashboards',
   '     updated.',
-  '  4. **~5 bug fixes** across the range, **~40m combined**: null refund',
+  '  4. **~5 bug fixes** across the range: null refund',
   '     amount, webhook duplicate-delivery race, currency-code casing,',
   '     timeout-on-retry-loop, config-load ordering.',
   '  5. **~3 features shipped**: Adyen provider adapter, hash-based',
@@ -119,16 +120,13 @@ const SYSTEM_PROMPT = [
   'Example (semiconductor-study range):',
   '  Range: 2026-05-06 → 2026-05-19 · 7 chains · ~5h 45m',
   '',
-  '  1. **TSMC capacity + 2nm ramp** — 3 sessions across May 6 → May 14,',
-  '     **~2h 40m**. Wafer-capacity numbers pulled from two earnings calls,',
+  '  1. **TSMC capacity + 2nm ramp** — [S1, S2, S5]. Wafer-capacity numbers pulled from two earnings calls,',
   '     Q3 planning note landed at `Semiconductor/Foundry/TSMC/tsmc-capacity.md`',
   '     with three named risks. Arizona ramp timing flagged as the biggest',
   '     open question.',
-  '  2. **Applied Materials margin analysis** — 2 sessions on May 12,',
-  '     **~1h 40m**. Historical operating margins bucketed by tool category,',
+  '  2. **Applied Materials margin analysis** — [S3, S4]. Historical operating margins bucketed by tool category,',
   '     gross-vs-op divergence traced to services mix.',
-  '  3. **Advanced packaging deep-dive** — 1 session on May 17, **~50m**.',
-  '     CoWoS vs HBM3E named as the binding constraint on AI-accelerator',
+  '  3. **Advanced packaging deep-dive** — [S6]. CoWoS vs HBM3E named as the binding constraint on AI-accelerator',
   '     throughput in 2026.',
   '  4. **~2 study records + 3 concept notes** filed under `Semiconductor/`.',
   '  5. **2 durable frameworks** named: *structural-floor-vs-cyclical-premium*',
@@ -145,8 +143,6 @@ const SYSTEM_PROMPT = [
   '    Outcome does NOT demote — a one-hour blocked session is a real arc.',
   '  - Group chains into themes ACROSS days. Do NOT list chains one-per-',
   '    bullet; the whole point of the summary is theme detection.',
-  '  - When a theme spans multiple days, say so ("3 sessions across Jun 10',
-  '     → Jun 14"). When it\'s one day, say the date once.',
   '  - Concrete nouns: name the feature, file, company, decision. Avoid',
   '    generic words like "improvements", "changes", "some work".',
   '  - Use the work-voice: "Landed X", "Fixed Y", "Named Z", "Deferred W".',
@@ -176,9 +172,9 @@ function formatChainSectionBlock(
   chain: RangeSummaryChainInput,
   idx: number,
 ): string {
-  const dur = humanDurationMin1Block(chain.durationMs)
+  const dur = humanDurationMin1Block(mergedSpansMsBlock(chain.spans))
   const meta = `${chain.date} · ${fmtClock(chain.startedIso)}–${fmtClock(chain.endedIso)} · ${chain.msgCount} msgs · ${dur}`
-  const lines: string[] = [`### Session ${idx + 1} — ${chain.title}`, `_${meta}_`]
+  const lines: string[] = [`### S${idx + 1} — ${chain.title}`, `_${meta}_`]
   const summary = chain.summary?.trim()
   if (summary) {
     lines.push('')
@@ -188,7 +184,7 @@ function formatChainSectionBlock(
 }
 
 function computeAggregateBlock(input: RangeSummaryContractInput): string {
-  const totalMs = input.chains.reduce((n, c) => n + c.durationMs, 0)
+  const totalMs = mergedSpansMsBlock(input.chains.flatMap(c => c.spans))
   const uniqueDays = new Set(input.chains.map(c => c.date)).size
   return [
     `Project: ${input.projectLabel?.trim() || input.projectId}`,
@@ -197,9 +193,13 @@ function computeAggregateBlock(input: RangeSummaryContractInput): string {
   ].join('\n')
 }
 
+/** The longest first: S1, S2, … as the model is given them, and names them. */
+const rankedBlock = (chains: RangeSummaryChainInput[]): RangeSummaryChainInput[] =>
+  [...chains].sort((a, b) => mergedSpansMsBlock(b.spans) - mergedSpansMsBlock(a.spans))
+
 export function buildRangeSummaryUserPromptBlock(input: RangeSummaryContractInput): string {
   const parts: string[] = [computeAggregateBlock(input), '', '---', '']
-  const ranked = [...input.chains].sort((a, b) => b.durationMs - a.durationMs)
+  const ranked = rankedBlock(input.chains)
   for (let i = 0; i < ranked.length; i += 1) {
     parts.push(formatChainSectionBlock(ranked[i], i))
     parts.push('')
@@ -229,9 +229,30 @@ function sanitizeBody(raw: string): string {
   return truncateAtWord(collapsed, MAX_BULLET_CHARS * MAX_ARCS)
 }
 
+const MODELS_OWN_TIME = /,?[ \t]*\*\*~?\s*(?:\d+h(?:\s*\d+m)?|\d+m)\b[^*\n]*\*\*/g
+const NAMED_SESSIONS = /^(\s*\d+\.\s+\*\*.+?\*\*\s*[—–]\s*)\[([^\]\n]*)\]\.?[ \t]*/gm
+
+/**
+ * How many sessions, when and how long, from the sessions an arc names. A model's own sum was of each session's
+ * first to last moment, one after the other: an arc could be longer than the project it is in.
+ */
+function withTimesBlock(body: string, chains: RangeSummaryChainInput[]): string {
+  const left = new Map(rankedBlock(chains).map((chain, i) => [`S${i + 1}`, chain]))
+  return body.replace(MODELS_OWN_TIME, '').replace(NAMED_SESSIONS, (_, theme: string, named: string) => {
+    const own = [...new Set(named.toUpperCase().match(/S\d+/g) ?? [])].flatMap((name) => {
+      const chain = left.get(name)
+      left.delete(name) // in one arc only, or the arcs would be more than the sessions
+      return chain ? [chain] : []
+    })
+    if (own.length === 0) return theme
+    const days = own.map(chain => chain.date).sort()
+    return `${theme}${own.length} session${own.length === 1 ? '' : 's'} ${daysInWordsBlock(days[0], days[days.length - 1])}, **~${humanDurationMin1Block(mergedSpansMsBlock(own.flatMap(chain => chain.spans)))}**. `
+  })
+}
+
 export const rangeSummaryContract = defineContractBlock({
   id: 'range-summary',
-  promptVersion: 1,
+  promptVersion: 2,
   outputSchema: s.string({ description: 'Numbered-bullet range summary body' }),
   buildRequest: (input: RangeSummaryContractInput) => ({
     system: SYSTEM_PROMPT,
@@ -242,14 +263,14 @@ export const rangeSummaryContract = defineContractBlock({
     // Bump the floor so Qwen has room without the response being clipped.
     temperature: 0.2,
   }),
-  finalize: (raw: string, _input: RangeSummaryContractInput): ContractOutput<RangeSummaryOutput> | null => {
-    const body = sanitizeBody(raw)
+  finalize: (raw: string, input: RangeSummaryContractInput): ContractOutput<RangeSummaryOutput> | null => {
+    const body = withTimesBlock(sanitizeBody(raw), input.chains)
     if (!body) return null
     return { value: { body }, meta: {} }
   },
   cacheKey: (input: RangeSummaryContractInput) => {
     const keyParts = input.chains
-      .map(c => `${c.chainKey}:${c.durationMs}`)
+      .map(c => `${c.chainKey}:${mergedSpansMsBlock(c.spans)}`)
       .sort()
       .join('|')
     return `${input.projectId}#${input.rangeStartDate}#${input.rangeEndDate}#${keyParts}`

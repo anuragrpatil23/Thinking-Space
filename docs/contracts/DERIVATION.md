@@ -74,7 +74,7 @@ The rules that need more than a line at work.
 
   A subagent's file carries the session's id, so it is not a session: what it spent goes on the sitting that started it (`foldSubagentRowsBlock`), and whose time it is follows that sitting. Its hours are not added; what a subagent does after its session's last event is not counted as time.
 
-- **Hours come from sittings, never from a chain's span.** (Same day.) A chain reaches over breaks of up to an hour and over the time an agent worked between two of the person's turns, so its start-to-end called both the person's time: over 29 days, 254 hours for 209. `mergedDurationMsBlock` merges the sittings.
+- **Hours come from sittings, never from a chain's span.** (Same day. The themes of a range summary still had spans, added up, until 2026-12-25: one was longer than its project. Whatever reckons time takes `workedSpansBlock`, and a model is never asked for a sum: it names the sessions, the app adds.) A chain reaches over breaks of up to an hour and over the time an agent worked between two of the person's turns, so its start-to-end called both the person's time: over 29 days, 254 hours for 209. `mergedDurationMsBlock` merges the sittings.
 
 - **A session's project is the folder it started in.** Every sitting of a session keeps it, also when the session later works in another folder (`cd`, a worktree).
 

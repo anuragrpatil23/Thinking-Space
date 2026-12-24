@@ -54,6 +54,7 @@ import SettingsHomeSectionBlock from '@/components/lego_blocks/integrations/Sett
 import SettingsExplorerSectionBlock from '@/components/lego_blocks/integrations/SettingsExplorerSectionBlock'
 import SettingsAiActivitySectionBlock from '@/components/lego_blocks/integrations/SettingsAiActivitySectionBlock'
 import SettingsProfileSectionBlock from '@/components/lego_blocks/integrations/SettingsProfileSectionBlock'
+import { useAppReportsBlock } from '@/services/lego_blocks/units/appReportsBlock'
 import SettingsAdvancedSectionBlock from '@/components/lego_blocks/integrations/SettingsAdvancedSectionBlock'
 import SettingsVaultSectionBlock from '@/components/lego_blocks/integrations/SettingsVaultSectionBlock'
 
@@ -117,6 +118,16 @@ const PAGE_LABELS = new Map<string, string>([['profile', 'About you'], ...VISIBL
 function visibleSettingsTab(tabId: SettingsPageRefBlock): SettingsPageRefBlock {
   if (tabId.startsWith('tab:')) return PERSONAL_TABS_BLOCK.some(tab => `tab:${tab.id}` === tabId) ? tabId : DEFAULT_SETTINGS_PAGE_BLOCK
   return isSettingsTabHiddenBlock(tabId) ? DEFAULT_SETTINGS_PAGE_BLOCK : tabId
+}
+
+/** What a page is set to, beside it on the phone's list, so the list says something before it is opened. */
+function pageValue(page: SettingsPageRefBlock, now: { colorModeId: string; homePageChoice: string; explorerIconStyle: string; unread: number }): string | undefined {
+  if (page === 'appearance') return UI_COLOR_MODE_OPTIONS_BLOCK.find(option => option.id === now.colorModeId)?.label
+  if (page === 'writing') return ({ sans: 'Sans', serif: 'Serif', mono: 'Mono' } as const)[readMarkdownEditorSettingsBlock().documentFontFamily]
+  if (page === 'home') return HOME_PAGE_CHOICES_BLOCK.find(option => option.id === now.homePageChoice)?.label
+  if (page === 'folder' && now.unread > 0) return `${now.unread} not read`
+  if (page === 'explorer') return now.explorerIconStyle === 'filled' ? 'Filled' : 'Outline'
+  return undefined
 }
 
 export default function SettingsOrch({
@@ -198,15 +209,8 @@ export default function SettingsOrch({
 
 
 
-  // What a page is set to, beside it on the phone's list, so the list says something before it is opened.
-  const phoneValueOf = (page: SettingsPageRefBlock): string | undefined => {
-    if (!phoneListMode) return undefined
-    if (page === 'appearance') return UI_COLOR_MODE_OPTIONS_BLOCK.find(option => option.id === colorModeId)?.label
-    if (page === 'writing') return ({ sans: 'Sans', serif: 'Serif', mono: 'Mono' } as const)[readMarkdownEditorSettingsBlock().documentFontFamily]
-    if (page === 'home') return HOME_PAGE_CHOICES_BLOCK.find(option => option.id === homePageChoice)?.label
-    if (page === 'explorer') return explorerIconStyle === 'filled' ? 'Filled' : 'Outline'
-    return undefined
-  }
+  const { unreadFiles } = useAppReportsBlock()
+  const phoneValueOf = (page: SettingsPageRefBlock) => (phoneListMode ? pageValue(page, { colorModeId, homePageChoice, explorerIconStyle, unread: unreadFiles.length }) : undefined)
 
   // Tabs draw their own title; every other page's comes from the page list.
   const header = findSettingsPageBlock(activeTab)

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type MouseEvent, type PointerEvent, type SetStateAction } from 'react'
 import { getParentPath } from '@/components/lego_blocks/units/VaultExplorerUtilsBlock'
 import { collectRefreshPaths, type ExplorerActionResult, type ExplorerMenuAtBlock, type ExplorerPathKind, type PendingRenameState } from '@/components/lego_blocks/units/vaultExplorerPartsBlock'
+import { hapticBlock } from '@/services/lego_blocks/units/hapticBlock'
 import { preloadInlineEditorBlock } from '@/components/lego_blocks/units/ui/InlineEditorBlock'
 
 /** The menu of a row of the file list: opened by a right click or a finger held on it, and what happens after one of its actions. */
@@ -107,6 +108,7 @@ export function useExplorerMenuBlock({ selectRow, setPendingRename, setExpandedP
         setPendingRename(null)
         selectRow(target.path, target.kind)
         setContextMenu({ x: startX, y: startY, path: target.path, kind: target.kind })
+        hapticBlock('hold')
       }, 500)
     },
     [selectRow, setPendingRename],

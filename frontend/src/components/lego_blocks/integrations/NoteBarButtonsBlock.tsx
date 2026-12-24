@@ -1,8 +1,8 @@
 // Mood, tags and metadata on New Note's title bar: each a button and the popover
-// it opens. On a phone (`phoneBar`, the bar itself) tags and metadata have no
+// it opens. On a phone (`phoneBar`, the bar itself) they have no
 // button here, their rows in the … menu open them.
 
-import { useRef, useState, type RefObject } from 'react'
+import { useRef, type RefObject } from 'react'
 import { Tag } from 'lucide-react'
 
 import MoodPickerBlock, { moodDotClassForLabelBlock } from '@/components/lego_blocks/integrations/MoodPickerBlock'
@@ -27,17 +27,18 @@ type PhoneBar = RefObject<HTMLElement | null> | null
 // eyes and at 16px it reads as unsettling rather than friendly (2026-07-31).
 // The circle is also the same mark the picker uses for its four quadrants, so
 // the button and the room behind it speak the same language.
-export function NoteMoodButtonBlock({ emotions, onChange, phoneBar, buttonSize }: {
+export function NoteMoodButtonBlock({ emotions, onChange, open, onOpenChange, phoneBar }: {
   emotions: string[]
   onChange: (next: string[]) => void
+  open: boolean
+  onOpenChange: (open: boolean) => void
   phoneBar: PhoneBar
-  buttonSize: 'sm' | 'lg'
 }) {
-  const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const moodDotClass = moodDotClassForLabelBlock(emotions[0])
   return (
     <div>
+      {!phoneBar && (
       <NoteBarTipBlock
         label={emotions.length > 0
           ? `Feeling ${emotions.join(', ')}`
@@ -47,8 +48,8 @@ export function NoteMoodButtonBlock({ emotions, onChange, phoneBar, buttonSize }
           ref={triggerRef}
           type="button"
           square
-          size={buttonSize}
-          onClick={() => setOpen(now => !now)}
+          size="sm"
+          onClick={() => onOpenChange(!open)}
           aria-expanded={open}
           aria-label="Tag how you feel"
           className={cn(open && 'bg-foreground/[0.06]')}
@@ -63,12 +64,13 @@ export function NoteMoodButtonBlock({ emotions, onChange, phoneBar, buttonSize }
           />
         </Button>
       </NoteBarTipBlock>
+      )}
       {open && (
-        <PopoverBlock {...noteBarPopoverPlaceBlock(triggerRef, phoneBar)} onClose={() => setOpen(false)} label="How do you feel?" scroll={false} className="rounded-xl">
+        <PopoverBlock {...noteBarPopoverPlaceBlock(triggerRef, phoneBar)} onClose={() => onOpenChange(false)} label="How do you feel?" scroll={false} className="rounded-xl">
           <MoodPickerBlock
             selected={emotions}
             onChange={onChange}
-            onClose={() => setOpen(false)}
+            onClose={() => onOpenChange(false)}
             autoFocusSearch={!phoneBar}
             // The panel hangs below the title bar, so a viewport-relative cap
             // overhangs the bottom of the screen by the bar's own height.

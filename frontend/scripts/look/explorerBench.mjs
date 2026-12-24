@@ -2,7 +2,7 @@
 // 500, 2,000 and 5,000 notes, scrolling through it, and what it leaves on the page. The numbers a
 // change to the explorer is judged by (docs/workflows/verify-a-change.md).
 //
-//   npm run look -- explorer [--url URL] [--out DIR] [--throttle 4]   (four times slower, as an old computer is)
+//   npm run look -- explorer [--phone] [--url URL] [--out DIR] [--throttle 4]   (four times slower, as an old computer is)
 //
 // With --out it also saves pictures of the 5,000 folder (top, middle, a note picked in the middle),
 // so `npm run look -- compare` can show a change to the explorer moved no pixel.
@@ -34,7 +34,7 @@ function openFolder(page, label) {
     const t0 = performance.now()
     let changedAt = t0
     row.click()
-    for (let quiet = 0, i = 0; quiet < 30 && i < 3000; i++) {
+    for (let quiet = 0, i = 0; quiet < 60 && i < 3000; i++) {
       await frame()
       const now = count()
       if (now !== last) { last = now; changedAt = performance.now(); quiet = 0 } else quiet++
@@ -118,7 +118,8 @@ export async function benchExplorer(opts, { openSession }) {
       const s = scroll ? `${scroll.median} / ${scroll.p95} / ${scroll.worst}, ${scroll.slow} of ${scroll.steps}` : 'no scrolling list found'
       console.log(`${label.padEnd(13)} ${String(opened.ms).padStart(7)}   ${String(opened.nodes).padStart(8)}   ${String(heap).padStart(7)}   ${s}`)
       if (size === 5000 && opts.out) await pictures(page, opts.out)
-      await openFolder(page, label) // close it again before the next one
+      if (opts.phone) await page.getByRole('button', { name: /^Back to/ }).click() // the iPhone goes into a folder, and out again
+      else await openFolder(page, label) // close it again before the next one
     }
     reportErrors()
   } finally {

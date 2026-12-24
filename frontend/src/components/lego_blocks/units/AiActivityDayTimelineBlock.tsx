@@ -1,3 +1,4 @@
+import { grownSizeBlock } from '@/services/lego_blocks/units/systemTextSizeBlock'
 import { formatTabCountBlock, formatTabHourBlock, formatTabTimeBlock } from '@/services/lego_blocks/units/tabFormatBlock'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { wakingDayBlock } from '@/services/lego_blocks/units/wakingDayBlock'
@@ -195,7 +196,7 @@ function HourLabels({ ticks, startHour, pxPerHour, marginTop }: { ticks: number[
   // run into each other on a squeezed strip.
   const labelStep = Math.max(1, Math.ceil(HOUR_LABEL_MIN_PX / pxPerHour))
   return (
-    <div className="relative" style={{ height: 12, marginTop }}>
+    <div className="relative" style={{ height: grownSizeBlock(12, 'small'), marginTop }}>
       {ticks.map((h, i) => {
         if (i % labelStep !== 0) return null
         const x = (h - startHour) * pxPerHour

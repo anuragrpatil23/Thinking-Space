@@ -1,115 +1,44 @@
 // Which days "What you worked on" is about: this week, or this set of three days and the one before. Pure.
-
-const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-function mondayOf(date: Date): Date {
-  const d = new Date(date)
-  const dow = d.getDay()
-  d.setDate(d.getDate() + (dow === 0 ? -6 : 1 - dow))
-  d.setHours(0, 0, 0, 0)
-  return d
-}
-
-function fmtMonthDay(d: Date): string {
-  return `${MONTH_SHORT[d.getMonth()]} ${d.getDate()}`
-}
-
-export function isoLocalDateBlock(ms: number): string {
-  const d = new Date(ms)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
-
-/** Every local date from `startMs` to `endMs`, oldest first. Capped so a long
- *  window cannot turn the day strip into a barcode. */
-export function localDaysBetweenBlock(startMs: number, endMs: number, cap = 14): string[] {
-  const out: string[] = []
-  const d = new Date(startMs)
-  d.setHours(12, 0, 0, 0)
-  while (d.getTime() <= endMs && out.length < cap) {
-    out.push(isoLocalDateBlock(d.getTime()))
-    d.setDate(d.getDate() + 1)
-  }
-  return out
-}
+// Days as `YYYY-MM-DD`, first and last included. No moment of a clock: when a day begins is wakingDayBlock's to say.
+import { isoDayLocalBlock, mondayOfBlock, MONTH_SHORT_BLOCK } from '@/services/lego_blocks/units/localDateBlock'
 
 export interface WeekDigestWindowBlock {
   key: string
   heading: string
   label: string
-  startMs: number
-  endMs: number
+  startIso: string
+  endIso: string
 }
 
-// Default (week) mode: a single Monday-to-now window. Set mode: two
-// separate windows — the current set (start-of-set → now) and the
-// previous set (its full 1-3 day span, ending the day before the current
-// set begins). Both use month-anchored set boundaries.
+/** Noon, where no change of the clock reaches. */
+const dateOf = (iso: string) => new Date(`${iso}T12:00:00`)
+
+function windowOf(key: string, heading: string, start: Date, end: Date): WeekDigestWindowBlock {
+  const words = (day: Date) => `${MONTH_SHORT_BLOCK[day.getMonth()]} ${day.getDate()}`
+  return { key, heading, label: `${words(start)} – ${words(end)}`, startIso: isoDayLocalBlock(start), endIso: isoDayLocalBlock(end) }
+}
+
+/** Every day of a window, oldest first. Capped so a long one cannot turn the day strip into a barcode. */
+export function daysOfWindowBlock({ startIso, endIso }: Pick<WeekDigestWindowBlock, 'startIso' | 'endIso'>, cap = 14): string[] {
+  const out: string[] = []
+  for (const day = dateOf(startIso); isoDayLocalBlock(day) <= endIso && out.length < cap; day.setDate(day.getDate() + 1)) out.push(isoDayLocalBlock(day))
+  return out
+}
+
+/** The first and last day of the set of three a day is in, counted from the first of its month. */
+function setOf(day: Date): [Date, Date] {
+  const first = day.getDate() - (day.getDate() - 1) % 3
+  const monthEnd = new Date(day.getFullYear(), day.getMonth() + 1, 0).getDate()
+  const at = (date: number) => new Date(day.getFullYear(), day.getMonth(), date, 12)
+  return [at(first), at(Math.min(first + 2, monthEnd))]
+}
+
+/** `todayIso` as useTodayIsoBlock has it: after midnight it is still the day before, until the person has slept. */
 export function weekDigestWindowsBlock(todayIso: string, setMode: boolean): WeekDigestWindowBlock[] {
-  // To the end of today, not to this moment: the window is kept, and work
-  // done after it was made still belongs in it.
-  const now = new Date(todayIso + 'T23:59:59.999')
-  if (!setMode) {
-    const start = mondayOf(now)
-    return [
-      {
-        key: 'week',
-        heading: 'This week',
-        label: `${fmtMonthDay(start)} – ${fmtMonthDay(now)}`,
-        startMs: start.getTime(),
-        endMs: now.getTime(),
-      },
-    ]
-  }
-  // Current set: month-anchored 3-day window containing today.
-  const day = now.getDate()
-  const currentSetNum = Math.floor((day - 1) / 3) + 1
-  const currentStart = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    3 * (currentSetNum - 1) + 1,
-  )
-  currentStart.setHours(0, 0, 0, 0)
-
-  // Previous set: either previous set of same month, or last set of the
-  // previous month if we're currently on set 1.
-  let prevYear = now.getFullYear()
-  let prevMonth = now.getMonth()
-  let prevSetNum: number
-  if (currentSetNum > 1) {
-    prevSetNum = currentSetNum - 1
-  } else {
-    prevMonth = now.getMonth() - 1
-    const prevAnchor = new Date(now.getFullYear(), prevMonth, 1)
-    prevYear = prevAnchor.getFullYear()
-    prevMonth = prevAnchor.getMonth()
-    const prevMonthLen = new Date(prevYear, prevMonth + 1, 0).getDate()
-    prevSetNum = Math.ceil(prevMonthLen / 3)
-  }
-  const prevMonthLen = new Date(prevYear, prevMonth + 1, 0).getDate()
-  const prevStartDay = 3 * (prevSetNum - 1) + 1
-  const prevEndDay = Math.min(3 * prevSetNum, prevMonthLen)
-  const prevStart = new Date(prevYear, prevMonth, prevStartDay)
-  prevStart.setHours(0, 0, 0, 0)
-  const prevEnd = new Date(prevYear, prevMonth, prevEndDay)
-  prevEnd.setHours(23, 59, 59, 999)
-
-  return [
-    {
-      key: 'current-set',
-      heading: 'This set',
-      label: `${fmtMonthDay(currentStart)} – ${fmtMonthDay(now)}`,
-      startMs: currentStart.getTime(),
-      endMs: now.getTime(),
-    },
-    {
-      key: 'prev-set',
-      heading: 'Previous set',
-      label: `${fmtMonthDay(prevStart)} – ${fmtMonthDay(prevEnd)}`,
-      startMs: prevStart.getTime(),
-      endMs: prevEnd.getTime(),
-    },
-  ]
+  const today = dateOf(todayIso)
+  if (!setMode) return [windowOf('week', 'This week', mondayOfBlock(today), today)]
+  const [start] = setOf(today)
+  const before = new Date(start)
+  before.setDate(before.getDate() - 1)
+  return [windowOf('current-set', 'This set', start, today), windowOf('prev-set', 'Previous set', ...setOf(before))]
 }
