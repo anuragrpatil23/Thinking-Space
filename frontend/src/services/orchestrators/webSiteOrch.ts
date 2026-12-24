@@ -65,12 +65,22 @@ async function savePrefsOrch(prefs: WebSitePreferencesBlock): Promise<void> {
 
 /** Reads the list, changes it and saves it, after every change before it: two at once each kept only its own. */
 async function changePrefsOrch<T>(change: (prefs: WebSitePreferencesBlock) => T): Promise<T> {
-  return inTurnBlock(WEB_FILE, async () => {
+  const changed = await inTurnBlock(WEB_FILE, async () => {
     const prefs = await readWebSitesOrThrowOrch()
     const result = change(prefs)
     await savePrefsOrch(prefs)
     return result
   })
+  for (const listener of [...listeners]) listener()
+  return changed
+}
+
+const listeners = new Set<() => void>()
+
+/** Told after every change to the sites made in this window. */
+export function onWebSitesChangedOrch(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
 }
 
 export async function addWebSiteOrch(name: string, url: string, groupId: string | null): Promise<WebSiteBlock> {

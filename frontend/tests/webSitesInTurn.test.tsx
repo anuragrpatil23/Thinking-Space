@@ -20,3 +20,14 @@ it('two changes to the sites at once are both kept', async () => {
   await Promise.all([addWebSiteOrch('Tides', 'https://tides.example', null), addWebSiteOrch('Moon', 'https://moon.example', null)])
   expect((await readWebSitePreferencesOrch()).bookmarks.map(site => site.name).sort()).toEqual(['Moon', 'Tides'])
 })
+
+it('a card on screen follows its site: a new address, and gone when it is removed', async () => {
+  const site = await addWebSiteOrch('Tides', 'https://tides.example', null)
+  const tile = { siteId: site.id, region: { x: 0, y: 0, w: 100, h: 100 }, pageWidth: 1100 } as unknown as Parameters<typeof CanvasWebWidgetBlock>[0]['tile']
+  render(<CanvasWebWidgetBlock tile={tile} suspended={false} reloadKey={0} />)
+  await screen.findByText('page https://tides.example')
+  await act(() => updateWebSiteOrch(site.id, { url: 'https://tides.example/new' }))
+  await screen.findByText('page https://tides.example/new')
+  await act(() => removeWebSiteOrch(site.id))
+  await screen.findByText(/no longer/)
+})
