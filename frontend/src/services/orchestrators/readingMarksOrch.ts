@@ -119,9 +119,36 @@ function adoptOrch(state: SessionStateOrch, id: string, mark: ReadingMarkBlock):
   return true
 }
 
+/** Moves the marks of a document to the id it has now, and has its file say where it is and what it was called. */
+async function giveSourceItsIdOrch(source: ReadingMarkSourceBlock, formerId: string): Promise<void> {
+  const fs = getVaultFS()
+  const { id } = source
+  if (id !== formerId) await moveReadingMarkFolderBlock(fs, formerId, id)
+  const install = getReadingInstallIdBlock()
+  await changeReadingMarkFileInTurnBlock(id, install, 'text', async () => {
+    const file = (await readReadingMarkFileBlock(fs, id, install, 'text')) ?? emptyReadingMarkFileBlock(source)
+    const was = [...new Set([...(file.source.was ?? []), ...(source.was ?? []), file.source.id, formerId])].filter((former) => former !== id)
+    await writeReadingMarkFileBlock(fs, id, install, 'text', {
+      ...file, source: { ...file.source, ...source, at: Date.now(), ...(was.length > 0 ? { was } : {}) },
+    })
+  })
+}
+
+/** A note is known by its path until it has a uuid; the marks made before that are its own all the same. */
+async function takeMarksFromPathOrch({ source }: SessionStateOrch): Promise<void> {
+  if (source.kind !== 'markdown' && source.kind !== 'rss') return
+  const formerId = readingSourceIdBlock(source.kind, source.path)
+  if (formerId === source.id) return
+  const former = sessionsOrch.get(formerId)
+  if (former) await flushOrch(former)
+  if (!(await getVaultFS().exists(`${READING_MARKS_DIR_BLOCK}/${formerId}`))) return
+  if ((await readReadingMarkFilesBlock(getVaultFS(), formerId)).length > 0) await giveSourceItsIdOrch(source, formerId)
+}
+
 async function loadOrch(state: SessionStateOrch): Promise<void> {
   const install = getReadingInstallIdBlock()
   let stored: StoredReadingMarkFileBlock[] = []
+  await takeMarksFromPathOrch(state).catch((error) => console.warn('[readingMarksOrch] the marks from before the uuid stay where they are:', error))
   try {
     stored = await readReadingMarkFilesBlock(getVaultFS(), state.source.id)
   } catch {
@@ -395,12 +422,7 @@ export async function moveReadingMarkSourcesOrch(from: string, to: string): Prom
     const isKnownByPath = before !== next.path && sourceId === readingSourceIdBlock(source.kind, before)
     if (next === source && !isKnownByPath) continue
     const id = isKnownByPath ? readingSourceIdBlock(source.kind, next.path) : sourceId
-    if (id !== sourceId) await moveReadingMarkFolderBlock(fs, sourceId, id)
-    const install = getReadingInstallIdBlock()
-    await changeReadingMarkFileInTurnBlock(id, install, 'text', async () => {
-      const file = (await readReadingMarkFileBlock(fs, id, install, 'text')) ?? emptyReadingMarkFileBlock(next)
-      await writeReadingMarkFileBlock(fs, id, install, 'text', { ...file, source: { ...file.source, ...next, id } })
-    })
+    await giveSourceItsIdOrch({ ...next, id }, sourceId)
     if (id !== sourceId) await sessionsOrch.get(id)?.session.reload()
   }
 }

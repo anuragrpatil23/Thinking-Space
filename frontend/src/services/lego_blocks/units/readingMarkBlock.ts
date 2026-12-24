@@ -16,6 +16,8 @@ export interface ReadingMarkSourceBlock {
   title?: string
   /** When the document was last known to be at `path`, ms. */
   at?: number
+  /** The ids it had before: a note that was known by its path. Review answers are kept under them. */
+  was?: string[]
 }
 
 /** Where the mark is, in the terms of its format. The quote is the identity;
@@ -272,6 +274,12 @@ export function freshestReadingSourceBlock(files: readonly { file: ReadingMarkFi
     if (at > newest) { newest = at; best = file.source }
   }
   return best
+}
+
+/** Every id the document had, of what all its files say, without the one it has. */
+export function formerReadingSourceIdsBlock(files: readonly { file: ReadingMarkFileBlock }[], id: string): string[] {
+  const all = files.flatMap(({ file: { source } }) => [source.id, ...(Array.isArray(source.was) ? source.was : [])])
+  return [...new Set(all)].filter((former) => former !== id)
 }
 
 export interface LiveReadingMarkBlock {

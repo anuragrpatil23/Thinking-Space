@@ -9,6 +9,7 @@ import { flattenTocBlock, type TocEntryBlock } from '@/services/lego_blocks/unit
 import { sameBytesBlock } from '@/services/lego_blocks/units/sameBytesBlock'
 import { readerProblemTextBlock } from '@/services/lego_blocks/units/readerProblemTextBlock'
 import { readEpubDocumentOrch } from '@/services/orchestrators/epubDocumentsOrch'
+import { howToReopenOrch } from '@/services/orchestrators/replacedDocumentOrch'
 import { takeReadingJumpOrch } from '@/services/orchestrators/readingLibraryOrch'
 import type { FoliateBook, FoliateRelocateDetail, View } from '@/vendor/foliate-js/view.js'
 
@@ -73,17 +74,24 @@ export function useOpenEpubBlock(params: {
   const nowRef = useRef(params)
   nowRef.current = params
 
-  /* Something else wrote the book. What is open stays until the new one is read. */
-  const [replaced, setReplaced] = useState<{ path: string; file: File } | null>(null)
+  /* Something else wrote the book. What is open stays until the new one is read, unless both are too much:
+     then `file` is null, and it is read once the open one is closed. */
+  const [replaced, setReplaced] = useState<{ path: string; file: File | null } | null>(null)
   const openFileRef = useRef<File | null>(null)
-  useFileChangedElsewhereBlock(path, () => {
-    if (nowRef.current.loadFile) return
-    void readEpubDocumentOrch(path).then(async (file) => {
-      const [before, after] = await Promise.all([openFileRef.current?.arrayBuffer(), file.arrayBuffer()])
-      if (nowRef.current.path !== path || (before && sameBytesBlock(new Uint8Array(before), new Uint8Array(after)))) return
-      setReplaced({ path, file })
-    }).catch(() => undefined)
-  })
+  const readAgain = async () => {
+    const open = openFileRef.current
+    const how = await howToReopenOrch(path, open)
+    if (how === 'no') return
+    const file = how === 'compare' ? await readEpubDocumentOrch(path) : null
+    if (file && open) {
+      const [before, after] = await Promise.all([open.arrayBuffer(), file.arrayBuffer()])
+      if (sameBytesBlock(new Uint8Array(before), new Uint8Array(after))) return
+    }
+    if (nowRef.current.path !== path || openFileRef.current !== open) return
+    openFileRef.current = null
+    setReplaced({ path, file })
+  }
+  useFileChangedElsewhereBlock(path, () => { if (!nowRef.current.loadFile) void readAgain().catch(() => undefined) })
 
   useEffect(() => {
     const host = hostRef.current
@@ -133,7 +141,7 @@ export function useOpenEpubBlock(params: {
       try {
         const { loadFile } = nowRef.current
         const [file, foliate, overlay] = await Promise.all([
-          loadFile ? loadFile() : replaced?.path === path ? replaced.file : readEpubDocumentOrch(path),
+          loadFile ? loadFile() : (replaced?.path === path && replaced.file) || readEpubDocumentOrch(path),
           import('@/vendor/foliate-js/view.js'),
           import('@/vendor/foliate-js/overlayer.js'),
         ])

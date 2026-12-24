@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { setVaultFSInstance } from '@/services/lego_blocks/integrations/fsBlock'
 import type { ReadingMarkBlock } from '@/services/lego_blocks/units/readingMarkBlock'
 import { renameVaultPathOrch } from '@/services/orchestrators/fileSystemOrch'
-import { loadReadingLibraryOrch } from '@/services/orchestrators/readingLibraryOrch'
+import { loadReadingLibraryOrch, loadReadingReviewOrch, recordReadingReviewOrch } from '@/services/orchestrators/readingLibraryOrch'
 import { openReadingMarksOrch, textReadingSourceOrch, type ReadingMarkSourceBlock } from '@/services/orchestrators/readingMarksOrch'
 import { createMemoryVaultFsBlock } from './helpers/memoryVaultFsBlock'
 
@@ -66,4 +66,60 @@ it('a document that another program moved is known at its new place once it was 
   await open.ready
   await vi.waitFor(async () => expect(await inLibrary()).toEqual([['books/a.pdf', 'a', 1]]), { timeout: 3000 })
   open.close()
+})
+
+const DAY = 86_400_000
+const due = async () => (await loadReadingReviewOrch(await loadReadingLibraryOrch(), Date.now() + 2 * DAY)).items.map(({ id }) => id)
+
+it('a card answered with "never" does not come up again after the note was renamed, nor after it was given a uuid', async () => {
+  const plain = textReadingSourceOrch('books/plain.md', null)
+  const first = openReadingMarksOrch(plain)
+  await first.ready
+  first.put('mine', mark)
+  first.put('other', mark)
+  await first.flush()
+  await recordReadingReviewOrch(`${plain.id}/mine`, 'never')
+  first.close()
+  expect(await due()).toEqual(['other'])
+  await renameVaultPathOrch('books/plain.md', 'plainer.md')
+  await vi.waitFor(async () => expect(await inLibrary()).toEqual([['books/plainer.md', 'plainer', 2]]))
+  expect(await due()).toEqual(['other'])
+
+  const named = openReadingMarksOrch(textReadingSourceOrch('books/plainer.md', 'uuid-of-the-note'))
+  await named.ready
+  expect(named.getLive().map(({ id }) => id).sort()).toEqual(['mine', 'other'])
+  expect(await inLibrary()).toEqual([['books/plainer.md', 'plainer', 2]])
+  expect(await due()).toEqual(['other'])
+  named.close()
+})
+
+it('a note given a uuid while it is open keeps the mark that is still being written, and those of another device', async () => {
+  const plain = textReadingSourceOrch('books/plain.md', null)
+  const named = textReadingSourceOrch('books/plain.md', 'uuid-2')
+  vault.files.set(`reading/highlights/${plain.id}/bbbbbb.json`, JSON.stringify({ v: 1, source: plain, marks: { theirs: mark, both: { ...mark, upd: 9, color: 'green' } } }))
+  vault.files.set(`reading/highlights/${named.id}/bbbbbb.json`, JSON.stringify({ v: 1, source: named, marks: { newer: mark, both: { ...mark, upd: 5 } } }))
+  const before = openReadingMarksOrch(plain)
+  await before.ready
+  before.put('mine', mark)
+  before.close()
+  const after = openReadingMarksOrch(named)
+  await after.ready
+  expect(after.getLive().map(({ id }) => id).sort()).toEqual(['both', 'mine', 'newer', 'theirs'])
+  expect(after.get('both')?.color).toBe('green')
+  expect([...vault.files.keys()].filter(path => path.includes(plain.id))).toEqual([])
+  after.close()
+})
+
+it('a day of answers that cannot be read is said, and brings nothing up', async () => {
+  const open = openReadingMarksOrch(pdf('pdf-4'))
+  await open.ready
+  open.put('mine', mark)
+  await open.flush()
+  open.close()
+  await recordReadingReviewOrch('pdf-4/mine', 'never')
+  const { read } = vault.fs
+  vault.fs.read = async path => { if (path.startsWith('reading/review/')) throw new Error('EIO: i/o error'); return read(path) }
+  await expect(due()).rejects.toThrow('EIO')
+  vault.fs.read = read
+  expect(await due()).toEqual([])
 })

@@ -25,6 +25,7 @@ import {
   readReadingReviewEventsBlock,
 } from '@/services/lego_blocks/integrations/readingReviewStoreBlock'
 import {
+  formerReadingSourceIdsBlock,
   freshestReadingSourceBlock,
   liveReadingMarksBlock,
   mergeReadingMarkFilesBlock,
@@ -68,7 +69,8 @@ export async function loadReadingLibraryOrch(): Promise<ReadingLibraryOrch> {
       if (files.length === 0) return null
       const marks = liveReadingMarksBlock(mergeReadingMarkFilesBlock(files))
       if (marks.length === 0) return null
-      const source = freshestReadingSourceBlock(files) ?? files[0].file.source
+      const freshest = freshestReadingSourceBlock(files) ?? files[0].file.source
+      const source = { ...freshest, was: formerReadingSourceIdsBlock(files, freshest.id) }
       return { source, marks, latest: marks.reduce((latest, entry) => Math.max(latest, entry.mark.upd), 0) }
     }))
     for (const entry of batch) if (entry) sources.push(entry)
@@ -102,7 +104,14 @@ export async function loadReadingReviewOrch(
   library: ReadingLibraryOrch,
   now: number = Date.now(),
 ): Promise<ReadingReviewOrch> {
-  const events = await readReadingReviewEventsBlock(getVaultFS())
+  const answers = await readReadingReviewEventsBlock(getVaultFS())
+  /* An answer given while the document had another id is an answer. */
+  const idNow = new Map(library.sources.flatMap(({ source }) => (source.was ?? []).map((former) => [former, source.id] as const)))
+  const events = answers.map((event) => {
+    const at = event.key.lastIndexOf('/')
+    const id = idNow.get(event.key.slice(0, at))
+    return id ? { ...event, key: readingReviewKeyBlock(id, event.key.slice(at + 1)) } : event
+  })
   const byKey = new Map<string, ReadingReviewItemOrch>()
   for (const { source, marks } of library.sources) {
     for (const entry of marks) {

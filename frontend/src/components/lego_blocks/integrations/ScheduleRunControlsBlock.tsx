@@ -32,9 +32,9 @@ function formatBytes(n: number): string {
   return `${(n / 1024 / 1024).toFixed(2)} MB`
 }
 
-/** `18:04:05` on this Mac's clock: what comes with a line is UTC. */
+/** To the second, on this Mac's clock: what comes with a line is UTC. */
 function formatLogTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-GB', { hour12: false })
+  return new Date(iso).toLocaleTimeString(appLocaleBlock(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
 function formatTimestamp(iso: string): string {

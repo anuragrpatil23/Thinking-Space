@@ -6,11 +6,19 @@ import { usePdfFileBlock } from '@/components/lego_blocks/hooks/shared/usePdfFil
 import { usePdfReadingPositionBlock } from '@/components/lego_blocks/hooks/shared/usePdfReadingPositionBlock'
 import { readPdfReadingPositionBlock } from '@/services/lego_blocks/units/pdfReadingPositionBlock'
 
-const disk = vi.hoisted(() => ({ bytes: new Uint8Array([1, 2, 3]) as Uint8Array | null, heard: new Set<(change: object) => void>() }))
+const disk = vi.hoisted(() => ({ bytes: new Uint8Array([1, 2, 3]) as Uint8Array | null, size: null as number | null, mtime: 1, onPhone: false, reads: 0, openAtRead: [] as boolean[], isOpen: (): boolean => false, heard: new Set<(change: object) => void>() }))
+vi.mock('@/services/lego_blocks/integrations/fsBlock', async (original) => ({
+  ...(await original<object>()),
+  isElectron: () => !disk.onPhone,
+  isCapacitorNative: () => disk.onPhone,
+  getVaultFS: () => ({ stat: async () => ({ size: disk.size ?? disk.bytes?.length ?? 0, mtime: disk.mtime }) }),
+}))
 vi.mock('@/services/orchestrators/pdfDocumentsOrch', () => ({
   readPdfDocumentOrch: async (path: string) => {
+    disk.reads += 1
+    disk.openAtRead.push(disk.isOpen())
     if (!disk.bytes) throw new Error('ENOENT: no such file')
-    return { path, bytes: disk.bytes.slice(), size: disk.bytes.length, mtime: 0, ctime: 0 }
+    return { path, bytes: disk.bytes.slice(), size: disk.size ?? disk.bytes.length, mtime: disk.mtime, ctime: 0 }
   },
 }))
 vi.mock('@/services/orchestrators/pdfReadingPositionSyncOrch', () => ({ pushReadingPositionsOrch: async () => {}, readRoamedPdfReadingPositionOrch: async () => null }))
@@ -19,12 +27,16 @@ vi.mock('@/services/lego_blocks/integrations/vaultExternalChangeBlock', () => ({
 }))
 vi.mock('@/services/lego_blocks/integrations/pdfWorkerBlock', () => ({ configurePdfWorkerBlock: () => {} }))
 const written = async (path = 'a.pdf') => {
+  disk.mtime += 1
   await act(async () => {
     for (const handler of disk.heard) handler({ kind: 'change', path, relPath: path })
     await new Promise((resolve) => setTimeout(resolve, 350))
   })
 }
-beforeEach(() => { disk.bytes = new Uint8Array([1, 2, 3]); localStorage.clear() })
+beforeEach(() => {
+  Object.assign(disk, { bytes: new Uint8Array([1, 2, 3]), size: null, onPhone: false, reads: 0, openAtRead: [], isOpen: (): boolean => false })
+  localStorage.clear()
+})
 
 it('opens what is there now, and stays as it is when nothing changed or it cannot be read', async () => {
   const { result } = renderHook(() => usePdfFileBlock('a.pdf'))
@@ -65,4 +77,25 @@ it('the page being read is the page after it', async () => {
   rerender({ numPages: 4, version: 1 })
   expect(top).toBe(2500)
   expect(readPdfReadingPositionBlock('a.pdf')).toMatchObject({ page: 3, offset: 0.5 })
+})
+
+it.each([['a large one in the desktop app', false, 30 * 1024 * 1024], ['any on a phone', true, 3]])('%s that was only touched is not read again', async (_what, onPhone, size) => {
+  Object.assign(disk, { onPhone, size })
+  const { result } = renderHook(() => usePdfFileBlock('a.pdf'))
+  await waitFor(() => expect(result.current.sizeBytes).toBe(size))
+  await written()
+  expect(disk.reads).toBe(1)
+  expect(result.current.file).not.toBeNull()
+})
+
+it('a large one that was replaced is let go before the new one is read', async () => {
+  disk.size = 30 * 1024 * 1024
+  const { result } = renderHook(() => usePdfFileBlock('a.pdf'))
+  await waitFor(() => expect(result.current.file).not.toBeNull())
+  disk.isOpen = () => result.current.file !== null
+  disk.size += 5
+  await written()
+  expect([disk.reads, disk.openAtRead]).toEqual([2, [false, false]])
+  await waitFor(() => expect(result.current).toMatchObject({ loading: false, error: null, version: 1, sizeBytes: disk.size }))
+  expect(result.current.file).not.toBeNull()
 })

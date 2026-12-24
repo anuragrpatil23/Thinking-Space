@@ -84,7 +84,7 @@ export function useElectronPageEventsBlock(page: ReturnType<typeof useElectronPa
   isTrusted: boolean
   scrollerRef?: MutableRefObject<((deltaPx: number) => void) | null>
 }) {
-  const { isElectron, webviewRef, isMounted, setCanGoBack, setPageUrl } = page
+  const { isElectron, webviewRef, isMounted, instance, setCanGoBack, setPageUrl } = page
 
   // Hand the parent a way to scroll the guest page from the host document.
   // Keyboard-driven readers need this: the user never clicks into the webview,
@@ -111,14 +111,15 @@ export function useElectronPageEventsBlock(page: ReturnType<typeof useElectronPa
 
   // Electron guest views can reload when React re-applies the same `src`
   // during parent re-renders. Set `src` imperatively only when the target URL
-  // actually changes so workspace-tab switches preserve the live page state.
+  // actually changes so workspace-tab switches preserve the live page state,
+  // or when the guest itself is a new one, which has no address yet.
   useEffect(() => {
     if (!isElectron || !url) return
     const webview = webviewRef.current
     if (!webview) return
     if (webview.getAttribute('src') === url) return
     webview.setAttribute('src', url)
-  }, [isElectron, url, webviewRef])
+  }, [isElectron, url, isMounted, instance, webviewRef])
 
   // Webview back-state tracking (Electron only)
   useEffect(() => {
@@ -154,7 +155,7 @@ export function useElectronPageEventsBlock(page: ReturnType<typeof useElectronPa
       webview.removeEventListener('did-navigate-in-page', updateCanGoBack)
       webview.removeEventListener('did-finish-load', updateCanGoBack as EventListener)
     }
-  }, [isMounted, isElectron, isTrusted, webviewRef, setCanGoBack, setPageUrl])
+  }, [isMounted, instance, isElectron, isTrusted, webviewRef, setCanGoBack, setPageUrl])
 
   // macOS 2-finger swipe: useWorkspaceTabHistoryBlock receives it and offers it
   // here first. The web page on screen takes it if it can go that way; otherwise
