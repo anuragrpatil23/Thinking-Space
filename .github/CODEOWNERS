@@ -16,6 +16,7 @@
 /frontend/electron/src/lego_blocks/profilesIpcBlock.ts               @anuragrpatil23
 /frontend/electron/src/lego_blocks/windowsIpcBlock.ts                @anuragrpatil23
 /frontend/electron/src/lego_blocks/capabilitiesIpcBlock.ts           @anuragrpatil23
+/frontend/electron/src/lego_blocks/googleRequestBlock.ts             @anuragrpatil23
 /frontend/electron/src/lego_blocks/vaultPathGuardBlock.ts            @anuragrpatil23
 /frontend/electron/src/lego_blocks/cspWhitelistBlock.ts              @anuragrpatil23
 /frontend/electron/src/lego_blocks/aiCredentialBlock.ts              @anuragrpatil23
