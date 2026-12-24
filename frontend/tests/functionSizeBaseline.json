@@ -62,7 +62,6 @@
  "src/components/lego_blocks/integrations/RssReelCardBlock.tsx › RssReelCardBlock": 200,
  "src/components/lego_blocks/integrations/RssTimelineBlock.tsx › RssTimelineBlock": 399,
  "src/components/lego_blocks/integrations/RssTimelineBlock.tsx › TimelineCard": 229,
- "src/components/lego_blocks/integrations/ScheduleFormBlock.tsx › ScheduleFormBlock": 412,
  "src/components/lego_blocks/integrations/ScheduleRunControlsBlock.tsx › ScheduleRunControlsBlock": 303,
  "src/components/lego_blocks/integrations/SettingsRssSectionBlock.tsx › SettingsRssSectionBlock": 177,
  "src/components/lego_blocks/integrations/SourceEnvCheckBlock.tsx › SourceEnvCheckBlock": 198,
