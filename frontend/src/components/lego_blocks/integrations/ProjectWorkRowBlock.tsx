@@ -1,3 +1,4 @@
+import { ProjectColorNameBlock } from '@/components/lego_blocks/units/ui/ProjectColorMarkBlock'
 import { useMemo, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import type { ActivityChain } from '@/services/lego_blocks/units/aiActivityParserBlock'
@@ -138,9 +139,9 @@ export default function ProjectWorkRowBlock({
         className="group -mx-2 block w-[calc(100%+1rem)] rounded-control px-2 py-1.5 text-left transition-colors hover:bg-foreground/[0.03]"
       >
         <div className="flex items-center gap-3">
-          <span className="flex w-36 shrink-0 items-center gap-2 truncate text-label font-medium max-sm:w-auto max-sm:min-w-0 max-sm:flex-1" style={{ color }}>
+          <span className="flex w-36 shrink-0 items-center gap-2 truncate text-label font-medium max-sm:w-auto max-sm:min-w-0 max-sm:flex-1">
             {working ? (
-              <span role="img" aria-label="Summarizing" title="Summarizing now" className="flex"><SpinnerBlock className="h-2.5 w-2.5" /></span>
+              <span role="img" aria-label="Summarizing" title="Summarizing now" className="flex" style={{ color }}><SpinnerBlock className="h-2.5 w-2.5" /></span>
             ) : hasArcs ? (
               <span
                 title="Summary available"
@@ -156,7 +157,7 @@ export default function ProjectWorkRowBlock({
                 style={{ borderColor: color }}
               />
             )}
-            <span className="truncate">{label}</span>
+            <ProjectColorNameBlock project={projectId} className="truncate">{label}</ProjectColorNameBlock>
           </span>
           {/* Fixed short track: the bar shows share, and a share reads at a glance
               in 10rem. Stretched across the row it was mostly empty grey. A phone has no room

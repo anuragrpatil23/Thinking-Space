@@ -4,6 +4,7 @@
 
 [data-ltm-theme='ink'],
 [data-ltm-theme='ink'] .dark {
+  --project-name-night: 0.82; /* its popover is lighter than the others' (tones.css) */
   /* Text */
   --foreground: 0 0% 95%;
   --muted-foreground: 220 18% 79%;

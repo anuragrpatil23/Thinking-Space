@@ -69,7 +69,6 @@ import { useUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useUs
 import { useShownUserProfileBlock } from '@/components/lego_blocks/hooks/shared/useShownUserProfileBlock'
 import { useTimeOfDayBlock } from '@/components/lego_blocks/hooks/shared/useTimeOfDayBlock'
 import { sessionProjectsBlock, sessionProjectsLabelBlock } from '@/services/lego_blocks/units/sessionProjectsBlock'
-import { getProjectColor } from '@/components/lego_blocks/units/aiActivityColorsBlock'
 import { writeSortOrdersBlock } from '@/services/lego_blocks/units/notebookOrderBlock'
 import { writeNotebookSidecarBlock } from '@/services/lego_blocks/units/notebookSidecarBlock'
 import { getAbsolutePathForClipboardOrch } from '@/services/orchestrators/fileSystemOrch'
@@ -1802,9 +1801,7 @@ function VaultExplorerBlockInner({
                     projectLabel={sessionProjectsLabelBlock(touched)}
                     /* The AI Activity panel's colour for the project, so the
                        same project reads the same everywhere. */
-                    projectColor={touched[0]
-                      ? getProjectColor(touched[0].name, document.documentElement.classList.contains('dark')).stroke
-                      : null}
+                    project={touched[0]?.name}
                     projectDetail={touched.length > 0 ? touched.map((p) => `${p.name} (${p.count})`).join(', ') : null}
                     telemetry={sessionTelemetry}
                     selected={telemetrySession}
