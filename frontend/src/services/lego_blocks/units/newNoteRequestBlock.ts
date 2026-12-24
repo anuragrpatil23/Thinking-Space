@@ -24,3 +24,23 @@ export function answerNewNoteBlock(start: (folder: FolderBlock) => void): () => 
   take()
   return () => { if (answer === take) answer = null }
 }
+
+let typingAsked = false
+let answerTyping: (() => void) | null = null
+
+/** New note was touched in the rail or the drawer: the page decides whether the keyboard comes. */
+export function askForTypingBlock(): void {
+  typingAsked = true
+  answerTyping?.()
+}
+
+export function answerTypingBlock(take: () => void): () => void {
+  const run = () => {
+    if (!typingAsked) return
+    typingAsked = false
+    take()
+  }
+  answerTyping = run
+  run()
+  return () => { if (answerTyping === run) answerTyping = null }
+}

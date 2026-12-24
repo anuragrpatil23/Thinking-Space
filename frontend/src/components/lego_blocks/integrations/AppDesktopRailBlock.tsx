@@ -5,6 +5,7 @@ import { isNavItemActiveBlock } from '@/services/lego_blocks/units/navItemActive
 import ContextMenuBlock from '@/components/lego_blocks/units/ui/ContextMenuBlock'
 import { ProfileSwitcherBlock } from '@/components/lego_blocks/integrations/ProfileSwitcherBlock'
 import { hideNavRailItemBlock, reorderNavRailItemBlock, type NavRailPrefsBlock } from '@/services/lego_blocks/units/navRailPrefsBlock'
+import { askForTypingBlock } from '@/services/lego_blocks/units/newNoteRequestBlock'
 import { REFRESH_ALL_EVENT_BLOCK } from '@/services/lego_blocks/units/refreshAllEventBlock'
 import { type NavItem, RAIL_ICON_CLASS, railLabelOfBlock } from '@/components/lego_blocks/units/appShellPartsBlock'
 import { AppBrandGlyph } from '@/components/lego_blocks/units/appShellNavIconsBlock'
@@ -60,7 +61,10 @@ const RailItemBlock = memo(function RailItemBlock({ item, to = item.to, group, t
             onPointerDown: handling.startRailLongPress,
             onPointerUp: handling.cancelRailLongPress,
             onPointerLeave: handling.cancelRailLongPress,
-            onClick: (event: React.MouseEvent) => { if (railEditMode) event.preventDefault() },
+            onClick: (event: React.MouseEvent) => {
+              if (railEditMode) event.preventDefault()
+              else if (item.to === '/new-thought') askForTypingBlock()
+            },
             onDragStart: () => { railDraggedIdRef.current = item.to },
             onDragEnd: handling.clearRailDraggedId,
             onDragOver: (event: React.DragEvent) => { if (railEditMode) event.preventDefault() },

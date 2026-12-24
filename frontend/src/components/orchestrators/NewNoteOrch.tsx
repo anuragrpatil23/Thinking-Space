@@ -2,12 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Plus, Save } from 'lucide-react'
 
 import { useNativeChromeImmersionBlock } from '@/components/lego_blocks/hooks/shared/useNativeChromeImmersionBlock'
+import { useNoteTypingBlock } from '@/components/lego_blocks/hooks/shared/useNoteTypingBlock'
 import { useSaveKeyBlock } from '@/components/lego_blocks/hooks/shared/useSaveKeyBlock'
-import { useStartNoteBlock } from '@/components/lego_blocks/hooks/shared/useStartNoteBlock'
-import { useTypingOnOpenBlock } from '@/components/lego_blocks/hooks/shared/useTypingOnOpenBlock'
 import { useUILayoutBlock } from '@/components/lego_blocks/hooks/shared/useUILayoutBlock'
 import DestinationPickerSheetBlock from '@/components/lego_blocks/integrations/DestinationPickerSheetBlock'
-import MarkdownRichEditorBlock, { type MarkdownRichEditorBlockHandle } from '@/components/lego_blocks/integrations/MarkdownRichEditorLazyBlock'
+import MarkdownRichEditorBlock from '@/components/lego_blocks/integrations/MarkdownRichEditorLazyBlock'
 import { NoteMetadataButtonBlock, NoteMoodButtonBlock, NoteTagsButtonBlock } from '@/components/lego_blocks/integrations/NoteBarButtonsBlock'
 import NoteDraftBannerBlock from '@/components/lego_blocks/units/NoteDraftBannerBlock'
 import NoteNoticesBlock from '@/components/lego_blocks/integrations/NoteNoticesBlock'
@@ -235,13 +234,7 @@ export default function NewNoteOrch() {
   // the height the bottom dock occupies rather than guessing at it.
   const shell = deriveAdaptiveShellStateBlock(layout)
   const composer = useNoteComposerOrch()
-  // Not under a finger: the keyboard would come up over the page each time it is opened. A new note asked for does.
-  const typing = useTypingOnOpenBlock<MarkdownRichEditorBlockHandle>({
-    ready: composer.readyForTyping,
-    enabled: !isPhoneSurface && layout.surface !== 'capacitor-ios',
-  })
-
-  const startNote = useStartNoteBlock({ isTodo: composer.makeThisTodo, showNote: () => composer.setNoteKind('thought'), startNewNote: composer.startNewNote, takeTyping: typing.takeTyping })
+  const { typing, startNote } = useNoteTypingBlock(composer, { onIos: layout.surface === 'capacitor-ios', phone: isPhoneSurface })
 
   // Note settings live behind the filename button in the title bar: the panel
   // is a popover on desktop, a bottom sheet on phone (the native bottom chrome
