@@ -65,3 +65,14 @@
      Nothing waits for the end of one. A filled-in field keeps its own (controls.css). */
   *:not(:-webkit-autofill), *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; }
 }
+
+/* A chart's bars growing from the baseline: one movement of the whole layer, no redraw. */
+.ltm-chart-grow {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: ltm-chart-grow 550ms cubic-bezier(0.42, 0, 0.58, 1);
+}
+@keyframes ltm-chart-grow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .ltm-chart-grow { animation: none; }
+}
