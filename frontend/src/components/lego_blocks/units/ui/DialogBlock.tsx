@@ -3,6 +3,7 @@ import { OverlaySurfaceBlock } from '@/components/lego_blocks/units/ui/OverlaySu
 import { useOpensFromBlock } from '@/components/lego_blocks/hooks/shared/useOpensFromBlock'
 import { Button } from '@/components/lego_blocks/units/ui/button'
 import { cn } from '@/lib/utils'
+import { hapticBlock } from '@/services/lego_blocks/units/hapticBlock'
 
 /**
  * A small window in the middle of the screen, for a short question or a
@@ -108,7 +109,7 @@ export function ConfirmDialogBlock({
           <Button
             type="button"
             autoFocus
-            onClick={onConfirm}
+            onClick={() => { if (destructive) hapticBlock('delete'); onConfirm() }}
             destructive={destructive}
           >
             {confirmLabel}

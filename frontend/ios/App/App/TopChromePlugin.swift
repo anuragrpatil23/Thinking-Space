@@ -16,6 +16,7 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "popNavigation", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "didCommitNavigation", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setNavigationStack", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
     ]
 
     var chromeState: TopChromeState?
@@ -181,6 +182,20 @@ public class TopChromePlugin: CAPPlugin, CAPBridgedPlugin {
                 }
             }
 
+            call.resolve()
+        }
+    }
+
+    /// What the page asks to be felt, by name (hapticBlock.ts). Anything else is silent.
+    @objc func haptic(_ call: CAPPluginCall) {
+        let kind = call.getString("kind")
+        DispatchQueue.main.async {
+            switch kind {
+            case "tick": UISelectionFeedbackGenerator().selectionChanged()
+            case "hold": UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            case "delete": UINotificationFeedbackGenerator().notificationOccurred(.success)
+            default: break
+            }
             call.resolve()
         }
     }
