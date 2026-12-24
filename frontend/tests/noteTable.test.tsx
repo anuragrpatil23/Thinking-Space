@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { rehypeTrimBlockWhitespaceBlock } from '@/components/lego_blocks/units/MarkdownDocumentContentBlock'
 import { noteTextNodesBlock } from '@/components/lego_blocks/units/noteTextBlock'
 import { NoteTableBlock } from '@/components/lego_blocks/units/ui/NoteTableBlock'
+import { untilDrawnBlock } from './helpers/untilDrawnBlock'
 import { noteTableColumnBlock, noteTableValueBlock } from '@/services/lego_blocks/units/noteTableBlock'
 // Loaded with the test, so that no wait is for the code.
 import '@/components/lego_blocks/units/ui/NoteDataTableBlock'
@@ -35,7 +36,7 @@ const note = (text: string, isPlain = false) => (
 )
 const root = () => screen.getByTestId('note')
 const isShared = () => root().querySelector('table[data-shared-table]') !== null
-const shown = () => waitFor(() => expect(isShared()).toBe(true))
+const shown = () => untilDrawnBlock(() => expect(isShared()).toBe(true))
 const words = () => noteTextNodesBlock(root()).map(node => node.data)
 const names = () => [...root().querySelectorAll('tbody tr')].map(row => row.querySelector('td')?.textContent)
 const cell = (line: number, column: number) => root().querySelector(`tr[data-line="${line}"] > td[data-col="${column}"]`)!
