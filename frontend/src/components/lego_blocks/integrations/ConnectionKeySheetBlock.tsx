@@ -25,28 +25,7 @@ export interface KeyTestResultBlock {
   message?: string
 }
 
-export function ConnectionKeySheetBlock({
-  mark,
-  name,
-  status,
-  savedHint,
-  facts = [],
-  keyLabel = 'API key',
-  placeholder,
-  whereToGet,
-  shapeCheck,
-  keyOptional = false,
-  extraFields,
-  saveAndTest,
-  test,
-  remove,
-  removeWarning,
-  savedNotice,
-  keptWhere,
-  keptHow = '',
-  testedId,
-  onClose,
-}: {
+interface ConnectionKeySheetPropsBlock {
   mark: ConnectionMarkIdBlock
   name: string
   status: Status
@@ -80,17 +59,18 @@ export function ConnectionKeySheetBlock({
   /** Remember when this connection last answered, on this device only ("Last tested 5 minutes ago"). */
   testedId?: string
   onClose: () => void
-}) {
-  const saved = savedHint !== null
-  const [mode, setMode] = useState<'view' | 'edit' | 'removing'>(saved ? 'view' : 'edit')
+}
+
+/** The key while it is typed, and the three things done with one: save, test, remove. */
+function useConnectionKeyActions({ name, keyOptional = false, saveAndTest, test, remove, savedNotice, testedId, onClose }: ConnectionKeySheetPropsBlock) {
   const [key, setKey] = useState('')
   const [working, setWorking] = useState<'testing' | 'removing' | null>(null)
   const [wrong, setWrong] = useState<string | null>(null)
   const [tested, setTested] = useState<KeyTestResultBlock | null>(null)
-  const shape = key.trim() && shapeCheck ? shapeCheck(key.trim()) : null
   const canSave = (keyOptional || key.trim().length > 0) && working === null
+  const type = (text: string) => { setKey(text); setWrong(null) }
 
-  const onSave = async () => {
+  const save = async () => {
     if (!canSave) return
     setWorking('testing')
     setWrong(null)
@@ -105,7 +85,7 @@ export function ConnectionKeySheetBlock({
     showTabNoticeBlock({ text: savedNotice })
     onClose()
   }
-  const onTest = async () => {
+  const runTest = async () => {
     if (!test) return
     setWorking('testing')
     setTested(null)
@@ -114,7 +94,7 @@ export function ConnectionKeySheetBlock({
     setTested(result)
     setWorking(null)
   }
-  const onRemove = async () => {
+  const removeIt = async () => {
     if (!remove) return
     setWorking('removing')
     try {
@@ -130,112 +110,151 @@ export function ConnectionKeySheetBlock({
     onClose()
   }
 
-  const shownStatus: Status = wrong ? 'refused' : status
-  const testedAt = testedId && saved ? readConnectionTestedAtBlock(testedId) : null
-  const header = (
-    <span className="flex items-center gap-3">
-      <ConnectionMarkBlock id={mark} size={40} />
-      <ConnectionStatusBlock status={shownStatus} />
-    </span>
+  return { key, type, working, wrong, tested, forgetTest: () => setTested(null), canSave, save, runTest, removeIt }
+}
+type KeyActions = ReturnType<typeof useConnectionKeyActions>
+
+/** The field, and under it one line: testing, what went wrong, the key's shape, or where to make one. */
+function KeyField({ sheet, actions }: { sheet: ConnectionKeySheetPropsBlock; actions: KeyActions }) {
+  const { name, savedHint, keyLabel = 'API key', placeholder, whereToGet, shapeCheck, keyOptional = false } = sheet
+  const { key, type, working, wrong } = actions
+  const shape = key.trim() && shapeCheck ? shapeCheck(key.trim()) : null
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="text-label font-medium text-muted-foreground" htmlFor="ltm-connection-key">{keyLabel}{keyOptional ? ' (if it needs one)' : ''}</label>
+      <PasswordInputBlock
+        id="ltm-connection-key"
+        value={key}
+        autoFocus
+        placeholder={savedHint !== null ? `Paste a new key to replace …${savedHint}` : placeholder}
+        onChange={(event) => type(event.target.value)}
+        onPasteText={type}
+        revealLabel="Show key"
+        aria-invalid={wrong ? true : undefined}
+        disabled={working !== null}
+      />
+      <div aria-live="polite" className="min-h-[1.25rem] text-label leading-snug">
+        {working === 'testing' && (
+          <StateLineBlock inline kind="waiting" className="text-label">Testing with {name}…</StateLineBlock>
+        )}
+        {!working && wrong && (
+          <StateLineBlock inline kind="failed" className="text-label">{wrong}</StateLineBlock>
+        )}
+        {!working && !wrong && shape && (
+          <span className={cn('flex items-center gap-1.5', shape.ok ? 'text-success-strong' : 'text-muted-foreground')}>
+            {shape.ok && <Check className="h-3.5 w-3.5" />}{shape.text}
+          </span>
+        )}
+        {!working && !wrong && !shape && !key && <span className="text-muted-foreground">{whereToGet}</span>}
+      </div>
+    </div>
   )
+}
+
+/** What is known of the saved key; only its last characters. */
+function SavedKeyFacts({ savedHint, facts = [], keyLabel = 'API key', keptWhere, keptHow = '', testedId }: ConnectionKeySheetPropsBlock) {
+  const testedAt = testedId && savedHint !== null ? readConnectionTestedAtBlock(testedId) : null
   const factRow = (label: string, value: ReactNode) => (
     <div key={label} className="flex items-center justify-between gap-4 px-3 py-2 text-body">
       <span className="text-muted-foreground">{label}</span>
       <span className="text-right text-foreground">{value}</span>
     </div>
   )
+  return (
+    <div className="divide-y divide-border/60 overflow-hidden rounded-panel border border-border/60">
+      {factRow(keyLabel, savedHint ? <span className="font-mono">…{savedHint}</span> : 'None')}
+      {facts.map(([label, value]) => factRow(label, value))}
+      {testedAt !== null && factRow('Last tested', timeAgoBlock(testedAt))}
+      {factRow('Kept', `On ${keptWhere} only${keptHow && `, ${keptHow}`}`)}
+    </div>
+  )
+}
 
+function TestResult({ name, tested }: { name: string; tested: KeyTestResultBlock }) {
+  return (
+    <p className={cn('flex items-start gap-1.5 text-label', tested.ok ? 'text-success-strong' : 'text-destructive')}>
+      {tested.ok ? <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" /> : <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />}
+      {tested.ok ? `${name} answered.` : tested.message}
+    </p>
+  )
+}
+
+function RemoveQuestion({ name, keptWhere, removeWarning }: ConnectionKeySheetPropsBlock) {
+  return (
+    <div className="rounded-panel bg-muted/60 px-3.5 py-3">
+      <p className="text-body font-semibold text-foreground">Remove the {name} key from {keptWhere}?</p>
+      <p className="mt-0.5 text-label text-muted-foreground">{removeWarning}</p>
+    </div>
+  )
+}
+
+type Mode = 'view' | 'edit' | 'removing'
+
+function SheetButtons({ sheet, actions, mode, setMode }: { sheet: ConnectionKeySheetPropsBlock; actions: KeyActions; mode: Mode; setMode: (mode: Mode) => void }) {
+  const { savedHint, test, remove, onClose } = sheet
+  const { working, wrong } = actions
   if (mode === 'edit') {
     return (
-      <DialogBlock
-        title={name}
-        description={header}
-        onClose={onClose}
-        busy={working !== null}
-        onSubmit={() => { void onSave() }}
-        footer={(
-          <>
-            <Button type="button" variant="outline" disabled={working !== null} onClick={saved ? () => { setMode('view'); setKey(''); setWrong(null) } : onClose}>Cancel</Button>
-            <Button type="submit" disabled={!canSave}>{wrong ? 'Try again' : 'Save'}</Button>
-          </>
-        )}
-      >
-        {extraFields}
-        <div className="flex flex-col gap-1.5">
-          <label className="text-label font-medium text-muted-foreground" htmlFor="ltm-connection-key">{keyLabel}{keyOptional ? ' (if it needs one)' : ''}</label>
-          <PasswordInputBlock
-            id="ltm-connection-key"
-            value={key}
-            autoFocus
-            placeholder={saved ? `Paste a new key to replace …${savedHint}` : placeholder}
-            onChange={(event) => { setKey(event.target.value); setWrong(null) }}
-            onPasteText={(text) => { setKey(text); setWrong(null) }}
-            revealLabel="Show key"
-            aria-invalid={wrong ? true : undefined}
-            disabled={working !== null}
-          />
-          <div aria-live="polite" className="min-h-[1.25rem] text-label leading-snug">
-            {working === 'testing' && (
-              <StateLineBlock inline kind="waiting" className="text-label">Testing with {name}…</StateLineBlock>
-            )}
-            {!working && wrong && (
-              <StateLineBlock inline kind="failed" className="text-label">{wrong}</StateLineBlock>
-            )}
-            {!working && !wrong && shape && (
-              <span className={cn('flex items-center gap-1.5', shape.ok ? 'text-success-strong' : 'text-muted-foreground')}>
-                {shape.ok && <Check className="h-3.5 w-3.5" />}{shape.text}
-              </span>
-            )}
-            {!working && !wrong && !shape && !key && <span className="text-muted-foreground">{whereToGet}</span>}
-          </div>
-        </div>
-        <p className="text-label text-muted-foreground">Kept on {keptWhere} only{keptHow && `, ${keptHow}`}, never in your Thinking Space folder.</p>
-      </DialogBlock>
+      <>
+        <Button type="button" variant="outline" disabled={working !== null} onClick={savedHint !== null ? () => { setMode('view'); actions.type('') } : onClose}>Cancel</Button>
+        <Button type="submit" disabled={!actions.canSave}>{wrong ? 'Try again' : 'Save'}</Button>
+      </>
     )
   }
+  if (mode === 'removing') {
+    return (
+      <>
+        <Button type="button" variant="outline" disabled={working !== null} onClick={() => setMode('view')}>Cancel</Button>
+        <Button type="button" destructive disabled={working !== null} onClick={() => { void actions.removeIt() }}>
+          {working === 'removing' ? 'Removing…' : 'Remove key'}
+        </Button>
+      </>
+    )
+  }
+  return (
+    <>
+      {remove && <Button type="button" variant="outline" destructive className="mr-auto" onClick={() => setMode('removing')}>Remove key…</Button>}
+      {test && <Button type="button" variant="outline" disabled={working !== null} onClick={() => { void actions.runTest() }}>{working === 'testing' ? 'Testing…' : 'Test'}</Button>}
+      <Button type="button" variant="outline" onClick={() => { setMode('edit'); actions.forgetTest() }}>Replace</Button>
+      <Button type="button" onClick={onClose}>Done</Button>
+    </>
+  )
+}
 
+export function ConnectionKeySheetBlock(sheet: ConnectionKeySheetPropsBlock) {
+  const { mark, name, status, savedHint, keptWhere, keptHow = '', onClose } = sheet
+  const [mode, setMode] = useState<Mode>(savedHint !== null ? 'view' : 'edit')
+  const actions = useConnectionKeyActions(sheet)
+  const { working, wrong, tested } = actions
   return (
     <DialogBlock
       title={name}
-      description={header}
+      description={(
+        <span className="flex items-center gap-3">
+          <ConnectionMarkBlock id={mark} size={40} />
+          <ConnectionStatusBlock status={wrong ? 'refused' : status} />
+        </span>
+      )}
       onClose={onClose}
       busy={working !== null}
-      footer={mode === 'removing'
+      onSubmit={mode === 'edit' ? () => { void actions.save() } : undefined}
+      footer={<SheetButtons sheet={sheet} actions={actions} mode={mode} setMode={setMode} />}
+    >
+      {mode === 'edit'
         ? (
           <>
-            <Button type="button" variant="outline" disabled={working !== null} onClick={() => setMode('view')}>Cancel</Button>
-            <Button type="button" destructive disabled={working !== null} onClick={() => { void onRemove() }}>
-              {working === 'removing' ? 'Removing…' : 'Remove key'}
-            </Button>
+            {sheet.extraFields}
+            <KeyField sheet={sheet} actions={actions} />
+            <p className="text-label text-muted-foreground">Kept on {keptWhere} only{keptHow && `, ${keptHow}`}, never in your Thinking Space folder.</p>
           </>
         )
         : (
           <>
-            {remove && <Button type="button" variant="outline" destructive className="mr-auto" onClick={() => setMode('removing')}>Remove key…</Button>}
-            {test && <Button type="button" variant="outline" disabled={working !== null} onClick={() => { void onTest() }}>{working === 'testing' ? 'Testing…' : 'Test'}</Button>}
-            <Button type="button" variant="outline" onClick={() => { setMode('edit'); setTested(null) }}>Replace</Button>
-            <Button type="button" onClick={onClose}>Done</Button>
+            <SavedKeyFacts {...sheet} />
+            {tested && <TestResult name={name} tested={tested} />}
+            {mode === 'removing' && <RemoveQuestion {...sheet} />}
           </>
         )}
-    >
-      <div className="divide-y divide-border/60 overflow-hidden rounded-panel border border-border/60">
-        {factRow(keyLabel, savedHint ? <span className="font-mono">…{savedHint}</span> : 'None')}
-        {facts.map(([label, value]) => factRow(label, value))}
-        {testedAt !== null && factRow('Last tested', timeAgoBlock(testedAt))}
-        {factRow('Kept', `On ${keptWhere} only${keptHow && `, ${keptHow}`}`)}
-      </div>
-      {tested && (
-        <p className={cn('flex items-start gap-1.5 text-label', tested.ok ? 'text-success-strong' : 'text-destructive')}>
-          {tested.ok ? <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" /> : <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />}
-          {tested.ok ? `${name} answered.` : tested.message}
-        </p>
-      )}
-      {mode === 'removing' && (
-        <div className="rounded-panel bg-muted/60 px-3.5 py-3">
-          <p className="text-body font-semibold text-foreground">Remove the {name} key from {keptWhere}?</p>
-          <p className="mt-0.5 text-label text-muted-foreground">{removeWarning}</p>
-        </div>
-      )}
     </DialogBlock>
   )
 }

@@ -19,7 +19,6 @@
  "src/components/lego_blocks/integrations/AppRebuildBlock.tsx › AppRebuildBlock": 165,
  "src/components/lego_blocks/integrations/AppTopBarBlock.tsx › AppTopBarBlock": 218,
  "src/components/lego_blocks/integrations/CanvasTileBlock.tsx › CanvasTileBlockImpl": 188,
- "src/components/lego_blocks/integrations/ConnectionKeySheetBlock.tsx › ConnectionKeySheetBlock": 214,
  "src/components/lego_blocks/integrations/DebugPanelBlock.tsx › DebugPanelBlock": 161,
  "src/components/lego_blocks/integrations/DestinationPickerSheetBlock.tsx › DestinationPickerSheetBlock": 225,
  "src/components/lego_blocks/integrations/ExcalidrawPenPaletteBlock.tsx › ExcalidrawPenPaletteBlock": 200,
